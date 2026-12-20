@@ -33,6 +33,19 @@ class _Track:
     width_mm: float
     layer: str
     net_id: int
+    # #265: a track ARC's mid point; ``None`` on a straight segment. ``start`` /
+    # ``end`` stay the arc's ends, so a reader that takes them as a segment has the
+    # chord: good enough for a DC resistance, too far from the copper for a
+    # clearance, which reads :meth:`path`.
+    mid: tuple[float, float] | None = None
+
+    def path(self, max_err_mm: float = 0.002) -> list[tuple[float, float]]:
+        """The centreline as points: the two ends of a segment, an arc as chords
+        within ``max_err_mm`` of it."""
+        if self.mid is None:
+            return [self.start, self.end]
+        from ..copper_raster import arc_points
+        return arc_points(self.start, self.mid, self.end, max_err_mm)
 
 
 @dataclass
@@ -77,6 +90,16 @@ class _Pad:
     # :func:`pad_rect_of` and every box reader see the land. A box holds a comb
     # pad's notches too: a reader that can take the shape reads ``copper``.
     copper: PadCopper | None = None
+    # #271: what the PDN solve needs to model how a pad meets a pour and how
+    # its barrel joins the layers. All are "not stated" by default.
+    shape: str = ""                # circle | rect | roundrect | oval | ...
+    corner_ratio: float = 0.0      # a roundrect's ``(roundrect_rratio …)``
+    drill_mm: tuple[float, float] = (0.0, 0.0)  # (w, h); equal = round hole
+    zone_connect: int | None = None  # KiCad ``(zone_connect N)``, pad's own or
+                                   # its footprint's: 0 none, 1 thermal,
+                                   # 2 solid, 3 thermal on through-hole only
+    thermal_gap_mm: float | None = None           # override of the zone's
+    thermal_bridge_width_mm: float | None = None  # override of the zone's
 
 
 def pad_rect_of(pad) -> PadRect:
@@ -133,6 +156,12 @@ class _Zone:
     outline: list[tuple[float, float]]
     clearance_mm: float = 0.0
     fills: dict[str, list[list[tuple[float, float]]]] = field(default_factory=dict)
+    # #271: how the zone joins its pads: "thermal" (KiCad's default), "solid",
+    # "none" or "thru_hole_only" (thermal on plated holes, solid on SMD), and
+    # the relief's gap and spoke width. KiCad's defaults when unstated.
+    connect_mode: str = "thermal"
+    thermal_gap_mm: float = 0.5
+    thermal_bridge_width_mm: float = 0.5
 
 
 @dataclass
@@ -343,6 +372,11 @@ def _track_layer(node: list) -> str:
     return next((str(x) for x in spec[1:] if str(x).endswith(".Cu")), "F.Cu")
 
 
+def _arc_mid(node: list) -> tuple[float, float] | None:
+    mid = sexpr.first(node, "mid")
+    return (_num(mid[1]), _num(mid[2])) if mid is not None and len(mid) >= 3 else None
+
+
 def _parse_pcb(pcb_path: Path | str) -> dict:
     """Extract the minimum we need for PDN analysis from ``.kicad_pcb``.
 
@@ -386,8 +420,9 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             net_id=net_id,
         ))
 
-    # Arcs — treat as chord-length tracks. Real arc length differs by a small
-    # percent; for PDN this is inside the noise of DC-only analysis.
+    # Arcs — ``start`` / ``end`` make a chord-length track: real arc length differs
+    # by a small percent, inside the noise of a DC-only analysis. ``mid`` keeps the
+    # bulge for the readers that measure a distance (#265, ``_Track.path``).
     for arc in sexpr.find_all(doc, "arc"):
         start = sexpr.first(arc, "start")
         end = sexpr.first(arc, "end")
@@ -402,6 +437,7 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             width_mm=_num(sexpr.value_of(arc, "width", 0.2)),
             layer=_track_layer(arc),
             net_id=net_id,
+            mid=_arc_mid(arc),
         ))
 
     vias: list[_Via] = []
@@ -428,7 +464,9 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             drill_mm=_num(drill_spec[1]) if drill_spec and len(drill_spec) > 1 else 0.0,
         ))
 
-    pads = _parse_pads(doc, name_to_id)
+    all_pads = list(_iter_pads(doc, name_to_id))
+    # A repeated pad number keeps its LAST aperture, as :func:`_parse_pads`.
+    pads = {(p.ref, p.number): p for p in all_pads}
     zones = _parse_zones(doc, name_to_id, copper_layers)
     graphic_polys = _parse_graphic_polys(doc, copper_layers)
     keepouts = _parse_keepouts(doc, copper_layers)
@@ -445,6 +483,8 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
         "tracks": tracks,
         "vias": vias,
         "pads": pads,
+        # #271 — additive: every aperture, repeated pad numbers included.
+        "all_pads": all_pads,
         "zones": zones,
         # Issue SR-651 — additive. Netless copper graphics; every existing
         # consumer (PDN, impedance, route grading) ignores this key, so their
@@ -698,8 +738,30 @@ def _parse_zones(
             if len(poly) >= 3:
                 fills.setdefault(layer, []).append(poly)
         zones.append(_Zone(net_id=net_id, layers=expanded, outline=outline,
-                           clearance_mm=clearance_mm, fills=fills))
+                           clearance_mm=clearance_mm, fills=fills,
+                           **_zone_thermal(z, connect_pads)))
     return zones
+
+
+_CONNECT_MODES = {"yes": "solid", "no": "none", "thru_hole_only": "thru_hole_only"}
+
+
+def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
+    """A zone's pad-connection settings (#271): ``(connect_pads [yes | no |
+    thru_hole_only] …)`` — no keyword is thermal relief — and the ``(fill …)``
+    block's ``thermal_gap`` / ``thermal_bridge_width``."""
+    out: dict = {}
+    if connect_pads is not None and len(connect_pads) > 1:
+        word = str(sexpr._sym(connect_pads[1]) or "")
+        if word in _CONNECT_MODES:
+            out["connect_mode"] = _CONNECT_MODES[word]
+    fill = sexpr.first(zone, "fill")
+    if fill is not None:
+        for key in ("thermal_gap", "thermal_bridge_width"):
+            val = sexpr.value_of(fill, key)
+            if val is not None:
+                out[f"{key}_mm"] = _num(val)
+    return out
 
 
 def zone_copper_polygons(
@@ -800,7 +862,30 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
                 kind=pad_type or "", copper=copper,
+                **_pad_connection(fp, pad),
             )
+
+
+def _pad_connection(fp: list, pad: list) -> dict:
+    """The :class:`_Pad` fields about shape, hole and pour connection (#271).
+    A footprint's own ``(zone_connect N)`` covers the pads that state none."""
+    out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else "")}
+    ratio = sexpr.value_of(pad, "roundrect_rratio")
+    if ratio is not None:
+        out["corner_ratio"] = _num(ratio)
+    drill = sexpr.first(pad, "drill")
+    dims = [_num(v) for v in (drill or [])[1:] if isinstance(v, (int, float))]
+    if dims:
+        out["drill_mm"] = (dims[0], dims[1] if len(dims) > 1 else dims[0])
+    connect = next((c for c in (*pad, *fp) if isinstance(c, list)
+                    and sexpr.tag_of(c) == "zone_connect" and len(c) > 1), None)
+    if connect is not None:
+        out["zone_connect"] = int(_num(connect[1]))
+    for key in ("thermal_gap", "thermal_bridge_width"):
+        val = sexpr.value_of(pad, key)
+        if val is not None:
+            out[f"{key}_mm"] = _num(val)
+    return out
 
 
 def _custom_pad_box(fp_at, pad, world, prot, size, offset):

@@ -538,6 +538,12 @@ class KiCadCli:
         _load_drc_report(res, report_path)
         return res
 
+    def resave_board(self, pcb: Path | str) -> CliResult:
+        """Load ``pcb`` and write it back (``pcb upgrade --force``), in place: no
+        refill, no DRC. What the file then says is what KiCad made of it, nets of
+        re-netted vias included (#264, :mod:`.via_net_check`)."""
+        return self._run("pcb", "upgrade", "--force", str(pcb))
+
     def upgrade_footprint_library(self, pretty_dir: Path | str) -> CliResult:
         """Rewrite every ``.kicad_mod`` in a ``*.pretty`` dir to the current format.
 

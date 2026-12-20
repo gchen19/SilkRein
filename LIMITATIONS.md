@@ -91,44 +91,63 @@ is brittle, and what to revisit.
   with a warning.
   **Since #238 the mesh is the filled copper**, not the zone outline: each
   `filled_polygon` island is meshed on its own (`zone_copper_polygons`), so
-  anti-pads, thermal reliefs, clearance moats and splits are voids, and a grid
-  edge whose midpoint is not copper is not drawn (no bridging a slot narrower
-  than the step). `mesh.copper_basis` (`"filled"` / `"outline"` / `"mixed"`)
+  anti-pads, clearance moats and splits are voids, and each grid edge is as
+  wide as the copper it crosses (no bridging a slot narrower than the step).
+  `mesh.copper_basis` (`"filled"` / `"outline"` / `"mixed"`)
   and `mesh.zones` (one row per pour-layer) say what was meshed; a board that
   was never refilled falls back to the outline **with a warning** (an upper
-  bound: the drop is optimistic). A pad or via in a fill hole (thermal relief)
-  ties to the copper within `_FILL_STITCH_TOL_MM` (1 mm, plus half a pad's
-  diagonal) and to every node in that ring, not one; a pad never snaps across
-  a split to a neighbouring island. Islands no terminal reaches are dropped
-  (`mesh.islands_dropped`). Measured: solar_charger +BATT J3.1→U3.8 reads
-  2.6 mΩ on the fill vs 1.7 mΩ on the outline at 1 mm (1.9 mΩ
-  before #238). ⚠ **A fill needs a
-  finer grid than an outline.** Necks between anti-pads are often < 1 mm; a
-  neck narrower than the step breaks the island apart on the grid
-  (`mesh.islands_fragmented`, warned). On solar_charger's 4-layer GND the
-  coarsened (~2 mm) mesh and even an uncapped 1 mm mesh leave U1.35
-  *unreachable* from J1.B12; at 0.5 mm it connects at 7.2 mΩ and 0.25 mm reads
-  7.0 mΩ (converged), against 0.6–0.7 mΩ on the outline. So `analyze_pdn`
-  **refines a fill mesh itself** (#239): when the grid broke an island apart
-  and the source or a sink reads as cut off, it re-meshes at half the step,
-  down to 0.25 mm (`_MIN_ZONE_RESOLUTION_MM`), within 10 s of meshing
-  (`_ZONE_REFINE_BUDGET_S`) and under the node cap — warned, and named in
-  `mesh.refined_from_mm`. solar_charger's GND goes 1 mm → 0.5 mm and every
-  sink is reached in ~2 s end to end. A sink still cut off at the floor is an
-  open as far as this model can see. `segment_currents` and the ampacity
-  check do not refine: pass a finer `zone_resolution_mm` there.
-  **A through-hole pad joins its layers (#245):** each copper layer of a PTH
-  pad is snapped on its own and the anchors are chained with ~0 Ω
-  `pad_barrel` edges (the pad drill is not parsed, so no barrel resistance —
-  ~0.3 mΩ for a 1 mm plated hole, less once a lead is soldered in). Before,
-  the pad was one node on whichever layer the snap tried first: solar_charger
-  +BATT's source J3.1 feeds U3.8 on F.Cu and U4.1 on In2.Cu with no via
-  between them, and only one sink was ever reachable — which one moved with
-  the mesh step. Now both are (2.57 / 0.70 mΩ).
-  `analyze_ac_pdn`'s plane capacitance takes its area from the same fills
-  (each rail pour on its fullest layer; `plane_area_mm2` and
-  `plane_copper_basis` on the result, a warning on an outline fallback), so it
-  shrinks by the anti-pad/relief area.
+  bound: the drop is optimistic). Islands no terminal reaches are dropped
+  (`mesh.islands_dropped`).
+  **Contacts are real copper (#270, #271).** The grid is closed (nodes on the
+  fill's edges), so a plain sheet is `ρ/t · L/W` at any step, and a pad, via or
+  track end spreads current at its own size, not at the grid cell's. A pad in a
+  thermal relief joins through the spokes the filler drew, each
+  `ρ/t · gap/width` (`thermal_relief` on the terminal); a relief with **no
+  spoke left is an open**. A via joins only the copper its ring touches, so one
+  standing in a split no longer bridges it (the old 1 mm reach did).
+  **A track over its own pour is the pour (#347)**: it adds no resistor in
+  parallel, and its current in `segment_currents` is its width's share of the
+  sheet current there. Off the pour it is a resistor as before.
+  ⚠ **A fill needs a finer grid than an outline.** Necks between anti-pads are
+  often < 1 mm; one narrower than the step breaks the island apart on the grid
+  (`mesh.islands_fragmented`, warned). The solve re-meshes at half the step
+  while a terminal reads as cut off (#239: down to 0.25 mm,
+  `_MIN_ZONE_RESOLUTION_MM`, within 10 s of meshing, `_ZONE_REFINE_BUDGET_S`),
+  then while any sink's resistance still moves by more than 5 % and the finer
+  mesh has at most 25,000 nodes (#270). `mesh.refined_from_mm` names the asked
+  step; `mesh.convergence` says how far the answer moved over the last halving
+  and warns above 5 %. `segment_currents` and the ampacity checks use the same
+  mesh (#272). solar_charger's GND settles at 0.5 mm still moving by ~8 %:
+  J1.B12→U1.35 reads 3.2 mΩ, where an independent 0.1 mm raster of the same
+  copper reads 4.0 (the other sinks are within ~10 %); +BATT J3.1→U3.8 / U4.1
+  reads 2.7 / 2.6 mΩ against 2.7 / 2.6. Where a tight pad escape
+  decides the answer, expect 10–20 %, not 1 %, on a large pour.
+  **A through-hole pad joins its layers (#245)** through its plated barrel,
+  25 µm of copper round the drilled hole over the span between layers
+  (~0.34 mΩ for a 1 mm hole through 1.6 mm); a lead soldered into the hole
+  would lower it and is not modelled.
+  A track **arc** is read as its chord (shorter than the arc, and placed on the
+  pour by where the chord runs).
+  `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
+  only where the rail's copper faces return copper: each rail-pour layer is
+  paired with the return pours above and below it, `A` is the overlap of the
+  two fills, and `d` / εr are that layer pair's own. The pairs add in parallel
+  and are listed in `plane_pairs` (largest first). Before, it was the rail's
+  whole area over the thinnest dielectric anywhere in the stack (up to 12x too
+  high over a 1.2 mm core). Blind spots: tracks and pads do not count as
+  copper, fringing is ignored, and another net's plane between the two blocks
+  the pair completely. A rail pour facing no return **pour** gets no plane
+  capacitance and no cavity, and a warning. An unfilled rail or return pour is
+  read by its outline (`plane_copper_basis`, with a warning): an upper bound.
+- **`analyze_ac_pdn` sweep, return nets and VRM (#285).** Peaks are refined, so
+  their height no longer moves with `points_per_decade` (it was good to about
+  ±15 % on a sharp peak), and every reported peak is a point of the returned
+  curve. With no `return_net` / `return_nets` every ground-named net (the power
+  tree's `classify_net`: GND, AGND, PGND …, not VSS) counts, **as one node**:
+  the impedance between split grounds is not modelled. `vrm_model: "default"`
+  marks the generic 2 mΩ + 2 nH regulator; no part data carries an output
+  impedance, so pass `vrm=`. Mounting loops come only from `cap_geometry`; the
+  board is not read for them.
 - **~~`build_pcb` emits no copper pours.~~ DONE (Phase 16 B′.2).**
   `build_pcb(generate_pours=True)` now generates pours: a ground return plane
   always (B.Cu on 2-layer, In1.Cu on ≥4-layer) and — opt-in `pour_power_planes`
@@ -145,7 +164,9 @@ is brittle, and what to revisit.
   interplane capacitance can add a PDN anti-resonance (measured: a small,
   thick-core-split 0.45 nF plane *raised* peak |Z|) — hence opt-in + grade with
   `analyze_ac_pdn`. Outline insets from the board edge by `pour_clearance_mm`
-  (0.5); a board too small to inset emits no pour. Polygon outlines pour to
+  (0.5), which is not the gap to other copper: that is `pour_copper_clearance_mm`
+  (#267; unset = the board's default clearance, and KiCad keeps the larger of it
+  and the net class's, so it only widens). A board too small to inset emits no pour. Polygon outlines pour to
   their AABB (convex/rect is the V1 case, like the Edge.Cuts emitter).
 - **`analyze_ac_pdn` plane-cap validity band — quasi-static, below the first
   cavity mode only.** The plane pair is modelled as a single lumped
@@ -176,10 +197,10 @@ is brittle, and what to revisit.
   30 × 20 mm pair (2.36 GHz) is unchanged. Blind spots: the extent is the
   **bounding box of the rail's pour outlines** (`approximate: true` for an
   L-shape, several pours, or a pour with cut-outs) — never smaller than the
-  copper, so f10 errs low and the band errs toward grading less; εr is the
-  thinnest inter-copper dielectric's, the same gap the plane-C branch uses; the
-  return plane's own extent is not read (a GND plane smaller than the rail pour
-  bounds the cavity more tightly than reported). A sweep that starts above f10
+  copper, so f10 errs low and the band errs toward grading less; εr is that of
+  the rail's main plane pair, the one with the most capacitance (#273); the
+  return plane's own extent is not read (where it covers only part of the rail
+  pour the real cavity is smaller and f10 higher than reported). A sweep that starts above f10
   has no verdict (`within_target: null`), not a pass. The slotted return-path field
   validation is now DONE (`make_return_path.py`,
   `design/openems_return_path_2026-07-13.md`); the via-fence cavity validation
@@ -188,7 +209,8 @@ is brittle, and what to revisit.
 - **`analyze_ac_pdn` plane spreading inductance to the load (#242) — closed
   form, infinite plane, below f10.** With `load_ref` (or `load_at_mm`) every
   cap's branch gains `L = (μ0·d/2π)·ln(s²/(r_cap·r_load))`: the via-to-via
-  inductance through the plane pair, with `d` the plane-pair gap and `s` the
+  inductance through the plane pair, with `d` the gap of the rail's main pair
+  (`plane_pairs[0]`; further pairs in parallel would lower it) and `s` the
   distance from the cap's rail pad to the **nearest** load rail pad. Each cap
   reports `load_sep_mm` and `spreading_l_h` (already inside `esl_h`). Moving a
   cap from 2 mm to 40 mm over a 0.1 mm gap adds `(μ0·d/π)·ln 20` = 120 pH.
@@ -250,9 +272,17 @@ is brittle, and what to revisit.
   fill void left by island removal or a thermal pattern still counts). Another
   net's pour IS an obstacle (its stored fill, else its outline): measured on
   solar_charger, a GND via dropped inside a stale `+BATT` fill is loaded by
-  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. The
-  same holds for a via touching a foreign track; only via-on-via overlap is
-  reported (`shorting_items`). ~~openEMS field validation pending~~ → the
+  KiCad 10 on `+BATT` — zero DRC errors, the stitch silently a power via. A via
+  touching a foreign track keeps its net on KiCad 10.0.9, but bare DRC reports no
+  error there either; only via-on-via overlap is (`shorting_items`). Since #264
+  the via-writing tools (`add_return_path_vias`, `generate_rf_fence`,
+  `stitch_planes`, `route_planes`, `repair_planes`) read their output back
+  (`core.via_net_check`: a kicad-cli re-save plus declared-net geometry) and
+  return `ok: False`, `error: "via_net_changed"`. ⚠ `verify=False` (return path:
+  `verify_nets=False`) leaves it out. `ipc_add_via` runs it on the live board's text
+  after its commit, a batch once in `ipc_end_batch` (`run_drc=False` skips both);
+  tested on a fake board with a real kicad-cli, not yet against a live KiCad. `generate_rf_fence` picks its sites with the same `SiteChecker` (#265),
+  except that a foreign pour with no stored fill does not block a fence via. ~~openEMS field validation pending~~ → the
   return-path *physics* is now openEMS-validated (issue SR-91,
   `design/openems_return_path_2026-07-13.md`): a signal trace crossing a finite
   slot in its reference plane shows **frequency-growing insertion loss** (return-
@@ -768,8 +798,12 @@ is brittle, and what to revisit.
   feature the fundamental shows as depends on the feed tap (SR-1056 measured a
   dip with no crossing from one tap and a crossing with no dip from another),
   and in a lossless model Prad = Pacc so radiated power cannot pick a mode.
-  The resonance reported is the nearest candidate of ANY kind — that is the
-  diagnostic a retune needs, not the bar. ⚠ An unhealthy engine verdict or a
+  The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
+  the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
+  or deeper, 3 dB clear on both sides, #359) when there is one, so a wide
+  match can pass with `resonance.detuning_pct` past the tolerance. With no
+  genuine dip the two are the same feature, and it may be an anti-crossing;
+  a dip cut off by the end of the sweep is not called genuine. ⚠ An unhealthy engine verdict or a
   rig failure (|S11| > 0 dB) is a refusal, never a pass. ⚠ Efficiency is not
   gated. **The recipe now takes tan δ from the board's own stackup (SR-1182)** —
   `parse_stackup` used to read `epsilon_r` and silently drop the
@@ -1742,18 +1776,19 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **Footprint setters.** `FootprintInstance.orientation = Angle.from_degrees(...)` and `.layer = BoardLayer.BL_B_Cu` both commit cleanly through `board.update_items() + push_commit()`. No `refill_zones()` needed for layer changes on pad-only footprints (the passive caps we tested).
 - **Track construction.** `Track()` default-constructs; assign `.start`, `.end` (both `Vector2`), `.layer` (BoardLayer int), `.width` (nanometers), `.net` (a `Net` obtained via `board.get_nets()`), then pass to `board.create_items(...)`. Returns the wrapper list with server-assigned KIIDs.
-- **Via construction.** `Via()` default-constructs but leaves `padstack.proto` zero-valued. Workaround: copy from an existing via — `v.padstack.proto.CopyFrom(sample_via.padstack.proto)` — then mutate `padstack.drill.start_layer` / `end_layer` and set `.type` to `VT_THROUGH` or `VT_BLIND_BURIED`. Copies diameter + drill size from the seed, so they MUST be overwritten — until #247 they were not, and the new via silently carried the seed's size while the result reported the netclass size. kipy 0.9.3's `Via()` now builds a normal padstack (F.Cu template, F.Cu→B.Cu drill) with zero size and `PSS_UNKNOWN` shape.
+- **Via construction.** Set `.position`, `.net` and `.type` (`VT_THROUGH` / `VT_BLIND_BURIED`) first — the `type` setter writes the drill span — then write the whole `padstack` proto. Don't `CopyFrom` another via's padstack: it carries that via's size, fill/cap, tenting and layer set (#247, #279). kipy 0.9.3's `Via()` builds a normal padstack (F.Cu template, F.Cu→B.Cu drill) with zero size, `PSS_UNKNOWN` shape and no `layers`.
 - **Net lookup.** `board.get_nets()` returns a `Sequence[Net]`; no name-indexed lookup, we iterate.
 - **Netclass defaults.** `board.get_netclass_for_nets(net)` returns `{net_name: NetClass(...)}` with `track_width`, `via_diameter`, `via_drill` as nanometer ints. Good source for reasonable defaults.
 - **ID round-trip.** `Track().id.value` and `Via().id.value` are the UUID strings we expose across the API surface. `board.remove_items(item)` takes the wrapper object directly; `remove_items_by_id` takes the KIID proto. Either works.
 
 ### Known Phase 1 limitations
 
-- **`add_via` seed dependency (reduced, #247).** The padstack STRUCTURE is still copied from an existing via when the board has one (a via on the same net preferred), but the diameter and drill are always overwritten with the explicit `diameter_mm`/`drill_mm`, else the netclass via size, else 0.45/0.30 mm (`size_source: "explicit" | "netclass" | "default"`, per number in `size_sources`). The reported `diameter_nm`/`drill_nm` are read back from the created via (from the board by id when unbatched, `size_read_from: "board"`; from the `create_items` reply when batched), and `size_matches_request` + a warning flag any difference from the request. With no via on the board, kipy's default padstack is completed with a circular pad and drill (`padstack_source: "fresh"`) — covered by mocked-kipy unit tests only (`kicad_mcp/tests/test_ipc_add_via_size_247.py`), not yet against a live KiCad. The seed's other padstack properties (fill/cap flags, tenting, `layers`, zone settings) are still inherited from whichever via seeds it.
+- **`add_via` builds its padstack from its arguments (#247, #279) — checked with real kipy protobuf objects, not yet against a live KiCad.** Nothing is copied from a via on the board (`padstack_source` is always `"fresh"`). Size: explicit `diameter_mm`/`drill_mm`, else the netclass via size, else 0.45/0.30 mm (`size_source`, `size_sources`). `tented` / `filled` / `capped` are `true`, `false` or unset = KiCad's `*_FROM_DESIGN_RULES` (board setup); plugging, covering and paste are always left to the board setup, zone connection to the zone, and unused annular rings are kept. The padstack layers are the enabled copper layers of the span; a span that names a layer the board does not have, a non-copper layer, or one layer twice is refused. `created[0]` reads back size, type, padstack layers and flags from the created via (from the board by id when unbatched, `size_read_from: "board"`; from the `create_items` reply when batched), and any difference from an explicit request is a warning. A microvia (`VT_MICRO`) cannot be requested. `test_solar_charger.py::test_ipc_add_via_on_a_board_with_no_vias` is the live check; it skips unless a via-less board is open.
+- **Track widths say where they came from (#279).** `add_track` and `reroute_net` return `width_source` (`explicit` | `netclass` | `default`); the 0.2 mm fallback also warns. `width_nm` is read from the `create_items` reply, `requested_width_nm` is what was sent.
 - **`reroute_net("straight_line")` is a demonstration placeholder.** It chains pads in whatever order `get_items_by_net` returns them, ignoring obstacles and layer topology. Intended as "let the agent see what DRC says" not as a routing algorithm. Real routing still goes through Freerouting (Phase 6a).
 - **`rotate_footprint` is relative** (matches the `rotate by 90°, then rotate back` verb). For absolute-set semantics the caller reads `list_footprints` first and computes the delta. `move_footprint`, by contrast, takes absolute coordinates. The asymmetry is intentional but worth remembering.
 - **One DRC run per mutation.** Every mutation spawns `kicad-cli pcb drc` before and after. At ~1s/run, a ten-cap placement sweep burns ~20s of DRC time unbatched. Phase 2 collapsed it: `ipc_begin_batch` + `batched=True` on each mutation defers DRC to one before/after pair at `ipc_end_batch`.
-- **Zones are not refilled, and the `drc_delta` is graded against the stale fill (#248).** Track/via adds on a net with a filled zone would require `board.refill_zones()` to re-knit the pour; neither the mutation nor the before/after DRC snapshots refill (`cli.drc` runs with `refill_zones=False`). So the delta is *not* what KiCad will report on the real board: a track through a foreign pour's stored fill is a new `clearance` error that a refill would carve away, and a part moved off a pour keeps whatever the stale fill touched. Separately, a violation is keyed by its full JSON (coordinates included), so every pre-existing violation on a moved footprint shows as one removed plus one added. Both are #248; until it lands, confirm a suspicious delta with a DRC after a refill (`kicad-cli pcb drc --refill-zones` on a saved copy).
+- **`drc_delta` is graded after an in-memory zone refill (#248); the open board itself is not refilled.** Both DRC snapshots run with `--refill-zones` when the board text has a `filled_polygon` (`drc_delta.refilled`, `zones_refilled` on each report; `board_summary`'s DRC counts follow, with `drc_summary.refilled`). It costs about 1 s more per snapshot on solar_charger (42 fills). The refill is on the temp copy: the PCB Editor keeps showing the stale pour until the user presses B, and a board whose zones were never filled is graded unfilled. Violations are matched by type, severity and item uuids: one that only changed position or measured value is under `moved` with both readings — read `changed`, a `description` change can be a *smaller* clearance — and an open that kicad-cli redraws between other endpoints of the same net is `moved` too (`changed: ["endpoints"]`). Verified with kicad-cli on board copies; the same tests against a live PCB editor skip unless one is open.
 - **No coordinate snapping.** User-provided mm coordinates go through `Vector2.from_xy_mm` which is a float→nm cast. Sub-nm rounding is handled by protobuf. No grid snap to the project's design grid — if the agent places a track at (1.23456, 2.34567) mm, that's what ends up in the file.
 
 ---
@@ -1772,11 +1807,11 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 ### Known Phase 3 limitations
 
 - **No spatial indexing.** `find_footprints(in_rect_mm=...)` and `describe_region` loop over all footprints and all tracks. Fine for solar_charger's 115 footprints + 1181 tracks (~30ms). Boards with thousands of parts would need an R-tree or grid index.
-- **`describe_region` only checks track endpoints, not full segment intersection.** A track that crosses *through* the rect without either endpoint inside is missed. Correct fix is a segment-vs-rect clip test; defer until the limitation bites.
-- **`describe_region` skips zones entirely.** Zone bboxes are polygonal and their "intersection with a rect" is not well-defined at the bbox level. Agent almost never wants zones in a spatial query anyway; add if it bites.
+- **`describe_region` tests copper, not clearance.** Tracks, arcs and vias are tested at their full width and zones by outline and fill (#249), but footprints still by bounding box, and pads are not listed on their own. An empty result means no copper in the rect, not that a part there would clear its neighbours.
+- **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
+- **`diff_boards` pairs footprints by uuid, then by reference.** A footprint deleted and re-added under another reference has a new uuid, so it is `removed` + `added`, not `renamed`.
+- **`diff_gerbers_vs_pcb` reads Excellon drill files only (#282).** Holes are paired with drill hits by position, size, plating and layer pair; gerber-format (X2) drill files are not read, so such a bundle fails as having no drill file. With gerbonara installed, an Excellon file with trailing zeros suppressed is refused by gerbonara (decimal, the KiCad default, is fine).
 - **A placement plan is `build_pcb`'s plan, and its verdict is the placer's (#370).** `plan_placement` alone does not see what `build_project` adds on top — layout-recipe anchors, recipe keep-outs, placer overrides — and on a recipe build every part of its plan is elsewhere than the board (7 of 7 on `max38641`); pass `build_project_options` (`plan_project_placement`, #381) and the plan is the board. A board built from a plan with `placement_plan=` has the planned poses and copper, but the reference-silk de-overlap pass runs only with the placer, so a `Reference` text can sit at its default offset (3 texts on that recipe board, none on the four guard boards). Its `collisions` are the pairs KiCad DRC would report (26 of 26 against `check_placement` on 48 agent boards), but `check_placement` on the emitted board is still the legality authority: the plan knows catalog and library footprints the way the placer does, not the board file's drawn graphics. Only a DECLARED `decouples` cap past 3 mm warns; an undeclared bypass cap is measured to the nearest IC pin on its rail and listed in `measured`, because at 3 mm that measure flagged every board of the corpus. `edge_connector` and `keep_together` check declared intent only and no corpus spec declares either. `autoroute`'s preflight is geometric (no KiCad DRC) and by default only reports: hand-laid reference boards overlap courtyards on purpose.
-- **`diff_boards` compares footprints, segments and vias only (#250).** It compares footprint placements by reference, `(segment …)` tuples and `(via …)` tuples; the segment and via tuples carry the net name (`queries.py`), so two nets swapped under the same track pattern do register. What it does not see, while still answering `ok: true` with zero counts: arc tracks, zones, pad nets (a `sync_board_to_schematic` re-net), a footprint swapped or re-valued in place, the board outline and other `gr_*` items; segments are a `set`, so a duplicated segment never shows. All tracked in #250.
-- **`diff_boards` match-by-reference.** A footprint renamed from R29 → R99 shows as `removed: R29, added: R99` rather than `renamed`. No KIID-level matching because `.kicad_pcb` files keep footprint UUIDs in the `(uuid ...)` sub-node and we don't parse that yet. Adding UUID match is cheap if the "renamed vs replaced" distinction turns out to matter (proposed in #250).
 
 ### `schematic_to_spec` — an existing schematic as a spec (#157)
 
@@ -2757,7 +2792,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **Regulator identification is name-pattern based.** Missing an IC whose value doesn't match the regex (e.g. a regulator with an uncommon naming scheme) will leave it out of the tree. Workaround: add explicit annotation or extend `REGULATOR_VALUE_PATTERNS`.
 - **USB-C port controllers have bidirectional pins** tagged `pintype=power_in` even for pins that can act as outputs (DFP mode). Our regulator-output override catches TPS25810's case by name pattern, but this could mis-handle unusual roles.
 - **A rail whose loads are not `power_in` pins reads 0 consumers.** `+3V0_Display` on solar_charger shows `consumer_count: 0`. The cause is not name matching (as this entry used to say): all nine nodes on the rail are found. `build_power_tree` counts only pins whose function is `power_in` (`power_tree.py`), and that rail's loads are connector pins (J5, J6 — the display sits off-board) plus passives and a test point; the only IC on it is the source, U7 (pin 6 `power_out`). Cosmetic; doesn't affect causality.
-- **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. What it still does not judge: a node listed in two steps is a warning and its LAST step is the one checked; the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is neither required nor accepted — naming it reads as `unknown`.
+- **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. Since #276 the input is judged too: a node listed twice, an entry with no integer `step` or no list of `nodes`, and a cyclic graph (`cycles` names the members, as `derive_boot_sequence` does) are violations, and nothing about the proposal's shape raises. What it still does not judge: the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is not required, and naming it still fails — under `coverage.unknown_to_graph`, apart from a typo, but the check cannot tell a missed regulator from a passive that takes no part in power-up. Pseudo-nodes (`EXT_SOURCE`, `HW_PULL`, `RAIL`) are listed under `coverage.pseudo`; their step is not checked.
 
 ---
 
@@ -2776,8 +2811,20 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   generic diodes (`Device:D` to both rails) or a plain zener is not recognised;
   give the part `role: "protection"` in the spec, or waive the pin. An IC's
   internal ESD cells never count.
-- **No rating check.** A recognised clamp counts whatever its working voltage,
-  capacitance or IEC 61000-4-2 level — a 24 V TVS on a 3.3 V line passes.
+- **The rating check is working voltage only (#252).** Each credited clamp gets
+  `rating.verdict`: `below_line` (error), `far_above_line` (warning), `ok`, or
+  `unchecked` when either voltage is unknown — counted in `ratings_unchecked`,
+  never a pass. Capacitance and IEC 61000-4-2 level are still not read. The
+  clamp's voltage comes from `ratings.voltage_v`, a `VRWM` property, or part
+  numbers that state it: SMAJ / SMBJ / SMCJ / SMDJ / SMF, P4KE / P6KE / 1.5KE
+  (A grade; the name is the *breakdown* voltage, x 0.855), Nexperia
+  PESD`n`V / PTVS`n`V, onsemi ESD9B5.0-style. USBLC6, TPD4E05, PRTR5V0, SP05xx
+  and RClamp are `unchecked` until declared: their digits are not the working
+  voltage, or not reliably. The line voltage is nominal, from the net name
+  (`VBUS` reads 5 V, so a USB-PD port negotiating more must be judged by hand;
+  `VBAT` states none), a pull-up, or the one supply of the ICs directly on the
+  line. The last is the IC's bound, not a level: a 3.3 V clamp on USB data into
+  a 5 V MCU warns, and line transceivers (RS-232/485, CAN, LIN) are skipped.
 - **No placement check.** A clamp three series parts or 40 mm of trace away
   from the pin is worth less; the report gives `hops` and `via`, not distance.
   The walk crosses a resistor only when its value parses and is <= 1 kΩ.
@@ -2797,8 +2844,9 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ## Requirements trace — what the JSON file does and does not prove (SR-2591)
 
 `trace_requirements` / `record_trace_check` / `report_requirements_trace` keep
-one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.1.schema.json`;
-1.1 adds `evidence.design_inputs`, and a 1.0 file is a valid 1.1 file)
+one JSON file (`kicad_mcp/traceability/schema/requirements_trace-1.2.schema.json`;
+1.1 added `evidence.design_inputs`, 1.2 its `covers`; a 1.0 or 1.1 file is a
+valid 1.2 file)
 linking requirement → check → evidence. What it cannot do:
 
 - **It does not run or re-run anything.** `record_trace_check` stores the field
@@ -2837,10 +2885,18 @@ linking requirement → check → evidence. What it cannot do:
   project-directory paths in the check's `parameters` (top level and one
   level in), else the trace's `project.path`. A project directory is every
   `.kicad_sch` and `.kicad_pcb` directly in it, re-listed by the report, so
-  an added sheet counts; a single named file is that file only (a DRC on the
-  `.kicad_pcb` is not staled by a schematic edit). Not hashed:
-  `.kicad_pro` / `.kicad_prl` (KiCad rewrites them on open), library
-  symbols and footprints, design files in sub-directories. A check whose
+  an added sheet counts; a single named file does not bring in the other kind
+  (a DRC on the `.kicad_pcb` is not staled by a schematic edit). Since #256
+  each file also brings what grades it: a schematic, every sheet it reaches
+  through `Sheetfile` in any directory; a board, its same-stem `.kicad_dru`;
+  both, the same-stem `.kicad_pro`'s grading settings (board rules, severities,
+  exclusions, net classes, ERC settings — hashed as canonical JSON, so view
+  state, colours and presets do not count). That extract is one hash: a net
+  class edit also stales an ERC recorded on the schematic, and a KiCad save
+  that writes out defaults the file did not hold is a change. A check recorded
+  before #256 is still compared on its own files only, so it does not go stale
+  by itself; the report names it in `design_rules_not_recorded` until it is
+  recorded again. Not hashed: `.kicad_prl`, library symbols and footprints. A check whose
   parameters name no design and whose trace has no project is listed under
   `design_not_recorded` and cannot go stale this way.
 - **Parent requirements roll up, nothing else is inferred.** A requirement
@@ -2983,17 +3039,19 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
-- **§6 — call limits ("number of calls assigned to you").** `_RateLimiter`
-  enforces 30/min + 1000/day by default (constructor-overridable to the key's
-  actual quota): per-minute blocks until a slot frees, daily raises
-  `MouserRateLimitError`. A naive per-part BOM loop inside one backend will
-  hit these. **But the window is per `MouserBackend` instance, and every MCP
-  tool builds a fresh one per call** (`find_parts_mouser`,
-  `lookup_parts_mouser`, `price_bom_mouser`, `generate_part_from_mouser`, and
-  the registry / triage / sourcing paths), so across calls neither limit is
-  enforced: an agent calling `find_parts_mouser` 50 times in a minute is never
-  throttled, and the daily ceiling never trips. Watch the key's quota yourself
-  until #255 lands a per-key limiter.
+- **§6 — call limits ("number of calls assigned to you").** Enforced per API
+  key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
+  (constructor-overridable to the key's actual quota), counted over every
+  `MouserBackend`, thread and MCP call. The per-minute ceiling blocks until a
+  slot frees (the tools report `rate_limit_waited_s`); the daily one fails with
+  `rate_limited: true`. Call times (nothing else; the key only as a SHA-256)
+  persist in `~/.cache/kicad_mcp/mouser_rate/`, so a server restart or a
+  second server on this machine does not reset the count;
+  `SILKROUTE_MOUSER_RATE_STATE` moves the directory or turns the file `off`.
+  **Not covered:** the same key used on another machine or by another program;
+  an unwritable cache directory (the count is then per process); Windows has no
+  lock on the file, so two servers racing can under-count. The day is a rolling
+  24 h, which may not be how Mouser resets it.
 - **§1 / §5 — attribution + keep sources distinct.** Every listing's `to_dict`
   carries `source="mouser"` + an explicit `ATTRIBUTION` string and passes the
   product/datasheet links through untouched (§5 forbids obscuring them);
@@ -3326,7 +3384,10 @@ held at the same arm floor (`height_steps[i].arm_floor_clamped`).
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
 covered / uncovered spans of a declared `band_hz` at `s11_max_db`, edges
 interpolated between sweep points — and with a band declared `best` ranks on
-coverage ahead of resonance-at-f0. Two limits stay:
+coverage ahead of resonance-at-f0. `edges_at_bar_hz` / `bandwidth_at_bar_hz`
+run past the band to the antenna's own edges (#287; verdicts recorded earlier
+hold the width clipped to the band); `bandwidth_clipped_by_sweep` marks a
+width that reaches the end of the sweep, a lower bound. Two limits stay:
 
 - **The tuner's coverage is read on the tuner's rig.** The sweep grid is
   `resolution.sweep_grid_pct` of f0 (0.4 % at the defaults, raised for a finer

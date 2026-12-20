@@ -226,8 +226,10 @@ re-gated with `rules_only=True` first.
   `covered_spans_hz` / `uncovered_spans_hz` with interpolated edges,
   `covered_frac`, `worst_db` at `worst_f_hz`, `edges_at_bar_hz` around f0 and
   `summary`. The same block is on every `history` row (`covered_frac`,
-  `worst_db`) and on the gate (`coverage`, whose `bandwidth_at_bar_hz` is the
-  old width with its edges beside it). `match` — `on_frequency`,
+  `worst_db`) and on the gate (`coverage`). `bandwidth_at_bar_hz` and its
+  edges run past the band to where the match ends, so edges minus band is the
+  detuning margin; `bandwidth_clipped_by_sweep` marks a lower bound (#287).
+  `match` — `on_frequency`,
   `bar_met_at_f0`, `r_within_tol`, `band_covered`, `met`.
 - The series reactance: `z_at_f0_ohm` is `[R, X]`; `resonance.x_at_res_ohm`
   is X at the dip, the number the arm cannot fix. An ideal series element at
@@ -346,8 +348,9 @@ re-gated with `rules_only=True` first.
   the default; `passed` / `s11` / `coverage` are then the matched port's and
   `bare` keeps the raw one, SR-2415). The eval grader records `passed_on`;
   whether a lumped PASS counts is the scenario's `lumped_match_allowed`
-  (default true). `s11.in_band_max_db` against the bar, `resonance` against
-  `resonance_tol_pct`, `refused_on` (`rig` vs `antenna`), `engine_health`,
+  (default true). `s11.in_band_max_db` against the bar, `nearest_feature`
+  against `resonance_tol_pct`, `resonance` (the |S11| dip when there is a
+  genuine one; its `detuning_pct` is what a retune corrects, #359), `refused_on` (`rig` vs `antenna`), `engine_health`,
   `timestep_budget`, and `mesh_cell` (SR-2274) — the cell the verdict was read
   on, `lambda_over_cell`, the rule's cell, every re-mesh the budget clamp
   spent (`attempts`) and the `cell_at_rule` control.

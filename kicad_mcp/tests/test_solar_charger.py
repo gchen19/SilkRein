@@ -130,7 +130,8 @@ def test_ipc_move_footprint_roundtrip():
             assert kind in delta["by_kind"]
             d = delta["by_kind"][kind]
             for key in ("before_count", "after_count", "added_count",
-                        "removed_count", "unchanged_count", "added", "removed"):
+                        "removed_count", "moved_count", "unchanged_count",
+                        "added", "removed", "moved"):
                 assert key in d
         print(
             f"R29 moved: drc totals before={delta['totals']['before']} "
@@ -221,6 +222,8 @@ def test_ipc_add_and_delete_track():
         assert c["net"] == "GND"
         assert "F_Cu" in c["layer"]
         assert c["width_nm"] > 0
+    assert res["width_source"] in ("netclass", "default")
+    assert res["width_nm"] == res["requested_width_nm"] == created[0]["width_nm"]
     ids = [c["id"] for c in created]
     print(f"add_track: {len(ids)} segments, first id={ids[0][:8]}")
 
@@ -228,6 +231,39 @@ def test_ipc_add_and_delete_track():
         d = ipc.delete_track(track_id, run_drc=False)
         assert d["ok"], d.get("reason")
         assert d["deleted"]["id"] == track_id
+
+
+def test_ipc_add_track_through_the_gnd_pour_is_graded_after_a_refill():
+    """#248: against the stored fill this track is a clearance error; on the board
+    KiCad would make, the GND pour is carved round it. It is 1.5 mm from every pad,
+    via and F.Cu track. It ends in the pour, so it does dangle and is an open: those
+    are real and the only things it may add."""
+    _require_ipc()
+    res = ipc.add_track(net="VBUS", layer="F.Cu", points_mm=[[149.5, 89.0], [150.5, 89.0]])
+    try:
+        assert res["ok"], res.get("reason")
+        delta = res["drc_delta"]
+        assert delta["refilled"] is True
+        added = [v for k in delta["by_kind"].values() for v in k["added"]]
+        assert {v["type"] for v in added} <= {"track_dangling", "unconnected_items"}, added
+    finally:
+        for t in res.get("created", []):
+            ipc.delete_track(t["id"], run_drc=False)
+
+
+def test_ipc_nudging_a_part_moves_its_violations():
+    """#248: R29 carries a ``lib_footprint_mismatch``; 0.1 mm must not re-add it."""
+    _require_ipc()
+    r29 = next(f for f in ipc.list_footprints()["footprints"] if f["reference"] == "R29")
+    res = ipc.move_footprint("R29", r29["x_mm"] + 0.1, r29["y_mm"])
+    try:
+        assert res["ok"], res.get("reason")
+        kind = res["drc_delta"]["by_kind"]["violations"]
+        assert kind["added_count"] == 0, kind["added"]
+        assert kind["moved_count"] >= 1
+    finally:
+        restore = ipc.move_footprint("R29", r29["x_mm"], r29["y_mm"], run_drc=False)
+        assert restore["ok"], restore.get("reason")
 
 
 def test_ipc_add_track_bad_net():
@@ -262,6 +298,34 @@ def test_ipc_add_and_delete_via():
     d = ipc.delete_via(v["id"], run_drc=False)
     assert d["ok"], d.get("reason")
     assert d["deleted"]["id"] == v["id"]
+
+
+def test_ipc_add_via_on_a_board_with_no_vias():
+    """#279: the padstack kipy's bare ``Via()`` becomes must survive a real KiCad.
+
+    Open any board WITHOUT vias that has a net (a scratch copy) to run this one.
+    """
+    _require_ipc()
+    board, err = ipc._connect_board()
+    assert err is None, err
+    if list(board.get_vias()):
+        pytest.skip("the open board has vias; open one without any")
+    net = next((n.name for n in board.get_nets() if n.name), None)
+    if net is None:
+        pytest.skip("the open board has no named net")
+    res = ipc.add_via(net, "F.Cu", "B.Cu", 200.0, 210.0, run_drc=False,
+                      diameter_mm=0.6, drill_mm=0.3, filled=False, capped=False)
+    try:
+        assert res["ok"], res.get("reason")
+        assert res["size_read_from"] == "board" and res["size_matches_request"]
+        assert (res["diameter_nm"], res["drill_nm"]) == (600_000, 300_000)
+        assert "warnings" not in res, res["warnings"]
+        v = res["created"][0]
+        assert v["type"] == "VT_THROUGH" and v["net"] == net
+        assert v["filled"] is False and v["capped"] is False
+    finally:
+        for v in res.get("created", []):
+            assert ipc.delete_via(v["id"], run_drc=False)["ok"]
 
 
 def test_ipc_add_via_bad_layer():

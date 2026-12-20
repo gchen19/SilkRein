@@ -180,13 +180,18 @@ def _design_of(state: dict) -> list[dict]:
 def _design_lists(cur: list[dict], states: dict[str, dict]) -> dict:
     """``design_changed``: current checks whose design moved on since they
     were recorded (SR-2644); ``design_not_recorded``: current checks that carry
-    no design snapshot, so a design change cannot stale them."""
+    no design snapshot, so a design change cannot stale them;
+    ``design_rules_not_recorded``: those whose snapshot predates #256, so a rule
+    or sub-sheet edit does not stale them until the check is recorded again."""
     return {
         "design_changed": [_brief(c, files=[{k: v for k, v in p.items() if k != "reason"}
                                             for p in _design_of(states[c["id"]])])
                            for c in cur if _design_of(states[c["id"]])],
         "design_not_recorded": [c["id"] for c in cur
                                 if not c["evidence"].get("design_inputs")],
+        "design_rules_not_recorded": [
+            c["id"] for c in cur if c["evidence"].get("design_inputs")
+            and not c["evidence"]["design_inputs"].get("covers")],
     }
 
 

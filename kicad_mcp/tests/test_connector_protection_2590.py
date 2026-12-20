@@ -62,6 +62,11 @@ def _pins(rep: dict, ref: str) -> dict[str, dict]:
     return {p["pin"]: p for p in conn["pins"]}
 
 
+def _credited(pin: dict) -> list[dict]:
+    """The pin's protection without the clamp ratings (#252 tests those)."""
+    return [{k: v for k, v in p.items() if k != "rating"} for p in pin["protection"]]
+
+
 def _flagged(rep: dict) -> set[tuple[str, str]]:
     return {(u["ref"], u["pin"]) for u in rep["unprotected"]}
 
@@ -77,7 +82,7 @@ def test_fixture_with_its_esd_array_is_clean(base_spec):
     pins = _pins(rep, "J1")
     for pin in ("A6", "B6", "A7", "B7", "A4", "B9"):
         assert pins[pin]["status"] == "protected"
-        assert pins[pin]["protection"] == [
+        assert _credited(pins[pin]) == [
             {"ref": "U2", "kind": "esd_array", "hops": 0, "via": [],
              "net": pins[pin]["net"]}]
     assert pins["A6"]["name"] == "D+" and pins["A7"]["name"] == "D-"
@@ -239,7 +244,7 @@ def _array_on_mcu_side(spec: dict, r_value: str = "27R") -> dict:
 def test_protection_behind_a_series_resistor_counts_and_says_so(base_spec):
     rep = _run(_array_on_mcu_side(base_spec))
     assert rep["error_count"] == 0
-    assert _pins(rep, "J1")["A6"]["protection"] == [
+    assert _credited(_pins(rep, "J1")["A6"]) == [
         {"ref": "U2", "kind": "esd_array", "hops": 1, "via": ["R1"],
          "net": "USB_DP"}]
     assert rep["walk"]["max_series_hops"] == 2
@@ -277,9 +282,9 @@ def test_walks_through_a_ferrite_and_a_common_mode_choke(base_spec):
     assert rep["error_count"] == 0
     pins = _pins(rep, "J1")
     assert {"ref": "D1", "kind": "tvs", "hops": 2, "via": ["L1", "FB1"],
-            "net": "USB_DP"} in pins["A6"]["protection"]
+            "net": "USB_DP"} in _credited(pins["A6"])
     assert {"ref": "D2", "kind": "tvs", "hops": 1, "via": ["L1"],
-            "net": "USB_DM"} in pins["A7"]["protection"]
+            "net": "USB_DM"} in _credited(pins["A7"])
 
 
 def test_a_fuse_protects_a_power_pin_not_a_signal(base_spec):
@@ -407,6 +412,7 @@ def test_solar_charger_baseline(solar):
     into the TPS25810; J1 (the input port) leaves D+/D- on the receptacle and
     CC on 5.1 k, so only its VBUS is exposed."""
     assert solar["source"] == "project" and solar["protection_parts"] == []
+    assert solar["clamp_ratings"] == [] and solar["ratings_unchecked"] == 0
     assert [c["ref"] for c in solar["connectors"]] == ["J1", "J2"]
     assert all(c["basis"] == "inferred" for c in solar["connectors"])
     errors = {(u["ref"], u["pin"], u["name"]) for u in solar["unprotected"]

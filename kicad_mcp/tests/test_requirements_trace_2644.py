@@ -3,7 +3,7 @@
 * **design staleness**: a check records the design files it ran against
   (``evidence.design_inputs``); editing, removing or adding a sheet afterwards
   makes the evidence ``stale`` with ``design_changed`` — and touching only the
-  ``.kicad_pro`` (KiCad rewrites it on open) does not;
+  ``.kicad_pro``'s view state (KiCad rewrites it on open) does not;
 * **ReqIF import**: our export → :func:`import_reqif` → a new trace has the
   same requirements (same ``text_sha256``), the same hierarchy and the same
   verifies links; a DOORS-shaped document (XHTML text, numeric ForeignID, no
@@ -72,17 +72,19 @@ def _rec(trace, path, **kw):
 
 # --- (1) design-file staleness ----------------------------------------------
 
-def test_a_project_in_parameters_is_hashed_without_its_kicad_pro(tmp_path):
+def test_a_project_in_parameters_is_hashed_without_its_view_state(tmp_path):
     proj = _project(tmp_path / "brd")
     trace, path = _trace(tmp_path)
     check = _rec(trace, path, parameters={"project_path": str(proj / "brd.kicad_pro")})
     di = check["evidence"]["design_inputs"]
     assert di["source"] == "parameters" and di["roots"] == ["brd"]
     assert [f["path"] for f in di["files"]] == [
-        "brd/brd.kicad_pcb", "brd/brd.kicad_sch", "brd/power.kicad_sch"]
-    assert {f["category"] for f in di["files"]} == {"design"}
-    assert trace["schema_version"] == "1.1"
-    tr.save(trace, path)                                  # validates against 1.1
+        "brd/brd.kicad_pcb", "brd/brd.kicad_pro", "brd/brd.kicad_sch",
+        "brd/power.kicad_sch"]
+    assert [f["category"] for f in di["files"]] == [
+        "design", "design_rules", "design", "design"]
+    assert trace["schema_version"] == "1.2"
+    tr.save(trace, path)                                  # validates against 1.2
     rep = tr.evaluate(trace, path)
     assert rep["ok"] is False and rep["stale"] == [] and rep["design_changed"] == []
     assert rep["design_not_recorded"] == []
@@ -139,7 +141,7 @@ def test_trace_project_is_the_fallback_and_design_files_overrides(tmp_path):
     named = _rec(trace, path, tool="x", design_files=[str(proj / "brd.kicad_sch")])
     assert named["evidence"]["design_inputs"]["source"] == "design_files"
     assert [f["path"] for f in named["evidence"]["design_inputs"]["files"]] == [
-        "brd/brd.kicad_sch"]
+        "brd/brd.kicad_pro", "brd/brd.kicad_sch"]
     none = _rec(trace, path, tool="y", design_inputs=None)
     assert "design_inputs" not in none["evidence"]
     assert tr.evaluate(trace, path)["design_not_recorded"] == ["CHK-0003"]
@@ -177,7 +179,7 @@ def test_the_mcp_seam_records_and_reports_a_design_change(tmp_path):
         "trace_path": path, "tool": "run_drc", "result": {"violations": []},
         "verdict_field": "violations.len()", "pass_when": {"op": "eq", "value": 0},
         "parameters": {"pcb_path": str(proj / "brd.kicad_pcb")}, "requirement_ids": ["R-1"]})
-    assert rec["ok"] and rec["design_files"] == ["brd/brd.kicad_pcb"]
+    assert rec["ok"] and rec["design_files"] == ["brd/brd.kicad_pcb", "brd/brd.kicad_pro"]
     assert not any("no design file" in w for w in rec["warnings"])
     (proj / "brd.kicad_pcb").write_text("(kicad_pcb rerouted)\n")
     rep = _call("report_requirements_trace", {"trace_path": path})
@@ -197,7 +199,7 @@ def test_solar_charger_copy_goes_stale_when_its_board_is_edited(tmp_path):
     check = _rec(trace, path, parameters={"project_path": str(proj / "solar_charger.kicad_pro")})
     names = sorted(Path(f["path"]).name for f in check["evidence"]["design_inputs"]["files"])
     assert names == sorted(f.name for f in proj.iterdir()
-                           if f.suffix in (".kicad_sch", ".kicad_pcb"))
+                           if f.suffix in (".kicad_sch", ".kicad_pcb", ".kicad_pro"))
     assert tr.evaluate(trace, path)["stale"] == []
     pcb = proj / "solar_charger.kicad_pcb"
     pcb.write_text(pcb.read_text().replace("(layers", "(layers ", 1))
@@ -209,7 +211,7 @@ def test_collect_reads_one_level_into_parameters_only(tmp_path):
     proj = _project(tmp_path / "brd")
     trace, path = _trace(tmp_path)
     assert DI.collect(trace, path, {"a": {"b": {"c": str(proj)}}}) is None
-    assert DI.collect(trace, path, {"a": [str(proj / "brd.kicad_sch")]})["files"][0][
+    assert DI.collect(trace, path, {"a": [str(proj / "brd.kicad_sch")]})["files"][-1][
         "path"] == "brd/brd.kicad_sch"
 
 

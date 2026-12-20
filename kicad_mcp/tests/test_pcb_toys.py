@@ -25,6 +25,7 @@ import json
 
 import pytest
 
+from kicad_mcp import sexpr
 from kicad_mcp.authoring.pcb import toys
 from tests.conftest import require_krt
 
@@ -126,6 +127,30 @@ def test_every_toy_has_a_krt_ledger_block():
         "scripts/pcb_bench.py --write on a KRT-capable box")
 
 
+def _front_poured_nets(pcb) -> list[str]:
+    """Nets with a copper pour on F.Cu, the layer every toy part sits on."""
+    out = set()
+    for zone in sexpr.find_all(sexpr.load(pcb), "zone"):
+        layers = sexpr.first(zone, "layers") or sexpr.first(zone, "layer") or []
+        if sexpr.first(zone, "keepout") is None and "F.Cu" in layers:
+            out.add(str(sexpr.value_of(zone, "net_name") or sexpr.value_of(zone, "net")))
+    return sorted(out)
+
+
+@pytest.mark.parametrize("name", KRT_ROWS)
+def test_krt_ledger_matches_the_pours_the_toy_is_built_with(built, name):
+    """#356: the ``krt`` block was recorded on boards whose ground had no front
+    pour. ``build_project`` then began to pour it, KRT had nothing left to route
+    on that net, and six blocks went stale where no CI lane could see it: the
+    test that reads them needs KRT. This half of the block needs no router."""
+    b, _ = built[name]
+    poured, recorded = _front_poured_nets(b.pcb), ROWS[name]["krt"].get("already_connected")
+    assert poured == recorded, (
+        f"{name}: F.Cu pours {poured} but the ledger's KRT block was recorded with "
+        f"{recorded} already connected: the pours moved, so re-record it with "
+        "scripts/pcb_bench.py --krt --write on a KRT-capable box")
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_route_free_does_not_regress(built, name):
     _, m = built[name]
@@ -163,6 +188,7 @@ def test_placed_toy_rebuilds_byte_identical(tmp_path, name):
 # read green by skipping on a lane that was supposed to have KRT.
 
 
+@pytest.mark.krt
 def test_boxed_pad_is_classified_placement_bound(built):
     """T8: KRT must name the hemmed pin's net as placement_bound and nothing
     else — the actionable signal a placement loop keys on.
@@ -181,6 +207,7 @@ def test_boxed_pad_is_classified_placement_bound(built):
     assert d["placement_bound"] == ["BOXED"], d
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("name", KRT_ROWS)
 def test_krt_ledger_block_still_holds(built, name):
     """The ledger's ``krt`` block is a RECORDED verdict, so assert it.
@@ -204,6 +231,9 @@ def test_krt_ledger_block_still_holds(built, name):
     assert sorted(d["placement_bound"]) == sorted(k0["placement_bound"]), (
         f"{name}: KRT placement_bound {d['placement_bound']} != ledger "
         f"{k0['placement_bound']} — the classification canary moved")
+    assert d["already_connected"] == k0["already_connected"], (
+        f"{name}: KRT already_connected {d['already_connected']} != ledger "
+        f"{k0['already_connected']} — the toy's pours moved")
     assert d["summary"] == k0["summary"], (
         f"{name}: KRT summary {d['summary']} != ledger {k0['summary']}")
     # ...and drive the ratchet's own KRT branch, which was dead code until now.
@@ -211,6 +241,7 @@ def test_krt_ledger_block_still_holds(built, name):
     assert not regs, f"{name}: REGRESSION vs ledger — {'; '.join(regs)}"
 
 
+@pytest.mark.krt
 def test_krt_route_does_not_degrade_the_boards_project(built, tmp_path):
     """SR-1108, end to end on a real KRT: routing must not rewrite the board's
     own ``.kicad_pro``.

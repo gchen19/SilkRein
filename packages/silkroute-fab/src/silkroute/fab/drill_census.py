@@ -150,7 +150,8 @@ def excellon_plating(path: str | Path) -> dict:
             "unknown_plating_hits": counts["unknown"]}
 
 
-def _size_diff(pcb_sizes: dict[str, int], gerber_sizes: dict[str, int]) -> list[dict]:
+def _size_diff(pcb_sizes: dict[str, int], gerber_sizes: dict[str, int],
+               tol_mm: float = _SIZE_TOL_MM) -> list[dict]:
     """Drill sizes whose hit count differs between board and drill files."""
     def mm(k: str) -> float:
         return float(k.removesuffix("mm"))
@@ -160,7 +161,7 @@ def _size_diff(pcb_sizes: dict[str, int], gerber_sizes: dict[str, int]) -> list[
     seen: set[float] = set()
     for k, n in pcb_sizes.items():
         d = mm(k)
-        match = next((gd for gd in g if abs(gd - d) <= _SIZE_TOL_MM), None)
+        match = next((gd for gd in g if abs(gd - d) <= tol_mm), None)
         got = g.get(match, 0) if match is not None else 0
         if match is not None:
             seen.add(match)
@@ -171,13 +172,16 @@ def _size_diff(pcb_sizes: dict[str, int], gerber_sizes: dict[str, int]) -> list[
     return out
 
 
-def drill_check(census: dict, drills: list[dict], drill_summary: dict) -> dict:
+def drill_check(census: dict, drills: list[dict], drill_summary: dict,
+                size_tol_mm: float = _SIZE_TOL_MM) -> dict:
     """The ``drill_count_consistent`` check: per kind and per size, equal.
 
     Fails when the board has holes and no drill file carries hits for them —
     a missing PTH file, a missing NPTH file, or a short/extra hit count — and
     names the reason(s) in ``detail.problems``. A hole-free board with no drill
     file passes; a hole-free board WITH drill hits fails (wrong drill set).
+    ``size_tol_mm`` is the files' size rounding (an inch file writes 0.25 mm as
+    0.0098 in). Where the holes are is :mod:`silkroute.fab.drill_positions`.
     """
     plated = sum(int(dr.get("plated_hits") or 0) for dr in drills)
     nonplated = sum(int(dr.get("nonplated_hits") or 0) for dr in drills)
@@ -196,7 +200,8 @@ def drill_check(census: dict, drills: list[dict], drill_summary: dict) -> dict:
     elif total != census["total"]:
         problems.append(f"{total} drill hits ({unknown} of unknown plating) != "
                         f"board's {census['total']} holes")
-    sizes = _size_diff(census["by_size"], drill_summary.get("by_size") or {})
+    sizes = _size_diff(census["by_size"], drill_summary.get("by_size") or {},
+                       size_tol_mm)
     if sizes:
         problems.append(f"{len(sizes)} drill size(s) differ in hit count")
     if drill_summary.get("incomplete"):
