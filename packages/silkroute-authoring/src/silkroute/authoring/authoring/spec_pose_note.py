@@ -34,9 +34,13 @@ def merged_lock_yield(sub_sheets: Iterable[dict]) -> dict | None:
 
 def board_follows(changed: Iterable[str], parts: Iterable) -> list[str]:
     """The ``changed`` refs whose board pose still comes from the schematic fields:
-    parts with no ``pcb_at_mm`` or no ``pcb_rotation_deg``. In ``changed`` order."""
+    parts with no ``pcb_at_mm`` or no ``pcb_rotation_deg``. In ``changed`` order.
+    #404: a ``sch_at_mm`` / ``sch_rotation_deg`` key poses the symbol alone, so the
+    board does not follow the schematic on that axis."""
     lacking = {str(p.ref) for p in parts
-               if p.pcb_at_mm is None or p.pcb_rotation_deg is None}
+               if (p.pcb_at_mm is None and getattr(p, "sch_at_mm", None) is None)
+               or (p.pcb_rotation_deg is None
+                   and not getattr(p, "sch_rotation_keyed", False))}
     return [ref for ref in changed if ref in lacking]
 
 

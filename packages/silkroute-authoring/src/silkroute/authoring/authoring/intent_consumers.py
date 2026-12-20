@@ -104,6 +104,9 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     ],
     'CircuitSpec.placement_prefs': ['pcb'],
     'CircuitSpec.review_strictness': ['other'],
+    # #364: read by the sheet planner (order, title, paper, split policy) and the
+    # hierarchy emitter; the board never reads it.
+    'CircuitSpec.sheets': ['other', 'sch'],
     'NetSpec.consumers': ['other', 'pcb', 'sch'],
     'NetSpec.current_a': ['analysis', 'other', 'pcb', 'recipe'],
     'NetSpec.direction': ['analysis', 'other', 'pcb', 'sch'],
@@ -155,6 +158,9 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.role': ['analysis', 'extract', 'mcp', 'other', 'pcb', 'place', 'recipe', 'sch'],
     'PartSpec.rotation_deg': ['other', 'pcb', 'place', 'recipe', 'sch'],
     'PartSpec.sch_rotation_deg': ['sch'],
+    # #404: the schematic-only pose keys; the board never reads them (core.authoring.sch.pose).
+    'PartSpec.sch_at_mm': ['sch'],
+    'PartSpec.sch_rotation_keyed': ['sch'],
     'PartSpec.sheet': ['other', 'pcb', 'proj', 'sch'],
     'PartSpec.spice': ['other', 'pcb', 'sch'],
     'PartSpec.subsystem': ['other', 'pcb', 'place', 'proj', 'sch'],

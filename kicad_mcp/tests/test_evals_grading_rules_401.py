@@ -219,7 +219,7 @@ def test_a_strap_check_on_a_draft_that_was_rebuilt_fails():
 
 def test_a_run_with_no_power_check_still_fails_and_names_the_group():
     got = _soc(*BUILD, "check_strap_conflicts_tool")
-    assert got["missing_must_call"] == [["analyze_power_tree", "check_power_cycles_tool"]]
+    assert got["missing_must_call"] == [SOC["rubric"]["process"]["must_call"][2]]
     assert not got["pass"]
 
 
@@ -240,4 +240,4 @@ def test_the_soc_scenario_lints_clean_and_names_live_tools():
     live = (REPO_ROOT / "evals" / "tool_groups.json").read_text()
     process = SOC["rubric"]["process"]
     for tool in [*process["must_call"][2], *process["after_last"][0]["call"]]:
-        assert f'"{tool}"' in live
+        assert f'"{tool.partition(":")[0]}"' in live

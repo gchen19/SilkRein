@@ -59,7 +59,8 @@ def build_pcb(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -576,7 +577,8 @@ def build_project(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -809,16 +811,11 @@ def build_project(
     moves, never seconds) with the best state so far.
 
     The result includes ``lethal_wire_on_pin`` — a list of any wires raking a
-    multi-pin IC's pin stub in the emitted sheets.
-    On ``sch_gd`` this REFUSES by default; pass
-    ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
-    is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
-    result (SR-2570): ``ok: False, refused: True``, every rake and the ``files`` left.
-    A schematic that cannot be built (an open or short in its netlist, an unplannable
-    sheet) is refused the same way, ``error`` then being ``{code, message, sheet, parts,
-    nets, detail, hint}`` (#403). ``schematic_overrides`` lists each authored ``at_mm`` /
-    ``rotation_deg`` the shipped sheet did not keep: ``{part, key, asked, got, reason,
-    sheet}``.
+    multi-pin IC's pin stub in the emitted sheets. It REFUSES by default;
+    ``strict_wire_on_pin=False`` reports only. A refusal is a result (SR-2570):
+    ``ok: False, refused: True``, every rake and the ``files`` left; a schematic
+    refusal's ``error`` is ``SchematicBuildError.as_dict()``.
+    ``schematic_overrides``: authored poses not kept.
 
     The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
     total, items}`` for the "visual short" family (a power glyph / stub / wire over

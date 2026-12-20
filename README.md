@@ -252,6 +252,10 @@ When generating a KiCad project from a spec, **three steps run every time, in or
    external interface pins are expected. The emitted project ships
    `rule_severities` overrides for cosmetic warnings, so any DRC violation left
    is actionable.
+   The same result carries `bring_up` (boot straps, boot sequence, power cycles,
+   floating control pins, voltage mismatches) and `legibility` (LETHAL / HARD
+   counts over every sheet). `not_assessed` there means nothing was recognised to
+   check; it is not a pass.
 3. **`render_schematic(sch_path, out_png)` — render to PNG and *actually look at
    the image*.** ERC-clean doesn't mean legible. `score_schematic` grades
    legibility programmatically and `refine_region` steers a named region, but
@@ -435,7 +439,8 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 ```
 
 - **`PartSpec`**: `ref`, `value`, `footprint` (catalog key, e.g. `SOIC-8`), with
-  optional `at_mm` / `rotation_deg` and `pcb_at_mm` / `pcb_rotation_deg` positions.
+  optional `at_mm` / `rotation_deg`, `pcb_at_mm` / `pcb_rotation_deg` and
+  `sch_at_mm` / `sch_rotation_deg` positions.
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
@@ -443,7 +448,10 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 sheet. Changing either can redraw the schematic, which is the slow part of a
 build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
 never change the schematic. Where a `pcb_` field is absent, the board uses
-`at_mm` / `rotation_deg`.
+`at_mm` / `rotation_deg`. `sch_at_mm` and `sch_rotation_deg` pose only the symbol:
+where given they win over `at_mm` / `rotation_deg` on the sheet, and the board
+never reads them. They are pins: the sheet holds them exactly (`schematic_pins`), or
+the build refuses with a structured error.
 
 To move or turn a footprint, set the `pcb_` fields. Example: `{"ref": "U1", ...,
 "pcb_rotation_deg": 90}` turns U1's footprint 90° on the board and leaves the sheet
@@ -458,6 +466,19 @@ in the warnings. `place_board=False` emits the spec's positions as given.
 With `place_board` unset, a part that has its own position is emitted where the
 spec put it, `pcb_` fields included. Parts stacked on one point go to the
 placer.
+
+`sch_at_mm` is two numbers on the 1.27 mm grid and `sch_rotation_deg` a multiple
+of 90; a value that cannot be used refuses the build with a `SchematicBuildError`
+(code `pose_invalid`). Legacy `at_mm` / `rotation_deg` only seed the layout: a
+sheet split into several blocks places its parts itself. A `sch_*` pose is a pin
+on every sheet: the pinned parts start at their pins and move as one body through
+the layout, a motif that would move one is withdrawn (named in
+`schematic_pins.motifs_withdrawn`), and a part some later pass still moved is put
+back on its pin with its wires repaired. Two pinned bodies that overlap are
+`pose_conflict`, a pin off every sheet is `pose_off_sheet`, and a pinned layout
+whose netlist opens or shorts a spec net is `pose_unroutable`. `schematic_pins`
+lists every pin (`asked`, `kept`, and per part what was asked, what the sheet
+has, and how far the layout had drifted it).
 
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need

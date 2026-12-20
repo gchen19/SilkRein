@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.core.authoring.netlist_partition import check_netlist_partition
+from silkroute.core.authoring.sch.pose import schematic_view
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
 from ..lockfile import (
@@ -25,7 +26,7 @@ from ..lockfile import (
     save_lock,
     spec_pose_keys,
 )
-from . import sheet_reuse
+from . import sch_pins, sheet_reuse
 from .lock_foreign_vertex import reroute_off_moved_pins
 from .lock_pin_stitch import stacked_pins, stitch_stacked_pins
 from .lock_rake_reroute import reroute_stub_rakes
@@ -37,6 +38,7 @@ from .lock_wire_square import (
     unseat_from_foreign_wires,
     wire_ends,
 )
+from .sheets_block import sheet_metadata, sheet_paper
 
 
 def _gd_lock_pins(
@@ -585,13 +587,14 @@ def _build_sch_via_sch_gd(
 
     # Merge an explicit extra_lib_symbols into the spec's _lib_symbols (run_on_spec
     # only reads spec['_lib_symbols']).
-    spec_for_gd = dict(spec)
+    # #404: the schematic reads ``sch_at_mm`` / ``sch_rotation_deg`` over the legacy keys.
+    spec_for_gd = dict(schematic_view(spec))
     if extra_lib_symbols:
         merged = dict(spec.get("_lib_symbols") or {})
         merged.update(extra_lib_symbols)
         spec_for_gd["_lib_symbols"] = merged
 
-    circuit = parse_spec(spec_for_gd, strict=False)
+    _pins = sch_pins.Session(circuit := parse_spec(spec_for_gd, strict=False))  # #405
     lock_p = lock_path_for(out)
     pinned = _gd_lock_pins(out, lock_p, circuit, preserve_edits=preserve_edits)
     pinned_mirrors = _gd_lock_mirrors(out, lock_p, circuit, preserve_edits=preserve_edits)
@@ -660,8 +663,8 @@ def _build_sch_via_sch_gd(
     def _build(lever_kw):
         nonlocal preserved_refs, lock_yielded, lock_nudged
         r = _reuse.run(spec_for_gd, _budget_kw, lever_kw)
-        lock_yielded, pins_now, mirrors_now = _lock_pins_minus_draw(
-            spec_for_gd, r, pinned, pinned_mirrors)
+        lock_yielded, pins_now, mirrors_now = _pins.with_lock(        # #405: + the pins
+            r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors))
         # Order matters: re-pose the preserved parts BEFORE backfilling cross-sheet
         # labels, so the backfill anchors on each net's FINAL pin tip. The reverse
         # order also works (the re-pose drags a label sitting on a pad tip along with
@@ -669,9 +672,9 @@ def _build_sch_via_sch_gd(
         # from the placement that will actually be emitted.
         ends, on_wire, stacked = (wire_ends(r), labels_on_copper(r),
                                   stacked_pins(r, circuit, pins_now or ()))
-        preserved_refs = _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now)
-        lock_nudged = _nudge_square_and_repair(r, circuit, preserved_refs, ends, on_wire,
-                                               stacked)
+        preserved_refs = _pins.split_moved(
+            r, moved := _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now))
+        lock_nudged = _nudge_square_and_repair(r, circuit, moved, ends, on_wire, stacked)
         _gd_backfill_cross_sheet_labels(
             r, circuit, hierarchical_nets or {}, global_nets or {})
         return r
@@ -687,11 +690,14 @@ def _build_sch_via_sch_gd(
             # paper="auto" (SR-279): smallest A-series page holding the content.
             # Resolves to "A4" (byte-identical) for anything that fits A4; only
             # overflowing boards escalate instead of spilling past the frame.
-            paper="auto", sheet_uuid=sheet_uuid, instance_project=instance_project,
+            paper=sheet_paper(circuit), sheet_uuid=sheet_uuid,           # #364
+            instance_project=instance_project,
             horizontal_fields=True,
             # SR-2352: a lock-preserving rebuild holds the frame its file was emitted
             # in, so re-centring cannot move a preserved part off the user's spot.
-            center_on_page=held_frame if held_frame is not None else True,
+            # #405: the frame authored pins fix outranks both.
+            center_on_page=_pins.frame_of(
+                geometry, held_frame if held_frame is not None else True),
             # SR-1025: the de-stack's outward-ring escape is ship-frame-only (see
             # serialize()'s ``destack_escape_rings`` note) — the public artifact,
             # the golden harness and the floor/scaffold gates ask for it explicitly.
@@ -742,7 +748,7 @@ def _build_sch_via_sch_gd(
             # callouts. Final-emit-only, like horizontal_fields: the scoring / corpus
             # serializations don't pass them, so goldens and the lethal floor are
             # byte-identical.
-            metadata=getattr(circuit, "metadata", None),
+            metadata=sheet_metadata(circuit),                    # #364: + sheet title
             annotations=getattr(circuit, "annotations", ()) or (),
             # #406: a declared cluster's ``title`` is its box caption (text only — the
             # strip's geometry is the name's). No ``clusters`` block ⇒ ``{}``.
@@ -803,6 +809,7 @@ def _build_sch_via_sch_gd(
         # of another net — present only when it happened.
         **({"lock_nudged": lock_nudged} if lock_nudged else {}),
         "placed_refs": sorted(placed),
+        **_pins.result(out, res),           # #405: every pin read back off the file
         "engine": "sch_gd",
         **_label_reports,                 # one_global_label, one_hier_port (when run)
         # SR-3146: parallel runs drawn as a KiCad bus — present only when one was.

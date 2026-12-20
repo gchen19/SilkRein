@@ -20,6 +20,7 @@ from typing import Callable, Optional, Protocol, runtime_checkable
 
 from ..diagnostics import Diagnostics
 from ..ir import LocalLayout, PinRef, WireSeg
+from . import pin_yield
 from .cluster_clear import clear_earlier_clusters
 from .declared import refuses as _declared_refuses
 from .reserved import enters_reserved
@@ -841,9 +842,8 @@ def _record_frame(ctx, diag) -> None:
 def _declined_after_emit(prim, m, local, ctx, diag) -> bool:
     """An emission the pass drops unmerged: its drawing enters a box an earlier motif
     reserved (SR-3000), or it would place a part of a cluster that declares another
-    motif (#406, ``declared.refuses``)."""
-    if prim.name != "user_pose" and enters_reserved(local, ctx):
-        _record_reserved(diag, prim, m)
+    motif (#406, ``declared.refuses``), or it is withdrawn (``_withdrawn``)."""
+    if prim.name != "user_pose" and _withdrawn(diag, prim, m, local, ctx):
         return True
     return _declared_refuses(prim, m, local, ctx, diag)
 
@@ -853,6 +853,18 @@ def _record_reserved(diag, prim, m) -> None:
         diag.record(component="templates", subject=f"{prim.name}:{m.anchor.ref}",
                     decision="declined", rule=prim.name,
                     rationale="its drawing enters a box an earlier motif reserved")
+
+
+def _withdrawn(diag, prim, m, local, ctx) -> bool:
+    """Is ``local`` withdrawn — it enters a reserved box (SR-3000), or it moves a
+    part an authored ``sch_*`` pose pins (#405)? Records why."""
+    if enters_reserved(local, ctx):
+        _record_reserved(diag, prim, m)
+        return True
+    pinned = pin_yield.moved_pins(local, ctx)
+    if pinned:
+        pin_yield.record(diag, prim, m, pinned)
+    return bool(pinned)
 
 
 def apply_templates(
@@ -897,7 +909,7 @@ def apply_templates(
             if not again.end(m, ctx, app, local, queue):
                 continue                      # SR-1858: declined again — the first record stands
             if _declined_after_emit(prim, m, local, ctx, diag):
-                continue                      # a reserved box, or a declared motif (#406)
+                continue                      # reserved, pinned (#405) or declared (#406)
             if prim.name != "user_pose" and not hidden:
                 local = clear_earlier_clusters(prim, m, ctx, local, _emitted, diag=diag)
             emitted_any = True

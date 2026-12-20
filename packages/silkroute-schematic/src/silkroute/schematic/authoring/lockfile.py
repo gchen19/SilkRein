@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.core import sexpr
+from silkroute.core.authoring.sch.pose import schematic_pose
 
 LOCK_VERSION = 1
 LOCK_SUFFIX = ".kicad_mcp.lock.json"
@@ -126,7 +127,7 @@ def spec_pose_keys(parts) -> dict[str, str]:
     for p in parts:
         asked = "" if getattr(p, "sch_rotation_deg", None) is None else "!"
         keys.setdefault(str(p.ref), []).append(
-            position_hash(p.at_mm, p.rotation_deg) + asked)
+            position_hash(*schematic_pose(p)) + asked)   # #404: sch_* first
     return {ref: "|".join(sorted(v)) for ref, v in keys.items()}
 
 

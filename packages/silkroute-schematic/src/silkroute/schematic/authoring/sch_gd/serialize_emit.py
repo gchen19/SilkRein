@@ -38,12 +38,14 @@ from .serialize_annotations import (
 )
 from .serialize_frame import (
     _PAGE_DIMS,
+    PinnedFrame,
     _content_bbox,
     _expanded_subsystem_boxes,
     _flag_descends_from_above,
     _label_glyph_bbox,
     _page_translation,
     _paper_for_content,
+    _paper_for_pinned,
     _pwr_glyph_bbox,
     _title_bboxes_from,
     _translate_geometry,
@@ -401,8 +403,9 @@ class _SerializePass:
             # Boards that fit A4 resolve to "A4" ⇒ byte-identical to the old
             # hardcoded default; only overflowing boards get a bigger sheet.
             bb = _content_bbox(geometry, parts, catalog, driven_power_nets)
-            paper = _paper_for_content(
-                (bb[2] - bb[0], bb[3] - bb[1]) if bb else None)
+            paper = (_paper_for_pinned(bb, center_on_page)          # #405
+                     if isinstance(center_on_page, PinnedFrame) else
+                     _paper_for_content((bb[2] - bb[0], bb[3] - bb[1]) if bb else None))
         # SR-126 item 2: caller-driven pierce-clear, ORed so it can only ever ADD the
         # pass — passing pierce_clear=False never disables a guard the pipeline set.
         # Set BEFORE centering so _translate_geometry carries it onto the emitted frame.

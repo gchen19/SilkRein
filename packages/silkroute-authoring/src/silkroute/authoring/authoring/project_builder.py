@@ -49,6 +49,7 @@ from silkroute.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
+from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.authoring.authoring.schematic_overrides import with_schematic_overrides
 from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
@@ -190,7 +191,9 @@ def build_project(
     # SR-1862: a netlist-style spec lists a multi-unit IC once. Rewrite it to the
     # per-unit form the gate below would otherwise only describe, before anything
     # reads the spec, so the schematic, the board and the reuse hash agree on it.
-    from silkroute.authoring.authoring.multi_unit_gate import expand_single_entry_multi_unit
+    from silkroute.authoring.authoring.multi_unit_gate import (
+        expand_single_entry_multi_unit,
+    )
     spec, multi_unit_warnings = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
     opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
@@ -238,7 +241,7 @@ def build_project(
                 net_names=board.net_names)
         except ValueError as exc:               # SR-2570: name what the build left
             raise refusal_with_context(
-                exc, sheets_work_bound(multi_result),
+                pins_refusal(exc, circuit), sheets_work_bound(multi_result),
                 _files_left(board, sch=multi_result["root_path"], sub_sheets=[
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
@@ -267,7 +270,7 @@ def build_project(
             schematic_reused=reused, net_names=board.net_names)
     except ValueError as exc:                   # SR-2570: name what the build left
         raise refusal_with_context(
-            exc, sch_result.get("work_bound"),
+            pins_refusal(exc, circuit), sch_result.get("work_bound"),
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now

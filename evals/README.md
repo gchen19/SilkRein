@@ -94,7 +94,10 @@ lists the triggers, skips and knobs.
   written. `after_last` entries `{"call": <tool | [tools]>, "after": <tool |
   [tools]>}` assert some "call" tool ran after the **last** "after" call.
   `soc_bringup_straps` uses both: any suitable power check anywhere, and a
-  strap or boot check on the design as last built, not on a draft.
+  strap or boot check on the design as last built, not on a draft. A name
+  `verify:<check>` (`verify:strap_conflicts`) is met by a `verify` whose result
+  lists that check in `bring_up.assessed`; one it could not assess is no
+  evidence.
 - **artifacts** — a `.kicad_sch` + `.kicad_pcb` actually exist in the
   workdir. Selection (SR-3268): a project is a `.kicad_pro` with a same-stem
   schematic and board beside it; the shallowest one wins (the top-level
