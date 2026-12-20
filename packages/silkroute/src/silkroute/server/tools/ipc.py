@@ -60,6 +60,9 @@ def ipc_rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
 
     Returns before/after orientation plus the usual DRC delta when unbatched.
     ``constraints_path`` refuses fixed refs unless ``force=True``.
+    ``footprint_items`` counts the part's items by kind before and after; if
+    any (a 3D model, say) went missing the result is ``ok: False`` even though
+    the change was committed — undo it in KiCad.
     """
     return ipc.rotate_footprint(
         reference, degrees, run_drc=run_drc, batched=batched,
@@ -74,6 +77,9 @@ def ipc_flip_footprint(reference: str, run_drc: bool = True, batched: bool = Fal
     """Toggle a footprint between F.Cu and B.Cu.
 
     ``constraints_path`` refuses fixed refs unless ``force=True``.
+    ``footprint_items`` counts the part's items by kind before and after; if
+    any went missing the result is ``ok: False`` though the change was
+    committed.
     """
     return ipc.flip_footprint(
         reference, run_drc=run_drc, batched=batched,
@@ -89,6 +95,9 @@ def ipc_set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
     """Move a footprint to the named copper layer (``"F.Cu"`` or ``"B.Cu"``).
 
     ``constraints_path`` refuses fixed refs unless ``force=True``.
+    ``footprint_items`` counts the part's items by kind before and after; if
+    any went missing the result is ``ok: False`` though the change was
+    committed.
     """
     return ipc.set_footprint_layer(
         reference, layer, run_drc=run_drc, batched=batched,

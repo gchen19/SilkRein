@@ -27,6 +27,7 @@ from typing import Any, Optional
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
 from .drc_delta import match_violations
+from .footprint_items import read_back, set_orientation_keeping_items, snapshot
 from .unrun_check import CHECK_ERROR_KEY, check_error, mark, unrun
 from .via_net_check import attach, check_via_nets
 
@@ -640,6 +641,25 @@ def _total_drc_count(report: Optional[dict]) -> int:
 # --- mutations ---
 
 
+def _check_items_kept(result: dict, before: dict, fp_after, verb: str) -> dict:
+    """Read the footprint's children back after ``verb`` and fail loudly if any
+    went missing (#421): ``footprint_items`` always, and ``ok: False`` with a
+    reason when a kind lost an item or a 3D model vanished. The commit has
+    already been pushed then, so the reason says how to get the part back."""
+    check = read_back(before, fp_after)
+    result["footprint_items"] = check
+    if not check["ok"]:
+        result["ok"] = False
+        lost = check["lost"] if check["after"] is not None else "unreadable"
+        result["reason"] = (
+            f"{verb} was committed but the footprint came back without some of "
+            f"its items (lost: {lost}; models missing: "
+            f"{check['models_missing']}). Undo it in KiCad (Ctrl+Z, or "
+            "rollback_batch for a batch) to get them back.")
+    return result
+
+
+
 def move_footprint(
     reference: str,
     x_mm: float,
@@ -709,6 +729,16 @@ def rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
     (no board read), we evaluate ``|degrees|`` against ``rot_tolerance_deg``
     rather than the resulting absolute orientation. A rotation by more than the
     ref's ``rot_tolerance_deg`` (default 0 → any turn) refuses.
+
+    The footprint's children are rotated on the client (KiCad's IPC takes them
+    in board coordinates) by :func:`footprint_items.set_orientation_keeping_items`,
+    which keeps every child — kipy 0.9.3's own setter drops the 3D model and
+    anything else it does not rotate (#421). Afterwards the part is read back:
+    ``footprint_items`` holds the per-kind item counts before and after, and a
+    lost item or 3D model makes the result ``ok: False`` with a reason, though
+    the commit has been pushed. A child the client cannot rotate (a dimension,
+    a barcode) keeps its board position and is named in ``unrotated_items``
+    and ``warnings``.
     """
     refusal = None
     if constraints_path and not force:
@@ -739,9 +769,14 @@ def rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
 
     before_deg = float(fp.orientation.degrees)
     target_deg = before_deg + degrees
+    before_items = snapshot(fp)
+    unrotated: list[str] = []
 
     def apply(commit):
-        fp.orientation = Angle.from_degrees(target_deg)
+        # Not ``fp.orientation = …``: kipy 0.9.3's setter drops every child it
+        # does not rotate, the 3D model included (#421).
+        unrotated.extend(set_orientation_keeping_items(
+            fp, Angle.from_degrees(target_deg)))
         board.update_items(fp)
 
     result = _run_with_drc(board, KiCadCli(), f"rotate {reference} {degrees:+g}",
@@ -751,8 +786,14 @@ def rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
     fp_after = _find_footprint(board, reference)
     result["reference"] = reference
     result["before"] = {"rotation_deg": before_deg}
-    result["after"] = {"rotation_deg": float(fp_after.orientation.degrees)}
-    return result
+    result["after"] = {"rotation_deg": (float(fp_after.orientation.degrees)
+                                        if fp_after is not None else None)}
+    if unrotated:
+        result["unrotated_items"] = unrotated
+        result.setdefault("warnings", []).append(
+            f"{reference}: {len(unrotated)} footprint item(s) of a kind the "
+            f"IPC client cannot rotate kept their board position: {unrotated}")
+    return _check_items_kept(result, before_items, fp_after, "the rotation")
 
 
 def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
@@ -764,6 +805,12 @@ def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
     Prefer ``flip_footprint`` for the common case of toggling between the
     two. Honors ``constraints_path`` — fixed refs refuse unless
     ``force=True``.
+
+    Like :func:`rotate_footprint`, the part is read back after the commit:
+    ``footprint_items`` holds its per-kind item counts before and after, and a
+    lost item or 3D model makes the result ``ok: False`` (#421). kipy's layer
+    setter changes only the footprint's own layer field; it does not drop or
+    move children on the client.
     """
     refusal = _check_constraint(reference, constraints_path, force,
                                 op="set_layer", new_layer=layer)
@@ -781,6 +828,7 @@ def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
         return {"ok": False, "reason": str(e)}
 
     before_layer = int(fp.layer)
+    before_items = snapshot(fp)
 
     def apply(commit):
         fp.layer = target
@@ -793,8 +841,10 @@ def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
     fp_after = _find_footprint(board, reference)
     result["reference"] = reference
     result["before"] = {"layer": _layer_name(before_layer), "layer_id": before_layer}
-    result["after"] = {"layer": _layer_name(int(fp_after.layer)), "layer_id": int(fp_after.layer)}
-    return result
+    if fp_after is not None:
+        result["after"] = {"layer": _layer_name(int(fp_after.layer)),
+                           "layer_id": int(fp_after.layer)}
+    return _check_items_kept(result, before_items, fp_after, "the layer change")
 
 
 def flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
