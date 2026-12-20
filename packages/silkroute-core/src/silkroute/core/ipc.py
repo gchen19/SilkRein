@@ -24,10 +24,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from . import footprint_flip
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
 from .drc_delta import match_violations
-from .footprint_items import read_back, set_orientation_keeping_items, snapshot
+from .footprint_items import (
+    pad_positions,
+    read_back,
+    set_orientation_keeping_items,
+    side_check,
+    snapshot,
+)
 from .unrun_check import CHECK_ERROR_KEY, check_error, mark, unrun
 from .via_net_check import attach, check_via_nets
 
@@ -796,21 +803,80 @@ def rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
     return _check_items_kept(result, before_items, fp_after, "the rotation")
 
 
+def _flip(board, fp, reference: str, run_drc: bool, batched: bool, label: str) -> dict:
+    """Flip ``fp`` with KiCad's own flip and read it back (#424). Refuses,
+    committing nothing, where this KiCad cannot flip."""
+    refusal = footprint_flip.refusal(board, reference)
+    if refusal is not None:
+        return refusal
+    from kipy.board_types import BoardLayer
+    from kipy.errors import ApiError
+    from kipy.proto.common import ApiStatusCode
+
+    before_layer = int(fp.layer)
+    side = "B" if before_layer == BoardLayer.BL_F_Cu else "F"
+    before_items = snapshot(fp)
+    centre = (int(fp.position.x), int(fp.position.y))
+    pads_before = pad_positions(fp)
+    unhandled: list[str] = []
+
+    def apply(commit):
+        try:
+            flipped = board.flip_items(fp)
+        except ApiError as exc:
+            if exc.code in (ApiStatusCode.AS_UNHANDLED, ApiStatusCode.AS_UNIMPLEMENTED):
+                unhandled.append(str(exc))
+            raise
+        if not flipped:
+            raise footprint_flip.NotFlippedError(reference)
+
+    result = _run_with_drc(board, KiCadCli(), label, apply, run_drc, batched=batched)
+    if unhandled:
+        return footprint_flip.unhandled_refusal(reference, unhandled[0])
+    if not result["ok"]:
+        return result
+    fp_after = _find_footprint(board, reference)
+    result["reference"] = reference
+    result["before"] = {"layer": _layer_name(before_layer), "layer_id": before_layer}
+    if fp_after is not None:
+        result["after"] = {"layer": _layer_name(int(fp_after.layer)),
+                           "layer_id": int(fp_after.layer)}
+    result = _check_items_kept(result, before_items, fp_after, "the flip")
+    sides = side_check(fp_after, side, centre=centre, pads_before=pads_before)
+    result["side_check"] = sides
+    why = footprint_flip.side_failure(sides, reference)
+    if why:
+        result["ok"] = False
+        result["reason"] = "; ".join(filter(None, [result.get("reason"), why]))
+    return result
+
+
+def _outer_copper(layer: str) -> tuple[int | None, dict | None]:
+    """``(layer id, None)`` for ``"F.Cu"`` / ``"B.Cu"``, else ``(None, refusal)``."""
+    from kipy.board_types import BoardLayer
+    try:
+        target = _resolve_layer(layer)
+    except ValueError as e:
+        return None, {"ok": False, "reason": str(e)}
+    if target not in (BoardLayer.BL_F_Cu, BoardLayer.BL_B_Cu):
+        return None, {"ok": False, "reason": (
+            f"a footprint sits on F.Cu or B.Cu, not {layer!r}; nothing was changed")}
+    return target, None
+
+
 def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
                         batched: bool = False,
                         constraints_path: Optional[str] = None,
                         force: bool = False) -> dict:
-    """Move a footprint to the named copper layer (``"F.Cu"`` or ``"B.Cu"``).
+    """Put a footprint on ``"F.Cu"`` or ``"B.Cu"``.
 
-    Prefer ``flip_footprint`` for the common case of toggling between the
-    two. Honors ``constraints_path`` — fixed refs refuse unless
-    ``force=True``.
-
-    Like :func:`rotate_footprint`, the part is read back after the commit:
-    ``footprint_items`` holds its per-kind item counts before and after, and a
-    lost item or 3D model makes the result ``ok: False`` (#421). kipy's layer
-    setter changes only the footprint's own layer field; it does not drop or
-    move children on the client.
+    A footprint's side is not a field to set: moving it to the other side is
+    KiCad's flip, and that is what this does (:func:`flip_footprint`, with the
+    same refusal on a KiCad older than 10.0.6 and the same read-back). The
+    part's current side is a no-op (``changed: False``, nothing committed); any
+    other layer is refused. It never writes the layer field alone, which left
+    the pads and graphics on the old side (#424). Honors ``constraints_path`` —
+    fixed refs refuse unless ``force=True``.
     """
     refusal = _check_constraint(reference, constraints_path, force,
                                 op="set_layer", new_layer=layer)
@@ -822,35 +888,34 @@ def set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
     fp = _find_footprint(board, reference)
     if fp is None:
         return {"ok": False, "reason": f"footprint {reference!r} not found"}
-    try:
-        target = _resolve_layer(layer)
-    except ValueError as e:
-        return {"ok": False, "reason": str(e)}
-
-    before_layer = int(fp.layer)
-    before_items = snapshot(fp)
-
-    def apply(commit):
-        fp.layer = target
-        board.update_items(fp)
-
-    result = _run_with_drc(board, KiCadCli(), f"set_layer {reference}",
-                           apply, run_drc, batched=batched)
-    if not result["ok"]:
-        return result
-    fp_after = _find_footprint(board, reference)
-    result["reference"] = reference
-    result["before"] = {"layer": _layer_name(before_layer), "layer_id": before_layer}
-    if fp_after is not None:
-        result["after"] = {"layer": _layer_name(int(fp_after.layer)),
-                           "layer_id": int(fp_after.layer)}
-    return _check_items_kept(result, before_items, fp_after, "the layer change")
+    target, bad = _outer_copper(layer)
+    if bad:
+        return bad
+    current = int(fp.layer)
+    if current == target:
+        here = {"layer": _layer_name(current), "layer_id": current}
+        return {"ok": True, "changed": False, "reference": reference,
+                "before": here, "after": dict(here)}
+    return _flip(board, fp, reference, run_drc, batched, f"set_layer {reference}")
 
 
 def flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
                    constraints_path: Optional[str] = None,
                    force: bool = False) -> dict:
-    """Toggle a footprint between F.Cu and B.Cu. Convenience wrapper.
+    """Move a footprint to the other side of the board with KiCad's own flip.
+
+    Calls ``Board.flip_items`` (left-right, as the PCB Editor's F key), which
+    needs KiCad 10.0.6 or newer; on an older KiCad, or one that answers that it
+    has no ``FlipItems`` handler, it refuses (``refused: "flip_unsupported"``,
+    ``committed: False``) before anything is committed. In a batch the flip
+    joins the batch's open commit, as KiCad's handler takes the client's
+    current commit.
+
+    After the flip the part is read back: ``footprint_items`` counts its items
+    by kind (#421) and ``side_check`` (#424) confirms the footprint, every SMD
+    pad's copper / mask / paste and every silk / courtyard / fab child is on
+    the new side and the pads were mirrored. Either failing makes the result
+    ``ok: False`` with what is wrong, though the commit was pushed.
 
     Honors ``constraints_path`` — fixed refs refuse unless ``force=True``.
     """
@@ -863,10 +928,7 @@ def flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
     fp = _find_footprint(board, reference)
     if fp is None:
         return {"ok": False, "reason": f"footprint {reference!r} not found"}
-    from kipy.board_types import BoardLayer
-    current = int(fp.layer)
-    target_name = "B.Cu" if current == BoardLayer.BL_F_Cu else "F.Cu"
-    return set_footprint_layer(reference, target_name, run_drc=run_drc, batched=batched)
+    return _flip(board, fp, reference, run_drc, batched, f"flip {reference}")
 
 
 # --- track mutations ---
