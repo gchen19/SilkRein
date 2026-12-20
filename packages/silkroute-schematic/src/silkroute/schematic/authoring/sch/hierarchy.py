@@ -19,6 +19,7 @@ from silkroute.core.authoring.pcb.spec_model import (
     NetSpec,
     PartSpec,
 )
+from silkroute.parts.authoring.pcb.cluster_parse import clusters_on_sheet
 
 from ..trace_solver.label_placement import (
     LabelDecision,
@@ -223,6 +224,8 @@ def _subset_spec_dict_for_sheet(
             nets.append(_narrow_net_endpoints(net, local_nodes))
     sub = {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
            "parts": parts, "nets": nets}
+    if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
+        sub["clusters"] = clusters_on_sheet(spec["clusters"], local_refs)
     return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364
 
 
@@ -1095,7 +1098,8 @@ def build_multi_sheet_project(
             # with a promoted net on the sheet); absent otherwise, as on the
             # single-sheet result.
             **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
-                            "bus_runs", "lock_nudged"),  # SR-3278, SR-3663
+                            "bus_runs", "lock_nudged",  # SR-3278, SR-3663
+                            "declared_motifs"),                             # #365
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a
             # part of this sheet. Both absent when the spec has no ``draw``.

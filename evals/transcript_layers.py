@@ -27,8 +27,57 @@ def _last_index(shorts: list[str], names) -> int | None:
     return max((i for i, s in enumerate(shorts) if s in names), default=None)
 
 
-def grade_process(calls: list[dict], rubric: dict) -> dict:
-    shorts = [c["short"] for c in calls]
+def _result_text(content) -> str:
+    if isinstance(content, list):
+        return "".join(c.get("text", "") for c in content if isinstance(c, dict))
+    return str(content or "")
+
+
+def _assessed_checks(text: str) -> list[str]:
+    """The bring-up checks a ``verify`` result says it assessed."""
+    try:
+        block = json.loads(text)["bring_up"]
+        return [str(name) for name in block.get("assessed") or []]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def process_evidence(transcript: Path) -> list[str]:
+    """Every tool the agent called, in order, plus what ``verify`` checked for it.
+
+    ``verify`` runs the bring-up checks itself, so an agent that read them there
+    has consulted them. Each check in the result's ``bring_up.assessed`` adds a
+    ``verify:<check>`` entry right after its call. A check that was not assessed
+    or failed is not evidence, nor is a result that cannot be read.
+    """
+    names: list[tuple[str, str]] = []
+    checked: dict[str, list[str]] = {}
+    for line in transcript.read_text().splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        for block in (event.get("message") or {}).get("content") or []:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and event.get("type") == "assistant":
+                names.append((block.get("name", "").rsplit("__", 1)[-1], block.get("id", "")))
+            elif block.get("type") == "tool_result" and not block.get("is_error"):
+                checked[block.get("tool_use_id", "")] = _assessed_checks(
+                    _result_text(block.get("content")))
+    out: list[str] = []
+    for short, call_id in names:
+        out.append(short)
+        if short == "verify":
+            out += [f"verify:{check}" for check in checked.get(call_id, [])]
+    return out
+
+
+def grade_process(calls: list[dict], rubric: dict,
+                  evidence: list[str] | None = None) -> dict:
+    """``evidence`` (:func:`process_evidence`) is what the rubric's names are looked
+    up in; without it, the plain calls. ``tool_calls`` always counts the calls."""
+    shorts = [c["short"] for c in calls] if evidence is None else evidence
     # A must_call entry is one tool, or a list of tools any ONE of which is the
     # evidence asked for. An unmet group is reported as it was written.
     missing = [t for t in rubric.get("must_call", [])
