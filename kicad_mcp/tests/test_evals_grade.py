@@ -1012,7 +1012,7 @@ def _run_with_stub_agent(tmp_path: Path, monkeypatch, init_tools: list[str]):
     monkeypatch.setattr(run_scenario, "_freerouting_busy", lambda: None)
     monkeypatch.setattr(run_scenario, "_resolved_server_path",
                         lambda launcher: "/checkout/kicad_mcp/__init__.py")
-    monkeypatch.setattr(grade_mod, "grade_run", lambda run_dir, scenario: {
+    monkeypatch.setattr(grade_mod, "grade_run", lambda run_dir, scenario, box_load: {
         "pass": True, "harness": {"pass": True, "note": "ok"}})
 
     cmds: list[list[str]] = []

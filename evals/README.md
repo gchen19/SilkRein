@@ -52,8 +52,8 @@ Each run is append-only under
 | `calls.jsonl` | server-side audit log (SR-527): what the server actually *executed* — name, arg shape, timing, ok/error. No argument values |
 | `workdir/` | everything the agent emitted (the KiCad project, renders) |
 | `reports/` | kicad-cli ERC/DRC JSON from grading |
-| `scorecard.json` | layered rubric verdicts (below) + the `harness` validity section |
-| `meta.json` | model, git rev, wall clock, cost, turn count, effective `tool_grant`, pass/fail |
+| `scorecard.json` | layered rubric verdicts (below) + the `harness` validity section, with `solver_speed` and the `infra_suspect` flag (#117) |
+| `meta.json` | model, git rev, wall clock, `box_load` (#117), cost, turn count, effective `tool_grant`, pass/fail |
 
 Exit code: 0 pass, 1 fail, 2 infra error — which includes a **harness fault**
 (a permission wall or an ungranted tool call), because such a run measured the

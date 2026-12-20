@@ -150,14 +150,15 @@ def test_script_root_selection_stays_narrow(sel, monkeypatch):
     disaster out here: ``grade`` and ``report`` are English words that occur
     in a third of the suite, so a stem-only rule would turn every
     ``evals/grade.py`` touch into a de facto FULL. Every SCRIPT_ROOTS file
-    measured under SR-1168 selects at most 5 files; a stem-only rule would select
-    hundreds, so a ceiling of 15 still catches the regression this guards
-    against.
+    measured under SR-1168 selected at most 5 files. ``evals/grade.py`` has since
+    gained real dependants, 16 with #117's, while a stem-only rule would select
+    99 for it and 431 for ``evals/report.py``, so a ceiling of 25 still
+    catches the regression this guards against.
     """
     for changed in (".github/ci_deselect.py", "evals/grade.py", "evals/report.py",
                     "scripts/sch_gd_scorecard.py"):
         got = _select(sel, monkeypatch, [changed])
-        assert len(got) <= 15, f"{changed} selected {len(got)} files: {got}"
+        assert len(got) <= 25, f"{changed} selected {len(got)} files: {got}"
 
 
 def test_unmapped_scratch_trees_still_select_nothing(sel, monkeypatch):

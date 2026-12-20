@@ -452,6 +452,17 @@ re-gated with `rules_only=True` first.
 - Costs add up: the six-brief eval was 56 solves and 88 min of engine time
   plus an hour lost to two aborts. Plan the gate (the expensive call) once per
   candidate, not per iteration.
+- **An eval round needs the box quiet for its whole length** (#117), not only
+  at each scenario's start: run no test suite or other solve beside it.
+  Round 9's A started at load 2.1, the box then filled to 66, its gate ran at
+  21 MCells/s (183 on a quiet re-run, which passed) and the session timed out.
+  `run_scenario.py` now samples the load every 60 s into `meta.json`
+  (`box_load`), and the scorecard's `harness.infra_suspect` names the reason
+  when a solve of 1 M cells or more ran under 30 MCells/s, or the median load
+  reached the core count. The verdict does not change. `evals/report.py
+  --trend` marks the run `!infra`: count a suspect FAIL as an infrastructure
+  loss and repeat it. A clear flag is not proof of a quiet box: round 9's D
+  also passed on a re-run, and its solver speed alone does not flag it.
 - **The client's idle clock.** Claude Code aborts a stdio MCP call after
   1800 s without a response *or a progress notification* (its
   `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`; a per-server `"timeout"` in the MCP
