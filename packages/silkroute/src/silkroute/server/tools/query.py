@@ -52,7 +52,12 @@ def describe_net(net_name: str) -> dict:
 
 @mcp.tool()
 def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
-    """Return footprints / tracks / vias whose bbox or endpoint lies in the rect."""
+    """Return the footprints / tracks / vias / zones that reach into the rect.
+
+    Copper counts at its full width, so a track passing straight through is
+    listed. Each track, arc and via says ``relation``: ``inside`` | ``crosses``.
+    A zone's ``filled_layers_in_region`` names the layers with copper there.
+    """
     return queries.describe_region(x_mm, y_mm, w_mm, h_mm)
 
 
@@ -104,3 +109,63 @@ def describe_circuit(spec: dict) -> dict:
     return _describe_circuit(spec)
 
 
+
+
+@mcp.tool()
+def check_spec(spec: dict) -> dict:
+    """Check a circuit spec BEFORE building it: read-only, no KiCad, no files, seconds.
+
+    Same ``spec`` as ``build_project``. Reports what the build will make of it, using
+    the build's own decisions:
+
+    * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
+      message}``; every message says what to change. Rules: ``structure.*`` (parse
+      refusal, pad on two nets, multi-unit part across sheets, empty / one-node nets,
+      parts in no net), ``sheets.*`` (mixed sheet / no-sheet parts — drawn flat,
+      1-2 part sheets, sheets over the 25-part page, a subsystem cut across sheets,
+      partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
+      unknown sheet, ``local`` net spanning sheets, direction vs driver,
+      hierarchical net with no direction, power-like name with no power symbol),
+      ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
+      without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
+    * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
+    * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
+      ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
+      nets (``one_global_label`` | ``plain``).
+    * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor on the netlist
+      (``matches``), ``unclaimed_refs``, recognizers that could not be forecast
+      (``not_forecast``, with why), and ``lever_gated`` matches (opt-in levers).
+
+    ``ok`` is false when any finding is an error. Fix errors before ``build_project``.
+    """
+    from silkroute.authoring.authoring.spec_check import check_spec as _check_spec
+    return _check_spec(spec)
+
+
+@mcp.tool()
+def plan_spec(spec: dict, seed_poses: bool = False, infer_clusters: bool = False) -> dict:
+    """Plan a circuit spec BEFORE building it: no KiCad, no files, about a second.
+
+    Fills ONLY fields the spec leaves empty, each with the answer the build itself
+    reaches, so the plan becomes readable and editable; never overwrites a value.
+    Returns ``{spec, report}``: run ``check_spec`` on ``spec``, then ``build_project``.
+
+    * ``sheets`` — the build's sheet plan: planned pages as part ``sheet`` plus a
+      ``sheets`` block (``split: never``) when no part names a sheet; else just the
+      block for the authored sheets, in root page order.
+    * ``clusters`` — one per authored ``subsystem``; ``infer_clusters=True`` also
+      writes the inferred (Louvain) grouping on a multi-sheet plan. ``motif`` /
+      ``anchor`` only where the motif forecast says the declaration is ``matched``.
+    * nets — ``net_style: global`` on unstyled cross-sheet nets; per-sheet
+      ``direction`` on hierarchical nets whose pin types name the driver.
+    * ``seed_poses=True`` — a coarse ``at_mm`` / ``rotation_deg`` per unposed part
+      (blocks in flow order, anchor first, passives by the pin they attach to).
+      sch_gd reads the positions only on a sheet of ONE block; and ``at_mm`` is the
+      board position of a part with no ``pcb_at_mm``, so seed poses change the board
+      (``report.warnings``).
+
+    ``report`` has ``sheets`` / ``clusters`` / ``nets`` / ``poses`` sections of
+    ``filled`` / ``kept`` / ``skipped`` rows ``{field, value, reason}``.
+    """
+    from silkroute.authoring.authoring.spec_plan import plan_spec as _plan_spec
+    return _plan_spec(spec, seed_poses=seed_poses, infer_clusters=infer_clusters)

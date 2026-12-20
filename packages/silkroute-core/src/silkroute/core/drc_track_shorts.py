@@ -81,9 +81,13 @@ def without_zones(text: str) -> str:
         b = text.find("\n\t)\n", a) if a >= 0 else -1
         if b < 0:
             break
-        block = text[a:b + 3]
-        out.append(text[pos:a] if block.count("(") == block.count(")") else text[pos:b + 3])
-        pos = b + 3
+        # another item opening first means this zone closed some other way (all on one
+        # line, say): the lone ``)`` found is that item's, which must not go too (#264)
+        c = text.find("\n\t(", a + 1, b)
+        end = c if c >= 0 else b + 3
+        block = text[a:end]
+        out.append(text[pos:a] if block.count("(") == block.count(")") else text[pos:end])
+        pos = end
     out.append(text[pos:])
     return "".join(out)
 

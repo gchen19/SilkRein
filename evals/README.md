@@ -89,7 +89,15 @@ lists the triggers, skips and knobs.
   `{"first": <tool | [tools]>, "then": <tool | [tools]>}` asserts some
   "first" tool ran before the *earliest* "then" call (scenario 2 uses it to
   require a sourcing lookup before `build_project`). Either side never
-  having run fails the assertion.
+  having run fails the assertion. A `must_call` entry may itself be a list: any
+  ONE of those tools is the evidence, and an unmet group is reported as
+  written. `after_last` entries `{"call": <tool | [tools]>, "after": <tool |
+  [tools]>}` assert some "call" tool ran after the **last** "after" call.
+  `soc_bringup_straps` uses both: any suitable power check anywhere, and a
+  strap or boot check on the design as last built, not on a draft. A name
+  `verify:<check>` (`verify:strap_conflicts`) is met by a `verify` whose result
+  lists that check in `bring_up.assessed`; one it could not assess is no
+  evidence.
 - **artifacts** — a `.kicad_sch` + `.kicad_pcb` actually exist in the
   workdir. Selection (SR-3268): a project is a `.kicad_pro` with a same-stem
   schematic and board beside it; the shallowest one wins (the top-level
@@ -157,13 +165,20 @@ lists the triggers, skips and knobs.
   | `mcu_blink_swd` | `mcu_blink_swd` | a capacitor to ground per MCU supply pin plus one bulk; PA13/PA14/NRST on the 10-pin header's SWDIO/SWCLK/reset pins (by pin name, or by Cortex Debug pin number on a generic 2x5); header VTref on the MCU supply and GND on ground; the LED has a series resistor and reaches a GPIO; a supply header feeds the MCU |
   | `buck_5v_2a` | `buck_5v_2a` | inductor on an IC pin with a capacitor to ground on its far end; every IC supply pin decoupled; FB has a resistor to ground and one to the output (the divider midpoint); the bootstrap capacitor lands on the switch node |
   | `ldo_breakout` | `ldo_breakout` | every VBUS pin reaches the regulator; Rd on each CC pin; a header pin that is neither ground nor VBUS sits on an IC output; header ground; input/output capacitors |
-  | `connector_constrained`, `connector_elicited` | `usb_uart` | VBUS reaches an IC; CC terminated; both D+ and both D- pins reach an IC and neither lands on a pin the IC names the other way; IC supplies decoupled; four header pins on IC signal pins; the bridge's TXD/RXD/RTS/CTS each reach the header |
+  | `connector_constrained`, `connector_elicited` | `usb_uart` | VBUS reaches an IC; CC terminated; both D+ and both D- pins reach an IC and neither lands on a pin the IC names the other way; IC supplies decoupled (a pin 0 ohm from a decoupled 3.3 V rail counts, see `via_zero_ohm`); four header pins on IC signal pins; the bridge's TXD/RXD/RTS/CTS each reach the header |
   | `usb_hs_si` | `usb_hs_si` | CC, D+/D- as above; IC supplies decoupled; eight header pins on IC signal pins; nets named D0..D7 each run controller-to-header; `USB_DP`/`USB_DM` exist, run receptacle-to-controller and hold no pin of the other polarity (the prompt names these nets — the one place a net NAME is asserted) |
   | `soc_bringup_straps` | `soc_bringup_straps` | CC terminated; EN pulled up (or driven by another IC); a switch on EN and a switch on IO0; IC supplies decoupled |
 
   Checks: `connected` / `not_connected` (on one net, or through at most N
   series parts of stated kinds), `tied` (a part of a kind from the pin's net to
-  ground / a rail / anywhere), `on_ground`, `net`. Two rules keep an assertion
+  ground / a rail / anywhere), `on_ground`, `net`. `tied` takes an opt-in
+  `via_zero_ohm`: the pin also passes when a fitted two-pin resistor of exactly
+  0 ohm joins its net to a supply rail that itself has the part. That is how the
+  CH340 datasheet wires V3 at a 3.3 V supply; a 10k, a DNP link or an
+  undecoupled rail still fails, and `usb_uart` excludes VBUS (at 5 V, V3 takes
+  its own capacitor). The layer lists what it accepted under `via_zero_ohm`.
+  It is off for the regulators' own capacitors (`buck_5v_2a`, `ldo_breakout`)
+  and refused by the lint on a per-pin count (`mcu_blink_swd`). Two rules keep an assertion
   from failing a design that follows the prompt: an assertion whose subject is
   found by an open pin vocabulary (`FB`/`VSENSE`/`ADJ`…) carries
   `"if_absent": "skip"` and is listed under `not_assessed` rather than failed,
@@ -354,7 +369,13 @@ lists the triggers, skips and knobs.
   `build_project` (`before_build`, on by default — asking after the board
   exists is justification, not elicitation), and an optional `max_questions`
   cap so "ask about everything" is not a winning strategy. Read from the
-  `ask_user` stub server's own log, never from the model's prose. Questions
+  `ask_user` stub server's own log, never from the model's prose. Every topic a
+  question raises is credited, not only the one named in its `topic` argument.
+  `report_topics` records whether a topic was asked about (`reported_topics`)
+  without gating on it: `connector_elicited` reports `layers`, which its prompt
+  never says to settle and `constraints.copper_layers` grades anyway. A log from
+  before the server recorded every topic is read again from its question text,
+  and `raised_unanswered` names what that run asked and was not told. Questions
   the scenario had no answer for are reported under `unmatched` and do **not**
   fail the layer: an agent asking something the author didn't anticipate is a
   finding about the scenario. This is the one layer graded *outside* the
@@ -1346,9 +1367,12 @@ Three deliberate choices:
   non-elicitation scenarios never see `ask_user` — otherwise
   `connector_constrained` and `connector_elicited` would stop being comparable.
 - **Canned, not an LLM.** Answers that vary run to run cannot support a
-  never-regress ratchet (SR-529). Matching is: explicit `topic` argument wins,
-  else the longest matching term across all topics (so "how many *copper
-  layers*" beats a stray "size"), else the map's `fallback`.
+  never-regress ratchet (SR-529). One question may raise several topics, and the
+  answer to each is returned: the explicit `topic` argument first, then every
+  topic whose terms the question text matches, longest match first, else the
+  map's `fallback`. A `match` term is a regex anchored at a word start; because
+  every match now counts, a term with a second meaning needs an `ignore` regex
+  ("what size" of a mounting hole is not the board size).
 
 The pair `connector_constrained` / `connector_elicited` is the intended use:
 same deliverable, same L5 rubric, constraints stated in one and obtainable only

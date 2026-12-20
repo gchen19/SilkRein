@@ -480,8 +480,9 @@ def test_plane_resistance_scales_inverse_thickness(tmp_path):
 
 def test_mesh_busbar_matches_series_parallel_formula():
     """Mesh a rectangle, tie each end-column to a busbar super-node, and check
-    the effective resistance equals the discrete grid's series-parallel value
-    R = (ncols-1)/nrows · R_sheet."""
+    the effective resistance is the sheet's own, R = L/W · R_sheet. The grid is
+    closed (#270): its first and last rows lie on the edges and carry half a
+    strip, so this holds at any step."""
     import networkx as nx
     from kicad_mcp.analysis.pdn import (
         _Zone, _add_zones_to_graph, _effective_resistances, _qkey, _node_xy,
@@ -502,7 +503,6 @@ def test_mesh_busbar_matches_series_parallel_formula():
     xmin, xmax = min(xs), max(xs)
     g.add_node("S"); g.add_node("T")
     cols = {"S": xmin, "T": xmax}
-    nrows = 0
     for n in list(g.nodes):
         if n in ("S", "T"):
             continue
@@ -515,8 +515,9 @@ def test_mesh_busbar_matches_series_parallel_formula():
     nrows = len({round(_node_xy(n)[1]) for n in g.nodes if n not in ("S", "T")})
 
     r_eff = _effective_resistances(g, "S", ["T"])["T"]
-    expected = (ncols - 1) / nrows * r_sheet
-    assert abs(r_eff - expected) / expected < 0.02, (r_eff, expected)
+    assert (ncols, nrows) == (21, 11)
+    expected = 20 / 10 * r_sheet
+    assert r_eff == pytest.approx(expected, rel=1e-5)
 
 
 @pytest.mark.skipif(

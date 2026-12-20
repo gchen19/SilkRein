@@ -11,7 +11,8 @@ DFT of ``port_ut_1`` / ``port_it_1``. This module is that arithmetic, once:
 * :func:`band_coverage` — which spans of a declared band sit at or below a
   bar, which do not, the covered fraction, the worst in-band point and the
   contiguous span at the bar around the in-band minimum (the gate's
-  ``bandwidth_at_bar_hz``, now with edges).
+  ``bandwidth_at_bar_hz``, now with edges), read over the whole sweep: it
+  runs past the band when the match does (#287).
 * :func:`series_element_for_x` / :func:`with_series_element` — the only
   pure-arithmetic lever on the series reactance: an ideal series C or L at
   the port adds ``1/(jωC)`` or ``jωL`` to the measured ``Z(f)``, so the
@@ -92,10 +93,17 @@ def band_coverage(freq_hz, s11_db, *, bar_db: float,
     interesting one; the default is the span containing the in-band minimum,
     which is what the gate's ``bandwidth_at_bar_hz`` always was.
 
+    ``covered_spans_hz`` / ``uncovered_spans_hz`` stop at the band.
+    ``edges_at_bar_hz`` / ``bandwidth_at_bar_hz`` do NOT (#287): they are the
+    antenna's own width at the bar, so ``edges - band`` is the margin against
+    detuning. ``bandwidth_clipped_by_sweep`` is True when that span runs into
+    an end of the sweep: the width is then a lower bound.
+
     Returns ``{band_hz, bar_db, declared, covered, covered_frac,
     covered_spans_hz, uncovered_spans_hz, worst_db, worst_f_hz, min_db,
-    f_min_hz, edges_at_bar_hz, bandwidth_at_bar_hz, n_points_in_band,
-    sweep_hz, band_clipped_by_sweep}``.
+    f_min_hz, edges_at_bar_hz, bandwidth_at_bar_hz,
+    bandwidth_clipped_by_sweep, n_points_in_band, sweep_hz,
+    band_clipped_by_sweep}``.
     """
     f = np.asarray(freq_hz, dtype=float)
     s = np.asarray(s11_db, dtype=float)
@@ -124,6 +132,7 @@ def band_coverage(freq_hz, s11_db, *, bar_db: float,
                     "worst_db": None, "worst_f_hz": None, "min_db": None,
                     "f_min_hz": None, "edges_at_bar_hz": None,
                     "bandwidth_at_bar_hz": None,
+                    "bandwidth_clipped_by_sweep": False,
                     "note": (f"the sweep {f[0]/1e9:.4g}-{f[-1]/1e9:.4g} GHz has "
                              f"no point inside {lo/1e9:.4g}-{hi/1e9:.4g} GHz")})
         return out
@@ -139,8 +148,9 @@ def band_coverage(freq_hz, s11_db, *, bar_db: float,
     anchor = float(f[kmin])
     if f0_hz is not None and any(a <= f0_hz <= b for a, b in spans):
         anchor = float(f0_hz)
-    edges = next(([a, b] for a, b in spans if a - 1e-9 <= anchor <= b + 1e-9),
-                 None)
+    f_lo, f_hi = float(f[0]), float(f[-1])
+    edges = next(([a, b] for a, b in _spans_at_or_below(f, s, bar, f_lo, f_hi)
+                  if a - 1e-9 <= anchor <= b + 1e-9), None)
     out.update({
         "covered_spans_hz": spans,
         "uncovered_spans_hz": gaps,
@@ -148,6 +158,8 @@ def band_coverage(freq_hz, s11_db, *, bar_db: float,
         "f_min_hz": float(f[kmin]),
         "edges_at_bar_hz": edges,
         "bandwidth_at_bar_hz": (edges[1] - edges[0]) if edges else None,
+        "bandwidth_clipped_by_sweep": bool(
+            edges and (edges[0] <= f_lo or edges[1] >= f_hi)),
     })
     if declared:
         out.update({

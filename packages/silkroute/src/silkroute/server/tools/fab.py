@@ -346,8 +346,13 @@ def validate_against_fab(spec: dict | None = None,
 def diff_boards(pcb_a: str, pcb_b: str) -> dict:
     """Structural diff of two ``.kicad_pcb`` files (offline, no KiCad required).
 
-    Returns added/removed/moved footprints plus added/removed tracks and vias.
-    Useful for replaying agent decisions against a committed snapshot.
+    Compares footprints (added / removed / moved / renamed / changed: library id,
+    value, DNP, properties, pad shapes), pad nets, tracks, arcs, vias, zones
+    (settings, outline, fill; filler noise is ``jitter``), the board outline and
+    other drawings. ``changed_sections`` is the summary; ``other_changed`` names
+    board items outside the sections that differ, ``not_compared`` what is not
+    looked at. Run it before/after ``autoroute``, ``repair_planes`` or
+    ``sync_board_to_schematic`` to see what they really changed.
     """
     return queries.diff_boards(pcb_a, pcb_b)
 
@@ -712,11 +717,14 @@ def diff_gerbers_vs_pcb(
     match the board's enabled copper layers, does the gerber **board outline**
     match the board's Edge.Cuts extent (within tolerance), do the **drill hits**
     equal the board's holes per plating kind and size (a board with holes and
-    no drill file fails) — plus, if ``manifest`` (a ``manifest.json`` path) is given, a
-    SHA-256 cross-check that every recorded gerber/drill file still hashes to its
-    manifest entry. Returns ``{ok, checks:[{name, ok, detail}], ...}``.
+    no drill file fails), does every hole have its own drill hit at its position
+    (``drill_positions``: unmatched holes and hits are listed, and a wrong drill
+    origin or a mirrored file is named) — plus, if ``manifest`` (a
+    ``manifest.json`` path) is given, a SHA-256 cross-check that every recorded
+    gerber/drill file still hashes to its manifest entry. Returns
+    ``{ok, checks:[{name, ok, detail}], ...}``.
 
-    Works without the ``gerber`` extra: all four checks run from a degraded
+    Works without the ``gerber`` extra: all these checks run from a degraded
     header-only parse (``degraded: true`` in the result, with a warning that
     the aperture/copper-area deep-parse was skipped).
     """

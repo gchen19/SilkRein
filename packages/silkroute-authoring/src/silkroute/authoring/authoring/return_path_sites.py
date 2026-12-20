@@ -1,4 +1,4 @@
-"""Where a return-path companion via may legally go (#243).
+"""Where a reference via may legally go: return-path companions (#243), RF fences (#265).
 
 :func:`silkroute.authoring.authoring.return_path.add_return_path_vias` used to
 drop every companion GND via at a fixed ``+x`` offset of ``radius_mm`` with no
@@ -302,7 +302,11 @@ class SiteChecker:
 
     def __init__(self, pcb_path: Path | str, reference_net: str, *,
                  via_size_mm: float, via_drill_mm: float,
-                 rules: SiteRules | None = None) -> None:
+                 rules: SiteRules | None = None,
+                 unfilled_pours_block: bool = True) -> None:
+        """``unfilled_pours_block=False``: another net's zone is an obstacle only
+        where it has stored fill. An unfilled one takes no via's net (measured, #264)
+        and its first fill is carved round the via."""
         pcb_path = Path(pcb_path)
         doc = sexpr.load(pcb_path)
         self.reference_net = reference_net
@@ -322,7 +326,7 @@ class SiteChecker:
             if gid is not None and z.net_id == gid:
                 for ly in z.layers:
                     self.pours.setdefault(ly, []).append(z.outline)
-            else:
+            elif unfilled_pours_block or z.fills:
                 self._read_foreign_zone(z, id_to_name.get(z.net_id) or None)
         self.keepouts = [k for k in _parse_keepouts(doc, self.order) if k.blocks_vias]
         board = read_board_copper(pcb_path)
@@ -429,16 +433,22 @@ class SiteChecker:
         return [ly for ly in span
                 if any(_inside(x, y, poly) for poly in self.pours.get(ly, ()))]
 
-    def has_pour_in_span(self, span) -> bool:
-        return sum(1 for ly in span if self.pours.get(ly)) >= 2
+    def poured_layers(self, span) -> list[str]:
+        """Layers of ``span`` the reference net is poured on anywhere."""
+        return [ly for ly in span if self.pours.get(ly)]
 
-    def check(self, x: float, y: float, span, placed=()) -> str | None:
+    def has_pour_in_span(self, span) -> bool:
+        return len(self.poured_layers(span)) >= 2
+
+    def check(self, x: float, y: float, span, placed=(), *,
+              min_pours: int = 2) -> str | None:
         """``None`` when a reference via at ``(x, y)`` over ``span`` is legal,
         else the first reason it is not (``category: detail``). ``placed`` is
-        the reference vias this run has already added, ``[(x, y)]``."""
+        the reference vias this run has already added, ``[(x, y)]``;
+        ``min_pours`` the reference-pour layers the via must land in."""
         span_set = set(span)
         return (self._edge_reason(x, y)
-                or self._area_reason(x, y, span, span_set)
+                or self._area_reason(x, y, span, span_set, min_pours)
                 or self._hole_reason(x, y, placed)
                 or self._copper_reason(x, y, span_set))
 
@@ -452,12 +462,14 @@ class SiteChecker:
             return "edge: within the copper-to-edge clearance"
         return None
 
-    def _area_reason(self, x: float, y: float, span, span_set: set) -> str | None:
+    def _area_reason(self, x: float, y: float, span, span_set: set,
+                     min_pours: int) -> str | None:
         for k in self.keepouts:
             if span_set & set(k.layers) and _inside(x, y, k.outline):
                 return f"keepout: {k.name or 'rule area'} bars vias"
-        if len(self.pour_layers(x, y, span)) < 2:
-            return "off_pour: on fewer than two reference-pour layers"
+        if len(self.pour_layers(x, y, span)) < min_pours:
+            few = "two reference-pour layers" if min_pours == 2 else "one reference pour"
+            return f"off_pour: on fewer than {few}"
         return None
 
     def _hole_reason(self, x: float, y: float, placed) -> str | None:
