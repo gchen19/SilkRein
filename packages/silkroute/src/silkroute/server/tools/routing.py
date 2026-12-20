@@ -787,17 +787,17 @@ def autoroute(
     confirm_pour: bool = False,
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
-    placement_preflight: str = "warn",
+    placement_preflight: str = "auto",
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
     Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
     best-of-both by ``engine``.
 
-    **``placement_preflight``** (#370): ``"warn"`` (default) checks the placement
-    first (~0.2 s) and reports overlaps / shorts / parts off the board in
-    ``result["placement_preflight"]``; ``"refuse"`` does not route such a
-    board (``error: "illegal_placement"``), ``"auto"`` (#380) refuses only a
-    short / clearance / hole-in-courtyard / pad off the board; ``"off"`` skips it.
+    **``placement_preflight``** (#370): the placement is checked first (~0.2 s),
+    overlaps / shorts / parts off the board in ``result["placement_preflight"]``.
+    ``"auto"`` (default, #380) does not route a short / clearance /
+    hole-in-courtyard / pad off the board (``error: "illegal_placement"``);
+    ``"refuse"`` any error; ``"warn"`` reports and routes; ``"off"`` skips it.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result

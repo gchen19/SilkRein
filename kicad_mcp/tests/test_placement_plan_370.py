@@ -317,3 +317,31 @@ def test_the_tools_are_registered_and_build_takes_a_plan(tmp_path):
     authoring.build_pcb(copy.deepcopy(spec), str(tmp_path / "afe4ch.kicad_pcb"),
                         placement_plan=plan["path"])
     assert _sha(direct / "afe4ch.kicad_pcb") == _sha(tmp_path / "afe4ch.kicad_pcb")
+
+
+def test_autoroute_refuses_a_pad_short_by_default_and_routes_an_overlap(tmp_path, monkeypatch):
+    """#380: the default is ``"auto"``. A pad short stops before a router is
+    built; a courtyard overlap (and a caller who says ``"warn"``) gets past the
+    preflight."""
+    import inspect
+
+    from silkroute.server.tools import routing
+    assert inspect.signature(routing.autoroute).parameters["placement_preflight"].default == "auto"
+    (tmp_path / "sh").mkdir()
+    (tmp_path / "ov").mkdir()
+    short = _board(tmp_path / "sh", (50.0, 50.0, 0.0), (50.4, 50.0, 0.0))
+    overlap = _board(tmp_path / "ov", (50.0, 50.0, 0.0), (50.0, 51.4, 0.0))
+
+    class _Reached(Exception):
+        pass
+
+    def _router(*a, **k):
+        raise _Reached
+    monkeypatch.setattr(routing, "FreeroutingJarBackend", _router)
+    res = routing.autoroute(str(short))
+    assert res["ok"] is False and res["error"] == "illegal_placement"
+    assert res["placement_preflight"]["mode"] == "auto"
+    with pytest.raises(_Reached):
+        routing.autoroute(str(overlap))
+    with pytest.raises(_Reached):
+        routing.autoroute(str(short), placement_preflight="warn")

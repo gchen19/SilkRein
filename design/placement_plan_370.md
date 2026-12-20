@@ -171,8 +171,16 @@ lists. The placer's own `legal` verdict still has that floor (follow-up below).
 
 Thirteen boards carry one of the first four and none is a board somebody meant.
 `placement_preflight="auto"` refuses exactly those (`blocking`) and routes the rest.
-It is a mode, not the default: no Freerouting test was run with it, and a fixture that
-routes a stack on purpose would be refused. Flipping the default is #380's decision.
+It shipped as a mode, not the default, because no Freerouting test had been run with it.
+
+**Default flipped (2026-12-19).** The `@freerouting` suite was run with the default at
+`"warn"` and at `"auto"`: the same tests pass, fail and skip in both. Only one of the 31
+executed tests reaches the router through the `autoroute` tool, so the library entry
+point was hooked to run the `"auto"` check on every board handed to a router: 31 calls
+in 27 tests, 31 clean placements, none refused. The suite's boards are clean fixtures,
+so this shows the flip breaks nothing there; the 174-board sweep above is the evidence
+that what it refuses is never meant. `placement_preflight="warn"` restores the old
+behaviour for a caller that routes a stack or a short on purpose.
 
 ## Addendum (#381) — the plan of a `build_project` build
 

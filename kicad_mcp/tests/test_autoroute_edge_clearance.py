@@ -504,8 +504,10 @@ def test_edge_keepout_ring_clears_copper_edge_clearance(tmp_path):
     (tmp_path / "edge").mkdir()
     (tmp_path / "edge" / "edge.constraints.json").write_text(
         json.dumps({"version": 1, "fixed": LOCKS}))
+    # No default ground pour (#163): the defect is GND drawn as tracks along
+    # the edge, and a board whose GND is a plane has no such tracks (#398).
     res = build_project(EDGE_SPEC, tmp_path / "edge", project_name="edge",
-                        place_board=True, schematic=False)
+                        place_board=True, schematic=False, generate_pours=False)
     pcb = tmp_path / "edge" / "edge.kicad_pcb"
     assert pcb.exists(), res["files"]
     cli = KiCadCli()

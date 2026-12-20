@@ -769,10 +769,11 @@ default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
   `<name>.placement.json`; no board is emitted. `check_placement_plan` re-checks an
   edited plan in a few hundred ms; `placement_plan=` on `build_pcb` / `build_project`
   emits it (byte-identical to the direct build on the four guard specs). `autoroute`
-  runs a geometric placement preflight first (`placement_preflight="warn"` reports,
-  `"refuse"` stops). Measured: `design/placement_plan_370.md`. `plan_project_placement` /
+  runs a geometric placement preflight first (`placement_preflight="auto"`, the default
+  since #380, does not route a pad short / clearance / hole-in-courtyard / pad off the
+  board; `"warn"` reports and routes, `"refuse"` stops on any error). Measured: `design/placement_plan_370.md`. `plan_project_placement` /
   `plan_placement(build_project_options=…)` (#381) plans a `build_project` build, recipe
-  anchors included. Deferred: a default refusal on pad shorts (#380), calibrated bounds
+  anchors included. Deferred: calibrated bounds
   for the undeclared-decoupler and companion rules (#379), the reference-silk pass on a
   planned build.
 - **Requirements traceability (SR-2591) · SHIPPED.** Decision recorded on the
