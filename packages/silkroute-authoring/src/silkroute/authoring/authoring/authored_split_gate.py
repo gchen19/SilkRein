@@ -158,10 +158,17 @@ def gate_authored_splits(circuit, info: dict, authored: dict[str, str] | None, *
     A probe that fails leaves the planner's split in place (the behaviour before
     SR-2460) and reports ``{"error": ...}`` plus a warning — the build is not refused
     over a measurement.
+
+    #364: when ``info`` carries ``split_policy`` (the spec has a ``sheets`` block) the
+    per-sheet policy replaces ``mode``: only the sheets whose policy is ``auto`` are
+    measured; a ``force`` sheet keeps its pages, a ``never`` sheet was never split.
     """
-    if mode is not True or not info.get("applied") or authored is None:
+    policy = info.get("split_policy")         # #364: a ``sheets`` block's per-sheet split
+    if authored is None or (policy is None and (mode is not True or not info.get("applied"))):
         return circuit, info
     candidates = split_candidates(info, authored)
+    if policy is not None:                    # only the ``auto`` sheets are measured
+        candidates = {k: v for k, v in candidates.items() if policy.get(k) == "auto"}
     if not candidates:
         return circuit, info
     info = {**info, "split_report": dict(info["split_report"]),

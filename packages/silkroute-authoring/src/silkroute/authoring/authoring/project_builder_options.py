@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 # SR-604: these moved out of this module's own body into sibling modules; the
 # call sites below are unchanged.
+from silkroute.authoring.authoring.declared_clusters import refuse_unknown_motifs
 from silkroute.authoring.authoring.emit_scans import (
     resolve_strict_defaults,
 )
@@ -238,6 +239,11 @@ class _BuildOptions:
     flat or single-sheet spec, or no proposed split). ``auto_split="force"``
     applies the planner's pages without the measurement. Measurements and the
     judge tally: :mod:`.authored_split_gate`.
+
+    #364: a spec's ``sheets`` block may state ``split`` (``auto`` | ``never`` |
+    ``force``) per authored sheet; the sheet's own value wins over this knob, which
+    stays the default for a sheet that states none (:mod:`.sheet_split_policy`).
+    ``auto_split["split_policy"]`` then names each sheet's policy.
 
     The three files are cross-linked via a shared sheet UUID so ``kicad-cli
     sch erc`` and ``kicad-cli pcb drc`` both run cleanly. PCB currently uses
@@ -835,6 +841,7 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         circuit = pcb_writer.parse_spec(spec, strict=opts.strict_footprints)
     else:
         circuit = spec
+    refuse_unknown_motifs(circuit)        # #365: a declared motif must be registered
 
     # SR-968 — multi-unit symbol refusal gate. Runs BEFORE any file is written:
     # a spec that wires units the chosen engine cannot emit without bonding

@@ -156,7 +156,8 @@ def _fit_list(prefix: str, items: list[str], max_chars: int) -> str:
 def caption_lines(sub: dict, box_w: float, *, overflow_mm: float = 7.62) -> list[str]:
     """Two caption lines for a sheet box.
 
-    Line 1: part count and the lead parts (``12 parts: U1 RP2040, J1 USB_C``).
+    Line 1: part count and the lead parts (``12 parts: U1 RP2040, J1 USB_C``), after
+    the sheet's ``title`` when the spec's ``sheets`` block gives one (#364).
     Line 2: the nets this page shares with other pages — cross-sheet signal
     nets (the global / hierarchical labels it exports) followed by the power
     rails it draws — so the root answers "what connects page 3 to page 5".
@@ -170,7 +171,9 @@ def caption_lines(sub: dict, box_w: float, *, overflow_mm: float = 7.62) -> list
     for p in lead_parts(parts):
         value = str(p.get("value") or "").strip()
         leads.append(f"{p['ref']} {value[:14]}".strip())
-    line1 = _fit_list(f"{part_count} part{'s' if part_count != 1 else ''}: ", leads, max_chars)
+    title = f"{sub['title']} - " if sub.get("title") else ""      # #364: the block's title
+    line1 = _fit_list(f"{title}{part_count} part{'s' if part_count != 1 else ''}: ", leads,
+                      max_chars)
     shared = list(sub.get("cross_sheet_nets") or [])
     rails = [n for n in (sub.get("power_nets") or []) if n not in shared]
     line2 = _fit_list("nets: ", shared + rails, max_chars)
