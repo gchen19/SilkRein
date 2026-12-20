@@ -199,6 +199,60 @@ def test_ipc_flip_footprint_roundtrip():
         assert "F_Cu" in restore["after"]["layer"]
 
 
+def _pose(ref: str) -> dict:
+    ls = ipc.list_footprints()
+    assert ls["ok"], ls.get("reason")
+    fp = next((f for f in ls["footprints"] if f["reference"] == ref), None)
+    assert fp is not None, f"{ref} should exist on solar_charger"
+    return {k: fp[k] for k in ("x_nm", "y_nm", "rotation_deg", "layer")}
+
+
+def _same_rotation(a: float, b: float) -> bool:
+    return abs((a - b + 180.0) % 360.0 - 180.0) < 1e-3
+
+
+def test_ipc_rotate_and_flip_keep_the_3d_model():
+    """#421: rotate C19 +90° and back, then flip it twice; its 3D model and
+    every other footprint item survive each step, and the part ends where it
+    started. kipy 0.9.3's own orientation setter dropped the model."""
+    _require_ipc()
+    ref = "C19"
+    orig = _pose(ref)
+    steps = []
+    try:
+        steps.append(ipc.rotate_footprint(ref, 90.0, run_drc=False))
+        steps.append(ipc.rotate_footprint(ref, -90.0, run_drc=False))
+        steps.append(ipc.flip_footprint(ref, run_drc=False))
+        steps.append(ipc.flip_footprint(ref, run_drc=False))
+        for res in steps:
+            assert res["ok"], res.get("reason")
+            items = res["footprint_items"]
+            assert items["ok"], items
+            assert items["after"] == items["before"]
+            assert items["models_after"] == items["models_before"]
+        models = steps[0]["footprint_items"]["models_before"]
+        assert models, f"{ref} has no 3D model on the open board; pick another part"
+        print(f"{ref} kept {models} and {steps[-1]['footprint_items']['after']}")
+        assert "B_Cu" in steps[2]["after"]["layer"]
+        end = _pose(ref)
+        assert end["layer"] == orig["layer"]
+        assert _same_rotation(end["rotation_deg"], orig["rotation_deg"])
+        assert abs(end["x_nm"] - orig["x_nm"]) <= 2
+        assert abs(end["y_nm"] - orig["y_nm"]) <= 2
+    finally:
+        now = _pose(ref)
+        if now["layer"] != orig["layer"]:
+            assert ipc.flip_footprint(ref, run_drc=False)["ok"]
+            now = _pose(ref)
+        if not _same_rotation(now["rotation_deg"], orig["rotation_deg"]):
+            turn = orig["rotation_deg"] - now["rotation_deg"]
+            assert ipc.rotate_footprint(ref, turn, run_drc=False)["ok"]
+        now = _pose(ref)
+        if (now["x_nm"], now["y_nm"]) != (orig["x_nm"], orig["y_nm"]):
+            assert ipc.move_footprint(ref, orig["x_nm"] / 1e6, orig["y_nm"] / 1e6,
+                                      run_drc=False)["ok"]
+
+
 def test_ipc_set_footprint_layer_bad_name():
     """Unknown layer name surfaces a clean error, no commit."""
     _require_ipc()
