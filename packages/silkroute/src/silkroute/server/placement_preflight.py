@@ -11,15 +11,18 @@ on a 40-part board) and returns them as ``result["placement_preflight"]``.
 
 ``mode``:
 
-* ``"warn"`` (default) — report and route. Hand-laid reference boards tuck
+* ``"warn"`` — report and route. Hand-laid reference boards tuck
   courtyards into each other on purpose (7 of the repo's own ``good_placement``
   boards do), so an overlap is not refused unasked.
-* ``"auto"`` (#380) — refuse only the findings nobody places on purpose: a pad
+* ``"auto"`` (#380; ``autoroute``'s default) — refuse only the findings nobody
+  places on purpose: a pad
   short, pads of two nets inside the clearance rule, a drilled pad in another
   part's courtyard, a pad off the board (``blocking``). A courtyard overlap or
   a part in a keep-out is reported and routed. On the 174 readable boards this
   repo tracks, 13 carry a blocking finding and none of them is a board somebody
   meant; of the 16 with a courtyard overlap and nothing else, at least 10 are.
+  It became the default once the Freerouting suite had been run under it: 31
+  router calls, every placement clean, none refused.
 * ``"refuse"`` — a placement with ANY error is not routed; the findings come
   back with ``error: "illegal_placement"``.
 * ``"off"`` — no check.
