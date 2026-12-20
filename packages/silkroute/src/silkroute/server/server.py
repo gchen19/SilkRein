@@ -218,6 +218,7 @@ from silkroute.server.tools.placement import (
 from silkroute.server.tools.placement_plan import check_placement_plan, plan_placement
 from silkroute.server.tools.query import (
     board_summary,
+    check_spec,
     describe_circuit,
     describe_net,
     describe_region,
