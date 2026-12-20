@@ -6,7 +6,9 @@ One test (or test group) per acceptance bullet of the issue's Stage 1:
   parts' ``subsystem`` already says emits the same schematic and board bytes; the
   corpus goldens of the gate train hold the absent-key case);
 * a wrong declaration (``opamp_mfb`` on a stage the integrator recognizer takes) reports
-  ``foreign`` naming the parts; a correct one reports ``matched``; a subset is ``partial``;
+  ``foreign`` naming the parts; a correct one reports ``matched``; a subset is ``partial``
+  (since #406 a steerable declaration's ``matched`` reads ``applied``, and a build whose
+  declaration the parts cannot form is refused — ``test_declared_motif_steer_406.py``);
 * the parse refusals: unknown ref, ref in two clusters, sheet conflict, unknown motif;
 * a declared cluster stays on one page under auto-split.
 """
@@ -210,38 +212,44 @@ def _with_cluster(fixture: str, motif: str, parts=None, anchor="U1") -> dict:
 
 
 @_needs_opamp_lib
-def test_run_reports_mfb_declared_on_an_integrator_as_foreign_and_the_truth_as_matched():
-    """The issue's case on the corpus ``opamp_integrator`` fixture: the integrator
-    recognizer takes U1/Rin/Cf, so ``opamp_mfb`` declared there is ``foreign`` and names
-    them; ``opamp_integrator`` declared on the same cluster is ``matched``, the V±
-    bypass caps the decoupler took reported as ``support``."""
+def test_run_refuses_mfb_declared_on_an_integrator_and_applies_the_truth():
+    """The issue's case on the corpus ``opamp_integrator`` fixture. Stage 1 reported the
+    wrong declaration ``foreign``; since #406 a steerable declaration the parts cannot
+    form refuses the build (``motif_not_applicable``, naming the failed precondition),
+    and the right one comes back ``applied`` with the V± bypass caps the decoupler took
+    reported as ``support``. The report-only reading is still there for a row built from
+    an engagement list (``check_declared_motifs``)."""
+    from silkroute.core.sch_build_error import SchematicBuildError
     from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
-    res = run_on_spec(_with_cluster("opamp_integrator", "opamp_mfb"))
-    (row,) = res.layer2["declared_motifs"]
+    with pytest.raises(SchematicBuildError) as err:
+        run_on_spec(_with_cluster("opamp_integrator", "opamp_mfb"))
+    assert err.value.code == "motif_not_applicable"
+    assert err.value.detail["precondition"] == "part_kinds"
+    assert err.value.detail["cluster"] == "stage"
+    res = run_on_spec(_with_cluster("opamp_integrator", "opamp_integrator"))
+    (ok,) = res.layer2["declared_motifs"]
+    assert ok["status"] == "applied", ok
+    assert set(ok["support"]) == {"Cvp", "Cvn"}
+    assert ok["missing"] == []
+    circuit = parse_spec(_with_cluster("opamp_integrator", "opamp_mfb"), strict=False)
+    (row,) = check_declared_motifs(circuit.clusters, res.layer2["engaged"])
     assert row["status"] == "foreign"
-    assert row["engagements"] == []
     assert row["foreign"] == {"Cf": ["opamp_integrator:U1"], "Rin": ["opamp_integrator:U1"],
                               "U1": ["opamp_integrator:U1"]}
     assert "Rin is held by opamp_integrator:U1" in row["detail"]
-    # The truth, read off the same engagement report the pipeline produced.
-    circuit = parse_spec(_with_cluster("opamp_integrator", "opamp_integrator"), strict=False)
-    (ok,) = check_declared_motifs(circuit.clusters, res.layer2["engaged"])
-    assert ok["status"] == "matched", ok
-    assert set(ok["support"]) == {"Cvp", "Cvn"}
-    assert ok["missing"] == []
 
 
 @_needs_opamp_lib
-def test_a_declaration_draws_nothing_differently(tmp_path):
-    """Stage 1 is report-only: the same spec with and without a motif declaration on a
-    restating cluster emits the same sheet."""
+def test_a_declaration_the_recognizer_already_honours_draws_nothing_differently(tmp_path):
+    """A declaration that agrees with the recognizers changes nothing drawn: the same spec
+    with and without a motif declaration on a restating cluster engages the same motifs."""
     from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
     base = golden.load_spec("opamp_integrator")
     a = run_on_spec(copy.deepcopy(base))
     b = run_on_spec(_with_cluster("opamp_integrator", "opamp_integrator",
                                   parts=["U1", "Rin", "Cf"]))
     assert "declared_motifs" not in a.layer2
-    assert b.layer2["declared_motifs"][0]["status"] == "matched"
+    assert b.layer2["declared_motifs"][0]["status"] == "applied"
     assert a.layer2["engaged"] == b.layer2["engaged"]
 
 
@@ -290,10 +298,11 @@ def test_a_cluster_restating_the_subsystems_emits_the_same_bytes(tmp_path):
 
 @_needs_opamp_lib
 def test_build_project_puts_the_check_on_the_result(tmp_path):
-    r = _build(_with_cluster("opamp_integrator", "opamp_mfb"), tmp_path)
+    r = _build(_with_cluster("opamp_integrator", "opamp_integrator", parts=["U1", "Rin", "Cf"]),
+               tmp_path)
     (row,) = r["declared_motifs"]
-    assert row["status"] == "foreign"
-    assert any(w.startswith("declared motif foreign:") for w in r["warnings"])
+    assert row["status"] == "applied"
+    assert not any(w.startswith("declared motif") for w in r["warnings"])
 
 
 # --- multi-sheet: the slice, the planner and the board view --------------------------
@@ -356,7 +365,7 @@ def test_multi_sheet_build_checks_each_sheet_and_keeps_the_board_subsystem(
     r = _build(_two_sheet_spec(), tmp_path)
     assert {s["name"] for s in r["files"]["sub_sheets"]} == {"amp", "filt"}
     rows = {row["cluster"]: row for row in r["declared_motifs"]}
-    assert rows["amp"]["sheet"] == "amp" and rows["amp"]["status"] == "matched", rows["amp"]
+    assert rows["amp"]["sheet"] == "amp" and rows["amp"]["status"] == "applied", rows["amp"]
     assert rows["lp"]["sheet"] == "filt"
     assert [c.name for c in seen[0]] == ["amp", "lp"]
     assert seen[1]["R9"] == "own" and seen[1]["C9"] == "lp"

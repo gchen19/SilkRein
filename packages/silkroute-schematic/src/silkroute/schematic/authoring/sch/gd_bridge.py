@@ -750,6 +750,10 @@ def _build_sch_via_sch_gd(
             # byte-identical.
             metadata=sheet_metadata(circuit),                    # #364: + sheet title
             annotations=getattr(circuit, "annotations", ()) or (),
+            # #406: a declared cluster's ``title`` is its box caption (text only — the
+            # strip's geometry is the name's). No ``clusters`` block ⇒ ``{}``.
+            subsystem_titles={c.name: c.title for c in getattr(circuit, "clusters", ())
+                              if getattr(c, "title", None)},
             driven_power_nets=driven)
 
     def _ser(res):

@@ -1027,31 +1027,33 @@ def build_multi_sheet_project(
                  "pwr_flag": _flags_here[n["name"]]}
                 if n.get("name") in _flags_here else n
                 for n in sub_spec["nets"]]
-        sub_result = build_sch(
-            sub_spec, sub_path,
-            engine=engine,
-            sheet_uuid=file_uuid,
-            stock_library_root=stock_library_root,
-            preserve_edits=preserve_edits,
-            hierarchical_nets=hier_here,
-            global_nets=glob_here,
-            # SR-2434: this sheet's promoted sheet-local nets, ONE global label
-            # each, chosen on the emitted file (``"one"`` mode; else ``None``).
-            one_global_nets=one_global_nets_for_sheet(
-                circuit, one_label_nets, sheet_part_refs),
-            instance_path=f"/{root_uuid}/{instance_uuid}",
-            emit_sheet_instances_block=False,
-            instance_project=project_name,
-            skip_pwr_flag_for=skip_flags,
-            extra_lib_symbols=extra_lib_symbols,
-            # SR-708: the lever budget is PER SHEET — each sub-sheet is its own
-            # sch_gd run with its own size gate, so the allowance is stated
-            # per sheet rather than split across them. Default None ⇒ every
-            # sub-sheet takes the bare, byte-identical call.
-            lever_budget_seconds=lever_budget_seconds,
-            # SR-1155: pinned levers apply per sheet, same as the budget.
-            sch_gd_levers=sch_gd_levers,
-        )
+        from ..sch_gd.declared_motif_steer import on_sheet
+        with on_sheet(sheet_name):     # #406: a refusal names the sheet it is on
+            sub_result = build_sch(
+                sub_spec, sub_path,
+                engine=engine,
+                sheet_uuid=file_uuid,
+                stock_library_root=stock_library_root,
+                preserve_edits=preserve_edits,
+                hierarchical_nets=hier_here,
+                global_nets=glob_here,
+                # SR-2434: this sheet's promoted sheet-local nets, ONE global label
+                # each, chosen on the emitted file (``"one"`` mode; else ``None``).
+                one_global_nets=one_global_nets_for_sheet(
+                    circuit, one_label_nets, sheet_part_refs),
+                instance_path=f"/{root_uuid}/{instance_uuid}",
+                emit_sheet_instances_block=False,
+                instance_project=project_name,
+                skip_pwr_flag_for=skip_flags,
+                extra_lib_symbols=extra_lib_symbols,
+                # SR-708: the lever budget is PER SHEET — each sub-sheet is its own
+                # sch_gd run with its own size gate, so the allowance is stated
+                # per sheet rather than split across them. Default None ⇒ every
+                # sub-sheet takes the bare, byte-identical call.
+                lever_budget_seconds=lever_budget_seconds,
+                # SR-1155: pinned levers apply per sheet, same as the budget.
+                sch_gd_levers=sch_gd_levers,
+            )
         # R17: per-sub-sheet category from majority role. Stored on the
         # info dict so _build_root_sch can order the pages without re-walking
         # the circuit. SR-2435 adds what the root's captions and page order
