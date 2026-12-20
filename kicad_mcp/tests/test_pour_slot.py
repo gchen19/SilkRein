@@ -128,18 +128,16 @@ def test_necktie_emits_two_halves_and_tie(tmp_path):
     assert "(segment" in text, "necktie slot bridges the halves with a tie track"
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "the emitted tie track runs over the power half it should be isolated from, so "
-    "the halves meet at the slot beside the PGND pad and not at tie_pad: Z_t is 0.24 "
-    "mOhm against 0.22 for the solid plane. The 30 % gain once measured was the solver "
-    "treating that track as a wire of its own, joined to the pour only at its end"))
 def test_necktie_beats_notched_and_solid(tmp_path):
-    """The necktie slot fully severs the plane (analog half tied to power only at the
-    star), so it couples markedly LESS than both the solid plane and the milder
-    notched slot — ~30% here vs the notch's ~14%. (Not the two-region split's ~100%:
-    on a single IC the star pad sits off the slot line, so the analog half ties into
-    the power copper at the slot, a few mm from the grounded reference — an honest
-    geometric limit. A star pad on the slot line would approach 0.)"""
+    """The necktie slot fully severs the plane and the power half's pour is kept off
+    the tie track (#391), so the analog half meets the power copper only at the star
+    pad: a current-free dead branch off the grounded reference, Z_t = 0 against
+    0.218 mOhm for the solid plane and 0.158 for the notched slot.
+
+    Before #391 the tie ran over the power half, which joined it all along, so the
+    halves met at the slot beside the PGND pad: 0.239 mOhm, worse than no slot. The
+    30 % gain once recorded here was the DC solver treating that track as a wire of
+    its own, joined to the pour only at its ends (#347)."""
     necktie = grade_ground_coupling(_necktie(tmp_path), return_net="GND",
                                     aggressor_pad=_AGG, victim_pad=_VIC, reference_pad=_REF)
     notch = grade_ground_coupling(_slot(tmp_path), return_net="GND",
@@ -153,6 +151,63 @@ def test_necktie_beats_notched_and_solid(tmp_path):
     # …and strictly better than the notched neck.
     assert necktie.transfer_impedance_ohm < notch.transfer_impedance_ohm, (
         necktie.transfer_impedance_ohm, notch.transfer_impedance_ohm)
+
+
+def _zone_outlines(text: str) -> list[list[tuple[float, float]]]:
+    """Every GND zone's full outline, in file order."""
+    return [[(float(a), float(b)) for a, b in
+             re.findall(r'\(xy ([-\d.]+) ([-\d.]+)\)', m.group(1))]
+            for m in re.finditer(r'\(net_name "GND"\).*?\(polygon\s*\(pts\s*([^\n]*)',
+                                 text, re.DOTALL)]
+
+
+def _inside(p, poly) -> bool:
+    x, y = p
+    hit = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=True):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def test_necktie_power_pour_stays_off_the_tie(tmp_path):
+    """#391: no point of the tie track outside the star pad lies on the power half's
+    pour, so the tie joins the power copper at the star pad and nowhere else."""
+    text = _necktie(tmp_path).read_text()
+    power = _zone_outlines(text)[0]
+    segs = [tuple(map(float, m.groups())) for m in re.finditer(
+        r'\(segment\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)', text)]
+    assert segs
+    from silkroute.layout.authoring.pcb.necktie_channel import pad_boxes_on_layer
+    star = pad_boxes_on_layer(parse_spec(_spec(), strict=True), "F.Cu")["C2.2"][1]
+    on_power = []
+    for x1, y1, x2, y2 in segs:
+        for k in range(101):
+            p = (x1 + (x2 - x1) * k / 100, y1 + (y2 - y1) * k / 100)
+            for dx, dy in ((0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25), (0, 0)):
+                q = (p[0] + dx, p[1] + dy)      # the track's edges, 0.5 mm wide
+                if star[0] <= q[0] <= star[2] and star[1] <= q[1] <= star[3]:
+                    continue
+                if _inside(q, power):
+                    on_power.append(q)
+    assert on_power == [], on_power[:5]
+
+
+def test_necktie_refused_when_the_tie_pad_is_on_the_analog_half(tmp_path):
+    """A tie pad no channel can isolate is refused out loud: the build pours the
+    notched slot instead and says so in ``pour_skipped`` and ``warnings``."""
+    pcb = tmp_path / "bad.kicad_pcb"
+    res = build_pcb(parse_spec(_spec(), strict=True), pcb, pour_specs=[
+        {"net": "GND", "layers": ["F.Cu"], "shape": "slot",
+         "isolate_pads": _ISO, "tie_pad": "R1.2", "style": "solid"}])
+    skipped = [s for s in res.get("pour_skipped", [])
+               if s["reason"] == "slot-tie-not-isolated"]
+    assert len(skipped) == 1, skipped
+    assert "power half" in skipped[0]["detail"], skipped
+    assert any("necktie slot poured as a notched slot" in w
+               for w in res.get("warnings", [])), res.get("warnings")
+    text = pcb.read_text()
+    assert len(_gnd_zone_polys(text)) == 1 and "(segment" not in text
 
 
 def test_necktie_board_is_drc_clean(tmp_path):

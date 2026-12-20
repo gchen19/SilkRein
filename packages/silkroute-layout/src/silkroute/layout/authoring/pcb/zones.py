@@ -816,6 +816,52 @@ def _emit_tie_segment(
     )
 
 
+def _necktie_power_halves(
+    circuit: CircuitSpec, net: str, tie_pad: str, isolate: set[tuple[str, str]],
+    main_outline: list[tuple[float, float]], frame: tuple, layers: list[str], *,
+    track_width_mm: float, clearance_mm: float,
+) -> tuple[list[tuple[float, float]], dict[str, list[tuple[float, float]]], str | None]:
+    """The necktie's tie path and its power-half outline on each layer with the
+    tie channel cut out (:mod:`.necktie_channel`): the first candidate path
+    (:func:`.necktie_channel.tie_path_candidates`, the historical one first)
+    that isolates on every layer. ``([], {}, reason)`` when none does; the
+    reason is the historical path's. ``frame`` is ``(tie_a, cut, main_rect,
+    iso_rect, slot_w)``."""
+    from .necktie_channel import (
+        carve_tie_channel,
+        pad_boxes_on_layer,
+        tie_path_candidates,
+    )
+    per_layer = []
+    for ly in layers:
+        boxes = pad_boxes_on_layer(circuit, ly)
+        star = boxes.pop(tie_pad, (None, None))[1]
+        if star is None:
+            return [], {}, f"tie pad {tie_pad} has no copper on {ly}"
+        main = {k: r for k, (n, r) in boxes.items()
+                if n == net and tuple(k.split(".", 1)) not in isolate}
+        foreign = {k: r for k, (n, r) in boxes.items() if n != net}
+        per_layer.append((ly, star, main, foreign))
+    obstacles = [r for _ly, star, main, foreign in per_layer
+                 for r in [star, *main.values(), *foreign.values()]]
+    first_why = None
+    for path in tie_path_candidates(*frame, obstacles,
+                                    track_width_mm / 2.0 + clearance_mm):
+        out: dict[str, list[tuple[float, float]]] = {}
+        for ly, star, main, foreign in per_layer:
+            carved, why = carve_tie_channel(
+                main_outline, path, track_width_mm=track_width_mm,
+                clearance_mm=clearance_mm, star_rect=star, pad_rects=main,
+                foreign_rects=foreign)
+            if carved is None:
+                first_why = first_why or f"{why} ({ly})"
+                break
+            out[ly] = carved
+        else:
+            return path, out, None
+    return [], {}, first_why or "no tie path"
+
+
 def _emit_pour_specs(
     name_to_id: dict[str, int],
     edge_rect: tuple[float, float, float, float],
@@ -983,53 +1029,32 @@ def _emit_pour_specs(
                          min(max(tie_pad_xy[1], main_rect[1] + 0.05), main_rect[3] - 0.05))
                 # The single IC sits on the slot line, so a straight tie would graze
                 # its other pads. Route the tie from the star pad to a CLEAR plane
-                # edge (inside the pour margin, past every pad) and across the gap.
-                if isinstance(cut, tuple):
-                    # Bay: run along the anchor-edge corridor and cross the bay's
-                    # side cut nearer the star pad. (main_rect here is the full
-                    # plane rect — the bay void is interior to it.)
-                    bay_edge = cut[1]
-                    imx, imy = ((iso_rect[0] + iso_rect[2]) / 2.0,
-                                (iso_rect[1] + iso_rect[3]) / 2.0)
-                    if bay_edge in ("N", "S"):
-                        y_run = (main_rect[3] - 0.5 if bay_edge == "S"
-                                 else main_rect[1] + 0.5)
-                        cx = (max(tie_a[0], iso_rect[2] + slot_w + 0.05)
-                              if tie_a[0] >= imx
-                              else min(tie_a[0], iso_rect[0] - slot_w - 0.05))
-                        path = [tie_a, (cx, tie_a[1]), (cx, y_run), (imx, y_run)]
-                    else:
-                        x_run = (main_rect[2] - 0.5 if bay_edge == "E"
-                                 else main_rect[0] + 0.5)
-                        cy = (max(tie_a[1], iso_rect[3] + slot_w + 0.05)
-                              if tie_a[1] >= imy
-                              else min(tie_a[1], iso_rect[1] - slot_w - 0.05))
-                        path = [tie_a, (tie_a[0], cy), (x_run, cy), (x_run, imy)]
-                elif cut == "x":
-                    y_edge = main_rect[3] - 0.5
-                    iso_x = (iso_rect[0] + 0.05 if iso_rect[0] > main_rect[2]
-                             else iso_rect[2] - 0.05)
-                    path = [tie_a, (tie_a[0], y_edge), (iso_x, y_edge)]
-                else:
-                    x_edge = main_rect[2] - 0.5
-                    iso_y = (iso_rect[1] + 0.05 if iso_rect[1] > main_rect[3]
-                             else iso_rect[3] - 0.05)
-                    path = [tie_a, (x_edge, tie_a[1]), (x_edge, iso_y)]
-                for ly in spec_layers:
-                    if ly not in valid:
-                        skipped.append({"net": net, "layer": ly,
-                                        "reason": "layer-not-on-board"})
-                        continue
-                    zones.append(_emit_zone(nid, net, ly, main_outline,
-                                            pad_clearance_mm=pad_clearance_mm,
-                                            thermal=thermal))
-                    zones.append(_emit_zone(nid, net, ly, iso_outline,
-                                            pad_clearance_mm=pad_clearance_mm,
-                                            thermal=thermal))
-                    for a, b in zip(path, path[1:]):
-                        if abs(a[0] - b[0]) > 1e-6 or abs(a[1] - b[1]) > 1e-6:
-                            zones.append(_emit_tie_segment(nid, ly, a, b, tie_w))
-                continue
+                # edge (inside the pour margin, past every pad) and across the gap;
+                # #391: the power half's pour is kept off the tie, or the halves
+                # meet where the tie leaves it, not at the star pad.
+                path, carved, why = _necktie_power_halves(
+                    circuit, net, tie_pad, isolate, main_outline,
+                    (tie_a, cut, main_rect, iso_rect, slot_w),
+                    [ly for ly in spec_layers if ly in valid],
+                    track_width_mm=tie_w, clearance_mm=pad_clearance_mm)
+                if why is None:
+                    for ly in spec_layers:
+                        if ly not in valid:
+                            skipped.append({"net": net, "layer": ly,
+                                            "reason": "layer-not-on-board"})
+                            continue
+                        zones.append(_emit_zone(nid, net, ly, carved[ly],
+                                                pad_clearance_mm=pad_clearance_mm,
+                                                thermal=thermal))
+                        zones.append(_emit_zone(nid, net, ly, iso_outline,
+                                                pad_clearance_mm=pad_clearance_mm,
+                                                thermal=thermal))
+                        for a, b in zip(path, path[1:]):
+                            if abs(a[0] - b[0]) > 1e-6 or abs(a[1] - b[1]) > 1e-6:
+                                zones.append(_emit_tie_segment(nid, ly, a, b, tie_w))
+                    continue
+                skipped.append({"net": net, "layer": None, "reason": "slot-tie-not-isolated",
+                                "detail": why, "fallback": "notched slot, no tie"})
             # No tie pad → a single notched plane (milder, neck at the far edge).
             neck = (spec.get("tie_width_mm") if isinstance(spec, dict)
                     else getattr(spec, "tie_width_mm", None)) or _DEFAULT_NECK_MM
