@@ -22,6 +22,7 @@ This file now does three things, in order:
 # like the ngspice / Freerouting backends). Safe to call without the bindings —
 # the heavy imports are deferred into the tool bodies.
 from silkroute.em.openems.server import register as _register_openems
+from silkroute.server.instructions import install as _install_instructions
 from silkroute.server.mcp_app import *
 from silkroute.server.mcp_app import (  # underscored, so NOT starred;
     _HOME,
@@ -214,6 +215,7 @@ from silkroute.server.tools.placement import (
     place_by_rules,
     place_to_match_datasheet,
 )
+from silkroute.server.tools.placement_plan import check_placement_plan, plan_placement
 from silkroute.server.tools.query import (
     board_summary,
     check_spec,
@@ -308,6 +310,9 @@ from silkroute.server.tools.traceability import (
 )
 
 _register_openems(mcp)
+# #402: the text a client gets at ``initialize``; last, so it names only tools that
+# are registered under this process's tool profile.
+_install_instructions(mcp)
 
 
 def main() -> None:

@@ -130,9 +130,9 @@ _PAD_SNAP_TOL_MM = 0.5
 # Default copper-pour mesh resolution. The zone's copper (its fills, else its
 # outline — #238) is discretized into a
 # square grid at this spacing; each 4-neighbor edge carries the sheet
-# resistance (the grid constant cancels for a square mesh, so resolution only
-# affects how finely point-contact current-spreading is captured, not the
-# rectangular edge-to-edge answer).
+# resistance times its length over the width of copper it stands for, so a
+# rectangle is exact at any step and the step only sets how finely necks and
+# the spreading round contacts are captured (#270).
 _DEFAULT_ZONE_RESOLUTION_MM = 1.0
 
 # Cap on mesh nodes across every pour-layer of one net. The solve is a sparse
@@ -150,18 +150,11 @@ _MAX_MESH_NODES = 250_000
 _MIN_ZONE_RESOLUTION_MM = 0.25
 _ZONE_REFINE_BUDGET_S = 10.0
 
-# How far a track / via / pad may sit from a *filled* pour island and still be
-# tied to it (#238). A thermal-relief via or pad sits in a hole of the fill
-# and reaches the copper through spokes far narrower than the mesh grid: the
-# hole is the default 0.5 mm thermal gap plus slack for the via annulus. A pad
-# adds half its diagonal on top. An outline basis needs no reach — the outline
-# spans every hole — and gets none.
-_FILL_STITCH_TOL_MM = 1.0
-
-# Resistance of the stitch edge that ties a track/via/pad node to the nearest
-# pour-mesh node. Physically this is the thermal-spoke / direct-connect link;
-# 0.1 µΩ is negligible against any real copper path but keeps the graph
-# Laplacian non-singular (a true 0 Ω short → infinite conductance).
+# Resistance of the stitch edge that ties a track/via/pad node to the copper it
+# touches. A thermal relief's spokes are resistors of their own (#271); this is
+# the direct joint, where the two are one piece of metal. 0.1 µΩ is negligible
+# against any real copper path but keeps the graph Laplacian non-singular (a
+# true 0 Ω short → infinite conductance).
 _PLANE_STITCH_OHM = 1e-7
 
 

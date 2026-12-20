@@ -6,7 +6,7 @@
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**219 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**221 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -178,7 +178,7 @@ it ships with the result instead of being summarized away.
 | **Change the circuit** of an existing (hand-drawn) schematic in place, with ERC + netlist deltas | `add_part`, `remove_part`, `connect_pins`, `rename_net` |
 | **Carry** a schematic edited outside `build_project` to its board — net names (copper follows a whole-net rename), values and fields — with a DRC + parity delta (SR-2582) | `sync_board_to_schematic` |
 | **Place** parts against the manufacturer's *written* layout rules | `place_board`, `place_by_rules`, `place_to_match_datasheet`, `grade_layout_considerations`, `grade_datasheet_placement`, `grade_layout_recipe`, `grade_route_layout`, `extract_layout_recipe`, `register_layout_recipe`, `route_feedback` |
-| **Place it yourself** (an agent's placement beats the placer — SR-1883): geometry + rules + pours up front, legality with coordinates, channel arithmetic | `describe_placement_context`, `check_placement`, `report_placement_channels` |
+| **Place it yourself** (an agent's placement beats the placer — SR-1883): geometry + rules + pours up front, legality with coordinates, channel arithmetic | `describe_placement_context`, `plan_placement`, `check_placement_plan`, `check_placement`, `report_placement_channels` |
 | **Can the BGA be escaped at these rules?** (SR-2550): per area array and net class whether a dogbone via, a via-in-pad or a track between balls fits, the rule that blocks it with the margin, the rule change or fab profile that would not, and the signal layers the ball rows need — arithmetic checked against KiCad DRC on stamped coupons | `report_bga_escape` (summary in `check_placement`, `describe_placement_context`) |
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
@@ -252,6 +252,10 @@ When generating a KiCad project from a spec, **three steps run every time, in or
    external interface pins are expected. The emitted project ships
    `rule_severities` overrides for cosmetic warnings, so any DRC violation left
    is actionable.
+   The same result carries `bring_up` (boot straps, boot sequence, power cycles,
+   floating control pins, voltage mismatches) and `legibility` (LETHAL / HARD
+   counts over every sheet). `not_assessed` there means nothing was recognised to
+   check; it is not a pass.
 3. **`render_schematic(sch_path, out_png)` — render to PNG and *actually look at
    the image*.** ERC-clean doesn't mean legible. `score_schematic` grades
    legibility programmatically and `refine_region` steers a named region, but

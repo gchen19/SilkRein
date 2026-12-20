@@ -47,11 +47,12 @@ _KNOWN: frozenset[tuple[str, tuple[float, float]]] = frozenset({
     ("max38641", (129.54, 113.03)),        # SW across C1's GND lead
 })
 
-#: The ``good_placement`` hand references are PLACEMENT references whose wiring
-#: is a crude scaffold (each already carries LETHAL wire kinds: wires through
-#: bodies, inter-net crossings). The kind fires on these and only these (23
-#: leads, ``note_3383`` in ``hand_reference_scores.json``); the 18 hand-wired
-#: sheets and the other good_placement sheets carry none. May shrink.
+#: The ``good_placement`` sheets are generated scaffolds beside a hand-placed
+#: BOARD, so their wiring is crude emitter output (each already carries LETHAL
+#: wire kinds: wires through bodies, inter-net crossings). The kind fires on
+#: these and only these (23 leads, ``note_3383`` in
+#: ``good_placement_scaffold_scores.json``); the 18 hand-wired sheets and the
+#: other good_placement sheets carry none. May shrink.
 _HAND_SCAFFOLDS = frozenset({"lt8640", "lt8640s", "tps546c25", "tps59124", "tps65263"})
 
 

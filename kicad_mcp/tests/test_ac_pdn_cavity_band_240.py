@@ -28,7 +28,8 @@ _C0 = 299_792_458.0
 def _write_board(path: Path, *, pour_mm: tuple[float, float] | None,
                  n_caps: int = 2) -> Path:
     """4-layer board (0.1 mm FR-4 prepreg, εr 4.5 under F.Cu/In1.Cu) with a
-    +3V3 pour of ``pour_mm`` on In1.Cu (none when ``None``) and ``n_caps``
+    +3V3 pour of ``pour_mm`` on In1.Cu facing an equal GND pour on F.Cu (neither
+    when ``None``) and ``n_caps``
     0402 100 nF decoupling caps."""
     fps = [
         f'\t(footprint "Capacitor_SMD:C_0402_1005Metric" (layer "F.Cu") (at {20 + 5 * i} 20)\n'
@@ -42,11 +43,11 @@ def _write_board(path: Path, *, pour_mm: tuple[float, float] | None,
     if pour_mm is not None:
         w, h = pour_mm
         zone = [
-            '\t(zone (net 1) (net_name "+3V3") (layer "In1.Cu")',
-            '\t\t(uuid "00000000-0000-0000-0000-0000000000a1")',
-            (f'\t\t(polygon (pts (xy 10 10) (xy {10 + w} 10) (xy {10 + w} {10 + h}) '
-             f'(xy 10 {10 + h}))))'),
-        ]
+            f'\t(zone (net {net}) (net_name "{name}") (layer "{layer}")\n'
+            f'\t\t(uuid "00000000-0000-0000-0000-0000000000a{net}")\n'
+            f'\t\t(polygon (pts (xy 10 10) (xy {10 + w} 10) (xy {10 + w} {10 + h}) '
+            f'(xy 10 {10 + h}))))'
+            for net, name, layer in ((1, "+3V3", "In1.Cu"), (2, "GND", "F.Cu"))]
     path.write_text("\n".join([
         "(kicad_pcb", "\t(version 20241229)", '\t(generator "kicad_mcp_test")',
         "\t(general (thickness 1.6))", '\t(paper "A4")',
@@ -113,8 +114,13 @@ def test_engine_excludes_points_above_the_ceiling():
     assert all(a["freq_hz"] > 1e8 for a in cut["anti_resonances_out_of_model"])
     assert [f > 1e8 for f in cut["freq_hz"]] == cut["out_of_model"]
     assert any(OUT_OF_MODEL_WARNING in w for w in cut["warnings"])
-    # The curve itself is still swept and returned in full.
-    assert cut["z_ohm"] == full["z_ohm"]
+    # The curve itself is still swept and returned in full: the two differ only
+    # in which peaks they add to the thinned grid.
+    z_cut = dict(zip(cut["freq_hz"], cut["z_ohm"], strict=True))
+    z_full = dict(zip(full["freq_hz"], full["z_ohm"], strict=True))
+    both = z_cut.keys() & z_full.keys()
+    assert len(both) > 60 and max(both) == cut["freq_hz"][-1] == full["freq_hz"][-1]
+    assert all(z_cut[f] == z_full[f] for f in both)
 
 
 def test_engine_with_no_in_model_point_has_no_verdict():
@@ -159,16 +165,16 @@ def test_large_board_flags_the_band_above_f10(tmp_path):
 def test_large_board_verdict_matches_a_sweep_stopped_at_f10(tmp_path):
     """Excluding the band grades the same as never sweeping it: the verdict and
     the worst peak of the full sweep match a sweep that stops at f10. The
-    plane-C ↔ cap anti-resonance (~200 MHz) is sharp, so its height moves with
-    the grid (2.71 vs 3.07 Ω); its frequency does not."""
+    plane-C ↔ cap anti-resonance (~200 MHz) is sharp: read off the two grids it
+    was 2.71 and 3.07 Ω; refined (#285) it is one height."""
     pcb = _write_board(tmp_path / "big.kicad_pcb", pour_mm=(100.0, 80.0))
     full = analyze_ac_pdn(pcb, "+3V3", **_RUN)
     f10 = full["plane_cavity_f10_hz"]
     short = analyze_ac_pdn(pcb, "+3V3", f_stop_hz=f10, **_RUN)
     assert short["out_of_model_points"] == 0
     assert full["within_target"] == short["within_target"]
-    assert full["peak"]["freq_hz"] == pytest.approx(short["peak"]["freq_hz"], rel=0.05)
-    assert full["peak"]["z_ohm"] == pytest.approx(short["peak"]["z_ohm"], rel=0.2)
+    assert full["peak"]["freq_hz"] == pytest.approx(short["peak"]["freq_hz"], rel=1e-4)
+    assert full["peak"]["z_ohm"] == pytest.approx(short["peak"]["z_ohm"], rel=1e-4)
 
 
 def test_include_plane_cap_false_keeps_the_band(tmp_path):

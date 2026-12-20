@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
+from itertools import pairwise
 from pathlib import Path
 from typing import Optional
 
@@ -178,7 +179,9 @@ def _min_same_layer_clearance(tracks_a, tracks_b) -> tuple[Optional[float], bool
         for b in tracks_b:
             if a.layer != b.layer:
                 continue
-            edge = (_seg_seg_dist(a.start, a.end, b.start, b.end)
+            # an arc is its polyline, not its chord (#265)
+            edge = (min(_seg_seg_dist(*p, *q) for p in pairwise(a.path())
+                        for q in pairwise(b.path()))
                     - a.width_mm / 2.0 - b.width_mm / 2.0)
             if best is None or edge < best:
                 best = edge

@@ -48,7 +48,8 @@ def test_derived_sequence_round_trips_ok(full, required):
     assert r["complete"] is True and r["partial"] is False
     assert r["coverage"] == {"required": len(required),
                              "placed": len(required),
-                             "missing": [], "unknown": []}
+                             "missing": [], "unknown": [],
+                             "unknown_to_graph": [], "pseudo": []}
     assert len(required) > 5  # the testbed has a real tree, not a stub
 
 

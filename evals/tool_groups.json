@@ -256,6 +256,7 @@
       "tools": [
         "add_part",
         "check_placement",
+        "check_placement_plan",
         "connect_pins",
         "describe_placement_context",
         "describe_schematic",
@@ -267,6 +268,7 @@
         "mirror_symbol",
         "move_symbol",
         "place_by_rules",
+        "plan_placement",
         "place_to_match_datasheet",
         "refine_region",
         "remove_part",

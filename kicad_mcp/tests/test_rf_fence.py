@@ -41,11 +41,17 @@ def _board(tmp_path: Path) -> Path:
     return pcb
 
 
+def _outline_bbox(pcb: Path) -> tuple:
+    from silkroute.core.copper_geometry import read_board_copper
+    pts = [p for loop in read_board_copper(pcb).outline_loops for p in loop]
+    xs, ys = zip(*pts, strict=True)
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
 def _inboard_region(pcb: Path, side: float = 10.0) -> tuple:
     """A region well inside the board outline — place_board centres parts on
     the A4 page, so absolute coords like (5,5) are nowhere near the board."""
-    from kicad_mcp.authoring.rf_fence import _edge_cuts_bbox
-    x0, y0, x1, y1 = _edge_cuts_bbox(pcb)
+    x0, y0, x1, y1 = _outline_bbox(pcb)
     return (x0 + 8.0, y0 + 8.0, x0 + 8.0 + side, y0 + 8.0 + side)
 
 
@@ -137,7 +143,7 @@ def test_collision_skips_reported(tmp_path):
 def test_fence_vias_never_cross_the_board_edge(tmp_path):
     # A tight outline: the emitter's default margin puts Edge.Cuts close to
     # the parts, and a region pushed against it forces ring rows off-board —
-    # those must be skipped as "board edge", never emitted.
+    # those must be skipped for the edge, never emitted.
     pcb = tmp_path / "edge.kicad_pcb"
     assert build_pcb(_SPEC, pcb, place_board=True,
                      outline_margin_mm=1.0)["ok"]
@@ -145,11 +151,10 @@ def test_fence_vias_never_cross_the_board_edge(tmp_path):
                             dielectric_eps_r=_EPS, verify=False)
     assert out["ok"]
     edge_skips = [s for s in out["vias_skipped"]
-                  if s["blocked_by"] == "board edge"]
+                  if s["blocked_by"].startswith("edge:")]
     assert edge_skips, "expected off-board ring positions to be skipped"
     # Every EMITTED via sits inside the outline bbox (with the via margin).
-    from kicad_mcp.authoring.rf_fence import _edge_cuts_bbox
-    x0, y0, x1, y1 = _edge_cuts_bbox(pcb)
+    x0, y0, x1, y1 = _outline_bbox(pcb)
     for v in out["vias_added"]:
         assert x0 < v["at"][0] < x1 and y0 < v["at"][1] < y1
 

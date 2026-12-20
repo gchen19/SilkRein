@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/gchen19/SilkRoute-public/kicad_mcp/traceability/schema/requirements_trace-1.1.schema.json",
+  "$id": "https://github.com/gchen19/SilkRoute-public/kicad_mcp/traceability/schema/requirements_trace-1.2.schema.json",
   "title": "kicad_mcp requirements trace",
-  "description": "Version 1.1 adds evidence.design_inputs (#2644); a 1.0 file is a valid 1.1 file. One canonical trace file: requirement -> check -> evidence (#2591). Requirements carry stable ids; a check is one MCP tool run with the parameters it was run with; its evidence is the verdict read out of that tool's result, the key numbers read out of the same result, and the files that back it, each with a SHA-256 (the path / size_bytes / sha256 / category row of export_fab_package's manifest.json). CSV, HTML and ReqIF are exports of this file and are never read back.",
+  "description": "Version 1.1 adds evidence.design_inputs (SR-2644); 1.2 adds design_inputs.covers (#256). A 1.0 or 1.1 file is a valid 1.2 file. One canonical trace file: requirement -> check -> evidence (SR-2591). Requirements carry stable ids; a check is one MCP tool run with the parameters it was run with; its evidence is the verdict read out of that tool's result, the key numbers read out of the same result, and the files that back it, each with a SHA-256 (the path / size_bytes / sha256 / category row of export_fab_package's manifest.json). CSV, HTML and ReqIF are exports of this file and are never read back.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "schema_version", "title", "created_at", "updated_at", "requirements", "checks"],
@@ -85,7 +85,7 @@
         "sha256": {"$ref": "#/$defs/sha256"},
         "category": {
           "type": "string",
-          "description": "tool_result = the tool's result dict as saved by the trace tool; fab_manifest = an export_fab_package manifest.json, whose own 'files' list is re-verified by the report; file = anything else."
+          "description": "tool_result = the tool's result dict as saved by the trace tool; fab_manifest = an export_fab_package manifest.json, whose own 'files' list is re-verified by the report; design = a schematic or board file; design_rules = a .kicad_dru, or a .kicad_pro whose sha256 and size_bytes are those of the canonical JSON of its design-grading settings, not of the file; file = anything else."
         },
         "manifest_files": {
           "type": "integer", "minimum": 0,
@@ -153,7 +153,7 @@
     },
     "design_inputs": {
       "type": "object",
-      "description": "1.1 (#2644): the design files as they were when the check was recorded. The report re-hashes them (and re-lists each root) and calls the evidence stale with reason design_changed when the design moved on.",
+      "description": "1.1 (SR-2644): the design files as they were when the check was recorded. The report re-hashes them (and re-lists each root) and calls the evidence stale with reason design_changed when the design moved on.",
       "additionalProperties": false,
       "required": ["source", "roots", "files"],
       "properties": {
@@ -162,6 +162,11 @@
           "type": "array",
           "description": "Project directories whose *.kicad_sch / *.kicad_pcb were taken (a sheet added later is a change).",
           "items": {"type": "string", "minLength": 1}
+        },
+        "covers": {
+          "type": "array",
+          "description": "1.2 (#256): what else was followed from those files. rules = the same-stem .kicad_dru and the .kicad_pro's design-grading settings; sub_sheets = every sheet a schematic reaches. Absent on a record made before 1.2, which is then compared on its own files only.",
+          "items": {"enum": ["rules", "sub_sheets"]}
         },
         "files": {"type": "array", "items": {"$ref": "#/$defs/artifact"}}
       }
