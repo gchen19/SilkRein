@@ -15,7 +15,8 @@ there are done here:
 * :func:`stamp_declared_motifs` — the Stage-1 check (``sch_gd/declared_motif_check.py``)
   rides each sheet's result as ``declared_motifs``; this puts it on the build result,
   merged over the sub-sheets of a hierarchy, and warns for every declaration that did not
-  come out ``matched``. Absent when the spec declares no motif.
+  come out ``matched``, and for a re-lay that could not clear the IC pin-label strips
+  (#427). Absent when the spec declares no motif.
 """
 from __future__ import annotations
 
@@ -55,6 +56,7 @@ def stamp_declared_motifs(result: dict, *, single: dict | None = None,
     from silkroute.schematic.authoring.sch_gd.declared_motif_check import (
         declared_motif_warnings,
     )
+    from silkroute.schematic.authoring.sch_gd.declared_motif_steer import relay_warnings
     rows: list[dict] = list((single or {}).get("declared_motifs") or ())
     for sub in sub_sheets or ():
         rows += [{**r, "sheet": sub.get("name")} for r in sub.get("declared_motifs") or ()]
@@ -62,3 +64,5 @@ def stamp_declared_motifs(result: dict, *, single: dict | None = None,
         return
     result["declared_motifs"] = rows
     result.setdefault("warnings", []).extend(declared_motif_warnings(rows))
+    for sheet in (single, *(sub_sheets or ())):
+        result["warnings"].extend(relay_warnings((sheet or {}).get("lever_selection")))

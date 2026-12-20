@@ -663,6 +663,7 @@ def _stage_layer2_templates(
             circuit=circuit, catalog=catalog, part_at=parts,
             pin_world=pin_xy, symbol_of=lambda r: parts[r].symbol if r in parts else None,
             align_decap_pins=align_decaps,
+            fan_out_decaps=opts._decap_fan_out,
             use_bypass_rail=use_bypass_rail,
             bypass_rail_all_edges=bypass_rail_all_edges,
             bypass_bank_multi_pin=bypass_bank_multi_pin,

@@ -456,6 +456,7 @@ def _run_once(
     port_labels: bool = False,
     wire_net_names: bool = False,
     _orient_overrides: Optional[dict] = None,
+    _decap_fan_out: bool = False,
     _ship_member_body_repair: bool = False,
     diag: Optional[Diagnostics] = None,
     # SR-1669: each keyword is documented on its ``_RunOptions`` field (glue_options.py).
