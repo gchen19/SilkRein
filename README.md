@@ -448,9 +448,7 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 sheet. Changing either can redraw the schematic, which is the slow part of a
 build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
 never change the schematic. Where a `pcb_` field is absent, the board uses
-`at_mm` / `rotation_deg`. `sch_at_mm` and `sch_rotation_deg` pose only the symbol:
-where given they win over `at_mm` / `rotation_deg` on the sheet, and the board
-never reads them.
+`at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg` pose only the symbol and win on the sheet.
 
 To move or turn a footprint, set the `pcb_` fields. Example: `{"ref": "U1", ...,
 "pcb_rotation_deg": 90}` turns U1's footprint 90° on the board and leaves the sheet
