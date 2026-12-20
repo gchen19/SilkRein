@@ -18,7 +18,7 @@ from ..sch.geometry import pin_outward_unit, pin_world_position
 from ..sch.keepout import label_aware_half_extents
 from ..sch.placement.decoupler_snap import _looks_like_decoupler
 from ..sch.placement.sheet import sheet_geometry_for
-from . import work_bound
+from . import pin_seed, work_bound
 from ._util import _XY, _lib_id, _net_refs, _snap_grid
 from .glue_options import _RunOptions
 from .glue_result import _BLOCK_GAP_MM, _pack_block_offsets
@@ -574,7 +574,7 @@ def _stage_comb_orient_settle(
             # SR-2142: BypassCapRail drew its own wires to its caps' pins at their
             # posed rotation; turning one strands that wire (bq25622_charger's C2
             # shipped an unconnected_wire_endpoint under this lever).
-            if ref in parts and ref not in _wired:
+            if ref in parts and ref not in _wired | pin_seed.rotation_pinned(parts):
                 parts[ref] = replace(parts[ref], rotation_deg=float(rot))
                 if diag is not None:
                     diag.record(component="orient", subject=ref, decision="reoriented",
@@ -674,7 +674,8 @@ def _stage_layer2_templates(
             use_quad_ic_carrier=quad_ic_carrier,
             exclude_decaps=frozenset(coupled_decaps)     # Scope E owns these
                     | frozenset(connector_ic_owned)      # connector_ic_compact owns these
-                    | frozenset(mcr_owned),              # channel blocks own these (SR-402)
+                    | frozenset(mcr_owned)               # channel blocks own these (SR-402)
+                    | frozenset(pin_seed.position_pins(parts)),   # #405: a pinned cap stays
             # SR-864: the plan's alignment groups, so the decoupler snap keeps a
             # solver-projected rail row instead of scattering it pin-locally.
             # Empty unless ``align_rail_banks`` is on ⇒ byte-identical.
@@ -716,7 +717,8 @@ def _stage_layer2_templates(
         _user_posed = frozenset(r for e in app.engaged
                                 if e.get("template") == "user_pose"
                                 for k in ("owns_refs", "holds_refs")
-                                for r in e.get(k, []))
+                                for r in e.get(k, [])) | frozenset(
+                                    pin_seed.position_pins(parts))   # #405: pins are posed
         _l2_tried += app.recognizers_tried
         _l2_fired += app.recognizers_fired
 
@@ -806,6 +808,10 @@ def _stage_center_on_sheet(
     # authoritative, the other body yields; deliberately posed owner sets never
     # do. Runs before Layer-2 so recognizers and chain poses see the placed frame.
     _user_placed: dict[int, str] = {}
+    _pinned = pin_seed.reassert(parts, exclude={it.ref for it in _places})   # #405
+    if _pinned:
+        settle_snapped_nonoverlap(parts, nodes, _pinned, catalog, frozen=frozenset(_pinned),
+                                  diag=diag)
     if _places:
         _place_poses = _user_place.reassert(parts, _places, catalog, circuit)
         settle_snapped_nonoverlap(
@@ -998,7 +1004,7 @@ def _stage_pack_blocks(
     #     Band-seeding separates blocks at SEED time, but springs pull them back;
     #     this enforces separation on the final layout (cluster-as-opaque-rect).
     #     Each block keeps its intra-block layout — only its x-origin shifts.
-    if plan is not None and len(plan.blocks) > 1:
+    if plan is not None and len(plan.blocks) > 1 and not pin_seed.spans_blocks(parts, plan):
         _measured: list[tuple[list, tuple[float, float, float, float]]] = []
         for blk in plan.blocks:
             refs = [r for r in blk.member_refs if r in parts]
@@ -1093,6 +1099,7 @@ def _stage_place_parts(
         seeds = _seed_by_block(members_by_block, order)
     else:
         seeds = {r: tuple(parts[r].at_mm) for r in parts}
+    seeds = pin_seed.seed(seeds, parts)        # #405: the pins start at their pins
 
     nodes: dict[str, PlaceNode] = {
         r: PlaceNode(pos=seeds.get(r, tuple(parts[r].at_mm)), half=halves[r], fixed=False)
@@ -1299,8 +1306,10 @@ def _stage_place_solve(
     # reaction and the pushes it takes, and the sheet drifts (measured ~850 mm
     # on sonde_u); the rigid body moves by the forces on all of it instead.
     # (`"carry": true`, SR-1565, adds the host's satellites — see solve_placed.)
-    placed = _user_place.solve_placed(solve_layout, _places, parts, catalog, circuit,
-                                      nodes, edges, flow, align=align, diag=diag)
+    placed = _user_place.solve_placed(
+        solve_layout, _places, parts, catalog, circuit, nodes, edges, flow, align=align,
+        diag=diag, extra_rigid=pin_seed.rigid_rules(          # #405: the pins, one body
+            parts, exclude={it.ref for it in _places}))
     # Write new positions back onto the parts so pin/body geometry uses them.
     for ref, xy in placed.items():
         parts[ref] = replace(parts[ref], at_mm=xy)
@@ -1310,7 +1319,7 @@ def _stage_place_solve(
     if not _places:
         order_feeders_by_pin(
             parts, circuit, catalog, halves, diag=diag,
-            locked=frozenset(connector_ic_poses)
+            locked=frozenset(connector_ic_poses) | frozenset(pin_seed.position_pins(parts))
             | {r for r, n in nodes.items() if n.fixed}
             | {r for c in align for r in c.refs})
 

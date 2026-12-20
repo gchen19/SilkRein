@@ -59,8 +59,8 @@ def build_pcb(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol
-    and win on the sheet.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -577,8 +577,8 @@ def build_project(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol
-    and win on the sheet.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.

@@ -1103,7 +1103,7 @@ def build_multi_sheet_project(
             # with a promoted net on the sheet); absent otherwise, as on the
             # single-sheet result.
             **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
-                            "bus_runs", "lock_nudged",  # SR-3278, SR-3663
+                            "bus_runs", "lock_nudged", "schematic_pins",  # SR-3663, #405
                             "declared_motifs"),                             # #365
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a

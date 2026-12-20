@@ -103,6 +103,7 @@ from silkroute.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
 from silkroute.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkroute.authoring.authoring.sch_pins_note import note_schematic_pins
 from silkroute.authoring.authoring.sheet_split_policy import apply_sheet_policies
 from silkroute.authoring.authoring.spec_pose_note import (
     merged_lock_yield,
@@ -1185,6 +1186,7 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
     note_spec_pose_change(result, merged_lock_yield(multi_result["sub_sheets"]), circuit.parts)
     note_lock_nudged(result, [r for sub in multi_result["sub_sheets"]          # SR-3663
                               for r in sub.get("lock_nudged", ())])
+    note_schematic_pins(result, multi_result["sub_sheets"])                       # #405
     if reuse_schematic is True:
         result["schematic_reused"] = {
             "schematic_reused": False,
@@ -1330,9 +1332,8 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["synth_ic_symbols"] = sch_result["synth_ic_symbols"]
     # SR-324: engine='sch_gd' only — surface the Layer-2 motif engagement report
     # (which motifs engaged vs. which refs fell back to the generic router).
-    # Diagnostic-only; absent under engine='legacy' so existing consumers see
-    # an unchanged result shape.
-    for _key in ("layer2", "one_global_label", "bus_runs"):      # SR-1797, SR-3146
+    # Diagnostic-only: absent elsewhere, so existing consumers see no new key.
+    for _key in ("layer2", "one_global_label", "bus_runs", "schematic_pins"):  # #405
         if _key in sch_result:
             result[_key] = sch_result[_key]
     # SR-708: engine='sch_gd' only — surface the lever-selection verdict. Same
