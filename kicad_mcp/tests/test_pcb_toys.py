@@ -109,7 +109,8 @@ def test_recipe_toys_grade_a_nonempty_rule_set(built, name):
 
 def test_ledger_exists_and_covers_every_toy():
     assert toys.ledger_path().exists(), "tests/goldens/pcb/pcb_ledger.json missing"
-    assert LEDGER.get("schema") == 1
+    # 1 = toy rows only; 2 = what pcb_bench.py --write stamps (rows may carry `routers`)
+    assert LEDGER.get("schema") in (1, 2)
     missing = [n for n in NAMES if n not in ROWS]
     assert not missing, f"toys without a ledger row: {missing}"
 
