@@ -34,15 +34,24 @@ solves ran -3.3..+3.0 dB, 7 flagged ``rising``; the 4 diverging MUR solves ran
 **Why the no-evidence verdicts are refused by a gate.** ``undersampled``
 (one progress line), ``coverage_unknown`` (a truncated log), ``no_samples``
 and ``aborted`` say nothing about whether the energy decayed; a gate that
-cannot tell is not a pass. :func:`~.sparams.health_verdict` — the
-``trusted`` flag ``rf_net_sparams`` reports — keeps its older, looser reading
-(they are flags there, not refusals); a gate asks for the strict one.
+cannot tell is not a pass. Since #284 :func:`~.sparams.health_verdict` — the
+``trusted`` flag ``rf_net_sparams`` reports — refuses them too, so ``trusted``
+and a gate's verdict agree on every unhealthy shape.
+
+**Two passivity ceilings, on purpose (#284).** :data:`PASSIVITY_MAX_DB`
+(0.5 dB) grades an N-port's S-parameters straight off the solver, where a
+matched through line carries truncation ripple above 0 dB on a healthy run.
+:data:`ONE_PORT_PASSIVITY_MAX_DB` (0.1 dB) grades a one-port |S11| that the
+antenna gate computes from the solved Z(f): there |Γ| > 1 exactly when
+Re(Z) < 0, which no passive port can show, so the only allowance needed is
+for rounding near a zero of Re(Z).
 """
 from __future__ import annotations
 
 import math
 
-__all__ = ["NO_EVIDENCE", "PASSIVITY_MAX_DB", "RISING_TAIL_MAX_DB",
+__all__ = ["NO_EVIDENCE", "ONE_PORT_PASSIVITY_MAX_DB", "PASSIVITY_MAX_DB",
+           "RISING_TAIL_MAX_DB",
            "engine_misses", "passivity_misses", "run_health_check",
            "run_misses", "spectrum_db"]
 
@@ -51,6 +60,11 @@ __all__ = ["NO_EVIDENCE", "PASSIVITY_MAX_DB", "RISING_TAIL_MAX_DB",
 # by tens of dB, so a small allowance over 0 dB stays discriminating while
 # tolerating numerical ripple on a matched line.
 PASSIVITY_MAX_DB = 0.5
+
+#: Passivity ceiling for a one-port |S11| computed from a solved Z(f) — the
+#: antenna gate's. |Γ| > 1 there means Re(Z) < 0, not truncation ripple, so
+#: it is tighter than :data:`PASSIVITY_MAX_DB` (see the module docstring).
+ONE_PORT_PASSIVITY_MAX_DB = 0.1
 
 # Rising-tail ceiling in dB — measured 2026-07-18 on the microstrip coupon
 # (controlled matrix, scratchpad/diag_coupon_matrix.py): a slow MUR
