@@ -56,6 +56,7 @@ def test_env_override_is_honored(monkeypatch):
         "kicad_mcp.extraction.pinout_extractor",
         "kicad_mcp.extraction.circuit_extractor",
         "kicad_mcp.extraction.pin_limit_extractor",
+        "silkroute.parts.extraction.electrical_characteristics_extractor",
     ],
 )
 def test_all_extractors_share_the_constant(module_name):

@@ -16,41 +16,42 @@ def export_pin_map(project_path: str, format: str = "json",
                    pin_data: dict[str, str] | None = None,
                    zephyr_base: str | None = None,
                    placeholders: bool = False) -> dict:
-    """Export the MCU pin assignment for firmware: a pin table, or a Zephyr
-    board skeleton. Read-only. Source: kicad-cli's netlist of the saved
-    schematic.
+    """Export the MCU pin assignment for firmware: a pin table, C header,
+    Linux DT overlay or Zephyr board skeleton. Read-only, from
+    kicad-cli's netlist of the schematic.
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU (``"U1"``); omitted = every MCU-class part. A non-MCU
-    ``ref``, or a sheet with no MCU, is REFUSED by name.
+    ``ref`` or a sheet with no MCU is REFUSED by name.
 
     ``format="json"``: ``mcus[*].pins``, one row per symbol pin: ``pin``,
-    ``name``, ``type``, ``net``, ``peers`` (``"R3.1"``, see ``parts``),
+    ``name``, ``type``, ``net``, ``peers``,
     ``roles``, ``kind`` (signal | power | no_connect), ``status`` (connected
     | unconnected | no_connect | labelled_only). ``series``: past each
     series resistor. ``format="csv"``: the same rows in ``csv``.
 
-    ``format="zephyr"``: nRF and STM32 only (others in ``unsupported``).
-    ``mcus[*].files`` is ``boards/<board>/`` (``<board>.dts`` = ``dts``,
-    nRF ``-pinctrl.dtsi``, ``_defconfig``, ``board.yml``, ``Kconfig.*``).
+    ``format="c_header"``: ``header``, a ``#define`` block per pin on a
+    named net (``U1_<NET>_PORT``/``_PIN``) by peripheral; ``compile_check``.
+    ``format="linux_dts"``: per MCU ``dts``: I2C/SPI buses (I2C address if
+    the part is known, ``cs-gpios``), ``gpio-line-names``; ``guessed`` lists
+    each GUESSED line; ``dtc_check``. No checker: ``ran: false``.
+
+    ``format="zephyr"``: nRF and STM32 (others in ``unsupported``, with what
+    is ``missing``). ``mcus[*].files`` is ``boards/<board>/``.
     A pin is ``derived`` (with ``basis``) only when settled: signal from the
     net, UART direction from the far-end pin, on STM32 the instance from the
     pin's function table (``check_pinmux``) when ONE function matches
-    (``X_I2C_SCL`` on PA9 → ``i2c1_scl_pa9``; ``TIMn_CHm``, ``ADCn_INm``,
-    ``CANn_*``, or a kind-only net ``MOTOR_PWM`` / ``VBAT_SENSE`` /
-    ``CAN_TX``). nRF: ``PWMn_OUTm``
-    nets, analog nets on ``AINn`` pins. Rest: ``todo`` rows + ``TODO``
-    comments naming candidates; no guess.
+    (also PWM, ADC, CAN). Rest:
+    ``todo`` rows + ``TODO`` comments naming candidates; no guess.
 
     ``zephyr_base`` (or ``$ZEPHYR_BASE``): a Zephyr checkout to READ node
-    names, SoC includes, Kconfig symbol and each enabled node's
-    binding-required properties from (``soc``, ``required``); without it:
-    the vendor naming rule, marked unchecked. ``placeholders=True`` (needs
-    ``zephyr_base``): a compiling stand-in (``TODO placeholder``) per
-    required property the schematic lacks (baud, clocks).
+    names, SoC includes, Kconfig symbol and required properties from;
+    without it: the vendor naming rule, marked unchecked.
+    ``placeholders=True`` (needs ``zephyr_base``): a compiling stand-in
+    per missing required property.
 
     ``out_dir``: write them (a ``BOARD_ROOT``) or
-    ``<project>.pin_map.json`` / ``.csv``; see ``written``.
+    ``<project>.pin_map.json`` / ``.csv`` / ``.h`` / ``.dtso``; ``written``.
     """
     return _pin_map.export_pin_map(project_path, format=format, ref=ref,
                                    out_dir=out_dir, pin_data=pin_data,

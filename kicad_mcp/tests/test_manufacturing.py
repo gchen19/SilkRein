@@ -315,9 +315,10 @@ def test_solar_rerun_gerber_content_stable_modulo_timestamps(tmp_path_factory):
 # --- BOM variant registry ---------------------------------------------------
 
 
-def test_bom_variants_supported_lists_all_three():
+def test_bom_variants_supported_lists_every_variant():
     variants = bom_variants_supported()
-    assert set(variants) == {"raw", "jlcpcb", "lcsc"}
+    assert set(variants) == {"raw", "jlcpcb", "lcsc",
+                             "digikey", "mouser", "pcbway", "generic"}  # #470
 
 
 def test_fab_package_unknown_variant_warns_not_errors(tmp_path):
