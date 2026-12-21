@@ -2,11 +2,10 @@
 
 * the kind: ``pin_label_strip_intrusion`` (``sch.pin_label_strip.detect_strip_intrusions``),
   one violation per foreign item per strip, at ``pin_label_strip.TIER``;
-* where it is priced: ``score_schematic(detect_pin_label_strip=True)`` — both
-  ``schematic_inspect`` lenses, ``diagnose``'s ink frame and, behind
-  ``pin_label_strip.IN_SELECTION`` (OFF), the selector's ``scoring._serialized_lex`` —
-  and where it is not: ``score_schematic``'s default and the emission frame
-  ``diagnose(..., ink_overlaps=False)``;
+* where it is priced: ``score_schematic(detect_pin_label_strip=True)`` — the
+  ``schematic_inspect`` production lens and, behind ``pin_label_strip.IN_SELECTION``
+  (OFF), the selector's ``scoring._serialized_lex`` — and where it is not:
+  ``score_schematic``'s default, the eyeball lens and both ``diagnose`` frames;
 * the geometry pool's ``sym/<i>/…`` uuids resolve to their symbol (the ship repair reads
   a pool built from geometry);
 * the ship-frame repair (``strip_caption_repair``) takes lt3045's R5 caption out of U1's
@@ -89,20 +88,29 @@ def test_score_schematic_prices_it_only_when_asked(tmp_path):
         [a for i, a in enumerate(lo) if i != int(pls.TIER)]
 
 
-def test_both_report_lenses_carry_it_and_the_emission_frame_does_not(tmp_path):
+def test_the_production_lens_reports_it_and_the_eyeball_frames_do_not(tmp_path):
+    """Production lens: reported. The eyeball lens is ``diagnose``'s ink frame, which
+    selection-stage guards read with SOFT held (``lever_wire_first.shipped_not_worse``):
+    the kind there moved tps546c25's pick, so neither it nor the emission frame
+    ``diagnose(..., ink_overlaps=False)`` prices it."""
     from silkroute.parts.authoring.pcb.spec_parse import parse_spec
     from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose
-    from silkroute.schematic.schematic_inspect import score_schematic_report
+    from silkroute.schematic.schematic_inspect import (
+        EYEBALL_SCORE_KWARGS,
+        score_schematic_report,
+    )
     p = _golden_sheet("lt3045", tmp_path)
     spec = golden.load_spec("lt3045")
-    for lens in ("production", "eyeball"):
-        rep = score_schematic_report(str(p), spec=spec, lens=lens)
-        kinds = [v["kind"] for t in rep["violations"].values() for v in t]
-        assert KIND.value in kinds, lens
+
+    def kinds(rep):
+        return [v["kind"] for t in rep["violations"].values() for v in t]
+    assert KIND.value in kinds(score_schematic_report(str(p), spec=spec))
+    assert KIND.value not in kinds(score_schematic_report(str(p), spec=spec, lens="eyeball"))
+    assert "detect_pin_label_strip" not in EYEBALL_SCORE_KWARGS
     circuit = parse_spec(spec, strict=False)
-    assert any(v["kind"] == KIND.value for v in diagnose(p, circuit)["violations"])
-    assert not any(v["kind"] == KIND.value
-                   for v in diagnose(p, circuit, ink_overlaps=False)["violations"])
+    for ink in (True, False):
+        assert not any(v["kind"] == KIND.value
+                       for v in diagnose(p, circuit, ink_overlaps=ink)["violations"])
 
 
 def test_one_global_label_does_not_read_it():

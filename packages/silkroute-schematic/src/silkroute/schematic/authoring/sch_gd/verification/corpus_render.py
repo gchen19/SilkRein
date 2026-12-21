@@ -74,8 +74,7 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
                     "detect_wire_along_own_pin": False,
                     # SR-3383: follows ``wire_through_lead.IN_SHIP_FRAMES``.
                     "detect_wire_through_lead": None,
-                    "detect_split_wire_crossings": False,
-                    "detect_pin_label_strip": False})
+                    "detect_split_wire_crossings": False})
     sc = score_schematic(sch_path, spec=spec,
                          detect_net_merge_pins=True,
                          detect_overlay_short=True,
@@ -126,11 +125,7 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
                             "detect_wire_through_lead": True,
                             # SR-3140 reporter: a crossing with one wire split
                             # AT the crossing point.
-                            "detect_split_wire_crossings": True,
-                            # #443: a foreign item in an IC's pin-name strip.
-                            # SOFT, in neither the floor's nor the rescue's kind
-                            # set; OFF in the pinned emission frame.
-                            "detect_pin_label_strip": True, **pinned})
+                            "detect_split_wire_crossings": True, **pinned})
     violations = []
     for tier_name in ("lethal", "hard", "soft", "cosmetic"):
         violations.extend(_violation_record(tier_name, v)

@@ -28,12 +28,14 @@ re-lay (``sch_gd.declared_motif_steer``) rejects a re-laid sheet with.
 :data:`TIER`. ``score_schematic(detect_pin_label_strip=True)`` runs it; the argument
 defaults OFF, so every scorer call inside emission (``_run_once``'s gates, the ship
 guards, the rescue's ``diagnose(..., ink_overlaps=False)`` frame) is unchanged. The
-frames that turn it on READ a sheet: the lever selector's ``scoring._serialized_lex``
-when :data:`IN_SELECTION` is on (and through it the registry fold, the rescue's
-``_shipped_tuple`` and the declared-motif re-lay), ``schematic_inspect``'s production
-and eyeball lenses (``score_schematic_report``, the MCP ``score_schematic`` tool) and
-``corpus_render.diagnose``'s ink frame. :data:`IN_SELECTION` (OFF, see its note) puts
-it in the selector's lex.
+frames that turn it on READ a sheet: ``schematic_inspect``'s production lens
+(``score_schematic_report``, the MCP ``score_schematic`` tool) and, when
+:data:`IN_SELECTION` is on (OFF, see its note), the lever selector's
+``scoring._serialized_lex`` (and through it the registry fold, the rescue's
+``_shipped_tuple`` and the declared-motif re-lay). Not the eyeball lens /
+``corpus_render.diagnose``'s ink frame: selection-stage guards read that frame with its
+SOFT tier held (``lever_wire_first.shipped_not_worse``), and there the kind moved
+tps546c25's pick.
 """
 from __future__ import annotations
 
