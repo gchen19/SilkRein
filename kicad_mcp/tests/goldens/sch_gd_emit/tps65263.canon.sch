@@ -1919,7 +1919,7 @@
 		(uuid "<UUID>")
 		(property "Reference" "C13"
 			(at 186.6900 110.4420 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "3.3nF"
 			(at 181.6580 106.6800 0)
