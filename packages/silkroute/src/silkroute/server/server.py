@@ -187,6 +187,7 @@ from silkroute.server.tools.parts import (
     describe_part,
     download_jlc_parts_snapshot,
     fetch_datasheet,
+    find_alternates,
     find_antennas,
     find_parts,
     find_parts_all,

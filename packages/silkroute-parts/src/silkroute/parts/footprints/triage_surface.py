@@ -123,6 +123,7 @@ def triage_parts(
     backend_factory: Optional[Callable[[], Any]] = None,
     ranking: str = "lexicographic",
     weights: dict | None = None,
+    alternates_for: dict | None = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -150,6 +151,12 @@ def triage_parts(
     block stating each attribute's direction, scale and missing-value policy,
     and per-row ``attributes`` (value, margin, score). ``weights`` maps
     attributes to weights (weighted) or picks the axes (pareto).
+
+    ``alternates_for`` (a part record — the out-of-stock or single-source
+    part) adds ``alternates``: every candidate classified drop_in /
+    footprint_compatible / functional / no against it by
+    :func:`~silkroute.parts.footprints.alternates.find_alternates`, with the
+    spec's constraints as the parameter requirement (#461).
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -270,4 +277,14 @@ def triage_parts(
         "rationale": rationale,
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
+        **({"alternates": _alternates(alternates_for, entries, req)}
+           if alternates_for is not None else {}),
     }
+
+
+def _alternates(original: dict, entries: list[dict],
+                req: PartRequirement) -> dict:
+    from silkroute.parts.footprints.alternates import find_alternates
+
+    return find_alternates(original, [e["candidate"] for e in entries],
+                           part_class=req.part_class, requirement=req)
