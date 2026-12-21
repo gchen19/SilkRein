@@ -18,6 +18,7 @@ Output layout::
     ├── bom.csv
     ├── bom.jlcpcb.csv         (if "jlcpcb" in bom_variants)
     ├── bom.lcsc.csv           (if "lcsc" in bom_variants)
+    ├── bom.<v>.csv            (digikey / mouser / pcbway / generic, #470)
     ├── pcb.pdf
     ├── schematic.pdf
     └── board.step             (if include_3d)
@@ -81,7 +82,8 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
 
 
 def bom_variants_supported() -> list[str]:
-    return sorted(_BOM_VARIANT_SPECS)
+    from silkroute.fab.fab_bom_vendor import VARIANTS
+    return sorted({*_BOM_VARIANT_SPECS, *VARIANTS})
 
 
 # --- dataclasses ------------------------------------------------------------
@@ -137,6 +139,10 @@ class FabPackage:
     # SR-2789 — 3D export with on_escaping_models="strip": the (model …) nodes
     # left out of board.<fmt>. ``None`` = not asked (refuse) or no 3D export.
     stripped_models: list | None = None
+    # #470 — per-variant report of the digikey / mouser / pcbway / generic
+    # BOMs (:mod:`silkroute.fab.fab_bom_vendor`): rows, columns, the lines
+    # with an empty required column, whether the format was checked.
+    bom_reports: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -174,6 +180,8 @@ class FabPackage:
             **({"stackup": self.stackup} if self.stackup is not None else {}),
             **({"stripped_models": self.stripped_models}
                if self.stripped_models is not None else {}),
+            **({"bom_reports": self.bom_reports}
+               if self.bom_reports is not None else {}),
         }
 
 
@@ -369,6 +377,20 @@ def _export_panel(
     if _expect_ok(cli.export_pos(panel_pcb, pos_file), pkg,
                   "export_pos[panel]") and pos_file.exists():
         _record(pkg, pos_file, "panel_pos")
+
+
+def _export_vendor_boms(pkg: FabPackage, cli: KiCadCli, sch: Path, out: Path,
+                        variants: list[str], bom_columns) -> None:
+    """The #470 variants (:mod:`silkroute.fab.fab_bom_vendor`) into ``pkg``."""
+    from silkroute.fab import fab_bom_vendor
+
+    res = fab_bom_vendor.export_variants(cli, sch, out, variants, bom_columns)
+    pkg.warnings += res["warnings"]
+    pkg.errors += res["errors"]
+    if res["reports"]:
+        pkg.bom_reports = res["reports"]
+    for path in res["files"]:
+        _record(pkg, path, "bom")
 
 
 def _export_bom_variant(
@@ -661,6 +683,7 @@ def export_fab_package(
     include_3d: bool = True,
     three_d_format: str = "step",
     bom_variants: Iterable[str] = ("raw",),
+    bom_columns: dict | list | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     jlc_lookup: Optional[Callable[[str], dict]] = None,
@@ -691,7 +714,12 @@ def export_fab_package(
     ``bom_variants`` picks which BOM files to emit. ``"raw"`` is the
     human-readable KiCad default; ``"jlcpcb"`` and ``"lcsc"`` emit
     vendor-specific column layouts ready for upload. See
-    :func:`bom_variants_supported` for the full list.
+    :func:`bom_variants_supported` for the full list. ``"digikey"`` /
+    ``"mouser"`` / ``"pcbway"`` (#470) add distributor and assembler layouts,
+    and ``"generic"`` writes ``bom.generic.csv`` from ``bom_columns``
+    (``{header: field}``, see :func:`silkroute.fab.fab_bom_vendor.parse_columns`).
+    Their lines with an empty required column (no distributor number for an
+    MPN) are listed in ``FabPackage.bom_reports`` and warned about.
 
     The vendor variants' ``Manufacturer`` / ``Mfr Part Number`` / ``LCSC
     Part #`` columns are read from the schematic symbols' ``Manufacturer`` /
@@ -879,7 +907,7 @@ def export_fab_package(
 
     # --- BOMs ---------------------------------------------------------------
     requested_variants = list(bom_variants)
-    unknown = [v for v in requested_variants if v not in _BOM_VARIANT_SPECS]
+    unknown = [v for v in requested_variants if v not in bom_variants_supported()]
     if unknown:
         pkg.warnings.append(
             f"unknown bom_variants {unknown}; supported: {bom_variants_supported()}"
@@ -898,6 +926,7 @@ def export_fab_package(
                 if variant == "jlcpcb" and jlc_catalog:
                     _apply_jlc_bom_enrichment(pkg, spec_file, jlc_lookup)
                 _record(pkg, spec_file, "bom")
+    _export_vendor_boms(pkg, cli, sch, out, requested_variants, bom_columns)
 
     # --- PDF fab drawings ---------------------------------------------------
     pcb_pdf = out / "pcb.pdf"
@@ -991,8 +1020,10 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "the board's own footprint flags disagreed on."
     ),
     "bom": (
-        "Bill of materials. Vendor variants (jlcpcb.csv / lcsc.csv) match "
-        "each vendor's upload column layout; raw.csv is the KiCad default."
+        "Bill of materials. Vendor variants (jlcpcb / lcsc / digikey / mouser "
+        "/ pcbway) follow each vendor's upload column layout; generic.csv "
+        "uses the caller's column map; raw.csv is the KiCad default. DNP "
+        "parts are left out of every vendor variant."
     ),
     "pdf": (
         "Schematic + PCB drawing PDFs for human review. PCB pages include "
@@ -1204,4 +1235,7 @@ def _build_manifest(
         # SR-2789 — 3D models left out of the hashed board.<fmt> ("strip").
         **({"stripped_models": pkg.stripped_models}
            if pkg.stripped_models is not None else {}),
+        # #470 — digikey / mouser / pcbway / generic BOM reports.
+        **({"bom_reports": pkg.bom_reports}
+           if pkg.bom_reports is not None else {}),
     }
