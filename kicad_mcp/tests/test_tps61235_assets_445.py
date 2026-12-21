@@ -121,10 +121,21 @@ def test_lands_agree_with_the_ultralibrarian_footprint_but_the_tab():
 def test_symbol_pins_are_the_datasheet_pin_table():
     text = assets.SYMBOL_FILE.read_text()
     assert '(symbol "TPS61235PRWLR"' in text
-    pins = dict(re.findall(
-        r'\(pin \w+ \w+.*?\(name "([^"]+)".*?\(number "([^"]+)"', text, re.DOTALL))
-    assert {num: name for name, num in pins.items()} == {
-        n: name for n, name, _ in assets.PIN_TABLE}
+    pins = re.findall(
+        r'\(pin (\w+) line\s+\(at ([-\d.]+) ([-\d.]+) (\d+)\)\s+\(length ([\d.]+)\)'
+        r'.*?\(name "([^"]+)".*?\(number "([^"]+)"', text, re.DOTALL)
+    assert {num: (name, etype) for etype, _x, _y, _a, _l, name, num in pins} == {
+        n: (name, etype) for n, name, etype in assets.PIN_TABLE}
+    # The layout the phase-17 schematic gates were recorded on: two columns,
+    # tips at x = +-20.32 on the 2.54 mm grid, 5.08 mm pins, number order.
+    assert [p[6] for p in pins] == [str(n) for n in range(1, 10)]
+    for _etype, x, y, angle, length, _name, num in pins:
+        side, y_want = assets.PIN_LAYOUT[num]
+        assert (float(x), float(y), int(angle), float(length)) == (
+            -20.32 if side == "L" else 20.32, y_want, 0 if side == "L" else 180, 5.08)
+    body = re.search(r"\(rectangle\s+\(start ([-\d.]+) ([-\d.]+)\)\s+\(end ([-\d.]+) ([-\d.]+)\)",
+                     text)
+    assert tuple(map(float, body.groups())) == (-15.24, -17.78, 15.24, 17.78)
 
 
 @pytest.mark.parametrize("path", [assets.FOOTPRINT_FILE, assets.SYMBOL_FILE],

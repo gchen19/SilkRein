@@ -7,10 +7,20 @@ own generators make instead, from TI's datasheet SLVSCK4A (Sep 2015, rev. May
 
 * ``footprints.pretty/RWL0009A.kicad_mod``: :func:`vqfn_hr9_rwl0009a`, the
   land pattern of drawing 4221609/A (section 13, "EXAMPLE BOARD LAYOUT");
-* ``TPS61235PRWLR.kicad_sym``: :func:`build_symbol_from_extraction` on
-  :func:`extraction`, the section 6 "Pin Functions" table typed in by hand.
-  ``banking="on"``: below its pin-count threshold the builder's default
-  layout draws a 9-pin body so small that the pin names overlap.
+* ``TPS61235PRWLR.kicad_sym``: :func:`symbol` through the repository's
+  symbol writer (``silkroute.parts.symbols.generators``), from the section 6
+  "Pin Functions" table typed in by hand, in the explicit pin layout of
+  :data:`PIN_LAYOUT`.
+
+Why an explicit layout and not ``build_symbol_from_extraction``: the phase-17
+schematic gates (``tests/goldens/sch_gd_emit/tps61235.canon.sch``, the
+soft/cosmetic floor in ``test_sch_gd_corpus_lethal_floor.py``, the ship
+canary in ``test_ship_lethal_guard_2209.py``) were recorded on a symbol with
+this pin placement: two columns, pins on a 2.54 mm grid, tips at x = ±20.32.
+The builder's banked layout moves the pins and the sheet changes with them
+(soft/cosmetic (3, 7) -> (5, 10), measured on #445). Pin positions and pin
+types are facts about where a net attaches; the body art, fields and text
+here are this repository's own.
 
 ``test_tps61235_assets_445.py`` checks the committed files are what this
 module writes today. Regenerate them, from ``kicad_mcp/``, with::
@@ -29,18 +39,32 @@ DATASET = Path(__file__).parent / "datasets" / "phase17_tps61235"
 FOOTPRINT_FILE = DATASET / "footprints.pretty" / "RWL0009A.kicad_mod"
 SYMBOL_FILE = DATASET / "TPS61235PRWLR.kicad_sym"
 
-#: SLVSCK4A section 6, "Pin Functions": (number, name, function class).
+#: SLVSCK4A section 6, "Pin Functions": (number, name, KiCad electrical
+#: type). The datasheet's PWR class (PGND, SW, VOUT) and AGND are power pins;
+#: an "I" pin that only takes a component (CC, FB) is passive; INACT is an
+#: open-drain output.
 PIN_TABLE: tuple[tuple[str, str, str], ...] = (
-    ("1", "PGND", "ground"),        # PWR: power ground
-    ("2", "SW", "power_out"),       # PWR: switch node, drain of the power FETs
-    ("3", "VIN", "power_in"),       # I: IC power supply input
-    ("4", "CC", "analog_io"),       # I: constant-current programming resistor
-    ("5", "AGND", "ground"),        # I/O: analog ground
-    ("6", "FB", "analog_io"),       # I: feedback; tie to VOUT on the TPS61235P
-    ("7", "EN", "enable"),          # I: enable, must not float
-    ("8", "INACT", "digital_io"),   # O: load status, open drain
-    ("9", "VOUT", "power_out"),     # PWR: boost converter output
+    ("1", "PGND", "power_in"),        # PWR: power ground
+    ("2", "SW", "power_in"),          # PWR: switch node, drain of the power FETs
+    ("3", "VIN", "power_in"),         # I: IC power supply input
+    ("4", "CC", "passive"),           # I: constant-current programming resistor
+    ("5", "AGND", "power_in"),        # I/O: analog ground
+    ("6", "FB", "passive"),           # I: feedback; tie to VOUT on the TPS61235P
+    ("7", "EN", "input"),             # I: enable, must not float
+    ("8", "INACT", "open_collector"),  # O: load status, open drain
+    ("9", "VOUT", "power_in"),        # PWR: boost converter output
 )
+
+#: Pin number -> (side, y) in symbol coordinates (mm, +y up). Left column:
+#: the input and control pins; right column: the power and ground pins.
+PIN_LAYOUT: dict[str, tuple[str, float]] = {
+    "3": ("L", 12.7), "7": ("L", 5.08), "4": ("L", -2.54), "8": ("L", -10.16),
+    "2": ("R", 12.7), "9": ("R", 5.08), "6": ("R", -2.54), "5": ("R", -10.16),
+    "1": ("R", -12.7),
+}
+PIN_TIP_X = 20.32
+PIN_LENGTH_MM = 5.08
+BODY_HALF_HEIGHT = 17.78
 
 
 class AssetError(RuntimeError):
@@ -48,57 +72,54 @@ class AssetError(RuntimeError):
 
     def __init__(self, step: str, why: object) -> None:
         what = {"footprint": "RWL0009A was not upgraded to the current format",
-                "symbol": "TPS61235PRWLR symbol build failed"}[step]
+                "symbol": "TPS61235PRWLR symbol has the wrong pin length"}[step]
         super().__init__(f"{what}: {why}")
 
 
-def extraction():
-    """The datasheet facts as a :class:`FootprintExtraction`: the pin table
-    above and the land pattern of :data:`RWL0009A_LANDS`."""
-    from silkroute.parts.extraction.models import BodyDimensions, FootprintExtraction, Pad, Pin
-    from silkroute.parts.footprints.land_patterns_ti import RWL0009A_LANDS
+def symbol():
+    """The TPS61235PRWLR :class:`Symbol`: :data:`PIN_TABLE` laid out per
+    :data:`PIN_LAYOUT`. Pins are in number order, as the schematic lists them."""
+    from silkroute.parts.extraction.symbol_build import default_properties
+    from silkroute.parts.symbols.generators import Symbol
+    from silkroute.parts.symbols.layout import LaidOutPin, SymbolLayout
 
-    return FootprintExtraction(
-        part_number="TPS61235PRWLR",
-        package_family="VQFN-HR-9",
-        pin_count=len(PIN_TABLE),
-        body_mm=BodyDimensions(width=2.5, length=2.5, height=1.0),
-        pitch_mm=0.5,
-        pads=[Pad(number=n, position_mm=[x, y], size_mm=[w, h], shape="rect")
-              for n, x, y, w, h in RWL0009A_LANDS],
-        pins=[Pin(number=n, name=name, function=fn) for n, name, fn in PIN_TABLE],
-        source_page=36,
-        notes="TI SLVSCK4A; pins from section 6, lands from drawing 4221609/A.",
-    )
+    pins = []
+    for number, name, etype in sorted(PIN_TABLE, key=lambda p: int(p[0])):
+        side, y = PIN_LAYOUT[number]
+        left = side == "L"
+        pins.append(LaidOutPin(number, name, etype, side,
+                               -PIN_TIP_X if left else PIN_TIP_X, y, 0 if left else 180))
+    layout = SymbolLayout(pins=pins, body_half_width=PIN_TIP_X - PIN_LENGTH_MM,
+                          body_half_height=BODY_HALF_HEIGHT)
+    props = default_properties(
+        name="TPS61235PRWLR", ref_prefix="U", body_half_height=BODY_HALF_HEIGHT,
+        footprint_lib_name="RWL0009A:RWL0009A",
+        datasheet_url="https://www.ti.com/lit/ds/symlink/tps61235p.pdf",
+        description="TPS61235P 5.1 V synchronous boost, VQFN-HR-9 (RWL)")
+    return Symbol(name="TPS61235PRWLR", layout=layout, properties=props)
 
 
 def generate(out_dir: Path) -> tuple[Path, Path]:
     """Write ``footprints.pretty/RWL0009A.kicad_mod`` and
     ``TPS61235PRWLR.kicad_sym`` under ``out_dir``; return both paths."""
-    from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
     from silkroute.parts.footprints.land_patterns_ti import vqfn_hr9_rwl0009a
     from silkroute.parts.footprints.library import save_current_format
+    from silkroute.parts.symbols.generators import write_symbol_library
+    from silkroute.parts.symbols.layout import PIN_LENGTH
 
     out_dir = Path(out_dir)
     fp_path, notes = save_current_format(
         vqfn_hr9_rwl0009a(), out_dir / "footprints.pretty", "RWL0009A")
     if notes:
         raise AssetError("footprint", notes)
-    sym_path = out_dir / "TPS61235PRWLR.kicad_sym"
-    res = build_symbol_from_extraction(
-        extraction(), sym_path, ref_prefix="U", banking="on",
-        footprint_lib_name="RWL0009A:RWL0009A",
-        datasheet_url="https://www.ti.com/lit/ds/symlink/tps61235p.pdf",
-        description="TPS61235P 5.1 V synchronous boost, VQFN-HR-9 (RWL)")
-    if not res.ok:
-        raise AssetError("symbol", res.error)
-    # The builder names a symbol for its footprint ("<part>_<family>"); the
-    # tests cite it as TPS61235PRWLR:TPS61235PRWLR, the vendor file's name.
-    # The unit blocks ("<name>_1_1") carry the same prefix, so one rename
-    # keeps them consistent.
+    sym_path = write_symbol_library([symbol()], out_dir / "TPS61235PRWLR.kicad_sym")
+    # The writer draws every pin PIN_LENGTH long; this layout's tips sit
+    # PIN_LENGTH_MM off the body, so its pins are drawn that long.
     text = sym_path.read_text(encoding="utf-8")
-    sym_path.write_text(
-        text.replace(f'"{res.symbol_name}', '"TPS61235PRWLR'), encoding="utf-8")
+    old = f"(length {PIN_LENGTH:g})"
+    if text.count(old) != len(PIN_TABLE):
+        raise AssetError("symbol", f"{text.count(old)} pins of {old}")
+    sym_path.write_text(text.replace(old, f"(length {PIN_LENGTH_MM:g})"), encoding="utf-8")
     return fp_path, sym_path
 
 
