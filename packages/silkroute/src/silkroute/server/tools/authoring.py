@@ -21,6 +21,7 @@ from silkroute.server.mcp_app import (
     schematic_refine,
 )
 from silkroute.server.result_detail import finish_build
+from silkroute.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
@@ -411,7 +412,9 @@ _SYMBOL_EDIT_CONTRACT = """
 def _with_symbol_edit_contract(fn):
     """Append the shared delta contract to a symbol-edit tool's docstring BEFORE
     ``mcp.tool()`` reads it as the tool description."""
-    fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n" + _SYMBOL_EDIT_CONTRACT
+    # Both halves dedented: Python 3.13 strips the body's indentation at compile
+    # time and not the appended constant's, so a raw join is uneven there.
+    fn.__doc__ = as_sent(fn.__doc__) + "\n\n" + as_sent(_SYMBOL_EDIT_CONTRACT)
     return fn
 
 

@@ -412,14 +412,14 @@ def export_fab_package(
       generic (``bom_columns``={header: field}); gaps → bom_reports.
     - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
       MOQ; offline: warns.
-    - ``interchange`` (SR-2588, default none): ``"ipcd356"`` (``board.d356``,
+    - ``interchange`` (default none): ``"ipcd356"`` (``board.d356``,
       bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
       ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
       malformed is an error.
-    - ``drawings`` (SR-2589, default none): ``"assembly"`` (PDF per populated
+    - ``drawings`` (default none): ``"assembly"`` (PDF per populated
       side: outlines, refs, DNP crossed out), ``"fab"`` (dimensions, drill
       table, stackup, ``fab_profile``'s floors).
-    - ``panel`` (SR-759, e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
+    - ``panel`` (e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
       ships the PANEL's gerbers / drill / P&P in ``panel/``.
     - ``antennas`` (SR-767, ``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
       verdicts checked; stale WARN, REFUSED errors.

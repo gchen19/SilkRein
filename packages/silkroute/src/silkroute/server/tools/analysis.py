@@ -510,7 +510,7 @@ def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
 
     ``constraints_out``: write the plan as a ``.constraints.json`` sidecar.
     Name it ``<board stem>.constraints.json`` beside the ``out_path`` you give
-    ``place_board`` and the placer honours it unchanged. Then gate the placed
+    ``place_board`` and the placer honours it. Then gate the placed
     board with DRC: the ``iso_*`` rules are per pair.
 
     When the outline cannot hold the regions plus corridors — or a barrier

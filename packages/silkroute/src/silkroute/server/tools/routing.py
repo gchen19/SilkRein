@@ -1278,7 +1278,7 @@ def route_through_waypoints(
     route_other_nets: bool = False,
 ) -> dict:
     """Steer Freerouting to route nets **through chosen points** with removable
-    waypoint testpads (Phase 19, Track A2).
+    waypoint testpads.
 
     Freerouting ignores guidance *copper* but **routes to pads**: a tiny pad is
     dropped on each net at its waypoint, the nets are routed, and the testpads
