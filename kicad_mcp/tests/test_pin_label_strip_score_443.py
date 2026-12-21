@@ -90,8 +90,8 @@ def test_score_schematic_prices_it_only_when_asked(tmp_path):
 
 def test_the_production_lens_reports_it_and_the_eyeball_frames_do_not(tmp_path):
     """Production lens: reported. The eyeball lens is ``diagnose``'s ink frame, which
-    selection-stage guards read with SOFT held (``lever_wire_first.shipped_not_worse``):
-    the kind there moved tps546c25's pick, so neither it nor the emission frame
+    selection-stage guards read with SOFT held (``lever_wire_first.shipped_not_worse``),
+    so a kind there is a selection input; neither it nor the emission frame
     ``diagnose(..., ink_overlaps=False)`` prices it."""
     from silkroute.parts.authoring.pcb.spec_parse import parse_spec
     from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose

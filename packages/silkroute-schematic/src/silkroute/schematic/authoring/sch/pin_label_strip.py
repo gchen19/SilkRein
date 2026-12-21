@@ -34,8 +34,8 @@ frames that turn it on READ a sheet: ``schematic_inspect``'s production lens
 ``scoring._serialized_lex`` (and through it the registry fold, the rescue's
 ``_shipped_tuple`` and the declared-motif re-lay). Not the eyeball lens /
 ``corpus_render.diagnose``'s ink frame: selection-stage guards read that frame with its
-SOFT tier held (``lever_wire_first.shipped_not_worse``), and there the kind moved
-tps546c25's pick.
+SOFT tier held (``lever_wire_first.shipped_not_worse``), so a kind there would be a
+selection input too.
 """
 from __future__ import annotations
 
