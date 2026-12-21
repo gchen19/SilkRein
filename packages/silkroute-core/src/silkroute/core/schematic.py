@@ -6,8 +6,13 @@ Parsing .kicad_sch files directly can miss cross-sheet nets.
 """
 from __future__ import annotations
 
+import json
+import os
+import re
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
@@ -16,6 +21,34 @@ from .cli import KiCadCli
 #: The stem suffix ``autoroute`` gives a board it writes beside its input
 #: (``default_routed_path``: ``<stem>.routed.kicad_pcb``).
 ROUTED_STEM_SUFFIX = ".routed"
+
+#: The sidecar naming a board's schematic when the board's name cannot (#194):
+#: ``<board-stem>.kicad_mcp.origin.json`` = ``{"schematic": "<path>"}``, the path
+#: relative to the sidecar's directory (or absolute). ``autoroute`` writes it for
+#: a route given an ``out_pcb`` its stem rule cannot follow back.
+ORIGIN_RECORD_SUFFIX = ".kicad_mcp.origin.json"
+
+_SUB_SHEET_RE = re.compile(r"\(sheet\s")
+
+
+def origin_record_path(path: Path | str) -> Path:
+    """Where the origin record of a board / project path lives (it may not exist)."""
+    p = Path(path)
+    return p.with_name(f"{p.stem}{ORIGIN_RECORD_SUFFIX}")
+
+
+def _recorded_schematic(path: Path) -> Path | None:
+    """The schematic ``path``'s origin record names, or ``None`` (no record, or
+    one that does not parse)."""
+    rec = origin_record_path(path)
+    try:
+        named = json.loads(rec.read_text())["schematic"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(named, str) or not named:
+        return None
+    sch = Path(named)
+    return sch if sch.is_absolute() else Path(os.path.normpath(rec.parent / sch))
 
 
 def schematic_candidates(path: Path | str) -> list[Path]:
@@ -27,20 +60,99 @@ def schematic_candidates(path: Path | str) -> list[Path]:
     stem with each trailing ``.routed`` removed (``a.routed.kicad_pcb`` →
     ``a.kicad_sch``). Routing changes copper, never the netlist, so that
     schematic describes the routed board exactly.
+
+    After each stem's own sheet comes the schematic its origin record names
+    (:data:`ORIGIN_RECORD_SUFFIX`, #194), when there is one: a board routed to a
+    custom ``out_pcb`` (another stem, another directory) is found that way.
     """
     p = Path(path)
     stem = p.stem
-    out = [p.with_name(f"{stem}.kicad_sch")]
-    while stem.endswith(ROUTED_STEM_SUFFIX) and len(stem) > len(ROUTED_STEM_SUFFIX):
+    out: list[Path] = []
+    while True:
+        here = p.with_name(f"{stem}.kicad_sch")
+        out.append(here)
+        recorded = _recorded_schematic(here)
+        if recorded is not None and recorded not in out:
+            out.append(recorded)
+        if not (stem.endswith(ROUTED_STEM_SUFFIX) and len(stem) > len(ROUTED_STEM_SUFFIX)):
+            return out
         stem = stem[: -len(ROUTED_STEM_SUFFIX)]
-        out.append(p.with_name(f"{stem}.kicad_sch"))
-    return out
 
 
 def origin_schematic(path: Path | str) -> Path | None:
     """The root schematic for a ``.kicad_pcb`` / ``.kicad_pro`` / ``.kicad_sch``
     path — the first of :func:`schematic_candidates` that exists — or ``None``."""
     return next((c for c in schematic_candidates(path) if c.is_file()), None)
+
+
+def schematic_not_found(path: Path | str) -> str:
+    """The message a tool raises when :func:`origin_schematic` finds nothing:
+    what it tried, and how to point the board at its schematic (#194)."""
+    p = Path(path)
+    tried = " or ".join(c.name for c in schematic_candidates(p))
+    return (f"no schematic for {p.name}: looked for {tried} beside it. Put the "
+            f"schematic there as {p.stem}.kicad_sch, or name it in "
+            f'{origin_record_path(p).name} as {{"schematic": "<path>"}} (autoroute '
+            "writes that file itself for a route given a custom out_pcb)")
+
+
+def record_origin_schematic(board: Path | str, source: Path | str) -> Path | None:
+    """Make ``board`` find the schematic ``source`` resolves to (#194).
+
+    ``source`` is the board the route read (or a ``.kicad_sch``). When
+    :func:`origin_schematic` on ``board`` already finds that schematic — the
+    default ``<stem>.routed.kicad_pcb`` beside its input — nothing is written and
+    ``None`` comes back. Otherwise writes ``board``'s origin record, naming the
+    schematic relative to the board's directory, and returns the record's path.
+    ``source`` with no schematic writes nothing.
+    """
+    board, source = Path(board), Path(source)
+    sch = source if source.suffix == ".kicad_sch" else origin_schematic(source)
+    if sch is None or not sch.is_file():
+        return None
+    found = origin_schematic(board)
+    if found is not None and found.resolve() == sch.resolve():
+        return None
+    rec = origin_record_path(board)
+    rel = os.path.relpath(sch.resolve(), board.resolve().parent)
+    rec.write_text(json.dumps({"schematic": Path(rel).as_posix(),
+                               "recorded_from": source.name}, indent=2) + "\n")
+    return rec
+
+
+@contextmanager
+def parity_schematic(pcb: Path | str) -> Iterator[str | None]:
+    """Make ``kicad-cli pcb drc --schematic-parity`` see ``pcb``'s schematic.
+
+    kicad-cli reads only ``<pcb-stem>.kicad_sch``; given a routed board without
+    one it prints "Failed to fetch schematic netlist" and checks no parity at
+    all, rc 0. When :func:`origin_schematic` finds the schematic elsewhere, a
+    copy of the root sheet is staged as ``<pcb-stem>.kicad_sch`` for the run and
+    removed afterwards. Yields ``None`` when parity can run (or nothing was
+    found, which is kicad-cli's own case), else the reason it cannot: a root
+    sheet with sub-sheets in another directory, whose relative sheet paths a
+    copy would break.
+    """
+    pcb = Path(pcb)
+    target = pcb.with_suffix(".kicad_sch")
+    sch = None if target.exists() else origin_schematic(pcb)
+    if sch is None:
+        yield None
+        return
+    text = sch.read_text()
+    if sch.resolve().parent != pcb.resolve().parent and _SUB_SHEET_RE.search(text):
+        yield (f"{pcb.name}'s schematic {sch.name} is in another directory and has "
+               "sub-sheets, so kicad-cli cannot be shown it; DRC ran without parity")
+        return
+    try:
+        target.write_text(text)
+    except OSError as exc:
+        yield f"could not stage {sch.name} as {target.name} for parity ({exc}); DRC ran without it"
+        return
+    try:
+        yield None
+    finally:
+        target.unlink(missing_ok=True)
 
 
 def describe_project(
@@ -62,9 +174,8 @@ def describe_project(
             f"Expected .kicad_pro or .kicad_sch path, got {project.suffix}"
         )
     if not root_sch.exists():
-        tried = [c.name for c in schematic_candidates(project)]
-        also = f" (also tried {tried[1:]})" if len(tried) > 1 else ""
-        raise FileNotFoundError(f"Root schematic not found: {root_sch}{also}")
+        raise FileNotFoundError(
+            f"Root schematic not found: {root_sch} — {schematic_not_found(project)}")
 
     with tempfile.TemporaryDirectory() as td:
         netlist_path = Path(td) / "netlist.xml"
