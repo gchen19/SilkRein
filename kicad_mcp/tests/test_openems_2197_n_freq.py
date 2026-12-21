@@ -66,6 +66,27 @@ def test_the_mcp_tool_forwards_n_freq_and_an_excitation_multiple(monkeypatch):
     assert calls[-1]["excitation_multiple"] is None
 
 
+def test_the_probe_reads_the_pulse_the_engine_cut_not_the_cut():
+    """#430: with nr_timesteps shorter than the pulse the engine cuts the
+    pulse to the budget and prints the CUT length as the signal length; the
+    probe read 30 000 for a 31 593-step pulse and budgeted 3 × 30 000."""
+    from silkroute.em.openems.health import budget_timesteps, parse_excitation_probe
+
+    cut = ("Operator::CalcGaussianPulsExcitation: Requested excitation pusle "
+           "would be 31593 timesteps or 1.4324e-09 s long. Cutting to max "
+           "number of timesteps!\n"
+           "Excitation signal length is: 30000 timesteps (1.36018e-09s)\n")
+    p = parse_excitation_probe(cut)
+    assert p == {"excite_timesteps": 31593, "excite_seconds": 1.4324e-09,
+                 "clipped_to": 30000}
+    assert budget_timesteps(30000, p["excite_timesteps"], 3.0)["used"] == 94779
+    whole = "Excitation signal length is: 15666 timesteps (7.1e-10s)\n"
+    assert parse_excitation_probe(whole) == {
+        "excite_timesteps": 15666, "excite_seconds": 7.1e-10, "clipped_to": None}
+    assert parse_excitation_probe("") == {
+        "excite_timesteps": None, "excite_seconds": None, "clipped_to": None}
+
+
 def test_the_docstring_says_so():
     doc = srv.openems_simulate.__doc__
     assert "exactly ``n_freq`` points" in doc and "SR-2197" in doc
@@ -89,3 +110,8 @@ def test_the_real_sweep_honours_n_freq_and_reports_its_budget():
     assert r["f_step_hz"] == pytest.approx(3e9 / 300)
     assert r["timestep_budget"] is not None
     assert r["timestep_budget"]["requested"] == 30000
+    # #430: the probe reads the whole pulse (31 593 steps here), not the
+    # 30 000 the probe's own budget cut it to, so the run covers it 3×.
+    eh = r["engine_health"]
+    assert r["timestep_budget"]["excite_timesteps"] == eh["excite_timesteps"]
+    assert eh["run_timesteps"] >= 3 * eh["excite_timesteps"]
