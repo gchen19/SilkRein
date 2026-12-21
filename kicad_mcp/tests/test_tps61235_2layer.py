@@ -34,12 +34,24 @@ from kicad_mcp.authoring.recipes.hot_loop import local_power_pour_specs
 from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,
                                                stamp_zone_pours_file)
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 # Reuse the genuine TPS61235PRWLR symbol + RWL0009A land-pattern registration.
 sys.path.insert(0, str(Path(__file__).parent))
 import test_sw_inner_layer as _t6   # noqa: E402
 
 _register = _t6._register
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
+
+
 LIB_SYMBOLS = _t6.LIB_SYMBOLS
 _FP = _t6._FP
 _LIB_ID = _t6._LIB_ID

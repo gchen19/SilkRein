@@ -32,6 +32,17 @@ from kicad_mcp.cli import KiCadCli
 
 # Reuse the real TPS61235PRWLR part (real symbol + RWL0009A footprint) from T2.
 from .test_sw_inner_layer import LIB_SYMBOLS, _register, _spec
+from tests.conftest import seeded_footprints
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
+
 
 #: SR-1323 — the upper bound on the forced hot loop, in nH. Measured 3.7065 and
 #: stable to 4 dp across every tree in the SR-1323 bisect (both sides of SR-1230);
