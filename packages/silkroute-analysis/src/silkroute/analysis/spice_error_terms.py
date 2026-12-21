@@ -206,7 +206,7 @@ class _Surgery:
         lines = list(self.lines)
         end = next((i for i in range(len(lines) - 1, 0, -1)
                     if lines[i].strip().lower() == ".end"), len(lines))
-        lines[end:end] = ["* --- #467 error-term sources ---", *added]
+        lines[end:end] = ["* --- error-term sources ---", *added]
         return "\n".join(lines) + ("\n" if self.trailing_nl else "")
 
     def split_node(self, idx: int, tokens: list[str], slot: int, new: str) -> str:

@@ -157,6 +157,7 @@ def compile_check(header: str, name: str = "pin_map.h") -> dict:
         res = subprocess.run(
             [cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-fsyntax-only",
              "-Wno-unused-variable", str(tu)],
+            stdin=subprocess.DEVNULL,
             capture_output=True, text=True, timeout=60, check=False)
     return {"ran": True, "ok": res.returncode == 0, "compiler": Path(cc).name,
             "macros": len(macros), "stderr": res.stderr.strip()[-2000:]}

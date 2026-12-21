@@ -295,8 +295,10 @@ def dtc_check(text: str) -> dict:
         src.write_text(text, encoding="utf-8")
         res = subprocess.run([dtc, "-@", "-I", "dts", "-O", "dtb",
                               "-o", str(Path(td) / "fragment.dtbo"), str(src)],
-                             capture_output=True, text=True, timeout=60, check=False)
-        ver = subprocess.run([dtc, "--version"], capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, capture_output=True,
+                             text=True, timeout=60, check=False)
+        ver = subprocess.run([dtc, "--version"], stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True,
                              timeout=30, check=False).stdout.strip()
     return {"ran": True, "ok": res.returncode == 0, "dtc": ver,
             "stderr": res.stderr.strip()[-2000:]}

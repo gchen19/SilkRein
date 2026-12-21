@@ -59,7 +59,7 @@ _DERIVED = ("Quantity", "Item", "Package")
 _BASE = ("Reference", "Value", "Footprint", "MPN")
 
 _NOT_CHECKED = ("not checked against the vendor's published template — "
-                "the vendor site was not reachable when this was written (#470)")
+                "the vendor site was not reachable when this was written")
 
 VARIANTS: dict[str, dict] = {
     "digikey": {
