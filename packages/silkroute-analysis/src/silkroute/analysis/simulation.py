@@ -345,8 +345,7 @@ _KICAD_SUBCKT_MODELS: dict[str, str] = {
     "varistor": "kicad_builtin_varistor",
 }
 
-AVAILABLE_MODELS = sorted(set(_BUILTIN_MODEL_CARDS) | set(_KICAD_SUBCKT_MODELS)
-                          | {spice_opamp_standin.IDEAL_MODEL})
+AVAILABLE_MODELS = spice_opamp_standin.model_names(_BUILTIN_MODEL_CARDS, _KICAD_SUBCKT_MODELS)
 
 
 def resolve_models(models: list[str] | tuple[str, ...]) -> list[str]:
@@ -732,9 +731,8 @@ def materialize_netlist(source: Path | str, work_dir: Path) -> tuple[str, dict]:
 
 def _with_value_report(result: dict, report: dict) -> dict:
     """Attach the value report (and the warnings it implies) to a result."""
-    report = dict(report)
-    result["excluded_from_sim"] = report.pop("excluded_from_sim", [])
-    result["values"] = report
+    result["excluded_from_sim"] = report.get("excluded_from_sim", [])
+    result["values"] = report = {k: v for k, v in report.items() if k != "excluded_from_sim"}
     notes = component_values.report_warnings(report)
     if notes:
         result["warnings"] = list(result.get("warnings") or []) + notes
@@ -960,7 +958,6 @@ def _simulate_netlist(
                                         mpn=r["mpn"])
 
     body = standin.rewrite(body, model_fidelity)   # stand-ins, overrides
-
     # Inject test sources.
     for src in sources:
         src_pos = _normalize_probe(src.net_pos, known_nets)

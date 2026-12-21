@@ -359,3 +359,8 @@ __all__ = [
     "library_text",
     "stand_ins",
 ]
+
+
+def model_names(*tables) -> list[str]:
+    """Every model name of ``tables`` plus the ideal op-amp stand-in, sorted."""
+    return sorted({IDEAL_MODEL, *(name for table in tables for name in table)})
