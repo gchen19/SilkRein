@@ -109,7 +109,7 @@ def test_that_board_is_byte_identical_to_the_per_unit_forms(tmp_path):
                       schematic=False)
     assert _sheet_warnings(r) == []                      # nothing to refuse there
     a, b = _bytes(tmp_path / "single"), _bytes(tmp_path / "per_unit")
-    assert sorted(a) == [".kicad_pcb", ".kicad_pro"]
+    assert sorted(a) == [".json", ".kicad_pcb", ".kicad_pro"]   # #251: the board record
     assert a == b
 
 

@@ -773,20 +773,11 @@ def build_project(
     backend, and lists the refs that shipped without Manufacturer/MPN/LCSC
     identity because of it.
 
-    Edit-preservation (default on): a sidecar
-    ``<project_name>.kicad_mcp.lock.json`` records each part's last-emitted
-    position. Subsequent ``build_project`` calls consult the lock and the
-    current ``.kicad_sch`` so human moves survive regeneration. New parts go
-    through the placer; removed parts drop from the lock. Pass
-    ``preserve_edits=False`` to force a clean placer run.
-
-    The BOARD is not merged: it is re-emitted from the spec. But a board file edited
-    since the last build (#251 — ``<project_name>.kicad_mcp.board.json`` records the
-    hashes each build leaves) is never replaced silently: ``on_board_edited="backup"``
-    (default) copies it to ``<file>.<YYYYmmdd-HHMMSS>.bak`` and names it in
-    ``board_preserved`` and ``warnings``; ``"refuse"`` raises before anything is
-    written; ``"overwrite"`` replaces it and still warns. Covers the ``.kicad_pcb``, the
-    ``.kicad_pro`` and the ``.kicad_dru``.
+    Edit-preservation (default on): ``<project_name>.kicad_mcp.lock.json`` records
+    each part's last-emitted position, so hand moves on the sheet survive a
+    rebuild; ``preserve_edits=False`` re-places every part. The board is
+    re-emitted; one edited since the last build is kept as ``<file>.<stamp>.bak``
+    (``board_preserved``; ``on_board_edited``=backup|refuse|overwrite).
 
     A rebuild into an existing ``out_dir`` is therefore a PRESERVING rebuild:
     a part nobody hand-moved keeps the previous build's position, even if the
