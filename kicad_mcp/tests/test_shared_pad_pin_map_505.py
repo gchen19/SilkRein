@@ -194,7 +194,7 @@ def test_linux_dts_puts_the_line_name_on_the_derived_pad_only():
     (mcu,) = pm["mcus"]
     g = group_pins(mcu, pm, _table(), None)
     g.update(ref="U1", value=mcu["value"], family="stm32", lib_id=mcu["lib_id"])
-    text, report = pin_map_dts.linux_dts("g030", g, netlist, {"U1"})
+    _, report = pin_map_dts.linux_dts("g030", g, netlist, {"U1"})
     (bank,) = report["gpio_banks"]
     assert bank["lines"] == {11: "I2C2_SCL", 12: "I2C2_SDA"}   # LED1: pad not derived
 
@@ -236,3 +236,14 @@ def test_fixture_pin_map_names_pa11_in_every_format():
     z = PM.export_pin_map(SHEET, format="zephyr")["mcus"][0]
     assert "pinctrl-0 = <&i2c2_scl_pa11 &i2c2_sda_pa12>;" in z["dts"]
     assert "<&gpioa 9 FLAGS>" not in z["dts"]
+
+
+def test_zephyr_skeleton_without_a_table_writes_no_pad_for_a_shared_pin():
+    from silkroute.firmware.firmware.zephyr import zephyr_skeleton
+    pm = PM.build_pin_map(_netlist({"16": "I2C2_SCL", "17": "I2C2_SDA", "9": "LED2"}))
+    sk = zephyr_skeleton(pm["mcus"][0], pm, board="g030")
+    assert "<&gpioa 9 FLAGS>" not in sk["dts"] and "<&gpioa 10 FLAGS>" not in sk["dts"]
+    assert "i2c2_scl_pa9" not in sk["dts"]
+    assert "<&gpioa 2 FLAGS>" in sk["dts"]                  # LED2 on PA2: unchanged
+    todo = {t["pin"]: t for t in sk["todo"]}
+    assert "PA9 or PA11" in todo["16"]["reason"]

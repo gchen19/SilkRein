@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["bare", "coords", "pads", "shared_note", "split"]
+__all__ = ["bare", "coords", "pads", "shared_note", "split", "unshared"]
 
 _QUALIFIER = re.compile(r"^(.*?)\s*\(\s*(P[A-Z]\d{1,2})\s*\)\s*$")
 
@@ -42,7 +42,6 @@ def pads(family: str, pin_name: str) -> list[str]:
     """Every GPIO pad the pin NAME carries, in name order (``PA9/PA11`` →
     ``['PA9', 'PA11']``), spelled ``P<port><pin>`` / ``Pn.nn``."""
     from silkroute.core.authoring.sch.pin_roles import normalize_pin_segments
-
     from silkroute.firmware.firmware.zephyr import gpio_of
     out: list[str] = []
     for seg in normalize_pin_segments(pin_name):
@@ -73,6 +72,13 @@ def coords(family: str, pin_name: str,
         f"({' and '.join(found)}) and which one carries this net is not derived"
         + (f" ({function} names no pad)" if function else "")
         + f"; TODO: pick {' or '.join(found)} — no port/pin is written")
+
+
+def unshared(family: str, pin_name: str) -> dict | None:
+    """A TODO row's ``{gpio: None, reason}`` for a shared pin read with no
+    function to name its pad, or ``None`` for a pin with one pad."""
+    why = coords(family, pin_name)[1]
+    return {"gpio": None, "reason": why} if why else None
 
 
 def shared_note(family: str, pin_name: str, function: str | None) -> str | None:
