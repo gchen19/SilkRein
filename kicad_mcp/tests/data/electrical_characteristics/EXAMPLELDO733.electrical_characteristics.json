@@ -1,0 +1,25 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "EXAMPLELDO733",
+  "origin": "hand-written test fixture (#462)",
+  "detail": "Illustrative values in the shape of a 3.3 V, 500 mA LDO table; not copied from any datasheet and not a real part.",
+  "notes": [],
+  "parameters": [
+    {"quantity": "output_voltage", "parameter": "Output voltage", "symbol": "VOUT",
+     "min": 3.267, "typ": 3.3, "max": 3.333, "unit": "V", "conditions": "VIN = 4.3 V, IOUT = 1 mA, TA = 25 °C", "page": 4},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output voltage accuracy", "symbol": null,
+     "min": -1.0, "typ": null, "max": 1.0, "unit": "%", "conditions": "TA = 25 °C", "page": 4},
+    {"quantity": "dropout_voltage", "parameter": "Dropout voltage", "symbol": "VDO",
+     "min": null, "typ": 180, "max": 300, "unit": "mV", "conditions": "IOUT = 500 mA, TA = 25 °C", "page": 4},
+    {"quantity": "dropout_voltage", "parameter": "Dropout voltage", "symbol": "VDO",
+     "min": null, "typ": null, "max": 380, "unit": "mV", "conditions": "IOUT = 500 mA, TJ = -40 °C to 125 °C", "page": 4},
+    {"quantity": "quiescent_current", "parameter": "Ground pin current", "symbol": "IQ",
+     "min": null, "typ": 25, "max": 50, "unit": "µA", "conditions": "IOUT = 0 mA", "page": 4},
+    {"quantity": "psrr_db", "parameter": "Power-supply rejection ratio", "symbol": "PSRR",
+     "min": null, "typ": 70, "max": null, "unit": "dB", "conditions": "f = 1 kHz, IOUT = 100 mA", "page": 5},
+    {"quantity": "output_current", "parameter": "Output current limit", "symbol": "ICL",
+     "min": 550, "typ": 800, "max": 1100, "unit": "mA", "conditions": "VOUT = 0.9 × VOUT(nom)", "page": 5},
+    {"quantity": "input_voltage_max", "parameter": "Input voltage range", "symbol": "VIN",
+     "min": null, "typ": null, "max": 6.0, "unit": "V", "conditions": null, "page": 4}
+  ]
+}

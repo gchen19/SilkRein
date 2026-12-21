@@ -474,6 +474,7 @@ def triage_parts(
     candidates: Optional[list] = None,
     limit: int = 20,
     source: str = "digikey",
+    electrical_characteristics_dir: str | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
     meets/marginal/fails partition + ranked shortlist (issue SR-89).
@@ -510,10 +511,14 @@ def triage_parts(
     candidate + full evaluation), ``ranked`` (survivors best-first with a
     "why this one over the next" delta), ``best`` (the winning listing —
     feed its MPN to ``resolve_supply``/``generate_part``), ``rationale``.
+
+    ``electrical_characteristics_dir``: datasheet tables (#462) that replace
+    distributor fields; see ``field_sources`` and ``datasheet``.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
-    return _triage_parts(spec, candidates, limit=limit, source=source)
+    return _triage_parts(spec, candidates, limit=limit, source=source,
+                         electrical_characteristics=electrical_characteristics_dir)
 
 
 @mcp.tool()
