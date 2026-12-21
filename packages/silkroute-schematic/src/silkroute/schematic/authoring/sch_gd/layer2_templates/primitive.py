@@ -20,7 +20,9 @@ from typing import Callable, Optional, Protocol, runtime_checkable
 
 from ..diagnostics import Diagnostics
 from ..ir import LocalLayout, PinRef, WireSeg
+from . import pin_yield
 from .cluster_clear import clear_earlier_clusters
+from .declared import refuses as _declared_refuses
 from .reserved import enters_reserved
 
 _XY = tuple[float, float]
@@ -48,6 +50,9 @@ class TemplateContext:
     # title (mcu/four_sided label_over_annotation HARD) that no align-time local
     # guard foresees. A clean default needs joint cap+glyph placement. Lever only.
     align_decap_pins: bool = False
+    # PRIVATE (#427, ``_RunOptions._decap_fan_out``): the decoupler snap lays each IC
+    # edge's caps as one row running out past the pins' net-name column.
+    fan_out_decaps: bool = False
     # OPT-IN (default OFF): lay a consumer IC's bypass-cap banks as cap rows off a
     # supply rail offset from the pin band (BypassCapRailPrimitive), instead of the
     # fan-along-the-band that lets the trunk weave the caps. Cascade-prone; lever only.
@@ -837,11 +842,32 @@ def _record_frame(ctx, diag) -> None:
                            for r, p in sorted(ctx.part_at.items()) if r not in placed}})
 
 
+def _declined_after_emit(prim, m, local, ctx, diag) -> bool:
+    """An emission the pass drops unmerged: its drawing enters a box an earlier motif
+    reserved (SR-3000), or it would place a part of a cluster that declares another
+    motif (#406, ``declared.refuses``), or it is withdrawn (``_withdrawn``)."""
+    if prim.name != "user_pose" and _withdrawn(diag, prim, m, local, ctx):
+        return True
+    return _declared_refuses(prim, m, local, ctx, diag)
+
+
 def _record_reserved(diag, prim, m) -> None:
     if diag is not None:
         diag.record(component="templates", subject=f"{prim.name}:{m.anchor.ref}",
                     decision="declined", rule=prim.name,
                     rationale="its drawing enters a box an earlier motif reserved")
+
+
+def _withdrawn(diag, prim, m, local, ctx) -> bool:
+    """Is ``local`` withdrawn — it enters a reserved box (SR-3000), or it moves a
+    part an authored ``sch_*`` pose pins (#405)? Records why."""
+    if enters_reserved(local, ctx):
+        _record_reserved(diag, prim, m)
+        return True
+    pinned = pin_yield.moved_pins(local, ctx)
+    if pinned:
+        pin_yield.record(diag, prim, m, pinned)
+    return bool(pinned)
 
 
 def apply_templates(
@@ -885,9 +911,8 @@ def apply_templates(
                     ctx.placed_so_far.update(saved[1])
             if not again.end(m, ctx, app, local, queue):
                 continue                      # SR-1858: declined again — the first record stands
-            if prim.name != "user_pose" and enters_reserved(local, ctx):
-                _record_reserved(diag, prim, m)
-                continue
+            if _declined_after_emit(prim, m, local, ctx, diag):
+                continue                      # reserved, pinned (#405) or declared (#406)
             if prim.name != "user_pose" and not hidden:
                 local = clear_earlier_clusters(prim, m, ctx, local, _emitted, diag=diag)
             emitted_any = True

@@ -50,6 +50,10 @@ False-trigger guards (research note §7 "Not-false-trigger"):
       pair, not a T);
   (d) the series elements are ``Device:R``/``Device:L`` (never a ferrite bead —
       that is ferrite_bead_pi's exclusive territory, guard against collision).
+  (f) ``IN`` holds only the input series element's pad and ``OUT`` only the
+      output series element's pad plus the one consumer pin — the motif claims
+      both outer nets, so any other member (a twin-T's second tee, #231) would
+      be left unwired.
 """
 from __future__ import annotations
 
@@ -81,6 +85,11 @@ def _is_gnd(net_name: str, power_symbol_for) -> bool:
 
 def _is_power(net_name: str, power_symbol_for) -> bool:
     return power_symbol_for(net_name) is not None
+
+
+def _only_members(nodes, drawn: set) -> bool:
+    """True when every ``(ref, pad)`` on a net is one the motif draws."""
+    return {(str(r), str(p)) for r, p in nodes} <= {(str(r), str(p)) for r, p in drawn}
 
 
 class TFilterPrimitive:
@@ -238,6 +247,20 @@ class TFilterPrimitive:
 
             consumer_ref = cons[0] if cons else None
             consumer_pad = cons[1] if cons else None
+
+            # guard (f) (#231): emit claims BOTH outer nets but draws only its own
+            # series pads, the consumer pin on OUT and a label on IN; Layer 1 skips
+            # a claimed net, so any other member would be left open (a twin-T's
+            # C-R-C tee on NOTCH_IN / NOTCH_OUT, a CAN split termination). Decline
+            # unless IN is the input series pad alone and OUT is the output series
+            # pad plus that one consumer pin.
+            if not _only_members(net_nodes[in_net], {(in_series, ins_in_pad)}):
+                continue
+            out_drawn = {(out_series, outs_out_pad)}
+            if cons is not None:
+                out_drawn.add((consumer_ref, consumer_pad))
+            if not _only_members(net_nodes[out_net], out_drawn):
+                continue
 
             claimed.update({x1, x2, cref})
             out.append(Match(

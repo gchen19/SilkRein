@@ -30,6 +30,7 @@ _PROJECT_PHASE16 = {
     # #163: unset, not off — a 2-layer board then gets its ground pour and a board
     # with more layers gets none (tests/test_default_ground_pour_163.py).
     "generate_pours": None,
+    "pour_copper_clearance_mm": None,
     "pour_power_planes": False,
     "generate_stitching": False,
     "stitch_pitch_mm": 5.0,
@@ -43,6 +44,7 @@ _PROJECT_PHASE16 = {
 _PCB_PHASE16 = {
     "generate_pours": False,
     "pour_clearance_mm": 0.5,
+    "pour_copper_clearance_mm": None,
     "pour_thermal": True,
     "pour_power_planes": False,
     "generate_stitching": False,
@@ -115,6 +117,7 @@ def test_project_tool_forwards_each_phase16_arg(monkeypatch):
     monkeypatch.setattr("kicad_mcp.tools.authoring._build_project", _stub)
     sentinel = {
         "generate_pours": True,
+        "pour_copper_clearance_mm": 0.6,
         "pour_power_planes": True,
         "generate_stitching": True,
         "stitch_pitch_mm": 3.0,
@@ -143,6 +146,7 @@ def test_pcb_tool_forwards_each_phase16_arg(monkeypatch):
     sentinel = {
         "generate_pours": True,
         "pour_clearance_mm": 0.3,
+        "pour_copper_clearance_mm": 0.4,
         "pour_thermal": False,
         "pour_power_planes": True,
         "generate_stitching": True,

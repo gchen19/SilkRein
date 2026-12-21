@@ -396,7 +396,9 @@ ordered by shippability. Full design: `design/phase16_electrical_placement_kicko
     peak is a frequency-shifting anti-resonance, a RUDY trap). Since the analytic
     oracle is itself cheap (~100 µs/eval), **B2 should evaluate the analytic
     |Z| directly**, not a scalar. openEMS calibration of the L_mount constant is
-    the remaining (sign-invariant) cross-check. Tests:
+    the remaining (sign-invariant) cross-check. **Corrected by #285:** that ρ was
+    sweep-grid noise on a sharp peak; with refined peaks the parallel effective
+    L reads ρ = 0.93, so the refutation no longer stands. Tests:
     `test_loop_inductance_pdn.py`; note: `design/phase16_b1_lmount_pdn_validation_2026-06-04.md`.
   - **B2 — decap-placement objective · NO-GO (deterministic tiering refuted).**
     Trialed HF-closest radial-stack tiering + power-pad orientation against the
@@ -761,10 +763,23 @@ default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
   (`refuse_if_fixed`). The board *placer* now also reads it (Phase 16 A1):
   coordinate-bearing entries become hard placement anchors. Deferred: soft
   (tolerance-pull) anchors; Freerouting fixed-ref fencing.
+- **Placement plan (#370) · SHIPPED.** `plan_placement` runs `build_pcb`'s first half
+  (parse, pin binding, placer, outline fit) and returns every part's pose with its
+  `source` (`constraints` / `spec` / `anchor` / `placer`) and a rule verdict, written as
+  `<name>.placement.json`; no board is emitted. `check_placement_plan` re-checks an
+  edited plan in a few hundred ms; `placement_plan=` on `build_pcb` / `build_project`
+  emits it (byte-identical to the direct build on the four guard specs). `autoroute`
+  runs a geometric placement preflight first (`placement_preflight="auto"`, the default
+  since #380, does not route a pad short / clearance / hole-in-courtyard / pad off the
+  board; `"warn"` reports and routes, `"refuse"` stops on any error). Measured: `design/placement_plan_370.md`. `plan_project_placement` /
+  `plan_placement(build_project_options=…)` (#381) plans a `build_project` build, recipe
+  anchors included. Deferred: calibrated bounds
+  for the undeclared-decoupler and companion rules (#379), the reference-silk pass on a
+  planned build.
 - **Requirements traceability (SR-2591) · SHIPPED.** Decision recorded on the
   issue: ONE canonical JSON trace (requirement → check → evidence, stable ids)
   is the source of truth; everything else is an export. `kicad_mcp/traceability/`
-  holds the format (`schema/requirements_trace-1.1.schema.json`, validated on
+  holds the format (`schema/requirements_trace-1.2.schema.json`, validated on
   every read and write), three tools sit on it — `trace_requirements`,
   `record_trace_check`, `report_requirements_trace` — and CSV / self-contained
   HTML / ReqIF 1.2 are rendered from it. A verdict is the named field of the

@@ -324,6 +324,7 @@ def tune_l_section(f_hz, z_port_ohm, *, f0_hz: float, band_hz: list, bar_db: flo
         "in_band_max_db": ib,
         "meets_bar": bool(ib is not None and ib <= bar_db),
         "bandwidth_at_bar_hz": g["verdict"]["s11"]["bandwidth_at_bar_hz"],
+        "bandwidth_clipped_by_sweep": g["verdict"]["s11"]["bandwidth_clipped_by_sweep"],
         "f_res_hz": g["resonance"]["f_res_hz"],
         "f_res_from": g["resonance"]["f_res_from"],
         "detuning_pct": g["resonance"]["detuning_pct"],

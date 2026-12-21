@@ -102,6 +102,16 @@ ROBUST_KEEP_FRAC = 0.5
 #: +5.2 (gate +10.9), B +100 (gate +64); 3 Ω would cut round 5 C to +0.5.
 ROBUST_Z_OHM = 2.5
 ROBUST_Z_DIRECTIONS = 12
+#: #114: the same ±2.5 Ω ring also says whether a prediction that MEETS the bar
+#: has room for that error (``thin_margin``). It is not a dB floor: the tuner →
+#: gate gap in the worst point is signed, and on the six distinct boards whose
+#: matched prediction met the bar and was graded (rounds 4-9) it is
+#: +0.94 / +0.63 / +0.55 dB (gate worse: C r9, r6, r8) and
+#: +0.15 / -0.80 / -1.26 dB (B r9, r4, r5-8). A 1.0 dB floor flags the refused
+#: board (C r9, margin 0.57) AND one that passed (B r4, margin 0.48). The ring
+#: flags only C r9: worst point -5.94 dB at a -6 bar, against -10.00 at -10 for
+#: B r4 (no slack: n = 6, one refusal). It warns and never refuses, because the
+#: bare antenna covered less of the band on every one of them.
 _PAD = 0.6          # 0402 pad, square
 _PITCH = 1.0        # pad-centre pitch
 _CAVEAT = ("ideal lumped elements (no ESR, no SRF, no pad parasitics) at the "
@@ -156,12 +166,18 @@ def grade_network_on_sweep(f_hz, z_ohm, elements: list, *, f0_hz: float,
     cov = band_coverage(f, s, bar_db=bar_db,
                         band_hz=list(band_hz) if band_hz else None, f0_hz=f0_hz)
     edges = cov.get("edges_at_bar_hz")
+    graded = (cov.get("worst_db") if band_hz is not None else None)
+    if graded is None:
+        graded = float(s[k0])
     return {
         "s11_at_f0_db": round(float(s[k0]), 2),
         "z_at_f0_ohm": [round(float(zm[k0].real), 2), round(float(zm[k0].imag), 2)],
         "covered_frac": cov.get("covered_frac"),
         "worst_db": cov.get("worst_db"),
         "worst_f_hz": cov.get("worst_f_hz"),
+        # #114: dB inside the bar (negative: short of it), over the band, or
+        # at f0 on a brief that declares none.
+        "margin_db": round(bar_db - float(graded), 2),
         "min_db": cov.get("min_db"),
         "f_min_hz": cov.get("f_min_hz"),
         "window_hz": edges,
@@ -175,7 +191,8 @@ def grade_network_on_sweep(f_hz, z_ohm, elements: list, *, f0_hz: float,
 
 def _summary(g: dict) -> dict:
     return {k: g[k] for k in ("s11_at_f0_db", "z_at_f0_ohm", "covered_frac",
-                              "worst_db", "worst_f_hz", "min_db", "f_min_hz",
+                              "worst_db", "worst_f_hz", "margin_db",
+                              "min_db", "f_min_hz",
                               "window_hz", "window_width_hz",
                               "uncovered_spans_hz")}
 
@@ -294,17 +311,45 @@ def gain_under_z_error(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: f
                        n_dir: int = ROBUST_Z_DIRECTIONS) -> dict:
     """SR-2763: the coverage the match buys over bare (matched − bare
     ``covered_frac``) with ``radius_ohm·e^{jθ}`` added to the whole sweep, at
-    ``n_dir`` angles; ``gain_holds`` is the worst of them staying positive."""
-    def gain(zz):
+    ``n_dir`` angles; ``gain_holds`` is the worst of them staying positive.
+    ``worst_db_min`` / ``margin_db_min`` (#114) are the shallowest matched
+    worst point of the same ring and what it leaves inside the bar."""
+    def graded(zz):
         b = grade_network_on_sweep(f, zz, [], f0_hz=f0_hz, band_hz=band_hz,
-                                   bar_db=bar_db, z0=z0)["covered_frac"] or 0.0
+                                   bar_db=bar_db, z0=z0)
         m = grade_network_on_sweep(f, zz, elements, f0_hz=f0_hz, band_hz=band_hz,
-                                   bar_db=bar_db, z0=z0)["covered_frac"] or 0.0
-        return m - b
-    worst = min(gain(z + radius_ohm * np.exp(2j * np.pi * k / n_dir))
-                for k in range(n_dir))
-    return {"z_error_ohm": radius_ohm, "gain_nominal": round(gain(z), 4),
-            "gain_min": round(worst, 4), "gain_holds": bool(worst > 0)}
+                                   bar_db=bar_db, z0=z0)
+        return ((m["covered_frac"] or 0.0) - (b["covered_frac"] or 0.0), m)
+    ring = [graded(z + radius_ohm * np.exp(2j * np.pi * k / n_dir))
+            for k in range(n_dir)]
+    worst = min(g for g, _ in ring)
+    thin = min((m for _, m in ring), key=lambda m: m["margin_db"])
+    return {"z_error_ohm": radius_ohm, "gain_nominal": round(graded(z)[0], 4),
+            "gain_min": round(worst, 4), "gain_holds": bool(worst > 0),
+            "worst_db_min": thin["worst_db"], "margin_db_min": thin["margin_db"]}
+
+
+def _margin_text(margin_db: float) -> str:
+    return (f"{margin_db:.2f} dB inside the bar" if margin_db >= 0
+            else f"{-margin_db:.2f} dB short of the bar")
+
+
+def _thin_margin(matched: dict, rb: dict | None) -> bool:
+    """#114: the prediction meets the bar, and the tuner↔gate impedance error
+    alone takes its worst point back below it. False without a band (no ring)."""
+    return bool(rb and matched["margin_db"] >= 0 > rb["margin_db_min"])
+
+
+def _thin_note(block: dict) -> str:
+    """The THIN MARGIN sentence, for a match ``emit_match`` would emit."""
+    if not block.get("thin_margin") or emit_refusal(block):
+        return ""
+    rb = block["robustness"]
+    return (f". THIN MARGIN: a ±{rb['z_error_ohm']:g} Ω error in Z — the scale "
+            f"the gate's impedance differs from the tuner's — takes the worst "
+            f"point to {rb['worst_db_min']:+.2f} dB, "
+            f"{_margin_text(rb['margin_db_min'])}, so the gate may refuse this "
+            f"board; emit_match still emits it (bare covers less)")
 
 
 def _residual(resonance: dict | None, bare: dict, *, x_tol_ohm: float) -> str:
@@ -412,7 +457,8 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
     m, b = pick["matched"], bare
     if band_hz is not None and m["covered_frac"] is not None:
         gain = (f"{m['covered_frac'] * 100:.1f} % of the band at {bar_db:g} dB "
-                f"(bare {b['covered_frac'] * 100:.1f} %), worst {m['worst_db']:+.2f} dB")
+                f"(bare {b['covered_frac'] * 100:.1f} %), worst {m['worst_db']:+.2f} dB, "
+                f"{_margin_text(m['margin_db'])}")
     else:
         gain = (f"{m['s11_at_f0_db']:+.2f} dB at f0 (bare {b['s11_at_f0_db']:+.2f}), "
                 f"window {(m['window_width_hz'] or 0) / 1e6:.0f} MHz at {bar_db:g} dB")
@@ -446,7 +492,8 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
             f". LOSES COVERAGE: {m['covered_frac'] * 100:.1f} % of the band "
             f"behind the match against {b['covered_frac'] * 100:.1f} % bare — it tunes "
             f"f0 and narrows the window; emit_match leaves it off")
-    block["detail"] += _sensitive_note(block.get("real_part"))
+    block["thin_margin"] = _thin_margin(m, rb)
+    block["detail"] += _thin_note(block) + _sensitive_note(block.get("real_part"))
     return block
 
 
@@ -474,6 +521,22 @@ def emit_refusal(lm: dict | None) -> str | None:
                 f"survive a ±{rb['z_error_ohm']:g} Ω error in Z (worst "
                 f"{rb['gain_min'] * 100:+.1f} points over bare) — the board is bare")
     return None
+
+
+def emit_caution(lm: dict | None) -> str | None:
+    """#114: the warning that goes out WITH an emitted match whose predicted
+    margin the tuner↔gate impedance error uses up, or ``None``."""
+    if not (lm or {}).get("thin_margin"):
+        return None
+    rb = lm["robustness"]
+    return (f"the emitted match has a THIN MARGIN: predicted worst point "
+            f"{lm['matched']['worst_db']:+.2f} dB is "
+            f"{_margin_text(lm['matched']['margin_db'])}, and a "
+            f"±{rb['z_error_ohm']:g} Ω error in Z leaves it "
+            f"{_margin_text(rb['margin_db_min'])} — the gate may refuse this "
+            f"board. This is already the best-ranked candidate: room comes from "
+            f"the antenna (the LTE-mid boards that passed were taller, with a "
+            f"wider trace), not from another L match on this port")
 
 
 # ---------------------------------------------------------------------------
@@ -907,7 +970,8 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
                                              kw={"f0_hz": f0_hz, "band_hz": band_hz,
                                                  "z_ref_ohm": z0, "s11_max_db": s11_max_db,
                                                  "resonance_tol_pct": resonance_tol_pct})
-    bare = {k: bare_verdict.get(k) for k in ("passed", "reasons", "s11", "coverage", "resonance")}
+    bare = {k: bare_verdict.get(k) for k in (
+        "passed", "reasons", "s11", "coverage", "resonance", "nearest_feature")}
     return {"match": "lumped", "verdict": v, "block": block, "bare": bare}
 
 

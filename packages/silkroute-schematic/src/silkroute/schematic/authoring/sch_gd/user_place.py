@@ -570,7 +570,7 @@ def satellite_rules(intents, circuit, node_pos: dict) -> list[tuple]:
 
 
 def solve_placed(solve_layout, intents, parts, catalog, circuit, nodes, edges, flow, *,
-                 align, diag=None) -> dict:
+                 align, diag=None, extra_rigid=()) -> dict:
     """The placement solve with every ``place`` entry held rigid (SR-1556), plus —
     for an entry that asked to ``carry`` (SR-1565) — its exclusive satellites.
 
@@ -583,7 +583,7 @@ def solve_placed(solve_layout, intents, parts, catalog, circuit, nodes, edges, f
     solve runs only when an entry carries; without one ⇒ no extra rules ⇒
     byte-identical. ``solve_layout`` is passed in: the placer imports nothing
     from here and this module imports nothing from the placer."""
-    rigid = rigid_rules(intents, parts, catalog)
+    rigid = rigid_rules(intents, parts, catalog) + list(extra_rigid)   # #405: pins
     if carried(intents, circuit):
         reference = solve_layout(nodes, edges, flow, align_constraints=align)
         rigid += satellite_rules(intents, circuit, reference)

@@ -382,6 +382,10 @@ Unlabelled priority is the normal case — don't label everything.
   and names them in `warnings` + `placement["auto_placed"]`. An explicit
   `place_board=False` emits the raw coordinates — stack included — and still
   warns. Pass it when a fixture wants a stack on purpose.
+  `sch_at_mm` / `sch_rotation_deg` (#404) pose only the symbol and are no
+  board position: a part with only `sch_at_mm` is still at (100, 50) on the
+  board. They are pins on the sheet (#405, `schematic_pins` in the result);
+  legacy `at_mm` / `rotation_deg` only seed it.
 - **DRC refuses a board with no `<stem>.kicad_pro` beside it (SR-2410).** Every
   surface (`run_drc`, refill, `verify`, `autoroute`, fab DRC) returns or raises
   `detached_board` instead of grading it under KiCad's built-in rules. A renamed

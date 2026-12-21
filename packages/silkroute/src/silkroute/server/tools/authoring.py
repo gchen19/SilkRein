@@ -31,6 +31,7 @@ def build_pcb(
     placement: str = "cascade",
     generate_pours: bool = False,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool = True,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -47,6 +48,7 @@ def build_pcb(
     silk_label_pins: str = "",
     fiducials: bool = False,
     strict_footprints: bool = True,
+    placement_plan: str = "",
 ) -> dict:
     """Emit a ``.kicad_pcb`` from ``spec``.
 
@@ -57,7 +59,8 @@ def build_pcb(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -89,12 +92,13 @@ def build_pcb(
     ``outline_fit.placement_overlap_refs``). Read these before routing.
 
     **Copper pours + stitching + switcher keep-outs (all default off).**
-    ``generate_pours=True`` emits zone outlines (a GND return plane always; a power plane
-    too on ≥4-layer boards when ``pour_power_planes=True``) at ``pour_clearance_mm``
-    clearance, with thermal spokes unless ``pour_thermal=False`` (solid connect). Zones ship
-    as outlines and need a refill (``KiCadCli.refill_zones`` / ``export gerbers
-    --check-zones``) to materialise copper. ``generate_stitching=True`` adds a grid of GND
-    stitching vias at ``stitch_pitch_mm`` pitch where a via joins two GND pours (a 2-layer
+    ``generate_pours`` emits zone outlines (a GND return plane always; a power plane
+    too on ≥4-layer boards with ``pour_power_planes``) ``pour_clearance_mm`` from the
+    board EDGE and ``pour_copper_clearance_mm`` from other copper, thermal
+    spokes unless ``pour_thermal=False``. Zones ship as outlines; refill
+    (``KiCadCli.refill_zones`` / ``export gerbers
+    --check-zones``) to make copper. ``generate_stitching`` adds a grid of GND
+    stitching vias at ``stitch_pitch_mm`` where a via joins two GND pours (a 2-layer
     VCC/GND pair gets none); ``result["stitching"]`` reports what was laid and why not.
     ``stitch_style="targeted"``: beside cap / IC ground pads, the pour perimeter, then a
     sparse fill. No style damps VCC/GND cavity modes (#244). ``switcher_keepouts`` emits keep-out rule areas
@@ -123,8 +127,13 @@ def build_pcb(
     (0.25, the JLCPCB floor). ``pour_fill="hatched"`` emits ``pour_hatch_thickness_mm``
     lines at ``pour_hatch_gap_mm`` spacing, rotated ``pour_hatch_orientation_deg``;
     ``"solid"`` (default) is the standard plane.
+
+    ``placement_plan`` (#370): a ``plan_placement`` file; its poses are emitted, placer off.
     """
     placer = _placer_config(placement)
+    if placement_plan:      # #370: emit the planned poses, placer off
+        from silkroute.server.tools.placement_plan import planned_spec
+        spec, place_board = planned_spec(spec, placement_plan), False
     from silkroute.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -139,6 +148,7 @@ def build_pcb(
         spec, out_path, place_board=place_board, placer=placer,
         generate_pours=generate_pours,
         pour_clearance_mm=pour_clearance_mm,
+        pour_copper_clearance_mm=pour_copper_clearance_mm,
         pour_thermal=pour_thermal,
         pour_power_planes=pour_power_planes,
         pour_style=style,
@@ -499,6 +509,7 @@ def build_project(
     placement: str = "cascade",
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
+    pour_copper_clearance_mm: float | None = None,
     pour_thermal: bool | None = None,
     pour_power_planes: bool = False,
     pour_thermal_gap_mm: float = 0.5,
@@ -557,7 +568,7 @@ def build_project(
     strict_footprints: bool = True,
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
-    synth_ic_symbols: bool | None = None, max_rows: int = 0,
+    synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
@@ -566,7 +577,8 @@ def build_project(
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``.
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
+    the sheet holds exactly (``schematic_pins``), or the build refuses.
     To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
     "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
     as it was.
@@ -577,6 +589,7 @@ def build_project(
     in the warnings. ``place_board=False`` emits the spec's positions as given.
     With ``place_board`` unset, a part that has its own position is emitted where the spec
     put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    ``placement_plan`` (#370): a ``plan_placement`` file; its poses are emitted, placer off.
     A 2-layer board gets GND poured on B.Cu, pads solid (#163);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
 
@@ -798,11 +811,11 @@ def build_project(
     moves, never seconds) with the best state so far.
 
     The result includes ``lethal_wire_on_pin`` — a list of any wires raking a
-    multi-pin IC's pin stub in the emitted sheets.
-    On ``sch_gd`` this REFUSES by default; pass
-    ``strict_wire_on_pin=False`` for the report-only behaviour. On ``legacy`` it
-    is FLAGGED, and ``strict_wire_on_pin=True`` opts into refusing. A refusal is a
-    result (SR-2570): ``ok: False, refused: True``, every rake and the ``files`` left.
+    multi-pin IC's pin stub in the emitted sheets. It REFUSES by default;
+    ``strict_wire_on_pin=False`` reports only. A refusal is a result (SR-2570):
+    ``ok: False, refused: True``, every rake and the ``files`` left; a schematic
+    refusal's ``error`` is ``SchematicBuildError.as_dict()``.
+    ``schematic_overrides``: authored poses not kept.
 
     The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
     total, items}`` for the "visual short" family (a power glyph / stub / wire over
@@ -880,15 +893,16 @@ def build_project(
       layers with ``pour_power_planes``). Zones ship as outlines; refill
       (``KiCadCli.refill_zones`` / ``export gerbers --check-zones``) to
       make copper. The fill knobs are ``build_pcb``'s
-      (SR-495): ``pour_clearance_mm``, ``pour_thermal``,
+      (SR-495): ``pour_clearance_mm`` (board edge),
+      ``pour_copper_clearance_mm``, ``pour_thermal``,
       ``pour_thermal_gap_mm`` / ``pour_thermal_bridge_mm``,
       ``pour_min_thickness_mm``, and ``pour_fill`` (``"solid"`` | ``"hatched"``)
       with its ``pour_hatch_*`` companions.
       **Set ``pour_thermal=False`` when the ground net lands on chip passives.**
       Thermal relief needs ≥2 spokes and a 0402/0603 land cannot fit them, so
       spokes (the default above 2 layers) are a ``starved_thermal`` there;
-      solid connection also gives the lower-impedance return you want on a
-      ground plane. Thermal spokes are for hand-rework and large thermal pads.
+      solid also gives a lower-impedance return.
+      Spokes are for hand-rework and large thermal pads.
     * ``generate_stitching=True`` — a grid of GND stitching vias at
       ``stitch_pitch_mm`` (default 5 mm), clear of courtyards and drills (SR-495).
       ``stitch_style="targeted"`` (SR-1902): by cap / IC ground pads, the pour
@@ -1032,8 +1046,13 @@ def build_project(
     import time as _time
 
     from silkroute.schematic.authoring.sch_gd import run_stats as _run_stats
+    if placement_plan:      # #370: emit the planned poses, placer off
+        from silkroute.server.tools.placement_plan import planned_spec
+        spec, place_board = planned_spec(spec, placement_plan), False
     _t0 = _time.perf_counter()
     from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
+    from silkroute.authoring.authoring.sch_refusals import refusal_result
+    from silkroute.core.sch_build_error import SchematicBuildError
     with _run_stats.collecting() as _stats:
         try:
             result = _build_project(
@@ -1046,6 +1065,7 @@ def build_project(
                 placer=_placer_config(placement),
                 generate_pours=generate_pours,
                 pour_clearance_mm=pour_clearance_mm,
+                pour_copper_clearance_mm=pour_copper_clearance_mm,
                 pour_thermal=pour_thermal,
                 pour_power_planes=pour_power_planes,
                 pour_style=pour_style,
@@ -1083,8 +1103,8 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 **_obj_kw,
             )
-        except EmitBlockRefusal as exc:     # SR-2570: the refusal is data, not a traceback
-            result = exc.as_result()
+        except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
+            result = refusal_result(exc)
     return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
 
 

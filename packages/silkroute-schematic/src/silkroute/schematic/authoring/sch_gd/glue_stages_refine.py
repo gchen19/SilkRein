@@ -10,6 +10,7 @@ from __future__ import annotations
 from ..sch.boundary_score import score_pool
 from ..sch.geometry import body_world_bbox
 from ._util import _lib_id
+from .declared_motif_check import note_declared_motifs
 from .glue_occupancy import _to_pool
 from .glue_options import _RunOptions
 from .ir import LabelGlyph
@@ -111,6 +112,7 @@ def _stage_legibility_score(
             layer2["audit"] = audit_layer2(circuit, catalog, _l2_engaged)
         except Exception as exc:   # never crash the run on a diagnostic
             layer2["audit"] = {"ok": None, "error": f"{type(exc).__name__}: {exc}"}
+        note_declared_motifs(layer2, circuit, _l2_engaged)           # #365 Stage 1
     return (
         whitespace_global,
         whitespace_netaware,

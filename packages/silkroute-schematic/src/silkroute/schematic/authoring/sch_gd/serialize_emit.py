@@ -38,12 +38,14 @@ from .serialize_annotations import (
 )
 from .serialize_frame import (
     _PAGE_DIMS,
+    PinnedFrame,
     _content_bbox,
     _expanded_subsystem_boxes,
     _flag_descends_from_above,
     _label_glyph_bbox,
     _page_translation,
     _paper_for_content,
+    _paper_for_pinned,
     _pwr_glyph_bbox,
     _title_bboxes_from,
     _translate_geometry,
@@ -226,7 +228,8 @@ class _SerializePass:
                  _run_pierce_pass, pierce_clear, global_nets, hierarchical_nets, instance_path,
                  emit_sheet_instances_block, skip_pwr_flag_for, net_intent,
                  omit_invented_titles=False, collapse_point_wires=False,
-                 turn_stacked_flags=False, turn_flags_off_own_pin=False):
+                 turn_stacked_flags=False, turn_flags_off_own_pin=False,
+                 subsystem_titles=None):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -239,6 +242,7 @@ class _SerializePass:
         self.collapse_point_wires = collapse_point_wires
         self.turn_stacked_flags = turn_stacked_flags
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
+        self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
         self.hide_placeholder_pin_numbers = hide_placeholder_pin_numbers
         self._run_pierce_pass, self.pierce_clear = _run_pierce_pass, pierce_clear
         self.global_nets, self.hierarchical_nets = global_nets, hierarchical_nets
@@ -399,8 +403,9 @@ class _SerializePass:
             # Boards that fit A4 resolve to "A4" ⇒ byte-identical to the old
             # hardcoded default; only overflowing boards get a bigger sheet.
             bb = _content_bbox(geometry, parts, catalog, driven_power_nets)
-            paper = _paper_for_content(
-                (bb[2] - bb[0], bb[3] - bb[1]) if bb else None)
+            paper = (_paper_for_pinned(bb, center_on_page)          # #405
+                     if isinstance(center_on_page, PinnedFrame) else
+                     _paper_for_content((bb[2] - bb[0], bb[3] - bb[1]) if bb else None))
         # SR-126 item 2: caller-driven pierce-clear, ORed so it can only ever ADD the
         # pass — passing pierce_clear=False never disables a guard the pipeline set.
         # Set BEFORE centering so _translate_geometry carries it onto the emitted frame.
@@ -474,7 +479,8 @@ class _SerializePass:
                 untitled = (untitled_layout_groups(parts.values())
                             if self.omit_invented_titles else frozenset())
                 for name, bbox in sorted(subsys_boxes.items()):
-                    rect, text = emit_subsystem_box(name, bbox, seed=name)
+                    rect, text = emit_subsystem_box(
+                        name, bbox, seed=name, text=self.subsystem_titles.get(name))
                     lines.append(rect)
                     if name not in untitled:
                         lines.append(text)
@@ -847,6 +853,7 @@ def serialize(
     turn_stacked_flags: bool = False,
     turn_flags_off_own_pin: bool = False,
     frame_out: dict | None = None,
+    subsystem_titles: dict | None = None,
 ) -> str:
     """Render a `Geometry` (+ placed ``parts`` + ``catalog``) to ``.kicad_sch`` text.
 
@@ -1033,7 +1040,8 @@ def serialize(
                         omit_invented_titles=omit_invented_titles,
                         collapse_point_wires=collapse_point_wires,
                         turn_stacked_flags=turn_stacked_flags,
-                        turn_flags_off_own_pin=turn_flags_off_own_pin)
+                        turn_flags_off_own_pin=turn_flags_off_own_pin,
+                        subsystem_titles=subsystem_titles)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation

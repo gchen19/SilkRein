@@ -75,6 +75,21 @@ def _stamp_route_constraints(result, imp_rules, board_keepouts, routed):
     return result
 
 
+def _record_origin(res, pcb_in):
+    """#194: a board written under a name the stem rule cannot follow back (a
+    custom ``out_pcb``) gets an origin record naming ``pcb_in``'s schematic, so
+    every tool that reads the routed board finds it. The default
+    ``<stem>.routed.kicad_pcb`` needs none and gets none. ``res["origin_record"]``
+    names a record written."""
+    out = (res.get("pcb_out") or res.get("out_pcb")) if isinstance(res, dict) else None
+    if out and Path(out).is_file():
+        from silkroute.core.schematic import record_origin_schematic
+        rec = record_origin_schematic(out, pcb_in)
+        if rec is not None:
+            res["origin_record"] = str(rec)
+    return res
+
+
 def _stamp_krt_pin_warning(res):
     """Attach the SR-1315 KRT-pin warning to a result dict, if one applies.
 
@@ -694,7 +709,9 @@ def stitch_planes(
     ``clearance_mm``/``track_width_mm`` default to the board's netclass
     rules. The input board is never modified — output lands at ``out_pcb``
     (default sibling ``<stem>.stitched.kicad_pcb``) with both rule sidecars;
-    ``drc_delta`` verifies (zones refilled first). The ``stitch`` result block
+    ``drc_delta`` verifies (zones refilled first), and ``via_net_check`` that
+    KiCad keeps every new via on its net: ``ok`` is false (``via_net_changed``)
+    when it does not, which DRC never reports. The ``stitch`` result block
     reports ``pours``/``plane_nets`` seen and ``vias``/``traces``/
     ``escaped_pads`` added.
     """
@@ -785,10 +802,17 @@ def autoroute(
     confirm_pour: bool = False,
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
+    placement_preflight: str = "auto",
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
     Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
     best-of-both by ``engine``.
+
+    **``placement_preflight``** (#370): the placement is checked first (~0.2 s),
+    overlaps / shorts / parts off the board in ``result["placement_preflight"]``.
+    ``"auto"`` (default, #380) does not route a short / clearance /
+    hole-in-courtyard / pad off the board (``error: "illegal_placement"``);
+    ``"refuse"`` any error; ``"warn"`` reports and routes; ``"off"`` skips it.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1050,10 +1074,15 @@ def autoroute(
         return stamp_clean_verdict({
             "ok": False, "stage": "design_rules", "pcb_in": str(pcb_path),
             "reason": str(exc), "error": "detached_board"})
+    from silkroute.server import placement_preflight as _pf
+    pre = _pf.placement_preflight(pcb_path, placement_preflight)
+    if pre and pre["refused"]:
+        return stamp_clean_verdict(_pf.refusal(pcb_path, pre))
     backend = FreeroutingJarBackend()
     if fanout:
         from silkroute.route.autorouter.fanout_stage import route_fanned
-        kw = {"passes": passes, "timeout_s": timeout_s, "verify": verify,
+        kw = {"placement_preflight": "off",
+              "passes": passes, "timeout_s": timeout_s, "verify": verify,
               "cooperative": cooperative, "route_nets": route_nets,
               "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
               "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
@@ -1066,7 +1095,9 @@ def autoroute(
             fr_version=getattr(backend, "version", None), planner=_escape_planner())
         if staged and isinstance(fanned, dict):
             fanned["design_rules_staged"] = [str(p) for p in staged]
-        return summarize_autoroute(fanned, max_rows)
+        if pre and isinstance(fanned, dict):
+            fanned["placement_preflight"] = pre
+        return summarize_autoroute(_record_origin(fanned, pcb_path), max_rows)
     # SR-1903: read BEFORE routing, off the user's own project file (never written).
     floor_check = netclass_floor_check(pcb_path)
     options: dict = {}
@@ -1141,6 +1172,9 @@ def autoroute(
     stamp_routed_track_widths(result, pcb_path)      # #246: what the router LAID
     if staged and isinstance(result, dict):
         result["design_rules_staged"] = [str(p) for p in staged]
+    if pre and isinstance(result, dict):
+        result["placement_preflight"] = pre
+    _record_origin(result, pcb_path)
     return summarize_autoroute(
         stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 
@@ -1228,10 +1262,10 @@ def fanout(
     """
     from silkroute.route.autorouter.fanout_stage import fanout_board, public
     target = out_pcb or str(Path(pcb_path).with_suffix("").with_suffix(".fanned.kicad_pcb"))
-    return public(fanout_board(
+    return _record_origin(public(fanout_board(
         pcb_path, target, mode=mode, parts=parts, allow_via_in_pad=allow_via_in_pad,
         fab_profile=fab_profile, escape_method=escape_method, timeout_s=timeout_s,
-        verify=verify, planner=_escape_planner()))
+        verify=verify, planner=_escape_planner())), pcb_path)
 
 
 @mcp.tool()

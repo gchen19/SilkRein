@@ -8,9 +8,11 @@ The IPC test is skipped gracefully if KiCad isn't running with the API enabled.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
+from silkroute.core import footprint_flip, footprint_items
 
 from kicad_mcp import ipc, queries
 from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute
@@ -130,7 +132,8 @@ def test_ipc_move_footprint_roundtrip():
             assert kind in delta["by_kind"]
             d = delta["by_kind"][kind]
             for key in ("before_count", "after_count", "added_count",
-                        "removed_count", "unchanged_count", "added", "removed"):
+                        "removed_count", "moved_count", "unchanged_count",
+                        "added", "removed", "moved"):
                 assert key in d
         print(
             f"R29 moved: drc totals before={delta['totals']['before']} "
@@ -183,19 +186,181 @@ def test_ipc_rotate_footprint_roundtrip():
         assert abs(restore["after"]["rotation_deg"] - orig_rot) < 1e-3
 
 
+def _flip_supported() -> bool:
+    """Does the open KiCad have ``FlipItems`` (10.0.6+)? ``flip_footprint``
+    refuses on an older one (#424), and these tests then assert that refusal:
+    it is what the tool does there, and it must leave the board untouched."""
+    version = ipc.check().get("version") or ""
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    assert m, f"unreadable KiCad version {version!r}"
+    return tuple(int(g) for g in m.groups()) >= footprint_flip.FLIP_MIN_KICAD
+
+
+def _live_footprint(ref: str):
+    board, err = ipc._connect_board()
+    assert err is None, err
+    fp = ipc._find_footprint(board, ref)
+    assert fp is not None, f"{ref} should exist on solar_charger"
+    return fp
+
+
+def _wholly_on(ref: str, side: str) -> dict:
+    """``footprint_items.side_check`` on the live part: the footprint, its SMD
+    pads' copper / mask / paste and its silk / courtyard / fab art on ``side``."""
+    return footprint_items.side_check(_live_footprint(ref), side)
+
+
+def _assert_flip_refused(res: dict, ref: str, orig: dict) -> None:
+    assert res["ok"] is False
+    assert res["refused"] == "flip_unsupported", res.get("reason")
+    assert res["committed"] is False
+    assert footprint_flip.NEEDS in res["reason"]
+    assert _pose(ref) == orig, "a refused flip must not change the part"
+    print(f"{ref}: flip refused as expected on this KiCad: {res['reason']}")
+
+
 def test_ipc_flip_footprint_roundtrip():
-    """Flip R29 to B.Cu, then flip back. No DRC — just shape + round-trip."""
+    """Flip R29 to B.Cu and check it got there (footprint, pads and art), then
+    flip back. On a KiCad older than 10.0.6 the flip is refused and R29 is
+    untouched (#424: it used to set only the layer field and report ok)."""
     _require_ipc()
+    orig = _pose("R29")
+    assert _wholly_on("R29", "F")["ok"], "R29 should start wholly on the front"
     res = ipc.flip_footprint("R29", run_drc=False)
+    if not _flip_supported():
+        _assert_flip_refused(res, "R29", orig)
+        return
     try:
         assert res["ok"], res.get("reason")
         assert "F_Cu" in res["before"]["layer"]
         assert "B_Cu" in res["after"]["layer"]
+        assert res["side_check"]["ok"], res["side_check"]
+        assert res["side_check"]["side"] == "B"
+        assert _wholly_on("R29", "B")["ok"]
         print(f"R29 flipped: {res['before']['layer']} -> {res['after']['layer']}")
     finally:
-        restore = ipc.flip_footprint("R29", run_drc=False)
-        assert restore["ok"], restore.get("reason")
-        assert "F_Cu" in restore["after"]["layer"]
+        if _pose("R29")["layer"] != orig["layer"]:
+            restore = ipc.flip_footprint("R29", run_drc=False)
+            assert restore["ok"], restore.get("reason")
+            assert "F_Cu" in restore["after"]["layer"]
+        assert _wholly_on("R29", "F")["ok"]
+
+
+def _child_layers(fp) -> tuple[set[str], set[str]]:
+    """(the SMD pads' layers, the graphics' layers) of a live footprint."""
+    from kipy.board_types import BoardLayer, BoardShape, BoardText, PadType
+    pads = {BoardLayer.Name(int(x)) for p in fp.definition.pads
+            if p.pad_type == PadType.PT_SMD for x in p.padstack.layers}
+    art = {BoardLayer.Name(int(i.layer)) for i in fp.definition.items
+           if isinstance(i, (BoardShape, BoardText))}
+    art |= {BoardLayer.Name(int(f.layer)) for f in (fp.reference_field, fp.value_field)}
+    return pads, art
+
+
+def test_ipc_flip_puts_pads_and_graphics_on_the_back():
+    """#424, live: flip C19 (0603) once; its pads are on B.Cu/B.Mask/B.Paste
+    and its silk, courtyard and fab art on B.SilkS/B.CrtYd/B.Fab, read straight
+    from KiCad, then flip it back to where it was. On a KiCad older than 10.0.6
+    the flip is refused before any commit and C19 is untouched."""
+    _require_ipc()
+    ref = "C19"
+    orig = _pose(ref)
+    pads0, art0 = _child_layers(_live_footprint(ref))
+    assert pads0 == {"BL_F_Cu", "BL_F_Mask", "BL_F_Paste"}, (
+        f"{ref} should start with its pads on the front: {pads0}")
+    assert {"BL_F_SilkS", "BL_F_CrtYd", "BL_F_Fab"} <= art0, art0
+    res = ipc.flip_footprint(ref, run_drc=False)
+    if not _flip_supported():
+        _assert_flip_refused(res, ref, orig)
+        assert _child_layers(_live_footprint(ref)) == (pads0, art0)
+        return
+    try:
+        assert res["ok"], res.get("reason")
+        pads, art = _child_layers(_live_footprint(ref))
+        assert pads == {"BL_B_Cu", "BL_B_Mask", "BL_B_Paste"}, pads
+        assert {"BL_B_SilkS", "BL_B_CrtYd", "BL_B_Fab"} <= art, art
+        assert not {a for a in art if a.startswith("BL_F_")}, art
+        assert _pose(ref)["layer"] == "BL_B_Cu"
+        assert res["side_check"]["ok"] and res["footprint_items"]["ok"]
+    finally:
+        if _pose(ref)["layer"] != orig["layer"]:
+            back = ipc.flip_footprint(ref, run_drc=False)
+            assert back["ok"], back.get("reason")
+        end = _pose(ref)
+        assert end["layer"] == orig["layer"]
+        assert abs(end["x_nm"] - orig["x_nm"]) <= 2
+        assert abs(end["y_nm"] - orig["y_nm"]) <= 2
+        assert _same_rotation(end["rotation_deg"], orig["rotation_deg"])
+        assert _child_layers(_live_footprint(ref)) == (pads0, art0)
+
+
+def _pose(ref: str) -> dict:
+    ls = ipc.list_footprints()
+    assert ls["ok"], ls.get("reason")
+    fp = next((f for f in ls["footprints"] if f["reference"] == ref), None)
+    assert fp is not None, f"{ref} should exist on solar_charger"
+    return {k: fp[k] for k in ("x_nm", "y_nm", "rotation_deg", "layer")}
+
+
+def _same_rotation(a: float, b: float) -> bool:
+    return abs((a - b + 180.0) % 360.0 - 180.0) < 1e-3
+
+
+def test_ipc_rotate_and_flip_keep_the_3d_model():
+    """#421: rotate C19 +90° and back, then flip it twice; its 3D model and
+    every other footprint item survive each step, and the part ends where it
+    started. kipy 0.9.3's own orientation setter dropped the model. The flip
+    must really reach the back (#424: ``side_check``); on a KiCad older than
+    10.0.6 both flips are refused and change nothing."""
+    _require_ipc()
+    ref = "C19"
+    orig = _pose(ref)
+    flips = _flip_supported()
+    steps = []
+    try:
+        steps.append(ipc.rotate_footprint(ref, 90.0, run_drc=False))
+        steps.append(ipc.rotate_footprint(ref, -90.0, run_drc=False))
+        if flips:
+            steps.append(ipc.flip_footprint(ref, run_drc=False))
+            steps.append(ipc.flip_footprint(ref, run_drc=False))
+        else:
+            rotated_back = _pose(ref)
+            for _ in range(2):
+                _assert_flip_refused(ipc.flip_footprint(ref, run_drc=False), ref,
+                                     rotated_back)
+        for res in steps:
+            assert res["ok"], res.get("reason")
+            items = res["footprint_items"]
+            assert items["ok"], items
+            assert items["after"] == items["before"]
+            assert items["models_after"] == items["models_before"]
+        models = steps[0]["footprint_items"]["models_before"]
+        assert models, f"{ref} has no 3D model on the open board; pick another part"
+        print(f"{ref} kept {models} and {steps[-1]['footprint_items']['after']}")
+        if flips:
+            assert "B_Cu" in steps[2]["after"]["layer"]
+            assert steps[2]["side_check"]["ok"], steps[2]["side_check"]
+            assert steps[2]["side_check"]["side"] == "B"
+            assert steps[3]["side_check"]["ok"], steps[3]["side_check"]
+            assert steps[3]["side_check"]["side"] == "F"
+        end = _pose(ref)
+        assert end["layer"] == orig["layer"]
+        assert _same_rotation(end["rotation_deg"], orig["rotation_deg"])
+        assert abs(end["x_nm"] - orig["x_nm"]) <= 2
+        assert abs(end["y_nm"] - orig["y_nm"]) <= 2
+        assert _wholly_on(ref, "F")["ok"]
+    finally:
+        now = _pose(ref)
+        if now["layer"] != orig["layer"]:
+            assert ipc.flip_footprint(ref, run_drc=False)["ok"]
+            now = _pose(ref)
+        if not _same_rotation(now["rotation_deg"], orig["rotation_deg"]):
+            turn = orig["rotation_deg"] - now["rotation_deg"]
+            assert ipc.rotate_footprint(ref, turn, run_drc=False)["ok"]
+        now = _pose(ref)
+        if (now["x_nm"], now["y_nm"]) != (orig["x_nm"], orig["y_nm"]):
+            assert ipc.move_footprint(ref, orig["x_nm"] / 1e6, orig["y_nm"] / 1e6,
+                                      run_drc=False)["ok"]
 
 
 def test_ipc_set_footprint_layer_bad_name():
@@ -221,6 +386,8 @@ def test_ipc_add_and_delete_track():
         assert c["net"] == "GND"
         assert "F_Cu" in c["layer"]
         assert c["width_nm"] > 0
+    assert res["width_source"] in ("netclass", "default")
+    assert res["width_nm"] == res["requested_width_nm"] == created[0]["width_nm"]
     ids = [c["id"] for c in created]
     print(f"add_track: {len(ids)} segments, first id={ids[0][:8]}")
 
@@ -228,6 +395,39 @@ def test_ipc_add_and_delete_track():
         d = ipc.delete_track(track_id, run_drc=False)
         assert d["ok"], d.get("reason")
         assert d["deleted"]["id"] == track_id
+
+
+def test_ipc_add_track_through_the_gnd_pour_is_graded_after_a_refill():
+    """#248: against the stored fill this track is a clearance error; on the board
+    KiCad would make, the GND pour is carved round it. It is 1.5 mm from every pad,
+    via and F.Cu track. It ends in the pour, so it does dangle and is an open: those
+    are real and the only things it may add."""
+    _require_ipc()
+    res = ipc.add_track(net="VBUS", layer="F.Cu", points_mm=[[149.5, 89.0], [150.5, 89.0]])
+    try:
+        assert res["ok"], res.get("reason")
+        delta = res["drc_delta"]
+        assert delta["refilled"] is True
+        added = [v for k in delta["by_kind"].values() for v in k["added"]]
+        assert {v["type"] for v in added} <= {"track_dangling", "unconnected_items"}, added
+    finally:
+        for t in res.get("created", []):
+            ipc.delete_track(t["id"], run_drc=False)
+
+
+def test_ipc_nudging_a_part_moves_its_violations():
+    """#248: R29 carries a ``lib_footprint_mismatch``; 0.1 mm must not re-add it."""
+    _require_ipc()
+    r29 = next(f for f in ipc.list_footprints()["footprints"] if f["reference"] == "R29")
+    res = ipc.move_footprint("R29", r29["x_mm"] + 0.1, r29["y_mm"])
+    try:
+        assert res["ok"], res.get("reason")
+        kind = res["drc_delta"]["by_kind"]["violations"]
+        assert kind["added_count"] == 0, kind["added"]
+        assert kind["moved_count"] >= 1
+    finally:
+        restore = ipc.move_footprint("R29", r29["x_mm"], r29["y_mm"], run_drc=False)
+        assert restore["ok"], restore.get("reason")
 
 
 def test_ipc_add_track_bad_net():
@@ -262,6 +462,34 @@ def test_ipc_add_and_delete_via():
     d = ipc.delete_via(v["id"], run_drc=False)
     assert d["ok"], d.get("reason")
     assert d["deleted"]["id"] == v["id"]
+
+
+def test_ipc_add_via_on_a_board_with_no_vias():
+    """#279: the padstack kipy's bare ``Via()`` becomes must survive a real KiCad.
+
+    Open any board WITHOUT vias that has a net (a scratch copy) to run this one.
+    """
+    _require_ipc()
+    board, err = ipc._connect_board()
+    assert err is None, err
+    if list(board.get_vias()):
+        pytest.skip("the open board has vias; open one without any")
+    net = next((n.name for n in board.get_nets() if n.name), None)
+    if net is None:
+        pytest.skip("the open board has no named net")
+    res = ipc.add_via(net, "F.Cu", "B.Cu", 200.0, 210.0, run_drc=False,
+                      diameter_mm=0.6, drill_mm=0.3, filled=False, capped=False)
+    try:
+        assert res["ok"], res.get("reason")
+        assert res["size_read_from"] == "board" and res["size_matches_request"]
+        assert (res["diameter_nm"], res["drill_nm"]) == (600_000, 300_000)
+        assert "warnings" not in res, res["warnings"]
+        v = res["created"][0]
+        assert v["type"] == "VT_THROUGH" and v["net"] == net
+        assert v["filled"] is False and v["capped"] is False
+    finally:
+        for v in res.get("created", []):
+            assert ipc.delete_via(v["id"], run_drc=False)["ok"]
 
 
 def test_ipc_add_via_bad_layer():

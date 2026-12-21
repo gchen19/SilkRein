@@ -29,6 +29,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from silkroute.core.authoring.pcb.spec_model import PartSpec
+from silkroute.core.authoring.sch.pose import schematic_view
 from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog
@@ -56,6 +57,7 @@ from ..sch.placement.sheet import sheet_geometry_for
 from ..sch.power_symbols import power_symbol_for
 from ..sch.pwr_flag_completeness import classify_pwr_flag_nets
 from . import build_memo
+from . import declared_motif_steer as _declared
 from . import run_stats as _run_stats
 from . import work_bound as _work_bound
 from ._util import (
@@ -454,6 +456,7 @@ def _run_once(
     port_labels: bool = False,
     wire_net_names: bool = False,
     _orient_overrides: Optional[dict] = None,
+    _decap_fan_out: bool = False,
     _ship_member_body_repair: bool = False,
     diag: Optional[Diagnostics] = None,
     # SR-1669: each keyword is documented on its ``_RunOptions`` field (glue_options.py).
@@ -1142,8 +1145,8 @@ def run_on_spec(spec, **kwargs) -> RunResult:
     or a mechanism flag like ``use_plan=`` / ``legibility_refine=``) bypasses
     selection, so mechanism A/B tests stay single-candidate and byte-identical."""
     # SR-3064: not a decorator — a wrapper's globals would not be glue's.
-    with symbol_snapshot():
-        return _run_on_spec(spec, **kwargs)
+    with symbol_snapshot():          # #404: the schematic view of a dict spec
+        return _run_on_spec(schematic_view(spec), **kwargs)
 
 
 def _run_on_spec(spec, **kwargs) -> RunResult:
@@ -1171,6 +1174,8 @@ def _run_on_spec(spec, **kwargs) -> RunResult:
     # them) silently drops out of lever selection onto a single unselected pass.
     _CONTEXT_KWARGS = CONTEXT_KWARGS
     overriding = [k for k in kwargs if k not in _CONTEXT_KWARGS]
+    if _declared.declares_motif(spec):           # #406: refuse before any search
+        _declared.refuse_inapplicable(spec)
     budget_s = kwargs.get("lever_budget_seconds")
     # A budget OPENS the gate: the size gate is a cost bound, and a caller who has
     # stated its cost ceiling has answered it. Under the ceiling nothing changes —
@@ -1178,11 +1183,13 @@ def _run_on_spec(spec, **kwargs) -> RunResult:
     if not overriding and (_design_is_small(spec)
                            or (budget_s is not None
                                and auto_lever_gate_report(spec)[2] > 0)):
-        return _auto_select_levers(spec, diag=kwargs.get("diag"),
-                                   pinned_refs=kwargs.get("pinned_refs"),
-                                   lever_budget_seconds=budget_s,
-                                   hex_label_nets=kwargs.get("hex_label_nets", ()),
-                                   wire_net_names=kwargs.get("wire_net_names", False))
+        res = _auto_select_levers(spec, diag=kwargs.get("diag"),
+                                  pinned_refs=kwargs.get("pinned_refs"),
+                                  lever_budget_seconds=budget_s,
+                                  hex_label_nets=kwargs.get("hex_label_nets", ()),
+                                  wire_net_names=kwargs.get("wire_net_names", False))
+        return _declared.steer_result(spec, res, kwargs, explicit=False,
+                                      combo=res.lever_selection.get("combo"))
     # SR-708: a skip used to be SILENT — the caller got a single unselected pass and
     # nothing in the result said the sweep never ran. Report it (report-only; the
     # emitted artifact is unchanged).
@@ -1211,7 +1218,8 @@ def _run_on_spec(spec, **kwargs) -> RunResult:
         # SR-2264: the levers the size-gated pass ran with (absent when none).
         **({"above_gate_levers": _above} if _above else {}),
     }
-    return res
+    return _declared.steer_result(spec, res, kwargs, explicit=bool(overriding),
+                                  combo=_above or res.lever_selection["combo"])
 
 
 def select_best_levers(spec, *, candidates=None, diag=None, **kwargs):

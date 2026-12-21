@@ -41,6 +41,7 @@ from .ifa_lumped_match import apply_lumped_match, real_part_kw, verify_lumped_ma
 from .ifa_search import _advance_search, _height_control, _record_height_verdict
 from .ifa_sim import carry_mask_basis, simulate_ifa
 from .ifa_tap_reach import apply_tap_reach
+from .run_health import engine_misses
 from .workdir import refusal_of
 
 #: ``simulate_ifa``'s own sweep window, pinned here for :func:`_sweep_grid`
@@ -340,12 +341,19 @@ def _refuse_to_fit_on(run: dict, *, arm_used: float) -> str | None:
                 f"cannot return more power than is offered. This is a RIG "
                 f"failure (port, mesh or an unconverged run), not a tuning "
                 f"result")
-    verdict = (run.get("engine_health") or {}).get("verdict")
-    if verdict in ("under_integrated", "rising"):
-        return (f"engine verdict {verdict!r} at arm_mm={arm_used} — the "
-                f"spectrum is not integrated/stable enough to fit a law on"
-                f". Raise nr_timesteps / excitation_multiple, or fix "
-                f"the rig")
+    # #284: the gate's run-health rule, not a stricter one of its own. It
+    # refused every ``rising`` tail, so a run the gate would grade (a +3 dB
+    # wobble on a resonant board) could not be fitted on. A run with no
+    # engine record — no ``parsed`` key, which every parsed or unparsed log
+    # reading carries — is left to the gate, as before.
+    engine = run.get("engine_health") or {}
+    misses = (engine_misses(engine, refuse_no_evidence=True)
+              if "parsed" in engine else [])
+    if misses:
+        return (f"engine verdict {engine.get('verdict')!r} at arm_mm="
+                f"{arm_used} — the spectrum is not integrated/stable enough "
+                f"to fit a law on ({misses[0]}). Raise nr_timesteps / "
+                f"excitation_multiple, or fix the rig")
     return None
 
 

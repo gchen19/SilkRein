@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 # SR-604: these moved out of this module's own body into sibling modules; the
 # call sites below are unchanged.
+from silkroute.authoring.authoring import declared_clusters as _dc
 from silkroute.authoring.authoring.build_warnings import (
     _backend_availability_warnings,
     _controlled_impedance_warnings,
@@ -61,6 +62,7 @@ from silkroute.core.authoring.netlist_partition import (
     partition_warnings,
     with_net_names,
 )
+from silkroute.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkroute.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkroute.layout.authoring import pcb_writer
 from silkroute.layout.authoring.net_settings import (
@@ -101,6 +103,8 @@ from silkroute.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
 from silkroute.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkroute.authoring.authoring.sch_pins_note import note_schematic_pins
+from silkroute.authoring.authoring.sheet_split_policy import apply_sheet_policies
 from silkroute.authoring.authoring.spec_pose_note import (
     merged_lock_yield,
     note_lock_nudged,
@@ -406,6 +410,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # ``sheet`` inherits its siblings', every unit takes the ref's subsystem —
     # so the partitioner and the planner below move the ref whole; a ref whose
     # units DECLARE different sheets is the one shape refused (see the gate).
+    _declared_clusters = circuit.clusters                      # #365
     circuit, _mu_conflicts = _unify_multi_unit_atoms(circuit)
 
     # Phase 4c-3a: if every part is missing ``sheet`` but ``subsystem`` is
@@ -458,6 +463,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     _planned_circuit, _split_report = plan_sheet_assignments(
         circuit, _plan_half_extents, catalog=_plan_catalog,
     )
+    _authored_circuit = circuit
     if _auto_split_skip_reason is None:
         circuit = _planned_circuit
     # else: dry-run only — keep the author's sheet layout; the report is
@@ -475,6 +481,8 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
         "pages": _auto_split_pages(_planned_circuit, _split_report),
         "warnings": _auto_split_warnings,
     }
+    circuit, _auto_split_info = apply_sheet_policies(           # #364: per-sheet ``split``
+        _authored_circuit, _planned_circuit, circuit, _auto_split_info, auto_split)
 
     # Phase 4b-3: if any part declares ``sheet=...``, route through the
     # hierarchical emitter. A spec where every part has ``sheet=None`` (or
@@ -490,6 +498,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # the flat path as before.)
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
+    circuit = _dc.keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
     return circuit, hierarchical, _auto_split_info
 
 
@@ -858,7 +867,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     their DRC filters respect the keep-outs), route feedback, every strategic recipe stamp
     in its measured order, the gate escape, the silk ladder LAST, and the HDI report.
     ``sub_sheets`` is the multi-sheet path's ``[(instance_uuid, name)]``, ``None`` otherwise
-    (``build_pro`` treats ``None`` as omitted)."""
+    (``build_pro`` treats ``None`` as omitted). #365: board groups by a member's own subsystem."""
+    circuit = board_subsystems_restored(circuit)
     project_name = opts.project_name
     switcher_keepouts = opts.switcher_keepouts
     crosstalk_rules = opts.crosstalk_rules
@@ -1172,9 +1182,11 @@ def _multi_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += antenna.warnings
     _hoist_work_bound(result, sheets_work_bound(multi_result))       # SR-3114
     sheet_reuse.stamp(result, sub_sheets=multi_result.get("sub_sheets"))        # SR-3275
+    _dc.stamp_declared_motifs(result, sub_sheets=multi_result.get("sub_sheets"))    # #365
     note_spec_pose_change(result, merged_lock_yield(multi_result["sub_sheets"]), circuit.parts)
     note_lock_nudged(result, [r for sub in multi_result["sub_sheets"]          # SR-3663
                               for r in sub.get("lock_nudged", ())])
+    note_schematic_pins(result, multi_result["sub_sheets"])                       # #405
     if reuse_schematic is True:
         result["schematic_reused"] = {
             "schematic_reused": False,
@@ -1192,18 +1204,17 @@ def sheets_work_bound(multi_result: dict) -> dict:
 def refusal_with_context(exc: ValueError, block: dict | None, files: dict) -> ValueError:
     """The refusal ``exc`` with what the build left (SR-2570) and its ``work_bound`` (SR-3114).
 
-    A net merge is refused with a plain ``ValueError``. When the pin-tip declash ran out
+    A net merge is refused with a ``SchematicBuildError`` (#403). When the declash ran out
     of rounds with pin tips of two nets still on one point, that merge is the bound's
     doing — there is no valid sheet to fall back to — so it comes back as a structured
     refusal naming the stage, its count and its limit. Any other error is unchanged."""
     if not isinstance(exc, EmitBlockRefusal):
         hits = [h for h in (block or {}).get("hits", ()) if h["stage"] == "pin_tip_declash"]
         if not hits:
+            exc.files, exc.work_bound = files, block     # #403: the tool reports them
             return exc
-        refusal = EmitBlockRefusal(
-            f"{exc} (schematic work bound: the pin-tip declash used all "
-            f"{hits[0]['limit']} re-runs)",
-            gate="strict_net_merge", stage="pin_tip_declash", items=hits)
+        from silkroute.authoring.authoring.sch_refusals import declash_refusal
+        refusal = declash_refusal(exc, hits)       # #403: keeps a SchematicBuildError's code
         refusal.__cause__ = exc
         exc = refusal
     exc.files, exc.work_bound = files, block
@@ -1321,9 +1332,8 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["synth_ic_symbols"] = sch_result["synth_ic_symbols"]
     # SR-324: engine='sch_gd' only — surface the Layer-2 motif engagement report
     # (which motifs engaged vs. which refs fell back to the generic router).
-    # Diagnostic-only; absent under engine='legacy' so existing consumers see
-    # an unchanged result shape.
-    for _key in ("layer2", "one_global_label", "bus_runs"):      # SR-1797, SR-3146
+    # Diagnostic-only: absent elsewhere, so existing consumers see no new key.
+    for _key in ("layer2", "one_global_label", "bus_runs", "schematic_pins"):  # #405
         if _key in sch_result:
             result[_key] = sch_result[_key]
     # SR-708: engine='sch_gd' only — surface the lever-selection verdict. Same
@@ -1336,6 +1346,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
         result["warnings"] += pin_gate_warnings(result["lever_selection"])
     _hoist_work_bound(result, sch_result.get("work_bound"), reused=_reuse is not None)
     sheet_reuse.stamp(result, single=sch_result.get("schematic_reuse"))         # SR-3275
+    _dc.stamp_declared_motifs(result, single=sch_result)                            # #365
     # SR-1231: only when the caller asked, so every existing result shape holds.
     if _reuse is not None:
         result["schematic_reused"] = _reuse

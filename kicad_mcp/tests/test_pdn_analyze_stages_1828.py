@@ -14,8 +14,9 @@ from kicad_mcp.analysis import pdn_analyze
 from kicad_mcp.analysis.pdn_analyze import analyze_pdn
 from tests.test_pdn import _write_synthetic_pcb
 
-# #239: the driver builds through ``_pdn_build_refined``, which calls
-# ``_pdn_build_graph`` once per mesh step (once, on a board with no fill to refine).
+# The driver builds through ``_pdn_build_refined``, a thin call into
+# ``pdn_build.build_refined_rail``, which ``segment_currents`` and the ampacity
+# checks share (#272).
 DRIVER = ["_pdn_discover", "_pdn_self_heating", "_pdn_build_refined", "_pdn_sink_setup",
           "_pdn_sink_paths", "_pdn_report"]
 LOAD = {"net": "TEST", "source": {"ref": "R1", "pad": "1"},
@@ -25,7 +26,7 @@ LOAD = {"net": "TEST", "source": {"ref": "R1", "pad": "1"},
 
 def _spied(monkeypatch):
     calls: list[str] = []
-    for name in (*DRIVER, "_pdn_build_graph", "_pdn_sink_report"):
+    for name in (*DRIVER, "_pdn_sink_report"):
         real = getattr(pdn_analyze, name)
 
         def spy(*a, _real=real, _name=name, **k):
@@ -53,8 +54,8 @@ def test_the_plain_path_runs_the_four_stages_and_reports_identically(tmp_path, m
     plain = analyze_pdn(pcb, LOAD)
     calls = _spied(monkeypatch)
     spied = analyze_pdn(pcb, LOAD)
-    assert calls == ["_pdn_build_refined", "_pdn_build_graph", "_pdn_sink_setup",
-                     "_pdn_sink_paths", "_pdn_sink_report", "_pdn_report"]
+    assert calls == ["_pdn_build_refined", "_pdn_sink_setup", "_pdn_sink_paths",
+                     "_pdn_sink_report", "_pdn_report"]
     assert spied == plain
 
 

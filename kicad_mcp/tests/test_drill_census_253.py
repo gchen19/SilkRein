@@ -135,13 +135,15 @@ def solar_bundle(tmp_path) -> Path:
     return d
 
 
-def test_solar_bundle_passes_with_exact_counts(solar_bundle):
+def test_solar_bundle_counts_are_exact(solar_bundle):
     res = gi.diff_gerbers_vs_pcb(solar_bundle, SOLAR_PCB).to_dict()
     dc = _drill(res)
     assert dc["ok"], dc
     assert dc["detail"]["gerber_plated_hits"] == 297
     assert dc["detail"]["gerber_nonplated_hits"] == 4
-    assert res["ok"], [c for c in res["checks"] if not c["ok"]]
+    # The bundle is exported from this board (#393), so no check fails; a stale
+    # drill file is tested in test_gerber_inspect.py.
+    assert [c["name"] for c in res["checks"] if not c["ok"]] == []
 
 
 def test_solar_without_npth_file_fails(solar_bundle):

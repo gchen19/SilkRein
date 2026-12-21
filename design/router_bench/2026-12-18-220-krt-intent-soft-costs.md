@@ -49,7 +49,7 @@ with 0 unconnected.
 | 0062 | 1.45 → **0.00** | 1.04 → **0.00** | 1 → **0** | target (base: another) |
 | 0069 | 0.99 → **0.00** | 1.00 → **0.00** | 5 → **3** | target |
 | 0089 | 1.05 → **0.00** | 1.40 → **0.00** | 0 → 0 | target (same totals: 451.0 mm, 0 vias) |
-| 0097 | 1.05 → **0.00** | 1.00 → 1.00 | 3 → **2** | target |
+| 0097 | 1.05 → **0.00** | 1.00 → 1.00, **0.00** after #355 | 3 → **2** | target |
 
 **DRC.** 0062, 0089 and 0097 are DRC-clean in every arm. On 0069, KRT's baseline has
 18 `clearance` errors, and the keep-out, corridor and via-cost arms carry the same 18;
@@ -58,12 +58,23 @@ the order arm is clean. The intent adds no error anywhere.
 **Total track length** moves by at most 0.7 mm on the keep-out and corridor arms.
 The via-cost arm adds up to 10.8 mm (0069: 128.2 → 139.0), trading length for vias.
 
+## Follow-up: the 0097 corridor miss (#355, 2026-12-19)
+
+This note first blamed tap segments laid outside the search. That was wrong: KRT
+routes those edges with A* too, at the same soft costs. The cause was the fork's
+own rule that a corridor retires once all its owners are routed, copied from the
+global plan's reservations. On 0097 the owner N-000008 routes third and N-000002
+fourth, so N-000002 was never charged. On the other three boards the displaced net
+routes before the owner.
+
+A reservation predicts copper, so real copper supersedes it. A declared corridor is
+an instruction, so it now charges every other net whatever has been routed. All four
+boards were re-run with the fix: the corridor square is clear on each, 0 unconnected,
+with the same DRC errors as the baseline (none on three boards, 18 on 0069). 0097's
+corridor arm goes from 360.3 to 360.7 mm of track, with 3 vias either way.
+
 ## Not yet
 
-- **The one corridor miss (0097, net N-000002)** is a three-pad net. KRT routes a
-  multi-point net's MST edges with A*, then adds tap segments geometrically, outside
-  the search, and those taps do not consult soft costs. Its copper in the square is
-  most likely a tap. Unverified; a follow-up.
 - **A corridor only repels.** KRT composes non-negative costs, so a corridor cannot
   draw its own nets in. It makes the region dearer for everyone else. The target
   net's share inside its corridor does not rise on these boards; other nets' copper

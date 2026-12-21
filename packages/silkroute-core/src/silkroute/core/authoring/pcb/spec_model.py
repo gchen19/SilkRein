@@ -14,6 +14,8 @@ from ..isolation import (
     IsolationSpec,
 )
 from ..ratings import PartRatings
+from .cluster_spec import ClusterSpec
+from .sheet_spec import SheetSpec
 
 # --- spec data model ---
 
@@ -196,6 +198,13 @@ class PartSpec:
     # collinear and horizontal), it silently did nothing, and the failure then
     # read as "rotation doesn't help" rather than "rotation was never applied".
     sch_rotation_deg: Optional[float] = None
+    # #404: the schematic-only pose keys. ``sch_at_mm`` is the spec's key as written
+    # (``None`` when absent); ``sch_rotation_keyed`` says ``sch_rotation_deg`` above
+    # came from the spec's ``sch_rotation_deg`` key, which wins over ``rotation_deg``.
+    # Only the schematic stage reads them (``core.authoring.sch.pose``); the board
+    # reads ``pcb_at_mm`` / ``pcb_rotation_deg``, then ``at_mm`` / ``rotation_deg``.
+    sch_at_mm: tuple[float, float] | None = None
+    sch_rotation_keyed: bool = False
     # SR-336 v1: opt-in silkscreen pin labels. ``label_pins=True`` makes the PCB
     # emitter write one small ``(gr_text …)`` on the part's silk layer per
     # NETTED pad, carrying the pad's net name, placed just outside the pad on
@@ -568,6 +577,9 @@ class CircuitSpec:
     metadata: Optional[ProjectMetadata] = None
     annotations: list[Annotation] = field(default_factory=list)
     junctions: list[tuple[float, float]] = field(default_factory=list)
+    # #364: the optional top-level ``sheets`` block — root page order, title, paper and
+    # split policy per sheet. ``None`` ⇒ no block, byte-identical emission.
+    sheets: list[SheetSpec] | None = None
     review_strictness: Optional[str] = None  # low | medium | high
     # Phase 14a: board-level configuration (layers, outline, stackup, rules).
     # ``None`` ⇒ the historical 2-layer / bbox-outline emission, byte-identical.
@@ -582,6 +594,10 @@ class CircuitSpec:
     # against it, Layer 3 (SR-750) derives required creepage/clearance from it.
     # ``None`` ⇒ no safety-spacing intent (byte-identical).
     isolation: IsolationSpec | None = None
+    # #365: the declared ``clusters`` block (``cluster_spec.ClusterSpec``). Empty ⇒
+    # no block (byte-identical); parse has already folded it into each member's
+    # ``subsystem`` / ``sheet``, this keeps the declaration itself.
+    clusters: tuple[ClusterSpec, ...] = ()
 
 
 # Phase 4c-text-4 Decision #3 Tier 1: per-design strictness baseline. The

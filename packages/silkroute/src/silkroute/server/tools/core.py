@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkroute.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkroute.fab import fab_drawings, fab_interchange
+from silkroute.server import verify_summary
 from silkroute.server.mcp_app import (
     _cli,
     _erc_completeness,
@@ -75,9 +76,17 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
 @mcp.tool()
 def verify(project_path: str, allow_builtin_rules: bool = False,
            max_rows: int = VERIFY_DEFAULT_ROWS) -> dict:
-    """Run ERC on the schematic and DRC on the PCB; return both JSON reports.
+    """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
+    checks and the sheet's legibility.
 
     ``project_path`` accepts the .kicad_pro, .kicad_sch, or .kicad_pcb path.
+
+    ``bring_up`` (#402): boot straps, boot sequence, power cycles, floating control
+    pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
+    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised to
+    check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD counts
+    and kinds over every sheet, as ``score_schematic`` with ``lens="eyeball"``.
+    Neither changes the ERC / DRC verdict.
 
     ``max_rows`` (#165, default 5): each violation / unconnected list is cut to
     that many rows; ``report.counts`` has the totals (by type, severity, net),
@@ -85,22 +94,17 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     JSON files with every row. ``max_rows=0``: both reports complete. Count
     with ``counts``, never ``len()`` of a cut list.
 
-    The result also carries ``erc_completeness`` (SR-543): KiCad calls
-    ``multiple_net_names`` a *warning*, but "Both XL1 and XL2 are attached to
-    the same items; XL1 will be used in the netlist" means a declared net was
-    silently discarded — a short. ``erc_completeness.errors`` counts KiCad's
-    own errors PLUS every net-merging violation, and ``clean`` is false when
-    any exist. Gate on that, not on "zero ERC errors": two asset-tag boards
-    were reported ERC-clean and shipped with a shorted crystal on exactly
-    that mistake.
+    ``erc_completeness`` (SR-543): KiCad calls ``multiple_net_names`` a *warning*,
+    but it means a declared net was discarded, a short. ``errors`` = KiCad's
+    own errors PLUS every net-merging violation; ``clean`` is false when any exist.
+    Gate on that, not on "zero ERC errors".
 
     A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board with one beside it) is
-    graded too, but kicad-cli 10 links none of a legacy sheet's symbols, so its ERC
-    sees only wires (SR-2296). ``erc_completeness.legacy_schematic`` then reports how
-    many symbols linked and which violations are import artifacts, and
-    ``trustworthy: false`` says the ERC neither clears nor condemns the design.
-    DRC skips ``--schematic-parity`` there (kicad-cli segfaults on it) and says so
-    in ``drc.parity_skipped``.
+    graded too, but kicad-cli 10 links none of its symbols, so its ERC sees only
+    wires (SR-2296): ``erc_completeness.legacy_schematic`` says which violations are
+    import artifacts, and ``trustworthy: false`` that the ERC neither clears nor
+    condemns the design. DRC skips ``--schematic-parity`` there
+    (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded (SR-2410): ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
@@ -148,6 +152,9 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     return summarize_verify({
         "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
         "erc_completeness": completeness,
+        "bring_up": verify_summary.bring_up(
+            sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
+        "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
         "drc": drc_out,
     }, max_rows)
 
@@ -185,7 +192,8 @@ def export(
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = (sch or pcb).stem if (sch or pcb) else "project"
+    # #194: the board's own stem — a routed board's schematic is its origin's.
+    stem = (pcb or sch).stem if (pcb or sch) else "project"
 
     results: dict[str, dict] = {}
     for kind in kinds:

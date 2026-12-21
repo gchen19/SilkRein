@@ -58,7 +58,8 @@ class FakeBoard:
     """Just enough of ``kipy.board.Board`` for ``add_via``."""
 
     def __init__(self, vias, netclass=None, netclass_raises=False,
-                 server_size=None):
+                 server_size=None, copper=("F_Cu", "In1_Cu", "In2_Cu", "B_Cu")):
+        self.copper = [getattr(BoardLayer, f"BL_{n}") for n in copper]
         self.nets = [_net("GND"), _net("VBAT")]
         self.vias = list(vias)
         self.netclass = netclass
@@ -68,6 +69,9 @@ class FakeBoard:
 
     def get_nets(self):
         return self.nets
+
+    def get_enabled_layers(self):
+        return [*self.copper, BoardLayer.BL_F_Mask, BoardLayer.BL_Edge_Cuts]
 
     def get_vias(self):
         return list(self.vias)
@@ -124,7 +128,7 @@ def test_netclass_size_is_committed_not_the_seed_size(run_add_via):
     assert (res["diameter_nm"], res["drill_nm"]) == (600_000, 300_000)
     assert res["size_source"] == "netclass"
     assert res["size_sources"] == {"diameter": "netclass", "drill": "netclass"}
-    assert res["padstack_source"] == "seed"
+    assert res["padstack_source"] == "fresh"
     assert res["size_matches_request"] is True
     assert res["created"][0]["diameter_nm"] == 600_000
     # the seed via on the board is untouched

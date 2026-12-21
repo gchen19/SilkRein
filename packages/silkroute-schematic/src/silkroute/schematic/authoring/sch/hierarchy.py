@@ -19,6 +19,8 @@ from silkroute.core.authoring.pcb.spec_model import (
     NetSpec,
     PartSpec,
 )
+from silkroute.core.sch_build_error import SchematicBuildError
+from silkroute.parts.authoring.pcb.cluster_parse import clusters_on_sheet
 
 from ..trace_solver.label_placement import (
     LabelDecision,
@@ -36,6 +38,7 @@ from .root_layout import (
     plan_root_layout,
 )
 from .root_wires import plan_root_wires, root_label_anchor
+from .sheets_block import block_page_order, narrow_sheets_block, sheet_title
 from .uuids import (
     deterministic_uuid,
     sheet_file_uuid,
@@ -220,8 +223,11 @@ def _subset_spec_dict_for_sheet(
         local_nodes = [n for n in net.get("nodes", []) if str(n[0]) in local_refs]
         if local_nodes:
             nets.append(_narrow_net_endpoints(net, local_nodes))
-    return {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
-            "parts": parts, "nets": nets}
+    sub = {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
+           "parts": parts, "nets": nets}
+    if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
+        sub["clusters"] = clusters_on_sheet(spec["clusters"], local_refs)
+    return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364
 
 
 def _partition_draw_by_sheet(
@@ -854,11 +860,13 @@ def build_multi_sheet_project(
     # it), only the root's page numbers follow it.
     spec_order_of = {s: i for i, s in enumerate(k for k in partitioned if k is not None)}
     if None in partitioned and partitioned[None]:
-        raise ValueError(
+        _root = [p.ref for p in partitioned[None]]
+        raise SchematicBuildError(       # #403
+            "sheet_plan",
             "build_multi_sheet_project: every part must set 'sheet' when any "
             f"part does; root-level parts: "
-            f"{[p.ref for p in partitioned[None]]}"
-        )
+            f"{_root}", parts=_root,
+            hint="set 'sheet' on every part, or on none")
 
     # SR-2433: every helper below keys by bare ref (``part_sheet``, the PWR_FLAG
     # election, the dict-spec subsetting), which is right for a multi-unit ref
@@ -869,8 +877,11 @@ def build_multi_sheet_project(
     if _conflicts:
         _msg = ("build_multi_sheet_project: a multi-unit part's units must all sit on ONE "
                 f"sheet: {format_sheet_conflicts(_conflicts)}")
-        raise ValueError(_msg)
+        raise SchematicBuildError(       # #403
+            "sheet_plan", _msg, parts=sorted(_conflicts),
+            hint="give every unit of each named ref the same 'sheet'")
     part_sheet = {p.ref: p.sheet for p in circuit.parts}
+    spec_order_of = block_page_order(spec_dict, part_sheet) or spec_order_of   # #364
     cross_nets = _cross_sheet_nets(circuit, part_sheet)
 
     # Phase 4c-3a R0/R9: classify each cross-sheet net into "global",
@@ -1016,31 +1027,33 @@ def build_multi_sheet_project(
                  "pwr_flag": _flags_here[n["name"]]}
                 if n.get("name") in _flags_here else n
                 for n in sub_spec["nets"]]
-        sub_result = build_sch(
-            sub_spec, sub_path,
-            engine=engine,
-            sheet_uuid=file_uuid,
-            stock_library_root=stock_library_root,
-            preserve_edits=preserve_edits,
-            hierarchical_nets=hier_here,
-            global_nets=glob_here,
-            # SR-2434: this sheet's promoted sheet-local nets, ONE global label
-            # each, chosen on the emitted file (``"one"`` mode; else ``None``).
-            one_global_nets=one_global_nets_for_sheet(
-                circuit, one_label_nets, sheet_part_refs),
-            instance_path=f"/{root_uuid}/{instance_uuid}",
-            emit_sheet_instances_block=False,
-            instance_project=project_name,
-            skip_pwr_flag_for=skip_flags,
-            extra_lib_symbols=extra_lib_symbols,
-            # SR-708: the lever budget is PER SHEET — each sub-sheet is its own
-            # sch_gd run with its own size gate, so the allowance is stated
-            # per sheet rather than split across them. Default None ⇒ every
-            # sub-sheet takes the bare, byte-identical call.
-            lever_budget_seconds=lever_budget_seconds,
-            # SR-1155: pinned levers apply per sheet, same as the budget.
-            sch_gd_levers=sch_gd_levers,
-        )
+        from ..sch_gd.declared_motif_steer import on_sheet
+        with on_sheet(sheet_name):     # #406: a refusal names the sheet it is on
+            sub_result = build_sch(
+                sub_spec, sub_path,
+                engine=engine,
+                sheet_uuid=file_uuid,
+                stock_library_root=stock_library_root,
+                preserve_edits=preserve_edits,
+                hierarchical_nets=hier_here,
+                global_nets=glob_here,
+                # SR-2434: this sheet's promoted sheet-local nets, ONE global label
+                # each, chosen on the emitted file (``"one"`` mode; else ``None``).
+                one_global_nets=one_global_nets_for_sheet(
+                    circuit, one_label_nets, sheet_part_refs),
+                instance_path=f"/{root_uuid}/{instance_uuid}",
+                emit_sheet_instances_block=False,
+                instance_project=project_name,
+                skip_pwr_flag_for=skip_flags,
+                extra_lib_symbols=extra_lib_symbols,
+                # SR-708: the lever budget is PER SHEET — each sub-sheet is its own
+                # sch_gd run with its own size gate, so the allowance is stated
+                # per sheet rather than split across them. Default None ⇒ every
+                # sub-sheet takes the bare, byte-identical call.
+                lever_budget_seconds=lever_budget_seconds,
+                # SR-1155: pinned levers apply per sheet, same as the budget.
+                sch_gd_levers=sch_gd_levers,
+            )
         # R17: per-sub-sheet category from majority role. Stored on the
         # info dict so _build_root_sch can order the pages without re-walking
         # the circuit. SR-2435 adds what the root's captions and page order
@@ -1073,6 +1086,7 @@ def build_multi_sheet_project(
             # every global label it carries (SR-545's promoted locals
             # included), ``power_nets`` the rails it draws.
             "spec_order": spec_order_of.get(sheet_name),
+            **({"title": sheet_title(sub_spec)} if sheet_title(sub_spec) else {}),   # #364
             "parts": [{"ref": p.ref, "value": p.value, "role": p.role}
                       for p in sub_circuit.parts],
             "global_nets": sorted(glob_here),
@@ -1091,7 +1105,8 @@ def build_multi_sheet_project(
             # with a promoted net on the sheet); absent otherwise, as on the
             # single-sheet result.
             **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
-                            "bus_runs", "lock_nudged"),  # SR-3278, SR-3663
+                            "bus_runs", "lock_nudged", "schematic_pins",  # SR-3663, #405
+                            "declared_motifs"),                             # #365
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a
             # part of this sheet. Both absent when the spec has no ``draw``.

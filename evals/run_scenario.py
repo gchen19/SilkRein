@@ -905,7 +905,8 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     offered_tools: list[str] | None = None
     t0 = time.monotonic()
 
-    with (run_dir / "stderr.log").open("w") as errlog:
+    from box_health import BoxSampler
+    with BoxSampler() as box, (run_dir / "stderr.log").open("w") as errlog:
         for i, spec in enumerate(turn_specs):
             remaining = budget_s - (time.monotonic() - t0)
             turn_budget = spec.get("timeout_s") or remaining
@@ -1007,6 +1008,7 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
                 break
             agent_rc = rc
     wall = round(time.monotonic() - t0, 1)
+    box_load = box.summary()
 
     import shutil
     shutil.move(str(live_workdir), str(run_dir / "workdir"))
@@ -1027,7 +1029,7 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     }
 
     from grade import grade_run
-    scorecard = grade_run(run_dir, scenario)
+    scorecard = grade_run(run_dir, scenario, box_load)
     (run_dir / "scorecard.json").write_text(json.dumps(scorecard, indent=2))
 
     meta = {
@@ -1045,6 +1047,8 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
         "server_package": server_package,
         "started_utc": stamp,
         "wall_s": wall,
+        # #117: the load this box was under while the agent session ran.
+        "box_load": box_load,
         "isolated_settings": isolated_settings,
         # The effective tool policy this run actually ran under (SR-571), so
         # scorecards stay comparable when the policy changes: a run graded

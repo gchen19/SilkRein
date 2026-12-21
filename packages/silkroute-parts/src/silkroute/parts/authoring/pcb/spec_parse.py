@@ -30,13 +30,16 @@ from silkroute.core.authoring.pcb.spec_model import (
     ProjectMetadata,
 )
 from silkroute.core.authoring.ratings import parse_part_ratings
+from silkroute.core.authoring.sch.pose import parse_sch_pose
 from silkroute.core.lib_id_policy import LibIdRefused
 from silkroute.parts.authoring import library_footprint as _library_footprint
+from silkroute.parts.authoring.pcb.cluster_parse import parse_clusters
 from silkroute.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 from silkroute.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
+from silkroute.parts.authoring.pcb.sheets_block_parse import parse_sheets_block
 
 # --- spec parsing / describe_circuit ---
 
@@ -282,16 +285,20 @@ def parse_spec(obj: dict, *, strict: bool = True,
                      | {nn.isolation_domain for nn in nets
                         if nn.isolation_domain is not None})
     isolation = parse_isolation(obj.get("isolation"), known_domains)
+    # #365: the declared ``clusters`` block, folded into the members' subsystem/sheet.
+    clusters, parts = parse_clusters(obj.get("clusters"), parts)
 
     return CircuitSpec(
         parts=parts, nets=nets, metadata=metadata, annotations=annotations,
         junctions=junctions,
+        sheets=parse_sheets_block(obj, parts),                         # #364
         review_strictness=(
             str(review_strictness_val) if review_strictness_val is not None else None
         ),
         board=board,
         placement_prefs=placement_prefs,
         isolation=isolation,
+        clusters=clusters,
     )
 
 
@@ -665,6 +672,7 @@ def _parse_part_entry(
         )
     pcb_at_val = p.get("pcb_at_mm")
     pcb_rot_val = p.get("pcb_rotation_deg")
+    sch_at_val, sch_rot_val = parse_sch_pose(p, str(ref))        # #404
     pin_labels_val = _parse_pin_labels(p.get("pin_labels"), i)
     pin_map_val = _parse_pin_map(p.get("pin_map"), i)
     # SR-748: isolation-domain tag vs barrier rating — mutually exclusive
@@ -703,8 +711,12 @@ def _parse_part_entry(
         pcb_rotation_deg=(float(pcb_rot_val)
                           if pcb_rot_val is not None else None),
         # SR-548: remember whether the author actually asked for an angle.
-        sch_rotation_deg=(float(p["rotation_deg"])
+        # #404: ``sch_rotation_deg`` is that angle when given, over ``rotation_deg``.
+        sch_rotation_deg=(sch_rot_val if sch_rot_val is not None
+                          else float(p["rotation_deg"])
                           if p.get("rotation_deg") is not None else None),
+        sch_at_mm=sch_at_val,
+        sch_rotation_keyed=sch_rot_val is not None,
         label_pins=bool(p.get("label_pins", False)),
         pin_labels=pin_labels_val,
         pin_map=pin_map_val,

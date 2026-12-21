@@ -394,6 +394,7 @@ def test_simulate_net_named_net_reproduces_through_line():
     assert abs(r["s_deg"]["S21"][i1] - phase_1ghz) < 8.0
 
 
+@pytest.mark.openems     # #284: it runs the engine twice (~30 s)
 @requires_openems
 def test_simulate_net_full_matrix_is_reciprocal():
     """full_matrix=True returns the full 2×2 S-matrix; a passive reciprocal net

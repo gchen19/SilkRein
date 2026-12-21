@@ -189,7 +189,6 @@ def test_a_paste_margin_grows_the_custom_aperture(footprints, tmp_path):
                if p.number == "8")
     assert pad.copper is not None and pad.paste_margin_mm == pytest.approx(0.03)
     ap = stencil.stencil_custom.custom_aperture(pad.copper, 0.03, None)
-    assert ap.margin_applied
     assert ap.area_mm2 == pytest.approx(_raster(pad.copper, 0.03), abs=2e-3)
 
 

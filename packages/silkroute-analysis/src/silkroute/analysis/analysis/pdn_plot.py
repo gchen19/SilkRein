@@ -3,9 +3,10 @@
 Two pictures, each drawn from a result the analyzer already returned:
 
 * :func:`plot_ac_pdn` — ``|Z(f)|`` on log-log axes for :func:`analyze_ac_pdn`:
-  the flat ``Z_target`` line, each capacitor's own ``|Z|`` faint behind the
-  total, the anti-resonance peaks marked, and the band above the plane pair's
-  first cavity mode ``f10`` (#240) shaded as out of model.
+  the ``Z_target`` line (flat, or through the caller's breakpoints), each
+  capacitor's own ``|Z|`` faint behind the total, the anti-resonance peaks
+  marked, and the band above the plane pair's first cavity mode ``f10`` (#240)
+  shaded as out of model.
 * :func:`plot_dc_pdn` — a voltage-drop heatmap over the board outline for
   :func:`analyze_pdn`: the nodal solution on the pour mesh and the track
   nodes, one panel per copper layer carrying the rail, with the source and the
@@ -25,6 +26,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+from silkroute.analysis.analysis.ac_pdn_sweep import target_curve
 from silkroute.core.render_dir import category_render_dir
 
 _MATPLOTLIB_HINT = (
@@ -88,12 +90,14 @@ def dc_png_stem(net: str) -> str:
 
 def _ac_curves(result: dict) -> tuple[np.ndarray, np.ndarray, list[tuple[str, np.ndarray]]]:
     """Full-resolution sweep of the result's branch set: ``(f, |Z| total,
-    [(label, |Z| of one cap)])``. Same branches and same frequency grid as
-    :func:`analyze_pdn_impedance` used, so the curve is the one it graded."""
+    [(label, |Z| of one cap)])``. Same branches as :func:`analyze_pdn_impedance`
+    used, on its grid plus the curve's own points, so the refined peaks (#285)
+    are on the line."""
     from silkroute.analysis.analysis import ac_pdn
 
-    f = np.logspace(math.log10(result["f_start_hz"]), math.log10(result["f_stop_hz"]),
-                    int(result["points"]))
+    f = np.union1d(
+        np.logspace(math.log10(result["f_start_hz"]), math.log10(result["f_stop_hz"]),
+                    int(result["points"])), result["freq_hz"])
     branches = result.get("branches") or {}
     blist: list[dict] = []
     vrm = branches.get("vrm")
@@ -129,6 +133,8 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
     plt = _require_pyplot()
     f, ztot, per_cap = _ac_curves(result)
     z_target = float(result["z_target_ohm"])
+    corners = result.get("z_target_points") or []
+    zt = target_curve(z_target, corners, f)
     f10 = result.get("plane_cavity_f10_hz") or result.get("model_ceiling_hz")
 
     fig, ax = plt.subplots(figsize=(10, 6), dpi=130)
@@ -136,8 +142,8 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
         ax.loglog(f, z, color=_FAINT, lw=0.9, alpha=0.8, zorder=1,
                   label="each capacitor alone" if i == 0 else None)
     ax.loglog(f, ztot, color=_TOTAL, lw=2.0, zorder=3, label="|Z| total (rail)")
-    ax.axhline(z_target, color=_TARGET, lw=1.4, ls="--", zorder=2,
-               label=f"Z_target = {_fmt_ohm(z_target)}")
+    ax.loglog(f, zt, color=_TARGET, lw=1.4, ls="--", zorder=2,
+              label=f"Z_target {'from' if corners else '='} {_fmt_ohm(z_target)}")
 
     if f10 and f10 < f[-1]:
         ax.axvspan(max(f10, f[0]), f[-1], color="#d0d7de", alpha=0.45, lw=0, zorder=0,
@@ -160,7 +166,7 @@ def plot_ac_pdn(result: dict, out_png: str | Path, *, title: str | None = None) 
                     zorder=5)
 
     lo = min(float(ztot.min()), z_target) / 3.0
-    hi = max(float(ztot.max()), z_target) * 4.0
+    hi = max(float(ztot.max()), float(zt.max())) * 4.0
     ax.set_ylim(lo, hi)
     ax.set_xlim(f[0], f[-1])
     ax.set_xlabel("frequency (Hz)")
@@ -213,17 +219,16 @@ def dc_drop_field(pcb_path: str | Path, result: dict, *,
                   include_zones: bool = True, zone_resolution_mm: float = 1.0) -> dict:
     """The rail's node-voltage field, rebuilt with the analyzer's own graph.
 
-    Returns ``{graph, voltages, source_node, sink_nodes, step_mm}``:
+    Returns ``{graph, voltages, source_node, sink_nodes, step_mm, tracks}``:
     ``voltages`` maps every node in the source's component to its drop (V,
     source = 0) with all sinks drawing their current at once. A node off the
-    source's copper has no entry.
+    source's copper has no entry. ``tracks`` is each track with its pieces; a
+    piece on the pour is part of the sheet, not an edge of the graph (#347).
     """
-    from silkroute.analysis.analysis import pdn_analyze as pa
     from silkroute.analysis.analysis.pdn import _parse_pcb
-    from silkroute.analysis.analysis.pdn_graph import (
-        _drop_floating_islands,
-        _snap_pad_to_graph,
-    )
+    from silkroute.analysis.analysis.pdn_analyze import sink_currents
+    from silkroute.analysis.analysis.pdn_build import build_refined_rail
+    from silkroute.analysis.analysis.pdn_graph import _drop_floating_islands
     from silkroute.analysis.analysis.pdn_solver import _node_voltages
     from silkroute.core.analysis.board_stackup import copper_thickness_map_m
 
@@ -237,28 +242,23 @@ def dc_drop_field(pcb_path: str | Path, result: dict, *,
     if copper_thickness_m is None:
         copper_thickness_m = copper_thickness_map_m(pcb_path)[0]
     pads = pcb["pads"]
-    _w, graph, zones, mesh_info, _has_zone = pa._pdn_build_refined(
-        pcb=pcb, net_id=net_id, copper_layers=pcb["copper_layers"],
+    source = pads[(load.source_ref, load.source_pad)]
+    sink_pads = [pads.get((s.ref, s.pad)) for s in load.sinks]
+    rail = build_refined_rail(
+        pcb, net_id, source=source, sinks=[p for p in sink_pads if p is not None],
         copper_thickness_m=copper_thickness_m, via_resistance_ohm=via_resistance_ohm,
-        temp_c=20.0, include_zones=include_zones, zone_resolution_mm=zone_resolution_mm,
-        load=load, source_pad=pads[(load.source_ref, load.source_pad)])
-    snap = {}
-    for key in [(load.source_ref, load.source_pad)] + [(s.ref, s.pad) for s in load.sinks]:
-        pad = pads.get(key)
-        snap[key] = None if pad is None else _snap_pad_to_graph(
-            pad, graph, pcb["copper_layers"], zones=zones, net_id=net_id)
-    src = snap[(load.source_ref, load.source_pad)]
-    _drop_floating_islands(graph, list(snap.values()))
-    currents: dict = {}
-    for s in load.sinks:
-        node = snap.get((s.ref, s.pad))
-        if node is not None and node != src:
-            currents[node] = currents.get(node, 0.0) + s.current_a
-    voltages = _node_voltages(graph, src, currents) if src is not None else {}
+        include_zones=include_zones, check_convergence=False,
+        # The step the analysis settled on, so the picture is of the same mesh.
+        zone_resolution_mm=(result.get("mesh") or {}).get("step_mm") or zone_resolution_mm)
+    graph, src = rail.graph, rail.node(source)
+    sink_nodes = {(s.ref, s.pad): rail.node(p)
+                  for s, p in zip(load.sinks, sink_pads, strict=True)}
+    _drop_floating_islands(graph, [src, *sink_nodes.values()])
+    voltages = {} if src is None else _node_voltages(
+        graph, src, sink_currents(rail, src, load, sink_pads)[0])
     return {"graph": graph, "voltages": voltages, "source_node": src,
-            "sink_nodes": {k: v for k, v in snap.items()
-                           if k != (load.source_ref, load.source_pad)},
-            "step_mm": mesh_info.get("step_mm") or zone_resolution_mm,
+            "sink_nodes": sink_nodes, "tracks": rail.tracks,
+            "step_mm": rail.mesh_info.get("step_mm") or zone_resolution_mm,
             "pads": pads, "copper_layers": pcb["copper_layers"]}
 
 
@@ -293,6 +293,24 @@ def _track_pieces(seg: list, va: float, vb: float, step_mm: float) -> list:
     return out
 
 
+def _drawn_tracks(field: dict, layer: str | None = None):
+    """``(ends, drop at each end in V or None, width)`` of every track piece,
+    on ``layer`` or on all. On the pour the drop is the sheet's at that point."""
+    volts, grids = field["voltages"], {}
+    for tr, pieces in field["tracks"]:
+        if layer is not None and tr.layer != layer:
+            continue
+        for pc in pieces:
+            if pc.mesh is None:
+                va, vb = volts.get(pc.a), volts.get(pc.b)
+            else:
+                if id(pc.mesh) not in grids:
+                    grids[id(pc.mesh)] = pc.mesh.volts(volts)
+                grid = grids[id(pc.mesh)]
+                va, vb = pc.mesh.volt_at(grid, *pc.p), pc.mesh.volt_at(grid, *pc.q)
+            yield [tuple(map(float, pc.p)), tuple(map(float, pc.q))], va, vb, tr.width_mm
+
+
 def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
     """Pour cells, tracks and vias of one layer, coloured by drop (mV)."""
     from matplotlib.collections import LineCollection, PolyCollection
@@ -300,7 +318,6 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
     from silkroute.analysis.analysis.pdn_graph import _node_xy
 
     g, volts, step = field["graph"], field["voltages"], float(field["step_mm"])
-    h = step / 2.0
     for island in g.graph.get("pour_islands") or []:
         if island["layer"] != layer:
             continue
@@ -308,11 +325,13 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
         reached = any(n in volts for n in island["nodes"])
         ax.fill(poly[:, 0], poly[:, 1], fc="#eaeef2" if reached else "none",
                 hatch=None if reached else "////", ec=_DEAD, lw=0.5, zorder=1)
+        hx, hy = island["mesh"].hx / 2.0, island["mesh"].hy / 2.0
         cells, vals = [], []
         for n in island["nodes"]:
             if n in volts:
                 x, y = _node_xy(n)
-                cells.append([(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)])
+                cells.append([(x - hx, y - hy), (x + hx, y - hy),
+                              (x + hx, y + hy), (x - hx, y + hy)])
                 vals.append(volts[n] * 1e3)
         if cells:
             # Cells are the mesh's step squares; clip them to the copper they mesh.
@@ -322,21 +341,17 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
             ax.add_collection(pc)
             pc.set_clip_path(edge)
     segs, vals, widths, dead = [], [], [], []
-    ends: dict = {}  # track end node -> (drop mV, widest track there, mm)
-    for a, b, d in g.edges(data=True):
-        if d.get("kind") != "track" or a[2] != layer:
-            continue
-        seg = [_node_xy(a), _node_xy(b)]
-        if a in volts and b in volts:
-            pieces = _track_pieces(seg, volts[a], volts[b], step)
-            segs.extend(p for p, _v in pieces)
-            vals.extend(v for _p, v in pieces)
-            widths.extend([d.get("width_mm", 0.2)] * len(pieces))
-            for n in (a, b):
-                w = max(d.get("width_mm", 0.2), ends.get(n, (0.0, 0.0))[1])
-                ends[n] = (volts[n] * 1e3, w)
-        else:
+    ends: dict = {}  # piece end (x, y) -> (drop mV, widest track there, mm)
+    for seg, va, vb, width in _drawn_tracks(field, layer):
+        if va is None or vb is None:
             dead.append(seg)
+            continue
+        pieces = _track_pieces(seg, va, vb, step)
+        segs.extend(p for p, _v in pieces)
+        vals.extend(v for _p, v in pieces)
+        widths.extend([width] * len(pieces))
+        for at, v in zip(seg, (va, vb), strict=True):
+            ends[at] = (v * 1e3, max(width, ends.get(at, (0.0, 0.0))[1]))
     lw = field["pt_per_mm"]
     if dead:
         ax.add_collection(LineCollection(dead, colors=_DEAD, linewidths=1.2,
@@ -349,7 +364,7 @@ def _dc_layer_artists(ax, field: dict, layer: str, norm, cmap) -> None:
                             linewidths=[max(1.5, lw * w) for w in widths])
         lc.set_array(np.asarray(vals))
         ax.add_collection(lc)
-        xy = np.asarray([_node_xy(n) for n in ends])
+        xy = np.asarray(list(ends))
         ax.scatter(xy[:, 0], xy[:, 1], c=[v for v, _w in ends.values()], cmap=cmap,
                    norm=norm, s=[max(1.5, lw * w) ** 2 for _v, w in ends.values()],
                    marker="o", lw=0, zorder=4)
@@ -458,7 +473,6 @@ def _dc_overview(ax, field: dict, result: dict, outline: list, view: tuple) -> N
     terminals, and the zoomed view boxed — where the panels sit on the board."""
     from matplotlib.collections import LineCollection
     from matplotlib.patches import Rectangle
-    from silkroute.analysis.analysis.pdn_graph import _node_xy
 
     g = field["graph"]
     for loop in outline:
@@ -467,8 +481,7 @@ def _dc_overview(ax, field: dict, result: dict, outline: list, view: tuple) -> N
     for island in g.graph.get("pour_islands") or []:
         poly = np.asarray(island["poly"])
         ax.fill(poly[:, 0], poly[:, 1], fc=_FAINT, ec="none", zorder=1)
-    segs = [[_node_xy(a), _node_xy(b)] for a, b, d in g.edges(data=True)
-            if d.get("kind") == "track"]
+    segs = [seg for seg, *_rest in _drawn_tracks(field)]
     if segs:
         ax.add_collection(LineCollection(segs, colors=_MUTED, linewidths=1.0, zorder=2))
     ax.add_patch(Rectangle((view[0], view[1]), view[2] - view[0], view[3] - view[1],
@@ -532,6 +545,7 @@ def plot_dc_pdn(pcb_path: str | Path, result: dict, out_png: str | Path, *,
     g, volts = field["graph"], field["voltages"]
     carried = {d.get("layer") or a[2] for a, b, d in g.edges(data=True)
                if d.get("kind") in ("track", "plane")}
+    carried |= {tr.layer for tr, _pieces in field["tracks"]}
     carried |= {i["layer"] for i in g.graph.get("pour_islands") or []}
     layers = [ly for ly in field["copper_layers"] if ly in carried]
     layers = layers or field["copper_layers"][:1]

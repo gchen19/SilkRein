@@ -108,7 +108,7 @@ def measure_toy(name: str, work: Path, *, fr: int = 0, krt: bool = False,
             r = toys.route_toy(b)
             samples.append({k: r.get(k) for k in
                             ("ok", "unconnected", "drc_errors", "floor", "vias",
-                             "track_mm", "secs", "reason", "stage")})
+                             "vias_built", "track_mm", "secs", "reason", "stage")})
         good = [s for s in samples if s.get("ok")]
         entry["fr"] = {
             "n": fr, "samples": samples,

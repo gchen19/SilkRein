@@ -75,6 +75,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .backend import OpenEMSBackend
+from .chip_board_tool import openems_emit_chip_antenna_board
 from .solve_lock import one_solve_at_a_time
 from .solve_lock import snapshot as _solve_snapshot
 
@@ -1271,7 +1272,7 @@ def openems_synthesize_ifa(
     ``stop_reason``. Polish is the way past it.
     """
     from .ifa_geometry import SIM_DIR_POLICIES, board_edge_clearance_mm, prune_sim_dirs
-    from .ifa_lumped_match import emit_refusal
+    from .ifa_lumped_match import emit_caution, emit_refusal
     from .ifa_result_view import DETAIL_LEVELS, finish_ifa_result
     if keep_sim_dirs not in SIM_DIR_POLICIES:
         return {"ok": False, "error": (f"keep_sim_dirs must be one of "
@@ -1354,6 +1355,8 @@ def openems_synthesize_ifa(
             # what it predicted; the board goes out bare.
             t.setdefault("warnings", []).append(refusal)
             lm = None
+        elif caution := emit_caution(lm):              # #114: emitted, but thin
+            t.setdefault("warnings", []).append(caution)
         try:
             t["board"] = emit_ifa_board(t, out_pcb, lumped_match=lm)
         except (ValueError, OSError) as exc:
@@ -1405,12 +1408,12 @@ def openems_antenna_gate(
     Runs the static antenna rules (SR-583 C1-C3 keepout, SR-745 D1 substrate),
     then a one-port openEMS sweep with the SR-651 recipe (PML, λ0/4 air, CFL
     floor, slow ring-down), and grades the **in-band |S11|** against the
-    declared bar plus the nearest resonance feature against a tolerance. The
-    verdict is recorded beside the board (``<board>.antenna_verdict.json``,
-    keyed by the board's SHA-256) so ``export_fab_package(antennas=…)`` can
-    warn on a missing/stale verdict and **refuse** a REFUSED one — the SR-651
-    board (resonating 14 % high, reported clean by every tool) is what this
-    refuses.
+    declared bar plus the ``nearest_feature`` resonance
+    against a tolerance. ``resonance`` is the |S11| dip when one is real:
+    retune on its ``detuning_pct``. The verdict is recorded beside the board
+    (``<board>.antenna_verdict.json``, keyed by the board's SHA-256) so
+    ``export_fab_package(antennas=…)`` can warn on a missing/stale verdict and
+    **refuse** a REFUSED one.
 
     ⚠ **A client abort** (idle-timeout cancel) returns an error at once
    ; the solve runs on in the background and still writes the
@@ -1570,6 +1573,7 @@ _TOOLS = (
     openems_antenna_setup_check, openems_antenna_selftest,
     openems_synthesize_ifa,
     openems_antenna_gate,
+    openems_emit_chip_antenna_board,
     openems_chip_antenna_check,
 )
 

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SOLAR = Path(__file__).resolve().parents[2] / "solar_charger"
 SOLAR_GERBER = SOLAR / "Gerber"
 SOLAR_PCB = SOLAR / "solar_charger.kicad_pcb"
+STALE_PTH = (Path(__file__).resolve().parent / "fixtures" / "solar_charger_stale_drill_393"
+             / "solar_charger-PTH.drl")
 
 
 @pytest.fixture(autouse=True)
@@ -201,6 +204,7 @@ def test_degraded_diff_all_checks_pass(bundle, pcb):
         "copper_layer_set",
         "board_outline_size",
         "drill_count_consistent",
+        "drill_positions",
         "manifest_sha256",
     }
     assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
@@ -307,4 +311,21 @@ def test_degraded_diff_solar_gerbers_vs_pcb():
     assert d["degraded"] is True
     names = {c["name"] for c in d["checks"]}
     assert {"copper_layer_set", "board_outline_size", "drill_count_consistent"} <= names
-    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    # The committed bundle is exported from the committed board (#393).
+    assert [c for c in d["checks"] if not c["ok"]] == [], d["warnings"]
+    pos = next(c for c in d["checks"] if c["name"] == "drill_positions")
+    assert pos["detail"]["matched"] == 301
+
+
+def test_degraded_diff_finds_a_stale_drill_file(tmp_path):
+    # The PTH drill file of the bundle before one via moved (#282, #393).
+    _require(SOLAR_GERBER)
+    _require(SOLAR_PCB)
+    d = tmp_path / "Gerber"
+    shutil.copytree(SOLAR_GERBER, d)
+    shutil.copy(STALE_PTH, d / STALE_PTH.name)
+    res = gi.diff_gerbers_vs_pcb(d, SOLAR_PCB).to_dict()
+    assert res["degraded"] is True
+    failed = [c for c in res["checks"] if not c["ok"]]
+    assert [c["name"] for c in failed] == ["drill_positions"], failed + res["warnings"]
+    assert failed[0]["detail"]["matched"] == 300

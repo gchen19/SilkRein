@@ -34,8 +34,9 @@ def _sheet_parts(spec, circuit):
     """The parts as the schematic bridge sees them (``gd_bridge`` re-parses the
     dict spec); the stage's circuit for a spec that is not a dict."""
     if isinstance(spec, dict):
+        from silkroute.core.authoring.sch.pose import schematic_view
         from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-        return parse_spec(spec, strict=False).parts
+        return parse_spec(schematic_view(spec), strict=False).parts   # #404
     return circuit.parts
 
 

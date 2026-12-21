@@ -12,13 +12,12 @@ Pairs naturally with Phase 12d's ``HighCurrent_Power`` classification — 12d
 *chooses* a wider track class for rails we flagged as high-current; 7b
 *verifies* that the chosen widths are actually sufficient for the real load.
 
-**Scope — deliberately small for this slice**
+**Scope**
 
-* Tracks + vias only. Copper pours (zones) are treated as pass-through
-  conductors only when a track endpoint lands exactly on the zone
-  boundary; we don't solve sheet-current spreading through the zone
-  itself. If a sink is reachable only through a pour without a direct
-  track stub, the analyzer reports "no path" rather than approximating.
+* Tracks, vias, plated holes and copper pours. A pour is its filled copper as a
+  resistor sheet (``pdn_mesh``); pads, vias and tracks join it at their own
+  size, through their thermal spokes where they have them (``pdn_contacts``);
+  ``pdn_build`` assembles the one graph every tool here solves.
 * DC only — no skin effect, no temperature rise, no AC impedance.
 * Caller supplies per-sink current. Auto-estimation from component
   annotations is a later slice (needs Phase 10/11 datasheet data).
@@ -121,6 +120,11 @@ from .pdn_analyze import (
     analyze_all_power_rails,
     analyze_pdn,
     segment_currents,
+)
+from .pdn_build import (
+    RailGraph,
+    build_rail_graph,
+    build_refined_rail,
 )
 from .pdn_graph import (
     _add_pad_barrels,

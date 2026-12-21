@@ -327,7 +327,7 @@ _BUILD_CUT = (
     "sub_sheets[].preserved_refs", "auto_split.pages[].refs",
     "lethal_wire_on_pin", "lethal_net_merge.items", "lethal_visual_short.items",
     "lethal_wire_on_body.items", "lethal_other.items", "netclass_pad_conflicts",
-    "cross_sheet_nets", "root_rail_decisions", "stackup.assumed",
+    "cross_sheet_nets", "root_rail_decisions", "stackup.assumed", "schematic_overrides",
 )
 #: per-sheet search diagnostics and the placer's full report: they explain a
 #: result, the verdict keys and ``warnings`` state it

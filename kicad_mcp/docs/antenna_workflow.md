@@ -15,7 +15,7 @@ the spec; this is the map.
 | a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | monopole, patch, slot, loop, wideband, **dual-band** (one `f0_hz`; brief F emitted a 2.4 GHz IFA and swept it to 6.5 GHz — nothing at 5 GHz) | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
 | LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip (`find_antennas`), knowing **nothing in the catalog reaches 698 MHz** (SR-2190: lowest is 791 MHz) |
 | 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | no catalog chip either (SR-2190) |
-| a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
+| a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_emit_chip_antenna_board` (a board with the part in its EVB arrangement: keepout, feed and the catalog's own tee matching values, #352; a part whose catalog network is not a tee is refused with `matching=True`), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
 | a module with its antenna | `find_wireless_module`, `suggest_dev_kit` | RF on the module | the module's own placement rules |
 
 What one IFA covers, measured on the gate (0.30 mm cell, the emitted board):
@@ -226,8 +226,10 @@ re-gated with `rules_only=True` first.
   `covered_spans_hz` / `uncovered_spans_hz` with interpolated edges,
   `covered_frac`, `worst_db` at `worst_f_hz`, `edges_at_bar_hz` around f0 and
   `summary`. The same block is on every `history` row (`covered_frac`,
-  `worst_db`) and on the gate (`coverage`, whose `bandwidth_at_bar_hz` is the
-  old width with its edges beside it). `match` — `on_frequency`,
+  `worst_db`) and on the gate (`coverage`). `bandwidth_at_bar_hz` and its
+  edges run past the band to where the match ends, so edges minus band is the
+  detuning margin; `bandwidth_clipped_by_sweep` marks a lower bound (#287).
+  `match` — `on_frequency`,
   `bar_met_at_f0`, `r_within_tol`, `band_covered`, `met`.
 - The series reactance: `z_at_f0_ohm` is `[R, X]`; `resonance.x_at_res_ohm`
   is X at the dip, the number the arm cannot fix. An ideal series element at
@@ -303,6 +305,28 @@ re-gated with `rules_only=True` first.
   44.5 % (bare 45.0 %); the gate's 0.9 − 4.1j Ω offset at f0, added to the
   tuner sweep, reproduces it. The 2.5 Ω is fitted on seven boards and the
   margin is thin (worst gain −3.5 points on round-6 D, +1.4 on round-5 C).
+  `matched.margin_db` (#114) is how far the predicted worst point sits inside
+  the bar (negative: short of it; at f0 without a band). `thin_margin` is
+  true when the prediction meets the bar but the same ±2.5 Ω ring takes it
+  below (`robustness.margin_db_min` < 0). `detail` then says THIN MARGIN, and
+  `emit_match` **still emits** the match, with a warning, because bare covers
+  less. Round-9 C is the case: −6.57 dB predicted at a −6 dB bar, −5.63 dB on
+  the gate. Every distinct board of rounds 4–9 that predicted the bar met
+  behind a match that was not FRAGILE:
+
+  | board | bar | predicted worst | margin | ring margin | gate worst | gate − predicted | gate |
+  |---|---|---|---|---|---|---|---|
+  | B, round 4 | −10 | −10.48 | 0.48 | 0.00 | −11.28 | −0.80 | pass |
+  | B, rounds 5–8 | −10 | −12.45 | 2.45 | 2.05 | −13.71 | −1.26 | pass |
+  | B, round 9 | −10 | −13.66 | 3.66 | 3.23 | −13.51 | +0.15 | pass |
+  | C, round 6 | −6 | −7.98 | 1.98 | 1.23 | −7.35 | +0.63 | pass |
+  | C, round 8 | −6 | −7.29 | 1.29 | 0.48 | −6.74 | +0.55 | pass |
+  | C, round 9 | −6 | −6.57 | 0.57 | **−0.06** | −5.63 | +0.94 | **refused** |
+
+  The gap is signed: the gate read B *better* than predicted in rounds 4–8
+  and C worse every time. So there is no dB floor; 1.0 dB would also flag
+  round-4 B, which passed. The evidence is thin (one refusal, and round-4 B
+  sits at exactly 0.00), which is a second reason it warns and does not refuse.
   To check a refusal or an applied match against the gate, read the gate's
   own sweep: the gate writes it to `<board>.antenna_zin.json` (`zin_path`
   on the verdict, SR-2951), and `antenna_gate.load_zin_sweep(pcb, "AE1")`
@@ -346,8 +370,9 @@ re-gated with `rules_only=True` first.
   the default; `passed` / `s11` / `coverage` are then the matched port's and
   `bare` keeps the raw one, SR-2415). The eval grader records `passed_on`;
   whether a lumped PASS counts is the scenario's `lumped_match_allowed`
-  (default true). `s11.in_band_max_db` against the bar, `resonance` against
-  `resonance_tol_pct`, `refused_on` (`rig` vs `antenna`), `engine_health`,
+  (default true). `s11.in_band_max_db` against the bar, `nearest_feature`
+  against `resonance_tol_pct`, `resonance` (the |S11| dip when there is a
+  genuine one; its `detuning_pct` is what a retune corrects, #359), `refused_on` (`rig` vs `antenna`), `engine_health`,
   `timestep_budget`, and `mesh_cell` (SR-2274) — the cell the verdict was read
   on, `lambda_over_cell`, the rule's cell, every re-mesh the budget clamp
   spent (`attempts`) and the `cell_at_rule` control.
@@ -427,6 +452,17 @@ re-gated with `rules_only=True` first.
 - Costs add up: the six-brief eval was 56 solves and 88 min of engine time
   plus an hour lost to two aborts. Plan the gate (the expensive call) once per
   candidate, not per iteration.
+- **An eval round needs the box quiet for its whole length** (#117), not only
+  at each scenario's start: run no test suite or other solve beside it.
+  Round 9's A started at load 2.1, the box then filled to 66, its gate ran at
+  21 MCells/s (183 on a quiet re-run, which passed) and the session timed out.
+  `run_scenario.py` now samples the load every 60 s into `meta.json`
+  (`box_load`), and the scorecard's `harness.infra_suspect` names the reason
+  when a solve of 1 M cells or more ran under 30 MCells/s, or the median load
+  reached the core count. The verdict does not change. `evals/report.py
+  --trend` marks the run `!infra`: count a suspect FAIL as an infrastructure
+  loss and repeat it. A clear flag is not proof of a quiet box: round 9's D
+  also passed on a re-run, and its solver speed alone does not flag it.
 - **The client's idle clock.** Claude Code aborts a stdio MCP call after
   1800 s without a response *or a progress notification* (its
   `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`; a per-server `"timeout"` in the MCP

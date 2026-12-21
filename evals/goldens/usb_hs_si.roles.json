@@ -120,7 +120,8 @@
         "not_ground": true
       },
       "if_absent": "skip",
-      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground."
+      "via_zero_ohm": true,
+      "why": "Every IC supply pin (KiCad pin type power_in / power_out, not on ground) has a capacitor from its net to ground. A pin that a fitted 0 ohm resistor joins to a decoupled supply rail also counts."
     },
     {
       "id": "eight_bus_pins_on_header",

@@ -55,6 +55,7 @@ Issue SR-745 adds the fourth rule, which slice C could not write:
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 from pathlib import Path
 
 from silkroute.core import sexpr
@@ -376,8 +377,8 @@ def _rule_clear(doc, pcb, geo, keepouts, antenna_ref, allow_nets) -> dict:
         if pcb["net_names"].get(t.net_id) in allow_nets:
             continue
         for box, k in boxes:
-            if t.layer in k.layers and _seg_hits_area(
-                    t.start, t.end, box, k.outline):
+            if t.layer in k.layers and any(
+                    _seg_hits_area(a, b, box, k.outline) for a, b in pairwise(t.path())):
                 intruders.append({
                     "kind": "track", "layer": t.layer,
                     "net": pcb["net_names"].get(t.net_id, str(t.net_id)),
@@ -727,6 +728,7 @@ def antenna_keepout_report(
                         .get("warnings", []))
 
     findings = _antenna_findings(results, antenna_ref)
+    _note_failures(results, findings)
     statuses = [r["status"] for r in results.values()]
     return {
         "ok": True,
@@ -755,6 +757,30 @@ def antenna_keepout_report(
         },
         "warnings": warnings,
     }
+
+
+def _note_failures(results: dict, findings: list[dict], shown: int = 3) -> None:
+    """Put what THIS board measured on every failed rule's ``note`` (#358).
+
+    ``cite`` is why the rule exists, usually another board's history: a caller
+    that quotes it as the reason for a failure tells the reader nothing about
+    the board in hand, and lends it numbers (2.787 GHz) it never measured. The
+    findings already word the measurement, so the note is theirs, the first
+    ``shown`` of them. A note the rule wrote itself is kept after it.
+    """
+    for name, r in results.items():
+        if r["status"] != "fail":
+            continue
+        said = [f["message"] for f in findings
+                if f["rule"] == name and f.get("kind") != "unverified"]
+        more = max(len(said), len(r.get("intruders") or [])) - shown
+        parts = [*said[:shown], *([f"and {more} more"] if more > 0 else []),
+                 *([r["note"]] if r.get("note") else [])]
+        if not parts and r.get("uncovered_samples"):
+            parts = [(f"{r['uncovered_samples']} sample points of the footprint's recommended "
+                     f"area {r['recommended_bbox']} are outside the drawn keepout")]
+        if parts:
+            r["note"] = "; ".join(parts)
 
 
 def _antenna_findings(results: dict, antenna_ref: str) -> list[dict]:

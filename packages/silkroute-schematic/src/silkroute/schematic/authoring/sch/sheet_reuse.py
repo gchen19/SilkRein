@@ -21,7 +21,9 @@ each because nothing in this package reads it — ``tests/test_sheet_reuse_3275.
 scans the package for a read and holds the bytes against a forced search: the
 top-level ``board`` block and a part's ``pcb_at_mm`` / ``pcb_rotation_deg`` (the board
 pose). A part's ``at_mm`` and ``rotation_deg`` are IN: the placer seeds from both, and
-moving one part 5 mm changes the sheet and can change the selected combo. A field
+moving one part 5 mm changes the sheet and can change the selected combo. So are
+``sch_at_mm`` / ``sch_rotation_deg`` (#404): the bridge hands the pipeline the
+schematic view, where they stand in for the first two. A field
 nobody has classified is in the key, because a missed search is a wrong drawing and an
 extra search is only slow. The file key adds
 the rest of the bridge call — sheet uuid, hierarchy and label promotion arguments, the
@@ -364,6 +366,7 @@ def pinned_build(spec: dict, combo: dict, selection: dict, lever_kw: dict):
     panel builds and the goldens."""
     from silkroute.parts.authoring.symbol_text import symbol_snapshot
 
+    from ..sch_gd.declared_motif_steer import declares_motif, satisfy_by_holders
     from ..sch_gd.glue import CONTEXT_KWARGS, _run_once
     from ..sch_gd.selection import ship_build
     ctx = {k: v for k, v in lever_kw.items()
@@ -375,6 +378,8 @@ def pinned_build(spec: dict, combo: dict, selection: dict, lever_kw: dict):
         res = _run_once(spec, diag=diag, **combo, **ctx)
         res = ship_build(spec, res, diag=diag, **combo, **ctx)
     res.lever_selection = dict(selection)
+    if declares_motif(spec):            # #406: the same reading run_on_spec gives
+        satisfy_by_holders(spec, res)
     return res
 
 

@@ -441,7 +441,7 @@ def _consumer_pin_world(
 def _snap_pin_aware(
     decoupler_refs: list[str], positions: dict, parts_by_ref: dict,
     nets: list, pin_counts: dict, he: dict, catalog,
-    *, stable_order: bool = False,
+    *, stable_order: bool = False, fan_out: bool = False,
 ) -> set[str]:
     """Pin-aware K11: place each decoupler at the world position of the
     SPECIFIC power pin it bypasses, just outside the body in that pin's
@@ -454,11 +454,15 @@ def _snap_pin_aware(
     problem (four_sided_chip) in one pass: outward is per-pin, so a
     bottom-side pin's cap lands below it, a left-side pin's cap to its
     left, etc.
+
+    ``fan_out`` (#427, default OFF): after the seats are taken, :func:`_fan_out_edges`
+    lays the caps of each consumer edge out as one row.
     """
     # Group decouplers by (consumer, shared power net), resolving the
     # consumer's Vcc pins on that net to world coords + outward.
     groups: dict[tuple[str, str], dict] = {}
     placed: set[str] = set()
+    seated: dict[str, tuple] = {}
     for dref in decoupler_refs:
         dpart = parts_by_ref[dref]
         consumer = _resolve_consumer(
@@ -488,7 +492,7 @@ def _snap_pin_aware(
         if key in groups:
             groups[key]["decs"].append(dref)
 
-    for (consumer, _net_name), g in groups.items():
+    for (consumer, net_name), g in groups.items():
         pins = g["pins"]
         counts = g["count"]
         # SR-2705: a cap that NAMES its pin (``decouples: "U1.D2"``) takes that pin,
@@ -520,8 +524,72 @@ def _snap_pin_aware(
             positions[dref][0] = pwx + ox * reach + perp_x * stag
             positions[dref][1] = pwy + oy * reach + perp_y * stag
             placed.add(dref)
+            seated[dref] = (consumer, pins[best_i], net_name)
         _row_out_declared_bank(want, pins, positions, he, seat)
+    if fan_out:
+        _fan_out_edges(seated, positions, he, parts_by_ref)
     return placed
+
+
+#: #427: how far apart the caps of a fanned-out row stand, centre to centre. A cap
+#: standing across the row has its Reference on one side and its Value on the other
+#: ("100nF" alone is 5.6 mm); at 10.16 mm one cap's Value ran into the next one's
+#: Reference on regulator_with_fb_and_indicator, at 12.7 mm (five grid steps) they clear.
+FAN_OUT_PITCH_MM = 12.7
+#: #427: how much farther out than a lone seat a fanned-out row starts: past the chip's
+#: pin-name column (a 4-letter net label is 6.9 mm, a GND glyph on a 7.62 mm stub ends
+#: 10.2 mm out) with the first cap's caption clear of it. Measured on
+#: regulator_with_fb_and_indicator: at 7.62 mm the sheet is clear of U1's names and its
+#: first bypass cap within the scorer's 20 mm decoupler reach; at 8.89 and 10.16 mm it
+#: is just as clear but that cap lands past 20 mm (``critical_attach_far``, SOFT).
+FAN_OUT_LANE_MM = 7.62
+#: #427: the least distance between two fanned-out rows on one edge: a cap standing
+#: across its row is 7.6 mm of pins plus a net name above and a glyph below.
+FAN_OUT_ROW_GAP_MM = 15.24
+
+
+def _fan_out_edges(seated: dict, positions: dict, he: dict, parts_by_ref: dict) -> None:
+    """#427: the caps seated on one edge of one consumer, laid out in rows running
+    straight out from that edge — one row per supply net, at :data:`FAN_OUT_PITCH_MM`,
+    the bypass caps nearest the chip and the bulk ones (1 µF and up, which may stand
+    twice as far) beyond them.
+
+    The pin-aware seat puts each cap :data:`DECOUPLER_PROXIMITY_MM` off its own pin. On a
+    chip whose supply pins sit a grid step or two apart (a regulator's VIN, VIN, VOUT on
+    one side) the caps then stand in one column right where the chip's other pins write
+    their net names, and their captions and glyphs land among those names. A row starts
+    :data:`FAN_OUT_LANE_MM` farther out than a lone seat — past the name column — on the
+    line through the middle of its net's pins; rows closer than
+    :data:`FAN_OUT_ROW_GAP_MM` are moved apart, about the middle of the edge's pins."""
+    from ..boundary_score_attach import _looks_bulk  # the scorer's own bulk/bypass split
+
+    edges: dict[tuple, dict] = {}
+    for dref, (consumer, (_pw, (ox, oy)), net) in seated.items():
+        edges.setdefault((consumer, round(ox), round(oy)), {}).setdefault(net, []).append(dref)
+    for (_c, ox, oy), rows in sorted(edges.items()):
+        if (ox, oy) == (0, 0) or (ox != 0 and oy != 0):
+            continue
+        axis = 1 if ox else 0               # the coordinate that runs along the edge
+        sign = ox or oy
+        caps = [r for refs in rows.values() for r in refs]
+        edge = (max if sign > 0 else min)(seated[r][1][0][1 - axis] for r in caps)
+        lines = sorted(
+            (sum(seated[r][1][0][axis] for r in refs) / len(refs), net)
+            for net, refs in rows.items())
+        at = [lines[0][0]]
+        for line, _net in lines[1:]:
+            at.append(max(line, at[-1] + FAN_OUT_ROW_GAP_MM))
+        shift = sum(ln for ln, _ in lines) / len(lines) - sum(at) / len(at)
+        def order(r, axis=axis):
+            return (_looks_bulk(getattr(parts_by_ref.get(r), "value", None)),
+                    seated[r][1][0][axis], r)
+        for (_line, net), row_at in zip(lines, at, strict=True):
+            for k, dref in enumerate(sorted(rows[net], key=order)):
+                dec_hw, dec_hh = he.get(dref, (0.0, 0.0))
+                reach = (DECOUPLER_PROXIMITY_MM + FAN_OUT_LANE_MM
+                         + abs(ox) * dec_hw + abs(oy) * dec_hh + k * FAN_OUT_PITCH_MM)
+                positions[dref][1 - axis] = edge + sign * reach
+                positions[dref][axis] = row_at + shift
 
 
 #: SR-2705: pitch of a row of caps that each name one of a run of adjacent supply
@@ -980,6 +1048,7 @@ def snap_decouplers_to_consumers(
     catalog=None,
     *,
     stable_order: bool = False,
+    fan_out: bool = False,
 ) -> None:
     """K11 in-place snap. Pinned decouplers stay put.
 
@@ -1006,6 +1075,10 @@ def snap_decouplers_to_consumers(
     the legacy body-centre + stack-east behaviour is preserved
     byte-for-byte, so callers that don't pass a catalog are unaffected.
 
+    ``fan_out`` (#427, default OFF; only the declared-motif re-lay sets it) lays the
+    pin-aware seats of each consumer edge out in rows past the chip's pin-name column
+    (:func:`_fan_out_edges`). Off, the snap is byte-identical.
+
     Orientation (rotating each cap perpendicular to its connection wire)
     is a SEPARATE post-placement step, :func:`decoupler_orientations` —
     it runs on the final positions so it survives the optimizer's
@@ -1025,7 +1098,7 @@ def snap_decouplers_to_consumers(
     if catalog is not None:
         placed = _snap_pin_aware(
             decoupler_refs, positions, parts_by_ref, nets, pin_counts, he,
-            catalog, stable_order=stable_order,
+            catalog, stable_order=stable_order, fan_out=fan_out,
         )
 
     # Legacy path: any decoupler the pin-aware pass didn't place (no

@@ -790,13 +790,16 @@ def _count_copper(pcb_path: Path) -> dict:
 
 def diagnose(b: ToyBuild, **kw) -> dict:
     """KRT read-only probe: which nets fail and whether the failure is
-    ``placement_bound`` (the T8 classification canary)."""
+    ``placement_bound`` (the T8 classification canary). ``already_connected``
+    names the nets KRT had nothing to route on, because a pour on the pads' own
+    layer joins them; they are in none of the ``summary`` counts (#356)."""
     from silkroute.route.autorouter.routability import diagnose_routability
     kw = dict(TOYS[b.name].diag_kw, **kw)
     r = diagnose_routability(b.pcb, **kw)
     return {"available": bool(r.get("available", r.get("ok"))),
             "failed": [f.get("net") for f in (r.get("failed") or [])],
             "placement_bound": r.get("placement_bound") or [],
+            "already_connected": (r.get("census") or {}).get("already_connected") or [],
             "summary": r.get("summary")}
 
 
@@ -804,7 +807,11 @@ def route_toy(b: ToyBuild, *, timeout_s: float | None = None,
               passes: int = 25) -> dict:
     """Route with Freerouting (FR-alone: no cooperative finish, no fanout —
     the manufacturable arm) and DRC the result. Returns the M5 shape:
-    ``floor = unconnected + drc_errors`` plus vias / track length / seconds."""
+    ``floor = unconnected + drc_errors`` plus vias / track length / seconds.
+
+    ``vias`` counts what the ROUTER added. The build emits its own — a poured
+    ground net is stitched before any route (#163) — and those are reported as
+    ``vias_built``, not charged to the router (#398)."""
     import time
 
     from silkroute.core.cli import KiCadCli
@@ -815,6 +822,7 @@ def route_toy(b: ToyBuild, *, timeout_s: float | None = None,
     if not ok:
         return {"ok": False, "reason": why}
     routed = b.pcb.with_suffix(".routed.kicad_pcb")
+    built = _count_copper(b.pcb)["vias"]
     t0 = time.time()
     out = autoroute(b.pcb, backend, options={"threads": 1, "passes": passes},
                     timeout_s=timeout_s or t.fr_timeout_s, out_pcb=routed)
@@ -831,6 +839,8 @@ def route_toy(b: ToyBuild, *, timeout_s: float | None = None,
            "floor": len(unc) + len(errs), "secs": secs,
            "jar": str(getattr(backend, "version", "")), "routed": str(routed)}
     row.update(_count_copper(routed))
+    row["vias_built"] = built
+    row["vias"] = max(0, row["vias"] - built)
     return row
 
 
