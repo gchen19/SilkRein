@@ -300,5 +300,6 @@ def dtc_check(text: str) -> dict:
         ver = subprocess.run([dtc, "--version"], stdin=subprocess.DEVNULL,
                              capture_output=True, text=True,
                              timeout=30, check=False).stdout.strip()
-    return {"ran": True, "ok": res.returncode == 0, "dtc": ver,
-            "stderr": res.stderr.strip()[-2000:]}
+    from silkroute.firmware.firmware.pin_map_c import SYNTAX_ONLY
+    return {"ran": True, "ok": res.returncode == 0, "proves": SYNTAX_ONLY,
+            "dtc": ver, "stderr": res.stderr.strip()[-2000:]}

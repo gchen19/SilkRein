@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from silkroute.firmware.firmware import zephyr as Z
 from silkroute.firmware.firmware import zephyr_periph as ZP
+from silkroute.firmware.firmware.shared_pads import bare, coords
 from silkroute.firmware.firmware.zephyr_vendor import is_stm32f1, nrf_facts, stm32_facts
 
 __all__ = ["derive"]
@@ -41,7 +42,7 @@ _SERIAL_ONLY = ("this skeleton writes UART / I2C / SPI, timer-channel PWM, ADC "
 def _serial(function: str) -> tuple[str, dict] | None:
     """The UART/I2C/SPI reading of a table function (``'I2S2_CK/SPI2_SCK'`` →
     ``('SPI2_SCK', {...})``), or ``None`` for a timer, an ADC input, ..."""
-    for part in function.split("/"):
+    for part in bare(function).split("/"):
         sig = Z.net_signal(part)
         if sig and sig.get("kind") and sig.get("signal") and sig["instance"] is not None:
             return part, sig
@@ -100,12 +101,21 @@ def _from_check(mcu: dict, check: dict, table) -> tuple[list, list]:
         base = {"pin": pin["pin"], "name": pin["name"], "net": pin["net"],
                 "peers": pin["peers"], "gpio": gpio}
         one = _one_function(row)
+        pad, unshared = coords("stm32", pin["name"], one)
+        if unshared:                 # #505: a shared pin, its pad not derived
+            said = _todo_reason(row) if one is None else f"the pin carries {one}"
+            todo.append({**base, "gpio": None, "reason": f"{said}; {unshared}",
+                         **({"candidates": list(row["candidates"])}
+                            if row.get("candidates") else {})})
+            continue
+        base["gpio"] = Z.gpio_of("stm32", pad)
+        on = pin["name"] if pad == pin["name"] else f"{pad} (package pin {pin['name']})"
         hit = _serial(one) if one else None
         if hit is None:
             periph = ZP.classify(one) if one else None
             if periph is not None and "problem" not in periph:
                 derived.append({**base, **periph, "source": table.kind, "basis": (
-                    f"{row['basis']}; {source} {periph['function']} on {pin['name']}")})
+                    f"{row['basis']}; {source} {periph['function']} on {on}")})
                 continue
             entry = {**base, "reason": periph["problem"] if periph else _todo_reason(row)}
             if row.get("candidates"):
@@ -116,7 +126,7 @@ def _from_check(mcu: dict, check: dict, table) -> tuple[list, list]:
         derived.append({
             **base, "peripheral": f"{sig['word'].lower()}{sig['instance']}",
             "signal": sig["signal"], "function": function, "source": table.kind,
-            "basis": f"{row['basis']}; {source} {function} on {pin['name']}"})
+            "basis": f"{row['basis']}; {source} {function} on {on}"})
     return derived, todo
 
 

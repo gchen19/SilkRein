@@ -188,6 +188,11 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
                 "peers": row["peers"], "gpio": gpio}
         if gpio is None:
             continue          # SWDIO, ANT, XC1 ...: fixed-function, no pinctrl
+        from silkroute.firmware.firmware.shared_pads import coords
+        unshared = coords(family, row["name"])[1]
+        if unshared:          # #505: no table says which pad carries the net
+            todo.append({**base, "gpio": None, "reason": unshared})
+            continue
         sig = net_signal(row["net"])
         if sig is None:
             todo.append({**base, "reason": _NO_SIGNAL})
@@ -251,7 +256,9 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
     return derived, todo
 
 
-def _gpio_spec(gpio: tuple[str, int]) -> str:
+def _gpio_spec(gpio: tuple[str, int] | None) -> str:
+    if gpio is None:             # a shared pin whose pad is not derived (#505)
+        return "<no GPIO spec: shared pin, pad not derived>"
     return f"<&gpio{gpio[0]} {gpio[1]} FLAGS>"
 
 
