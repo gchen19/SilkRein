@@ -867,11 +867,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-2326/SR-2352: de-listed carrier, see KNOWN_LETHAL_CARRIERS; SR-3292: trunk pass, blind-judged
     # 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
-    # #443: (5, 1) -> (5, 2) — RAISED, an open decision on the PR: the decap_fan_out
-    # lever was kept at one fold step (an intrusion on that step's shipped sheet) and
-    # the fold then dropped decap_anchor and power_avoid_wires; the pick ships 0
-    # intrusions, as main's did, and one more sub-threshold graze.
-    "timer_555_pwm": (5, 2),
+    "timer_555_pwm": (5, 1),
     "tl431_shunt_ref": (0, 3),
     "tlv70033": (0, 1),
     # SR-1547: + SOFT power_glyph_on_own_net_label (the IN1 flag crowds the IN1
@@ -940,11 +936,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     #
     # Rendered at the new pick (renders/schematic/2026-09-21/1429-tps61088-new-pick):
     # no lethal and no HARD marker on the sheet; the glyph is off the label.
-    # #443: (4, 8) -> (2, 5), a SELECTION move — the decap_fan_out lever re-lays the
-    # snapped caps, then the fold poses the rest (pin_pose, open_lanes); the shipped
-    # sheet draws MORE in U1's pin-name strip (4 -> 8) while SOFT and COSMETIC
-    # drop. Rendered: renders/schematic/2026-12-20/443-tps61088.
-    "tps61088": (2, 5),  # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet
+    "tps61088": (4, 8),  # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet
     # SR-1596 (2026-09-19): 9/14 -> 10/11 with the pick. The ship-frame LETHAL
     # floor declined {pin_anchor} (which drew a GND glyph on the VIN label) for
     # the default {}, which reaches (0, 0) — +1 soft, -3 cosmetic is what the

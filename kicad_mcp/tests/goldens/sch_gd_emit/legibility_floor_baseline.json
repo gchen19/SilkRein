@@ -130,8 +130,10 @@
   "total": 2
  },
  "tps61088": {
-  "counts": {},
-  "total": 0
+  "counts": {
+   "divider_as_floaters": 1
+  },
+  "total": 1
  },
  "tps65263": {
   "counts": {
