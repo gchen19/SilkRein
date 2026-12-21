@@ -23,8 +23,8 @@ import math
 
 from silkroute.parts.authoring.symbol_text import with_generation
 
+from . import build_deadline, work_bound
 from . import open_lanes as _open_lanes
-from . import work_bound
 from .scoring import (
     _honest_lex_area,
     _orient_override_metrics,
@@ -633,7 +633,7 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
     _rescue_kw = {} if _allowance is None else {
         "max_builds": _budget.passes_left(), "stats": _stats}
     # SR-3114: a selection that ran out of work does not go on to spend the ladder's.
-    if _swept is not None and _swept.hit:
+    if (_swept is not None and _swept.hit) or build_deadline.cut_short():   # #498 too
         _rescue_kw = {"max_builds": 0, "stats": _stats}
     # SR-1875: a rescue FAILURE keeps the pick (the ladder must never take down a
     # good emit), but it is recorded, and signature drift / a missing import is
@@ -691,4 +691,7 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         res.lever_selection.update(
             _budget.report(_stats, res.lever_selection["reason"]))
     work_bound.note_sweep(res, _swept)              # SR-3114
+    if build_deadline.cut_short():                  # #498: best so far, on the clock
+        res.lever_selection.update(reason="deadline", deadline=build_deadline.report(
+            build_deadline.active()))
     return res

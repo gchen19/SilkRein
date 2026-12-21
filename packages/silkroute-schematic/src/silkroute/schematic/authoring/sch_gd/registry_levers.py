@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from dataclasses import replace as _dc_replace
 from typing import Optional
 
+from . import build_deadline as _build_deadline
 from . import lead_clear as _lead_clear
 from . import lever_wire_first as _wire_first
 from . import name_lens as _name_lens
@@ -152,7 +153,9 @@ class Lever:
     guard: GuardPolicy
 
     def accept(self, ctx, cand, chosen) -> bool:
-        if self.improvement is not None and not self.improvement.fn(ctx, cand, chosen):
+        # #498: judging a candidate costs ship passes; past the deadline it is declined.
+        if _build_deadline.stop("lever_accept") or (
+                self.improvement is not None and not self.improvement.fn(ctx, cand, chosen)):
             return False
         if not self.guard.holds(ctx, cand, chosen):
             # SR-734 — the overlay FRAME re-check (see

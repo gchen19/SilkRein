@@ -9,7 +9,7 @@ from typing import Optional
 
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
-from . import lethal_floor, work_bound
+from . import build_deadline, lethal_floor, work_bound
 from .scoring import _orient_override_metrics, selection_lens_kwargs
 from .selection import _build_candidate, _spec_key, candidate_cost_units
 
@@ -43,7 +43,11 @@ def _cached_build(spec, circuit, combo, spec_key):
 def _bounded_build(spec, circuit, combo, spec_key):
     """:func:`_cached_build` under the running selection's work bound (SR-3114): ``None``
     once it is spent. A build served from the memo is charged what it cost to build, so
-    where a selection stops does not depend on what the process built before."""
+    where a selection stops does not depend on what the process built before.
+
+    #498: ``None`` too once an open :mod:`.build_deadline` has passed."""
+    if build_deadline.stop("lever_candidates"):
+        return None
     sweep = work_bound.sweep()
     if sweep is None:
         return _cached_build(spec, circuit, combo, spec_key)
