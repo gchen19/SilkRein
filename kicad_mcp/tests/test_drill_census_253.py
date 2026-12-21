@@ -141,9 +141,9 @@ def test_solar_bundle_counts_are_exact(solar_bundle):
     assert dc["ok"], dc
     assert dc["detail"]["gerber_plated_hits"] == 297
     assert dc["detail"]["gerber_nonplated_hits"] == 4
-    # The bundle is one via move older than the board: only the position check
-    # can tell (#282).
-    assert [c["name"] for c in res["checks"] if not c["ok"]] == ["drill_positions"]
+    # The bundle is exported from this board (#393), so no check fails; a stale
+    # drill file is tested in test_gerber_inspect.py.
+    assert [c["name"] for c in res["checks"] if not c["ok"]] == []
 
 
 def test_solar_without_npth_file_fails(solar_bundle):
