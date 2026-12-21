@@ -8,8 +8,9 @@ lever selection, and wrote nothing until the end. A client that stops waiting at
   the board-only path, whose board is byte-identical to a full build's: a build that
   is killed part-way still leaves ``.kicad_pro`` + ``.kicad_pcb`` on disk;
 * the schematic search runs under a :mod:`~silkroute.schematic.authoring.sch_gd.
-  build_deadline` that ends :data:`SEARCH_SHARE` of the budget after the build
-  started; the rest is for the sheet that is written, the board and the scans;
+  build_deadline` that ends when what is left of the budget is what the board tail
+  needs (:meth:`BudgetScope.search_seconds`); the deadline itself stops the search
+  early enough for the sheet that is written;
 * the result carries ``build_budget`` (:func:`stamp`) and a warning when the
   deadline cut the search short or the build ran over.
 
@@ -27,11 +28,18 @@ from dataclasses import replace
 
 from silkroute.schematic.authoring.sch_gd import build_deadline
 
-#: The share of the budget the schematic search may use, counted from the build's start.
-#: On the issue's board the tail after a cut-short search (the written sheet, the board,
-#: the scans) measured 20 s there, and the candidate running when the
-#: deadline passes can add another 5-20 s.
+#: The share of the budget the schematic stage may use when the board-first write was
+#: not timed (it raised, or never ran): the rest is for the board and the scans.
 SEARCH_SHARE = 0.6
+
+#: The share of the budget a build aims to finish in. The rest is slack for what no
+#: measurement predicts (the box got busier).
+TARGET_SHARE = 0.95
+
+#: The board tail of a full build (board, project, parity, scans), in board-first
+#: writes plus a fixed part. Measured on the issue's board: board-first 2 s, tail 6 s.
+TAIL_BOARD_FIRSTS = 3.0
+TAIL_FIXED_SECONDS = 5.0
 
 #: The clock the budget reads (the deadline reads its own). Tests replace it.
 _clock = time.monotonic
@@ -45,11 +53,23 @@ class BudgetScope:
         self.start = _clock()
         self.deadline: build_deadline.Deadline | None = None
         self.board_first: str | None = None
+        self.board_first_seconds: float | None = None
+
+    def search_end(self) -> float | None:
+        """Seconds after the build's start by which the schematic stage must be done:
+        the target, less the board tail as the board-first write measured it. Without
+        that measurement, :data:`SEARCH_SHARE` of the budget."""
+        if self.seconds is None:
+            return None
+        if self.board_first_seconds is None:
+            return SEARCH_SHARE * self.seconds
+        tail = TAIL_BOARD_FIRSTS * self.board_first_seconds + TAIL_FIXED_SECONDS
+        return max(0.0, TARGET_SHARE * self.seconds - tail)
 
     def search_seconds(self) -> float | None:
         if self.seconds is None:
             return None
-        return max(0.0, self.start + SEARCH_SHARE * self.seconds - _clock())
+        return max(0.0, self.start + self.search_end() - _clock())
 
 
 def check(seconds) -> float | None:
@@ -84,6 +104,7 @@ def write_board_first(scope: BudgetScope, board_only_build, opts, spec, circuit,
     that raises leaves the schematic stage to run and report as it would have."""
     if scope.seconds is None:
         return
+    began = _clock()
     try:
         board_only_build(
             replace(opts, schematic=False), spec, copy.deepcopy(circuit), rules,
@@ -93,6 +114,7 @@ def write_board_first(scope: BudgetScope, board_only_build, opts, spec, circuit,
         scope.board_first = f"not written: {type(exc).__name__}: {exc}"
     else:
         scope.board_first = "written"
+        scope.board_first_seconds = _clock() - began
 
 
 def stamp(scope: BudgetScope, result: dict) -> dict:
@@ -103,7 +125,7 @@ def stamp(scope: BudgetScope, result: dict) -> dict:
     dl = build_deadline.report(scope.deadline) or {}
     block = {"seconds": scope.seconds, "elapsed_seconds": elapsed,
              "within": elapsed <= scope.seconds,
-             "search_deadline_seconds": round(SEARCH_SHARE * scope.seconds, 1),
+             "search_deadline_seconds": round(scope.search_end(), 1),
              "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
              "board_first": scope.board_first}
     warnings = list(result.get("warnings") or [])
@@ -117,5 +139,6 @@ def stamp(scope: BudgetScope, result: dict) -> dict:
     if not block["within"]:
         warnings.append(
             f"build_budget_seconds={scope.seconds:g}: the build took {elapsed:g} s, over "
-            f"its budget (the search stops between candidate builds, never inside one).")
+            f"its budget (the search stops between builds, never inside one, and a "
+            f"stretch longer than any it had timed cannot be foreseen).")
     return {**result, "build_budget": block, "warnings": warnings}

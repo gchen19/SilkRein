@@ -18,6 +18,7 @@ What these hold:
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -37,6 +38,11 @@ _kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli
 
 
 # -- the deadline ----------------------------------------------------------------
+
+@dataclasses.dataclass
+class _Opts:
+    schematic: bool = True
+
 
 def test_no_deadline_open_stops_nothing():
     assert build_deadline.active() is None
@@ -59,8 +65,40 @@ def test_a_deadline_stops_only_once_it_has_passed(monkeypatch):
         assert build_deadline.cut_short()
         assert build_deadline.report(d) == {
             "seconds": 10.0, "elapsed_seconds": 10.0, "hit": True,
-            "stopped": ["lever_candidates", "open_lanes"]}
+            "stopped": ["lever_candidates", "open_lanes"], "lookahead_seconds": 40.0}
     assert build_deadline.active() is None
+
+
+def test_a_deadline_stops_when_the_next_check_would_come_too_late(monkeypatch):
+    """The plain test let a 100 s build of the issue's board run 159 s: the deadline
+    passed at 60 s, the next check came at 84 s and the written builds took 18 s more.
+    A check now asks whether the longest stretch seen, plus the written builds
+    (FINAL_UNITS typical stretches), still fits."""
+    now = [0.0]
+    monkeypatch.setattr(build_deadline, "_clock", lambda: now[0])
+    with build_deadline.deadline(84) as d:
+        for t in (2, 8, 12, 18, 22, 26):               # candidate builds, 4-6 s apart
+            now[0] = float(t)
+            assert build_deadline.stop("lever_candidates") is False
+        assert d.lookahead() == pytest.approx(6 + build_deadline.FINAL_UNITS * 4)
+        now[0] = 56.0                                  # two ship-frame builds, unchecked
+        assert d.passed() is False                     # 28 s before the deadline...
+        assert build_deadline.stop("lever_candidates") is True    # ...and too late to go on
+        assert d.lookahead() == pytest.approx(30 + build_deadline.FINAL_UNITS * 6)   # median now 6
+        now[0] = 57.0
+        assert build_deadline.stop("open_lanes") is True          # once stopped, stopped
+        assert d.gaps[-1] == 30.0                      # nothing is timed after the stop
+
+
+def test_before_any_stretch_is_timed_the_deadline_is_the_plain_one(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(build_deadline, "_clock", lambda: now[0])
+    with build_deadline.deadline(10) as d:
+        now[0] = 9.9
+        assert d.lookahead() == 0.0 and build_deadline.stop("x") is False
+    with build_deadline.deadline(10):
+        now[0] = 9.9 + 10.0
+        assert build_deadline.stop("x") is True
 
 
 @pytest.mark.parametrize("bad", [0, -5, "soon", float("nan")])
@@ -73,11 +111,29 @@ def test_the_search_deadline_counts_from_the_build_start(monkeypatch):
     now = [0.0]
     monkeypatch.setattr(build_budget, "_clock", lambda: now[0])
     scope = build_budget.BudgetScope(100)
-    now[0] = 15.0                           # the board-first write took 15 s
+    now[0] = 15.0                           # 15 s in, the board-first write not timed
     assert scope.search_seconds() == pytest.approx(build_budget.SEARCH_SHARE * 100 - 15)
     now[0] = 1000.0
     assert scope.search_seconds() == 0.0
     assert build_budget.BudgetScope(None).search_seconds() is None
+
+
+def test_the_search_window_leaves_the_board_tail_the_board_first_write_measured(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(build_budget, "_clock", lambda: now[0])
+    scope = build_budget.BudgetScope(100)
+
+    def board_only_build(*_a):
+        now[0] += 2.0                       # the board-first write takes 2 s
+
+    build_budget.write_board_first(scope, board_only_build, _Opts(), None, {}, None, {},
+                                   None, None, {}, [], None, None)
+    assert scope.board_first == "written" and scope.board_first_seconds == 2.0
+    tail = build_budget.TAIL_BOARD_FIRSTS * 2.0 + build_budget.TAIL_FIXED_SECONDS
+    assert scope.search_end() == pytest.approx(build_budget.TARGET_SHARE * 100 - tail)
+    assert scope.search_seconds() == pytest.approx(scope.search_end() - 2.0)
+    assert build_budget.stamp(scope, {"ok": True})["build_budget"][
+        "search_deadline_seconds"] == round(scope.search_end(), 1)
 
 
 def test_no_budget_leaves_the_result_alone():
