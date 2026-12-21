@@ -1,5 +1,6 @@
 {
   "combo": {
+    "_decap_fan_out": true,
     "align_decaps": true,
     "decap_power_hop": true
   }

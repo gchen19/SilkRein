@@ -978,7 +978,7 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10nF"
-			(at 146.0020 111.7600 0)
+			(at 140.9700 110.4420 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"

@@ -2148,7 +2148,7 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "22uF"
-			(at 149.8120 54.6100 0)
+			(at 144.7800 53.2920 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_1206"
@@ -2375,12 +2375,12 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C8"
-			(at 154.8920 171.4500 0)
+			(at 149.8600 180.2920 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10nF"
 			(at 149.8600 175.2120 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
 			(at 149.8600 171.4500 0)
@@ -2540,8 +2540,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R3"
-			(at 153.6700 160.7840 90)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 148.1300 165.1000 90)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "20k"
 			(at 156.2100 169.1160 90)

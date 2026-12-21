@@ -1,6 +1,8 @@
 {
   "combo": {
+    "_decap_fan_out": true,
     "fb_divider": true,
+    "pin_anchor": true,
     "power_glyph_avoid_pierce": true
   }
 }

@@ -1992,11 +1992,11 @@
 		(uuid "<UUID>")
 		(property "Reference" "C11"
 			(at 129.5400 92.6620 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "1uF"
 			(at 129.5400 97.7420 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
 			(at 129.5400 88.9000 0)

@@ -1,3 +1,6 @@
 {
-  "combo": {}
+  "combo": {
+    "_decap_fan_out": true,
+    "interior_pin_labels": true
+  }
 }

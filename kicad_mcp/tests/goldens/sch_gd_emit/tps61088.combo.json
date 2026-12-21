@@ -1,9 +1,10 @@
 {
   "combo": {
+    "_decap_fan_out": true,
     "decap_anchor": true,
-    "derake_body_ride": true,
-    "open_lanes": "R4:-38.1,-33.02",
-    "port_labels": true,
-    "slide_salvage": true
+    "label_outward_justify": true,
+    "open_lanes": "L1:-7.62,0",
+    "pin_pose": "U1.1=down.C5:22.86;U1.3=series.R4:10.16;U1.8=down.C4:22.86;U1.9=down.C1:33.02;U1.10=down.C7:12.7;U1.17=down.R2:20.32,up.R1:2.54;U1.19=down.R5:10.16",
+    "port_labels": true
   }
 }
