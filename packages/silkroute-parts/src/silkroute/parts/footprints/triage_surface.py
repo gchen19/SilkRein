@@ -99,6 +99,7 @@ def triage_parts(
     limit: int = 20,
     source: str = "digikey",
     backend_factory: Optional[Callable[[], Any]] = None,
+    alternates_for: dict | None = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -119,6 +120,12 @@ def triage_parts(
     constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
     ``mpn_resolver``/``generate_part`` (it is the listing dict itself).
+
+    ``alternates_for`` (a part record — the out-of-stock or single-source
+    part) adds ``alternates``: every candidate classified drop_in /
+    footprint_compatible / functional / no against it by
+    :func:`~silkroute.parts.footprints.alternates.find_alternates`, with the
+    spec's constraints as the parameter requirement (#461).
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -233,4 +240,14 @@ def triage_parts(
         "best": best["candidate"] if best else None,
         "rationale": rationale,
         **({"source": source_meta} if source_meta else {}),
+        **({"alternates": _alternates(alternates_for, entries, req)}
+           if alternates_for is not None else {}),
     }
+
+
+def _alternates(original: dict, entries: list[dict],
+                req: PartRequirement) -> dict:
+    from silkroute.parts.footprints.alternates import find_alternates
+
+    return find_alternates(original, [e["candidate"] for e in entries],
+                           part_class=req.part_class, requirement=req)

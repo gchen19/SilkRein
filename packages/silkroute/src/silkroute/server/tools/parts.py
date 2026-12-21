@@ -474,6 +474,7 @@ def triage_parts(
     candidates: Optional[list] = None,
     limit: int = 20,
     source: str = "digikey",
+    alternates_for: dict | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
     meets/marginal/fails partition + ranked shortlist (issue SR-89).
@@ -510,10 +511,63 @@ def triage_parts(
     candidate + full evaluation), ``ranked`` (survivors best-first with a
     "why this one over the next" delta), ``best`` (the winning listing —
     feed its MPN to ``resolve_supply``/``generate_part``), ``rationale``.
+    ``alternates_for`` (a part record) adds ``alternates``: see
+    ``find_alternates``.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
-    return _triage_parts(spec, candidates, limit=limit, source=source)
+    return _triage_parts(spec, candidates, limit=limit, source=source,
+                         alternates_for=alternates_for)
+
+
+@mcp.tool()
+def find_alternates(
+    original: dict,
+    candidates: list,
+    part_class: str | None = None,
+    requirement: dict | None = None,
+    key_parameters: list | None = None,
+) -> dict:
+    """Second-source search: classify candidates as replacements for a chosen
+    part without a board change (#461). Offline — fetch candidates with
+    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this on
+    its own search).
+
+    ``original`` and each candidate are part records: PartListing-shaped
+    dicts (``mpn``, ``parameters``, ``source``, ``quantity_available``) plus,
+    where known, ``footprint`` (KiCad footprint id), ``package``, ``pins``
+    (``[{number, name, function}]`` — an extracted pinout — or
+    ``{number: name}``) and ``pins_source``.
+
+    Each candidate gets a ``class``:
+
+    * ``drop_in`` — same footprint, every pin's function matches, every key
+      parameter meets the original's;
+    * ``footprint_compatible`` — same land pattern, pin(s) differ (named in
+      ``pins.differences``);
+    * ``functional`` — same class and parameters, another package;
+    * ``no`` — a parameter fails or the class differs (``reason``);
+    * ``unknown`` — a deciding fact is missing; ``possible`` lists what the
+      known facts still allow. A missing pin map is ``unknown``, never a
+      match.
+
+    Parameters: with ``requirement`` (a ``triage_parts`` spec) its
+    constraints decide; otherwise each class field the original publishes is
+    required in its own direction (ratings >=, losses <=, nominal values
+    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    ``triage_parts`` class (else ``original["part_class"]``).
+
+    Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,
+    in-stock first) each with ``footprint``/``pins``/``parameters`` axes and
+    ``provenance`` (record, distributor or extracted pinout per fact).
+    """
+    from silkroute.parts.footprints.alternates import (
+        find_alternates as _find_alternates,
+    )
+
+    return _find_alternates(original, candidates, part_class=part_class,
+                            requirement=requirement,
+                            key_parameters=key_parameters)
 
 
 @mcp.tool()
