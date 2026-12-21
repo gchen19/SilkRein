@@ -556,6 +556,11 @@ def find_alternates(
       known facts still allow. A missing pin map is ``unknown``, never a
       match.
 
+    Pins are compared by function: another vendor's spelling of the same pin
+    (``VSS``/``V-``, ``VIN+``/``IN+``) matches and is listed in
+    ``pins.names_differ``; a name the pin-function table cannot place is
+    ``unknown`` (``pins.unknown``).
+
     Parameters: with ``requirement`` (a ``triage_parts`` spec) its
     constraints decide; otherwise each class field the original publishes is
     required in its own direction (ratings >=, losses <=, nominal values
