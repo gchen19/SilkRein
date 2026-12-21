@@ -1,7 +1,19 @@
 # Reader-task test for schematic legibility (#110 part C): plan
 
-Status: **plan, not a result.** Nothing here has been run. The pre-registration (step 4) will be its
-own commit, made before any answer exists.
+Status: **plan, revised 2026-12-20.** Steps 1–3 and human session 1 have run. Where this plan and
+`experiments/reader_task_110/PREREGISTRATION.md` disagree, the pre-registration holds:
+
+- **Time is the primary measure and accuracy is secondary.** In session 1, time separated label soup from
+  shipped and accuracy did not (`experiments/reader_task_110/PILOT.md`).
+- **The model reader is dropped** (at ceiling in both conditions, with no reading time). Decision rule 3 is
+  withdrawn, and the human crossover carries part C.
+- **The label-soup crossover is a calibration floor, not a target.** It is established if the soup is
+  slower within circuit on at least 4 of 5 circuits after the period correction. Session 2 is not before
+  2026-12-27.
+- **The next study** is shipped vs a datasheet-style reference drawing (#437). It asks how much reading
+  time real structure saves. It is recorded but not yet pre-registered.
+
+The rest of this file is the original plan.
 
 ## Why this test, after parts A and B
 
