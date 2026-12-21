@@ -136,7 +136,9 @@ def list_fixtures(tier: str = "routine") -> list[str]:
 #: The ship-frame-only serializer rungs every shipped sheet takes (SR-2077, SR-2167,
 #: SR-2314) — kept out of ``SERIALIZE_KW`` so no in-pipeline scoring frame sees them.
 SHIP_RUNGS = {"collapse_point_wires": True, "turn_stacked_flags": True,
-              "turn_flags_off_own_pin": True}
+              "turn_flags_off_own_pin": True,
+              # #443: a caption in an IC's pin-name strip moved off it.
+              "strip_caption_repair": True}
 
 
 def _serialize(res, *, omit_invented_titles: bool = True) -> str:
@@ -149,7 +151,8 @@ def _serialize(res, *, omit_invented_titles: bool = True) -> str:
 def serialize_shipped(res, *, omit_invented_titles: bool = False,
                       collapse_point_wires: bool = False,
                       turn_stacked_flags: bool = False,
-                      turn_flags_off_own_pin: bool = False) -> str:
+                      turn_flags_off_own_pin: bool = False,
+                      strip_caption_repair: bool = False) -> str:
     """THE ship-frame serialization of a build: the sheet the goldens record.
 
     One function, two consumers, so they cannot drift: the golden harness (via
@@ -185,6 +188,8 @@ def serialize_shipped(res, *, omit_invented_titles: bool = False,
                      turn_stacked_flags=turn_stacked_flags,
                      # SR-2314: ship-frame-only, the same way.
                      turn_flags_off_own_pin=turn_flags_off_own_pin,
+                     # #443: ship-frame-only, the same way.
+                     strip_caption_repair=strip_caption_repair,
                      # SR-1651: the ship path passes the driven set (gd_bridge);
                      # without it every golden carried a redundant PWR_FLAG on
                      # each driven rail — ERC pin_to_pin the user never saw.
