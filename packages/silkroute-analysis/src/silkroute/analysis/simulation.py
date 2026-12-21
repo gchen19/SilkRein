@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from silkroute.analysis import spice_deck_guard
+from silkroute.analysis import spice_deck_guard, spice_netlist_parts
 from silkroute.core import component_values
 from silkroute.core.schematic import origin_schematic
 
@@ -723,11 +723,16 @@ def materialize_netlist(source: Path | str, work_dir: Path) -> tuple[str, dict]:
         drawn = _schematic_values(source_path, work_dir)
     else:
         text = source_path.read_text()
-    return component_values.normalize_netlist_values(text, schematic_values=drawn)
+    text, excluded = spice_netlist_parts.exclude_with_netlist_file(
+        text, drawn is not None and work_dir / f"{source_path.stem}.values.net")
+    text, report = component_values.normalize_netlist_values(text, schematic_values=drawn)
+    return text, {**report, "excluded_from_sim": excluded}
 
 
 def _with_value_report(result: dict, report: dict) -> dict:
     """Attach the value report (and the warnings it implies) to a result."""
+    report = dict(report)
+    result["excluded_from_sim"] = report.pop("excluded_from_sim", [])
     result["values"] = report
     notes = component_values.report_warnings(report)
     if notes:
@@ -994,13 +999,12 @@ def _simulate_netlist(
 
     # ngspice returns 0 even on convergence failures sometimes — look at
     # stdout for "Error:" markers too.
-    errors = _scan_log_errors(run["stdout"])
-    if run["returncode"] != 0 or errors:
+    if run["returncode"] != 0 or _scan_log_errors(run["stdout"]):
         return {
             "ok": False,
             "kind": analysis.kind,
             "returncode": run["returncode"],
-            "errors": errors,
+            **spice_netlist_parts.failure_report(full_cir, run, log_path, _scan_log_errors),
             "model_fidelity": model_fidelity,
             "artifacts": artifacts,
         }

@@ -61,9 +61,8 @@ def spice_simulate(
       node. Returns integrated RMS ``inoise_total`` / ``onoise_total`` plus
       per-frequency ``inoise_spectrum`` / ``onoise_spectrum`` (V/√Hz).
 
-    ``sources`` is a list of ``{ref, net_pos, net_neg, dc_v, ac_mag_v,
-    ac_phase_deg, pulse, sin}`` dicts — test stimuli; the schematic is
-    untouched. ``probes`` is the list of nets to record.
+    ``sources``: ``{ref, net_pos, net_neg, dc_v, ac_mag_v, ac_phase_deg,
+    pulse, sin}`` test stimuli. ``probes``: the nets to record.
 
     ``models`` mixes generic and vendor entries:
 
@@ -79,17 +78,16 @@ def spice_simulate(
       "nodes": {"IN+": "0", "IN-": "FB", "VCC": "VCC", "VEE": "VEE",
       "OUT": "VOUT"}, "fallback": {"model": "opamp", "nodes": {…}}}``.
       Models are cached by MPN and dry-run through a compat probe
-      (PSpice-flavored ones get ``ngbehavior=psa``); encrypted/broken ones
-      fail with the ngspice diagnostic, or fall back to the declared
-      generic, recorded in the result. ``nodes`` maps
+      (PSpice-flavored ones get ``ngbehavior=psa``); broken ones fail
+      with the ngspice diagnostic, or fall back to the declared generic. ``nodes`` maps
       *subckt port names* → circuit nets and is validated against the
       parsed ``.subckt`` header — pin order is never guessed.
 
-    ``directives``: extra SPICE lines/blocks (``.include …``, ``.subckt …``,
+    ``directives``: extra SPICE lines (``.include``, ``.subckt``,
     ``.model``) spliced verbatim; ``shell``/``cd``/``load``, code loading
     and writes outside the run dir are refused.
 
-    Every result carries ``model_fidelity`` (``overall:
+    Results carry ``model_fidelity`` (``overall:
     generic|vendor|mixed`` + per-device records). Returns one of:
 
     * op: ``{"ok", "kind":"op", "data":{node:v, ...}, "artifacts":{...}}``
@@ -99,8 +97,9 @@ def spice_simulate(
     * noise: ``{"ok", "inoise_total", "onoise_total", "freq_hz",
       "data":{"inoise_spectrum", "onoise_spectrum"}, ...}``
 
-    On failure: ``{"ok": False, "errors", "artifacts"}`` (ngspice log at
-    ``artifacts.log``).
+    A model-less connector / test point / hole / fiducial is left out,
+    listed in ``excluded_from_sim``. On failure: ``{"ok": False,
+    "errors", "log_tail", "artifacts"}``; ``errors`` names the part.
     """
     return simulation.simulate(
         source,
