@@ -189,7 +189,7 @@ def spice_monte_carlo(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Monte Carlo over component tolerances (SR-2587): the distribution of
+    """Monte Carlo over component tolerances: the distribution of
     one measured scalar, its pass rate against ``limits``, and which
     components dominate.
 
@@ -205,16 +205,16 @@ def spice_monte_carlo(
     ``parts[].ratings.tolerance_pct``; else a DEFAULT (R 1, C 10, L 20;
     ``default_tolerance_pct`` overrides), named in ``defaulted``. Every
     top-level R/L/C with a plain value varies unless ``components`` narrows it.
-    ``error_terms`` (#467; dict or JSON path) adds ± datasheet-max terms,
-    injected as sources, never as model edits: ``{"U1": {"kind": "opamp",
+    ``error_terms`` (dict or JSON path) adds ± datasheet-max terms,
+    injected as sources: ``{"U1": {"kind": "opamp",
     "noninverting": net, "inverting": net, "vos_v", "vos_drift_v_per_c",
     "ib_a", "ios_a"}, "VREF": {"kind": "reference", "tolerance_pct",
     "tempco_ppm_per_c"} (+ "output", "nominal_v" for an IC), "R1": {"kind":
     "passive", "tempco_ppm_per_c"}}``. ``temperatures_c=[-40, 85]`` runs once
-    per temperature (drift = coeff × |T - 25|, ngspice ``.temp T``) and
+    per temperature (drift = coeff × |T - 25|) and
     returns ``{by_temperature, envelope, pass}``.
 
-    Each of ``runs`` (2..5000, ~10-40 ms each) draws every variable
+    Each of ``runs`` (2..5000) draws every variable
     independently: ``distribution="uniform"`` or ``"gaussian"`` (tol = 3σ,
     truncated). The same ``seed`` returns identical ``samples``.
 
@@ -223,7 +223,7 @@ def spice_monte_carlo(
     correlation, r_squared, slope_per_pct|slope_per_unit}], tolerances,
     error_terms, defaulted, held, failures, warnings}``. ``pass_rate`` is
     ``None`` without ``limits``; a failed run makes ``ok`` false and is never
-    a pass. For a bound use ``spice_worst_case``.
+    a pass.
     """
     return _over_temperature(
         spice_tolerance.monte_carlo, source, temperatures_c,

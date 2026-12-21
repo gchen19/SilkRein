@@ -17,15 +17,15 @@ def export_pin_map(project_path: str, format: str = "json",
                    zephyr_base: str | None = None,
                    placeholders: bool = False) -> dict:
     """Export the MCU pin assignment for firmware: a pin table, C header,
-    Linux DT overlay or Zephyr board skeleton. Read-only. Source:
-    kicad-cli's netlist of the saved schematic.
+    Linux DT overlay or Zephyr board skeleton. Read-only, from
+    kicad-cli's netlist of the schematic.
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU (``"U1"``); omitted = every MCU-class part. A non-MCU
-    ``ref``, or a sheet with no MCU, is REFUSED by name.
+    ``ref`` or a sheet with no MCU is REFUSED by name.
 
     ``format="json"``: ``mcus[*].pins``, one row per symbol pin: ``pin``,
-    ``name``, ``type``, ``net``, ``peers`` (``"R3.1"``, see ``parts``),
+    ``name``, ``type``, ``net``, ``peers``,
     ``roles``, ``kind`` (signal | power | no_connect), ``status`` (connected
     | unconnected | no_connect | labelled_only). ``series``: past each
     series resistor. ``format="csv"``: the same rows in ``csv``.
@@ -34,21 +34,21 @@ def export_pin_map(project_path: str, format: str = "json",
     named net (``U1_<NET>_PORT``/``_PIN``) by peripheral; ``compile_check``.
     ``format="linux_dts"``: per MCU ``dts``: I2C/SPI buses (I2C address if
     the part is known, ``cs-gpios``), ``gpio-line-names``; ``guessed`` lists
-    each GUESSED line; ``dtc_check``. An absent checker is ``ran: false``.
+    each GUESSED line; ``dtc_check``. No checker: ``ran: false``.
 
     ``format="zephyr"``: nRF and STM32 (others in ``unsupported``, with what
     is ``missing``). ``mcus[*].files`` is ``boards/<board>/``.
     A pin is ``derived`` (with ``basis``) only when settled: signal from the
     net, UART direction from the far-end pin, on STM32 the instance from the
     pin's function table (``check_pinmux``) when ONE function matches
-    (``X_I2C_SCL`` on PA9 → ``i2c1_scl_pa9``; also PWM, ADC, CAN). Rest:
+    (also PWM, ADC, CAN). Rest:
     ``todo`` rows + ``TODO`` comments naming candidates; no guess.
 
     ``zephyr_base`` (or ``$ZEPHYR_BASE``): a Zephyr checkout to READ node
-    names, SoC includes, Kconfig symbol and binding-required properties
-    from; without it: the vendor naming rule, marked unchecked.
+    names, SoC includes, Kconfig symbol and required properties from;
+    without it: the vendor naming rule, marked unchecked.
     ``placeholders=True`` (needs ``zephyr_base``): a compiling stand-in
-    (``TODO placeholder``) per required property missing.
+    per missing required property.
 
     ``out_dir``: write them (a ``BOARD_ROOT``) or
     ``<project>.pin_map.json`` / ``.csv`` / ``.h`` / ``.dtso``; ``written``.

@@ -480,21 +480,21 @@ def triage_parts(
     electrical_characteristics_dir: str | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist (issue SR-89).
+    meets/marginal/fails partition + ranked shortlist.
 
     ``spec`` is the requirement-dict interchange shape::
 
-        {"part_class": "ldo",              # see class list below
+        {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
                           "value": 300, "unit": "mV"}, ...],
-         "package_ceiling": "SOT-23-5",    # "this or smaller"
+         "package_ceiling": "SOT-23-5",  # or smaller
          "availability": {"min_stock": 1, "lifecycle": "active"},
          "priorities": ["package", "dropout_voltage", "stock"]}
 
-    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (allowed
-    list). A candidate is *marginal* when it is within the tolerance band
-    (default 10%) or missing the constrained field — missing data never
-    silently passes. Every reject carries its violated constraint(s).
+    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
+    A candidate is *marginal* inside the tolerance band (default 10%) or
+    missing the constrained field. Every reject carries its violated
+    constraint(s).
 
     ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
     offline. When omitted, a keyword search from the spec supplies them via
@@ -514,7 +514,7 @@ def triage_parts(
     Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
     evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
     ``rationale``. ``alternates_for`` (a part) adds ``find_alternates``.
-    ``electrical_characteristics_dir``: datasheet tables (#462) replace
+    ``electrical_characteristics_dir``: datasheet tables replace
     distributor fields (``field_sources``, ``datasheet``).
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
