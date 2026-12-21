@@ -100,12 +100,15 @@ def _entry_stack(entry: CatalogStackup) -> list[StackLayer]:
     return stack_layers(entry.to_layers(), entry.mask())
 
 
-def _candidates(fab_profile: str | None) -> tuple[list[CatalogStackup], str]:
+def _candidates(fab_profile: str | None, pcb: Path | None = None
+                ) -> tuple[list[CatalogStackup], str]:
     """The entries to compare the board with, and what that set is."""
     catalog = load_catalog()
     if fab_profile is not None:
         from silkroute.core.authoring.board_spec_fabs import get_fab_profile
-        profile = get_fab_profile(fab_profile)       # unknown key raises
+        from silkroute.core.authoring.fab_profile_name import board_copper_layers
+        # unknown key raises; a fab's name resolves for the board's layers
+        profile = get_fab_profile(fab_profile, layers=board_copper_layers(pcb) if pcb else None)
         names = [n for group in profile.offered_stackups.values() for n in group]
         if names:
             return [catalog[n] for n in names], f"fab profile {profile.key}"
@@ -340,7 +343,7 @@ def stackup_record(pcb: Path | str, fab_profile: str | None = None) -> dict:
         "select_at_order": False, "fab_default": None, "notes": [],
     }
     try:
-        pool, pool_name = _candidates(fab_profile)
+        pool, pool_name = _candidates(fab_profile, pcb)
     except ValueError as exc:
         pool, pool_name = list(load_catalog().values()), "the whole catalog"
         rec["notes"].append(f"{exc}; compared with the whole catalog instead")

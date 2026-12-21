@@ -133,9 +133,9 @@ def _hoist_stackup(result: dict, pcb_result: dict) -> None:
     and citation, ``order_note``) to the project result. They were only ever
     on the ``build_pcb`` result, so a ``build_project`` caller could not tell
     which stackup it had been given. No ``board`` block ⇒ nothing is added.
-    SR-3112: ``layer_count`` too, present only when ``layers`` was left unset and
-    a part or net is not served by the default 2."""
-    for key in ("board_thickness_mm", "stackup", "layer_count", "ground_pour"):
+    SR-3112: ``layer_count`` too, when ``layers`` was unset and 2 cannot serve it."""
+    for key in ("board_thickness_mm", "stackup", "layer_count", "ground_pour",
+                "fab_profile_resolved"):    # #499
         if key in pcb_result:
             result[key] = pcb_result[key]
 

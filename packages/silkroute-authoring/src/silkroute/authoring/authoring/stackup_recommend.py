@@ -528,8 +528,11 @@ def recommend_stackup(spec: dict, fab_profile: str | None = None, *, quantity: i
     if not key:
         return {"ok": False, "reason": ("no fab_profile given and the spec's board names "
                                         "none"), "profiles_with_published_stackups": with_stackups}
-    if key not in FAB_PROFILES:
-        return {"ok": False, "reason": f"fab_profile {key!r} not known",
+    try:     # #499: a fab's name resolves for the spec's layer count
+        from silkroute.core.authoring.fab_profile_name import resolved_key
+        key = resolved_key(key, layers=int((spec.get("board") or {}).get("layers") or 2))
+    except (TypeError, ValueError) as exc:
+        return {"ok": False, "reason": str(exc),
                 "profiles_with_published_stackups": with_stackups}
     pool, fabs = _pool(key)
     if not pool:

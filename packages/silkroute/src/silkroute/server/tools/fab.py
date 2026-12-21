@@ -67,7 +67,7 @@ def _spec_board_profile(board_raw: dict, fab_profile: str | None
     if fab_profile is None:
         return board_raw, ("spec" if spec_profile else "default"), None
     conflict = None
-    if spec_profile and spec_profile != fab_profile:
+    if spec_profile and not _same_profile(spec_profile, fab_profile, board_raw):
         conflict = {
             "rule": "fab_profile_conflict", "severity": "warning",
             "spec": spec_profile, "argument": fab_profile,
@@ -76,6 +76,18 @@ def _spec_board_profile(board_raw: dict, fab_profile: str | None
                         f"{spec_profile!r}"),
         }
     return {**board_raw, "fab_profile": fab_profile}, "argument", conflict
+
+
+def _same_profile(a: str, b: str, board_raw: dict) -> bool:
+    """Do two ``fab_profile`` names name one profile for this board? A fab's
+    name and its key for the board's layers do; a name that does not resolve
+    is compared as written (the parse then says why)."""
+    from silkroute.core.authoring.fab_profile_name import resolved_key
+    try:
+        layers = int(board_raw.get("layers") or 2)
+        return resolved_key(a, layers=layers) == resolved_key(b, layers=layers)
+    except (TypeError, ValueError):
+        return a == b
 
 
 def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
