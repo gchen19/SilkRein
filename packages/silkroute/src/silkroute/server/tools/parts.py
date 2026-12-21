@@ -488,13 +488,13 @@ def triage_parts(
          "constraints": [{"field": "dropout_voltage", "op": "<=",
                           "value": 300, "unit": "mV"}, ...],
          "package_ceiling": "SOT-23-5",  # or smaller
-         "availability": {"min_stock": 1, "lifecycle": "active"},
          "priorities": ["package", "dropout_voltage", "stock"]}
 
     Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
-    A candidate is *marginal* inside the tolerance band (default 10%) or
-    missing the constrained field. Every reject carries its violated
-    constraint(s).
+    *Marginal*: inside the tolerance band (default 10%) or field missing. A
+    constraint on a field the class lacks is refused with ``vocabulary``
+    (each field → the ``parameters`` keys it reads); ``candidates=[]``
+    returns it too. Unread keys: ``unrecognised_parameters``.
 
     ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
     offline. When omitted, a keyword search from the spec supplies them via
@@ -502,8 +502,8 @@ def triage_parts(
     ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
 
     ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
-    | ``adc``. ``availability`` also takes an ``active_or_nrnd`` lifecycle, a
-    ``max_unit_price`` cap and a ``max_moq`` cap on minimum order quantity.
+    | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
+    ``active_or_nrnd``), ``max_unit_price``, ``max_moq``.
 
     ``ranking``: ``"lexicographic"`` (default: priorities in turn),
     ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
@@ -511,9 +511,9 @@ def triage_parts(
     Both add ``ranking`` (direction, scale, missing policy) and per-row
     ``attributes`` (value, margin, score).
 
-    Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
-    evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
-    ``rationale``. ``alternates_for`` (a part) adds ``find_alternates``.
+    Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
+    (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
+    (a part) adds ``find_alternates``.
     ``electrical_characteristics_dir``: datasheet tables replace
     distributor fields (``field_sources``, ``datasheet``).
     """
