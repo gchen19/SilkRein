@@ -12,7 +12,8 @@ beats-baseline gate are built. Sibling of the **T5b between-pins** lever.
 > |---|---|---|---|---|---|
 > | single-IC fixture (`phase17_slot_ground`, U1.4 → U1.5, ref C2.2) | 0.218 mOhm | 0.158 (−27 %) | 0.239 (**+10 %, worse than solid**) | **0 (−100 %)** | — |
 > | TPS61235 `tps61235_split` (U1.1 → U1.5, ref C2.2) | 0.262 | — | 0.063 (−76 %) | **0 (−100 %)** | — |
-> | two-IC fixture (`phase17_split_ground`, U1.2 → U2.4, ref C2.2) | 0.079 | — | — | — | 0.0079 (−90 %) |
+> | two-IC fixture (`phase17_split_ground`, U1.2 → U2.4, ref C2.2) | 0.079 | — | — | — | 0.0079 (−90 %); **0 since #444** |
+> | same, `tie_pad` C1.2 (behind the regulator, ref C1.2) | 0.159 | — | — | — | 0.288 (**+81 %, worse than solid**); **0 since #444** |
 >
 > The necktie's tie track used to run over the power half, so the halves met where
 > it left that copper (beside the PGND pad), not at the star pad. Since #391 the
@@ -20,8 +21,11 @@ beats-baseline gate are built. Sibling of the **T5b between-pins** lever.
 > analog half meets it only at the star pad: a current-free dead branch, `Z_t = 0`
 > whatever the star pad's distance from the slot line. A tie pad no channel can
 > isolate is refused and poured as the notched slot, with a warning. The
-> two-region `split` tie still crosses its main island to the island's edge, so it
-> keeps a small residue (0.0079 mOhm, not 0) — not changed here.
+> two-region `split` tie had the same flaw — it crossed its main island to the
+> island's edge — and since #444 uses the same channel: the main island is cut back
+> round the tie, which runs straight to the isolated island, or out of the main
+> island and along its edge. A tie it cannot isolate keeps the old track and is
+> reported (`pour_skipped` reason `split-tie-not-isolated`, plus a warning).
 
 
 - **C2 slice 1** (`f2d2c1e`) — the DC transfer-impedance **coupling grader**
