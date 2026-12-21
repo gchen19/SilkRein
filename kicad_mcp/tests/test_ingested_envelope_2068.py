@@ -4,7 +4,8 @@
 ``.kicad_mod`` into a pad-only catalog entry, so the placer's envelope was the
 pad union. A leadless package has no land on a side that carries no terminal:
 TI ``RWL0009A`` (TPS61235P) reaches y = -0.99 mm in copper and -1.30 mm in
-plastic. Since SR-1901 the companion passes size a part by its real box, so the
+plastic at its maximum outline (-1.25 nominal, which the footprint generated
+since #445 draws). Since SR-1901 the companion passes size a part by its real box, so the
 inductor sat 0.5 mm closer to the IC than the package allows and the GND return
 via beside U1.1 lost its room (the strategic-copper router test, ``2 <= 1``).
 
@@ -82,10 +83,12 @@ def _synth(tmp_path, text: str = _SYNTH) -> SimpleNamespace:
 def test_adapter_records_the_drawn_body_of_rwl0009a():
     fp = parse_kicad_mod(_RWL)
     ext = drawn_extents(fp)
-    assert ext["body_bbox"] == pytest.approx((-1.3, -1.3, 1.3, 1.3))
-    assert "courtyard_bbox" not in ext          # the file draws none
+    assert ext["body_bbox"] == pytest.approx((-1.25, -1.25, 1.25, 1.25))
+    # the generated file (#445) draws a courtyard: pads + body + 0.25 mm
+    assert ext["courtyard_bbox"] == pytest.approx((-1.77, -1.5, 1.77, 1.7))
     entry, _ = footprint_to_catalog_entry(fp)
     assert entry["body_bbox"] == ext["body_bbox"]
+    assert entry["courtyard_bbox"] == ext["courtyard_bbox"]
 
 
 def test_extents_are_centrelines_and_ignore_text_and_silk(tmp_path):
@@ -117,7 +120,7 @@ def test_rwl0009a_envelope_covers_the_body_where_no_pad_does():
     px0, py0, px1, py1 = _pad_union("t2068:rwl")
     assert py0 == pytest.approx(-0.99, abs=0.01)        # the defect: pads stop here
     x0, y0, x1, y1 = geom.courtyard_offset_rect(part, clearance_mm=0.0)
-    assert y0 == pytest.approx(-1.3)                    # the body, not the pads
+    assert y0 == pytest.approx(-1.25)                   # the body, not the pads
     assert y1 == pytest.approx(py1)                     # pads already past the body
     assert (x0, x1) == pytest.approx((-max(-px0, px1), max(-px0, px1)))
     # ...and the default courtyard is that plus the clearance, nothing else.
@@ -133,8 +136,8 @@ def test_rwl0009a_envelope_rotates_with_the_part():
     r90 = geom.courtyard_offset_rect(part, rot_deg=90.0, clearance_mm=0.0)
     assert (r90[2] - r90[0], r90[3] - r90[1]) == pytest.approx(
         (r0[3] - r0[1], r0[2] - r0[0]))
-    # the body edge is on one of the four sides at 90 deg, at 1.3 mm
-    assert 1.3 in [pytest.approx(abs(v)) for v in r90]
+    # the body edge is on one of the four sides at 90 deg, at 1.25 mm
+    assert 1.25 in [pytest.approx(abs(v)) for v in r90]
 
 
 def test_a_drawn_courtyard_equal_to_pads_plus_clearance_moves_nothing():

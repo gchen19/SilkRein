@@ -3,7 +3,8 @@
 The shipped T5a split/slot levers were proven on SYNTHETIC fixtures (a generic
 SOIC-8 regulator stand-in, ``phase17_slot_ground``). This proves the single-IC slot
 on the **genuine TPS61235PRWLR** (real ``RWL0009A`` 2.5×2.5 mm VQFN-HR footprint +
-real UltraLibrarian symbol), end-to-end through the production ``build_project`` /
+real pinout, both generated from the datasheet by ``tests/_tps61235_assets.py``,
+#445), end-to-end through the production ``build_project`` /
 datasheet-recipe path, via the bundled ``tps61235_split`` library recipe.
 
 The datasheet (SLVSCK4A §11) calls for separate analog (AGND, pin 5) and power
@@ -44,6 +45,17 @@ from kicad_mcp.cli import KiCadCli
 # Real RWL0009A footprint registration + real TPS61235PRWLR symbol — reused from
 # the shipped T2 (SW inner-layer) test, so this test grades the genuine part too.
 from .test_sw_inner_layer import LIB_SYMBOLS, _register
+from tests.conftest import seeded_footprints
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
+
 
 _AGG = ("U1", "1")     # PGND — the boost power-return (di/dt aggressor)
 _VIC = ("U1", "5")     # AGND — the quiet analog ground (victim)

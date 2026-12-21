@@ -150,9 +150,12 @@ def test_only_annotations_on_fab_leaves_no_body(tmp_path):
 
 def test_rwl0009a_is_untouched():
     _vendor_cad.require(_RWL)
-    """No drawn courtyard: the SR-2068 body is exactly what it was."""
+    """The SR-2068 body is the drawn F.Fab outline, the pin-1 chamfer and the
+    silk dot add nothing. (#445: the generated file draws the nominal 2.5 mm
+    body and a courtyard; the UltraLibrarian one drew 2.6 mm and none.)"""
     ext = drawn_extents(parse_kicad_mod(_RWL))
-    assert ext == {"body_bbox": pytest.approx((-1.3, -1.3, 1.3, 1.3))}
+    assert ext == {"body_bbox": pytest.approx((-1.25, -1.25, 1.25, 1.25)),
+                   "courtyard_bbox": pytest.approx((-1.77, -1.5, 1.77, 1.7))}
 
 
 # --- what the placer sees -----------------------------------------------------

@@ -89,6 +89,17 @@ from kicad_mcp.authoring.recipes import (
 
 # Reuse the real TPS61235PRWLR part (real symbol + RWL0009A footprint) from T2.
 from .test_sw_inner_layer import LIB_SYMBOLS, _register, _spec
+from tests.conftest import seeded_footprints
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
+
 
 _PIN_MAP = {"VIN": "3", "SW": "2", "VOUT": "9", "PGND": "1", "AGND": "5",
             "FB": "6", "CC": "4", "EN": "7", "INACT": "8"}
