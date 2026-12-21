@@ -186,17 +186,6 @@ def test_rotate_fails_loudly_when_the_model_comes_back_missing(board):
     assert "committed" in res["reason"]
 
 
-def test_set_layer_reads_back(board):
-    board(_Board(_footprint()))
-    res = ipc.set_footprint_layer("R7", "B.Cu", run_drc=False)
-    assert res["ok"], res.get("reason")
-    assert res["footprint_items"]["ok"] is True
-    assert res["footprint_items"]["models_after"] == [MODEL]
-
-
-def test_flip_fails_loudly_when_an_item_comes_back_missing(board):
-    board(_Board(_footprint(), drop_on_update="BoardTextBox"))
-    res = ipc.flip_footprint("R7", run_drc=False)
-    assert res["ok"] is False
-    assert res["footprint_items"]["lost"] == {
-        "BoardTextBox": {"before": 1, "after": 0}}
+# The layer-change and flip read-backs (``set_footprint_layer`` /
+# ``flip_footprint``) are in test_ipc_flip_424.py: since #424 both go through
+# KiCad's own flip, which this file's fake board does not have.

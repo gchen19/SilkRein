@@ -74,12 +74,20 @@ def ipc_rotate_footprint(reference: str, degrees: float, run_drc: bool = True,
 def ipc_flip_footprint(reference: str, run_drc: bool = True, batched: bool = False,
                        constraints_path: Optional[str] = None,
                        force: bool = False) -> dict:
-    """Toggle a footprint between F.Cu and B.Cu.
+    """Move a footprint to the other side of the board with KiCad's own flip.
 
-    ``constraints_path`` refuses fixed refs unless ``force=True``.
-    ``footprint_items`` counts the part's items by kind before and after; if
-    any went missing the result is ``ok: False`` though the change was
-    committed.
+    Needs KiCad 10.0.6 or newer (its FlipItems call). On an older KiCad the
+    call is refused before anything is committed: ``ok: False``,
+    ``refused: "flip_unsupported"``, ``committed: False``, ``needs_kicad``, and
+    a reason naming the KiCad found; flip the part in the PCB Editor instead.
+    It never just sets the layer field, which left pads and art on the old side.
+    Works in a batch. After the flip the part is read back: ``side_check``
+    confirms the footprint, every SMD pad's copper / mask / paste and every
+    silk / courtyard / fab item is on the new side and the pads were mirrored;
+    ``footprint_items`` counts its items by kind before and after. Either one
+    failing makes the result ``ok: False`` with what is wrong, though the
+    change was committed (undo it in KiCad). ``constraints_path`` refuses
+    fixed refs unless ``force=True``.
     """
     return ipc.flip_footprint(
         reference, run_drc=run_drc, batched=batched,
@@ -92,12 +100,13 @@ def ipc_set_footprint_layer(reference: str, layer: str, run_drc: bool = True,
                             batched: bool = False,
                             constraints_path: Optional[str] = None,
                             force: bool = False) -> dict:
-    """Move a footprint to the named copper layer (``"F.Cu"`` or ``"B.Cu"``).
+    """Put a footprint on ``"F.Cu"`` or ``"B.Cu"``.
 
+    The other side is a flip: exactly ``ipc_flip_footprint`` (KiCad 10.0.6+,
+    refused before any commit on an older KiCad, same ``side_check`` and
+    ``footprint_items`` read-back). The side it is already on is a no-op
+    (``changed: False``, nothing committed); any other layer is refused.
     ``constraints_path`` refuses fixed refs unless ``force=True``.
-    ``footprint_items`` counts the part's items by kind before and after; if
-    any went missing the result is ``ok: False`` though the change was
-    committed.
     """
     return ipc.set_footprint_layer(
         reference, layer, run_drc=run_drc, batched=batched,
