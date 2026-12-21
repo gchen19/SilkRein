@@ -12,6 +12,8 @@ import math
 import shutil as _shutil
 from pathlib import Path
 
+from silkroute.core import sexpr
+
 from .farfield import lambda0_mm
 from .ifa_depth import check_layout_depth
 
@@ -866,7 +868,8 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
                 f'(fill yes) (layer "{layer}") (net {net}) (uuid "{u(tag)}"))')
 
     def prop(name, value, layer="F.Fab", hide=True, at="0 0 0"):
-        return (f'\t\t(property "{name}" "{value}" (at {at}) (layer "{layer}")'
+        return (f'\t\t(property {sexpr.quote(name)} {sexpr.quote(value)}'
+                f' (at {at}) (layer "{layer}")'
                 + (" (hide yes)" if hide else "")
                 + f' (uuid "{u("prop/" + name)}") '
                 f'(effects (font (size 1 1) (thickness 0.15))))')
@@ -906,7 +909,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
     def r(v: float) -> float:
         return round(float(v), 6)
     footprint = [
-        f'\t(footprint "{fp_id}"',
+        f'\t(footprint "{sexpr.escape(fp_id)}"',
         '\t\t(layer "F.Cu")',
         f'\t\t(uuid "{u("antenna")}")',
         "\t\t(at 0 0)",

@@ -626,18 +626,19 @@ _tool_profiles.install(mcp, _tool_profiles.ACTIVE)
 
 
 def _resolve_sch_pcb(project_path: str) -> tuple[Optional[Path], Optional[Path]]:
+    """``(schematic, board)`` for a project path; ``None`` for one not there. The
+    schematic is the one ``origin_schematic`` finds, so a routed board reads the
+    sheet it was routed from (#194)."""
+    from silkroute.core.schematic import origin_schematic
     p = Path(project_path)
     if p.suffix == ".kicad_pro":
-        stem_dir = p.parent / p.stem
-        sch = p.with_suffix(".kicad_sch")
         pcb = p.with_suffix(".kicad_pcb")
-        return (sch if sch.exists() else None, pcb if pcb.exists() else None)
+        return (origin_schematic(p), pcb if pcb.exists() else None)
     if p.suffix == ".kicad_sch":
         pcb = p.with_suffix(".kicad_pcb")
         return (p, pcb if pcb.exists() else None)
     if p.suffix == ".kicad_pcb":
-        sch = p.with_suffix(".kicad_sch")
-        return (sch if sch.exists() else None, p)
+        return (origin_schematic(p), p)
     raise ValueError(f"Unrecognized KiCad file type: {p}")
 
 

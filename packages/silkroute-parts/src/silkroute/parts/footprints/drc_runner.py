@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
 from silkroute.parts.footprints.parse import Pad, parse_kicad_mod
 from silkroute.parts.footprints.shared_pads import may_coincide, pad_signals
 
@@ -107,9 +108,9 @@ def _pad_to_sexpr(pad: Pad, net_id: int, net_name: str) -> str:
         else ""
     )
     return (
-        f'  (pad "{pad.number}" {pad_type} {shape} '
+        f'  (pad "{sexpr.escape(pad.number)}" {pad_type} {shape} '
         f'(at {px} {py}) (size {sx} {sy}){drill} '
-        f'(layers {layers_quoted}) (net {net_id} "{net_name}"))'
+        f'(layers {layers_quoted}) (net {net_id} "{sexpr.escape(net_name)}"))'
     )
 
 

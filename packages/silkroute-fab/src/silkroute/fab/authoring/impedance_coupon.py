@@ -316,7 +316,7 @@ class _Board:
             f'\t\t(uuid "{_uuid(seed)}")\n'
             f"\t\t(at {x:.4f} {y:.4f})\n"
             f"\t\t(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)\n"
-            f'\t\t(property "Reference" "{ref}"\n'
+            f'\t\t(property "Reference" "{sexpr.escape(ref)}"\n'
             f"\t\t\t(at 0 0 0)\n"
             f'\t\t\t(layer "F.Fab")\n'
             f"\t\t\t(hide yes)\n"
@@ -499,10 +499,10 @@ def render_coupon(source: Path, classes: list[CouponClass], *, length_mm: float,
         "(kicad_pcb", "\t(version 20241229)", '\t(generator "kicad_mcp")',
         '\t(generator_version "9.0")',
         f"\t(general\n\t\t(thickness {float(thickness):g})\n\t\t(legacy_teardrops no)\n\t)",
-        f'\t(paper "{paper}")', _layers_block(copper),
+        f'\t(paper "{sexpr.escape(paper)}")', _layers_block(copper),
         "\t(setup\n" + dumps(stackup_node, 2) + "\n\t\t(pad_to_mask_clearance 0)\n\t)",
     ]
-    nets = [f'\t(net {k} "{name}")' for k, name in enumerate(board.nets)]
+    nets = [f'\t(net {k} "{sexpr.escape(name)}")' for k, name in enumerate(board.nets)]
     text = "\n".join([*head, *nets, *board.blocks, edge, ")"]) + "\n"
     rec = {"size_mm": [round(width, 3), round(height, 3)], "copper_layers": copper,
            "plane_layers": plane_layers, "probe_pads": board.n_pads,

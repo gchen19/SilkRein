@@ -498,7 +498,9 @@ def test_vscore_panel_keeps_one_comments_layer_row(tmp_path: Path):
     """#109: a source board that already enables Cmts.User got a second row."""
     src = _toy_pcb(tmp_path, name="cm")
     row = '(19 "Cmts.User" user "User.Comments")'
-    src.write_text(src.read_text().replace("(layers\n", f"(layers\n    {row}\n", 1))
+    if row not in src.read_text():      # since #105 an emitted board has the row
+        src.write_text(src.read_text().replace("(layers\n", f"(layers\n    {row}\n", 1))
+    assert src.read_text().count(row) == 1
     r = panelize(src, tmp_path / "cm-panel.kicad_pcb",
                  {"rows": 1, "cols": 2, "gap_mm": 0, "break_method": "v_score",
                   "fab_profile": JLC})

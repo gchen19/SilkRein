@@ -160,6 +160,11 @@ def check_voltage_mismatch_tool(project_path: str) -> dict:
     Flags nets where endpoint components are powered from rails at different
     nominal voltages (e.g. a 3.3V GPIO driving a 1.8V-only input). I²C/SPI/SWD
     bidirectional buses are downgraded to warnings by default.
+
+    A part with several supplies is compared by its I/O supply where the pin
+    names say which it is (IOVDD, VDDIO, VIO; a VCCA/VCCB translator per
+    side). Where they do not, a net that fits one supply and not another is
+    in ``undecided`` (not a violation): check which supply drives that pin.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)

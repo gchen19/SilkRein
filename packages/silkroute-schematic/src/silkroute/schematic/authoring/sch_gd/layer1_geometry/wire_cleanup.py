@@ -38,6 +38,7 @@ from typing import Optional
 from ..ir import Geometry, WireSeg
 from ..wire_stage import maze_route_clean
 from .escape_candidates import _GRID_MM, _escape_candidates  # (SR-2434: moved out)
+from .foreign_pin_touch import foreign_pin_count
 from .maze_router import maze_obstacles
 from .pin_retrace import retrace_count
 from .routing import _candidates, _is_clear, _segments_cross_interior, _twinned, _vets_ship_variants
@@ -1364,7 +1365,8 @@ def resolve_pin_text_grazes(
 
 def orthogonalize_wires(geometry: Geometry, obstacles: Optional[list] = None,
                         avoid_segs: Optional[list] = None,
-                        pin_outward_at: dict | None = None) -> int:
+                        pin_outward_at: dict | None = None,
+                        pin_net_at: dict | None = None) -> int:
     """Rewrite any DIAGONAL wire segment as an orthogonal L-dogleg. LAST actor.
 
     Schematic wires are Manhattan (axis-aligned) by hard convention — a diagonal
@@ -1398,6 +1400,10 @@ def orthogonalize_wires(geometry: Geometry, obstacles: Optional[list] = None,
     ``retrace`` term just under ``diff_overlap``: a dogleg whose end leaves a pin
     tip back INTO the pin (the corner on the pin line — ``wire_along_own_pin``)
     loses the tie it used to win on candidate order. Without the map the term is 0.
+
+    ``pin_net_at`` (#202, tip rounded to 3 dp → net name) adds the ``foreign_pin``
+    term, ranked FIRST: a dogleg whose corner or leg lands on another net's pin tip
+    is a short (KiCad bonds the wire to the pin). Without the map the term is 0.
     """
     obstacles = obstacles or []
 
@@ -1437,8 +1443,10 @@ def orthogonalize_wires(geometry: Geometry, obstacles: Optional[list] = None,
                 if on != w.net
                 and _collinear_overlap_len((s[0], s[1]), (oa, ob)) > 0.1)
             retrace = retrace_count(cand, pin_outward_at)
-            # clear > no foreign-net doubling > not back into a pin > few-crossings > simple
-            key = (body_cut, diff_overlap, retrace, cross, len(cand))
+            foreign_pin = foreign_pin_count(cand, w.net, pin_net_at)
+            # no short > clear > no foreign-net doubling > not back into a pin
+            # > few-crossings > simple
+            key = (foreign_pin, body_cut, diff_overlap, retrace, cross, len(cand))
             if best_key is None or key < best_key:
                 best, best_key = cand, key
         pts = ([best[0]]

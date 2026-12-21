@@ -192,7 +192,8 @@ def export(
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = (sch or pcb).stem if (sch or pcb) else "project"
+    # #194: the board's own stem — a routed board's schematic is its origin's.
+    stem = (pcb or sch).stem if (pcb or sch) else "project"
 
     results: dict[str, dict] = {}
     for kind in kinds:
