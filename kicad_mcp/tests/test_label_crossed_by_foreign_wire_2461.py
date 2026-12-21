@@ -72,8 +72,8 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     # (lt8640 VIN, the SR-2857 entry, left with #129: the re-pick
     # {decap_anchor, fb_divider, open_lanes, pin_anchor} draws no stub leg
     # through the label.)
-    ("ltm4644", "VOUT3", (113.03, 118.11)),
-    ("ltm4644", "VOUT3", (113.03, 120.65)),
+    # (ltm4644's two VOUT3 crossings left with #443: the decap_fan_out lever lays
+    # the VOUT caps out in rows past the name column, and no run passes the labels.)
     ("tps546c25", "VPULL", (127.0, 133.35)),
     # SR-2985 — the SAME four crossings, 1.27 mm to the left, not new ones: four
     # labels went back to their pins and took their slide stubs with them, the
@@ -83,7 +83,8 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     ("tps59124", "PGOOD1", (148.59, 143.51)),
     ("tps59124", "PGOOD1", (148.59, 146.05)),
     ("tps59124", "TRIP2", (102.87, 110.49)),
-    ("tps61088", "VOUT", (163.83, 115.57)),
+    # (tps61088 VOUT left with #443: the pick moved — decap_fan_out, then pin_pose /
+    # open_lanes — and no foreign run passes the label.)
 })
 
 #: The ``good_placement`` sheets that carry the kind, and how many crossings.
@@ -333,9 +334,10 @@ def _svg_ink(sch: Path, out: Path) -> list[tuple[str, float, float, float, float
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
-# SR-3292's trunk pass cleared every crossing on tps65263 and usb_front_end_c; the
-# oracle needs crossings to agree on, so it reads the densest sheets left.
-@pytest.mark.parametrize("fixture", ["tps59124", "ltm4644", "bq25622_charger"])
+# SR-3292's trunk pass cleared every crossing on tps65263 and usb_front_end_c, and
+# #443 the two on ltm4644; the oracle needs crossings to agree on, so it reads the
+# densest sheets left.
+@pytest.mark.parametrize("fixture", ["tps59124", "bq25622", "bq25622_charger"])
 def test_the_model_agrees_with_the_svg_ink_oracle(fixture, canon, tmp_path, monkeypatch):
     """Swap the modelled ink box for the glyph strokes ``kicad-cli sch export
     svg`` draws and ask the same question: the same crossings, on the three

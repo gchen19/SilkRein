@@ -60,7 +60,9 @@ _HALF_GRID_LEDGER = {
     # now {align_decaps, decap_anchor, derake_body_ride}, which channels like
     # main's does, so this fixture reads 4 again. Re-measured 2026-09-21 on the
     # merge with SR-1709, not inherited from either side.
-    "tps61088": 4,
+    # #443: 4 -> 0. Not a router change — the pick moved (the decap_fan_out lever,
+    # then pin_pose / open_lanes), and that layout's wires land on-grid.
+    "tps61088": 0,
     "tps61235": 4,
     # SR-2580: 4 -> 0. Not a router change — the SR-126 guard now judges the sheet
     # emit_shipped writes, refuses {connection_aware_orient, fb_divider,
