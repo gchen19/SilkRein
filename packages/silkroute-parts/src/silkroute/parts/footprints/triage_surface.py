@@ -14,6 +14,11 @@ from silkroute.parts.footprints.triage_attributes import (
 from silkroute.parts.footprints.triage_checks import (
     evaluate_candidate,
 )
+from silkroute.parts.footprints.triage_datasheet import (
+    apply_datasheet_checks,
+    datasheet_fields,
+    load_tables,
+)
 from silkroute.parts.footprints.triage_model import (
     PartRequirement,
 )
@@ -124,6 +129,7 @@ def triage_parts(
     ranking: str = "lexicographic",
     weights: dict | None = None,
     alternates_for: dict | None = None,
+    electrical_characteristics: Any = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -157,6 +163,12 @@ def triage_parts(
     footprint_compatible / functional / no against it by
     :func:`~silkroute.parts.footprints.alternates.find_alternates`, with the
     spec's constraints as the parameter requirement (#461).
+
+    ``electrical_characteristics`` (#462) is a directory or file of
+    ``kicad_mcp.electrical_characteristics/1`` tables, a parsed table, or a
+    list of those: a candidate with a table has its fields read from it
+    (:mod:`.triage_datasheet`), every entry carries ``field_sources``, and the
+    result a ``datasheet`` summary.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -219,15 +231,17 @@ def triage_parts(
                             if k in meta})
         candidates = listings
 
+    ec_tables, ec_problems = (load_tables(electrical_characteristics)
+                              if electrical_characteristics is not None else ([], []))
     entries: list[dict] = []
     for c in candidates:
         cand = _candidate_to_dict(c)
         fields = extract_fields(req.part_class, cand)
-        entries.append({
-            "candidate": cand,
-            "fields": fields,
-            "evaluation": evaluate_candidate(req, cand, fields),
-        })
+        fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        evaluation = apply_datasheet_checks(
+            req, evaluate_candidate(req, cand, fields), fields, field_sources)
+        entries.append({"candidate": cand, "fields": fields,
+                        "field_sources": field_sources, "evaluation": evaluation})
 
     partition: dict[str, list[dict]] = {"meets": [], "marginal": [], "fails": []}
     for e in entries:
@@ -239,7 +253,8 @@ def triage_parts(
 
     def _entry_dict(e: dict) -> dict:
         return {"candidate": e["candidate"],
-                "evaluation": e["evaluation"].to_dict()}
+                "evaluation": e["evaluation"].to_dict(),
+                "field_sources": e["field_sources"]}
 
     survivors, whys, extras, ranking_meta = _order_survivors(
         survivors, req, priorities, ranking, weights)
@@ -279,6 +294,8 @@ def triage_parts(
         **({"source": source_meta} if source_meta else {}),
         **({"alternates": _alternates(alternates_for, entries, req)}
            if alternates_for is not None else {}),
+        **({"datasheet": _datasheet_summary(entries, ec_tables, ec_problems)}
+           if electrical_characteristics is not None else {}),
     }
 
 
@@ -288,3 +305,20 @@ def _alternates(original: dict, entries: list[dict],
 
     return find_alternates(original, [e["candidate"] for e in entries],
                            part_class=req.part_class, requirement=req)
+
+
+def _datasheet_summary(entries: list[dict], tables: list, problems: list[str]) -> dict:
+    """Which candidates read datasheet values, and from which tables."""
+    used: dict[str, list[str]] = {}
+    for e in entries:
+        fields = sorted(f for f, s in e["field_sources"].items()
+                        if s.get("source") == "datasheet")
+        if fields:
+            used[str(e["candidate"].get("mpn") or "?")] = fields
+    unreviewed = sorted({s["mpn"] for e in entries for s in e["field_sources"].values()
+                         if s.get("source") == "datasheet" and not s.get("reviewed")})
+    return {"tables": len(tables), "problems": problems, "fields_by_candidate": used,
+            **({"warning": "values from an unreviewed datasheet extraction (LLM) are "
+                           "in use for " + ", ".join(unreviewed) + "; read the table "
+                           "and set \"reviewed\": true once checked"}
+               if unreviewed else {})}

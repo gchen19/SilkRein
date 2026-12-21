@@ -477,6 +477,7 @@ def triage_parts(
     ranking: str = "lexicographic",
     weights: dict | None = None,
     alternates_for: dict | None = None,
+    electrical_characteristics_dir: str | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
     meets/marginal/fails partition + ranked shortlist (issue SR-89).
@@ -495,18 +496,14 @@ def triage_parts(
     (default 10%) or missing the constrained field — missing data never
     silently passes. Every reject carries its violated constraint(s).
 
-    ``candidates`` are PartListing-shaped dicts (e.g. ``find_parts``
-    listings) — fully offline. When omitted, a distributor keyword search
-    derived from the spec supplies them. ``source`` selects that backend:
-    ``"digikey"`` (needs ``DIGIKEY_CLIENT_ID`` + ``DIGIKEY_CLIENT_SECRET``)
-    or ``"mouser"`` (needs ``MOUSER_API_KEY``); missing creds return a
-    structured error.
+    ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
+    offline. When omitted, a keyword search from the spec supplies them via
+    ``source``: ``"digikey"`` (``DIGIKEY_CLIENT_ID`` + ``_SECRET``) or
+    ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
 
-    ``part_class`` is data-driven (``ldo`` | ``buck`` | ``mlcc`` |
-    ``resistor`` | ``opamp`` | ``adc``). The ``availability`` floor also
-    accepts an ``active_or_nrnd`` lifecycle (NRND acceptable), an optional
-    ``max_unit_price`` cap (over-price candidates fail), and an optional
-    ``max_moq`` cap on the minimum order quantity.
+    ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
+    | ``adc``. ``availability`` also takes an ``active_or_nrnd`` lifecycle, a
+    ``max_unit_price`` cap and a ``max_moq`` cap on minimum order quantity.
 
     ``ranking``: ``"lexicographic"`` (default: priorities in turn),
     ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
@@ -517,12 +514,15 @@ def triage_parts(
     Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
     evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
     ``rationale``. ``alternates_for`` (a part) adds ``find_alternates``.
+    ``electrical_characteristics_dir``: datasheet tables (#462) replace
+    distributor fields (``field_sources``, ``datasheet``).
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
     return _triage_parts(spec, candidates, limit=limit, source=source,
                          ranking=ranking, weights=weights,
-                         alternates_for=alternates_for)
+                         alternates_for=alternates_for,
+                         electrical_characteristics=electrical_characteristics_dir)
 
 
 @mcp.tool()

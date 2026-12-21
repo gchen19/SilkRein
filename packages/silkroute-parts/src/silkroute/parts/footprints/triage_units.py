@@ -57,6 +57,8 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     # magnitude compares fine, negatives allowed) and serial/air data rate in
     # bit/s. "8dBm" → 8 dBm; "-95dBm" → -95 dBm; "2Mbps" → 2e6 bps.
     ("dBm", "DBM", 1.0),
+    # Rejection ratios (PSRR / CMRR) from a datasheet table (#462).
+    ("dB", "DB", 1.0),
     ("bps", "BPS", 1.0),
     ("bps", "BIT/S", 1.0),
 )
@@ -68,7 +70,7 @@ _UNIT_ALIASES = tuple(sorted(_UNIT_ALIASES, key=lambda t: (-len(t[1]), t[1])))
 class Quantity:
     """A parsed physical quantity in its canonical unit.
 
-    ``unit`` is one of ``V A ohm F Hz W % mm degC V/us V/sqrtHz dBm bps`` or
+    ``unit`` is one of ``V A ohm F Hz W % mm degC V/us V/sqrtHz dBm dB bps`` or
     ``""`` (dimensionless). ``value`` is already scaled: ``parse_quantity("300mV")``
     → ``Quantity(0.3, "V")``. Memory sizes parse to a *dimensionless* Quantity
     whose magnitude is in KB (the field name carries the unit, e.g. ``flash_kb``).
