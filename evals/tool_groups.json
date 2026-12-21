@@ -51,6 +51,7 @@
       "label": "Verify / render / export",
       "tools": [
         "check_pinmux",
+        "design_review",
         "enhanced_erc_report",
         "ensure_project_file",
         "export",
