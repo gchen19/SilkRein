@@ -258,6 +258,10 @@ def build_pcb(
     warnings_out.extend(
         f"{s['net']} necktie slot poured as a notched slot: {s['detail']}"
         for s in pour_skipped if s.get("reason") == "slot-tie-not-isolated")
+    warnings_out.extend(
+        f"{s['net']} split tie runs over the main region, so the regions meet at its "
+        f"edge, not the tie pad: "
+        f"{s['detail']}" for s in pour_skipped if s.get("reason") == "split-tie-not-isolated")
 
     (silk_pin_label_count, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
         place_board=place_board, circuit=circuit, lines=lines, per_part_pad_nets=per_part_pad_nets,
