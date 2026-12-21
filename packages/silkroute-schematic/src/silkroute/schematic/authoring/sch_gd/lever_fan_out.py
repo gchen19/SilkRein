@@ -11,7 +11,9 @@ intrusions without more SOFT findings (and, through the registry's guard, withou
 LETHAL / HARD or a visual short more).
 
 The count is read in the candidate frame — the selector's serialization
-(``scoring._serialized_lex``'s ``paper="A4"`` sheet), on a private copy of the geometry.
+(``scoring._serialized_lex``'s ``paper="A4"`` sheet), on a private copy of the geometry —
+and on the sheet the combo ships (:func:`shipped_count`); both must show an intrusion for
+the lever to fire, and both must drop for it to be kept.
 """
 from __future__ import annotations
 
@@ -51,24 +53,43 @@ def strip_count(build) -> int:
     return n
 
 
+def shipped_count(ctx, combo) -> int | None:
+    """Pin-name strip intrusions on the sheet ``combo`` SHIPS (``ship_guard``'s shipped
+    text: the full-default build, the ship step and every ship-frame rung, the caption
+    repair included). ``None`` when it cannot be built."""
+    from .pin_label_strip import text_intrusions
+    from .ship_guard import SHIPPED_TEXT_CACHE, _key, shipped_diag_lex
+    if shipped_diag_lex(ctx.spec, combo) is None:
+        return None
+    text = SHIPPED_TEXT_CACHE.get(_key(ctx.spec, combo))
+    return None if text is None else len(text_intrusions(text))
+
+
 def trigger(ctx, chosen) -> bool:
     """The chosen build is not fanned yet, the spec has a capacitor, and something is
-    drawn in a pin-name strip."""
+    drawn in a pin-name strip — in the candidate frame (cheap, first) and on the sheet
+    it ships (the candidate frame also counts captions the ship frame redraws or the
+    caption repair moves: measured, the lever then re-laid qspi_flash_bootsel and
+    timer_555_pwm for nothing their shipped sheets carry)."""
     if chosen[0].get(FLAG):
         return False
     if not any(getattr(p, "ref", "").upper().startswith("C") for p in ctx.circuit.parts):
         return False
-    return strip_count(chosen) > 0
+    return strip_count(chosen) > 0 and (shipped_count(ctx, chosen[0]) or 0) > 0
 
 
 def improves(ctx, cand, chosen) -> bool:
-    """Strictly fewer strip intrusions, no more SOFT findings in the selector lex, and
+    """Strictly fewer strip intrusions in the candidate frame AND on the shipped sheet,
+    no more SOFT findings in the selector lex, and
     no LETHAL / HARD more on the sheet the candidate SHIPS under the ink lens
     (``ship_guard.shipped_ink_lex``, the eye's lens). The selector's frame is blind to
     the reporter kinds a re-laid sheet trades into (a label struck by its own wire, a
     wire across a lead): measured on #443's selection arms, a pick moved by the strip
     count alone gained them on 2 sheets in each tier. Unmeasurable declines."""
     if not (strip_count(cand) < strip_count(chosen) and cand[3][2] <= chosen[3][2]):
+        return False
+    sc, sh = shipped_count(ctx, cand[0]), shipped_count(ctx, chosen[0])
+    if sc is None or sh is None or sc >= sh:
         return False
     from .ship_guard import shipped_ink_lex
     c, h = shipped_ink_lex(ctx.spec, cand[0]), shipped_ink_lex(ctx.spec, chosen[0])

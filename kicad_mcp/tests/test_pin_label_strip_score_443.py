@@ -175,6 +175,8 @@ def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     from silkroute.schematic.authoring.sch_gd import lever_fan_out as fo
     counts = {"a": 3, "b": 1, "c": 3}
     monkeypatch.setattr(fo, "strip_count", lambda build: counts[build[1]])
+    shipped = {"a": 2, "b": 1, "c": 2, "h": 1}
+    monkeypatch.setattr(fo, "shipped_count", lambda ctx, combo: shipped.get(combo.get("k", "a")))
     caps = SimpleNamespace(circuit=SimpleNamespace(parts=[SimpleNamespace(ref="C1")]))
     no_caps = SimpleNamespace(circuit=SimpleNamespace(parts=[SimpleNamespace(ref="R1")]))
     chosen = ({}, "a", 0.0, (0, 0, 5, 3))
@@ -183,6 +185,8 @@ def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     assert not fo.trigger(caps, ({fo.FLAG: True}, "a", 0.0, (0, 0, 5, 3)))
     counts["z"] = 0
     assert not fo.trigger(caps, ({}, "z", 0.0, (0, 0, 0, 0)))
+    shipped["q"] = 0       # an intrusion the candidate frame draws and the ship does not
+    assert not fo.trigger(caps, ({"k": "q"}, "a", 0.0, (0, 0, 5, 3)))
     from silkroute.schematic.authoring.sch_gd import ship_guard
     ink = {"b": (0, 1, 4, 4), "a": (0, 1, 9, 9), "h": (0, 2, 0, 0)}
     monkeypatch.setattr(ship_guard, "shipped_ink_lex",
@@ -195,3 +199,6 @@ def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     counts["h"] = 1
     assert not fo.improves(caps, ({"k": "h"}, "h", 0.0, (0, 0, 2, 0)), chosen)   # ink HARD up
     assert not fo.improves(caps, ({"k": "x"}, "b", 0.0, (0, 0, 2, 0)), chosen)   # unmeasured
+    shipped["s"] = 2       # fewer in the candidate frame, as many on the shipped sheet
+    ink["s"] = (0, 0, 0, 0)
+    assert not fo.improves(caps, ({"k": "s"}, "b", 0.0, (0, 0, 2, 0)), chosen)

@@ -16,7 +16,8 @@ discipline:
   this serialize will emit); a sheet with no caption in a strip is byte-identical;
 * **move text only** — a new ``ann_overrides`` anchor; no body, wire, glyph or label moves;
 * **score-gated accept** — a candidate is kept only when the strip count strictly drops
-  and the scorer's ``(lethal, HARD, SOFT)`` does not rise, so it cannot buy a defect the
+  and no tier of the scorer's lex rises (COSMETIC included: the corpus soft/cosmetic
+  floor ratchets it, and a caption moved onto a sub-threshold graze is not a win), so it cannot buy a defect the
   scorer sees; a candidate that would sit nearer a foreign body than its own (it would read
   as that part's caption) or inside another strip is not tried.
 
@@ -114,7 +115,7 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
                         detect_wire_body_lethal=True, detect_overlay_short=True,
                         detect_annotation_stack=True, detect_ink_overlaps=True,
                         detect_text_eclipse=True, detect_wire_through_caption=True)
-        return pool, sc.lex_tuple()[:3], detect_strip_intrusions(pool)
+        return pool, sc.lex_tuple(), detect_strip_intrusions(pool)
 
     pool, cur_lex, hits = measure(ann_overrides)
     targets: list = []
@@ -222,7 +223,7 @@ def _walk_pair(p, ref, bb, occ, ann_overrides, measure, cur, strip_boxes, bodies
 def _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure, cur,
           strip_boxes, bodies, helpers):
     """One caption's bounded candidate walk; keeps the first candidate that takes a
-    strip intrusion off the sheet without raising ``(lethal, HARD, SOFT)``. Returns the
+    strip intrusion off the sheet without raising any tier of the lex. Returns the
     new ``(lex, strip count)``, or ``None`` with ``ann_overrides`` untouched."""
     side_candidates, rect_overlap_area, ship_prop_box = helpers
     cur_lex, cur_n = cur
