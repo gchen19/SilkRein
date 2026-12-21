@@ -791,7 +791,7 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
     from silkroute.route.autorouter.orchestrator import default_routed_path
     from silkroute.route.autorouter.route_verdict import stamp_clean_verdict
     result = route_with_derived_rules(
-        lambda src, dst: autoroute(src, out_pcb=dst, derived_rules=False, **kw),
+        lambda src, dst: autoroute(src, out_pcb=dst, **kw),
         pcb_path, out_pcb or str(default_routed_path(pcb_path)), verify=kw["verify"],
         engine=kw["engine"], best_arms=kw["best_arms"])
     if result is None:
@@ -1101,7 +1101,7 @@ def autoroute(
     if pre and pre["refused"]:
         return stamp_clean_verdict(_pf.refusal(pcb_path, pre))
     backend = FreeroutingJarBackend()
-    kw = {"placement_preflight": "off",
+    kw = {"placement_preflight": "off", "derived_rules": False,
           "passes": passes, "timeout_s": timeout_s, "verify": verify,
           "cooperative": cooperative, "route_nets": route_nets,
           "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
@@ -1113,7 +1113,6 @@ def autoroute(
         return derived
     if fanout:
         from silkroute.route.autorouter.fanout_stage import route_fanned
-        kw["derived_rules"] = False
         fanned = route_fanned(
             lambda src, dst: autoroute(src, out_pcb=dst, **kw), pcb_path,
             out_pcb or str(_default_routed_path(pcb_path)), fanout=fanout,
