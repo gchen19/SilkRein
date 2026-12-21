@@ -65,9 +65,11 @@ def test_default_is_lexicographic_and_unchanged():
     assert res["counts"] == {"candidates": 5, "meets": 4, "marginal": 1,
                              "fails": 0}
     assert _mpns(res) == ["OPA-A", "OPA-B", "OPA-B2", "OPA-C", "OPA-D"]
-    # the default output carries none of the new keys
+    # the default output carries none of the ranking keys (``field_sources`` is
+    # #462's, on every entry in the bundle)
     assert "ranking" not in res
-    assert all(set(r) == {"candidate", "evaluation", "rank", "why_over_next"}
+    assert all(set(r) - {"field_sources"}
+               == {"candidate", "evaluation", "rank", "why_over_next"}
                for r in res["ranked"])
     assert _row(res, "OPA-A")["why_over_next"] == (
         "better input_offset_voltage than OPA-B (0.0001 V vs 0.0003 V)")
