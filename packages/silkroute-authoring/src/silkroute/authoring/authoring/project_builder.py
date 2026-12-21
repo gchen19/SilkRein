@@ -20,6 +20,7 @@ from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkroute.authoring.authoring.drawn_edits_report import reports_drawn_edits
 from silkroute.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkroute.authoring.authoring.ground_pour_default import with_default_pour_spec
 from silkroute.authoring.authoring.project_builder_options import (
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
 
 
 @symbol_snapshot()
+@reports_drawn_edits                     # #494: the sheet edits a rebuild redrew
 def build_project(
     spec: dict | CircuitSpec,
     out_dir: Path | str,
