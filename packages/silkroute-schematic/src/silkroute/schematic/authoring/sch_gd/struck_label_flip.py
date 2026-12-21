@@ -244,6 +244,11 @@ def _ship_label_flip(spec, res, diag):
         driven = getattr(res, "driven_power_nets", frozenset())
         flip_struck_labels(res.geometry, res.parts, res.catalog, circuit,
                            driven_power_nets=driven, diag=diag)
+        # #438: a struck label whose flip a rail glyph's footprint blocks gets
+        # that glyph moved further out along its stub, and is flipped with it.
+        from .glyph_clear_for_flip import clear_glyphs_for_flips
+        clear_glyphs_for_flips(res.geometry, res.parts, res.catalog, circuit,
+                               driven_power_nets=driven, diag=diag)
         # SR-2419: the in-body labels whose flip was refused are re-posed (turned
         # at the tip or slid out along the pin), under the same rules.
         from .label_repose import repose_in_body_labels
