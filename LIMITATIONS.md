@@ -1206,13 +1206,29 @@ is brittle, and what to revisit.
   (unvalidated against the subckt), and `PartSpec.spice` does **not**
   round-trip through `extract_spec`.
 - ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
-- **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587) —
-  what it does not cover.** (1) *Passives only*: top-level R / L / C device
-  lines with a plain numeric value vary; source values, semiconductor model
-  parameters, op-amp offsets, temperature and ageing do not, and a value
-  written as a `{param}` expression is reported under `held`, not varied
-  (RKM infix `4k7` is read since SR-2615). (2) *Tolerances are per-part and independent*: no
-  tracking between parts of one reel, no network-resistor ratio matching.
+- **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587,
+  #467) — what it does not cover.** (1) *What varies*: top-level R / L / C
+  device lines with a plain numeric value, and — since #467, only when
+  declared in `error_terms` — op-amp input offset and its drift, input bias
+  and offset current, a reference's initial tolerance and tempco, and R / L
+  / C tempco (`spice_error_terms.py`). Offset and bias reach the circuit as
+  injected sources (`VOS_<ref>` in series with the + input, `IBP_` / `IBN_`
+  to ground), never as edits to the vendor model. Every term is a ± range
+  (the datasheet max, sign unknown); a drift term's range is
+  `coefficient × |T - 25 °C|`, so `temperatures_c` widens the bounds but
+  never moves the nominal — a systematic, signed drift is not modelled, and
+  the run's `.temp T` also moves whatever the vendor models themselves model
+  (a resistor written with `tc1=` would count twice). Still NOT varied:
+  ageing / long-term drift, bias-current drift (state `ib_a` at the hottest
+  temperature), offset that follows common-mode or supply (CMRR / PSRR),
+  noise, semiconductor model parameters, other source values, and a value
+  written as a `{param}` expression (reported under `held`; RKM infix `4k7`
+  is read since SR-2615). An op-amp instance on a `+` continuation line, or
+  of a letter other than X / E / G, is refused. The contributor `budget`
+  (worst case only) is first-order: each term's half swing from its
+  one-at-a-time probe, root-sum-squared and summed. (2) *Tolerances are
+  per-part and independent*: no tracking between parts of one reel, no
+  network-resistor ratio matching, no correlation between error terms.
   (3) *Defaults are an assumption*: a part with neither an explicit
   tolerance nor `ratings.tolerance_pct` runs at R 1 % / C 10 % / L 20 % and
   is named in `defaulted`; a `.kicad_sch` carries no tolerance field the
