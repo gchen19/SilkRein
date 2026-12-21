@@ -225,10 +225,14 @@ class BuildResult:
     kicad_mod_bytes: Optional[bytes] = None
     error: Optional[str] = None
     warnings: list[str] = field(default_factory=list)
+    # Set when the lands were calculated from a package drawing (issue #463):
+    # :func:`.land_pattern_calc.apply_package_drawing`'s report.
+    land_pattern: dict | None = None
 
     def to_dict(self) -> dict:
         return {
             "ok": self.ok,
+            "land_pattern": self.land_pattern,
             "warnings": list(self.warnings),
             "path": str(self.path) if self.path else None,
             "family_matched": self.family_matched,
@@ -275,6 +279,12 @@ def build_footprint_from_extraction(
     """
     fam_canon = _normalize_family(extraction.package_family)
     prefix = _family_prefix(fam_canon)
+    from silkroute.parts.extraction import land_pattern_calc as lpc
+    try:
+        extraction, land = lpc.apply_package_drawing(extraction, fam_canon)
+    except lpc.LandPatternError as exc:
+        return BuildResult(ok=False, family_canonical=fam_canon,
+                           error=f"land-pattern calculation failed: {exc}")
 
     # ``family_matched`` is the human label for *what dispatcher fired*. Most
     # dispatchers route by prefix (SOIC, DIP, QFN, LQFP) so the prefix IS the
@@ -303,7 +313,7 @@ def build_footprint_from_extraction(
             fp = _dispatch_to220(extraction, fam_canon)
         elif fam_canon in _TO252_FAMILIES:
             fp = _dispatch_to252(extraction, fam_canon)
-        elif prefix in _SOIC_PREFIXES:
+        elif prefix in _SOIC_PREFIXES or (land and land["layout"] == "dual_row"):
             fp = _dispatch_soic(extraction, fam_canon)
         elif prefix in _DIP_PREFIXES:
             fp = _dispatch_dip(extraction, fam_canon)
@@ -392,6 +402,7 @@ def build_footprint_from_extraction(
         family_canonical=fam_canon,
         kicad_mod_bytes=written.read_bytes(),
         warnings=warnings,
+        land_pattern=land,
     )
 
 

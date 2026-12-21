@@ -236,6 +236,10 @@ class GeneratePartResult:
     # ``ok`` is True iff no failing check was found. This is in ADDITION to
     # the flattened human-readable lines in ``warnings``.
     compliance: Optional[dict] = None
+    # Issue #463: set when the datasheet printed no land pattern and the lands
+    # were calculated from its package drawing per IPC-7351 — density level,
+    # every input, each fillet achieved (``land_pattern_calc`` report).
+    land_pattern: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -265,4 +269,5 @@ class GeneratePartResult:
             "fidelity": self.fidelity,
             "banks": self.banks,
             "compliance": self.compliance,
+            "land_pattern": self.land_pattern,
         }
