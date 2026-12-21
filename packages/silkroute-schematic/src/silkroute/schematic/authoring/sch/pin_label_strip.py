@@ -28,12 +28,12 @@ re-lay (``sch_gd.declared_motif_steer``) rejects a re-laid sheet with.
 :data:`TIER`. ``score_schematic(detect_pin_label_strip=True)`` runs it; the argument
 defaults OFF, so every scorer call inside emission (``_run_once``'s gates, the ship
 guards, the rescue's ``diagnose(..., ink_overlaps=False)`` frame) is unchanged. The
-frames that turn it on are the ones that CHOOSE or READ a sheet: the lever selector's
-``scoring._serialized_lex`` (and through it the registry fold, the rescue's
+frames that turn it on READ a sheet: the lever selector's ``scoring._serialized_lex``
+when :data:`IN_SELECTION` is on (and through it the registry fold, the rescue's
 ``_shipped_tuple`` and the declared-motif re-lay), ``schematic_inspect``'s production
 and eyeball lenses (``score_schematic_report``, the MCP ``score_schematic`` tool) and
-``corpus_render.diagnose``'s ink frame. :data:`IN_SELECTION` switches the selector's
-half off for an A/B in one process.
+``corpus_render.diagnose``'s ink frame. :data:`IN_SELECTION` (OFF, see its note) puts
+it in the selector's lex.
 """
 from __future__ import annotations
 
@@ -42,11 +42,22 @@ from collections import defaultdict
 from .boundary_score_model import Tier, Violation, ViolationKind
 from .obstacle_pool import Kind
 
-#: #443 — the tier of ``pin_label_strip_intrusion``. SOFT: see the measurement note on
-#: :func:`detect_strip_intrusions`.
+#: #443 — the tier of ``pin_label_strip_intrusion``: SOFT. A word set beside a pin
+#: name misleads the reader but overprints nothing; the overprint kinds it neighbours
+#: (``annotation_over_foreign_body``, ``label_over_annotation``) are HARD, the
+#: proximity ones (``annotation_crowds_foreign_part``, ``label_over_pin_text``) SOFT.
+#: Measured both ways in the selector's frame (#443's PR): SOFT moves 10 of 101 picks
+#: and clears 4 sheets; HARD moves 9 of the 18 carriers it was run on and clears 5 —
+#: and each tier ships 2 sheets with a LETHAL / HARD more in the eye's (ink) lens,
+#: kinds the selector's frame cannot see. Hence :data:`IN_SELECTION` OFF.
 TIER = Tier.SOFT
-#: #443 — does the lever selector's frame (``scoring._serialized_lex``) price it?
-IN_SELECTION: bool = True
+#: #443 — does the lever selector's lex (``scoring._serialized_lex``) price it? OFF:
+#: priced there (either tier) it moved picks into reporter kinds the selector's frame
+#: is blind to (a label struck by its own wire, a wire across a lead) on 2 sheets per
+#: tier. Selection sees the kind through the ``decap_fan_out`` lever instead
+#: (``sch_gd.lever_fan_out``), whose acceptance also holds the ink lens. Flipping this
+#: is one flag; the measurement is in #443's PR.
+IN_SELECTION: bool = False
 
 #: How long a wire run out of a pin tip may be and still carry the pin's own name at its
 #: dead end (a GND glyph drawn on a stub, U1.2 on the regulator sheet: 7.62 mm).

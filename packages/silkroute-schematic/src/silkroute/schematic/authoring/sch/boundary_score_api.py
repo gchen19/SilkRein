@@ -337,7 +337,8 @@ def score_schematic(
     detect_pin_label_strip: bool = False,  # #443: a foreign body / caption / net
     # name in an IC's pin-name strip is ``pin_label_strip_intrusion``
     # (pin_label_strip.py). OFF here, so no scorer call inside emission moves; the
-    # selector's ``_serialized_lex`` and the reader lenses pass True.
+    # reader lenses pass True, and the selector's ``_serialized_lex`` passes
+    # ``pin_label_strip.IN_SELECTION`` (OFF).
     detect_wire_through_text: bool | None = None,  # SR-3292: None follows
     # ``wire_through_text.IN_EVERY_FRAME`` (one rule for every frame).
     detect_label_struck_by_own_wire: bool = False,  # SR-2177 REPORTER: a label whose

@@ -62,5 +62,14 @@ def trigger(ctx, chosen) -> bool:
 
 
 def improves(ctx, cand, chosen) -> bool:
-    """Strictly fewer strip intrusions, and no more SOFT findings in the selector lex."""
-    return strip_count(cand) < strip_count(chosen) and cand[3][2] <= chosen[3][2]
+    """Strictly fewer strip intrusions, no more SOFT findings in the selector lex, and
+    no LETHAL / HARD more on the sheet the candidate SHIPS under the ink lens
+    (``ship_guard.shipped_ink_lex``, the eye's lens). The selector's frame is blind to
+    the reporter kinds a re-laid sheet trades into (a label struck by its own wire, a
+    wire across a lead): measured on #443's selection arms, a pick moved by the strip
+    count alone gained them on 2 sheets in each tier. Unmeasurable declines."""
+    if not (strip_count(cand) < strip_count(chosen) and cand[3][2] <= chosen[3][2]):
+        return False
+    from .ship_guard import shipped_ink_lex
+    c, h = shipped_ink_lex(ctx.spec, cand[0]), shipped_ink_lex(ctx.spec, chosen[0])
+    return c is not None and h is not None and tuple(c[:2]) <= tuple(h[:2])

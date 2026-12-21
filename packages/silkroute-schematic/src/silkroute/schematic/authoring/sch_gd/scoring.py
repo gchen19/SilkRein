@@ -295,8 +295,8 @@ def _serialized_lex(res, circuit, *, emit_frame: bool = False):
             # the gate. The floors, the MCP tools, refine_region and diagnose
             # carry the new pricing today; test_cross_consumer_lethal records
             # the split this leaves.
-            # #443: the selection frame (only) prices a foreign item in an IC's
-            # pin-name strip, so lever selection can prefer a sheet without one.
+            # #443: a foreign item in an IC's pin-name strip, priced here only
+            # when ``pin_label_strip.IN_SELECTION`` is on (OFF — see its note).
             from ..sch import pin_label_strip as _pls
             return score_schematic(out, spec=circuit, motif_segments=_motif,
                                    detect_pin_label_strip=_pls.IN_SELECTION,

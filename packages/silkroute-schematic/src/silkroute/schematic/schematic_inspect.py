@@ -154,9 +154,10 @@ EYEBALL_SCORE_KWARGS: dict = {
     # it reports and never decides.
     "detect_split_wire_crossings": True,
     # #443: a foreign body / caption / net name in an IC's pin-name strip
-    # (``pin_label_strip.py``), SOFT. In BOTH lenses (``_lens_kwargs``) and in the
-    # selector's frame; OFF in ``score_schematic``'s default and the
-    # ``ink_overlaps=False`` frame, and pinned OFF in ``one_global_label``.
+    # (``pin_label_strip.py``), SOFT. In BOTH lenses (``_lens_kwargs``); OFF in
+    # ``score_schematic``'s default and the ``ink_overlaps=False`` frame, pinned OFF in
+    # ``one_global_label``, and in the selector's lex only behind
+    # ``pin_label_strip.IN_SELECTION`` (OFF).
     "detect_pin_label_strip": True,
     "faithful_pin_text": True,
 }
@@ -192,8 +193,8 @@ def _lens_kwargs(lens: str, *, detect_net_merge: bool,
     if lens not in LENSES:
         msg = f"unknown lens {lens!r}; expected one of {LENSES}"
         raise ValueError(msg)
-    # #443: the pin-name strip kind is priced in the production lens too — it is
-    # the selector's frame (``scoring._serialized_lex``), which this lens reports.
+    # #443: the pin-name strip kind is reported in the production lens too (the
+    # selector's own lex prices it only behind ``pin_label_strip.IN_SELECTION``).
     kw = {"detect_net_merge": detect_net_merge,
           "detect_annotation_stack": detect_annotation_stack,
           "detect_pin_label_strip": True}

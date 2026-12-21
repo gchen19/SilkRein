@@ -2,9 +2,10 @@
 
 * the kind: ``pin_label_strip_intrusion`` (``sch.pin_label_strip.detect_strip_intrusions``),
   one violation per foreign item per strip, at ``pin_label_strip.TIER``;
-* where it is priced: ``score_schematic(detect_pin_label_strip=True)`` — the selector's
-  ``scoring._serialized_lex``, both ``schematic_inspect`` lenses and ``diagnose``'s ink
-  frame — and where it is not: ``score_schematic``'s default and the emission frame
+* where it is priced: ``score_schematic(detect_pin_label_strip=True)`` — both
+  ``schematic_inspect`` lenses, ``diagnose``'s ink frame and, behind
+  ``pin_label_strip.IN_SELECTION`` (OFF), the selector's ``scoring._serialized_lex`` —
+  and where it is not: ``score_schematic``'s default and the emission frame
   ``diagnose(..., ink_overlaps=False)``;
 * the geometry pool's ``sym/<i>/…`` uuids resolve to their symbol (the ship repair reads
   a pool built from geometry);
@@ -59,8 +60,8 @@ def test_the_kind_is_one_violation_per_intrusion_at_its_tier():
     assert all(v.items[1] == "u1" for v in vs)
 
 
-def test_the_tier_is_soft():
-    assert pls.TIER is Tier.SOFT and pls.IN_SELECTION is True
+def test_the_tier_is_soft_and_the_selector_lex_does_not_price_it_by_default():
+    assert pls.TIER is Tier.SOFT and pls.IN_SELECTION is False
 
 
 def test_a_geometry_pool_uuid_resolves_to_its_symbol():
@@ -116,9 +117,9 @@ def test_the_selector_frame_prices_it_and_the_emit_frame_does_not(monkeypatch):
     spec = golden.load_spec("lt3045")
     res = cached_run_once(spec, _recorded("lt3045"))
     circuit = parse_spec(spec, strict=False)
-    on, emit_on = _serialized_lex(res, circuit), _serialized_lex(res, circuit, emit_frame=True)
-    monkeypatch.setattr(pls, "IN_SELECTION", False)
     off, emit_off = _serialized_lex(res, circuit), _serialized_lex(res, circuit, emit_frame=True)
+    monkeypatch.setattr(pls, "IN_SELECTION", True)
+    on, emit_on = _serialized_lex(res, circuit), _serialized_lex(res, circuit, emit_frame=True)
     assert on[int(pls.TIER)] > off[int(pls.TIER)]
     assert emit_on == emit_off
 
@@ -182,6 +183,15 @@ def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     assert not fo.trigger(caps, ({fo.FLAG: True}, "a", 0.0, (0, 0, 5, 3)))
     counts["z"] = 0
     assert not fo.trigger(caps, ({}, "z", 0.0, (0, 0, 0, 0)))
-    assert fo.improves(caps, ({}, "b", 0.0, (0, 0, 5, 9)), chosen)
-    assert not fo.improves(caps, ({}, "b", 0.0, (0, 0, 6, 0)), chosen)   # SOFT up
-    assert not fo.improves(caps, ({}, "c", 0.0, (0, 0, 2, 0)), chosen)   # no fewer
+    from silkroute.schematic.authoring.sch_gd import ship_guard
+    ink = {"b": (0, 1, 4, 4), "a": (0, 1, 9, 9), "h": (0, 2, 0, 0)}
+    monkeypatch.setattr(ship_guard, "shipped_ink_lex",
+                        lambda spec, combo: ink.get(combo.get("k")))
+    caps.spec = {}
+    chosen = ({"k": "a"}, "a", 0.0, (0, 0, 5, 3))
+    assert fo.improves(caps, ({"k": "b"}, "b", 0.0, (0, 0, 5, 9)), chosen)
+    assert not fo.improves(caps, ({"k": "b"}, "b", 0.0, (0, 0, 6, 0)), chosen)   # SOFT up
+    assert not fo.improves(caps, ({"k": "b"}, "c", 0.0, (0, 0, 2, 0)), chosen)   # no fewer
+    counts["h"] = 1
+    assert not fo.improves(caps, ({"k": "h"}, "h", 0.0, (0, 0, 2, 0)), chosen)   # ink HARD up
+    assert not fo.improves(caps, ({"k": "x"}, "b", 0.0, (0, 0, 2, 0)), chosen)   # unmeasured
