@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from silkroute.core.authoring.sch.pin_roles import normalize_pin_segments, pin_name_roles
+from silkroute.core.schematic import origin_schematic, schematic_not_found
 
 __all__ = [
     "FORMATS", "PinMapError", "build_pin_map", "classify_mcu",
@@ -49,7 +50,11 @@ class PinMapError(ValueError):
 # --------------------------------------------------------------------------
 
 def root_schematic(project_path: Path | str) -> Path:
-    """``.kicad_pro`` / ``.kicad_sch`` / project directory → root schematic."""
+    """``.kicad_pro`` / ``.kicad_sch`` / project directory → root schematic.
+
+    A ``.kicad_pro`` reads the schematic ``origin_schematic`` finds (#194): the
+    same-stem sheet, else for a routed ``<stem>.routed.kicad_pro`` the sheet it
+    was routed from, or the one its origin record names."""
     p = Path(project_path)
     if p.is_dir():
         pros = sorted(p.glob("*.kicad_pro"))
@@ -58,13 +63,14 @@ def root_schematic(project_path: Path | str) -> Path:
                    f"or its root .kicad_sch explicitly")
             raise PinMapError(msg)
         p = pros[0]
+    pro = None
     if p.suffix == ".kicad_pro":
-        p = p.with_suffix(".kicad_sch")
+        pro, p = p, origin_schematic(p) or p.with_suffix(".kicad_sch")
     elif p.suffix != ".kicad_sch":
         msg = f"expected a .kicad_pro, a .kicad_sch or a project directory, got {p.name}"
         raise PinMapError(msg)
     if not p.exists():
-        msg = f"root schematic not found: {p}"
+        msg = f"root schematic not found: {p}" + (f" — {schematic_not_found(pro)}" if pro else "")
         raise FileNotFoundError(msg)
     return p
 

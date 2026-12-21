@@ -43,6 +43,7 @@ from silkroute.core.cli import CliResult, KiCadCli
 from silkroute.core.fab_artifact import FabArtifact
 from silkroute.core.fab_artifact import sha256_file as _sha256
 from silkroute.core.legacy_schematic import is_legacy_schematic
+from silkroute.core.schematic import origin_schematic, schematic_not_found
 from silkroute.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
 
 # --- BOM variant specs ------------------------------------------------------
@@ -240,7 +241,10 @@ def _resolve_project(project: Path | str) -> tuple[Path, Path, Path]:
 
     Accepts either a ``.kicad_pro`` file, a directory containing exactly one
     ``.kicad_pro``, or a ``.kicad_pcb`` / ``.kicad_sch`` (in which case the
-    sibling with the same stem is assumed). Raises ``FileNotFoundError`` on
+    sibling with the same stem is assumed). The schematic is the one
+    ``origin_schematic`` finds (#194): a routed ``<stem>.routed.kicad_pcb`` reads
+    ``<stem>.kicad_sch``, a custom ``out_pcb`` its origin record; the board, and
+    so every file the bundle names, keeps its own stem. Raises ``FileNotFoundError`` on
     a missing path, ``ValueError`` when a directory has zero / multiple pro
     files.
     """
@@ -268,7 +272,7 @@ def _resolve_project(project: Path | str) -> tuple[Path, Path, Path]:
 
     stem = pro.stem
     proj_dir = pro.parent
-    sch = proj_dir / f"{stem}.kicad_sch"
+    sch = origin_schematic(pro) or proj_dir / f"{stem}.kicad_sch"
     pcb = proj_dir / f"{stem}.kicad_pcb"
     legacy = proj_dir / f"{stem}.sch"
     if not sch.is_file() and pcb.is_file() and is_legacy_schematic(legacy):
@@ -277,9 +281,10 @@ def _resolve_project(project: Path | str) -> tuple[Path, Path, Path]:
                "comes out header-only and its netlist empty). Open it in the "
                "KiCad 10 GUI and save it as .kicad_sch, then re-run.")
         raise FileNotFoundError(msg)
-    for path, label in ((sch, "sch"), (pcb, "pcb")):
-        if not path.is_file():
-            raise FileNotFoundError(f"{label} not found: {path}")
+    missing = (f"sch not found: {sch} — {schematic_not_found(pro)}" if not sch.is_file()
+               else None if pcb.is_file() else f"pcb not found: {pcb}")
+    if missing:
+        raise FileNotFoundError(missing)
     return proj_dir, sch, pcb
 
 
@@ -680,7 +685,9 @@ def export_fab_package(
 
     ``project`` can be a ``.kicad_pro`` path, a project directory, or a
     ``.kicad_sch`` / ``.kicad_pcb`` (the sibling with the same stem is
-    used for the other side).
+    used for the other side). A routed board reads the schematic it was routed
+    from (#194, ``origin_schematic``); the bundle is named for the board's own
+    stem (``node.routed``), and ``manifest.json`` ``source.sch`` names the sheet.
 
     ``include_3d`` + ``three_d_format`` control whether a 3D model is
     emitted. Set ``three_d_format`` to any of the formats
