@@ -97,7 +97,13 @@ From there:
    overrides, and KiCad PCM's 2.2.4 is only the fallback for an unprovisioned
    box. It needs Java 25 (backend reads `FREEROUTING_JAVA`).
    Freerouting can hit local minima on dense boards;
-   expect to accept partial solutions and iterate per-net. **`engine=`**
+   expect to accept partial solutions and iterate per-net. **Derived rules
+   (#446, on by default):** the route runs on a staged copy whose pads keep
+   other nets out of their solder-mask opening and whose class vias meet the
+   board's minimum ring; `result["derived_rules"]` says what was derived and
+   `not_held` which arms cannot hold it (Freerouting: no per-pad clearance in
+   a DSN). Record: `design/router_bench/2026-12-20-446-derived-rules.md`.
+   **`engine=`**
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`
    (KRT, then Freerouting finishes around its locked copper — needs a
