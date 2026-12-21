@@ -709,9 +709,9 @@ LEVERS: tuple[Lever, ...] = (
           Improvement("serialized (lethal,HARD) ↓ strictly",
                       _multi_channel_repeat_improves),
           GuardPolicy(overlay_final_frame=True)),
-    # 19 (#443): the decoupler fan-out (#427) offered to every sheet that draws
-    # something in an IC's pin-name strip. Rank LAST: it re-lays the snapped caps
-    # of the fully composed pick. See ``lever_fan_out``.
+    # 19 (#443): the decoupler fan-out (#427) for a sheet that draws something in
+    # an IC's pin-name strip. Rank LAST: it re-lays the snapped caps of the fully
+    # composed pick. Its trigger is OFF (``lever_fan_out.OFFERED``) — see there.
     Lever("decap_fan_out", 19, _fan_out.trigger, _merge({_fan_out.FLAG: True}),
           Improvement("pin-name strip intrusions ↓, SOFT not ↑", _fan_out.improves),
           GuardPolicy()),

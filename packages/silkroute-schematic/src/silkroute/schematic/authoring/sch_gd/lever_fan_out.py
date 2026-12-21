@@ -20,6 +20,15 @@ from __future__ import annotations
 #: The build flag (``_RunOptions._decap_fan_out``) the lever merges onto the combo.
 FLAG = "_decap_fan_out"
 
+#: Is the lever offered to selection? OFF — measured with it ON (#443's PR, all 101
+#: fixtures through ``golden.select_combo``): it moves 4 picks. ltm4644 20 -> 5
+#: intrusions (production HARD 3 -> 0, eye HARD 10 -> 2) and signal_chain_3block 1 -> 0
+#: (HARD 2 -> 0) are the wins; tps61088 ships MORE intrusions (4 -> 8) on a re-laid
+#: sheet whose side comb then labels COMP (``test_side_comb_3437``), and
+#: timer_555_pwm gains a cosmetic with no strip change — the lever is judged at its
+#: own fold step and the fold's later posers decide the rest. One flag to flip.
+OFFERED: bool = False
+
 _COUNTS: dict = {}
 
 
@@ -71,7 +80,7 @@ def trigger(ctx, chosen) -> bool:
     it ships (the candidate frame also counts captions the ship frame redraws or the
     caption repair moves: measured, the lever then re-laid qspi_flash_bootsel and
     timer_555_pwm for nothing their shipped sheets carry)."""
-    if chosen[0].get(FLAG):
+    if not OFFERED or chosen[0].get(FLAG):
         return False
     if not any(getattr(p, "ref", "").upper().startswith("C") for p in ctx.circuit.parts):
         return False

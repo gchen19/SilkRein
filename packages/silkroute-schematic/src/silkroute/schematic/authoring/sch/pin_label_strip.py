@@ -55,10 +55,9 @@ from .obstacle_pool import Kind
 TIER = Tier.SOFT
 #: #443 — does the lever selector's lex (``scoring._serialized_lex``) price it? OFF:
 #: priced there (either tier) it moved picks into reporter kinds the selector's frame
-#: is blind to (a label struck by its own wire, a wire across a lead) on 2 sheets per
-#: tier. Selection sees the kind through the ``decap_fan_out`` lever instead
-#: (``sch_gd.lever_fan_out``), whose acceptance also holds the ink lens. Flipping this
-#: is one flag; the measurement is in #443's PR.
+#: is blind to (a label struck by its own wire, a wire across a lead) on 2-3 sheets per
+#: tier. The guarded ``decap_fan_out`` lever (``sch_gd.lever_fan_out``, also OFF) is the
+#: other way in. Flipping either is one flag; the measurements are in #443's PR.
 IN_SELECTION: bool = False
 
 #: How long a wire run out of a pin tip may be and still carry the pin's own name at its

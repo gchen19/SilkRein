@@ -1,8 +1,9 @@
 {
   "combo": {
-    "_decap_fan_out": true,
+    "decap_anchor": true,
     "decap_power_hop": true,
     "label_outward_justify": true,
-    "port_labels": true
+    "port_labels": true,
+    "power_avoid_wires": true
   }
 }

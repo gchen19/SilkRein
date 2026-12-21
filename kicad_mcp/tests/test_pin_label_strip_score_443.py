@@ -10,7 +10,7 @@
   a pool built from geometry);
 * the ship-frame repair (``strip_caption_repair``) takes lt3045's R5 caption out of U1's
   strip without a LETHAL / HARD / SOFT more in either lens;
-* the fan-out lever's trigger and improvement.
+* the fan-out lever's trigger and improvement, and that it is not offered by default.
 """
 from __future__ import annotations
 
@@ -179,8 +179,16 @@ def test_the_fan_out_lever_is_registered_last():
     assert combo == {"pin_anchor": True, lever_fan_out.FLAG: True}
 
 
+def test_the_fan_out_lever_is_not_offered_by_default():
+    from silkroute.schematic.authoring.sch_gd import lever_fan_out as fo
+    assert fo.OFFERED is False
+    caps = SimpleNamespace(circuit=SimpleNamespace(parts=[SimpleNamespace(ref="C1")]))
+    assert not fo.trigger(caps, ({}, "a", 0.0, (0, 0, 5, 3)))
+
+
 def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     from silkroute.schematic.authoring.sch_gd import lever_fan_out as fo
+    monkeypatch.setattr(fo, "OFFERED", True)
     counts = {"a": 3, "b": 1, "c": 3}
     monkeypatch.setattr(fo, "strip_count", lambda build: counts[build[1]])
     shipped = {"a": 2, "b": 1, "c": 2, "h": 1}
