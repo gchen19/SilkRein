@@ -45,6 +45,17 @@ from kicad_mcp.cli import KiCadCli
 # Real RWL0009A footprint registration + real TPS61235PRWLR symbol — reused from
 # the shipped T2 (SW inner-layer) test, so this test grades the genuine part too.
 from .test_sw_inner_layer import LIB_SYMBOLS, _register
+from tests.conftest import seeded_footprints
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
+
 
 _AGG = ("U1", "1")     # PGND — the boost power-return (di/dt aggressor)
 _VIC = ("U1", "5")     # AGND — the quiet analog ground (victim)

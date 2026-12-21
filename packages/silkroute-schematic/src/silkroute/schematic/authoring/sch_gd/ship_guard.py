@@ -114,7 +114,9 @@ def shipped_diag_lex(spec, combo, res=None):
         ink = bool(selection_lens_kwargs()["detect_ink_overlaps"])
         # SR-2580: the sheet ``emit_shipped`` writes (the ship step + every
         # ship-frame rung), the invented cluster title kept (SR-2003).
-        text = shipped_text(spec, res, combo, omit_invented_titles=False)
+        from .glyph_clear_for_flip import candidate_frame  # #438: never re-ranks
+        with candidate_frame():
+            text = shipped_text(spec, res, combo, omit_invented_titles=False)
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "shipped.kicad_sch"
             out.write_text(text)

@@ -1206,13 +1206,29 @@ is brittle, and what to revisit.
   (unvalidated against the subckt), and `PartSpec.spice` does **not**
   round-trip through `extract_spec`.
 - ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
-- **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587) —
-  what it does not cover.** (1) *Passives only*: top-level R / L / C device
-  lines with a plain numeric value vary; source values, semiconductor model
-  parameters, op-amp offsets, temperature and ageing do not, and a value
-  written as a `{param}` expression is reported under `held`, not varied
-  (RKM infix `4k7` is read since SR-2615). (2) *Tolerances are per-part and independent*: no
-  tracking between parts of one reel, no network-resistor ratio matching.
+- **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587,
+  #467) — what it does not cover.** (1) *What varies*: top-level R / L / C
+  device lines with a plain numeric value, and — since #467, only when
+  declared in `error_terms` — op-amp input offset and its drift, input bias
+  and offset current, a reference's initial tolerance and tempco, and R / L
+  / C tempco (`spice_error_terms.py`). Offset and bias reach the circuit as
+  injected sources (`VOS_<ref>` in series with the + input, `IBP_` / `IBN_`
+  to ground), never as edits to the vendor model. Every term is a ± range
+  (the datasheet max, sign unknown); a drift term's range is
+  `coefficient × |T - 25 °C|`, so `temperatures_c` widens the bounds but
+  never moves the nominal — a systematic, signed drift is not modelled, and
+  the run's `.temp T` also moves whatever the vendor models themselves model
+  (a resistor written with `tc1=` would count twice). Still NOT varied:
+  ageing / long-term drift, bias-current drift (state `ib_a` at the hottest
+  temperature), offset that follows common-mode or supply (CMRR / PSRR),
+  noise, semiconductor model parameters, other source values, and a value
+  written as a `{param}` expression (reported under `held`; RKM infix `4k7`
+  is read since SR-2615). An op-amp instance on a `+` continuation line, or
+  of a letter other than X / E / G, is refused. The contributor `budget`
+  (worst case only) is first-order: each term's half swing from its
+  one-at-a-time probe, root-sum-squared and summed. (2) *Tolerances are
+  per-part and independent*: no tracking between parts of one reel, no
+  network-resistor ratio matching, no correlation between error terms.
   (3) *Defaults are an assumption*: a part with neither an explicit
   tolerance nor `ratings.tolerance_pct` runs at R 1 % / C 10 % / L 20 % and
   is named in `defaulted`; a `.kicad_sch` carries no tolerance field the
@@ -2144,7 +2160,7 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Known limitations
 
-- **Schematic-only.** The `.kicad_pcb` is re-emitted from spec on every run — no pcb-side lock yet. If a human lays out the PCB and regenerates the project, their layout is gone. Room to add a parallel `pcb` section to the lock when pcb placement matters as an agent artifact.
+- **Schematic-only merge; the board is guarded, not merged (#251).** The `.kicad_pcb` is still re-emitted from the spec on every run — no pcb-side lock, so hand placement and routing do not carry into the new board. What changed in #251 is that they are no longer destroyed silently: every build records the SHA-256 of the `.kicad_pcb`, the `.kicad_pro` and (when it wrote one) the `.kicad_dru` it left in `<project>.kicad_mcp.board.json`, and the next build compares the files on disk with that record before writing anything. A file that differs — or one the record does not list — is handled by `on_board_edited`: `"backup"` (default) copies it to `<file>.<YYYYmmdd-HHMMSS>.bak`, rebuilds, and names it in `board_preserved` and `warnings`; `"refuse"` raises `BoardEditedError` before any file of the bundle is written; `"overwrite"` replaces it and still warns. A backup the build turned out not to need (a hand-made `.kicad_dru` this build did not write) is removed again. Blind spots: with no record at all (a project built before #251, or a deleted sidecar) only a board carrying tracks (`segment` / `arc`) counts as edited, so a hand placement with no copper on such a project is still replaced without a backup; and KiCad can rewrite `.kicad_pro` when it saves or closes a project, so opening the project in KiCad may be enough to back that file up on the next build. Merging placement and copper into the rebuilt board is still open.
 - **Power symbols / PWR_FLAG / wires / labels are re-derived each run.** Only part positions are locked. If a reviewer relocates a GND symbol for readability it gets overwritten. Intentional — power plumbing follows the consumer pin, so locking it separately would fight the emitter's logic. Consequence: reviewer edits to wires or labels also don't survive.
 - **Lock key is component reference, not UUID.** Renaming `R1 → R99` in the spec is treated as "remove R1, add R99" and R99 runs through the placer fresh. UUID-keyed tracking would fix this but would need the agent to pass stable UUIDs through the spec; reference-keyed is simpler, human-readable in the JSON, and matches how humans discuss circuits.
 - **Position hash quantizes to 0.1 µm.** `position_hash("114.3000/55.8800/180.0")` uses 4-decimal-place mm + 1-decimal-place deg. Stable against float rounding noise; a reviewer who moves a part by ≤ 0.1 µm would be ignored (not a real-world concern but worth recording).
@@ -2782,7 +2798,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 
 ### Voltage-mismatch check (algorithm D) known caveats
 
-- **"Primary power rail" is first-match heuristic.** For a chip with multiple independent voltage domains (e.g., a charger with VBAT input + internal 1.8V logic + 3V3 I/O), we pick the first-seen `power_in` pin's rail as that chip's domain. Charger ICs running off `+BATT` get flagged as in the 3.7V domain, though their I²C/status pins swing at whatever voltage external pull-ups set (usually the MCU's rail). Severity is downgraded to "warning" when the gap is ≤1V or the net is a bidirectional bus, which catches this false-positive pattern, but it's still noise. Proper fix is Phase 12c per-component pin-voltage annotation.
+- **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. Per-pin domains from a datasheet are Phase 12c.
 - ~~**Pull-up rail drives the logic level for open-drain.**~~ **ADDRESSED** (Phase 12a): `_detect_pulls_and_effective_voltage` records `NetTags.pull_up_rail` / `pull_up_rails` / `effective_voltage_v`; the mismatch check skips any net with an effective logic voltage. Remaining edge case: pull-up drives the level for *members of a logical-signal-group* — since Phase 12a close-out propagates `effective_voltage_v` across series-passive chains, a pull-up on one net in the group covers all members.
 - **Level shifters aren't recognized structurally.** Signals passing through a TXS0108 / discrete MOSFET translator will legitimately span domains on each side, but our check doesn't know the shifter is bridging them. Flagged and intended for human review.
 - **Variable rails (+VSYS, +VDC) have no inferred voltage.** Battery-and-solar-sourced supplies don't have a fixed nominal; rails with such names are simply excluded from the mismatch check. Components powered only from variable rails are skipped.
@@ -3836,8 +3852,58 @@ flow depends on them, neither is a gate.
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
   the SPI chip select (a `cs-gpios` GPIO in Zephyr) are listed with their
   `<&gpioN n FLAGS>` spec and left to the firmware author.
-- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table; the
-  `zephyr` format refuses them by name.
+- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table and,
+  since #465, the C header and the Linux overlay below; the `zephyr` format
+  refuses them by name, and for RP2040 / ESP32 the refusal lists what is
+  `missing` (RP2040: a pinctrl writer and the header-name reader — its
+  function table is already built in; ESP32: a pin-function table for its
+  GPIO matrix, and the writer).
+
+## Firmware handoff — a C header and a Linux devicetree fragment (#465)
+
+- **One grouping feeds both** (`firmware/pin_groups.py`). A pin's peripheral
+  is the Zephyr skeleton's verdict on nRF / STM32 (`zephyr_derive.derive`,
+  so `derived` means the same thing in all three outputs), `check_pinmux`'s
+  `resolved` function on another family with a table (RP2040), and otherwise
+  only what the net NAME says (`how: "named"`, not checked against the pin).
+  A row whose net names the kind but not the instance (`DISPLAY_SPI_CS`)
+  joins the one instance of that kind whose nets share its stem
+  (`DISPLAY_SPI_CLK` on `spi2`).
+- **`c_header`** (`firmware/pin_map_c.py`): a `#define` block per signal pin
+  on a NAMED net — `<REF>_<NET>_PORT` / `_PORT_INDEX` / `_PIN` /
+  `_PKG_PIN`, plus `_GPIO_NUM` on Nordic. No HAL names (`GPIOA`), so it
+  compiles alone. A pin on an auto-named `Net-(…)` net gets no define (two on
+  `solar_charger`: PC13, PB2), only a comment; label the net. Port/pin are read
+  from the pin NAME for the spellings `P<port><pin>`, `Pn.nn`, `GPIOn`/`IOn`
+  and PIC `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
+  gets `_PKG_PIN` only.
+- **`linux_dts`** (`firmware/pin_map_dts.py`) is an overlay FRAGMENT, not a
+  board file: controller and GPIO-bank labels are spelled from the instance
+  (`&i2c1`, `&gpiob`) and marked GUESSED, because the Linux SoC `.dtsi` is not
+  read; an unknown instance is `&todo_<kind>_<n>`. An I2C child is written
+  only at an address the built-in table knows (`firmware/i2c_known.py`, 14
+  part families, fixed or set by strap pins read off their nets: ground,
+  supply, or the bus's own SDA/SCL); any other part, or a strap on a GPIO, is
+  a comment naming the candidates, never an invented `reg`. A connector on a
+  bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
+  active level (`1`, active-low) are always GUESSED. Interrupt and reset
+  lines a device shares with the MCU are listed, not written as properties.
+  Raw cells are used so plain `dtc` compiles it without `cpp`.
+- **Third-party checks run in the tool, and say when they did not.**
+  `compile_check` (`cc`/`gcc`/`clang -std=c99 -Wall -Wextra -Werror`) and
+  `dtc_check` (`dtc -@`) are in every result; an absent tool is `ran: false`
+  with the reason. Measured 2026-12-21 with gcc 13 and DTC 1.7.0: the
+  `solar_charger`, nRF52832 and STM32F103 outputs compile with no warning.
+  The overlay has not been applied to a running Linux kernel.
+- **`solar_charger`, re-measured (#465): 3 derived of 34**, unchanged and for
+  the reasons above. Two schematic edits would make it 8 (measured on a copy
+  of the netlist, `test_solar_charger_derived_count_and_what_the_rest_need`):
+  naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`) and naming
+  header J8's pins 5-8 after the far end's direction (+4, both UARTs). The 26
+  left are not peripheral pins and no edit derives them: 23 nets that are
+  plain GPIO lines (enables, status, interrupts, SWD, BOOT0), the display's
+  chip select (a GPIO in Zephyr, `cs-gpios` in the overlay) and the two
+  auto-named nets. They are what the C header and `gpio-line-names` are for.
 
 ## Firmware handoff — the Zephyr skeleton is a skeleton, and says where each line came from (SR-2597)
 

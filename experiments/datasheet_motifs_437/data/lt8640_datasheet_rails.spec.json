@@ -1,0 +1,380 @@
+{
+ "board": {
+  "layers": 4,
+  "fab_profile": "jlcpcb_4layer"
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "LT8640",
+   "footprint": "LT8640_UDCF",
+   "symbol": "DS437:LT8640_DS",
+   "sch_at_mm": [
+    127.0,
+    101.6
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "L1",
+   "value": "3.3uH",
+   "footprint": "1206",
+   "sch_at_mm": [
+    160.02,
+    109.22
+   ],
+   "sch_rotation_deg": 90
+  },
+  {
+   "ref": "C1",
+   "value": "1uF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    147.32,
+    92.71
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C2",
+   "value": "1uF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    106.68,
+    92.71
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C3",
+   "value": "4.7uF",
+   "footprint": "0805",
+   "sch_at_mm": [
+    96.52,
+    80.01
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C4",
+   "value": "0.1uF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    147.32,
+    102.87
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C5",
+   "value": "1uF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    106.68,
+    116.84
+   ],
+   "sch_rotation_deg": 270
+  },
+  {
+   "ref": "C6",
+   "value": "1uF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    193.04,
+    113.03
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C7",
+   "value": "47uF",
+   "footprint": "1206",
+   "sch_at_mm": [
+    182.88,
+    113.03
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "C8",
+   "value": "4.7pF",
+   "footprint": "0402",
+   "sch_at_mm": [
+    147.32,
+    113.03
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "R1",
+   "value": "1M",
+   "footprint": "0402",
+   "sch_at_mm": [
+    175.26,
+    113.03
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "R2",
+   "value": "243k",
+   "footprint": "0402",
+   "sch_at_mm": [
+    165.1,
+    120.65
+   ],
+   "sch_rotation_deg": 0
+  },
+  {
+   "ref": "R3",
+   "value": "41.2k",
+   "footprint": "0402",
+   "sch_at_mm": [
+    92.71,
+    121.92
+   ],
+   "sch_rotation_deg": 270
+  }
+ ],
+ "nets": [
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SW",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "C4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VOUT",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BST",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "C4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "INTVCC",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BIAS",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "FB",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "C8",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "RT",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "draw": [
+  {
+   "rail": "VIN"
+  },
+  {
+   "rail": "SW"
+  },
+  {
+   "rail": "VOUT"
+  },
+  {
+   "rail": "FB"
+  },
+  {
+   "rail": "BST"
+  },
+  {
+   "rail": "INTVCC"
+  },
+  {
+   "rail": "BIAS"
+  },
+  {
+   "rail": "RT"
+  }
+ ]
+}

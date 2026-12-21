@@ -75,6 +75,21 @@ def _stamp_route_constraints(result, imp_rules, board_keepouts, routed):
     return result
 
 
+def _record_origin(res, pcb_in):
+    """#194: a board written under a name the stem rule cannot follow back (a
+    custom ``out_pcb``) gets an origin record naming ``pcb_in``'s schematic, so
+    every tool that reads the routed board finds it. The default
+    ``<stem>.routed.kicad_pcb`` needs none and gets none. ``res["origin_record"]``
+    names a record written."""
+    out = (res.get("pcb_out") or res.get("out_pcb")) if isinstance(res, dict) else None
+    if out and Path(out).is_file():
+        from silkroute.core.schematic import record_origin_schematic
+        rec = record_origin_schematic(out, pcb_in)
+        if rec is not None:
+            res["origin_record"] = str(rec)
+    return res
+
+
 def _stamp_krt_pin_warning(res):
     """Attach the SR-1315 KRT-pin warning to a result dict, if one applies.
 
@@ -1082,7 +1097,7 @@ def autoroute(
             fanned["design_rules_staged"] = [str(p) for p in staged]
         if pre and isinstance(fanned, dict):
             fanned["placement_preflight"] = pre
-        return summarize_autoroute(fanned, max_rows)
+        return summarize_autoroute(_record_origin(fanned, pcb_path), max_rows)
     # SR-1903: read BEFORE routing, off the user's own project file (never written).
     floor_check = netclass_floor_check(pcb_path)
     options: dict = {}
@@ -1159,6 +1174,7 @@ def autoroute(
         result["design_rules_staged"] = [str(p) for p in staged]
     if pre and isinstance(result, dict):
         result["placement_preflight"] = pre
+    _record_origin(result, pcb_path)
     return summarize_autoroute(
         stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 
@@ -1246,10 +1262,10 @@ def fanout(
     """
     from silkroute.route.autorouter.fanout_stage import fanout_board, public
     target = out_pcb or str(Path(pcb_path).with_suffix("").with_suffix(".fanned.kicad_pcb"))
-    return public(fanout_board(
+    return _record_origin(public(fanout_board(
         pcb_path, target, mode=mode, parts=parts, allow_via_in_pad=allow_via_in_pad,
         fab_profile=fab_profile, escape_method=escape_method, timeout_s=timeout_s,
-        verify=verify, planner=_escape_planner()))
+        verify=verify, planner=_escape_planner())), pcb_path)
 
 
 @mcp.tool()

@@ -6,6 +6,8 @@ Status: **two results.**
   time. It is dropped from part C (below, and `PREREGISTRATION.md`).
 - **Human, session 1: time separates the conditions; accuracy does not.** Time is part C's primary
   measure from here on. Session 2 completes the crossover; `PREREGISTRATION.md` fixes how it is read.
+- **Session 2 is in `RESULTS_S2.md`:** soup slower on 5 of 5 circuits after the period correction
+  (p = 0.031), taken 4 hours after session 1 instead of the pre-registered 7 days, so it is a deviation run.
 
 ## Human pilot, session 1 (2026-12-20)
 

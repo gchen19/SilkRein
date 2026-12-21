@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
 from silkroute.core.drc import stage_design_rules
 
 from .dsn_si import FixedVia, FixedWire
@@ -361,7 +362,7 @@ def _net_token(name: str, name_to_id: dict[str, int], text: str) -> Optional[str
     that net by name; else ``None`` (don't stamp copper on an unknown net)."""
     if name in name_to_id:
         return str(name_to_id[name])
-    if f'(net "{name}")' in text:
+    if f'(net "{sexpr.escape(name)}")' in text:
         return f'"{name}"'
     return None
 

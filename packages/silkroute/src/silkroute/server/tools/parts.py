@@ -474,46 +474,105 @@ def triage_parts(
     candidates: Optional[list] = None,
     limit: int = 20,
     source: str = "digikey",
+    ranking: str = "lexicographic",
+    weights: dict | None = None,
+    alternates_for: dict | None = None,
+    electrical_characteristics_dir: str | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist (issue SR-89).
+    meets/marginal/fails partition + ranked shortlist.
 
     ``spec`` is the requirement-dict interchange shape::
 
-        {"part_class": "ldo",              # see class list below
+        {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
                           "value": 300, "unit": "mV"}, ...],
-         "package_ceiling": "SOT-23-5",    # "this or smaller"
+         "package_ceiling": "SOT-23-5",  # or smaller
          "availability": {"min_stock": 1, "lifecycle": "active"},
          "priorities": ["package", "dropout_voltage", "stock"]}
 
-    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (allowed
-    list). A candidate is *marginal* when it is within the tolerance band
-    (default 10%) or missing the constrained field — missing data never
-    silently passes. Every reject carries its violated constraint(s).
+    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
+    A candidate is *marginal* inside the tolerance band (default 10%) or
+    missing the constrained field. Every reject carries its violated
+    constraint(s).
 
-    ``candidates`` are PartListing-shaped dicts (e.g. ``find_parts``
-    listings) — fully offline. When omitted, a distributor keyword search
-    derived from the spec supplies them. ``source`` selects that backend:
-    ``"digikey"`` (needs ``DIGIKEY_CLIENT_ID`` + ``DIGIKEY_CLIENT_SECRET``)
-    or ``"mouser"`` (needs ``MOUSER_API_KEY``); missing creds return a
-    structured error.
+    ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
+    offline. When omitted, a keyword search from the spec supplies them via
+    ``source``: ``"digikey"`` (``DIGIKEY_CLIENT_ID`` + ``_SECRET``) or
+    ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
 
-    ``part_class`` is data-driven (``ldo`` | ``buck`` | ``mlcc`` |
-    ``resistor`` | ``opamp`` | ``adc``). The ``availability`` floor also
-    accepts an ``active_or_nrnd`` lifecycle (NRND parts are acceptable), an
-    optional ``max_unit_price`` cap (over-price candidates fail), and an
-    optional ``max_moq`` cap on the minimum order quantity (a reel-only
-    part you must buy 3000 of fails ``max_moq: 10``).
+    ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
+    | ``adc``. ``availability`` also takes an ``active_or_nrnd`` lifecycle, a
+    ``max_unit_price`` cap and a ``max_moq`` cap on minimum order quantity.
 
-    Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (each entry:
-    candidate + full evaluation), ``ranked`` (survivors best-first with a
-    "why this one over the next" delta), ``best`` (the winning listing —
-    feed its MPN to ``resolve_supply``/``generate_part``), ``rationale``.
+    ``ranking``: ``"lexicographic"`` (default: priorities in turn),
+    ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
+    omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
+    Both add ``ranking`` (direction, scale, missing policy) and per-row
+    ``attributes`` (value, margin, score).
+
+    Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
+    evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
+    ``rationale``. ``alternates_for`` (a part) adds ``find_alternates``.
+    ``electrical_characteristics_dir``: datasheet tables replace
+    distributor fields (``field_sources``, ``datasheet``).
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
-    return _triage_parts(spec, candidates, limit=limit, source=source)
+    return _triage_parts(spec, candidates, limit=limit, source=source,
+                         ranking=ranking, weights=weights,
+                         alternates_for=alternates_for,
+                         electrical_characteristics=electrical_characteristics_dir)
+
+
+@mcp.tool()
+def find_alternates(
+    original: dict,
+    candidates: list,
+    part_class: str | None = None,
+    requirement: dict | None = None,
+    key_parameters: list | None = None,
+) -> dict:
+    """Second-source search: classify candidates as replacements for a chosen
+    part without a board change (#461). Offline — fetch candidates with
+    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this on
+    its own search).
+
+    ``original`` and each candidate are part records: PartListing-shaped
+    dicts (``mpn``, ``parameters``, ``source``, ``quantity_available``) plus,
+    where known, ``footprint`` (KiCad footprint id), ``package``, ``pins``
+    (``[{number, name, function}]`` — an extracted pinout — or
+    ``{number: name}``) and ``pins_source``.
+
+    Each candidate gets a ``class``:
+
+    * ``drop_in`` — same footprint, every pin's function matches, every key
+      parameter meets the original's;
+    * ``footprint_compatible`` — same land pattern, pin(s) differ (named in
+      ``pins.differences``);
+    * ``functional`` — same class and parameters, another package;
+    * ``no`` — a parameter fails or the class differs (``reason``);
+    * ``unknown`` — a deciding fact is missing; ``possible`` lists what the
+      known facts still allow. A missing pin map is ``unknown``, never a
+      match.
+
+    Parameters: with ``requirement`` (a ``triage_parts`` spec) its
+    constraints decide; otherwise each class field the original publishes is
+    required in its own direction (ratings >=, losses <=, nominal values
+    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    ``triage_parts`` class (else ``original["part_class"]``).
+
+    Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,
+    in-stock first) each with ``footprint``/``pins``/``parameters`` axes and
+    ``provenance`` (record, distributor or extracted pinout per fact).
+    """
+    from silkroute.parts.footprints.alternates import (
+        find_alternates as _find_alternates,
+    )
+
+    return _find_alternates(original, candidates, part_class=part_class,
+                            requirement=requirement,
+                            key_parameters=key_parameters)
 
 
 @mcp.tool()

@@ -343,6 +343,54 @@ class CircuitExtraction(BaseModel):
         }
 
 
+class Toleranced(BaseModel):
+    """A drawing dimension with its tolerance range, in mm."""
+    min: float | None = Field(default=None, description="Minimum value in mm.")
+    nom: float | None = Field(default=None, description="Nominal (typical) value in mm.")
+    max: float | None = Field(default=None, description="Maximum value in mm.")
+
+
+class PackageDrawing(BaseModel):
+    """The package's mechanical drawing, for a datasheet with NO recommended
+    land pattern (issue #463). With ``pads`` empty, the footprint builder
+    calculates the lands from these per IPC-7351
+    (:mod:`silkroute.parts.footprints.ipc7351`) and says so in its result.
+    Keep min and max: the tolerances size the lands."""
+    lead_form: str | None = Field(
+        default=None,
+        description=(
+            "gull_wing (SOIC, SOP, QFP, SOT), j_lead, no_lead (QFN, DFN) or "
+            "chip (R / C / L). Null: inferred from package_family."
+        ),
+    )
+    lead_span_mm: Toleranced = Field(
+        description=(
+            "L: toe-to-toe span across the rows on X (gull-wing overall width "
+            "'E'); the body length for a chip, the body size for QFN / DFN."
+        ),
+    )
+    lead_span_y_mm: Toleranced | None = Field(
+        default=None,
+        description="Quad packages: the span across the top / bottom rows, when it differs.",
+    )
+    terminal_length_mm: Toleranced | None = Field(
+        default=None, description="T: foot / terminal / end-cap length ('L' on most drawings).",
+    )
+    terminal_width_mm: Toleranced = Field(
+        description="W: lead / terminal width ('b'); a chip's body width.",
+    )
+    inner_span_mm: Toleranced | None = Field(
+        default=None, description="S: heel-to-heel span, if printed instead of T.",
+    )
+    pull_back_mm: Toleranced | None = Field(
+        default=None, description="No-lead only: terminal set-back from the body edge.",
+    )
+    density: str = Field(
+        default="B",
+        description="IPC-7351 density level: A (most material), B (nominal), C (least).",
+    )
+
+
 class FootprintExtraction(BaseModel):
     """Top-level extractor output — matches groundtruth.schema.json shape.
 
@@ -372,6 +420,13 @@ class FootprintExtraction(BaseModel):
     )
     ball_grid: Optional[BallGrid] = Field(
         default=None, description="BGA / WLCSP only; null for non-BGA packages.",
+    )
+    package_drawing: PackageDrawing | None = Field(
+        default=None,
+        description=(
+            "Only when the datasheet prints NO land pattern: the package "
+            "drawing's min / max dimensions, with pads left empty."
+        ),
     )
     pins: list[Pin] = Field(
         default_factory=list,

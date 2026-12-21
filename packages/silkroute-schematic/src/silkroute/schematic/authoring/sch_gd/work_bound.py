@@ -53,6 +53,7 @@ LIMITS: dict[str, tuple[int, str]] = {
     "divider_restack": (20, "dividers tried"),                  # 1, bq25622_planes
     "interior_pin_leaders": (200, "labels tried"),              # 0: lever-only
     "label_uncross": (100, "label moves tried"),                # 5, bga216
+    "glyph_clear_for_flip": (24, "glyph moves tried"),          # #438: 2, tps546c25
     "bus_run": (20, "parallel runs tried"),                     # SR-3146: 1, rp2040_min E_opus
     "trunk_destrike": (40, "striking nets tried"),              # SR-3292: MAX_NETS is 8
     "emit_pierce_clear": (200, "pierced glyphs tried"),         # 44, kit

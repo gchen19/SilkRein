@@ -14,6 +14,11 @@ from silkroute.parts.footprints.triage_attributes import (
 from silkroute.parts.footprints.triage_checks import (
     evaluate_candidate,
 )
+from silkroute.parts.footprints.triage_datasheet import (
+    apply_datasheet_checks,
+    datasheet_fields,
+    load_tables,
+)
 from silkroute.parts.footprints.triage_model import (
     PartRequirement,
 )
@@ -25,6 +30,10 @@ from silkroute.parts.footprints.triage_ranking import (
     _effective_priorities,
     _rank_key,
     _why_over_next,
+)
+from silkroute.parts.footprints.triage_scoring import (
+    rank_survivors,
+    validate_ranking,
 )
 
 # =============================================================================
@@ -92,6 +101,24 @@ def _default_backend_for(source: str):
 # The MCP-facing surface
 # =============================================================================
 
+def _order_survivors(survivors: list[dict], req: PartRequirement,
+                     priorities: list[str], ranking: str,
+                     weights: dict | None) -> tuple:
+    """``(survivors, whys, row extras, ranking meta)`` for one ``ranking``.
+
+    The lexicographic path is the pre-#460 code, unchanged: ``survivors``
+    arrive sorted by ``_rank_key`` and no extras or meta are added.
+    """
+    if ranking == "lexicographic":
+        whys = [_why_over_next(e, survivors[i + 1], priorities, req)
+                if i + 1 < len(survivors) else "last ranked survivor"
+                for i, e in enumerate(survivors)]
+        return survivors, whys, [{} for _ in survivors], None
+    rows, meta = rank_survivors(survivors, req, priorities, ranking, weights)
+    return ([r["entry"] for r in rows], [r["why"] for r in rows],
+            [r["extra"] for r in rows], meta)
+
+
 def triage_parts(
     spec: Any,
     candidates: Optional[list] = None,
@@ -99,6 +126,10 @@ def triage_parts(
     limit: int = 20,
     source: str = "digikey",
     backend_factory: Optional[Callable[[], Any]] = None,
+    ranking: str = "lexicographic",
+    weights: dict | None = None,
+    alternates_for: dict | None = None,
+    electrical_characteristics: Any = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -119,6 +150,25 @@ def triage_parts(
     constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
     ``mpn_resolver``/``generate_part`` (it is the listing dict itself).
+
+    ``ranking`` (#460) orders the survivors: ``"lexicographic"`` (default —
+    the priorities in turn; the output is unchanged), ``"weighted"`` or
+    ``"pareto"`` (:mod:`triage_scoring`). The latter two add a ``ranking``
+    block stating each attribute's direction, scale and missing-value policy,
+    and per-row ``attributes`` (value, margin, score). ``weights`` maps
+    attributes to weights (weighted) or picks the axes (pareto).
+
+    ``alternates_for`` (a part record — the out-of-stock or single-source
+    part) adds ``alternates``: every candidate classified drop_in /
+    footprint_compatible / functional / no against it by
+    :func:`~silkroute.parts.footprints.alternates.find_alternates`, with the
+    spec's constraints as the parameter requirement (#461).
+
+    ``electrical_characteristics`` (#462) is a directory or file of
+    ``kicad_mcp.electrical_characteristics/1`` tables, a parsed table, or a
+    list of those: a candidate with a table has its fields read from it
+    (:mod:`.triage_datasheet`), every entry carries ``field_sources``, and the
+    result a ``datasheet`` summary.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -140,6 +190,11 @@ def triage_parts(
         return {"ok": False,
                 "error": "priorities name unknown fields: "
                          + ", ".join(unknown_pri)}
+    ranking_error = validate_ranking(
+        ranking, weights, class_fields | set(_SPECIAL_PRIORITIES)
+        | {c.field for c in req.constraints})
+    if ranking_error:
+        return {"ok": False, "error": ranking_error}
 
     src = (source or "digikey").strip().lower()
     if src not in VALID_SOURCES:
@@ -176,15 +231,9 @@ def triage_parts(
                             if k in meta})
         candidates = listings
 
-    entries: list[dict] = []
-    for c in candidates:
-        cand = _candidate_to_dict(c)
-        fields = extract_fields(req.part_class, cand)
-        entries.append({
-            "candidate": cand,
-            "fields": fields,
-            "evaluation": evaluate_candidate(req, cand, fields),
-        })
+    ec_tables, ec_problems = (load_tables(electrical_characteristics)
+                              if electrical_characteristics is not None else ([], []))
+    entries = _evaluate_candidates(req, candidates, ec_tables)
 
     partition: dict[str, list[dict]] = {"meets": [], "marginal": [], "fails": []}
     for e in entries:
@@ -196,16 +245,18 @@ def triage_parts(
 
     def _entry_dict(e: dict) -> dict:
         return {"candidate": e["candidate"],
-                "evaluation": e["evaluation"].to_dict()}
+                "evaluation": e["evaluation"].to_dict(),
+                "field_sources": e["field_sources"]}
+
+    survivors, whys, extras, ranking_meta = _order_survivors(
+        survivors, req, priorities, ranking, weights)
 
     ranked_out: list[dict] = []
     for i, e in enumerate(survivors):
         row = _entry_dict(e)
         row["rank"] = i + 1
-        row["why_over_next"] = (
-            _why_over_next(e, survivors[i + 1], priorities, req)
-            if i + 1 < len(survivors) else "last ranked survivor"
-        )
+        row["why_over_next"] = whys[i]
+        row.update(extras[i])
         ranked_out.append(row)
 
     best = survivors[0] if survivors else None
@@ -214,8 +265,7 @@ def triage_parts(
     else:
         mpn = best["candidate"].get("mpn") or "?"
         head = f"{mpn}: {best['evaluation'].status}"
-        rationale = head if len(survivors) < 2 else \
-            f"{head}; {_why_over_next(best, survivors[1], priorities, req)}"
+        rationale = head if len(survivors) < 2 else f"{head}; {whys[0]}"
 
     return {
         "ok": True,
@@ -232,5 +282,51 @@ def triage_parts(
         "ranked": ranked_out,
         "best": best["candidate"] if best else None,
         "rationale": rationale,
+        **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
+        **({"alternates": _alternates(alternates_for, entries, req)}
+           if alternates_for is not None else {}),
+        **({"datasheet": _datasheet_summary(entries, ec_tables, ec_problems)}
+           if electrical_characteristics is not None else {}),
     }
+
+
+def _evaluate_candidates(req: PartRequirement, candidates: list,
+                         ec_tables: list) -> list[dict]:
+    """One entry per candidate: its fields (a datasheet table's over the
+    distributor's, #462), where each came from, and its evaluation."""
+    entries: list[dict] = []
+    for c in candidates:
+        cand = _candidate_to_dict(c)
+        fields = extract_fields(req.part_class, cand)
+        fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        evaluation = apply_datasheet_checks(
+            req, evaluate_candidate(req, cand, fields), fields, field_sources)
+        entries.append({"candidate": cand, "fields": fields,
+                        "field_sources": field_sources, "evaluation": evaluation})
+    return entries
+
+
+def _alternates(original: dict, entries: list[dict],
+                req: PartRequirement) -> dict:
+    from silkroute.parts.footprints.alternates import find_alternates
+
+    return find_alternates(original, [e["candidate"] for e in entries],
+                           part_class=req.part_class, requirement=req)
+
+
+def _datasheet_summary(entries: list[dict], tables: list, problems: list[str]) -> dict:
+    """Which candidates read datasheet values, and from which tables."""
+    used: dict[str, list[str]] = {}
+    for e in entries:
+        fields = sorted(f for f, s in e["field_sources"].items()
+                        if s.get("source") == "datasheet")
+        if fields:
+            used[str(e["candidate"].get("mpn") or "?")] = fields
+    unreviewed = sorted({s["mpn"] for e in entries for s in e["field_sources"].values()
+                         if s.get("source") == "datasheet" and not s.get("reviewed")})
+    return {"tables": len(tables), "problems": problems, "fields_by_candidate": used,
+            **({"warning": "values from an unreviewed datasheet extraction (LLM) are "
+                           "in use for " + ", ".join(unreviewed) + "; read the table "
+                           "and set \"reviewed\": true once checked"}
+               if unreviewed else {})}

@@ -3,6 +3,31 @@
 **Status: SHIPPED.** The grader gap that deferred this is closed and the lever +
 beats-baseline gate are built. Sibling of the **T5b between-pins** lever.
 
+> **Re-measured 2026-12-20 (#391).** The percentages below are **old-solver
+> numbers**: the DC solver then modelled a track over its own pour as a separate
+> wire joined to the sheet only at its ends (fixed in #347). With the fixed solver
+> (outline mesh, `grade_ground_coupling`, same references):
+>
+> | board | solid | notched slot | necktie before #391 | necktie after #391 | two-region split |
+> |---|---|---|---|---|---|
+> | single-IC fixture (`phase17_slot_ground`, U1.4 → U1.5, ref C2.2) | 0.218 mOhm | 0.158 (−27 %) | 0.239 (**+10 %, worse than solid**) | **0 (−100 %)** | — |
+> | TPS61235 `tps61235_split` (U1.1 → U1.5, ref C2.2) | 0.262 | — | 0.063 (−76 %) | **0 (−100 %)** | — |
+> | two-IC fixture (`phase17_split_ground`, U1.2 → U2.4, ref C2.2) | 0.079 | — | — | — | 0.0079 (−90 %); **0 since #444** |
+> | same, `tie_pad` C1.2 (behind the regulator, ref C1.2) | 0.159 | — | — | — | 0.288 (**+81 %, worse than solid**); **0 since #444** |
+>
+> The necktie's tie track used to run over the power half, so the halves met where
+> it left that copper (beside the PGND pad), not at the star pad. Since #391 the
+> power half's pour is cut back round the tie (`pcb/necktie_channel.py`) and the
+> analog half meets it only at the star pad: a current-free dead branch, `Z_t = 0`
+> whatever the star pad's distance from the slot line. A tie pad no channel can
+> isolate is refused and poured as the notched slot, with a warning. The
+> two-region `split` tie had the same flaw — it crossed its main island to the
+> island's edge — and since #444 uses the same channel: the main island is cut back
+> round the tie, which runs straight to the isolated island, or out of the main
+> island and along its edge. A tie it cannot isolate keeps the old track and is
+> reported (`pour_skipped` reason `split-tie-not-isolated`, plus a warning).
+
+
 - **C2 slice 1** (`f2d2c1e`) — the DC transfer-impedance **coupling grader**
   (`recipes/coupling_grader.py`), the metric this was waiting on (below, "What
   would unblock it").
@@ -48,7 +73,10 @@ beats-baseline gate are built. Sibling of the **T5b between-pins** lever.
   → ~30% Z_t reduction on the single-IC fixture (2× the notched neck's ~14%). Not the
   two-region split's ~100%: the star pad sits a few mm off the slot line (the IC), so
   the analog half ties into the power copper at the slot, not at the reference — an
-  honest geometric limit (a star on the slot line → ~0).
+  honest geometric limit (a star on the slot line → ~0). *(Old-solver numbers; the
+  ~30 % was the solver's artefact — the fixed solver read +10 %, worse than solid. The
+  "geometric limit" was the tie track running over the power half, fixed in #391:
+  now 0, see the note at the top.)*
 
 ## Visual proof — F.Cu top copper (the GND pour)
 
@@ -63,10 +91,10 @@ real-part demonstration is an open follow-up.)
 The single-IC isolation spectrum (one IC carrying both AGND + PGND) plus the two-IC
 star split, top copper:
 
-| Solid plane — baseline (finite Z_t) | Notched slot — neck at top edge, ~14% |
+| Solid plane — baseline (finite Z_t) | Notched slot — neck at top edge, ~14% (old solver; 27 % now) |
 |---|---|
 | ![solid plane](renders/t5a_split_pours_20260607/1_single_solid_plane.png) | ![notched slot](renders/t5a_split_pours_20260607/2_single_notched_slot.png) |
-| **Necktie slot — two halves + bottom tie, ~30%** | **Two-IC region split — two islands + tie, ~100%** |
+| **Necktie slot — two halves + bottom tie, ~30% (old solver; pre-#391 render, the pour now stops short of the tie)** | **Two-IC region split — two islands + tie, ~100% (old solver; 90 % now)** |
 | ![necktie slot](renders/t5a_split_pours_20260607/3_single_necktie_slot.png) | ![two-region split](renders/t5a_split_pours_20260607/4_twoIC_region_split.png) |
 
 Open follow-ups (not blocking): a solar_charger U3 real-board demonstration; openEMS

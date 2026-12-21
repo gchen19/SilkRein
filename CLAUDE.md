@@ -38,7 +38,11 @@ steps run every time, in order**:
    that records last-emitted part positions. Subsequent `build_project`
    runs preserve any hand edits the user made to the `.kicad_sch` —
    **don't delete the lock file casually**; it's the edit-preservation
-   contract (Phase 4b-4).
+   contract (Phase 4b-4). The board is NOT merged: it is re-emitted from the
+   spec. But a `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` edited since the last
+   build (`<name>.kicad_mcp.board.json` holds their hashes) is copied to
+   `<file>.<stamp>.bak` and named in `board_preserved` + `warnings` (#251;
+   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns).
    Each sheet also gets `<sheet>.kicad_mcp.reuse.json` (SR-3275): a cache, safe
    to delete. A rebuild whose schematic inputs are unchanged keeps the sheet
    (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo with

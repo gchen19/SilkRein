@@ -160,6 +160,41 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
 
 @mcp.tool()
+def design_review(project_path: str, fab_profile: str | None = None,
+                  fab_dir: str | None = None, spec: dict | None = None,
+                  impedance_targets: dict | None = None) -> dict:
+    """Is this design ready to send out, and what has nobody checked? (#468)
+
+    One table over every review check, each row ``pass`` / ``findings`` /
+    ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
+    ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
+    legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
+    access (``dft_coverage``); orientation marks; reference-plane crossings,
+    length match and impedance (a routed board; impedance needs a declared
+    stackup and ``impedance_targets``, net -> ohm); derating (needs the
+    circuit ``spec`` with part ratings); thermal, PDN drop and SPICE (need
+    inputs this tool does not take, so always ``not_assessed``); and the fab
+    package (needs ``fab_dir``, an ``export_fab_package`` out_dir): every
+    layer the board uses has a gerber, drill hits match the holes, the
+    pick-and-place and BOM agree on parts and DNP.
+
+    ``not_assessed`` is never a pass: ``reason`` says what the check needs.
+    ``verdict``: ``findings`` when any row has one, else ``incomplete`` when
+    a row did not run, else ``pass``. Each row's verdict is its check's own.
+    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    """
+    from silkroute.server import design_review as dr
+    if not Path(project_path).exists():
+        return {"ok": False, "reason": f"path does not exist: {project_path}"}
+    sch, pcb = _resolve_sch_pcb(project_path)
+    return dr.run(dr.Review(
+        sch=sch, pcb=pcb, fab_profile=fab_profile,
+        fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
+        impedance_targets=impedance_targets, cli=_cli,
+        describe=lambda path: describe_project(path, cli=_cli)))
+
+
+@mcp.tool()
 def export(
     project_path: str,
     out_dir: str,
@@ -192,7 +227,8 @@ def export(
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = (sch or pcb).stem if (sch or pcb) else "project"
+    # #194: the board's own stem — a routed board's schematic is its origin's.
+    stem = (pcb or sch).stem if (pcb or sch) else "project"
 
     results: dict[str, dict] = {}
     for kind in kinds:

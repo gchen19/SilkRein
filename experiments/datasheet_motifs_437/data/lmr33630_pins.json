@@ -1,0 +1,74 @@
+[
+ {
+  "name": "PGND",
+  "numbers": [
+   "1"
+  ],
+  "type": "G",
+  "exposed_pad": false
+ },
+ {
+  "name": "VIN",
+  "numbers": [
+   "2"
+  ],
+  "type": "P",
+  "exposed_pad": false
+ },
+ {
+  "name": "EN",
+  "numbers": [
+   "3"
+  ],
+  "type": "A",
+  "exposed_pad": false
+ },
+ {
+  "name": "PG",
+  "numbers": [
+   "4"
+  ],
+  "type": "A",
+  "exposed_pad": false
+ },
+ {
+  "name": "FB",
+  "numbers": [
+   "5"
+  ],
+  "type": "A",
+  "exposed_pad": false
+ },
+ {
+  "name": "VCC",
+  "numbers": [
+   "6"
+  ],
+  "type": "P",
+  "exposed_pad": false
+ },
+ {
+  "name": "BOOT",
+  "numbers": [
+   "7"
+  ],
+  "type": "P",
+  "exposed_pad": false
+ },
+ {
+  "name": "SW",
+  "numbers": [
+   "8"
+  ],
+  "type": "P",
+  "exposed_pad": false
+ },
+ {
+  "name": "AGND",
+  "numbers": [
+   "EP"
+  ],
+  "type": "G",
+  "exposed_pad": true
+ }
+]
