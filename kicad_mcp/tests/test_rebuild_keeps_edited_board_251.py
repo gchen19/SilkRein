@@ -63,7 +63,7 @@ def _move_footprint(pcb: Path) -> str:
 
 
 def _board_warnings(r: dict) -> list[str]:
-    return [w for w in r.get("warnings", []) if "#251" in w]
+    return [w for w in r.get("warnings", []) if "was edited outside this build" in w]
 
 
 # --- the knob ------------------------------------------------------------------------------

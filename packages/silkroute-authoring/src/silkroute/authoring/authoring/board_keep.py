@@ -144,9 +144,9 @@ def _warning(entry: dict) -> str:
     name = Path(entry["file"]).name
     if entry["backup"]:
         return (f"{name} was edited outside this build ({entry['reason']}): it was "
-                f"replaced, and the edited file kept at {entry['backup']} (#251)")
+                f"replaced, and the edited file kept at {entry['backup']}")
     return (f"{name} was edited outside this build ({entry['reason']}) and was "
-            "overwritten (on_board_edited='overwrite') — no copy kept (#251)")
+            "overwritten (on_board_edited='overwrite') — no copy kept")
 
 
 def settle_and_record(kept: list[dict], pcb_result: dict, pcb_path: Path | str,
