@@ -374,6 +374,41 @@ def test_calibration_converges_on_the_stub_and_records_provenance(tmp_path):
     assert r["history"][0]["params"]["eps_r_block"] == 60.0     # the default start
 
 
+def test_the_calibration_record_carries_what_the_run_health_rule_reads(tmp_path):
+    """#429: ``measured`` was a bare solve summary — no engine trace, no S-parameter
+    sweep — so the #257 gate read an empty record on a solve that had run. It
+    now carries the best solve's ``engine_health`` (log path dropped: a machine
+    path) and graded ``s11`` block, and grades exactly as that solve does."""
+    from silkroute.em.openems.run_health import run_misses
+
+    from tests._fdtd_gate_health import run_health_misses
+
+    def solve_with(engine: dict, s11_max_db: float):
+        def sim(entry, geo, params, **kw):
+            f = (3097.0 - 12.0 * (params["eps_r_block"] - 20.0)) * 1e6
+            return {**_fake_solve(f, in_band_max=-10.5),
+                    "s11": {"max_db": s11_max_db, "in_band_max_db": -10.5},
+                    "engine_health": {**engine, "log_path": "/x/engine.log"}}
+        return sim
+
+    healthy = {"parsed": True, "verdict": "decayed", "healthy": True,
+               "tail_slope_db": -30.0, "last_timestep": 9000}
+    r = calibrate_chip_surrogate(MPN, simulate=solve_with(healthy, -0.02), record=True,
+                                 record_path=tmp_path / "cal.json")
+    m = r["measured"]
+    assert m["engine_health"]["verdict"] == "decayed" and "log_path" not in m["engine_health"]
+    assert m["s11"]["max_db"] == -0.02
+    assert run_health_misses(m) == []
+    rec = load_calibration(MPN, path=tmp_path / "cal.json")
+    assert run_misses(rec["measured"]) == [] and "/x/" not in json.dumps(rec)
+    # the record keeps the run's evidence, so a bad run reads bad on it
+    diverged = {"parsed": True, "verdict": "rising", "healthy": None, "tail_slope_db": 30.0}
+    r = calibrate_chip_surrogate(MPN, simulate=solve_with(diverged, -0.02))
+    assert any("rising 30.0 dB" in x for x in run_health_misses(r["measured"]))
+    r = calibrate_chip_surrogate(MPN, simulate=solve_with(healthy, 1.2))
+    assert any("non-passive" in x for x in run_health_misses(r["measured"]))
+
+
 def test_a_seed_point_is_used_instead_of_re_solved():
     sim, calls = _analytic_sim()
     r = calibrate_chip_surrogate(MPN, simulate=sim, seed=[(20.0, 26.4)])
