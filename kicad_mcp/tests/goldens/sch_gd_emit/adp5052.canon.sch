@@ -2498,8 +2498,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C12"
-			(at 134.6200 64.8180 0)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 139.6520 68.5800 0)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10uF"
 			(at 134.6200 72.3420 0)

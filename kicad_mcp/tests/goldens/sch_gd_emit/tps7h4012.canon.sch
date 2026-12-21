@@ -2148,8 +2148,8 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "22uF"
-			(at 144.7800 53.2920 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 139.7480 49.5300 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_1206"
 			(at 144.7800 49.5300 0)

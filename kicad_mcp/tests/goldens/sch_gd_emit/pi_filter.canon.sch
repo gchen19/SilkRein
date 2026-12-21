@@ -974,11 +974,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "Cout"
-			(at 146.0020 106.6800 0)
+			(at 146.0020 105.4100 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10nF"
-			(at 140.9700 110.4420 0)
+			(at 146.0020 107.9500 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"

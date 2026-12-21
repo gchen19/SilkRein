@@ -1,6 +1,5 @@
 {
   "combo": {
-    "_decap_fan_out": true,
     "decap_anchor": true
   }
 }

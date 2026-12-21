@@ -1653,11 +1653,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C4"
-			(at 118.1100 133.3020 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 113.0780 129.5400 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "47uF"
-			(at 113.0780 129.5400 0)
+			(at 107.9980 129.5400 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_1206"

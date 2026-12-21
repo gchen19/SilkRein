@@ -1098,7 +1098,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 153.6700 110.4900 90)
+		(at 153.6700 118.1100 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1107,23 +1107,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C1"
-			(at 153.6700 115.5220 90)
+			(at 153.6700 123.1420 90)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100nF"
-			(at 153.6700 120.6020 90)
+			(at 153.6700 113.0780 90)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 153.6700 110.4900 0)
+			(at 153.6700 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "flash VCC decap."
-			(at 153.6700 110.4900 0)
+			(at 153.6700 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "qspi"
-			(at 153.6700 110.4900 0)
+			(at 153.6700 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1317,7 +1317,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 147.3200 110.4900 0)
+		(at 147.3200 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1326,11 +1326,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_0_+3V3"
-			(at 150.3200 110.4900 0)
+			(at 150.3200 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 147.3200 106.9340 0)
+			(at 147.3200 114.5540 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1350,7 +1350,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 147.3200 115.5700 180)
+		(at 147.3200 123.1900 180)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1359,11 +1359,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_+3V3"
-			(at 150.3200 115.5700 0)
+			(at 150.3200 123.1900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 147.3200 119.1260 0)
+			(at 147.3200 126.7460 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1487,14 +1487,14 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 147.3200 110.4900)
+		(at 147.3200 118.1100)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 160.0200 110.4900 0)
+		(at 153.6700 102.8700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1503,11 +1503,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_3_GND"
-			(at 157.0200 110.4900 0)
+			(at 153.6700 99.8700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 160.0200 114.0460 0)
+			(at 153.6700 106.4260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1527,7 +1527,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 143.5100 59.6900 180)
+		(at 160.0200 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1536,11 +1536,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 143.5100 62.6900 0)
+			(at 157.0200 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 143.5100 56.1340 0)
+			(at 160.0200 121.6660 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1554,17 +1554,45 @@
 		)
 	)
 	(wire
-		(pts (xy 147.3200 110.4900) (xy 147.3200 115.5700))
+		(pts (xy 147.3200 118.1100) (xy 147.3200 123.1900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 143.5100 59.6900 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "<UUID>")
+		(property "Reference" "#PWR_5_GND"
+			(at 143.5100 62.6900 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Value" "GND"
+			(at 143.5100 56.1340 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "<UUID>"))
+		(instances
+			(project ""
+				(path "/<UUID>"
+					(reference "#PWR_5_GND")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts (xy 147.3200 118.1100) (xy 149.8600 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 147.3200 110.4900) (xy 149.8600 110.4900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 149.8600 110.4900) (xy 149.8600 124.4600))
+		(pts (xy 149.8600 118.1100) (xy 149.8600 124.4600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1579,7 +1607,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 153.6700 100.3300) (xy 157.4800 100.3300))
+		(pts (xy 153.6700 100.3300) (xy 153.6700 102.8700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1594,12 +1622,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 157.4800 100.3300) (xy 157.4800 110.4900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 157.4800 110.4900) (xy 160.0200 110.4900))
+		(pts (xy 157.4800 118.1100) (xy 160.0200 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
