@@ -578,9 +578,14 @@ def build_project(
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
     on_board_edited: str = "backup",
+    # #498: a client stops waiting at 120 s; an unbudgeted MCU sheet ran 979 s.
+    build_budget_seconds: float | None = 100.0,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
+    ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
+    files are written first, and the sheet search stops at 60 % of the budget; then
+    ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -686,15 +691,10 @@ def build_project(
     search runs on any sheet and stops when one more candidate would cross
     the budget. A candidate is priced from this build's own first pass (from
     the connected-pin count before that), so a search overruns by about one
-    pass at most. The budget covers the search only: the build that is
-    written costs about two passes more. A budgeted result depends on how
-    fast the box is: two such builds of one spec can emit different sheets.
-
-    **Budget for ~8 candidates or don't bother** (SR-708): at 1-2 candidates
-    the search emits what the unbudgeted build emits, and a budget under two
-    passes runs no search (``reason: "budget_too_small"``, a warning, and
-    ``stop_detail`` says what one costs). Use it mainly when the unbudgeted
-    build reports lethal/HARD defects you want gone.
+    pass at most; the written build costs about two passes more. A budgeted
+    result depends on the box's speed. **Budget for ~8 candidates or don't
+    bother** (SR-708): a budget under two passes runs no search (``reason:
+    "budget_too_small"``, a warning; ``stop_detail`` says what one costs).
 
     **The result always reports which mode it ran in.** ``lever_selection``
     carries ``{ran, reason, parts, max_parts, combo}`` — ``reason`` is
@@ -1110,6 +1110,7 @@ def build_project(
                 schematic=schematic,
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
+                build_budget_seconds=build_budget_seconds,   # #498: None = no budget
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data

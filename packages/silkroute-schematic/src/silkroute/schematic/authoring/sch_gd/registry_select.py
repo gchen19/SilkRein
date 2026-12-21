@@ -9,12 +9,12 @@ from typing import Optional
 
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
+from . import build_deadline, work_bound
 from . import fold_reoffer as _fold_reoffer
 from . import lead_clear as _lead_clear
 from . import lever_wire_first as _wire_first
 from . import open_lanes as _open_lanes
 from . import ship_guard as _ship_guard
-from . import work_bound
 from .registry_frames import (
     _BUILD_CACHE,
     _REGISTRY_COMBO_CACHE,
@@ -87,9 +87,10 @@ RESCUE_WEIGHS_FOLD_CANDIDATES = True
 
 
 def _swept_out() -> bool:
-    """SR-3114: has the running selection refused a candidate for its work bound?"""
+    """SR-3114: has the running selection refused a candidate for its work bound?
+    #498: or has an open build deadline stopped it?"""
     sweep = work_bound.sweep()
-    return bool(sweep is not None and sweep.hit)
+    return bool(sweep is not None and sweep.hit) or build_deadline.cut_short()
 
 
 def _cleanest_fold_candidate(ctx, spec, chosen, pool):
@@ -293,7 +294,8 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         # "budget gone before any base candidate built" is NOT "this design cannot
         # build" — memoizing the former would poison the memo with {} for every
         # later unbudgeted caller on the same spec.
-        if key is not None and not (budget is not None and budget.exhausted):
+        if (key is not None and not (budget is not None and budget.exhausted)
+                and not build_deadline.cut_short()):          # #498
             _REGISTRY_COMBO_CACHE[key] = {}
         return _finish({})
     cheap_best = _pick_best_lever_run(runs)
@@ -503,6 +505,6 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
             metered=budget is not None or _swept_out())
 
     combo = chosen[0]
-    if use_memo and key is not None:
+    if use_memo and key is not None and not build_deadline.cut_short():   # #498
         _REGISTRY_COMBO_CACHE[key] = combo
     return _finish(combo)
