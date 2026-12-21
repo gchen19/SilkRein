@@ -96,11 +96,17 @@ def test_a_mixed_voltage_net_is_a_finding():
                              "domains": {"1.8V": ["U2"], "3.3V": ["U1"]}}]
 
 
-def test_a_part_with_a_matching_second_supply_is_undecided_not_a_finding():
-    """An RP2040 has a 1.1 V core and 3.3 V I/O; the check reads one rail per part
-    and flags all its 3.3 V flash lines."""
+def test_a_part_with_a_named_io_supply_is_compared_by_it():
+    """An RP2040 has a 1.1 V core and 3.3 V I/O. Since #411 the check reads the
+    I/O supply by its pin name, so a 3.3 V flash line is no finding at all."""
     got = _up(MIXED, _mixed(**{"+1V8": ["U1.1 DVDD power_in"], "+3V3": [
         "U1.2 IOVDD power_in", "U2.1 VDD power_in"]}))["checks"]["voltage_mismatches"]
+    assert got["status"] == "no_findings" and "undecided" not in got
+
+
+def test_a_part_whose_supplies_carry_no_hint_is_undecided_not_a_finding():
+    got = _up(MIXED, _mixed(**{"+1V8": ["U1.1 VDD1 power_in"], "+3V3": [
+        "U1.2 VDD2 power_in", "U2.1 VDD power_in"]}))["checks"]["voltage_mismatches"]
     assert got["status"] == "partly_assessed"
     assert (got["findings"], got["undecided"]) == (0, 1)
     assert "several supplies" in got["reason"] and "worst" not in got
@@ -231,7 +237,8 @@ def test_the_counts_are_the_ones_the_named_tools_report(source):
     volts = got["voltage_mismatches"]
     if volts["status"] != "not_assessed":
         full = analysis.check_voltage_mismatch_tool(sch)
-        assert volts["findings"] + volts.get("undecided", 0) == full["violation_count"]
+        assert volts["findings"] == full["violation_count"]
+        assert volts.get("undecided", 0) == full["undecided_count"]
 
 
 def test_solar_chargers_sub_sheets_are_scored_as_score_schematic_scores_them():

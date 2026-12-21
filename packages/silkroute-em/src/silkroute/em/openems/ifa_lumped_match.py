@@ -45,6 +45,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from silkroute.core import sexpr
 
 from .chip_matching import cascade_input_impedance
 from .ifa_coverage import band_coverage
@@ -766,14 +767,16 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
     nets_used = {"RF_ANT"}
 
     def prop(ref, name, value, *, layer="F.Fab", hide=True, at="0 0 0"):
-        return (f'\t\t(property "{name}" "{value}" (at {at}) (layer "{layer}")'
+        return (f'\t\t(property {sexpr.quote(name)} {sexpr.quote(value)}'
+                f' (at {at}) (layer "{layer}")'
                 + (" (hide yes)" if hide else "")
                 + f' (uuid "{uuid_fn(f"match/{ref}/prop/{name}")}") '
                 f'(effects (font (size 0.5 0.5) (thickness 0.08))))')
 
     def pad(ref, num, lx, ly, net):
-        return (f'\t\t(pad "{num}" smd rect (at {_r6(lx)} {_r6(ly)}) (size {_PAD} {_PAD}) '
-                f'(layers "F.Cu" "F.Paste" "F.Mask") (net {net_ids[net]} "{net}") '
+        return (f'\t\t(pad {sexpr.quote(num)} smd rect (at {_r6(lx)} {_r6(ly)}) '
+                f'(size {_PAD} {_PAD}) '
+                f'(layers "F.Cu" "F.Paste" "F.Mask") (net {net_ids[net]} "{sexpr.escape(net)}") '
                 f'(uuid "{uuid_fn(f"match/{ref}/pad{num}")}"))')
 
     def footprint(el, order, cx, cy, rot, pad_nets):

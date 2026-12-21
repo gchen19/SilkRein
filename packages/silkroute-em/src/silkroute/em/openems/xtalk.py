@@ -70,6 +70,7 @@ from silkroute.analysis.analysis.xtalk_envelope import (
     CALIBRATED_ENVELOPES,
     envelope_check,
 )
+from silkroute.core import sexpr
 
 __all__ = [
     "emit_coupled_pair_pcb", "emit_coupled_stripline_pcb",
@@ -340,10 +341,10 @@ def emit_coupled_pair_pcb(
         return (
             f'\t(footprint "kicad_mcp:Port" (layer "F.Cu") (at {x} {y})\n'
             f'\t\t(uuid "{u("fp-" + ref)}")\n'
-            f'\t\t(property "Reference" "{ref}" (at 0 {side} 0) (layer "F.SilkS"))\n'
+            f'\t\t(property "Reference" "{sexpr.escape(ref)}" (at 0 {side} 0) (layer "F.SilkS"))\n'
             f'\t\t(property "Value" "PORT" (at 0 {-side} 0) (layer "F.Fab") (hide yes))\n'
             f'\t\t(pad "1" smd rect (at 0 0) (size {w} {w}) '
-            f'(layers "F.Cu" "F.Mask") (net {net_id} "{net_name}") '
+            f'(layers "F.Cu" "F.Mask") (net {net_id} "{sexpr.escape(net_name)}") '
             f'(uuid "{u("pad-" + ref)}")))'
         )
 

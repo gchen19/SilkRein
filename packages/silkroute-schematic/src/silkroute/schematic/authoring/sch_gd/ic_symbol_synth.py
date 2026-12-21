@@ -58,6 +58,7 @@ from __future__ import annotations
 import copy
 import re
 
+from silkroute.core import sexpr
 from silkroute.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
 
@@ -219,7 +220,8 @@ def build_symbol_block(lib_id: str, value: str, pads: list[str],
 
     def prop(k, v, x, y, hide=False):
         h = "\n\t\t\t(hide yes)" if hide else ""
-        L.append(f'\t\t(property "{k}" "{v}"\n\t\t\t(at {x} {y} 0){h}\n\t\t\t(effects\n'
+        L.append(f'\t\t(property "{sexpr.escape(k)}" "{sexpr.escape(v)}"\n'
+                 f'\t\t\t(at {x} {y} 0){h}\n\t\t\t(effects\n'
                  '\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)')
     prop("Reference", "U", _grid(half_w + 1.27), _grid(half_h + 1.27))
     prop("Value", value, _grid(half_w + 1.27), _grid(-half_h - 1.27))
@@ -236,8 +238,8 @@ def build_symbol_block(lib_id: str, value: str, pads: list[str],
     def pin(ptype, x, y, rot, pname, pnum):
         L.append(f'\t\t\t(pin {ptype} line\n\t\t\t\t(at {x} {y} {rot})\n'
                  f'\t\t\t\t(length {_PIN_LEN})\n'
-                 f'\t\t\t\t(name "{pname}"\n' + _PIN_TEXT_EFFECTS +
-                 f'\t\t\t\t(number "{pnum}"\n' + _PIN_TEXT_EFFECTS + '\t\t\t)')
+                 f'\t\t\t\t(name "{sexpr.escape(pname)}"\n' + _PIN_TEXT_EFFECTS +
+                 f'\t\t\t\t(number "{sexpr.escape(pnum)}"\n' + _PIN_TEXT_EFFECTS + '\t\t\t)')
 
     def ptype_of(pname):
         c = classify_pin_net(None if pname == "NC" else pname)
@@ -267,7 +269,7 @@ def build_symbol_block(lib_id: str, value: str, pads: list[str],
         L.append('\t\t\t(pin no_connect line\n\t\t\t\t(at 0 0 0)\n'
                  '\t\t\t\t(length 0)\n\t\t\t\t(hide yes)\n'
                  '\t\t\t\t(name "NC"\n' + _PIN_TEXT_EFFECTS +
-                 f'\t\t\t\t(number "{p}"\n' + _PIN_TEXT_EFFECTS + '\t\t\t)')
+                 f'\t\t\t\t(number "{sexpr.escape(p)}"\n' + _PIN_TEXT_EFFECTS + '\t\t\t)')
     L.append('\t\t)')
     L.append('\t)')
     return "\n".join(L)
