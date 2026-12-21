@@ -569,6 +569,7 @@ def build_project(
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
+    on_board_edited: str = "backup",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
@@ -778,6 +779,14 @@ def build_project(
     current ``.kicad_sch`` so human moves survive regeneration. New parts go
     through the placer; removed parts drop from the lock. Pass
     ``preserve_edits=False`` to force a clean placer run.
+
+    The BOARD is not merged: it is re-emitted from the spec. But a board file edited
+    since the last build (#251 — ``<project_name>.kicad_mcp.board.json`` records the
+    hashes each build leaves) is never replaced silently: ``on_board_edited="backup"``
+    (default) copies it to ``<file>.<YYYYmmdd-HHMMSS>.bak`` and names it in
+    ``board_preserved`` and ``warnings``; ``"refuse"`` raises before anything is
+    written; ``"overwrite"`` replaces it and still warns. Covers the ``.kicad_pcb``, the
+    ``.kicad_pro`` and the ``.kicad_dru``.
 
     A rebuild into an existing ``out_dir`` is therefore a PRESERVING rebuild:
     a part nobody hand-moved keeps the previous build's position, even if the
@@ -1101,6 +1110,7 @@ def build_project(
                 strict_footprints=strict_footprints,
                 schematic=schematic,
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
+                on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
