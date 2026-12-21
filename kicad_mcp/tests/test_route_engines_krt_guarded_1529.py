@@ -60,7 +60,10 @@ def test_krt_guarded_asks_krt_for_the_guard_and_keeps_the_callers_options(board,
     res = engines.route_with_engine(board, "krt_guarded", out_pcb=board.parent / "o.kicad_pcb",
                                     fr_route=lambda *a: pytest.fail("FR must not run"),
                                     krt_backend=_Krt(), krt_options={"max_ripup": 3})
-    assert seen["krt_options"] == {"max_ripup": 3, "hole_clearance_guard": True}
+    # Every KRT arm is also told the board-edge rule KiCad grades (krt_edge).
+    edge = res["krt_edge_clearance"]["clearance_mm"]
+    assert seen["krt_options"] == {"max_ripup": 3, "hole_clearance_guard": True,
+                                   "board_edge_clearance": edge}
     assert res["engine"] == "krt_guarded" and res["unconnected_after"] == 1
 
 
