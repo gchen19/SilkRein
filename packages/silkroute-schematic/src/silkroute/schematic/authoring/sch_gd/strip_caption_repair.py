@@ -17,9 +17,10 @@ discipline:
 * **move text only** — a new ``ann_overrides`` anchor; no body, wire, glyph or label moves;
 * **score-gated accept** — a candidate is kept only when the strip count strictly drops
   and no tier of the scorer's lex rises (COSMETIC included: the corpus soft/cosmetic
-  floor ratchets it, and a caption moved onto a sub-threshold graze is not a win), so it cannot buy a defect the
-  scorer sees; a candidate that would sit nearer a foreign body than its own (it would read
-  as that part's caption) or inside another strip is not tried.
+  floor ratchets it, and a caption moved onto a sub-threshold graze is not a win), so
+  it cannot buy a defect the scorer sees; a candidate that would sit nearer a foreign
+  body than its own (it would read as that part's caption), farther out than the first
+  ring, or inside another strip is not tried.
 
 Ship frame only (``serialize(strip_caption_repair=True)``, a ``golden.SHIP_RUNGS`` rung):
 no candidate, selection or in-pipeline scoring frame runs it.
@@ -69,44 +70,51 @@ def _reads_as_foreign(box, ref, bodies) -> bool:
     return any(_gap(box, bb) < g for r, bb in bodies.items() if r != ref)
 
 
-def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
-                          driven_power_nets=frozenset(), subsys_boxes=None,
-                          title_bboxes=()) -> int:
-    """Move the captions the ship frame draws in an IC's pin-name strip (module
-    docstring). Mutates ``ann_overrides`` in place; returns how many moved."""
-    from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
+class _Repair:
+    """The state one :func:`repair_strip_captions` call threads through its walks."""
 
-    from ..sch.boundary_score import score_pool
-    from ..sch.geometry import body_world_bbox
-    from ..sch.obstacle_pool_from_geometry import build_pool_from_geometry
-    from ..sch.pin_label_strip import _strips, detect_strip_intrusions
-    from ..sch.text_layout import property_offsets
-    from .serialize_annotations import (
-        _annotation_repair_occ,
-        _annotation_side_candidates,
-        _rect_overlap_area,
-        _ship_prop_box,
-    )
+    def __init__(self, parts, catalog, geometry, ann_overrides, driven_power_nets,
+                 subsys_boxes, title_bboxes):
+        from ..sch.geometry import body_world_bbox
+        self.parts, self.catalog, self.geometry = parts, catalog, geometry
+        self.ann_overrides, self.driven = ann_overrides, driven_power_nets
+        self.subsys_boxes, self.title_bboxes = subsys_boxes or {}, title_bboxes
+        self.order = sorted(parts)
 
-    subsys_boxes = subsys_boxes or {}
-    order = sorted(parts)
+        def body_of(p):
+            try:
+                return body_world_bbox(p, self.lib_of(p), catalog)
+            except Exception:
+                return None
 
+        self.bodies = {r: bb for r, bb in ((r, body_of(p)) for r, p in parts.items())
+                       if bb is not None}
+
+    @staticmethod
     def lib_of(p):
+        from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
         return p.symbol or default_symbol_for(p.ref, p.footprint)
 
-    def final_fields(ref):
-        ov = ann_overrides.get(ref)
+    def final_fields(self, ref):
+        """``((rx, ry, rj), (vx, vy, vj))`` as ``emit_part_symbol`` will place them."""
+        from ..sch.text_layout import property_offsets
+        ov = self.ann_overrides.get(ref)
         if ov is not None:
             return ov
-        p = parts[ref]
-        (roff, rj), (voff, vj) = property_offsets(p.rotation_deg, catalog.body_bbox(lib_of(p)))
+        p = self.parts[ref]
+        (roff, rj), (voff, vj) = property_offsets(
+            p.rotation_deg, self.catalog.body_bbox(self.lib_of(p)))
         return ((p.at_mm[0] + roff[0], p.at_mm[1] + roff[1], rj),
                 (p.at_mm[0] + voff[0], p.at_mm[1] + voff[1], vj))
 
-    def measure(ov):
+    def measure(self, ov):
+        """``(pool, lex, strip intrusions)`` of the ship frame under ``ov``."""
+        from ..sch.boundary_score import score_pool
+        from ..sch.obstacle_pool_from_geometry import build_pool_from_geometry
+        from ..sch.pin_label_strip import detect_strip_intrusions
         pool = build_pool_from_geometry(
-            geometry, parts, catalog, driven_power_nets=driven_power_nets,
-            subsys_boxes_override=subsys_boxes, horizontal_fields=True,
+            self.geometry, self.parts, self.catalog, driven_power_nets=self.driven,
+            subsys_boxes_override=self.subsys_boxes, horizontal_fields=True,
             ann_overrides_override=ov)
         # The eyeball lens's ink and caption rulers too: a caption moved where a
         # wire strikes it through is a HARD there that the box frame calls a graze
@@ -117,55 +125,63 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
                         detect_text_eclipse=True, detect_wire_through_caption=True)
         return pool, sc.lex_tuple(), detect_strip_intrusions(pool)
 
-    pool, cur_lex, hits = measure(ann_overrides)
-    targets: list = []
-    for v in hits:
-        t = _resolve(v.items[0], len(subsys_boxes), order)
-        if t is not None and t not in targets:
-            targets.append(t)
+    def targets(self, hits) -> list:
+        """The ``(ref, field)`` captions among ``hits``, in order, once each."""
+        out: list = []
+        for v in hits:
+            t = _resolve(v.items[0], len(self.subsys_boxes), self.order)
+            if t is not None and t not in out:
+                out.append(t)
+        return out
+
+    def occ_for(self, ref):
+        from .serialize_annotations import _annotation_repair_occ
+        return _annotation_repair_occ(self.parts, self.catalog, self.geometry,
+                                      self.title_bboxes, ref, self.final_fields,
+                                      self.lib_of)
+
+
+def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
+                          driven_power_nets=frozenset(), subsys_boxes=None,
+                          title_bboxes=()) -> int:
+    """Move the captions the ship frame draws in an IC's pin-name strip (module
+    docstring). Mutates ``ann_overrides`` in place; returns how many moved."""
+    from ..sch.pin_label_strip import _strips
+    from .serialize_annotations import (
+        _annotation_side_candidates,
+        _rect_overlap_area,
+        _ship_prop_box,
+    )
+    rp = _Repair(parts, catalog, geometry, ann_overrides, driven_power_nets,
+                 subsys_boxes, title_bboxes)
+    pool, cur_lex, hits = rp.measure(ann_overrides)
+    targets = rp.targets(hits)
     if not targets:
         return 0
     strip_boxes = [s["box"] for s in _strips(pool)]
-
-    def body_of(p):
-        try:
-            return body_world_bbox(p, lib_of(p), catalog)
-        except Exception:
-            return None
-
-    bodies = {r: bb for r, bb in ((r, body_of(p)) for r, p in parts.items())
-              if bb is not None}
-    cur_n = len(hits)
-    moved = 0
+    cur_n, moved = len(hits), 0
     helpers = (_annotation_side_candidates, _rect_overlap_area, _ship_prop_box)
     for ref, field_idx in sorted(targets)[:MAX_TARGETS]:
-        p, bb = parts.get(ref), bodies.get(ref)
+        p, bb = parts.get(ref), rp.bodies.get(ref)
         if p is None or bb is None:
             continue
-        occ = _annotation_repair_occ(parts, catalog, geometry, title_bboxes, ref,
-                                     final_fields, lib_of)
-        got = _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure,
-                    (cur_lex, cur_n), strip_boxes, bodies, helpers)
+        got = _walk(p, ref, field_idx, bb, rp.occ_for(ref), ann_overrides,
+                    rp.final_fields, rp.measure, (cur_lex, cur_n), strip_boxes,
+                    rp.bodies, helpers)
         if got is not None:
-            cur_lex, cur_n = got
-            moved += 1
+            (cur_lex, cur_n), moved = got, moved + 1
     # A caption one move could not clear (its sibling holds the one free side): move
     # the Reference and the Value together, stacked on one side of the part.
     if moved < len(targets):
-        _pool, _lex, left = measure(ann_overrides)
-        stuck = sorted({t[0] for t in (_resolve(v.items[0], len(subsys_boxes), order)
-                                        for v in left) if t is not None})
+        stuck = sorted({t[0] for t in rp.targets(rp.measure(ann_overrides)[2])})
         for ref in stuck[:MAX_TARGETS]:
-            p, bb = parts.get(ref), bodies.get(ref)
+            p, bb = parts.get(ref), rp.bodies.get(ref)
             if p is None or bb is None:
                 continue
-            occ = _annotation_repair_occ(parts, catalog, geometry, title_bboxes, ref,
-                                         final_fields, lib_of)
-            got = _walk_pair(p, ref, bb, occ, ann_overrides, measure, (cur_lex, cur_n),
-                             strip_boxes, bodies, helpers)
+            got = _walk_pair(p, ref, bb, rp.occ_for(ref), ann_overrides, rp.measure,
+                             (cur_lex, cur_n), strip_boxes, rp.bodies, helpers)
             if got is not None:
-                cur_lex, cur_n = got
-                moved += 1
+                (cur_lex, cur_n), moved = got, moved + 1
     return moved
 
 
