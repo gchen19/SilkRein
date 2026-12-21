@@ -782,6 +782,25 @@ def _escape_planner():
     return LayoutEscapePlanner()
 
 
+def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw) -> dict | None:
+    """#446: route a staged copy carrying the board's derived rules (per-pad
+    clearance out to the solder-mask opening, net-class vias at the minimum
+    ring), restore the board and re-grade it under its own rules. ``None`` when
+    the board derives nothing: the caller routes it exactly as before."""
+    from silkroute.route.autorouter.derived_rules_stage import route_with_derived_rules
+    from silkroute.route.autorouter.orchestrator import default_routed_path
+    from silkroute.route.autorouter.route_verdict import stamp_clean_verdict
+    result = route_with_derived_rules(
+        lambda src, dst: autoroute(src, out_pcb=dst, **kw),
+        pcb_path, out_pcb or str(default_routed_path(pcb_path)), verify=kw["verify"],
+        engine=kw["engine"], best_arms=kw["best_arms"])
+    if result is None:
+        return None
+    if pre:
+        result["placement_preflight"] = pre
+    return summarize_autoroute(stamp_clean_verdict(result), max_rows)
+
+
 @mcp.tool()
 def autoroute(
     pcb_path: str,
@@ -803,6 +822,7 @@ def autoroute(
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
     placement_preflight: str = "auto",
+    derived_rules: bool = True,
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
     Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
@@ -813,6 +833,8 @@ def autoroute(
     ``"auto"`` (default, #380) does not route a short / clearance /
     hole-in-courtyard / pad off the board (``error: "illegal_placement"``);
     ``"refuse"`` any error; ``"warn"`` reports and routes; ``"off"`` skips it.
+    **``derived_rules``** (#446, on): pads keep other nets out of their solder-mask
+    opening and class vias get the minimum ring; ``result["derived_rules"]`` says what.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1079,15 +1101,18 @@ def autoroute(
     if pre and pre["refused"]:
         return stamp_clean_verdict(_pf.refusal(pcb_path, pre))
     backend = FreeroutingJarBackend()
+    kw = {"placement_preflight": "off", "derived_rules": False,
+          "passes": passes, "timeout_s": timeout_s, "verify": verify,
+          "cooperative": cooperative, "route_nets": route_nets,
+          "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
+          "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
+          "allow_plane_layer_routing": allow_plane_layer_routing,
+          "confirm_pour": confirm_pour, "confirm_width_mm": confirm_width_mm}
+    if derived_rules and (derived := _route_derived(  # #446: mask openings, via ring
+            pcb_path, out_pcb, max_rows, pre, fanout=fanout, fanout_options=fanout_options, **kw)):
+        return derived
     if fanout:
         from silkroute.route.autorouter.fanout_stage import route_fanned
-        kw = {"placement_preflight": "off",
-              "passes": passes, "timeout_s": timeout_s, "verify": verify,
-              "cooperative": cooperative, "route_nets": route_nets,
-              "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
-              "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
-              "allow_plane_layer_routing": allow_plane_layer_routing,
-              "confirm_pour": confirm_pour, "confirm_width_mm": confirm_width_mm}
         fanned = route_fanned(
             lambda src, dst: autoroute(src, out_pcb=dst, **kw), pcb_path,
             out_pcb or str(_default_routed_path(pcb_path)), fanout=fanout,
