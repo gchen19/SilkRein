@@ -27,14 +27,27 @@ GENERATOR_VERSION = "0.1"
 # --- S-expression emission ---
 
 
+# KiCad's own table for a two-layer board, less ``User.1``-``User.4`` (#105). A
+# layer the board does not declare is dropped on load from every footprint rule
+# area that names it, its stackup row is resaved as a dielectric, and
+# ``kicad-cli pcb export gerbers`` writes no file for it: with no ``F.Paste``
+# row an emitted board had no stencil gerber.
 _LAYER_BLOCK = """\
 	(layers
 		(0 "F.Cu" signal)
 		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
 		(5 "F.SilkS" user "F.Silkscreen")
 		(7 "B.SilkS" user "B.Silkscreen")
 		(1 "F.Mask" user)
 		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
 		(25 "Edge.Cuts" user)
 		(27 "Margin" user)
 		(31 "F.CrtYd" user "F.Courtyard")
