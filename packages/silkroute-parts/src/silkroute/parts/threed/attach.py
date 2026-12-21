@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
+
 PATH_STYLE_KIPRJMOD = "kiprjmod"
 PATH_STYLE_KICAD_3D = "kicad_3dmodel_dir"
 PATH_STYLE_ABSOLUTE = "absolute"
@@ -202,7 +204,7 @@ def _format_model_block(
     i2 = base_indent + indent_unit
     i3 = base_indent + indent_unit + indent_unit
     return (
-        f'{i1}(model "{model_ref}"\n'
+        f'{i1}(model "{sexpr.escape(model_ref)}"\n'
         f"{i2}(offset\n{i3}(xyz {_xyz(offset_xyz)})\n{i2})\n"
         f"{i2}(scale\n{i3}(xyz {_xyz(scale_xyz)})\n{i2})\n"
         f"{i2}(rotate\n{i3}(xyz {_xyz(rotate_xyz)})\n{i2})\n"

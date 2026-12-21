@@ -5,6 +5,7 @@ original module re-exports every name defined here.
 """
 from __future__ import annotations
 
+from silkroute.core import sexpr
 from silkroute.core.authoring.board_spec import (
     Fiducial,
     get_fab_profile,
@@ -77,7 +78,7 @@ def _emit_stackup_layer(layer) -> str:
         lines.append(f'\t\t\t\t(type "{layer.dielectric_type or "core"}")')
         lines.append(f'\t\t\t\t(thickness {layer.thickness_mm:g})')
         if layer.material:
-            lines.append(f'\t\t\t\t(material "{layer.material}")')
+            lines.append(f'\t\t\t\t(material "{sexpr.escape(layer.material)}")')
         if layer.epsilon_r is not None:
             lines.append(f'\t\t\t\t(epsilon_r {layer.epsilon_r:g})')
         if layer.loss_tangent is not None:
@@ -91,7 +92,7 @@ def _emit_mask_layer(name: str, kind: str, thickness: str, mask) -> str:
     nothing else — the pre-SR-3120 text. A declared one (``mask``, an
     ``analysis.impedance.SolderMask``) adds its ``epsilon_r`` and, when the
     coat over the laminate differs, the ``material`` string that carries it."""
-    lines = [f'\t\t\t(layer "{name}"', f'\t\t\t\t(type "{kind}")']
+    lines = [f'\t\t\t(layer "{sexpr.escape(name)}"', f'\t\t\t\t(type "{sexpr.escape(kind)}")']
     if mask is None:
         lines.append(f"\t\t\t\t(thickness {thickness})")
     else:
@@ -99,7 +100,7 @@ def _emit_mask_layer(name: str, kind: str, thickness: str, mask) -> str:
         lines.append(f"\t\t\t\t(thickness {mask.thickness_mm:g})")
         material = mask_material(mask)
         if material:
-            lines.append(f'\t\t\t\t(material "{material}")')
+            lines.append(f'\t\t\t\t(material "{sexpr.escape(material)}")')
         lines.append(f"\t\t\t\t(epsilon_r {mask.eps_r:g})")
     return "\n".join(lines) + "\n\t\t\t)"
 
@@ -132,7 +133,7 @@ def _emit_setup_with_stackup(stackup: list, *, copper_finish: str = "None",
     body.append(_emit_mask_layer("B.Mask", "Bottom Solder Mask", mask_text, mask))
     body.append('\t\t\t(layer "B.Paste"\n\t\t\t\t(type "Bottom Solder Paste")\n\t\t\t)')
     body.append('\t\t\t(layer "B.SilkS"\n\t\t\t\t(type "Bottom Silk Screen")\n\t\t\t)')
-    body.append(f'\t\t\t(copper_finish "{copper_finish}")')
+    body.append(f'\t\t\t(copper_finish "{sexpr.escape(copper_finish)}")')
     body.append('\t\t\t(dielectric_constraints no)')
     body.append("\t\t)")
     body.append("\t\t(pad_to_mask_clearance 0)")

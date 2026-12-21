@@ -181,6 +181,19 @@ def find_footprints(
     return {"ok": True, "count": len(out), "footprints": out}
 
 
+def _mm(v) -> tuple[float, float]:
+    return (v.x / 1e6, v.y / 1e6)
+
+
+def _track_entry(t) -> dict:
+    """A track or arc summary with its ``kind``; an arc also carries ``mid_mm``."""
+    is_arc = type(t).__name__ == "ArcTrack"
+    out = {**ipc._track_summary(t), "kind": "arc" if is_arc else "segment"}
+    if is_arc:
+        out["mid_mm"] = list(_mm(t.mid))
+    return out
+
+
 # --- describe_net ---
 
 
@@ -189,6 +202,12 @@ def describe_net(net_name: str) -> dict:
 
     Pads are resolved back to their parent footprint references via the
     board-wide pad index (kipy's ``Pad`` wrapper doesn't carry a parent ref).
+
+    ``tracks`` holds segments and arcs alike (#392): each says ``kind``
+    (``segment`` | ``arc``) and an arc carries ``mid_mm``; ``counts.arcs``
+    says how many of ``counts.tracks`` are arcs. An item of any other type is
+    not dropped: ``other`` counts it under its kipy type name and
+    ``counts.other`` is their total.
     """
     board, err = ipc._connect_board()
     if err:
@@ -205,6 +224,7 @@ def describe_net(net_name: str) -> dict:
     tracks: list[dict] = []
     vias: list[dict] = []
     zones: list[dict] = []
+    other: dict[str, int] = {}
 
     for it in items:
         kind = type(it).__name__
@@ -216,8 +236,8 @@ def describe_net(net_name: str) -> dict:
                 "pad_number": num,
                 "position_mm": [it.position.x / 1e6, it.position.y / 1e6],
             })
-        elif kind == "Track":
-            tracks.append(ipc._track_summary(it))
+        elif kind in ("Track", "ArcTrack"):
+            tracks.append(_track_entry(it))
         elif kind == "Via":
             vias.append(ipc._via_summary(it))
         elif kind == "Zone":
@@ -230,6 +250,8 @@ def describe_net(net_name: str) -> dict:
                 "layers": layers,
                 "name": getattr(it, "name", None),
             })
+        else:
+            other[kind] = other.get(kind, 0) + 1
 
     return {
         "ok": True,
@@ -237,19 +259,18 @@ def describe_net(net_name: str) -> dict:
         "counts": {
             "pads": len(pads), "tracks": len(tracks),
             "vias": len(vias), "zones": len(zones),
+            "arcs": sum(t["kind"] == "arc" for t in tracks),
+            "other": sum(other.values()),
         },
         "pads": pads,
         "tracks": tracks,
         "vias": vias,
         "zones": zones,
+        "other": other,
     }
 
 
 # --- describe_region ---
-
-
-def _mm(v) -> tuple[float, float]:
-    return (v.x / 1e6, v.y / 1e6)
 
 
 def _region_track(t, rect: region_geometry.Rect) -> dict | None:
@@ -260,11 +281,7 @@ def _region_track(t, rect: region_geometry.Rect) -> dict | None:
     if not region_geometry.stroke_touches_rect(path, int(t.width) / 1e6, rect):
         return None
     inside = all(region_geometry.point_in_rect(p, rect) for p in path)
-    out = {**ipc._track_summary(t), "kind": "arc" if is_arc else "segment",
-           "relation": "inside" if inside else "crosses"}
-    if is_arc:
-        out["mid_mm"] = list(_mm(t.mid))
-    return out
+    return {**_track_entry(t), "relation": "inside" if inside else "crosses"}
 
 
 def _polygon_rings_mm(poly) -> list[list[tuple[float, float]]]:

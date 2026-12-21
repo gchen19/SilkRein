@@ -212,6 +212,58 @@ a `place` legitimately stretches one net to shorten another (on sonde_u it
 buys six DB25 fan-out nets at ~100 mm → 6.4 mm and pays ~90 mm on three
 P1/J2 nets), so the trade is the author's to judge, not the engine's to undo.
 
+## Drawing a net — the `rail` entry (#442)
+
+`place` and the chains say where parts go. When the parts already stand where
+they will ship — pinned with `sch_at_mm` (#405), or posed by an earlier entry or
+motif — a `rail` entry says how one of their nets is **drawn**:
+
+```json
+"draw": [{"rail": "VIN"}, {"rail": "VOUT", "axis": "h"}, {"rail": "FB", "axis": "v", "at_mm": 127.0}]
+```
+
+| field | meaning |
+|---|---|
+| `rail` | the net's name. |
+| `axis` | `"h"` (a horizontal trunk) or `"v"`. Default: both are searched. |
+| `at_mm` | the trunk's y (`h`) or x (`v`), in mm. Needs `axis`. Default: searched — each pin row (or column), grid steps between them, and up to 8 pitches past the group. |
+
+The engine draws a **comb**: one straight trunk, and from each pin tip a tap that
+leaves the pin along its own outward direction and turns at most once onto the
+trunk. The trunk is split at every tap, so every pin and tap meets the rail at a
+wire end. Of the clean combs the shortest wins, with each bend counted as two pin
+pitches.
+
+* **Clean** means no segment runs through a part body, touches a pin line
+  (tip to body edge) other than its own pin's tip, or touches a wire an earlier
+  entry or motif drew; and no trunk point takes taps from both sides (a 4-way
+  junction).
+* **All or nothing.** The rail reaches every pin of the net and claims it, so the
+  router does not label it as well. With no clean comb the entry is `declined`
+  with the segment that failed, and the router owns the net as before.
+* **Named at an end.** The rail carries its net's name at one end of the trunk,
+  the text pointing away from the rail, when that spot is clear of bodies, pins
+  and wires. Otherwise the net is named like any wired net. A name in the middle
+  of the trunk would have its text drawn along its own wire.
+* **Not a detour.** The best clean comb is still declined when its wire is longer
+  than 1.5x the half-perimeter of its pins' bounding box plus two pitches per pin:
+  a loop round the parts reads worse than the labels it replaces.
+* **Declines:** a part on the net that is neither pinned nor posed (a rail through
+  a part the solver still moves would be drawn where it was); a net drawn with
+  power symbols (`GND`, `+3V3`); a net an earlier motif or entry already drew.
+* **Runs last.** Rail entries resolve after every `place` and chain, whatever their
+  list position, so they see where the parts finally stand. Rails resolve in list
+  order among themselves: a later rail routes around an earlier one, so list the
+  rail that should run straightest first.
+* **One sheet.** A rail names a net, not a part, so a hierarchical build cannot
+  assign it to a sheet and declines it.
+
+What it is for: a reference-design template (#437) places every part where the
+datasheet figure does, but its rails (VIN across the input caps, VOUT across the
+output caps, the FB node) have more than three pins, and the router labels any
+net that size. `experiments/template_rails_442/` measures the effect on two
+regulators.
+
 ## On a hierarchical build (SR-2432)
 
 When the parts carry `sheet`, each `draw` entry runs on the **one** sheet the

@@ -59,7 +59,8 @@ def test_board_only_builds_a_circuit_spec_without_an_engine(tmp_path):
     circuit = pcb_writer.parse_spec(SPEC)
     r = pb.build_project(circuit, tmp_path, project_name="p", schematic=False)
     assert r["ok"] and r["engine"] is None and r["schematic"] is False
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["p.kicad_pcb", "p.kicad_pro"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["p.kicad_mcp.board.json", "p.kicad_pcb",
+                                                         "p.kicad_pro"]  # #251
 
 
 def test_explicit_sch_gd_on_a_circuit_spec_still_refuses_as_before(tmp_path):

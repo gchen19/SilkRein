@@ -368,6 +368,11 @@ def _build_outputs(
     result.kicad_mod_path = fp_res.path
     result.family_canonical = fp_res.family_canonical
     result.family_matched = fp_res.family_matched
+    if fp_res.land_pattern is not None:
+        from silkroute.parts.extraction.land_pattern_calc import summary_line
+        result.land_pattern = fp_res.land_pattern
+        result.warnings.append(f"footprint: {summary_line(fp_res.land_pattern)}")
+        result.warnings.extend(f"footprint: {w}" for w in fp_res.land_pattern["warnings"])
     result.warnings.extend(f"footprint: {w}" for w in fp_res.warnings)
 
     # SR-564: upgrade the freshly written .pretty out of the legacy KiCad-5

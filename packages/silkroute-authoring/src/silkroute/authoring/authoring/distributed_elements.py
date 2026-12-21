@@ -122,6 +122,7 @@ from typing import Optional
 
 import numpy as np
 
+from silkroute.core import sexpr
 from silkroute.analysis.analysis.impedance import dielectric_layer_sexpr
 from silkroute.core.analysis.line_models import MICROSTRIP_MODEL, out_of_range
 from silkroute.authoring.authoring import (
@@ -1465,7 +1466,7 @@ def emit_microstrip_board(result: dict, out_path: Path | str) -> dict:
         "\t\t)",
         "\t)",
         '\t(net 0 "")',
-        *[f'\t(net {i} "{name}")' for name, i in nets.items()],
+        *[f'\t(net {i} "{sexpr.escape(name)}")' for name, i in nets.items()],
         *[ln for i, t in enumerate(geo["traces"]) for ln in seg(t, i)],
         *[ln for i, t in enumerate(geo["traces"]) for ln in patches(t, i)],
         (f'\t(zone (net {nets[GROUND_NET]}) (net_name "{GROUND_NET}") '

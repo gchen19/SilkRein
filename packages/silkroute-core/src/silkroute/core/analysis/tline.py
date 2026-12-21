@@ -840,10 +840,10 @@ def dielectric_layer_sexpr(
     equivalent to the multi-line spec-path form and round-trips through
     :func:`parse_stackup` identically.
     """
-    parts = [f'(layer "{name}" (type "{dielectric_type}") '
+    parts = [f'(layer "{sexpr.escape(name)}" (type "{sexpr.escape(dielectric_type)}") '
              f'(thickness {thickness_mm:g})']
     if material:
-        parts.append(f'(material "{material}")')
+        parts.append(f'(material "{sexpr.escape(material)}")')
     parts.append(f'(epsilon_r {epsilon_r:g})')
     if loss_tangent is not None and float(loss_tangent) > 0:
         parts.append(f'(loss_tangent {float(loss_tangent):g})')

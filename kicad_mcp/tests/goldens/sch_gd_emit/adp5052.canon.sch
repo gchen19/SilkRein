@@ -2832,7 +2832,7 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10uF"
-			(at 134.5720 88.9000 0)
+			(at 129.5400 87.5820 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
@@ -3719,7 +3719,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 144.7800 90.1700 0)
+		(at 142.2400 90.1700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3728,11 +3728,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 147.7800 90.1700 0)
+			(at 145.2400 90.1700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 144.7800 93.7260 0)
+			(at 142.2400 93.7260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -4622,6 +4622,16 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 142.2400 85.0900) (xy 142.2400 90.1700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 142.2400 85.0900) (xy 147.3200 85.0900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 143.5100 40.6400) (xy 143.5100 46.9900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -4668,16 +4678,6 @@
 	)
 	(wire
 		(pts (xy 144.7800 82.5500) (xy 147.3200 82.5500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 144.7800 85.0900) (xy 144.7800 90.1700))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 144.7800 85.0900) (xy 147.3200 85.0900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -4908,7 +4908,7 @@
 	)
 	(label "FB2"
 		(at 147.3200 90.1700 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "SW2"

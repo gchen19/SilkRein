@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -103,21 +104,34 @@ def findings(rec: dict) -> list[str]:
     return out
 
 
+def _drc_with_parity(cli: KiCadCli, pcb: Path, report_path: Path, parity: bool):
+    """``run_drc`` for the bundle; with ``parity``, the board's schematic is
+    staged where kicad-cli reads it (``parity_schematic``, #194): a routed board
+    has no same-stem sheet, and kicad-cli then checks no parity at all, rc 0."""
+    from silkroute.core.drc import run_drc
+    from silkroute.core.schematic import parity_schematic
+    with parity_schematic(pcb) if parity else nullcontext() as cannot:
+        res = run_drc(pcb, cli=cli, report_path=report_path, severity="all",
+                      schematic_parity=parity and cannot is None, rules_from=pcb,
+                      refill_zones=True)
+    if parity and cannot is not None:
+        res.parity_skipped = cannot
+    return res
+
+
 def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
                      report_path: Path) -> dict[str, Any]:
     """Run DRC on ``pcb`` (writing the JSON report to ``report_path``) and
     summarize it. Never raises: a DRC that cannot run comes back
     ``{"checked": False, "verdict": "unchecked", "reason": …}``."""
-    from silkroute.core.drc import DRC_COULD_NOT_RUN, run_drc
+    from silkroute.core.drc import DRC_COULD_NOT_RUN
 
     parity = bool(sch and Path(sch).is_file())
     base = {"command": DRC_COMMAND if parity
             else DRC_COMMAND.replace(" --schematic-parity", ""),
             "parity_checked": parity}
     try:
-        res = run_drc(pcb, cli=cli, report_path=report_path, severity="all",
-                      schematic_parity=parity, rules_from=pcb,
-                      refill_zones=True)
+        res = _drc_with_parity(cli, pcb, report_path, parity)
     except Exception as exc:  # reported in the record, never swallowed
         return unrun(exc, expected=DRC_COULD_NOT_RUN, what="fab-package DRC",
                      limit=None, **base, verdict="unchecked")
@@ -127,4 +141,8 @@ def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
         return {**base, "checked": False, "verdict": "unchecked",
                 "reason": f"kicad-cli pcb drc rc={res.returncode}, no report"
                           + (f": {stderr}" if stderr else "")}
+    skipped = getattr(res, "parity_skipped", None)
+    if parity and skipped:   # #194 / SR-2296: parity was dropped
+        base = {**base, "command": DRC_COMMAND.replace(" --schematic-parity", ""),
+                "parity_checked": False, "parity_skipped": skipped}
     return {**base, **summarize_drc_report(report)}

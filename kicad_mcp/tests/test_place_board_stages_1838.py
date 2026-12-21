@@ -12,12 +12,24 @@ from __future__ import annotations
 
 import warnings
 
+import pytest
+
 from kicad_mcp.authoring.pcb.board_placer import place_board
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import compile_recipes
+from tests.conftest import seeded_footprints
 
 from .test_between_pins import _recipe
 from .test_sw_inner_layer import _register, _spec
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def test_the_declined_bridge_warning_names_place_boards_caller():

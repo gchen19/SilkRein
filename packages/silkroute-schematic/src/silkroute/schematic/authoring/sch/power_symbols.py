@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Optional
 
+from silkroute.core import sexpr
+
 from ..trace_solver import perpendicular_crosses as _perpendicular_crosses
 from .bbox_touch import overlap_area
 from .emit import escape
@@ -145,7 +147,7 @@ def emit_power_symbol(
         f"\t\t(dnp no)\n"
         f"\t\t(fields_autoplaced yes)\n"
         f'\t\t(uuid "{instance_uuid}")\n'
-        f'\t\t(property "Reference" "{pwr_ref}"\n'
+        f'\t\t(property "Reference" "{sexpr.escape(pwr_ref)}"\n'
         f"\t\t\t(at {ref_anchor[0]:.4f} {ref_anchor[1]:.4f} 0)\n"
         f"\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n"
         f"\t\t)\n"
@@ -157,7 +159,7 @@ def emit_power_symbol(
         f"\t\t(instances\n"
         f'\t\t\t(project "{escape(instance_project)}"\n'
         f'\t\t\t\t(path "{instance_path if instance_path is not None else f"/{sheet_uuid}"}"\n'
-        f'\t\t\t\t\t(reference "{pwr_ref}")\n'
+        f'\t\t\t\t\t(reference "{sexpr.escape(pwr_ref)}")\n'
         f"\t\t\t\t\t(unit 1)\n"
         f"\t\t\t\t)\n"
         f"\t\t\t)\n"
