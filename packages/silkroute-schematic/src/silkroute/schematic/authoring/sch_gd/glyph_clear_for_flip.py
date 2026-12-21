@@ -28,6 +28,15 @@ longer struck, no LETHAL / HARD / SOFT finding is new or harder on the sheet,
 the production lex (struck findings out) is no worse, and the struck count
 drops. Otherwise the glyph and the label are both put back.
 
+**Polish, not a ranking input.** The selection reads each candidate's SHIPPED
+sheet (``ship_guard.shipped_diag_lex``, ``open_lanes.shipped``). Seen there,
+the pass made two other candidates score cleaner than the recorded picks and
+moved them: lt3045 off its SR-3441 side-comb pose onto ``lane_arbiter`` (two
+GND glyphs stacked), tps61088 onto a pose with long loop wires — both read
+worse by eye while the lex said better. Those two readers run inside
+:func:`candidate_frame`, where this pass is off, so it polishes the pick the
+selection made instead of choosing it.
+
 ``CLEAR_GLYPHS_FOR_FLIP = False`` restores the previous ship step. A sheet with
 no struck label costs one score; one with candidates costs one more per tried
 move, up to the ``glyph_clear_for_flip`` bound in :mod:`work_bound`.
@@ -36,6 +45,9 @@ from __future__ import annotations
 
 import copy
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
@@ -48,6 +60,18 @@ CLEAR_GLYPHS_FOR_FLIP = True
 #: Scored stub tiers per label before it is left struck.
 _TIERS_PER_LABEL = 2
 _STRUCK = "label_struck_by_own_wire"
+_IN_CANDIDATE_FRAME: ContextVar[bool] = ContextVar("glyph_clear_candidate", default=False)
+
+
+@contextmanager
+def candidate_frame() -> Iterator[None]:
+    """Ship step without this pass: for the selection's reads of a candidate's
+    shipped sheet, so the pass never re-ranks the candidates (module docstring)."""
+    token = _IN_CANDIDATE_FRAME.set(True)
+    try:
+        yield
+    finally:
+        _IN_CANDIDATE_FRAME.reset(token)
 
 
 def _toggled(justify: str) -> str:
@@ -197,7 +221,8 @@ def clear_glyphs_for_flips(geometry, parts, catalog, circuit,
     longer stub kept under the module's rule, flipping the label with it. Mutates
     ``geometry.power_symbols[j]`` (``sym_at``, ``stub``) and
     ``geometry.labels[i].justify``. Returns the nets of the labels flipped."""
-    if not CLEAR_GLYPHS_FOR_FLIP or not geometry.labels or not geometry.power_symbols:
+    if (not CLEAR_GLYPHS_FOR_FLIP or _IN_CANDIDATE_FRAME.get()
+            or not geometry.labels or not geometry.power_symbols):
         return []
     sheet = _Sheet(geometry, parts, catalog, circuit, driven_power_nets)
     try:

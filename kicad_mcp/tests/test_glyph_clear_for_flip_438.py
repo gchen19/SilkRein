@@ -127,6 +127,38 @@ def test_the_switch_restores_the_ship_step(monkeypatch):
     assert gc.clear_glyphs_for_flips(g, {}, None, None) == []
 
 
+def test_a_candidate_frame_never_runs_the_pass(monkeypatch):
+    """The selection reads candidates' shipped sheets inside ``candidate_frame``;
+    the pass must be off there (it re-ranked lt3045 and tps61088 when it was not)
+    and back on after."""
+    monkeypatch.setattr(gc._Sheet, "read", lambda self: pytest.fail("serialized"))
+    g = Geometry(wires=[], labels=[LabelGlyph(at=_TIP, net="A")], power_symbols=[_ps()])
+    with gc.candidate_frame():
+        assert gc.clear_glyphs_for_flips(g, {}, None, None) == []
+    assert not gc._IN_CANDIDATE_FRAME.get()
+
+
+def test_the_selection_reads_candidates_in_the_candidate_frame(monkeypatch):
+    """Both of the selection's shipped-sheet readers enter the frame."""
+    from silkroute.parts.authoring.pcb import spec_parse
+    from silkroute.schematic.authoring.sch_gd import open_lanes, ship_guard
+    from silkroute.schematic.authoring.sch_gd.verification import emit_cache, golden
+
+    seen = []
+
+    def spy(*_a, **_k):
+        seen.append(gc._IN_CANDIDATE_FRAME.get())
+        return ""
+    monkeypatch.setattr(emit_cache, "cached_run_once", lambda spec, combo: object())
+    monkeypatch.setattr(golden, "shipped_build", spy)
+    monkeypatch.setattr(golden, "shipped_text", spy)
+    monkeypatch.setattr(ship_guard, "_key", lambda spec, combo: (None,))
+    monkeypatch.setattr(spec_parse, "parse_spec", lambda *_a, **_k: None)
+    open_lanes.shipped({}, {})
+    ship_guard.shipped_diag_lex({}, {})
+    assert seen == [True, True]
+
+
 # --- the shipped sheet -------------------------------------------------------------
 
 _LABEL = (r'\(label "{}"\n\t\t\(at ([\d.]+) ([\d.]+) (\d+)\)\n'
