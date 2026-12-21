@@ -114,7 +114,12 @@ def cmd_sheets(a):
         e_ship, e_soup = erc(shipped), erc(soup)
         if e_soup["errors"]:
             raise SystemExit(f"{fx}: label soup has ERC errors: {e_soup}")
-        qs = Q.generate_pair(shipped, soup, SEED, b_may_name_auto=True)
+        old = doc["circuits"].get(fx, {}).get("questions")
+        if old and not a.new_questions:     # a session already asked these: a crossover needs them kept
+            qs = old
+            print(f"{fx}: keeping its {len(qs)} recorded questions (--new-questions regenerates them)")
+        else:
+            qs = Q.generate_pair(shipped, soup, SEED, b_may_name_auto=True)
         rdir = category_render_dir("schematic", f"reader_task_110_{fx}")
         dpi, size_a = render(shipped, rdir / "shipped.png")
         _, size_b = render(soup, rdir / "soup.png", dpi=dpi)
@@ -159,6 +164,8 @@ def crossover(doc: dict, session: int) -> list:
 def cmd_kit(a):
     doc = json.loads(SHEETS.read_text())
     kit = Path(a.kit) if a.kit else STORE / f"kit_s{a.session}"
+    if any((kit / "answers").glob("*.json")):
+        raise SystemExit(f"REFUSED: {kit} already holds answers; a rebuilt kit would no longer match them")
     ballot = kit / "ballot"
     shutil.rmtree(ballot, ignore_errors=True)
     (ballot / "img").mkdir(parents=True)
@@ -169,18 +176,18 @@ def cmd_kit(a):
     rng.shuffle(entries)
     data = {"ballot_id": f"{BALLOT_ID}_s{a.session}", "build": "", "answers_name": f"reader_answers_s{a.session}.json",
             "sheets": []}
-    key, digest = {}, hashlib.sha256()
+    key, dropped, digest = {}, {}, hashlib.sha256()
     for i, (fx, c) in enumerate(entries, 1):
         sid = f"s{i:02d}"
         cond = doc["circuits"][fx]["conditions"][c]
-        qs = doc["circuits"][fx]["questions"]
-        png = WORK / cond["png"]
+        png, sch = WORK / cond["png"], WORK / cond["sch"]
+        nl, ids = Q.load_netlist(sch), Q.sheet_pin_ids(sch.read_text())
+        # the recorded questions under the current rules: the same specs, minus the ones they now drop
+        qs, dropped[fx] = Q.session_questions(doc["circuits"][fx]["questions"], nl, ids)
+        names = Q.sheet_names(nl)
         refs = nets = {}
         if a.session == 2:
-            sch = WORK / cond["sch"]
-            nl = Q.load_netlist(sch)
             refs, nets = Q.relabel_maps(nl, f"{doc['seed']}:{fx}")
-            ids = Q.sheet_pin_ids(sch.read_text())
             with tempfile.TemporaryDirectory() as td:
                 rs = Path(td, "sheet.kicad_sch")
                 rs.write_text(Q.relabel_sheet(sch.read_text(), refs, nets))
@@ -189,6 +196,7 @@ def cmd_kit(a):
                 bad = [q["id"] for q in qs if Q.solve(q["spec"], nl2) != q["key"]]
                 if bad:
                     raise SystemExit(f"{fx}/{c}: relabelled sheet does not re-derive keys {bad}")
+                names = Q.sheet_names(nl2)
                 png = Path(td, "r.png")
                 render(rs, png, dpi=doc["circuits"][fx]["dpi"])
                 shutil.copy(png, ballot / "img" / f"{sid}.png")
@@ -202,7 +210,8 @@ def cmd_kit(a):
             digest.update(im.convert("RGB").tobytes())
         data["sheets"].append({"id": sid, "src": f"img/{sid}.png", "w": w, "h": h,
                                "questions": [{"id": q["id"], "text": q["text"]} for q in qs]})
-        key[sid] = {"circuit": fx, "condition": c, "relabel": {"refs": refs, "nets": nets},
+        key[sid] = {"circuit": fx, "condition": c, "relabel": {"refs": refs, "nets": nets}, "names": names,
+                    "dropped": dropped[fx],
                     "questions": [{k: q[k] for k in ("id", "family", "answer_kind", "spec", "key", "text")}
                                   for q in qs]}
     data["build"] = digest.hexdigest()[:12]
@@ -224,6 +233,9 @@ Answers are kept in the browser as you go. When done, click **Download answers J
 
 Do not open `sealed/` before the answers are in.
 """)
+    for fx, ds in sorted(dropped.items()):
+        for d in ds:
+            print(f"  dropped {fx} {d['id']} ({d['family']}): {d['reason']}")
     print(f"kit -> {kit} ({len(entries)} sheets, {n_q} questions, build {data['build']})")
 
 
@@ -232,6 +244,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sheets")
     s.add_argument("circuits", nargs="*")
+    s.add_argument("--new-questions", action="store_true",
+                   help="regenerate a circuit's questions even when sheets.json already records them")
     k = sub.add_parser("kit")
     k.add_argument("--session", type=int, choices=(1, 2), default=1)
     k.add_argument("--both", action="store_true", help="every circuit in every condition (a dry run, not the design)")

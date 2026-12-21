@@ -233,12 +233,18 @@ def test_871_unprovable_coverage_is_indeterminate_not_condemned():
     assert h["healthy"] is None, h
 
 
-def test_871_indeterminate_health_does_not_block_a_passive_result():
-    """`healthy: None` is a flag, not a veto: the S-parameter passivity check
-    stays the decider, so the fix does not silently un-gate anything."""
+def test_871_indeterminate_health_is_not_condemned_but_not_trusted():
+    """`healthy: None` is a flag, not a condemnation: the engine still does not
+    call the run broken (SR-871). But since #284 ``trusted`` follows the gate
+    rule, and a run that used its whole budget with one progress sample
+    measured nothing about its tail — so it is not trusted either, and the
+    reason says it is missing evidence, not a fault."""
     from kicad_mcp.openems.sparams import health_verdict
     h = parse_engine_log(_NIGHTLY_871_LOG, end_criteria=1e-4)
+    assert h["healthy"] is None
     passive = health_verdict({"engine_health": h, "s_db": {"S11": [-0.4, 0.3]}})
-    assert passive["trusted"] is True, passive
+    assert passive["trusted"] is False and passive["passive"] is True, passive
+    assert any("nothing was measured about the energy tail" in r
+               for r in passive["reasons"]), passive["reasons"]
     hot = health_verdict({"engine_health": h, "s_db": {"S11": [-0.4, 31.0]}})
     assert hot["trusted"] is False and hot["reasons"]

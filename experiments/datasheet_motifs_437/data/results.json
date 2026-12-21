@@ -1,0 +1,1138 @@
+{
+ "lmr33630": {
+  "part": "lmr33630",
+  "figure": "Figure 9-1. Example Application Circuit (400 kHz)",
+  "vendor_symbol": "Regulator_Switching:LMR33630ADDA",
+  "vendor_source": "stock KiCad 10.0.9 library (Regulator_Switching)",
+  "symbol": {
+   "figure_pins": [
+    "VIN",
+    "EN",
+    "PG",
+    "VCC",
+    "SW",
+    "BOOT",
+    "FB",
+    "PGND",
+    "AGND"
+   ],
+   "not_in_table": [],
+   "table_not_in_figure": [],
+   "stacked_hidden": [],
+   "placed_by_rule": [],
+   "scale_mm_per_pt": 0.2127,
+   "body_mm": [
+    30.48,
+    35.56
+   ],
+   "pins": [
+    {
+     "number": "2",
+     "name": "VIN",
+     "side": "left",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "3",
+     "name": "EN",
+     "side": "left",
+     "hidden": false,
+     "type": "input"
+    },
+    {
+     "number": "4",
+     "name": "PG",
+     "side": "left",
+     "hidden": false,
+     "type": "open_collector"
+    },
+    {
+     "number": "6",
+     "name": "VCC",
+     "side": "left",
+     "hidden": false,
+     "type": "power_out"
+    },
+    {
+     "number": "8",
+     "name": "SW",
+     "side": "right",
+     "hidden": false,
+     "type": "output"
+    },
+    {
+     "number": "7",
+     "name": "BOOT",
+     "side": "right",
+     "hidden": false,
+     "type": "passive"
+    },
+    {
+     "number": "5",
+     "name": "FB",
+     "side": "right",
+     "hidden": false,
+     "type": "input"
+    },
+    {
+     "number": "1",
+     "name": "PGND",
+     "side": "bottom",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "9",
+     "name": "AGND",
+     "side": "bottom",
+     "hidden": false,
+     "type": "power_in"
+    }
+   ],
+   "fixture_pins_missing_from_symbol": [],
+   "table_numbers_missing_from_symbol": [],
+   "symbol_numbers_not_in_table": []
+  },
+  "mapping": {
+   "assigned": {
+    "C1": {
+     "figure": "C3",
+     "flipped": true,
+     "figure_value": "10 \u00b5F",
+     "figure_refdes": "CIN",
+     "fixture_value": "4.7uF"
+    },
+    "C2": {
+     "figure": "C6",
+     "flipped": true,
+     "figure_value": "220 nF",
+     "figure_refdes": "CHF",
+     "fixture_value": "220nF"
+    },
+    "C3": {
+     "figure": "C1",
+     "flipped": false,
+     "figure_value": "0.1 \u00b5F",
+     "figure_refdes": "CBOOT",
+     "fixture_value": "100nF"
+    },
+    "C4": {
+     "figure": "C4",
+     "flipped": true,
+     "figure_value": "1 \u00b5F",
+     "figure_refdes": "CVCC",
+     "fixture_value": "1uF"
+    },
+    "C5": {
+     "figure": "C2",
+     "flipped": true,
+     "figure_value": "4x 22 \u00b5F",
+     "figure_refdes": "COUT",
+     "fixture_value": "22uF"
+    },
+    "C6": {
+     "figure": "C2",
+     "flipped": true,
+     "figure_value": "4x 22 \u00b5F",
+     "figure_refdes": "COUT",
+     "fixture_value": "22uF"
+    },
+    "L1": {
+     "figure": "L7",
+     "flipped": false,
+     "figure_value": "8 \u00b5H",
+     "figure_refdes": "L",
+     "fixture_value": "8uH"
+    },
+    "R1": {
+     "figure": "R8",
+     "flipped": false,
+     "figure_value": "100 k\u03a9",
+     "figure_refdes": "RFBT",
+     "fixture_value": "100k"
+    },
+    "R2": {
+     "figure": "R9",
+     "flipped": false,
+     "figure_value": "24.9 k\u03a9",
+     "figure_refdes": "RFBB",
+     "fixture_value": "24.9k"
+    }
+   },
+   "net_correspondence": {
+    "VIN": "N1",
+    "BOOT": "N5",
+    "SW": "N4",
+    "VCC": "N3",
+    "FB": "N6",
+    "GND": "GND",
+    "VOUT": "N7"
+   },
+   "unmatched_fixture": [],
+   "unmatched_figure": [
+    {
+     "id": "C5",
+     "kind": "C",
+     "value": null,
+     "refdes": "CFF",
+     "nets": [
+      "N6",
+      "N7"
+     ]
+    },
+    {
+     "id": "R10",
+     "kind": "R",
+     "value": "100 k\u03a9",
+     "refdes": null,
+     "nets": [
+      "N2",
+      "N3"
+     ]
+    }
+   ]
+  },
+  "figure_crop": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lmr33630_datasheet_figure.png",
+  "drawings": {
+   "datasheet": {
+    "lib_id": "DS437:LMR33630_DS",
+    "poses": {
+     "C4": {
+      "sch_at_mm": [
+       102.87,
+       110.49
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C3": {
+      "sch_at_mm": [
+       153.67,
+       93.98
+      ],
+      "sch_rotation_deg": 90
+     },
+     "L1": {
+      "sch_at_mm": [
+       165.1,
+       86.36
+      ],
+      "sch_rotation_deg": 90
+     },
+     "C2": {
+      "sch_at_mm": [
+       92.71,
+       100.33
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R1": {
+      "sch_at_mm": [
+       175.26,
+       90.17
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R2": {
+      "sch_at_mm": [
+       175.26,
+       97.79
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C1": {
+      "sch_at_mm": [
+       87.63,
+       100.33
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C5": {
+      "sch_at_mm": [
+       181.61,
+       90.17
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C6": {
+      "sch_at_mm": [
+       191.77,
+       90.17
+      ],
+      "sch_rotation_deg": 0
+     }
+    },
+    "notes": [],
+    "built": true,
+    "error": null,
+    "netlist_partition": {
+     "checked": true,
+     "ok": true,
+     "spec_nets": 7,
+     "merged": [],
+     "split": [],
+     "unverified_pins": 0,
+     "names_checked": true,
+     "renamed": [],
+     "pins_compared": 27,
+     "pins_without_pad": 0,
+     "pads_without_pin": 0
+    },
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 0,
+      "soft": 3,
+      "cosmetic": 9,
+      "total": 12
+     },
+     "lex": [
+      0,
+      0,
+      3,
+      9
+     ],
+     "kinds": {
+      "soft": {
+       "label_over_pin_text": 1,
+       "power_glyph_on_own_net_label": 1,
+       "annotation_crowds_foreign_part": 1
+      }
+     }
+    },
+    "ink": {
+     "wires": 25,
+     "labels": 12,
+     "power_glyphs": 11,
+     "junctions": 2
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lmr33630_datasheet.png"
+   },
+   "vendor": {
+    "lib_id": "Regulator_Switching:LMR33630ADDA",
+    "poses": {
+     "C4": {
+      "sch_at_mm": [
+       110.49,
+       110.49
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C3": {
+      "sch_at_mm": [
+       146.05,
+       96.52
+      ],
+      "sch_rotation_deg": 90
+     },
+     "L1": {
+      "sch_at_mm": [
+       157.48,
+       99.06
+      ],
+      "sch_rotation_deg": 90
+     },
+     "C2": {
+      "sch_at_mm": [
+       100.33,
+       105.41
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R1": {
+      "sch_at_mm": [
+       167.64,
+       102.87
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R2": {
+      "sch_at_mm": [
+       167.64,
+       110.49
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C1": {
+      "sch_at_mm": [
+       85.09,
+       105.41
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C5": {
+      "sch_at_mm": [
+       173.99,
+       102.87
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C6": {
+      "sch_at_mm": [
+       184.15,
+       102.87
+      ],
+      "sch_rotation_deg": 0
+     }
+    },
+    "notes": [
+     "C1: moved 1 step(s) outward to clear a body"
+    ],
+    "built": true,
+    "error": null,
+    "netlist_partition": {
+     "checked": true,
+     "ok": true,
+     "spec_nets": 7,
+     "merged": [],
+     "split": [],
+     "unverified_pins": 0,
+     "names_checked": true,
+     "renamed": [],
+     "pins_compared": 27,
+     "pins_without_pad": 0,
+     "pads_without_pin": 0
+    },
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 1,
+      "soft": 1,
+      "cosmetic": 10,
+      "total": 12
+     },
+     "lex": [
+      0,
+      1,
+      1,
+      10
+     ],
+     "kinds": {
+      "hard": {
+       "label_inside_body": 1
+      },
+      "soft": {
+       "annotation_crowds_foreign_part": 1
+      }
+     }
+    },
+    "ink": {
+     "wires": 22,
+     "labels": 11,
+     "power_glyphs": 10,
+     "junctions": 1
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lmr33630_vendor.png"
+   },
+   "shipped": {
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 1,
+      "soft": 3,
+      "cosmetic": 6,
+      "total": 10
+     },
+     "lex": [
+      0,
+      1,
+      3,
+      6
+     ],
+     "kinds": {
+      "hard": {
+       "label_inside_body": 1
+      },
+      "soft": {
+       "critical_attach_far": 2,
+       "annotation_crowds_foreign_part": 1
+      }
+     }
+    },
+    "ink": {
+     "wires": 23,
+     "labels": 11,
+     "power_glyphs": 8,
+     "junctions": 1
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lmr33630_shipped.png"
+   }
+  }
+ },
+ "lt8640": {
+  "part": "lt8640",
+  "figure": "Typical Application: 5V 5A Step-Down Converter",
+  "vendor_symbol": "Connector_Generic:Conn_01x22",
+  "vendor_source": "the fixture's own symbol (no stock KiCad LT8640 symbol exists)",
+  "symbol": {
+   "figure_pins": [
+    "RT",
+    "GND",
+    "BIAS",
+    "TR/SS",
+    "INTVCC",
+    "FB",
+    "SW",
+    "BST",
+    "EN/UV",
+    "VIN1",
+    "VIN2",
+    "GND1",
+    "GND2",
+    "PG",
+    "SYNC/MODE"
+   ],
+   "not_in_table": [],
+   "table_not_in_figure": [],
+   "stacked_hidden": [
+    "9 under SW",
+    "21 under SW",
+    "22 under SW",
+    "7 under GND1",
+    "11 under GND2"
+   ],
+   "placed_by_rule": [],
+   "scale_mm_per_pt": 0.3619,
+   "body_mm": [
+    25.4,
+    45.72
+   ],
+   "pins": [
+    {
+     "number": "15",
+     "name": "RT",
+     "side": "left",
+     "hidden": false,
+     "type": "passive"
+    },
+    {
+     "number": "18",
+     "name": "GND",
+     "side": "right",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "1",
+     "name": "BIAS",
+     "side": "right",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "16",
+     "name": "TR/SS",
+     "side": "left",
+     "hidden": false,
+     "type": "passive"
+    },
+    {
+     "number": "2",
+     "name": "INTVCC",
+     "side": "left",
+     "hidden": false,
+     "type": "power_out"
+    },
+    {
+     "number": "20",
+     "name": "FB",
+     "side": "right",
+     "hidden": false,
+     "type": "input"
+    },
+    {
+     "number": "8",
+     "name": "SW",
+     "side": "right",
+     "hidden": false,
+     "type": "output"
+    },
+    {
+     "number": "9",
+     "name": "SW",
+     "side": "right",
+     "hidden": true,
+     "type": "passive"
+    },
+    {
+     "number": "21",
+     "name": "SW",
+     "side": "right",
+     "hidden": true,
+     "type": "passive"
+    },
+    {
+     "number": "22",
+     "name": "SW",
+     "side": "right",
+     "hidden": true,
+     "type": "passive"
+    },
+    {
+     "number": "3",
+     "name": "BST",
+     "side": "right",
+     "hidden": false,
+     "type": "passive"
+    },
+    {
+     "number": "14",
+     "name": "EN/UV",
+     "side": "top",
+     "hidden": false,
+     "type": "input"
+    },
+    {
+     "number": "4",
+     "name": "VIN1",
+     "side": "left",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "13",
+     "name": "VIN2",
+     "side": "right",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "6",
+     "name": "GND1",
+     "side": "left",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "7",
+     "name": "GND1",
+     "side": "left",
+     "hidden": true,
+     "type": "passive"
+    },
+    {
+     "number": "10",
+     "name": "GND2",
+     "side": "right",
+     "hidden": false,
+     "type": "power_in"
+    },
+    {
+     "number": "11",
+     "name": "GND2",
+     "side": "right",
+     "hidden": true,
+     "type": "passive"
+    },
+    {
+     "number": "19",
+     "name": "PG",
+     "side": "left",
+     "hidden": false,
+     "type": "open_collector"
+    },
+    {
+     "number": "17",
+     "name": "SYNC/MODE",
+     "side": "left",
+     "hidden": false,
+     "type": "input"
+    }
+   ],
+   "fixture_pins_missing_from_symbol": [],
+   "table_numbers_missing_from_symbol": [],
+   "symbol_numbers_not_in_table": []
+  },
+  "mapping": {
+   "assigned": {
+    "C1": {
+     "figure": "C1",
+     "flipped": false,
+     "figure_value": "1\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "1uF"
+    },
+    "C2": {
+     "figure": "C2",
+     "flipped": false,
+     "figure_value": "1\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "1uF"
+    },
+    "C3": {
+     "figure": "C6",
+     "flipped": false,
+     "figure_value": "4.7\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "4.7uF"
+    },
+    "C4": {
+     "figure": "C5",
+     "flipped": false,
+     "figure_value": "0.1\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "0.1uF"
+    },
+    "C5": {
+     "figure": "C8",
+     "flipped": false,
+     "figure_value": "1\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "1uF"
+    },
+    "C7": {
+     "figure": "C4",
+     "flipped": false,
+     "figure_value": "47\u00b5F",
+     "figure_refdes": null,
+     "fixture_value": "47uF"
+    },
+    "C8": {
+     "figure": "C3",
+     "flipped": false,
+     "figure_value": "4.7pF",
+     "figure_refdes": null,
+     "fixture_value": "4.7pF"
+    },
+    "L1": {
+     "figure": "L9",
+     "flipped": false,
+     "figure_value": "3.3\u00b5H",
+     "figure_refdes": null,
+     "fixture_value": "3.3uH"
+    },
+    "R1": {
+     "figure": "R10",
+     "flipped": false,
+     "figure_value": "1M",
+     "figure_refdes": null,
+     "fixture_value": "1M"
+    },
+    "R2": {
+     "figure": "R12",
+     "flipped": false,
+     "figure_value": "243k",
+     "figure_refdes": null,
+     "fixture_value": "243k"
+    },
+    "R3": {
+     "figure": "R11",
+     "flipped": true,
+     "figure_value": "41.2k",
+     "figure_refdes": null,
+     "fixture_value": "41.2k"
+    }
+   },
+   "net_correspondence": {
+    "VIN": "N8",
+    "SW": "N6",
+    "BST": "N7",
+    "INTVCC": "N4",
+    "BIAS": "N2",
+    "FB": "N5",
+    "RT": "N1",
+    "GND": "GND",
+    "VOUT": "N2"
+   },
+   "unmatched_fixture": [
+    "C6"
+   ],
+   "unmatched_figure": [
+    {
+     "id": "C7",
+     "kind": "C",
+     "value": "10nF",
+     "refdes": null,
+     "nets": [
+      "N3",
+      "GND"
+     ]
+    }
+   ]
+  },
+  "figure_crop": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lt8640_datasheet_figure.png",
+  "drawings": {
+   "datasheet": {
+    "lib_id": "DS437:LT8640_DS",
+    "poses": {
+     "C5": {
+      "sch_at_mm": [
+       106.68,
+       116.84
+      ],
+      "sch_rotation_deg": 270
+     },
+     "C2": {
+      "sch_at_mm": [
+       106.68,
+       92.71
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C1": {
+      "sch_at_mm": [
+       147.32,
+       92.71
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C8": {
+      "sch_at_mm": [
+       147.32,
+       113.03
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C4": {
+      "sch_at_mm": [
+       157.48,
+       105.41
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R3": {
+      "sch_at_mm": [
+       92.71,
+       121.92
+      ],
+      "sch_rotation_deg": 270
+     },
+     "L1": {
+      "sch_at_mm": [
+       170.18,
+       106.68
+      ],
+      "sch_rotation_deg": 90
+     },
+     "C3": {
+      "sch_at_mm": [
+       96.52,
+       80.01
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R1": {
+      "sch_at_mm": [
+       185.42,
+       110.49
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R2": {
+      "sch_at_mm": [
+       165.1,
+       118.11
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C7": {
+      "sch_at_mm": [
+       193.04,
+       110.49
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C6": {
+      "sch_at_mm": [
+       203.2,
+       113.03
+      ],
+      "sch_rotation_deg": 0
+     }
+    },
+    "notes": [
+     "C4: moved 1 step(s) outward to clear a body",
+     "R3: moved 1 step(s) outward to clear a body",
+     "L1: moved 1 step(s) outward to clear a body",
+     "R1: moved 2 step(s) outward to clear a body",
+     "C7: moved 2 step(s) outward to clear a body",
+     "C6: not in the figure; placed by rule beside its pin"
+    ],
+    "built": true,
+    "error": null,
+    "netlist_partition": {
+     "checked": true,
+     "ok": true,
+     "spec_nets": 9,
+     "merged": [],
+     "split": [],
+     "unverified_pins": 0,
+     "names_checked": true,
+     "renamed": [],
+     "pins_compared": 24,
+     "pins_without_pad": 20,
+     "pads_without_pin": 0
+    },
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 1,
+      "soft": 3,
+      "cosmetic": 9,
+      "total": 13
+     },
+     "lex": [
+      0,
+      1,
+      3,
+      9
+     ],
+     "kinds": {
+      "hard": {
+       "wire_along_own_pin": 1
+      },
+      "soft": {
+       "critical_attach_far": 1,
+       "label_over_annotation": 1,
+       "wire_across_label_flag": 1
+      }
+     }
+    },
+    "ink": {
+     "wires": 27,
+     "labels": 22,
+     "power_glyphs": 13,
+     "junctions": 0
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lt8640_datasheet.png"
+   },
+   "vendor": {
+    "lib_id": "Connector_Generic:Conn_01x22",
+    "poses": {
+     "C5": {
+      "sch_at_mm": [
+       116.84,
+       78.74
+      ],
+      "sch_rotation_deg": 270
+     },
+     "C2": {
+      "sch_at_mm": [
+       116.84,
+       87.63
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C1": {
+      "sch_at_mm": [
+       133.35,
+       87.63
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C8": {
+      "sch_at_mm": [
+       143.51,
+       80.01
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C4": {
+      "sch_at_mm": [
+       153.67,
+       85.09
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R3": {
+      "sch_at_mm": [
+       113.03,
+       111.76
+      ],
+      "sch_rotation_deg": 270
+     },
+     "L1": {
+      "sch_at_mm": [
+       146.05,
+       93.98
+      ],
+      "sch_rotation_deg": 90
+     },
+     "C3": {
+      "sch_at_mm": [
+       106.68,
+       113.03
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R1": {
+      "sch_at_mm": [
+       161.29,
+       97.79
+      ],
+      "sch_rotation_deg": 0
+     },
+     "R2": {
+      "sch_at_mm": [
+       151.13,
+       105.41
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C7": {
+      "sch_at_mm": [
+       168.91,
+       97.79
+      ],
+      "sch_rotation_deg": 0
+     },
+     "C6": {
+      "sch_at_mm": [
+       101.6,
+       80.01
+      ],
+      "sch_rotation_deg": 0
+     }
+    },
+    "notes": [
+     "C8: moved 1 step(s) outward to clear a body",
+     "C4: moved 2 step(s) outward to clear a body",
+     "R1: moved 1 step(s) outward to clear a body",
+     "C7: moved 1 step(s) outward to clear a body",
+     "C6: not in the figure; placed by rule beside its pin"
+    ],
+    "built": true,
+    "error": null,
+    "netlist_partition": {
+     "checked": true,
+     "ok": true,
+     "spec_nets": 9,
+     "merged": [],
+     "split": [],
+     "unverified_pins": 0,
+     "names_checked": true,
+     "renamed": [],
+     "pins_compared": 24,
+     "pins_without_pad": 22,
+     "pads_without_pin": 0
+    },
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 11,
+      "soft": 3,
+      "cosmetic": 14,
+      "total": 28
+     },
+     "lex": [
+      0,
+      11,
+      3,
+      14
+     ],
+     "kinds": {
+      "hard": {
+       "label_over_annotation": 2,
+       "power_symbol_inside_body": 1,
+       "label_on_connector_strip": 1,
+       "label_struck_by_own_wire": 5,
+       "wire_along_own_pin": 1,
+       "wire_through_lead": 1
+      },
+      "soft": {
+       "label_over_annotation": 1,
+       "power_glyph_pileup": 1,
+       "same_net_label_overlap": 1
+      }
+     }
+    },
+    "ink": {
+     "wires": 30,
+     "labels": 25,
+     "power_glyphs": 15,
+     "junctions": 0
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lt8640_vendor.png"
+   },
+   "shipped": {
+    "erc": {
+     "errors": 0,
+     "warnings": 0,
+     "by_type": {}
+    },
+    "netlist_identical": true,
+    "netlist_extra": [],
+    "netlist_missing": [],
+    "score": {
+     "ok": true,
+     "summary": {
+      "lethal": 0,
+      "hard": 2,
+      "soft": 8,
+      "cosmetic": 11,
+      "total": 21
+     },
+     "lex": [
+      0,
+      2,
+      8,
+      11
+     ],
+     "kinds": {
+      "hard": {
+       "label_struck_by_own_wire": 2
+      },
+      "soft": {
+       "critical_attach_far": 3,
+       "label_over_annotation": 2,
+       "power_glyph_pileup": 1,
+       "wire_across_label_flag": 2
+      }
+     }
+    },
+    "ink": {
+     "wires": 30,
+     "labels": 22,
+     "power_glyphs": 15,
+     "junctions": 1
+    },
+    "render": "kicad_mcp/renders/schematic/2026-12-20/437-datasheet-motifs/lt8640_shipped.png"
+   }
+  }
+ }
+}

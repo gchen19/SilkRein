@@ -257,14 +257,16 @@ def test_comb_and_coupled_mirror_satisfy_a_declared_decoupler(fixture, cluster, 
 def test_a_lever_that_parks_the_caps_away_from_the_pin_is_dropped():
     """``regulator_with_fb_and_indicator``: the lane arbiter holds the output caps C3/C4
     and draws them ~96 mm from the regulator's VOUT pin, on a label — not a decoupler
-    drawing. The declaration drops the lever and the decoupler poses them."""
+    drawing. The declaration drops the lever and the decoupler poses them. Which of the
+    re-laid combos ships (and that its caps are fanned out clear of U1's pin names) is
+    #427's, pinned in ``test_declared_relay_overlap_427``."""
     from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
     spec, _ = _load("regulator_with_fb_and_indicator")
     spec["clusters"] = [{"name": "reg", "parts": ["C3", "C4"], "motif": "decoupler"}]
     res = run_on_spec(spec)
     (row,) = res.layer2["declared_motifs"]
     assert row["status"] == "applied" and "via" not in row, row
-    assert res.lever_selection["declared_motif_override"]["dropped"] == ["lane_arbiter"]
+    assert "lane_arbiter" in res.lever_selection["declared_motif_override"]["dropped"]
 
 
 def _no_decoupler_drawing(monkeypatch):

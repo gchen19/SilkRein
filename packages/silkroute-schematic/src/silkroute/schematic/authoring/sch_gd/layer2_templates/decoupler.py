@@ -71,7 +71,7 @@ class DecouplerPrimitive:
         # stable_order=True → deterministic consumer choice (reproducible output).
         snap_decouplers_to_consumers(
             positions, refs, parts, nets, {}, half_extents=he, catalog=ctx.catalog,
-            stable_order=True,
+            stable_order=True, fan_out=getattr(ctx, "fan_out_decaps", False),
         )
         placed = {
             r: dataclasses.replace(parts[r], at_mm=(positions[r][0], positions[r][1]))

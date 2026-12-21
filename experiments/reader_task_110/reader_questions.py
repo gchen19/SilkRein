@@ -356,6 +356,50 @@ def _value_matches(nl: Netlist, spec: dict, *, loose: bool = False) -> list:
     return out
 
 
+def _near_nets(desc: dict, nl: Netlist) -> set:
+    """Where a reader looks for the part a value question describes: a named net itself, or every net of
+    the part a pin or part descriptor names (its rails included)."""
+    if desc["t"] == "net":
+        return resolve(desc, nl)
+    return set(nl.pins_of(desc["ref"]).values())
+
+
+def value_without_locating(spec: dict, nl: Netlist) -> str | None:
+    """Why a value question can be answered without finding the part it describes, or None.
+
+    Two cases, both meaning that reading ANY nearby part of the asked kind gives the key:
+      - two or more parts of the kind have a pin on a candidate net (`_near_nets` of either end) and all
+        carry one value. Session 1 asked for "the capacitor between Q1 pin 3 and Q2 pin 1" on the flasher,
+        whose two capacitors are both 10uF; the reader flagged it as a bad question;
+      - every part of the kind on the whole sheet carries one value (a sheet with one resistor, one LED).
+    One part near the ends with other values elsewhere on the sheet is kept: finding it is the task."""
+    kind = [r for r in sorted(nl.comps) if kind_word(nl, r) == spec["kind"]]
+    near = _near_nets(spec["a"], nl) | _near_nets(spec["b"], nl)
+    mates = [r for r in kind if set(nl.pins_of(r).values()) & near]
+
+    def one_value(refs):
+        return len({norm_value(nl.comps[r]["value"]) for r in refs}) == 1
+    if len(mates) >= 2 and one_value(mates):
+        return f"every {spec['kind']} on the candidate nets ({', '.join(mates)}) is {nl.comps[mates[0]]['value']}"
+    if kind and one_value(kind):
+        return f"every {spec['kind']} on the sheet ({', '.join(kind)}) is {nl.comps[kind[0]]['value']}"
+    return None
+
+
+def session_questions(qs: list, nl: Netlist, ids: dict) -> tuple:
+    """(kept, dropped): an earlier session's question list under the current rules. The surviving
+    questions keep their ids, specs and keys, so a crossover compares the same questions; only their text
+    is rendered again. `dropped` is [{"id", "family", "reason"}]."""
+    kept, dropped = [], []
+    for q in qs:
+        why = value_without_locating(q["spec"], nl) if q["family"] == "value" else None
+        if why:
+            dropped.append({"id": q["id"], "family": q["family"], "reason": why})
+        else:
+            kept.append({**q, "text": render(q["spec"], ids)})
+    return kept, dropped
+
+
 def _chains(nl: Netlist, start: set, end: set) -> list:
     """Every series chain of two-pin parts (passives and discretes, not connectors) from a net in `start` to a net in `end`: each part's two pins on
     consecutive nets, every intermediate net holding exactly the two pins of its neighbours in the chain and
@@ -402,7 +446,7 @@ def render(spec: dict, ids: dict) -> str:
                 "Give their reference designators.")
     if f == "value":
         return (f"What is the value of the {spec['kind']} connected between {desc_text(spec['a'], ids)} and "
-                f"{desc_text(spec['b'], ids)}?")
+                f"{desc_text(spec['b'], ids)}? {VALUE_HINT}")
     if f == "path":
         return (f"Going from {desc_text(spec['a'], ids)} to {desc_text(spec['b'], ids)} through the parts in "
                 "series, which parts are passed, in order? Give their reference designators in order.")
@@ -414,6 +458,7 @@ def _join(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " or " + xs[-1]
 
 
+VALUE_HINT = "Give the value (e.g. 10uF), not the reference designator."
 ANSWER_KIND = {"pin_neighbours": "refset", "net_members": "refset", "rail_of": "net", "decoupling": "refset",
                "value": "value", "path": "path"}
 
@@ -465,7 +510,8 @@ def candidates(nl: Netlist, ids: dict) -> dict:
             continue
         spec = {"family": "value", "kind": kind, "a": da, "b": db}
         loose = {norm_value(nl.comps[r]["value"]) for r in _value_matches(nl, spec, loose=True)}
-        if ref in _value_matches(nl, spec) and solve(spec, nl) is not None and len(loose) == 1:
+        if (ref in _value_matches(nl, spec) and solve(spec, nl) is not None and len(loose) == 1
+                and not value_without_locating(spec, nl)):
             out["value"].append(spec)
     ends = []
     for n in sorted(nl.nets):
@@ -610,28 +656,65 @@ def normalise(kind: str, answer):
     raise ValueError(kind)
 
 
-def grade(q: dict, answer) -> dict:
-    """{"correct", "hedge"}: normalised set equality (refsets), sequence equality (paths), name equality
-    (nets, case-insensitive, leading '/' dropped), numeric equality with SI prefixes (values)."""
+def sheet_names(nl: Netlist) -> dict:
+    """What a lenient grade may recognise on a sheet: its reference designators and its net names."""
+    return {"refs": sorted(nl.comps), "nets": sorted({display(n) for n in nl.nets if not is_auto(n)})}
+
+
+def grade(q: dict, answer, names: dict | None = None) -> dict:
+    """{"correct", "hedge", "lenient", "misread"}.
+
+    `correct` is the strict grade: normalised set equality (refsets), sequence equality (paths), name
+    equality (nets, case-insensitive, leading '/' dropped), numeric equality with SI prefixes (values).
+
+    `lenient` needs the sheet's `names` (`sheet_names`) and reads past annotation; without them it equals
+    `correct`. Session 1's reader wrote notes into answers ("(GND) so, C1, U1, ..."):
+      refset, path  only the tokens that are reference designators on the sheet are kept;
+      net           a rail name without its leading '+' ("3v3" for +3V3) when the sheet has no net of the
+                    bare name;
+      value         the one value-shaped token in the answer, when there is exactly one.
+    `misread` marks a value question answered only with reference designators: the reader answered a
+    different question, and a score leaves it out of the lenient count rather than grading it wrong."""
     if answer is None or is_hedge(answer):
-        return {"correct": False, "hedge": True}
+        return {"correct": False, "hedge": True, "lenient": False, "misread": False}
     k = q["answer_kind"]
     got, want = normalise(k, answer), normalise(k, q["key"])
-    if k == "value" and isinstance(got, float) and isinstance(want, float):
-        ok = math.isclose(got, want, rel_tol=1e-6)
-    else:
-        ok = got == want
-    return {"correct": bool(ok), "hedge": False}
+    ok = _same(k, got, want)
+    lenient, misread = ok, False
+    if names is not None and not ok:
+        refs = {r.upper() for r in names["refs"]}
+        toks = answer if isinstance(answer, list) else _tokens(answer)
+        if k in ("refset", "path"):
+            kept = [t.upper() for t in toks if t.upper() in refs]
+            lenient = (frozenset(kept) if k == "refset" else tuple(kept)) == want
+        elif k == "net":
+            bare = {n.lstrip("/").upper() for n in names["nets"]}
+            lenient = ("+" + got) == want and got not in bare
+        elif k == "value":
+            vals = {v for v in (norm_value(t) for t in toks) if isinstance(v, float)}
+            lenient = len(vals) == 1 and _same(k, vals.pop(), want)
+            misread = bool(toks) and all(t.upper() in refs for t in toks)
+    return {"correct": bool(ok), "hedge": False, "lenient": bool(lenient), "misread": misread}
+
+
+def _same(kind: str, got, want) -> bool:
+    if kind == "value" and isinstance(got, float) and isinstance(want, float):
+        return math.isclose(got, want, rel_tol=1e-6)
+    return got == want
 
 
 # --------------------------------------------------------------------------------------------- relabel
 def relabel_maps(nl: Netlist, seed: str) -> tuple:
-    """A consistent permutation: every ref keeps its class letter and gets a fresh seeded number; every local
-    (sheet-drawn) net name gets a fresh neutral name. Rails and global names stay."""
+    """A consistent permutation: every ref keeps its prefix (everything before its trailing number: "LED",
+    "RL", "Cl", or a whole number-less "Cvcc") and gets a fresh seeded number; every local (sheet-drawn) net
+    name gets a fresh neutral name. Rails and global names stay.
+
+    The prefix, not just the first letter, is kept because it is part of the drawing: the first session-2
+    build keyed on the first letter and turned LED1 into L11 (an inductor's letter) and Cl1 into C5."""
     rng = random.Random(f"{seed}:relabel")
     by_letter = {}
     for r in sorted(nl.comps, key=_natkey):
-        by_letter.setdefault(r[0].upper(), []).append(r)
+        by_letter.setdefault(ref_prefix(r), []).append(r)
     refs = {}
     for letter, rs in sorted(by_letter.items()):
         nums = rng.sample(range(1, 10 * len(rs) + 20), len(rs))
@@ -640,6 +723,10 @@ def relabel_maps(nl: Netlist, seed: str) -> tuple:
     nums = rng.sample(range(1, 10 * len(local) + 20), len(local))
     nets = {n: f"SIG{k}" for n, k in zip(local, nums)}
     return refs, nets
+
+
+def ref_prefix(ref: str) -> str:
+    return re.sub(r"\d+$", "", ref) or ref
 
 
 def relabel_sheet(text: str, refs: dict, nets: dict) -> str:

@@ -57,6 +57,7 @@ from .farfield import (
 )
 from .ifa_coverage import band_coverage
 from .ifa_real_part import check_parts_model
+from .run_health import ONE_PORT_PASSIVITY_MAX_DB, engine_misses
 
 #: The usual pass bar for a small PCB antenna: |S11| ≤ −6 dB (VSWR 3:1, 75 %
 #: of power accepted) across the band. A spec may ask for −10 dB.
@@ -402,7 +403,7 @@ def antenna_verdict(
     # The run grade first (SR-583's order): a passive port returning more than
     # it was offered voids every number below.
     s11_max_all = float(np.max(s11_db))
-    passive_ok = bool(s11_max_all <= 0.1)
+    passive_ok = bool(s11_max_all <= ONE_PORT_PASSIVITY_MAX_DB)
     if not passive_ok:
         reasons.append(
             f"rig failure: |S11| reaches {s11_max_all:+.2f} dB on a passive "
@@ -846,7 +847,6 @@ def antenna_gate(
     health = sim.get("engine_health") or {}
     # #257: the whole run-health rule, not only `healthy is False` — a tail
     # risen 18 dB+ or a verdict that measured nothing passed here before.
-    from .run_health import engine_misses
     reasons += [f"engine health '{health.get('verdict')}' — {m}"
                 for m in engine_misses(health, refuse_no_evidence=True)]
     dropped_reasons, dropped_notes = _dropped_copper(
@@ -1135,6 +1135,25 @@ def _match_row(row: dict, v: dict) -> None:
                      f"{'passed' if bare.get('passed') else 'refused'}")
 
 
+def _recorded_health_misses(v: dict) -> list[str]:
+    """Why a recorded verdict's ``engine_health`` fails the run-health rule
+    the gate applies today (#257, #284) — empty when it passes. A ``rising``
+    tail recorded without ``tail_slope_db`` (a compact record from before
+    #283) cannot be checked against the 18 dB line, so it is a reason too.
+    A record with no ``engine_health`` at all (hand-built — the report
+    :func:`antenna_gate` writes always carries one) has nothing to re-grade
+    and keeps its status."""
+    health = v.get("engine_health")
+    if not health:
+        return []
+    misses = engine_misses(health, refuse_no_evidence=True)
+    if (not misses and health.get("verdict") == "rising"
+            and health.get("tail_slope_db") is None):
+        misses = [("a rising tail recorded without its slope (tail_slope_db) "
+                   "— the 18 dB line cannot be checked")]
+    return misses
+
+
 def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     """What fab may assume about each declared antenna (SR-767).
 
@@ -1189,6 +1208,13 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             # same for the copper — a PEC verdict against today's σ default.
             row["status"] = "stale"
             row["detail"] = _loss_model_stale(v, declared_tan_d)
+        elif v.get("passed") and _recorded_health_misses(v):
+            # #284: a PASS recorded before the run-health rule (#257) was
+            # graded on less of the engine's trace; re-grade it as recorded.
+            row["status"] = "stale"
+            row["detail"] = ("the recorded PASS does not meet today's run-health "
+                             "rule: " + "; ".join(_recorded_health_misses(v))
+                             + " — re-run the gate")
         elif v.get("passed"):
             row["status"] = "passed"
             row["detail"] = (f"in-band |S11| max {v.get('s11', {}).get('in_band_max_db')} dB, "
