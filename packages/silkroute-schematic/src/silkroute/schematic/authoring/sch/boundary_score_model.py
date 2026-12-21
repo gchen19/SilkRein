@@ -380,6 +380,14 @@ class ViolationKind(str, Enum):
     # wire_through_lead.py.
     WIRE_THROUGH_LEAD = "wire_through_lead"
 
+    # TIER-FIXED by ``pin_label_strip.TIER`` (SOFT) — #443: a foreign part body,
+    # Reference/Value text or net name drawn in the strip beside an IC where its pins
+    # write their net names, so it reads as one of them (``C2`` beside an unnamed pin,
+    # ``PGIND`` against ``PG``). The pairwise pass sees only area overlaps with a
+    # name, so a part set BETWEEN the names was a graze at most. Opt-in
+    # (``detect_pin_label_strip``); see pin_label_strip.py for the frames that ask.
+    PIN_LABEL_STRIP_INTRUSION = "pin_label_strip_intrusion"
+
     # COSMETIC — sub-threshold or duplicate-by-design.
     SUB_THRESHOLD_GRAZE = "sub_threshold_graze"
     SAME_NET_LABEL_OVERLAP = "same_net_label_overlap"
