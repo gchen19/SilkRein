@@ -51,6 +51,13 @@ def health_verdict(result: dict, *,
     * any ``s_db`` sample above ``passivity_max_db`` → **not trusted** — a
       passive structure cannot gain; this is a rig failure, not physics.
     * an unparsed / missing engine log → **not trusted** — no evidence.
+    * a verdict that measured nothing about the tail (``undersampled``,
+      ``coverage_unknown``, ``no_samples``, ``aborted`` —
+      :data:`~.run_health.NO_EVIDENCE`) → **not trusted** (#284). Before #284
+      these were flags here and refusals in every gate, so ``trusted`` could be
+      True on a run the gate rule refuses. A run that reached its end
+      criterion is ``decayed`` before any of them is considered, so this
+      refuses only runs that used their whole budget without a measured tail.
 
     Returns ``{trusted, passive, max_s_db, engine_verdict, reasons}`` where
     ``reasons`` is empty exactly when ``trusted`` is True.
@@ -69,7 +76,7 @@ def health_verdict(result: dict, *,
             f"non-passive S-parameters (max {max_s_db:+.1f} dB > "
             f"{passivity_max_db} dB) — rig failure, not physics")
 
-    reasons += engine_misses(engine)
+    reasons += engine_misses(engine, refuse_no_evidence=True)
 
     return {
         "trusted": not reasons,

@@ -153,14 +153,21 @@ def test_a_resonator_keeps_its_ringing_but_not_a_divergence():
     assert run_health_misses(nan, resonator=True)
 
 
-def test_health_verdict_keeps_its_looser_reading_of_no_evidence():
-    """``rf_net_sparams``' ``health.trusted`` (``health_verdict``) treats
-    ``undersampled`` as a flag, not a refusal — unchanged by #257; the gate
-    helper refuses it on top."""
+def test_health_verdict_trusts_exactly_what_the_gate_rule_grades():
+    """#284: ``rf_net_sparams``' ``health.trusted`` (``health_verdict``) used
+    to treat ``undersampled`` / ``coverage_unknown`` as flags, so ``trusted``
+    could be True on a run every gate refuses. It now agrees with the gate
+    rule on every synthetic shape here, healthy and unhealthy."""
     from silkroute.em.openems.sparams import health_verdict
-    assert health_verdict(_ports(UNDERSAMPLED))["trusted"] is True
-    assert health_verdict(_ports(DIVERGED))["trusted"] is False
-    assert engine_misses(UNDERSAMPLED) == []
+    coverage_unknown = {"parsed": True, "verdict": "coverage_unknown",
+                        "healthy": None, "tail_slope_db": None}
+    for name, engine in {"healthy": HEALTHY, "ringing_up": RINGING_UP,
+                         "coverage_unknown": coverage_unknown,
+                         **UNHEALTHY}.items():
+        r = _ports(engine)
+        assert health_verdict(r)["trusted"] is (run_health_misses(r) == []), name
+    assert not health_verdict(_ports(coverage_unknown))["trusted"]
+    assert engine_misses(UNDERSAMPLED) == []        # the loose call is still there
     assert engine_misses(UNDERSAMPLED, refuse_no_evidence=True)
 
 
@@ -370,12 +377,52 @@ def _reaches_health(fn: ast.FunctionDef, defs: dict) -> bool:
     return False
 
 
-def unchecked_gates(source: str) -> list[str]:
+def _helper_module(node: ast.ImportFrom, root: Path) -> Path | None:
+    """The test-tree file an ``from tests.X import …`` / ``from .X import …``
+    names, when it exists under ``root``."""
+    mod = node.module or ""
+    if node.level == 0 and mod.startswith("tests."):
+        mod = mod[len("tests."):]
+    elif node.level != 1:
+        return None
+    path = root / (mod.replace(".", "/") + ".py")
+    return path if mod and path.is_file() else None
+
+
+def _imported_defs(tree: ast.Module, root: Path, _seen: set | None = None
+                   ) -> dict[str, ast.FunctionDef]:
+    """Functions ``tree`` imports from other test modules under ``root``,
+    under the name it binds them to (#284: the guard used to follow helpers
+    only inside one module). Anywhere in the module — a test's own
+    ``from tests.test_x import _helper`` counts — and transitively: a helper
+    module's own defs and imports are in scope for the helper."""
+    seen = set() if _seen is None else _seen
+    out: dict[str, ast.FunctionDef] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        path = _helper_module(node, root)
+        if path is None or path in seen:
+            continue
+        seen.add(path)
+        other = ast.parse(path.read_text(encoding="utf-8"))
+        scope = {**_imported_defs(other, root, seen), **_module_defs(other)}
+        for alias in node.names:
+            if alias.name in scope:
+                out[alias.asname or alias.name] = scope[alias.name]
+        # the helper's own callees, by their names in its module
+        out.update({k: v for k, v in scope.items() if k not in out})
+    return out
+
+
+def unchecked_gates(source: str, root: Path | None = None) -> list[str]:
     """The ``openems``-marked tests in ``source`` that never reach a run-health
     call — through their body, or (transitively) a module-level function or
-    fixture they name."""
+    fixture they name, or one imported from another test module under
+    ``root`` (the tests directory by default)."""
     tree = ast.parse(source)
-    defs = _module_defs(tree)
+    defs = {**_imported_defs(tree, TESTS if root is None else root),
+            **_module_defs(tree)}
     return [name for name, fn in openems_tests(tree)
             if not _reaches_health(fn, defs)]
 
@@ -470,3 +517,46 @@ def test_the_guard_fails_on_a_gate_added_without_the_check():
     marked_module = ("import pytest\npytestmark = [pytest.mark.openems]\n"
                      "def test_x():\n    assert simulate()['k'] > 0\n")
     assert unchecked_gates(marked_module) == ["test_x"]
+
+
+HELPER = '''
+from tests._fdtd_gate_health import assert_run_healthy
+
+
+def solve_and_grade(board):
+    r = simulate(board)
+    _grade(r)
+    return r
+
+
+def _grade(r):
+    assert_run_healthy(r)
+
+
+def solve_only(board):
+    return simulate(board)
+'''
+
+
+def test_the_guard_follows_a_helper_imported_from_another_test_module(tmp_path):
+    """#284: a gate that grades its run in a helper from another test module
+    is seen as graded; one whose imported helper grades nothing is not."""
+    (tmp_path / "test_helpers_x.py").write_text(HELPER, encoding="utf-8")
+    src = (
+        "import pytest\n"
+        "from tests.test_helpers_x import solve_and_grade, solve_only as raw\n"
+        "@pytest.mark.openems\n"
+        "def test_graded_elsewhere():\n"
+        "    assert solve_and_grade('b')['z0'] == 50\n"
+        "@pytest.mark.openems\n"
+        "def test_not_graded_elsewhere():\n"
+        "    assert raw('b')['z0'] == 50\n"
+        "@pytest.mark.openems\n"
+        "def test_imports_inside_the_test():\n"
+        "    from tests.test_helpers_x import solve_and_grade\n"
+        "    assert solve_and_grade('b')['z0'] == 50\n")
+    assert unchecked_gates(src, root=tmp_path) == ["test_not_graded_elsewhere"]
+    # without the helper module on disk, nothing is followed
+    assert unchecked_gates(src, root=tmp_path / "absent") == [
+        "test_graded_elsewhere", "test_not_graded_elsewhere",
+        "test_imports_inside_the_test"]

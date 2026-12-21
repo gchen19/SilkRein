@@ -588,6 +588,7 @@
  },
  "engine_health": {
   "solid": {
+   "parsed": true,
    "verdict": "rising",
    "healthy": null,
    "tail_slope_db": 1.66,
@@ -596,6 +597,7 @@
    "reached_end_criteria": false
   },
   "slot": {
+   "parsed": true,
    "verdict": "decayed",
    "healthy": true,
    "tail_slope_db": -4.53,
@@ -604,6 +606,7 @@
    "reached_end_criteria": true
   },
   "bridged": {
+   "parsed": true,
    "verdict": "ringing",
    "healthy": true,
    "tail_slope_db": -3.51,
