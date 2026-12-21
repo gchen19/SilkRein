@@ -46,6 +46,7 @@ from silkroute.parts.footprints.generators import (
     wqfn_fcrlf33,
 )
 from silkroute.parts.footprints.kicad_builtin import KicadBuiltinBackend
+from silkroute.parts.footprints.land_patterns_ti import vqfn_hr9_rwl0009a
 from silkroute.parts.footprints.lcsc import LCSCBackend
 from silkroute.parts.footprints.library import (
     save_current_format,
@@ -155,6 +156,7 @@ __all__ = [
     "twopad",
     "validate_footprint",
     "vqfn_hr10_rpa",
+    "vqfn_hr9_rwl0009a",
     "vqfn_rhl0020a",
     "wqfn_fcrlf33",
 ]

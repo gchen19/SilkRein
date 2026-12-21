@@ -3,7 +3,8 @@
 The shipped T5a split/slot levers were proven on SYNTHETIC fixtures (a generic
 SOIC-8 regulator stand-in, ``phase17_slot_ground``). This proves the single-IC slot
 on the **genuine TPS61235PRWLR** (real ``RWL0009A`` 2.5×2.5 mm VQFN-HR footprint +
-real UltraLibrarian symbol), end-to-end through the production ``build_project`` /
+real pinout, both generated from the datasheet by ``tests/_tps61235_assets.py``,
+#445), end-to-end through the production ``build_project`` /
 datasheet-recipe path, via the bundled ``tps61235_split`` library recipe.
 
 The datasheet (SLVSCK4A §11) calls for separate analog (AGND, pin 5) and power

@@ -22,10 +22,11 @@ from kicad_mcp.authoring.symbol_lib import (
 )
 
 _DATASETS = Path(__file__).resolve().parent / "datasets"
-# Real raw vendor exports committed in the repo (space-indented; bq25622 is CRLF).
+# Real raw vendor exports (space-indented; bq25622 is CRLF). Both are withheld
+# from the public repository. TPS61235PRWLR left this list in #445: its file is
+# now one this repository generates, in the tab-indented KiCad-10 form.
 _RAW_LIBS = {
     "BQ25622RYKR": _DATASETS / "phase17_bq25622",
-    "TPS61235PRWLR": _DATASETS / "phase17_tps61235",
     "TPS56A37RPAR": _DATASETS / "hand_authored_references" / "tps56a37" / "symbols",
 }
 
