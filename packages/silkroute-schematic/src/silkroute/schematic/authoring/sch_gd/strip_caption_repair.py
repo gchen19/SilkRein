@@ -125,12 +125,14 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
     if not targets:
         return 0
     strip_boxes = [s["box"] for s in _strips(pool)]
-    bodies: dict = {}
-    for r, p in parts.items():
+    def body_of(p):
         try:
-            bodies[r] = body_world_bbox(p, lib_of(p), catalog)
+            return body_world_bbox(p, lib_of(p), catalog)
         except Exception:
-            continue
+            return None
+
+    bodies = {r: bb for r, bb in ((r, body_of(p)) for r, p in parts.items())
+              if bb is not None}
     cur_n = len(hits)
     moved = 0
     for ref, field_idx in sorted(targets)[:MAX_TARGETS]:
@@ -177,7 +179,7 @@ def _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure, cur,
         ann_overrides[ref] = ((ax, ay, j), vfin) if field_idx == 0 else (rfin, (ax, ay, j))
         _pool, lex1, hits1 = measure(ann_overrides)
         scored += 1
-        if all(a <= b for a, b in zip(lex1, cur_lex)) and len(hits1) < cur_n:
+        if all(a <= b for a, b in zip(lex1, cur_lex, strict=True)) and len(hits1) < cur_n:
             return lex1, len(hits1)
         if prev is None:
             del ann_overrides[ref]

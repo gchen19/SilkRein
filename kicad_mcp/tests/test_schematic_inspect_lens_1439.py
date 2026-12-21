@@ -88,9 +88,11 @@ def test_default_lens_is_production_and_unchanged(emitted):
     assert rep["lens"] == "production"
     explicit = SI.score_schematic_report(str(sch), spec=spec, lens="production")
     assert explicit["lex"] == rep["lex"] and explicit["summary"] == rep["summary"]
-    # the pre-SR-1439 flags: bare scorer defaults + detect_net_merge
+    # the pre-SR-1439 flags: bare scorer defaults + detect_net_merge, plus #443's
+    # pin-name strip kind (the selector's frame prices it, so this lens reports it)
     from kicad_mcp.authoring.sch.boundary_score import score_schematic
-    bare = score_schematic(sch, spec=parse_spec(spec, strict=False), detect_net_merge=True)
+    bare = score_schematic(sch, spec=parse_spec(spec, strict=False), detect_net_merge=True,
+                           detect_pin_label_strip=True)
     assert rep["lex"] == list(bare.lex_tuple())
 
 

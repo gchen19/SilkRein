@@ -150,7 +150,7 @@ def test_the_ship_repair_takes_r5s_caption_out_of_u1s_strip(tmp_path, monkeypatc
             rep = score_schematic_report(str(p), spec=spec, lens=lens)
             lex[name] = [sum(1 for v in rep["violations"][t] if v["kind"] != KIND.value)
                          for t in ("lethal", "hard", "soft")]
-        assert all(a <= b for a, b in zip(lex["fixed"], lex["plain"])), (lens, lex)
+        assert all(a <= b for a, b in zip(lex["fixed"], lex["plain"], strict=True)), (lens, lex)
 
 
 def test_the_repair_is_a_ship_rung_only():
