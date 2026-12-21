@@ -2490,7 +2490,7 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "22k"
-			(at 127.2060 134.6200 0)
+			(at 127.2060 124.4600 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:R_0402"
@@ -2937,7 +2937,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 138.4300 133.3500 0)
+		(at 130.8100 133.3500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2946,11 +2946,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_6_GND"
-			(at 141.4300 133.3500 0)
+			(at 133.8100 133.3500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 138.4300 136.9060 0)
+			(at 130.8100 136.9060 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2970,7 +2970,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 138.4300 146.0500 0)
+		(at 135.8900 146.0500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2979,11 +2979,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_7_GND"
-			(at 141.4300 146.0500 0)
+			(at 138.8900 146.0500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 138.4300 149.6060 0)
+			(at 135.8900 149.6060 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3474,12 +3474,22 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 130.8100 133.3500) (xy 140.9700 133.3500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 134.6200 76.2000) (xy 134.6200 80.0100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 134.6200 80.0100) (xy 140.9700 80.0100))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 135.8900 146.0500) (xy 140.9700 146.0500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3505,16 +3515,6 @@
 	)
 	(wire
 		(pts (xy 138.4300 110.4900) (xy 140.9700 110.4900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 138.4300 133.3500) (xy 140.9700 133.3500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 138.4300 146.0500) (xy 140.9700 146.0500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3720,7 +3720,7 @@
 	)
 	(label "PMB_CLK"
 		(at 140.9700 135.8900 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "PMB_DATA"
@@ -3735,7 +3735,7 @@
 	)
 	(label "VIN"
 		(at 140.9700 148.5900 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "BOOT"

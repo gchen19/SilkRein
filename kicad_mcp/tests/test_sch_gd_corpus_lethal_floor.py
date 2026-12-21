@@ -790,7 +790,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #129: (3, 7) -> (4, 9), a re-pick bought on the HARD tier — eye lex
     # (0, 5, 4, 7) -> (0, 2, 4, 9) once annotation_over_annotation priced HARD;
     # blind-judged for the new sheet (Opus, both orders).
-    "lt8640": (4, 9),
+    # #438: (4, 9) -> (3, 8): SW and VIN read outward past longer GND stubs.
+    "lt8640": (3, 8),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 7),  # #443: (3, 9) -> (3, 7), the strip caption repair
@@ -961,9 +962,13 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2384: (7, 21) -> (6, 21): L3 takes LX2 as a finishing move (clears every
     # crossing) over the name's BST2, so the sheet is pre-SR-2375 main's again.
     # SR-3292: trunk pass, blind-judged 9-0-1
-    "tps65263": (6, 15),
+    # #438: (6, 15) -> (5, 16): VOUT2 reads outward past a longer GND stub (its
+    # text no longer enters the part, SOFT out); that GND now grazes C12's vertical
+    # SS2 label by 0.46 mm² (sub_threshold_graze, COSMETIC in).
+    "tps65263": (5, 16),
     # SR-3138: (3, 13) -> (3, 8). The SR-599 rescue adds fb_divider again (lane seats).
-    "tps7h4012": (3, 8),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
+    # #438: (3, 8) -> (3, 7): an SW label reads outward past a longer GND stub.
+    "tps7h4012": (3, 7),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "transimpedance_amp": (0, 2),  # SR-2382: (4, 4) -> (4, 2), supply flags turned sideways
     # SR-2326/SR-2352: (31, 14) -> (19, 15), C2 resolves to U2, not the jack, and

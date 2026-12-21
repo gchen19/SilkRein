@@ -51,6 +51,7 @@
       "label": "Verify / render / export",
       "tools": [
         "check_pinmux",
+        "design_review",
         "enhanced_erc_report",
         "ensure_project_file",
         "export",
@@ -68,6 +69,7 @@
       "tools": [
         "annotate_lcsc_part_numbers",
         "download_jlc_parts_snapshot",
+        "find_alternates",
         "find_antennas",
         "find_parts",
         "find_parts_all",

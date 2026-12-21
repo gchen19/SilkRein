@@ -38,6 +38,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from silkroute.core import sexpr
 from silkroute.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, _quote_net
 
 _TP_PREFIX = "TP_WP_"          # reference prefix marking our removable testpads
@@ -91,7 +92,7 @@ def _testpad_block(ref: str, wp: Waypoint, net_ref: int | str) -> str:
 		(uuid "{u_fp}")
 		(at {wp.x:.4f} {wp.y:.4f})
 		(attr smd exclude_from_pos_files exclude_from_bom)
-		(property "Reference" "{ref}"
+		(property "Reference" "{sexpr.escape(ref)}"
 			(at 0 -1.5 0)
 			(layer "{silk}")
 			(uuid "{u_rf}")

@@ -1406,7 +1406,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 157.4800 53.3400 0)
+		(at 154.9400 53.3400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1415,11 +1415,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_0_GND"
-			(at 160.4800 53.3400 0)
+			(at 157.9400 53.3400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 157.4800 56.8960 0)
+			(at 154.9400 56.8960 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1439,7 +1439,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 157.4800 53.3400 0)
+		(at 154.9400 53.3400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1448,11 +1448,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 160.4800 53.3400 0)
+			(at 157.9400 53.3400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 157.4800 49.7840 0)
+			(at 154.9400 49.7840 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1704,7 +1704,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 157.4800 53.3400) (xy 160.0200 53.3400))
+		(pts (xy 154.9400 53.3400) (xy 160.0200 53.3400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1745,12 +1745,12 @@
 	)
 	(label "VIN"
 		(at 160.0200 50.8000 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VIN"
 		(at 160.0200 55.8800 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VOUT"

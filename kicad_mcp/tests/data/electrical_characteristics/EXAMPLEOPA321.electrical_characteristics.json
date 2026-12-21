@@ -1,0 +1,32 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "EXAMPLEOPA321",
+  "aliases": ["EXAMPLEOPA321IDBVR"],
+  "origin": "hand-written test fixture (#462)",
+  "detail": "Illustrative values in the shape of a CMOS rail-to-rail op-amp table; not copied from any datasheet and not a real part.",
+  "notes": ["GBW, slew rate and noise density are typical-only, as most op-amp tables print them."],
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS",
+     "min": null, "typ": 0.5, "max": 2.0, "unit": "mV", "conditions": "VS = 5 V, TA = 25 °C", "page": 5},
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS",
+     "min": null, "typ": null, "max": 3.0, "unit": "mV", "conditions": "VS = 5 V, TA = -40 °C to 125 °C", "page": 5},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB",
+     "min": null, "typ": 1, "max": 10, "unit": "pA", "conditions": "TA = 25 °C", "page": 5},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Input voltage noise density", "symbol": "en",
+     "min": null, "typ": 12, "max": null, "unit": "nV/√Hz", "conditions": "f = 10 kHz", "page": 5},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth product", "symbol": "GBW",
+     "min": null, "typ": 10, "max": null, "unit": "MHz", "conditions": "VS = 5 V, CL = 10 pF", "page": 6},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR",
+     "min": null, "typ": 6, "max": null, "unit": "V/µs", "conditions": "VS = 5 V, G = +1", "page": 6},
+    {"quantity": "psrr_db", "parameter": "Power-supply rejection ratio", "symbol": "PSRR",
+     "min": 80, "typ": 100, "max": null, "unit": "dB", "conditions": "VS = 1.8 V to 5.5 V", "page": 5},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection ratio", "symbol": "CMRR",
+     "min": 75, "typ": 95, "max": null, "unit": "dB", "conditions": "VCM = 0 V to VS", "page": 5},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current per amplifier", "symbol": "IQ",
+     "min": null, "typ": 600, "max": 900, "unit": "µA", "conditions": "IO = 0 mA", "page": 6},
+    {"quantity": "supply_voltage_v", "parameter": "Specified supply voltage range", "symbol": "VS",
+     "min": 1.8, "typ": null, "max": 5.5, "unit": "V", "conditions": null, "page": 5},
+    {"quantity": null, "parameter": "Open-loop voltage gain", "symbol": "AOL",
+     "min": 100, "typ": 120, "max": null, "unit": "dB", "conditions": "RL = 10 kΩ", "page": 6}
+  ]
+}

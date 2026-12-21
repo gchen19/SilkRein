@@ -37,6 +37,7 @@ from typing import Any, Optional
 
 from silkroute.analysis import spice_deck_guard
 from silkroute.core import component_values
+from silkroute.core.schematic import origin_schematic
 
 # --- backend discovery ------------------------------------------------------
 
@@ -716,8 +717,8 @@ def materialize_netlist(source: Path | str, work_dir: Path) -> tuple[str, dict]:
     source_path = Path(source)
     drawn = None
     if source_path.suffix.lower() in (".kicad_sch", ".kicad_pro"):
-        if source_path.suffix.lower() == ".kicad_pro":
-            source_path = source_path.with_suffix(".kicad_sch")
+        if source_path.suffix.lower() == ".kicad_pro":   # #194: a routed project too
+            source_path = origin_schematic(source_path) or source_path.with_suffix(".kicad_sch")
         text = _spice_netlist_from_sch(source_path, work_dir).read_text()
         drawn = _schematic_values(source_path, work_dir)
     else:

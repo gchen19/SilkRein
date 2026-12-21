@@ -651,6 +651,9 @@ class _BuildOptions:
     # is written into the spec as that key, so it reaches every sub-sheet and does
     # not count as an explicit lever (lever selection still runs).
     synth_ic_symbols: bool | None = None
+    # #251: what a rebuild does to a board file edited since the last build —
+    # "backup" (copy it to ``<file>.<stamp>.bak``, warn) | "refuse" | "overwrite".
+    on_board_edited: str = "backup"
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))

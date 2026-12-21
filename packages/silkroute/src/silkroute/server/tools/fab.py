@@ -365,6 +365,7 @@ def export_fab_package(
     include_3d: bool = True,
     three_d_format: str = "step",
     bom_variants: Optional[list[str]] = None,
+    bom_columns: dict | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     panel: dict | None = None,
@@ -395,10 +396,10 @@ def export_fab_package(
     P&P drops what the BOM drops: DNP follows the schematic (SR-2607);
     ``dnp_reconcile`` names disagreeing refs.
 
-    - ``bom_variants``: ``"raw"`` (default), ``"jlcpcb"``, ``"lcsc"`` (vendor
-      columns; MPN / LCSC fill only from a sourced build).
+    - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
+      generic (``bom_columns``={header: field}); gaps → bom_reports.
     - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
-      MOQ; offline it only warns.
+      MOQ; offline: warns.
     - ``interchange`` (SR-2588, default none): ``"ipcd356"`` (``board.d356``,
       bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
       ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
@@ -424,6 +425,7 @@ def export_fab_package(
         include_3d=include_3d,
         three_d_format=three_d_format,
         bom_variants=bom_variants or ["raw"],
+        bom_columns=bom_columns,
         zip_bundle=zip_bundle,
         jlc_catalog=jlc_catalog,
         panel=panel,

@@ -11,6 +11,7 @@ from itertools import pairwise as _pairwise
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
 from silkroute.core.authoring.pcb.spec_model import untitled_layout_groups
 
 from ..sch.constants import KICAD_SCH_FORMAT_VERSION
@@ -437,7 +438,7 @@ class _SerializePass:
             '\t(generator "kicad_mcp_sch_gd")',
             '\t(generator_version "0.1")',
             f'\t(uuid "{sheet_uuid}")',
-            f'\t(paper "{paper}")',
+            f'\t(paper "{sexpr.escape(paper)}")',
         ]
         # SR-685: (title_block …) sits between (paper …) and (lib_symbols …), exactly
         # where the legacy writer puts it. Page furniture — no coupling to placement,

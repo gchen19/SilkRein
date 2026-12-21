@@ -506,10 +506,12 @@ def shipped(spec, combo):
     or ``None``. What stays on labels is read off this, never off a selection
     candidate: the candidate frame runs with the late actors off and converts
     a different set of nets (lt3045 SET)."""
+    from .glyph_clear_for_flip import candidate_frame  # #438: never re-ranks
     from .verification.emit_cache import cached_run_once
     from .verification.golden import shipped_build
     try:
-        return shipped_build(spec, cached_run_once(spec, combo), combo)
+        with candidate_frame():
+            return shipped_build(spec, cached_run_once(spec, combo), combo)
     except Exception:
         return None
 
