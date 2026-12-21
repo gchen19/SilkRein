@@ -367,7 +367,12 @@ def refine_region(
     delta without writing. Returns ``{before, after, delta_cost, n_moves, moves,
     targets_in_region, written}`` — pair with ``score_schematic`` /
     ``render_schematic`` to confirm. Typical loop: ``score_schematic`` to find a
-    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball."""
+    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball.
+
+    **A rebuild does not keep it.** ``build_project``'s lock keeps part positions
+    only; a rebuild that emits the sheet draws its labels and power glyphs again, so
+    the rotations made here are undone. That build names each one in its
+    ``drawn_edits`` (and warns): re-run ``refine_region`` after every rebuild."""
     return schematic_refine.refine_region(
         sch_path, x0, y0, x1, y1, apply=apply, out_path=out_path)
 

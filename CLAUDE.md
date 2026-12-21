@@ -36,9 +36,12 @@ steps run every time, in order**:
 1. `build_project(spec, out_dir, project_name)` — emits `.kicad_pro` +
    `.kicad_sch` + `.kicad_pcb` + sidecar `<name>.kicad_mcp.lock.json`
    that records last-emitted part positions. Subsequent `build_project`
-   runs preserve any hand edits the user made to the `.kicad_sch` —
+   runs preserve the parts the user moved by hand in the `.kicad_sch` —
    **don't delete the lock file casually**; it's the edit-preservation
-   contract (Phase 4b-4). The board is NOT merged: it is re-emitted from the
+   contract (Phase 4b-4). It keeps part positions only: labels, power glyphs
+   and wires are redrawn on every emit, so a `refine_region` pass or a
+   hand-drawn wire is undone, and the build names each in `drawn_edits` with a
+   warning (#494). The board is NOT merged: it is re-emitted from the
    spec. But a `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` edited since the last
    build (`<name>.kicad_mcp.board.json` holds their hashes) is copied to
    `<file>.<stamp>.bak` and named in `board_preserved` + `warnings` (#251;
