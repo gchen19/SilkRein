@@ -33,7 +33,7 @@ __all__ = [
     "root_schematic",
 ]
 
-FORMATS = ("json", "csv", "zephyr")
+FORMATS = ("json", "csv", "zephyr", "c_header", "linux_dts")
 
 CSV_COLUMNS = ("ref", "pin", "name", "type", "kind", "status", "net",
                "peers", "roles")
@@ -335,6 +335,23 @@ def pin_map_csv(pin_map: dict) -> str:
 # the tool body
 # --------------------------------------------------------------------------
 
+#: #465 — what a Zephyr skeleton for these families would need that this
+#: tool does not have; the refusal names it rather than writing a guess.
+_ZEPHYR_GAPS = {
+    "rp2": [("a writer for the RP2040 pinctrl group (pinmux cells from "
+             "<zephyr/dt-bindings/pinctrl/rpi-pico-rp2040-pinctrl.h>) and its board "
+             "files; the pin-function table itself is built in (check_pinmux reads it)"),
+            ("the reader of that header's macro names from a Zephyr checkout, so the "
+             "spelling is checked as it is for STM32")],
+    "esp32": [("a pin-function table: ESP32 routes most peripherals to any GPIO "
+               "through its GPIO matrix, so which pin carries which signal is the "
+               "firmware's choice and needs per-SoC IO-MUX data this tool lacks"),
+              ("a writer for the ESP32 pinctrl group (pinmux macros from the "
+               "SoC's <zephyr/dt-bindings/pinctrl/esp32*-pinctrl.h> in hal_espressif) "
+               "and its board files")],
+}
+
+
 def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
             placeholders: bool = False) -> tuple[dict, dict]:
     """The ``format="zephyr"`` half: one board directory per nRF / STM32."""
@@ -360,7 +377,10 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
                 "ref": mcu["ref"], "value": mcu["value"],
                 "family": mcu["family"],
                 "reason": (f"zephyr output covers {sorted(ZEPHYR_FAMILIES)} "
-                           f"only; use format='json' for this part")})
+                           f"only; use format='json', 'c_header' or "
+                           f"'linux_dts' for this part"),
+                **({"missing": _ZEPHYR_GAPS[mcu["family"]]}
+                   if mcu["family"] in _ZEPHYR_GAPS else {})})
             continue
         table, why = _source_for(mcu, sch, pin_data, {}, None, None)
         if table is None and mcu["ref"] in pin_data:
@@ -376,12 +396,39 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
     if not skeletons:
         names = ", ".join(f"{u['ref']} ({u['value']}, family {u['family']})"
                           for u in unsupported)
+        gaps = "".join(f" {u['family']}: missing {'; '.join(u['missing'])}."
+                       for u in unsupported if "missing" in u)
         msg = (f"no Zephyr skeleton for {names}: format='zephyr' covers "
-               f"Nordic nRF and STM32 parts only. format='json' still "
-               f"tabulates the pins.")
+               f"Nordic nRF and STM32 parts only.{gaps} format='json', "
+               f"'c_header' and 'linux_dts' still tabulate the pins.")
         raise PinMapError(msg)
     return {"mcus": skeletons, "unsupported": unsupported,
             "zephyr_tree": tree.describe() if tree is not None else None}, files
+
+
+def _text_formats(sch: Path, fmt: str, netlist: dict, pin_map: dict,
+                  pin_data: dict, zephyr_base) -> tuple[dict, dict]:
+    """#465: ``c_header`` / ``linux_dts`` — one grouping (:mod:`pin_groups`)
+    feeds both, and the third-party check runs here (or says it did not)."""
+    from silkroute.firmware.firmware.pin_groups import pin_groups
+    groups = pin_groups(sch, pin_map, pin_data, zephyr_base)
+    if fmt == "c_header":
+        from silkroute.firmware.firmware.pin_map_c import c_header, compile_check
+        name = f"{sch.stem}.pin_map.h"
+        text, report = c_header(sch.stem, groups)
+        return ({"mcus": report, "header": text, "file": name,
+                 "compile_check": compile_check(text, name)}, {name: text})
+    from silkroute.firmware.firmware.pin_map_dts import dtc_check, linux_dts
+    mcus, files = [], {}
+    refs = set(pin_map["mcu_refs"])
+    for g in groups:
+        name = (f"{sch.stem}.pin_map.dtso" if len(groups) == 1
+                else f"{sch.stem}_{g['ref'].lower()}.pin_map.dtso")
+        text, report = linux_dts(sch.stem, g, netlist, refs)
+        mcus.append({**report, "file": name, "dts": text,
+                     "dtc_check": dtc_check(text)})
+        files[name] = text
+    return {"mcus": mcus}, files
 
 
 def export_pin_map(project_path: Path | str, format: str = "json",
@@ -395,13 +442,18 @@ def export_pin_map(project_path: Path | str, format: str = "json",
         msg = f"format must be one of {list(FORMATS)}, got {format!r}"
         raise PinMapError(msg)
     sch = root_schematic(project_path)
-    pin_map = build_pin_map(load_netlist(sch, cli=cli), ref=ref)
+    netlist = load_netlist(sch, cli=cli)
+    pin_map = build_pin_map(netlist, ref=ref)
     out: dict = {"ok": True, "format": format, "source": str(sch),
                  "netlist": "kicad-cli sch export netlist --format kicadxml"}
     files: dict[str, str] = {}
     if format == "zephyr":
         result, files = _zephyr(sch, pin_map, dict(pin_data or {}), zephyr_base,
                                 placeholders)
+        out.update(result)
+    elif format in ("c_header", "linux_dts"):
+        result, files = _text_formats(sch, format, netlist, pin_map,
+                                      dict(pin_data or {}), zephyr_base)
         out.update(result)
     else:
         out.update(mcus=pin_map["mcus"], parts=pin_map["parts"],

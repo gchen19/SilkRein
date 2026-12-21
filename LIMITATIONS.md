@@ -3836,8 +3836,58 @@ flow depends on them, neither is a gate.
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
   the SPI chip select (a `cs-gpios` GPIO in Zephyr) are listed with their
   `<&gpioN n FLAGS>` spec and left to the firmware author.
-- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table; the
-  `zephyr` format refuses them by name.
+- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table and,
+  since #465, the C header and the Linux overlay below; the `zephyr` format
+  refuses them by name, and for RP2040 / ESP32 the refusal lists what is
+  `missing` (RP2040: a pinctrl writer and the header-name reader — its
+  function table is already built in; ESP32: a pin-function table for its
+  GPIO matrix, and the writer).
+
+## Firmware handoff — a C header and a Linux devicetree fragment (#465)
+
+- **One grouping feeds both** (`firmware/pin_groups.py`). A pin's peripheral
+  is the Zephyr skeleton's verdict on nRF / STM32 (`zephyr_derive.derive`,
+  so `derived` means the same thing in all three outputs), `check_pinmux`'s
+  `resolved` function on another family with a table (RP2040), and otherwise
+  only what the net NAME says (`how: "named"`, not checked against the pin).
+  A row whose net names the kind but not the instance (`DISPLAY_SPI_CS`)
+  joins the one instance of that kind whose nets share its stem
+  (`DISPLAY_SPI_CLK` on `spi2`).
+- **`c_header`** (`firmware/pin_map_c.py`): a `#define` block per signal pin
+  on a NAMED net — `<REF>_<NET>_PORT` / `_PORT_INDEX` / `_PIN` /
+  `_PKG_PIN`, plus `_GPIO_NUM` on Nordic. No HAL names (`GPIOA`), so it
+  compiles alone. A pin on an auto-named `Net-(…)` net gets no define (two on
+  `solar_charger`: PC13, PB2), only a comment; label the net. Port/pin are read
+  from the pin NAME for the spellings `P<port><pin>`, `Pn.nn`, `GPIOn`/`IOn`
+  and PIC `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
+  gets `_PKG_PIN` only.
+- **`linux_dts`** (`firmware/pin_map_dts.py`) is an overlay FRAGMENT, not a
+  board file: controller and GPIO-bank labels are spelled from the instance
+  (`&i2c1`, `&gpiob`) and marked GUESSED, because the Linux SoC `.dtsi` is not
+  read; an unknown instance is `&todo_<kind>_<n>`. An I2C child is written
+  only at an address the built-in table knows (`firmware/i2c_known.py`, 14
+  part families, fixed or set by strap pins read off their nets: ground,
+  supply, or the bus's own SDA/SCL); any other part, or a strap on a GPIO, is
+  a comment naming the candidates, never an invented `reg`. A connector on a
+  bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
+  active level (`1`, active-low) are always GUESSED. Interrupt and reset
+  lines a device shares with the MCU are listed, not written as properties.
+  Raw cells are used so plain `dtc` compiles it without `cpp`.
+- **Third-party checks run in the tool, and say when they did not.**
+  `compile_check` (`cc`/`gcc`/`clang -std=c99 -Wall -Wextra -Werror`) and
+  `dtc_check` (`dtc -@`) are in every result; an absent tool is `ran: false`
+  with the reason. Measured 2026-12-21 with gcc 13 and DTC 1.7.0: the
+  `solar_charger`, nRF52832 and STM32F103 outputs compile with no warning.
+  The overlay has not been applied to a running Linux kernel.
+- **`solar_charger`, re-measured (#465): 3 derived of 34**, unchanged and for
+  the reasons above. Two schematic edits would make it 8 (measured on a copy
+  of the netlist, `test_solar_charger_derived_count_and_what_the_rest_need`):
+  naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`) and naming
+  header J8's pins 5-8 after the far end's direction (+4, both UARTs). The 26
+  left are not peripheral pins and no edit derives them: 23 nets that are
+  plain GPIO lines (enables, status, interrupts, SWD, BOOT0), the display's
+  chip select (a GPIO in Zephyr, `cs-gpios` in the overlay) and the two
+  auto-named nets. They are what the C header and `gpio-line-names` are for.
 
 ## Firmware handoff — the Zephyr skeleton is a skeleton, and says where each line came from (SR-2597)
 
