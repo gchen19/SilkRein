@@ -137,7 +137,7 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
                   else '"F.Cu" "F.Paste" "F.Mask"')
     if custom is not None:
         return f"""\
-		(pad "{pad_num}" smd custom
+		(pad "{sexpr.escape(pad_num)}" smd custom
 			{at_line}
 			(size {w:.4f} {h:.4f})
 			(layers {pad_layers})
@@ -146,7 +146,7 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
 			(uuid "{pad_uuid}")
 		)"""
     return f"""\
-		(pad "{pad_num}" smd roundrect
+		(pad "{sexpr.escape(pad_num)}" smd roundrect
 			{at_line}
 			(size {w:.4f} {h:.4f})
 			(layers {pad_layers})
@@ -192,7 +192,7 @@ def _emit_th_pad(part: PartSpec, pad_num: str, at_line: str, w: float, h: float,
     net_line = ("" if pad_type == "np_thru_hole"
                 else f'\n\t\t\t(net {net_id} "{_escape(net_name)}")')
     return f"""\
-		(pad "{pad_num}" {pad_type} {shape}
+		(pad "{sexpr.escape(pad_num)}" {pad_type} {shape}
 			{at_line}
 			(size {w:.4f} {h:.4f}){drill_line}
 			(layers {layers_str}){rratio_line}{net_line}
@@ -274,7 +274,7 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
     if resolved is not None:
         model_path, (ox, oy, oz) = resolved
         model_block = f"""
-		(model "{model_path}"
+		(model "{sexpr.escape(model_path)}"
 			(offset
 				(xyz {ox:g} {oy:g} {oz:g})
 			)
@@ -287,7 +287,7 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 		)"""
 
     return f"""\
-	(footprint "{fp_name}"
+	(footprint "{sexpr.escape(fp_name)}"
 		(layer "{part.layer}")
 		(uuid "{fp_uuid}")
 		(at {at_str})

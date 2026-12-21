@@ -997,18 +997,18 @@ def emit_chip_antenna_board(
     nets = {"": 0, "GND": 1, "ANT": 2, "N1": 3, "RF": 4}
 
     def pad(num, x, y, sx, sy, net):
-        net_s = f'(net {nets[net]} "{net}") ' if net else ""
-        return (f'\t\t(pad "{num}" smd rect (at {x} {y}) (size {sx} {sy}) '
+        net_s = f'(net {nets[net]} "{sexpr.escape(net)}") ' if net else ""
+        return (f'\t\t(pad "{sexpr.escape(num)}" smd rect (at {x} {y}) (size {sx} {sy}) '
                 f'(layers "F.Cu" "F.Paste" "F.Mask") {net_s}'
                 f'(uuid "{u(f"pad-{num}-{x}-{y}")}"))')
 
     def fp(ref, lib, x, y, rot, pads, value):
         return "\n".join([
-            f'\t(footprint "{lib}" (layer "F.Cu") (uuid "{u(ref)}") (at {x} {y} {rot})',
-            (f'\t\t(property "Reference" "{ref}" (at 0 -2 0) (layer "F.SilkS") '
+            f'\t(footprint {sexpr.quote(lib)} (layer "F.Cu") (uuid "{u(ref)}") (at {x} {y} {rot})',
+            (f'\t\t(property "Reference" "{sexpr.escape(ref)}" (at 0 -2 0) (layer "F.SilkS") '
              f'(uuid "{u(ref + "-r")}")'),
             '\t\t\t(effects (font (size 1 1) (thickness 0.15))))',
-            (f'\t\t(property "Value" "{value}" (at 0 2 0) (layer "F.Fab") '
+            (f'\t\t(property "Value" "{sexpr.escape(value)}" (at 0 2 0) (layer "F.Fab") '
              f'(uuid "{u(ref + "-v")}")'),
             '\t\t\t(effects (font (size 1 1) (thickness 0.15))))',
             *pads, "\t)"])
@@ -1054,7 +1054,7 @@ def emit_chip_antenna_board(
                                loss_tangent=loss_tangent, material="FR4"),
         '\t\t\t(layer "B.Cu" (type "copper") (thickness 0.035))', *mask_back,
         "\t\t)", "\t)",
-        *[f'\t(net {i} "{n}")' for n, i in nets.items()],
+        *[f'\t(net {i} "{sexpr.escape(n)}")' for n, i in nets.items()],
         *items,
         f'\t(zone (net 1) (net_name "GND") (layers "F.Cu" "B.Cu") (uuid "{u("gnd")}")',
         "\t\t(hatch edge 0.5)", "\t\t(connect_pads (clearance 0.25))",

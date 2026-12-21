@@ -47,6 +47,8 @@ import re
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
+
 # --- part-type inference ----------------------------------------------------
 
 # ref prefix -> stock 2-pin Device symbol. Applied ONLY when the part has
@@ -136,10 +138,10 @@ def _synth_ic_symbol(lib_id: str, ref_prefix: str,
             f'\t\t\t(pin passive line\n'
             f'\t\t\t\t(at {px} {py:.2f} {angle})\n'
             f'\t\t\t\t(length {reach})\n'
-            f'\t\t\t\t(name "{name}"\n'
+            f'\t\t\t\t(name "{sexpr.escape(name)}"\n'
             f'\t\t\t\t\t(effects (font (size 1.27 1.27)))\n'
             f'\t\t\t\t)\n'
-            f'\t\t\t\t(number "{number}"\n'
+            f'\t\t\t\t(number "{sexpr.escape(number)}"\n'
             f'\t\t\t\t\t(effects (font (size 1.27 1.27)))\n'
             f'\t\t\t\t)\n'
             f'\t\t\t)\n'
@@ -169,7 +171,7 @@ def _synth_ic_symbol(lib_id: str, ref_prefix: str,
         f'\t\t\t(at 0 {half_h + 1.27:.2f} 0)\n'
         f'\t\t\t(effects (font (size 1.27 1.27)))\n'
         f'\t\t)\n'
-        f'\t\t(property "Value" "{body}"\n'
+        f'\t\t(property "Value" "{sexpr.escape(body)}"\n'
         f'\t\t\t(at 0 {-(half_h + 1.27):.2f} 0)\n'
         f'\t\t\t(effects (font (size 1.27 1.27)))\n'
         f'\t\t)\n'

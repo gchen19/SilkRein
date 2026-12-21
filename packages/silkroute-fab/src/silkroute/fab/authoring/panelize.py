@@ -1166,7 +1166,7 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f'\t\t(uuid "{_uuid(seed)}")\n'
             f"\t\t(at {x:.4f} {y:.4f})\n"
             f"\t\t(attr exclude_from_bom allow_missing_courtyard)\n"
-            f'\t\t(property "Reference" "{ref}"\n'
+            f'\t\t(property "Reference" "{sexpr.escape(ref)}"\n'
             f"\t\t\t(at 0 -1.5 0)\n"
             f'\t\t\t(layer "F.SilkS")\n'
             f'\t\t\t(uuid "{_uuid(f"{seed}/ref")}")\n'
