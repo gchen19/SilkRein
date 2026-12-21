@@ -233,15 +233,7 @@ def triage_parts(
 
     ec_tables, ec_problems = (load_tables(electrical_characteristics)
                               if electrical_characteristics is not None else ([], []))
-    entries: list[dict] = []
-    for c in candidates:
-        cand = _candidate_to_dict(c)
-        fields = extract_fields(req.part_class, cand)
-        fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
-        evaluation = apply_datasheet_checks(
-            req, evaluate_candidate(req, cand, fields), fields, field_sources)
-        entries.append({"candidate": cand, "fields": fields,
-                        "field_sources": field_sources, "evaluation": evaluation})
+    entries = _evaluate_candidates(req, candidates, ec_tables)
 
     partition: dict[str, list[dict]] = {"meets": [], "marginal": [], "fails": []}
     for e in entries:
@@ -297,6 +289,22 @@ def triage_parts(
         **({"datasheet": _datasheet_summary(entries, ec_tables, ec_problems)}
            if electrical_characteristics is not None else {}),
     }
+
+
+def _evaluate_candidates(req: PartRequirement, candidates: list,
+                         ec_tables: list) -> list[dict]:
+    """One entry per candidate: its fields (a datasheet table's over the
+    distributor's, #462), where each came from, and its evaluation."""
+    entries: list[dict] = []
+    for c in candidates:
+        cand = _candidate_to_dict(c)
+        fields = extract_fields(req.part_class, cand)
+        fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        evaluation = apply_datasheet_checks(
+            req, evaluate_candidate(req, cand, fields), fields, field_sources)
+        entries.append({"candidate": cand, "fields": fields,
+                        "field_sources": field_sources, "evaluation": evaluation})
+    return entries
 
 
 def _alternates(original: dict, entries: list[dict],
