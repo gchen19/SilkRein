@@ -78,7 +78,7 @@ def test_the_solar_charger_board_declares_the_same_rows():
 
 def _zone_layers(text: str) -> list[str]:
     return sorted(m.group(1).strip() for m in re.finditer(
-        r'\(zone\b.*?\(layers?((?: "[^"]+")+)\)', text, re.S))
+        r'\(zone\b.*?\(layers?((?: "[^"]+")+)\)', text, re.DOTALL))
 
 
 @needs_kicad
