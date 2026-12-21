@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from silkroute.analysis import spice_deck_guard
+from silkroute.analysis import spice_deck_guard, spice_opamp_standin
 from silkroute.core import component_values
 from silkroute.core.schematic import origin_schematic
 
@@ -345,7 +345,8 @@ _KICAD_SUBCKT_MODELS: dict[str, str] = {
     "varistor": "kicad_builtin_varistor",
 }
 
-AVAILABLE_MODELS = sorted(set(_BUILTIN_MODEL_CARDS) | set(_KICAD_SUBCKT_MODELS))
+AVAILABLE_MODELS = sorted(set(_BUILTIN_MODEL_CARDS) | set(_KICAD_SUBCKT_MODELS)
+                          | {spice_opamp_standin.IDEAL_MODEL})
 
 
 def resolve_models(models: list[str] | tuple[str, ...]) -> list[str]:
@@ -818,11 +819,11 @@ def simulate(
     work_dir = Path(out_dir) if out_dir else source_path.parent / ".spice_tmp"
     work_dir.mkdir(parents=True, exist_ok=True)
     netlist_text, value_report = materialize_netlist(source_path, work_dir)
-    return _with_value_report(
+    return _with_value_report(spice_opamp_standin.finish(
         _simulate_netlist(
             netlist_text, analysis, work_dir, sources=sources, probes=probes,
             models=models, directives=directives, backend=backend,
-            timeout_s=timeout_s),
+            timeout_s=timeout_s)),
         value_report)
 
 
@@ -929,11 +930,12 @@ def _simulate_netlist(
     # resolves the whole deck before simulating, so appending these ahead of
     # the .control block is sufficient — they don't need to physically precede
     # the device lines that reference them.
-    model_lines = list(resolve_models(generic_names))
+    standin = spice_opamp_standin.StandIns(generic_names, directives, work_dir)
+    model_lines = standin.include_lines + list(resolve_models(standin.generic_names))
     for r in vendor_results:
         if r["include_line"] not in model_lines:
             model_lines.append(r["include_line"])
-    for line in model_lines + list(directives):
+    for line in model_lines + standin.resolve_overrides(body, model_lines):
         body += line.rstrip("\n") + "\n"
 
     # Wire vendor instances: emit/replace the X line from the declared port
@@ -951,6 +953,8 @@ def _simulate_netlist(
         else:
             validate_existing_instances(body, r["subckt"], r["ports"],
                                         mpn=r["mpn"])
+
+    body = standin.rewrite(body, model_fidelity)   # stand-ins, overrides
 
     # Inject test sources.
     for src in sources:
