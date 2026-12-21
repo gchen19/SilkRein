@@ -11,7 +11,7 @@ either dimension — no SW net, and its 6-layer PGND-on-In2 stack leaves the
 4-layer build's F.Cu signals with no adjacent GND → continuity 0.0). The
 TPS61235 recipe pours GND on **In1** (adjacent to the F.Cu signal layer) and the
 part has a real **SW** net, so both dimensions are demonstrable. The IC footprint
-is the REAL ``RWL0009A`` (VQFN-HR, 2.5×2.5 mm 9-terminal, vendored from solar_charger).
+is the REAL ``RWL0009A`` (VQFN-HR, 2.5×2.5 mm 9-terminal, generated from TI's land pattern, #445).
 
 Offline tests grade committed routed boards (deterministic, no Freerouting). The
 end-to-end ``freerouting``-marked test builds + routes both boards live and

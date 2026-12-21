@@ -1,0 +1,235 @@
+(footprint "RWL0009A"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "TI VQFN-HR-9 (RWL0009A) land pattern, TPS61235P/TPS61236P. From TI SLVSCK4A drawing 4221609/A, example board layout. Solder-mask-defined power bars 1/2/9 (pin 2 T-shaped), side pads 3/8, 0.5 mm row 4-7.")
+	(tags "VQFN-HR HotRod 9 TI RWL0009A TPS61235P")
+	(property "Reference" "REF**"
+		(at 0 -2 0)
+		(layer "F.SilkS")
+		(uuid "3614841a-fccc-4502-b398-982eddd76e5a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "RWL0009A"
+		(at 0 2.2 0)
+		(layer "F.Fab")
+		(uuid "e5a74e8c-f6c0-43b6-b1d2-68c822f32a2c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5cbe1620-99f5-45da-bd37-f193f9cf4367")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "107aeea7-b723-46df-ae47-1b62e5b6edeb")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center -1.35 -1.38)
+		(end -1.25 -1.38)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "af69117b-d220-4257-934b-da06706838bb")
+	)
+	(fp_line
+		(start -1.77 -1.5)
+		(end -1.77 1.7)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "eca1547b-e343-40ef-9472-e9a71ad089c7")
+	)
+	(fp_line
+		(start -1.77 1.7)
+		(end 1.77 1.7)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "ce7fdfdd-fda7-440a-821e-118e4f5a195b")
+	)
+	(fp_line
+		(start 1.77 -1.5)
+		(end -1.77 -1.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "30f9c092-ea42-4533-afff-ed4c9e459ac6")
+	)
+	(fp_line
+		(start 1.77 1.7)
+		(end 1.77 -1.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "4472f718-3fd8-44f5-9e6d-1a7cb0156e41")
+	)
+	(fp_line
+		(start -1.25 -0.625)
+		(end -0.625 -1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "9f0cd2bc-e9bd-462b-b423-174f41c31583")
+	)
+	(fp_line
+		(start -1.25 1.25)
+		(end -1.25 -0.625)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "56b7989b-7697-48d9-9ef8-5fe6e92b0feb")
+	)
+	(fp_line
+		(start -0.625 -1.25)
+		(end 1.25 -1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "b5efda50-c9ca-421b-b809-e3f9269e08b9")
+	)
+	(fp_line
+		(start 1.25 -1.25)
+		(end 1.25 1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "1f50dc02-3a9d-45fe-986c-83c666b1a032")
+	)
+	(fp_line
+		(start 1.25 1.25)
+		(end -1.25 1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "321bfaf7-47ad-486b-a390-faed02399cc1")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "9b70bfa2-ed2e-4b48-a327-f70fe9e6a65c")
+		(effects
+			(font
+				(size 0.62 0.62)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -0.9 -0.77)
+		(size 1.24 0.44)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin -0.07)
+		(solder_paste_margin -0.07)
+		(uuid "bd5b3ed9-d3b2-453c-b2b2-08fd5e27c96f")
+	)
+	(pad "2" smd rect
+		(at 0 -0.17)
+		(size 3.04 0.44)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin -0.07)
+		(solder_paste_margin -0.07)
+		(uuid "53ebc882-ee21-4c09-9b41-aef8a448dbfc")
+	)
+	(pad "2" smd rect
+		(at 0 0.055)
+		(size 1.115 0.29)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin -0.07)
+		(solder_paste_margin -0.07)
+		(uuid "8d875f9c-9e01-4220-ac2f-f4b62546c261")
+	)
+	(pad "3" smd rect
+		(at -1.15 0.475)
+		(size 0.6 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ba38ce29-c99b-4275-8982-dcfec0029aec")
+	)
+	(pad "4" smd rect
+		(at -0.75 1.15)
+		(size 0.25 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ffbff233-668f-47ba-8be0-1665ced59b49")
+	)
+	(pad "5" smd rect
+		(at -0.25 1.15)
+		(size 0.25 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "7a583b63-0a7c-4ff9-85ca-273021e50999")
+	)
+	(pad "6" smd rect
+		(at 0.25 1.15)
+		(size 0.25 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "1b108aa1-0745-4b0a-95eb-a77603a8712f")
+	)
+	(pad "7" smd rect
+		(at 0.75 1.15)
+		(size 0.25 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "a1038e53-05ab-4cad-8268-30d5f7321bd4")
+	)
+	(pad "8" smd rect
+		(at 1.15 0.475)
+		(size 0.6 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "69a003ed-52b5-4eba-a293-c2aca0fb8294")
+	)
+	(pad "9" smd rect
+		(at 0.725 -0.77)
+		(size 1.59 0.44)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin -0.07)
+		(solder_paste_margin -0.07)
+		(uuid "256a3390-d13c-492d-9683-94306c0bc6d2")
+	)
+	(embedded_fonts no)
+)

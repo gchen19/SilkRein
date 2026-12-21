@@ -1,0 +1,278 @@
+"""Rules a router needs and the board never states as routing rules (#446).
+
+Two of KiCad's DRC checks grade routed copper against numbers that are in the
+board file and in no net class, so a router that keeps every rule it is given
+still fails them (#434: 61 to 98 % of each arm's net-new errors on the D3 bench):
+
+``solder_mask_bridge``
+    A pad's solder-mask opening is its copper grown by a margin (the pad's
+    ``solder_mask_margin``, else its footprint's, else the board's
+    ``pad_to_mask_clearance``). Where the margin is wider than the clearance a
+    track of another net keeps to that pad, the track lies in the opening.
+``annular_width``
+    A via built to its net class, where the class's own ring is under the
+    board's ``min_via_annular_width``.
+
+This module derives the two rules and writes them on a **staged copy** of the
+board, in the form routers already read:
+
+* a per-pad ``(clearance N)`` override, ``N`` = margin + mask web + ``EPS_MM``,
+  only on a pad whose present clearance (its override, its footprint's, else
+  its net class's) is smaller. Per pad, so one 3 mm opening does not widen
+  every net's clearance. A pad's own net still reaches it: a clearance is
+  between different nets.
+* the net class's via diameter raised to drill + 2 x minimum ring.
+
+The designer's rules are not changed. :func:`restore_pad_clearances` takes the
+overrides back out of the routed board (pads are matched by uuid), and the
+staged project is never copied over the original. A pad with no uuid is left
+alone and counted in ``pads_without_uuid``.
+
+KRT and Trouting read the pad override natively. A DSN carries no per-pad
+clearance, so the Freerouting arm does not see it; the caller reports that.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import math
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+EPS_MM = 0.01
+_NUM = r"(-?[\d.]+(?:[eE]-?\d+)?)"
+
+
+def _children(text: str, start: int) -> Iterator[tuple[str, int, int]]:
+    """Direct child lists of the list opening at ``text[start] == '('``, as
+    ``(head, begin, end)`` with ``text[begin:end]`` the whole child."""
+    depth, i, n = 0, start, len(text)
+    child = -1
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif ch == "(":
+            depth += 1
+            if depth == 2:
+                child = i
+        elif ch == ")":
+            depth -= 1
+            if depth == 1:
+                m = re.match(r"\(\s*([^\s()\"]+)", text[child:child + 80])
+                yield (m.group(1) if m else ""), child, i + 1
+            elif depth == 0:
+                return
+        i += 1
+
+
+def _value(text: str, begin: int, end: int) -> float | None:
+    m = re.match(rf"\(\s*\S+\s+{_NUM}\s*\)", text[begin:end])
+    return float(m.group(1)) if m else None
+
+
+def _string(text: str, begin: int, end: int) -> str | None:
+    m = re.search(r'"((?:[^"\\]|\\.)*)"\s*\)$', text[begin:end])
+    return m.group(1) if m else None
+
+
+@dataclass
+class PadRule:
+    uuid: str
+    ref: str
+    pad: str
+    net: str
+    margin_mm: float
+    clearance_mm: float                 # the override the staged board carries
+    was_mm: float | None                # the pad's own override before, if any
+
+
+@dataclass
+class DerivedRules:
+    pad_rules: list[PadRule] = field(default_factory=list)
+    via_classes: list[dict] = field(default_factory=list)
+    pads_without_uuid: int = 0
+    mask_web_mm: float = 0.0
+
+    def summary(self) -> dict:
+        by_margin: dict[str, int] = {}
+        for r in self.pad_rules:
+            key = f"{r.clearance_mm:g}"
+            by_margin[key] = by_margin.get(key, 0) + 1
+        return {"pad_clearance_overrides": len(self.pad_rules),
+                "pad_clearance_mm": dict(sorted(by_margin.items(), key=lambda kv: float(kv[0]))),
+                "pads_without_uuid": self.pads_without_uuid,
+                "mask_web_mm": self.mask_web_mm,
+                "via_classes": self.via_classes}
+
+
+def class_clearance_of(pro: dict | None):
+    """``net name -> its net class's clearance (mm)`` from a ``.kicad_pro``."""
+    settings = (pro or {}).get("net_settings") or {}
+    classes = {c.get("name"): float(c.get("clearance") or 0.0)
+               for c in settings.get("classes") or []}
+    default = classes.get("Default", 0.0)
+    assigned = settings.get("netclass_assignments") or {}
+    patterns = settings.get("netclass_patterns") or []
+
+    def lookup(net: str) -> float:
+        names = assigned.get(net)
+        if isinstance(names, str):
+            names = [names]
+        for name in names or []:
+            if name in classes:
+                return classes[name]
+        for p in patterns:
+            if fnmatch.fnmatchcase(net, p.get("pattern", "")) and p.get("netclass") in classes:
+                return classes[p["netclass"]]
+        return default
+    return lookup
+
+
+def _setup_number(text: str, name: str) -> float:
+    m = re.search(rf"\(\s*{name}\s+{_NUM}\s*\)", text)
+    return float(m.group(1)) if m else 0.0
+
+
+def _ceil_um10(x: float) -> float:
+    return math.ceil(x * 100 - 1e-9) / 100
+
+
+def _has(layers: str, kind: str) -> bool:
+    return bool(re.search(rf'"(?:[FB]|\*|In\d+)\.{kind}"', layers))
+
+
+def _read_footprint(text: str, fb: int) -> tuple[float | None, float | None, str, list]:
+    """``(mask margin, clearance, reference, pad spans)`` of one footprint."""
+    margin = clr = None
+    ref, pads = "", []
+    for h, b, e in _children(text, fb):
+        if h == "solder_mask_margin":
+            margin = _value(text, b, e)
+        elif h == "clearance":
+            clr = _value(text, b, e)
+        elif h == "property" and text[b:e].startswith('(property "Reference"'):
+            m = re.match(r'\(property "Reference" "((?:[^"\\]|\\.)*)"', text[b:e])
+            ref = m.group(1) if m else ""
+        elif h == "pad":
+            pads.append((b, e))
+    return margin, clr, ref, pads
+
+
+def _read_pad(text: str, pb: int) -> dict:
+    pad: dict = {"margin": None, "own": None, "own_span": None, "layers": "",
+                 "uuid": None, "net": None}
+    for h, b, e in _children(text, pb):
+        if h == "solder_mask_margin":
+            pad["margin"] = _value(text, b, e)
+        elif h == "clearance":
+            pad["own"], pad["own_span"] = _value(text, b, e), (b, e)
+        elif h == "layers":
+            pad["layers"] = text[b:e]
+        elif h in ("uuid", "net"):
+            pad[h] = _string(text, b, e)
+    return pad
+
+
+def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, DerivedRules]:
+    """The staged board text and what was derived. ``pro`` is the board's
+    project (net-class clearances, minimum ring); ``None`` reads every class
+    clearance as 0, so every pad with a margin gets an override."""
+    out = DerivedRules(mask_web_mm=_setup_number(pcb_text, "solder_mask_min_width"))
+    board_margin = _setup_number(pcb_text, "pad_to_mask_clearance")
+    extra = (out.mask_web_mm if web else 0.0) + EPS_MM
+    class_clr = class_clearance_of(pro)
+    edits: list[tuple[int, int, str]] = []
+    for head, fb, _fe in _children(pcb_text, pcb_text.index("(")):
+        if head not in ("footprint", "module"):
+            continue
+        fp_margin, fp_clr, ref, pads = _read_footprint(pcb_text, fb)
+        for pb, pe in pads:
+            pad = _read_pad(pcb_text, pb)
+            if not (_has(pad["layers"], "Cu") and _has(pad["layers"], "Mask")):
+                continue
+            margin = next((m for m in (pad["margin"], fp_margin) if m is not None), board_margin)
+            if margin <= 0:
+                continue
+            need = _ceil_um10(margin + extra)
+            # KiCad: a pad's own override beats its footprint's beats its net class
+            have = pad["own"] or fp_clr or class_clr(pad["net"] or "")
+            if have >= need:
+                continue
+            if not pad["uuid"]:
+                out.pads_without_uuid += 1
+                continue
+            m = re.match(r'\(pad\s+"((?:[^"\\]|\\.)*)"', pcb_text[pb:pe])
+            out.pad_rules.append(PadRule(pad["uuid"], ref, m.group(1) if m else "",
+                                         pad["net"] or "", margin, need, pad["own"]))
+            b, e = pad["own_span"] or (pe - 1, pe - 1)
+            edits.append((b, e, f"(clearance {need:g})"))
+    for b, e, new in sorted(edits, reverse=True):
+        pcb_text = pcb_text[:b] + new + pcb_text[e:]
+    return pcb_text, out
+
+
+def clamp_class_vias(pro: dict) -> list[dict]:
+    """Raise, in place, every net-class via whose ring is under the board's
+    minimum to drill + 2 x minimum. A class whose drill is under the board's
+    minimum hole is left alone: it is not a via this step can make legal."""
+    rules = ((pro.get("board") or {}).get("design_settings") or {}).get("rules") or {}
+    ring = float(rules.get("min_via_annular_width") or 0.0)
+    min_hole = float(rules.get("min_through_hole_diameter") or 0.0)
+    changed = []
+    for c in (pro.get("net_settings") or {}).get("classes") or []:
+        dia, drill = float(c.get("via_diameter") or 0.0), float(c.get("via_drill") or 0.0)
+        if not (dia and drill) or drill < min_hole:
+            continue
+        need = _ceil_um10(drill + 2 * ring)
+        if dia < need:
+            changed.append({"class": c.get("name"), "via_diameter_mm": need, "was_mm": dia,
+                            "via_drill_mm": drill})
+            c["via_diameter"] = need
+    return changed
+
+
+def stage(pcb: Path, staged: Path, *, web: bool = True) -> DerivedRules:
+    """Write ``staged`` (and its ``.kicad_pro``, when ``pcb`` has one) with the
+    derived rules. ``staged`` must not be ``pcb``."""
+    pro_path = pcb.with_suffix(".kicad_pro")
+    pro = json.loads(pro_path.read_text()) if pro_path.is_file() else None
+    text, rules = derive(pcb.read_text(errors="replace"), pro, web=web)
+    staged.write_text(text)
+    if pro is not None:
+        rules.via_classes = clamp_class_vias(pro)
+        staged.with_suffix(".kicad_pro").write_text(json.dumps(pro, indent=2) + "\n")
+    return rules
+
+
+def restore_pad_clearances(routed_text: str, rules: DerivedRules) -> tuple[str, int]:
+    """Take the staged overrides back out of a routed board: each pad named in
+    ``rules`` gets the override it had before (or none). Returns the text and
+    the number of pads restored."""
+    want = {r.uuid: r for r in rules.pad_rules}
+    edits: list[tuple[int, int, str]] = []
+    root = routed_text.index("(")
+    for head, fb, _fe in _children(routed_text, root):
+        if head not in ("footprint", "module"):
+            continue
+        for h, pb, _pe in _children(routed_text, fb):
+            if h != "pad":
+                continue
+            span = uuid = None
+            for k, b, e in _children(routed_text, pb):
+                if k == "clearance":
+                    span = (b, e)
+                elif k == "uuid":
+                    uuid = _string(routed_text, b, e)
+            rule = want.get(uuid or "")
+            if rule is None or span is None:
+                continue
+            new = f"(clearance {rule.was_mm:g})" if rule.was_mm is not None else ""
+            edits.append((span[0], span[1], new))
+    for b, e, new in sorted(edits, reverse=True):
+        routed_text = routed_text[:b] + new + routed_text[e:]
+    return routed_text, len(edits)

@@ -479,59 +479,34 @@
 		(embedded_fonts no)
 	)
 	(symbol "TPS61235PRWLR:TPS61235PRWLR"
-		(pin_names
-			(offset 0.254)
-		)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "U"
-			(at 0 2.54 0)
+			(at 0 20.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
-					(size 1.524 1.524)
+					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 		(property "Value" "TPS61235PRWLR"
-			(at 0 0 0)
+			(at 0 -20.32 0)
 			(show_name no)
 			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-			)
-		)
-		(property "Footprint" "RWL0009A"
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
 			(effects
 				(font
 					(size 1.27 1.27)
-					(italic yes)
 				)
+				(justify left)
 			)
 		)
-		(property "Datasheet" "TPS61235PRWLR"
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-					(italic yes)
-				)
-			)
-		)
-		(property "Description" ""
+		(property "Footprint" "RWL0009A:RWL0009A"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -542,17 +517,7 @@
 				)
 			)
 		)
-		(property "ki_locked" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "ki_keywords" "TPS61235PRWLR"
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps61235p.pdf"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -563,7 +528,7 @@
 				)
 			)
 		)
-		(property "ki_fp_filters" "RWL0009A"
+		(property "Description" "TPS61235P 5.1 V synchronous boost, VQFN-HR-9 (RWL)"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -574,53 +539,16 @@
 				)
 			)
 		)
-		(symbol "TPS61235PRWLR_0_1"
-			(polyline
-				(pts
-					(xy -15.24 17.78) (xy -15.24 -17.78)
-				)
+		(symbol "TPS61235PRWLR_1_1"
+			(rectangle
+				(start -15.24 -17.78)
+				(end 15.24 17.78)
 				(stroke
-					(width 0.2032)
+					(width 0.254)
 					(type default)
 				)
 				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy -15.24 -17.78) (xy 15.24 -17.78)
-				)
-				(stroke
-					(width 0.2032)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 15.24 17.78) (xy -15.24 17.78)
-				)
-				(stroke
-					(width 0.2032)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(polyline
-				(pts
-					(xy 15.24 -17.78) (xy 15.24 17.78)
-				)
-				(stroke
-					(width 0.2032)
-					(type default)
-				)
-				(fill
-					(type none)
+					(type background)
 				)
 			)
 			(pin power_in line
@@ -677,7 +605,7 @@
 					)
 				)
 			)
-			(pin unspecified line
+			(pin passive line
 				(at -20.32 -2.54 0)
 				(length 5.08)
 				(name "CC"
@@ -713,7 +641,7 @@
 					)
 				)
 			)
-			(pin unspecified line
+			(pin passive line
 				(at 20.32 -2.54 180)
 				(length 5.08)
 				(name "FB"
@@ -749,7 +677,7 @@
 					)
 				)
 			)
-			(pin unspecified line
+			(pin open_collector line
 				(at -20.32 -10.16 0)
 				(length 5.08)
 				(name "INACT"

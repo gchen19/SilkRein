@@ -133,9 +133,9 @@ def test_the_courtyard_is_footprint_local_at_any_rotation(tmp_path):
 
 def test_an_ingested_courtyard_covers_the_body_it_draws(tmp_path):
     """RWL0009A has no land on its top side: pads stop at y = -0.99, the body
-    at -1.30. The courtyard is the body + clearance there, not the pads."""
+    at -1.25. The courtyard is the body + clearance there, not the pads."""
     (rect, _side), = _rects(_build(tmp_path, [("U1", _RWL, 20, 20)]))
-    assert rect[1] == pytest.approx(-1.3 - geom.COURTYARD_CLEARANCE_MM)
+    assert rect[1] == pytest.approx(-1.25 - geom.COURTYARD_CLEARANCE_MM)
 
 
 def test_a_back_side_part_draws_on_b_crtyd(tmp_path):
@@ -167,8 +167,9 @@ _HAND = {
                                   ("J2", _TE, 20, 20 + _TE_BODY_H - 0.3)],
     "two_te_courtyards_overlap_0.22": [("J1", _TE, 20, 20),
                                        ("J2", _TE, 20, 20 + _TE_CRTYD_H - 0.22)],
-    # the chip's pads end 0.1 mm inside RWL0009A's body, 0.21 mm off its lands
-    "0603_pad_0.1_into_rwl_body": [("U1", _RWL, 20, 20), ("C1", "0603", 20, 20 - 1.7)],
+    # the chip's pads end 0.1 mm inside RWL0009A's body, 0.16 mm off its lands
+    # (the nominal 2.5 mm body of the #445 footprint; was 20 - 1.7 on UL's 2.6)
+    "0603_pad_0.1_into_rwl_body": [("U1", _RWL, 20, 20), ("C1", "0603", 20, 20 - 1.65)],
 }
 _CONTROL = {
     "te_control": [("J1", _TE, 20, 20), ("J2", _TE, 20, 32)],
