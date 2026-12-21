@@ -171,16 +171,31 @@ def posed_spec(spec: dict, poses: dict, ic_ref: str, ic_symbol: str | None) -> d
     return s
 
 
-def evaluate(sch: Path, spec: dict, png_name: str) -> dict:
+def evaluate(sch: Path, spec: dict, png_name: str, label: str = LABEL) -> dict:
     got, want = multi(netlist_partition(sch)), spec_partition(spec)
     return {"erc": run_erc(sch), "netlist_identical": got == want,
             "netlist_extra": sorted(sorted(n) for n in got - want),
             "netlist_missing": sorted(sorted(n) for n in want - got),
             "score": eyeball_score(sch, spec), "ink": ink_counts(sch),
-            "render": _rel(render(sch, LABEL, png_name))}
+            "render": _rel(render(sch, label, png_name))}
 
 
-def run_part(part: str, ds_dir: Path, build_dir: Path) -> dict:
+def rail_nets(spec: dict) -> list[str]:
+    """#442: the nets a ``rail`` entry is written for -- every signal net with two
+    or more pins, the largest first (rails resolve in list order, so the big rails
+    get the straight runs and the two-pin nets route round them). A two-pin net
+    the router would wire anyway still gets one: a rail leaves each pin outward,
+    where the router may enter a pin along its own line."""
+    from silkroute.schematic.authoring.sch.power_symbols import power_symbol_for
+    nets = [n for n in spec["nets"]
+            if len(n["nodes"]) >= 2 and not power_symbol_for(n["name"])]
+    return [n["name"] for n in sorted(nets, key=lambda n: -len(n["nodes"]))]
+
+
+def run_part(part: str, ds_dir: Path, build_dir: Path, *, rails: bool = False,
+             tag: str = "", label: str = LABEL) -> dict:
+    """``rails`` (#442): realise with the rail-row rule and add one ``draw``
+    ``rail`` entry per :func:`rail_nets` net; ``tag`` suffixes every drawing name."""
     cfg = PARTS[part]
     spec = load_fixture_spec(part)
     trace, table = extract(part, cfg, ds_dir)
@@ -228,14 +243,16 @@ def run_part(part: str, ds_dir: Path, build_dir: Path) -> dict:
             extra = None
         tip_nets = {name: fxn for fxn, names in fx_nets.items() for name in names}
         poses, notes = realise(tmpl, mapping, trace, fx_parts, tips, bbox, sym.scale_mm_per_pt,
-                               tip_nets)
+                               tip_nets, rail_rows=rails)
         taken = [(p["sch_at_mm"][0] - 4.5, p["sch_at_mm"][1] - 4.5, p["sch_at_mm"][0] + 4.5,
                   p["sch_at_mm"][1] + 4.5) for p in poses.values()] + [bbox]
         for ref in mapping["unmatched_fixture"]:
             poses[ref] = rule_place(ref, fx_parts[ref], fx_nets, tips, bbox, taken)
             notes.append(f"{ref}: not in the figure; placed by rule beside its pin")
         vspec = posed_spec(spec, poses, "U1", lib_id)
-        name = f"{part}_{variant}"
+        if rails:
+            vspec["draw"] = [{"rail": n} for n in rail_nets(spec)]
+        name = f"{part}_{variant}{tag}"
         bdir = build_dir / name
         try:
             br = build(vspec, bdir, part, extra_lib_symbols=extra)
@@ -247,7 +264,8 @@ def run_part(part: str, ds_dir: Path, build_dir: Path) -> dict:
         if built:
             sch = bdir / f"{part}.kicad_sch"
             d["netlist_partition"] = br.get("netlist_partition")
-            d.update(evaluate(sch, spec, f"{name}.png"))
+            d.update(evaluate(sch, spec, f"{name}.png", label))
+            d["draw"] = br.get("draw")
         drawings[variant] = d
         (DATA / f"{name}.spec.json").write_text(json.dumps(vspec, indent=1) + "\n")
     shipped = build_dir / f"{part}_shipped" / f"{part}.kicad_sch"
