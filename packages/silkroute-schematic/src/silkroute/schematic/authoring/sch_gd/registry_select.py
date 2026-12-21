@@ -36,7 +36,8 @@ from .registry_levers import (
 from .selection import _AUTO_LEVER_CANDIDATES, _pick_best_lever_run, _spec_key
 
 
-def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None):
+def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
+          accepted=None):
     """The rank-ordered lever fold from one seed build → its final chosen.
 
     ``budget`` (SR-708 slice 3) truncates the walk. ``ordered`` is always
@@ -47,7 +48,11 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None):
 
     ``seen`` (SR-2035), when given, collects EVERY candidate the walk built —
     accepted or declined — so the absolute-floor rescue can weigh the ones a
-    lever's guard turned away (see ``_cleanest_fold_candidate``)."""
+    lever's guard turned away (see ``_cleanest_fold_candidate``).
+
+    ``accepted``, when given, collects each closure the walk ACCEPTED, in order:
+    the steps the fold took, which the guard's fallback may walk back (see
+    ``ship_guard.guarded_fallback``)."""
     chosen = seed
     ledger = _fold_reoffer.Declined()        # SR-3365
 
@@ -71,6 +76,8 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None):
             if cand is not None and lever.accept(ctx, cand, chosen):
                 chosen, took = cand, True
                 ledger.accepted()
+                if accepted is not None:
+                    accepted.append(cand)
         if not took:
             ledger.declined(lever)
     # SR-3365: a lever declined against a pick a later lever then changed is judged
@@ -300,8 +307,9 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
 
     ordered = sorted(levers if explicit else LEVERS, key=lambda lv: lv.rank)
     fold_seen: list = []                     # SR-2035 — every fold candidate built
+    fold_steps: list = []                    # the steps the first fold took
     chosen = _fold(ctx, spec, circuit, key, cheap_best, ordered, budget,
-                   seen=fold_seen)
+                   seen=fold_seen, accepted=fold_steps)
 
     # SR-1692: every closure this selection BUILT, in build order — the alternative
     # set the ship-frame LETHAL floor falls back over. Collected here rather than
@@ -500,7 +508,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         chosen = _ship_guard.guarded_fallback(
             spec, chosen, built, next((t for t in runs if not t[0]), chosen),
             family=lambda t: _family(ctx, t),
-            metered=budget is not None or _swept_out())
+            metered=budget is not None or _swept_out(), steps=fold_steps)
 
     combo = chosen[0]
     if use_memo and key is not None:

@@ -378,6 +378,10 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
 #: probe pays a SR-102 rescue ladder plus a shipped diagnose pass.
 MAX_FALLBACK_PROBES = 4
 
+#: Steps of the first fold :func:`guarded_fallback` may walk back to once every
+#: built end closure has failed. Each one costs what a fallback probe costs.
+MAX_STEP_PROBES = 2
+
 
 def fallback_probe_builds(spec) -> int:
     """The build allowance of ONE fallback probe's rescue ladder, in
@@ -420,7 +424,8 @@ def probe_rescue(spec, combo, *, metered=False):
     return out, res
 
 
-def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
+def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
+                     steps=()):
     """The build to select once :func:`guard_fires` has refused ``chosen``.
 
     SR-2034. The guard used to hand the selection to ``{}`` alone, while the
@@ -460,7 +465,18 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
     sheet at (0, 1, 3, 9).
 
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
-    a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`)."""
+    a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
+
+    ``steps``: the closures the selection's first fold accepted, in order. When
+    no built end closure passes, the fold's own steps are probed walking back
+    from its end, at most :data:`MAX_STEP_PROBES` of them, under the same
+    tests, before the answer is ``base``. The pool above holds END closures
+    only, ordered by candidate-frame family, so a step the fold passed through
+    is never in it. On tps546c25 the fold goes ``{port_labels}`` then
+    ``{port_labels, pullup_column}``; the family rescue moves to
+    ``{decap_anchor}``, the guard refuses that, all four probes fail, and the
+    selection used to land on ``{}``, whose rescued sheet reads (0, 0, 8, 38)
+    while ``{port_labels}`` ships (0, 0, 7, 30) and passes the guard."""
     base_lex = rescued_base_lex(spec, metered=metered)
     if base_lex is None:
         return base
@@ -472,7 +488,15 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
         seen.add(k)
         cands.append(t)
     cands.sort(key=lambda t: (family(t), tuple(t[3]), t[2], tuple(sorted(t[0]))))
-    for t in cands[:MAX_FALLBACK_PROBES]:
+    probes = cands[:MAX_FALLBACK_PROBES]
+    tried = {tuple(sorted(t[0].items())) for t in probes}
+    back = []
+    for t in reversed(list(steps)):
+        k = tuple(sorted(t[0].items()))
+        if t[0] and k not in tried and t[0] != chosen[0]:
+            tried.add(k)
+            back.append(t)
+    for t in [*probes, *back[:MAX_STEP_PROBES]]:
         probed = probe_rescue(spec, t[0], metered=metered)
         if probed is None:
             # Its ladder outgrew the probe allowance: unmeasured, so it can
