@@ -107,8 +107,10 @@ from ..draw_keys import chain_entry_keys_error
 from ..ir import LabelGlyph, LocalLayout, PowerSym
 from ..occupancy import justify_for_label_outward, rotation_for_label_outward
 from . import user_pose_knee as _knee
+from . import user_rail
 from .pose_dsl import PoseFrame, pad_axis, rotations_for, snap
 from .primitive import Match, Primitive, TemplateContext, register
+from .primitive import _pin_net as _pin_net_map
 
 _XY = tuple[float, float]
 
@@ -784,8 +786,18 @@ class UserPosePrimitive:
                   meta={"index": i, "entry": poses[i], "place": ref})
             for i, ref in sorted(placed.items()) if i < len(poses)]
         out: list[Match] = []
+        rails: list[Match] = []
         for i, entry in enumerate(poses):
             if not isinstance(entry, dict) or "place" in entry:
+                continue
+            if user_rail.is_rail_entry(entry):      # #442: after every pose
+                if err := user_rail.rail_keys_error(entry):
+                    self._decline(ctx, i, err)
+                else:
+                    rails.append(Match(primitive_name=self.name,
+                                       anchor=PinRef(ref=str(entry["rail"]), pin=""),
+                                       member_refs=(), meta={"index": i, "entry": entry,
+                                                             "rail": entry["rail"]}))
                 continue
             # SR-2138: a key outside the grammar (on the entry or any step)
             # declines the whole entry, naming it — never silently dropped.
@@ -803,13 +815,16 @@ class UserPosePrimitive:
                              anchor=PinRef(ref=anchor[0], pin=anchor[1]),
                              member_refs=tuple(refs),
                              meta={"index": i, "entry": entry}))
-        return _order_places(places, out)
+        return _order_places(places, out) + rails
 
     # -- emission ------------------------------------------------------
 
     def emit(self, match: Match, ctx: TemplateContext) -> LocalLayout:
         if "place" in match.meta:
             return self._emit_place(match, ctx)
+        if "rail" in match.meta:
+            return user_rail.emit_rail(ctx, match.meta["index"], match.meta["entry"],
+                                       _pin_net_map(ctx))
         return self._emit_chain(match, ctx)
 
     def _emit_chain(self, match: Match, ctx: TemplateContext) -> LocalLayout:
