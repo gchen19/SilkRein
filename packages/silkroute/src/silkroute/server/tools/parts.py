@@ -511,8 +511,8 @@ def triage_parts(
     ``ranking``: ``"lexicographic"`` (default: priorities in turn),
     ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
     omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
-    Both add ``ranking`` (direction, scale, missing policy per attribute) and
-    per-row ``attributes`` (value, margin, score).
+    Both add ``ranking`` (direction, scale, missing policy) and per-row
+    ``attributes`` (value, margin, score).
 
     Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
     evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
