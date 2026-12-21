@@ -427,7 +427,9 @@ _GD_FLOOR: dict[str, tuple] = {
     # SR-1547: + LETHAL power_glyph_on_label (GND over VOUT)
     # SR-2352: LETHAL power_glyph_on_label cleared (1, 2) -> (0, 2): C4/C3 GND no
     # longer one rail looping out past the sheet border.
-    "regulator_with_fb_and_indicator": (0, 2, 11, 5),  # SR-2419: LED-arrow phantom
+    # #438: lethal/HARD (0, 2) -> (0, 0): both VIN labels read outward once the
+    # GND between them moves out along its stub.
+    "regulator_with_fb_and_indicator": (0, 0, 11, 5),  # SR-2419: LED-arrow phantom
 }
 
 # Fixtures with a known, tracked sch_gd defect (xfail until the fix lands).
