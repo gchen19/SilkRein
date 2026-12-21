@@ -744,7 +744,23 @@ def _skip_after_krt_timeout(arm: str, results: dict[str, dict],
 # the switch
 # --------------------------------------------------------------------------
 
-def route_with_engine(
+def route_with_engine(pcb: Path | str, engine: str, *, out_pcb: Path | str,
+                      board_edge_clearance_mm: float | None = None,
+                      krt_options: dict | None = None, **kw) -> dict:
+    """Route ``pcb`` with ``engine`` — :func:`_route_with_engine` documents the
+    engines and options — with the board-edge clearance resolved once and
+    handed to every KRT run in ``krt_options`` (:func:`.krt_edge.krt_edge_options`): the caller's
+    ``board_edge_clearance_mm``, else the rule KiCad's DRC will grade. What was
+    passed lands on the result as ``krt_edge_clearance``."""
+    from .krt_edge import krt_edge_options
+    krt_options, edge = krt_edge_options(pcb, krt_options, board_edge_clearance_mm)
+    res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
+    if isinstance(res, dict):
+        res.setdefault("krt_edge_clearance", edge)
+    return res
+
+
+def _route_with_engine(
     pcb: Path | str,
     engine: str,
     *,

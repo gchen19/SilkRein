@@ -1,0 +1,348 @@
+{
+ "name": "g0_node",
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "size_mm": [
+   40,
+   30
+  ]
+ },
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "STM32G030F6P6",
+   "symbol": "MCU_ST_STM32G0:STM32G030F6Px",
+   "footprint": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"
+  },
+  {
+   "ref": "U2",
+   "value": "AMS1117-3.3",
+   "symbol": "Regulator_Linear:AMS1117-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+  },
+  {
+   "ref": "J1",
+   "value": "5V_IN",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+  },
+  {
+   "ref": "J2",
+   "value": "SWD",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+  },
+  {
+   "ref": "J3",
+   "value": "UART",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+  },
+  {
+   "ref": "J4",
+   "value": "I2C",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+  },
+  {
+   "ref": "C1",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "0805",
+   "decouples": "U2.3"
+  },
+  {
+   "ref": "C2",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "0805",
+   "decouples": "U2.2"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "0603",
+   "decouples": "U1.4"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "0603"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "0603"
+  },
+  {
+   "ref": "R2",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "0603"
+  },
+  {
+   "ref": "R3",
+   "value": "4.7k",
+   "symbol": "Device:R",
+   "footprint": "0603"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "0603"
+  },
+  {
+   "ref": "D1",
+   "value": "LED",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "J2",
+     "4"
+    ],
+    [
+     "J3",
+     "4"
+    ],
+    [
+     "J4",
+     "4"
+    ],
+    [
+     "D1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "J4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "NRST",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "USART2_TX",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "USART2_RX",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "I2C2_SCL",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "J4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "I2C2_SDA",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "LED_STATUS",
+   "nodes": [
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED_A",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  }
+ ]
+}
