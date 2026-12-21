@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Optional
 
 from silkroute.core.authoring.board_spec import assign_planes
@@ -1036,7 +1037,7 @@ def _emit_pour_specs(
                                         pad_clearance_mm=pad_clearance_mm,
                                         thermal=thermal))
                 zones.extend(_emit_tie_segment(nid, ly, a, b, tie_w)
-                             for a, b in zip(path, path[1:])
+                             for a, b in pairwise(path)
                              if abs(a[0] - b[0]) > 1e-6 or abs(a[1] - b[1]) > 1e-6)
             continue
         if shape == "slot":
@@ -1111,7 +1112,7 @@ def _emit_pour_specs(
                         zones.append(_emit_zone(nid, net, ly, iso_outline,
                                                 pad_clearance_mm=pad_clearance_mm,
                                                 thermal=thermal))
-                        for a, b in zip(path, path[1:]):
+                        for a, b in pairwise(path):
                             if abs(a[0] - b[0]) > 1e-6 or abs(a[1] - b[1]) > 1e-6:
                                 zones.append(_emit_tie_segment(nid, ly, a, b, tie_w))
                     continue
