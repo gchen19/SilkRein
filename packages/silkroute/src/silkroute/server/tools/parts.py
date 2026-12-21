@@ -515,10 +515,8 @@ def triage_parts(
     per-row ``attributes`` (value, margin, score).
 
     Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
-    evaluation), ``ranked`` (best-first, each with ``why_over_next``),
-    ``best`` (the winning listing), ``rationale``.
-    ``alternates_for`` (a part record) adds ``alternates``: see
-    ``find_alternates``.
+    evaluation), ``ranked`` (best-first, with ``why_over_next``), ``best``,
+    ``rationale``. ``alternates_for`` (a part) adds ``find_alternates``' result.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
