@@ -26,6 +26,10 @@ from silkroute.parts.footprints.triage_ranking import (
     _rank_key,
     _why_over_next,
 )
+from silkroute.parts.footprints.triage_scoring import (
+    rank_survivors,
+    validate_ranking,
+)
 
 # =============================================================================
 # Candidate ingestion + keyword derivation
@@ -92,6 +96,24 @@ def _default_backend_for(source: str):
 # The MCP-facing surface
 # =============================================================================
 
+def _order_survivors(survivors: list[dict], req: PartRequirement,
+                     priorities: list[str], ranking: str,
+                     weights: dict | None) -> tuple:
+    """``(survivors, whys, row extras, ranking meta)`` for one ``ranking``.
+
+    The lexicographic path is the pre-#460 code, unchanged: ``survivors``
+    arrive sorted by ``_rank_key`` and no extras or meta are added.
+    """
+    if ranking == "lexicographic":
+        whys = [_why_over_next(e, survivors[i + 1], priorities, req)
+                if i + 1 < len(survivors) else "last ranked survivor"
+                for i, e in enumerate(survivors)]
+        return survivors, whys, [{} for _ in survivors], None
+    rows, meta = rank_survivors(survivors, req, priorities, ranking, weights)
+    return ([r["entry"] for r in rows], [r["why"] for r in rows],
+            [r["extra"] for r in rows], meta)
+
+
 def triage_parts(
     spec: Any,
     candidates: Optional[list] = None,
@@ -99,6 +121,8 @@ def triage_parts(
     limit: int = 20,
     source: str = "digikey",
     backend_factory: Optional[Callable[[], Any]] = None,
+    ranking: str = "lexicographic",
+    weights: dict | None = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -119,6 +143,13 @@ def triage_parts(
     constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
     ``mpn_resolver``/``generate_part`` (it is the listing dict itself).
+
+    ``ranking`` (#460) orders the survivors: ``"lexicographic"`` (default —
+    the priorities in turn; the output is unchanged), ``"weighted"`` or
+    ``"pareto"`` (:mod:`triage_scoring`). The latter two add a ``ranking``
+    block stating each attribute's direction, scale and missing-value policy,
+    and per-row ``attributes`` (value, margin, score). ``weights`` maps
+    attributes to weights (weighted) or picks the axes (pareto).
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -140,6 +171,11 @@ def triage_parts(
         return {"ok": False,
                 "error": "priorities name unknown fields: "
                          + ", ".join(unknown_pri)}
+    ranking_error = validate_ranking(
+        ranking, weights, class_fields | set(_SPECIAL_PRIORITIES)
+        | {c.field for c in req.constraints})
+    if ranking_error:
+        return {"ok": False, "error": ranking_error}
 
     src = (source or "digikey").strip().lower()
     if src not in VALID_SOURCES:
@@ -198,14 +234,15 @@ def triage_parts(
         return {"candidate": e["candidate"],
                 "evaluation": e["evaluation"].to_dict()}
 
+    survivors, whys, extras, ranking_meta = _order_survivors(
+        survivors, req, priorities, ranking, weights)
+
     ranked_out: list[dict] = []
     for i, e in enumerate(survivors):
         row = _entry_dict(e)
         row["rank"] = i + 1
-        row["why_over_next"] = (
-            _why_over_next(e, survivors[i + 1], priorities, req)
-            if i + 1 < len(survivors) else "last ranked survivor"
-        )
+        row["why_over_next"] = whys[i]
+        row.update(extras[i])
         ranked_out.append(row)
 
     best = survivors[0] if survivors else None
@@ -214,8 +251,7 @@ def triage_parts(
     else:
         mpn = best["candidate"].get("mpn") or "?"
         head = f"{mpn}: {best['evaluation'].status}"
-        rationale = head if len(survivors) < 2 else \
-            f"{head}; {_why_over_next(best, survivors[1], priorities, req)}"
+        rationale = head if len(survivors) < 2 else f"{head}; {whys[0]}"
 
     return {
         "ok": True,
@@ -232,5 +268,6 @@ def triage_parts(
         "ranked": ranked_out,
         "best": best["candidate"] if best else None,
         "rationale": rationale,
+        **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
     }

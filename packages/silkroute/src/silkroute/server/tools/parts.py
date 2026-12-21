@@ -474,6 +474,8 @@ def triage_parts(
     candidates: Optional[list] = None,
     limit: int = 20,
     source: str = "digikey",
+    ranking: str = "lexicographic",
+    weights: dict | None = None,
 ) -> dict:
     """Triage candidate parts against a requirement spec → explainable
     meets/marginal/fails partition + ranked shortlist (issue SR-89).
@@ -501,19 +503,24 @@ def triage_parts(
 
     ``part_class`` is data-driven (``ldo`` | ``buck`` | ``mlcc`` |
     ``resistor`` | ``opamp`` | ``adc``). The ``availability`` floor also
-    accepts an ``active_or_nrnd`` lifecycle (NRND parts are acceptable), an
-    optional ``max_unit_price`` cap (over-price candidates fail), and an
-    optional ``max_moq`` cap on the minimum order quantity (a reel-only
-    part you must buy 3000 of fails ``max_moq: 10``).
+    accepts an ``active_or_nrnd`` lifecycle (NRND acceptable), an optional
+    ``max_unit_price`` cap (over-price candidates fail), and an optional
+    ``max_moq`` cap on the minimum order quantity.
 
-    Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (each entry:
-    candidate + full evaluation), ``ranked`` (survivors best-first with a
-    "why this one over the next" delta), ``best`` (the winning listing —
-    feed its MPN to ``resolve_supply``/``generate_part``), ``rationale``.
+    ``ranking``: ``"lexicographic"`` (default: priorities in turn),
+    ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
+    omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
+    Both add ``ranking`` (direction, scale, missing policy per attribute) and
+    per-row ``attributes`` (value, margin, score).
+
+    Returns ``ok``, ``counts``, ``meets``/``marginal``/``fails`` (candidate +
+    evaluation), ``ranked`` (best-first, each with ``why_over_next``),
+    ``best`` (the winning listing), ``rationale``.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
-    return _triage_parts(spec, candidates, limit=limit, source=source)
+    return _triage_parts(spec, candidates, limit=limit, source=source,
+                         ranking=ranking, weights=weights)
 
 
 @mcp.tool()
