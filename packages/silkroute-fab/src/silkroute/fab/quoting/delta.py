@@ -91,7 +91,8 @@ def _check_feasibility(spec: QuoteSpec, fab_profile: str) -> list[dict]:
         validate_against_fab,
     )
 
-    profile = get_fab_profile(fab_profile)
+    # #499: a fab's name means its profile for this spec's layer count.
+    profile = get_fab_profile(fab_profile, layers=spec.layers)
     violations: list[dict] = []
 
     if spec.has_microvia and profile.min_microvia_drill_mm is None:
@@ -115,7 +116,7 @@ def _check_feasibility(spec: QuoteSpec, fab_profile: str) -> list[dict]:
                                       spec.surface_finish)
     board = BoardSpec(
         layers=spec.layers,
-        fab_profile=fab_profile,
+        fab_profile=profile.key,
         surface_finish=finish,
         controlled_impedance=spec.controlled_impedance,
         copper_weight_oz=spec.outer_copper_oz,

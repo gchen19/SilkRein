@@ -74,9 +74,9 @@ from silkroute.core.analysis.pdn_parse import (
 from silkroute.core.authoring.board_spec import (
     FabProfile,
     TestProfile,
-    get_fab_profile,
     resolve_test_profile,
 )
+from silkroute.core.authoring.fab_profile_name import profile_for_board
 from silkroute.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkroute.core.board_load_check import with_board_load
 from silkroute.core.drc import carry_project
@@ -468,8 +468,7 @@ def dft_coverage(
     them (both exact net names). ``accessible_sides`` overrides the profile's
     side reach (e.g. ``["B"]`` for a board that ships in a carrier).
     """
-    fab: FabProfile | None = (get_fab_profile(fab_profile)
-                                 if fab_profile is not None else None)
+    fab: FabProfile | None = profile_for_board(fab_profile, pcb_path)  # #499
     test = resolve_test_profile(fab, test_method)
     geo = geometry if geometry is not None else read_probe_geometry(pcb_path)
     sides = _sides_of(test, accessible_sides)
@@ -804,8 +803,7 @@ def plan_test_points(
     The pads carry the net but no copper to it — see the module docstring.
     """
     geo = geometry if geometry is not None else read_probe_geometry(pcb_path)
-    fab: FabProfile | None = (get_fab_profile(fab_profile)
-                                 if fab_profile is not None else None)
+    fab: FabProfile | None = profile_for_board(fab_profile, pcb_path)  # #499
     test = resolve_test_profile(fab, test_method)
     before = dft_coverage(pcb_path, test_method=test.key, fab_profile=fab_profile,
                           must_cover_nets=must_cover_nets,

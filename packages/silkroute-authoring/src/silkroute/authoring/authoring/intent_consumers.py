@@ -55,6 +55,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.density': ['other', 'pcb', 'place', 'stackup'],
     'BoardSpec.design_rules': ['other', 'pcb', 'stackup'],
     'BoardSpec.fab_profile': ['mcp', 'other', 'pcb', 'quote', 'stackup'],
+    # #499: a record of the spec's spelling, reported by build_project's note.
+    'BoardSpec.fab_profile_requested': ['other'],
     'BoardSpec.fab_stackup': ['quote', 'stackup'],
     'BoardSpec.fiducials': ['other', 'pcb', 'proj', 'stackup'],
     # #163: read by authoring.ground_pour_default.decide before the board is written.
