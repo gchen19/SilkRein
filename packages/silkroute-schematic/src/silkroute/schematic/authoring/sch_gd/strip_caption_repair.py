@@ -125,6 +125,7 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
     if not targets:
         return 0
     strip_boxes = [s["box"] for s in _strips(pool)]
+
     def body_of(p):
         try:
             return body_world_bbox(p, lib_of(p), catalog)
@@ -135,6 +136,7 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
               if bb is not None}
     cur_n = len(hits)
     moved = 0
+    helpers = (_annotation_side_candidates, _rect_overlap_area, _ship_prop_box)
     for ref, field_idx in sorted(targets)[:MAX_TARGETS]:
         p, bb = parts.get(ref), bodies.get(ref)
         if p is None or bb is None:
@@ -142,12 +144,79 @@ def repair_strip_captions(parts, catalog, geometry, ann_overrides, *,
         occ = _annotation_repair_occ(parts, catalog, geometry, title_bboxes, ref,
                                      final_fields, lib_of)
         got = _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure,
-                    (cur_lex, cur_n), strip_boxes, bodies,
-                    (_annotation_side_candidates, _rect_overlap_area, _ship_prop_box))
+                    (cur_lex, cur_n), strip_boxes, bodies, helpers)
         if got is not None:
             cur_lex, cur_n = got
             moved += 1
+    # A caption one move could not clear (its sibling holds the one free side): move
+    # the Reference and the Value together, stacked on one side of the part.
+    if moved < len(targets):
+        _pool, _lex, left = measure(ann_overrides)
+        stuck = sorted({t[0] for t in (_resolve(v.items[0], len(subsys_boxes), order)
+                                        for v in left) if t is not None})
+        for ref in stuck[:MAX_TARGETS]:
+            p, bb = parts.get(ref), bodies.get(ref)
+            if p is None or bb is None:
+                continue
+            occ = _annotation_repair_occ(parts, catalog, geometry, title_bboxes, ref,
+                                         final_fields, lib_of)
+            got = _walk_pair(p, ref, bb, occ, ann_overrides, measure, (cur_lex, cur_n),
+                             strip_boxes, bodies, helpers)
+            if got is not None:
+                cur_lex, cur_n = got
+                moved += 1
     return moved
+
+
+def _box_ok(cb, ref, bb, occ, strip_boxes, bodies, rect_overlap_area) -> bool:
+    """A caption box may be tried: clear of every glyph, label, title, foreign body and
+    other caption, off its own body, off wires and strips, and reading as ``ref``'s."""
+    return not (occ.count(cb, exempt_key=ref,
+                          kinds=frozenset({"body", "power", "label", "title", "ann"})) > 0
+                or rect_overlap_area(cb, bb) >= 0.25
+                or occ.overlap_area(cb, exempt_key=ref, kinds=frozenset({"wire"})) >= _COSMETIC
+                or any(rect_overlap_area(cb, s) > 0.0 for s in strip_boxes)
+                or _reads_as_foreign(cb, ref, bodies))
+
+
+def _pair_candidates(bb) -> list:
+    """``[(Reference anchor, Value anchor)]``, each ``(x, y, justify)``: the two fields
+    stacked 2.54 mm apart on one side of the body, at the first two rings."""
+    from ..sch.text_layout import PROP_CLEARANCE, PROP_SEPARATION
+    bx0, by0, bx1, by1 = bb
+    cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+    out = []
+    for mult in (0.0, 1.0):
+        d = PROP_CLEARANCE + PROP_SEPARATION * mult
+        out += [((bx1 + d, cy - 1.27, "left"), (bx1 + d, cy + 1.27, "left")),
+                ((bx0 - d, cy - 1.27, "right"), (bx0 - d, cy + 1.27, "right")),
+                ((cx, by1 + d, "left"), (cx, by1 + d + 2.54, "left")),
+                ((cx, by0 - d - 2.54, "left"), (cx, by0 - d, "left"))]
+    return out
+
+
+def _walk_pair(p, ref, bb, occ, ann_overrides, measure, cur, strip_boxes, bodies, helpers):
+    """Both fields of ``ref`` moved together (:func:`_pair_candidates`), kept on the
+    same terms as :func:`_walk`."""
+    _side, rect_overlap_area, ship_prop_box = helpers
+    cur_lex, cur_n = cur
+    for rf, vf in _pair_candidates(bb):
+        rb = ship_prop_box(p.ref, rf[:2], rf[2], p.rotation_deg)
+        vb = ship_prop_box(p.value, vf[:2], vf[2], p.rotation_deg)
+        if (rect_overlap_area(rb, vb) >= _COSMETIC
+                or not _box_ok(rb, ref, bb, occ, strip_boxes, bodies, rect_overlap_area)
+                or not _box_ok(vb, ref, bb, occ, strip_boxes, bodies, rect_overlap_area)):
+            continue
+        prev = ann_overrides.get(ref)
+        ann_overrides[ref] = (rf, vf)
+        _pool, lex1, hits1 = measure(ann_overrides)
+        if all(a <= b for a, b in zip(lex1, cur_lex, strict=True)) and len(hits1) < cur_n:
+            return lex1, len(hits1)
+        if prev is None:
+            del ann_overrides[ref]
+        else:
+            ann_overrides[ref] = prev
+    return None
 
 
 def _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure, cur,
@@ -156,7 +225,6 @@ def _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure, cur,
     strip intrusion off the sheet without raising ``(lethal, HARD, SOFT)``. Returns the
     new ``(lex, strip count)``, or ``None`` with ``ann_overrides`` untouched."""
     side_candidates, rect_overlap_area, ship_prop_box = helpers
-    nofly = frozenset({"body", "power", "label", "title", "ann"})
     cur_lex, cur_n = cur
     rfin, vfin = final_fields(ref)
     text = p.ref if field_idx == 0 else p.value
@@ -168,12 +236,8 @@ def _walk(p, ref, field_idx, bb, occ, ann_overrides, final_fields, measure, cur,
         if scored >= MAX_SCORED:
             break
         cb = ship_prop_box(text, (ax, ay), j, p.rotation_deg)
-        if (occ.count(cb, exempt_key=ref, kinds=nofly) > 0
-                or rect_overlap_area(cb, bb) >= 0.25
-                or occ.overlap_area(cb, exempt_key=ref, kinds=frozenset({"wire"})) >= _COSMETIC
-                or rect_overlap_area(cb, sib_box) >= _COSMETIC
-                or any(rect_overlap_area(cb, s) > 0.0 for s in strip_boxes)
-                or _reads_as_foreign(cb, ref, bodies)):
+        if (rect_overlap_area(cb, sib_box) >= _COSMETIC
+                or not _box_ok(cb, ref, bb, occ, strip_boxes, bodies, rect_overlap_area)):
             continue
         prev = ann_overrides.get(ref)
         ann_overrides[ref] = ((ax, ay, j), vfin) if field_idx == 0 else (rfin, (ax, ay, j))
