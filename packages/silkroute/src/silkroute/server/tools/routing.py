@@ -818,12 +818,6 @@ def autoroute(
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
     to ``<routed stem>.autoroute.json`` (``full_report``).
 
-    **``out_pcb``** (default ``<stem>.routed.kicad_pcb`` beside ``pcb_path``): a
-    board the default name cannot lead back to its schematic (another stem or
-    directory) gets ``<out stem>.kicad_mcp.origin.json`` naming it (#194), so
-    fab export, pin maps, SPICE and the layout-rules tools read the routed board
-    with its schematic; ``result["origin_record"]`` names the file.
-
     **``fanout``** (SR-2551, default off): ``"bga"`` escapes BGA balls first
     (the ``fanout`` tool; ``fanout_options`` = its options), then routes
     with that copper locked. Report: ``result["fanout"]``.
