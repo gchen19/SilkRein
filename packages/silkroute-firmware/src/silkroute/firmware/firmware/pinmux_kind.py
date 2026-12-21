@@ -90,7 +90,8 @@ def _of_kind(fn: str, req: dict) -> bool:
     if got is None or got["kind"] != req["kind"]:
         return False
     if req["kind"] == "can" and req["signal"] is not None:
-        m = next((_CAN_FN.fullmatch(p) for p in fn.upper().split("/")
+        from silkroute.firmware.firmware.shared_pads import bare
+        m = next((_CAN_FN.fullmatch(p) for p in bare(fn).upper().split("/")
                   if _CAN_FN.fullmatch(p)), None)
         return bool(m) and m.group(1).lower() == req["signal"]
     return True
