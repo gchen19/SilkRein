@@ -201,6 +201,12 @@ def detect_difference_matches(ctx: TemplateContext) -> list[Match]:
                 ps.append((r, p, opad, onet))
             if not ok or len(ps) != 2:
                 continue
+            # #232: a +IN leg returning to the gate's own OUT is positive feedback
+            # (a Howland current pump), not a difference amp. The pose would wire
+            # that leg as a reference or input and leave the claimed OUT net open
+            # at its far pad.
+            if any(x[3] == out_net for x in ps):
+                continue
             # one leg is the reference (→GND or a low-degree ref net), the other
             # the +IN signal series-R. Prefer GND for the reference leg.
             gnd_legs = [x for x in ps if _is_gnd(x[3])]
