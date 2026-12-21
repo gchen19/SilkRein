@@ -1,0 +1,495 @@
+{
+ "template": [
+  {
+   "id": "C1",
+   "kind": "C",
+   "value": "1\u00b5F",
+   "value_num": 1e-06,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 12.330078250000014,
+   "axis": "v",
+   "center": [
+    218.31835925000001,
+    622.580078125
+   ],
+   "terminals": [
+    {
+     "pos": [
+      218.31835925000001,
+      619.94921875
+     ],
+     "net": "N8"
+    },
+    {
+     "pos": [
+      218.31835925000001,
+      625.2109375
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 1
+  },
+  {
+   "id": "C2",
+   "kind": "C",
+   "value": "1\u00b5F",
+   "value_num": 1e-06,
+   "count": 1,
+   "refdes": null,
+   "side": "left",
+   "dist_pt": 12.017578249999985,
+   "axis": "v",
+   "center": [
+    130.08398425000001,
+    622.580078125
+   ],
+   "terminals": [
+    {
+     "pos": [
+      130.08398425000001,
+      619.94921875
+     ],
+     "net": "N8"
+    },
+    {
+     "pos": [
+      130.08398425000001,
+      625.2109375
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 1
+  },
+  {
+   "id": "C3",
+   "kind": "C",
+   "value": "4.7pF",
+   "value_num": 4.7e-12,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 12.330078250000014,
+   "axis": "v",
+   "center": [
+    218.31835925000001,
+    678.037109375
+   ],
+   "terminals": [
+    {
+     "pos": [
+      218.31835925000001,
+      675.40625
+     ],
+     "net": "N2"
+    },
+    {
+     "pos": [
+      218.31835925000001,
+      680.66796875
+     ],
+     "net": "N5"
+    }
+   ],
+   "column": 1
+  },
+  {
+   "id": "C4",
+   "kind": "C",
+   "value": "47\u00b5F",
+   "value_num": 4.7e-05,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 84.21289100000004,
+   "axis": "v",
+   "center": [
+    290.20117200000004,
+    688.169921875
+   ],
+   "terminals": [
+    {
+     "pos": [
+      290.20117200000004,
+      685.5390625
+     ],
+     "net": "N2"
+    },
+    {
+     "pos": [
+      290.20117200000004,
+      690.80078125
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 4
+  },
+  {
+   "id": "C5",
+   "kind": "C",
+   "value": "0.1\u00b5F",
+   "value_num": 1e-07,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 12.330078250000014,
+   "axis": "v",
+   "center": [
+    218.31835925000001,
+    650.802734375
+   ],
+   "terminals": [
+    {
+     "pos": [
+      218.31835925000001,
+      648.171875
+     ],
+     "net": "N7"
+    },
+    {
+     "pos": [
+      218.31835925000001,
+      653.43359375
+     ],
+     "net": "N6"
+    }
+   ],
+   "column": 1
+  },
+  {
+   "id": "C6",
+   "kind": "C",
+   "value": "4.7\u00b5F",
+   "value_num": 4.7e-06,
+   "count": 1,
+   "refdes": null,
+   "side": "left",
+   "dist_pt": 42.099609375,
+   "axis": "v",
+   "center": [
+    100.001953125,
+    608.330078125
+   ],
+   "terminals": [
+    {
+     "pos": [
+      100.001953125,
+      605.69921875
+     ],
+     "net": "N8"
+    },
+    {
+     "pos": [
+      100.001953125,
+      610.9609375
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 3
+  },
+  {
+   "id": "C7",
+   "kind": "C",
+   "value": "10nF",
+   "value_num": 1e-08,
+   "count": 1,
+   "refdes": null,
+   "side": "left",
+   "dist_pt": 25.3984375,
+   "axis": "h",
+   "center": [
+    116.703125,
+    667.087890875
+   ],
+   "terminals": [
+    {
+     "pos": [
+      119.3359375,
+      667.087890875
+     ],
+     "net": "N3"
+    },
+    {
+     "pos": [
+      114.0703125,
+      667.087890875
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 2
+  },
+  {
+   "id": "C8",
+   "kind": "C",
+   "value": "1\u00b5F",
+   "value_num": 1e-06,
+   "count": 1,
+   "refdes": null,
+   "side": "left",
+   "dist_pt": 10.83203125,
+   "axis": "h",
+   "center": [
+    131.26953125,
+    689.41406225
+   ],
+   "terminals": [
+    {
+     "pos": [
+      133.90234375,
+      689.41406225
+     ],
+     "net": "N4"
+    },
+    {
+     "pos": [
+      128.63671875,
+      689.41406225
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 1
+  },
+  {
+   "id": "L9",
+   "kind": "L",
+   "value": "3.3\u00b5H",
+   "value_num": 3.2999999999999997e-06,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 48.164062625000014,
+   "axis": "h",
+   "center": [
+    254.15234362500001,
+    657.29296875
+   ],
+   "terminals": [
+    {
+     "pos": [
+      241.894531,
+      658.558594
+     ],
+     "net": "N6"
+    },
+    {
+     "pos": [
+      266.41015625,
+      658.558594
+     ],
+     "net": "N2"
+    }
+   ],
+   "column": 2
+  },
+  {
+   "id": "R10",
+   "kind": "R",
+   "value": "1M",
+   "value_num": 1000000.0,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 64.77539100000004,
+   "axis": "v",
+   "center": [
+    270.76367200000004,
+    678.13476575
+   ],
+   "terminals": [
+    {
+     "pos": [
+      270.4375,
+      671.121094
+     ],
+     "net": "N2"
+    },
+    {
+     "pos": [
+      270.96875,
+      685.1484375
+     ],
+     "net": "N5"
+    }
+   ],
+   "column": 3
+  },
+  {
+   "id": "R11",
+   "kind": "R",
+   "value": "41.2k",
+   "value_num": 41200.0,
+   "count": 1,
+   "refdes": null,
+   "side": "left",
+   "dist_pt": 25.646484375,
+   "axis": "h",
+   "center": [
+    116.455078125,
+    700.8457034999999
+   ],
+   "terminals": [
+    {
+     "pos": [
+      109.44140625,
+      701.05078125
+     ],
+     "net": "GND"
+    },
+    {
+     "pos": [
+      123.46875,
+      700.515625
+     ],
+     "net": "N1"
+    }
+   ],
+   "column": 2
+  },
+  {
+   "id": "R12",
+   "kind": "R",
+   "value": "243k",
+   "value_num": 243000.0,
+   "count": 1,
+   "refdes": null,
+   "side": "right",
+   "dist_pt": 64.77539100000004,
+   "axis": "v",
+   "center": [
+    270.76367200000004,
+    700.814453
+   ],
+   "terminals": [
+    {
+     "pos": [
+      270.4375,
+      693.800781
+     ],
+     "net": "N5"
+    },
+    {
+     "pos": [
+      270.96875,
+      707.828125
+     ],
+     "net": "GND"
+    }
+   ],
+   "column": 3
+  }
+ ],
+ "mapping": {
+  "assigned": {
+   "C1": {
+    "figure": "C1",
+    "flipped": false,
+    "figure_value": "1\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "1uF"
+   },
+   "C2": {
+    "figure": "C2",
+    "flipped": false,
+    "figure_value": "1\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "1uF"
+   },
+   "C3": {
+    "figure": "C6",
+    "flipped": false,
+    "figure_value": "4.7\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "4.7uF"
+   },
+   "C4": {
+    "figure": "C5",
+    "flipped": false,
+    "figure_value": "0.1\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "0.1uF"
+   },
+   "C5": {
+    "figure": "C8",
+    "flipped": false,
+    "figure_value": "1\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "1uF"
+   },
+   "C7": {
+    "figure": "C4",
+    "flipped": false,
+    "figure_value": "47\u00b5F",
+    "figure_refdes": null,
+    "fixture_value": "47uF"
+   },
+   "C8": {
+    "figure": "C3",
+    "flipped": false,
+    "figure_value": "4.7pF",
+    "figure_refdes": null,
+    "fixture_value": "4.7pF"
+   },
+   "L1": {
+    "figure": "L9",
+    "flipped": false,
+    "figure_value": "3.3\u00b5H",
+    "figure_refdes": null,
+    "fixture_value": "3.3uH"
+   },
+   "R1": {
+    "figure": "R10",
+    "flipped": false,
+    "figure_value": "1M",
+    "figure_refdes": null,
+    "fixture_value": "1M"
+   },
+   "R2": {
+    "figure": "R12",
+    "flipped": false,
+    "figure_value": "243k",
+    "figure_refdes": null,
+    "fixture_value": "243k"
+   },
+   "R3": {
+    "figure": "R11",
+    "flipped": true,
+    "figure_value": "41.2k",
+    "figure_refdes": null,
+    "fixture_value": "41.2k"
+   }
+  },
+  "net_correspondence": {
+   "VIN": "N8",
+   "SW": "N6",
+   "BST": "N7",
+   "INTVCC": "N4",
+   "BIAS": "N2",
+   "FB": "N5",
+   "RT": "N1",
+   "GND": "GND",
+   "VOUT": "N2"
+  },
+  "unmatched_fixture": [
+   "C6"
+  ],
+  "unmatched_figure": [
+   {
+    "id": "C7",
+    "kind": "C",
+    "value": "10nF",
+    "refdes": null,
+    "nets": [
+     "N3",
+     "GND"
+    ]
+   }
+  ]
+ }
+}

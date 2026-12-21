@@ -9,6 +9,16 @@ switch), **BQ25622** (buck-boost charger) — each with its genuine footprint + 
 pinout, through the production `build_project` / datasheet-recipe path, gated on
 `grade_ground_coupling` (DC transfer impedance `Z_t`) beating the solid-plane baseline.
 
+> **Re-measured 2026-12-20 (#391).** The 49.2 % (and the +16.5 % notched-slot
+> figure) below are **old-solver numbers** — the DC solver then treated a track over
+> its own pour as a separate wire joined to the sheet only at its ends (fixed in
+> #347). On today's `tps61235_split` build the fixed solver reads solid 0.262 mOhm
+> vs necktie 0.063 mOhm (−76 %) with the old emitter, whose tie ran over the power
+> half and (here) over the C3.2 ground pad; since #391 the tie detours round the
+> output-cap column, the power half's pour is cut back round it, and the necktie
+> reads **0 (−100 %)**, DRC error-clean after a refill. Single-IC fixture numbers
+> are in `design/phase17_t5a_agnd_pgnd_split_deferred.md`.
+
 ## Headline
 
 **T5a applies to exactly one of the three** — the TPS61235 — and there it delivers a

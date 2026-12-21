@@ -1,0 +1,2021 @@
+{
+ "boards": {
+  "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0004_S1G-Mod_JST_Adapter": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [
+    0.508,
+    0.508,
+    0.508
+   ],
+   "min_annular": 0.1,
+   "min_clearance": 0.1524
+  },
+  "0008_CapPCB_CapPcb": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0011_PixyWirelessShield_Shield PIXY": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0015_kitspace_tt_opt101_module_b1": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0018_Hardware_Playground_hy_adapter": {
+   "mask_margin": 0.05,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.006
+  },
+  "0025_kitspace_hum_temp_sensor": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0028_hardware-designs_c-trigger": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0031_kitspace_Potentiometer_mount_4LED": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.1524
+  },
+  "0038_PCB_serie_led_strip": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0042_starsynctrackers_reset_switch": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0045_retroreflectors_TANGOFLOCK": {
+   "mask_margin": 0.0762,
+   "mask_min_width": 0.0,
+   "local_margins": [
+    0.1016,
+    0.1016,
+    0.1016
+   ],
+   "min_annular": 0.1,
+   "min_clearance": 0.2032
+  },
+  "0048_MySRaspiGW_MySRaspiGW": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0052_breakout-boards_50-to-100": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2032
+  },
+  "0055_dustbox_Dustbox": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0058_scimpy_powersupply": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0062_I2CTempsensor_sensors": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0065_DiscoDanceFloorV1_BusTerminator": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0069_C-BISCUIT_crowbar": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0072_esp8266_wi07_3_adapter_esp": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0079_Inkjet_InkjetBreakout": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0082_firefly-jar_solar_lamp": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.25
+  },
+  "0085_mini-whip_mini-whip-power-feed": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0089_cobwebb-junction-box_CobwebbJunctionBox": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.3
+  },
+  "0092_DerKnopf_power-supply": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.25
+  },
+  "0097_bristle_bot_light_follow_bristle_bot": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.254
+  },
+  "0100_smt-zvs-driver_IH10-mc": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.3302
+  },
+  "0113_maytal_Maytal": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0144_ottawa-badges-2016_ottawa-badge-tagger-2016": {
+   "mask_margin": 0.15,
+   "mask_min_width": 0.0,
+   "local_margins": [
+    3.0
+   ],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0174_sensorboard_DiffIR": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0203_MOD-MPU9150_mod-mpu9150": {
+   "mask_margin": 0.0508,
+   "mask_min_width": 0.0508,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.19812
+  },
+  "0232_ATtiny461Breakout_ATTiny461DevBoard": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0260_NiMH-Charger_NiMH Charger": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.15
+  },
+  "0288_raspberrypi-3-usb-hub_usb_hub": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0316_kicad-workshop_fancyboard": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2032
+  },
+  "0344_mavbridge_mavbridge": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0376_cat-trainer_teensy_base_pcb": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.1524
+  },
+  "0400_laptimer58_Chickadee": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0423_induction-hob_temperature-sender": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.199
+  },
+  "0448_uedaino_uedaino": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0473_data-manager_data-manager": {
+   "mask_margin": 0.0,
+   "mask_min_width": 0.25,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0496_kitspace_f-91w": {
+   "mask_margin": 0.1,
+   "mask_min_width": 0.1,
+   "local_margins": [
+    0.0762,
+    0.2
+   ],
+   "min_annular": 0.1,
+   "min_clearance": 0.1524
+  },
+  "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative": {
+   "mask_margin": 0.2032,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2032
+  },
+  "0546_ozinverter_ozinverterkicad": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0571_Brushless_ESC_Brushless_ESC": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  },
+  "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD": {
+   "mask_margin": 0.2032,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.14986
+  },
+  "0626_TOBS_HybridChargeController": {
+   "mask_margin": 0.2,
+   "mask_min_width": 0.0,
+   "local_margins": [],
+   "min_annular": 0.1,
+   "min_clearance": 0.2
+  }
+ },
+ "rows": [
+  {
+   "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0004_S1G-Mod_JST_Adapter",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0004_S1G-Mod_JST_Adapter",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0004_S1G-Mod_JST_Adapter",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0004_S1G-Mod_JST_Adapter",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0008_CapPCB_CapPcb",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0008_CapPCB_CapPcb",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0008_CapPCB_CapPcb",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0008_CapPCB_CapPcb",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0011_PixyWirelessShield_Shield PIXY",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0011_PixyWirelessShield_Shield PIXY",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0011_PixyWirelessShield_Shield PIXY",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0011_PixyWirelessShield_Shield PIXY",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0015_kitspace_tt_opt101_module_b1",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0015_kitspace_tt_opt101_module_b1",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0015_kitspace_tt_opt101_module_b1",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0015_kitspace_tt_opt101_module_b1",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0018_Hardware_Playground_hy_adapter",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0018_Hardware_Playground_hy_adapter",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "board": "0018_Hardware_Playground_hy_adapter",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0018_Hardware_Playground_hy_adapter",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 5
+    }
+   ]
+  },
+  {
+   "board": "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "board": "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "annular_width",
+     "cause": "via smaller than its net class",
+     "n": 2
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "board": "0021_RPi-PWM-Fan-interface_RPi PWM Fan interface",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "annular_width",
+     "cause": "via smaller than its net class",
+     "n": 2
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "board": "0025_kitspace_hum_temp_sensor",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0025_kitspace_hum_temp_sensor",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0025_kitspace_hum_temp_sensor",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0025_kitspace_hum_temp_sensor",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0028_hardware-designs_c-trigger",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0028_hardware-designs_c-trigger",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0028_hardware-designs_c-trigger",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0028_hardware-designs_c-trigger",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0031_kitspace_Potentiometer_mount_4LED",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0031_kitspace_Potentiometer_mount_4LED",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0031_kitspace_Potentiometer_mount_4LED",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0031_kitspace_Potentiometer_mount_4LED",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "drill_out_of_range",
+     "cause": "drill_out_of_range",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0038_PCB_serie_led_strip",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0038_PCB_serie_led_strip",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0038_PCB_serie_led_strip",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0038_PCB_serie_led_strip",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0042_starsynctrackers_reset_switch",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0042_starsynctrackers_reset_switch",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0042_starsynctrackers_reset_switch",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0042_starsynctrackers_reset_switch",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0045_retroreflectors_TANGOFLOCK",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0045_retroreflectors_TANGOFLOCK",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0045_retroreflectors_TANGOFLOCK",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0045_retroreflectors_TANGOFLOCK",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0048_MySRaspiGW_MySRaspiGW",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0048_MySRaspiGW_MySRaspiGW",
+   "engine": "fr",
+   "open": 3,
+   "errors": []
+  },
+  {
+   "board": "0048_MySRaspiGW_MySRaspiGW",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "clearance",
+     "cause": "clearance",
+     "n": 16
+    }
+   ]
+  },
+  {
+   "board": "0048_MySRaspiGW_MySRaspiGW",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0052_breakout-boards_50-to-100",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0052_breakout-boards_50-to-100",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0052_breakout-boards_50-to-100",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0052_breakout-boards_50-to-100",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0055_dustbox_Dustbox",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0055_dustbox_Dustbox",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0055_dustbox_Dustbox",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0055_dustbox_Dustbox",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0058_scimpy_powersupply",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0058_scimpy_powersupply",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0058_scimpy_powersupply",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0058_scimpy_powersupply",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0062_I2CTempsensor_sensors",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0062_I2CTempsensor_sensors",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0062_I2CTempsensor_sensors",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0062_I2CTempsensor_sensors",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0065_DiscoDanceFloorV1_BusTerminator",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0065_DiscoDanceFloorV1_BusTerminator",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0065_DiscoDanceFloorV1_BusTerminator",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0065_DiscoDanceFloorV1_BusTerminator",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0069_C-BISCUIT_crowbar",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0069_C-BISCUIT_crowbar",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0069_C-BISCUIT_crowbar",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "clearance",
+     "cause": "clearance",
+     "n": 18
+    }
+   ]
+  },
+  {
+   "board": "0069_C-BISCUIT_crowbar",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0072_esp8266_wi07_3_adapter_esp",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0072_esp8266_wi07_3_adapter_esp",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0072_esp8266_wi07_3_adapter_esp",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0072_esp8266_wi07_3_adapter_esp",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0075_RPi-ATtiny85-Programmer_rpi_attiny85_programmer",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0079_Inkjet_InkjetBreakout",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0079_Inkjet_InkjetBreakout",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0079_Inkjet_InkjetBreakout",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0079_Inkjet_InkjetBreakout",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0082_firefly-jar_solar_lamp",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0082_firefly-jar_solar_lamp",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0082_firefly-jar_solar_lamp",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0082_firefly-jar_solar_lamp",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0085_mini-whip_mini-whip-power-feed",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0085_mini-whip_mini-whip-power-feed",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0085_mini-whip_mini-whip-power-feed",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0085_mini-whip_mini-whip-power-feed",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0089_cobwebb-junction-box_CobwebbJunctionBox",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0089_cobwebb-junction-box_CobwebbJunctionBox",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0089_cobwebb-junction-box_CobwebbJunctionBox",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0089_cobwebb-junction-box_CobwebbJunctionBox",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0092_DerKnopf_power-supply",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0092_DerKnopf_power-supply",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0092_DerKnopf_power-supply",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0092_DerKnopf_power-supply",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0097_bristle_bot_light_follow_bristle_bot",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0097_bristle_bot_light_follow_bristle_bot",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0097_bristle_bot_light_follow_bristle_bot",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0097_bristle_bot_light_follow_bristle_bot",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0100_smt-zvs-driver_IH10-mc",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0100_smt-zvs-driver_IH10-mc",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "drill_out_of_range",
+     "cause": "drill_out_of_range",
+     "n": 1
+    },
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0100_smt-zvs-driver_IH10-mc",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0100_smt-zvs-driver_IH10-mc",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0113_maytal_Maytal",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0113_maytal_Maytal",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0113_maytal_Maytal",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0113_maytal_Maytal",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 4
+    }
+   ]
+  },
+  {
+   "board": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 12
+    }
+   ]
+  },
+  {
+   "board": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "board": "0174_sensorboard_DiffIR",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0174_sensorboard_DiffIR",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0174_sensorboard_DiffIR",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0174_sensorboard_DiffIR",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0203_MOD-MPU9150_mod-mpu9150",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0203_MOD-MPU9150_mod-mpu9150",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "board": "0203_MOD-MPU9150_mod-mpu9150",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0203_MOD-MPU9150_mod-mpu9150",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0232_ATtiny461Breakout_ATTiny461DevBoard",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0232_ATtiny461Breakout_ATTiny461DevBoard",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0232_ATtiny461Breakout_ATTiny461DevBoard",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0232_ATtiny461Breakout_ATTiny461DevBoard",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0260_NiMH-Charger_NiMH Charger",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0260_NiMH-Charger_NiMH Charger",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0260_NiMH-Charger_NiMH Charger",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0260_NiMH-Charger_NiMH Charger",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0288_raspberrypi-3-usb-hub_usb_hub",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0288_raspberrypi-3-usb-hub_usb_hub",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0288_raspberrypi-3-usb-hub_usb_hub",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0288_raspberrypi-3-usb-hub_usb_hub",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0316_kicad-workshop_fancyboard",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0316_kicad-workshop_fancyboard",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0316_kicad-workshop_fancyboard",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0316_kicad-workshop_fancyboard",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0344_mavbridge_mavbridge",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "board": "0344_mavbridge_mavbridge",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 6
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0344_mavbridge_mavbridge",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "board": "0344_mavbridge_mavbridge",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "clearance",
+     "cause": "clearance",
+     "n": 18
+    },
+    {
+     "class": "router_defect",
+     "type": "solder_mask_bridge",
+     "cause": "bridge on copper that also breaks clearance",
+     "n": 16
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0376_cat-trainer_teensy_base_pcb",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 52
+    }
+   ]
+  },
+  {
+   "board": "0376_cat-trainer_teensy_base_pcb",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 47
+    }
+   ]
+  },
+  {
+   "board": "0376_cat-trainer_teensy_base_pcb",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 14
+    }
+   ]
+  },
+  {
+   "board": "0376_cat-trainer_teensy_base_pcb",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 49
+    }
+   ]
+  },
+  {
+   "board": "0400_laptimer58_Chickadee",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0400_laptimer58_Chickadee",
+   "engine": "fr",
+   "open": 4,
+   "errors": []
+  },
+  {
+   "board": "0400_laptimer58_Chickadee",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0400_laptimer58_Chickadee",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0423_induction-hob_temperature-sender",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0423_induction-hob_temperature-sender",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0423_induction-hob_temperature-sender",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0423_induction-hob_temperature-sender",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0448_uedaino_uedaino",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0448_uedaino_uedaino",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0448_uedaino_uedaino",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "annular_width",
+     "cause": "via smaller than its net class",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "board": "0448_uedaino_uedaino",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0473_data-manager_data-manager",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0473_data-manager_data-manager",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0473_data-manager_data-manager",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0473_data-manager_data-manager",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0496_kitspace_f-91w",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "annular_width",
+     "cause": "net-class via ring under the board minimum",
+     "n": 72
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 20
+    }
+   ]
+  },
+  {
+   "board": "0496_kitspace_f-91w",
+   "engine": "fr",
+   "open": 11,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "annular_width",
+     "cause": "via smaller than its net class",
+     "n": 58
+    },
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 3
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 5
+    }
+   ]
+  },
+  {
+   "board": "0496_kitspace_f-91w",
+   "engine": "krt_pin",
+   "open": 7,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 38
+    },
+    {
+     "class": "rule_gap",
+     "type": "annular_width",
+     "cause": "net-class via ring under the board minimum",
+     "n": 72
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 40
+    }
+   ]
+  },
+  {
+   "board": "0496_kitspace_f-91w",
+   "engine": "trouting_then_krt",
+   "open": 5,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "clearance",
+     "cause": "clearance",
+     "n": 10
+    },
+    {
+     "class": "router_defect",
+     "type": "hole_clearance",
+     "cause": "hole_clearance",
+     "n": 45
+    },
+    {
+     "class": "rule_gap",
+     "type": "annular_width",
+     "cause": "net-class via ring under the board minimum",
+     "n": 58
+    },
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 28
+    }
+   ]
+  },
+  {
+   "board": "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0520_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD_negative",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0546_ozinverter_ozinverterkicad",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0546_ozinverter_ozinverterkicad",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0546_ozinverter_ozinverterkicad",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0546_ozinverter_ozinverterkicad",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0571_Brushless_ESC_Brushless_ESC",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0571_Brushless_ESC_Brushless_ESC",
+   "engine": "fr",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0571_Brushless_ESC_Brushless_ESC",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "annular_width",
+     "cause": "via smaller than its net class",
+     "n": 1
+    }
+   ]
+  },
+  {
+   "board": "0571_Brushless_ESC_Brushless_ESC",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 129
+    }
+   ]
+  },
+  {
+   "board": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "engine": "fr",
+   "open": 19,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 74
+    }
+   ]
+  },
+  {
+   "board": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "engine": "krt_pin",
+   "open": 1,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 161
+    }
+   ]
+  },
+  {
+   "board": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": [
+    {
+     "class": "rule_gap",
+     "type": "solder_mask_bridge",
+     "cause": "mask opening wider than the net-class clearance",
+     "n": 172
+    }
+   ]
+  },
+  {
+   "board": "0626_TOBS_HybridChargeController",
+   "engine": "ext:trouting",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0626_TOBS_HybridChargeController",
+   "engine": "fr",
+   "open": 0,
+   "errors": [
+    {
+     "class": "router_defect",
+     "type": "copper_edge_clearance",
+     "cause": "copper_edge_clearance",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "board": "0626_TOBS_HybridChargeController",
+   "engine": "krt_pin",
+   "open": 0,
+   "errors": []
+  },
+  {
+   "board": "0626_TOBS_HybridChargeController",
+   "engine": "trouting_then_krt",
+   "open": 0,
+   "errors": []
+  }
+ ]
+}
