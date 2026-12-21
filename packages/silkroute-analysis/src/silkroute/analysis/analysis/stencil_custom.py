@@ -9,24 +9,34 @@ those of the union of the anchor and every primitive, and its narrow dimension
 — the aspect ratio's ``min(L, W)`` — is the diameter of the largest disc inside
 it, which is ``min(L, W)`` for a rectangle.
 
-A paste margin opens the aperture past the copper the way KiCad grows a custom
-pad: one margin, ``margin + w · ratio`` on the anchor's width. A positive one
-is applied exactly (the union grown by it, :func:`~silkroute.core.pad_outline.grown`);
-a negative one (a shrunk aperture) is NOT applied to the shape. It is named on
-the aperture (``margin_applied=False``) and in every finding's detail, and a
-margin at least as deep as the largest inscribed disc's radius closes it.
+A paste margin moves the aperture's edge the way KiCad 10 plots a custom pad
+(measured on 10.0.9's ``F.Paste`` gerber, #384): the margin is
+``mx = margin + w · ratio`` on the anchor's width ``w``.
+
+* ``mx ≥ 0`` — the union grown by ``mx`` (round corners,
+  :func:`~silkroute.core.pad_outline.grown`).
+* ``mx < 0`` — the union ERODED by ``|mx|``
+  (:func:`~silkroute.core.pad_outline.eroded`): convex corners stay sharp,
+  concave ones turn to arcs of radius ``|mx|``, a part narrower than
+  ``2·|mx|`` goes. KiCad also plots the anchor rectangle shrunk on each axis
+  by ``mx`` and ``my = margin + h · ratio``; it is part of the opening, and is
+  inside the eroded union unless ``mx ≠ my`` (a ratio on an anchor that is
+  not square). An aperture that erodes to nothing is closed.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from silkroute.core.pad_copper import PadCopper, copper_box
 from silkroute.core.pad_outline import (
+    Edge,
     copper_polygons,
+    edges_area_perimeter,
+    eroded,
     grown,
-    inscribed_disc,
-    inside,
-    union_area_perimeter,
+    inscribed_disc_of,
+    inside_boundary,
+    union_boundary,
 )
 
 
@@ -42,9 +52,9 @@ class CustomAperture:
     box_h_mm: float
     box_centre: tuple[float, float]
     margin_mm: float
-    margin_applied: bool
     closed: bool
-    polygons: tuple[tuple[tuple[float, float], ...], ...] = ()
+    #: the opening's boundary, directed with the opening on its left
+    boundary: tuple[Edge, ...] = ()
 
     def area_ratio(self, thickness_mm: float) -> float:
         if self.perimeter_mm <= 0 or thickness_mm <= 0:
@@ -63,8 +73,7 @@ class CustomAperture:
                 "narrow_mm": round(self.narrow_mm, 4),
                 "aperture_w_mm": round(self.box_w_mm, 4),
                 "aperture_h_mm": round(self.box_h_mm, 4),
-                "margin_mm": round(self.margin_mm, 5),
-                "margin_applied": self.margin_applied}
+                "margin_mm": round(self.margin_mm, 5)}
 
 
 def custom_aperture(cu: PadCopper, margin_mm: float | None,
@@ -73,20 +82,22 @@ def custom_aperture(cu: PadCopper, margin_mm: float | None,
     ``solder_paste_margin`` / ``_ratio`` (see the module docstring)."""
     margin = (margin_mm or 0.0) + cu.rect.w * (ratio or 0.0)
     polys = copper_polygons(cu)
-    _x, _y, r = inscribed_disc(polys)
-    applied = margin >= 0.0
-    if margin > 0.0:
-        polys = grown(polys, margin)
-        _x, _y, r = inscribed_disc(polys)
-    area, perimeter = union_area_perimeter(polys)
+    if margin >= 0.0:
+        edges = union_boundary(grown(polys, margin))
+    else:
+        my = (margin_mm or 0.0) + cu.rect.h * (ratio or 0.0)
+        anchor = replace(cu.rect, w=cu.rect.w + 2.0 * margin, h=cu.rect.h + 2.0 * my)
+        keep = ([anchor.corners()] if my != margin and not cu.anchor_circle
+                and anchor.w > 0.0 and anchor.h > 0.0 else [])
+        edges = eroded(polys, -margin, keep)
+    area, perimeter = edges_area_perimeter(edges)
+    _x, _y, r = inscribed_disc_of(edges)
     box = copper_box(cu)
-    grow = max(margin, 0.0)
     return CustomAperture(
-        area_mm2=area, perimeter_mm=perimeter, narrow_mm=2.0 * r,
-        box_w_mm=box.w + 2.0 * grow, box_h_mm=box.h + 2.0 * grow,
-        box_centre=(box.cx, box.cy), margin_mm=margin, margin_applied=applied,
-        closed=margin < 0.0 and -margin >= r,
-        polygons=tuple(tuple(p) for p in polys))
+        area_mm2=max(area, 0.0), perimeter_mm=perimeter, narrow_mm=2.0 * r,
+        box_w_mm=max(box.w + 2.0 * margin, 0.0), box_h_mm=max(box.h + 2.0 * margin, 0.0),
+        box_centre=(box.cx, box.cy), margin_mm=margin,
+        closed=not edges or area <= 1e-9, boundary=tuple(edges))
 
 
 def keep_inside(segments: list[dict], ap: CustomAperture, rot_deg: float,
@@ -102,7 +113,7 @@ def keep_inside(segments: list[dict], ap: CustomAperture, rot_deg: float,
             for fv in (-0.5, 0.0, 0.5):
                 du, dv = rotate(fu * s["w"], fv * s["h"], rot_deg)
                 pts.append((s["x"] + du, s["y"] + dv))
-        if all(inside(ap.polygons, x, y) for x, y in pts):
+        if all(inside_boundary(ap.boundary, x, y) for x, y in pts):
             out.append(s)
     return out
 
@@ -110,8 +121,5 @@ def keep_inside(segments: list[dict], ap: CustomAperture, rot_deg: float,
 def describe(ap: CustomAperture) -> str:
     """``"<area> mm2 / <perimeter> mm wall"`` for a finding's message."""
     return (f"custom aperture {ap.area_mm2:.3f} mm2 inside a {ap.perimeter_mm:.3f} mm "
-            f"wall (box {ap.box_w_mm:.3f}x{ap.box_h_mm:.3f} mm"
-            + ("" if ap.margin_applied else
-               f", its {ap.margin_mm:+.3f} mm paste margin NOT applied to the shape")
-            + ")")
+            f"wall (box {ap.box_w_mm:.3f}x{ap.box_h_mm:.3f} mm)")
 
