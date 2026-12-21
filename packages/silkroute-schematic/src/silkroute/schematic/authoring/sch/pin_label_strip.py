@@ -49,13 +49,13 @@ from .obstacle_pool import Kind
 #: (``annotation_over_foreign_body``, ``label_over_annotation``) are HARD, the
 #: proximity ones (``annotation_crowds_foreign_part``, ``label_over_pin_text``) SOFT.
 #: Measured both ways in the selector's frame (#443's PR): SOFT moves 10 of 101 picks
-#: and clears 4 sheets; HARD moves 9 of the 18 carriers it was run on and clears 5 —
+#: and clears 4 sheets; HARD moves 10 of the 23 carriers it was run on and clears 5 —
 #: and each tier ships 2 sheets with a LETHAL / HARD more in the eye's (ink) lens,
 #: kinds the selector's frame cannot see. Hence :data:`IN_SELECTION` OFF.
 TIER = Tier.SOFT
 #: #443 — does the lever selector's lex (``scoring._serialized_lex``) price it? OFF:
 #: priced there (either tier) it moved picks into reporter kinds the selector's frame
-#: is blind to (a label struck by its own wire, a wire across a lead) on 2-3 sheets per
+#: is blind to (a label struck by its own wire, a wire across a lead) on 2 sheets per
 #: tier. The guarded ``decap_fan_out`` lever (``sch_gd.lever_fan_out``, also OFF) is the
 #: other way in. Flipping either is one flag; the measurements are in #443's PR.
 IN_SELECTION: bool = False
