@@ -99,6 +99,7 @@
       "label": "Simulation (SPICE)",
       "tools": [
         "spice_backend_diagnostics",
+        "spice_compare_candidates",
         "spice_monte_carlo",
         "spice_simulate",
         "spice_sweep_parameter",

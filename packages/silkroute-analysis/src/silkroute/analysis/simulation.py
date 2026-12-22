@@ -1032,10 +1032,11 @@ def _simulate_netlist(
     if compat_mode:
         artifacts["compat_mode"] = compat_mode
 
-    # ngspice returns 0 even on convergence failures sometimes — look at
-    # stdout for "Error:" markers too. A run that did finish may still have
-    # ignored part of the deck (#586): the audit says what.
-    failed = run["returncode"] != 0 or bool(_scan_log_errors(run["stdout"]))
+    # ngspice returns 0 even on convergence failures — look at stdout for "Error:"
+    # markers and at stderr for an analysis it gave up (#596). A run that did finish
+    # may still have ignored part of the deck (#586): the audit says what.
+    failed = (run["returncode"] != 0 or bool(_scan_log_errors(run["stdout"]))
+              or bool(spice_netlist_parts.gave_up(run["stderr"])))
     ignored = spice_deck_audit.audit_run(
         full_cir_path, run["stdout"] + "\n" + run["stderr"])
     if failed or ignored:

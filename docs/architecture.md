@@ -1,6 +1,6 @@
 # How SilkRoute works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 238 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 239 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkroute            MCP server: 238 tools, structured errors, path policy, profiles
+L4  silkroute            MCP server: 239 tools, structured errors, path policy, profiles
       │
 L3  silkroute-authoring  build_project and its stages, design synthesis, review
       │
@@ -906,6 +906,9 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_models` resolves vendor models in this order: lib_path, then URL, then a URL scraped from supply offers. The `resolve_supply` function is **passed in** from `tools/spice.py:11`, because analysis cannot import parts.
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
+- `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
 - One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
@@ -2010,7 +2013,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 219 decorated tools. `openems.server.register` adds 19 more, for **238 registered tools**. That matches the 238 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 220 decorated tools. `openems.server.register` adds 19 more, for **239 registered tools**. That matches the 239 distinct tools in the 17 groups of `evals/tool_groups.json`.
 
 ---
 
@@ -2179,7 +2182,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
 | tools/parts.py | 24 | tools/mech_3d.py | 8 |
 | tools/signal_integrity.py | 19 | tools/core.py | 7 |
 | em/openems/server.py (register) | 19 | tools/query.py | 7 |
-| tools/fab.py | 18 | tools/spice.py | 5 |
+| tools/fab.py | 18 | tools/spice.py | 6 |
 | tools/analysis.py | 17 | tools/quoting.py | 5 |
 | tools/routing.py | 17 | tools/schematic_circuit.py | 4 |
 | tools/ipc.py | 15 | tools/traceability.py | 3 |

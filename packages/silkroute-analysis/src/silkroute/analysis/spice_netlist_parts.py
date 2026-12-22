@@ -150,6 +150,24 @@ def _line_errors(deck: str, log: str) -> list[str]:
     return out
 
 
+_GAVE_UP = re.compile(r"doAnalyses:\s*(.*)|(?:simulation\(s\)|analysis) aborted", re.IGNORECASE)
+_AT_TIME = re.compile(r"\btime\s*=\s*([-+.\deE]+)")
+
+
+def gave_up(stderr: str) -> list[str]:
+    """What ngspice says when it abandons an analysis part way (#596).
+
+    It prints this on stderr, exits with 0 and writes the points it has, so a run that
+    stopped at a tenth of its time used to come back as a finished one."""
+    said = [m.group(1) for ln in stderr.splitlines() if (m := _GAVE_UP.search(ln))]
+    if not said:
+        return []
+    why = next((s.strip() for s in said if s), "")
+    at = _AT_TIME.search(why)
+    return [f"the analysis stopped at {at.group(1)} s, before its end: {why}" if at else
+            f"the analysis was stopped before its end{': ' + why if why else ''}"]
+
+
 def diagnose_failure(deck: str, stdout: str, stderr: str, returncode: int,
                      scan) -> list[str]:
     """The ``errors`` of a failed run: parts left as placeholders, refused deck
@@ -157,6 +175,7 @@ def diagnose_failure(deck: str, stdout: str, stderr: str, returncode: int,
     marker scanner). With none of those, the tail of the log — never empty."""
     errors = [_placeholder_message(r) for r in placeholder_refs(deck)]
     errors += _line_errors(deck, stderr + "\n" + stdout)
+    errors += gave_up(stderr)
     errors += [e for e in scan(stdout) + scan(stderr)
                if e not in errors and not _ERR_LINE.search(e)]
     if not errors:
@@ -176,6 +195,6 @@ def failure_report(deck: str, run: dict, log_path, scan) -> dict:
 
 
 __all__ = ["diagnose_failure", "exclude_unsimulatable", "exclude_with_netlist_file",
-           "failure_report",
+           "failure_report", "gave_up",
            "part_libraries",
            "placeholder_refs", "sim_role"]

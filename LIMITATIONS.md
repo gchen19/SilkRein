@@ -1385,6 +1385,91 @@ is brittle, and what to revisit.
   `.include` from its operand is not reassembled by the scan, but ngspice does
   not reassemble it either: ngspice-42 stops on it with `Error: .include
   filename missing` (fatal) and reads no file.
+- **`spice_simulate` and `spice_sweep_parameter` return short curves (#596).**
+  A result above 90 kB keeps the lowest and highest sample of each of a few
+  hundred equal spans, so a spike stays and the shape between two extremes is
+  lost: do not integrate, differentiate or Fourier-transform a curve with
+  `curves.reduced: true`. Every point is in the file `artifacts.data` names;
+  `full_data=True` returns all of them up to 2 MB and shortens above that, with
+  a warning. The points of a sweep share the 90 kB; with many points their
+  figures alone can pass it. The library function `simulation.simulate`
+  returns every point, as before.
+  - `ripple_v` and `frequency_hz` read the last half of the run and count the
+    crossings of its middle level. A waveform with two humps a period, or one
+    that carries a slower wave, gives the rate of the crossings. `ripple_v` is the
+    mean over the periods, so one odd period moves it little; `whole_window_v`
+    beside it does not average.
+  - `.meas` results are read from ngspice's log by their printed form.
+- **A run that ngspice gives up is a failure (#596).** "Timestep too small"
+  goes to stderr with exit code 0 and a file that ends early; such a run used
+  to come back as a finished one. `spice_monte_carlo`, `spice_worst_case` and
+  the sweep go through the same check. A deck that used to "pass" this way
+  now returns `ok: false`.
+
+### Comparing candidates (`spice_compare_candidates`, #596)
+
+- **Simulated, not measured.** Nothing here was compared with a bench, with a
+  datasheet's scope picture or with a vendor's own model: this repository
+  holds none. The tests hold the models to hand calculations: buck and boost
+  ripple within 5 %, pulse-skipping frequency within 3 %, efficiency from
+  conduction loss within 0.3 points, an LDO load step within 2 % and an op-amp
+  overshoot within 3 % of their closed forms.
+- **The converter is one textbook circuit**: fixed-frequency peak-current-mode
+  control with a PI loop, an ideal comparator and resistive switches. A part
+  with constant on-time control (given by `on_time_s`), voltage mode,
+  hysteretic or multiphase control has its frequency at this bench's input and
+  output and *not* its transient behaviour. Droop, overshoot and settling
+  follow `crossover_hz`, which datasheets seldom state: left out, it is a
+  tenth of the switching frequency and the figure is `generic`. It can be
+  read back from a datasheet's load-step figure (droop is roughly
+  ΔI / (2π · crossover · Cout)).
+- **`peak_current_limit_a` is the high-side (peak) limit.** Some parts, boosts
+  among them, state a *valley* limit instead; the peak is that plus the
+  ripple current, and the tool cannot tell which of the two it was given.
+- **Fidelity is about the numbers, not the topology.** `from_datasheet` says
+  that no number the figure hangs on was assumed by the tool. That a number
+  came from the datasheet, and at which condition, is the caller's word
+  (`source`); nothing checks it. What each figure is said to hang on is a
+  fixed table, not a sensitivity analysis. Numbers the bench assumed
+  (`bench.…`) are named and do not make a figure generic, because they are the
+  same for every part.
+- **Not modelled:** dead time and body diodes, switching and gate loss unless
+  `switching_charge_c` is given (so efficiency reads high), inductor
+  saturation and core loss, a capacitor's loss of capacitance at DC bias (give
+  `cout_f` as what is left at `vout_v`), input-capacitor and layout
+  inductance, the feedback divider's current, temperature and self-heating,
+  spread-spectrum, minimum-frequency (audio) modes, 100 % duty operation
+  unless `min_off_time_s` is 0,
+  undervoltage lockout, hiccup after an overload. An LDO's noise and PSRR are
+  not computed. Soft start is a linear ramp of the reference. An on-time is
+  never shorter than a fiftieth of the period, whatever `min_on_time_s` says.
+- **Pulse skipping has one form**: each pulse ends at `light_load_peak_a` and
+  the switch then waits for the output to fall. Parts that lower the clock
+  frequency instead, or send fixed bursts, differ in ripple and in rate. At a
+  very low load the pulses are far apart: with fewer than three in the window
+  the low-load figures are left out with a reason, and `settle_s`, `high_s`
+  and `recover_s` make the run longer.
+- **An op-amp is two poles, a slew limit and clamps.** Checked against the
+  limits given: supply span, input common mode (at the non-inverting input),
+  output swing and output current. A limit that was not given is in
+  `not_checked` and in a warning, and is not a pass. Input bias current,
+  noise, CMRR, PSRR, crossover distortion, input-stage phase reversal and
+  output impedance over frequency are not modelled; output swing does not
+  depend on the load.
+- **A vendor model** must be definitions only: a file with `.include`, `.lib`,
+  `.control`, a backquote, a `file=` or a part outside a `.subckt` is refused,
+  so an encrypted model or one split over files does not run. The parts around
+  it (feedback divider, bootstrap capacitor, compensation) must be given in
+  `model.parts`. `EN` is tied to the input by the bench. Its supply ramps from
+  zero, and its figures are read after half of `settle_s` (1 ms unless given):
+  a longer soft start needs a longer `settle_s`, or the row says
+  `no_regulation`. No real vendor model was run in the tests.
+- **Efficiency** takes out the change of the energy in the output capacitor and
+  the inductor. Energy held inside a vendor model is not known; a result above
+  1 by more than 0.2 % is refused, and one within that reads as 1.
+- **Order.** Rows are ranked within one fidelity, figures within 2 % tie, and
+  generic figures are not ranked at all. One bench is one operating point: a
+  part that loses here can win at another input, output or load.
 
 ---
 
