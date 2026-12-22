@@ -11,8 +11,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import fold_reoffer as fr
-from silkroute.schematic.authoring.sch_gd import registry_select as rs
+from silkrein.schematic.authoring.sch_gd import fold_reoffer as fr
+from silkrein.schematic.authoring.sch_gd import registry_select as rs
 
 
 def _build(combo):
@@ -183,12 +183,12 @@ def test_lt8640_gives_up_a_port_name_only_for_a_hard(monkeypatch):
 
     So the pick may drop only these port names, must ship clean in the
     selector lens, and every name it drops must cost a HARD to put back."""
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd import ship_guard
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
-    from silkroute.schematic.authoring.sch_gd.layer3_judgment.detectors import _dropped_port_nets
-    from silkroute.schematic.authoring.sch_gd.verification import golden
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd import ship_guard
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
+    from silkrein.schematic.authoring.sch_gd.layer3_judgment.detectors import _dropped_port_nets
+    from silkrein.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     monkeypatch.setattr(same_ink, "COUNT_ON_DRAWN_LINE", True)
     spec = golden.load_spec("lt8640")
     combo = rs.select_lever_combo_registry(spec, levers=list(rs.LEVERS))   # no memo

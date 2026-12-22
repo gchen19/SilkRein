@@ -65,8 +65,8 @@ class Movie:
 
     # -- layout pieces -------------------------------------------------------
     def header(self, d: ImageDraw.ImageDraw) -> None:
-        d.text((28, 20), "SilkRoute", font=F("b", 24), fill=ACCENT)
-        d.text((28 + d.textlength("SilkRoute ", font=F("b", 24)), 20), "kicad_mcp",
+        d.text((28, 20), "SilkRein", font=F("b", 24), fill=ACCENT)
+        d.text((28 + d.textlength("SilkRein ", font=F("b", 24)), 20), "kicad_mcp",
                font=F("s", 24), fill=INK)
         d.text((W - 28, 26), self.subtitle, font=F("r", 16), fill=MUTED, anchor="ra")
         d.line((28, 64, W - 28, 64), fill=RULE, width=1)
@@ -141,7 +141,7 @@ class Movie:
     def card(self, lines, sub: str | None = None) -> Image.Image:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
-        d.text((W // 2, 150), "SilkRoute", font=F("b", 64), fill=ACCENT, anchor="ma")
+        d.text((W // 2, 150), "SilkRein", font=F("b", 64), fill=ACCENT, anchor="ma")
         y = 290
         for txt, font, col in lines:
             for ln in textwrap.wrap(txt, 64 if font.size < 30 else 44):
@@ -167,7 +167,7 @@ class Movie:
 
     # -- output --------------------------------------------------------------
     def write(self) -> None:
-        tmp = Path(tempfile.mkdtemp(prefix="silkroute-frames-"))
+        tmp = Path(tempfile.mkdtemp(prefix="silkrein-frames-"))
         lst = tmp / "frames.txt"
         with lst.open("w") as fh:
             for i, (im, s) in enumerate(self.frames):
@@ -263,7 +263,7 @@ def blinker() -> Movie:
 
     img = lambda name: Image.open(m.dir / "renders" / name)
     m.hold(m.card([("From one prompt to a fab package", F("b", 42), INK),
-                   ("A 9 V LED blinker, designed, checked and routed through SilkRoute's MCP tools",
+                   ("A 9 V LED blinker, designed, checked and routed through SilkRein's MCP tools",
                     F("r", 25), MUTED)],
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("Make a 9 V LED blinker that flashes about twice a second, with through-hole parts on "

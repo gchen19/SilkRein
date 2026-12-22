@@ -2,7 +2,7 @@
 
 What these hold:
 
-* the request (``silkroute.core.build_stop``): it reaches a build of this process and one
+* the request (``silkrein.core.build_stop``): it reaches a build of this process and one
   of another, only the build it names obeys it, and it leaves no file behind;
 * the search stops at the checks a deadline uses, whoever asked first is named, and a
   build nobody asks to stop is untouched;
@@ -22,9 +22,9 @@ import time
 from pathlib import Path
 
 import pytest
-from silkroute.core import build_status, build_stop
-from silkroute.core.sch_build_error import SchematicBuildError
-from silkroute.schematic.authoring.sch_gd import (
+from silkrein.core import build_status, build_stop
+from silkrein.core.sch_build_error import SchematicBuildError
+from silkrein.schematic.authoring.sch_gd import (
     build_deadline,
     glue,
     registry_rescue,
@@ -32,7 +32,7 @@ from silkroute.schematic.authoring.sch_gd import (
     search_stops,
     stopped_rescue,
 )
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 _TREE = Path(__file__).resolve().parents[1]
 _RC = Path(__file__).parent / "data" / "build_latency_3260" / "rc_filter_masked.json"
@@ -221,7 +221,7 @@ def _build(spec, out: Path, monkeypatch=None, *, stop_when=None) -> tuple[dict, 
     """One MCP build in a thread, asked to stop at the first check where
     ``stop_when(record)`` holds. The check runs in the build's own thread, so the moment
     does not depend on how fast the box is."""
-    from silkroute.server.tools.build_control import stop_build
+    from silkrein.server.tools.build_control import stop_build
 
     from kicad_mcp.tools import authoring
     if stop_when is not None:
@@ -306,8 +306,8 @@ def test_a_stop_before_the_first_pick_is_a_refusal_with_the_board_on_disk(tmp_pa
 @_kicad
 def test_a_stop_with_no_search_left_is_a_complete_build(tmp_path, monkeypatch):
     """A rebuild whose sheet is on record searches nothing."""
-    from silkroute.authoring.authoring import project_builder
-    from silkroute.server.tools.build_control import stop_build
+    from silkrein.authoring.authoring import project_builder
+    from silkrein.server.tools.build_control import stop_build
 
     from kicad_mcp.tools import authoring
     spec = _spec("6k34")
@@ -338,7 +338,7 @@ print("RESULT " + json.dumps({k: res.get(k) for k in ("ok", "stopped_on_request"
 def test_a_build_of_another_process_stops_on_the_issues_board(tmp_path):
     """The 15-part board that takes 15 min and more: asked from here once it has a pick, the
     server process that builds it writes a complete project."""
-    from silkroute.server.tools.build_control import stop_build
+    from silkrein.server.tools.build_control import stop_build
     g0 = Path(__file__).parent / "data" / "build_budget_498" / "g0_node.json"
     out = tmp_path / "g0"
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(

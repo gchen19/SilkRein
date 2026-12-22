@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.schematic.authoring.sch_gd.layer2_templates.usb_front_end
-"""Moved to ``silkroute.schematic.authoring.sch_gd.layer2_templates.usb_front_end``
+# silkrein: alias of silkrein.schematic.authoring.sch_gd.layer2_templates.usb_front_end
+"""Moved to ``silkrein.schematic.authoring.sch_gd.layer2_templates.usb_front_end``
 (SR-3090, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
@@ -8,6 +8,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.schematic.authoring.sch_gd.layer2_templates import usb_front_end as _impl
+from silkrein.schematic.authoring.sch_gd.layer2_templates import usb_front_end as _impl
 
 sys.modules[__name__] = _impl

@@ -9,7 +9,7 @@ does not come near 0 dB at all.
 
 :func:`run_health_misses` is the check every solver-tier gate makes first
 (#257; it started on the two distributed-element gates): the product's own
-gate rule (:func:`silkroute.em.openems.run_health.run_misses` — passivity of
+gate rule (:func:`silkrein.em.openems.run_health.run_misses` — passivity of
 every S-parameter sample the result keeps, a parsed engine log, the
 excitation covered, an energy that did not end at its peak, a tail under
 ``RISING_TAIL_MAX_DB`` = 18 dB) plus a refusal of the verdicts that are no
@@ -28,7 +28,7 @@ solves of the stub notch the tail ran -3.3..+3.0 dB and 7 were flagged
 from __future__ import annotations
 
 #: Engine verdicts that say nothing was measured about the energy tail.
-#: (The product's tuple, :data:`silkroute.em.openems.run_health.NO_EVIDENCE`.)
+#: (The product's tuple, :data:`silkrein.em.openems.run_health.NO_EVIDENCE`.)
 NO_EVIDENCE = ("undersampled", "coverage_unknown", "no_samples", "aborted")
 
 
@@ -37,7 +37,7 @@ def run_health_misses(result: dict, *, resonator: bool = False) -> list[str]:
     run to grade — empty when it is.
 
     Since #257 this is the product's own gate rule,
-    :func:`silkroute.em.openems.run_health.run_misses`: passivity of every
+    :func:`silkrein.em.openems.run_health.run_misses`: passivity of every
     S-parameter sample the result carries (``s_db``, ``s11_db`` / ``s21_db``,
     the mixed-mode blocks, a far-field rig's ``s11_lin``) plus the engine's
     energy trace, refusing the verdicts that measured nothing. Every
@@ -46,7 +46,7 @@ def run_health_misses(result: dict, *, resonator: bool = False) -> list[str]:
     is for a closed cavity read for its poles (``run_cavity_point``): no
     passivity ceiling, the rest stands (``ended_at_peak`` too, since #284).
     """
-    from silkroute.em.openems.run_health import run_misses
+    from silkrein.em.openems.run_health import run_misses
 
     return run_misses(result, refuse_no_evidence=True, resonator=resonator)
 
@@ -62,7 +62,7 @@ def health_record(result: dict) -> dict:
     """The few figures of a run worth printing beside a gate's reading."""
     engine = result.get("engine_health") or {}
     mesh = result.get("mesh") or {}
-    from silkroute.em.openems.run_health import spectrum_db
+    from silkrein.em.openems.run_health import spectrum_db
 
     s_db = spectrum_db(result)
     return {

@@ -1,6 +1,6 @@
 """``.github/version_ratchet.py`` and ``release_manifest`` (SR-3086, epic SR-3084).
 
-Every ``silkroute-*`` package has its own version; the ``silkroute`` bundle is
+Every ``silkrein-*`` package has its own version; the ``silkrein`` bundle is
 the release version and bumps whenever a package bumps, by at least as much
 (``packages/VERSIONING.md``). These cases pin the bump arithmetic, the per-tree
 rules (pins, ranges, layer edges, kicad-mcp), and that the real repo passes.
@@ -48,11 +48,11 @@ def _write(root: Path, pkgs: dict[str, tuple[str, list[str]]], legacy: str = "0.
     return root
 
 
-def _good(core="0.1.0", em="0.1.0", bundle="0.1.0", em_dep="silkroute-core ~= 0.1.0"):
+def _good(core="0.1.0", em="0.1.0", bundle="0.1.0", em_dep="silkrein-core ~= 0.1.0"):
     return {
-        "silkroute-core": (core, []),
-        "silkroute-em": (em, [em_dep]),
-        "silkroute": (bundle, [f"silkroute-core == {core}", f"silkroute-em == {em}"]),
+        "silkrein-core": (core, []),
+        "silkrein-em": (em, [em_dep]),
+        "silkrein": (bundle, [f"silkrein-core == {core}", f"silkrein-em == {em}"]),
     }
 
 
@@ -88,29 +88,29 @@ def test_a_consistent_tree_passes(vr, tmp_path):
 
 def test_a_stale_bundle_pin_fails(vr, tmp_path):
     pkgs = _good()
-    pkgs["silkroute-core"] = ("0.1.1", [])                 # bundle still pins 0.1.0
+    pkgs["silkrein-core"] = ("0.1.1", [])                 # bundle still pins 0.1.0
     fails = _tree_fails(vr, _write(tmp_path, pkgs))
-    assert any("pins `silkroute-core == 0.1.0`" in f for f in fails)
+    assert any("pins `silkrein-core == 0.1.0`" in f for f in fails)
 
 
 def test_an_unpinned_package_fails(vr, tmp_path):
     pkgs = _good()
-    pkgs["silkroute-route"] = ("0.1.0", ["silkroute-core ~= 0.1.0"])
+    pkgs["silkrein-route"] = ("0.1.0", ["silkrein-core ~= 0.1.0"])
     fails = _tree_fails(vr, _write(tmp_path, pkgs))
-    assert any("does not pin `silkroute-route`" in f for f in fails)
+    assert any("does not pin `silkrein-route`" in f for f in fails)
 
 
 def test_a_dependency_against_the_layers_fails(vr, tmp_path):
     pkgs = _good()
-    pkgs["silkroute-core"] = ("0.1.0", ["silkroute-em ~= 0.1.0"])
+    pkgs["silkrein-core"] = ("0.1.0", ["silkrein-em ~= 0.1.0"])
     fails = _tree_fails(vr, _write(tmp_path, pkgs))
-    assert any("`silkroute-core` may not depend on `silkroute-em`" in f for f in fails)
+    assert any("`silkrein-core` may not depend on `silkrein-em`" in f for f in fails)
 
 
 def test_a_range_that_misses_the_dependency_fails(vr, tmp_path):
-    pkgs = _good(core="0.2.0", em_dep="silkroute-core ~= 0.1.0")
+    pkgs = _good(core="0.2.0", em_dep="silkrein-core ~= 0.1.0")
     fails = _tree_fails(vr, _write(tmp_path, pkgs, legacy="0.1.0"))
-    assert any("does not admit silkroute-core 0.2.0" in f for f in fails)
+    assert any("does not admit silkrein-core 0.2.0" in f for f in fails)
 
 
 def test_kicad_mcp_must_carry_the_release_version(vr, tmp_path):
@@ -173,8 +173,8 @@ def test_release_manifest_reads_the_checkout():
     m = release_manifest.manifest()
     assert m["source"] == "checkout"
     assert m["release"] and m["release"] == m["legacy"]["kicad-mcp"]
-    assert "silkroute-core" in m["packages"]
-    assert all(n.startswith("silkroute-") for n in m["packages"])
+    assert "silkrein-core" in m["packages"]
+    assert all(n.startswith("silkrein-") for n in m["packages"])
 
 
 def test_release_manifest_without_a_checkout_falls_back(tmp_path):

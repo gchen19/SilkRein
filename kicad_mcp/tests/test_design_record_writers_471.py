@@ -14,10 +14,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.analysis import design_records as dr
-from silkroute.core.cli import KiCadCli
-from silkroute.server import design_record_writers as writers
-from silkroute.server.tools import (
+from silkrein.analysis import design_records as dr
+from silkrein.core.cli import KiCadCli
+from silkrein.server import design_record_writers as writers
+from silkrein.server.tools import (
     analysis,
     authoring,
     core,
@@ -30,7 +30,7 @@ from silkroute.server.tools import (
     synthesis,
     traceability,
 )
-from silkroute.server.tools import design_records as tools
+from silkrein.server.tools import design_records as tools
 
 from ._isolation_two_domain_snapshot import two_domain_spec
 from .test_antenna_rules import _board as antenna_board
@@ -288,7 +288,7 @@ def test_a_router_that_left_no_board_records_none(demo, monkeypatch):
 
 @needs_kicad
 def test_route_feedback_records_an_improved_board_and_nothing_otherwise(demo, monkeypatch):
-    from silkroute.layout.authoring.pcb import route_feedback
+    from silkrein.layout.authoring.pcb import route_feedback
     moved = demo.home / "demo.route_refined.kicad_pcb"
 
     class _Result:
@@ -540,8 +540,8 @@ def test_the_antenna_gate_verdict_is_recorded(tmp_path):
 
 
 def test_the_server_registers_the_wrapped_gate():
-    from silkroute.server import server  # noqa: F401  (registers the openEMS tools)
-    from silkroute.server.mcp_app import mcp
+    from silkrein.server import server  # noqa: F401  (registers the openEMS tools)
+    from silkrein.server.mcp_app import mcp
     fn = mcp._tool_manager.get_tool("openems_antenna_gate").fn
     chain = []
     while fn is not None:

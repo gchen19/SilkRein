@@ -48,7 +48,7 @@ async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     renders = OUT / "renders"
     renders.mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     proj = work / "blinker"
     async with Recorder(OUT, work) as r:
         t = await r.call("synthesize_from_template",

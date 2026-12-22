@@ -50,8 +50,8 @@ def _bq_d1() -> LayoutRecipe:
     (side_hint) mechanism specifically must opt out of intent, which replaces those
     anchors with centroid-relative offset anchors (the tps25810/tps61235 opt-out)."""
     lib = (Path(__file__).parent.parent
-           / ("../packages/silkroute-layout/src/"
-              "silkroute/layout/authoring/recipes/library/bq25622.json"))
+           / ("../packages/silkrein-layout/src/"
+              "silkrein/layout/authoring/recipes/library/bq25622.json"))
     rec = json.loads(lib.read_text())
     for k in ("intent_ref", "gold_ref", "intent_gap_mm"):
         rec.pop(k, None)
@@ -120,8 +120,8 @@ def test_compile_recipes_anchors_and_flags():
 
 def test_compile_recipes_source_resolution():
     lib_json = (Path(__file__).parent.parent
-                / ("../packages/silkroute-layout/src/"
-                   "silkroute/layout/authoring/recipes/library/bq25622.json"))
+                / ("../packages/silkrein-layout/src/"
+                   "silkrein/layout/authoring/recipes/library/bq25622.json"))
     by_name = compile_recipes(_circ(), ["bq25622"])                       # library name
     by_obj = compile_recipes(_circ(), [library_recipe("bq25622")])        # object
     by_dict = compile_recipes(                                            # dict

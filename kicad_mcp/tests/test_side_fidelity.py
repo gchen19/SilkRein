@@ -230,8 +230,8 @@ def test_impossible_side_hint_downgraded_to_warning():
     edges; it cannot teleport a pin). A diagonal toward the edge (NW) is kept."""
     import json
     from pathlib import Path as P
-    src = P(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                    "silkroute/layout/authoring/recipes/library/"
+    src = P(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                    "silkrein/layout/authoring/recipes/library/"
                                     "tps25810.json")
     tps25810._register()
     circ = parse_spec(tps25810._spec(), strict=True)

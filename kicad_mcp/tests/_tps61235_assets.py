@@ -8,7 +8,7 @@ own generators make instead, from TI's datasheet SLVSCK4A (Sep 2015, rev. May
 * ``footprints.pretty/RWL0009A.kicad_mod``: :func:`vqfn_hr9_rwl0009a`, the
   land pattern of drawing 4221609/A (section 13, "EXAMPLE BOARD LAYOUT");
 * ``TPS61235PRWLR.kicad_sym``: :func:`symbol` through the repository's
-  symbol writer (``silkroute.parts.symbols.generators``), from the section 6
+  symbol writer (``silkrein.parts.symbols.generators``), from the section 6
   "Pin Functions" table typed in by hand, in the explicit pin layout of
   :data:`PIN_LAYOUT`.
 
@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-import kicad_mcp  # noqa: F401  (puts packages/ on sys.path before silkroute imports)
+import kicad_mcp  # noqa: F401  (puts packages/ on sys.path before silkrein imports)
 
 DATASET = Path(__file__).parent / "datasets" / "phase17_tps61235"
 FOOTPRINT_FILE = DATASET / "footprints.pretty" / "RWL0009A.kicad_mod"
@@ -86,9 +86,9 @@ class AssetError(RuntimeError):
 def symbol():
     """The TPS61235PRWLR :class:`Symbol`: :data:`PIN_TABLE` laid out per
     :data:`PIN_LAYOUT`. Pins are in number order, as the schematic lists them."""
-    from silkroute.parts.extraction.symbol_build import default_properties
-    from silkroute.parts.symbols.generators import Symbol
-    from silkroute.parts.symbols.layout import LaidOutPin, SymbolLayout
+    from silkrein.parts.extraction.symbol_build import default_properties
+    from silkrein.parts.symbols.generators import Symbol
+    from silkrein.parts.symbols.layout import LaidOutPin, SymbolLayout
 
     pins = []
     for number, name, etype in sorted(PIN_TABLE, key=lambda p: int(p[0])):
@@ -114,7 +114,7 @@ def symbol_findable() -> Iterator[None]:
     copied it into ``~/.local/share/kicad_mcp/symbols``: CI's environment step
     does, a clean machine has no such copy (#621). This puts the dataset folder
     ahead of the other symbol roots, so the committed file is the one read."""
-    from silkroute.parts.authoring import symbol_lib
+    from silkrein.parts.authoring import symbol_lib
 
     roots = symbol_lib._fixed_stock_library_roots
     with pytest.MonkeyPatch.context() as mp:
@@ -125,10 +125,10 @@ def symbol_findable() -> Iterator[None]:
 def generate(out_dir: Path) -> tuple[Path, Path]:
     """Write ``footprints.pretty/RWL0009A.kicad_mod`` and
     ``TPS61235PRWLR.kicad_sym`` under ``out_dir``; return both paths."""
-    from silkroute.parts.footprints.land_patterns_ti import vqfn_hr9_rwl0009a
-    from silkroute.parts.footprints.library import save_current_format
-    from silkroute.parts.symbols.generators import write_symbol_library
-    from silkroute.parts.symbols.layout import PIN_LENGTH
+    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr9_rwl0009a
+    from silkrein.parts.footprints.library import save_current_format
+    from silkrein.parts.symbols.generators import write_symbol_library
+    from silkrein.parts.symbols.layout import PIN_LENGTH
 
     out_dir = Path(out_dir)
     fp_path, notes = save_current_format(

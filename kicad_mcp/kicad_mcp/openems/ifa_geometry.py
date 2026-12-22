@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.em.openems.ifa_geometry
-"""Moved to ``silkroute.em.openems.ifa_geometry`` (SR-3088, epic SR-3084).
+# silkrein: alias of silkrein.em.openems.ifa_geometry
+"""Moved to ``silkrein.em.openems.ifa_geometry`` (SR-3088, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.em.openems import ifa_geometry as _impl
+from silkrein.em.openems import ifa_geometry as _impl
 
 sys.modules[__name__] = _impl

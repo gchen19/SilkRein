@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 from mcp.server.fastmcp import FastMCP
-from silkroute.server.tool_descriptions import as_sent, dedent_registered
+from silkrein.server.tool_descriptions import as_sent, dedent_registered
 
 _SCRIPT = Path(__file__).resolve().parents[2] / ".github" / "docstring_ratchet.py"
 _spec = importlib.util.spec_from_file_location("docstring_ratchet", _SCRIPT)

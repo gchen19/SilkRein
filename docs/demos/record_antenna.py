@@ -49,7 +49,7 @@ async def attempt(r: Recorder, work: Path, label: str, extra: dict) -> dict:
 async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "renders").mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     async with Recorder(OUT, work) as r:
         await r.call("openems_status", {})
         await r.call("openems_antenna_setup_check", {

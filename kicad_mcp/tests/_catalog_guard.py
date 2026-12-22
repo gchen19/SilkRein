@@ -22,7 +22,7 @@ import pytest
 
 #: Path of a file to append one JSON line per module that changed a table,
 #: library footprints included, instead of failing it: how to measure a suite.
-LOG_ENV = "SILKROUTE_CATALOG_GUARD_LOG"
+LOG_ENV = "SILKREIN_CATALOG_GUARD_LOG"
 
 
 class Tables(NamedTuple):
@@ -31,7 +31,7 @@ class Tables(NamedTuple):
 
 
 def _live() -> Tables:
-    from silkroute.parts.authoring.pcb.footprint_registry import (
+    from silkrein.parts.authoring.pcb.footprint_registry import (
         DEFAULT_SYMBOL_FOR_FOOTPRINT,
         FOOTPRINT_CATALOG,
     )
@@ -39,7 +39,7 @@ def _live() -> Tables:
 
 
 def _is_library(entry: object) -> bool:
-    from silkroute.parts.authoring.library_footprint import _FromFile
+    from silkrein.parts.authoring.library_footprint import _FromFile
     return isinstance(entry, _FromFile)
 
 

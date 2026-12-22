@@ -10,11 +10,11 @@ import json
 import shutil
 
 import pytest
-from silkroute.authoring.authoring import project_builder
-from silkroute.authoring.authoring.no_connect_gate import no_connect_pin_rows
-from silkroute.authoring.authoring.sch_refusals import refusal_result
-from silkroute.authoring.authoring.spec_check import check_spec
-from silkroute.core.sch_build_error import SchematicBuildError
+from silkrein.authoring.authoring import project_builder
+from silkrein.authoring.authoring.no_connect_gate import no_connect_pin_rows
+from silkrein.authoring.authoring.sch_refusals import refusal_result
+from silkrein.authoring.authoring.spec_check import check_spec
+from silkrein.core.sch_build_error import SchematicBuildError
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb_writer import parse_spec

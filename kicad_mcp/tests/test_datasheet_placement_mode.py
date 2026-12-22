@@ -29,7 +29,7 @@ from tests.conftest import seeded_footprints
 
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
 LIBRARY = (Path(__file__).parents[1]
-           / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library")
+           / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library")
 
 _MODES = {"intent_ref", "datasheet_ref", "side_hint"}
 

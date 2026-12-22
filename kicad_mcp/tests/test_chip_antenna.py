@@ -379,7 +379,7 @@ def test_the_calibration_record_carries_what_the_run_health_rule_reads(tmp_path)
     sweep — so the #257 gate read an empty record on a solve that had run. It
     now carries the best solve's ``engine_health`` (log path dropped: a machine
     path) and graded ``s11`` block, and grades exactly as that solve does."""
-    from silkroute.em.openems.run_health import run_misses
+    from silkrein.em.openems.run_health import run_misses
 
     from tests._fdtd_gate_health import run_health_misses
 

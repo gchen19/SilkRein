@@ -149,8 +149,8 @@ def test_a_refill_is_a_no_op_on_the_counterpoise(tmp_path):
     min_thickness / 2 and moves the sides 0.5 µm). The pre-fix ground read
     1200.0 → 1150.4328 mm², a 4.1 % cut."""
     pytest.importorskip("gerbonara")
-    from silkroute.core.cli import KiCadCli
-    from silkroute.core.zone_refill import (
+    from silkrein.core.cli import KiCadCli
+    from silkrein.core.zone_refill import (
         AREA_TOL_MM2,
         AREA_TOL_REL,
         EXTENT_TOL_MM,

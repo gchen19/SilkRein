@@ -30,7 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch import port_direction as pd
+from silkrein.schematic.authoring.sch import port_direction as pd
 
 from kicad_mcp.authoring import build_project, describe_net, parse_spec
 from kicad_mcp.cli import KiCadCli

@@ -93,8 +93,8 @@ def _tps25810():
     from . import test_tps25810_genuine as t25
     t25._register()
     spec = json.loads((_FIX / "tps25810" / "spec.json").read_text())
-    rec = json.loads((Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                                      "silkroute/layout/authoring/recipes")
+    rec = json.loads((Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                                      "silkrein/layout/authoring/recipes")
                       / "library" / "tps25810.json").read_text())
     circ = parse_spec(spec, strict=True)
     return circ, compile_recipes(circ, [rec], hard_anchors=True).constraints

@@ -1,0 +1,293 @@
+"""Distributor / assembler BOM variants and a column-map BOM (issue #470).
+
+``export_fab_package(bom_variants=[...])`` writes the ``raw`` / ``jlcpcb`` /
+``lcsc`` BOMs straight from ``kicad-cli sch export bom``. The variants here
+need more than a column rename — a quantity per line, a distributor part
+number read from one of several property spellings, a report of the cells
+that came out empty — so they are written from ONE wide kicad-cli export
+(same ``--exclude-dnp`` as the existing vendor variants, so the same parts
+are left out) and re-shaped in Python:
+
+- ``digikey`` → ``bom.digikey.csv`` (DigiKey BOM Manager upload)
+- ``mouser``  → ``bom.mouser.csv``  (Mouser BOM tool upload)
+- ``pcbway``  → ``bom.pcbway.csv``  (PCBWay assembly BOM)
+- ``generic`` → ``bom.generic.csv``, columns from the caller's ``bom_columns``
+
+**Formats.** The vendors' sites were not reachable when these were written
+(#470), so no column header below has been checked against a published
+template; each spec carries ``format_checked: False`` and the report says so.
+The headers are the vendors' own field names as commonly written; DigiKey's
+and Mouser's upload tools map columns on upload, and ``generic`` covers any
+template that disagrees without a code change.
+
+**Unfilled cells.** Each variant names its ``required`` columns; a row with
+one of them empty is listed in the report (``unfilled``: refs, MPN, missing
+headers) and summarised in a warning, never written silently. A column empty on every
+line is listed in ``empty_columns`` and warned about too. ``generic``'s
+sources are resolved against the schematic's fields, any case, and one that
+matches none is refused (:mod:`silkrein.fab.fab_bom_columns`).
+
+**Distributor numbers** are read from symbol properties. No SilkRein stage
+writes them yet, so these names are a convention: ``DigiKey`` (also
+``DigiKey_PN``, ``Digi-Key_PN``, ``DigiKey Part Number``, ``Digi-Key Part
+Number``) and ``Mouser`` (also ``Mouser_PN``, ``Mouser Part Number``); the
+first non-empty one wins.
+"""
+from __future__ import annotations
+
+import csv
+import tempfile
+from pathlib import Path
+
+from silkrein.core.cli import KiCadCli
+from silkrein.fab import fab_bom_columns
+
+# Logical source field → the symbol properties read for it, first non-empty wins.
+_ALIASES: dict[str, tuple[str, ...]] = {
+    "Reference": ("Reference",),
+    "Value": ("Value",),
+    "Footprint": ("Footprint",),
+    "Manufacturer": ("Manufacturer",),
+    "MPN": ("MPN",),
+    "LCSC": ("LCSC",),
+    "Description": ("Description",),
+    "Datasheet": ("Datasheet",),
+    "DigiKey": ("DigiKey", "DigiKey_PN", "Digi-Key_PN", "DigiKey Part Number",
+                "Digi-Key Part Number"),
+    "Mouser": ("Mouser", "Mouser_PN", "Mouser Part Number"),
+}
+# Fields computed per BOM line rather than read from a property.
+_DERIVED = ("Quantity", "Item", "Package")
+# Always exported: kicad-cli groups only on exported fields, and these are
+# what makes two symbols the same BOM line.
+_BASE = ("Reference", "Value", "Footprint", "MPN")
+
+_NOT_CHECKED = ("not checked against the vendor's published template — "
+                "the vendor site was not reachable when this was written")
+
+VARIANTS: dict[str, dict] = {
+    "digikey": {
+        "filename": "bom.digikey.csv",
+        "columns": (
+            ("Quantity", "Quantity"),
+            ("Digi-Key Part Number", "DigiKey"),
+            ("Manufacturer Part Number", "MPN"),
+            ("Manufacturer", "Manufacturer"),
+            ("Reference Designator", "Reference"),
+            ("Customer Reference", "Value"),
+        ),
+        "required": ("Digi-Key Part Number", "Manufacturer Part Number"),
+        "format_checked": False,
+        "format_note": _NOT_CHECKED,
+    },
+    "mouser": {
+        "filename": "bom.mouser.csv",
+        "columns": (
+            ("Mouser Part Number", "Mouser"),
+            ("Manufacturer Part Number", "MPN"),
+            ("Manufacturer", "Manufacturer"),
+            ("Quantity", "Quantity"),
+            ("Reference Designator", "Reference"),
+            ("Description", "Value"),
+        ),
+        "required": ("Mouser Part Number", "Manufacturer Part Number"),
+        "format_checked": False,
+        "format_note": _NOT_CHECKED,
+    },
+    "pcbway": {
+        "filename": "bom.pcbway.csv",
+        "columns": (
+            ("Item #", "Item"),
+            ("Designator", "Reference"),
+            ("Qty", "Quantity"),
+            ("Manufacturer", "Manufacturer"),
+            ("Mfg Part #", "MPN"),
+            ("Description / Value", "Value"),
+            ("Package/Footprint", "Package"),
+        ),
+        "required": ("Mfg Part #", "Manufacturer"),
+        "format_checked": False,
+        "format_note": _NOT_CHECKED,
+    },
+    "generic": {
+        "filename": "bom.generic.csv",
+        "columns": None,            # from the call's ``bom_columns``
+        "required": None,           # every mapped column
+        "format_checked": None,     # the caller's format, not a vendor's
+        "format_note": "columns from the bom_columns argument",
+    },
+}
+
+
+def parse_columns(bom_columns) -> list[tuple[str, str]]:
+    """``{"Header": "field", ...}`` or ``[["Header", "field"], ...]`` → pairs.
+
+    ``field`` is a logical field (``Reference``, ``Quantity``, ``Item``,
+    ``Value``, ``Footprint``, ``Package``, ``Manufacturer``, ``MPN``,
+    ``LCSC``, ``DigiKey``, ``Mouser``, ``Description``, ``Datasheet``) or any
+    other symbol property name. Sources are resolved later, against the
+    schematic (:func:`silkrein.fab.fab_bom_columns.resolve_columns`). Raises ``ValueError`` on an
+    empty map, a non-string entry or a repeated header.
+    """
+    if isinstance(bom_columns, dict):
+        pairs = list(bom_columns.items())
+    elif isinstance(bom_columns, (list, tuple)):
+        pairs = [tuple(p) if isinstance(p, (list, tuple)) else (p,) for p in bom_columns]
+    else:
+        msg = "bom_columns must be a {header: field} dict or a list of [header, field] pairs"
+        raise TypeError(msg)
+    if not pairs:
+        msg = "bom_columns is empty"
+        raise ValueError(msg)
+    out: list[tuple[str, str]] = []
+    for p in pairs:
+        if len(p) != 2 or not all(isinstance(x, str) and x.strip() for x in p):
+            msg = f"bom_columns entry {p!r} is not a [header, field] pair of non-empty strings"
+            raise ValueError(msg)
+        out.append((p[0], p[1].strip()))
+    headers = [h for h, _ in out]
+    if len(set(headers)) != len(headers):
+        msg = f"bom_columns repeats a header: {headers}"
+        raise ValueError(msg)
+    return out
+
+
+def _source_props(columns: list[tuple[str, str]]) -> list[str]:
+    """Every symbol property the wide export must carry for ``columns``."""
+    props: list[str] = list(_BASE)
+    for _, field in columns:
+        if field in _DERIVED:
+            names = _ALIASES["Footprint"] if field == "Package" else ()
+        else:
+            names = _ALIASES.get(field, (field,))
+        props += [n for n in names if n not in props]
+    return props
+
+
+def _wide_rows(cli: KiCadCli, sch: Path, props: list[str]) -> list[dict]:
+    """One kicad-cli BOM export with every needed property, DNP left out.
+
+    Symbols are grouped on EVERY exported property but the reference, so a
+    line never hides two parts whose distributor numbers differ."""
+    with tempfile.TemporaryDirectory(prefix="silkrein_bom_") as tmp:
+        wide = Path(tmp) / "wide.csv"
+        res = cli._run(
+            "sch", "export", "bom", str(sch), "-o", str(wide),
+            "--fields", ",".join(props), "--labels", ",".join(props),
+            "--group-by", ",".join(p for p in props if p != "Reference"),
+            "--exclude-dnp",
+            "--ref-range-delimiter", "",
+        )
+        if not res.ok or not wide.is_file():
+            msg = f"kicad-cli sch export bom failed: {(res.stderr or res.stdout or '').strip()}"
+            raise RuntimeError(msg)
+        with wide.open(newline="", encoding="utf-8-sig") as fh:
+            return list(csv.DictReader(fh))
+
+
+def _cell(row: dict, field: str, item: int) -> str:
+    refs = [r.strip() for r in (row.get("Reference") or "").split(",") if r.strip()]
+    if field == "Quantity":
+        return str(len(refs))
+    if field == "Item":
+        return str(item)
+    if field == "Reference":
+        return ",".join(refs)
+    if field == "Package":
+        return (row.get("Footprint") or "").split(":")[-1].strip()
+    for name in _ALIASES.get(field, (field,)):
+        val = (row.get(name) or "").strip()
+        if val:
+            return val
+    return ""
+
+
+def write_variant(rows: list[dict], variant: str, out_dir: Path,
+                  columns: list[tuple[str, str]] | None = None) -> dict:
+    """Write one variant's CSV from the wide rows; return its report."""
+    spec = VARIANTS[variant]
+    cols = list(spec["columns"] or columns or ())
+    required = spec["required"] or tuple(h for h, _ in cols)
+    path = Path(out_dir) / spec["filename"]
+    unfilled: list[dict] = []
+    written: list[list[str]] = []
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow([h for h, _ in cols])
+        for i, row in enumerate(rows, start=1):
+            cells = [_cell(row, f, i) for _, f in cols]
+            w.writerow(cells)
+            written.append(cells)
+            missing = [h for (h, _), c in zip(cols, cells, strict=True)
+                       if h in required and not c]
+            if missing:
+                unfilled.append({"refs": _cell(row, "Reference", i).split(","),
+                                 "mpn": _cell(row, "MPN", i) or None,
+                                 "missing": missing})
+    return {
+        "file": spec["filename"], "rows": len(rows),
+        "columns": [{"header": h, "field": f} for h, f in cols],
+        "required": list(required), "unfilled": unfilled,
+        "empty_columns": fab_bom_columns.empty_columns([h for h, _ in cols], written),
+        "format_checked": spec["format_checked"], "format_note": spec["format_note"],
+    }
+
+
+def _warning(variant: str, rep: dict) -> str:
+    shown = "; ".join(f"{','.join(u['refs'])}: {', '.join(u['missing'])}"
+                      for u in rep["unfilled"][:6])
+    more = f"; +{len(rep['unfilled']) - 6} more" if len(rep["unfilled"]) > 6 else ""
+    return (f"{rep['file']}: {len(rep['unfilled'])} of {rep['rows']} line(s) have an "
+            f"empty required column ({shown}{more}) — see bom_reports[{variant!r}]")
+
+
+def _generic_columns(bom_columns, sch: Path) -> list[tuple[str, str]]:
+    """``bom_columns`` parsed, each source resolved against ``sch``'s fields
+    (:mod:`silkrein.fab.fab_bom_columns`)."""
+    logical = [*_ALIASES, *_DERIVED]
+    fields = fab_bom_columns.schematic_fields(sch)
+    return fab_bom_columns.resolve_columns(parse_columns(bom_columns), logical, fields)
+
+
+def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str],
+                    bom_columns=None) -> dict:
+    """Write each requested variant of :data:`VARIANTS` into ``out_dir``.
+
+    Returns ``{"files": [Path], "reports": {variant: report}, "warnings": [...],
+    "errors": [...]}``. A bad ``bom_columns`` or a failed kicad-cli run is an
+    error and writes nothing; empty required cells are warnings.
+    """
+    out: dict = {"files": [], "reports": {}, "warnings": [], "errors": []}
+    wanted = [v for v in dict.fromkeys(variants) if v in VARIANTS]
+    columns = None
+    if "generic" in wanted:
+        if bom_columns is None:
+            out["errors"].append("bom_variants 'generic' needs bom_columns "
+                                 "({header: field}); bom.generic.csv not written")
+            wanted.remove("generic")
+        else:
+            try:
+                columns = _generic_columns(bom_columns, sch)
+            except (TypeError, ValueError) as exc:
+                out["errors"].append(f"bom_columns: {exc}; bom.generic.csv not written")
+                wanted.remove("generic")
+    elif bom_columns is not None:
+        out["warnings"].append("bom_columns has no effect without the 'generic' BOM variant")
+    if not wanted:
+        return out
+    every = [c for v in wanted for c in (VARIANTS[v]["columns"] or columns)]
+    try:
+        rows = _wide_rows(cli, sch, _source_props(every))
+    except RuntimeError as exc:
+        out["errors"].append(f"export_bom[{','.join(wanted)}]: {exc}")
+        return out
+    for v in wanted:
+        rep = write_variant(rows, v, out_dir, columns)
+        out["reports"][v] = rep
+        out["files"].append(Path(out_dir) / rep["file"])
+        if rep["unfilled"]:
+            out["warnings"].append(_warning(v, rep))
+        if rep["empty_columns"]:
+            out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
+                                   f"{', '.join(rep['empty_columns'])}")
+    return out

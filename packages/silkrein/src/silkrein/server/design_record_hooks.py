@@ -1,0 +1,197 @@
+"""How the tools that write a record keep its index entry (#471).
+
+``build_project`` and ``verify`` are here, the other writers in
+``design_record_writers``; ``design/design_record_index_471.md`` lists the few that are not
+wired.
+
+An index that cannot be written never fails the tool: the work is done and the files are
+there. The result then says ``design_records: {recorded: false, reason}``, and
+``check_design_records`` reports the drift.
+"""
+from __future__ import annotations
+
+import functools
+import inspect
+import re
+from collections.abc import Callable
+from pathlib import Path
+
+from silkrein.analysis import design_records as dr
+from silkrein.analysis.traceability import design_inputs
+from silkrein.core.workspace import confine, workspace_root
+
+KEY = "design_records"
+
+
+def cleared(project: dr.Project) -> dr.Project:
+    """``project``, once it and every file its index names are inside the workspace root
+    (when one is set). An index, a trace and an origin record are files anyone can edit."""
+    if workspace_root() is not None:
+        confine(project.home)
+        for path in dr.referenced_files(project):
+            confine(path)
+    return project
+
+
+def _not_recorded(exc: Exception) -> dict:
+    return {"recorded": False, "reason": f"{type(exc).__name__}: {exc}"}
+
+
+# --- build_project ----------------------------------------------------------------
+
+def _fab_profile(project: dr.Project, spec: dict, before: dict, tool: str) -> list[dict]:
+    """The fab profile the spec's board names, resolved as the build resolves it. A spec
+    that names none gets an entry only to replace one that did."""
+    from silkrein.core.authoring.board_spec_fabs import get_fab_profile
+    board = spec.get("board")
+    name = board.get("fab_profile") if isinstance(board, dict) else None
+    if not name:
+        if before["fab_profile"]["indexed"] is None:
+            return []
+        return [dr.entry(project, "fab_profile", path=None, written_by=tool, value=None)]
+    key = get_fab_profile(name, layers=board.get("layers", 2)).key
+    return [dr.entry(project, "fab_profile", path=None, written_by=tool, value=key,
+                     sha256=dr.fab_profile_sha256(key))]
+
+
+def _locks(files: dict) -> dict[str, str]:
+    """``{record: path}`` of the lock, or of each sub-sheet's."""
+    out = {"lock": files.get("lock")}
+    for sub in files.get("sub_sheets") or ():
+        path = sub.get("lock")
+        if path:
+            sheet = Path(path).name.partition(".")[0]
+            out["lock." + re.sub(r"[^A-Za-z0-9_-]", "_", sheet)] = path
+    return {k: v for k, v in out.items() if v}
+
+
+def sheet_record(project: dr.Project, path: Path) -> str:
+    """The record a sheet file is: ``schematic``, or ``schematic.<sheet>`` below the root."""
+    if path.resolve() == project.conventional("schematic").resolve():
+        return "schematic"
+    return "schematic." + re.sub(r"[^A-Za-z0-9_-]", "_", path.name.partition(".")[0])
+
+
+def _sheets(project: dr.Project, files: dict) -> dict[str, str]:
+    """``{record: path}`` of every sheet the build left. Always recorded, not only once
+    somebody edited one: the build is what writes a sheet most often, and without its entry
+    an edit by hand would show nowhere until ERC had graded the sheet."""
+    paths = [files.get("sch"), *(sub.get("path") for sub in files.get("sub_sheets") or ())]
+    return {sheet_record(project, Path(p)): p for p in paths if p}
+
+
+def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
+                   before: dict) -> list[dict]:
+    tool, files = "build_project", result["files"]
+    kept = (dr.read_index(project)[0].get("spec") or {}).get("path")
+    out = [dr.entry(project, "spec", written_by=tool, sha256=spec_sha,
+                    path=project.resolve(kept) if kept else None)]
+    out += _fab_profile(project, spec, before, tool)
+    written = {"project_rules": files.get("pro"), "custom_rules": files.get("dru"),
+               **_locks(files), **_sheets(project, files)}
+    out += [dr.entry(project, name, path=path, written_by=tool)
+            for name, path in written.items() if path and Path(path).is_file()]
+    out.append(dr.entry(
+        project, "build", path=(result.get("full_report") or {}).get("result"),
+        written_by=tool,
+        outcome={"ok": bool(result.get("ok")), "warnings": len(result.get("warnings") or ())},
+        computed_from={"records": {"spec": spec_sha,
+                                   "constraints": before["constraints"]["on_disk"]}}))
+    return out
+
+
+def _start_build(call: dict) -> tuple:
+    project = cleared(dr.Project(Path(call["out_dir"]), call["project_name"]))
+    return project, dr.spec_sha256(call["spec"]), dr.snapshot(project)
+
+
+def _finish_build(call: dict, started: tuple, result: dict) -> dict:
+    project, spec_sha, before = started
+    entries = _build_entries(project, call["spec"], spec_sha, result, before)
+    return dr.record_run(project, entries, before, "build_project")
+
+
+def indexes_build(tool: Callable) -> Callable:
+    """Wrap the ``build_project`` tool: index what it wrote. The spec, the constraints and
+    the old hashes are taken before the build, so an edit made while it runs shows as
+    one. A build that left no project file indexes nothing."""
+    signature = inspect.signature(tool)
+
+    @functools.wraps(tool)
+    def wrapped(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        call = bound.arguments
+        started, why = None, None
+        try:
+            started = _start_build(call)
+        except (OSError, ValueError) as exc:
+            why = _not_recorded(exc)
+        result = tool(*args, **kwargs)
+        if not isinstance(result, dict) or not (result.get("files") or {}).get("pro"):
+            return result
+        try:
+            result[KEY] = why or _finish_build(call, started, result)
+        except (OSError, ValueError) as exc:
+            result[KEY] = _not_recorded(exc)
+        return result
+
+    return wrapped
+
+
+# --- verify -----------------------------------------------------------------------
+
+class VerifyRun:
+    """One ``verify`` call. The design is hashed at construction, before kicad-cli reads
+    it. Only a project that has an index is recorded: verifying a board somebody else
+    drew starts none, and leaves the result as it was."""
+
+    def __init__(self, project_path: str, sch: Path | None, pcb: Path | None):
+        self.why: dict | None = None
+        self.design: dict[str, dict | None] = {}
+        self.project = dr.project_of(project_path)
+        self.indexed = self.project.index.is_dir()
+        if not self.indexed:
+            return
+        try:
+            cleared(self.project)
+            self.before = dr.snapshot(self.project)
+            if sch:
+                self.design["erc"] = self._inputs([sch])
+            if pcb:     # DRC also compares the board with its schematic (parity)
+                self.design["drc"] = self._inputs([pcb, *([sch] if sch else [])])
+        except (OSError, ValueError) as exc:
+            self.why = _not_recorded(exc)
+
+    def _inputs(self, files: list[Path]) -> dict | None:
+        return design_inputs.collect({}, self.project.home / "index", None,
+                                     [str(f) for f in files])
+
+    def _entry(self, record: str, run, outcome: dict) -> list[dict]:
+        if run is None or not run.report or not run.artifacts:
+            return []                       # kicad-cli wrote no report: nothing to point at
+        return [dr.entry(self.project, record, path=run.artifacts[0], written_by="verify",
+                         outcome=outcome, computed_from={"design": self.design.get(record)})]
+
+    def record(self, erc, drc, completeness: dict) -> dict:
+        """``{"design_records": …}`` for the result: the ERC and DRC reports indexed, each
+        with its counts and the design files it graded. ``{}`` without an index."""
+        if not self.indexed:
+            return {}
+        if self.why is None:
+            try:
+                self.why = dr.record_run(self.project, [
+                    *self._entry("erc", erc, {"errors": completeness.get("errors"),
+                                              "clean": completeness.get("clean")}),
+                    *self._entry("drc", drc, _drc_outcome(drc))], self.before, "verify")
+            except (OSError, ValueError) as exc:
+                self.why = _not_recorded(exc)
+        return {KEY: self.why}
+
+
+def _drc_outcome(drc) -> dict:
+    report = (drc.report if drc else None) or {}
+    rows = report.get("violations") or []
+    return {"errors": sum(r.get("severity") == "error" for r in rows),
+            "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
+            "parity": len(report.get("schematic_parity") or [])}

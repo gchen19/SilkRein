@@ -128,8 +128,8 @@ def test_extracted_ref_drives_placement_matching_gold():
         for i, s in enumerate(gold.slots)])
     register_ref(noisy)
     import json
-    rec = json.loads((Path(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                                   "silkroute/layout/authoring/recipes")
+    rec = json.loads((Path(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                                   "silkrein/layout/authoring/recipes")
                       / "library/tps61235_2layer.json").read_text())
     rec = {k: v for k, v in rec.items() if not k.startswith("_")}
     rec["datasheet_ref"] = "fig39_extracted"
@@ -168,8 +168,8 @@ def test_mcp_extract_and_grade_and_place():
     # intent-stripped recipe dict to exercise the precise-angle datasheet path.
     import json as _json
     td = Path(tempfile.mkdtemp())
-    drec = _json.loads((Path(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                                     "silkroute/layout/authoring/recipes")
+    drec = _json.loads((Path(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                                     "silkrein/layout/authoring/recipes")
                         / "library/tps61235_2layer.json").read_text())
     for k in ("intent_ref", "gold_ref", "intent_gap_mm"):
         drec.pop(k, None)

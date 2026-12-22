@@ -13,9 +13,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.placement_plan_project import plan_project_placement
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_plan import apply_placement_plan, plan_placement
+from silkrein.authoring.authoring.placement_plan_project import plan_project_placement
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_plan import apply_placement_plan, plan_placement
 
 from kicad_mcp.authoring import build_project
 
@@ -105,7 +105,7 @@ def test_an_unknown_keyword_is_refused(tmp_path):
 
 
 def test_the_tool_plans_a_build_project_build(recipe_build):
-    from silkroute.server.tools import placement_plan as tools
+    from silkrein.server.tools import placement_plan as tools
     out = recipe_build["root"] / "tool" / "x.kicad_pcb"
     plan = tools.plan_placement(_recipe_spec(), str(out), build_project_options={
         "use_library_recipes": True, "schematic": False})

@@ -11,7 +11,7 @@ from __future__ import annotations
 import shutil
 
 import pytest
-from silkroute.analysis import spice_netlist_parts as snp
+from silkrein.analysis import spice_netlist_parts as snp
 
 from kicad_mcp import simulation
 from kicad_mcp import spice_tolerance as st

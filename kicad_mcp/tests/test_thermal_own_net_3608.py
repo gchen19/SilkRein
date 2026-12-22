@@ -26,8 +26,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.layout.authoring.recipes import thermal_own_net
-from silkroute.layout.authoring.recipes.thermal_pad_net import classify_exposed_pad_net
+from silkrein.layout.authoring.recipes import thermal_own_net
+from silkrein.layout.authoring.recipes.thermal_pad_net import classify_exposed_pad_net
 
 from kicad_mcp import sexpr
 from kicad_mcp.analysis.pdn_parse import _parse_pad_apertures
@@ -196,7 +196,7 @@ def _vias(pcb):
 
 
 def test_the_own_net_field_and_its_landing_are_laid(built):
-    from silkroute.analysis.analysis.thermal_geometry import exposed_pad_extent
+    from silkrein.analysis.analysis.thermal_geometry import exposed_pad_extent
 
     res, pcb, _circ, _bound, pad, net = built.flag
     lr = res["layout_recipes"]

@@ -23,9 +23,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb import auto_net_follow as anf
-from silkroute.layout.authoring.pcb import board_net_names as bnn
-from silkroute.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
+from silkrein.layout.authoring.pcb import auto_net_follow as anf
+from silkrein.layout.authoring.pcb import board_net_names as bnn
+from silkrein.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
 
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from tests.conftest import seeded_footprints
@@ -267,7 +267,7 @@ def test_the_strategic_grade_finds_followed_copper(_strategic_board, tmp_path):
 
 def test_route_feedback_perturbs_the_members_of_a_followed_net():
     """KRT names the net as the board does; the members are the spec's."""
-    from silkroute.layout.authoring.pcb.route_feedback import offending_refs
+    from silkrein.layout.authoring.pcb.route_feedback import offending_refs
 
     from .test_route_grader import _SPEC, _register_footprint
     _register_footprint()
@@ -284,7 +284,7 @@ def test_route_feedback_perturbs_the_members_of_a_followed_net():
 
 
 def test_dft_names_a_must_cover_net_the_board_lacks(tmp_path):
-    from silkroute.layout.authoring.pcb.dft import dft_coverage
+    from silkrein.layout.authoring.pcb.dft import dft_coverage
 
     from .test_route_grader import _DATASET
     src = _DATASET / "recipe.routed.kicad_pcb"
@@ -337,7 +337,7 @@ def test_the_map_matches_what_the_build_followed(tmp_path, monkeypatch):
     assert followed, "the fixture must follow a net"
     want = {f["spec_net"]: f["board_net"] for f in followed}
     assert bnn.followed_names(parse_spec(spec, strict=False), res["files"]["pcb"]) == want
-    from silkroute.layout.authoring.pcb.dft import dft_coverage
+    from silkrein.layout.authoring.pcb.dft import dft_coverage
     rep = dft_coverage(res["files"]["pcb"], must_cover_nets=list(want))
     assert [w["net"] for w in rep["warnings"] if w["rule"] == "must_cover_net_absent"] == \
         list(want)

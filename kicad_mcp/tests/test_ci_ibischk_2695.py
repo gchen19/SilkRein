@@ -135,9 +135,9 @@ def test_digest_mismatch_is_a_hard_failure(prov, monkeypatch, tmp_path) -> None:
     "kicad_mcp/kicad_mcp/analysis/ibischk.py",
     "kicad_mcp/kicad_mcp/analysis/ibis_conformance.py",
     # where the reader lives since SR-3092
-    "packages/silkroute-analysis/src/silkroute/analysis/analysis/ibis.py",
-    "packages/silkroute-analysis/src/silkroute/analysis/analysis/ibischk.py",
-    "packages/silkroute-analysis/src/silkroute/analysis/analysis/ibis_conformance.py",
+    "packages/silkrein-analysis/src/silkrein/analysis/analysis/ibis.py",
+    "packages/silkrein-analysis/src/silkrein/analysis/analysis/ibischk.py",
+    "packages/silkrein-analysis/src/silkrein/analysis/analysis/ibis_conformance.py",
     ".github/provision_ibischk.py",
 ])
 def test_reader_change_selects_the_crosscheck(monkeypatch, changed) -> None:

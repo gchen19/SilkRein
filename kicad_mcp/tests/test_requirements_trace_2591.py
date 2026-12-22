@@ -66,8 +66,8 @@ def _rec(trace, path, **kw) -> dict:
 def test_schema_is_a_versioned_file_in_the_package():
     assert tr.SCHEMA_PATH.name == f"requirements_trace-{tr.SCHEMA_VERSION}.schema.json"
     assert tr.SCHEMA_PATH.is_file()
-    # SR-3092: the traceability code, and its schema, live in silkroute-analysis.
-    import silkroute.analysis.traceability as moved
+    # SR-3092: the traceability code, and its schema, live in silkrein-analysis.
+    import silkrein.analysis.traceability as moved
     assert tr.SCHEMA_PATH.is_relative_to(Path(moved.__file__).parent)
     import jsonschema
     schema = json.loads(tr.SCHEMA_PATH.read_text())
@@ -81,7 +81,7 @@ def test_schema_is_a_versioned_file_in_the_package():
 
 
 def test_schema_ships_in_the_wheel():
-    text = (REPO / "packages" / "silkroute-analysis" / "pyproject.toml").read_text()
+    text = (REPO / "packages" / "silkrein-analysis" / "pyproject.toml").read_text()
     assert '"traceability/schema/*.json"' in text
 
 
