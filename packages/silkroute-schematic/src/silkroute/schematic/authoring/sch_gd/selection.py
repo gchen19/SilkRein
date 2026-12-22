@@ -21,10 +21,11 @@ from __future__ import annotations
 
 import math
 
+from silkroute.core import build_status
 from silkroute.parts.authoring.symbol_text import with_generation
 
+from . import build_deadline, search_stops, work_bound
 from . import open_lanes as _open_lanes
-from . import work_bound
 from .scoring import (
     _honest_lex_area,
     _orient_override_metrics,
@@ -568,6 +569,29 @@ def ship_build(spec, res, build=None, **kw):
     return ship_label_flip(spec, res, diag=kw.get("diag"))
 
 
+def _rescued(spec, combo, res, diag, kwargs):
+    """``rescue_levers`` on the pick (split out of :func:`_auto_select_levers`, #498).
+
+    SR-1875: a rescue FAILURE keeps the pick (the ladder must never take down a good
+    emit), but it is recorded, and signature drift / a missing import is re-raised —
+    this ``except`` used to be bare, and it hid a TypeError that switched the rescue
+    off for every wire_net_names/hex_label_nets caller."""
+    from .registry import rescue_levers
+    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
+    try:
+        return rescue_levers(spec, combo, res, diag=diag, **kwargs)
+    except Exception as exc:
+        if diag is not None:
+            diag.record(component="legibility_rescue", subject="(sheet)",
+                        decision="failed", rule="rescue_exception",
+                        rationale=f"{type(exc).__name__}: {exc}")
+        if isinstance(exc, RESCUE_BUG_EXCEPTIONS):
+            raise
+        search_stops.note("legibility_rescue", "failed", detail=f"{type(exc).__name__}: {exc}")
+        return combo, res
+
+
+@search_stops.reported
 def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
                         lever_budget_seconds=None, hex_label_nets=(),
                         wire_net_names=False):
@@ -581,12 +605,13 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
 
     # Slice 6: the registry IS the selector (the cascade + its
     # KICAD_MCP_SCH_GD_SELECTOR escape hatch are deleted).
-    from .registry import rescue_levers, select_lever_combo_registry
+    from .registry import select_lever_combo_registry
     from .registry_select import sweep_report
     # SR-708 slice 3: unbudgeted stays EXACTLY the old call — no stats dict, no cap,
     # so the combo memo still serves it and every recorded golden is untouched.
     _stats: dict = {}
     _allowance = None
+    build_status.enter("schematic_search")
     if lever_budget_seconds is None:
         combo = select_lever_combo_registry(spec)
     else:
@@ -597,6 +622,8 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         combo = select_lever_combo_registry(spec, budget=_budget, stats=_stats)
         _budget.close()
     _swept = sweep_report(spec, _allowance)         # SR-3114: what the selection spent
+    search_stops.replay(_swept.stops if _swept is not None else ())   # a memo's too
+    build_status.enter("schematic_rescue")
     # SR-720: the pin set is CONTEXT, not a lever — it must reach the build without
     # bypassing selection (a locked design deserves the same combo sweep as any
     # other). Forwarded here and into the rescue's rebuilds.
@@ -633,24 +660,11 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
     _rescue_kw = {} if _allowance is None else {
         "max_builds": _budget.passes_left(), "stats": _stats}
     # SR-3114: a selection that ran out of work does not go on to spend the ladder's.
-    if _swept is not None and _swept.hit:
+    if (_swept is not None and _swept.hit) or build_deadline.cut_short():   # #498 too
         _rescue_kw = {"max_builds": 0, "stats": _stats}
-    # SR-1875: a rescue FAILURE keeps the pick (the ladder must never take down a
-    # good emit), but it is recorded, and signature drift / a missing import is
-    # re-raised — this ``except`` used to be bare, and it hid a TypeError that
-    # switched the rescue off for every wire_net_names/hex_label_nets caller.
-    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
     _pre_rescue = dict(combo or {})          # SR-2209: an incumbent of the ship guard
-    try:
-        combo, res = rescue_levers(spec, combo, res, diag=diag,
-                                   **_rescue_kw, **_ctx)
-    except Exception as exc:
-        if diag is not None:
-            diag.record(component="legibility_rescue", subject="(sheet)",
-                        decision="failed", rule="rescue_exception",
-                        rationale=f"{type(exc).__name__}: {exc}")
-        if isinstance(exc, RESCUE_BUG_EXCEPTIONS):
-            raise
+    combo, res = _rescued(spec, combo, res, diag, {**_rescue_kw, **_ctx})
+    build_status.enter("schematic_lanes")
     # SR-3166: open a lane before a label, on the combo the ladder leaves.
     combo, res = _open_lanes.after_rescue(spec, combo, res, diag=diag, context=_ctx,
                                           metered=bool(_rescue_kw))
@@ -659,6 +673,9 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
                     rule="serial_gated_honest_area",
                     rationale=f"combo={'+'.join(sorted(combo))} "
                               f"(best of {len(_AUTO_LEVER_CANDIDATES)} candidates)")
+    if dict(combo or {}) != _pre_rescue:      # the ladder or a lane changed the pick
+        build_status.best(combo, ())
+    build_status.enter("schematic_write")
     res = ship_build(spec, res, diag=diag, **(combo or {}), **_ctx)  # SR-2124
     # SR-2209 item 1: the frame-split guard — the shipped sheet may not carry a
     # LETHAL kind the pre-rescue pick or the unselected build would not ship.
@@ -691,4 +708,7 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         res.lever_selection.update(
             _budget.report(_stats, res.lever_selection["reason"]))
     work_bound.note_sweep(res, _swept)              # SR-3114
+    if build_deadline.cut_short():                  # #498: best so far, on the clock
+        res.lever_selection.update(reason="deadline", deadline=build_deadline.report(
+            build_deadline.active()))
     return res

@@ -10,7 +10,7 @@ from typing import Optional
 
 from silkroute.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkroute.fab import fab_drawings, fab_interchange
-from silkroute.server import verify_summary
+from silkroute.server import design_record_hooks, verify_summary
 from silkroute.server.mcp_app import (
     _cli,
     _erc_completeness,
@@ -79,7 +79,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and the sheet's legibility.
 
-    ``project_path`` accepts the .kicad_pro, .kicad_sch, or .kicad_pcb path.
+    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up`` (#402): boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
@@ -102,13 +102,14 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board with one beside it) is
     graded too, but kicad-cli 10 links none of its symbols, so its ERC sees only
     wires (SR-2296): ``erc_completeness.legacy_schematic`` says which violations are
-    import artifacts, and ``trustworthy: false`` that the ERC neither clears nor
-    condemns the design. DRC skips ``--schematic-parity`` there
+    import artifacts, and ``trustworthy: false`` that the ERC proves nothing.
+    DRC skips ``--schematic-parity`` there
     (``drc.parity_skipped``).
 
-    A board with no ``.kicad_pro`` is not graded (SR-2410): ``drc`` is ``{ok: false,
+    A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
+    ``design_records``: the project's index, if it has one.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
     # a nonexistent .kicad_pro otherwise resolves to (None, None) and reports a
@@ -123,6 +124,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
+    index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
     legacy_diag = None
     if sch:
         erc = _cli.erc(sch)
@@ -149,7 +151,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
             # Neither clean nor dirty: the report does not grade the design.
             completeness["clean"] = False
             completeness["trustworthy"] = False
-    return summarize_verify({
+    summary = summarize_verify({
         "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
         "erc_completeness": completeness,
         "bring_up": verify_summary.bring_up(
@@ -157,6 +159,43 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
         "drc": drc_out,
     }, max_rows)
+    return summary | index.record(erc if sch else None, drc, completeness)
+
+
+@mcp.tool()
+def design_review(project_path: str, fab_profile: str | None = None,
+                  fab_dir: str | None = None, spec: dict | None = None,
+                  impedance_targets: dict | None = None) -> dict:
+    """Is this design ready to send out, and what has nobody checked? (#468)
+
+    One table over every review check, each row ``pass`` / ``findings`` /
+    ``partly_assessed`` / ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
+    ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
+    legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
+    access (``dft_coverage``); orientation marks; reference-plane crossings,
+    length match and impedance (a routed board; impedance needs a declared
+    stackup and ``impedance_targets``, net -> ohm); derating (needs the
+    circuit ``spec`` with part ratings); thermal, PDN drop and SPICE (need
+    inputs this tool does not take, so always ``not_assessed``); and the fab
+    package (needs ``fab_dir``, an ``export_fab_package`` out_dir): every
+    layer the board uses has a gerber, drill hits match the holes, the
+    pick-and-place and BOM agree on parts and DNP.
+
+    ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
+    says what the check needs or what did not run. ``verdict``: ``findings``
+    when any row has one, else ``incomplete`` when a row did not run in full,
+    else ``pass``. Each row's verdict is its check's own.
+    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    """
+    from silkroute.server import design_review as dr
+    if not Path(project_path).exists():
+        return {"ok": False, "reason": f"path does not exist: {project_path}"}
+    sch, pcb = _resolve_sch_pcb(project_path)
+    return dr.run(dr.Review(
+        sch=sch, pcb=pcb, fab_profile=fab_profile,
+        fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
+        impedance_targets=impedance_targets, cli=_cli,
+        describe=lambda path: describe_project(path, cli=_cli)))
 
 
 @mcp.tool()
@@ -192,7 +231,8 @@ def export(
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = (sch or pcb).stem if (sch or pcb) else "project"
+    # #194: the board's own stem — a routed board's schematic is its origin's.
+    stem = (pcb or sch).stem if (pcb or sch) else "project"
 
     results: dict[str, dict] = {}
     for kind in kinds:

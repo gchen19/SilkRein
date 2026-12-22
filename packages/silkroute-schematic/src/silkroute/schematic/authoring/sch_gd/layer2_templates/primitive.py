@@ -50,6 +50,9 @@ class TemplateContext:
     # title (mcu/four_sided label_over_annotation HARD) that no align-time local
     # guard foresees. A clean default needs joint cap+glyph placement. Lever only.
     align_decap_pins: bool = False
+    # PRIVATE (#427, ``_RunOptions._decap_fan_out``): the decoupler snap lays each IC
+    # edge's caps as one row running out past the pins' net-name column.
+    fan_out_decaps: bool = False
     # OPT-IN (default OFF): lay a consumer IC's bypass-cap banks as cap rows off a
     # supply rail offset from the pin band (BypassCapRailPrimitive), instead of the
     # fan-along-the-band that lets the trunk weave the caps. Cascade-prone; lever only.
@@ -917,7 +920,8 @@ def apply_templates(
                 _retract_overlapping(app, ctx, local, _emitted, diag=diag,
                                      cause=(m.meta or {}).get("index"), relink=again.relink)
             elif local.placed_parts:
-                reposed = _reposed_by(local, _emitted)
+                reposed = (set(local.placed_parts) if getattr(prim, "takes_over", False)
+                           else _reposed_by(local, _emitted))
                 if reposed:
                     _retract_overlapping(app, ctx, local, _emitted, diag=diag,
                                          relink=again.relink, refs=reposed)

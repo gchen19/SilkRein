@@ -41,6 +41,7 @@ from kicad_mcp.authoring.sch_gd.scorecard import (
     hand_reference_metrics,
     score_stages,
 )
+from tests._lazy_cases import LazyCases
 
 _FX = Path(__file__).parent / "datasets" / "hand_authored_references"
 # 2026-06-14/15: promoted the hand-polished clean references (bus/diff_pair/
@@ -427,7 +428,9 @@ _GD_FLOOR: dict[str, tuple] = {
     # SR-1547: + LETHAL power_glyph_on_label (GND over VOUT)
     # SR-2352: LETHAL power_glyph_on_label cleared (1, 2) -> (0, 2): C4/C3 GND no
     # longer one rail looping out past the sheet border.
-    "regulator_with_fb_and_indicator": (0, 2, 11, 5),  # SR-2419: LED-arrow phantom
+    # #438: lethal/HARD (0, 2) -> (0, 0): both VIN labels read outward once the
+    # GND between them moves out along its stub.
+    "regulator_with_fb_and_indicator": (0, 0, 11, 5),  # SR-2419: LED-arrow phantom
 }
 
 # Fixtures with a known, tracked sch_gd defect (xfail until the fix lands).
@@ -447,8 +450,8 @@ def _scorecard(name: str) -> dict:
 
 
 @pytest.fixture(scope="module")
-def scorecards() -> dict:
-    return {name: _scorecard(name) for name in _FIXTURES}
+def scorecards() -> LazyCases[dict]:
+    return LazyCases(_FIXTURES, _scorecard)
 
 
 @pytest.fixture(scope="module")
@@ -576,20 +579,18 @@ def test_wire_leaving_its_own_pin_outward_is_connecting_not_cutting():
         geom.pin_world_position = saved
 
 
-def test_scorecard_has_all_stages(scorecards):
+@pytest.mark.parametrize("name", _FIXTURES)
+def test_scorecard_has_all_stages(scorecards, name):
+    """Every stage is scored, and the power stage measures
+    power-symbol-on-foreign-wire (the unified-occupancy target). It's a
+    measurement, not an invariant: the default (power_avoid_wires=False) path
+    carries some — the metric makes them visible."""
     expected = {"group", "place", "pack_snap", "regularity", "templates",
                 "classify", "route", "power", "serialize"}
-    for name, S in scorecards.items():
-        assert set(S) == expected, f"{name}: stages {set(S)} != {expected}"
-
-
-def test_power_stage_tracks_foreign_wire_overlap(scorecards):
-    """The power stage measures power-symbol-on-foreign-wire (the unified-
-    occupancy target). It's a measurement, not an invariant: the default
-    (power_avoid_wires=False) path carries some — the metric makes them visible."""
-    for name, S in scorecards.items():
-        assert "power_symbol_on_foreign_wire" in S["power"].metrics, \
-            f"{name}: power stage missing power_symbol_on_foreign_wire metric"
+    S = scorecards[name]
+    assert set(S) == expected, f"{name}: stages {set(S)} != {expected}"
+    assert "power_symbol_on_foreign_wire" in S["power"].metrics, \
+        f"{name}: power stage missing power_symbol_on_foreign_wire metric"
 
 
 def test_power_avoid_wires_clears_sparse_fixture_overlap_lex_neutral():

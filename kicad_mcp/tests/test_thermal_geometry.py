@@ -94,6 +94,19 @@ def test_a_bar_shaped_thermal_pad_still_counts():
     assert g.n_pads == 9          # 10 pad rects, 9 distinct numbers
 
 
+def test_the_generated_rwl0009a_bar_counts_too():
+    """The same check on the RWL0009A this repository generates from TI's land
+    pattern (#445), which always runs: pin 2 is a 3.04 x 0.44 bar and a
+    1.115 x 0.29 tab, summed (the overlap is counted twice, as above)."""
+    g = TG.thermal_geometry_from_footprint(
+        Path(__file__).parent / "datasets" / "phase17_tps61235" / "footprints.pretty"
+        / "RWL0009A.kicad_mod")
+    assert g.has_exposed_pad
+    assert g.exposed_pad["number"] == "2"
+    assert g.source_area_mm2 == pytest.approx(3.04 * 0.44 + 1.115 * 0.29, rel=0.01)
+    assert g.n_pads == 9
+
+
 @pytest.mark.skipif(not FP_NO_EP.exists(), reason="WQFN-HR18 not present")
 def test_real_no_exposed_pad_footprint_uses_the_lead_frame():
     """Largest pad is 0.20 mm2; 3.30 mm2 is the summed metal, and the source is

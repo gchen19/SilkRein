@@ -1,0 +1,132 @@
+{
+ "parts": [
+  {
+   "ref": "R1",
+   "value": "10k",
+   "footprint": "0603",
+   "at_mm": [
+    100,
+    50
+   ],
+   "properties": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo",
+    "DigiKey": "311-10.0KHRCT-ND",
+    "Mouser": "603-RC0603FR-0710KL",
+    "LCSC": "C98220"
+   }
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "footprint": "0603",
+   "at_mm": [
+    110,
+    50
+   ],
+   "properties": {
+    "MPN": "RC0603FR-0710KL",
+    "Manufacturer": "Yageo",
+    "DigiKey": "311-10.0KHRCT-ND",
+    "Mouser": "603-RC0603FR-0710KL",
+    "LCSC": "C98220"
+   }
+  },
+  {
+   "ref": "C1",
+   "value": "100nF",
+   "footprint": "0805",
+   "at_mm": [
+    120,
+    50
+   ],
+   "properties": {
+    "MPN": "GRM21BR71H104KA01L",
+    "Manufacturer": "Murata",
+    "Mouser": "81-GRM21BR71H104KA1L"
+   }
+  },
+  {
+   "ref": "C2",
+   "value": "1uF",
+   "footprint": "0805",
+   "at_mm": [
+    130,
+    50
+   ],
+   "dnp": true,
+   "properties": {
+    "MPN": "GRM21BR71A105KA01L",
+    "Manufacturer": "Murata",
+    "DigiKey": "490-DNP-ND",
+    "Mouser": "81-DNP"
+   }
+  },
+  {
+   "ref": "R3",
+   "value": "1k",
+   "footprint": "0603",
+   "at_mm": [
+    140,
+    50
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "MID",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ]
+   ]
+  }
+ ]
+}

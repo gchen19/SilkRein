@@ -99,7 +99,7 @@ class ViolationKind(str, Enum):
     # module exists to hold.
     INTER_NET_POWER_SYMBOL_OVERLAP = "inter_net_power_symbol_overlap"
     # SR-2155 — SAME-net power glyphs from DIFFERENT anchors piled up: a glyph drawn
-    # onto a PWR_FLAG (touching its drawn ink), or over a quarter of another
+    # onto a PWR_FLAG (touching its drawn ink), or over a fifth of another
     # glyph's ink. SOFT: the net is right, but the marker is illegible — the
     # flag disappears into the pile. The harmless doubled marker (the driver
     # flag stacked on its own rail glyph, a corner kiss in a GND column) stays
@@ -379,6 +379,14 @@ class ViolationKind(str, Enum):
     # starts. REPORTER (``wire_through_lead.IN_SHIP_FRAMES`` OFF). See
     # wire_through_lead.py.
     WIRE_THROUGH_LEAD = "wire_through_lead"
+
+    # TIER-FIXED by ``pin_label_strip.TIER`` (SOFT) — #443: a foreign part body,
+    # Reference/Value text or net name drawn in the strip beside an IC where its pins
+    # write their net names, so it reads as one of them (``C2`` beside an unnamed pin,
+    # ``PGIND`` against ``PG``). The pairwise pass sees only area overlaps with a
+    # name, so a part set BETWEEN the names was a graze at most. Opt-in
+    # (``detect_pin_label_strip``); see pin_label_strip.py for the frames that ask.
+    PIN_LABEL_STRIP_INTRUSION = "pin_label_strip_intrusion"
 
     # COSMETIC — sub-threshold or duplicate-by-design.
     SUB_THRESHOLD_GRAZE = "sub_threshold_graze"

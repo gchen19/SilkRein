@@ -25,7 +25,11 @@ the debt alone, but it may not add to it:
     the fold and the measured essays below it (or into ``docs/``).
 
 The ledger is measured from the registered server (``mcp.list_tools()``,
-the SR-719 canary's method), so it sees what the client sees. Run from the
+the SR-719 canary's method), so it sees what the client sees: the server sends
+``silkroute.server.tool_descriptions.as_sent(docstring)`` on every Python, and
+that text is measured as it is, relative indentation included. A registered
+description that is not already ``as_sent`` is itself a violation — it would
+go out longer on Python 3.12 than on 3.13 (#500). Run from the
 repo root with the venv python; the script puts its own ``kicad_mcp`` on the
 path, so a worktree measures itself::
 
@@ -44,49 +48,51 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BUDGET = 2000          # characters the client reliably delivers (its cut is 2048)
 WARNING = "⚠"
 
-# Frozen on 2026-10-26 from main 091b7cc8, in the normalized measure. A tool
+# Frozen on 2026-10-26 from main 091b7cc8; re-measured on 2026-12-21 (#500) in
+# the as-sent measure (as_sent: relative indentation counts, the old
+# measure stripped it), every number reset to the tool's length then. A tool
 # here may not grow past its number; raise a number only on purpose, with the
 # reason in the PR.
 OVER_BUDGET: dict[str, int] = {
-    "build_project": 27516,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export; #370: +74, placement_plan; #404: +76, sch_at_mm; #405: +52, they are pins
-    "autoroute": 15558,   # #370: +165, placement_preflight; #380: +92, its "auto" mode
+    "build_project": 27686,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export; #370: +74, placement_plan; #404: +76, sch_at_mm; #405: +52, they are pins
+    "autoroute": 15744,   # #370: +165, placement_preflight; #380: +92, its "auto" mode; #446: +160, derived_rules
     "openems_synthesize_ifa": 6619,   # SR-2626: +1 line, antenna_depth_max_mm; #82: +217, parts_model
-    "place_board": 5613,
-    "openems_simulate": 4833,
-    "build_pcb": 4995,   # #370: +52, placement_plan; #404: +79, sch_at_mm; #405: +52, they are pins
-    "diagnose_routability": 4794,
-    "route_feedback": 4739,
-    "generate_part": 4719,
-    "openems_antenna_gate": 3636,   # #82: +120, parts_model
-    "check_rf_structure_layout_tool": 3497,
-    "report_placement_channels": 3278,
-    "route_diff_pairs": 3256,
-    "spice_simulate": 3229,
+    "place_board": 5606,
+    "openems_simulate": 4822,
+    "build_pcb": 5001,   # #370: +52, placement_plan; #404: +79, sch_at_mm; #405: +52, they are pins
+    "diagnose_routability": 4859,
+    "route_feedback": 4740,
+    "generate_part": 4811,
+    "openems_antenna_gate": 3726,   # #82: +120, parts_model
+    "check_rf_structure_layout_tool": 3548,
+    "report_placement_channels": 3350,
+    "route_diff_pairs": 3251,
+    "spice_simulate": 3269,
     "cooperative_route": 3213,
-    "find_parts_all": 3205,
-    "grade_layout_considerations": 3049,
-    "synthesize_design": 3047,
-    "place_by_rules": 2925,
-    "describe_placement_context": 2763,
-    "move_symbol": 2627,
-    "openems_chip_antenna_check": 2622,
+    "find_parts_all": 3251,
+    "grade_layout_considerations": 3047,
+    "synthesize_design": 3027,
+    "place_by_rules": 2919,
+    "describe_placement_context": 2814,
+    "move_symbol": 2594,
+    "openems_chip_antenna_check": 2619,
     "grade_layout_recipe": 2577,
-    "rotate_symbol": 2515,
-    "openems_simulate_microstrip": 2508,
-    "openems_rf_net_sparams": 2500,
-    "openems_simulate_net": 2499,
-    "mirror_symbol": 2469,
-    "check_placement": 2452,
+    "rotate_symbol": 2242,
+    "openems_simulate_microstrip": 2497,
+    "openems_rf_net_sparams": 2487,
+    "openems_simulate_net": 2496,
+    "mirror_symbol": 2144,
+    "check_placement": 2470,
     "route_length_matched": 2445,
-    "analyze_pdn_tool": 2396,
-    "generate_antenna_keepout": 2315,
-    "openems_fit_crosstalk_model": 2262,
-    "find_antennas": 2244,
-    "score_schematic": 2181,
-    "check_mount_agreement": 2177,
-    "find_parts_mouser": 2158,
-    "check_derating_tool": 2028,
-    "openems_plan_region_mesh": 2016,
+    "analyze_pdn_tool": 2391,
+    "generate_antenna_keepout": 2309,
+    "openems_fit_crosstalk_model": 2257,
+    "find_antennas": 2287,
+    "score_schematic": 2173,
+    "check_mount_agreement": 2171,
+    "find_parts_mouser": 2159,
+    "check_derating_tool": 2051,
+    "openems_plan_region_mesh": 2009,
 }
 
 # Tools whose docstring still carries a ⚠ past the fold, with the offset of
@@ -100,27 +106,22 @@ LATE_WARNING_DEBT: dict[str, int] = {
 }
 
 
-def normalize(desc: str) -> str:
-    """The description with every line's indentation removed.
-
-    FastMCP versions dedent docstrings differently (CI's dedented where this
-    box's 1.27.1 did not, and the two disagree again on a docstring with a
-    contract paragraph appended at import — ``move_symbol`` measured 2661
-    here and 2789 there under ``inspect.cleandoc``). A dedent only ever
-    removes leading whitespace per line, so a measure that strips every
-    line's leading whitespace is the same in every version; the frozen
-    numbers below are in that measure (a few percent under the wire length).
-    """
-    return "\n".join(line.strip() for line in desc.splitlines()).strip()
-
-
 def tool_descriptions() -> dict[str, str]:
-    """``{tool name: normalized description}`` from the registered server."""
+    """``{tool name: description}`` from the registered server, as it is sent."""
     sys.path.insert(0, str(REPO_ROOT / "kicad_mcp"))
     from kicad_mcp import server  # after the path insert
 
     tools = asyncio.run(server.mcp.list_tools())
-    return {t.name: normalize(t.description or "") for t in tools}
+    return {t.name: t.description or "" for t in tools}
+
+
+def as_sent(desc: str) -> str:
+    """The server's own measure (``silkroute.server.tool_descriptions``)."""
+    if str(REPO_ROOT / "kicad_mcp") not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT / "kicad_mcp"))
+    from silkroute.server.tool_descriptions import as_sent as _as_sent
+
+    return _as_sent(desc)
 
 
 def late_warning_at(desc: str) -> int | None:
@@ -132,6 +133,11 @@ def late_warning_at(desc: str) -> int | None:
 def check(descs: dict[str, str]) -> list[str]:
     """Every violation as one line; empty means the ratchet holds."""
     problems: list[str] = []
+    for name, desc in descs.items():
+        if desc != as_sent(desc):
+            problems.append(f"{name}: registered description is not as_sent ("
+                            f"{len(desc)} chars, {len(as_sent(desc))} dedented) — the "
+                            f"server must dedent it, or Python 3.12 sends the indentation")
     for name, frozen in OVER_BUDGET.items():
         if name not in descs:
             problems.append(f"{name}: in OVER_BUDGET but not registered — remove it")

@@ -406,6 +406,9 @@ def _stage_post_template_placement(
     osc_held = _case_pad_oscillator(parts, _l2_engaged, catalog)
     osc_boxes = _reserved_to_chip(parts, _l2_engaged, halves, catalog)
     lane_owned |= osc_held
+    # #557: and an op-amp network, bypass capacitors at its supply pins included.
+    lane_owned |= {r for e in _l2_engaged if e.get("template") == "opamp_network"
+                   for r in e.get("owns_refs", ())}
     # #131: a ferrite_bead_pi cap hangs straight off a bead pin on the motif's own leg.
     # The eviction moved the SR-319 fixture's C2 23 mm off it, stranding the leg and
     # splitting +3V3 (U1.VOUT + C2 | FB1).
@@ -663,6 +666,7 @@ def _stage_layer2_templates(
             circuit=circuit, catalog=catalog, part_at=parts,
             pin_world=pin_xy, symbol_of=lambda r: parts[r].symbol if r in parts else None,
             align_decap_pins=align_decaps,
+            fan_out_decaps=opts._decap_fan_out,
             use_bypass_rail=use_bypass_rail,
             bypass_rail_all_edges=bypass_rail_all_edges,
             bypass_bank_multi_pin=bypass_bank_multi_pin,

@@ -11,7 +11,9 @@ the pieces to drive it and grade the result:
   from a :func:`kicad_mcp.openems.run.simulate_ports` ``z_in_freq_ohm`` block.
 * :func:`compare_modes` — match measured peaks to the closed-form ``f_mn`` table
   (``make_plane_pair.cavity_modes``) within a tolerance; the oracle pass bar.
-* :func:`run_cavity_point` — one bare-plane-pair FDTD run end-to-end (solver).
+* :func:`run_cavity_point` — one bare-plane-pair FDTD run end-to-end (solver);
+  with ``mirror_plate_mm`` it also names each peak by its mirror symmetry
+  (:mod:`.cavity_parity`, #523), which :func:`assign_modes_by_parity` grades.
 * :func:`lumped_vs_fdtd_ceiling` — the validity ceiling: the lowest frequency at
   which the lumped ``analyze_ac_pdn`` ``|Z(f)|`` diverges from FDTD ``|Z_in(f)|``.
 
@@ -21,13 +23,25 @@ is wired into ``analyze_ac_pdn``.  Study + verdict:
 """
 from __future__ import annotations
 
+import contextlib
+import tempfile
 from pathlib import Path
 from typing import Optional, Sequence
 
 import numpy as np
 
+from .cavity_parity import (
+    DEFAULT_SIGMA_T,
+    assign_modes_by_parity,
+    damped_spectrum,
+    mirror_points,
+    parity_class_peaks,
+    parity_class_spectra,
+)
+
 __all__ = [
     "cavity_z_peaks", "compare_modes", "run_cavity_point",
+    "assign_modes_by_parity",
     "lumped_vs_fdtd_ceiling", "loop_inductance_from_s", "run_spreading_point",
 ]
 
@@ -209,6 +223,10 @@ def run_cavity_point(
     verbose: int = 0,
     z_air_above_mm: float | None = None,
     z_air_below_mm: float | None = None,
+    boundary: str = "PEC",
+    mirror_plate_mm: Sequence[float] | None = None,
+    sigma_t: float = DEFAULT_SIGMA_T,
+    probe_ohm: float = 1e6,
 ) -> dict:
     """One bare-plane-pair FDTD run → ``|Z_in(f)|`` cavity peaks.
 
@@ -235,24 +253,89 @@ def run_cavity_point(
     takes its default box (at least 6 mm each side since #103). A closed
     resonator read for its peaks may want a smaller box: the taller MUR air box
     adds spurious in-band peaks of its own (#103).
+
+    The default box is a closed ``"PEC"`` one since #522, and ``"MUR"`` is
+    opt-in. Every cavity gate was measured diverging under MUR in the small
+    2 / 0.5 mm box: the bare pair within its own window, and the grounded
+    and live-rail via fences past ~230-270 k steps, bounded over their 180 k
+    windows only by margin (at 3x the energy runs 170 dB over its excitation
+    peak). In a PEC box 2 mm above and below, each reads the same mode
+    ladder in its window (within 2 %) and rings down, and both fences stay
+    bounded at 3x.
+
+    ``boundary`` passes to ``simulate_ports``. The bare
+    50 x 30 mm plane pair diverges under MUR in that small box (#431: the
+    engine energy left the excitation peak between timestep 25k and 43k and
+    grew ~10 orders of magnitude by 58k, with or without laminate loss), so
+    its gate solves a closed ``"PEC"`` box instead: stable, and lossless but
+    for the port, so it needs a longer ``nr_timesteps`` to resolve the
+    (1,1)/(2,0) pair 80 MHz apart. A 35 x 30 mm crop of that pair gains
+    energy under MUR in the default box too, slowly (18-fold by 180k), and
+    decays in the PEC box (#284).
+
+    ``mirror_plate_mm`` (#523), the plate rectangle ``(x0, y0, x1, y1)``,
+    adds three ``probe_ohm`` (1 MΩ: a voltage probe) ports at the port's
+    mirror images about the plate's centre lines and returns ``parity``:
+    ``{"points_mm", "sigma_t", "sigma_per_s", "window_s", "classes"}``, where
+    ``classes`` maps each parity class (``"-+"`` holds (1,0), ``"--"`` (1,1),
+    ``"++"`` (2,0) ...) to its strongest ``n_peaks`` peaks in the search
+    band, strongest first, read off a spectrum damped by ``sigma_t / T``
+    (:mod:`.cavity_parity`). Grade it with :func:`assign_modes_by_parity`.
+    The probes need the run's time records, so without a ``sim_dir`` the
+    solve runs in a temporary directory removed before returning, and
+    ``sim_path`` is ``None``.
     """
+    ports = [{"at": [float(p[0]), float(p[1])],
+              "width_mm": port_width_mm, "axis": port_axis,
+              "signal_layer": signal_layer, "ref_layer": ref_layer}
+             for p in ([port_at_mm] if mirror_plate_mm is None
+                       else mirror_points(port_at_mm, mirror_plate_mm))]
+    for probe in ports[1:]:
+        probe["z0"] = float(probe_ohm)
+    workdir = contextlib.ExitStack()
+    temporary = mirror_plate_mm is not None and sim_dir is None
+    if temporary:
+        sim_dir = workdir.enter_context(
+            tempfile.TemporaryDirectory(prefix="kicad_mcp_cavity_"))
+    with workdir:
+        out = _solve_and_read(
+            pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
+            f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
+            boundary=boundary, nr_timesteps=nr_timesteps,
+            end_criteria=end_criteria, mesh_override=mesh_override,
+            lambda_frac=lambda_frac, region_mm=region_mm, sim_dir=sim_dir,
+            verbose=verbose, z_air_above_mm=z_air_above_mm,
+            z_air_below_mm=z_air_below_mm, n_peaks=n_peaks,
+            search_lo_hz=search_lo_hz, search_hi_hz=search_hi_hz,
+            parity=mirror_plate_mm is not None, sigma_t=sigma_t)
+    if temporary:
+        out["sim_path"] = None
+        if isinstance(out.get("result"), dict):
+            out["result"]["sim_path"] = None
+    return out
+
+
+def _solve_and_read(pcb_path, ports, *, signal_layer, ref_layer, f_max_hz,
+                    f_min_hz, n_freq, boundary, nr_timesteps, end_criteria,
+                    mesh_override, lambda_frac, region_mm, sim_dir, verbose,
+                    z_air_above_mm, z_air_below_mm, n_peaks, search_lo_hz,
+                    search_hi_hz, parity: bool, sigma_t: float) -> dict:
+    """:func:`run_cavity_point`'s solve and peak reading."""
     from .run import simulate_ports
 
-    port = {"at": [float(port_at_mm[0]), float(port_at_mm[1])],
-            "width_mm": port_width_mm, "axis": port_axis,
-            "signal_layer": signal_layer, "ref_layer": ref_layer}
     result = simulate_ports(
-        pcb_path, [port], signal_layer=signal_layer, ref_layer=ref_layer,
+        pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
         driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
-        boundary="MUR", nr_timesteps=nr_timesteps, end_criteria=end_criteria,
+        boundary=boundary, nr_timesteps=nr_timesteps,
+        end_criteria=end_criteria,
         mesh_override=mesh_override, lambda_frac=lambda_frac,
         region_mm=region_mm, sim_dir=sim_dir, verbose=verbose,
         z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
         # SR-3499 refuses a run that ends at its peak energy, but a bare plane pair
         # is a resonator: its modes ring, and the peaks are read off |Z_in(f)|,
-        # not off a decayed response. The engine health (and its "rising"
-        # warning) still rides on the result; a run that really diverged shows
-        # up as peaks that miss the closed form.
+        # not off a decayed response. The engine health still rides on the
+        # result, and the caller must grade it: a run that gains energy can
+        # keep accurate peaks (#284), so the peaks do not show it.
         refuse_never_decayed=False,
     )
     if not result.get("ok"):
@@ -263,9 +346,41 @@ def run_cavity_point(
     zf = result["z_in_freq_ohm"]
     peaks = cavity_z_peaks(zf["freq_hz"], zf["re"], zf["im"], n_peaks=n_peaks,
                            f_lo_hz=search_lo_hz, f_hi_hz=search_hi_hz)
-    return {"ok": True, "peaks": peaks,
-            "peak_freqs_hz": [p["f_hz"] for p in peaks],
-            "result": result, "sim_path": result.get("sim_path")}
+    out = {"ok": True, "peaks": peaks,
+           "peak_freqs_hz": [p["f_hz"] for p in peaks],
+           "result": result, "sim_path": result.get("sim_path")}
+    if parity:
+        out["parity"] = _parity_readout(
+            Path(sim_dir), zf["freq_hz"], points=[p["at"] for p in ports],
+            sigma_t=sigma_t, n_peaks=n_peaks,
+            f_lo_hz=search_lo_hz, f_hi_hz=search_hi_hz)
+    return out
+
+
+def _read_probe(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """An openEMS probe record ``(t_s, value)``; ``%`` lines are comments."""
+    data = np.loadtxt(path, comments="%", ndmin=2)
+    return data[:, 0], data[:, 1]
+
+
+def _parity_readout(sim_path: Path, freq_hz, *, points, sigma_t: float,
+                    n_peaks: int, f_lo_hz, f_hi_hz) -> dict:
+    """The parity classes' peaks off the run's port records (#523): the gap
+    voltage at the four mirror points and the driven port's current."""
+    f = np.asarray(freq_hz, dtype=float)
+    t_i, i_t = _read_probe(sim_path / "port_it_1")
+    window_s = float(t_i[-1])
+    sigma = sigma_t / window_s
+    i_f = damped_spectrum(t_i, i_t, f, sigma_per_s=sigma)
+    u_f = []
+    for k in range(1, len(points) + 1):
+        t_u, u_t = _read_probe(sim_path / f"port_ut_{k}")
+        u_f.append(damped_spectrum(t_u, u_t, f, sigma_per_s=sigma))
+    classes = parity_class_peaks(f, parity_class_spectra(u_f, i_f),
+                                 n_peaks=n_peaks, f_lo_hz=f_lo_hz,
+                                 f_hi_hz=f_hi_hz)
+    return {"points_mm": [list(p) for p in points], "sigma_t": sigma_t,
+            "sigma_per_s": sigma, "window_s": window_s, "classes": classes}
 
 
 # ---------------------------------------------------------------------------
@@ -328,8 +443,12 @@ def run_spreading_point(
     ``width/4``) with a ``z0_ohm`` reference. The box is **closed PEC**: under
     MUR the bare pair's energy diverged after the pulse on every run (#242),
     and a quasi-static inductance below f10 needs nothing to radiate. A 1 Ω
-    reference loads the pair enough that the run decays (−58 dB in ~250 k
-    steps). Solver — do **not** call from the default test tier.
+    reference loads the pair enough that the run decays. It must decay to the
+    ``end_criteria`` of −70 dB: openEMS checks the energy at wall-clock
+    intervals, and a run stopped near −50 dB still rings, so the inductance at
+    100 MHz moved with the machine's speed (#555: 341.7-360.6 pH at 16 mm for
+    stops above −45 dB, 351.4 pH once settled). Solver — do **not** call from
+    the default test tier.
 
     Returns ``{ok, l_loop_h, c_plane_f, freq_hz, r_equiv_mm, engine_health,
     sim_path}`` or ``{ok: False, error}``.
@@ -344,7 +463,7 @@ def run_spreading_point(
         pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
         driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
         boundary="PEC", resolution_mm=resolution_mm, nr_timesteps=nr_timesteps,
-        end_criteria=1e-5, z_air_above_mm=2.0, z_air_below_mm=0.5,
+        end_criteria=1e-7, z_air_above_mm=2.0, z_air_below_mm=0.5,
         refuse_never_decayed=False, sim_dir=sim_dir)
     if not result.get("ok"):
         from .workdir import refusal_of

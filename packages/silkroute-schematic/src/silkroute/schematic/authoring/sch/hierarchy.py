@@ -14,6 +14,7 @@ import warnings as _warnings
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import build_status
 from silkroute.core.authoring.pcb.spec_model import (
     CircuitSpec,
     NetSpec,
@@ -266,7 +267,8 @@ def _partition_draw_by_sheet(
                    "on one sheet, so name parts of one sheet only")
         else:
             why = (f"names no part of the spec (refs: {refs})"
-                   if refs else "names no part (not a 'place' or 'anchor'/'chain' entry)")
+                   if refs else "names no part (not a 'place' or 'anchor'/'chain' entry; "
+                   "a 'rail' entry names a net, so it runs on a one-sheet spec only)")
         declined.append({"index": i, "verb": verb, "ref": ref,
                          "sheet": on_sheet[0][1] if on_sheet else None,
                          "decision": "declined", "rationale": why})
@@ -972,7 +974,8 @@ def build_multi_sheet_project(
     draw_by_sheet, draw_declined = _partition_draw_by_sheet(_draw, part_sheet)
 
     sub_sheet_infos: list[dict] = []
-    for sheet_name in sheet_names:
+    for sheet_no, sheet_name in enumerate(sheet_names, 1):
+        build_status.sheet(sheet_name, sheet_no, len(sheet_names))
         file_uuid = sheet_file_uuid(project_name, sheet_name)
         instance_uuid = sheet_instance_uuid(project_name, sheet_name)
         sub_circuit = _subset_circuit_for_sheet(circuit, sheet_name, part_sheet)
@@ -1106,7 +1109,7 @@ def build_multi_sheet_project(
             # single-sheet result.
             **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
                             "bus_runs", "lock_nudged", "schematic_pins",  # SR-3663, #405
-                            "declared_motifs"),                             # #365
+                            "declared_motifs", "flag_body_clear"),          # #365, #26
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a
             # part of this sheet. Both absent when the spec has no ``draw``.

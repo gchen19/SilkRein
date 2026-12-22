@@ -6,16 +6,27 @@ is now ALLOWED; only out-of-tolerance moves refuse. Default (zero-tolerance)
 refs still refuse any nonzero move — the original "don't touch" contract.
 
 All offline / CI-safe: the pure-function tests need no board, and the IPC
-checks short-circuit before any kipy import.
+checks stop at a stubbed board connection, so an open KiCad is never touched.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import pytest
 from kicad_mcp.constraints import (
     Constraint, Constraints, check_within_tolerance, refuse_if_fixed,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_live_board(monkeypatch):
+    """A mutation that passes the constraint gate must stop at "no board", never
+    reach a KiCad that happens to be open: these tests used to move, rotate or
+    re-layer J1 on whatever board the PCB Editor held (#421)."""
+    from silkroute.core import ipc as core_ipc
+    monkeypatch.setattr(core_ipc, "_get_board_for_mutation", lambda batched: (
+        None, {"ok": False, "reason": "no board in this test"}))
 
 
 def _c(path: Path, **fixed_kwargs) -> Constraints:

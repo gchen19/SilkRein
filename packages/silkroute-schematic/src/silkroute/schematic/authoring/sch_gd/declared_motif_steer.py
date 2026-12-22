@@ -17,7 +17,10 @@ the recognizers agreed. This module makes the declaration bind, in three places:
    leaves a steerable declaration ``not_engaged`` or ``foreign`` (a lever such as the
    comb planner, the coupled mirror or the connector-IC compaction took the parts — the
    path a netlist forecast cannot see), the build is redone without the levers that
-   held them. If no such build applies the motif, the build is refused.
+   held them. If no such build applies the motif, the build is refused. Of the builds
+   that apply it, one with a part or text in an IC's pin-label strip is rejected, the
+   caps are fanned out when every one is, and the best by the production lex ships
+   (#427).
 
 Only the motifs in :data:`~.layer2_templates.declared.STEERABLE` are steered. Declaring
 any other registered motif is refused up front with ``precondition:
@@ -452,34 +455,117 @@ def _fallbacks(combo: dict, unmet: list[dict]) -> list[dict]:
     return out
 
 
-def honour_declared(spec: dict, res, rebuild, *, combo: dict | None, explicit: bool):
-    """``res`` when every steerable declaration owns its parts; else the first rebuild
-    (``rebuild(combo) -> RunResult``) over :func:`_fallbacks` that does, with
-    ``lever_selection["declared_motif_override"]`` saying what was dropped. An
+def _relay_combos(combo: dict, unmet: list[dict]) -> list[dict]:
+    """Every combo the re-lay builds (#427): :func:`_fallbacks`, then the first fallback
+    with each of its remaining levers dropped in turn — the combos one lever away from
+    the least change, which the first-that-passes rule never looked at."""
+    out = _fallbacks(combo, unmet)
+    if out and len(out[0]) > 1:
+        for lever in sorted(out[0]):
+            cand = {k: v for k, v in out[0].items() if k != lever}
+            if cand not in out:
+                out.append(cand)
+    return out
+
+
+#: The private build flag the fan-out repair runs with (``_RunOptions._decap_fan_out``).
+FAN_OUT = "_decap_fan_out"
+
+
+def _sheet_judge(spec: dict):
+    """``judge(res) -> (intrusions, key)`` for :func:`honour_declared`: the shipped
+    sheet's pin-label-strip intrusions (:mod:`.pin_label_strip`) and its rank — the
+    serialized production lex lever selection ranks by, then the honest area."""
+    from .pin_label_strip import sheet_intrusions
+    from .scoring import _honest_lex_area, _serialized_lex
+    circuit = _prepare(spec)[0]
+
+    def judge(res):
+        lex = _serialized_lex(res, circuit)
+        try:
+            area = round(float(_honest_lex_area(res)[1]), 3)
+        except Exception:      # an unmeasurable area ranks last among equal lexes
+            area = float("inf")
+        return sheet_intrusions(res), (tuple(lex) if lex is not None else (99,) * 4, area)
+    return judge
+
+
+def honour_declared(spec: dict, res, rebuild, *, combo: dict | None, explicit: bool,
+                    judge=None):
+    """``res`` when every steerable declaration owns its parts; else a re-laid build,
+    with ``lever_selection["declared_motif_override"]`` saying what was dropped. An
     ``explicit`` lever combo (the caller passed levers) is not second-guessed. Raises
-    ``motif_not_applicable`` / ``survives_levers`` when nothing works."""
+    ``motif_not_applicable`` / ``survives_levers`` when no combo applies the motif.
+
+    The re-lay (#427) builds every combo of :func:`_relay_combos` (``rebuild(combo,
+    fan_out=False) -> RunResult``) and keeps those that apply every declaration. Each is
+    judged (``judge(res) -> (intrusions, key)``, :func:`_sheet_judge` by default): one
+    with a part, caption or label drawn in an IC's pin-label strip is rejected, and the
+    best of the rest by ``key`` ships (ties: the earlier combo). When every one is
+    rejected, the same combos are rebuilt with the decoupling caps fanned out
+    (``fan_out=True``) and judged again. When those are all rejected too, the build
+    with the fewest intrusions ships and the override says so: ``clean: False``, the
+    intrusions under ``overlaps`` and a ``warning`` line — never silently."""
     unmet = _unmet(res)
     if not unmet:
         return res
     base = dict(combo or {})
-    tried = [base]
-    for cand in ([] if explicit else _fallbacks(base, unmet)):
-        tried.append(cand)
-        again = rebuild(cand)
-        if not _unmet(again):
-            sel = dict(getattr(res, "lever_selection", None) or {})
-            again.lever_selection = {**sel, "combo": dict(cand), "declared_motif_override": {
-                "from": base, "to": dict(cand),
-                "dropped": sorted(set(base) - set(cand)),
-                "clusters": [r["cluster"] for r in unmet]}}
-            return again
-        unmet = _unmet(again) or unmet
-    r = unmet[0]
-    cluster = _RowCluster(r["cluster"], tuple(r.get("parts") or ()), r.get("motif"),
-                          r.get("anchor"))
-    raise _error(cluster, {"precondition": "survives_levers", "status": r.get("status"),
-                           "holders": r.get("foreign") or {},
-                           "tried": tried, "explicit_levers": explicit})
+    cands = [] if explicit else _relay_combos(base, unmet)
+    tried, built = [base, *cands], []
+    for fan in (False, True):
+        if fan and not built:
+            break                       # nothing applies the motif: fanning cannot help
+        for order, cand in enumerate(cands):
+            again = rebuild(cand, fan_out=fan)
+            if _unmet(again):
+                unmet = _unmet(again) or unmet
+                continue
+            judge = judge or _sheet_judge(spec)
+            hits, key = judge(again)
+            built.append({"combo": dict(cand, **({FAN_OUT: True} if fan else {})),
+                          "res": again, "hits": hits, "key": key, "order": order})
+        if any(not b["hits"] for b in built):
+            break
+    if not built:
+        r = unmet[0]
+        cluster = _RowCluster(r["cluster"], tuple(r.get("parts") or ()), r.get("motif"),
+                              r.get("anchor"))
+        raise _error(cluster, {"precondition": "survives_levers", "status": r.get("status"),
+                               "holders": r.get("foreign") or {},
+                               "tried": tried, "explicit_levers": explicit})
+    pick = min(built, key=lambda b: (len(b["hits"]), b["key"], FAN_OUT in b["combo"],
+                                     b["order"]))
+    return _stamp_override(res, pick, built, base, unmet)
+
+
+def _stamp_override(res, pick: dict, built: list[dict], base: dict, unmet: list[dict]):
+    """``pick``'s build with ``lever_selection["declared_motif_override"]`` written."""
+    again, cand = pick["res"], pick["combo"]
+    to = {k: v for k, v in cand.items() if k != FAN_OUT}
+    over = {"from": base, "to": to, "dropped": sorted(set(base) - set(to)),
+            "clusters": [r["cluster"] for r in unmet],
+            "fan_out": FAN_OUT in cand, "clean": not pick["hits"],
+            "overlaps": pick["hits"],
+            "candidates": [{"combo": b["combo"], "lex": list(b["key"][0]),
+                            "area": b["key"][1], "overlaps": len(b["hits"])} for b in built]}
+    if pick["hits"]:
+        what = sorted({f"{h['of'] or h['item']} in {h['ic']}'s {h['side']} pin labels"
+                       for h in pick["hits"]})
+        over["warning"] = (f"declared motif re-lay: no candidate sheet is clear of the "
+                           f"IC pin-label strips ({len(built)} tried); shipped the one "
+                           f"with the fewest overlaps: " + "; ".join(what))
+    sel = dict(getattr(res, "lever_selection", None) or {})
+    # The combo carries the fan-out flag, so a rebuild from it (SR-3275's pinned build)
+    # draws this sheet again.
+    again.lever_selection = {**sel, "combo": dict(cand), "declared_motif_override": over}
+    return again
+
+
+def relay_warnings(lever_selection: dict | None) -> list[str]:
+    """The build warning a re-lay that could not clear the pin-label strips leaves
+    (``[]`` otherwise)."""
+    over = (lever_selection or {}).get("declared_motif_override") or {}
+    return [over["warning"]] if over.get("warning") else []
 
 
 def steer_result(spec: dict, res, kwargs: dict, *, combo: dict | None, explicit: bool):
@@ -495,8 +581,9 @@ def steer_result(spec: dict, res, kwargs: dict, *, combo: dict | None, explicit:
     if "hex_label_nets" in ctx:
         ctx["hex_label_nets"] = frozenset(ctx["hex_label_nets"])
 
-    def rebuild(cand: dict):
-        out = ship_build(spec, _run_once(spec, **cand, **ctx), **cand, **ctx)
+    def rebuild(cand: dict, *, fan_out: bool = False):
+        kw = {**cand, **({FAN_OUT: True} if fan_out else {}), **ctx}
+        out = ship_build(spec, _run_once(spec, **kw), **kw)
         satisfy_by_holders(spec, out)
         return out
 

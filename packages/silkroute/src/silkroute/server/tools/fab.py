@@ -67,7 +67,7 @@ def _spec_board_profile(board_raw: dict, fab_profile: str | None
     if fab_profile is None:
         return board_raw, ("spec" if spec_profile else "default"), None
     conflict = None
-    if spec_profile and spec_profile != fab_profile:
+    if spec_profile and not _same_profile(spec_profile, fab_profile, board_raw):
         conflict = {
             "rule": "fab_profile_conflict", "severity": "warning",
             "spec": spec_profile, "argument": fab_profile,
@@ -76,6 +76,18 @@ def _spec_board_profile(board_raw: dict, fab_profile: str | None
                         f"{spec_profile!r}"),
         }
     return {**board_raw, "fab_profile": fab_profile}, "argument", conflict
+
+
+def _same_profile(a: str, b: str, board_raw: dict) -> bool:
+    """Do two ``fab_profile`` names name one profile for this board? A fab's
+    name and its key for the board's layers do; a name that does not resolve
+    is compared as written (the parse then says why)."""
+    from silkroute.core.authoring.fab_profile_name import resolved_key
+    try:
+        layers = int(board_raw.get("layers") or 2)
+        return resolved_key(a, layers=layers) == resolved_key(b, layers=layers)
+    except (TypeError, ValueError):
+        return a == b
 
 
 def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
@@ -365,6 +377,7 @@ def export_fab_package(
     include_3d: bool = True,
     three_d_format: str = "step",
     bom_variants: Optional[list[str]] = None,
+    bom_columns: dict | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     panel: dict | None = None,
@@ -395,18 +408,18 @@ def export_fab_package(
     P&P drops what the BOM drops: DNP follows the schematic (SR-2607);
     ``dnp_reconcile`` names disagreeing refs.
 
-    - ``bom_variants``: ``"raw"`` (default), ``"jlcpcb"``, ``"lcsc"`` (vendor
-      columns; MPN / LCSC fill only from a sourced build).
+    - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
+      generic (``bom_columns``={header: field}); gaps → bom_reports.
     - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
-      MOQ; offline it only warns.
-    - ``interchange`` (SR-2588, default none): ``"ipcd356"`` (``board.d356``,
+      MOQ; offline: warns.
+    - ``interchange`` (default none): ``"ipcd356"`` (``board.d356``,
       bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
       ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
       malformed is an error.
-    - ``drawings`` (SR-2589, default none): ``"assembly"`` (PDF per populated
+    - ``drawings`` (default none): ``"assembly"`` (PDF per populated
       side: outlines, refs, DNP crossed out), ``"fab"`` (dimensions, drill
       table, stackup, ``fab_profile``'s floors).
-    - ``panel`` (SR-759, e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
+    - ``panel`` (e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
       ships the PANEL's gerbers / drill / P&P in ``panel/``.
     - ``antennas`` (SR-767, ``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
       verdicts checked; stale WARN, REFUSED errors.
@@ -424,6 +437,7 @@ def export_fab_package(
         include_3d=include_3d,
         three_d_format=three_d_format,
         bom_variants=bom_variants or ["raw"],
+        bom_columns=bom_columns,
         zip_bundle=zip_bundle,
         jlc_catalog=jlc_catalog,
         panel=panel,

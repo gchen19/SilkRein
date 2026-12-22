@@ -27,14 +27,27 @@ GENERATOR_VERSION = "0.1"
 # --- S-expression emission ---
 
 
+# KiCad's own table for a two-layer board, less ``User.1``-``User.4`` (#105). A
+# layer the board does not declare is dropped on load from every footprint rule
+# area that names it, its stackup row is resaved as a dielectric, and
+# ``kicad-cli pcb export gerbers`` writes no file for it: with no ``F.Paste``
+# row an emitted board had no stencil gerber.
 _LAYER_BLOCK = """\
 	(layers
 		(0 "F.Cu" signal)
 		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
 		(5 "F.SilkS" user "F.Silkscreen")
 		(7 "B.SilkS" user "B.Silkscreen")
 		(1 "F.Mask" user)
 		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
 		(25 "Edge.Cuts" user)
 		(27 "Margin" user)
 		(31 "F.CrtYd" user "F.Courtyard")
@@ -137,7 +150,7 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
                   else '"F.Cu" "F.Paste" "F.Mask"')
     if custom is not None:
         return f"""\
-		(pad "{pad_num}" smd custom
+		(pad "{sexpr.escape(pad_num)}" smd custom
 			{at_line}
 			(size {w:.4f} {h:.4f})
 			(layers {pad_layers})
@@ -146,7 +159,7 @@ def _emit_pad(part: PartSpec, pad_num: str, pad_pos: tuple[float, float],
 			(uuid "{pad_uuid}")
 		)"""
     return f"""\
-		(pad "{pad_num}" smd roundrect
+		(pad "{sexpr.escape(pad_num)}" smd roundrect
 			{at_line}
 			(size {w:.4f} {h:.4f})
 			(layers {pad_layers})
@@ -192,7 +205,7 @@ def _emit_th_pad(part: PartSpec, pad_num: str, at_line: str, w: float, h: float,
     net_line = ("" if pad_type == "np_thru_hole"
                 else f'\n\t\t\t(net {net_id} "{_escape(net_name)}")')
     return f"""\
-		(pad "{pad_num}" {pad_type} {shape}
+		(pad "{sexpr.escape(pad_num)}" {pad_type} {shape}
 			{at_line}
 			(size {w:.4f} {h:.4f}){drill_line}
 			(layers {layers_str}){rratio_line}{net_line}
@@ -274,7 +287,7 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
     if resolved is not None:
         model_path, (ox, oy, oz) = resolved
         model_block = f"""
-		(model "{model_path}"
+		(model "{sexpr.escape(model_path)}"
 			(offset
 				(xyz {ox:g} {oy:g} {oz:g})
 			)
@@ -287,7 +300,7 @@ def _emit_footprint(part: PartSpec, pad_net_assignments: dict[str, tuple[int, st
 		)"""
 
     return f"""\
-	(footprint "{fp_name}"
+	(footprint "{sexpr.escape(fp_name)}"
 		(layer "{part.layer}")
 		(uuid "{fp_uuid}")
 		(at {at_str})

@@ -150,3 +150,32 @@ def test_a_node_id_named_by_one_shard_is_not_collected_by_another(cs, monkeypatc
     warm = next(s for s in lane.shards if s.name == "warm-sweeps")
     cs.shard_nodeids(lane, warm)
     assert not set(cs.WARM_SWEEPS) & set(calls[-1][1])
+
+
+def test_the_longest_sweep_has_a_job_of_its_own(cs, monkeypatch):
+    # #524: it started last in the ``sweeps`` job, and the job hit its time cap.
+    calls = []
+    monkeypatch.setattr(cs, "collect",
+                        lambda markers, paths=None, ignores=None, deselects=(): calls.append(
+                            (paths, deselects)) or [])
+    lane = cs.LANES["slow"]
+    solo, sweeps = (next(s for s in lane.shards if s.name == n)
+                    for n in ("solo-sweep", "sweeps"))
+    assert solo.files == (cs.SOLO_SWEEP,) and solo.parts == 1
+    cs.shard_nodeids(lane, sweeps)
+    assert cs.SOLO_SWEEP in calls[-1][1]
+    cs.shard_nodeids(lane, solo)
+    assert calls[-1][0] == [cs.SOLO_SWEEP] and cs.SOLO_SWEEP not in calls[-1][1]
+
+
+def test_a_wall_clock_budget_is_measured_with_nothing_beside_it(cs, monkeypatch):
+    # #567: timed beside three other builds, a 100 s budget took 133 s.
+    ignored = []
+    monkeypatch.setattr(cs, "collect",
+                        lambda markers, paths=None, ignores=None, deselects=(): ignored.append(
+                            ignores or []) or [])
+    lane = cs.LANES["slow"]
+    alone, files = (next(s for s in lane.shards if s.name == n) for n in ("wall-clock", "files"))
+    assert alone.files == cs.WALL_CLOCK and alone.plan_workers() == 1 and alone.parts == 1
+    cs.shard_nodeids(lane, files)
+    assert set(cs.WALL_CLOCK) <= set(ignored[-1])

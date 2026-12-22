@@ -154,17 +154,32 @@ def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
 
 
 @mcp.tool()
-def check_voltage_mismatch_tool(project_path: str) -> dict:
+def check_voltage_mismatch_tool(
+    project_path: str,
+    pin_limits_dir: str | None = None,
+) -> dict:
     """Detect signal nets that span multiple voltage domains.
 
     Flags nets where endpoint components are powered from rails at different
     nominal voltages (e.g. a 3.3V GPIO driving a 1.8V-only input). I²C/SPI/SWD
     bidirectional buses are downgraded to warnings by default.
+
+    A part with several supplies is compared by its I/O supply where the pin
+    names say which it is (IOVDD, VDDIO, VIO; a VCCA/VCCB translator per
+    side). Where they do not, a net that fits one supply and not another is
+    in ``undecided`` (not a violation): check which supply drives that pin.
+
+    ``pin_limits_dir`` is an optional directory of
+    ``<MPN>.pin_limits.json`` files (``kicad_mcp.pin_limits/1``). A pin entry
+    with ``"io_supply": "<supply pin name>"`` is compared by that supply;
+    ``"io_supply": "none"`` (fixed-threshold input, open-drain output) is
+    compared only against the pin's rated maximum. The result then lists
+    ``datasheet_pins``, ``datasheet_skipped`` and ``datasheet_problems``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
     build_power_tree(g)
-    return check_voltage_mismatch(g)
+    return check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir)
 
 
 @mcp.tool()
@@ -505,7 +520,7 @@ def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
 
     ``constraints_out``: write the plan as a ``.constraints.json`` sidecar.
     Name it ``<board stem>.constraints.json`` beside the ``out_path`` you give
-    ``place_board`` and the placer honours it unchanged. Then gate the placed
+    ``place_board`` and the placer honours it. Then gate the placed
     board with DRC: the ``iso_*`` rules are per pair.
 
     When the outline cannot hold the regions plus corridors — or a barrier

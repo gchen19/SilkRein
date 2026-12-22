@@ -410,7 +410,7 @@ def _splice(text: str, dx: float, dy: float, next_id: int, table: bool,
     id_name = {int(n[1]): str(n[2]) for n in doc[1:] if sexpr.tag_of(n) == "net"}
     names = {"": ""} | {nm: f"{NET_PREFIX}{nm}" for nm in id_name.values() if nm}
     ids = {0: 0} | {i: next_id + k for k, i in enumerate(sorted(i for i in id_name if i))}
-    net_lines = ([f'\t(net {ids[i]} "{names[id_name[i]]}")' for i in sorted(ids) if i]
+    net_lines = ([f'\t(net {ids[i]} "{sexpr.escape(names[id_name[i]])}")' for i in sorted(ids) if i]
                  if table else [])
     blocks = []
     for node in doc[1:]:

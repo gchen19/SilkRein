@@ -1940,12 +1940,12 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R4"
-			(at 160.2260 91.4400 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 152.1940 90.1700 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100k"
-			(at 156.2100 96.9800 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 152.1940 92.7100 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:R_0402"
 			(at 156.2100 91.4400 0)

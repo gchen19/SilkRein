@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from silkroute.core import sexpr
+
 from .tline import SolderMask, declared_mask, mask_material
 
 __all__ = ["mask_dict", "mask_of", "stackup_mask_layers", "stackup_mask_lines"]
@@ -56,7 +58,7 @@ def stackup_mask_lines(mask: SolderMask | None, indent: str = "\t\t\t"
         return [], []
     material = mask_material(mask)
     tail = (f'(thickness {mask.thickness_mm:g}) '
-            + (f'(material "{material}") ' if material else "")
+            + (f'(material "{sexpr.escape(material)}") ' if material else "")
             + f'(epsilon_r {mask.eps_r:g}))')
     return ([f'{indent}(layer "F.Mask" (type "Top Solder Mask") {tail}'],
             [f'{indent}(layer "B.Mask" (type "Bottom Solder Mask") {tail}'])

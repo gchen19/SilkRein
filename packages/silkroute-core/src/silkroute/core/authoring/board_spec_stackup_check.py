@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .board_spec_fabs import get_fab_profile
 from .board_spec_model import BoardSpec
 from .board_spec_profiles import FabProfile
 from .board_spec_rules import stackup_provenance
@@ -167,11 +166,14 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
     """
     from ..analysis.tline import parse_stackup
     from .board_spec_validate import _scan_routed_board, _violation
+    from .fab_profile_name import resolve_fab_profile_name
 
-    profile = get_fab_profile(fab_profile)
     violations: list[dict] = []
     stack = parse_stackup(pcb)
     n = sum(1 for lay in stack if lay.kind == "copper")
+    # #499: a fab's name resolves for the layer count the file declares.
+    name = resolve_fab_profile_name(fab_profile, n or None)
+    profile = name.profile
     if stack and n not in profile.supported_layers:
         violations.append({
             "rule": "layers", "requested": n,
@@ -191,4 +193,5 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
         "violations": violations,
         "warnings": warnings,
         "stackup_check": {"source": "board_file", "board_file": report},
+        **({"fab_profile_resolved": name.note()} if name.by_vendor else {}),
     }

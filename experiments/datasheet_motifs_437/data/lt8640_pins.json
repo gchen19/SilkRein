@@ -1,0 +1,127 @@
+[
+ {
+  "name": "BIAS",
+  "numbers": [
+   "1"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "VIN2",
+  "numbers": [
+   "13"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "INTVCC",
+  "numbers": [
+   "2"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "EN/UV",
+  "numbers": [
+   "14"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "BST",
+  "numbers": [
+   "3"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "VIN1",
+  "numbers": [
+   "4"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "RT",
+  "numbers": [
+   "15"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "TR/SS",
+  "numbers": [
+   "16"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "GND1",
+  "numbers": [
+   "6",
+   "7"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "SW",
+  "numbers": [
+   "8",
+   "9",
+   "21",
+   "22"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "SYNC/MODE",
+  "numbers": [
+   "17"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "GND2",
+  "numbers": [
+   "10",
+   "11"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "GND",
+  "numbers": [
+   "18"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "PG",
+  "numbers": [
+   "19"
+  ],
+  "type": "",
+  "exposed_pad": false
+ },
+ {
+  "name": "FB",
+  "numbers": [
+   "20"
+  ],
+  "type": "",
+  "exposed_pad": false
+ }
+]

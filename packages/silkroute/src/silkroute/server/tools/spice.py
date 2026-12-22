@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from silkroute.analysis import spice_models, spice_tolerance
+from silkroute.analysis import spice_error_terms, spice_models, spice_tolerance
 from silkroute.parts.footprints.supply import resolve_supply
 from silkroute.server.mcp_app import (
     mcp,
@@ -61,9 +61,8 @@ def spice_simulate(
       node. Returns integrated RMS ``inoise_total`` / ``onoise_total`` plus
       per-frequency ``inoise_spectrum`` / ``onoise_spectrum`` (V/√Hz).
 
-    ``sources`` is a list of ``{ref, net_pos, net_neg, dc_v, ac_mag_v,
-    ac_phase_deg, pulse, sin}`` dicts — test stimuli; the schematic is
-    untouched. ``probes`` is the list of nets to record.
+    ``sources``: ``{ref, net_pos, net_neg, dc_v, ac_mag_v, ac_phase_deg,
+    pulse, sin}`` test stimuli. ``probes``: the nets to record.
 
     ``models`` mixes generic and vendor entries:
 
@@ -79,17 +78,16 @@ def spice_simulate(
       "nodes": {"IN+": "0", "IN-": "FB", "VCC": "VCC", "VEE": "VEE",
       "OUT": "VOUT"}, "fallback": {"model": "opamp", "nodes": {…}}}``.
       Models are cached by MPN and dry-run through a compat probe
-      (PSpice-flavored ones get ``ngbehavior=psa``); encrypted/broken ones
-      fail with the ngspice diagnostic, or fall back to the declared
-      generic, recorded in the result. ``nodes`` maps
+      (PSpice-flavored ones get ``ngbehavior=psa``); broken ones fail
+      with the ngspice diagnostic, or fall back to the declared generic. ``nodes`` maps
       *subckt port names* → circuit nets and is validated against the
       parsed ``.subckt`` header — pin order is never guessed.
 
-    ``directives``: extra SPICE lines/blocks (``.include …``, ``.subckt …``,
+    ``directives``: extra SPICE lines (``.include``, ``.subckt``,
     ``.model``) spliced verbatim; ``shell``/``cd``/``load``, code loading
     and writes outside the run dir are refused.
 
-    Every result carries ``model_fidelity`` (``overall:
+    Results carry ``model_fidelity`` (``overall:
     generic|vendor|mixed`` + per-device records). Returns one of:
 
     * op: ``{"ok", "kind":"op", "data":{node:v, ...}, "artifacts":{...}}``
@@ -99,8 +97,9 @@ def spice_simulate(
     * noise: ``{"ok", "inoise_total", "onoise_total", "freq_hz",
       "data":{"inoise_spectrum", "onoise_spectrum"}, ...}``
 
-    On failure: ``{"ok": False, "errors", "artifacts"}`` (ngspice log at
-    ``artifacts.log``).
+    A model-less connector / test point / hole / fiducial is left out,
+    listed in ``excluded_from_sim``. On failure: ``{"ok": False,
+    "errors", "log_tail", "artifacts"}``; ``errors`` names the part.
     """
     return simulation.simulate(
         source,
@@ -158,6 +157,14 @@ def spice_sweep_parameter(
     )
 
 
+def _over_temperature(fn, source: str, temperatures_c: list | None, **kw) -> dict:
+    """One run, or one per temperature (#467) with the envelope across them."""
+    if temperatures_c is None:
+        return fn(source, **kw)
+    return spice_error_terms.over_temperature(
+        fn, source, temperatures_c=temperatures_c, **kw)
+
+
 @mcp.tool()
 def spice_monte_carlo(
     source: str,
@@ -178,48 +185,55 @@ def spice_monte_carlo(
     histogram_bins: int = 10,
     return_samples: bool = True,
     timeout_s: int = 60,
+    error_terms: dict | str | None = None,
+    temperatures_c: list | None = None,
 ) -> dict:
-    """Monte Carlo over component tolerances (SR-2587): the distribution of
+    """Monte Carlo over component tolerances: the distribution of
     one measured scalar, its pass rate against ``limits``, and which
     components dominate.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``).
-    ``measure={"probe": "VOUT", "stat": …}`` picks the scalar: op ``value``;
-    ac ``magnitude_db_at``/``phase_deg_at`` (+``at_hz``), ``cutoff_hz``
-    (``drop_db=3`` below the first swept point), ``peak_db``, ``peak_hz``;
-    tran/dc ``final``, ``max``, ``min``, ``at_time`` (+``at_s``) /
-    ``at_sweep`` (+``at_v``). ``limits={"min": x, "max": y}`` bounds it.
+    ``measure={"probe": "VOUT", "stat": …}``: op ``value``; ac
+    ``magnitude_db_at``/``phase_deg_at`` (+``at_hz``), ``cutoff_hz``
+    (``drop_db=3``), ``peak_db``, ``peak_hz``; tran/dc ``final``, ``max``,
+    ``min``, ``at_time`` (+``at_s``) / ``at_sweep`` (+``at_v``).
+    ``limits={"min": x, "max": y}``.
 
-    Tolerances (± %), first hit wins: ``tolerances={"R1": 0.1}``; ``parts``
-    (the spec's parts list) → ``parts[].ratings.tolerance_pct`` (as
-    ``check_derating_tool``); else a DEFAULT by class (R 1, C 10, L 20;
-    ``default_tolerance_pct`` overrides). Every top-level R/L/C with a plain
-    numeric value varies unless ``components`` narrows it. The result's
-    ``defaulted`` names the parts that ran on a default.
+    Tolerances (± %), first hit wins: ``tolerances={"R1": 0.1}``;
+    ``parts[].ratings.tolerance_pct``; else a DEFAULT (R 1, C 10, L 20;
+    ``default_tolerance_pct`` overrides), named in ``defaulted``. Every
+    top-level R/L/C with a plain value varies unless ``components`` narrows it.
+    ``error_terms`` (dict or JSON path) adds ± datasheet-max terms,
+    injected as sources: ``{"U1": {"kind": "opamp",
+    "noninverting": net, "inverting": net, "vos_v", "vos_drift_v_per_c",
+    "ib_a", "ios_a"}, "VREF": {"kind": "reference", "tolerance_pct",
+    "tempco_ppm_per_c"} (+ "output", "nominal_v" for an IC), "R1": {"kind":
+    "passive", "tempco_ppm_per_c"}}``. ``temperatures_c=[-40, 85]`` runs once
+    per temperature (drift = coeff × |T - 25|) and
+    returns ``{by_temperature, envelope, pass}``.
 
-    Each of ``runs`` (2..5000, ~10-40 ms apiece) draws every varied part
-    independently: ``distribution="uniform"`` (flat across ±tol) or
-    ``"gaussian"`` (tol = 3σ, truncated at ±tol). Deterministic: the same
-    ``seed`` returns identical ``samples``.
+    Each of ``runs`` (2..5000) draws every variable
+    independently: ``distribution="uniform"`` or ``"gaussian"`` (tol = 3σ,
+    truncated). The same ``seed`` returns identical ``samples``.
 
-    Returns ``{ok, nominal, stats: {n, mean, std, min, max, median, p01, p05,
-    p95, p99, min/max_pct_of_nominal}, histogram: {edges, counts}, samples,
-    pass_rate, pass_count, pass_rate_ci95, sensitivity: [{ref, correlation,
-    r_squared, slope_per_pct}] ranked by |correlation|, tolerances,
-    defaulted, held, values, failed_runs, failures, warnings}``. ``pass_rate`` is
+    Returns ``{ok, nominal, stats: {n, mean, std, min, max, median, p01..p99},
+    histogram, samples, pass_rate, pass_rate_ci95, sensitivity: [{ref,
+    correlation, r_squared, slope_per_pct|slope_per_unit}], tolerances,
+    error_terms, defaulted, held, failures, warnings}``. ``pass_rate`` is
     ``None`` without ``limits``; a failed run makes ``ok`` false and is never
-    counted as a pass. A pass rate is a sample estimate — for a bound use
-    ``spice_worst_case``.
+    a pass.
     """
-    return spice_tolerance.monte_carlo(
-        source, analysis=analysis, measure=measure, runs=runs, seed=seed,
+    return _over_temperature(
+        spice_tolerance.monte_carlo, source, temperatures_c,
+        analysis=analysis, measure=measure, runs=runs, seed=seed,
         distribution=distribution, limits=limits, parts=parts,
         tolerances=tolerances, components=components,
         default_tolerance_pct=default_tolerance_pct,
         sources=sources or [], probes=probes or [], models=models or [],
         directives=directives or [], histogram_bins=histogram_bins,
         return_samples=return_samples, timeout_s=timeout_s,
+        error_terms=error_terms,
     )
 
 
@@ -239,24 +253,25 @@ def spice_worst_case(
     models: list | None = None,
     directives: list | None = None,
     timeout_s: int = 60,
+    error_terms: dict | str | None = None,
+    temperatures_c: list | None = None,
 ) -> dict:
     """Worst case of one measured scalar over component tolerances, by
     extreme-value (corner) analysis (SR-2587).
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
-    are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``).
-    ``measure={"probe": "VOUT", "stat": …}`` picks the scalar: op ``value``;
-    ac ``magnitude_db_at``/``phase_deg_at`` (+``at_hz``), ``cutoff_hz``
-    (``drop_db=3`` below the first swept point), ``peak_db``, ``peak_hz``;
-    tran/dc ``final``, ``max``, ``min``, ``at_time`` (+``at_s``) /
-    ``at_sweep`` (+``at_v``). ``limits={"min": x, "max": y}`` bounds it.
-
-    Tolerances (± %), first hit wins: ``tolerances={"R1": 0.1}``; ``parts``
-    (the spec's parts list) → ``parts[].ratings.tolerance_pct`` (as
-    ``check_derating_tool``); else a DEFAULT by class (R 1, C 10, L 20;
-    ``default_tolerance_pct`` overrides). Every top-level R/L/C with a plain
-    numeric value varies unless ``components`` narrows it. The result's
-    ``defaulted`` names the parts that ran on a default.
+    are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``);
+    ``measure``, ``limits``, the tolerance sources (``tolerances``, ``parts``,
+    defaults named in ``defaulted``, ``components``) are
+    ``spice_monte_carlo``'s.
+    ``error_terms`` (#467; dict or JSON path) adds ± datasheet-max terms,
+    injected as sources, never as model edits: ``{"U1": {"kind": "opamp",
+    "noninverting": net, "inverting": net, "vos_v", "vos_drift_v_per_c",
+    "ib_a", "ios_a"}, "VREF": {"kind": "reference", "tolerance_pct",
+    "tempco_ppm_per_c"} (+ "output", "nominal_v" for an IC), "R1": {"kind":
+    "passive", "tempco_ppm_per_c"}}``. ``temperatures_c=[-40, 85]`` runs once
+    per temperature (drift = coeff × |T - 25|, ngspice ``.temp T``) and
+    returns ``{by_temperature, envelope, pass}``.
 
     ``method="signed"`` (default): a run at +tol and at -tol per part gives
     its signed sensitivity, then the two corners those signs point at are
@@ -269,15 +284,17 @@ def spice_worst_case(
 
     Returns ``{ok, nominal, max: {value, pct_of_nominal, corner: {ref: ±1|0},
     values}, min: {…}, max_deviation_pct, sensitivity: [{ref, half_swing,
-    share, direction, pct_per_pct, monotonic}] ranked by half_swing,
-    non_monotonic, pass, margin: {to_max, to_min}, tolerances, defaulted,
-    held, values, simulations, method_note, warnings}``. ``pass`` is ``None``
-    without ``limits``.
+    share, direction, pct_per_pct, monotonic}], budget: {contributors: [{ref,
+    half_swing, share_rss}], rss, worst_case_sum}, non_monotonic, pass,
+    margin, tolerances, error_terms, defaulted, held, method_note,
+    warnings}``. ``pass`` is ``None`` without ``limits``.
     """
-    return spice_tolerance.worst_case(
-        source, analysis=analysis, measure=measure, method=method,
+    return _over_temperature(
+        spice_tolerance.worst_case, source, temperatures_c,
+        analysis=analysis, measure=measure, method=method,
         limits=limits, parts=parts, tolerances=tolerances,
         components=components, default_tolerance_pct=default_tolerance_pct,
         sources=sources or [], probes=probes or [], models=models or [],
         directives=directives or [], timeout_s=timeout_s,
+        error_terms=error_terms,
     )

@@ -1770,7 +1770,7 @@
 	)
 	)
 	(rectangle
-		(start 80.01 53.166) (end 206.0575 157.11)
+		(start 80.01 53.166) (end 207.01 157.11)
 		(stroke (width 0.15) (type solid) (color 120 120 120 180))
 		(fill (type none))
 		(uuid "<UUID>")
@@ -1919,7 +1919,7 @@
 		(uuid "<UUID>")
 		(property "Reference" "C13"
 			(at 186.6900 110.4420 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "3.3nF"
 			(at 181.6580 106.6800 0)
@@ -2991,7 +2991,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 195.5800 69.8500 0)
+		(at 190.5000 69.8500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3000,11 +3000,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 198.5800 69.8500 0)
+			(at 193.5000 69.8500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 195.5800 73.4060 0)
+			(at 190.5000 73.4060 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3571,6 +3571,11 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 190.5000 69.8500) (xy 198.1200 69.8500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 190.5000 83.8200) (xy 190.5000 86.3600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -3597,11 +3602,6 @@
 	)
 	(wire
 		(pts (xy 193.0400 82.5500) (xy 198.1200 82.5500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 195.5800 69.8500) (xy 198.1200 69.8500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3827,7 +3827,7 @@
 	)
 	(label "VOUT2"
 		(at 198.1200 72.3900 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "FB2"

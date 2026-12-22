@@ -60,6 +60,39 @@ separate — (2,0) is the weakest-coupled mode (0.50) and lands at 4.46 %, still
 inside the ±5 % bar. **The plane-pair meshing path is validated.** This is now a
 reproducible nightly gate (`test_fdtd_reproduces_cavity_modes`, `-m openems`).
 
+> **Superseded rig (#431, 2026-12-21).** The table above was read off a
+> solve that diverged: under MUR in the 2 mm / 0.5 mm box the engine energy
+> left the excitation peak between timestep 25k and 43k and reached ~10^8 x
+> that peak by 58k (same peaks to the last digit on re-run, with or without
+> FR4 loss). The (2,0) "match" at 2.986 GHz was not resolvable from the
+> (1,1) in a 60k-step window anyway. The gate now solves a closed PEC box,
+> 2 mm above and below, 150k steps (~40 s): stable on every solve, and
+> (1,0) 1.4611 GHz 2.23 %, (0,1) 2.4166 GHz 1.45 %, (1,1) 2.7676 GHz 0.37 %,
+> (2,0) 2.8378 GHz 0.72 %. A taller PEC box (6 mm, 143k cells, ~110 s) moves
+> (1,0) to 1.14 %; a 0.5 mm lower lid to 3.05 %.
+
+> **Mode labels (#523, 2026-12-21).** Two of the #431 figures above are
+> wrong labels. The PEC box rings undamped to the end of its window, and
+> the transform of the cut-off ring has sidelobes ~1/T apart around every
+> mode: at 150k steps (T = 19.5 ns) 2.338 GHz is a sidelobe of the (0,1)
+> and 2.767 GHz one of the (1,1). Nearest-peak matching took 2.767 for the
+> (1,1) and the (1,1) itself (2.838 GHz) for the (2,0). The gate now places
+> voltage probes at the port's three mirror images about the plate's centre
+> lines and sums them with the four sign patterns: each sum holds only the
+> modes of one parity ((-1)^m, (-1)^n), so the (1,1) and (2,0) fall in
+> different sums. The sums are read at s = 3/T + jω, which drops the
+> sidelobes under ~0.13 of their mode. Same at 150k and 450k steps:
+>
+> | mode | closed form (GHz) | FDTD (GHz) | error |
+> |------|------------------:|-----------:|------:|
+> | (1,0) | 1.4292 | 1.4611 | 2.23 % |
+> | (0,1) | 2.3820 | 2.4127 | 1.29 % |
+> | (1,1) | 2.7779 | 2.8378 | 2.16 % |
+> | (2,0) | 2.8584 | 2.8963 | 1.33 % |
+>
+> The four modes sit 1.3-2.2 % above the closed form; with the 6 mm lids
+> (1,0) was 1.14 % above, so part of the offset is the 2 mm lids.
+
 ## Result 2 — validity ceiling: **f10 = 1.43 GHz**, and the lumped model is a *bulk* abstraction
 
 Spot `|Z(f)|`, lumped `analyze_ac_pdn` (whole-plane 292 pF, no caps, default 2 nH

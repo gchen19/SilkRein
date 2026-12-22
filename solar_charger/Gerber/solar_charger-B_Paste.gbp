@@ -1,12 +1,12 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,9.0.2*%
-%TF.CreationDate,2025-06-07T08:45:58-07:00*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9*%
+%TF.CreationDate,2026-12-20T14:04:08-08:00*%
 %TF.ProjectId,solar_charger,736f6c61-725f-4636-9861-726765722e6b,rev?*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Paste,Bot*%
 %TF.FilePolarity,Positive*%
 %FSLAX46Y46*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by KiCad (PCBNEW 9.0.2) date 2025-06-07 08:45:58*
+G04 Created by KiCad (PCBNEW 10.0.9) date 2026-12-20 14:04:08*
 %MOMM*%
 %LPD*%
 G01*
@@ -74,8 +74,8 @@ X167720000Y-98365000D03*
 %TD*%
 D13*
 %TO.C,R37*%
-X140600000Y-107240000D03*
-X140600000Y-108260000D03*
+X140600000Y-108440000D03*
+X140600000Y-109460000D03*
 %TD*%
 %TO.C,R9*%
 X124300000Y-89490000D03*

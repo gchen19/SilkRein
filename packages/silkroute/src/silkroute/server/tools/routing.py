@@ -75,6 +75,21 @@ def _stamp_route_constraints(result, imp_rules, board_keepouts, routed):
     return result
 
 
+def _record_origin(res, pcb_in):
+    """#194: a board written under a name the stem rule cannot follow back (a
+    custom ``out_pcb``) gets an origin record naming ``pcb_in``'s schematic, so
+    every tool that reads the routed board finds it. The default
+    ``<stem>.routed.kicad_pcb`` needs none and gets none. ``res["origin_record"]``
+    names a record written."""
+    out = (res.get("pcb_out") or res.get("out_pcb")) if isinstance(res, dict) else None
+    if out and Path(out).is_file():
+        from silkroute.core.schematic import record_origin_schematic
+        rec = record_origin_schematic(out, pcb_in)
+        if rec is not None:
+            res["origin_record"] = str(rec)
+    return res
+
+
 def _stamp_krt_pin_warning(res):
     """Attach the SR-1315 KRT-pin warning to a result dict, if one applies.
 
@@ -767,6 +782,25 @@ def _escape_planner():
     return LayoutEscapePlanner()
 
 
+def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw) -> dict | None:
+    """#446: route a staged copy carrying the board's derived rules (per-pad
+    clearance out to the solder-mask opening, net-class vias at the minimum
+    ring), restore the board and re-grade it under its own rules. ``None`` when
+    the board derives nothing: the caller routes it exactly as before."""
+    from silkroute.route.autorouter.derived_rules_stage import route_with_derived_rules
+    from silkroute.route.autorouter.orchestrator import default_routed_path
+    from silkroute.route.autorouter.route_verdict import stamp_clean_verdict
+    result = route_with_derived_rules(
+        lambda src, dst: autoroute(src, out_pcb=dst, **kw),
+        pcb_path, out_pcb or str(default_routed_path(pcb_path)), verify=kw["verify"],
+        engine=kw["engine"], best_arms=kw["best_arms"])
+    if result is None:
+        return None
+    if pre:
+        result["placement_preflight"] = pre
+    return summarize_autoroute(stamp_clean_verdict(result), max_rows)
+
+
 @mcp.tool()
 def autoroute(
     pcb_path: str,
@@ -788,6 +822,7 @@ def autoroute(
     confirm_width_mm: float | None = None,
     max_rows: int = 0,
     placement_preflight: str = "auto",
+    derived_rules: bool = True,
 ) -> dict:
     """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
     Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
@@ -798,6 +833,8 @@ def autoroute(
     ``"auto"`` (default, #380) does not route a short / clearance /
     hole-in-courtyard / pad off the board (``error: "illegal_placement"``);
     ``"refuse"`` any error; ``"warn"`` reports and routes; ``"off"`` skips it.
+    **``derived_rules``** (#446, on): pads keep other nets out of their solder-mask
+    opening and class vias get the minimum ring; ``result["derived_rules"]`` says what.
 
     **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
     ``drc_after`` to ``counts`` + that many rows and writes the complete result
@@ -1064,15 +1101,18 @@ def autoroute(
     if pre and pre["refused"]:
         return stamp_clean_verdict(_pf.refusal(pcb_path, pre))
     backend = FreeroutingJarBackend()
+    kw = {"placement_preflight": "off", "derived_rules": False,
+          "passes": passes, "timeout_s": timeout_s, "verify": verify,
+          "cooperative": cooperative, "route_nets": route_nets,
+          "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
+          "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
+          "allow_plane_layer_routing": allow_plane_layer_routing,
+          "confirm_pour": confirm_pour, "confirm_width_mm": confirm_width_mm}
+    if derived_rules and (derived := _route_derived(  # #446: mask openings, via ring
+            pcb_path, out_pcb, max_rows, pre, fanout=fanout, fanout_options=fanout_options, **kw)):
+        return derived
     if fanout:
         from silkroute.route.autorouter.fanout_stage import route_fanned
-        kw = {"placement_preflight": "off",
-              "passes": passes, "timeout_s": timeout_s, "verify": verify,
-              "cooperative": cooperative, "route_nets": route_nets,
-              "board_edge_clearance_mm": board_edge_clearance_mm, "engine": engine,
-              "best_arms": best_arms, "allow_builtin_rules": allow_builtin_rules,
-              "allow_plane_layer_routing": allow_plane_layer_routing,
-              "confirm_pour": confirm_pour, "confirm_width_mm": confirm_width_mm}
         fanned = route_fanned(
             lambda src, dst: autoroute(src, out_pcb=dst, **kw), pcb_path,
             out_pcb or str(_default_routed_path(pcb_path)), fanout=fanout,
@@ -1082,7 +1122,7 @@ def autoroute(
             fanned["design_rules_staged"] = [str(p) for p in staged]
         if pre and isinstance(fanned, dict):
             fanned["placement_preflight"] = pre
-        return summarize_autoroute(fanned, max_rows)
+        return summarize_autoroute(_record_origin(fanned, pcb_path), max_rows)
     # SR-1903: read BEFORE routing, off the user's own project file (never written).
     floor_check = netclass_floor_check(pcb_path)
     options: dict = {}
@@ -1135,7 +1175,7 @@ def autoroute(
         result = route_with_engine(
             pcb_path, engine, out_pcb=target, fr_route=_fr_route,
             route_nets=route_nets, timeout_s=timeout_s, verify=verify,
-            fr_version=backend.version,
+            fr_version=backend.version, board_edge_clearance_mm=board_edge_clearance_mm,
             allow_plane_layer_routing=allow_plane_layer_routing, confirm_pour=confirm,
             best_arms=tuple(best_arms) if best_arms else DEFAULT_BEST_ARMS)
         if engine in ("krt", "krt_guarded", "best") or (
@@ -1159,6 +1199,7 @@ def autoroute(
         result["design_rules_staged"] = [str(p) for p in staged]
     if pre and isinstance(result, dict):
         result["placement_preflight"] = pre
+    _record_origin(result, pcb_path)
     return summarize_autoroute(
         stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 
@@ -1246,10 +1287,10 @@ def fanout(
     """
     from silkroute.route.autorouter.fanout_stage import fanout_board, public
     target = out_pcb or str(Path(pcb_path).with_suffix("").with_suffix(".fanned.kicad_pcb"))
-    return public(fanout_board(
+    return _record_origin(public(fanout_board(
         pcb_path, target, mode=mode, parts=parts, allow_via_in_pad=allow_via_in_pad,
         fab_profile=fab_profile, escape_method=escape_method, timeout_s=timeout_s,
-        verify=verify, planner=_escape_planner()))
+        verify=verify, planner=_escape_planner())), pcb_path)
 
 
 @mcp.tool()
@@ -1262,7 +1303,7 @@ def route_through_waypoints(
     route_other_nets: bool = False,
 ) -> dict:
     """Steer Freerouting to route nets **through chosen points** with removable
-    waypoint testpads (Phase 19, Track A2).
+    waypoint testpads.
 
     Freerouting ignores guidance *copper* but **routes to pads**: a tiny pad is
     dropped on each net at its waypoint, the nets are routed, and the testpads

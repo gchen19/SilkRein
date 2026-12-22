@@ -133,9 +133,9 @@ def _hoist_stackup(result: dict, pcb_result: dict) -> None:
     and citation, ``order_note``) to the project result. They were only ever
     on the ``build_pcb`` result, so a ``build_project`` caller could not tell
     which stackup it had been given. No ``board`` block ⇒ nothing is added.
-    SR-3112: ``layer_count`` too, present only when ``layers`` was left unset and
-    a part or net is not served by the default 2."""
-    for key in ("board_thickness_mm", "stackup", "layer_count", "ground_pour"):
+    SR-3112: ``layer_count`` too, when ``layers`` was unset and 2 cannot serve it."""
+    for key in ("board_thickness_mm", "stackup", "layer_count", "ground_pour",
+                "fab_profile_resolved"):    # #499
         if key in pcb_result:
             result[key] = pcb_result[key]
 
@@ -1333,7 +1333,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
     # SR-324: engine='sch_gd' only — surface the Layer-2 motif engagement report
     # (which motifs engaged vs. which refs fell back to the generic router).
     # Diagnostic-only: absent elsewhere, so existing consumers see no new key.
-    for _key in ("layer2", "one_global_label", "bus_runs", "schematic_pins"):  # #405
+    for _key in ("layer2", "one_global_label", "flag_body_clear", "bus_runs", "schematic_pins"):
         if _key in sch_result:
             result[_key] = sch_result[_key]
     # SR-708: engine='sch_gd' only — surface the lever-selection verdict. Same

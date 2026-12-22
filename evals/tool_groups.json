@@ -34,6 +34,7 @@
       "tools": [
         "build_pcb",
         "build_project",
+        "build_status",
         "check_spec",
         "decide_architecture",
         "describe_circuit",
@@ -50,11 +51,14 @@
     "verification": {
       "label": "Verify / render / export",
       "tools": [
+        "check_design_records",
         "check_pinmux",
+        "design_review",
         "enhanced_erc_report",
         "ensure_project_file",
         "export",
         "export_pin_map",
+        "record_design_change",
         "record_trace_check",
         "render_pcb",
         "render_schematic",
@@ -68,6 +72,7 @@
       "tools": [
         "annotate_lcsc_part_numbers",
         "download_jlc_parts_snapshot",
+        "find_alternates",
         "find_antennas",
         "find_parts",
         "find_parts_all",
@@ -279,7 +284,8 @@
         "rotate_symbol",
         "route_feedback",
         "sync_board_to_schematic",
-        "score_schematic"
+        "score_schematic",
+        "suggest_pin_swaps"
       ]
     },
     "mech_3d": {

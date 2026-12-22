@@ -1,0 +1,19 @@
+{
+  "format": "kicad_mcp.pin_limits/1",
+  "mpn": "TPS25810RVCR",
+  "aliases": ["TPS25810"],
+  "origin": "hand-written",
+  "reviewed": false,
+  "detail": "Logic inputs and reference pins only. The values were taken from secondary copies of the part's data, not read from the vendor's current datasheet.",
+  "notes": [
+    "EN, CHG, CHG_HI: fixed input thresholds (about 1.17 V high, 0.63 V low), not a fraction of AUX or IN; input range 0 to 5.5 V.",
+    "REF, REF_RTN: the two ends of the external current-reference resistor; analog, not a logic level."
+  ],
+  "pins": [
+    {"name": "EN", "numbers": ["6"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
+    {"name": "CHG", "numbers": ["7"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
+    {"name": "CHG_HI", "numbers": ["8"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
+    {"name": "REF_RTN", "numbers": ["9"], "io_supply": "none"},
+    {"name": "REF", "numbers": ["10"], "io_supply": "none"}
+  ]
+}

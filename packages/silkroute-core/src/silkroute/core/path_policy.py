@@ -112,6 +112,8 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
+        "electrical_characteristics_dir",  # triage_parts: per-MPN datasheet tables read (#462)
+        "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read
     **{n: _r(PATH) for n in (
@@ -124,6 +126,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "search_roots": _r(PATH, "*"),          # find_3d_model: list of dirs scanned
     "artifacts": _r(PATH, "*"),             # record_trace_check: files hashed
     "design_files": _r(PATH, "*"),          # record_trace_check: design hashed (SR-2644)
+    "record_files": _r(PATH, "*"),          # record_design_change: {record: file} hashed (#471)
     "pin_data": _r(PATH, "*"),              # {ref: vendor pin file}
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}

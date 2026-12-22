@@ -10,6 +10,9 @@ from typing import Optional
 
 from silkroute.core.board_load_check import with_board_load
 from silkroute.schematic import schematic_edit
+from silkroute.server.build_recording import recorded
+from silkroute.server.build_recording import report as _status_report
+from silkroute.server.design_record_hooks import indexes_build
 from silkroute.server.mcp_app import (
     _build_pcb,
     _build_project,
@@ -21,6 +24,7 @@ from silkroute.server.mcp_app import (
     schematic_refine,
 )
 from silkroute.server.result_detail import finish_build
+from silkroute.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
@@ -367,7 +371,12 @@ def refine_region(
     delta without writing. Returns ``{before, after, delta_cost, n_moves, moves,
     targets_in_region, written}`` — pair with ``score_schematic`` /
     ``render_schematic`` to confirm. Typical loop: ``score_schematic`` to find a
-    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball."""
+    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball.
+
+    **A rebuild does not keep it.** ``build_project``'s lock keeps part positions
+    only; a rebuild that emits the sheet draws its labels and power glyphs again, so
+    the rotations made here are undone. That build names each one in its
+    ``drawn_edits`` (and warns): re-run ``refine_region`` after every rebuild."""
     return schematic_refine.refine_region(
         sch_path, x0, y0, x1, y1, apply=apply, out_path=out_path)
 
@@ -406,7 +415,9 @@ _SYMBOL_EDIT_CONTRACT = """
 def _with_symbol_edit_contract(fn):
     """Append the shared delta contract to a symbol-edit tool's docstring BEFORE
     ``mcp.tool()`` reads it as the tool description."""
-    fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n" + _SYMBOL_EDIT_CONTRACT
+    # Both halves dedented: Python 3.13 strips the body's indentation at compile
+    # time and not the appended constant's, so a raw join is uneven there.
+    fn.__doc__ = as_sent(fn.__doc__) + "\n\n" + as_sent(_SYMBOL_EDIT_CONTRACT)
     return fn
 
 
@@ -492,6 +503,8 @@ def mirror_symbol(
 
 
 @mcp.tool()
+@indexes_build      # #471: the records this build wrote, in the project's index
+@recorded                 # #498: what it is doing, for ``build_status``
 def build_project(
     spec: dict,
     out_dir: str,
@@ -569,9 +582,15 @@ def build_project(
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
+    on_board_edited: str = "backup",
+    # #498: no default limit; ``build_status`` says what a running build is doing.
+    build_budget_seconds: float | None = None,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
+    A build can take many minutes; ``build_status`` says what a running one is doing. A
+    first build writes the board and project files before the sheet search. No time limit
+    unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -677,15 +696,10 @@ def build_project(
     search runs on any sheet and stops when one more candidate would cross
     the budget. A candidate is priced from this build's own first pass (from
     the connected-pin count before that), so a search overruns by about one
-    pass at most. The budget covers the search only: the build that is
-    written costs about two passes more. A budgeted result depends on how
-    fast the box is: two such builds of one spec can emit different sheets.
-
-    **Budget for ~8 candidates or don't bother** (SR-708): at 1-2 candidates
-    the search emits what the unbudgeted build emits, and a budget under two
-    passes runs no search (``reason: "budget_too_small"``, a warning, and
-    ``stop_detail`` says what one costs). Use it mainly when the unbudgeted
-    build reports lethal/HARD defects you want gone.
+    pass at most; the written build costs about two passes more. A budgeted
+    result depends on the box's speed. **Budget for ~8 candidates or don't
+    bother** (SR-708): a budget under two passes runs no search (``reason:
+    "budget_too_small"``, a warning; ``stop_detail`` says what one costs).
 
     **The result always reports which mode it ran in.** ``lever_selection``
     carries ``{ran, reason, parts, max_parts, combo}`` — ``reason`` is
@@ -772,12 +786,11 @@ def build_project(
     backend, and lists the refs that shipped without Manufacturer/MPN/LCSC
     identity because of it.
 
-    Edit-preservation (default on): a sidecar
-    ``<project_name>.kicad_mcp.lock.json`` records each part's last-emitted
-    position. Subsequent ``build_project`` calls consult the lock and the
-    current ``.kicad_sch`` so human moves survive regeneration. New parts go
-    through the placer; removed parts drop from the lock. Pass
-    ``preserve_edits=False`` to force a clean placer run.
+    Edit-preservation (default on): ``<project_name>.kicad_mcp.lock.json`` records
+    each part's last-emitted position, so hand moves on the sheet survive a
+    rebuild; ``preserve_edits=False`` re-places every part. The board is
+    re-emitted; one edited since the last build is kept as ``<file>.<stamp>.bak``
+    (``board_preserved``; ``on_board_edited``=backup|refuse|overwrite).
 
     A rebuild into an existing ``out_dir`` is therefore a PRESERVING rebuild:
     a part nobody hand-moved keeps the previous build's position, even if the
@@ -1101,11 +1114,43 @@ def build_project(
                 strict_footprints=strict_footprints,
                 schematic=schematic,
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
+                on_board_edited=on_board_edited,     # #251: "backup" IS the library default
+                build_budget_seconds=build_budget_seconds, board_first=True,   # #498
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
             result = refusal_result(exc)
     return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
+
+
+@mcp.tool()
+def build_status(out_dir: str = "", project_name: str = "") -> dict:
+    """What a running ``build_project`` is doing. Read-only; call it while the build runs.
+
+    Pass the build's ``out_dir`` (``project_name`` picks one project in it), or nothing
+    for the builds of this server. ``builds`` is newest first, running ones before ended
+    ones. Each has:
+
+    * ``state``: running | finished | refused | failed | dead. ``dead`` means the process
+      that ran it is gone: nothing more will come. ``reason`` says why one ended early.
+    * ``stage``, ``doing``, ``seconds_in_stage``, ``seconds_total``. Stages in order:
+      reading_spec, board_first, schematic, schematic_search (nearly all of a long
+      build), schematic_rescue, schematic_lanes, schematic_write, board, checks.
+    * ``sheet``: on a hierarchy, the sheet now being drawn, ``number`` of ``of``;
+      ``counts`` and ``best_so_far`` are that sheet's.
+    * ``counts``: ``{count, limit}`` of the search's work bounds. The limit is where the
+      search gives up, not how many it needs: most end far below it.
+    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects. The
+      last check, on the sheet as shipped, can still go back to an earlier pick.
+    * ``files_on_disk``: each KiCad file and whether this build wrote it.
+    * ``last_update_seconds_ago``: it reports between candidate builds, so a gap of one
+      candidate (seconds to a few minutes on a large sheet) is normal.
+    * ``client_cancelled``: the call was cancelled, but the build runs on to its end.
+
+    To wait or to stop: rising counts, or a new stage, mean it is working. A stopped
+    first build leaves the board and project files; a rebuild leaves the old bundle.
+    """
+    return _status_report(out_dir, project_name)
 
 
 def _build_cost(seconds: float, stats: dict) -> dict:

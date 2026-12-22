@@ -230,6 +230,31 @@ def test_compare_modes_pass_and_fail(expected):
     assert sum(1 for r in bad["modes"] if not r["pass"]) == 1
 
 
+def test_cavity_point_solves_a_closed_pec_box_by_default(monkeypatch):
+    """#522: ``run_cavity_point`` defaults to a closed PEC box and hands that
+    to the solver; MUR (measured diverging on every cavity gate's box) is
+    opt-in. The solver is stubbed — this pins the default, not a solve."""
+    import inspect
+
+    from silkroute.em.openems import run as run_facade
+
+    from kicad_mcp.openems.cavity import run_cavity_point
+
+    assert inspect.signature(run_cavity_point).parameters[
+        "boundary"].default == "PEC"
+    seen = {}
+
+    def fake(*a, **k):
+        seen.update(k)
+        return {"ok": False, "error": "stop here"}
+
+    monkeypatch.setattr(run_facade, "simulate_ports", fake)
+    run_cavity_point("x.kicad_pcb", port_at_mm=(1.0, 1.0))
+    assert seen["boundary"] == "PEC"
+    run_cavity_point("x.kicad_pcb", port_at_mm=(1.0, 1.0), boundary="MUR")
+    assert seen["boundary"] == "MUR"
+
+
 def test_lumped_vs_fdtd_ceiling_synthetic(expected):
     """A lumped sweep that stays flat through the first cavity mode diverges from
     an FDTD sweep that has a pole there — the ceiling lands below f10, N > 1."""
@@ -245,42 +270,247 @@ def test_lumped_vs_fdtd_ceiling_synthetic(expected):
     assert out["N"] is not None and out["N"] > 1.0
 
 
+# --- #523: modes named by mirror symmetry (no solver) -------------------------
+
+#: The issue's two measured peak lists (GHz): the gate's 150k-step window and
+#: a 450k one. Both pass nearest-peak matching with different labels.
+PEAKS_150K = [1.4611, 2.3386, 2.4166, 2.7676, 2.8378, 2.9041]
+PEAKS_450K = [1.4026, 1.4611, 2.3386, 2.4127, 2.8378, 2.9002]
+
+
+def test_nearest_peak_matching_does_not_pin_the_pair(expected):
+    """Why #523 exists: nearest-peak matching passes both lists and names a
+    different peak the (1,1) and the (2,0) in each."""
+    modes = expected["known_answer"]["cavity_modes"]
+    got = {}
+    for tag, ghz in (("150k", PEAKS_150K), ("450k", PEAKS_450K)):
+        v = compare_modes([g * 1e9 for g in ghz], modes, within_pct=5.0, n_check=4)
+        assert v["all_pass"]
+        got[tag] = [r["f_measured_hz"] for r in v["modes"][2:4]]
+    assert got["150k"] != got["450k"]
+
+
+def test_mode_parity_and_mirror_points():
+    from silkroute.em.openems.cavity_parity import mirror_points, mode_parity
+
+    assert [mode_parity(m, n) for m, n in ((1, 0), (0, 1), (1, 1), (2, 0))] == \
+        ["-+", "+-", "--", "++"]
+    pts = mirror_points((8.0, 5.0), (0.0, 0.0, 50.0, 30.0))
+    assert pts == [(8.0, 5.0), (42.0, 5.0), (8.0, 25.0), (42.0, 25.0)]
+    # Mirrors are about the plate's own centre, not the origin.
+    assert mirror_points((12.0, 7.0), (10.0, 5.0, 20.0, 9.0))[3] == (18.0, 7.0)
+
+
+#: A 150k-step gate window: 626 samples, 19.5 ns.
+_DT = 31.18e-12
+_T = np.arange(626) * _DT
+_PLATE = (0.0, 0.0, 50.0, 30.0)
+
+
+def _ringing_records(mode_f_hz: dict, at=(50 / 6, 5.0)):
+    """Synthetic gap voltages at the four mirror points and the port current
+    of a LOSSLESS plane pair cut off while it still rings: a Gaussian current
+    pulse into modes ``{(m, n): f_hz}``, each an undamped resonator weighted by
+    its shape at the port and at the point."""
+    from silkroute.em.openems.cavity_parity import mirror_points
+
+    t0, tau, fc = 1.0e-9, 0.15e-9, 2.2e9
+    i_t = np.exp(-(((_T - t0) / tau) ** 2)) * np.cos(2 * np.pi * fc * (_T - t0))
+    pts = mirror_points(at, _PLATE)
+
+    def shape(m, n, p):
+        return math.cos(m * math.pi * p[0] / 50.0) * math.cos(n * math.pi * p[1] / 30.0)
+
+    u = []
+    for p in pts:
+        g = np.zeros_like(_T)
+        for (m, n), f0 in mode_f_hz.items():
+            g += shape(m, n, pts[0]) * shape(m, n, p) * np.sin(2 * np.pi * f0 * _T)
+        u.append(np.convolve(i_t, g)[: _T.size] * 1e9 * _DT)   # ~100 Ω peaks
+    return u, i_t
+
+
+#: The measured 150k gate modes (#523), each ~2 % above the closed form.
+_MEASURED = {(1, 0): 1.461e9, (0, 1): 2.415e9, (1, 1): 2.839e9, (2, 0): 2.902e9}
+
+
+def _class_peaks(mode_f_hz, *, sigma_t):
+    from silkroute.em.openems.cavity_parity import (
+        damped_spectrum,
+        parity_class_peaks,
+        parity_class_spectra,
+    )
+
+    u, i_t = _ringing_records(mode_f_hz)
+    f = np.linspace(1e8, 4e9, 1001)
+    sigma = sigma_t / _T[-1]
+    spec = parity_class_spectra(
+        [damped_spectrum(_T, x, f, sigma_per_s=sigma) for x in u],
+        damped_spectrum(_T, i_t, f, sigma_per_s=sigma))
+    return parity_class_peaks(f, spec, n_peaks=3, f_lo_hz=1e9, f_hi_hz=3.1e9)
+
+
+def test_damping_removes_the_truncation_sidelobes():
+    """An undamped record cut off mid-ring has a sidelobe ~1.5/T beside each
+    mode (78 MHz at 19.5 ns) — the "unpredicted" 2.338 GHz of #523 is the
+    (0,1)'s; at s = 3/T + jω it is gone, and the mode does not move."""
+    near_hz = 100e6
+    raw = _class_peaks(_MEASURED, sigma_t=0.0)
+    damped = _class_peaks(_MEASURED, sigma_t=3.0)
+    assert [round(p["f_hz"] / 1e9, 4) for p in raw["+-"][:3]] == \
+        [2.4166, 2.4907, 2.3386]
+    for key in ("-+", "+-", "--", "++"):
+        mode, raw_rivals = raw[key][0], raw[key][1:]
+        assert any(abs(p["f_hz"] - mode["f_hz"]) < near_hz
+                   and p["z_ohm"] > 0.15 * mode["z_ohm"] for p in raw_rivals), raw[key]
+        top = damped[key][0]
+        assert top["f_hz"] == pytest.approx(mode["f_hz"], abs=8e6)
+        for p in damped[key][1:]:
+            assert abs(p["f_hz"] - top["f_hz"]) > near_hz, damped[key]
+            assert p["z_ohm"] < 0.2 * top["z_ohm"], damped[key]
+
+
+def test_parity_classes_name_the_close_pair(expected):
+    """Each class holds only its own parity: the (1,1) and (2,0), 63 MHz
+    apart, land in different classes, and the assignment passes."""
+    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+
+    cp = _class_peaks(_MEASURED, sigma_t=3.0)
+    for (m, n), f0 in _MEASURED.items():
+        key = ("-" if m % 2 else "+") + ("-" if n % 2 else "+")
+        assert cp[key][0]["f_hz"] == pytest.approx(f0, rel=2e-3)
+    v = assign_modes_by_parity(cp, expected["known_answer"]["cavity_modes"],
+                               within_pct=5.0, n_check=4)
+    assert v["all_pass"], v
+    assert [r["f_measured_hz"] for r in v["modes"]] == pytest.approx(
+        [_MEASURED[(r["m"], r["n"])] for r in v["modes"]], rel=2e-3)
+
+
+def test_parity_readout_reads_the_engine_records(tmp_path, expected):
+    """``run_cavity_point``'s reader on records in the engine's file format
+    (``%`` header, ``t value`` rows): port 1's current, ports 1-4's voltage."""
+    from silkroute.em.openems.cavity import _parity_readout
+    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+
+    u, i_t = _ringing_records(_MEASURED)
+    for name, x in [("port_it_1", i_t)] + [(f"port_ut_{k + 1}", v) for k, v in enumerate(u)]:
+        rows = "\n".join(f"{t:.12e}\t{v:.12e}" for t, v in zip(_T, x, strict=True))
+        (tmp_path / name).write_text("% time-domain probe\n% t/s\tvalue\n" + rows + "\n")
+    out = _parity_readout(tmp_path, np.linspace(1e8, 4e9, 1001),
+                          points=[(0.0, 0.0)] * 4, sigma_t=3.0, n_peaks=3,
+                          f_lo_hz=1e9, f_hi_hz=3.1e9)
+    assert out["window_s"] == pytest.approx(_T[-1])
+    assert out["sigma_per_s"] == pytest.approx(3.0 / _T[-1])
+    v = assign_modes_by_parity(out["classes"], expected["known_answer"]["cavity_modes"],
+                               within_pct=5.0, n_check=4)
+    assert v["all_pass"], v
+
+
+def _peaks(**by_class):
+    return {k: [{"f_hz": f * 1e9, "z_ohm": z} for f, z in v]
+            for k, v in by_class.items()}
+
+
+def test_assign_modes_fails_when_the_pair_is_swapped(expected):
+    """(1,1) measured where the (2,0) belongs and the reverse: each is within
+    5 % of its own closed form, but the order is wrong, so the gate fails."""
+    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+
+    modes = expected["known_answer"]["cavity_modes"]
+    good = _peaks(**{"-+": [(1.461, 50)], "+-": [(2.415, 50)],
+                     "--": [(2.839, 70)], "++": [(2.902, 16)]})
+    assert assign_modes_by_parity(good, modes, within_pct=5.0, n_check=4)["all_pass"]
+    swapped = _peaks(**{"-+": [(1.461, 50)], "+-": [(2.415, 50)],
+                        "--": [(2.902, 70)], "++": [(2.839, 16)]})
+    v = assign_modes_by_parity(swapped, modes, within_pct=5.0, n_check=4)
+    assert all(r["err_pct"] <= 5.0 for r in v["modes"])
+    assert v["order_ok"] is False and v["all_pass"] is False
+
+
+def test_assign_modes_fails_on_an_unpredicted_rival(expected):
+    """An unpredicted peak of the (1,1)'s parity as strong as half the mode
+    makes the class ambiguous: the gate fails, whichever peak is nearer. A
+    weak sidelobe (a tenth) does not."""
+    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+
+    modes = expected["known_answer"]["cavity_modes"]
+    base = {"-+": [(1.461, 50)], "+-": [(2.415, 50)], "++": [(2.902, 16)]}
+    weak = _peaks(**base, **{"--": [(2.839, 70), (2.767, 7)]})
+    assert assign_modes_by_parity(weak, modes, within_pct=5.0, n_check=4)["all_pass"]
+    rival = _peaks(**base, **{"--": [(2.839, 70), (2.767, 35)]})
+    v = assign_modes_by_parity(rival, modes, within_pct=5.0, n_check=4)
+    row = next(r for r in v["modes"] if (r["m"], r["n"]) == (1, 1))
+    assert row["rival_ratio"] == pytest.approx(0.5) and row["pass"] is False
+    assert v["all_pass"] is False
+
+
+def test_assign_modes_never_borrows_a_peak_of_another_parity(expected):
+    """A peak right on the (1,1)'s closed form but of the (1,0)'s parity does
+    not stand in for an empty (1,1) class, and the (1,0) still takes its own
+    strongest peak."""
+    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+
+    modes = expected["known_answer"]["cavity_modes"]
+    cp = _peaks(**{"-+": [(1.461, 50), (2.778, 5)], "+-": [(2.415, 50)],
+                   "--": [], "++": [(2.902, 16)]})
+    v = assign_modes_by_parity(cp, modes, within_pct=5.0, n_check=4)
+    rows = {(r["m"], r["n"]): r for r in v["modes"]}
+    assert rows[(1, 1)]["f_measured_hz"] is None and rows[(1, 1)]["pass"] is False
+    assert rows[(1, 0)]["f_measured_hz"] == pytest.approx(1.461e9)
+    assert v["all_pass"] is False
+
+
 # --- solver tier: FDTD reproduces the closed-form cavity modes --------------
 
 @pytest.mark.openems
 @requires_openems
 def test_fdtd_reproduces_cavity_modes(expected):
     """PRIMARY oracle check (issue SR-91): the general FDTD mesh reproduces the
-    closed-form plane-pair cavity modes.
+    closed-form plane-pair cavity modes, each one named by its symmetry.
 
-    One vertical lumped port at the asymmetric interior site (Lx/4, Ly/4) excites
-    f10/f01/f11 together; the first four ``|Z_in(f)|`` peak *frequencies* must land
-    within ±5% of ``expected_cavity.json`` — compare frequency, not magnitude (the
-    lumped-port vertical discontinuity offsets |Z| but not the poles). This is a
-    harness gate; the full agreement table + validity ceiling live in the verdict
-    doc ``design/openems_ac_pdn_cavity_2026-07-13.md``.
+    One vertical lumped port at the asymmetric interior site (Lx/6, Ly/6)
+    excites the first four modes together; voltage probes at its three mirror
+    images about the plate's centre lines split the response into the four
+    parity classes (#523), so the (1,1) is read where m and n are both odd and
+    the (2,0) where both are even, not by which peak is nearer its closed-form
+    value. Each of the first four modes must be its class's dominant peak,
+    within ±5 % of ``expected_cavity.json``, in the closed form's order —
+    frequency, not magnitude (the lumped-port vertical discontinuity offsets
+    |Z| but not the poles). The full agreement table + validity ceiling live
+    in the verdict doc ``design/openems_ac_pdn_cavity_2026-07-13.md``.
     """
-    from kicad_mcp.openems.cavity import run_cavity_point
+    from kicad_mcp.openems.cavity import assign_modes_by_parity, run_cavity_point
 
     port_at = expected["fdtd_port"]["at_mm"]
     modes = expected["known_answer"]["cavity_modes"]
     n_check = expected["pass_criteria"]["n_modes_checked"]
     within = expected["pass_criteria"]["mode_freq_within_pct"]
+    plate = (0.0, 0.0, expected["inputs"]["plate_lx_mm"],
+             expected["inputs"]["plate_ly_mm"])
 
-    # n_peaks a couple above n_check: the weakly-coupled (2,0) peak can sit below
-    # a spurious in-band peak in |Z|, so keep enough peaks that compare_modes'
-    # nearest-match still has the true pole to match (the runner uses the same).
-    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
-    # default box so the air box's own spurious modes do not enter the peak
-    # list (on 6/6 mm the (2,0) match fell to a 2.07 GHz air-box peak, 27 %
-    # off). This is the box the gate was recorded on: 2 mm above, 0.5 mm below.
+    # #431: a closed PEC box, not MUR. Under MUR this box diverged on every
+    # solve (the energy left the excitation peak between timestep 25k and 43k
+    # and grew ~10 orders of magnitude by 58k). PEC is stable and lossless but
+    # for the 50 Ω port, so its modes still ring when the 150k-step (19 ns)
+    # window ends. |S11| overshoots 0 dB (+1.7 dB, energy left in the box),
+    # which the resonator grading waives.
+    # #523: the cut-off ring puts sidelobes ~1/T apart around every mode in
+    # |Z_in| (2.338 GHz beside the (0,1), 2.767 GHz beside the (1,1)), and the
+    # nearest-peak match took 2.767 for the (1,1) and the (1,1) for the
+    # (2,0). The classes are read off a spectrum damped by 3/T, which drops
+    # those sidelobes under a tenth of their mode. Measured at 150k and 450k
+    # steps alike: (1,0) 1.461, (0,1) 2.414, (1,1) 2.838, (2,0) 2.89-2.90 GHz.
+    # The box is kept small (#103: a taller box adds air-box peaks of its own):
+    # 2 mm above, 2 mm below — 0.5 mm below puts the PEC lid close enough to
+    # load the plate edges ((1,0) +3.05 %).
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
-                           n_peaks=n_check + 2,
-                           search_lo_hz=1.0e9, search_hi_hz=3.1e9,
-                           z_air_above_mm=2.0, z_air_below_mm=0.5)
+                           n_peaks=3, search_lo_hz=1.0e9, search_hi_hz=3.1e9,
+                           z_air_above_mm=2.0, z_air_below_mm=2.0,
+                           boundary="PEC", nr_timesteps=150_000,
+                           mirror_plate_mm=plate)
     assert run["ok"], run.get("error")
     # #257: grade the run first — as a resonator (it is meant to ring).
     assert_run_healthy(run["result"], resonator=True)
-    verdict = compare_modes(run["peak_freqs_hz"], modes,
-                            within_pct=within, n_check=n_check)
+    verdict = assign_modes_by_parity(run["parity"]["classes"], modes,
+                                     within_pct=within, n_check=n_check)
     assert verdict["all_pass"], verdict

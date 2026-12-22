@@ -1282,7 +1282,12 @@ def test_arm_loop_refuses_to_fit_on_a_condemned_spectrum(monkeypatch, verdict):
         return {
             "ok": True,
             "dims": {"arm_mm": round(arm, 4), "height_mm": 5.0},
-            "engine_health": {"verdict": verdict},
+            # #284: the gate's rule — a rising tail is condemned at the
+            # 18 dB line, not on the word "rising"
+            "engine_health": {"parsed": True, "verdict": verdict,
+                              "healthy": (False if verdict == "under_integrated"
+                                          else None),
+                              "tail_slope_db": 25.0},
             "resonance": {
                 "f_res_hz": f0_hz * 1.05, "f_res_from": "s11_minimum",
                 "detuning_pct": 5.0, "s11_at_f0_db": -3.0,

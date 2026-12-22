@@ -98,8 +98,21 @@ def _symbol_mirror(node: list) -> Optional[str]:
     return s if s in ("x", "y") else None
 
 
+#: What ``sch_gd.verification.canonical`` writes in place of every uuid.
+_CANONICAL_UUID = "<UUID>"
+
+
 def _uuid_or(idx_seed: str, node: list) -> str:
+    """The node's uuid, or ``idx_seed`` when it has none.
+
+    #531: a canonical golden's ``<UUID>`` placeholder is no identity. The pool keys
+    obstacles by uuid and skips a repeat, so taking it as one left a single symbol
+    and a single wire of the whole sheet to score, and every pair finding vanished
+    without a word. Such a node is numbered by its place in the file, without a
+    ``/``: that separates an owner from its parts in a pool uuid."""
     sub = _find_atom(node, "uuid")
     if sub is None or len(sub) < 2:
         return idx_seed
+    if str(sub[1]) == _CANONICAL_UUID:
+        return idx_seed.replace("/", "-")
     return str(sub[1])

@@ -92,8 +92,10 @@ def classify(function: str) -> dict | None:
     """``'TIM1_CH2'`` → ``{kind: 'pwm', peripheral: 'timers1', signal: 'ch2',
     channel: 2, function: 'TIM1_CH2'}``; a recognised function the name
     leaves open → ``{kind, function, problem}``; anything else → ``None``.
-    ``a/b`` table entries are read part by part."""
-    for part in function.upper().split("/"):
+    ``a/b`` table entries are read part by part; a shared pin's pad
+    qualifier (``TIM1_CH2 (PA9)``) is not read."""
+    from silkroute.firmware.firmware.shared_pads import bare
+    for part in bare(function).upper().split("/"):
         for rx, read in _READERS:
             m = rx.fullmatch(part)
             if m:

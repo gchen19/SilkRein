@@ -255,6 +255,13 @@ def build_pcb(
         # SR-1796: a stitch grid that was asked for and (partly) not laid is said out
         # loud, in the one list a caller reads — not left to a via count.
         warnings_out.append(f"GND stitching: {stitch_report['reason']}")
+    warnings_out.extend(
+        f"{s['net']} necktie slot poured as a notched slot: {s['detail']}"
+        for s in pour_skipped if s.get("reason") == "slot-tie-not-isolated")
+    warnings_out.extend(
+        f"{s['net']} split tie runs over the main region, so the regions meet at its "
+        f"edge, not the tie pad: "
+        f"{s['detail']}" for s in pour_skipped if s.get("reason") == "split-tie-not-isolated")
 
     (silk_pin_label_count, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
         place_board=place_board, circuit=circuit, lines=lines, per_part_pad_nets=per_part_pad_nets,

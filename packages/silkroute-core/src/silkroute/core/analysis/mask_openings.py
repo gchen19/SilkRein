@@ -24,9 +24,12 @@ gerber, see ``tests/test_mask_openings_3150.py``):
 **What is not read**, counted in :attr:`MaskOpenings.not_read` so a result can
 name it: text, text boxes, dimensions, tables and images on a mask layer; a
 mask-layer zone with no stored fill (KiCad plots nothing for it either);
-a trapezoid, a chamfered pad, and a custom pad with a NEGATIVE margin, read as
-its rectangle (:attr:`approximated`). A custom pad with a margin of zero or
-more is its copper — anchor ∪ every primitive — grown by the margin (#311).
+a trapezoid and a chamfered pad, read as its rectangle (:attr:`approximated`).
+A custom pad is its copper — anchor ∪ every primitive — grown by a margin of
+zero or more (#311) or eroded by a negative one (#384: convex corners stay
+sharp, concave ones turn to arcs of the margin's radius, as KiCad 10.0.9 plots
+it). KiCad stops a negative mask margin at half the anchor's smaller side
+(:func:`_custom_mask_margin`); a pad that erodes to nothing opens nothing.
 Vias are not read at all: an untented via opens the mask over its own
 annular ring, which is a landing of its own net (below), not a line.
 
@@ -59,7 +62,7 @@ from .. import sexpr
 from ..arc_geometry import arc_circle
 from ..copper_geometry import PlotRules, installed_plot_rules
 from ..pad_copper import is_custom_pad, pad_node_copper
-from ..pad_outline import copper_polygons
+from ..pad_outline import boundary_rings, copper_polygons, eroded
 from .pdn_parse import _extract_net_id, _net_tables, _num, _parse_at, _rotate, _Track
 
 #: Geometric tolerance of every length here, mm.
@@ -91,7 +94,8 @@ RULE = (
 
 @dataclass
 class _Opening:
-    """One aperture: filled rings and / or stroked polylines of half-width ``hw``."""
+    """One aperture: filled rings and / or stroked polylines of half-width
+    ``hw``, less any ``holes`` (an eroded custom pad's, #384)."""
     source: str
     rings: list[list[tuple[float, float]]]
     lines: list[list[tuple[float, float]]]
@@ -99,6 +103,7 @@ class _Opening:
     #: for a pad with copper: its net and the copper layers it is on
     net_id: int | None = None
     copper: tuple[str, ...] = ()
+    holes: list[list[tuple[float, float]]] = field(default_factory=list)
     bbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
 
     def __post_init__(self) -> None:
@@ -110,6 +115,8 @@ class _Opening:
     def contains(self, x: float, y: float) -> bool:
         b = self.bbox
         if x < b[0] or x > b[2] or y < b[1] or y > b[3]:
+            return False
+        if any(_in_ring(h, x, y) for h in self.holes):
             return False
         if any(_in_ring(r, x, y) for r in self.rings):
             return True
@@ -322,16 +329,38 @@ def _pad_opening(pad: list, world, margin: float, net_id, copper, *,
                      net_id=net_id, copper=copper), approximated)
 
 
-def _custom_opening(pad: list, fp_at, margin: float, net_id, copper) -> _Opening | None:
-    """A ``custom`` pad's aperture (#311): its copper — the anchor and every
-    primitive, as :mod:`silkroute.core.pad_copper` reads them — as filled rings,
-    grown by ``margin`` ≥ 0 (the opening's half-width round every ring is the
-    Minkowski sum with a disc, which is how KiCad inflates a pad's polygon)."""
-    rings = copper_polygons(pad_node_copper(fp_at, pad))
-    if not rings:
+def _custom_opening(rings: list, margin: float, net_id, copper) -> _Opening | None:
+    """A ``custom`` pad's aperture (#311): its copper ``rings`` — the anchor and
+    every primitive, as :mod:`silkroute.core.pad_copper` reads them — grown by
+    a ``margin`` ≥ 0 (the opening's half-width round every ring is the
+    Minkowski sum with a disc, which is how KiCad inflates a pad's polygon) or
+    eroded by a negative one (#384, :func:`~silkroute.core.pad_outline.eroded`).
+    ``None`` when it erodes to nothing."""
+    if margin >= 0.0:
+        return _Opening(source="pad", rings=rings, lines=[], hw=margin,
+                        net_id=net_id, copper=copper)
+    left = boundary_rings(eroded(rings, -margin))
+    outer = [r for r in left if _ring_area(r) > 0.0]
+    if not outer:
         return None
-    return _Opening(source="pad", rings=rings, lines=[], hw=margin,
-                    net_id=net_id, copper=copper)
+    return _Opening(source="pad", rings=outer, lines=[], hw=0.0, net_id=net_id,
+                    copper=copper, holes=[r for r in left if _ring_area(r) < 0.0])
+
+
+def _custom_mask_margin(pad: list, margin: float) -> float:
+    """A custom pad's mask margin as KiCad 10.0.9 plots it (#384): a negative
+    one stops at half the ANCHOR's smaller side, as for any pad, however much
+    wider the primitives are (measured: -0.15 on a 0.2 mm anchor erodes the
+    comb by 0.1)."""
+    size = sexpr.first(pad, "size")
+    if margin >= 0.0 or not size or len(size) < 3:
+        return margin
+    return max(margin, -min(_num(size[1]), _num(size[2])) / 2.0)
+
+
+def _ring_area(ring: list[tuple[float, float]]) -> float:
+    return sum(xa * yb - xb * ya for (xa, ya), (xb, yb)
+               in zip(ring, [*ring[1:], ring[0]], strict=True)) / 2.0
 
 
 @dataclass
@@ -449,11 +478,12 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 pad_margin if pad_margin is not None
                 else fp_margin if fp_margin is not None else board_margin)
             px, py, _ = _parse_at(pad)
-            custom = (_custom_opening(pad, (fx, fy, frot), margin,
-                                      _extract_net_id(pad, name_to_id) if copper else None,
-                                      copper)
-                      if margin >= 0.0 and is_custom_pad(pad) else None)
-            if custom is not None:
+            rings = (copper_polygons(pad_node_copper((fx, fy, frot), pad))
+                     if is_custom_pad(pad) else [])
+            if rings:
+                custom = _custom_opening(rings, _custom_mask_margin(pad, margin),
+                                         _extract_net_id(pad, name_to_id) if copper else None,
+                                         copper)
                 for side in sides:
                     out.add(side, custom)
                 continue

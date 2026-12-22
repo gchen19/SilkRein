@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkroute.core import build_status
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
-from . import lethal_floor, work_bound
+from . import build_deadline, lethal_floor, work_bound
 from .scoring import _orient_override_metrics, selection_lens_kwargs
 from .selection import _build_candidate, _spec_key, candidate_cost_units
 
@@ -43,12 +44,17 @@ def _cached_build(spec, circuit, combo, spec_key):
 def _bounded_build(spec, circuit, combo, spec_key):
     """:func:`_cached_build` under the running selection's work bound (SR-3114): ``None``
     once it is spent. A build served from the memo is charged what it cost to build, so
-    where a selection stops does not depend on what the process built before."""
+    where a selection stops does not depend on what the process built before.
+
+    #498: ``None`` too once an open :mod:`.build_deadline` has passed."""
+    if build_deadline.stop("lever_candidates"):
+        return None
     sweep = work_bound.sweep()
     if sweep is None:
         return _cached_build(spec, circuit, combo, spec_key)
     if not sweep.admit():
         return None
+    build_status.count("lever_candidates", sweep.candidates, *work_bound.LIMITS["lever_candidates"])
     k = (spec_key, tuple(sorted(combo.items())))
     known = _BUILD_COST.get(k) if spec_key is not None and k in _BUILD_CACHE else None
     with work_bound.tally() as spent:
@@ -56,8 +62,10 @@ def _bounded_build(spec, circuit, combo, spec_key):
             t = _cached_build(spec, circuit, combo, spec_key)
         except Exception:
             sweep.charge(spent[0])
+            sweep.failed += 1
             raise
     sweep.charge(spent[0] if known is None else known, t[1] if t is not None else None)
+    build_status.count("lever_work", sweep.work, *work_bound.LIMITS["lever_work"])
     return t
 
 

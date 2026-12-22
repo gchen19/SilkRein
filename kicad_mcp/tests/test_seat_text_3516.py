@@ -58,8 +58,9 @@ def test_r4_seated_in_the_pin_name_column_is_found_and_refused(honest_count, mon
     spec, circuit = _tps61088()
     seated, bare = {**_PICK, "open_lanes": _SEAT}, {**_PICK, "open_lanes": "0"}
     hits = seat_text.on_pin_names(golden.emit_fixed("tps61088", seated), {"U1"}, {"R4"})
-    assert sorted(hits) == [("R4", "FSW", "VIN"), ("R4", "SW", "SW"),
-                            ("R4", "[Reference] R4", "SW")]
+    # #443: R4's Reference no longer counts — the ship-frame strip caption repair
+    # moves it out of U1's name column; its body and FSW label are still seated there.
+    assert sorted(hits) == [("R4", "FSW", "VIN"), ("R4", "SW", "SW")]
     assert seat_text.on_pin_names(golden.emit_fixed("tps61088", bare), {"U1"}, {"R4"}) == []
     assert seat_text.refuses(spec, circuit, seated, bare)
     assert not seat_text.refuses(spec, circuit, bare, bare)         # nothing moved

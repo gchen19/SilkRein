@@ -150,27 +150,6 @@ def _floating(b: _Board) -> dict:
                     suppressed=rep["suppressed_count"])
 
 
-def _supplies(b: _Board) -> dict[str, set[float]]:
-    """Every known supply voltage of each part. The check itself reads one per part."""
-    out: dict[str, set[float]] = {}
-    for key, tags in b.graph.pin_tags.items():
-        if tags.function == "power_in":
-            net = b.graph.net_tags.get(b.graph.net_of(*key) or "")
-            if net is not None and net.voltage_nominal_v is not None:
-                out.setdefault(key[0], set()).add(net.voltage_nominal_v)
-    return out
-
-
-def _explained_by_another_supply(v: dict, supplies: dict[str, set[float]]) -> bool:
-    """True when the parts on a flagged net do share a voltage (within the 1 V the
-    check itself allows) once ALL of their supplies count: an MCU with a 1.1 V core
-    and 3.3 V I/O beside a 3.3 V flash is compared by its core rail."""
-    refs = {e["ref"] for d in v["voltage_domains"] for e in d["endpoints"]}
-    have = [supplies.get(r, set()) for r in refs]
-    return any(all(any(abs(x - volts) <= 1.0 for x in s) for s in have)
-               for volts in set().union(*have))
-
-
 def _voltage(b: _Board) -> dict:
     from silkroute.analysis.analysis import check_voltage_mismatch
     from silkroute.analysis.analysis.checks import _primary_power_rail_per_component
@@ -179,9 +158,7 @@ def _voltage(b: _Board) -> dict:
         return _not_assessed(f"{len(rails)} part(s) with a supply pin on a rail of known "
                              "voltage; two are needed to compare")
     rep = check_voltage_mismatch(b.graph)
-    supplies = _supplies(b)
-    unsure = [v for v in rep["violations"] if _explained_by_another_supply(v, supplies)]
-    real = [v for v in rep["violations"] if v not in unsure]
+    unsure, real = rep["undecided"], rep["violations"]
     rows = [{**_pick(v, "net", "gap_v"),
              "domains": {f"{d['voltage_v']:g}V": sorted({e["ref"] for e in d["endpoints"]})
                          [:_ROW_NAMES] for d in v["voltage_domains"]}}
@@ -191,8 +168,8 @@ def _voltage(b: _Board) -> dict:
                    voltages=sorted({r["voltage_v"] for r in rails.values()}))
     if unsure:
         out["undecided"] = len(unsure)
-        out["reason"] = (f"{len(unsure)} flagged net(s) meet a part with several supplies, "
-                         "one of which matches: check which supply drives that pin")
+        out["reason"] = (f"{len(unsure)} net(s) meet a part with several supplies, one of "
+                         "which matches: check which supply drives that pin")
         if not real:
             out["status"] = PARTLY
     return out

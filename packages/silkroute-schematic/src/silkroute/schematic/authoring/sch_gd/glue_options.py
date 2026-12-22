@@ -466,6 +466,11 @@ class _RunOptions:
     _orient_overrides: dict | None = None  # PRIVATE: pre-chosen {ref: rot} the
     # connection_aware_orient gate pins (applied at placement; chooser skipped). Set
     # ONLY by _gate_connection_aware_orient — not a public lever.
+    _decap_fan_out: bool = False  # PRIVATE (#427): lay each IC edge's decoupling caps as
+    # one row running OUT from the edge, past the pins' net-name column, instead of each
+    # cap 6 mm off its own pin (where its caption and glyphs land among the IC's pin
+    # names). Set ONLY by the declared-motif re-lay (declared_motif_steer) when no plain
+    # candidate is clear of the pin-label strips; never by selection, so no golden moves.
     _ship_member_body_repair: bool = False  # PRIVATE (SR-2124): run the own-member-body
     # repair (layer1_geometry/member_body_repair.py) in wire hygiene. Set ONLY by the
     # ship paths (selection.ship_build) on the build that is actually shipped, AFTER

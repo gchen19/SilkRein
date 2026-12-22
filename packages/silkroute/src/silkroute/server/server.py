@@ -92,6 +92,7 @@ from silkroute.server.mcp_app import (  # underscored, so NOT starred;
     _workspace_root,
     mcp,  # tests and callers reach for these off `server`
 )
+from silkroute.server.tool_descriptions import dedent_registered as _dedent_descriptions
 from silkroute.server.tools.analysis import (
     analyze_enable_tree,
     analyze_power_tree,
@@ -110,6 +111,7 @@ from silkroute.server.tools.analysis import (
 from silkroute.server.tools.authoring import (
     build_pcb,
     build_project,
+    build_status,
     describe_schematic_region,
     export_board_layers_pdf,
     mirror_symbol,
@@ -124,9 +126,14 @@ from silkroute.server.tools.board_sync import sync_board_to_schematic
 from silkroute.server.tools.connector_protection import check_connector_protection
 from silkroute.server.tools.core import (
     describe_schematic,
+    design_review,
     export,
     kicad_version,
     verify,
+)
+from silkroute.server.tools.design_records import (
+    check_design_records,
+    record_design_change,
 )
 from silkroute.server.tools.fab import (
     bom_variants_supported,
@@ -187,6 +194,7 @@ from silkroute.server.tools.parts import (
     describe_part,
     download_jlc_parts_snapshot,
     fetch_datasheet,
+    find_alternates,
     find_antennas,
     find_parts,
     find_parts_all,
@@ -205,6 +213,7 @@ from silkroute.server.tools.parts import (
     suggest_dev_kit,
     triage_parts,
 )
+from silkroute.server.tools.pin_swaps import suggest_pin_swaps
 from silkroute.server.tools.placement import (
     extract_datasheet_layout,
     grade_datasheet_placement,
@@ -310,6 +319,9 @@ from silkroute.server.tools.traceability import (
 )
 
 _register_openems(mcp)
+# #500: every Python sends the same dedented description, the one the docstring
+# ratchet measures (3.12 would otherwise send each docstring's indentation too).
+_dedent_descriptions(mcp)
 # #402: the text a client gets at ``initialize``; last, so it names only tools that
 # are registered under this process's tool profile.
 _install_instructions(mcp)

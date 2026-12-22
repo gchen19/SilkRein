@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Optional
 
 from .graph import CausalityGraph, NetGraph
+from .regulator_lib import in_regulator_library
 
 REGULATOR_VALUE_PATTERNS = [
     r"BQ2\d{4,}",         # TI battery chargers (BQ25622, BQ2416x, etc.)
@@ -61,15 +62,15 @@ def _guess_regulator_kind(value: str) -> str:
 
 
 def identify_regulators(graph: NetGraph) -> list[Regulator]:
-    """Find components that look like regulators/PMICs by value pattern.
+    """Find components that look like regulators/PMICs: by value pattern, or by
+    a KiCad regulator symbol library (``Regulator_Linear:...``).
 
-    Detection is name-based; future upgrades can cross-check symbol library or
-    count of power_in/power_out pins.
+    Detection is name-based; a future upgrade can count power_in/power_out pins.
     """
     regs: list[Regulator] = []
     for ref, comp in graph.components.items():
         value = comp.get("value") or ""
-        if not _REGULATOR_RE.search(value):
+        if not (_REGULATOR_RE.search(value) or in_regulator_library(comp)):
             continue
         reg = Regulator(ref=ref, value=value, kind_guess=_guess_regulator_kind(value))
         for pin, net_name in graph.pins_of(ref):

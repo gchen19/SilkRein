@@ -235,6 +235,10 @@ def refine_region(
     only if at least one move was accepted; with ``apply=False`` nothing is written
     (preview). Returns ``{ok, before, after, delta_cost, n_moves, moves, region}``
     or ``{ok: False, error}``.
+
+    Not kept by a rebuild: ``build_project``'s lock holds part positions only, so
+    the next emit of the sheet draws these labels / glyphs again and undoes the
+    rotations; that build names them in ``drawn_edits`` (:mod:`.authoring.drawn_edits`).
     """
     p = Path(sch_path)
     if not p.is_file():
