@@ -154,6 +154,14 @@ def _le(a: float, b: float) -> bool:
     return a <= b or _same(a, b)
 
 
+def refuse_unknown_keys(d: dict, what: str, known: tuple[str, ...]) -> None:
+    """A misspelt or unsupported key of a caller's dict is an error, not dropped."""
+    unknown = sorted(str(k) for k in d if k not in known)
+    if unknown:
+        msg = f"{what} has unknown key(s) {', '.join(unknown)} (known: {', '.join(known)})"
+        raise ValueError(msg)
+
+
 def difference(a: float, b: float) -> float:
     """``a - b`` without float rounding. That is as large as ``a`` and ``b`` make
     it, so it can show in a small difference: 3.3001 and 3.2999 are equally far

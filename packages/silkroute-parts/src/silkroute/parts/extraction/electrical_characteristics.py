@@ -19,7 +19,34 @@ The file, ``kicad_mcp.electrical_characteristics/1``::
        {"quantity": "gain_bandwidth_hz",  # a QUANTITIES key, or null
         "parameter": "Gain-bandwidth product", "symbol": "GBW",
         "min": null, "typ": 10, "max": null, "unit": "MHz",
-        "conditions": "VS = 5 V, RL = 10 kOhm, TA = 25 C", "page": 6}]}
+        "conditions": "VS = 5 V, RL = 10 kOhm, TA = 25 C",  # the datasheet's words
+        "measured_at": {                 # optional: the same, readable by a program
+          "vs": {"min": 5, "max": 5, "unit": "V"},
+          "temperature": {"min": 25, "max": 25, "unit": "C"}},
+        "page": 6}]}
+
+``measured_at`` (#590) is optional and never replaces ``conditions``, which keeps
+the datasheet's own words and is what a person is shown. Its keys:
+
+=============== ==== ==========================================================
+key             unit the condition
+=============== ==== ==========================================================
+``vs``          V    supply, rail to rail (VS, VDD, VCC); ±2.5 V is 5 V
+``vin``         V    a regulator's input voltage
+``vout``        V    output voltage
+``iout``        A    output or load current
+``vcm``         V    input common mode, from the negative rail
+``freq``        Hz   frequency
+``temperature`` °C   ambient or junction temperature (TA, TJ)
+=============== ==== ==========================================================
+
+Each is ``{"min", "max", "unit"}`` in any unit of its kind (``mA``, ``kHz``, ``C``).
+One value has ``min`` equal to ``max``; an open end (``VOUT >= 1.8 V``) is ``null``
+or left out; at least one end is a number. State only conditions the row or the
+table's header gives as numbers. The row's own replaces the header's: a row over
+-40 to 125 °C under a "TA = 25 °C" header has that range alone. A key left out is
+read from ``conditions`` where that text is plain (``VS = 5 V``, ``IOUT = 1 mA to
+300 mA``); what can be read from neither counts as not stated.
 
 The trust rules are the pin-limit tables' (:mod:`silkroute.core.pin_limits`):
 an extraction is written ``"reviewed": false``; a file with no ``reviewed``
@@ -40,6 +67,7 @@ from pathlib import Path
 from typing import Any
 
 from silkroute.core.pin_limits import match_table, normalize_mpn, write_cached
+from silkroute.parts.footprints.triage_conditions import measured_at_problems
 from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
@@ -158,6 +186,10 @@ def _check_row(i: int, row: Any, problems: list[str]) -> dict | None:
     for key in ("symbol", "conditions"):
         v = row.get(key)
         out[key] = str(v).strip() if v not in (None, "") else None
+    if row.get("measured_at") is not None:
+        problems += [f"{where}.measured_at: {p}"
+                     for p in measured_at_problems(row["measured_at"])]
+        out["measured_at"] = row["measured_at"]
     page = row.get("page")
     if page is not None and (isinstance(page, bool) or not isinstance(page, int) or page < 1):
         problems.append(f"{where}.page: a page is a number from 1, not {page!r}")

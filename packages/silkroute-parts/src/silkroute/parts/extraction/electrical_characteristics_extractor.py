@@ -27,6 +27,7 @@ from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.footprints.triage_conditions import measured_at_problems
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
            "find_ec_pages", "pick_ec_pages"]
@@ -51,6 +52,13 @@ def _quantity_lines() -> str:
     return "\n".join(f"- {k}: {d} (unit {u})" for k, (u, _, d) in EC.QUANTITIES.items())
 
 
+_CONDITION_WORDS = {
+    "vs": "supply voltage, rail to rail: ±2.5 V is 5 V", "vin": "a regulator's input voltage",
+    "vout": "output voltage", "iout": "output or load current",
+    "vcm": "input common mode, from the negative rail", "freq": "frequency",
+    "temperature": "TA or TJ"}
+
+
 SYSTEM_PROMPT = f"""\
 You extract the electrical-characteristics table of an integrated circuit \
 from its datasheet. Your output replaces a distributor's parametrics when a \
@@ -69,9 +77,15 @@ ONE ROW PER TABLE ROW (per line of numbers)
 cell is null; never fill one from another column. A "±1.5" max is 1.5 with \
 the magnitude meant. Keep the row's unit as printed ("MHz", "nV/√Hz", "µA", \
 "dB", "mV").
-- conditions: the test conditions that apply to the row, including the \
-table-wide ones in its header ("VS = 5 V, TA = 25 °C") and the temperature \
-range when the row is over temperature.
+- conditions: the test conditions that apply to the row, in the datasheet's \
+words, including the table-wide ones in its header ("VS = 5 V, TA = 25 °C") and \
+the temperature range when the row is over temperature. A condition of the \
+row's own replaces the header's for the same symbol.
+- measured_at: those same conditions as numbers, one entry per condition, with \
+one of these names: {', '.join(f'{k} ({w})' for k, w in _CONDITION_WORDS.items())}. \
+min and max are the ends of the range, equal for a single value, null for an open \
+end ("VOUT ≥ 1.8 V": min 1.8, max null), in the unit as printed. Leave out a \
+condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 - quantity: one of the keys below when the row measures it, else null. A row \
 measured over the full temperature range is a separate row with the same key.
 {_quantity_lines()}
@@ -133,6 +147,14 @@ def _page_text(page: Any, join: Callable[[str], str]) -> str:
         return ""
 
 
+class ECCondition(BaseModel):
+    """One test condition as numbers (#590)."""
+    name: str = Field(description="One of the listed condition names.")
+    min: float | None = None
+    max: float | None = None
+    unit: str = Field(description="The unit as printed.")
+
+
 class ECRow(BaseModel):
     quantity: str | None = Field(default=None, description="A listed quantity key, or null.")
     parameter: str = Field(description="The row's own words.")
@@ -142,6 +164,8 @@ class ECRow(BaseModel):
     max: float | None = None
     unit: str = Field(default="", description="The row's unit as printed.")
     conditions: str | None = Field(default=None, description="Test conditions of the row.")
+    measured_at: list[ECCondition] = Field(
+        default_factory=list, description="The same conditions as numbers.")
     page: int | None = Field(default=None, description="1-indexed page of the PDF sent.")
 
 
@@ -232,6 +256,23 @@ def _original_page(page: int | None, sliced: list[int] | None) -> int | None:
     return sliced[page - 1] if 1 <= page <= len(sliced) else None
 
 
+def _measured_at(row: ECRow) -> tuple[dict, list[str]]:
+    """The row's conditions as the file keeps them, and a line for each one left out:
+    unknown, given twice with other numbers, or without a usable number."""
+    left: list[str] = []
+    seen: dict[str, list[dict]] = {}
+    for c in row.measured_at:
+        d = c.model_dump(exclude={"name"})
+        if problems := measured_at_problems({c.name: d}):
+            left += [f"{row.parameter}: condition left out ({p})" for p in problems]
+        elif d not in seen.setdefault(c.name, []):
+            seen[c.name].append(d)
+    left += [f"{row.parameter}: condition left out ({k}: given twice)"
+             for k, ds in seen.items() if len(ds) > 1]
+    out = {k: ds[0] for k, ds in seen.items() if len(ds) == 1}
+    return out, left
+
+
 def table_from_extraction(res: dict, *, mpn: str,
                           pdf_name: str = "") -> tuple[EC.ECTable, list[str]]:
     """An extraction → an unreviewed :class:`ECTable`, and one line per row
@@ -242,7 +283,10 @@ def table_from_extraction(res: dict, *, mpn: str,
     kept: list[dict] = []
     dropped: list[str] = []
     for r in ex.rows:
-        row = {**r.model_dump(), "page": _original_page(r.page, sliced)}
+        measured_at, left = _measured_at(r)
+        dropped += left
+        row = {**r.model_dump(), "measured_at": measured_at or None,
+               "page": _original_page(r.page, sliced)}
         if row["quantity"] not in (None, *EC.QUANTITIES):
             row["quantity"] = None
         problems = EC.validate_table({"format": EC.EC_FORMAT, "mpn": mpn, "parameters": [row]})
