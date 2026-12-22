@@ -54,6 +54,19 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
+   record (spec, constraints, rules, fab profile, lock, last build / ERC / DRC) and
+   one append-only file per change. Never edit it by hand: `check_design_records`
+   reports drift and stale results, `record_design_change` says why a record
+   changed. Format, and how to wire another tool: `design/design_record_index_471.md`.
+   A build has **no default time limit** (#498): a 15-part MCU sheet searches for
+   16–19 min. Ask with the MCP tool **`build_status(out_dir)`** (stage, counts, best
+   so far, files on disk, `dead` when its process is gone; it reads
+   `<name>.kicad_mcp.build_status.json`, also from another process) and wait or
+   stop on what it says. Through the MCP a first build writes `.kicad_pro` +
+   `.kicad_pcb` before the sheet search; a rebuild keeps the old bundle until its
+   own is ready. `build_budget_seconds` sets a limit for a caller who wants one.
+   What the search left untried, and why: `lever_selection.stopped_early`.
 2. `kicad-cli sch erc` and `kicad-cli pcb drc` — structured validation.
    Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. DRC violations list should be
@@ -108,8 +121,11 @@ From there:
    (#446, on by default):** the route runs on a staged copy whose pads keep
    other nets out of their solder-mask opening and whose class vias meet the
    board's minimum ring; `result["derived_rules"]` says what was derived and
-   `not_held` which arms cannot hold it (Freerouting: no per-pad clearance in
-   a DSN). Record: `design/router_bench/2026-12-20-446-derived-rules.md`.
+   `not_held` which arms cannot hold it. Freerouting gets a pad's clearance
+   override as a pin clearance class in its DSN (#489, `pad_clearance_dsn.py`;
+   `SILKROUTE_PAD_CLEARANCE_DSN=off` is the A/B switch). Records:
+   `design/router_bench/2026-12-20-446-derived-rules.md`,
+   `design/router_bench/2026-12-21-489-fr-pad-clearance.md`.
    **`engine=`**
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`

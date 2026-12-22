@@ -28,7 +28,8 @@ The file, ``kicad_mcp.pin_limits/1``::
        {"name": "EN",
         "abs_max": {"min": -0.3, "max": {"ref": "VIN", "offset": 0.3, "cap": 6.0}}},
        {"name": "BOOT",
-        "pin_to_pin": [{"from": "SW", "min": -0.3, "max": 6.0}]}]}
+        "pin_to_pin": [{"from": "SW", "min": -0.3, "max": 6.0}]},
+       {"name": "GPIO7", "io_supply": "VDDIO2"}]}
 
 A bound is ``null``, a number of volts measured from ground, or a limit
 relative to a supply pin of the same part: ``{"ref", "offset", "cap"}`` is
@@ -36,6 +37,11 @@ relative to a supply pin of the same part: ``{"ref", "offset", "cap"}`` is
 0.3 V, 4.0 V max"``). A rating measured between two pins (``BOOT to SW``) is
 kept under ``pin_to_pin`` for the reader and never used as a ground-referenced
 limit.
+
+``io_supply`` is optional and written by hand: the supply pin of the same part
+whose voltage sets this pin's logic level, or ``"none"`` when no supply does (a
+fixed-threshold input, an open-drain output, an analog pin). A limit stated
+against a supply is not the same fact, so the extractor does not fill it in.
 """
 from __future__ import annotations
 
@@ -46,7 +52,7 @@ from pathlib import Path
 from typing import Any
 
 __all__ = [
-    "FILE_SUFFIX", "LIMITS_FORMAT", "PinLimitError", "PinLimitTable",
+    "FILE_SUFFIX", "LIMITS_FORMAT", "NO_SUPPLY", "PinLimitError", "PinLimitTable",
     "cache_path", "find_cached", "is_ground_name", "limits_json",
     "load_cache_dir", "load_limits_json", "match_table", "name_tokens",
     "normalize_mpn", "resolve_bound", "save_limits", "table_from_rows",
@@ -60,6 +66,8 @@ FILE_SUFFIX = ".pin_limits.json"
 _MIN_PREFIX = 6
 _GROUND = re.compile(r"^(A|D|P|S|E)?(GND|VSS|GROUND)\w*$|^0V$|^EP$|^PAD$|^THERMAL\w*$")
 TABLES = ("abs_max", "recommended")
+#: ``io_supply`` of a pin whose logic level follows no supply of its part
+NO_SUPPLY = "none"
 
 
 class PinLimitError(ValueError):
@@ -71,7 +79,7 @@ class PinLimitTable:
     """One part's per-pin voltage limits and where they came from.
 
     ``pins`` entries are ``{name, numbers, abs_max, recommended, pin_to_pin,
-    pages}`` with every key but ``name`` optional; see the module docstring
+    pages, io_supply}`` with every key but ``name`` optional; see the module docstring
     for the bound forms."""
 
     mpn: str
@@ -178,7 +186,17 @@ def _check_pin(p: Any, where: str) -> dict:
         out["pin_to_pin"] = p2p
     if p.get("pages"):
         out["pages"] = sorted({int(x) for x in p["pages"]})
+    if p.get("io_supply") is not None:
+        out["io_supply"] = _check_io_supply(p["io_supply"], f"{where} {out['name']}")
     return out
+
+
+def _check_io_supply(raw: Any, where: str) -> str:
+    supply = raw.strip() if isinstance(raw, str) else ""
+    if not supply or is_ground_name(supply):
+        msg = f'{where}: io_supply is a supply pin\'s name or "{NO_SUPPLY}", not {raw!r}'
+        raise PinLimitError(msg)
+    return NO_SUPPLY if supply.lower() == NO_SUPPLY else supply
 
 
 def limits_json(table: PinLimitTable) -> str:

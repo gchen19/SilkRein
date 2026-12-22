@@ -111,6 +111,7 @@ from silkroute.server.tools.analysis import (
 from silkroute.server.tools.authoring import (
     build_pcb,
     build_project,
+    build_status,
     describe_schematic_region,
     export_board_layers_pdf,
     mirror_symbol,
@@ -129,6 +130,10 @@ from silkroute.server.tools.core import (
     export,
     kicad_version,
     verify,
+)
+from silkroute.server.tools.design_records import (
+    check_design_records,
+    record_design_change,
 )
 from silkroute.server.tools.electrical_characteristics import (
     extract_electrical_characteristics,
@@ -212,6 +217,7 @@ from silkroute.server.tools.parts import (
     suggest_dev_kit,
     triage_parts,
 )
+from silkroute.server.tools.pin_swaps import suggest_pin_swaps
 from silkroute.server.tools.placement import (
     extract_datasheet_layout,
     grade_datasheet_placement,

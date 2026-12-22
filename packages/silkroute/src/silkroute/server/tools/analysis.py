@@ -154,7 +154,10 @@ def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
 
 
 @mcp.tool()
-def check_voltage_mismatch_tool(project_path: str) -> dict:
+def check_voltage_mismatch_tool(
+    project_path: str,
+    pin_limits_dir: str | None = None,
+) -> dict:
     """Detect signal nets that span multiple voltage domains.
 
     Flags nets where endpoint components are powered from rails at different
@@ -165,11 +168,18 @@ def check_voltage_mismatch_tool(project_path: str) -> dict:
     names say which it is (IOVDD, VDDIO, VIO; a VCCA/VCCB translator per
     side). Where they do not, a net that fits one supply and not another is
     in ``undecided`` (not a violation): check which supply drives that pin.
+
+    ``pin_limits_dir`` is an optional directory of
+    ``<MPN>.pin_limits.json`` files (``kicad_mcp.pin_limits/1``). A pin entry
+    with ``"io_supply": "<supply pin name>"`` is compared by that supply;
+    ``"io_supply": "none"`` (fixed-threshold input, open-drain output) is
+    compared only against the pin's rated maximum. The result then lists
+    ``datasheet_pins``, ``datasheet_skipped`` and ``datasheet_problems``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
     build_power_tree(g)
-    return check_voltage_mismatch(g)
+    return check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir)
 
 
 @mcp.tool()
