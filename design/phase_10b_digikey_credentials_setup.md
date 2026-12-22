@@ -1,7 +1,7 @@
 # Getting DigiKey API credentials for kicad_mcp tier-5
 
 Companion to `design/phase_10b_digikey_kickoff.md`. Once you complete these
-steps and set the env vars, `generate_part`'s tier-5 DigiKey + Ultra
+steps and store the keys, `generate_part`'s tier-5 DigiKey + Ultra
 Librarian fallback can hit the live API.
 
 Estimated time: 5–10 min. Free tier covers our use case (1,000 calls/day).
@@ -77,48 +77,37 @@ On the app detail page you'll see two values:
 ⚠️ **Treat the Client Secret like a password.** Anyone with it can hit
 DigiKey's API as you and burn your quota.
 
-## 6. Export the env vars
+## 6. Store the credentials
 
-Add these to your shell rc (`~/.bashrc`, `~/.zshrc`, or wherever):
+In your own terminal, from `kicad_mcp/` with its environment active:
 
 ```bash
-export DIGIKEY_CLIENT_ID='your-id-here'
-export DIGIKEY_CLIENT_SECRET='your-secret-here'
+python -m kicad_mcp.credentials set DIGIKEY_CLIENT_ID
+python -m kicad_mcp.credentials set DIGIKEY_CLIENT_SECRET
 ```
 
-Then `source ~/.bashrc` (or open a new terminal).
-
-⚠️ **Don't paste these into Claude prompts** — once they're in the shell
-env, the agent reads them via `os.getenv()` without ever seeing the values
-themselves.
+The prompt does not echo. Don't paste either value into an agent's chat, an MCP
+client's config or a shell startup file. Other sources (environment, Docker
+secrets) and the reasons are in [`docs/supplier_keys.md`](../docs/supplier_keys.md).
 
 ## 7. Smoke-test before using the backend
 
-The kickoff doc's exact curl check — run it to confirm everything's wired
-up:
-
 ```bash
-curl -X POST "https://api.digikey.com/v1/oauth2/token" \
-     -H "Content-Type: application/x-www-form-urlencoded" \
-     -d "grant_type=client_credentials" \
-     -d "client_id=$DIGIKEY_CLIENT_ID" \
-     -d "client_secret=$DIGIKEY_CLIENT_SECRET"
+python -c "from kicad_mcp.footprints.digikey import DigiKeyBackend as D; print(D().search_parts('LM358', limit=1)[1])"
 ```
 
-**Expected:** a JSON response with `access_token` (long opaque string),
-`expires_in: 600`, `token_type: "Bearer"`.
+**Expected:** a dict with a non-zero `total` and no `error`.
 
 **If you get:**
 
 - `401 Unauthorized` → client_id/secret typo, or app not yet approved
 - `403 Forbidden` → app exists but not subscribed to the right API
   products (step 4)
-- A response that doesn't look like the above → you probably made a
-  Sandbox app instead of Production
+- Synthetic-looking parts → you probably made a Sandbox app instead of Production
 
 ## 8. Verify tier-5 end-to-end
 
-Once the curl smoke test succeeds, you can validate the full pipeline:
+Once the smoke test succeeds, you can validate the full pipeline:
 
 ```python
 from kicad_mcp.extraction import generate_part

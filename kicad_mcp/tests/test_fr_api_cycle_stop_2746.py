@@ -283,7 +283,7 @@ def test_bga100_first_route_stops_on_its_cycle(tmp_path):
     from kicad_mcp.autorouter.orchestrator import autoroute
     be = FreeroutingJarBackend()
     ok, why = be.available()
-    if not ok or be.version != "2.5.0":
+    if not ok or be.version not in ("2.5.0", "2.6.0"):
         pytest.skip(why or f"measured on 2.5.0, not {be.version}")
     name = "bga100_stm32f103"
     spec = json.loads((Path(__file__).parent / "datasets" / "bga_2549"

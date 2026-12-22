@@ -836,7 +836,8 @@
         ],
         "secs_max": 9.5,
         "track_mm": 65.29,
-        "vias": 0
+        "vias": 5,
+        "note_510": "#510: via ceiling 0 -> 5 for Freerouting 2.6.0 (router-added vias on PGND2 x3, VOUT2 x2), measured twice with the optimiser cap, identical; floor 0 unchanged. The samples above are the 2.5.0 bless."
       },
       "isolates": "multi-rail residual x2",
       "krt": {
@@ -939,7 +940,8 @@
         ],
         "secs_max": 14.0,
         "track_mm": 170.7,
-        "vias": 0
+        "vias": 4,
+        "note_510": "#510: via ceiling 0 -> 4 for Freerouting 2.6.0 (router-added vias on SW2 x2, PGND3 x2), measured twice with the optimiser cap, identical; floor 0 unchanged. The samples above are the 2.5.0 bless."
       },
       "isolates": "multi-rail residual x4",
       "krt": {
@@ -1054,7 +1056,8 @@
         ],
         "secs_max": 7.7,
         "track_mm": 56.89,
-        "vias": 2
+        "vias": 4,
+        "note_510": "#510: via ceiling 2 -> 4 for Freerouting 2.6.0 (router-added vias on GND x4), measured twice with the optimiser cap, identical; floor 0 unchanged. The samples above are the 2.5.0 bless."
       },
       "isolates": "IC edge assignment from circuit flow",
       "krt": {
@@ -1096,5 +1099,6 @@
   "note": "Never-regress ledger for PCB placement/routing (SR-1045). One row per board x arm: route-free metrics (hard tiers, HPWL, datasheet-rule compliance, the toy's known answer) and, when measured, FR xN (floor = unconnected + DRC errors; the WORST sample is the floor) and the KRT placement_bound probe. Written only by scripts/pcb_bench.py --write; the commit carrying a changed row is the bless. tests/test_pcb_toys.py ratchets against it.",
   "note_356": "2026-12-18 #356: six 'krt' blocks re-recorded (adjacent_pin_companions, buck_hot_loop, decap_ladder, rail_ladder_1, rail_ladder_2, rail_ladder_4), each one net and that net's pads fewer, no failures on either side. The net is the poured ground (GND on adjacent_pin_companions and decap_ladder, PGND on the rest): build_project now pours it on F.Cu as well as B.Cu, the pads' own layer, so KRT finds the net already connected and routes nothing for it. Measured: the same boards with their zones removed give back the old blocks exactly; removing only the stitching vias changes nothing. buck_fb_isolation and which_edge are poured on B.Cu only, so KRT still routes their ground and their rows did not move. Every block now names such nets in 'already_connected'.",
   "note_398": "2026-12-19 #398: every 'fr' block re-recorded on Freerouting 2.5.0 (five were still 2.2.4 rows). 'vias' now counts what the ROUTER added; the vias the build emits when it stitches a poured ground net are 'vias_built' in each sample and are not charged to the router. Since the default ground pour, buck_hot_loop, decap_ladder and rail_ladder_1/2/4 are built with 20/14/20/29/50 stitching vias and Freerouting adds none (rail_ladder_4: 6 -> 0); buck_fb_isolation (2 -> 5) and which_edge (1 -> 2) are poured on B.Cu only, so the router drops ground to the plane through vias and their track length falls 68.5 -> 47.1 mm and 88.2 -> 56.9 mm. Floors did not move on any toy.",
-  "schema": 2
+  "schema": 2,
+  "note_510": "2026-12-22 #510: Freerouting pinned to 2.6.0. Only the 'fr.vias' ceilings of rail_ladder_2 (0 -> 5), rail_ladder_4 (0 -> 4) and which_edge (2 -> 4) were raised, to 2.6.0's measured counts; every floor (unconnected + DRC errors) is unchanged and no other row moved."
 }
