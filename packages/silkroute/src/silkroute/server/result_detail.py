@@ -328,6 +328,7 @@ _BUILD_CUT = (
     "lethal_wire_on_pin", "lethal_net_merge.items", "lethal_visual_short.items",
     "lethal_wire_on_body.items", "lethal_other.items", "netclass_pad_conflicts",
     "cross_sheet_nets", "root_rail_decisions", "stackup.assumed", "schematic_overrides",
+    "captions.unplaced",
 )
 #: per-sheet search diagnostics and the placer's full report: they explain a
 #: result, the verdict keys and ``warnings`` state it
@@ -335,7 +336,7 @@ _BUILD_DROP = (
     "placement", "strict_defaults", "stackup.solder_mask", "stackup.catalog_match",
     "sub_sheets[].parts", "sub_sheets[].part_roles", "sub_sheets[].one_global_label",
     "sub_sheets[].lever_selection", "sub_sheets[].schematic_reuse",
-    "sub_sheets[].file_uuid", "sub_sheets[].instance_uuid",
+    "sub_sheets[].file_uuid", "sub_sheets[].instance_uuid", "captions.sheets",
 )
 
 

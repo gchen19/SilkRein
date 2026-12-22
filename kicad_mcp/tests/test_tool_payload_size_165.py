@@ -454,7 +454,8 @@ def test_the_full_report_on_disk_is_the_complete_result(measured, tool):
     on_disk = json.loads(Path(pair["summary"]["full_report"]["result"]).read_text())
     whole = json.loads(json.dumps(pair["full"], default=str))
     volatile = {"build_s", "build_work", "pipeline_runs", "budget", "hole_clearance_guard",
-                "drc_before", "drc_after", "schematic_reuse", "sub_sheets", "work_bound"}
+                "drc_before", "drc_after", "schematic_reuse", "sub_sheets", "work_bound",
+                "captions"}
     assert set(on_disk) == set(whole)
     for key in set(whole) - volatile:
         assert on_disk[key] == whole[key], key

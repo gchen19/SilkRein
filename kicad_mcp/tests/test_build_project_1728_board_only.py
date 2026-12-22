@@ -39,7 +39,8 @@ _SCHEMATIC_KEYS = {"strict_defaults", "preserved_refs", "placed_refs", "lethal_w
                    "lethal_other",                                       # SR-2054
                    "schematic_overrides"}        # #403: poses the shipped sheet did not keep
 _SCH_GD_ONLY_KEYS = {"layer2", "lever_selection", "schematic_reused", "one_global_label",
-                     "schematic_reuse"}       # SR-3275: how the sheet was answered
+                     "schematic_reuse",       # SR-3275: how the sheet was answered
+                     "captions"}              # the caption pass (``place_captions``)
 
 
 def _ref(name: str) -> dict:
