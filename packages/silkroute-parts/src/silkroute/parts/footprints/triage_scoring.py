@@ -378,7 +378,8 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
     """Order ``survivors`` by ``mode`` ("weighted" | "pareto").
 
     Returns ``(rows, meta)``: ``rows`` are best-first, each ``{"entry",
-    "extra", "why"}`` where ``extra`` is merged into the ranked row;
+    "extra", "why", "top"}`` where ``extra`` is merged into the ranked row and
+    ``top`` marks the best part, or each of several when none is better (#577);
     ``meta`` is the result's ``ranking`` block.
     """
     if weights:
@@ -404,6 +405,9 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
         rows.sort(key=lambda r: (status(r), -r["score"], _mpn(r["entry"])))
     else:
         rows.sort(key=lambda r: (status(r), r["layer"], _mpn(r["entry"])))
+    # The layers mix the statuses: a marginal part can push one that meets the
+    # spec down a layer, but does not decide between those that do.
+    rivals = [r["axes"] for r in rows if status(r) == status(rows[0])]
     out = []
     for i, r in enumerate(rows):
         extra: dict = {"attributes": _row_attributes(attrs, r["axes"],
@@ -420,7 +424,9 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
         why = ("last ranked survivor" if nxt is None else
                _weighted_why(r, nxt, attrs, wts) if mode == "weighted" else
                _pareto_why(r, nxt, attrs))
-        out.append({"entry": r["entry"], "extra": extra, "why": why})
+        top = i == 0 if mode == "weighted" else i < len(rivals) and not any(
+            _dominates(x, r["axes"]) for x in rivals)
+        out.append({"entry": r["entry"], "extra": extra, "why": why, "top": top})
     meta: dict = {
         "mode": mode,
         "attributes": [{"attribute": a,

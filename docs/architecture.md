@@ -689,7 +689,7 @@ MCP server, mostly through `packages/silkroute/src/silkroute/server/mcp_app.py:1
 - `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:972-1030`, `tools/runtime.py:31`).
 - `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:231`).
 - `footprints/triage_surface.py:triage_parts` (`tools/parts.py:522`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
-- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:878,914`).
+- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:951,999`).
 - `connectors/build.py:generate_connector`, `datasheets/isolation_table.py:extract_isolation_ratings`, `footprints/isolation_parts.py:select_barrier_parts`, `footprints/{wireless_index,antenna_catalog,jlc_catalog}`.
 - `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:297`), `library_server` (`tools/runtime.py:58`).
 
@@ -749,9 +749,9 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 13 modules, 4,295 lines)
+**f. Triage** (`footprints/triage*.py`, 13 modules, 4,360 lines)
 
-A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields and the limits with no marginal band. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
+A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields and the limits with no marginal band. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
 
 **g. Footprint catalog, registry and `parse_spec`**
 - `authoring/pcb/footprint_catalog.py:FOOTPRINT_CATALOG` is a module-global dict of 119 static entries, each `{pads:[(num,(x,y),(w,h))], attr, namespace, …}`. Its pad layouts come from the module's own `_soic_pads`, `_qfn_pads`, `_sot23_pads`, ….
@@ -897,7 +897,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 **g. Traceability** (`traceability/`, 13 modules)
 - One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
-- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:251`.
+- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:255`.
 
 #### Key data structures
 - `NetGraph`, `NetTags`, `PinTags`, `CausalityGraph` (`graph.py`) and `Regulator` (`power_tree.py:37`).
@@ -2009,7 +2009,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
 - `authoring/authoring/__init__.py`: a re-export surface only (148 lines). Its header says it used to be the 2228-line implementation.
-- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 928) and `design_architect.py:decide_architecture` (line 1048).
+- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 935) and `design_architect.py:decide_architecture` (line 1048).
 - `filter_synthesis.py:synthesize_filter`, `power_synthesis.py:synthesize_power_tree`, `distributed_elements.py:synthesize_distributed_element` (line 1143), `digital_path.py:size_digital_filter_path`.
 - `templates/__init__.py:synthesize_from_template` / `list_templates`.
 - `circuit_to_spec.py:circuit_to_spec` (line 410) and `sch_gd/pcb_to_spec.py`.
@@ -2081,7 +2081,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
 #### Design synthesis [verified from module headers and signatures]
 - **`decide_architecture`** checks the requirements (a Bode mask, gain, supply and so on). `derive_features` computes the transition ratio, order, Q and regime. It then walks an ordered, data-driven `DECISION_RULES` table and picks passive, active, rf, digital or infeasible, with an audit trail of every rule.
-- **`synthesize_design`** (signature at `design_orchestrator.py:928`; the module is 1090 lines) runs this chain:
+- **`synthesize_design`** (signature at `design_orchestrator.py:935`; the module is 1098 lines) runs this chain:
 
   `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 

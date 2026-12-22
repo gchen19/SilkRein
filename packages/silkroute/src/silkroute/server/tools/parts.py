@@ -480,9 +480,9 @@ def triage_parts(
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
 ) -> dict:
-    """Triage candidate parts against a spec → meets/marginal/fails + ranking.
+    """Triage parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is a requirement dict::
+    ``spec`` is a dict::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
@@ -499,8 +499,8 @@ def triage_parts(
     keys). Unread keys: ``unrecognised_parameters``.
 
     ``build`` (+ ``attrition_pct``): price, reel, MOQ, stock at that count
-    (row ``purchase``). Without it price is ONE piece's: read ``warnings``.
-    Mixed currencies need ``currency`` {base, rates}.
+    (row ``purchase``). Without it price is ONE piece's: ``warnings`` names
+    what wins at 10 to 10,000. Mixed currencies need ``currency`` {base, rates}.
 
     ``candidates``: ``find_parts`` listings, offline. Omitted: a search at
     ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
@@ -516,8 +516,8 @@ def triage_parts(
     ``selection_ok`` is the verdict: ``best`` meets every constraint (null:
     none given). ``ok`` says it ran. Also ``counts``, ``meets``/``marginal``/
     ``fails``, ``ranked``, ``best``. ``alternates_for`` (a part) adds
-    ``find_alternates``. ``electrical_characteristics_dir``: tables that
-    replace distributor fields.
+    ``find_alternates``. ``electrical_characteristics_dir``: tables
+    replacing distributor fields.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 

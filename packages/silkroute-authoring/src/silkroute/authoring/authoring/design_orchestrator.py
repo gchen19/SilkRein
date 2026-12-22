@@ -56,6 +56,7 @@ from silkroute.authoring.authoring.digital_path import size_digital_filter_path
 from silkroute.authoring.authoring.filter_synth_opamp_select import (
     opamp_rails,
     select_opamp,
+    triage_across_currencies,
 )
 from silkroute.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
 
@@ -188,9 +189,14 @@ def _fall_back(sel: dict, why: str, pipeline: list, warnings: list) -> dict:
     return sel
 
 
-def _selection(part_class: str, scope: str, tri: dict) -> dict:
+def _selection(part_class: str, scope: str, tri: dict, warnings: list) -> dict:
+    """Start the record of one triage. Its warnings are kept in the record; for a
+    part of the emitted spec they are the pipeline's too."""
     sel: dict = {"part_class": part_class, "scope": scope, "selected": False}
-    sel.update({k: tri[k] for k in ("source", "counts") if tri.get(k)})
+    sel.update({k: tri[k] for k in ("source", "counts", "warnings") if tri.get(k)})
+    if scope == "spec":
+        warnings.extend(f"part_selection ({part_class}): {w}"
+                        for w in tri.get("warnings") or [])
     return sel
 
 
@@ -235,11 +241,12 @@ def _triage_requirement(requirement: dict, candidates: list | None,
 
     part_class = str(requirement.get("part_class", "?"))
     try:
-        tri = triage_parts(requirement, candidates)
+        tri = triage_across_currencies(
+            requirement, lambda req: triage_parts(req, candidates))
     except Exception as exc:  # honest surface — triage never kills the build
         tri = {"ok": False,
                "error": f"triage_parts raised {type(exc).__name__}: {exc}"}
-    sel = _selection(part_class, "informational", tri)
+    sel = _selection(part_class, "informational", tri, warnings)
     best = tri.get("best") if tri.get("ok") else None
     if best is None:
         return _fall_back(sel, _no_pick_reason(tri), pipeline, warnings)
@@ -293,7 +300,7 @@ def _select_opamp(request: dict, candidates: list | None,
                           "error": f"op-amp selection raised {type(exc).__name__}: {exc}"},
                "pick": None, "refused": [], "profile": {"unmet": []}}
     tri, pick, refused = out["triage"], out["pick"], out["refused"]
-    sel = _selection("opamp", "spec", tri)
+    sel = _selection("opamp", "spec", tri, warnings)
     pool = ([e["candidate"] for part in ("meets", "marginal", "fails") for e in tri[part]]
             if tri.get("ok") else candidates)
     if refused:
@@ -966,7 +973,8 @@ def synthesize_design(
       taken as 1 V, less where the rails do not allow it, with a warning.
       Candidates come per
       part_class from ``part_candidates`` (``{"opamp": [<PartListing
-      dicts>], ...}`` — fully offline); a class with no supplied list uses
+      dicts>], ...}`` — fully offline; priced in several currencies, they are
+      ranked without price, with a warning); a class with no supplied list uses
       triage's own guarded live distributor pull (missing creds degrade to
       a recorded fallback, never an exception). The op-amp winner's MPN
       lands in the emitted spec parts (``value`` + ``MPN``/``Manufacturer``/

@@ -27,6 +27,7 @@ followers (``-IN`` tied to ``OUT``, signal on ``+IN``); MFB stages are inverting
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from types import SimpleNamespace
 
 import numpy as np
@@ -40,7 +41,8 @@ from silkroute.authoring.authoring.filter_synth_opamp import (
 )
 
 __all__ = ["REFERENCE_OPAMPS", "opamp_ideal_profile", "opamp_model",
-           "opamp_rails", "output_room", "rank_opamp_candidates", "select_opamp"]
+           "opamp_rails", "output_room", "rank_opamp_candidates", "select_opamp",
+           "triage_across_currencies"]
 
 #: Headroom a non-rail-to-rail part typically needs (V), used only to decide
 #: whether rail-to-rail input / output is REQUIRED.
@@ -425,7 +427,9 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None, *,
     carries the figure. A survivor failing an advisory check that is a hard
     requirement (rail-to-rail input needed, CMRR floor, unity-gain stability)
     is demoted below every survivor that passes. Returns the triage result plus
-    ``ranked_with_advisory`` and ``ideal``. ``pull=True`` leaves a missing
+    ``ranked_with_advisory``, ``ideal`` and ``best_with_advisory``: the first MPN
+    that passes, or ``None`` when none does or, with ``ranking="pareto"``, when
+    several that pass share the front (#577). ``pull=True`` leaves a missing
     ``candidates`` to ``triage_parts``' own distributor search."""
     from silkroute.parts.footprints.triage import extract_fields, triage_parts
 
@@ -435,7 +439,7 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None, *,
     res = triage_parts(profile["requirement"], cands, **triage_kwargs)
     if not res.get("ok"):
         return res
-    rows = []
+    rows, passing = [], []
     for row in res["ranked"]:
         fields = extract_fields("opamp", row["candidate"])
         checks = [c for c in (_advisory_check(a, row["candidate"], fields)
@@ -446,11 +450,31 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None, *,
                      "triage_status": row["evaluation"]["status"],
                      "advisory": checks, "advisory_failed": failed,
                      "triage_rank": row["rank"]})
+        if not failed:
+            passing.append(row["candidate"])
     rows.sort(key=lambda r: (bool(r["advisory_failed"]), r["triage_rank"]))
     res["ranked_with_advisory"] = rows
-    res["best_with_advisory"] = next((r["mpn"] for r in rows
-                                      if not r["advisory_failed"]), None)
+    best = passing[0] if passing else None
+    if triage_kwargs.get("ranking") == "pareto":
+        # a part that only a failing one dominated is on the front without it
+        best = triage_parts(profile["requirement"], passing, **triage_kwargs)["best"]
+    res["best_with_advisory"] = best.get("mpn") if best else None
     res["ideal"] = profile["ideal"]
+    return res
+
+
+def triage_across_currencies(requirement: dict, triage: Callable[[dict], dict]) -> dict:
+    """``triage(requirement)`` for a requirement derived here, whose caller cannot
+    add exchange rates: candidates priced in several currencies are ranked
+    without price, with triage's warning, instead of refused (#579)."""
+    res = triage(requirement)
+    if res.get("reason") != "currencies_not_comparable":
+        return res
+    res = triage({**requirement, "priorities": [
+        p for p in requirement.get("priorities") or [] if p != "price"]})
+    if res.get("ok"):
+        res["warnings"].append("a derived requirement takes no exchange rates: give every "
+                               "candidate's price in one currency to rank on it")
     return res
 
 
@@ -593,7 +617,8 @@ def select_opamp(request: dict, candidates: list | None = None,
 
     ``request`` is a ``synthesize_filter`` request with ``supply`` and
     ``signal``; its ``opamp_profile`` is the requirement. No ``candidates``
-    means a distributor pull. Returns ``{"profile", "triage", "pick",
+    means a distributor pull; prices in several currencies are left out of the
+    ranking (:func:`triage_across_currencies`). Returns ``{"profile", "triage", "pick",
     "refused"}``: ``pick`` is ``{"candidate", "row", "check", "unverified"}``
     or None, and ``refused`` names each better-ranked part and what it failed.
     Nothing is picked while the profile has a target no op-amp can meet
@@ -602,7 +627,9 @@ def select_opamp(request: dict, candidates: list | None = None,
     from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
 
     profile = synthesize_filter(dict(request))["opamp_profile"]
-    res = rank_opamp_candidates(profile, candidates, pull=True, **triage_kwargs)
+    res = triage_across_currencies(
+        profile["requirement"], lambda req: rank_opamp_candidates(
+            {**profile, "requirement": req}, candidates, pull=True, **triage_kwargs))
     out: dict = {"profile": profile, "triage": res, "pick": None, "refused": []}
     if profile["unmet"]:
         return out

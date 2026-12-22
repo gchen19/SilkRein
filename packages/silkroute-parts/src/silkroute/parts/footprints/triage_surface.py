@@ -124,19 +124,20 @@ def _default_backend_for(source: str):
 def _order_survivors(survivors: list[dict], req: PartRequirement,
                      priorities: list[str], ranking: str,
                      weights: dict | None) -> tuple:
-    """``(survivors, whys, row extras, ranking meta)`` for one ``ranking``.
+    """``(survivors, winners, whys, row extras, ranking meta)`` for one ``ranking``.
 
-    The lexicographic path adds no extras or meta.
+    ``winners`` is the best part's MPN, or several when a Pareto ranking has no
+    single one. The lexicographic path adds no extras or meta.
     """
     survivors = sorted(survivors, key=lambda e: _rank_key(e, priorities, req))
     if ranking == "lexicographic":
         whys = [_why_over_next(e, survivors[i + 1], priorities, req)
                 if i + 1 < len(survivors) else "last ranked survivor"
                 for i, e in enumerate(survivors)]
-        return survivors, whys, [{} for _ in survivors], None
+        return survivors, _mpns(survivors[:1]), whys, [{} for _ in survivors], None
     rows, meta = rank_survivors(survivors, req, priorities, ranking, weights)
-    return ([r["entry"] for r in rows], [r["why"] for r in rows],
-            [r["extra"] for r in rows], meta)
+    return ([r["entry"] for r in rows], _mpns([r["entry"] for r in rows if r["top"]]),
+            [r["why"] for r in rows], [r["extra"] for r in rows], meta)
 
 
 def _ranking_problem(req: PartRequirement, ranking: str,
@@ -173,9 +174,8 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
             return {}, problem
         ask = build_floor(ask)
         entries = _evaluate_candidates(ask, candidates, ec_tables, currency)
-        survivors, _, extras, _ = order(
+        _, at[qty], *_ = order(
             [e for e in entries if e["evaluation"].status != "fails"], ask)
-        at[qty] = _winners(survivors, extras)
     return at, None
 
 
@@ -229,23 +229,14 @@ def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
     return out
 
 
-def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
-    """The best part's MPN, or several when a Pareto ranking has no single one:
-    the parts of the first ranked's status and layer (#577). A marginal part on
-    the front does not contest one that meets the spec."""
-    if not survivors:
-        return []
-    layer = extras[0].get("pareto_layer")
-    level = [e for e, x in zip(survivors, extras, strict=True)
-             if x.get("pareto_layer") == layer and e["evaluation"].status
-             == survivors[0]["evaluation"].status] if layer else survivors[:1]
-    return [str(e["candidate"].get("mpn") or "?") for e in level]
+def _mpns(entries: list[dict]) -> list[str]:
+    return [str(e["candidate"].get("mpn") or "?") for e in entries]
 
 
 def _selection_ok(survivors: list[dict], req: PartRequirement) -> bool | None:
     """Does the best part meet every constraint? A ``marginal`` one is near a limit
     or lacks a value: not shown. The first one answers for several best parts,
-    which share its status (:func:`_winners`). ``None`` when the spec has no
+    which share its status (:func:`_order_survivors`). ``None`` when the spec has no
     constraint, so nothing was checked."""
     if survivors and not req.constraints:
         return None
@@ -319,9 +310,13 @@ def triage_parts(
     A ``build`` in the spec (#579) prices every candidate for that many boards:
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
     stock across vendors) and price and stock are judged at that quantity
-    (:mod:`.triage_purchase`). Without one the result carries ``price_basis``
-    and a warning when a build of 10, 100, 1,000 or 10,000 pieces has another
-    best part, or when that could not be checked.
+    (:mod:`.triage_purchase`). Without one the result carries ``price_basis``,
+    whose ``best_at_quantity`` lists the best part of a build of 10, 100, 1,000
+    or 10,000 pieces wherever it is another one, and a warning that names each
+    such part once, at the first quantity it wins, or says why that was not
+    checked. Prices in several currencies without rates are left out of the
+    ranking with a warning, or refused (``reason``:
+    ``"currencies_not_comparable"``) when the spec asks for price.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -382,7 +377,7 @@ def triage_parts(
     currency, price_usable, problem = currency_plan(
         req, candidates, _price_asked(req, weights))
     if problem and _price_asked(req, weights):
-        return {"ok": False, "error": problem}
+        return {"ok": False, "error": problem, "reason": "currencies_not_comparable"}
     ask, req = req, build_floor(req)
     entries = _evaluate_candidates(req, candidates, ec_tables, currency)
 
@@ -403,14 +398,13 @@ def triage_parts(
     def _order(some: list[dict], by: PartRequirement) -> tuple:
         return _order_survivors(some, by, priorities, ranking, weights)
 
-    survivors, whys, extras, ranking_meta = _order(
+    survivors, winners, whys, extras, ranking_meta = _order(
         partition["meets"] + partition["marginal"], req)
 
     ranked_out = [{**_entry_dict(e), "rank": i, "why_over_next": why, **extra}
                   for i, (e, why, extra) in enumerate(
                       zip(survivors, whys, extras, strict=True), start=1)]
 
-    winners = _winners(survivors, extras)
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}

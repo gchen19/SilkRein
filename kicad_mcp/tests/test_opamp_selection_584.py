@@ -192,6 +192,41 @@ def test_unstated_peak_is_synthesize_filters_default_and_says_so():
                for w in res["warnings"])
 
 
+def _priced(mpn, price, currency):
+    return {**TABLE[mpn], "unit_price": price, "currency": currency,
+            "quantity_available": 9, "product_status": "Active"}
+
+
+def test_two_currencies_keep_the_check_and_its_refusals():
+    """Ranked without price instead of refused (#579), and still judged (#584)."""
+    res, sel = _pick(_req([3.3]), [_priced("LM358", 0.1, "USD"),
+                                   _priced("MCP6002", 0.4, "EUR")])
+    assert sel["mpn"] == "MCP6002" and sel["opamp_check"]["ok"]
+    left_out, advice = sel["warnings"]
+    assert "left out of the ranking" in left_out and "one currency" in advice
+    assert [f"part_selection (opamp): {w}" for w in sel["warnings"]] == [
+        w for w in res["warnings"] if w.startswith("part_selection (opamp): ")]
+    # nothing picked: the reason is the check's, not the currencies'
+    _, sel = _pick(_req([3.3]), [_priced("LM358", 0.1, "USD"),
+                                 {**_priced("LM358", 0.1, "EUR"), "mpn": "LM358B"}])
+    assert not sel["selected"] and sel["warnings"]
+    assert {r["mpn"] for r in sel.get("refused", [])} == {"LM358", "LM358B"}
+
+
+def test_a_power_tree_stage_in_two_currencies_warns_in_its_own_record():
+    parts = [{"mpn": m, "unit_price": p, "currency": c, "quantity_available": 9,
+              "product_status": "Active", "parameters": {"Current - Output": "1A"}}
+             for m, p, c in (("A", 1.0, "USD"), ("B", 2.0, "EUR"))]
+    pipeline, warnings = [], []
+    sel = do._triage_requirement(
+        {"part_class": "ldo", "priorities": ["price"], "constraints": [
+            {"field": "output_current", "op": ">=", "value": 0.5, "unit": "A"}]},
+        parts, pipeline, warnings)
+    assert sel["selected"] and sel["scope"] == "informational"
+    assert "left out of the ranking" in sel["warnings"][0]
+    assert warnings == []           # no part of the emitted spec
+
+
 def test_the_reported_requirement_is_the_filters_own_profile():
     res = synthesize_design(_req([3.3], snr_db=80))
     fields = {c["field"]: c for c in res["part_requirements"][0]["constraints"]}

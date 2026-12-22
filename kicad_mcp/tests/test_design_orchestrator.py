@@ -414,6 +414,24 @@ def test_triage_all_fail_falls_back_to_generic_and_says_why():
     assert all(p["value"] == "OPAMP" for p in _opamp_parts(res))
 
 
+def test_triage_ranks_without_price_when_candidates_are_in_two_currencies():
+    """The requirement is written here, so the caller cannot add rates (#579)."""
+    usd = _opamp_candidates()
+    alone = synthesize_design(TRIAGE_REQ, part_selection="triage",
+                              part_candidates={"opamp": usd})
+    pick = alone["part_selection"]["selections"][0]["mpn"]
+    mixed = [{**c, "currency": "USD" if c["mpn"] == pick else "EUR"} for c in usd]
+    res = synthesize_design(TRIAGE_REQ, part_selection="triage", require_real_parts=True,
+                            part_candidates={"opamp": mixed})
+    assert res["ok"], res
+    [opamp] = [s for s in res["part_selection"]["selections"] if s["part_class"] == "opamp"]
+    assert opamp["selected"]
+    said = [w for w in res["warnings"] if w.startswith("part_selection (opamp): ")]
+    assert "price was left out of the ranking" in said[0] and "(EUR, USD)" in said[0]
+    assert "one currency" in said[1]
+    assert not any("left out" in w for w in alone["warnings"])
+
+
 def test_triage_no_candidates_falls_back_honestly():
     res = synthesize_design(TRIAGE_REQ, part_selection="triage",
                             part_candidates={"opamp": []})
