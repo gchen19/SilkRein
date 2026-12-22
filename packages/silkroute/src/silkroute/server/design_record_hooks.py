@@ -1,8 +1,9 @@
 """How the tools that write a record keep its index entry (#471).
 
-``build_project``, ``verify`` and ``record_part_selection`` are wired; ``design/design_record_index_471.md`` lists
-the writers that are not. To wire one, take a ``design_records.snapshot`` before the
-tool writes and call ``design_records.record_run`` with its entries after.
+``build_project``, ``verify`` and ``record_part_selection`` are wired;
+``design/design_record_index_471.md`` lists the writers that are not. To wire one, take
+a ``design_records.snapshot`` before the tool writes and call
+``design_records.record_run`` with its entries after.
 
 An index that cannot be written never fails the tool: the work is done and the files are
 there. The result then says ``design_records: {recorded: false, reason}``, and

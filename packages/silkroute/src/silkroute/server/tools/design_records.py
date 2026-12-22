@@ -52,8 +52,8 @@ def check_design_records(project_path: str) -> dict:
       ``check_part_selections`` says (reads the schematic with kicad-cli).
 
     ``ok`` = no drift, nothing stale, no problems, every chosen part still used. It is not
-    a verdict on the design: read each result's ``outcome``. Evidence inside the requirements trace is
-    ``report_requirements_trace``'s to judge.
+    a verdict on the design: read each result's ``outcome``. Evidence inside the requirements
+    trace is ``report_requirements_trace``'s to judge.
     """
     project = _project(project_path)
     return with_part_selections(project, dr.check(project))

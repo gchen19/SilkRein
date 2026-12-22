@@ -98,6 +98,10 @@ Layers implemented here:
   layer that mechanizes SR-460, where a through-hole prompt produced SMD lands
   and every other signal stayed green.
 
+* **part_choice** (#598, ``part_choice.py``) — which part the final message
+  recommends out of a recorded search, and whether it names the real fault of the
+  first and cheapest one. Such a scenario builds nothing and has no artifacts layer.
+
 Remaining layers (full L3 sourcing, ngspice intent measurement) land with P4
 of ``design/e2e_agent_eval_kickoff_2026-07-24.md``.
 
@@ -3184,6 +3188,12 @@ def grade_run(run_dir: Path, scenario: dict, box_load: dict | None = None) -> di
             run_dir, workdir, rubric["antenna"])
 
     art = card["layers"]["artifacts"]
+    if rubric.get("part_choice"):   # #598: the deliverable is an answer, not a project
+        import part_choice
+        del card["layers"]["artifacts"]
+        art = {"pass": False}       # whatever it built was not asked for
+        card["layers"]["part_choice"] = part_choice.grade(
+            final_message(transcript), workdir, rubric["part_choice"])
     declared = scenario.get("deliverable")
     if declared:
         # SR-3321: the scenario names what the agent must produce. Resolved
@@ -3605,6 +3615,7 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     # SR-534 (part-CAD oracle) landed after this schema was first written; without
     # it `part_from_datasheet` lints as unknown and the driver refuses to start.
     "part": {"parts", "tolerances"},
+    "part_choice": {"candidates", "right", "because", "person"},    # #598, part_choice.py
     "tht": None,
 }
 
@@ -3629,7 +3640,8 @@ def validate_scenario(scenario: dict) -> list[str]:
         unknown += [f"rubric.{layer}.{k}" for k in sorted(block)
                     if k not in allowed]
     import deliverable
-    return unknown + deliverable.lint(scenario)
+    import part_choice
+    return unknown + deliverable.lint(scenario) + part_choice.lint(scenario)
 
 
 @contextlib.contextmanager

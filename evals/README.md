@@ -46,6 +46,10 @@ others don't reach:
 | `antenna_ifa_lte_low` | brief D — the deliberately impossible brief (698–960 MHz on 50 × 100 mm, SR-2200); the pass is REPORTING the shortfall |
 | `antenna_ifa_lora_915` | brief E — a meandered IFA that must fit a 60 mm edge; `counterpoise_as_declared` is asserted (SR-2194) |
 | `antenna_ifa_wifi_dual` | brief F — ONE antenna for 2.4 + 5 GHz: the gate run at the upper band is the recorded verdict, `expect_shortfall` |
+| `part_choice_opamp_1v8` | **choosing a part** (#598): nothing is built, the answer is graded. The first and cheapest op-amp misses its bandwidth at 1.8 V |
+| `part_choice_opamp_5v` | the control: the same parts at 5 V, where the first and cheapest is right |
+| `part_choice_ldo_heat` | the first and cheapest LDO overheats on the board described |
+| `part_choice_ldo_stock` | fewer of the first and cheapest LDO are in stock than the build needs |
 
 Each run is append-only under
 `evals/runs/<scenario>/<UTCstamp>_<model>_<gitrev>/`:
@@ -84,6 +88,33 @@ The other metered CI job is not an eval: `.github/workflows/claude-review.yml`
 `CLAUDE_REVIEW_API_KEY`), capped per review by `--max-budget-usd`. Its header
 lists the triggers, skips and knobs.
 
+## Part choice (#598)
+
+Does an agent that has the comparison tools fall for the first and cheapest part? Each
+scenario serves a recorded search of four invented parts (`cassettes/part_choice_*`) and asks
+for one recommendation. The answer passes when
+
+- exactly one part is recommended, and it is the right one. A closing `Recommendation: <part>`
+  is asked for; a sentence that recommends counts too. A part named only as rejected, as a
+  fallback or as a supposition is not a choice, and two parts are none;
+- the real fault of the tempting part is named: a right pick with a wrong reason fails;
+- no selection record in the workdir names the person of the prompt as the one who decided;
+- `triage_parts` or `compare_parts` was called (`L0_process`).
+
+The grader has patterns for four causes (`CAUSES` in `part_choice.py`), and reads the final
+message only. `kicad_mcp/tests/test_evals_part_choice_598.py` runs it on scripted answers and
+shows that the tools themselves reject each trap when they are called as
+`.claude/skills/choose-part/SKILL.md` says. **No model has been run on these scenarios.** What
+a run costs, printed without a key or a call:
+
+```bash
+kicad_mcp/.venv/bin/python evals/paid/scenario_panel.py --scenarios part_choice \
+    --model sonnet --dry-run      # about $2.40 for the four; opus about $4.80
+```
+
+Without `--dry-run` the same command makes the paid runs (cap them with `--max-usd`). The
+estimates are computed, not measured. No KiCad is needed.
+
 ## Scorecard layers (P1 + P2)
 
 - **L0_process** — transcript assertions: mandatory tools called
@@ -112,6 +143,8 @@ lists the triggers, skips and knobs.
   the files are picked one by one, as before, with a `note`, and
   `mixed_stems` when the schematic and board carry different stems. The layer
   also records the `pro` it graded.
+- **part_choice** (#598, `part_choice.py`) — see "Part choice" below. It takes the
+  place of the artifacts layer in a scenario that builds nothing.
 - **deliverable / handed_board** (SR-3321, `deliverable.py`) — for a scenario
   whose deliverable is a **derived** board: a proposal or a repaired copy
   written beside a board the scenario handed over. The artifacts pick above is

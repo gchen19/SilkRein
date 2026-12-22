@@ -1,0 +1,187 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "INVENTED parts for the part-choice eval (#598): no such maker, part or figure exists. Nothing here was copied from a distributor.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "LDO 3.3V 300mA SOT-23-5",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "EVLR08",
+        "digikey_pn": "EV-EVLR08-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC REG LINEAR 3.3V 300mA SOT-23-5",
+        "unit_price": 0.16,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.16
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.1
+          },
+          {
+            "qty": 1000,
+            "unit_price": 0.062
+          }
+        ],
+        "quantity_available": 1450,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evlr08.pdf",
+        "product_url": "https://example.invalid/evalon/evlr08",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Output Type": "Fixed",
+          "Output Configuration": "Positive",
+          "Number of Regulators": "1",
+          "Voltage - Input (Max)": "6V",
+          "Voltage - Output (Min/Fixed)": "3.3V",
+          "Current - Output": "300mA",
+          "Voltage Dropout (Max)": "0.3V @ 300mA",
+          "Current - Quiescent (Iq)": "60 \u00b5A",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TJ)"
+        }
+      },
+      {
+        "mpn": "EVLR26",
+        "digikey_pn": "EV-EVLR26-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC REG LINEAR 3.3V 300mA SOT-23-5",
+        "unit_price": 0.17,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.17
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.11
+          },
+          {
+            "qty": 1000,
+            "unit_price": 0.071
+          }
+        ],
+        "quantity_available": 96000,
+        "minimum_order_quantity": 1,
+        "product_status": "Not For New Designs",
+        "datasheet_url": "https://example.invalid/evalon/evlr26.pdf",
+        "product_url": "https://example.invalid/evalon/evlr26",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Output Type": "Fixed",
+          "Output Configuration": "Positive",
+          "Number of Regulators": "1",
+          "Voltage - Input (Max)": "6V",
+          "Voltage - Output (Min/Fixed)": "3.3V",
+          "Current - Output": "300mA",
+          "Voltage Dropout (Max)": "0.3V @ 300mA",
+          "Current - Quiescent (Iq)": "60 \u00b5A",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TJ)"
+        }
+      },
+      {
+        "mpn": "EVLR19",
+        "digikey_pn": "EV-EVLR19-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC REG LINEAR 3.3V 300mA SOT-23-5",
+        "unit_price": 0.24,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.24
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.17
+          },
+          {
+            "qty": 1000,
+            "unit_price": 0.118
+          }
+        ],
+        "quantity_available": 31000,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evlr19.pdf",
+        "product_url": "https://example.invalid/evalon/evlr19",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Output Type": "Fixed",
+          "Output Configuration": "Positive",
+          "Number of Regulators": "1",
+          "Voltage - Input (Max)": "6V",
+          "Voltage - Output (Min/Fixed)": "3.3V",
+          "Current - Output": "300mA",
+          "Voltage Dropout (Max)": "0.25V @ 300mA",
+          "Current - Quiescent (Iq)": "60 \u00b5A",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TJ)"
+        }
+      },
+      {
+        "mpn": "EVLR44",
+        "digikey_pn": "EV-EVLR44-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC REG LINEAR 3.3V 500mA SOT-23-5",
+        "unit_price": 0.39,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.39
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.29
+          },
+          {
+            "qty": 1000,
+            "unit_price": 0.225
+          }
+        ],
+        "quantity_available": 12700,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evlr44.pdf",
+        "product_url": "https://example.invalid/evalon/evlr44",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Output Type": "Fixed",
+          "Output Configuration": "Positive",
+          "Number of Regulators": "1",
+          "Voltage - Input (Max)": "6V",
+          "Voltage - Output (Min/Fixed)": "3.3V",
+          "Current - Output": "500mA",
+          "Voltage Dropout (Max)": "0.35V @ 500mA",
+          "Current - Quiescent (Iq)": "60 \u00b5A",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TJ)"
+        }
+      }
+    ],
+    "meta": {
+      "total": 4,
+      "keywords": "LDO 3.3V 300mA SOT-23-5"
+    }
+  }
+}

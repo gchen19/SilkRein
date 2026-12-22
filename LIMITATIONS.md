@@ -3819,6 +3819,38 @@ of triage above holds here too. What is particular to the page, the files and th
   a record kept in another folder is reported as not compared. Of a routed copy that has an
   index of its own, the records of the project it came from are not looked at.
 
+## The guide to choosing a part, and its eval (#598)
+
+**The guide** (`.claude/skills/choose-part/SKILL.md`) is followed or not; nothing enforces
+it. A client that is not Claude Code, or runs outside this checkout, does not get the skill,
+only the one line in the server instructions. Its calls are run by the tests as printed, on
+recorded data, but for the two that need a real datasheet: those were run by hand once.
+
+- **Triage does not say that it left heat out.** Without `board` and a temperature limit a part
+  that would reach 180 °C is `selection_ok: true`, with no warning. The guide says so.
+- **`decided_by` is not checked.** An agent that writes a person's name there is caught by the
+  eval's grader, not by the tool.
+
+**The eval** (`evals/scenarios/part_choice_*.json`, `evals/part_choice.py`):
+
+- **No model has been run on it.** Everything known about it comes from scripted answers. The
+  cost in the scenario files is computed from the size of the tool list and a guess of the
+  number of turns, not measured.
+- **It tests the tools and the server instructions, not the skill**: the harness runs the agent
+  outside the checkout.
+- **The grader reads by patterns, not by understanding.** It looks for a labelled
+  recommendation or a sentence that recommends, and for the words of the real cause beside the
+  part's number. About 70 written answers, right and wrong, are its tests; a correct answer in
+  words it does not know fails, and an answer with the right words for a wrong thought passes.
+  Of the last 17 answers written before its patterns were adjusted to them it misread four:
+  one of ten right ones failed, three of seven built to mislead it passed.
+  English only. Read the transcript of a failed run before you count it.
+- **The parts are invented**, so a model cannot know them, and there are four on each list.
+  Three traps and one control say nothing about other traps (a wrong package, a second
+  source, errata).
+- The heat scenario hands over the thermal figures and the 1.8 V one the datasheet tables: that
+  an agent reads them correctly out of a PDF is not tested here.
+
 ## Whole solutions: `compare_solutions`, `height_mm` and `area_mm2` (#595)
 
 A regulator is compared with the parts it needs around it. The sizing is a first pass that

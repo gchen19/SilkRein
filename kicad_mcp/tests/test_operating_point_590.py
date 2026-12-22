@@ -745,8 +745,8 @@ def test_a_two_sided_gate_rating_says_which_side_is_too_small():
 
 def test_a_key_that_no_field_of_the_class_depends_on_is_said():
     assert _outside("resistor", {"gate_voltage": _v(5, "V")}) == [
-        "operating_point.gate_voltage is not compared: no field of the resistor class "
-        "depends on it"]
+        ("operating_point.gate_voltage is not compared: no field of the resistor class "
+        "depends on it")]
     assert _outside("opamp", {"supply": _v(5, "V")}) == []
 
 

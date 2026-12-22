@@ -43,7 +43,10 @@ with `refine_region` or `move_symbol`.""",
         """Is the placement sound: `check_placement`. What is unrouted, and why: \
 `list_unrouted_nets`, `diagnose_routability`.""",
         "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",
-        "Which part to use: `find_parts`. Can the fab make it: `validate_against_fab`.",
+        """Which part to use: `find_parts_all`, then `triage_parts` at your operating point, \
+`compare_solutions`, `compare_parts`. Never just the first hit. A person decides; then \
+`record_part_selection`.""",
+        "Can the fab make it: `validate_against_fab`.",
         "A tool you expected is missing: `server_info` names the active tool profile.",
     )),
 )

@@ -601,8 +601,8 @@ def test_a_link_with_a_space_is_fetched_as_a_browser_does(site, tmp_path, link, 
 
 @pytest.mark.parametrize("answer", [
     b"garbage\r\n\r\n",                              # BadStatusLine
-    b"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nTransfer-Encoding: chunked"
-    b"\r\n\r\n1000\r\n%PDF"])                       # IncompleteRead
+    (b"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nTransfer-Encoding: chunked"
+    b"\r\n\r\n1000\r\n%PDF")])                       # IncompleteRead
 def test_a_broken_server_does_not_end_the_search(world, cache, site, monkeypatch, answer):
     """The distributor's link fails in the HTTP client itself; the maker's is tried."""
     site.pages["/bad.pdf"] = answer
