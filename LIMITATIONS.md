@@ -1933,6 +1933,14 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Confirmed KiCad 10 facts
 
+- **KiCad never joins a pin typed `no_connect` to a net, so a spec net on one is refused before the search (#620).**
+  The netlist (10.0.9) puts the pin alone on `unconnected-(U1-NC{slash}PA10-Pad21)`, hidden or not, and leaves
+  the wire and label on its tip as a net without it; ERC only warns (`no_connect_connected`). KiCad's
+  `STM32G031K8Tx` types pins 19 `NC/PA9` and 21 `NC/PA10` that way, and names the same ports on pins 22
+  `PA9/PA11` and 23 `PA10/PA12`. `build_project` raises `no_connect_pin` with those alternatives (read from the
+  symbol's pin names, not from a datasheet); `check_spec` reports `structure.no_connect_pin`. The pin is not
+  retyped: if the datasheet says it is bonded, pass a corrected symbol. `strict_net_merge=False` still ships the
+  open as a report, and a net of that one pin is not refused.
 - **The `10.0.x` STABLE series is format-stable and netlist-stable.** Patch
   releases (10.0.0 → 10.0.4 as of 2026-07) are bugfix-only: they do NOT bump the
   `.kicad_sch` (`20250114`) or `.kicad_pcb` (`20241229`) format versions, and
