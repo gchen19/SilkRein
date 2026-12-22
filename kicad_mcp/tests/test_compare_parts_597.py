@@ -220,8 +220,7 @@ def test_pareto_names_all_best_parts_and_no_single_one(tmp_path):
     assert m["verdict"]["headline"].startswith("There is no single best part")
     loser = candidate(m, "CCC333")
     assert "AAA111 and BBB222 are each at least as good" in loser["why"][0]
-    assert loser["change"] == ["No single value of AAA111's would put it ahead."] or \
-        "It would be a best part with AAA111's" in loser["change"][0]
+    assert loser["change"] == ["No single value of AAA111's would put it ahead."]
 
 
 def test_no_part_fits(tmp_path):

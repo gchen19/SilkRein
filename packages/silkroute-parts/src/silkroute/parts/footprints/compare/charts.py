@@ -76,8 +76,12 @@ class _Line:
                 and span_for(r, given) is None]
 
     def comparable(self) -> bool:
-        """Do the curve's own words say enough to lay another part's over it?"""
-        return bool(self.spans()) and not self.silent()
+        """Do the curve's own words say enough to lay another part's over it? Two efficiency
+        curves that both leave out their switching frequency, as most do, share a chart that
+        says so."""
+        gone = {w for w in self.silent()
+                if (self.plot.y.quantity, w) != ("efficiency_pct", "frequency")}
+        return bool(self.spans()) and not gone
 
     def at(self) -> str:
         said = ", ".join(f"{low(k)} {_span(s, CONDITION_UNITS[k])}"

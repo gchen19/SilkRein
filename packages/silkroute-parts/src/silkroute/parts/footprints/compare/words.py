@@ -1,15 +1,18 @@
 """#597 — values, field names and conditions as a reader of the comparison sees them."""
 from __future__ import annotations
 
+import json
 import math
 import re
+from collections.abc import Iterable
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from functools import cache
 from typing import Any
 
 from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
 from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
-from silkroute.parts.footprints.triage_units import Quantity, _resolve_unit
+from silkroute.parts.footprints.triage_units import Quantity, _resolve_unit, tidy
 
 UNKNOWN = "unknown"
 NOT_PUBLISHED = "not published"
@@ -48,21 +51,34 @@ def label(field: str) -> str:
     return _LABELS.get(field) or field.replace("_", " ").capitalize()
 
 
-def number(v: float, unit: str) -> str:
+def digits(v: float, n: int = 4, toward: str | None = None) -> str:
+    """``v`` with ``n`` digits; ``toward`` "higher" or "lower" is where the rest goes, so
+    that a limit that is said to be enough is."""
+    if toward is None or v == 0 or not math.isfinite(v):
+        return f"{v:.{n}g}"
+    exact = Decimal(repr(float(v)))
+    kept = exact.quantize(Decimal(1).scaleb(exact.adjusted() - n + 1),
+                          ROUND_CEILING if toward == "higher" else ROUND_FLOOR)
+    return f"{float(kept):.{n}g}"
+
+
+def number(v: float, unit: str, toward: str | None = None) -> str:
     """``0.0002, "A"`` as ``200 µA``."""
     if unit in _SCALED:
         if v == 0 or not math.isfinite(v):
             return f"{v:g} {_SCALED[unit]}"
         power = 3 * math.floor(math.log10(abs(float(f"{v:.4g}"))) / 3)
         power = min(max(power, -12), 9)
-        return f"{v / 10.0 ** power:.4g} {_PREFIXES[power]}{_SCALED[unit]}"
+        scaled = tidy(v / 10.0 ** power)
+        return f"{digits(scaled, 4, toward)} {_PREFIXES[power]}{_SCALED[unit]}"
     if unit not in _PLAIN and unit not in ("", "K", "KB") and (base := _resolve_unit(unit)) \
             and base[0] != unit and base[0] in _SCALED:
-        return number(v * base[1], base[0])         # "nV/sqrtHz", a plot's own unit
-    return f"{v:.6g} {_PLAIN.get(unit, unit)}".rstrip()
+        # "nV/sqrtHz", a plot's own unit
+        return number(tidy(v * base[1]), base[0], toward)
+    return f"{digits(v, 6, toward)} {_PLAIN.get(unit, unit)}".rstrip()
 
 
-def show(v: Any, field: str = "") -> str:
+def show(v: Any, field: str = "", toward: str | None = None) -> str:
     """A parsed value in words."""
     if isinstance(v, bool):
         return "yes" if v else "no"
@@ -70,7 +86,7 @@ def show(v: Any, field: str = "") -> str:
         return f"{show(v[0], field)} to {show(v[1], field)}"
     if isinstance(v, Quantity):
         unit = "K" if field in _KELVIN else "KB" if field.endswith("_kb") else v.unit
-        return number(v.value, unit)
+        return number(v.value, unit, toward)
     return str(v)
 
 
@@ -134,6 +150,7 @@ def low(field: str) -> str:
 
 #: A number as a person writes it, with a comma in either of its two meanings.
 FIGURE = re.compile(r"(?<![\d.])\.\d+|\d+(?:[.,]\d+)*")
+_DATE = re.compile(r"\d{4}-\d\d-\d\d(?:T[\d:.]*(?:[+-]\d\d:\d\d)?)?")
 _THOUSANDS = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?")
 
 
@@ -149,10 +166,23 @@ def numbers_in(text: str) -> set[str]:
     return out
 
 
+def new_figures(text: str, comparison: dict, mine: Iterable[str] = ()) -> list[str]:
+    """The figures of a text of the caller's that a saved comparison does not have, apart
+    from those in his own names ``mine``. Its title is his text too, and vouches for none; a
+    date vouches for that date, not for its day as a price."""
+    whole = json.dumps({**comparison, "title": ""}, ensure_ascii=False)
+    saved = numbers_in(_DATE.sub(" ", whole))
+    dates = {d[:10] for d in _DATE.findall(whole)}
+    for known in sorted({*mine, *dates}, key=len, reverse=True):
+        text = re.sub(re.escape(known), " ", text, flags=re.IGNORECASE)
+    return list(dict.fromkeys(n for n in FIGURE.findall(text) if not numbers_in(n) & saved))
+
+
 def listed(names: list[str], word: str = "and") -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {word} {names[-1]}" \
         if names else ""
 
 
-__all__ = ["FIGURE", "NOT_PUBLISHED", "STATUS", "UNKNOWN", "asked", "clauses", "label", "listed",
-           "low", "number", "numbers_in", "sentence", "show", "tidy_numbers"]
+__all__ = ["FIGURE", "NOT_PUBLISHED", "STATUS", "UNKNOWN", "asked", "clauses", "digits", "label",
+           "listed", "low", "new_figures", "number", "numbers_in", "sentence", "show",
+           "tidy_numbers"]

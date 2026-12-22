@@ -3,6 +3,7 @@ with the day it was retrieved; size; loss and junction temperature."""
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 from silkroute.parts.footprints.supply_dates import UNDATED, date_of
 from silkroute.parts.footprints.triage_attributes import _height
@@ -87,16 +88,30 @@ def _build_cells(entry: dict, offers: list[dict], boards: int) -> dict[str, dict
                          entry, "stock", "no stock figure is given", *stock_notes, value=total)}
 
 
+def _whose(offers: list[dict], key: str, shown: object,
+           text: Callable[[float, dict], str | None]) -> tuple[list[dict], list[str]]:
+    """``(the offers that state the figure shown, what the others state)``. A figure is
+    credited to who gave it: of two vendors with 500 and 120 in stock only one has 500."""
+    told = [o for o in offers if o.get(key) not in (None, "")]
+    mine = [o for o in told if o[key] == shown] or told         # else it was converted
+    rest = [f"{vendor(o.get('source'))}: "
+            f"{o[key] if (v := _num(o[key])) is None else text(v, o)}"
+            for o in told if o not in mine]
+    return mine or offers, list(dict.fromkeys(rest))
+
+
 def _one_off_cells(entry: dict, offers: list[dict]) -> dict[str, dict]:
     c = entry["candidate"]
     price, have = _num(c.get("unit_price")), _num(c.get("quantity_available"))
     code = str(c.get("currency") or "USD")
-    mine = [o for o in offers if _num(o.get("unit_price")) is not None]
-    mine = [o for o in mine if o["unit_price"] == price] or mine    # else it was converted
-    return {"Price of one piece": _supply(_money(price, code), mine, entry, "price",
-                                          "no price is given", value=price, unit=code),
-            "Stock": _supply(None if have is None else _stock_text(have, None), offers, entry,
-                             "stock", "no stock figure is given", value=have)}
+    priced, dearer = _whose(offers, "unit_price", c.get("unit_price"),
+                            lambda v, o: _money(v, str(o.get("currency") or "USD")))
+    stocked, others = _whose(offers, "quantity_available", c.get("quantity_available"),
+                             lambda v, _: _stock_text(v, None))
+    return {"Price of one piece": _supply(_money(price, code), priced, entry, "price",
+                                          "no price is given", *dearer, value=price, unit=code),
+            "Stock": _supply(None if have is None else _stock_text(have, None), stocked, entry,
+                             "stock", "no stock figure is given", *others, value=have)}
 
 
 def supply_rows(entry: dict, req: PartRequirement) -> dict[str, dict]:
@@ -109,12 +124,15 @@ def supply_rows(entry: dict, req: PartRequirement) -> dict[str, dict]:
         "; ".join(dict.fromkeys(str(o["lead_time"]) for o in timed)) or None, timed or offers,
         entry, "lead_time", "no lead time is given")
     c = entry["candidate"]
-    state = [o for o in offers if o.get("product_status")]
-    out["Lifecycle"] = _supply(str(c.get("product_status") or "") or None, state or offers,
-                               entry, "lifecycle", "no lifecycle status is given")
+    state, differ = _whose(offers, "product_status", c.get("product_status"),
+                           lambda v, _: str(v))
+    out["Lifecycle"] = _supply(str(c.get("product_status") or "") or None, state, entry,
+                               "lifecycle", "no lifecycle status is given", *differ)
     moq = _num(c.get("minimum_order_quantity"))
-    out["Minimum order"] = _supply(None if moq is None else f"{moq:,.0f}", offers, entry, "moq",
-                                   "no minimum order is given", value=moq)
+    least, more = _whose(offers, "minimum_order_quantity", c.get("minimum_order_quantity"),
+                         lambda v, _: f"{v:,.0f}")
+    out["Minimum order"] = _supply(None if moq is None else f"{moq:,.0f}", least, entry, "moq",
+                                   "no minimum order is given", *more, value=moq)
     return out
 
 
@@ -171,9 +189,10 @@ def _loss_cell(entry: dict) -> dict:
         return judge_cell(word_cell(UNKNOWN, *why), "power_loss", entry)
     high = loss["high_w"]
     top = "no known upper end" if high is None else f"at most {number(high, 'W')}"
-    vin = "" if loss["input_v"] is None else f"{number(loss['input_v'], 'V')} in, "
+    rails = "".join(f"{number(loss[k], 'V')} {way}, " for k, way in (
+        ("input_v", "in"), ("output_v", "out")) if loss[k] is not None)
     return _computed(entry, "power_loss", f"{number(loss['watts'], 'W')}, {top}", loss["watts"],
-                     "W", f"{vin}{number(loss['load_a'], 'A')}, {loss['at_c']:g} °C",
+                     "W", f"{rails}{number(loss['load_a'], 'A')}, {loss['at_c']:g} °C",
                      [*loss["lacks"], *loss["notes"]])
 
 

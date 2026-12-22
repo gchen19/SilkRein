@@ -3658,8 +3658,12 @@ of triage above holds here too. What is particular to the page, the files and th
   comparison is `live_view` in the tool's result, for the reader of that result only.
   - A record typed in by hand that does not say where it is from **cannot be recognised**
     as Mouser's. Neither can a figure copied into the spec, such as a price limit.
-  - Free text (`title`, `reason`, `decided_by`) is refused when it names Mouser, or has a
-    figure that was left out. A figure in words ("about a third of a dollar") is not caught.
+  - Free text (`title`, `reason`, `decided_by`) is refused when it names Mouser. Once data
+    was left out it is also refused for any figure that the saved comparison lacks, even
+    one of your own ("board 17"), as a rounded price cannot be told from it. A figure in
+    words ("about a third of a dollar") is not caught, nor one that the files happen to
+    have for something else. `title` and `name` may not have a part number that only
+    Mouser lists; the record cannot know such a number and does not look for it.
   - Nothing is written when any text in the files has the word "mouser": this also refuses
     a datasheet table or a file name with it.
 - **"Not published" is said only of a reviewed datasheet table or a fully reviewed curve
@@ -3669,6 +3673,7 @@ of triage above holds here too. What is particular to the page, the files and th
   is. For a part that misses limits the page says where it would rank if it just met them;
   where a limit is a package, a text, a stock or price limit or a computed temperature it
   says only which one is in the way. A pair of values that would do it together is not looked for.
+  "No single value of X's" means just that: a value better than X's might still do it.
 - **Curves share axes only at equal stated conditions** (to four digits), and not when they
   leave out one that decides the quantity, such as an efficiency's input voltage. A
   temperature that no curve states does not keep them apart; the chart says "temperature
@@ -3679,12 +3684,17 @@ of triage above holds here too. What is particular to the page, the files and th
   A distributor's own cache may be older than the date.
 - **Area** is the package outline with leads, from its name; no courtyard and no parts around it.
   **Height** is there only when a listing gives it.
+- **A second comparison of the same `name` replaces the first.** `replaced` and a warning say
+  so. A record keeps the SHA-256 of the file it was made from but no copy: if that file is
+  replaced, `check_part_selections` warns as long as it lies beside the record, and says
+  nothing if it lies elsewhere.
 - **At most 12 parts.** The table scrolls sideways; it was looked at in Chromium only.
 - **The record is a statement, not evidence.** `decided_by` is stored as the caller gave
   it; nobody checks that this person or agent decided. The file is not signed. `replaces`
   names the one record before, not the whole history.
 - **`check_part_selections` compares part numbers only**, without case and punctuation.
-  A different ending counts as changed. A reference that was renumbered shows as missing or
+  A different ending counts as changed. A part with several units is `changed` when any unit
+  carries another number; a unit without one is passed over if another has it. A reference that was renumbered shows as missing or
   as changed. Whether price, stock or the requirement moved since is not checked. Reading a
   project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
 - **Not yet in the design-record index (#471).** That index is an open pull request. The

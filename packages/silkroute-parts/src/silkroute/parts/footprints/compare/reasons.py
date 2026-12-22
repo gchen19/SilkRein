@@ -32,7 +32,7 @@ from silkroute.parts.footprints.triage_ranking import (
 )
 from silkroute.parts.footprints.triage_surface import Judged
 
-from .words import asked, clauses, label, listed, low, sentence, show
+from .words import UNKNOWN, asked, clauses, digits, label, listed, low, sentence, show
 
 #: ``(survivors) -> (ordered survivors, best MPNs, ...)``, as triage orders them.
 Order = Callable[[list[dict]], tuple]
@@ -67,10 +67,21 @@ _SPECIAL = {"stock": ("quantity_available",), "price": ("unit_price", "currency"
             "lifecycle": ("product_status",)}
 
 
+def _judged_as(entry: dict, other: dict, axis: str) -> CandidateEvaluation:
+    """``entry``'s checks with ``other``'s verdict on one field: with its value a part also
+    has what triage said of that value. Both were held to the same list of checks."""
+    checks = [theirs if theirs.field == axis else mine for mine, theirs in
+              zip(entry["evaluation"].checks, other["evaluation"].checks, strict=True)]
+    out = CandidateEvaluation("meets", checks)
+    out.rejudge()
+    return out
+
+
 def _with_value_of(entry: dict, other: dict, axis: str) -> dict:
-    """``entry`` with ``other``'s value on one ranking axis."""
+    """``entry`` with ``other``'s value on one ranking axis, and judged with it."""
     out = {**entry, "candidate": {**entry["candidate"]}, "fields": {**entry["fields"]},
-           "field_sources": {**entry["field_sources"]}}
+           "field_sources": {**entry["field_sources"]},
+           "evaluation": _judged_as(entry, other, axis)}
     if axis in _SPECIAL:
         out["candidate"].update({k: other["candidate"].get(k) for k in _SPECIAL[axis]})
         return out
@@ -158,28 +169,40 @@ def _verb(why: str) -> str:
 
 # --- what would change it ---------------------------------------------------
 
-def _value_text(axis: str, entry: dict) -> str:
+def _way(axis: str, req: PartRequirement) -> str | None:
+    """Which way is better on an axis: "higher", "lower" or neither."""
+    if axis in ("package", "price", "stock"):
+        return "higher" if axis == "stock" else "lower"
+    con = _ranking_constraint(req, axis)
+    return better_direction(axis) if con is None else {">=": "higher", "<=": "lower"}.get(con.op)
+
+
+def _value_text(axis: str, entry: dict, req: PartRequirement) -> str:
+    """An entry's value. What has to be left out of a long number goes to the better side:
+    where the value is one that would be enough, the one that is written is too."""
+    c, way = entry["candidate"], _way(axis, req)
     if axis == "package":
-        return str(entry["fields"].get("package_raw") or entry["fields"].get("package"))
-    if axis == "stock":
-        return f"{entry['candidate'].get('quantity_available'):,}"
-    if axis == "price":
-        c = entry["candidate"]
-        return f"{c['unit_price']:.4g} {c.get('currency') or 'USD'}"
-    if axis == "lifecycle":
-        return str(entry["candidate"].get("product_status"))
-    return show(entry["fields"].get(axis), axis)
+        value = entry["fields"].get("package_raw") or entry["fields"].get("package")
+    elif axis == "stock":
+        have = c.get("quantity_available")
+        value = None if have is None else f"{have:,}"
+    elif axis == "price":
+        value = None if c.get("unit_price") is None else \
+            f"{digits(c['unit_price'], 6, way)} {c.get('currency') or 'USD'}"
+    elif axis == "lifecycle":
+        value = c.get("product_status")
+    else:
+        value = entry["fields"].get(axis)
+        value = None if value is None else show(value, axis, way)
+    return UNKNOWN if value in (None, "") else str(value)
 
 
 def _wanted(axis: str, req: PartRequirement) -> str:
     """Which way is better on an axis, as a word before a value."""
-    if axis in ("package", "price"):
-        return {"package": "smaller than", "price": "below"}[axis]
-    if axis == "stock":
-        return "above"
-    con = _ranking_constraint(req, axis)
-    way = better_direction(axis) if con is None else {">=": "higher", "<=": "lower"}.get(con.op)
-    return {"higher": "above", "lower": "below"}.get(way, "closer to what you asked for than")
+    if axis == "package":
+        return "smaller than"
+    return {"higher": "above", "lower": "below"}.get(
+        _way(axis, req), "closer to what you asked for than")
 
 
 def _deciding_axis(case: Case, entry: dict) -> str | None:
@@ -194,11 +217,13 @@ def _change_lexicographic(case: Case, entry: dict) -> list[str]:
     if axis is None:
         return [sentence(f"Nothing in the ranking separates it from {mpn(first)}: the order is "
                          f"that of the part numbers, and any better value decides")]
-    name, best = low(axis), _value_text(axis, first)
+    name, best = low(axis), _value_text(axis, first, req)
     if axis == "lifecycle":
-        return [sentence(f"It would rank ahead if its lifecycle were {best}")] \
+        text = f"It would rank ahead if its lifecycle were {best}" \
             if case.leads(_with_value_of(entry, first, axis), entry) else \
-            [sentence(f"With the lifecycle {best} the two would be level")]
+            f"With the lifecycle {best} the two would be level"
+        return [sentence(f"Its lifecycle is unknown. {text}" if _unknown_axis(axis, req, entry)
+                         else text)]
     way = _wanted(axis, req)
     equal = case.leads(_with_value_of(entry, first, axis), entry)
     if axis in JUNCTION_FIELDS:
@@ -210,20 +235,26 @@ def _change_lexicographic(case: Case, entry: dict) -> list[str]:
     if _unknown_axis(axis, req, entry):
         text = f"Its {name} is unknown: {wanted} would put it ahead"
     elif given_elsewhere(axis, entry) and not given_elsewhere(axis, first):
-        text = (f"Its {name}, {_value_text(axis, entry)}, is not given at your operating point: "
-                f"{wanted} there would put it ahead")
+        text = (f"Its {name}, {_value_text(axis, entry, req)}, is not given at your operating "
+                f"point: {wanted} there would put it ahead")
     else:
         text = (f"It would rank ahead with its {name} at {wanted}; it has "
-                f"{_value_text(axis, entry)}").replace(" at below ", " below ").replace(
+                f"{_value_text(axis, entry, req)}").replace(" at below ", " below ").replace(
                     " at above ", " above ")
     return [sentence(text)]
 
 
 def _change_scored(case: Case, entry: dict) -> list[str]:
     """Weighted and Pareto: which single value of the leader's would be enough."""
-    row, first = case.rows[id(entry)], case.first
-    enough = [f"{low(a)} ({_value_text(a, first)})" for a in row["attributes"]
-              if not case.rows[id(first)]["attributes"][a]["missing"]
+    first, req = case.first, case.judged.req
+    # a requirement it is not shown to meet may hold it back though nothing ranks on it
+    axes = dict.fromkeys([*case.rows[id(entry)]["attributes"],
+                          *(c.field for c in entry["evaluation"].marginal_reasons
+                            if c.field in _SPECIAL or c.field in first["fields"])])
+    known = case.rows[id(first)]["attributes"]
+    enough = [f"{low(a)} ({text})" for a in axes
+              if not (a in known and known[a]["missing"])
+              and (text := _value_text(a, first, req)) != UNKNOWN
               and case.leads(_with_value_of(entry, first, a), entry)]
     if not enough:
         return [sentence(f"No single value of {mpn(first)}'s would put it ahead")]
@@ -262,7 +293,8 @@ def explain(case: Case, entry: dict) -> dict:
     if ev.tier != first["evaluation"].tier:
         return {"why": why, "change": _change_unmet(case, entry)}
     change = _change_lexicographic if case.mode == "lexicographic" else _change_scored
-    return {"why": why, "change": change(case, entry)}
+    return {"why": why, "change": [
+        *change(case, entry), *(_change_unmet(case, entry) if ev.marginal_reasons else [])]}
 
 
 __all__ = ["Case", "Order", "explain", "mpn", "open_points"]

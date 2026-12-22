@@ -16,13 +16,10 @@ A record that says nothing of its vendor cannot be recognised here.
 """
 from __future__ import annotations
 
-import json
 from collections.abc import Collection
 from urllib.parse import urlsplit
 
 from silkroute.core.pin_limits import normalize_mpn
-
-from .words import numbers_in
 
 _VENDOR = "mouser"
 #: Of a merged record, what one offer states of the part it sells.
@@ -54,16 +51,6 @@ def holds_display_only(candidate: dict) -> bool:
                for v in vs)
         or any(names_vendor(v.get("source")) for c in candidate.get("parameter_conflicts") or ()
                for v in c.get("values") or ()))
-
-
-def figures(candidate: dict) -> set[str]:
-    """The numbers such a vendor states of a candidate. A merged candidate's own values may
-    be any vendor's, so all of them count."""
-    if not holds_display_only(candidate):
-        return set()
-    said = [o for o in candidate.get("vendor_offers") or () if _marked(o)]
-    kept = {k: v for k, v in candidate.items() if k != "vendor_offers"}
-    return numbers_in(json.dumps([kept, *said], default=str, ensure_ascii=False))
 
 
 def _own_parameters(candidate: dict) -> dict:
@@ -114,4 +101,4 @@ def without_display_only(candidate: dict, known: Collection[str] = ()) -> dict |
             if not (k.endswith("_url") and names_vendor(urlsplit(str(v or "")).netloc))}
 
 
-__all__ = ["figures", "holds_display_only", "names_vendor", "without_display_only"]
+__all__ = ["holds_display_only", "names_vendor", "without_display_only"]

@@ -19,13 +19,13 @@ from silkroute.parts.footprints.triage_surface import (
 )
 
 from .cells import own_vendor
-from .display_only import figures, holds_display_only, names_vendor, without_display_only
-from .files import write_text
+from .display_only import holds_display_only, names_vendor, without_display_only
+from .files import write_texts
 from .model import build_model
 from .page import render_page
 from .reasons import Case
 from .table_csv import render_csv
-from .words import numbers_in
+from .words import listed, new_figures
 
 MAX_PARTS = 12
 _CLASS_NAMES = {"opamp": "Op-amp", "ldo": "LDO", "mcu": "MCU", "adc": "ADC", "mosfet": "MOSFET",
@@ -168,28 +168,45 @@ def _live_view(live: dict, saved: dict | None) -> dict:
             or saved is None or live["verdict"]["best"] != saved["verdict"]["best"]}
 
 
-def _write(model: dict, out_dir: str | Path, name: str) -> dict[str, str]:
-    """The three files; nothing is written when one of them names the vendor whose data may
-    not be stored."""
+def _write(model: dict, out_dir: str | Path, name: str) -> tuple[dict[str, str], list[str]]:
+    """``(the three files, those of them that were there before)``. All of them are written
+    or none, and none when one of them names the vendor whose data may not be stored."""
     texts = {"html": render_page(model), "csv": render_csv(model),
              "json": json.dumps(model, indent=1, ensure_ascii=False) + "\n"}
     if any(names_vendor(t) for t in texts.values()):
         msg = ("nothing was written: the title, a datasheet table or a source text names "
                "Mouser, whose data may not be stored")
         raise CompareError(msg)
-    folder = Path(out_dir)
-    folder.mkdir(parents=True, exist_ok=True)
-    return {kind: str(write_text(folder / f"{name}.{kind}", text))
-            for kind, text in texts.items()}
+    paths = {kind: Path(out_dir) / f"{name}.{kind}" for kind in texts}
+    try:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        before = [p.name for p in paths.values() if p.exists()]
+        write_texts({paths[kind]: text for kind, text in texts.items()})
+    except OSError as e:            # its text has the whole path, which is not the caller's
+        msg = f"nothing was written to out_dir: {type(e).__name__}"
+        raise CompareError(msg) from None
+    return {kind: str(p) for kind, p in paths.items()}, before
 
 
-def _refuse_quotes(title: str | None, records: list[dict], saved: dict) -> None:
-    """A title may not carry over a figure that is kept out of the files."""
-    held = set().union(*map(figures, records))
-    known = numbers_in(json.dumps({**saved, "title": ""}, ensure_ascii=False))
-    if quoted := sorted((numbers_in(title or "") & held) - known):
-        msg = (f"nothing was written: the title has a figure ({', '.join(quoted)}) of a vendor "
-               f"whose data may not be stored")
+def _plain(text: object) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(text).lower())
+
+
+def _refuse_quotes(title: str | None, name: str, records: list[dict], saved: dict) -> None:
+    """A title may not carry over a figure that is kept out of the files, exact or rounded:
+    it has only figures that are in them. Nor may it or the files' name have a part number
+    that is."""
+    kept = {_plain(c["mpn"]) for c in saved["candidates"]}
+    held = sorted({str(r["mpn"]) for r in records if _plain(r["mpn"]) not in kept})
+    for what, text in (("title", title or ""), ("name", name)):
+        if said := [n for n in held if _plain(n) in _plain(text)]:
+            msg = (f"nothing was written: the {what} has {listed(said)}, which only a vendor "
+                   f"lists whose data may not be stored")
+            raise CompareError(msg)
+    if quoted := new_figures(title or "", saved):
+        msg = (f"nothing was written: the title has figures that the files do not have "
+               f"({', '.join(quoted)}). Data that may not be stored was left out of them, and "
+               f"they may be from there")
         raise CompareError(msg)
 
 
@@ -222,8 +239,15 @@ def _result(saved: dict | None, live: dict, records: list[dict], title: str | No
     if out_dir is None:
         return {**out, "rows": text_rows(saved)}
     if tainted:
-        _refuse_quotes(title, records, saved)
-    return {**out, "files": _write(saved, out_dir, name)}
+        _refuse_quotes(title, name, records, saved)
+    out["files"], before = _write(saved, out_dir, name)
+    if before:
+        out["replaced"] = before
+        out["warnings"] = [*out["warnings"], (
+            f"{listed(before)} {'was' if len(before) == 1 else 'were'} there already and "
+            f"{'has' if len(before) == 1 else 'have'} been replaced: a selection recorded from "
+            f"the old comparison no longer has it. Another name keeps both")]
+    return out
 
 
 def compare_parts(
@@ -246,7 +270,8 @@ def compare_parts(
     ``candidates`` are part records, as for triage, or bare part numbers of which a
     datasheet table or curves say the rest. The other arguments are triage's. With data of
     a vendor that may not be stored among the candidates, the files are made from a
-    comparison without it, and the result adds ``live_view``, which has everything.
+    comparison without it, and the result adds ``live_view``, which has everything. Files
+    of that ``name`` are replaced, which ``replaced`` and a warning say.
 
     Never raises for bad input: ``{"ok": False, "error"}``."""
     if not isinstance(candidates, (list, tuple)) or not candidates:

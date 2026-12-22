@@ -38,7 +38,7 @@ from silkroute.parts.footprints.supply_dates import now_utc
 from .display_only import names_vendor
 from .files import write_text
 from .model import SCHEMA as COMPARISON
-from .words import FIGURE, listed, numbers_in
+from .words import listed, new_figures
 
 SCHEMA = "kicad_mcp.part_selection/1"
 _SLOT = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -86,7 +86,7 @@ def _load_record(path: Path) -> dict:
 
 # --- the caller's words -----------------------------------------------------
 
-def _words(name: str, text: Any, comparison: dict, raw: bytes, mine: Iterable[str]) -> str:
+def _words(name: str, text: Any, comparison: dict, mine: Iterable[str]) -> str:
     """A text of the caller's that may be stored."""
     if not isinstance(text, str) or not text.strip():
         _refuse(f"{name} must be a text")
@@ -96,16 +96,10 @@ def _words(name: str, text: Any, comparison: dict, raw: bytes, mine: Iterable[st
     if names_vendor(text):
         _refuse(f"{name} names Mouser: what Mouser says may not be stored, here or in any file. "
                 f"Say it without that vendor and its figures")
-    if comparison.get("withheld"):
-        rest = text
-        for known in sorted(mine, key=len, reverse=True):
-            rest = re.sub(re.escape(known), " ", rest, flags=re.IGNORECASE)
-        saved = numbers_in(raw.decode("utf-8", "replace"))
-        new = [n for n in FIGURE.findall(rest) if not numbers_in(n) & saved]
-        if new:
-            _refuse(f"{name} has figures that the saved comparison does not have "
-                    f"({', '.join(dict.fromkeys(new))}). That comparison left out data that may "
-                    f"not be stored, so they may be from there; leave them out")
+    if comparison.get("withheld") and (new := new_figures(text, comparison, mine)):
+        _refuse(f"{name} has figures that the saved comparison does not have "
+                f"({', '.join(new)}). That comparison left out data that may not be stored, so "
+                f"they may be from there; leave them out")
     return text
 
 
@@ -220,9 +214,9 @@ def _record(path: Path, chosen: str, *, project_path: str | Path, refs: Any, dec
     refs, slot = _checked_refs(refs, slot)
     part = _pick(comparison, chosen)
     mine = [*(c["mpn"] for c in comparison["candidates"]), *refs, slot]
-    who = _words("decided_by", decided_by, comparison, raw, mine)
+    who = _words("decided_by", decided_by, comparison, mine)
     if reason is not None:
-        reason = _words("reason", reason, comparison, raw, mine)
+        reason = _words("reason", reason, comparison, mine)
     elif why := _needs_reason(comparison, part):
         _refuse(f"a reason is needed: {why}")
     target = folder / f"{stem}.part_selection.{slot}.json"
@@ -258,8 +252,18 @@ def _record(path: Path, chosen: str, *, project_path: str | Path, refs: Any, dec
 def _mpns(properties: Any, *more: Any) -> list[str]:
     props = properties if isinstance(properties, dict) else {}
     said = [*more, *(props.get(k) for k in MPN_PROPERTIES)]
-    found = [str(v).strip() for v in said if v is not None]
-    return list({normalize_mpn(v): v for v in reversed(found) if normalize_mpn(v)}.values())
+    return [str(v).strip() for v in said if v is not None]
+
+
+def _by_ref(found: Iterable[tuple[Any, list[str]]]) -> dict[str, list[str]]:
+    """Every part number that any entry of a reference carries: a part of several units has
+    an entry for each, and one of them may have been changed alone."""
+    out: dict[str, set[str]] = {}
+    for ref, mpns in found:
+        out.setdefault(str(ref), set()).update(mpns)
+    # one of each spelling, whatever the order of the entries
+    return {ref: list({normalize_mpn(v): v for v in sorted(said, reverse=True)
+                       if normalize_mpn(v)}.values())[::-1] for ref, said in out.items()}
 
 
 def _design(spec_or_project: Any) -> dict[str, list[str]]:
@@ -268,13 +272,14 @@ def _design(spec_or_project: Any) -> dict[str, list[str]]:
         parts = spec_or_project.get("parts")
         if not isinstance(parts, list):
             _refuse("the spec has no parts")
-        return {str(p["ref"]): _mpns(p.get("properties"), p.get("mpn"))
-                for p in parts if isinstance(p, dict) and p.get("ref")}
+        return _by_ref((p["ref"], _mpns(p.get("properties"), p.get("mpn")))
+                       for p in parts if isinstance(p, dict) and p.get("ref"))
     try:
         found = describe_project(spec_or_project)
     except Exception as e:  # no KiCad, no schematic, a broken one: not checked
         _refuse(f"the schematic could not be read, so nothing was checked: {e}")
-    return {str(c.get("ref")): _mpns(c.get("properties")) for c in found.get("components") or ()}
+    return _by_ref((c.get("ref"), _mpns(c.get("properties")))
+                   for c in found.get("components") or ())
 
 
 def _judge(chosen: str, ref: str, design: dict[str, list[str]]) -> dict:
@@ -292,11 +297,26 @@ def _judge(chosen: str, ref: str, design: dict[str, list[str]]) -> dict:
         return {**out, "found": found[0], "status": "unchanged"}
     text = f"{ref} is {listed(others)} in the design, but {chosen} was chosen"
     if len(others) < len(found):
-        text += "; its part number properties do not agree"
+        text += "; its part numbers do not agree"
     elif len(others) == 1 and (normalize_mpn(others[0]).startswith(want)
                                or want.startswith(normalize_mpn(others[0]))):
         text += "; the two differ in their ending, which may be a package, a grade or a reel"
     return {**out, "found": listed(others), "status": "changed", "message": text}
+
+
+def _other_comparison(path: Path, record: dict) -> list[str]:
+    """A warning when the comparison file of a record has been written anew since."""
+    made_from = record.get("comparison")
+    made_from = made_from if isinstance(made_from, dict) else {}
+    name = Path(str(made_from.get("file") or "")).name
+    try:
+        now = hashlib.sha256((path.parent / name).read_bytes()).hexdigest() if name else None
+    except OSError:
+        return []                   # it is kept elsewhere, or not at all
+    if now in (None, made_from.get("sha256")):
+        return []
+    return [(f"{path.name} was made from another {name} than the one beside it: that file has "
+             f"been replaced or changed since")]
 
 
 def check_selections(spec_or_project: Any, records_dir: str | Path | None = None) -> dict:
@@ -304,7 +324,8 @@ def check_selections(spec_or_project: Any, records_dir: str | Path | None = None
 
     ``spec_or_project`` is a circuit spec, or a ``.kicad_pro`` / ``.kicad_sch`` whose records
     lie beside it; for a spec give ``records_dir``. ``ok`` is true only when at least one
-    record was read and every reference in it carries the chosen part number."""
+    record was read and every reference in it carries the chosen part number. A comparison
+    that lies beside its record and is not the one it was made from gives a warning."""
     try:
         if isinstance(spec_or_project, dict):
             if records_dir is None:
@@ -319,13 +340,14 @@ def check_selections(spec_or_project: Any, records_dir: str | Path | None = None
         design = _design(spec_or_project)
     except SelectionError as e:
         return {"ok": False, "checked": 0, "error": str(e)}
-    parts, problems = [], []
+    parts, problems, warnings = [], [], []
     for f in files:
         try:
             record = _load_record(f)
         except SelectionError as e:
             problems.append(str(e))
             continue
+        warnings += _other_comparison(f, record)
         about = {"record": f.name,
                  **{k: record.get(k) for k in ("decided_by", "decided_at", "supply_data")}}
         parts += [{**_judge(record["chosen"]["mpn"], ref, design), **about}
@@ -333,7 +355,7 @@ def check_selections(spec_or_project: Any, records_dir: str | Path | None = None
     messages = [p["message"] for p in parts if "message" in p]
     return {"ok": bool(parts) and not messages and not problems, "checked": len(parts),
             "changed": [p["ref"] for p in parts if p["status"] == "changed"],
-            "parts": parts, "messages": [*messages, *problems]}
+            "parts": parts, "messages": [*messages, *problems], "warnings": warnings}
 
 
 __all__ = ["SCHEMA", "SelectionError", "check_selections", "record_selection"]
