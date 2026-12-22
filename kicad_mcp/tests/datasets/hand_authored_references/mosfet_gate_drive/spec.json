@@ -1,5 +1,5 @@
 {
-  "_comment": "B SECOND POSITIVE — active 3-terminal functional motif (Scope B). A low-side N-MOSFET gate-drive hung off ONE MCU GPIO pin: U1.GPIO -> Rg -> Q1.gate, with Rpd pull-down on the gate; Q1 switches a load (D1 LED + Rs) to GND. The anchor part is the gate series-R Rg (a 2-pin R whose net joins exactly one >=3-pin IC pin = U1 GPIO) — exactly the pin_anchor shape B detects on bq's STAT_DRV — but the chained companion is a TRANSISTOR (Q1), not an LED. B must fan the whole motif (Rg, Q1, Rpd, and the load) to the GPIO pin's side rather than stranding it, proving B generalizes 'indicator motif' -> 'functional motif off one IC pin' and is not overfit to series-R+LED. Pin map: U1 1=VCC,2=GND,3=GPIO(out),4=SENSE(in). Q1 (Q_NMOS_GSD) 1=G,2=S,3=D. Gold: gate fan beside U1.GPIO, Q1 drain up to the load, source to GND.",
+  "_comment": "B SECOND POSITIVE — active 3-terminal functional motif (Scope B). A low-side N-MOSFET gate-drive hung off ONE MCU GPIO pin: U1.GPIO -> Rg -> Q1.gate, with Rpd pull-down on the gate; Q1 switches a load (D1 LED + Rs) to GND. The anchor part is the gate series-R Rg (a 2-pin R whose net joins exactly one >=3-pin IC pin = U1 GPIO) — exactly the pin_anchor shape B detected on bq's STAT_DRV as first wired, with R3 on the pin — but the chained companion is a TRANSISTOR (Q1), not an LED. B must fan the whole motif (Rg, Q1, Rpd, and the load) to the GPIO pin's side rather than stranding it, proving B generalizes 'indicator motif' -> 'functional motif off one IC pin' and is not overfit to series-R+LED. Pin map: U1 1=VCC,2=GND,3=GPIO(out),4=SENSE(in). Q1 (Q_NMOS_GSD) 1=G,2=S,3=D. Gold: gate fan beside U1.GPIO, Q1 drain up to the load, source to GND.",
   "_lib_symbols": {},
   "parts": [
     { "ref": "U1", "value": "MCU",
@@ -51,7 +51,7 @@
     { "name": "GATE",  "nodes": [["Rg", "2"], ["Q1", "1"], ["Rpd", "1"]] },
     { "name": "SENSE", "nodes": [["U1", "4"]] },
     { "name": "+12V",  "nodes": [["Rs", "1"]] },
-    { "name": "LOAD",  "nodes": [["Rs", "2"], ["D1", "1"]] },
-    { "name": "DRAIN", "nodes": [["D1", "2"], ["Q1", "3"]] }
+    { "name": "LOAD",  "nodes": [["Rs", "2"], ["D1", "2"]] },
+    { "name": "DRAIN", "nodes": [["D1", "1"], ["Q1", "3"]] }
   ]
 }

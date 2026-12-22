@@ -11,8 +11,9 @@ not an LED.
 > G=1, S=2, D=3. **Swap Q1 to `Device:Q_NMOS_GSD` when hand-authoring the gold.**
 
 ## Problem class
-Second positive for **Scope B**. The bq25622 STAT_DRV branch is the only B example —
-and it's a series-R + LED. This proves B generalizes "indicator motif" → "functional
+Second positive for **Scope B**. The bq25622 STAT_DRV branch was the only B example —
+and it's a series-R + LED. (That was its first wiring, with R3 on the STAT pin; the
+corrected circuit has the LED on the pin and R3 at +3V3, which B does not detect.) This proves B generalizes "indicator motif" → "functional
 motif anchored to one IC pin" rather than overfitting to series-R+LED.
 
 ## What the reference asserts
