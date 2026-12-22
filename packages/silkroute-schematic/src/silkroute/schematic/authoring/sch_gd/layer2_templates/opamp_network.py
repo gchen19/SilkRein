@@ -28,10 +28,11 @@ import dataclasses
 import itertools
 
 from .._util import _is_ground, _lib_id
-from ..ir import LocalLayout, PinRef, WireSeg
+from ..ir import LabelGlyph, LocalLayout, PinRef, WireSeg
 from . import opamp_net_graph as graph
 from . import opamp_net_layout as layout
 from .opamp_buffer import _gate_roles, _supply_pads
+from .opamp_net_names import Namer
 from .primitive import Match, Primitive, TemplateContext, register
 
 #: What turning an op-amp over costs, in mm of wire.
@@ -41,6 +42,8 @@ MAX_GATES = 4
 #: An op-amp's Reference and Value: beside its nose, over and under the output wire.
 _GATE_CAPTIONS = ((2.54, -5.08, "left"), (2.54, 5.08, "left"))
 _GRID = 1.27
+#: A caption character's advance at the default text size.
+_CHAR_MM = 1.1
 _EPS = 1e-6
 #: The op-amp motifs a network is left to when they place all of it.
 _SPECIALISTS = ("opamp_", "instrumentation_amp", "transimpedance_amp")
@@ -285,13 +288,58 @@ class OpampNetworkPrimitive:
             return None
         cost = (sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for _n, a, b in wires)
                 + MIRROR_COST * sum(mir is not None for mir in mirrors))
+        hints = self._captions(net, parts, bodies, pins, conn)
+        labels, leads, taken = self._names(m, parts, bodies, pins, net_of, hints, wires)
+        wires = _split_at_nodes([*wires, *leads], points)
         return cost, LocalLayout(
             placed_parts={r: (p.at_mm, p.rotation_deg) for r, p in parts.items()},
             placed_mirror={r: p.mirror for r, p in parts.items() if p.mirror},
             wires=[WireSeg(a=a, b=b, net=n) for n, a, b in wires],
-            handled_nets=frozenset(want),
-            annotation_hints=self._captions(net, parts, bodies, pins, conn),
-            reserved=(self._room(wires, bodies),))
+            handled_nets=frozenset({*want, *(lab.net for lab in labels)}),
+            annotation_hints=hints,
+            labels=labels,
+            reserved=(self._room(wires, taken),))
+
+    @staticmethod
+    def _names(m: dict, parts: dict, bodies: dict, pins: dict, net_of: dict, hints: dict,
+               wires: list) -> tuple:
+        """The network's net names (``opamp_net_names``): ``(labels, lead wires,
+        every box the drawing takes, texts and glyphs included)``."""
+        net, rails = m["network"], m["rails"]
+        boxes = [*bodies.values()]
+        for ref, texts in hints.items():
+            x, y = parts[ref].at_mm
+            for text, (dx, dy, just) in zip((ref, parts[ref].value or ""), texts, strict=True):
+                w = _CHAR_MM * len(str(text))
+                x0 = x + dx - (0.0 if just == "left" else w / 2)
+                boxes.append((x0, y + dy - 0.9, x0 + w, y + dy + 0.9))
+        out_of = {}
+        for (ref, pad), (x, y) in pins.items():
+            b = bodies[ref]
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            flat = abs(x - cx) - (b[2] - b[0]) / 2 > abs(y - cy) - (b[3] - b[1]) / 2
+            out_of[(ref, pad)] = way = ((1 if x > cx else -1), 0) if flat \
+                else (0, (1 if y > cy else -1))
+            if net_of.get((ref, pad)) in rails:     # its glyph and the rail's name
+                far = (x + 5.08 * way[0], y + 5.08 * way[1])
+                boxes.append((min(x, far[0]) - 2.54, min(y, far[1]) - 2.54,
+                              max(x, far[0]) + 2.54, max(y, far[1]) + 2.54))
+        namer = Namer(wires, boxes, pins, net_of)
+        outs = {g.nets["out"] for g in net.gates}
+        ins = {n for g in net.gates for n in (g.nets["in+"], g.nets["in-"])} - outs
+        labels, leads = [], []
+        # The nets with one pin first: they have one place to go.
+        for name in sorted(net.nodes, key=lambda n: (len(net.nodes[n]) > 1, n)):
+            members = net.nodes[name]
+            lone = (pins[members[0]], out_of[members[0]]) if len(members) == 1 else None
+            side = 1 if name in outs or graph.is_output(name) else -1 if name in ins else 0
+            got = namer.place(name, side, lone)
+            if got is None:
+                continue
+            at, rot, just, legs = got
+            labels.append(LabelGlyph(at=at, net=name, rotation=float(rot), justify=just))
+            leads += [(name, a, b) for a, b in legs]
+        return labels, leads, namer.boxes
 
     @staticmethod
     def _captions(net, parts: dict, bodies: dict, pins: dict, conn: set) -> dict:
@@ -300,10 +348,15 @@ class OpampNetworkPrimitive:
         gates = {g.ref for g in net.gates}
         out = dict.fromkeys(gates, _GATE_CAPTIONS)
         for ref, part in parts.items():
-            if ref in gates or ref in conn:
+            if ref in gates:
                 continue
-            _x0, y0, x1, y1 = bodies[ref]
+            x0, y0, x1, y1 = bodies[ref]
             cx, cy = part.at_mm
+            if ref in conn:                         # over and under its body, off its pins
+                mid = round((x0 + x1) / 2 - cx, 4)
+                out[ref] = ((mid, round(y0 - cy - 1.27, 4), ""),
+                            (mid, round(y1 - cy + 1.27, 4), ""))
+                continue
             a, b = (xy for (r, _p), xy in pins.items() if r == ref)
             if abs(a[1] - b[1]) < _EPS:             # lying
                 out[ref] = ((0.0, round(y0 - cy - 1.27, 4), ""),
@@ -314,9 +367,9 @@ class OpampNetworkPrimitive:
         return out
 
     @staticmethod
-    def _room(wires: list, bodies: dict) -> tuple:
+    def _room(wires: list, boxes: list) -> tuple:
         """The box the drawing stands in: no other net's run goes through it."""
-        boxes = [*bodies.values(), *((*map(min, a, b), *map(max, a, b)) for _n, a, b in wires)]
+        boxes = [*boxes, *((*map(min, a, b), *map(max, a, b)) for _n, a, b in wires)]
         return (min(b[0] for b in boxes), min(b[1] for b in boxes),
                 max(b[2] for b in boxes), max(b[3] for b in boxes))
 

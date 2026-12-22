@@ -113,8 +113,8 @@ def test_a_network_an_op_amp_motif_draws_whole_stays_with_it(fixture):
 def test_every_signal_net_is_drawn_and_nothing_is_left_out(name):
     prim, ctx, (m,) = _match(_spec(name))
     got = prim.emit(m, ctx)
-    nets = m.meta["nets"]
-    assert got.handled_nets == {n for n in m.meta["network"].nodes if len(nets[n]) > 1}
+    assert got.handled_nets == set(m.meta["network"].nodes)
+    assert all(any(w.net == n for w in got.wires) for n in m.meta["network"].nodes)
     assert m.meta["network"].refs() <= set(got.placed_parts)
     assert all(w.a[0] == w.b[0] or w.a[1] == w.b[1] for w in got.wires)
 
@@ -154,6 +154,39 @@ def test_feedback_from_further_along_the_output_is_outside():
     assert _row_of(local, "U1") < _row_of(local, "D1") < _row_of(local, "R2")
 
 
+# --- net names ---------------------------------------------------------------
+
+@pytest.mark.parametrize("name", CIRCUITS)
+def test_every_net_is_named_once_and_names_lie_flat(name):
+    """As in the redraws: on a column or at the end of a lead, text sideways. PS2, between
+    two ladder rungs, has no clear flat spot and is left to the naming pass."""
+    prim, ctx, (m,) = _match(_spec(name))
+    got = prim.emit(m, ctx)
+    left = {"PS2"} if name == "rc_phase_shift_osc" else set()
+    assert sorted(lab.net for lab in got.labels) == sorted(set(m.meta["network"].nodes) - left)
+    assert all(lab.rotation in (0.0, 180.0) for lab in got.labels)
+    for lab in got.labels:                      # each on a wire of its own net
+        assert any(on._on(tuple(lab.at), w.a, w.b) for w in got.wires if w.net == lab.net)
+
+
+def test_a_name_goes_on_a_column_before_a_lead_and_keeps_off_what_is_there():
+    from silkroute.schematic.authoring.sch_gd.layer2_templates.opamp_net_names import Namer
+    column = ("A", (0.0, 0.0), (0.0, 7.62))
+    at, rot, just, legs = Namer([column], [], {}, {}).place("A", 1)
+    assert (at[0], rot, just, legs) == (0.0, 0, "left", [])
+    at, rot, just, legs = Namer([column], [], {}, {}).place("A", -1)
+    assert (at[0], rot, just, legs) == (0.0, 180, "right", [])
+    # a body all along the wanted side sends it to the other one
+    wall = (1.0, -20.0, 30.0, 20.0)
+    assert Namer([column], [wall], {}, {}).place("A", 1)[1] == 180
+    # a net with one pin: a lead out along the pin, the name at its end
+    tip = (0.0, 0.0)
+    got = Namer([], [], {("R1", "1"): tip}, {("R1", "1"): "A"}).place("A", -1, (tip, (-1, 0)))
+    assert got == ((-2.54, 0.0), 180, "right", [(tip, (-2.54, 0.0))])
+    everywhere = (-99.0, -99.0, 99.0, 99.0)
+    assert Namer([column], [everywhere], {}, {}).place("A", 1) is None
+
+
 # --- the check that lets a drawing ship --------------------------------------
 
 def test_faults_sees_a_short_a_crossing_a_body_and_an_open():
@@ -184,3 +217,7 @@ def test_the_shipped_sheet_is_clean_and_wired(name, tmp_path):
                                    lens="eyeball")["violations"]
     bad = Counter(v["kind"] for t in ("lethal", "hard") for v in found.get(t) or [])
     assert not bad, bad
+    # no second flag beside the motif's own (it drew one where a name was grazed)
+    text = (tmp_path / f"{name}.kicad_sch").read_text()
+    for net in {n["name"] for n in _spec(name)["nets"]} - {"GND", "+5V", "+9V", "+12V", "-12V"}:
+        assert text.count(f'label "{net}"') == 1, net
