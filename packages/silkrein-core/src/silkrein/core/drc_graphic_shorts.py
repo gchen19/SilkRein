@@ -71,6 +71,7 @@ from .copper_geometry import (
     _xy,
 )
 from .copper_raster import rot
+from .legacy_keys import is_ours, with_old_keys
 
 #: Two shapes this close or closer are in contact (mm): half of KiCad's 1 nm
 #: unit. KiCad reports a 1 nm gap as a ``clearance`` error by itself; 0 it does not.
@@ -388,12 +389,13 @@ def _entry(item: _Item, layer: str, where: tuple[float, float]) -> dict[str, Any
 
 def _violation(items: list[_Item], nets: list[str], layer: str,
                where: tuple[float, float], note: str = NOTE) -> dict[str, Any]:
-    return {"description": f"Items shorting two nets (nets {nets[0]} and {nets[1]})",
-            "items": [_entry(i, layer, where) for i in items],
-            "severity": "error", "type": "shorting_items",
-            "silkrein_note": note,
-            "silkrein_short": {"layer": layer, "nets": nets,
-                                "at": {"x": round(where[0], 6), "y": round(where[1], 6)}}}
+    return with_old_keys({
+        "description": f"Items shorting two nets (nets {nets[0]} and {nets[1]})",
+        "items": [_entry(i, layer, where) for i in items],
+        "severity": "error", "type": "shorting_items",
+        "silkrein_note": note,
+        "silkrein_short": {"layer": layer, "nets": nets,
+                           "at": {"x": round(where[0], 6), "y": round(where[1], 6)}}})
 
 
 def _candidates(layer: str, items: list[_Item]):
@@ -481,7 +483,7 @@ def find_graphic_shorts(pcb: Path | str, *, tol_mm: float = TOUCH_TOL_MM,
 def _kicad_pairs(report: dict) -> set[frozenset[str]]:
     pairs: set[frozenset[str]] = set()
     for v in report.get("violations", []):
-        if v.get("type") in _COLLISION_TYPES and not v.get("silkrein_note"):
+        if v.get("type") in _COLLISION_TYPES and not is_ours(v):
             uuids = [i.get("uuid") for i in v.get("items", [])]
             pairs.update(frozenset((a, b)) for a in uuids for b in uuids if a != b)
     return pairs

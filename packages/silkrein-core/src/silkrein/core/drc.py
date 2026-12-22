@@ -64,6 +64,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .legacy_keys import with_old_keys
 from .unrun_check import TOOL_FAILURES, unrun
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -472,7 +473,7 @@ def _legacy_npth_check(pcb: PathLike, res: CliResult, cli: KiCadCli, *,
     out.update(checked=True, hidden_violations=len(hidden))
     if hidden:
         res.report.setdefault("violations", []).extend(
-            {**v, "silkrein_note": "legacy F&B.Cu NPTH pad, seen as *.Cu"}
+            with_old_keys({**v, "silkrein_note": "legacy F&B.Cu NPTH pad, seen as *.Cu"})
             for v in hidden)
         if res.artifacts:
             Path(res.artifacts[0]).write_text(json.dumps(res.report, indent=2))

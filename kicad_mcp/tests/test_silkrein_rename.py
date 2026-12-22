@@ -256,6 +256,60 @@ def test_the_gate_train_reads_the_old_no_nice(env, want):
     assert out.stdout.strip() == want
 
 
+def _old_twins(entry):
+    """Each key the rename changed in a report entry, by its suffix: ``(new, old)``."""
+    return {k.removeprefix("silkrein_"): (v, entry.get(k.replace("silkrein", OLD, 1)))
+            for k, v in entry.items() if k.startswith("silkrein_")}
+
+
+def test_a_short_carries_its_note_and_nets_under_both_names():
+    from silkrein.core import drc_graphic_shorts as gs
+    from silkrein.core import drc_nonet_chains as nc
+    link = gs._Item("track", "Track", "", "l")
+    a, b = (gs._Item("pad", f"Pad 1 [{net}] of U1", net, net) for net in "AB")
+    v = nc._violation([link], [0], ("A", "B"), {"A": (0, a, "F.Cu", (1.0, 2.0)),
+                                                "B": (0, b, "F.Cu", (3.0, 2.0))})
+    twins = _old_twins(json.loads(json.dumps(v)))      # as the report file holds it
+    assert set(twins) == {"note", "short"}
+    assert all(new == old for new, old in twins.values())
+    # ``chain`` is added to the short after it is built, and must reach the old name too
+    assert twins["short"][1]["chain"]["links"] == 1
+
+
+def test_a_hidden_npth_violation_carries_its_note_under_both_names(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from silkrein.core import drc, npth_layers
+    hidden = {"type": "hole_clearance", "items": [{"uuid": "p"}]}
+    monkeypatch.setattr(npth_layers, "legacy_npth_pads", lambda _pcb: ["p"])
+    monkeypatch.setattr(npth_layers, "normalized_copy", lambda pcb, _tmp: pcb)
+    monkeypatch.setattr(npth_layers, "hidden_violations", lambda *_a: [hidden])
+    cli = SimpleNamespace(_drc_raw=lambda *_a, **_k: SimpleNamespace(report={}, stderr=""))
+    saved = tmp_path / "drc.json"
+    res = SimpleNamespace(report={"violations": []}, artifacts=[saved])
+    with pytest.warns(UserWarning, match="legacy token"):
+        drc._legacy_npth_check(tmp_path / "b.kicad_pcb", res, cli, severity="error",
+                               refill_zones=False)
+    (note, old), = _old_twins(json.loads(saved.read_text())["violations"][0]).values()
+    assert note and note == old
+
+
+def test_a_collapsed_repeat_is_counted_under_both_names():
+    from silkrein.core.drc_duplicates import collapse_duplicates
+    report = {"violations": [{"type": "x", "items": []} for _ in range(3)]}
+    assert collapse_duplicates(report)["collapsed"] == 2
+    assert _old_twins(report["violations"][0]) == {"duplicates": (2, 2)}
+
+
+@pytest.mark.parametrize("name", [OLD, "silkrein"])
+def test_a_short_we_added_is_not_taken_for_kicads(name):
+    """A report saved before the rename holds the old key alone."""
+    from silkrein.core import drc_graphic_shorts as gs
+    v = {"type": "shorting_items", "items": [{"uuid": "a"}, {"uuid": "b"}]}
+    assert gs._kicad_pairs({"violations": [v]}) == {frozenset("ab")}
+    assert gs._kicad_pairs({"violations": [{**v, f"{name}_note": "ours"}]}) == set()
+
+
 def test_no_text_installs_the_other_projects_package():
     """``kicad-mcp`` on PyPI is not this project: install text names the checkout."""
     s = _script()

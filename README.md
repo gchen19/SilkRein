@@ -628,8 +628,14 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 ```bash
 silkrein                          # console script (runs silkrein.server.server)
 python -m kicad_mcp.server        # or as a module, from either install
-python -m silkrein.server.server # the new name; needs the uv install (see below)
+python -m silkrein.server.server  # the package itself; needs the uv install (see above)
 ```
+
+**Upgrading from before the rename?** Run your install command again after pulling (`uv sync --all-packages --extra dev`, or `pip install -e .` in `kicad_mcp/`). Until you do, only `kicad-mcp` and `python -m kicad_mcp.server` start the server.
+
+Two things stop working: <!-- legacy-name --> `python -m silkroute.server.server` (use a command above) and `import silkroute.…` (now `import silkrein.…`, so `silkroute.core` is `silkrein.core`). The server now introduces itself to clients as `silkrein`, not `kicad-mcp`, and `server_info` lists the packages as `silkrein-*`.
+
+These still work: the `kicad-mcp` command, `python -m kicad_mcp.server`, `import kicad_mcp`, <!-- legacy-name --> `SILKROUTE_*` settings, and the `silkroute_*` keys in DRC reports (until v1.0).
 
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
 way as any stdio MCP server, pointing at the `silkrein` command (`kicad-mcp` still works). File-emitting

@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 from collections import Counter
 
+from .legacy_keys import with_old_keys
+
 #: The report lists a duplicate can sit in. ``schematic_parity`` entries are
 #: collapsed the same way; their shape is the same ``{type, items, ...}``.
 REPORT_LISTS: tuple[str, ...] = ("violations", "unconnected_items", "schematic_parity")
@@ -51,6 +53,7 @@ def collapse_duplicates(report: dict | None) -> dict:
                 held = kept[first[k]]
                 if isinstance(held, dict):
                     held[MARK] = held.get(MARK, 0) + 1
+                    with_old_keys(held)
                 if isinstance(entry, dict):
                     by_type[str(entry.get("type", "?"))] += 1
                 continue

@@ -2496,7 +2496,8 @@ Known limitations:
   `silkrein.core.drc_graphic_shorts` on the file's own geometry and DECLARED
   nets and merges every contact KiCad did not report into the report as a
   `shorting_items` **error** carrying `silkrein_note` and
-  `silkrein_short: {layer, nets, at}`; `CliResult.graphic_shorts` is the
+  `silkrein_short: {layer, nets, at}` (each `silkrein_*` key is also written
+  as `silkroute_*`, its old name, until v1.0); `CliResult.graphic_shorts` is the <!-- legacy-name -->
   summary. **Covered:** every board-level `gr_poly` / `gr_rect` / `gr_circle` /
   `gr_line` / `gr_arc` on a copper layer against every other-net board
   graphic, track, via and pad on that layer, touching (≤ 0.5 nm), overlapping
