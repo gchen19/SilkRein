@@ -316,9 +316,9 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
     # ``selection.ship_build`` + every ship-only serialize rung) reads
     # (0, 1, 0, 1) -> (0, 0, 0, 1) on main 87bf13a9.
     "dual_ldo_power_tree": (
-        "SR-1552: shipped lex (0, 2, 0, 7): HARD label_on_connector_strip 4.00 mm² "
-        "@(123.2,96.0) and 4.65 mm² @(184.2,104.8) — VDD_3V3 printed across both "
-        "Conn_01x03 strips (judge: hard x2)."
+        "SR-1552: HARD label_on_connector_strip — VDD_3V3 printed across a Conn_01x03 "
+        "strip. #366 (MCP1700 pins 1/2 corrected): shipped lex (0, 2, 0, 2) -> "
+        "(0, 1, 0, 9), 4.65 mm² @(134.6,103.5) on U1 alone; U2's is gone."
     ),
     "signal_chain_3block": (
         "SR-1552: shipped lex (0, 2, 0, 3): HARD label_on_connector_strip 4.65 mm² "
@@ -786,7 +786,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "mcu_reset_supervisor": (3, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "mcu_vcap": (0, 0),
-    "mosfet_gate_drive": (0, 3),
+    # #366: +2 cosmetic, a CORRECTED CIRCUIT, not an emitter change: D1 was reversed
+    # in the spec. DRAIN is now on the LED's left pin, so its label is drawn there
+    # (grazes the body's arrows and Rpd's wire) and D1's caption touches Rpd's wire.
+    "mosfet_gate_drive": (0, 5),
     # SR-1742: -1 cosmetic, fields drawn beside their part; SR-2104: -1, zero-length
     # port-label stub no longer drawn
     "mosfet_high_side_switch": (0, 0),

@@ -22,7 +22,7 @@ from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
 
 _FX = "dual_ldo_power_tree"
-_PIN = (110.49, 97.79)   # C3's VDD_3V3 pin tip, where its label sits
+_PIN = (107.95, 129.54)   # C3's VDD_3V3 pin tip, where its label sits (moved by #366)
 
 
 @pytest.fixture

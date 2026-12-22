@@ -34,8 +34,10 @@
   "total": 0
  },
  "dual_ldo_power_tree": {
-  "counts": {},
-  "total": 0
+  "counts": {
+   "wire_detour": 1
+  },
+  "total": 1
  },
  "four_sided_chip": {
   "counts": {},

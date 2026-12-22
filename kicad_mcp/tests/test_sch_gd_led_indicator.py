@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden
+from tests._stat_led_parallel import bq25622_with_led_parallel_to_stat
 
 SRC, SNK, BANK = "led_single_source", "led_single_sink", "led_bank4"
 ALL = (SRC, SNK, BANK)
@@ -129,7 +130,9 @@ def test_chain_strictness_mid_node():
     ("indicator_not_anchored", 0),
     ("regulator_with_fb_and_indicator", 1),
     ("mosfet_gate_drive", 1),
-    ("bq25622_charger", 0),
+    # 0 -> 1 with #366: the LED is now in series between R3 and the open-drain STAT
+    # pin, a sink chain; it used to sit parallel to the pin (its own test below).
+    ("bq25622_charger", 1),
 ])
 def test_corpus_fixtures_never_drawn(fx, n_chains):
     """Every LED-carrying corpus fixture has ONE Device:LED (measured
@@ -143,6 +146,12 @@ def test_corpus_fixtures_never_drawn(fx, n_chains):
         assert m.meta["bank"] is False
         loc = prim.emit(m, ctx)
         assert not loc.placed_parts and not loc.handled_nets
+
+
+def test_led_parallel_to_a_status_pin_is_not_a_chain():
+    """R, LED and the IC pin on ONE net is not a series R + LED chain. Until #366 the
+    corpus carried that shape as ``bq25622_charger``; the test builds it now."""
+    assert _prim().detect(_ctx(bq25622_with_led_parallel_to_stat())) == []
 
 
 # ---------------------------------------------------------------------------

@@ -116,7 +116,8 @@ _HAND_GOLD: dict[str, dict] = {
     # rail glyph beside a group frame's header / a value text under a glyph's
     # net-name text zone, no ink contact (judged none); re-tiered HARD -> COSMETIC.
     "flasher_astable":     {"lex": (0, 0, 0, 8),  "hpwl": 392.43},
-    "bq25622_charger":     {"lex": (0, 0, 0, 3),  "hpwl": 603.2},
+    # #366: hpwl 603.2 -> 600.7, the corrected LED branch (no part moved).
+    "bq25622_charger":     {"lex": (0, 0, 0, 3),  "hpwl": 600.7},
     "bus_with_third_consumer": {"lex": (0, 0, 1, 0), "hpwl": 552.45},
     "crystal_load_caps":   {"lex": (0, 2, 1, 1),  "hpwl": 179.1},
     # diff_pair_mirror SOFT 1 -> 0 (2026-07-19, SR-399): the hand reference file is
@@ -162,7 +163,8 @@ _HAND_GOLD: dict[str, dict] = {
     # SR-1560: re-tiered HARD -> COSMETIC (no ink contact, judged none).
     "same_net_doubled_wire": {"lex": (0, 0, 1, 1), "hpwl": 133.35},
     "crystal_rotated":     {"lex": (0, 2, 0, 0),  "hpwl": 144.8},
-    "dual_ldo_power_tree": {"lex": (0, 0, 1, 3),  "hpwl": 257.8},
+    # #366: cosmetic 3 -> 1, U1/U2 pins 1 and 2 rewired to the real MCP1700 pinout.
+    "dual_ldo_power_tree": {"lex": (0, 0, 1, 1),  "hpwl": 257.8},
     "four_sided_chip":     {"lex": (0, 0, 0, 1),  "hpwl": 218.4},
     # SR-1560: re-tiered HARD -> COSMETIC (no ink contact, judged none).
     "mcu_quad_decoupling": {"lex": (0, 0, 0, 3),  "hpwl": 328.9},
@@ -319,7 +321,9 @@ _GD_FLOOR: dict[str, tuple] = {
     # emitted bytes are unchanged (129 emit-golden tests green), the RULER got
     # honest about different-net label overprints. lethal/HARD re-recorded
     # (0, 0) -> (0, 4); confirmed green on the pre-SR-1559 tree first.
-    "dual_ldo_power_tree": (0, 4, 6, 7),
+    # #366: RATCHETED HARD 4 -> 2 on the corrected circuit (MCP1700 1 = GND, 2 = OUT;
+    # measured (0, 4, 0, 5) before, so the report-only cosmetic rose 5 -> 9).
+    "dual_ldo_power_tree": (0, 2, 0, 9),
     # connection_aware_orient is now AUTO-SELECTED (overlay-short override in
     # _select_lever_combo) where it CLEANLY clears overlay shorts — opamp 2->0,
     # signal_bus 2->0 (their floors below). four_sided's re-orient is REJECTED (it

@@ -23,6 +23,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd import glue as G
 from kicad_mcp.authoring.sch_gd.verification import golden
+from tests._stat_led_parallel import bq25622_with_led_parallel_to_stat
 
 #: The only parameters the gate may withhold, each for a structural reason.
 #: Adding to this set is a decision; adding a parameter to `_run_once` is not.
@@ -124,18 +125,21 @@ def test_a_lever_on_a_cao_combo_reaches_the_shipped_frame():
     `bq25622_charger`, the STAT LED chain the lever was built for (its recorded
     combo is `{}`, so the CAO frame is composed explicitly here).
 
+    #366: that fixture's spec had the LED wired parallel to the STAT pin and is now
+    corrected, so the probe builds the first wiring itself (`_stat_led_parallel`).
+
     Two fixed emits, ~40 s. Asserts only that the lever is visible in the
     shipped frame; the selection itself is the registry tier's lock."""
     from kicad_mcp.authoring.sch_gd.layer3_judgment.detectors import (
         _has_indicator_motif,
     )
-    fx = "bq25622_charger"
-    assert _has_indicator_motif(golden.load_spec(fx)), (
-        "the probe needs a fixture where stat_fanout has a motif to act on")
+    spec = bq25622_with_led_parallel_to_stat()
+    assert _has_indicator_motif(spec), (
+        "the probe needs a circuit where stat_fanout has a motif to act on")
     cao = {"connection_aware_orient": True}
     with_lever = dict(cao, stat_fanout=True)
-    a = golden.canonicalize(golden.emit_fixed(fx, cao))
-    b = golden.canonicalize(golden.emit_fixed(fx, with_lever))
+    a = golden.canonicalize(golden.emit_shipped(spec, cao))
+    b = golden.canonicalize(golden.emit_shipped(spec, with_lever))
     assert a != b, (
         "stat_fanout on top of connection_aware_orient produced a byte-identical "
         "emit — the lever is being dropped by the gate's passthru again (SR-1472)")
