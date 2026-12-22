@@ -76,6 +76,8 @@ import copy
 import tempfile
 from pathlib import Path
 
+from . import run_stats
+
 #: Incumbents the guard may build and read per ship, beyond the pick itself. Two
 #: is the production set (pre-rescue pick, ``{}``); the cap keeps a caller's
 #: longer list from turning the ship step into a second selection.
@@ -145,11 +147,12 @@ def shipped_net_merges(spec, sch_path) -> int:
 def shipped_partition_counts(spec, sch_path) -> tuple[int, int]:
     """``(merged, split)`` from ONE kicad-cli netlist of ``sch_path`` against
     the spec's nets: SR-2154's shorts and SR-3446's opens. ``(0, 0)`` when
-    unmeasurable."""
+    unmeasurable, which :data:`run_stats.UNMEASURED` counts."""
     from silkroute.core.authoring.netlist_partition import check_netlist_partition
     rep = check_netlist_partition(
         sch_path, [(n["name"], n["nodes"]) for n in spec.get("nets", [])])
     if not rep.get("checked"):
+        run_stats.bump(run_stats.UNMEASURED["partition"])
         return 0, 0
     return len(rep.get("merged") or []), len(rep.get("split") or [])
 

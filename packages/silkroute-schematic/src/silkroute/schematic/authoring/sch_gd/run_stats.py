@@ -14,9 +14,17 @@ of one server never count into each other. Counting never changes what is emitte
 """
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+
+#: Selection measurements that returned "nothing found" because they did not run:
+#: kicad-cli gave no netlist to count shorts and opens in, or a candidate sheet could
+#: not be scored for visual shorts. The picks treat both as clean (SR-770's posture);
+#: these counters are how a build says it (``result["selection_unmeasured"]``).
+UNMEASURED = {"partition": "selection_partition_unmeasured",
+              "visual_short": "selection_visual_short_unmeasured"}
 
 _STATS: ContextVar[dict | None] = ContextVar("sch_gd_run_stats", default=None)
 
@@ -37,3 +45,19 @@ def collecting() -> Iterator[dict]:
         yield stats
     finally:
         _STATS.reset(token)
+
+
+@contextmanager
+def unmeasured() -> Iterator[dict]:
+    """The :data:`UNMEASURED` counts of the block, by short name, filled when it ends;
+    empty when every measurement ran. Counts into an enclosing :func:`collecting`
+    block as well, never instead of it."""
+    out: dict = {}
+    outer = _STATS.get()
+    before = dict(outer or {})
+    with contextlib.nullcontext(outer) if outer is not None else collecting() as stats:
+        try:
+            yield out
+        finally:
+            out.update({name: n for name, key in UNMEASURED.items()
+                        if (n := stats.get(key, 0) - before.get(key, 0))})

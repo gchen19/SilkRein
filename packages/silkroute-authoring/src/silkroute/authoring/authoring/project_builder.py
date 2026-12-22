@@ -21,6 +21,7 @@ from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkroute.authoring.authoring.build_checks import BuildChecks, with_unread_sheets
 from silkroute.authoring.authoring.drawn_edits_report import reports_drawn_edits
 from silkroute.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkroute.authoring.authoring.ground_pour_default import with_default_pour_spec
@@ -54,9 +55,11 @@ from silkroute.authoring.authoring.project_builder_stages import (
 )
 from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.authoring.authoring.schematic_overrides import with_schematic_overrides
+from silkroute.authoring.authoring.unread_sheets import noting_unread
 from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
 from silkroute.parts.authoring.symbol_text import symbol_snapshot
+from silkroute.schematic.authoring.sch_gd.run_stats import unmeasured
 
 if TYPE_CHECKING:
     # SR-601: both are named in build_project's string annotations below.
@@ -193,7 +196,10 @@ def build_project(
     """
     opts = _BuildOptions(**{k: v for k, v in locals().items() if k in _OPTION_NAMES})
     scope = _build_budget.BudgetScope(_build_budget.check(opts.build_budget_seconds))
-    return _build_budget.stamp(scope, _build(opts, spec, out_dir, scope))
+    checks = BuildChecks(spec, opts.extra_lib_symbols)        # #366: the spec as given
+    with unmeasured() as skipped:
+        result = _build(opts, spec, out_dir, scope)
+    return _build_budget.stamp(scope, checks.add(result, skipped))
 
 
 def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope") -> dict:
@@ -266,12 +272,14 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
             circuit)
         board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid,
                                  sub_sheets)
+        built = [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])]
         try:
-            lethal, iso_report = _scan_and_grade(
-                opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
-                board.dru_path, board.pro_result["path"],
-                circuit=partition_circ, root_sch=multi_result["root_path"],
-                net_names=board.net_names)
+            with noting_unread(built) as unread:
+                lethal, iso_report = _scan_and_grade(
+                    opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+                    board.dru_path, board.pro_result["path"],
+                    circuit=partition_circ, root_sch=multi_result["root_path"],
+                    net_names=board.net_names)
         except ValueError as exc:               # SR-2570: name what the build left
             raise refusal_with_context(
                 pins_refusal(exc, circuit), sheets_work_bound(multi_result),
@@ -279,7 +287,7 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
         return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-            board, _with_package_pins(pkg_pins, _multi_sheet_result(
+            board, _with_scan_notes(unread, pkg_pins, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
@@ -296,11 +304,12 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         sch_result = {**sch_result, "netlist_partition": None}
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
-        lethal, iso_report = _scan_and_grade(
-            opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
-            board.dru_path, board.pro_result["path"],
-            circuit=partition_circ, root_sch=sch_result["path"], sch_result=sch_result,
-            schematic_reused=reused, net_names=board.net_names)
+        with noting_unread([sch_result["path"]]) as unread:
+            lethal, iso_report = _scan_and_grade(
+                opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+                board.dru_path, board.pro_result["path"],
+                circuit=partition_circ, root_sch=sch_result["path"], sch_result=sch_result,
+                schematic_reused=reused, net_names=board.net_names)
     except ValueError as exc:                   # SR-2570: name what the build left
         raise refusal_with_context(
             pins_refusal(exc, circuit), sch_result.get("work_bound"),
@@ -308,7 +317,7 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
     return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-        board, _with_package_pins(pkg_pins, _single_sheet_result(
+        board, _with_scan_notes(unread, pkg_pins, _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
@@ -368,6 +377,12 @@ def _with_flag_straps(board, result: dict) -> dict:
     if straps:
         result["erc_flag_straps"] = straps
     return result
+
+
+def _with_scan_notes(unread: list, report: dict | None, result: dict) -> dict:
+    """The sheets the scans could not read (``scans_unchecked``), and SR-2282's
+    :func:`_with_package_pins` ``report``."""
+    return _with_package_pins(report, with_unread_sheets(result, unread))
 
 
 def _with_package_pins(report: dict | None, result: dict) -> dict:

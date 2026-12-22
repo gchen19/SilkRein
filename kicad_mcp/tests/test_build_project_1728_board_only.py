@@ -37,6 +37,7 @@ SPEC = {
 _SCHEMATIC_KEYS = {"strict_defaults", "preserved_refs", "placed_refs", "lethal_wire_on_pin",
                    "lethal_net_merge", "lethal_visual_short", "lethal_wire_on_body",
                    "lethal_other",                                       # SR-2054
+                   "scans_unchecked", "schematic_erc",                   # #366
                    "schematic_overrides"}        # #403: poses the shipped sheet did not keep
 _SCH_GD_ONLY_KEYS = {"layer2", "lever_selection", "schematic_reused", "one_global_label",
                      "schematic_reuse"}       # SR-3275: how the sheet was answered

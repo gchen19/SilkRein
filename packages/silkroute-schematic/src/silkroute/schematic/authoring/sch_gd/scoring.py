@@ -17,6 +17,7 @@ with no cycle.
 from __future__ import annotations
 
 from ..sch.boundary_score import score_pool
+from . import run_stats
 
 
 def _honest_lex_area(res):
@@ -313,7 +314,8 @@ def _serialized_visual(res, circuit) -> tuple[int, int]:
     untouched; this is purely an ADDED monotone guard the selector consults so no lever
     movement can be picked that raises a visual short. Returns ``(0, 0)`` on failure
     (a candidate that can't be measured is treated as visual-short-clean — the genuine
-    lethal/HARD gate and the build-time emit-block (H1) still backstop it)."""
+    lethal/HARD gate and the build-time emit-block (H1) still backstop it), counted in
+    :data:`run_stats.UNMEASURED`."""
     import tempfile as _tf
     from pathlib import Path as _Path
 
@@ -335,6 +337,7 @@ def _serialized_visual(res, circuit) -> tuple[int, int]:
             overlay = overlay_count_by_run_from_file(sc, out)
         return overlay, visual_short_counts(sc)[1]
     except Exception:
+        run_stats.bump(run_stats.UNMEASURED["visual_short"])
         return (0, 0)
 
 

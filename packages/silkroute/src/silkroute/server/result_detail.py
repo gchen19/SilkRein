@@ -326,12 +326,15 @@ _BUILD_CUT = (
     "placed_refs", "preserved_refs", "sub_sheets[].placed_refs",
     "sub_sheets[].preserved_refs", "auto_split.pages[].refs",
     "lethal_wire_on_pin", "lethal_net_merge.items", "lethal_visual_short.items",
-    "lethal_wire_on_body.items", "lethal_other.items", "netclass_pad_conflicts",
+    "lethal_wire_on_body.items", "lethal_other.items", "scans_unchecked",
+    "netclass_pad_conflicts",
     "cross_sheet_nets", "root_rail_decisions", "stackup.assumed", "schematic_overrides",
 )
 #: per-sheet search diagnostics and the placer's full report: they explain a
-#: result, the verdict keys and ``warnings`` state it
+#: result, the verdict keys and ``warnings`` state it (#366: ``spec_check.counts`` stays,
+#: and the findings that name a wrong key, pin or part are warnings)
 _BUILD_DROP = (
+    "spec_check.findings",
     "placement", "strict_defaults", "stackup.solder_mask", "stackup.catalog_match",
     "sub_sheets[].parts", "sub_sheets[].part_roles", "sub_sheets[].one_global_label",
     "sub_sheets[].lever_selection", "sub_sheets[].schematic_reuse",

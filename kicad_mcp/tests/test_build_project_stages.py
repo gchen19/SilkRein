@@ -412,6 +412,8 @@ def test_single_sheet_result_carries_every_key_the_old_dict_had(tmp_path):
     assert r["board_load"] == {"checked": True, "ok": True, "tool": "kicad-cli pcb export pos"}
     assert "schematic_overrides" not in r                # #403: added after _finished
     r = pb.with_schematic_overrides(SPEC, r)
+    # #366: what the build checked, added when nothing is left to write.
+    r = pb.BuildChecks(SPEC, None).add(pb.with_unread_sheets(r, []), {})
     assert same == {k: v for k, v in r.items() if k not in skip}
     stable = ("ran", "reason", "parts", "combo", "budget_seconds", "candidates_run",
               "candidates_run_combos", "stop_reason")
