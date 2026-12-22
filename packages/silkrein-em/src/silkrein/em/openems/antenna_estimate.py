@@ -859,7 +859,12 @@ def _openems_status() -> dict:
 
 def _openems_quick(ctx: dict) -> dict:
     spec = {k: ctx[k] for k in ("port", "f0_hz", "bodies", "band_hz", "bar_db", "quick")}
-    code = ("import sys; from silkrein.em.openems.antenna_estimate import _quick_child; "
+    # ``kicad_mcp`` puts the packages on this process's path, and a plain pip
+    # install has them nowhere else, so the child is told where they are.
+    import silkrein
+    roots = [str(Path(p).resolve().parent) for p in silkrein.__path__]
+    code = (f"import sys; sys.path.extend({roots!r}); "
+            "from silkrein.em.openems.antenna_estimate import _quick_child; "
             "_quick_child(sys.argv)")
     return _run_child([sys.executable, "-c", code], {**spec, "pcb": str(ctx["pcb"].resolve())},
                       ctx["timeout_s"], who="the quick openEMS solve", instead="closed_form")

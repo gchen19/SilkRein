@@ -381,8 +381,17 @@ def test_an_unhealthy_quick_run_is_refused_not_graded():
     assert est._quick_sweep({"ok": False, "error": "no port"}) == {"ok": False, "error": "no port"}
 
 
+def test_the_quick_solve_child_finds_the_packages(tmp_path, monkeypatch):
+    """A plain ``pip install -e kicad_mcp`` has them on the parent's path only."""
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    ctx = {"port": {}, "f0_hz": F0, "bodies": [], "band_hz": BAND, "bar_db": -10.0,
+           "quick": {}, "pcb": tmp_path / "missing.kicad_pcb", "timeout_s": 60}
+    r = est._openems_quick(ctx)
+    assert not r["ok"] and "No module named 'silkrein" not in r["error"], r["error"]
+
+
 def test_the_quick_solve_is_stopped_at_its_timeout(tmp_path, monkeypatch):
-    # a child that outlasts any timeout: without openEMS the real one dies at its import
+    # a child that outlasts any timeout: the real one ends at once where openEMS is missing
     exe = tmp_path / "python"
     exe.write_text("#!/bin/sh\nexec sleep 60\n")
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
