@@ -478,18 +478,23 @@ def _output_setting(low: Quantity, high: Quantity | None,
 
 def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     """Each vendor's output setting. A vendor that leaves out the maximum or the
-    output type is read with what the others say of it."""
+    output type is read with what the others say of it, and they are named."""
     names = tuple(a for a in spec.attributes if a not in (_OUTPUT_MAX, _OUTPUT_TYPE))
     out = []
     for low in _attribute_readings(AttributeSpec(spec.field, names, "quantity"), candidate):
         highs, kinds = (
-            [x for x in rows if x[0] == low.source] or rows or [(None, "")]
+            [x for x in rows if x[0] == low.source] or rows or [(low.source, "")]
             for rows in (_raw_rows(candidate, a) for a in (_OUTPUT_MAX, _OUTPUT_TYPE)))
-        for _, high in highs:
-            for _, kind in kinds:
+        for high_from, high in highs:
+            for kind_from, kind in kinds:
                 value, how = _output_setting(low.value, parse_quantity(high), kind)
-                raw = " ~ ".join(x for x in (low.raw, high) if x)
-                out.append(Reading(value, f"{raw} {kind}".rstrip(), low.source, how))
+                said = [(low.source, low.raw), (kind_from, kind)]
+                if isinstance(value, tuple) and high:       # else the maximum is not used
+                    said.insert(1, (high_from, f"~ {high}"))
+                out.append(Reading(
+                    value, " ".join(text for _, text in said if text),
+                    " and ".join(dict.fromkeys(str(who) for who, _ in said if who)) or None,
+                    how))
     return out
 
 

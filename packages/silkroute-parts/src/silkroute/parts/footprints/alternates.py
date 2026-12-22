@@ -338,23 +338,29 @@ def _compare_value(op: str, want: Any, got: Any) -> bool | None:
     return result
 
 
+def _reference(span: tuple) -> Quantity:
+    """An adjustable part's reference: the end nearest zero, whatever the sign."""
+    return min(span, key=lambda q: abs(q.value))
+
+
 def _compare_output(want: Any, got: Any) -> bool | None:
     """Would ``got`` give the original's output on the same board (#582)?
 
     Two fixed parts: the same voltage. Two adjustable ones: the same reference,
-    since the board's divider multiplies it, and a range that goes as high. One
+    since the board's divider multiplies it, and a range that goes as far. One
     of each: no, the feedback network would have to change."""
     spans = [isinstance(v, tuple) for v in (want, got)]
     if not any(spans):
         return _compare_quantity("==", want, got)
     if not all(spans):
         return False
-    same_reference = _compare_quantity("==", want[0], got[0])
+    same_reference = _compare_quantity("==", _reference(want), _reference(got))
     if not same_reference:
         return same_reference
-    if math.isinf(got[1].value) or math.isinf(want[1].value):
+    need, reach = (max(abs(q.value) for q in span) for span in (want, got))
+    if math.isinf(need) or math.isinf(reach):
         return None
-    return got[1].value >= want[1].value * (1 - NOMINAL_TOLERANCE)
+    return reach >= need * (1 - NOMINAL_TOLERANCE)
 
 
 def _same_setting(want: Reading, got: Reading) -> bool | None:
@@ -366,7 +372,7 @@ def _same_setting(want: Reading, got: Reading) -> bool | None:
         return True
     if not all(spans):
         return None if "assumed fixed" in (want.kind, got.kind) else False
-    return _compare_quantity("==", want.value[0], got.value[0])
+    return _compare_quantity("==", _reference(want.value), _reference(got.value))
 
 
 def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None:

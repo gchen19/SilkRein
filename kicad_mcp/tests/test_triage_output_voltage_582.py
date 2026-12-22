@@ -146,6 +146,9 @@ def test_the_digikey_filter_keeps_references_below_the_rail():
 
 # -- alternates: the board's divider was chosen for the original --------------
 
+NEG = _reg("NEG", "-1.2V", "-37V", "Adjustable")
+
+
 @pytest.mark.parametrize("original,candidate,status", [
     (FIX18, _reg("C", "1.8V", kind="Fixed"), "meets"),
     (FIX18, ADJ, "fails"),
@@ -154,6 +157,10 @@ def test_the_digikey_filter_keeps_references_below_the_rail():
     (ADJ, _reg("C", "0.8V", "6V", "Adjustable"), "fails"),     # another reference
     (ADJ, _reg("C", "0.6V", "3.6V", "Adjustable"), "fails"),
     (ADJ, _reg("C", "0.6V", kind="Adjustable"), "unknown"),
+    # a negative rail: the reference is the end nearest zero
+    (NEG, {**NEG, "mpn": "C"}, "meets"), (NEG, _reg("C", "-1.2V", "-40V", "Adjustable"), "meets"),
+    (NEG, _reg("C", "-1.2V", "-27V", "Adjustable"), "fails"),
+    (NEG, _reg("C", "-2.5V", "-37V", "Adjustable"), "fails"),
 ])
 def test_an_alternate_must_give_the_same_output_on_the_same_board(original, candidate, status):
     (row,) = find_alternates(original, [candidate], part_class="buck",
@@ -198,6 +205,32 @@ def test_a_requirement_not_the_original_says_how_high_an_adjustable_part_must_go
                                  requirement=requirement)["alternates"]
         assert row["parameters"]["status"] == status
         assert "note" not in row["parameters"]
+
+
+@pytest.mark.parametrize("low,high,status", [
+    ("-1.2V", "-40V", "meets"), ("-1.2V", "-27V", "meets"), ("-2.5V", "-37V", "fails")])
+def test_the_reference_of_a_negative_part_is_compared_under_a_requirement(low, high, status):
+    (row,) = find_alternates(
+        _packaged(NEG, "TO-263"), [_packaged(_reg("C", low, high, "Adjustable"), "TO-263")],
+        requirement=_spec("ldo", ("output_voltage", "==", -5)))["alternates"]
+    assert row["parameters"]["status"] == status
+
+
+@pytest.mark.parametrize("fixed,adjustable", [("digikey", "mouser"), ("mouser", "digikey")])
+def test_no_vendor_is_said_to_state_a_maximum_it_did_not(fixed, adjustable):
+    other = _reg("X", "0.8V", "5V", "Adjustable")
+    cand, = _merge_candidates([{**_reg("X", "3.3V", kind="Fixed"), "source": fixed},
+                               {**other, "source": adjustable}], DEFAULT_SUPPLY_ORDER)
+    (row,) = triage_parts(_spec("ldo", ("output_voltage", "==", 1.8)), [cand])["fails"]
+    note = row["evaluation"]["checks"][0]["note"]
+    assert f"{fixed} 3.3V Fixed" in note
+    assert f"{adjustable} 0.8V ~ 5V Adjustable" in note
+    # a maximum taken from the other vendor is credited to both
+    cand, = _merge_candidates([{**_reg("X", "0.6V", kind="Adjustable"), "source": fixed},
+                               {**other, "source": adjustable}], DEFAULT_SUPPLY_ORDER)
+    (row,) = triage_parts(_spec("ldo", ("output_voltage", "==", 0.7)), [cand])["fails"]
+    assert (f"{fixed} and {adjustable} 0.6V ~ 5V Adjustable"
+            in row["evaluation"]["checks"][0]["note"])
 
 
 def test_a_part_only_assumed_to_be_fixed_is_undecided():
