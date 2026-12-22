@@ -131,6 +131,26 @@ def seeded_footprints(*keys: str):
                 sym_table[k] = v
 
 
+@contextlib.contextmanager
+def shipped_footprints():
+    """``FOOTPRINT_CATALOG`` as shipped inside the block, and as it was after it.
+
+    Some modules register a vendor footprint and never remove it, so a test whose
+    recorded answer assumes the footprint is absent passed or failed by which
+    modules its xdist worker had run first (#604).
+    """
+    from silkroute.parts.authoring.pcb.footprint_catalog import STATIC_FOOTPRINT_FAMILIES
+
+    from kicad_mcp.authoring import pcb_writer
+
+    added = set(pcb_writer.FOOTPRINT_CATALOG) - STATIC_FOOTPRINT_FAMILIES
+    with seeded_footprints(*added):
+        for key in added:
+            del pcb_writer.FOOTPRINT_CATALOG[key]
+            pcb_writer.DEFAULT_SYMBOL_FOR_FOOTPRINT.pop(key, None)
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _fresh_mouser_windows():
     """#255: the Mouser limiter counts per key for the life of the process, so
