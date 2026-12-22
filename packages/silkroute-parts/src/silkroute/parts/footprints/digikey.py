@@ -48,6 +48,7 @@ from urllib.request import Request, urlopen
 
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
+from silkroute.parts.footprints.supply_dates import stamp_retrieved
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
 DEFAULT_BASE_URL = "https://api.digikey.com"
@@ -208,6 +209,7 @@ class PartListing:
     #: ``quantity_available``, ``minimum_order_quantity``. The fields above quote
     #: the first row. Empty for a part with one packaging: they are that one's.
     packagings: list[dict] = None  # type: ignore[assignment]
+    retrieved_at: str = ""   # when a live response gave it (UTC); a replay has its own
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
@@ -244,6 +246,7 @@ class PartListing:
             "packaging": self.packaging,
             "lead_time": self.lead_time,
             **({"packagings": self.packagings} if self.packagings else {}),
+            **({"retrieved_at": self.retrieved_at} if self.retrieved_at else {}),
         }
         return d
 
@@ -927,7 +930,7 @@ class DigiKeyBackend:
         except Exception as exc:  # noqa: BLE001 — surface network errors as meta
             return ([], {"error": str(exc)})
 
-        listings = _parse_part_listings(raw)
+        listings = stamp_retrieved(_parse_part_listings(raw))
         if manufacturer:
             needles = _manufacturer_needles(manufacturer)
             listings.sort(

@@ -3141,7 +3141,7 @@ clauses shape the code:
 
 - **§4 — no caching / recording / storing of any returned content; no
   "database of business listing information".** Mouser price/stock must NOT be
-  persisted to disk. Enforced two ways:
+  persisted to disk. Enforced three ways:
   - the registry/provenance path is structurally safe — `fetch()` returns
     `ok=False` + empty metadata, so `adopt_artifact` → `write_provenance` never
     run on Mouser data;
@@ -3152,6 +3152,8 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
+  - `compare_parts` takes Mouser's data out before it judges what it saves, and
+    `record_part_selection` works from that file only (#597, "Comparing parts" below).
 - **§6 — call limits ("number of calls assigned to you").** Enforced per API
   key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
   (constructor-overridable to the key's actual quota), counted over every
@@ -3272,7 +3274,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Efficiency, thermal resistance and the like come only from a datasheet table
   (#591).** `class_vocabulary` lists them as `datasheet_fields`, and a constraint on
   one without `electrical_characteristics_dir` is refused. Efficiency is mostly
-  printed as a curve, which is not read (#593). A row whose `quantity` is unknown is
+  printed as a curve; `extract_characteristic_curves` reads those (#593), and triage takes
+  only a converter's loss from them: a constraint on `efficiency_pct` still needs a
+  table's row. A row whose `quantity` is unknown is
   skipped and named in `datasheet.problems`; any other fault still refuses its table.
   The extractor sends the pages of the electrical table only, so limits, thermal
   resistance and temperature ranges printed on another page are missing. Its prompt
@@ -3328,7 +3332,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   Distributors state few conditions, so most of their figures are then `marginal`, and
   `selection_ok` is false for a part that has nothing better. Temperature decides only
   when you state `ambient`, and ambient and junction temperature are read alike:
-  self-heating is not added (#594). Load, gain and other conditions outside supply,
+  self-heating is added only in the computed fields below (#594). Load, gain and other conditions outside supply,
   input, output, load current, common mode, gate voltage, frequency and temperature are
   shown, not compared. A condition in words or relative to another pin (`VIN = VOUT +
   0.3 V`, `VCM < (V+) - 1.4 V`) is not read and counts as not stated, even in a table
@@ -3430,9 +3434,75 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   derating, not to your board or part, and its ground current's own loss is left
   out. A switcher's loss comes from one assumed efficiency per topology at every
   load, so it can read half the real one; it is warned about, never checked, and
-  `ok` stays true. The requirements it emits still use field names `triage_parts`
-  does not accept (their `operating_point` it does), and carry heat as `pd_max` (the worst-case loss) and a package
-  ceiling, not as a junction temperature at your ambient (#594).
+  `ok` stays true. Heat per candidate part is `triage_parts`' work, below.
+- **A power-tree requirement goes into `triage_parts` as it is (#594), but not all of
+  it can be asked there.** It wants a junction at or below 125 °C and within the part's
+  own limit, on the `board` you pass to `synthesize_power_tree`; without a board no part
+  meets it. The package it used to name as a ceiling is gone: only a `package_ceiling`
+  you set yourself is passed on. What only a datasheet table can answer (an LDO's
+  minimum input, PSRR, a switcher's efficiency) stands beside the requirement in
+  `datasheet_constraints`, because a listing would leave every part `marginal` on it: add
+  those constraints when you pass tables. Integrated output noise has no field in triage and
+  is in `not_in_requirement`. An inverting converter is asked for as `buck_boost` with a
+  negative output, which also returns non-inverting parts; those fail on the output
+  voltage where it is listed. `synthesize_design` passes no board.
+  The source's voltage goes in as its nominal and a tolerance. One that is uneven, or wider
+  than ±10 %, goes in as a range: a switcher's efficiency then has to be known at both
+  ends, and `not_in_requirement` says that the nominal voltage is no longer asked for.
+- **`power_loss`, `junction_temperature` and `junction_margin` are computed before there
+  is a layout (#594).** They say which part runs cooler, not what a thermocouple will
+  read. The limits:
+  - *Board.* One part on a rectangular board in still air, spread by the solver of
+    `rank_thermal_via_arrays` with its ±25 % band. Neighbours that heat the same copper,
+    airflow, a heat sink and the enclosure are not in it, nor is time: pulsed loads are
+    out of scope, so state the average load. The vias you state are taken for every
+    candidate, whether or not they fit under its pad. Thickness (1.6 mm) and copper
+    coverage (85 %) are assumed unless stated, and listed in `thermal.model.assumed`.
+  - *Heat path.* Only through an exposed pad. A part without one, or whose pad size or
+    θJC(bottom) is not given, has no temperature: it is `marginal`, however hot a SOT-23
+    is likely to get. It fails only if it would be too hot with its whole outline
+    soldered down and no resistance inside, which no real part reaches. Listings give
+    neither figure: pass them in `part_thermal`, or a footprint and a datasheet to read
+    them from. The θJA of a datasheet is shown and never used.
+  - *Switchers.* An efficiency curve must be given for your input and output voltage and
+    cover your load; there is no interpolation between two curves, and on a rail with a
+    tolerance the curve of its nominal voltage stands for the rail. An output range is
+    judged at its two ends and needs a curve for each; the voltages between are taken to be
+    no worse. A curve for another switching frequency than yours is not used, and one that
+    does not say its frequency is `marginal` when you state one. When you state none, the
+    curve's own is named in the notes and not held against the part. A curve is of a
+    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
+    It includes the inductor and what else was on the test board. State `inductor_dcr`
+    to take the copper loss off; core loss stays in, so the part reads too hot, and
+    without the DCR it can pass but never fail on it. Without a curve the loss is an estimate from
+    RDS(on) and supply current that names what it lacks and never passes. A controller
+    with external FETs gets no figure, and `power_module` is taken as one body with its
+    inductor.
+  - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
+    0.5 %/K is assumed above the temperature the value is given for, and such a part does
+    not pass; a value for a hot junction does. A supply current that is typical or given
+    elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
+    pass. An LDO's ground current at load is not known to triage: the no-load figure is
+    used, which is too low for a bipolar part.
+  - *A figure from another condition* neither passes a part nor rejects it, unless the part
+    is known to lose more here than there, as a FET does with less gate drive. A resistance
+    given for a hotter part than yours is taken to be at least what a drift of 1.2 %/K
+    leaves of it: steeper than any FET we know of, but an assumption.
+  - *Several channels.* The load you state is one channel's. The loss of a dual FET, load
+    switch or regulator is that of one channel, and with a load such a part is `marginal`.
+    How many there are is read from the listing; a part that says nothing counts as one.
+  - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
+    supply times load, the most it can be, and that share never fails a part.
+  - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.
+    `junction_max` is taken at its word, so give the recommended maximum and not the
+    absolute one. Above 217 °C, where solder melts, a part fails without a limit too.
+  - *Ties.* Two parts tie when their temperatures are closer than the larger of the two
+    half bands. That is not transitive: A may tie with B and B with C while A is cooler
+    than C. For ranking the coolest part and all that tie with it form a group, then the
+    coolest of the rest, and so on; `thermal.ties` lists every tied pair. The band is one
+    of the model, shared by all parts on one board, so a tie is cautious: two parts with
+    much the same pad and quite different losses are likely in the order they are shown.
+  - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 
@@ -3515,6 +3585,142 @@ electrical-characteristics pages; the calling agent fills in the rows and
   prints is kept as an alias only when it is longer than the one asked for. Another order
   code of the same part is therefore extracted, and paid for, again, unless you add the
   alias to the file. `save_electrical_characteristics` takes the aliases it is given.
+
+## Characteristic curves read from a datasheet (#593)
+
+`extract_characteristic_curves` reads plots that are drawn as lines into numbers
+(`kicad_mcp.curves/1`), without a model. `value_at` reads a value off a stored curve.
+
+- **Triage reads one kind of curve**: a converter's efficiency against load, from the
+  directory given as `curves_dir`, for its loss and junction temperature (#594).
+  `compare_parts` (#597) draws the others and takes no value from them. A curve that
+  states no input or no output voltage, or whose label is not known, gives no loss and is
+  named in `warnings`; so is every curve used that nobody has reviewed. A curve read off a
+  plot is taken as up to 0.7 points of efficiency wrong, one read by a person or a model as
+  1.0: the first is the largest error found on four plots, the second a round number. The
+  curve is of a typical part, and the loss from it is one too: it can pass a temperature
+  limit, with the board model's band on top, and no spread between parts is added.
+- **Accuracy was checked on four plots.** On plots drawn from known data the error
+  stays under 0.5 points of efficiency, log axes and dashed curves included. On one
+  efficiency plot each of ADP2114, MCP16301, TPS62130 and LT3470, 65 points read by hand
+  before the extractor existed differ from it by 0.08 points on average and 0.70 at
+  most, on a stretch where 1 mA is worth half a point
+  (`kicad_mcp/tests/datasets/characteristic_curves_593.json`). The hand reading was
+  done by a model on rendered pages, not by a person. The rules were tuned on about
+  thirty datasheet pages of eight makers, these four among them, so a new layout can
+  still fail.
+- **A plot that is a picture is not read.** It is listed in `not_read` with its page and
+  caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
+  runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
+  page whose drawing is over the size limit. Pictures under 45 points a side are taken
+  for logos and not listed. A plot without a frame line on its left and lower side is not
+  seen; its caption is listed if it has "efficiency" or "vs" in it, and otherwise nothing
+  says that it is missing.
+- **Not every way to number an axis is read.** Tick labels with a unit other than %
+  (`200mW`), a factor at the end of an axis (`×10⁻³`), and powers of ten whose exponent
+  is not raised (`10-1`) are refused. When only positive ones are there (`100 101 102`),
+  nothing tells them from the numbers 100, 101 and 102, and they are read as those.
+- **A second axis is found by its numbers or its title on the right**, and an efficiency
+  plot that speaks of a loss is refused for it. One with neither is not found, and its
+  curves are read on the left axis.
+- **Curves drawn as filled shapes are not read** (some TI plots draw each dash as a
+  small filled box). The warnings count the shapes, and the labels they belong to are
+  `missing`.
+- **A label told apart only by the colour of its letters is not matched** (Richtek's
+  plots, for one). All its curves are stored without a label and the labels are
+  `missing`. Two entries with the same colour and dash are treated the same way.
+- **`matched_by: "position"` can be wrong.** The label then only stands nearest to its
+  curve, clearly nearer than to the others. Each such match is named in `warnings`;
+  the check image shows whether it is right. Labels by letter with a key elsewhere
+  (`A: VIN = 2.4V`) are not resolved.
+- **A legend or caption between two plots can be nobody's.** Where it stands about as near
+  to one as to the other it is taken for neither, and `warnings` says so.
+- **A level curve can be lost in the grid.** A grey or black one, exactly on a gridline and
+  across the whole plot, is taken for the grid; a coloured one is not. A warning names
+  such a line where it differs from the rest of the grid. Where dashes or strokes of one
+  look meet or cross, the curve is left open there: it comes in pieces, or with a gap.
+  Curves drawn dash by dash that run closer together than their dashes are long come in
+  pieces too.
+- **Where a curve has no value.** Outside its ends, in a gap (it left the frame, or a
+  label covers it), where it goes straight up or down, and anywhere on a curve that
+  runs back along x. The spaces of a dashed line up to 12 points are drawn over.
+- **Conditions are as good as the words.** They come from the label, the plot's own
+  texts, its caption and the page's "unless otherwise noted" line, the nearer first.
+  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
+  `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
+  that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
+  for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
+  keeps the page's temperature or voltages out. So does `3.3 V in PFM Mode`: a separate
+  "in" or "out" names the voltage only at the end of the words, before a comma, semicolon,
+  colon, bracket or full stop, or before "to" and a number, so `12 V IN Efficiency` is not
+  read either. A condition stated elsewhere on the page is not found.
+- **Units in a symbol font are mended by rule.** A tick `10P` is 10 µ where the axis fits
+  only so; an axis in `PA`, `qC` or, for a resistance, `mW` is in µA, °C or mΩ. Every
+  mend is in `warnings`.
+- **Pages are found by the word "efficiency"** beside a figure's caption or axis, or by
+  `caption`. At most ten are read at a time, and the others named. A page whose text
+  has no usable characters needs `pages`.
+- **Every plot is `reviewed: false`** until a person changes the file. The check image
+  repeats its colours after ten curves.
+
+
+## Comparing parts and recording the choice (#597)
+
+`compare_parts` judges as `triage_parts` does and adds no opinion of its own; every limit
+of triage above holds here too. What is particular to the page, the files and the record:
+
+- **What is saved has no Mouser data, and is computed without it.** Such data is taken out
+  first and the parts are judged again, so no rank, reason or "values differ" in a file
+  depends on it. A part that only Mouser lists is in no file, not even by name, unless a
+  datasheet table, curves or `part_thermal` of exactly that number were given. The full
+  comparison is `live_view` in the tool's result, for the reader of that result only.
+  - A record typed in by hand that does not say where it is from **cannot be recognised**
+    as Mouser's. Neither can a figure copied into the spec, such as a price limit.
+  - Free text (`title`, `reason`, `decided_by`) is refused when it names Mouser. Once data
+    was left out it is also refused for any figure that the saved comparison lacks, even
+    one of your own ("board 17"), as a rounded price cannot be told from it. A figure in
+    words ("about a third of a dollar") is not caught, nor one that the files happen to
+    have for something else. `title` and `name` may not have a part number that only
+    Mouser lists; the record cannot know such a number and does not look for it.
+  - Nothing is written when any text in the files has the word "mouser": this also refuses
+    a datasheet table or a file name with it.
+- **"Not published" is said only of a reviewed datasheet table or a fully reviewed curve
+  file that lacks the value.** Everything else is "unknown". A table that a person marked
+  reviewed and that is not complete makes "not published" wrong.
+- **What would change the order is about one value at a time**, with every other part as it
+  is. For a part that misses limits the page says where it would rank if it just met them;
+  where a limit is a package, a text, a stock or price limit or a computed temperature it
+  says only which one is in the way. A pair of values that would do it together is not looked for.
+  "No single value of X's" means just that: a value better than X's might still do it.
+- **Curves share axes only at equal stated conditions** (to four digits), and not when they
+  leave out one that decides the quantity, such as an efficiency's input voltage. A
+  temperature that no curve states does not keep them apart; the chart says "temperature
+  not stated". Curves are typical values. At most 8 curves in a chart and 8 charts; what
+  is not drawn is listed.
+- **A retrieval date is the time of the live search.** Records from before #597, recorded
+  cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
+  A distributor's own cache may be older than the date.
+- **Area** is the package outline with leads, from its name; no courtyard and no parts around it.
+  **Height** is there only when a listing gives it.
+- **A second comparison of the same `name` replaces the first.** `replaced` and a warning say
+  so. A record keeps the SHA-256 of the file it was made from but no copy: if that file is
+  replaced, `check_part_selections` warns as long as it lies beside the record, and says
+  nothing if it lies elsewhere.
+- **At most 12 parts.** The table scrolls sideways; it was looked at in Chromium only.
+- **The record is a statement, not evidence.** `decided_by` is stored as the caller gave
+  it; nobody checks that this person or agent decided. The file is not signed. `replaces`
+  names the one record before, not the whole history.
+- **`check_part_selections` compares part numbers only**, without case and punctuation.
+  A different ending counts as changed. A part with several units is `changed` when any unit
+  carries another number; a unit without one is passed over if another has it. A reference that was renumbered shows as missing or
+  as changed. Whether price, stock or the requirement moved since is not checked. Reading a
+  project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
+- **Not yet in the design-record index (#471).** That index is an open pull request. The
+  record has the form it takes (a file beside the project, SHA-256 of its bytes, UTC times,
+  a valid record name `part_selection.<slot>`; `index_entry` in the result has the rest).
+  To connect after it merges: have `record_part_selection` write its index entry, add
+  `part_selection.*` to the index's known records as an intent, and have its staleness check call
+  `check_part_selections`. Until then an index only sees the record if it is named to it.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 

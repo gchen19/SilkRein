@@ -18,6 +18,7 @@ AT_LEAST = frozenset({
     "saturation_current", "rms_current", "self_resonant_frequency",
     "drain_source_voltage", "gate_source_voltage_max", "drain_current",
     "drain_current_case",
+    "junction_margin",
 })
 #: Less is better (losses, error terms).
 AT_MOST = frozenset({
@@ -29,7 +30,13 @@ AT_MOST = frozenset({
     "high_side_rds_on", "low_side_rds_on", "on_resistance", "rds_on", "gate_charge",
     "dc_resistance", "height", "theta_ja", "propagation_delay", "temperature_drift",
     "low_frequency_noise",
+    "power_loss", "junction_temperature",
 })
+#: What no source gives: computed at the spec's operating point and board (#594), with the
+#: unit of each. ``triage_thermal`` says what they are.
+COMPUTED_FIELDS = {"power_loss": "W", "junction_temperature": "degC", "junction_margin": "degC"}
+#: Of those, the ones the board model's band applies to.
+JUNCTION_FIELDS = frozenset({"junction_temperature", "junction_margin"})
 #: Fields whose value is an operating span ``(lo, hi)``, not one number.
 SPAN_FIELDS = frozenset({"supply_voltage_v", "operating_temperature"})
 #: Neither more nor less is better: a nominal value, a protection threshold (a load

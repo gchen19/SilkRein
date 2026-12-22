@@ -20,7 +20,7 @@ where = ["src"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"silkroute.parts" = ["footprints/data/*.json"]
+"silkroute.parts" = ["footprints/data/*.json", "footprints/compare/page_*"]
 
 [tool.uv.sources]
 silkroute-core = { workspace = true }

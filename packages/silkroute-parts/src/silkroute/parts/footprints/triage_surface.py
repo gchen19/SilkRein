@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from silkroute.parts.extraction.electrical_characteristics import (
     QUANTITIES,
@@ -15,6 +15,7 @@ from silkroute.parts.extraction.electrical_characteristics import (
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
+from silkroute.parts.footprints.triage_board import BoardSolver
 from silkroute.parts.footprints.triage_checks import (
     _is_interval,
     describe_output,
@@ -23,6 +24,7 @@ from silkroute.parts.footprints.triage_datasheet import (
     evaluate_with_tables,
     load_tables,
 )
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
 from silkroute.parts.footprints.triage_model import (
     Build,
     PartRequirement,
@@ -49,6 +51,12 @@ from silkroute.parts.footprints.triage_ranking import (
 from silkroute.parts.footprints.triage_scoring import (
     rank_survivors,
     validate_ranking,
+)
+from silkroute.parts.footprints.triage_thermal import (
+    ThermalCheck,
+    group_ties,
+    thermal_check,
+    thermal_extras,
 )
 from silkroute.parts.footprints.triage_units import _same
 from silkroute.parts.footprints.triage_vocabulary import (
@@ -123,6 +131,18 @@ def _default_backend_for(source: str):
 # The MCP-facing surface
 # =============================================================================
 
+class Judged(NamedTuple):
+    """What a triage judged, for a caller that shows more of it than the result does."""
+
+    req: PartRequirement
+    entries: list[dict]         # every candidate, as :func:`_evaluate_candidates` made it
+    survivors: list[dict]       # those that do not fail, best first
+    winners: list[str]
+    priorities: list[str]
+    currency: str
+    warnings: list[str]
+
+
 def _order_survivors(survivors: list[dict], req: PartRequirement,
                      priorities: list[str], ranking: str,
                      weights: dict | None) -> tuple:
@@ -131,6 +151,7 @@ def _order_survivors(survivors: list[dict], req: PartRequirement,
     ``winners`` is the best part's MPN, or several when a Pareto ranking has no
     single one. The lexicographic path adds no extras or meta.
     """
+    group_ties(survivors)
     survivors = sorted(survivors, key=lambda e: _rank_key(e, priorities, req))
     if ranking == "lexicographic":
         whys = [_why_over_next(e, survivors[i + 1], priorities, req)
@@ -164,6 +185,7 @@ def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
 
 
 def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: list,
+                     thermal: ThermalCheck | None,
                      order: Callable[..., tuple]) -> tuple[dict[int, list[str]], str | None]:
     """``({quantity: best part(s)}, problem)`` if ``req`` were for a build of each
     of :data:`CHECK_QUANTITIES`, judged as such a build is: minimum orders, stock
@@ -176,7 +198,7 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
         if not usable:
             return {}, problem
         ask = build_floor(ask)
-        entries = _evaluate_candidates(ask, candidates, ec_tables, currency)
+        entries = _evaluate_candidates(ask, candidates, ec_tables, currency, thermal)
         _, at[qty], *_ = order(
             [e for e in entries if e["evaluation"].status != "fails"], ask)
     return at, None
@@ -262,6 +284,32 @@ def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> st
     return head if len(survivors) < 2 else f"{head}; {why}"
 
 
+def _pull_candidates(req: PartRequirement, src: str,
+                     backend_factory: Callable[[], Any] | None,
+                     limit: int) -> tuple[list | None, dict]:
+    """``(listings, source meta)`` of a distributor search derived from the spec, or
+    ``(None, structured error)``."""
+    keywords = derive_search_keywords(req)
+    try:
+        backend = (backend_factory() if backend_factory is not None
+                   else _default_backend_for(src))
+    except Exception as exc:  # noqa: BLE001 — init failure is a diagnostic
+        return None, {"ok": False, "error": f"{src} backend init failed: {exc}",
+                      "query": keywords}
+    avail, reason = backend.available()
+    if not avail:
+        return None, {"ok": False,
+                      "error": f"no candidates given and {src} is unavailable: {reason}",
+                      "query": keywords,
+                      "hint": "pass candidates=[...] (PartListing dicts) to triage offline"}
+    listings, meta = backend.search_parts(keywords, limit=limit)
+    if meta.get("error"):
+        return None, {"ok": False, "error": f"{src} search failed: {meta['error']}",
+                      "query": keywords}
+    return listings, {"query": keywords, "source": src,
+                      **{k: meta[k] for k in ("total", "returned") if k in meta}}
+
+
 def triage_parts(
     spec: Any,
     candidates: Optional[list] = None,
@@ -273,6 +321,10 @@ def triage_parts(
     weights: dict | None = None,
     alternates_for: dict | None = None,
     electrical_characteristics: Any = None,
+    part_thermal: dict | None = None,
+    board_solver: BoardSolver | None = None,
+    curves: Any = None,
+    inspect: Callable[[Judged], None] | None = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -316,6 +368,18 @@ def triage_parts(
     (:mod:`.triage_datasheet`), every entry carries ``field_sources``, and the
     result a ``datasheet`` summary.
 
+    A ``board`` in the spec, or a constraint, priority or weight on ``power_loss``,
+    ``junction_temperature`` or ``junction_margin`` (#594), adds each entry's loss at the
+    operating point and its junction temperature on that board (:mod:`.triage_thermal`).
+    ``part_thermal`` gives, by MPN, what no listing does: the exposed pad, θJC(bottom), the
+    junction limit, efficiency curves (:mod:`.triage_board`). ``board_solver`` is the board
+    model; this package cannot import one, so without it the temperature stays unknown.
+    ``curves`` is a directory or file of digitised plots (``kicad_mcp.curves/1``, #593): a
+    converter's loss is read off its efficiency curve at the operating point.
+
+    ``inspect`` is called with what was judged (:class:`Judged`): the result leaves out the
+    values of the fields that no constraint names, and ``compare_parts`` (#597) shows them.
+
     A ``build`` in the spec (#579) prices every candidate for that many boards:
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
     stock across vendors) and price and stock are judged at that quantity
@@ -356,32 +420,9 @@ def triage_parts(
 
     source_meta: dict = {}
     if candidates is None:
-        keywords = derive_search_keywords(req)
-        source_meta["query"] = keywords
-        source_meta["source"] = src
-        try:
-            backend = (backend_factory() if backend_factory is not None
-                       else _default_backend_for(src))
-        except Exception as exc:  # noqa: BLE001 — init failure is a diagnostic
-            return {"ok": False,
-                    "error": f"{src} backend init failed: {exc}",
-                    "query": keywords}
-        avail, reason = backend.available()
-        if not avail:
-            return {"ok": False,
-                    "error": f"no candidates given and {src} is "
-                             f"unavailable: {reason}",
-                    "query": keywords,
-                    "hint": "pass candidates=[...] (PartListing dicts) to "
-                            "triage offline"}
-        listings, meta = backend.search_parts(keywords, limit=limit)
-        if meta.get("error"):
-            return {"ok": False,
-                    "error": f"{src} search failed: {meta['error']}",
-                    "query": keywords}
-        source_meta.update({k: meta[k] for k in ("total", "returned")
-                            if k in meta})
-        candidates = listings
+        candidates, source_meta = _pull_candidates(req, src, backend_factory, limit)
+        if candidates is None:
+            return source_meta
 
     ec_tables, ec_problems = (load_tables(electrical_characteristics)
                               if electrical_characteristics is not None else ([], []))
@@ -392,11 +433,17 @@ def triage_parts(
     if problem and _price_asked(req, weights):
         return {"ok": False, "error": problem, "reason": "currencies_not_comparable"}
     ask, req = req, build_floor(req)
-    entries = _evaluate_candidates(req, candidates, ec_tables, currency)
+    asked = _asked_fields(req, weights)
+    try:
+        thermal, curve_problems = thermal_check(req, ec_tables, asked, part_thermal,
+                                                board_solver, curves)
+    except ValueError as exc:
+        return {"ok": False, "error": f"invalid part_thermal: {exc}"}
+    entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal)
 
-    partition: dict[str, list[dict]] = {"meets": [], "marginal": [], "fails": []}
-    for e in entries:
-        partition[e["evaluation"].status].append(e)
+    partition: dict[str, list[dict]] = {
+        status: [e for e in entries if e["evaluation"].status == status]
+        for status in ("meets", "marginal", "fails")}
 
     priorities = [p for p in _effective_priorities(req)
                   if price_usable or p != "price"]
@@ -406,6 +453,7 @@ def triage_parts(
                 "evaluation": e["evaluation"].to_dict(),
                 "field_sources": e["field_sources"],
                 **({"output": e["output"]} if e["output"] else {}),
+                **({"thermal": e["thermal"]} if "thermal" in e else {}),
                 **({"purchase": e["purchase"]} if e["purchase"] else {})}
 
     def _order(some: list[dict], by: PartRequirement) -> tuple:
@@ -423,11 +471,15 @@ def triage_parts(
         price_extras = {"warnings": [problem]}
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
-            ask, candidates, ec_tables, _order))
+            ask, candidates, ec_tables, thermal, _order))
+    thermal_out, thermal_warnings = thermal_extras(
+        thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
                 *range_warnings(req, survivors),
-                *condition_warnings(req, survivors, _asked_fields(req, weights)),
-                *ec_merged]
+                *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
+                *curve_problems]
+    if inspect is not None:
+        inspect(Judged(req, entries, survivors, winners, priorities, currency, warnings))
 
     return {
         "ok": True,
@@ -447,6 +499,7 @@ def triage_parts(
         "rationale": _rationale(survivors, winners, whys[0] if whys else None),
         **price_extras,
         **({"warnings": warnings} if warnings else {}),
+        **thermal_out,
         **vocabulary_extras(req.part_class, entries),
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
@@ -458,14 +511,15 @@ def triage_parts(
 
 
 def _evaluate_candidates(req: PartRequirement, candidates: list,
-                         ec_tables: list, currency: str) -> list[dict]:
+                         ec_tables: list, currency: str,
+                         thermal: ThermalCheck | None = None) -> list[dict]:
     """One entry per candidate: its fields (a datasheet table's over the
     distributor's, #462), where each came from, and its evaluation.
 
     ``listing`` is the record as given; ``candidate`` is what is judged and
     ranked, with the build's price and stock in it (``purchase``, #579)."""
     entries: list[dict] = []
-    for listing in candidates:
+    for index, listing in enumerate(candidates):
         cand, purchase = purchase_view(req, listing, currency)
         fields, field_sources, evaluation = evaluate_with_tables(req, cand, ec_tables)
         if "package" in field_sources:
@@ -476,6 +530,8 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
                         "purchase": purchase, "fields": fields,
                         "field_sources": field_sources, "evaluation": evaluation,
                         "output": describe_output(fields)})
+        if thermal is not None:
+            thermal.judge(index, entries[-1])
     return entries
 
 
@@ -483,8 +539,14 @@ def _alternates(original: dict, entries: list[dict],
                 req: PartRequirement) -> dict:
     from silkroute.parts.footprints.alternates import find_alternates
 
-    return find_alternates(original, [e["listing"] for e in entries],
-                           part_class=req.part_class, requirement=req)
+    # a replacement is judged against the original part, not on the board's temperature
+    computed = [c for c in req.constraints if c.field in COMPUTED_FIELDS]
+    out = find_alternates(original, [e["listing"] for e in entries], part_class=req.part_class,
+                          requirement=replace(req, constraints=[
+                              c for c in req.constraints if c not in computed]))
+    if computed:
+        out["not_compared"] = [f"{c.field} {c.required_display()}" for c in computed]
+    return out
 
 
 def _datasheet_summary(entries: list[dict], tables: list, problems: list[str]) -> dict:

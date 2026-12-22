@@ -71,7 +71,10 @@
       "label": "Sourcing / supply",
       "tools": [
         "annotate_lcsc_part_numbers",
+        "check_part_selections",
+        "compare_parts",
         "download_jlc_parts_snapshot",
+        "extract_characteristic_curves",
         "extract_electrical_characteristics",
         "find_alternates",
         "find_antennas",
@@ -82,6 +85,7 @@
         "list_supply_backends",
         "lookup_parts_mouser",
         "price_bom_mouser",
+        "record_part_selection",
         "resolve_circuit_footprints",
         "resolve_circuit_mpns",
         "resolve_supply",

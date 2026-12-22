@@ -428,7 +428,7 @@ _VENDOR_OFFER_FIELDS = (
     "mpn", "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
     # what a build of N pieces costs at this vendor (#579), and how it arrives
-    "price_breaks", "minimum_order_quantity", "packaging", "lead_time",
+    "price_breaks", "minimum_order_quantity", "packaging", "lead_time", "retrieved_at",
     # MPNs are matched without the maker, so each offer says whose part it is
     "manufacturer",
 )
@@ -454,6 +454,7 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "minimum_order_quantity": d.get("minimum_order_quantity"),
         "packaging": d.get("packaging") or (d.get("parameters") or {}).get("Packaging"),
         "lead_time": d.get("lead_time") or None,
+        "retrieved_at": d.get("retrieved_at") or None,
         "product_status": d.get("product_status"),
         "datasheet_url": d.get("datasheet_url"),
         "product_url": d.get("product_url"),
@@ -552,6 +553,36 @@ def _vendor_offer(c: dict) -> dict:
     return offer
 
 
+def _merged(group: list) -> dict:
+    """One candidate from the listings of one part, best-ranked first."""
+    primary = group[0]
+    merged = {
+        k: primary.get(k) for k in (
+            "mpn", "manufacturer", "description", "unit_price", "currency",
+            "price_breaks", "quantity_available", "minimum_order_quantity",
+            "product_status", "datasheet_url", "product_url", "category",
+            "rohs_status", "retrieved_at",
+        )
+    }
+    merged.update(merge_facts(group))
+    merged.update(merge_parameters(group))
+    merged.update(stock_summary(group))
+    merged["sources"] = sorted({c["source"] for c in group})
+    merged["vendor_offers"] = [_vendor_offer(c) for c in group]
+    # ToS-safe: if any contributing offer is display-only (Mouser), the
+    # whole merged candidate is flagged so callers don't persist it.
+    merged["display_only"] = any(c.get("display_only") for c in group)
+    keep = [c for c in group if not c.get("display_only")]
+    if keep and len(keep) < len(group):
+        # what differs without the display-only vendor, for a file that may not hold its
+        # data (#597); None where a key goes
+        rest = _merged(keep)
+        merged["without_display_only"] = {
+            k: rest.get(k) for k in merged.keys() | rest.keys()
+            if k != "vendor_offers" and rest.get(k) != merged.get(k)}
+    return merged
+
+
 def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     """Dedupe raw per-vendor candidates by MPN, merging their offers.
 
@@ -578,25 +609,7 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     for key in order:
         if all(c.get("filtered_out") for c in groups[key]):
             continue
-        group = _best_first(groups[key], prefer_order)
-        primary = group[0]
-        merged = {
-            k: primary.get(k) for k in (
-                "mpn", "manufacturer", "description", "unit_price", "currency",
-                "price_breaks", "quantity_available", "minimum_order_quantity",
-                "product_status", "datasheet_url", "product_url", "category",
-                "rohs_status",
-            )
-        }
-        merged.update(merge_facts(group))
-        merged.update(merge_parameters(group))
-        merged.update(stock_summary(group))
-        merged["sources"] = sorted({c["source"] for c in group})
-        merged["vendor_offers"] = [_vendor_offer(c) for c in group]
-        # ToS-safe: if any contributing offer is display-only (Mouser), the
-        # whole merged candidate is flagged so callers don't persist it.
-        merged["display_only"] = any(c.get("display_only") for c in group)
-        merged_list.append(merged)
+        merged_list.append(_merged(_best_first(groups[key], prefer_order)))
 
     return _best_first(merged_list, prefer_order)
 

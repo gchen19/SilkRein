@@ -373,14 +373,28 @@ def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
 
 
 def channel_counts(candidate: dict) -> list[int]:
-    """How many amplifiers, comparators or regulators the package holds, one number for
-    each different answer of a vendor, sorted."""
+    """How many amplifiers, comparators, regulators or FETs the package holds, one number
+    for each different answer of a vendor, sorted."""
     for key in ("Number of Circuits", "Number of Elements", "Number of Outputs",
                 "Number of Regulators"):
         read = [_parse_attribute(raw, "count_max") for _, raw in _raw_rows(candidate, key)]
         if counts := {int(n.value) for n in read if n is not None and n.value >= 1}:
             return sorted(counts)
-    return []
+    return sorted({n for _, raw in _raw_rows(candidate, "FET Type")
+                   if (n := _fet_count(raw)) is not None})
+
+
+_FETS = re.compile(r"(?<![A-Z])(\d+)?\s*([NP])\b", re.IGNORECASE)
+
+
+def _fet_count(raw: str) -> int | None:
+    """``"2 N-Channel (Dual)"`` holds two, ``"N and P-Channel"`` and ``"N-Channel, P-Channel"``
+    too, and a ``"Half Bridge"`` at least that."""
+    kinds = _FETS.findall(raw.split("(")[0])
+    if not kinds:
+        return None
+    named = sum(int(n or 1) for n, _ in kinds)
+    return max(named, 2) if re.search(r"dual|half[- ]bridge", raw, re.IGNORECASE) else named
 
 
 def counted_for(counts: list[int], *, total: bool) -> int | None:

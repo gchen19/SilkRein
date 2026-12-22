@@ -52,7 +52,8 @@ from pathlib import Path
 from typing import Any
 
 __all__ = [
-    "FILE_SUFFIX", "LIMITS_FORMAT", "NO_SUPPLY", "PinLimitError", "PinLimitTable",
+    "FILE_SUFFIX", "LIMITS_FORMAT", "MPN_PROPERTIES", "NO_SUPPLY", "PinLimitError",
+    "PinLimitTable",
     "cache_path", "find_cached", "is_ground_name", "limits_json",
     "load_cache_dir", "load_limits_json", "match_table", "name_tokens",
     "normalize_mpn", "resolve_bound", "save_limits", "table_from_rows",
@@ -68,6 +69,9 @@ _GROUND = re.compile(r"^(A|D|P|S|E)?(GND|VSS|GROUND)\w*$|^0V$|^EP$|^PAD$|^THERMA
 TABLES = ("abs_max", "recommended")
 #: ``io_supply`` of a pin whose logic level follows no supply of its part
 NO_SUPPLY = "none"
+#: The names under which a symbol carries its manufacturer's part number.
+MPN_PROPERTIES = ("MPN", "mpn", "Manufacturer_Part_Number", "Manufacturer Part Number",
+                  "MFR_PN", "MPN1", "Part Number", "PartNumber")
 
 
 class PinLimitError(ValueError):

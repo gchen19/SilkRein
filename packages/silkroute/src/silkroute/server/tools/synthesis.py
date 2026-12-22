@@ -360,7 +360,7 @@ def synthesize_power_tree(
     core/IO). ``source``: the external input —
     ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
     ``options``: ``{"headroom"?, "efficiency_floor"?, "package_ceiling"?,
-    "ambient_c"? (default 50), "verify"?}``.
+    "ambient_c"? (default 50), "board"? (``triage_parts``' spec), "verify"?}``.
 
     Rails merge only where voltage windows intersect; analog-clean never
     merges with noisy digital; split/negative and reference rails stay
@@ -369,8 +369,8 @@ def synthesize_power_tree(
     policy, default 30%) and a regulator from an explicit LDO-vs-switcher
     decision table (watts at the source's ``v_max`` vs package-realistic
     θJA limits, noise-sensitive analog → LDO or LDO-post-switcher,
-    efficiency floor), each carrying a plain-dict part requirement for
-    regulator triage and ``thermal`` (loss, estimated junction
+    efficiency floor), each carrying a ``requirement`` that goes into
+    ``triage_parts`` unchanged, and ``thermal`` (loss, estimated junction
     temperature). ``ok`` is false when no package can take a linear
     stage's loss; a switcher's loss is an estimate, not checked, and
     warned. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
@@ -391,6 +391,7 @@ def synthesize_power_tree(
         efficiency_floor=opts.get("efficiency_floor"),
         package_ceiling=opts.get("package_ceiling"),
         ambient_c=opts.get("ambient_c"),
+        board=opts.get("board"),
         verify=bool(opts.get("verify", True)),
     )
 

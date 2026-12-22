@@ -29,6 +29,7 @@ from silkroute.parts.footprints.triage_packages import (
     package_area,
     package_size,
 )
+from silkroute.parts.footprints.triage_ties import standing, tie_note
 from silkroute.parts.footprints.triage_units import (
     Quantity,
     difference,
@@ -140,6 +141,8 @@ def _rank_key(entry: dict, priorities: list[str],
     parts: list = [entry["evaluation"].tier]
     for p in priorities:
         value = tidy(_priority_component(p, req, entry["candidate"], entry["fields"]))
+        if (tied := standing(entry, p)) is not None:
+            value = tied.group          # parts the board model cannot tell apart (#594)
         parts.append((value == _WORST or given_elsewhere(p, entry), value))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
@@ -170,7 +173,11 @@ def _fmt_axis(pri: str, entry: dict) -> str:
 
 
 def _unknown_axis(pri: str, req: PartRequirement, entry: dict) -> bool:
-    """Is this axis unknown for the candidate, so that no order may be claimed?"""
+    """Is this axis unknown for the candidate, so that no order may be claimed? An unknown
+    stock or lifecycle ranks beside an empty or an inactive one, but is not one."""
+    key = {"stock": "quantity_available", "lifecycle": "product_status"}.get(pri)
+    if key:
+        return entry["candidate"].get(key) in (None, "")
     return _priority_component(pri, req, entry["candidate"],
                                entry["fields"]) == _WORST
 
@@ -190,6 +197,10 @@ def tier_why(entry: dict, nxt: dict) -> str:
 
 def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
                    req: PartRequirement) -> str:
+    return _why(entry, nxt, priorities, req) + tie_note(entry, nxt, priorities)
+
+
+def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:
     ka = _rank_key(entry, priorities, req)
     kb = _rank_key(nxt, priorities, req)
     nxt_mpn = nxt["candidate"].get("mpn") or "?"

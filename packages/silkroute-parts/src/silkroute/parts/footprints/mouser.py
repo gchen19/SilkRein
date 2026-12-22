@@ -78,6 +78,7 @@ from silkroute.parts.footprints.mouser_rate import (
     shared_window,
 )
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
+from silkroute.parts.footprints.supply_dates import stamp_retrieved
 from silkroute.parts.footprints.triage_purchase import break_price
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
@@ -282,6 +283,7 @@ class MouserPartListing:
     rohs_status: str = ""
     alternate_mpns: list[str] = None  # type: ignore[assignment]
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    retrieved_at: str = ""   # when a live response gave it (UTC); shown, never stored
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
@@ -321,6 +323,7 @@ class MouserPartListing:
             "rohs_status": self.rohs_status,
             "alternate_mpns": self.alternate_mpns,
             "parameters": self.parameters,
+            **({"retrieved_at": self.retrieved_at} if self.retrieved_at else {}),
         }
 
 
@@ -638,7 +641,7 @@ class MouserBackend:
         if errors:
             return ([], {"error": self._redact("; ".join(errors))})
 
-        listings = _parse_part_listings(raw)
+        listings = stamp_retrieved(_parse_part_listings(raw))
         if manufacturer and manufacturer_id is None:
             listings = _rank_listings_for_manufacturer(listings, manufacturer)
 
@@ -709,7 +712,7 @@ class MouserBackend:
             if chunk_errors:
                 errors.append(self._redact("; ".join(chunk_errors)))
                 continue
-            out.extend(_parse_part_listings(raw))
+            out.extend(stamp_retrieved(_parse_part_listings(raw)))
 
         meta = {"requested": len(cleaned), "returned": len(out), "calls": calls,
                 "skipped": skipped}

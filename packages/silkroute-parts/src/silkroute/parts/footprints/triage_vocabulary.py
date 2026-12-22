@@ -21,6 +21,8 @@ from typing import Any
 
 from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
 from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
+from silkroute.parts.footprints.triage_loss import LOSS_CLASSES
 from silkroute.parts.footprints.triage_model import PartRequirement
 
 #: Below this similarity a key gets no ``nearest`` (a guess would mislead).
@@ -43,8 +45,9 @@ def class_vocabulary(part_class: str) -> dict:
     The keys are what a candidate's ``parameters`` map must use (DigiKey's
     ``ParameterText`` names); the field names are what a constraint, a
     priority or a weight names. ``datasheet_fields`` are the class's quantities that
-    only a datasheet table gives, and ``unverified_fields`` those whose parameter keys
-    were never compared with a live distributor payload.
+    only a datasheet table gives, ``unverified_fields`` those whose parameter keys were
+    never compared with a live distributor payload, and ``computed_fields`` what is worked
+    out from the spec's operating point and board (#594).
     """
     fields: dict[str, list[str]] = {}
     for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]:
@@ -55,14 +58,18 @@ def class_vocabulary(part_class: str) -> dict:
     return {"part_class": part_class, "fields": fields,
             "datasheet_fields": list(cmap.get("datasheet", ())),
             **({"unverified_fields": unverified} if unverified else {}),
+            **({"computed_fields": list(COMPUTED_FIELDS)} if part_class in LOSS_CLASSES else {}),
             "note": "constraints name fields; a candidate's parameters use "
                     "the keys listed under each field"}
 
 
 def known_fields(part_class: str, with_datasheets: bool) -> set[str]:
     """What a constraint or a priority may name: the class's fields, and with
-    datasheet tables every quantity a table can state (#591)."""
+    datasheet tables every quantity a table can state (#591). Loss and junction
+    temperature need no source, but a class with a loss model (#594)."""
     fields = {spec.field for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]}
+    if part_class in LOSS_CLASSES:
+        fields |= COMPUTED_FIELDS.keys()
     return fields | set(QUANTITIES) if with_datasheets else fields
 
 
