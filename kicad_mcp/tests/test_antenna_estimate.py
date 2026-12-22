@@ -381,7 +381,12 @@ def test_an_unhealthy_quick_run_is_refused_not_graded():
     assert est._quick_sweep({"ok": False, "error": "no port"}) == {"ok": False, "error": "no port"}
 
 
-def test_the_quick_solve_is_stopped_at_its_timeout(monkeypatch):
+def test_the_quick_solve_is_stopped_at_its_timeout(tmp_path, monkeypatch):
+    # a child that outlasts any timeout: without openEMS the real one dies at its import
+    exe = tmp_path / "python"
+    exe.write_text("#!/bin/sh\nexec sleep 60\n")
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setattr(sys, "executable", str(exe))
     monkeypatch.setitem(est.ENGINES, "openems_quick",
                         (lambda: {"available": True, "why": None}, est._openems_quick))
     r = est.antenna_estimate(str(_IFA), F0, engine="openems_quick", timeout_s=0.2)
