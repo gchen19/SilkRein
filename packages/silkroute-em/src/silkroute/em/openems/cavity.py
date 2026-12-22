@@ -209,7 +209,7 @@ def run_cavity_point(
     verbose: int = 0,
     z_air_above_mm: float | None = None,
     z_air_below_mm: float | None = None,
-    boundary: str = "MUR",
+    boundary: str = "PEC",
 ) -> dict:
     """One bare-plane-pair FDTD run → ``|Z_in(f)|`` cavity peaks.
 
@@ -237,7 +237,16 @@ def run_cavity_point(
     resonator read for its peaks may want a smaller box: the taller MUR air box
     adds spurious in-band peaks of its own (#103).
 
-    ``boundary`` passes to ``simulate_ports`` (default ``"MUR"``). The bare
+    The default box is a closed ``"PEC"`` one since #522, and ``"MUR"`` is
+    opt-in. Every cavity gate was measured diverging under MUR in the small
+    2 / 0.5 mm box: the bare pair within its own window, and the grounded
+    and live-rail via fences past ~230-270 k steps, bounded over their 180 k
+    windows only by margin (at 3x the energy runs 170 dB over its excitation
+    peak). In a PEC box 2 mm above and below, each reads the same mode
+    ladder in its window (within 2 %) and rings down, and both fences stay
+    bounded at 3x.
+
+    ``boundary`` passes to ``simulate_ports``. The bare
     50 x 30 mm plane pair diverges under MUR in that small box (#431: the
     engine energy left the excitation peak between timestep 25k and 43k and
     grew ~10 orders of magnitude by 58k, with or without laminate loss), so
