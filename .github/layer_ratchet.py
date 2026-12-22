@@ -58,6 +58,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import product_tree
 from ci_import_graph import ImportGraph
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -248,7 +249,8 @@ PACKAGE_RULES: dict[str, str] = {
 # and is imported as ``silkrein.<name>`` (``product_tree.py``). Such a module's
 # package is its directory's, whatever PACKAGE_RULES says; the rules map only
 # what is still in the legacy package.
-NAMESPACE = "silkrein"
+NAMESPACE = product_tree.NAMESPACE
+NAMESPACES = product_tree.NAMESPACES           # + the name the merge base may use
 
 Edge = tuple[str, str]                        # (from module, to module)
 
@@ -264,7 +266,7 @@ def _rel(mod: str) -> str:
 
 def is_moved(mod: str) -> bool:
     """True for a module that lives in a ``packages/`` root (``silkrein.…``)."""
-    return mod.startswith(NAMESPACE + ".")
+    return mod.startswith(tuple(ns + "." for ns in NAMESPACES))
 
 
 def _rule_matches(rule: str, rel: str) -> bool:

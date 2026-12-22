@@ -25,6 +25,8 @@ from typing import Any, Callable, Optional
 from silkrein.parts.footprints.supply_backends import register_supply_backend
 
 SUPPLY_ENTRY_POINT_GROUP = "silkrein.supply_backends"
+#: The group plugins declared before the rename to SilkRein; still discovered.
+LEGACY_ENTRY_POINT_GROUP = "silkroute.supply_backends"  # legacy-name
 _ENV_GATE = "SILKREIN_LOAD_PLUGINS"
 _FALSEY = {"", "0", "false", "no", "off"}
 
@@ -66,7 +68,8 @@ def load_supply_plugins(
         return dict(_LAST_REPORT)
 
     loader = entry_point_loader or (
-        lambda: entry_points(group=SUPPLY_ENTRY_POINT_GROUP))
+        lambda: [*entry_points(group=LEGACY_ENTRY_POINT_GROUP),
+                 *entry_points(group=SUPPLY_ENTRY_POINT_GROUP)])
     loaded: list = []
     failed: dict = {}
     try:

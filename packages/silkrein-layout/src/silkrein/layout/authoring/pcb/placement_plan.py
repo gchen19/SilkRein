@@ -38,6 +38,8 @@ from .emit_geom import _effective_pose
 from .placement_rules import check_plan_rules
 
 PLAN_KIND = "silkrein.placement_plan"
+#: What plans written before the rename to SilkRein say; still read.
+LEGACY_PLAN_KIND = "silkroute.placement_plan"  # legacy-name
 PLAN_VERSION = 1
 PLAN_SUFFIX = ".placement.json"
 _FRAME = "board mm, y down; x_mm / y_mm is the footprint ORIGIN as the board file stores it"
@@ -175,7 +177,7 @@ def load_placement_plan(path: Path | str) -> dict:
         msg = f"{path}: cannot read placement plan: {exc}"
         raise PlacementPlanError(msg) from exc
     msg = None
-    if not isinstance(plan, dict) or plan.get("kind") != PLAN_KIND:
+    if not isinstance(plan, dict) or plan.get("kind") not in (PLAN_KIND, LEGACY_PLAN_KIND):
         msg = f"{path}: not a {PLAN_KIND} file"
     elif plan.get("version") != PLAN_VERSION:
         msg = (f"{path}: placement plan version {plan.get('version')!r}, "

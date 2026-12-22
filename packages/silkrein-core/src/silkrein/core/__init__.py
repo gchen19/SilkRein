@@ -5,3 +5,6 @@ package (``kicad_mcp/authoring/ratings.py`` -> ``silkrein/core/authoring/ratings
 and leaves an alias at its old ``kicad_mcp`` path. What has not moved yet still
 lives in ``kicad_mcp`` at the paths ``.github/layer_ratchet.py`` maps to core.
 """
+from .legacy_env import adopt_legacy_env as _adopt_legacy_env
+
+_adopt_legacy_env()

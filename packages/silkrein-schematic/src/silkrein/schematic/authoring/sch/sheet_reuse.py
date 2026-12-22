@@ -65,7 +65,7 @@ PART_KEYS_NOT_READ = ("pcb_at_mm", "pcb_rotation_deg")
 #: how many run records a sheet keeps (an agent flipping between two specs).
 MAX_RUNS = 8
 _ENV_PREFIXES = ("KICAD", "SCH_GD", "MCR_", "SILKREIN_")
-_ENV_IGNORED = ("SILKROUTE_AGENT", "SILKREIN_NO_NICE", "KICAD_MCP_REFINE_STATS_FILE",
+_ENV_IGNORED = ("SILKREIN_NO_NICE", "KICAD_MCP_REFINE_STATS_FILE",
                 "KICAD_MCP_CALL_LOG")
 
 _POLICY: ContextVar[str] = ContextVar("sheet_reuse_policy", default="off")

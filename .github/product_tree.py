@@ -40,6 +40,10 @@ LEGACY_REL = "kicad_mcp/kicad_mcp"
 LEGACY_NAME = "kicad_mcp"
 PACKAGES_REL = "packages"
 NAMESPACE = "silkrein"
+#: Every namespace a tree may use. The ratchets measure the merge base too, and one
+#: from before the rename has its code under the old name: a gate that skipped it
+#: would read an empty base and call every moved file new.
+NAMESPACES = (NAMESPACE, "silkroute")  # legacy-name
 
 
 @dataclass(frozen=True)
@@ -57,10 +61,10 @@ def roots(repo: Path | str | None = None) -> list[Root]:
     out = [Root((repo / LEGACY_REL).resolve(), LEGACY_NAME, None)]
     pkgs = repo / PACKAGES_REL
     if pkgs.is_dir():
-        for src in sorted(pkgs.glob(f"*/src/{NAMESPACE}")):
+        for src in sorted(p for ns in NAMESPACES for p in pkgs.glob(f"*/src/{ns}")):
             for sub in sorted(p for p in src.iterdir() if p.is_dir()
                               and (p / "__init__.py").is_file()):
-                out.append(Root(sub.resolve(), f"{NAMESPACE}.{sub.name}", sub.name))
+                out.append(Root(sub.resolve(), f"{src.name}.{sub.name}", sub.name))
     return out
 
 
@@ -189,8 +193,8 @@ def root_of_name(rel: str) -> tuple[str, str] | None:
         return LEGACY_NAME, "/".join(parts[len(legacy):])
     # packages/<dist>/src/silkrein/<sub>/<file…>
     if (len(parts) >= 6 and parts[0] == PACKAGES_REL and parts[2] == "src"
-            and parts[3] == NAMESPACE):
-        return f"{NAMESPACE}.{parts[4]}", "/".join(parts[5:])
+            and parts[3] in NAMESPACES):
+        return f"{parts[3]}.{parts[4]}", "/".join(parts[5:])
     return None
 
 
@@ -207,7 +211,7 @@ def legacy_path(rel: str) -> str:
     """
     parts = rel.replace("\\", "/").split("/")
     if (len(parts) >= 6 and parts[0] == PACKAGES_REL and parts[2] == "src"
-            and parts[3] == NAMESPACE):
+            and parts[3] in NAMESPACES):
         return "/".join([LEGACY_REL, *parts[5:]])
     return rel
 
