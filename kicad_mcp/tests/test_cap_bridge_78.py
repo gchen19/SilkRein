@@ -15,6 +15,8 @@ from silkroute.schematic.authoring.sch_gd import cap_bridge as cb
 from silkroute.schematic.authoring.sch_gd import open_lanes as ol
 from silkroute.schematic.authoring.sch_gd.verification import golden
 
+from tests._withheld_data import require_spec
+
 
 @pytest.fixture
 def sheet(monkeypatch):
@@ -132,6 +134,8 @@ def test_tps56a37_ships_boot_as_a_wire():
     spec = golden.load_spec("tps56a37")
     plain = {k: v for k, v in rec.items() if k != "pin_pose"}
     with_pose, without = ol.shipped(spec, rec), ol.shipped(spec, plain)
+    if with_pose is None:  # what ``ol.shipped`` makes of a missing vendor symbol
+        require_spec(spec)
     assert "BOOT" in ol._labels(without) and "BOOT" not in ol._labels(with_pose)
     assert ol._labels(with_pose) < ol._labels(without)
     assert not cb.crowded(with_pose, {"C5", "R3"})
