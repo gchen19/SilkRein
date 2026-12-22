@@ -10,7 +10,8 @@ without hand-authored ``.include`` lines:
         "mpn": "OPA340",
         "lib_path": "/path/opa340.lib",     # or "url": "https://..."
         "subckt": "OPA340",                 # optional when the lib has one
-        "ref": "U1",                        # X-device to wire (emitted/replaced)
+        "ref": "U1",                        # the part to wire: its line is replaced
+        # "add": True,                      # no such part yet: append one
         "nodes": {"IN+": "VINP", "IN-": "FB", "VCC": "VCC",
                   "VEE": "0", "OUT": "VOUT"},
     }])
@@ -61,6 +62,14 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.request import Request, urlopen
 
+from silkroute.analysis.spice_deck_edit import (
+    find_device,
+    instance_refs,
+    model_slot,
+    refuse,
+    same_part,
+    x_tokens,
+)
 from silkroute.analysis.spice_deck_guard import SpiceDeckRefused
 
 __all__ = [
@@ -627,7 +636,7 @@ def _record_probe(prov_path: Path, key: str, probe: dict) -> None:
 
 _ALLOWED_ENTRY_KEYS = {
     "mpn", "lib_path", "url", "manufacturer", "subckt", "ref", "nodes",
-    "fallback", "refresh", "compat_modes",
+    "fallback", "refresh", "compat_modes", "add",
 }
 
 
@@ -642,6 +651,8 @@ def _validate_entry(entry: dict) -> None:
         raise ValueError("vendor-model entry requires 'mpn'")
     if entry.get("nodes") is not None and not entry.get("ref"):
         raise ValueError("vendor-model entry with 'nodes' requires 'ref'")
+    if entry.get("add") and entry.get("nodes") is None:
+        refuse("vendor-model entry with 'add' requires 'ref' and 'nodes'")
     fb = entry.get("fallback")
     if fb is not None:
         if not isinstance(fb, dict) or not fb.get("model"):
@@ -817,6 +828,23 @@ def resolve_vendor_model(
     }
 
 
+def cache_clash(results: list[dict]) -> str | None:
+    """An error when two entries of one run landed on the same cache file with
+    different contents: the cache is keyed by ``mpn``, so the second replaced the
+    first and both parts would run with it. ``None`` when there is no such pair."""
+    first: dict[str, dict] = {}
+    for r in results:
+        if r.get("sha256") is None:
+            continue
+        prior = first.setdefault(r["include_line"], r)
+        if prior["sha256"] != r["sha256"]:
+            return (f"two models entries use different files ({prior['origin']}, "
+                    f"{r['origin']}) under the mpn {r['mpn']!r}; models are cached "
+                    f"by mpn, so the second replaced the first. Give each "
+                    f"candidate its own 'mpn' label")
+    return None
+
+
 # --- netlist wiring helpers (used by simulation.simulate) ----------------------
 
 
@@ -862,37 +890,56 @@ def instance_line(ref: str, nodes: list[str], subckt: str) -> str:
     return f"{xref} {' '.join(nodes)} {subckt}"
 
 
-def splice_instance(netlist_body: str, ref: str, line: str) -> str:
-    """Replace an existing ``X<ref>`` device line or append a new one."""
-    xref = (ref if ref.upper().startswith("X") else f"X{ref}").upper()
-    out: list[str] = []
-    replaced = False
-    for existing in netlist_body.splitlines():
-        first = existing.split(None, 1)[0].upper() if existing.split() else ""
-        if not replaced and first == xref:
-            out.append(line)
-            replaced = True
-        else:
-            out.append(existing)
-    if not replaced:
-        out.append(line)
-    return "\n".join(out) + "\n"
+def splice_instance(netlist_body: str, ref: str, line: str, *,
+                    add: bool = False) -> str:
+    """Put ``line`` in place of the netlist's line for ``ref``.
+
+    ``U1`` finds ``XU1``, or the line called ``U1`` itself: KiCad writes a part
+    that has no model as ``U1 __U1``. Raises ``ValueError`` when there is no such
+    line: appending the candidate would leave it in parallel with the part it
+    was meant to replace (#586). ``add=True`` says the netlist has no such part
+    and one is to be appended; it raises when there is one."""
+    lines = netlist_body.splitlines()
+    xref = ref if ref.upper().startswith("X") else f"X{ref}"
+    at = find_device(lines, [xref, ref], top_only=True)
+    if at is None and not add:
+        refuse(
+            f"ref {ref!r} matches no part in the netlist (subcircuit instances "
+            f"there: {', '.join(instance_refs(lines)) or 'none'}). Name the part this model "
+            f"replaces, or pass 'add': true in the models entry to add a new "
+            f"instance beside the existing parts"
+        )
+    if at is not None and add:
+        refuse(
+            f"'add' is set but the netlist already has {lines[at].split()[0]}; "
+            f"drop 'add' to replace it, or give the new instance another ref"
+        )
+    if at is None:
+        lines.append(line)
+    else:
+        end = at + 1
+        while end < len(lines) and lines[end].lstrip().startswith("+"):
+            end += 1                # the old line's continuation goes with it
+        lines[at:end] = [line]
+    return "\n".join(lines) + "\n"
 
 
 def validate_existing_instances(netlist_body: str, subckt: str,
-                                ports: list[str], *, mpn: str) -> list[str]:
-    """For entries without ``ref``/``nodes``: the netlist itself must already
-    instantiate the subckt, with matching arity. Returns the matching refs;
+                                ports: list[str], *, mpn: str,
+                                ref: str | None = None) -> list[str]:
+    """For entries without ``nodes``: the netlist itself must already
+    instantiate the subckt, with matching arity, on ``ref`` when the entry
+    names one. Returns the matching refs;
     raises error-loud otherwise (a resolved-but-unused model, or an X line
     whose node count disagrees with the vendor port list, is exactly the
     silent-nonsense case this exists to prevent).
     """
     refs: list[str] = []
     for line in _joined_lines(netlist_body):
-        tokens = line.split()
-        if len(tokens) >= 2 and tokens[0].upper().startswith("X") \
-                and tokens[-1].lower() == subckt.lower():
-            n_nodes = len(tokens) - 2
+        tokens = x_tokens(line)
+        slot = model_slot(tokens) if line[:1].upper() == "X" else None
+        if slot is not None and tokens[slot].lower() == subckt.lower():
+            n_nodes = slot - 1
             if n_nodes != len(ports):
                 raise ValueError(
                     f"{tokens[0]} instantiates {subckt} with {n_nodes} nodes "
@@ -906,6 +953,11 @@ def validate_existing_instances(netlist_body: str, subckt: str,
             f"vendor model {subckt!r} for {mpn!r} resolved but nothing in "
             f"the netlist instantiates it — pass ref+nodes in the model "
             f"entry, or add an X line referencing {subckt}"
+        )
+    if ref and not any(same_part(ref, r) for r in refs):
+        refuse(
+            f"the models entry for {mpn!r} names ref {ref!r}, but {subckt} is "
+            f"instantiated by {', '.join(refs)}; correct the ref or drop it"
         )
     return refs
 

@@ -1,6 +1,6 @@
 """Generic op-amp stand-ins, caller subckt overrides, and non-physical results.
 
-Three things :func:`simulation.simulate` does to every deck, kept here so the
+What :func:`simulation.simulate` does to every deck, kept here so the
 simulation module does not grow:
 
 * **Say what stands in for a part.** A part with no vendor model is simulated
@@ -12,7 +12,8 @@ simulation module does not grow:
   degrees above 27 C: at ``.temp 70`` the clamp carries ~1e236 A and the
   output reads half the supply. Every top-level instance of a generic op-amp
   is listed in ``model_fidelity.stand_ins`` with the parameters it actually
-  runs with, and a warning names it.
+  runs with, and a warning names it. A parameter it does not have (``SR=``,
+  ``GBW=``) fails the run (:mod:`spice_deck_audit`, #586).
 * **A zero-offset ideal model** (``models=["opamp_ideal"]``):
   ``silkroute_ideal_opamp`` (and ``_dual`` / ``_quad``) with the same pin
   order as KiCad's, ``VOFF=0``, gain 1e6, GBW 10 MHz, 0.01 ohm output, and a
@@ -25,7 +26,8 @@ simulation module does not grow:
   redefines a subckt the deck already defines (``.subckt kicad_builtin_opamp
   …``) is renamed, and the top-level instances that reference the name are
   pointed at it, so the override takes effect; ``model_fidelity.overrides``
-  says which instances it reached.
+  says which instances it reached. Any other second definition that differs
+  from the first (from an included file, or a ``.model``) fails the run.
 * **Non-physical results fail the run.** A non-finite value, or a node above
   a megavolt / branch above a megaamp, is not a solution of a board circuit;
   the run returns ``ok: False`` with the offending values instead of data.
@@ -37,6 +39,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from silkroute.analysis.spice_deck_edit import model_slot, x_tokens
 from silkroute.core.component_values import parse_value
 
 #: The friendly ``models=[...]`` name of the ideal stand-in.
@@ -101,6 +104,11 @@ _INCLUDE_RE = re.compile(r"^\s*\.(?:include|inc|lib)\s+(\"[^\"]+\"|'[^']+'|\S+)"
                          re.IGNORECASE | re.MULTILINE)
 
 
+def is_stand_in(subckt: str) -> bool:
+    """Is ``subckt`` one of the generic op-amps, KiCad's or the ideal one?"""
+    return subckt.lower() in _FAMILY
+
+
 def library_text() -> str:
     """The ``.subckt`` text of the ideal stand-ins."""
     return _LIBRARY
@@ -120,11 +128,10 @@ def _top_level_x(body: str):
         elif low.startswith(".ends"):
             depth = max(0, depth - 1)
         elif depth == 0 and low[:1] == "x":
-            tokens = line.split()
-            slots = [j for j, t in enumerate(tokens[1:], 1)
-                     if "=" not in t and t.lower() != "params:"]
-            if slots:
-                yield i, tokens, slots[-1]
+            tokens = x_tokens(line)
+            slot = model_slot(tokens)
+            if slot is not None:
+                yield i, tokens, slot
 
 
 def _rebind(body: str, mapping: dict[str, str]) -> tuple[str, dict[str, list[str]]]:
@@ -356,6 +363,7 @@ __all__ = [
     "REBIND",
     "StandIns",
     "finish",
+    "is_stand_in",
     "library_text",
     "stand_ins",
 ]

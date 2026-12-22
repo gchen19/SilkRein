@@ -58,30 +58,30 @@ def spice_simulate(
     * ``noise``: ``source_ref`` (the input reference),
       ``start_hz``, ``stop_hz``, ``points_per_decade=10``,
       ``sweep="dec"|"oct"|"lin"``. ``probes[0]`` names the observed output
-      node. Returns integrated RMS ``inoise_total`` / ``onoise_total`` plus
-      per-frequency ``inoise_spectrum`` / ``onoise_spectrum`` (V/√Hz).
+      node. Totals are integrated RMS, spectra V/√Hz.
 
     ``sources``: ``{ref, net_pos, net_neg, dc_v, ac_mag_v, ac_phase_deg,
     pulse, sin}`` test stimuli. ``probes``: the nets to record.
 
-    ``models`` mixes generic and vendor entries:
+    ``models`` entries:
 
-    * **str** — friendly generic-model names (``"opamp"``, ``"opamp_dual"``,
+    * **str** — generic models (``"opamp"``, ``"opamp_dual"``,
       ``"opamp_quad"``, ``"diode"``, ``"npn"``, ``"pnp"``, ``"nmos"``,
       ``"pmos"``). The device line must reference the model: op-amps
       instantiate via ``X<ref> in+ in- vcc vee out kicad_builtin_opamp``;
       semiconductors reference ``Dgen`` / ``Qnpn`` / ``Qpnp`` / ``Mnmos`` /
       ``Mpmos``.
-    * **dict** — a *vendor* SPICE model (issue SR-97): ``{"mpn": "TLV9062",
+    * **dict** — a *vendor* SPICE model: ``{"mpn": "TLV9062",
       "lib_path": "/path/model.lib"`` (or ``"url": …``, or neither to try
       the part-supply metadata leg), ``"subckt": …, "ref": "U1",
       "nodes": {"IN+": "0", "IN-": "FB", "VCC": "VCC", "VEE": "VEE",
       "OUT": "VOUT"}, "fallback": {"model": "opamp", "nodes": {…}}}``.
-      Models are cached by MPN and dry-run through a compat probe
-      (PSpice-flavored ones get ``ngbehavior=psa``); broken ones fail
-      with the ngspice diagnostic, or fall back to the declared generic. ``nodes`` maps
-      *subckt port names* → circuit nets and is validated against the
-      parsed ``.subckt`` header — pin order is never guessed.
+      Models are cached by MPN and dry-run (PSpice-flavored ones get
+      ``ngbehavior=psa``); a broken one fails with the ngspice diagnostic,
+      or uses ``fallback``. ``ref`` must be a part in the netlist, whose
+      line the model replaces (``"add": true`` appends a new part).
+      ``nodes`` maps *subckt port names* → nets, checked against the
+      ``.subckt`` header.
 
     ``directives``: extra SPICE lines (``.include``, ``.subckt``,
     ``.model``) spliced verbatim; ``shell``/``cd``/``load``, code loading
@@ -100,6 +100,8 @@ def spice_simulate(
     A model-less connector / test point / hole / fiducial is left out,
     listed in ``excluded_from_sim``. On failure: ``{"ok": False,
     "errors", "log_tail", "artifacts"}``; ``errors`` names the part.
+    Two different definitions of one ``.subckt`` / ``.model``, or an
+    unknown op-amp parameter, fail. Each call has its own folder.
     """
     return simulation.simulate(
         source,
@@ -132,10 +134,15 @@ def spice_sweep_parameter(
 
     * ``{"kind": "component", "ref": "R1", "values": ["1k", "10k", "100k"]}``
       — rewrites the component's value in the SPICE netlist between
-      iterations. Works for R / L / C and DC-only sources whose value lives
-      in the fourth field. Values follow the SCHEMATIC convention (SR-2615):
-      M is mega, m is milli, ``4k7`` is 4.7k; each point's ``netlist_value``
-      is the SPICE spelling written (``"1M"`` → ``1Meg``).
+      iterations, for R / L / C and a DC-only source line. On a subcircuit
+      part (``"ref": "U1", "values": ["OPA", "OPB"]``) it swaps the model
+      name and keeps the nodes, so the candidates must share a port order; a
+      mismatch is a failure. Define them in ``directives``, or as vendor
+      ``models`` entries with ``subckt`` and no ``nodes`` (each point loads
+      only its own). Other device lines are refused. Values follow the
+      SCHEMATIC convention (SR-2615): M is mega, m is milli, ``4k7`` is
+      4.7k; each point's ``netlist_value`` is the SPICE spelling written
+      (``"1M"`` → ``1Meg``).
     * ``{"kind": "source", "ref": "V1", "field": "dc_v",
       "values": [0.5, 1.0, 2.0]}`` — varies an injected source's ``dc_v`` /
       ``ac_mag_v`` / ``ac_phase_deg`` per iteration. The source must be

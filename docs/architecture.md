@@ -886,11 +886,12 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `derating.py` checks voltage, DC bias on ceramics and similar per `PartRatings` (core).
 - `stencil.py` and `connector_protection.py` round out the reliability group.
 
-**f. SPICE** (`simulation.py`, 1,493 lines; `spice_models.py`, 965; `spice_tolerance.py`, 870; `spice_deck_guard.py`)
+**f. SPICE** (`simulation.py`, 1,499 lines; `spice_models.py`, 1,016; `spice_tolerance.py`, 870; `spice_deck_guard.py`)
 - `simulate()` first runs `materialize_netlist`, which calls `kicad-cli sch export netlist --format spice` for a `.kicad_sch` source. It then emits a `.control` block and calls `SpiceBackend.run`.
 - `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:94`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
 - `check_deck` refuses `shell`, `source` and similar commands, code loading outside the code roots, and writes outside the write roots, recursively through `.include`s.
 - `spice_models` resolves vendor models in this order: lib_path, then URL, then a URL scraped from supply offers. The `resolve_supply` function is **passed in** from `tools/spice.py:11`, because analysis cannot import parts.
+- `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 
 **g. Traceability** (`traceability/`, 12 modules)

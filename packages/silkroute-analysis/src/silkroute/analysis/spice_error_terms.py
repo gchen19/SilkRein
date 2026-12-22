@@ -54,6 +54,7 @@ import math
 from pathlib import Path
 from typing import Any, NoReturn
 
+from silkroute.analysis.spice_deck_edit import new_run_dir
 from silkroute.core.component_values import DEVICE_LINE, parse_value
 
 #: The temperature drift terms are referred to when the caller names none.
@@ -412,7 +413,9 @@ def over_temperature(fn, source, *, temperatures_c: list, out_dir=None,
         _refuse("temperatures_c must be a non-empty list of numbers (°C)")
     if len(temperatures_c) > 25:
         _refuse("temperatures_c is capped at 25 points")
-    base = Path(out_dir) if out_dir else Path(source).parent / ".spice_tolerance"
+    src = Path(source)
+    base = (Path(out_dir) if out_dir else
+            new_run_dir(src.parent / ".spice_tolerance", src.stem))
     rows = []
     for t in temperatures_c:
         res = fn(source, temperature_c=float(t), out_dir=base / f"t_{t:g}C", **kw)
