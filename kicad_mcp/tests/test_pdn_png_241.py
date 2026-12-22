@@ -23,9 +23,9 @@ import pytest
 
 pytest.importorskip("matplotlib")
 
-from silkroute.analysis.analysis import pdn_plot
-from silkroute.analysis.analysis.ac_pdn import analyze_pdn_impedance
-from silkroute.analysis.analysis.pdn_analyze import analyze_pdn
+from silkrein.analysis.analysis import pdn_plot
+from silkrein.analysis.analysis.ac_pdn import analyze_pdn_impedance
+from silkrein.analysis.analysis.pdn_analyze import analyze_pdn
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR_PCB = REPO / "solar_charger" / "solar_charger.kicad_pcb"
@@ -134,8 +134,8 @@ def test_dc_field_is_the_analyzers_coupled_solution():
 def test_no_png_call_never_imports_matplotlib():
     code = (
         "import sys, kicad_mcp\n"
-        "from silkroute.analysis.analysis import pdn_plot\n"
-        "from silkroute.analysis.analysis.ac_pdn import analyze_pdn_impedance\n"
+        "from silkrein.analysis.analysis import pdn_plot\n"
+        "from silkrein.analysis.analysis.ac_pdn import analyze_pdn_impedance\n"
         "r = analyze_pdn_impedance(caps=[{'c': 1e-6, 'esr': 0.01, 'esl': 1e-9}],\n"
         "                          v_ripple_v=0.05, i_transient_a=1.0)\n"
         "r['ok'] and pdn_plot.attach_ac_png(r, 'x.kicad_pcb', None)\n"

@@ -11,15 +11,15 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import open_lanes, ship_guard, slide_salvage
-from silkroute.schematic.authoring.sch_gd.diagnostics import Diagnostics
-from silkroute.schematic.authoring.sch_gd.glue_options import _RunOptions
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
-from silkroute.schematic.authoring.sch_gd.layer1_geometry.wire_label import (
+from silkrein.schematic.authoring.sch_gd import open_lanes, ship_guard, slide_salvage
+from silkrein.schematic.authoring.sch_gd.diagnostics import Diagnostics
+from silkrein.schematic.authoring.sch_gd.glue_options import _RunOptions
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
+from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_label import (
     _SLIDE_GREEDY_CAP,
     _SLIDE_GREEDY_CAP_ECLIPSE,
 )
-from silkroute.schematic.authoring.sch_gd.verification import emit_cache, golden
+from silkrein.schematic.authoring.sch_gd.verification import emit_cache, golden
 
 #: What the selector ships for tps61088 with the honest count on, before SR-3535.
 _TPS61088 = {"decap_anchor": True, "derake_body_ride": True, "port_labels": True,

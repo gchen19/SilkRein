@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch.pwr_flag_pin_map import (
+from silkrein.schematic.authoring.sch.pwr_flag_pin_map import (
     KICAD_DEFAULT_PIN_MAP,
     PIN_TYPE_ORDER,
     classify_flag_straps,

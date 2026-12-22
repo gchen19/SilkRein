@@ -33,8 +33,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "build_latency_3260"))
 from replay import _rebind  # noqa: E402
 
-_SCH_GD = "silkroute.schematic.authoring.sch_gd"
-_KEEP = ("silkroute.schematic", "silkroute.authoring", "kicad_mcp.tools")
+_SCH_GD = "silkrein.schematic.authoring.sch_gd"
+_KEEP = ("silkrein.schematic", "silkrein.authoring", "kicad_mcp.tools")
 
 
 def _stack() -> list[str]:
@@ -62,7 +62,7 @@ class Rec:
         self.seen: dict[str, int] = {}
 
     def gate(self, fn):
-        from silkroute.schematic.authoring.sch_gd import build_memo
+        from silkrein.schematic.authoring.sch_gd import build_memo
 
         @functools.wraps(fn)
         def wrapper(spec, passthru, *a, **k):
@@ -99,7 +99,7 @@ class Rec:
         return wrapper
 
     def search(self, fn):
-        from silkroute.schematic.authoring.sch_gd import open_lanes
+        from silkrein.schematic.authoring.sch_gd import open_lanes
 
         @functools.wraps(fn)
         def wrapper(spec, circuit, combo, *a, **k):
@@ -119,7 +119,7 @@ class Rec:
         return wrapper
 
     def after_rescue(self, fn):
-        from silkroute.schematic.authoring.sch_gd import open_lanes
+        from silkrein.schematic.authoring.sch_gd import open_lanes
 
         @functools.wraps(fn)
         def wrapper(spec, combo, res, **k):

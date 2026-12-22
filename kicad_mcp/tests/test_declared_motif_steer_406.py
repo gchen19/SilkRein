@@ -27,10 +27,10 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.core.sch_build_error import SchematicBuildError
-from silkroute.schematic.authoring.sch_gd import declared_motif_steer as steer
-from silkroute.schematic.authoring.sch_gd.declared_motif_check import registered_motif_names
-from silkroute.schematic.authoring.sch_gd.layer2_templates.declared import STEERABLE
+from silkrein.core.sch_build_error import SchematicBuildError
+from silkrein.schematic.authoring.sch_gd import declared_motif_steer as steer
+from silkrein.schematic.authoring.sch_gd.declared_motif_check import registered_motif_names
+from silkrein.schematic.authoring.sch_gd.layer2_templates.declared import STEERABLE
 
 from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
 from kicad_mcp.authoring.sch_gd.verification import golden
@@ -162,7 +162,7 @@ def test_a_motif_not_yet_converted_is_refused_not_ignored():
 def test_the_build_raises_the_pure_finding():
     """``run_on_spec`` refuses before any search, with the same finding the pure check
     returns."""
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     spec, _ = _declared("rc_highpass")
     spec["clusters"][0]["motif"] = "rc_lowpass"
     (f,) = steer.declared_preconditions(spec)
@@ -179,7 +179,7 @@ def test_declared_motif_is_applied_with_the_recognizer_pose(motif):
     """One pass under the fixture's golden combo, the restating cluster with and without
     ``motif``: the declared build reports ``applied`` and serializes to the same sheet."""
     _skip_without_lib(motif)
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     plain, combo = _declared(motif, with_motif=False)
     spec, _ = _declared(motif)
     a, b = _run_once(plain, **combo), _run_once(spec, **combo)
@@ -209,10 +209,10 @@ def test_a_lever_that_draws_the_caps_as_decouplers_satisfies_the_declaration():
     decoupler (Stage 1 read ``not_engaged``) and wires each to its regulator pin. That IS
     a decoupler drawing, so the declaration is satisfied as it stands: ``applied`` via the
     lever, no override, and the same sheet as the undeclared build."""
-    from silkroute.schematic.authoring.sch_gd.declared_motif_check import (
+    from silkrein.schematic.authoring.sch_gd.declared_motif_check import (
         check_declared_motifs,
     )
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
 
     from kicad_mcp.authoring.pcb_writer import parse_spec
     base = run_on_spec(_ams1117(False))
@@ -242,7 +242,7 @@ def test_a_lever_that_draws_the_caps_as_decouplers_satisfies_the_declaration():
     ("mcu_quad_decoupling", {"name": "mcu", "parts": ["C1"]}, "comb"),
 ])
 def test_comb_and_coupled_mirror_satisfy_a_declared_decoupler(fixture, cluster, via):
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     plain, _ = _load(fixture)
     spec = copy.deepcopy(plain)
     spec["clusters"] = [{**cluster, "motif": "decoupler"}]
@@ -260,7 +260,7 @@ def test_a_lever_that_parks_the_caps_away_from_the_pin_is_dropped():
     drawing. The declaration drops the lever and the decoupler poses them. Which of the
     re-laid combos ships (and that its caps are fanned out clear of U1's pin names) is
     #427's, pinned in ``test_declared_relay_overlap_427``."""
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     spec, _ = _load("regulator_with_fb_and_indicator")
     spec["clusters"] = [{"name": "reg", "parts": ["C3", "C4"], "motif": "decoupler"}]
     res = run_on_spec(spec)
@@ -275,7 +275,7 @@ def _no_decoupler_drawing(monkeypatch):
 
 
 def test_a_holder_that_does_not_draw_the_motif_is_dropped(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     _no_decoupler_drawing(monkeypatch)
     res = run_on_spec(_ams1117(True))
     (row,) = res.layer2["declared_motifs"]
@@ -288,7 +288,7 @@ def test_a_holder_that_does_not_draw_the_motif_is_dropped(monkeypatch):
 
 def test_explicit_levers_that_take_the_parts_refuse_the_build(monkeypatch):
     """The caller named the lever: it is not second-guessed, the build is refused."""
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     _no_decoupler_drawing(monkeypatch)
     with pytest.raises(SchematicBuildError) as err:
         run_on_spec(_ams1117(True), connector_ic_compact=True)
@@ -303,7 +303,7 @@ def test_drawn_as_decoupler_needs_the_cap_at_the_pin():
     (its wire now ends nowhere near it) is no longer drawn as its decoupler."""
     import dataclasses
 
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = _ams1117(False)
     res = _run_once(spec, connector_ic_compact=True, port_labels=True)
     circuit, _, _ = steer._prepare(spec)
@@ -428,7 +428,7 @@ def test_a_cluster_over_parts_without_a_subsystem_groups_the_board():
     """The #367 finding, documented rather than changed: a member with its own
     ``subsystem`` keeps it on the board; a member with none takes the cluster name on
     the board too (moving ``subsystem`` strings into a block stays a no-op)."""
-    from silkroute.core.authoring.pcb.cluster_spec import board_subsystems_restored
+    from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 
     from kicad_mcp.authoring.pcb_writer import parse_spec
     parts = [{"ref": r, "value": "1k", "footprint": "0603", **kw}

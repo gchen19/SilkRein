@@ -67,7 +67,7 @@ def _add_stale_pour(pcb: Path, x0: float, board_l: float) -> None:
 def _sidecar(pcb: Path, *, stale: bool = False) -> None:
     """The keys of ``write_verdict_sidecar`` this check reads; the radiator box and
     port are the emitted board's own (``ifa_geometry``'s AE1 footprint)."""
-    from silkroute.core.fab_artifact import sha256_file
+    from silkrein.core.fab_artifact import sha256_file
 
     rec = {"antenna_ref": "AE1", "pcb_sha256": "0" * 64 if stale else sha256_file(pcb),
            "f0_hz": F0, "stage": "verdict", "passed": True,
@@ -80,8 +80,8 @@ def _sidecar(pcb: Path, *, stale: bool = False) -> None:
 
 
 def _check(pcb: Path, tmp_path: Path) -> SimpleNamespace:
-    from silkroute.core.cli import KiCadCli
-    from silkroute.fab import manufacturing
+    from silkrein.core.cli import KiCadCli
+    from silkrein.fab import manufacturing
 
     cli = KiCadCli()
     gerbers = tmp_path / f"{pcb.stem}_gerbers"

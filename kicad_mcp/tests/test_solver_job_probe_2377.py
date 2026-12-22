@@ -3,7 +3,7 @@
 The job's pytest step holds an exclusive flock on the solver-job lock; the
 probe reads it (and, for an older runner checkout, the job's processes). The
 gate train waits on it, a local ``-n`` run warns. Every lock here is a tmp
-path passed through ``SILKROUTE_SOLVER_JOB_LOCK`` and the process scan is off,
+path passed through ``SILKREIN_SOLVER_JOB_LOCK`` and the process scan is off,
 so a real nightly running on this box cannot leak into these tests.
 """
 from __future__ import annotations
@@ -30,8 +30,8 @@ WORKFLOW = PKG.parent / ".github" / "workflows" / "nightly-heavy.yml"
 @pytest.fixture
 def lock(tmp_path, monkeypatch):
     path = tmp_path / "solver-job.lock"
-    monkeypatch.setenv("SILKROUTE_SOLVER_JOB_LOCK", str(path))
-    monkeypatch.setenv("SILKROUTE_SOLVER_JOB_PROBE_PROCS", "0")
+    monkeypatch.setenv("SILKREIN_SOLVER_JOB_LOCK", str(path))
+    monkeypatch.setenv("SILKREIN_SOLVER_JOB_PROBE_PROCS", "0")
     return path
 
 
@@ -120,7 +120,7 @@ def test_the_cli_exit_codes(lock):
     (0, {}, False),
     (None, {}, False),
     (4, {"GITHUB_ACTIONS": "true"}, False),
-    (4, {"SILKROUTE_NO_NICE": "1"}, False),
+    (4, {"SILKREIN_NO_NICE": "1"}, False),
 ])
 def test_a_local_xdist_run_warns_but_never_blocks(n, env, warns, capsys):
     msg = _warn_if_solver_job_running(n, env=env, busy="lock held: run 7")
@@ -133,8 +133,8 @@ def test_a_local_xdist_run_warns_but_never_blocks(n, env, warns, capsys):
 def _clean_env(lock: Path, **extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items()
            if k not in ("GITHUB_ACTIONS", "GATE_TRAIN_SOLVER_NOWAIT")}
-    env.update(SILKROUTE_SOLVER_JOB_LOCK=str(lock), SILKROUTE_SOLVER_JOB_PROBE_PROCS="0",
-               GATE_TRAIN_DRYRUN="1", SILKROUTE_NO_NICE="1", **extra)
+    env.update(SILKREIN_SOLVER_JOB_LOCK=str(lock), SILKREIN_SOLVER_JOB_PROBE_PROCS="0",
+               GATE_TRAIN_DRYRUN="1", SILKREIN_NO_NICE="1", **extra)
     return env
 
 

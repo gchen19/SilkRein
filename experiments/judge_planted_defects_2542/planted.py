@@ -10,7 +10,7 @@ usage (from the repo root, with kicad_mcp/.venv/bin/python):
   planted.py build   [--out DIR]   manifest.json -> DIR/boards/<board>/<variant>/ (refilled)
   planted.py render  [--out DIR]   harness/pcb_stimulus.py's labelled panel stack, one per board
   planted.py restack [--out DIR]   re-compose each stack from its rendered panels under the active
-                                   stimulus kind ($SILKROUTE_PCB_STIMULUS_KIND, SR-2559) — no KiCad
+                                   stimulus kind ($SILKREIN_PCB_STIMULUS_KIND, SR-2559) — no KiCad
   planted.py scale   [--out DIR]   the scale each composed pair reaches the judge at (px/mm)
   planted.py compose [--out DIR]   blind pairs of those stacks through compose_pairs.py
   planted.py judge   [--out DIR] --max-usd N --key-file F [--dry-run]
@@ -99,7 +99,7 @@ def measure(text: str, name: str, pro: Path, workdir: Path) -> dict:
     # #100: grade with the own-NPTH-peg rule a build emits today. These bases
     # predate it and carry no .kicad_dru; KiCad 10.0.9 reports the stock USB-C
     # footprint's own GND pads 0.194 mm from its own pegs without it.
-    from silkroute.core.authoring.own_npth_rule import merge_own_npth_rules
+    from silkrein.core.authoring.own_npth_rule import merge_own_npth_rules
     merge_own_npth_rules(pcb)
     rep = workdir / "drc.json"
     rep.unlink(missing_ok=True)

@@ -125,7 +125,7 @@ def test_validate_fetched_footprint_surfaces_each_issue(tmp_path: Path, monkeypa
         issues = (_Issue("error", "pad_overlap", "pads 1 and 2 overlap"),
                   _Issue("warning", "courtyard", "no courtyard"))
 
-    import silkroute.parts.footprints as fp_mod
+    import silkrein.parts.footprints as fp_mod
     monkeypatch.setattr(fp_mod, "validate_footprint", lambda p: _Report())
     res = _result()
     gp_sources._validate_fetched_footprint(

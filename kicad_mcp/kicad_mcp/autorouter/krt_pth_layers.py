@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.route.autorouter.krt_pth_layers
-"""Moved to ``silkroute.route.autorouter.krt_pth_layers`` (SR-3089, epic SR-3084).
+# silkrein: alias of silkrein.route.autorouter.krt_pth_layers
+"""Moved to ``silkrein.route.autorouter.krt_pth_layers`` (SR-3089, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.route.autorouter import krt_pth_layers as _impl
+from silkrein.route.autorouter import krt_pth_layers as _impl
 
 sys.modules[__name__] = _impl

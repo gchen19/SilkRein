@@ -21,19 +21,19 @@ import warnings
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb import footprint_geom as geom
-from silkroute.layout.authoring.pcb.board_placer import BoardPlacerConfig, place_board
-from silkroute.layout.authoring.pcb.board_score import score_board
-from silkroute.layout.authoring.pcb.keepout_field import KeepoutField, library_areas
-from silkroute.layout.authoring.pcb.placement_check import check_placement
-from silkroute.layout.authoring.pcb.placer_keepouts import (
+from silkrein.layout.authoring.pcb import footprint_geom as geom
+from silkrein.layout.authoring.pcb.board_placer import BoardPlacerConfig, place_board
+from silkrein.layout.authoring.pcb.board_score import score_board
+from silkrein.layout.authoring.pcb.keepout_field import KeepoutField, library_areas
+from silkrein.layout.authoring.pcb.placement_check import check_placement
+from silkrein.layout.authoring.pcb.placer_keepouts import (
     LegalizeKeepouts,
     keepout_field,
     placed_intrusions,
     resolve_intrusions,
     snap_blocker,
 )
-from silkroute.layout.authoring.pcb.placer_legalize import (
+from silkrein.layout.authoring.pcb.placer_legalize import (
     _legalize,
     _snap_to_grid_keeping_courtyards,
 )

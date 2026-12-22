@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.analysis.authoring.matching_network
-"""Moved to ``silkroute.analysis.authoring.matching_network`` (SR-3088, epic SR-3084).
+# silkrein: alias of silkrein.analysis.authoring.matching_network
+"""Moved to ``silkrein.analysis.authoring.matching_network`` (SR-3088, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.analysis.authoring import matching_network as _impl
+from silkrein.analysis.authoring import matching_network as _impl
 
 sys.modules[__name__] = _impl

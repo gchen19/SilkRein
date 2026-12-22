@@ -51,7 +51,7 @@ to the optimiser time cap above).
 `fr_pass_cap.py`): a board routed before is launched capped, so its later
 stages get more time (rp2040_min: 12 vs 5 unconnected, SR-2796). Anything that
 compares two routes runs inside `fr_pass_cap.pinned()` (or
-`SILKROUTE_FR_PASS_CAPS=off`) unless every arm passes an explicit `passes`;
+`SILKREIN_FR_PASS_CAPS=off`) unless every arm passes an explicit `passes`;
 audit and measurement: `design/router_bench/2026-11-26-2971-pass-cap-audit.md`.
 Everything below that says "2.2.4" was measured on 2.2.4 and is history unless
 re-measured. What 2.4+/2.5 needs from the invocation (all in

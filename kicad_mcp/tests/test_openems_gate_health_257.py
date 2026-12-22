@@ -4,7 +4,7 @@ SR-3352 found an FDTD gate that checked only passivity (``max |S| <= +0.5
 dB``) PASSING a diverging run: the stub-notch fixture's energy climbed 30-41
 dB back to the excitation peak and its spectrum still cleared the ceiling.
 With loss in the rig a diverging spectrum sits well under 0 dB, so passivity
-alone cannot be the run's grade. :mod:`silkroute.em.openems.run_health` is the
+alone cannot be the run's grade. :mod:`silkrein.em.openems.run_health` is the
 whole rule (passivity of every S-parameter sample the result keeps, plus the
 engine's energy trace: unparsed log, under-integrated or aborted, ended at its
 peak, a tail risen 18 dB+, and — for a gate — a verdict that measured
@@ -34,7 +34,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.em.openems.run_health import (
+from silkrein.em.openems.run_health import (
     RISING_TAIL_MAX_DB,
     engine_misses,
     run_health_check,
@@ -159,7 +159,7 @@ def test_health_verdict_trusts_exactly_what_the_gate_rule_grades():
     to treat ``undersampled`` / ``coverage_unknown`` as flags, so ``trusted``
     could be True on a run every gate refuses. It now agrees with the gate
     rule on every synthetic shape here, healthy and unhealthy."""
-    from silkroute.em.openems.sparams import health_verdict
+    from silkrein.em.openems.sparams import health_verdict
     coverage_unknown = {"parsed": True, "verdict": "coverage_unknown",
                         "healthy": None, "tail_slope_db": None}
     for name, engine in {"healthy": HEALTHY, "ringing_up": RINGING_UP,
@@ -196,8 +196,8 @@ def test_the_control_check_leads_and_fails_an_unhealthy_run():
 def test_the_farfield_and_ifa_controls_carry_the_check():
     """Source-level: each control builds its checks and then inserts the
     run-health check at the head, before ``control.passed`` is computed."""
-    import silkroute.em.openems.farfield as ff
-    import silkroute.em.openems.ifa_sim as ifa
+    import silkrein.em.openems.farfield as ff
+    import silkrein.em.openems.ifa_sim as ifa
     src = Path(ff.__file__).read_text()
     assert src.count("checks.insert(0, run_health_check(") == 2
     # the IFA builder leads with it when handed the solve's run
@@ -263,7 +263,7 @@ def test_the_chip_antenna_solve_stage_refuses_an_unhealthy_run(tmp_path, name):
 def test_the_microstrip_agreement_is_gated_on_the_run(monkeypatch):
     """``simulate_microstrip``'s ``within_5pct`` is computed with the run's
     health: source-level, since the figure is built inside the solve."""
-    import silkroute.em.openems.run_microstrip as rm
+    import silkrein.em.openems.run_microstrip as rm
     src = Path(rm.__file__).read_text()
     assert "and not run_health)" in src and '"run_health": run_health' in src
 

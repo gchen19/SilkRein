@@ -23,10 +23,10 @@ import random
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.authoring.sch_gd import pin_pose as pp
-from silkroute.schematic.authoring.sch_gd import side_comb as sc
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.authoring.sch_gd import pin_pose as pp
+from silkrein.schematic.authoring.sch_gd import side_comb as sc
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 from .test_side_comb_3437 import (
     _TIP_X,
@@ -90,7 +90,7 @@ def test_an_axis_part_to_a_rail_can_end_its_run_on_a_glyph_the_chain_draws():
     first, second = pp.entries(value)
     assert first["chain"] == [{"series": "R1", "gap_mm": 12.7}, {"gap_mm": 2.54}, {"label": True}]
     assert first["_clear"] == ["R1", "R2"] == second["_clear"]     # "rail" is no part
-    from silkroute.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
+    from silkrein.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
     assert chain_entry_keys_error(first) is None
     # not the first replay of a plan: its chains as planned have no such run
     assert sc.chains(plan)["U1.3"] == [("series", "R1", 12.7)]
@@ -219,7 +219,7 @@ def _framed(res, placed: dict, hub_was=(110.0, 105.0)):
 
 
 def test_a_build_records_where_the_motifs_stood_their_parts():
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = golden.load_spec("lt3045")
     res = _run_once(spec)
     rec, = [r for r in res.diag.records if r.rule == "template_frame"]
