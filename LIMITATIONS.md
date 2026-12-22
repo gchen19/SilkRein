@@ -1695,6 +1695,11 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     shim monkeypatched `Board.find_planes` to the same effect. Only the
     layers' price changes: which net taps which pour is still Trouting's
     own reading.
+  - Trouting knows a renamed layer by its user name (`(4 "In1.Cu" power
+    "GND")` is `GND`), so the adapter passes that name (#611; until then it
+    exited 1 and the arm was lost). A user name with a comma or an outer space
+    cannot go through the option: that layer is not priced, and
+    `stats["prepared"]["plane_layers_not_named"]` lists it.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).

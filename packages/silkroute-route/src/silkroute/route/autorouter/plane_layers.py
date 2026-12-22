@@ -91,6 +91,22 @@ def copper_layer_table(text: str) -> list[tuple[str, str]]:
         r'\(\s*\d+\s+"([^"]+\.Cu)"\s+(\w+)', table[0])]
 
 
+def layer_user_names(text: str) -> dict[str, str]:
+    """``{canonical: user name}`` for the copper layers the designer renamed.
+
+    KiCad writes one as ``(4 "In1.Cu" power "GND")``. Everything in the board
+    file refers to the canonical name, but pcbnew's ``GetLayerName`` — so any
+    tool that reads the board through pcbnew — answers with the user name."""
+    m = re.search(r"\n\s*\(layers\s*\n", text)
+    table = _blocks(text[m.start():], "layers") if m else []
+    if not table:
+        return {}
+    control = {"n": "\n", "r": "\r", "t": "\t"}
+    return {name: re.sub(r"\\(.)", lambda e: control.get(e[1], e[1]), user)
+            for name, user in re.findall(
+                r'\(\s*\d+\s+"([^"]+\.Cu)"\s+\w+\s+"((?:[^"\\]|\\.)+)"', table[0])}
+
+
 def _edge_cuts_bbox(text: str) -> tuple[float, float, float, float] | None:
     xs: list[float] = []
     ys: list[float] = []
