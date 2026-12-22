@@ -151,6 +151,21 @@ def test_a_failed_pass_ships_the_sheet_as_laid_out_and_is_tried_again(built, mon
     assert _sheet(root / "failed") == _sheet(root / "on")
 
 
+def test_a_linked_sheet_stays_a_link(built, tmp_path):
+    root, _on, _off = built
+    real = tmp_path / "store" / "real.kicad_sch"
+    real.parent.mkdir()
+    real.write_text("")
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "t.kicad_sch").symlink_to(real)
+    res = _build(_spec("oos_reroute"), out, preserve_edits=False)
+    assert res["captions"]["applied"] is True
+    assert (out / "t.kicad_sch").is_symlink()
+    assert real.read_bytes() == _sheet(out) == _sheet(root / "on")
+    assert [p.name for p in real.parent.iterdir()] == [real.name]
+
+
 def test_a_hierarchy_is_placed_and_kept_per_sheet(tmp_path):
     spec = _spec("oos_reroute")
     for i, part in enumerate(spec["parts"]):
@@ -209,6 +224,8 @@ def test_the_search_leaves_the_pass_its_time(monkeypatch):
     assert scope.caption_seconds_left() == pytest.approx(scope.captions)
     assert build_budget.caption_seconds(100, 10_000) == build_budget.CAPTION_SHARE * 100
     assert build_budget.caption_seconds(None, 15) == 0.0
+    # a share the pass would not start with is not taken from the search
+    assert build_budget.caption_seconds(12, 15) == 0.0 < build_budget.caption_seconds(30, 15)
     assert build_budget.BudgetScope(None).caption_seconds_left() is None
 
 

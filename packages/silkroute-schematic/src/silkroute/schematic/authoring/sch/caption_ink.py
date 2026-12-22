@@ -22,6 +22,13 @@ from .caption_sheet import CaptionPassError, circle_points
 _CELL = 5.08
 _NEAR = 1e-9
 
+#: KiCad's default drawing sheet, mm: its two border lines from the paper's edge, and the
+#: title block in the lower right corner of the inner one. The plots leave the drawing sheet
+#: out (its texts carry the file name), so it is added here.
+_BORDERS = (10.0, 12.0)
+_TITLE_BLOCK = (108.0, 32.0)
+_BORDER_HALF_WIDTH = 0.075
+
 
 # ---------------------------------------------------------------- boxes
 def gaps(a, b) -> tuple[float, float]:
@@ -141,8 +148,14 @@ class SegIndex(BoxIndex):
 
     def count(self, box, pad: float) -> int:
         """How many strokes come nearer than ``pad`` to the box."""
-        return sum(max(seg_dist(box, self.segs[i]) - self.segs[i][4], 0.0) < pad
-                   for i in self.near(box, pad))
+        x0, y0, x1, y1 = box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad
+        n = 0
+        for i in self.near(box, pad):
+            b = self.boxes[i]
+            if b[0] < x1 and b[2] > x0 and b[1] < y1 and b[3] > y0:
+                s = self.segs[i]
+                n += max(seg_dist(box, s) - s[4], 0.0) < pad
+        return n
 
 
 # ---------------------------------------------------------------- the plot
@@ -152,6 +165,7 @@ class Ink:
     segs: list[tuple]            # (x0, y0, x1, y1, half width); text strokes are not in here
     texts: list[tuple]           # (string, box)
     rings: list[tuple]         # (box, closed line): bodies, glyphs, title box; never a sheet frame
+    page: tuple = (0.0, 0.0, 0.0, 0.0)       # the drawing area: inside the border lines
 
 
 _SVG = re.compile(
@@ -220,11 +234,24 @@ def _text_box(body: str, half: float) -> tuple | None:
     return tuple(round(v, 3) for v in box)
 
 
+def _drawing_sheet(width: float, height: float) -> tuple[list[tuple], tuple, tuple]:
+    """``(border strokes, drawing area, title block)`` of the default drawing sheet."""
+    segs, area = [], (0.0, 0.0, width, height)
+    for m in _BORDERS:
+        area = (m, m, width - m, height - m)
+        x0, y0, x1, y1 = area
+        line = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+        segs += [(*a, *b, _BORDER_HALF_WIDTH) for a, b in itertools.pairwise(line)]
+    x1, y1 = area[2:]
+    return segs, area, (x1 - _TITLE_BLOCK[0], y1 - _TITLE_BLOCK[1], x1, y1)
+
+
 def read_svg(svg: str, frames=()) -> Ink:
-    """The ink of a plotted sheet. ``frames``: boxes drawn as outlines only."""
+    """The ink of a plotted sheet, with the drawing sheet's border and title block (one box)
+    added. ``frames``: boxes drawn as outlines only."""
     page = [float(v) for v in re.search(r'viewBox="([^"]*)"', svg)[1].split()][2:]
-    segs: list[tuple] = []
-    texts: dict[tuple, None] = {}                         # KiCad plots some twice
+    segs, area, title_block = _drawing_sheet(*page)
+    texts: dict[tuple, None] = {("title block", title_block): None}   # KiCad plots some twice
     rings: list[tuple] = []
     width = 0.0
     for m in _SVG.finditer(svg):
@@ -256,7 +283,7 @@ def read_svg(svg: str, frames=()) -> Ink:
         segs += [(*a, *b, hw) for a, b in itertools.pairwise(c)] or [(*c[0], *c[0], hw)]
         if ring:
             rings.append((hull([(*q, *q) for q in c]), c))
-    return Ink(segs, list(texts), rings)
+    return Ink(segs, list(texts), rings, area)
 
 
 def plot(cli: str, text: str, frames=(), timeout: float = 60.0) -> Ink:

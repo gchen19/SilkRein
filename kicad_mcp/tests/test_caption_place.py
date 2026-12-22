@@ -24,6 +24,7 @@ import pytest
 from silkroute.schematic.authoring.sch import caption_ink as ink
 from silkroute.schematic.authoring.sch import caption_place as cp
 from silkroute.schematic.authoring.sch import caption_sheet as cs
+from silkroute.schematic.authoring.sch.caption_candidates import body_dist
 
 _GOLDENS = Path(__file__).parent / "goldens" / "sch_gd_emit"
 _KICAD = shutil.which("kicad-cli")
@@ -245,6 +246,89 @@ def test_each_unit_of_a_part_is_placed_by_its_own_body(tmp_path):
     parts, _left = cs.read_parts(cs.parse(sch.read_text()))
     tops = [p.box[1] - float(p.caps[1].prop.one("at")[2]) for p in parts]
     assert tops[0] == pytest.approx(tops[1]) and 0 < tops[0] < 3   # just above their own box
+
+
+# -- whose caption is it, and where the paper ends --------------------------------------
+
+def _drawn(sch: Path) -> list[tuple[cs.Part, list[tuple]]]:
+    """Every part with the ink boxes of its captions as KiCad draws them, reference first."""
+    text = sch.read_text()
+    parts, _left = cs.read_parts(cs.parse(text))
+    before, bare, parts = cp._measure(_KICAD, text, parts, [], cp._Clock(60))
+    got = ink.landed(before, bare)
+    out = []
+    for p in parts:
+        ats = [tuple(map(float, c.prop.one("at")[1:3])) for c in p.caps]
+        out.append((p, [min((b for t, b in got if t == c.text),
+                            key=lambda b, q=at: ink.box_dist(b, (*q, *q)))
+                        for c, at in zip(p.caps, ats, strict=True)]))
+    return out
+
+
+@needs_kicad
+@pytest.mark.parametrize("name, refs, value", [
+    ("lt8640", ("C1", "C4", "C7"), "GRM188R61E106KA73D 10uF 25V X5R 0603"),
+    ("tps65263", ("C1", "C4", "C7", "C10", "C13", "C16"), "GRM188R61E106KA73D 10uF 25V"),
+])
+def test_a_long_value_does_not_carry_the_reference_to_another_part(tmp_path, name, refs, value):
+    """A long value finds no room beside its part. The two captions then part company; the
+    reference never ends up beside another part's body."""
+    sch = _copy(name, tmp_path)
+    text = sch.read_text()
+    edits = [(*c.prop.span, c.prop[2]) for p in cs.read_parts(cs.parse(text))[0]
+             if p.ref in refs for c in p.caps[1:]]
+    assert len(edits) == len(refs)
+    for a, b, old in sorted(edits, reverse=True):
+        text = text[:a] + text[a:b].replace(old, f'"{value}"', 1) + text[b:]
+    sch.write_text(text)
+    rep = cp.place_captions([sch])
+    assert rep["applied"] and rep["overlaps_after"] < rep["overlaps_before"], rep
+    drawn = _drawn(sch)
+    for p, boxes in drawn:
+        own = body_dist(p, boxes[0])
+        other = min(body_dist(q, boxes[0]) for q, _b in drawn if q.ref != p.ref)
+        assert own <= 3.5 or own <= min(other, 8.0), (p.ref, own, other)
+    if rep["overlaps_after"]:
+        assert rep["unplaced"]                                    # and never silently
+
+
+@needs_kicad
+def test_captions_nearer_to_another_part_are_reported(tmp_path):
+    rep = cp.place_captions([_copy("tps59124", tmp_path)])
+    assert rep["overlaps_after"] == 0
+    assert rep["unplaced"] == [{"ref": "C3", "touches": 0, "nearer_to": "R3"}]
+
+
+@needs_kicad
+def test_captions_stay_off_the_border_and_the_title_block(tmp_path):
+    """Lying parts want the reference above and the value below; here the border and the
+    title block are in the way."""
+    sch = tmp_path / "s.kicad_sch"
+    sch.write_text(_sheet(_symbol(10, "R1", "10k", 60, 14, rot=90)
+                          + _symbol(11, "R2", "10k", 230, 163.5, rot=90)
+                          + _symbol(12, "R3", "a value of some length", 283, 100)
+                          + _symbol(13, "R4", "10k", 120, 11.5, rot=90)))
+    rep = cp.place_captions([sch])                          # R4 lies across the border itself
+    assert rep["applied"] and rep["unplaced"] == [] and rep["overlaps_after"] == 0, rep
+    for p, boxes in _drawn(sch):
+        for x0, y0, x1, y1 in boxes:
+            assert x0 > 12 and y0 > 12 and x1 < 285 and y1 < 198, p.ref
+            assert not (x1 > 177 and y1 > 166), p.ref
+
+
+@needs_kicad
+def test_the_border_and_title_block_are_where_kicad_draws_them(tmp_path):
+    for paper in ('"A4"', '"A3" portrait', '"User" 150 100'):
+        sch = tmp_path / "s.kicad_sch"
+        sch.write_text(_sheet("").replace('"A4"', paper))
+        _export(["export", "svg"], sch, tmp_path)
+        real = ink.read_svg(sch.with_suffix(".svg").read_text())
+        ours = ink.plot(_KICAD, sch.read_text())
+        want = [ours.page, dict(ours.texts)["title block"]]
+        drawn = [box for box, _line in real.rings]
+        for box in want:
+            assert any(max(abs(a - b) for a, b in zip(box, d, strict=True)) < 0.02
+                       for d in drawn), (paper, box, drawn)
 
 
 # -- nothing to do, and everything that can go wrong ----------------------------------

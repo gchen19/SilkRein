@@ -8,7 +8,12 @@ The proposing half of the caption pass (:mod:`.caption_place`):
 * transistor and the like — beside it, on the side without a pin;
 * chip — both lines above the top-left corner of the body (else along the top, else below);
 * no room for that — the corner between body and lead, one line, or (last) one line read
-  upwards; never over anything while a free place exists.
+  upwards;
+* no room for that either (a long value among other parts) — each caption on its own.
+
+Never over anything while a free place exists. But a reference that stands far from its part
+and nearer to another one names the wrong part (:meth:`Field.lost`), which is worse than one
+that touches a line: such a place is only taken when there is no other.
 
 Costs are in arbitrary units of "how much worse this reads"; the numbers come from the
 prototype a blind comparison preferred 19 to 0 (``experiments/rule_layout/retext.py``).
@@ -32,11 +37,15 @@ _PER_STYLE = 14              # legal places kept of each arrangement
 _KEEP = 90                   # and of all of them together
 _MARGIN = 9                  # stop once the arrangement alone costs this much more than the best
 _OTHER = 6.0                 # a part farther than this from a caption is not taken for its owner
+_STRAY = 2.0                 # up to this far nobody asks what else is near a caption
+_LOST = (3.5, 8.0)           # past the first it must not be nearer to another part, past the
+                             # second it belongs to nobody
 
+_GRID = 0.635                # raster of the places tried for a caption on its own
 _STEPS = [i * 0.3175 for i in range(-20, 21)]
 _REACH = [0, -0.35, 0.4, 0.8, 1.4, 2.2, 3.2, 4.4, 6.0]
 #: Arrangements whose captions stand apart on purpose, each answerable to the body.
-_APART = ("around", "swapped", "flank", "split")
+_APART = ("around", "swapped", "flank", "split", "apart")
 
 
 @dataclass
@@ -253,8 +262,11 @@ class Field:
         self.rings = [r for r in ink.rings if max(gaps(r[0], around)) < 0]
         self.others = [q for q in parts if q is not p]
         self.bodies = BoxIndex(q.box for q in self.others)
+        self.astray: dict[tuple, bool] = {}
         mid = center(p.box)
         self.home = [f for f in frames if f[0] < mid[0] < f[2] and f[1] < mid[1] < f[3]]
+        if max(gaps(p.box, ink.page)) < 0:                # also for a body across the border
+            self.home.append(ink.page)
         self.free: dict[tuple, bool] = {}
         self.seen: dict[tuple, _Look] = {}
 
@@ -302,6 +314,24 @@ class Field:
             if box_dist(self.bodies.boxes[i], box) < best:
                 best = min(best, body_dist(self.others[i], box))
         return best
+
+    def lost(self, key: tuple, box) -> bool:
+        """Would a caption here be taken for another part's, or for nobody's?"""
+        hit = self.astray.get(key)
+        if hit is None:
+            own, (near, far) = body_dist(self.p, box), _LOST
+            hit = self.astray[key] = own > near and (own > far or bool(self.nearer_part([box])))
+        return hit
+
+    def nearer_part(self, boxes) -> str | None:
+        """The other part these captions, none of them close to their own, stand nearer to."""
+        own = min(body_dist(self.p, b) for b in boxes)
+        if own <= _STRAY:
+            return None
+        near = [(body_dist(self.others[i], b), self.others[i].ref)
+                for b in boxes for i in self.bodies.near(b, own)]
+        dist, ref = min(near, default=(own, ""))
+        return ref if dist < own else None
 
     def _words(self, box) -> float:
         cost = 0.0
@@ -367,6 +397,7 @@ def candidates(p: Part, fld: Field, tick: Callable[[], None] = lambda: None) -> 
     """The places worth trying, cheapest first. ``tick`` is called as the work goes on; it
     may raise to stop it."""
     free: list[Cand] = []
+    lost: list[Cand] = []
     taken: list[tuple] = []
     count: dict[str, int] = {}
     best = math.inf
@@ -383,26 +414,78 @@ def candidates(p: Part, fld: Field, tick: Callable[[], None] = lambda: None) -> 
             taken.append((puts, boxes, base, style))
             continue
         cost = base + fld.cost(keys, boxes, style)
+        if fld.lost(keys[0], boxes[0]):
+            lost.append(Cand(puts, boxes, cost, style))
+            continue
         free.append(Cand(puts, boxes, cost, style))
         count[style] = count.get(style, 0) + 1
         best = min(best, cost)
-    return _shortlist(free) + _least_bad(fld, taken, 8 - len(free))
+    if not free:
+        free = _apart(p, fld, tick)
+    out = _shortlist(free) + _least_bad(fld, taken, 8 - len(free))
+    return sorted(out, key=lambda c: c.cost) or _shortlist(lost)
+
+
+def _alone(p: Part, fld: Field, k: int, tick: Callable[[], None]) -> list[Cand]:
+    """The best places of caption ``k`` on its own, level or read upwards, the free ones
+    first."""
+    x0, y0, x1, y1 = p.box
+    cy, ink = (y0 + y1) / 2, p.caps[k].ink
+    free, taken = [], []
+    for just in ("left", "upright"):
+        a0, b0, a1, b1 = ink[just]
+        w, h = a1 - a0, b1 - b0
+        for left in _span(x1 + GAP - _GRID * math.ceil((x1 - x0 + 2 * GAP + w + 6) / _GRID),
+                          x1 + 6, _GRID):
+            tick()
+            for mid in _span(cy - _GRID * math.ceil(((y1 - y0 + h) / 2 + 6) / _GRID),
+                             y1 + h / 2 + 6, _GRID):
+                put = (left - a0, mid - (b0 + b1) / 2, just)
+                box = (left, put[1] + b0, left + w, put[1] + b1)
+                key = (k, *put)
+                if fld.lost(key, box):
+                    continue
+                base = 0.9 * box_dist(box, p.box) + 0.1 * abs(mid - cy) + 2.5 * (just == "upright")
+                (free if fld.is_free(key, box) else taken).append((base, put, box, key))
+    if len(free) >= _PER_STYLE:
+        taken = []
+    out = [Cand([put], [box], base + fld.cost([key], [box], "apart"), "apart")
+           for base, put, box, key in free]
+    for i, (base, put, box, _key) in enumerate(taken):
+        if not i % 256:
+            tick()
+        n = fld.touches(box)
+        out.append(Cand([put], [box], base + FAR * n, "apart", n))
+    return sorted(out, key=lambda c: c.cost)[:3 * _PER_STYLE]
+
+
+def _apart(p: Part, fld: Field, tick: Callable[[], None]) -> list[Cand]:
+    """Each caption on its own near the body, for a value too long to stand by the reference."""
+    out = [Cand([], [], 4.0, "apart")]
+    for k in range(len(p.caps)):
+        places = _alone(p, fld, k, tick)
+        out = [Cand(a.puts + b.puts, a.boxes + b.boxes, a.cost + b.cost, "apart", a.touch + b.touch)
+               for a in out for b in places
+               if all(max(gaps(u, v)) >= 0.3 for u in a.boxes for v in b.boxes)]
+    return out
 
 
 def _shortlist(free: list[Cand]) -> list[Cand]:
     kept: list[Cand] = []
     seen: dict[str, int] = {}
     for c in sorted(free, key=lambda c: c.cost):
-        if seen.get(c.style, 0) < _PER_STYLE:
+        if seen.get(c.style, 0) < (3 if c.style == "apart" else 1) * _PER_STYLE:
             seen[c.style] = seen.get(c.style, 0) + 1
             kept.append(c)
     return kept[:_KEEP]
 
 
 def _least_bad(fld: Field, taken: list[tuple], want: int) -> list[Cand]:
-    """The places that lie on the fewest things, when there is hardly a free one."""
+    """The places that lie on the fewest things, when there is hardly a free one. None where
+    the reference would be taken for another part's."""
     if want <= 0:
         return []
+    taken = [t for t in taken if not fld.lost((0, *t[0][0]), t[1][0])]
     touch: dict[tuple, int] = {}
     out = []
     for puts, boxes, base, style in taken:

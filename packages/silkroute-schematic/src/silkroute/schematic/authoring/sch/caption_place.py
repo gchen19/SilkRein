@@ -32,7 +32,7 @@ from pathlib import Path
 
 from .caption_candidates import Field, candidates
 from .caption_choose import choose
-from .caption_ink import Ink, SegIndex, landed, overlaps, plot
+from .caption_ink import Ink, SegIndex, gaps, landed, overlaps, plot
 from .caption_sheet import (
     CaptionPassError,
     Part,
@@ -147,6 +147,19 @@ def _check_landed(parts: list[Part], picks, got: list[tuple]) -> None:
                 raise CaptionPassError(msg)
 
 
+def _unplaced(fields: list[Field], picks) -> list[dict]:
+    """The parts whose captions lie on something, or all stand nearer to another part."""
+    out = []
+    for f, c in zip(fields, picks, strict=True):
+        touches = c.touch + sum(max(gaps(a, b)) < 0 for d in picks if d is not c
+                                for a in c.boxes for b in d.boxes)
+        other = f.nearer_part(c.boxes)
+        if touches or other:
+            out.append({"ref": f.p.ref, "touches": touches,
+                        **({"nearer_to": other} if other else {})})
+    return out
+
+
 def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
     """``(the sheet with its captions placed, report)``. Raises when it cannot be done."""
     tree = parse(text)
@@ -160,7 +173,8 @@ def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
     if not parts:
         refuse("no part captions on this sheet")
     index = SegIndex(bare.segs)
-    cands = [candidates(p, Field(bare, index, p, parts, frames), clock.tick) for p in parts]
+    fields = [Field(bare, index, p, parts, frames) for p in parts]
+    cands = [candidates(p, f, clock.tick) for p, f in zip(parts, fields, strict=True)]
     picks, cost = choose(parts, cands, clock.tick)
     new = rewrite(text, parts, [c.puts for c in picks])
     moved, other = caption_changes(tree, parse(new))
@@ -172,8 +186,7 @@ def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
     was, now = overlaps(before, bare, index), overlaps(full, bare, index)
     report = {"captions": sum(len(p.caps) for p in parts), "moved": moved,
               "overlaps_before": len(was), "overlaps_after": len(now), "cost": round(cost, 1),
-              "unplaced": [{"ref": p.ref, "touches": c.touch}
-                           for p, c in zip(parts, picks, strict=True) if c.touch]}
+              "unplaced": _unplaced(fields, picks)}
     if left_alone:
         report["left_alone"] = left_alone
     if len(now) > len(was):
@@ -183,7 +196,9 @@ def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
-    """Replace ``path`` in one step, keeping its mode."""
+    """Replace ``path`` in one step, keeping its mode. A link stays one: the file it points
+    to is replaced."""
+    path = path.resolve()
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as fh:
@@ -238,10 +253,10 @@ def place_captions(sch_paths: Iterable[Path | str], *,
     ``time_left`` gives the seconds the caller can still spend (``None``: no limit); a sheet
     there is no time for keeps its bytes. Returns ``{"applied", "captions", "moved",
     "overlaps_before", "overlaps_after", "cost", "unplaced", "seconds"}`` for one sheet, or
-    ``{"applied": False, "moved": 0, "reason", "seconds"}``; ``unplaced`` names each part
-    no free place was found for, with the number of things its captions touch or nearly
-    touch. For several sheets the counts are summed and ``sheets`` holds each sheet's own
-    report by file name."""
+    ``{"applied": False, "moved": 0, "reason", "seconds"}``; ``unplaced`` names each part no
+    good place was found for, with the number of things its captions touch or nearly touch, and
+    ``nearer_to`` when they stand nearer to another part than to their own. For several sheets
+    the counts are summed and ``sheets`` holds each sheet's own report by file name."""
     from silkroute.core.cli import find_kicad_cli
     paths = [Path(p) for p in sch_paths]
     try:
