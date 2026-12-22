@@ -12,16 +12,41 @@ results `scratch/stall_diag_20260609/fr_matrix/matrix_results.json`), plus the
 DSN bisection earlier the same day. Boards route via
 `kicad_mcp.autorouter.autoroute()` (DSN export → augment → jar → SES import).
 
-## Which jar (since SR-2117, 2026-10-30)
+## Which jar (2.6.0 since #510, 2026-12-22; 2.5.0 since SR-2117)
 
-The backend routes with the **pinned Freerouting 2.5.0** —
+The backend routes with the **pinned Freerouting 2.6.0** —
 `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` installs it at
-`~/.local/opt/freerouting/` (SHA-256 checked); `FREEROUTING_JAR` overrides; the
-PCM's 2.2.4 is only the fallback. Router bench, 10 boards
+`~/.local/opt/freerouting/` (SHA-256 checked, Java 25); `FREEROUTING_JAR` overrides; the
+PCM's 2.2.4 is only the fallback. A 2.5.0 left beside it is never picked up.
+
+**What 2.6.0 changed (#510, `design/router_bench/2026-12-21-510-freerouting-2.6.0.md`):**
+- **The fanout stage no longer necks** a trace to 3/4, 3/5 or 1/2 of its class width
+  when automatic neck-down is off (upstream `b51633f0`). On 2.5.0 that left 0.15 mm
+  `track_width` errors under a 0.2 mm minimum (twin-T 12, Howland pump 5) and 42
+  off-class segments on four bench boards; 2.6.0 leaves none. It routes more
+  segments at the board minimum instead (the `neck_width_um` retry): read
+  `netclass_floor_check.below_floor`.
+- **It optimises a board the autorouter left incomplete; 2.5.0 skipped it.** One
+  optimiser pass on bga100 at 19 unrouted took 783 s, so a pass-capped run (the
+  SR-2700 memo) was as long as an uncapped one. On 2.6+ a run with a deadline or a
+  pass cap gets `--router.optimizer.timeout` (`fr_budget.optimizer_cap_s`: 10 % of
+  the job timeout, 30–120 s; `options={"optimizer_timeout_s": 0}` switches it off).
+  The capped stage restores Freerouting's best board and logs `COMPLETED
+  (optimizer stage timed out)`, which is not a self-stop. A time cap is
+  load-dependent at its edge: on a finished board the optimiser takes ~15 s and
+  never reaches it.
+- **More vias** (bench +18 %, toys `rail_ladder_2` 0→5, `rail_ladder_4` 0→4,
+  `which_edge` 2→4) and **slower autorouter passes on dense boards** (rp2040_min
+  hit the guard's 2400 s budget that 2.5.0 finished in ~1450 s).
+- `-mt` is deprecated (it still works; `--router.max_threads` is the new name). It is
+  kept because process guards match `-mt 1`.
+
+Router bench at the 2.5.0 switch, 10 boards
 (`design/router_bench/2026-10-30-2117-fr250.md`): 0 DRC errors on both, opens
 **10 (2.5.0) vs 18 (2.2.4)**, half the wall time, +20 % track. It routes the
 SR-2089 rip-in board 2.2.4 NPEs on, and `krt_then_fr` runs on it. 2.5.0 is
-deterministic per configuration — a re-run is not a second sample.
+deterministic per configuration — a re-run is not a second sample (2.6.0 too, up
+to the optimiser time cap above).
 **But "configuration" includes the box's pass-cap memo** (SR-2700,
 `fr_pass_cap.py`): a board routed before is launched capped, so its later
 stages get more time (rp2040_min: 12 vs 5 unconnected, SR-2796). Anything that

@@ -416,7 +416,7 @@ def test_bga100_second_route_stops_at_the_learned_pass(tmp_path, monkeypatch):
     from kicad_mcp.autorouter.orchestrator import autoroute
     be = FreeroutingJarBackend()
     ok, why = be.available()
-    if not ok or be.version != "2.5.0":
+    if not ok or be.version not in ("2.5.0", "2.6.0"):
         pytest.skip(why or f"measured on 2.5.0, not {be.version}")
     monkeypatch.setenv(fr_pass_cap.ENV, str(tmp_path / "memo.json"))
     pcb = _build(tmp_path, "bga100_stm32f103")
