@@ -69,6 +69,7 @@
       "tools": [
         "annotate_lcsc_part_numbers",
         "download_jlc_parts_snapshot",
+        "extract_characteristic_curves",
         "extract_electrical_characteristics",
         "find_alternates",
         "find_antennas",

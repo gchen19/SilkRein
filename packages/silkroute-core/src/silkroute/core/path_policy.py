@@ -113,6 +113,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
         "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
+        "curves_dir",  # per-MPN characteristic curves and check images (#593)
         "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read

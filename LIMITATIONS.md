@@ -3256,7 +3256,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Efficiency, thermal resistance and the like come only from a datasheet table
   (#591).** `class_vocabulary` lists them as `datasheet_fields`, and a constraint on
   one without `electrical_characteristics_dir` is refused. Efficiency is mostly
-  printed as a curve, which is not read (#593). A row whose `quantity` is unknown is
+  printed as a curve; `extract_characteristic_curves` reads those (#593), but triage
+  does not use them yet. A row whose `quantity` is unknown is
   skipped and named in `datasheet.problems`; any other fault still refuses its table.
   The extractor sends the pages of the electrical table only, so limits, thermal
   resistance and temperature ranges printed on another page are missing. Its prompt
@@ -3499,6 +3500,61 @@ electrical-characteristics pages; the calling agent fills in the rows and
   prints is kept as an alias only when it is longer than the one asked for. Another order
   code of the same part is therefore extracted, and paid for, again, unless you add the
   alias to the file. `save_electrical_characteristics` takes the aliases it is given.
+
+## Characteristic curves read from a datasheet (#593)
+
+`extract_characteristic_curves` reads plots that are drawn as lines into numbers
+(`kicad_mcp.curves/1`), without a model. `value_at` reads a value off a stored curve.
+
+- **Nothing uses the curves yet.** Triage, the loss of a regulator (#594) and the
+  comparison page (#597) do not read them. Curves are typical values: they never show
+  that a limit is met.
+- **Accuracy was checked on four plots.** On plots drawn from known data the error
+  stays under 0.5 points of efficiency, log axes and dashed curves included. On one
+  efficiency plot each of ADP2114, MCP16301, TPS62130 and LT3470, 65 points read by hand
+  before the extractor existed differ from it by 0.08 points on average and 0.70 at
+  most, on a stretch where 1 mA is worth half a point
+  (`kicad_mcp/tests/datasets/characteristic_curves_593.json`). The hand reading was
+  done by a model on rendered pages, not by a person. The rules were tuned on about
+  thirty datasheet pages of eight makers, these four among them, so a new layout can
+  still fail.
+- **A plot that is a picture is not read.** It is listed in `not_read` with its page and
+  caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
+  runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
+  page whose drawing is over the size limit. Pictures under 45 points a side are taken
+  for logos and not listed. A plot without a frame line on its left and lower side, or
+  with fewer than two numbers along one of them, is not noticed at all.
+- **Curves drawn as filled shapes are not read** (some TI plots draw each dash as a
+  small filled box). The warnings count the shapes, and the labels they belong to are
+  `missing`.
+- **A label told apart only by the colour of its letters is not matched** (Richtek's
+  plots, for one). All its curves are stored without a label and the labels are
+  `missing`. Two entries with the same colour and dash are treated the same way.
+- **`matched_by: "position"` can be wrong.** The label then only stands nearest to its
+  curve, clearly nearer than to the others. Each such match is named in `warnings`;
+  the check image shows whether it is right. Labels by letter with a key elsewhere
+  (`A: VIN = 2.4V`) are not resolved.
+- **A level curve can be lost in the grid.** One drawn in the grid's own colour, width
+  and dash, exactly on a gridline, looks like it. Its label is then `missing`; without a
+  label nothing says so. Where dashes or strokes of one look meet or cross, the curve
+  is left open there: it comes in pieces, or with a gap.
+- **Where a curve has no value.** Outside its ends, in a gap (it left the frame, or a
+  label covers it), where it goes straight up or down, and anywhere on a curve that
+  runs back along x. The spaces of a dashed line up to 12 points are drawn over.
+- **Conditions are as good as the words.** They come from the label, the plot's own
+  texts, its caption and the page's "unless otherwise noted" line, the nearer first.
+  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
+  `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
+  that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
+  for it. A condition stated elsewhere on the page is not found.
+- **Units in a symbol font are mended by rule.** A tick `10P` is 10 µ where the axis fits
+  only so; an axis in `PA`, `qC` or, for a resistance, `mW` is in µA, °C or mΩ. Every
+  mend is in `warnings`.
+- **Pages are found by the word "efficiency"** beside a figure's caption or axis, or by
+  `caption`. At most ten are read at a time, and the others named. A page whose text
+  has no usable characters needs `pages`.
+- **Every plot is `reviewed: false`** until a person changes the file. The check image
+  repeats its colours after ten curves.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 
