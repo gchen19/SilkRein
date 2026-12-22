@@ -18,9 +18,9 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd._util import _catalog_for
-from silkroute.schematic.authoring.sch_gd.signal_cap import (
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd._util import _catalog_for
+from silkrein.schematic.authoring.sch_gd.signal_cap import (
     net_has_sheet_driver,
     signal_path_caps,
 )
@@ -111,14 +111,14 @@ def test_plus_in_driven_by_the_filter_needs_no_flag():
 
 
 def test_the_motifs_decline_on_the_issue_spec():
-    from silkroute.schematic.authoring.sch.geometry import pin_world_position
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.decoupler import (
+    from silkrein.schematic.authoring.sch.geometry import pin_world_position
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.decoupler import (
         DecouplerPrimitive,
     )
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.opamp_noninverting import (
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.opamp_noninverting import (
         OpampNoninvertingPrimitive,
     )
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.primitive import (
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.primitive import (
         TemplateContext,
     )
     circuit, catalog = _circuit(_spec())

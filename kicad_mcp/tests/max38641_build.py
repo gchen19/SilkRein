@@ -257,7 +257,7 @@ def test_sense_vias_kelvin_taps_the_out_pin_to_the_output_plane(tmp_path):
     from kicad_mcp.authoring import build_project
     from kicad_mcp.analysis.pdn import _parse_pads
     from kicad_mcp import sexpr
-    import silkroute.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
 
     s = dict(spec())
     s["board"] = {"layers": 4, "fab_profile": "jlcpcb_4layer"}
@@ -306,7 +306,7 @@ def test_rotated_inductor_pad_escapes_switcher_keepout(tmp_path):
 
     s = dict(spec())
     s["board"] = {"layers": 4, "fab_profile": "jlcpcb_4layer"}
-    import silkroute.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
     lib = Path(_recipes_pkg.__file__).parent / "library" / "max38641.json"
     rec = json.loads(lib.read_text())
     res = build_project(s, tmp_path / "p", project_name="max38641",
@@ -358,7 +358,7 @@ def test_via_in_pad_fanout_flag_stamps_in_pad_vias(tmp_path):
     import re
 
     from kicad_mcp.authoring import build_project
-    import silkroute.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
 
     s = dict(spec())
     s["board"] = {"layers": 4, "fab_profile": "jlcpcb_4layer"}
@@ -406,7 +406,7 @@ def test_topology_best_of_finds_the_out_side_cluster(tmp_path):
     from kicad_mcp.authoring.recipes import (bind_recipe, library_recipe,
                                              score_layout_considerations)
     from kicad_mcp.authoring.recipes.place_best import place_best_by_topology
-    import silkroute.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes_pkg  # the library moved with it (SR-3091)
 
     s = dict(spec())
     rec = json.loads((Path(_recipes_pkg.__file__).parent / "library"

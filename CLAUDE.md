@@ -123,7 +123,7 @@ From there:
    board's minimum ring; `result["derived_rules"]` says what was derived and
    `not_held` which arms cannot hold it. Freerouting gets a pad's clearance
    override as a pin clearance class in its DSN (#489, `pad_clearance_dsn.py`;
-   `SILKROUTE_PAD_CLEARANCE_DSN=off` is the A/B switch). Records:
+   `SILKREIN_PAD_CLEARANCE_DSN=off` is the A/B switch). Records:
    `design/router_bench/2026-12-20-446-derived-rules.md`,
    `design/router_bench/2026-12-21-489-fr-pad-clearance.md`.
    **`engine=`**
@@ -142,7 +142,7 @@ From there:
    **Any registered router is an `engine=` too (SR-3283):** the built-in
    external specs `topola` (DSN/SES), `gridless` and `trouting`
    (`.kicad_pcb`), plus any declared in the JSON file named by
-   `$SILKROUTE_ROUTERS` (`autorouter/external.py`). They are found through
+   `$SILKREIN_ROUTERS` (`autorouter/external.py`). They are found through
    their env vars and are never downloaded; `router_backends` lists them;
    `router_bench.py --engines ext:<name>` benches them. **Trouting is a default
    `best` arm** — it won 3 of 10 bench boards with zero DRC errors
@@ -247,7 +247,7 @@ state instead of dumping whole-board listings.
   Known reds are deselected via `.github/ci_deselect.py` so GREEN means green
   (`GATE_TRAIN_NO_DESELECT=1` runs unscoped). A `/tmp` flock queues trains
   on one machine; back-to-back beats interleaved. A train re-execs itself
-  under `nice 10` (`SILKROUTE_NO_NICE=1` opts out).
+  under `nice 10` (`SILKREIN_NO_NICE=1` opts out).
   Don't edit product files while it runs (the scaffold/determinism tests
   spawn fresh interpreters off the live tree), and don't wrap it in
   `timeout`.
@@ -276,7 +276,7 @@ state instead of dumping whole-board listings.
   `kicad_mcp/.venv/bin/python .github/lint_ratchet.py --vs-base origin/main`.
 - **No new import across the package table — `.github/layer_ratchet.py`
   gates it in CI (SR-3085, epic SR-3084).** The tree is being split into
-  `silkroute-*` packages in layers (core < parts/analysis/route <
+  `silkrein-*` packages in layers (core < parts/analysis/route <
   schematic/layout/em/firmware/fab < authoring < server). `PACKAGE_RULES` in
   the script says which package each module belongs to; `ALLOWED` says which
   packages each may import. Today's crossings are the ceiling, counted per
@@ -287,8 +287,8 @@ state instead of dumping whole-board listings.
   `--which <module>` names a module's package:
   `kicad_mcp/.venv/bin/python .github/layer_ratchet.py --vs-base origin/main`.
 - **Versions follow `packages/VERSIONING.md` — `.github/version_ratchet.py`
-  gates it (SR-3086).** Every `silkroute-*` package under `packages/` has its own
-  version; the `silkroute` bundle is the release version, pins each package
+  gates it (SR-3086).** Every `silkrein-*` package under `packages/` has its own
+  version; the `silkrein` bundle is the release version, pins each package
   with `==`, and bumps whenever one does, by at least as much. `kicad-mcp`
   carries the release version. Bumps happen in a release PR, not in feature
   PRs. The repo is a uv workspace (root `pyproject.toml`, `uv.lock`): after

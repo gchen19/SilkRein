@@ -398,7 +398,7 @@ def test_track_and_pour_read_the_same_drop_along_the_overlap(tmp_path):
     """Done-when: equal drops along the overlap, on the field the heatmap
     draws — each end of every stretch of track on the pour against the grid
     node nearest it."""
-    from silkroute.analysis.analysis.pdn_plot import dc_drop_field
+    from silkrein.analysis.analysis.pdn_plot import dc_drop_field
 
     pads = [smd("A", -5, 5, 0.4, 0.4), smd("B", 45, 5, 0.4, 0.4)]
     pcb = write_board(tmp_path / "x.kicad_pcb", pads, [rect(0, 0, 40, 10)],

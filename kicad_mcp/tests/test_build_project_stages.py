@@ -294,7 +294,7 @@ def test_plan_sheets_reattaches_the_board_config_the_rebuild_dropped():
 
 def _single_sheet_pipeline(tmp_path, spec=None, **kw):
     """Run the stages up to the board emit on a single-sheet build."""
-    from silkroute.authoring.authoring import ground_pour_default
+    from silkrein.authoring.authoring import ground_pour_default
 
     from kicad_mcp.authoring.project_builder_recipes import _compile_layout_recipes
     from kicad_mcp.authoring.project_builder_stages import (

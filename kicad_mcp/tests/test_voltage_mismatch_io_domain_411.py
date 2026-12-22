@@ -8,7 +8,7 @@ as violations on correctly wired boards.
 from __future__ import annotations
 
 import pytest
-from silkroute.analysis.analysis.supply_domains import (
+from silkrein.analysis.analysis.supply_domains import (
     io_domains,
     tightest_assignment,
 )

@@ -44,7 +44,7 @@ script checks that (``identity``) before it trusts an arm.
   loop, so its C1 quad (U1 anchor pin -> C1.1 -> C1.2 -> nearest U1 GND pin) is
   scored as if it were — a synthetic loop, labelled so;
 * ``lmount`` — sum over the flipped IC's anchored companions of
-  ``silkroute.analysis.analysis.ac_pdn.mounting_loop_inductance(pin_to_cap,
+  ``silkrein.analysis.analysis.ac_pdn.mounting_loop_inductance(pin_to_cap,
   cap_to_gnd)`` (nH): pin-to-cap = anchor pin to the companion's ``face_pad``,
   cap-to-gnd = the companion's ground pad to the nearest IC pad on that ground
   net (the grader's ``on_layer`` return — the board is unrouted, so it has no
@@ -82,12 +82,12 @@ warnings.simplefilter("ignore")
 HERE = Path(__file__).resolve().parent.parent           # kicad_mcp/
 sys.path.insert(0, str(HERE))
 
-from silkroute.analysis.analysis.ac_pdn import mounting_loop_inductance  # noqa: E402
-from silkroute.core.constraints import Constraint, Constraints  # noqa: E402
-from silkroute.layout.authoring.pcb import enclosure_side_first as esf  # noqa: E402
-from silkroute.layout.authoring.pcb import placer_cascade as pc  # noqa: E402
-from silkroute.layout.authoring.pcb.back_side_settle import parts_as_placed  # noqa: E402
-from silkroute.layout.authoring.pcb.placer_anchor_geom import (  # noqa: E402
+from silkrein.analysis.analysis.ac_pdn import mounting_loop_inductance  # noqa: E402
+from silkrein.core.constraints import Constraint, Constraints  # noqa: E402
+from silkrein.layout.authoring.pcb import enclosure_side_first as esf  # noqa: E402
+from silkrein.layout.authoring.pcb import placer_cascade as pc  # noqa: E402
+from silkrein.layout.authoring.pcb.back_side_settle import parts_as_placed  # noqa: E402
+from silkrein.layout.authoring.pcb.placer_anchor_geom import (  # noqa: E402
     _is_ground_net,
     _relative_anchors,
 )
@@ -310,7 +310,7 @@ def emit(case, pl, out: Path) -> Path:
 
 def file_pads(pcb: Path) -> dict:
     """``(ref, pad) -> world centre`` read straight off the board file."""
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     out = {}
     for fp in sexpr.find_all(sexpr.load(pcb), "footprint"):
         ref = next(str(n[2]) for n in sexpr.find_all(fp, "property")
@@ -451,8 +451,8 @@ def em_board(case, pl, out: Path) -> Path:
 
 def em_route(pcb: Path) -> tuple[Path, dict]:
     """Freerouting (the ``autoroute`` tool's default engine), then a refill."""
-    from silkroute.core.cli import KiCadCli
-    from silkroute.server.tools.routing import autoroute
+    from silkrein.core.cli import KiCadCli
+    from silkrein.server.tools.routing import autoroute
     res = autoroute(str(pcb))
     routed = Path(res.get("pcb_out") or pcb.with_suffix(".routed.kicad_pcb"))
     fill = KiCadCli().refill_zones(routed)
@@ -464,7 +464,7 @@ def em_route(pcb: Path) -> tuple[Path, dict]:
 
 def _file_pad_geom(pcb: Path, ref: str, pad_no: str) -> dict:
     """World centre, size and layer of one pad, read off the board file."""
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     for fp in sexpr.find_all(sexpr.load(pcb), "footprint"):
         if next(str(n[2]) for n in sexpr.find_all(fp, "property")
                 if str(n[1]) == "Reference") != ref:
@@ -520,7 +520,7 @@ def em_solve(pcb: Path, sim_dir: Path, port_min_mm: float | None = None) -> dict
     ``port_min_mm`` floors the port width. The tps56a37 VIN pad is a custom
     comb pad that the catalog path emits as its 5 um anchor (#183), so the
     default port is that wide; the floor is the sensitivity check on it."""
-    from silkroute.em.openems.run_ports import simulate_ports
+    from silkrein.em.openems.run_ports import simulate_ports
     pin = _file_pad_geom(pcb, *EM_PIN)
     ref_layer = "In2.Cu" if pin["layer"] == "B.Cu" else "In1.Cu"
     narrow_x = pin["w_world_x"] <= pin["h_world_y"]

@@ -24,10 +24,10 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.schematic import schematic_inspect as SI
-from silkroute.schematic.authoring.sch import composition_report as CR
-from silkroute.schematic.authoring.sch import composition_sheet as CS
-from silkroute.schematic.authoring.sch.boundary_score import ViolationKind
+from silkrein.schematic import schematic_inspect as SI
+from silkrein.schematic.authoring.sch import composition_report as CR
+from silkrein.schematic.authoring.sch import composition_sheet as CS
+from silkrein.schematic.authoring.sch.boundary_score import ViolationKind
 
 _FONT = "(effects (font (size 1.27 1.27)))"
 
@@ -424,7 +424,7 @@ def test_a_wired_net_and_a_four_pin_net_are_not_examined(tmp_path):
 # ------------------------------------------------- report-only: the contract
 
 def test_no_composition_kind_is_a_scorer_kind_or_in_a_gate_set():
-    from silkroute.schematic.authoring.sch_gd.verification import legibility_floor
+    from silkrein.schematic.authoring.sch_gd.verification import legibility_floor
     kinds = set(CR.KINDS)
     assert len(kinds) == 5
     assert kinds.isdisjoint({k.value for k in ViolationKind})
@@ -439,7 +439,7 @@ def test_the_scorer_and_the_selector_never_import_the_reporter():
     the one build-path caller of the eyeball report turns the block off."""
     import inspect
 
-    from silkroute.authoring.authoring import authored_split_gate
+    from silkrein.authoring.authoring import authored_split_gate
     assert "composition=False" in inspect.getsource(authored_split_gate.label_collisions)
     from tests.util.product_tree import product_files
 
@@ -475,7 +475,7 @@ def test_the_block_rides_the_eyeball_report_and_moves_nothing(tmp_path):
 
 def test_diagnose_does_not_carry_the_block(tmp_path):
     """``corpus_render.diagnose`` is the floor's and the rescue ladder's lens."""
-    from silkroute.schematic.authoring.sch_gd.verification import corpus_render
+    from silkrein.schematic.authoring.sch_gd.verification import corpus_render
     sch = _pullup_sheet(wired=False).write(tmp_path)
     assert set(corpus_render.diagnose(sch, None)) == {"lex", "violations"}
 

@@ -30,8 +30,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring.pcb import back_side
-from silkroute.parts.authoring.pcb.footprint_registry import catalog_entry
+from silkrein.parts.authoring.pcb import back_side
+from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 from kicad_mcp import sexpr
 from kicad_mcp.analysis.pdn import _parse_graphic_polys, _parse_pads
@@ -404,7 +404,7 @@ def test_model_pad_boxes_are_the_files_pad_boxes_angle_included(tmp_path):
     Pad 8 is a trapezoid (``rect_delta 0 0.3``): both readers give the box that
     holds its wide side (SR-3531 item 2), so it is compared like the rest. Only
     the custom pad 10 is left out — its copper is its primitives."""
-    from silkroute.core.analysis.pdn_parse import pad_rect_of
+    from silkrein.core.analysis.pdn_parse import pad_rect_of
 
     from kicad_mcp.authoring.pcb.stitching import _circuit_pad_boxes
     rows = [(CHIRAL, rot) for rot in (0, 90, 180, 270)]

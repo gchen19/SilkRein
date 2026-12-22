@@ -1,6 +1,6 @@
 """SR-3503 — a pad's drill ``(offset …)`` and a trapezoid's ``rect_delta`` move copper.
 
-``silkroute.core.pad_rect`` placed a pad's ``(size w h)`` rectangle at the
+``silkrein.core.pad_rect`` placed a pad's ``(size w h)`` rectangle at the
 pad's ``(at …)``. Two pad forms that are not ``custom`` put copper elsewhere:
 
 * ``(drill 0.3 (offset 0.4 0))`` — or ``(drill (offset …))`` on an SMD pad —
@@ -10,7 +10,7 @@ pad's ``(at …)``. Two pad forms that are not ``custom`` put copper elsewhere:
   longer at each corner than ``(size …)`` says.
 
 The via pad guard (``recipes.hot_loop_drc._pad_short_filter``) and the audit
-(``pcb.via_pad_shorts.via_pad_shorts``) read ``silkroute.core.pad_copper``,
+(``pcb.via_pad_shorts.via_pad_shorts``) read ``silkrein.core.pad_copper``,
 which now centres the rectangle on the shape and reads a trapezoid as its four
 corners. The other pad-box readers take the offset too.
 
@@ -202,8 +202,8 @@ def _via(x: float, y: float, net_id: int = 1) -> str:
 
 def _copper(text: str) -> dict:
     """``{reference: PadCopper}`` of a one-pad-per-footprint board text."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_copper import iter_file_pad_copper
+    from silkrein.core import sexpr
+    from silkrein.core.pad_copper import iter_file_pad_copper
     out = {}
     for fp, _pad, copper in iter_file_pad_copper(sexpr.loads(text)):
         ref = next(str(c[2]).strip('"') for c in fp
@@ -234,7 +234,7 @@ def _flat(points) -> list[float]:
 def _old_gap(at, frot: float, kind: str, x: float, y: float) -> float:
     """The gap the reading before SR-3503 gave: ring edge to the ``(size w h)``
     rectangle centred on the pad's ``(at …)``."""
-    from silkroute.core.pad_rect import file_pad_rect
+    from silkrein.core.pad_rect import file_pad_rect
     rect = file_pad_rect((at[0], at[1], frot), (*_PAD_AT, frot), _PADS[kind][2])
     return rect.distance(x, y) - VIA_MM / 2
 
@@ -336,10 +336,10 @@ def test_a_pad_without_offset_or_delta_reads_as_before(pad):
     """No drill offset, no ``rect_delta``: the rectangle is the one at the
     pad's position and the distances are its own — bit for bit. A custom pad's
     primitives stay where SR-3462 put them."""
-    from silkroute.core import sexpr
-    from silkroute.core.copper_geometry import pad_primitive_shapes
-    from silkroute.core.pad_copper import iter_file_pad_copper
-    from silkroute.core.pad_rect import file_pad_rect, parse_at
+    from silkrein.core import sexpr
+    from silkrein.core.copper_geometry import pad_primitive_shapes
+    from silkrein.core.pad_copper import iter_file_pad_copper
+    from silkrein.core.pad_rect import file_pad_rect, parse_at
     fps = []
     for i, (side, frot) in enumerate(_CASES):
         body = pad.replace("{A}", _tok(frot)).replace(
@@ -375,8 +375,8 @@ def test_a_pad_without_offset_or_delta_reads_as_before(pad):
 
 
 def test_pad_shape_offset_reads_every_form_of_the_drill_node():
-    from silkroute.core import sexpr
-    from silkroute.core.pad_rect import pad_shape_offset
+    from silkrein.core import sexpr
+    from silkrein.core.pad_rect import pad_shape_offset
     for text, want in [
             ('(pad "1" smd rect (at 0 0) (size 1 1))', (0.0, 0.0)),
             ('(pad "1" thru_hole rect (at 0 0) (size 1 1) (drill 0.3))', (0.0, 0.0)),
@@ -599,7 +599,7 @@ def test_the_copper_layer_reader_and_pad_copper_place_a_custom_pads_primitives_a
     """``read_board_copper`` drew a custom pad's primitives round the pad's
     position while its anchor went to the offset shape centre. KiCad moves
     both (DRC-measured: ``custom_off`` in ``_MEASURED``)."""
-    from silkroute.core.copper_geometry import read_board_copper
+    from silkrein.core.copper_geometry import read_board_copper
     for side, frot in _CASES:
         at = (40.0, 60.0)
         pcb = tmp_path / "c.kicad_pcb"
@@ -623,8 +623,8 @@ def test_parsed_pads_carry_the_offset_and_pad_rect_of_applies_it(side, frot):
     """``pdn_parse``'s pad keeps ``world_at`` at the pad's position (the hole,
     where a net lands) and records the offset; ``pad_rect_of`` — the thermal
     extent, the antenna boxes, the openEMS port boxes — is the copper's box."""
-    from silkroute.core import sexpr
-    from silkroute.core.analysis.pdn_parse import _parse_pads, pad_rect_of
+    from silkrein.core import sexpr
+    from silkrein.core.analysis.pdn_parse import _parse_pads, pad_rect_of
     at = (40.0, 60.0)
     for kind in ("off_xy", "off_smd"):
         doc = sexpr.loads(_one_pad_board(kind, side, frot, at))
@@ -636,7 +636,7 @@ def test_parsed_pads_carry_the_offset_and_pad_rect_of_applies_it(side, frot):
         assert (rect.cx, rect.cy) == pytest.approx((copper.rect.cx, copper.rect.cy), abs=1e-9)
         assert rect.aabb() == pytest.approx(copper.rect.aabb(), abs=1e-9)
     # no offset: the same PadRect as before, to the bit
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.pad_rect import PadRect
     plain = (f'  (footprint "t:P" (layer "{side}.Cu") (at 40 60{_tok(frot)})\n'
              f'    (property "Reference" "Q1" (at 0 0) (layer "F.SilkS"))\n'
              f'    (pad "1" smd rect (at 1.2 0.3{_tok(frot)}) (size 0.6 1.6)'
@@ -653,8 +653,8 @@ def test_a_pad_shaped_object_without_the_field_reads_as_before():
     ``world_at``."""
     from types import SimpleNamespace
 
-    from silkroute.core.analysis.pdn_parse import pad_rect_of
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.analysis.pdn_parse import pad_rect_of
+    from silkrein.core.pad_rect import PadRect
     pad = SimpleNamespace(world_at=(3.0, 4.0), size_mm=(0.6, 1.6), rot_deg=90.0)
     assert pad_rect_of(pad) == PadRect(3.0, 4.0, 0.6, 1.6, 90.0)
 
@@ -662,9 +662,9 @@ def test_a_pad_shaped_object_without_the_field_reads_as_before():
 @pytest.mark.parametrize("side, frot", _CASES)
 def test_the_3d_hull_the_silk_audit_and_the_ground_truth_polygon_follow_the_copper(
         tmp_path, side, frot):
-    from silkroute.core import sexpr
-    from silkroute.layout.authoring.pcb.orientation_audit import _read_parts
-    from silkroute.parts.threed.heights import iter_pcb_footprints
+    from silkrein.core import sexpr
+    from silkrein.layout.authoring.pcb.orientation_audit import _read_parts
+    from silkrein.parts.threed.heights import iter_pcb_footprints
 
     from kicad_mcp.authoring.recipes.ground_truth_runner import pad_world_poly, parse_pcb
     at = (40.0, 60.0)
@@ -690,7 +690,7 @@ def test_the_3d_hull_the_silk_audit_and_the_ground_truth_polygon_follow_the_copp
 
 
 def test_the_stub_generators_ic_pad_box_follows_an_smd_pads_offset(tmp_path):
-    from silkroute.layout.authoring.recipes.hot_loop_stubs import _ic_pad_geometry
+    from silkrein.layout.authoring.recipes.hot_loop_stubs import _ic_pad_geometry
     for side, frot in (("F", 0), ("F", 90), ("F", 45)):
         text = _one_pad_board("off_smd", side, frot)
         pcb = tmp_path / "s.kicad_pcb"
@@ -708,5 +708,5 @@ def test_the_guard_and_audit_iterate_pad_copper_and_the_obstacle_box_is_pad_rect
                       ("authoring/pcb/via_pad_shorts.py", "iter_file_pad_copper"),
                       ("authoring/recipes/hot_loop_escape.py", "pad_rect_of(pad)")):
         (path,) = [p for r, p in files.items()
-                   if str(r).endswith(rel) and "silkroute" in str(p)]
+                   if str(r).endswith(rel) and "silkrein" in str(p)]
         assert want in path.read_text(), rel

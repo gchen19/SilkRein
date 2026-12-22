@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.parts.datasheets.__main__
-"""Moved to ``silkroute.parts.datasheets.__main__`` (SR-3092, epic SR-3084).
+# silkrein: alias of silkrein.parts.datasheets.__main__
+"""Moved to ``silkrein.parts.datasheets.__main__`` (SR-3092, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -8,7 +8,7 @@ runs the moved module's ``main``.
 """
 import sys
 
-from silkroute.parts.datasheets import __main__ as _impl
+from silkrein.parts.datasheets import __main__ as _impl
 
 if __name__ == "__main__":
     sys.exit(_impl.main())

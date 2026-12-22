@@ -28,18 +28,18 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.simulation import materialize_netlist
-from silkroute.core.schematic import (
+from silkrein.analysis.simulation import materialize_netlist
+from silkrein.core.schematic import (
     origin_record_path,
     origin_schematic,
     parity_schematic,
     record_origin_schematic,
     schematic_candidates,
 )
-from silkroute.fab.manufacturing import _resolve_project, export_fab_package
-from silkroute.firmware.firmware.pin_map import export_pin_map, root_schematic
-from silkroute.server.mcp_app import _resolve_sch_pcb
-from silkroute.server.tools.routing import _record_origin
+from silkrein.fab.manufacturing import _resolve_project, export_fab_package
+from silkrein.firmware.firmware.pin_map import export_pin_map, root_schematic
+from silkrein.server.mcp_app import _resolve_sch_pcb
+from silkrein.server.tools.routing import _record_origin
 
 from kicad_mcp.authoring.project_builder import build_project
 from tests.test_routed_board_origin_schematic_161 import _as_routed, _spec
@@ -216,8 +216,8 @@ def test_fab_parity_on_a_routed_board_sees_a_mismatch(built, routed, tmp_path):
     """The control for ``parity_checked``: kicad-cli given no same-stem sheet
     prints "Failed to fetch schematic netlist" and reports 0 parity issues. With
     the origin staged, a board whose J2 was renamed J9 is caught."""
-    from silkroute.core.cli import KiCadCli
-    from silkroute.fab.fab_drc import board_drc_record
+    from silkrein.core.cli import KiCadCli
+    from silkrein.fab.fab_drc import board_drc_record
     text = routed.read_text()
     assert text.count('(property "Reference" "J2"') == 1
     routed.write_text(text.replace('(property "Reference" "J2"', '(property "Reference" "J9"'))
@@ -232,7 +232,7 @@ def test_fab_parity_on_a_routed_board_sees_a_mismatch(built, routed, tmp_path):
 def test_autoroute_to_a_custom_out_pcb_end_to_end(built, tmp_path):
     """The real tool: Freerouting writes ``custom/v2.kicad_pcb``, and the board
     it leaves reads its schematic with no argument passed."""
-    from silkroute.server.tools.routing import autoroute
+    from silkrein.server.tools.routing import autoroute
     src = tmp_path / "node.kicad_pcb"
     for ext in (".kicad_pcb", ".kicad_pro", ".kicad_sch"):
         shutil.copy(built.with_suffix(ext), src.with_suffix(ext))

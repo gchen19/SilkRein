@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import product_tree  # noqa: E402  (sibling script: where product code lives)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# Product code is the legacy package and every packages/*/src/silkroute/* root
+# Product code is the legacy package and every packages/*/src/silkrein/* root
 # (SR-3087): a file that moves into a package stays measured, and its move is the
 # "code that moved" case below.
 PATHSPECS = product_tree.PATHSPECS

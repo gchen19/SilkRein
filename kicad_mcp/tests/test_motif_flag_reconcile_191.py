@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from silkroute.schematic.authoring.sch_gd.ir import PowerSym
-from silkroute.schematic.authoring.sch_gd.motif_flag_reconcile import (
+from silkrein.schematic.authoring.sch_gd.ir import PowerSym
+from silkrein.schematic.authoring.sch_gd.motif_flag_reconcile import (
     PWR_FLAG,
     driven_nets,
     reconcile_motif_flags,

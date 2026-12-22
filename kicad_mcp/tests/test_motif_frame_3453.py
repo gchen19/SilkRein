@@ -14,22 +14,22 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch import boundary_score as bs
-from silkroute.schematic.authoring.sch import cross_cluster as cc
-from silkroute.schematic.authoring.sch.boundary_score_escalate import _wire_endpoints
-from silkroute.schematic.authoring.sch.obstacle_pool import Kind
-from silkroute.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
-from silkroute.schematic.authoring.sch_gd import motif_cost, scoring
-from silkroute.schematic.authoring.sch_gd.serialize import serialize, serialize_to_file
-from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch import boundary_score as bs
+from silkrein.schematic.authoring.sch import cross_cluster as cc
+from silkrein.schematic.authoring.sch.boundary_score_escalate import _wire_endpoints
+from silkrein.schematic.authoring.sch.obstacle_pool import Kind
+from silkrein.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
+from silkrein.schematic.authoring.sch_gd import motif_cost, scoring
+from silkrein.schematic.authoring.sch_gd.serialize import serialize, serialize_to_file
+from silkrein.schematic.authoring.sch_gd.verification.golden import load_spec
 
 
 @pytest.fixture(scope="module")
 def crystal():
     """The corpus crystal fixture, run through the real pipeline: the
     oscillator motif engages and draws its runs on ``XTAL:U1``."""
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = load_spec("crystal_load_caps")
     return _run_once(spec), spec
 

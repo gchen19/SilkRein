@@ -8,13 +8,13 @@ from __future__ import annotations
 import copy
 
 import pytest
-from silkroute.parts.footprints.alternates import (
+from silkrein.parts.footprints.alternates import (
     classify,
     compare_footprint,
     find_alternates,
     pin_role,
 )
-from silkroute.parts.footprints.triage import triage_parts
+from silkrein.parts.footprints.triage import triage_parts
 
 LDO_PINS = [
     {"number": "1", "name": "VIN", "function": "power_in"},
@@ -248,7 +248,7 @@ def test_triage_parts_classifies_its_candidates_for_an_out_of_stock_part():
 
 
 def test_the_mcp_tool_is_registered_and_passes_through():
-    from silkroute.server.tools import parts as tools
+    from silkrein.server.tools import parts as tools
 
     res = tools.find_alternates(ORIGINAL, [_ldo("GOOD-33", pins=LDO_PINS)])
     assert res["alternates"][0]["class"] == "drop_in"

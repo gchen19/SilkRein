@@ -132,7 +132,7 @@ def ds_tips(sym, at) -> tuple[dict, tuple]:
 def vendor_tips(lib_id: str, table: list[dict], at, ep_number: dict) -> tuple[dict, tuple]:
     """Sheet tips of a stock / vendor symbol's pins, named by the PIN TABLE (by
     number: the vendor's own names may differ, e.g. GND for PGND), + bbox."""
-    from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
     cat = SymbolCatalog()
     cat.ensure(lib_id)
@@ -186,7 +186,7 @@ def rail_nets(spec: dict) -> list[str]:
     get the straight runs and the two-pin nets route round them). A two-pin net
     the router would wire anyway still gets one: a rail leaves each pin outward,
     where the router may enter a pin along its own line."""
-    from silkroute.schematic.authoring.sch.power_symbols import power_symbol_for
+    from silkrein.schematic.authoring.sch.power_symbols import power_symbol_for
     nets = [n for n in spec["nets"]
             if len(n["nodes"]) >= 2 and not power_symbol_for(n["name"])]
     return [n["name"] for n in sorted(nets, key=lambda n: -len(n["nodes"]))]
@@ -224,7 +224,7 @@ def run_part(part: str, ds_dir: Path, build_dir: Path, *, rails: bool = False,
         {"template": tmpl, "mapping": mapping}, indent=1, default=list) + "\n")
     res["mapping"] = mapping
 
-    from silkroute.core.render_dir import category_render_dir
+    from silkrein.core.render_dir import category_render_dir
     out_dir = Path(category_render_dir("schematic", LABEL))
     out_dir.mkdir(parents=True, exist_ok=True)
     crop = out_dir / f"{part}_datasheet_figure.png"

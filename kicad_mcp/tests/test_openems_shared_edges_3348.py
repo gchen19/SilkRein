@@ -162,7 +162,7 @@ def test_the_solar_corridor_rig_keeps_its_pour_edge_on_its_line(monkeypatch):
     assert _rig_off_line(prep["model"].csx, "xy") == []
     assert prep["mesh_summary"]["relanded_lines"]["y"] >= 1
 
-    from silkroute.em.openems import mesh
+    from silkrein.em.openems import mesh
     monkeypatch.setattr(mesh, "reland_lines", lambda *a, **kw: 0)
     prep = _solar_prep()          # held: the FDTD's dealloc frees its CSX
     off = _rig_off_line(prep["model"].csx, "xy")
@@ -197,7 +197,7 @@ def test_the_via_transition_stack_keeps_its_copper_faces_on_their_lines(monkeypa
     assert {zz for pair in p["model"].layer_z_mm.values() for zz in pair} <= z
     assert [t for t in _rig_off_line(p["model"].csx) if t[0].startswith("metal")] == []
 
-    from silkroute.em.openems import mesh
+    from silkrein.em.openems import mesh
     monkeypatch.setattr(mesh, "reland_lines", lambda *a, **kw: 0)
     p = prep()                    # held: the FDTD's dealloc frees its CSX
     assert [t for t in _rig_off_line(p["model"].csx) if t[1] == "z"]
@@ -217,7 +217,7 @@ def test_the_1575at43_chip_rig_excites_its_whole_feed(captured_rigs, monkeypatch
 
     assert _rig_off_line(rig(), "xy") == []
 
-    from silkroute.em.openems import export_geometry
+    from silkrein.em.openems import export_geometry
     monkeypatch.setattr(export_geometry, "_snap_to_edges", lambda values, edges: list(values))
     off = _rig_off_line(rig(), "xy")
     assert [t[:2] for t in off] == [("port_excite_1", "x")], off

@@ -49,7 +49,7 @@ def cfl_dt_s(lines: dict) -> float:
 
 def _mesh_once(model, *, res: float, min_gap, legacy: bool) -> dict:
     from kicad_mcp.openems.mesh import build_general_mesh
-    from silkroute.em.openems.mesh_edges import edges_off_line
+    from silkrein.em.openems.mesh_edges import edges_off_line
 
     grid = model.csx.GetGrid()
     for ax in "xyz":
@@ -172,7 +172,7 @@ def probe_fixture(which: str, *, legacy: bool) -> dict:
     edge against the finished mesh."""
     from kicad_mcp.openems import mesh as mesh_mod
     from kicad_mcp.openems import run_ports as rp
-    from silkroute.em.openems.mesh_edges import edges_off_line
+    from silkrein.em.openems.mesh_edges import edges_off_line
 
     if which == "bandpass":
         exp = json.loads((EX / "expected_edge_coupled_bandpass.json").read_text())

@@ -41,7 +41,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.core.arc_geometry import arc_circle, plotted_arc_circle
+from silkrein.core.arc_geometry import arc_circle, plotted_arc_circle
 
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report

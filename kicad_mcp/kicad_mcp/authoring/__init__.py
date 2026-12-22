@@ -1,4 +1,4 @@
-"""Moved to ``silkroute.authoring.authoring`` (SR-3092, epic SR-3084).
+"""Moved to ``silkrein.authoring.authoring`` (SR-3092, epic SR-3084).
 
 Every module in this directory is now an alias of its moved file. This
 package stays a real one, so ``kicad_mcp.authoring.<module>`` keeps resolving
@@ -14,10 +14,10 @@ same to the moved package, so code that reads the name there sees it.
 # import bind the functions.
 import kicad_mcp.authoring.circuit_to_spec  # isort: skip  (must precede the star import)
 import kicad_mcp.authoring.panelize  # isort: skip  (must precede the star import)
-from silkroute.authoring.authoring import *
-from silkroute.authoring.authoring import __all__
+from silkrein.authoring.authoring import *
+from silkrein.authoring.authoring import __all__
 
-from silkroute.authoring import authoring as _impl
+from silkrein.authoring import authoring as _impl
 
 # The old package also defined names outside ``__all__`` and bound its loaded
 # submodules as attributes; bind every one the moved package has, except the
@@ -33,4 +33,4 @@ from kicad_mcp import _mirror_package  # noqa: E402
 
 # Setting or deleting a name here (a monkeypatch) does the same to the moved
 # package, so code that reads the name there sees it.
-_mirror_package(__name__, "silkroute.authoring.authoring")
+_mirror_package(__name__, "silkrein.authoring.authoring")

@@ -26,9 +26,9 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.core.analysis.tline import layer_geometry
-from silkroute.core.authoring.board_spec_mask import analysis_stack
-from silkroute.core.authoring.diff_pair_held import pair_floors, solve_pair
+from silkrein.core.analysis.tline import layer_geometry
+from silkrein.core.authoring.board_spec_mask import analysis_stack
+from silkrein.core.authoring.diff_pair_held import pair_floors, solve_pair
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.board_spec_parse import parse_board_spec

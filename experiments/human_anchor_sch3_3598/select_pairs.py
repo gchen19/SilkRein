@@ -78,7 +78,7 @@ def same_text_cover(sheet, op) -> bool:
     labels, so the draw skips them like an eyeball rejection."""
     if op["op"] != "add_label":
         return False
-    from silkroute.schematic.authoring.sch.label_geometry import (
+    from silkrein.schematic.authoring.sch.label_geometry import (
         LABEL_CONNECTION_PAD_MM,
         bboxes_for_label_rotations,
     )
@@ -94,7 +94,7 @@ def same_text_cover(sheet, op) -> bool:
 
 
 def floor_tiers() -> dict:
-    from silkroute.schematic.authoring.sch_gd.verification.legibility_floor import (
+    from silkrein.schematic.authoring.sch_gd.verification.legibility_floor import (
         KIND_TIER,
         LEGIBILITY_KINDS,
     )

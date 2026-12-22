@@ -62,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo-root", default=None,
-                    help="SilkRoute checkout root (default: inferred from this file)")
+                    help="SilkRein checkout root (default: inferred from this file)")
     ap.add_argument("--expect", default=None,
                     help="additionally require this exact version string "
                          "(the submodule's own VERSION is always required)")
