@@ -645,7 +645,7 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
     if chosen is None:
         # Tier-clean or unmeasurable — the ladder never runs, the result is
         # COMPLETE, so it caches even on a metered call.
-        if key is not None:
+        if key is not None and not build_deadline.cut_short():     # #619: nor a cut pick's
             _RESCUE_COMBO_CACHE[key] = combo
         return combo, res
     cur = tier_lex(counts)
@@ -698,7 +698,8 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
     # unbudgeted caller (the registry's own memo rule). The early return
     # above stays cached even when metered — a tier-clean/unmeasurable result
     # is complete, the ladder never ran.
-    if key is not None and not truncated:     # #498: unmetered truncation is the deadline
+    # #498: unmetered truncation is the deadline; #619: the pick itself was cut short
+    if key is not None and not truncated and not build_deadline.cut_short():
         _RESCUE_COMBO_CACHE[key] = chosen[0]
     if diag is not None and chosen[0] != combo:
         # Rebuild the engaged combo under the caller's diag so the recorded

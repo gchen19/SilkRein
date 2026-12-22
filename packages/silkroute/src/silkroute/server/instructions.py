@@ -24,7 +24,8 @@ SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
 reasons in a result, not only its ok flag.""", ()),
     ("Order of work. After any change, repeat from the check:", (
         """Build: `build_project` writes the schematic and the board from a JSON spec. It can \
-take many minutes; `build_status` says what a running build is doing.""",
+take many minutes; `build_status` says what a running build is doing. `stop_build` makes \
+it finish with the best sheet so far.""",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
 legibility. "not_assessed" means nothing was checked; it is not a pass.""",
         """Look: `render_schematic`, then open the image and look at it. A clean ERC does \

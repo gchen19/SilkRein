@@ -35,6 +35,8 @@ CODES: dict[str, str] = {
     "sheet_plan": "the sheets cannot be planned as the spec asks",
     "motif_not_applicable": "a declared motif cannot be formed by its "
                             "cluster's parts",
+    "stopped_on_request": "the build was asked to stop before its search had "
+                          "a schematic to write",
 }
 
 

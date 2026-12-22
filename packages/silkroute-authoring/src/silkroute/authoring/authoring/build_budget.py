@@ -20,6 +20,10 @@ is read between candidate builds and changes nothing until it has passed. ``None
 take is the caller's decision, and :mod:`silkroute.core.build_status` is how a caller
 sees what a running one is doing. The board-first write does not need a budget: the MCP
 tool asks for it on every first build (``board_first``).
+
+A build on record (:mod:`~silkroute.core.build_status`) can also be asked to stop
+(:mod:`~silkroute.core.build_stop`, #619). The schematic search ends at the same checks,
+budget or no budget, and the result says so in ``stopped_on_request``.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 
-from silkroute.core import build_status
+from silkroute.core import build_status, build_stop
 from silkroute.schematic.authoring.sch_gd import build_deadline
 
 #: The share of the budget the schematic stage may use when the board-first write was
@@ -92,8 +96,10 @@ def check(seconds) -> float | None:
 
 @contextmanager
 def search_deadline(scope: BudgetScope) -> Iterator[None]:
-    """The schematic stage, under the scope's deadline (none without a budget)."""
-    with build_deadline.deadline(scope.search_seconds()) as d:
+    """The schematic stage, under the scope's deadline (none without a budget) and, for a
+    build on record, a caller's request to stop."""
+    asked = build_stop.asked if build_status.open_record() is not None else None
+    with build_deadline.deadline(scope.search_seconds(), asked) as d:
         scope.deadline = d
         yield
 
@@ -141,8 +147,35 @@ def naming_files_left(scope: BudgetScope, rules) -> Iterator[None]:
 
 
 def stamp(scope: BudgetScope, result: dict) -> dict:
-    """``result`` with its ``build_budget`` block and warnings (unchanged without a budget)."""
-    if scope.seconds is None or not isinstance(result, dict):
+    """``result`` with its ``build_budget`` and ``stopped_on_request`` blocks and their
+    warnings (unchanged without a budget and a request)."""
+    if not isinstance(result, dict):
+        return result
+    return _stamp_budget(scope, _stamp_request(scope, result))
+
+
+def _stamp_request(scope: BudgetScope, result: dict) -> dict:
+    """#619: what a request to stop did. ``search_cut_short`` is false for one that came
+    when no search was left to stop: that build is a complete one."""
+    if not build_stop.asked():
+        return result
+    d, stop = scope.deadline, build_status.open_record().data["stop"]
+    cut = d is not None and d.why == build_deadline.REQUESTED
+    block = {"stage": stop["requested_in_stage"], "best_at_request": stop["best_at_request"],
+             "search_cut_short": cut, "stopped": list(d.stopped) if cut else [],
+             "seconds_from_request": build_stop.seconds_since()}
+    said = (f"the schematic search was stopped on request in {block['stage']} (ended: "
+            f"{', '.join(block['stopped'])}). The sheet is the best found so far, not the "
+            "best of a full search; build again without a stop for that."
+            if cut else
+            "a stop was requested, but no schematic search was left to cut short: this is "
+            "the complete build.")
+    return {**result, "stopped_on_request": block,
+            "warnings": [*(result.get("warnings") or []), said]}
+
+
+def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
+    if scope.seconds is None:
         return result
     elapsed = round(_clock() - scope.start, 1)
     dl = build_deadline.report(scope.deadline) or {}
@@ -152,7 +185,7 @@ def stamp(scope: BudgetScope, result: dict) -> dict:
              "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
              "board_first": scope.board_first}
     warnings = list(result.get("warnings") or [])
-    if block["search_cut_short"]:
+    if block["search_cut_short"] and scope.deadline.why == build_deadline.DEADLINE:
         warnings.append(
             f"build_budget_seconds={scope.seconds:g}: the schematic search was cut short "
             f"at its deadline ({block['search_deadline_seconds']:g} s; stopped: "
