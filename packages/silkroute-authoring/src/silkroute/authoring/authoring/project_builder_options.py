@@ -234,8 +234,9 @@ class _BuildOptions:
     replace the sheet only when that drawing carries at least
     ``authored_split_gate.LABEL_COLLISION_THRESHOLD`` label collisions, otherwise
     the author's sheet ships whole. ``auto_split["density"]`` reports ``{signal,
-    lens, threshold, probe_seconds, sheets: {name: {label_collisions, kinds,
-    decision, planner_pages}}}`` (absent when the gate had nothing to rule on: a
+    lens, threshold, probe_seconds, schematic_reuse, sheets: {name:
+    {label_collisions, kinds, decision, planner_pages}}}``
+    (absent when the gate had nothing to rule on: a
     flat or single-sheet spec, or no proposed split). ``auto_split="force"``
     applies the planner's pages without the measurement. Measurements and the
     judge tally: :mod:`.authored_split_gate`.

@@ -123,6 +123,11 @@ WARM_SWEEPS: tuple[str, ...] = (
 SOLO_SWEEP = ("tests/test_solar_charger_regression.py"
               "::test_solar_charger_hier_sch_gd_netlist_matches_spec")
 
+# Tests that hold a build to a wall-clock budget (#567). In the ``files`` job three
+# other heavy builds share the runner's four cores, and a 100 s budget that takes
+# 71-80 s alone took 133 s there (run 50949352341). One worker, nothing beside it.
+WALL_CLOCK = ("tests/test_build_budget_498.py",)
+
 # Single tests estimated past BUDGET_MIN on a hosted runner. No split of a lane
 # can fit one, so every hosted lane deselects them; each needs to be made
 # cheaper (or split into tests) before it can run here. Old-box medians over
@@ -169,12 +174,16 @@ LANES: dict[str, Lane] = {
     # The per-PR suite (ci.yml): pyproject's default markers. ~24,500 tests,
     # ~62 test-hours on 4-vCPU hosted runners (2026-12-10). Single tests run
     # up to ~50 min, so whole files cannot be balanced: tests are packed by
-    # measured time and --dist=load spreads them over the job's workers.
+    # measured time and --dist=load spreads them over the job's workers. A
+    # module fixture is therefore built once per worker that gets one of its
+    # tests, up to 27 times: a corpus fixture must build only the case a test
+    # reads (tests/_lazy_cases.py). Doing that for the three costliest files cut
+    # the run from 37 worker-hours to an estimated 27, so 20 jobs became 14 (#306).
     "default": Lane(
         markers=default_markers(),
         needs=("freerouting",),
         deselect=tuple(HOSTED_SLOW),
-        shards=(Shard("default", REMAINDER, parts=20, dist="load", balance=True),),
+        shards=(Shard("default", REMAINDER, parts=14, dist="load", balance=True),),
     ),
     # Nightly: the per-PR tier's tests that take over an hour on a hosted runner.
     "hosted-slow": Lane(
@@ -204,6 +213,7 @@ LANES: dict[str, Lane] = {
         deselect=tuple(OVER_CAP),
         shards=(
             Shard("solo-sweep", (SOLO_SWEEP,), workers="1"),
+            Shard("wall-clock", WALL_CLOCK, workers="1"),
             Shard("sweeps", ("tests/test_sch_gd_registry.py",
                              "tests/test_netlist_equivalence.py",
                              "tests/test_golden_harness.py",

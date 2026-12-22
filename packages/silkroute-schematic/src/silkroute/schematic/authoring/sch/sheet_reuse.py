@@ -279,6 +279,33 @@ def _storable(result: dict) -> dict | None:
     return back if back == _listed(result) else None
 
 
+def carry_runs(src: Path | str, dst: Path | str, sheets=None) -> list[str]:
+    """Copy the recorded RUNS (combo per run key) of every sheet recorded in directory
+    ``src`` — or of ``sheets`` only — into ``dst``'s records; the sheets carried.
+
+    #456: a sheet laid out in a scratch directory (``authored_split_gate``'s probe) is
+    the same pipeline run as the shipped one, so its recorded combo rebuilds it without
+    a search. The file entry stays behind: it describes a file in ``src``, so a carried
+    sheet is ``pinned`` at most, never ``kept``, and no hand edit travels with it."""
+    src, dst = Path(src), Path(dst)
+    carried = []
+    for rec in sorted(src.glob(f"*{SUFFIX}")):
+        name = rec.name[:-len(SUFFIX)]
+        runs = (_load(rec).get("runs") or {}) if sheets is None or name in sheets else {}
+        if not runs:
+            continue
+        have = _load(dst / rec.name)
+        merged = {**(have.get("runs") or {}), **runs}
+        for stale in list(merged)[:max(0, len(merged) - MAX_RUNS)]:
+            del merged[stale]
+        with contextlib.suppress(OSError):    # a cache that cannot be written is no cache
+            dst.mkdir(parents=True, exist_ok=True)
+            (dst / rec.name).write_text(
+                json.dumps({**have, "schema": SCHEMA, "runs": merged}, indent=1) + "\n")
+            carried.append(name)
+    return carried
+
+
 class Session:
     """One bridge call's view of the sheet's record."""
 
