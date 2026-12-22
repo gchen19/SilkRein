@@ -1599,7 +1599,7 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C5"
-			(at 147.3200 105.3620 90)
+			(at 147.3200 90.2180 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1uF"

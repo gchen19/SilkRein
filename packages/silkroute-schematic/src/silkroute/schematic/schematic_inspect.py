@@ -191,6 +191,14 @@ def _lens_kwargs(lens: str, *, detect_net_merge: bool,
           "detect_annotation_stack": detect_annotation_stack}
     if lens == "eyeball":
         kw.update(EYEBALL_SCORE_KWARGS)
+    else:
+        # #443: a foreign body / caption / net name in an IC's pin-name strip
+        # (``pin_label_strip.py``, SOFT) — reported in THIS lens only. Not in
+        # ``EYEBALL_SCORE_KWARGS``: that is ``corpus_render.diagnose``'s ink frame,
+        # which selection-stage guards read with their SOFT tier held
+        # (``lever_wire_first.shipped_not_worse`` via ``ship_guard.shipped_ink_lex``),
+        # so a kind there would be a selection input. ``one_global_label`` pins it OFF.
+        kw["detect_pin_label_strip"] = True
     return kw
 
 

@@ -830,12 +830,12 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "Rpd"
-			(at 134.8260 113.0300 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 126.7940 115.5700 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "10k"
-			(at 134.8260 118.1100 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 121.7140 115.5700 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
 			(at 130.8100 115.5700 0)

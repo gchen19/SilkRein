@@ -662,7 +662,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # one label_on_connector_strip SOFT. Declared trade, eyeballed; SR-2822.
     "adp5052": (5, 21),  # SR-2368: (7, 21) -> (4, 21), scored on the shipped sheet
     "ams1117": (0, 2),  # SR-2104: -1 cosmetic, zero-length port-label stub no longer drawn
-    "back_to_back_fet": (0, 7),
+    "back_to_back_fet": (0, 5),  # #443: (0, 7) -> (0, 5), the strip caption repair
     "bias_string": (0, 1),  # SR-2368: (0, 1) -> (0, 1), scored on the shipped sheet
     "bjt_current_mirror": (0, 1),  # SR-1742: -2 cosmetic, fields drawn beside their part
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
@@ -794,7 +794,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "lt8640": (3, 8),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
-    "lt8640s": (3, 9),
+    "lt8640s": (3, 7),  # #443: (3, 9) -> (3, 7), the strip caption repair
     "ltm4644": (84, 11),
     "max38641": (1, 2),  # SR-3245: (2, 6) -> (1, 2), the wire-first rescue wires SW
     # SR-2840: soft 8 -> 2, read through the own-pin-tip reader lens (same sheet)
@@ -907,13 +907,15 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2461: PMB_DATA back at U1 pin 4, SMB_ALERT off ADDR0, ADDR1 flipped (was (3, 23))
     # SR-3441: (2, 19) -> (1, 14), the side comb's rich plan wires BOOT, AVIN, COMP,
     # FB, PMB_CLK, PMB_DATA and RT.
-    "tps546c23": (1, 14),
+    # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
+    "tps546c23": (1, 13),
     "tps546c25": (9, 23),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
-    "tps56a37": (2, 12),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
+    # #443: (2, 12) -> (2, 11), the strip caption repair.
+    "tps56a37": (2, 11),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was
@@ -953,7 +955,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # is no longer under C2.
     # SR-2840: soft 9 -> 2, read through the own-pin-tip reader lens (same sheet)
     # SR-3292: trunk pass, blind-judged 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
-    "tps61235": (3, 7),
+    "tps61235": (3, 6),  # #443: (3, 7) -> (3, 6), the strip caption repair
     # SR-2368: (5, 27) -> (6, 21), scored on the shipped sheet. SR-2375: (6, 21) ->
     # (7, 21): the LX2 run whose half-grid channel touches a foreign pin on one
     # rounding is refused, and the detour that replaces it costs one SOFT.

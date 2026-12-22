@@ -334,6 +334,11 @@ def score_schematic(
     # wire across a small part's lead is HARD ``wire_through_lead``
     # (wire_through_lead.py). None follows ``wire_through_lead.IN_SHIP_FRAMES``
     # (OFF); the eyeball lens passes True.
+    detect_pin_label_strip: bool = False,  # #443: a foreign body / caption / net
+    # name in an IC's pin-name strip is ``pin_label_strip_intrusion``
+    # (pin_label_strip.py). OFF here, so no scorer call inside emission moves; the
+    # reader lenses pass True, and the selector's ``_serialized_lex`` passes
+    # ``pin_label_strip.IN_SELECTION`` (OFF).
     detect_wire_through_text: bool | None = None,  # SR-3292: None follows
     # ``wire_through_text.IN_EVERY_FRAME`` (one rule for every frame).
     detect_label_struck_by_own_wire: bool = False,  # SR-2177 REPORTER: a label whose
@@ -506,6 +511,10 @@ def score_schematic(
         frame_through_body=detect_frame_through_body,
         wire_along_own_pin=detect_wire_along_own_pin,
         wire_through_lead=detect_wire_through_lead))
+    if detect_pin_label_strip:
+        from .pin_label_strip import detect_strip_intrusions
+        for v in detect_strip_intrusions(pool):
+            score.append(v)
     if detect_split_wire_crossings:
         from .split_crossing import detect_split_wire_crossings as _split
         for v in _split(pool, _pin_nets_from_spec(spec), _dcdc_loop_nets_from_spec(spec)):
