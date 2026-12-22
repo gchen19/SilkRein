@@ -54,6 +54,11 @@ _PREFIXED = frozenset({"V", "A", "ohm", "Hz", "H", "F", "C", "s", "W", "Vpp"})
 _UNIT_IN_NAME = re.compile(r"_(?:hz|v|db|dbm|pct|bps|kb|v_per_us|nv_sqrthz)$")
 
 
+#: The unit of each class field in such a unit that no datasheet table has.
+_LISTED_UNITS = {"capacitance": "F", "resistance": "ohm", "voltage_rating": "V",
+                 "power_rating": "W"}
+
+
 def lacks_unit(field: str, unit: str | None, canonical: str) -> bool:
     """Is a bare number for ``field``, whose values are in ``canonical``, ambiguous (#591)?"""
     return not unit and canonical in _PREFIXED and not _UNIT_IN_NAME.search(field)
@@ -63,10 +68,10 @@ def _check_unit(field: str, value: Any, unit: str | None) -> None:
     ends = value if isinstance(value, (list, tuple)) else [value]
     if not any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in ends):
         return
-    canonical = QUANTITIES.get(field, ("",))[0]
+    canonical = _LISTED_UNITS.get(field) or QUANTITIES.get(field, ("",))[0]
     if lacks_unit(field, unit, canonical):
-        msg = (f"constraint {field!r}: {value!r} has no unit: give one that converts to "
-               f"{canonical}, e.g. \"unit\": \"m{canonical}\"")
+        msg = (f"constraint {field!r}: {value!r} has no unit: give \"{canonical}\", or it "
+               f"with a prefix, such as \"m{canonical}\"")
         raise ValueError(msg)
 
 

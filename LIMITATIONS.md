@@ -3237,11 +3237,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **A number in a constraint needs its unit (#591).** `output_current >= 300` is
   refused, for it may be mA or A; it was read as 300 A. A name that says the unit
   (`gain_bandwidth_hz`, `supply_voltage_v`) or a quantity with one usual unit (%, dB, °C)
-  needs none. A bare number for `input_noise_density_nv_sqrthz` is in nV/√Hz. For a field
-  no datasheet table has (`power_rating`) the check is `marginal` instead.
+  needs none. A bare number for `input_noise_density_nv_sqrthz` is in nV/√Hz.
+  `resistance == 10000` is refused as well, and so is such a number in a filter of
+  `find_parts_all` or a requirement of `find_alternates`. Where a listing gives a
+  tolerance in pF or nH, a bare number for it, which means %, is `marginal`.
 - **A switching frequency given as a range is one the board can set (#591).** `100kHz ~
   2.2MHz` meets `== 500 kHz`. A listing does not tell a range the board sets from a
-  spread between parts, so a wide tolerance passes the same way.
+  spread between parts, so a wide tolerance passes the same way. `find_alternates` does
+  not know the frequency a board runs at: a second part whose range overlaps the
+  original's and does not cover it is `unknown`, and only one with no common frequency
+  fails.
 - **A loss compared at different conditions is named, not corrected (#591).** With no
   `operating_point`, `rds_on` at a 10 V gate ranks against one at 4.5 V, and an
   efficiency at 5 V in against one at 12 V. `warnings` names the parts at each

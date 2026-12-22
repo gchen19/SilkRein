@@ -6,6 +6,7 @@ two texts that differ may mean the same: then the check is *marginal*, never a f
 from __future__ import annotations
 
 import re
+import unicodedata
 
 #: The answers a quantity in words can have. Another text is not one of them, so it
 #: neither passes nor rules the part out.
@@ -25,8 +26,8 @@ _JOINTS = re.compile(r"[-\s\u2010\u2011]+")
 
 def fold(text: str) -> str:
     """``text`` as it is compared: "Open-Drain", "open drain" and "Open  Drain" are one
-    answer, whichever vendor writes it."""
-    return _JOINTS.sub(" ", text).strip().lower()
+    answer, whichever vendor writes it, and so are "I²C" and "I2C"."""
+    return _JOINTS.sub(" ", unicodedata.normalize("NFKC", text)).strip().lower()
 
 
 def _light_load(text: str) -> set[str]:

@@ -326,12 +326,12 @@ def find_parts_all(
       manufacturer: floats matching-manufacturer hits to the top (alias-aware).
       in_stock_only: drop merged candidates with zero/unknown stock.
       filters: optional parametric constraints (triage ``Constraint`` dicts,
-        e.g. ``[{"field": "flash_kb", "op": ">=", "value": 256}]``) — requires
-        ``part_class``. Backends that can push them down do (``sources[x]
-        ["filtered"] == "server"``); others are filtered client-side
-        (``"client"``) via triage after the merge. Survivors carry
-        ``filter_status`` + ``filter_checks``; failures are dropped and counted
-        in ``result["filters"]["dropped"]``. Omit for keyword-only search.
+        e.g. ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit":
+        "V"}]``; a number needs its unit) — requires ``part_class``. Backends
+        that can push them down do (``sources[x]["filtered"] == "server"``);
+        others are filtered client-side (``"client"``) after the merge.
+        Survivors carry ``filter_status`` + ``filter_checks``; failures are
+        dropped and counted in ``result["filters"]["dropped"]``.
       part_class: the triage class the ``filters`` target (``ldo``, ``buck``,
         ``mcu``, ``wireless_soc``, ``wifi_module``, ``cellular_module`` …).
         Required when ``filters`` is given.

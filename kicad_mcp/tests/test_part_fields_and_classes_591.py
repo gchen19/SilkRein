@@ -11,6 +11,7 @@ import pytest
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction import electrical_characteristics_extractor as X
 from silkroute.parts.footprints.alternates import find_alternates
+from silkroute.parts.footprints.supply import find_parts_all
 from silkroute.parts.footprints.triage import package_size, triage_parts
 from silkroute.parts.footprints.triage_attributes import extract_fields
 from silkroute.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
@@ -22,6 +23,7 @@ from silkroute.parts.footprints.triage_directions import (
     better_direction,
     magnitude,
 )
+from silkroute.parts.footprints.triage_model import _UNIT_IN_NAME, Constraint
 from silkroute.parts.footprints.triage_units import parse_range
 from silkroute.parts.footprints.triage_vocabulary import class_vocabulary
 
@@ -1063,7 +1065,9 @@ def test_a_resistors_power_is_read_from_either_spelling(raw, status):
 
 @pytest.mark.parametrize(("cls", "field", "value"), [
     ("ldo", "output_current", 300), ("ldo", "dropout_voltage", .3), ("mosfet", "rds_on", 10),
-    ("buck", "switching_frequency", 500), ("inductor", "inductance", 2.2)])
+    ("buck", "switching_frequency", 500), ("inductor", "inductance", 2.2),
+    ("resistor", "resistance", 10000), ("resistor", "power_rating", .1),
+    ("mlcc", "capacitance", 1e-5), ("mlcc", "voltage_rating", 25)])
 def test_a_bare_number_that_could_be_milli_or_kilo_is_refused(cls, field, value):
     res = triage_parts(_spec(cls, (field, ">=", value, None)), [_part("A")])
     assert not res["ok"] and "no unit" in res["error"] and field in res["error"]
@@ -1081,8 +1085,54 @@ def test_a_field_whose_name_says_the_unit_needs_none():
         assert _status(res) == {"A": status}
 
 
-def test_a_field_no_datasheet_lists_is_marginal_without_its_unit():
-    res = triage_parts(_spec("resistor", ("power_rating", ">=", 100, None)),
-                       [_part("A", **{"Power (Watts)": "0.1W"})])
+#: Numbers with one usual unit or none, by class field; a new field must be put here,
+#: get a unit in ``triage_model``, or say it in its name.
+_ONE_UNIT = {"bits", "gpio", "number_of_channels"}
+
+
+def test_every_listed_number_is_refused_without_its_unit_or_needs_none():
+    numeric = {f.field for c in CLASS_ATTRIBUTE_MAPS.values() for f in c["fields"]
+               if f.parser not in ("text", "interface", "package", "flag", "rail_to_rail",
+                                   "rail_to_rail_input")}
+    for field in numeric - set(EC.QUANTITIES) - _ONE_UNIT:
+        if not _UNIT_IN_NAME.search(field):
+            with pytest.raises(ValueError, match="no unit"):
+                Constraint(field, "==", 1)
+
+
+def test_a_filter_without_a_unit_is_an_error():
+    got = find_parts_all("10uF", part_class="mlcc", sources=[], filters=[
+        {"field": "voltage_rating", "op": ">=", "value": 16}])
+    assert got["ok"] is False and "no unit" in got["error"]
+
+
+def test_a_tolerance_in_farads_is_not_compared_with_a_bare_number():
+    res = triage_parts(_spec("mlcc", ("tolerance", "<=", 5, None)),
+                       [_part("A", Tolerance="±0.25pF")])
     [chk] = [c for e in (*res["ranked"], *res["fails"]) for c in e["evaluation"]["checks"]]
     assert chk["status"] == "marginal" and "names no unit" in chk["note"]
+
+
+@pytest.mark.parametrize("listed", ["I²C", "I2C", "SPI, I²C"])
+@pytest.mark.parametrize("wanted", ["I²C", "I2C", "i²c"])
+def test_a_superscript_is_no_difference(listed, wanted):
+    parts = [_part("A", **{"Data Interface": listed}), _part("B", **{"Data Interface": "SPI"})]
+    for op, value in (("==", wanted), ("enum", [wanted, "Parallel"])):
+        res = triage_parts(_spec("adc", ("interface", op, value, None)), parts)
+        assert _status(res) == {"A": "meets", "B": "fails"}
+
+
+@pytest.mark.parametrize(("listed", "status"), [
+    ("200kHz ~ 2.5MHz", "unknown"), ("100kHz ~ 1MHz", "unknown"), ("80kHz ~ 3MHz", "meets"),
+    ("100kHz ~ 2.5MHz", "meets"), ("3MHz ~ 6MHz", "fails"), ("20kHz ~ 90kHz", "fails"),
+    ("500kHz", "unknown")])
+def test_a_second_source_with_another_settable_range_is_not_ruled_out(listed, status):
+    """The original's range says what a board can set, not where this one runs."""
+    key = "Frequency - Switching"
+    got = find_alternates(_part("A", **{key: "100kHz ~ 2.5MHz"}), [_part("B", **{key: listed})],
+                          part_class="buck")
+    [row] = got["alternates"]
+    [chk] = row["parameters"]["checks"]
+    assert chk["status"] == status
+    assert (row["class"] == "no") is (status == "fails")
+    assert ("is not known" in chk.get("note", "")) is (status == "unknown" and "~" in listed)

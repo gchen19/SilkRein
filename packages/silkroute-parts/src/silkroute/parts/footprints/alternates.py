@@ -73,6 +73,7 @@ from silkroute.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
     RAIL_FIELDS,
+    SETTABLE_FIELDS,
 )
 from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_packages import normalize_package
@@ -83,6 +84,9 @@ CLASSES = ("drop_in", "footprint_compatible", "functional", "no")
 
 #: Relative band inside which two nominal values count as equal.
 NOMINAL_TOLERANCE = 0.005
+#: Fields whose range is what a board can set, not a rating. An output voltage is set by
+#: its feedback network and has a rule of its own (:func:`_compare_output`).
+_BOARD_SET = SETTABLE_FIELDS - {"output_voltage"}
 
 # --- pin-name folding ------------------------------------------------------------
 
@@ -398,9 +402,24 @@ def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None
                     if ok is False else "whether both are adjustable is not published"}
 
 
+def _both_set(field: str, want: Any, got: Any) -> bool:
+    """Are both values ranges of what the board can set?"""
+    return field in _BOARD_SET and isinstance(want, tuple) and isinstance(got, tuple)
+
+
+def _compare_setting(want: tuple, got: tuple) -> bool | None:
+    """Can ``got`` be set to where the board runs, which is somewhere in ``want``? Yes
+    when it covers ``want``, no when the two share nothing, else that is not known."""
+    covers = _compare_interval(want, got)
+    apart = want[1].value < got[0].value or got[1].value < want[0].value
+    return None if covers is False and not apart else covers
+
+
 def _compare_field(field: str, op: str, want: Any, got: Any) -> bool | None:
     if field == "output_voltage":
         return _compare_output(want, got)
+    if _both_set(field, want, got):
+        return _compare_setting(want, got)
     if field in RAIL_FIELDS and all(isinstance(q, Quantity) for q in (want, got)):
         if want.value * got.value < 0:
             return False                # a negative regulator for a positive one
@@ -463,6 +482,8 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
         if want.qualifier or got.qualifier:
             notes.append(f"original given at {want.qualifier or 'no stated condition'}, "
                          f"candidate at {got.qualifier or 'no stated condition'}")
+        if ok is None and _both_set(k, want.value, got.value):
+            notes.append("the board sets it, and at which value is not known")
         checks.append({"field": k, "op": op, "required": _disp(want.value),
                        "actual": _disp(got.value),
                        "status": ("unknown" if ok is None
