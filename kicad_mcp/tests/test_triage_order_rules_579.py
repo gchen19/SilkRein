@@ -140,7 +140,8 @@ def test_digikey_packagings_keep_their_number_name_and_whole_breaks():
         {"DigiKeyProductNumber": "P-2-ND", "PackageType": {"Name": "Tray"}},
         {"PackageType": "no number: not an offer beside those that have one"}]
     [part] = _parse_part_listings({"Products": [{
-        "ManufacturerProductNumber": "P", "QuantityAvailable": 9, "ProductVariations": variations}]})
+        "ManufacturerProductNumber": "P", "QuantityAvailable": 9,
+        "ProductVariations": variations}]})
     assert part.to_dict()["packagings"] == [
         {"packaging": "Bulk", "source_pn": "P-1-ND", "minimum_order_quantity": 1,
          "price_breaks": [{"qty": 1, "unit_price": 0.5}], "unit_price": 0.5,
