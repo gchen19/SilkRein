@@ -8,11 +8,14 @@ file holds WHERE it is applied:
   turn it on for one call; the default is the pre-SR-2840 ruler.
 * the corpus floors read through it — ``invariants.shipped_lex`` and
   ``score_schematic_lex`` pass ``READER_LENS_KWARGS``.
-* nothing that decides what to EMIT passes it: turned on in an emission frame the
-  rule moves 34 of 101 fixed-combo emits and ships LETHAL/HARD the goldens do not
-  have (the census on the issue). ``IncrementalScorer`` cannot take it at all, the
-  module switch stays OFF, and the kwarg may be named only in the files listed in
-  ``_MAY_NAME_THE_LENS``.
+* no SELECTION frame passes it (nothing that decides which layout ships): turned on
+  in an emission frame the rule moves 34 of 101 fixed-combo emits and ships
+  LETHAL/HARD the goldens do not have (the census on the issue).
+  ``IncrementalScorer`` cannot take it at all, the module switch stays OFF, and the
+  kwarg may be named only in the files listed in ``_MAY_NAME_THE_LENS``.
+* one pass that WRITES reads through it: ``flag_body_clear`` (#26), which moves a flag
+  off a part on the finished sheet, after selection. It has to agree with the floors
+  that a new stub ending on its own pin's tip is not over that pin's name.
 * the MCP ``score_schematic`` report stays on the bare production frame, because
   ``refine_region`` gates on that frame and reports its lex in it.
 """
@@ -190,14 +193,17 @@ def test_a_callers_own_kwargs_win_in_score_schematic_lex(monkeypatch):
 # --- who must not ------------------------------------------------------------
 
 #: The only package files that may NAME the lens kwarg or ``READER_LENS_KWARGS``:
-#: the scorer that implements it, the floors' reader, and one docstring that says
-#: why the MCP report does not take it. A new file here is a new reader — fine if
-#: it reads a finished sheet, a behaviour change if it decides what to emit (the
-#: ship guards, ``glue``, ``registry_frames``, ``label_justify_guard``, the selector).
+#: the scorer that implements it, the floors' reader, one docstring that says why the
+#: MCP report does not take it, and #26's flag polish, which runs on the finished sheet
+#: and is in no selection frame (``test_flag_body_clear_26`` holds that). A new file
+#: here is a new reader — fine if it reads a finished sheet, a behaviour change if it
+#: decides what to emit (the ship guards, ``glue``, ``registry_frames``,
+#: ``label_justify_guard``, the selector).
 _MAY_NAME_THE_LENS = {
     "authoring/sch/boundary_score_api.py",
     "authoring/sch/boundary_score_pool.py",
     "authoring/sch/boundary_score_wires.py",
+    "authoring/sch/flag_body_clear.py",
     "authoring/sch_gd/verification/invariants.py",
     "schematic_inspect.py",
 }
