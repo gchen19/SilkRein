@@ -2009,7 +2009,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
 - `authoring/authoring/__init__.py`: a re-export surface only (148 lines). Its header says it used to be the 2228-line implementation.
-- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 931) and `design_architect.py:decide_architecture` (line 1048).
+- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 934) and `design_architect.py:decide_architecture` (line 1048).
 - `filter_synthesis.py:synthesize_filter`, `power_synthesis.py:synthesize_power_tree`, `distributed_elements.py:synthesize_distributed_element` (line 1143), `digital_path.py:size_digital_filter_path`.
 - `templates/__init__.py:synthesize_from_template` / `list_templates`.
 - `circuit_to_spec.py:circuit_to_spec` (line 410) and `sch_gd/pcb_to_spec.py`.
@@ -2081,7 +2081,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
 #### Design synthesis [verified from module headers and signatures]
 - **`decide_architecture`** checks the requirements (a Bode mask, gain, supply and so on). `derive_features` computes the transition ratio, order, Q and regime. It then walks an ordered, data-driven `DECISION_RULES` table and picks passive, active, rf, digital or infeasible, with an audit trail of every rule.
-- **`synthesize_design`** (signature at `design_orchestrator.py:931`; the module is 1091 lines) runs this chain:
+- **`synthesize_design`** (signature at `design_orchestrator.py:934`; the module is 1096 lines) runs this chain:
 
   `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 

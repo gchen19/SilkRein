@@ -3158,9 +3158,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   range.
 - **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
   pass the filter's own `opamp_check` with the numbers its listing publishes.
-  Distributors publish no rail-to-rail *input*, CMRR or unity-gain stability, so
-  an input range that decides the check is named in the selection's `unverified`
-  and in `warnings`, and the part is still picked. The output swing uses 1 V of
+  A figure the listing leaves out (a supply limit, slew, noise) is named in the
+  selection's `unverified` and in `warnings`, and the part is still picked; a
+  supply minimum is enforced without its maximum. Distributors publish no
+  rail-to-rail *input*, CMRR or unity-gain stability: an input range that decides
+  the check is named the same way, the other two are not. An unstated
+  `signal.v_peak` is taken as 1 V, less where the output would come within 0.1 V
+  of a rail, and warns; state it, because it decides the output swing and slew. The output swing uses 1 V of
   headroom for a part not listed as rail-to-rail and 50 mV for one that is, not
   the part's own figure at your load. No DC error target can be stated: offset and
   bias current over 1 % of the signal peak warn and reject nothing.

@@ -73,6 +73,35 @@ def test_a_part_below_its_minimum_supply_is_not_picked():
     assert sel["selected"]
 
 
+MIN, MAX = "Voltage - Supply Span (Min)", "Voltage - Supply Span (Max)"
+
+
+def _without(mpn, *names):
+    part = TABLE[mpn]
+    return {**part, "parameters": {k: v for k, v in part["parameters"].items()
+                                   if k not in names}}
+
+
+@pytest.mark.parametrize(("supplies", "missing", "named"), [
+    ([1.8], MAX, "supply_span 1.8 V is outside the part's 2.7 to ? V"),
+    ([15.0, -15.0], MIN, "supply_span 30 V is outside the part's ? to 5.5 V")])
+def test_a_supply_limit_holds_when_the_listing_omits_the_other(supplies, missing, named):
+    _, sel = _pick(_req(supplies, v_peak=0.2), [_without("AD8628", missing)])
+    assert not sel["selected"] and named in sel["why"]
+
+
+@pytest.mark.parametrize(("part", "supplies", "named"), [
+    (_without("AD8628", MIN), [1.8], "at 1.8 V and the listing gives no minimum"),
+    (_without("AD8628", MAX), [15.0, -15.0], "at 30 V and the listing gives no maximum"),
+    (_without("AD8628", MIN, MAX), [1.8], "gives no minimum or maximum"),
+    (_without("MCP6002", "Slew Rate"), [3.3], "slew_rate_v_per_us: must be >= ")])
+def test_a_figure_the_listing_omits_is_reported(part, supplies, named):
+    res, sel = _pick(_req(supplies, v_peak=0.2), [part])
+    assert sel["selected"]
+    assert len(sel["unverified"]) == 1 and named in sel["unverified"][0]
+    assert any("not verified" in w and named in w for w in res["warnings"])
+
+
 def test_a_better_ranked_part_that_fails_the_check_is_passed_over():
     """A listing that omits its output type is only marginal in triage; the
     check then holds it to a classic output stage."""
@@ -107,10 +136,15 @@ def test_a_signal_no_part_can_drive_says_so():
     assert not sel["selected"] and "exceeds the rails" in sel["why"]
 
 
-def test_unstated_peak_asks_for_the_full_swing_and_says_so():
-    res, sel = _pick(_req([5.0], v_peak=None), REFERENCE_OPAMPS)
-    assert sel["mpn"] in ("AD8628", "MCP6002", "OPA197")
-    assert any("signal.v_peak unstated" in w for w in res["warnings"])
+def test_unstated_peak_is_synthesize_filters_default_and_says_so():
+    res, sel = _pick(_req([15.0, -15.0], v_peak=None), [TABLE["LM358"]])
+    assert sel["mpn"] == "LM358"
+    assert any("signal.v_peak unstated" in w and "a 1 V peak" in w for w in res["warnings"])
+    # 1 V would leave a 3.3 V rail at this gain: as much as the rail allows
+    res, sel = _pick(_req([3.3], v_peak=None), REFERENCE_OPAMPS)
+    assert sel["mpn"] in ("AD8628", "MCP6002")
+    assert any("signal.v_peak unstated" in w and "a 0.775 V peak" in w
+               for w in res["warnings"])
 
 
 def test_the_reported_requirement_is_the_filters_own_profile():
@@ -124,15 +158,12 @@ def test_the_reported_requirement_is_the_filters_own_profile():
         res["filter"]["opamp_requirements"]["min_gbw_hz"], rel=1e-3)
 
 
-def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, monkeypatch):
-    pulls, seen = [], []
-    real = do.select_opamp
+def _fake_realize(monkeypatch):
+    """Attempt 1 misses the stopband, attempt 2 passes; returns the op-amp
+    values each attempt was built with."""
+    seen = []
 
-    def spy(request, candidates=None, **kw):
-        pulls.append(candidates)
-        return real(request, candidates, **kw)
-
-    def fake_realize(spec, mask, out_dir, name, rail_map, pipeline, **kw):
+    def fake(spec, mask, out_dir, name, rail_map, pipeline, **kw):
         seen.append([p["value"] for p in spec["parts"] if p.get("spice")])
         ok = len(seen) == 2
         return {"verdict": "mask_pass" if ok else "mask_fail",
@@ -144,8 +175,19 @@ def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, mon
                     {"band": "stopband", "requirement": ">= 40 dB",
                      "margin_db": 1.0 if ok else -1.0, "ok": ok}]}}
 
+    monkeypatch.setattr(do, "_realize_attempt", fake)
+    return seen
+
+
+def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, monkeypatch):
+    pulls, real = [], do.select_opamp
+
+    def spy(request, candidates=None, **kw):
+        pulls.append(candidates)
+        return real(request, candidates, **kw)
+
     monkeypatch.setattr(do, "select_opamp", spy)
-    monkeypatch.setattr(do, "_realize_attempt", fake_realize)
+    seen = _fake_realize(monkeypatch)
     # 0.6 V, not 0.7: the order-3 stage peaks and would leave the rails
     res = synthesize_design(_req([3.3], v_peak=0.6), tmp_path, part_selection="triage",
                             part_candidates={"opamp": list(REFERENCE_OPAMPS)})
@@ -153,3 +195,22 @@ def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, mon
     assert {c["mpn"] for c in pulls[1]} == set(TABLE)
     assert all(v == res["part_selection"]["selections"][0]["mpn"]
                for parts in seen for v in parts)
+
+
+@pytest.mark.parametrize("supplies", [[5.0, -5.0], [3.3]])
+def test_a_retry_from_an_rc_first_attempt_uses_the_supplied_candidates(
+        tmp_path, monkeypatch, supplies):
+    """Order 1 has no op-amp, so nothing is recorded or pooled before the retry."""
+    seen = _fake_realize(monkeypatch)
+    req = _req(supplies)
+    req["bode_mask"]["stopband_atten_db"] = 15
+    first = synthesize_design(req, part_selection="triage", part_candidates={"opamp": []})
+    regulators = first["part_selection"]["selections"]
+    res = synthesize_design(req, tmp_path, part_selection="triage",
+                            part_candidates={"opamp": list(REFERENCE_OPAMPS)})
+    assert res["ok"] and [a["order"] for a in res["attempts"]] == [1, 2]
+    sel, *rest = res["part_selection"]["selections"]
+    assert sel["part_class"] == "opamp" and sel["counts"]["candidates"] == len(TABLE)
+    assert seen == [[], [sel["mpn"]]]
+    assert rest == regulators                  # the power tree's records are kept
+    assert bool(rest) is (len(supplies) == 1)

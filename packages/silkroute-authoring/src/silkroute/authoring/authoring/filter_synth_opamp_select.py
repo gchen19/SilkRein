@@ -457,6 +457,25 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None, *,
     return res
 
 
+def _supply_limits(candidate: dict) -> dict:
+    """``supply_min_v`` / ``supply_max_v``, each only when the listing gives it.
+
+    ``extract_fields`` drops a span with one half missing, and a published 2.7 V
+    minimum must hold on a 1.8 V rail without its maximum (#584).
+    """
+    from silkroute.parts.footprints.triage import CLASS_ATTRIBUTE_MAPS, parse_quantity
+
+    names = next(s.attributes for s in CLASS_ATTRIBUTE_MAPS["opamp"]["fields"]
+                 if s.field == "supply_voltage_v")
+    params = candidate.get("parameters") or {}
+    out = {}
+    for key, name in zip(("supply_min_v", "supply_max_v"), names, strict=True):
+        q = parse_quantity(str(params.get(name) or ""))
+        if q is not None and q.unit == "V":
+            out[key] = q.value
+    return out
+
+
 def opamp_model(candidate: dict, supply: dict) -> dict:
     """The ``request["opamp"]`` parameters a candidate's listing publishes.
 
@@ -476,9 +495,7 @@ def opamp_model(candidate: dict, supply: dict) -> dict:
         value = getattr(fields.get(field), "value", None)
         if value is not None:
             model[key] = value * scale
-    span = fields.get("supply_voltage_v")
-    if isinstance(span, tuple):
-        model["supply_min_v"], model["supply_max_v"] = (q.value for q in span)
+    model.update(_supply_limits(candidate))
     rri = (candidate.get("advisory") or {}).get("rail_to_rail_input")
     if rri is not None:
         model["rail_to_rail_input"] = bool(rri)
@@ -496,8 +513,10 @@ def _check_failures(check: dict) -> list[str]:
             (lo, hi), (alo, ahi) = block["range_needed_v"], block["range_available_v"]
             out.append(f"{name} needs {lo:g} to {hi:g} V, the part gives {alo:g} to {ahi:g} V")
         elif name == "supply_span":
+            lo, hi = ("?" if block[k] is None else f"{block[k]:g}"
+                      for k in ("part_min_v", "part_max_v"))
             out.append(f"supply_span {block['span_v']:g} V is outside the part's "
-                       f"{block['part_min_v']} to {block['part_max_v']} V")
+                       f"{lo} to {hi} V")
         elif name == "slew":
             out.append(f"slew needs {block['needed_v_per_us']:g} V/us, the part "
                        f"gives {block['available_v_per_us']:g} V/us")
@@ -507,18 +526,31 @@ def _check_failures(check: dict) -> list[str]:
     return out
 
 
-def _judge(row: dict, candidate: dict, request: dict) -> dict:
+def _unpublished(evaluation: dict, model: dict, supply: dict) -> list[str]:
+    """The requirements the listing gives no figure for, so nothing judged them."""
+    out = [f"{c['field']}: must be {c['required']} and the listing gives no figure"
+           for c in evaluation["marginal_reasons"]
+           if c["actual"] is None and c["field"] != "supply_voltage_v"]
+    absent = [word for word, key in (("minimum", "supply_min_v"),
+                                     ("maximum", "supply_max_v")) if key not in model]
+    if absent:
+        out.append(f"supply span: the part must run at {supply['vcc'] - supply['vee']:g} V "
+                   f"and the listing gives no {' or '.join(absent)}")
+    return out
+
+
+def _judge(row: dict, ranked: dict, request: dict) -> dict:
     """``opamp_check`` on one ranked candidate: ``{"why", "check", "unverified"}``;
     ``why`` is None when the part may be used."""
     from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
 
     if row["advisory_failed"]:
         return {"why": "fails " + ", ".join(row["advisory_failed"])}
-    model = opamp_model(candidate, request["supply"])
+    model = opamp_model(ranked["candidate"], request["supply"])
     if "gbw_hz" not in model:
         return {"why": "the listing has no gain-bandwidth figure to check"}
     check = synthesize_filter({**request, "opamp": model})["opamp_check"]
-    unverified = []
+    unverified = _unpublished(ranked["evaluation"], model, request["supply"])
     cm = check["input_common_mode"]
     if cm["ok"] is False and "rail_to_rail_input" not in model:
         # The listing does not say how close to the rails the inputs work, so
@@ -551,11 +583,11 @@ def select_opamp(request: dict, candidates: list | None = None,
     res = rank_opamp_candidates(profile, candidates, pull=True, **triage_kwargs)
     out: dict = {"profile": profile, "triage": res, "pick": None, "refused": []}
     for row in res.get("ranked_with_advisory") or []:
-        cand = res["ranked"][row["triage_rank"] - 1]["candidate"]
-        verdict = _judge(row, cand, request)
+        ranked = res["ranked"][row["triage_rank"] - 1]
+        verdict = _judge(row, ranked, request)
         if verdict["why"] is None:
-            out["pick"] = {"candidate": cand, "row": row, "check": verdict["check"],
-                           "unverified": verdict["unverified"]}
+            out["pick"] = {"candidate": ranked["candidate"], "row": row,
+                           "check": verdict["check"], "unverified": verdict["unverified"]}
             break
         out["refused"].append({"mpn": row["mpn"], "why": verdict["why"]})
     return out

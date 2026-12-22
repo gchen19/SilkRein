@@ -253,9 +253,8 @@ def _opamp_request(request: dict, filt: dict, decision: dict,
     meet, so ``opamp_profile`` is the one requirement (#584). None when the
     filter has no op-amp stage.
 
-    An unstated ``signal.v_peak`` is the input that takes the output to 0.1 V
-    from the rails, the worst case on stated rails, and at most 1 V when the
-    rails are assumed as well.
+    An unstated ``signal.v_peak`` is ``synthesize_filter``'s own 1 V default, or
+    less where that would bring the output within 0.1 V of a rail.
     """
     if "opamp_profile" not in filt or not rail_map:
         return None
@@ -268,8 +267,7 @@ def _opamp_request(request: dict, filt: dict, decision: dict,
         need = filt["opamp_requirements"]
         gain = need["output_swing_v_peak"] / need["assumes_signal"]["v_peak"]
         full = max(min(vcc - bias, bias - vee) - 0.1, 0.01) / gain
-        signal["v_peak"] = (full if reqs["constraints"].get("supplies_v")
-                            else min(1.0, full))
+        signal["v_peak"] = min(1.0, full)
         note = (f"signal.v_peak unstated — the op-amp requirement assumes a "
                 f"{signal['v_peak']:.3g} V peak input; state it to size the part")
         if note not in warnings:
@@ -371,7 +369,8 @@ def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | N
     """The op-amp selection for this attempt's stages, or None without one.
 
     The first attempt triages everything; a retry at a higher order has other
-    stages, so it judges the same op-amp candidates against them again.
+    stages, so it judges the same op-amp candidates against them again. After an
+    order-1 attempt (no op-amp) there is no pool and no op-amp record yet.
     """
     if "part_selection" not in result:
         result["part_selection"], pool = _select_parts(
@@ -380,8 +379,12 @@ def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | N
         return (sels[0] if opamp_request is not None else None), pool
     if opamp_request is None:
         return None, pool
+    if pool is None:
+        pool = (part_candidates or {}).get("opamp")
     sel, pool = _select_opamp(opamp_request, pool, pipeline, warnings)
-    result["part_selection"]["selections"][0] = sel
+    record = result["part_selection"]
+    record["selections"] = [sel, *(s for s in record["selections"]
+                                   if s["part_class"] != "opamp")]
     return sel, pool
 
 
@@ -963,8 +966,10 @@ def synthesize_design(
       where the single-supply branch ran) goes through
       :func:`..footprints.triage.triage_parts`. An op-amp is selected only if
       its own numbers pass the filter's ``opamp_check``: a better-ranked part
-      that does not is named under ``refused`` with what it failed, and an
-      input range the listing does not give under ``unverified`` (#584).
+      that does not is named under ``refused`` with what it failed, and a
+      requirement the listing gives no figure for (supply limit, slew, input
+      range) under ``unverified`` (#584). An unstated ``signal.v_peak`` is
+      taken as 1 V, less where the rails do not allow it, with a warning.
       Candidates come per
       part_class from ``part_candidates`` (``{"opamp": [<PartListing
       dicts>], ...}`` — fully offline); a class with no supplied list uses
