@@ -216,3 +216,28 @@ the 180 k peaks pass; the open-edge control and #244's two live-rail legs fail.
 - Wiring fence guidance into `generate_stitching` / DFM checks (a separate
   enrollment decision).
 - Real-board (solar_charger) fence extraction — bare fixture only here.
+
+## The open-edge control, re-solved (2026-12-21, #529)
+
+The control used above was a diverging MUR run (its poles were right), and it
+ran 1.6x as long in physical time as the 180k-step fenced run. On these
+near-lossless boxes a peak's height grows with the run, so the two heights were
+not comparable. It is re-solved in a closed PEC box (2 mm air above and below)
+over the fenced run's window. The record in `fdtd_via_fence_result.json` is
+replaced; the old one is in git history.
+
+| run | strongest peak at or below 1.05·f01 | ÷ control f10 (12.50 Ω) |
+|---|---|---:|
+| grounded fence: modes deleted | 2.4244 GHz, 2.90 Ω (weak) | **0.232** |
+| live-rail 2L fence: f10 survives | 1.3948 GHz, 11.32 Ω | **0.906** |
+| live-rail 4L fence: f10 survives | 1.3948 GHz, 9.72 Ω | **0.778** |
+
+- The gate's floor is now 0.4x the control's f10 height (geometric midpoint
+  0.42). In ohms it hardly moves: 5.0 against 5.1. At the old 0.25x the new
+  control would leave the grounded fence a 7 % margin.
+- The verdict stands: the fence deletes the m·n = 0 ladder.
+- The grounded fence itself, re-solved in the same PEC box, gives the same six
+  peaks and heights as under MUR.
+- Run on to 450k steps the control puts its four strong peaks at 1.4611,
+  2.4127, 2.8378 and 2.9002 GHz, 1.3 to 2.2 % above closed form, ending at
+  −21.5 dB. The table of 0.3 to 4.5 % errors above is the diverging run's.

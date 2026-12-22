@@ -234,8 +234,9 @@ class _BuildOptions:
     replace the sheet only when that drawing carries at least
     ``authored_split_gate.LABEL_COLLISION_THRESHOLD`` label collisions, otherwise
     the author's sheet ships whole. ``auto_split["density"]`` reports ``{signal,
-    lens, threshold, probe_seconds, sheets: {name: {label_collisions, kinds,
-    decision, planner_pages}}}`` (absent when the gate had nothing to rule on: a
+    lens, threshold, probe_seconds, schematic_reuse, sheets: {name:
+    {label_collisions, kinds, decision, planner_pages}}}``
+    (absent when the gate had nothing to rule on: a
     flat or single-sheet spec, or no proposed split). ``auto_split="force"``
     applies the planner's pages without the measurement. Measurements and the
     judge tally: :mod:`.authored_split_gate`.
@@ -664,6 +665,10 @@ class _BuildOptions:
     # do keeps its bytes. ``False`` ships the sheet as it was laid out. A schematic kept
     # by ``reuse_schematic=True`` is the user's file and is never touched.
     place_captions: bool = True
+    # #498: write the board and project files before the schematic search when the
+    # project has no board on disk yet, so a build that is killed leaves something.
+    # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
+    board_first: bool = False
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))

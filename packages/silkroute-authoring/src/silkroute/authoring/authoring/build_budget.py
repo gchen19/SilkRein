@@ -21,7 +21,10 @@ lever selection, and wrote nothing until the end. A client that stops waiting at
 
 A search that finishes before its deadline is the search without one: the deadline
 is read between candidate builds and changes nothing until it has passed. ``None``
-(the library default) opens no deadline and writes nothing early.
+(the default, in the library and the MCP tool) opens no deadline: how long a build may
+take is the caller's decision, and :mod:`silkroute.core.build_status` is how a caller
+sees what a running one is doing. The board-first write does not need a budget: the MCP
+tool asks for it on every first build (``board_first``).
 """
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 
+from silkroute.core import build_status
 from silkroute.schematic.authoring.sch.caption_place import MIN_SECONDS
 from silkroute.schematic.authoring.sch_gd import build_deadline
 
@@ -127,24 +131,43 @@ def search_deadline(scope: BudgetScope) -> Iterator[None]:
 def write_board_first(scope: BudgetScope, board_only_build, opts, spec, circuit, rules,
                       recipes, iso_topology, iso_ruleset, auto_split_info, warnings,
                       spec_dict, kept) -> None:
-    """Under a budget, the board-only bundle before the schematic search starts.
+    """The board-only bundle before the schematic search starts: under a budget, and
+    for a first build that asks for it (``board_first``). The second is skipped when the
+    project already has a board: an interrupted rebuild must leave the last good bundle,
+    not a new board beside the old sheet.
 
     Copies of everything the full build goes on to read, so the full build that follows
     is untouched; its own board tail then rewrites the same files. A board-only build
     that raises leaves the schematic stage to run and report as it would have."""
-    if scope.seconds is None:
+    if scope.seconds is None and not (opts.board_first and not rules.pcb_path.exists()):
         return
     began = _clock()
     try:
-        board_only_build(
-            replace(opts, schematic=False), spec, copy.deepcopy(circuit), rules,
-            copy.deepcopy(recipes), iso_topology, iso_ruleset,
-            copy.deepcopy(auto_split_info), list(warnings), spec_dict, kept)
+        with build_status.stage_held("board_first"):
+            board_only_build(
+                replace(opts, schematic=False), spec, copy.deepcopy(circuit), rules,
+                copy.deepcopy(recipes), iso_topology, iso_ruleset,
+                copy.deepcopy(auto_split_info), list(warnings), spec_dict, kept)
     except Exception as exc:     # the full build that follows is the verdict
         scope.board_first = f"not written: {type(exc).__name__}: {exc}"
     else:
         scope.board_first = "written"
         scope.board_first_seconds = _clock() - began
+    build_status.note(board_first=scope.board_first)
+
+
+@contextmanager
+def naming_files_left(scope: BudgetScope, rules) -> Iterator[None]:
+    """A refusal of the schematic stage names the board-first files it leaves on disk
+    (``exc.files``, keyed as ``result["files"]`` is), unless it already names files."""
+    try:
+        yield
+    except ValueError as exc:
+        if scope.board_first == "written" and not getattr(exc, "files", None):
+            paths = {"pro": rules.pro_path, "pcb": rules.pcb_path,
+                     "dru": rules.pcb_path.with_suffix(".kicad_dru")}
+            exc.files = {k: str(p) if p.is_file() else None for k, p in paths.items()}
+        raise
 
 
 def stamp(scope: BudgetScope, result: dict) -> dict:

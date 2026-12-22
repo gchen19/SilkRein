@@ -30,7 +30,11 @@ to a boundary, and a spec that lands inside the gap has no judged answer yet.
 
 Cost: one extra sch_gd layout of the project with its authored sheets whole, paid only
 by a spec that authors >= 2 sheets AND whose planner proposes a split. Every other build
-never reaches this module's emit. ``auto_split="force"`` applies the planner's pages
+never reaches this module's emit. A REBUILD does not search again (#456): the scratch
+layout starts from the run records beside the build's own sheets (``sheet_reuse``), so a
+sheet whose schematic inputs are unchanged is redrawn from its recorded lever combo —
+the same bytes, so the same count — and ``density["schematic_reuse"]`` says which were.
+``auto_split="force"`` applies the planner's pages
 without the measurement (the behaviour before SR-2460); ``auto_split=False`` keeps every
 authored sheet whole, as before.
 """
@@ -44,6 +48,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from silkroute.core.unrun_check import TOOL_FAILURES, mark
+from silkroute.schematic.authoring.sch import sheet_reuse
 
 #: Label collisions (see :func:`label_collisions`) on the whole authored sheet at or
 #: above which the planner's pages replace it. Pre-registered on SR-2460 before the head
@@ -138,8 +143,15 @@ def _report_probe_bounds(result: dict, density: dict, info: dict) -> None:
         info["warnings"] += [f"auto-split probe: {w}" for w in work_bound.warnings(block)]
 
 
+def _emit_probe(emit_whole: Callable, circuit, tmp: Path, records: Path | None) -> dict:
+    """``emit_whole`` into ``tmp``, from the run records in ``records`` (#456)."""
+    if records is not None:
+        sheet_reuse.carry_runs(records, tmp)
+    return emit_whole(circuit, tmp)
+
+
 def gate_authored_splits(circuit, info: dict, authored: dict[str, str] | None, *,
-                         mode, emit_whole: Callable) -> tuple:
+                         mode, emit_whole: Callable, records: Path | None = None) -> tuple:
     """Decide, per authored sheet the planner split, whether the split ships.
 
     ``circuit`` / ``info`` are ``_plan_sheets``' planned circuit and ``auto_split``
@@ -158,6 +170,10 @@ def gate_authored_splits(circuit, info: dict, authored: dict[str, str] | None, *
     A probe that fails leaves the planner's split in place (the behaviour before
     SR-2460) and reports ``{"error": ...}`` plus a warning — the build is not refused
     over a measurement.
+
+    ``records`` is the build's output directory, where the sheets' reuse records are
+    (#456): the probe reads them, and leaves there the record of a sheet that is then
+    split, which the build itself never draws whole.
 
     #364: when ``info`` carries ``split_policy`` (the spec has a ``sheets`` block) the
     per-sheet policy replaces ``mode``: only the sheets whose policy is ``auto`` are
@@ -178,9 +194,13 @@ def gate_authored_splits(circuit, info: dict, authored: dict[str, str] | None, *
     t0 = time.monotonic()
     try:
         with tempfile.TemporaryDirectory(prefix="authored_split_probe_") as tmp:
-            result = emit_whole(with_sheets_whole(circuit, authored, candidates), Path(tmp))
+            result = _emit_probe(emit_whole, with_sheets_whole(circuit, authored, candidates),
+                                 Path(tmp), records)
             path_of = {s["name"]: s["path"] for s in result["sub_sheets"]}
             measured = {name: label_collisions(path_of[name]) for name in sorted(candidates)}
+            if records is not None:
+                sheet_reuse.carry_runs(tmp, records, sheets={
+                    n for n, m in measured.items() if m["count"] >= LABEL_COLLISION_THRESHOLD})
     except Exception as exc:   # a failed measurement must not refuse the build
         density["error"] = f"{type(exc).__name__}: {exc}"
         info["warnings"].append(
@@ -190,6 +210,8 @@ def gate_authored_splits(circuit, info: dict, authored: dict[str, str] | None, *
                                  what="auto-split density probe")
         return circuit, info
     density["probe_seconds"] = round(time.monotonic() - t0, 1)
+    if (how := sheet_reuse.summary(result["sub_sheets"])):
+        density["schematic_reuse"] = how["sheets"]
     _report_probe_bounds(result, density, info)
     kept: set[str] = set()
     density["sheets"] = {}

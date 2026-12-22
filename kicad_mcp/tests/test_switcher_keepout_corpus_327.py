@@ -17,12 +17,14 @@ import json
 import pytest
 
 from tests import switcher_keepout_corpus_327 as corpus
+from tests.conftest import seeded_footprints, shipped_footprints
 
 
 @pytest.fixture(scope="module")
 def cases() -> dict[str, dict[str, dict]]:
-    return {name: corpus.spec_cases(name, spec)
-            for name, spec in corpus.corpus_specs()}
+    with shipped_footprints():  # an earlier module may have left one behind (#604)
+        return {name: corpus.spec_cases(name, spec)
+                for name, spec in corpus.corpus_specs()}
 
 
 def test_every_spec_returns_what_the_manifest_recorded(cases):
@@ -54,3 +56,15 @@ def test_a_scatter_pose_is_a_function_of_its_key_only():
     assert at != [(p.ref, p.pcb_at_mm, p.pcb_rotation_deg) for p in other.parts]
     assert all(94.0 <= x <= 106.0 and 94.0 <= y <= 106.0 and rot in (0.0, 90.0, 180.0, 270.0)
                for _ref, (x, y), rot in at)
+
+
+def test_a_footprint_an_earlier_module_registered_does_not_reach_the_corpus():
+    """#604: a leaked ``RWL0009A`` gave ``tps61235`` a land and moved its digest."""
+    from kicad_mcp.authoring import pcb_writer
+
+    catalog = pcb_writer.FOOTPRINT_CATALOG
+    with seeded_footprints("RWL0009A"):
+        leaked = catalog["RWL0009A"] = dict(catalog["SOIC-8"])
+        with shipped_footprints():
+            assert "RWL0009A" not in catalog
+        assert catalog["RWL0009A"] is leaked
