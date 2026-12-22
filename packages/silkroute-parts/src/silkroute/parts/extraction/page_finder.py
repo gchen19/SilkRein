@@ -31,10 +31,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import TYPE_CHECKING, Iterable, Optional
 
-from pypdf import PdfReader
-from pypdf.generic import Destination
 from silkroute.parts.extraction.pdf_text import PdfText, looks_like_contents
 from silkroute.parts.extraction.variant import Variant
 from silkroute.parts.package_family import (
@@ -43,6 +41,9 @@ from silkroute.parts.package_family import (
     plain,
     same_family,
 )
+
+if TYPE_CHECKING:       # the ``extract`` extra; the server starts without it
+    from pypdf import PdfReader
 
 # --- target section keyword tables ----------------------------------------
 
@@ -158,6 +159,7 @@ def _flatten_outline(reader: PdfReader) -> list[_OutlineEntry]:
     doesn't resolve to a page (some PDFs have broken bookmarks) are
     skipped — they'd just be noise.
     """
+    from pypdf.generic import Destination
     try:
         outline = reader.outline
     except Exception:
@@ -338,6 +340,7 @@ def find_pinout_pages(
     caller's fallback path still runs and we ship something to the
     extractor.
     """
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -555,6 +558,7 @@ def find_application_pages(
     the default front-page union, a readable PDF always yields at least
     ``[0]``.
     """
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -590,6 +594,7 @@ def pinout_page_summary(pdf_path: Path | str) -> dict:
     ``matched_pages`` (text tier only, with the first 80 chars of each
     match's text for sanity-checking).
     """
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))

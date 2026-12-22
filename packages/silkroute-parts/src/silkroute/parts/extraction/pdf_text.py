@@ -12,8 +12,10 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from pypdf import PdfReader
+if TYPE_CHECKING:
+    from pypdf import PdfReader
 
 _PDFTOTEXT_TIMEOUT_S = 20
 _LEADERS = re.compile(r"\.{4,}|(?:\. ){4,}|\u2026{2,}")
@@ -31,6 +33,7 @@ class PdfText:
     """Cached page text. ``total`` is 0 when the file cannot be read as a PDF."""
 
     def __init__(self, pdf_path: Path | str):
+        from pypdf import PdfReader     # the ``extract`` extra; the server starts without it
         self.path = Path(pdf_path)
         self._plain: dict[int, str] = {}
         self._lines: dict[int, list[str]] = {}

@@ -86,14 +86,17 @@ def checkpoint_source_page(payload: dict[str, Any], pdf_path: Path | str | None
 
     A checkpoint written before #576 has no ``pages_sent``: its ``source_page``
     counts the pages of the front + back slice, which only equals the datasheet's
-    own number for the first five. It is converted when the PDF is at hand and is
-    None when it is not."""
+    own number for the first five. It is converted when the PDF is at hand and can
+    be read, and is None when not."""
     page = (payload.get("extraction") or {}).get("source_page")
     if page is None or payload.get("pages_sent"):
         return page
     if page <= DEFAULT_FRONT_PAGES:
         return page
-    total = PdfText(pdf_path).total if pdf_path else 0
+    try:
+        total = PdfText(pdf_path).total if pdf_path else 0
+    except ImportError:         # a saved extraction is usable without the extract extra
+        return None
     keep = naive_page_indices(total)
     return keep[page - 1] + 1 if page <= len(keep) else None
 

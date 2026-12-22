@@ -22,8 +22,6 @@ import io
 from pathlib import Path
 from typing import Optional
 
-from pypdf import PdfReader, PdfWriter
-
 DEFAULT_FRONT_PAGES = 5
 DEFAULT_BACK_PAGES = 12
 
@@ -54,6 +52,7 @@ def slice_datasheet(
     inspection / caching. The returned ``bytes`` are always the in-memory
     sliced PDF — the disk write is a side effect.
     """
+    from pypdf import PdfReader, PdfWriter
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -95,6 +94,7 @@ def slice_to_pages(
     unchanged (the extractor / Claude can still try to make sense of
     the whole document rather than ship zero pages).
     """
+    from pypdf import PdfReader, PdfWriter
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -158,6 +158,7 @@ def slice_summary(pdf_path: Path | str, *,
                   front_pages: int = DEFAULT_FRONT_PAGES,
                   back_pages: int = DEFAULT_BACK_PAGES) -> dict:
     """Inspection helper: report what would be sliced without actually doing it."""
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     reader = PdfReader(str(pdf_path))
     total = len(reader.pages)
