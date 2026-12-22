@@ -171,3 +171,41 @@ def align(d, cls):
                 k = _r(goal - at(u))
                 if k and abs(k) <= FAR and _lead(d, u.bot if k > 0 else u.top, 1 if k > 0 else -1)[0] >= abs(k) - 1e-6:
                     _slide(d, u, k)
+
+
+def over_wire(d):
+    """A standing part whose own glyph sits at its far pin and whose other lead runs aside before it turns away from the part (a
+    pull-up beside the wire it pulls) moves over that turn: the lead is straight. True when something moved."""
+    moved = False
+    for r in sorted(d.parts):
+        q = d.pins(r)
+        if len(q) != 2 or {k.out for k in q} != {(0, -1), (0, 1)}:
+            continue
+        for pin, far in (q, q[::-1]):
+            glyph = [g for g in d.powers if g[1] == far.at]
+            at_far = [w for w in d.wires if w[0] == far.net and far.at in w[1:]]
+            lead = [w for w in d.wires if w[0] == pin.net and pin.at in w[1:]]
+            if len(glyph) != 1 or at_far or len(lead) != 1 or lead[0][1][1] != lead[0][2][1]:
+                continue
+            turn = lead[0][2] if lead[0][1] == pin.at else lead[0][1]
+            on = [w for w in d.wires if w[0] == pin.net and turn in w[1:] and w != lead[0]]
+            if len(on) != 1 or on[0][1][0] != on[0][2][0] or any(turn == lb[1] for lb in d.labels) or any(turn == g[1] for g in d.powers):
+                continue
+            end = on[0][2] if on[0][1] == turn else on[0][1]
+            if (end[1] - turn[1]) * pin.out[1] <= 0:
+                continue
+            dx = turn[0] - pin.at[0]
+            save = (list(d.wires), list(d.powers), dict(d.parts), dict(d.text), list(d.notes), set(d.local))
+            was, caps, p = _bad(d), d.captions(r), d.parts[r]
+            d.place(r, (p.at_mm[0] + dx, p.at_mm[1]), p.rotation_deg, p.mirror)
+            d.text[r] = tuple((x + dx, y, j) for x, y, j in caps)
+            d.wires = [w for w in d.wires if w != lead[0]]
+            d.powers = [(n, (_r(at[0] + dx), at[1]), rot) if (n, at, rot) == glyph[0] else (n, at, rot) for n, at, rot in d.powers]
+            d.notes = [(t, (_r(at[0] + dx), at[1])) if t.split(":")[0] == r else (t, at) for t, at in d.notes]
+            d.local = {(_r(at[0] + dx), at[1]) if at == glyph[0][1] else at for at in d.local}
+            if _bad(d) > was:
+                d.wires, d.powers, d.parts, d.text, d.notes, d.local = save
+                continue
+            moved = True
+            break
+    return moved

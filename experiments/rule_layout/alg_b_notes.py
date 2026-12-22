@@ -33,6 +33,8 @@ _SHEET = re.compile(r"\bdrawn\b|\blabel|\bmotif\b|\bfixture\b|\bhandled\b|\bdeco
 def clause(purpose):
     """The clause of a purpose text that states a board rule, in plain words; "" when there is none."""
     t = re.sub(r"\s+", " ", str(purpose or ""))
+    t = re.sub(r" \([^()]*\)(?= [a-z])", "", t)                         # an aside in the middle: the clause goes on after it
+    t = re.sub(r"(\b(?:required|mandatory) for\b[^,]*),\s+(?:which|that)\b[^.;]*", r"\1", t, flags=re.IGNORECASE)
     for c in re.split(r"[.;]\s|[.;]$|[()]|\s(?:--|\u2014|\u2013)\s", t):
         if not _BOARD.search(c) or _SHEET.search(c):
             continue
@@ -51,6 +53,9 @@ def _span(refs):
         v = sorted(int(q[2]) for q in m)
         if v == list(range(v[0], v[-1] + 1)):
             return f"{m[0][1]}{v[0]}-{m[0][1]}{v[-1]}"
+    rest = [r for r in refs if not re.fullmatch(r"[A-Za-z]+\d+", r)]
+    if len(refs) > 3 and rest and len(refs) - len(rest) > 2:          # C1-C4, Cbulk
+        return ", ".join([_span([r for r in refs if r not in rest]), *rest])
     return ", ".join(refs)
 
 
@@ -113,6 +118,9 @@ def _bypass(d, spec, facts):
             out[f"at {ref} pin {pad}" if pad else f"at {ref}"].append(c)
             continue
         refs = sorted({q.ref for q in mine})
+        if len(mine) > 1 and sum(1 for k in raw if facts["parts"].get(k, {}).get("role") in ("bypass", "bulk", "pin_bypass")
+                                 and any(q.net == me.net for q in (d.pins(k) if k in d.parts else ()))) > 3:
+            near = None                                               # a bank for several pins: the wire does not tell which
         if near is not None and ways[near] <= limit:
             shown[me.net, refs[0]].append(c)
             continue
@@ -120,7 +128,7 @@ def _bypass(d, spec, facts):
             continue                                                  # a bulk capacitor on a shared rail serves the rail
         names = {q.name for q in mine} - {me.net, ""}                 # as the sheet prints them
         what = f"bypass, {refs[0]} pin {mine[0].num}" if len(mine) == 1 else f"bypass, {refs[0]} pins {', '.join(q.num for q in mine)}" \
-            if len(refs) == 1 and len(mine) < 4 else f"bypass, {refs[0]} {names.pop()}" if len(refs) == 1 and len(names) == 1 else \
+            if len(refs) == 1 and len(mine) < 5 else f"bypass, {refs[0]} {names.pop()}" if len(refs) == 1 and len(names) == 1 else \
             f"bypass, {' and '.join(refs)}"
         out[what].append(c)
         rail[what] = (me.net, refs[0])

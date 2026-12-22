@@ -9,12 +9,14 @@
 """
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict
 
 from alg_b_rails import Scene
-from kit import Drawing, G, _on, is_ground_net
+from kit import CHAR_W, Drawing, G, _on, is_ground_net
 from silkroute.schematic.authoring.sch import emit as E
+from silkroute.schematic.authoring.sch.geometry import unit_world_offsets
 from silkroute.schematic.authoring.sch.power_symbols import emit_power_symbol
 from silkroute.schematic.authoring.sch.uuids import deterministic_uuid
 
@@ -40,6 +42,61 @@ class Sheet(Drawing):
     def __post_init__(self):
         super().__post_init__()
         self.local = set()                                            # glyphs that stay beside their part: never drawn as a rail
+        self._part_units()
+
+    def _part_units(self):
+        """Two gates of one package stand side by side: far enough apart for the names on the pins that face each other."""
+        need = {}
+        for ref, p in self.parts.items():
+            off = unit_world_offsets(p, self.cat)
+            if any(v != (0.0, 0.0) for v in off.values()):
+                long = max((len(q.net) for q in self.pins(ref) if q.net and q.out[0]), default=0)
+                k = p.symbol, tuple(off)
+                need[k] = max(need.get(k, (0, p))[0], math.ceil(2 * (long * CHAR_W + 1.27) / 2.54) * 2.54 - 5.08), p
+        for gap, p in need.values():
+            off = unit_world_offsets(p, self.cat)                     # the catalog's own record: every later caller reads it
+            for i, u in enumerate(sorted(off, key=lambda u: off[u][0])):
+                off[u] = (off[u][0] + i * max(0.0, gap), off[u][1])
+
+    def boxed_units(self, ref):
+        """Pads of the units of `ref` that are drawn as a box of supply pins: a wire cannot pass there."""
+        lib = self.parts[ref].symbol
+        block, out = self.cat.block(lib), set()
+        for q in self.pins(ref):
+            u = self.cat.pin_unit(lib, q.num)
+            m = re.search(rf'\(symbol "[^"]*_{u}_[01]"(?:(?!\(symbol ").)*?\((?:rectangle|polyline|arc|circle)', block, re.DOTALL)
+            if m and all(k.out[0] == 0 for k in self.pins(ref) if self.cat.pin_unit(lib, k.num) == u):
+                out.add(q.num)
+        return out
+
+    @staticmethod
+    def _prefix(members):
+        """What all the names start with, up to a whole word: MEM for MEM_SCLK MEM_SD0 MEM_SD1; "" when there is none."""
+        k = 0
+        while all(len(x) > k for x in members) and len({x[k] for x in members}) == 1:
+            k += 1
+        p = members[0][:k]
+        cut = max(p.rfind("_"), p.rfind("."))
+        p = p[:cut] if cut > 0 else p.rstrip("0123456789")
+        return p if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]*", p) else ""
+
+    def bus_name(self, members):
+        """A vector name (D[0..3]) where the numbers allow it, else the common word of the names in braces. KiCad reads the word
+        through a bus alias in the sheet, which lists the members (`_aliases`)."""
+        name = Drawing.bus_name(members)
+        if not name.startswith("{"):
+            return name
+        p = self._prefix(members)
+        clash = any(set(ms) != set(members) and self._prefix(ms) == p for ms, *_ in self.buses)
+        return f"{{{p}}}" if p and not clash else name
+
+    def _aliases(self):
+        out = {}
+        for ms, *_ in self.buses:
+            n = self.bus_name(ms)
+            if n == f"{{{self._prefix(ms)}}}":
+                out[n[1:-1]] = ms
+        return "".join(f'\t(bus_alias "{n}"\n\t\t(members {" ".join(chr(34) + x + chr(34) for x in ms)})\n\t)\n' for n, ms in out.items())
 
     def junctions(self):
         """Dots where three or more ends meet; pins that lie on one another count once."""
@@ -114,7 +171,7 @@ class Sheet(Drawing):
                     ok = sc.clear(bx, .2 if ux else .3) and not any(bx[0] < o[2] and o[0] < bx[2] and bx[1] < o[3] and o[1] < bx[3] for o in digits)
                     self.powers += held
                     if not ok or any(bx[0] < o[2] and o[0] < bx[2] and bx[1] < o[3] and o[1] < bx[3] for g in held for o in self.glyph_boxes(*g)
-                                     if not ux) or k and not sc.free(net, p, q, held, (p,)):
+                                     if not ux or g[2] % 180) or k and not sc.free(net, p, q, held, (p,)):
                         continue
                     if any(bx[0] - .5 < v < bx[2] + .5 and bx[1] < o[3] and o[1] < bx[3] for _t, o in self.regions for v in (o[0], o[2])) or \
                             any(bx[1] - .5 < v < bx[3] + .5 and bx[0] < o[2] and o[0] < bx[2] for _t, o in self.regions for v in (o[1], o[3])):
@@ -146,7 +203,7 @@ class Sheet(Drawing):
         su = deterministic_uuid("rule_layout/sheet")
         try:
             for n in sorted(n for n, k in kinds.items() if k == {"input"}):
-                at = self._source_spot(n)
+                at = None if n in flags or is_ground_net(n) else self._source_spot(n)      # one driver on a net
                 if at is None:
                     loose.append(n)
                     continue
@@ -174,7 +231,7 @@ class Sheet(Drawing):
             text = text.replace(old, new)
         syms = [emit_power_symbol(lib, n, at, rot, deterministic_uuid(f"x/{s}"), su, s, show_value=False) for lib, n, at, rot, s in extra]
         i = text.index("\t(sheet_instances")
-        return text[:i] + "".join(s + "\n" for s in syms) + text[i:]
+        return text[:i] + "".join(s + "\n" for s in syms) + self._aliases() + text[i:]
 
     def _quiet(self, text):
         """The supply pins of an amplifier triangle print their names on the + and - of its inputs. The glyph at the pin names the

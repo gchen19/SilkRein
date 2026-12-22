@@ -119,16 +119,26 @@ def draw_buses(d, segs, m, scene):
             if a[1] == b[1]:                                          # on a level stroke, near its middle
                 n = int((b[0] - a[0] - w) / G)
                 spots += [(abs(k - n / 2), (round(a[0] + k * G, 4), a[1])) for k in range(n + 1)]
-            else:
-                spots += [(30, a), (60, b)]
+            else:                                                     # at an end, on a short tail when the end itself is not free
+                spots += [(30 + 40 * (k > 0) + 4 * k, (a[0], round(a[1] - k * G, 4))) for k in range(6)]
+                spots += [(32 + 40 * (k > 0) + 4 * k, (b[0], round(b[1] + k * G, 4))) for k in range(6)]
+        ends = {p for s in ss for p in s}
         best = None
-        for c, at in sorted(spots):
+        for _c, at in sorted(spots):
+            tail = min(((abs(p[1] - at[1]), p) for p in ends if p[0] == at[0]), default=(0, at))
+            if any(a[1] == b[1] == at[1] and min(a[0], b[0]) <= at[0] <= max(a[0], b[0]) for a, b in ss):
+                tail = (0, at)
+            y0, y1 = sorted((tail[1][1], at[1]))
+            if tail[0] > .1 and not sc.clear((at[0] - .3, y0 + .3, at[0] + .3, y1 + .3) if at[1] > tail[1][1] else (at[0] - .3, y0 - .3, at[0] + .3, y1 - .3)):
+                continue
             for side in ("right", "left"):
                 bx = d.label_box(text, at, side)
                 if sc.clear(bx):
-                    best = (at, side)
+                    best = (at, side, tail)
                     break
             if best:
                 break
+        if best and best[2][0] > .1:
+            d.buses[-1] = (d.buses[-1][0], tuple(_walk([*ss, tuple(sorted((best[2][1], best[0])))])))
         ms, pts, *_ = d.buses[-1]
-        d.buses[-1] = (ms, pts, *(best or (ss[0][0], "right")))
+        d.buses[-1] = (ms, pts, *(best[:2] if best else (ss[0][0], "right")))

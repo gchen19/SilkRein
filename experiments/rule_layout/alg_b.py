@@ -34,14 +34,18 @@ warnings.simplefilter("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
-from alg_b_align import align
+from alg_b_align import align, over_wire
 from alg_b_bus import draw_buses, families
 from alg_b_emit import Sheet
+from alg_b_flow import awkward, directions, path_cost
+from alg_b_names import name_pins
 from alg_b_notes import memos, notes, regions
 from alg_b_pair import lopsided, mirrored
 from alg_b_pre import pair_order, serves
 from alg_b_rails import Scene, groups, rails
-from enrich import STOCK, enrich
+from alg_b_shape import amp_pairs, askew, bridges, stacked, uneven
+from alg_b_stock import fits, install
+from enrich import STOCK, enrich, lint
 from kit import (
     CHAR_W,
     Drawing,
@@ -54,6 +58,7 @@ from kit import (
     verify,
 )
 from silkroute.core import sexpr
+from silkroute.parts.authoring.symbol_text import symbol_snapshot
 from silkroute.schematic.authoring.sch_gd.ic_symbol_synth import (
     classify_pin_net,
 )
@@ -160,7 +165,7 @@ class Elem:
     def __init__(self, up=0.0, dn=0.0, xl=0.0, xr=0.0, ports=(), draw=None, row=False, net=None, dummy=False):
         self.up, self.dn, self.xl, self.xr, self.ports = up, dn, xl, xr, list(ports)
         self.draw, self.row, self.net, self.node, self.dummy = draw, row, net, None, dummy
-        self.tap = {}                          # {port dy: net} where the port joins a bus
+        self.tap = {}                          # {(bus, port dy): net} where the port joins a bus
         self.cols = None                       # [(x0, x1)] of the parts of a row of parts; None = the whole width
         self.gnd, self.sup = [], []            # where a ground (dx, dy) / supply (net, dx, dy) glyph sits: ends of a rail lead
 
@@ -235,17 +240,21 @@ def symbols(spec):
 
     Boxes: every chip the catalog only has as a connector strip, and a project symbol (carried by the spec, no stock
     library) whose pin names are hidden or run into each other inside its outline."""
+    install()
     out, rep = enrich(spec)
     facts = rep["infer"]
     boxes = {r: [k.rsplit(".", 1)[1] for k in facts["pins"] if k.rsplit(".", 1)[0] == r]
              for r, i in rep["ics"].items() if i["how"] == "box"}
-    d = Drawing(copy.deepcopy(out))
+    d = Sheet(copy.deepcopy(out))
     for p in out["parts"]:
         r, lib = p["ref"], d.parts[p["ref"]].symbol
-        if r in boxes or not re.match(r"(U|IC)\d", r) or lib not in (spec.get("_lib_symbols") or {}) or \
-                (STOCK / f"{lib.split(':')[0]}.kicad_sym").exists() or d.cat.is_multi_unit(lib):
+        if r in boxes or not re.match(r"(U|IC)\d", r) or (STOCK / f"{lib.split(':')[0]}.kicad_sym").exists() or d.cat.is_multi_unit(lib):
             continue
-        if cramped(d, r, out["_lib_symbols"][lib]):
+        block = (spec.get("_lib_symbols") or {}).get(lib) or next(
+            (b for b in d.cat.all_blocks() if re.search(rf'\(symbol\s+"{re.escape(lib)}"', b)), None)
+        if block is None:
+            continue
+        if lib in (spec.get("_lib_symbols") or {}) and cramped(d, r, out["_lib_symbols"][lib]) or awkward(d, r, facts):
             boxes[r] = [q.num for q in d.pins(r)]
     return pair_order(out, boxes), boxes, facts
 
@@ -261,7 +270,7 @@ def halves(spec, boxes):
     """A net with pins on the left and on the right side of one chip (an ESD array the line runs through) is laid out as two
     nets, before and after the part; both halves carry the net's name. Otherwise one of them has to loop round the part."""
     spec = copy.deepcopy(spec)
-    d = Drawing(copy.deepcopy(spec))
+    d = Sheet(copy.deepcopy(spec))
     two = {r for r in d.parts if len(d.pins(r)) == 2}
     more = []
     for n in spec["nets"]:
@@ -349,7 +358,7 @@ class Model:
         self.whole = spec["nets"]
         spec = halves(spec, self.boxes)
         self.spec = copy.deepcopy(spec)
-        self.d = d = Drawing(copy.deepcopy(spec))
+        self.d = d = Sheet(copy.deepcopy(spec))
         self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}
         for r in d.parts:
             d.place(r, (0, 0))
@@ -376,21 +385,49 @@ class Model:
             elif types[n] & {"power_in", "power_out"}:
                 c = "P"
             elif len(nn) == 1 and nn[0][0] in self.dev:
-                c = "S"
+                c = "P" if is_power_net(n) and self.facts["pins"].get(".".join(nn[0]), {}).get("role") == "supply_in" else "S"
             elif types[n] == {"input"} and all(r in self.two or r not in self.strip and r not in self.conn for r, _ in nn) and \
                     not any(self.kind[r] in "CL" for r, _ in nn if r in self.two):
                 c = "S"                                               # signal inputs are all that reads it: not a supply, whatever its name
             elif is_power_net(n) and ("REF" not in n.upper() or all(r in self.two for r, _ in nn)):
                 c = "P"
             else:
-                c = "S"
+                c = "P" if self._feeds(n, nn) else "S"
             self.cls[n] = c
+        for n in [n for n, c in self.cls.items() if c == "P" and self._is_signal(n)]:
+            self.cls[n] = "S"
         self.neg = {n for n, c in self.cls.items() if c == "P" and
                     re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())}
+        self.flow = directions(self)
         self.plan = {r: self._plan(r) for r in self.strip}
         self.memo = memos(d, self.source)
         self._branches()
         self._nodes()
+
+    def _is_signal(self, n):
+        """VIN at an amplifier or a transistor: the name says supply, but it only runs through a part into an input."""
+        nn = self.nodes_of[n]
+        if not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(r in self.dev and r not in self.conn for r, _p in nn):
+            return False
+        parts = [r for r, _p in nn if r in self.two]
+        for r in parts:
+            far = self.other(r, n)
+            if self.kind[r] not in "RC" or is_ground_net(far) or self.cls[far] != "S":
+                return False
+            hold = any(self.kind[q] == "R" and is_ground_net(self.other(q, far)) for q, _p in self.nodes_of[far] if q in self.two)
+            reads = {q for q, _p in self.nodes_of[far] if q in self.dev and q not in self.conn}
+            if self.kind[r] == "R" and hold or not (reads or any(q in self.two and q != r for q, _p in self.nodes_of[far])):
+                return False
+        amps = {r for r in self.dev if r not in self.strip and self.d.parts[r].symbol.startswith(("Amplifier", "Comparator", "Transistor"))}
+        return bool(parts) and bool(amps)
+
+    def _feeds(self, n, nn):
+        """VIN_5V, VDD_1V8: a supply by its name, by a capacitor to ground and by every chip pin on it."""
+        if not re.match(r"V(DD|CC|IN|OUT|BUS|BAT|SYS)\w*_\w+$", n.upper()):
+            return False
+        roles = {self.facts["pins"].get(f"{r}.{p}", {}).get("role") for r, p in nn if r not in self.two}
+        return bool(roles) and roles <= {"supply_in", "output"} and "supply_in" in roles | {
+            "supply_in" for r, _p in nn if r in self.two and self.kind[r] == "C" and is_ground_net(self.other(r, n) or "")}
 
     # --- parts
     def _is_two(self, r):
@@ -398,7 +435,9 @@ class Model:
         if lib.startswith("Connector") or self.kind[r] not in PASSIVE2:
             return False
         q = self.d.pins(r)
-        return len(q) == 2 and q[0].out == (-q[1].out[0], -q[1].out[1])
+        if len(q) != 2 or None in (q[0].net, q[1].net) or q[0].net == q[1].net:       # open or shorted: it lies in no path
+            return False
+        return q[0].out == (-q[1].out[0], -q[1].out[1])
 
     def _one_sided(self, r):
         return len({q.out for q in self.d.pins(r)}) == 1
@@ -416,6 +455,8 @@ class Model:
         pads = self.boxes[ref]
         fact = {p: self.facts["pins"].get(f"{ref}.{p}", {}) for p in pads}
         net = {p: self.d.net_of.get((ref, p)) for p in pads}
+        if not fits(net, {p: f.get("name") for p, f in fact.items()}, {p: f.get("name_source") for p, f in fact.items()}):
+            fact = {p: {k: v for k, v in f.items() if k not in ("name", "name_source", "role")} for p, f in fact.items()}
         mine = {n for n in net.values() if n}
         names = {p: re.sub(r"[~{}]", "", f.get("name") or "") for p, f in fact.items()       # a name made up from the role is no name
                  if f.get("name_source") not in ("role", "none", None)}
@@ -487,6 +528,10 @@ class Model:
                 if (1, 0) in o or (-1, 0) in o:
                     side[n] = "L" if (1, 0) in o else "R"
 
+        for n in sorted(mine):                                # where the signal is known to come in or go out
+            if self.cls[n] == "S" and (ref, n) in self.flow:
+                side[n] = "L" if self.flow[ref, n] == "in" else "R"
+
         def hang(n):                                  # -1 pulls up only, 0 plain, 1 hangs to ground
             f = far(n)
             up = any(self.cls.get(m) == "P" for m in f)
@@ -540,6 +585,18 @@ class Model:
             c[ref, mirror] = ([(q.num, q.net, q.type, (round(q.at[0] / G, 3), round(q.at[1] / G, 3)), q.out)
                                for q in self.d.pins(ref)], tuple(v / G for v in self.d.body(ref)))
         return c[ref, mirror]
+
+    def walled(self):
+        """Nets on a pin that points at another unit of its own part (two gates of one package stand side by side): by name."""
+        out = set()
+        for r in self.dev:
+            if r in self.strip or not self.d.cat.is_multi_unit(self.d.parts[r].symbol):
+                continue
+            pins, box = self.dev_pins(r)[0], self.d.boxed_units(r)
+            for _p, n, _t, (x, _y), o in pins:
+                if n and o[1] == 0 and self.c(n) == "S" and any((k[4] == o or k[0] in box) and (k[3][0] - x) * o[0] > 3 for k in pins):
+                    out.add(n)
+        return out
 
     def is_q(self, ref):
         return ref not in self.strip and len(self.dev_pins(ref)[0]) in (3, 4) and \
@@ -604,10 +661,18 @@ class Model:
                 refs, nets, a, b = refs[::-1], nets[::-1], b, a
             kinds = {self.kind[r] for r in refs}
             ca, cb = self.c(a), self.c(b)
+            if (ca, cb) == ("S", "S") and len(refs) > 2 and kinds <= {"LED", "R"} and "LED" in kinds:      # a string of lamps stands
+                lamp = next(i for i, r in enumerate(refs) if self.kind[r] == "LED")
+                up = next((self.p2[refs[lamp]].nets[i] for i, q in enumerate(self.d.pins(refs[lamp])) if q.name == "A"), None)
+                if up == nets[lamp + 1]:
+                    refs, nets = refs[::-1], nets[::-1]
+                seqs.append((refs, nets))
+                continue
             if (ca, cb) == ("S", "S") or (ca, cb) == ("P", "P") and kinds != {"C"} and not (b in self.neg) or (ca, cb) == ("P", "S") and kinds & SERIES_KINDS - {"LED"} and lr[b] and not ud[b]:
                 S += [(r, nets[i], nets[i + 1]) for i, r in enumerate(refs)]
             else:
                 seqs.append((refs, nets))
+        S, seqs = bridges(self, S, seqs)
         # rails that run as a drawn lane
         s_end = defaultdict(int)
         for _r, a, b in S:
@@ -713,8 +778,9 @@ class Model:
         self.S = S
         self.conv = conv
         self._spread()
-        self._flow()
+        self._flow(seqs)
         self._alike()
+        self.pairs = amp_pairs(self)
         self.buses = families(self)
         self.busof = {n: b for b, ns in self.buses.items() for n in ns}
         for b, ns in self.buses.items():
@@ -808,7 +874,7 @@ class Model:
         return None
 
     # --- signal flow
-    def _flow(self):
+    def _flow(self, seqs):
         """Which nets a device drives / reads, connector sides, the left net of every series part, feedback parts."""
         drv, use = defaultdict(set), defaultdict(set)
         for r in self.dev:
@@ -840,6 +906,8 @@ class Model:
                         if n in (a, b):
                             m = b if a == n else a
                             score += w if use[m] else -w if drv[m] else 0
+            if sum(1 for n in {n for _p, n, *_ in self.dev_pins(r)[0]} if any(n in s[1] for s in seqs if s[0][0] in self.bridge)) > 2:
+                score += 2                                             # the header that feeds and reads a bridge stands before it
             lone = all(self.c(n) == "G" or self.c(n) == "P" and n not in self.lane
                        for _p, n, *_ in self.dev_pins(r)[0] if n)
             self.mirror[r] = "y" if score > 0 or lone else None
@@ -927,8 +995,10 @@ class Builder:
             devs = {r for r, _ in nn if r in m.dev}
             others = {r for r, _ in nn if r in m.two}
             out = "output" in m.types[n] and len(devs) == 1
-            od = len(devs) == 1 and others and m.lr[n] and all(
+            od = len(devs) == 1 and others and m.lr[n] and m.types[n] != {"passive"} and all(
                 m.c(m.other(r, n)) == "P" and m.kind[r] == "R" for r in others)
+            if od and not out and self._strap(n):
+                continue
             if out and any(n in (a, b) and r not in m.fb for r, a, b in m.S):
                 continue
             tied = bool(m.types[n]) and m.types[n] <= {"output", "open_collector", "open_emitter"}     # wired outputs that nothing reads
@@ -939,6 +1009,14 @@ class Builder:
         for n in m.lane:
             if not any(v.kind == "V" and n == v.nets[0] and not self.pullup(v) for v in m.nodes.values()):
                 m.nodes["^" + n] = Node("^" + n, "T", net=n, side=None)
+
+    def _strap(self, n):
+        """An input of one chip that a resistor holds at a rail, and whose pin already shows the name: nothing leaves the sheet."""
+        m = self.m
+        pins = [(r, p) for r, p in m.nodes_of[n] if r in m.dev]
+        plain = lambda s: re.sub(r"[^A-Z0-9]", "", str(s).upper())
+        fact = [m.facts["pins"].get(f"{r}.{p}", {}) for r, p in pins]
+        return all(f.get("role") in ("control", "input") and plain(f.get("name")) == plain(n) for f in fact)
 
     # --- helpers
     def end(self, n):
@@ -974,7 +1052,8 @@ class Builder:
         mm = self.mm
         if node.side is None:
             w = max(1, tw(n) / 2)
-            b.el.append(Elem(RAIL_H, 0, w, w, [(n, "LR", 0, 0)], lambda d, X, Y: d.power(n, mm(X, Y)), row=True))
+            up, turn = (0, 180) if n in m.neg else (RAIL_H, 0)
+            b.el.append(Elem(up, RAIL_H - up, w, w, [(n, "LR", 0, 0)], lambda d, X, Y: d.power(n, mm(X, Y), turn), row=True))
             return b
         w = _stub_text(n)
         s = "right" if node.side == "R" else "left"
@@ -1008,13 +1087,16 @@ class Builder:
             d.text[ref] = ((x, Y * G - 1.05, "left"), (x, Y * G + 1.05, "left"))
             if memo:
                 d.note(memo, (x, math.ceil(Y + (2.4 + 1.05 * len(memo.split("\n"))) / G) * G))
-            if top_glyph:
+            if top_glyph and self.m.c(nets[0]) == "G":          # over a negative supply: the ground stands beside the lead
+                d.wire(nets[0], mm(X, Y - half), mm(X - 2, Y - half))
+                d.power(nets[0], mm(X - 2, Y - half), 0)
+            elif top_glyph:
                 d.power(nets[0], mm(X, Y - half), 0)
             if bot_glyph:
                 d.power(nets[1], mm(X, Y + half + drop), 0 if self.m.c(nets[1]) == "G" else 180)
-        up = half + (RAIL_H if top_glyph else 0)
+        up = half + (0 if not top_glyph else RAIL_H if self.m.c(nets[0]) == "P" else .3)
         dn = half + drop + (0 if not bot_glyph else GND_H if self.m.c(nets[1]) == "G" else RAIL_H)
-        xl = max(-bx[0], tw(nets[0]) / 2 if top_glyph else 0)
+        xl = max(-bx[0], 0 if not top_glyph else tw(nets[0]) / 2 if self.m.c(nets[0]) == "P" else 3)
         if memo:
             txt = max([txt, *map(tw, memo.split("\n"))])
             dn = max(dn, (2.9 + 2.1 * len(memo.split("\n"))) / G + 1)
@@ -1033,7 +1115,7 @@ class Builder:
         el.sup = [(n, dx, 0)] if glyph else []
         return el
 
-    def _chain(self, refs, nets, glyph_top=False, exposed=None, byname=False, name=None):
+    def _chain(self, refs, nets, glyph_top=False, exposed=None, byname=False, name=None, tap="LR"):
         """Elements and links of a vertical string, top to bottom."""
         b = Built()
         prev = None                                # (elem index, dy of its lower end)
@@ -1045,14 +1127,14 @@ class Builder:
                 foot = exposed[i]
             if foot:
                 f = self._foot_label(n, (), 2 * (i > 0)) if e == "label" else self._foot_label(n, [(n, "LR", 0, 0)], 2 * (i > 0)) \
-                    if n == name else self._foot(n, "LR", glyph_top and i == 0 and not self.inner_rail(n))
+                    if n == name else self._foot(n, tap if 0 < i < k else "LR", glyph_top and i == 0 and not self.inner_rail(n))
                 b.el.append(f)
                 if prev:
                     b.links.append((prev[0], len(b.el) - 1, 0, prev[1], 0, n, prev[1]))
                 prev = (len(b.el) - 1, 0.0)
             if i == k:
                 break
-            tg = i == 0 and not foot and e == "glyph"
+            tg = i == 0 and not foot and e in ("glyph", "ground")
             nb = nets[i + 1]
             bg = i + 1 == k and self.end(nb) in ("ground", "glyph")
             el, half = self._vpart(refs[i], n, tg, bg, self.m.memo.get(refs[i], "") if k == 1 and bg else "")
@@ -1066,6 +1148,7 @@ class Builder:
         """A supply one device makes for itself (one bypass network, used nowhere else): a plain label names it."""
         m = self.m
         return not re.search(r"IN|OUT|BUS|BAT|SYS|^[+-]", n.upper()) and len(m.lane_dev[n]) == 1 and \
+            not any(m.facts["pins"].get(f"{r}.{p}", {}).get("role") == "output" for r, p in m.nodes_of[n]) and \
             all(r in m.two or r in m.lane_dev[n] for r, _ in m.nodes_of[n]) and \
             not any(v.kind == "V" and self.pullup(v) and v.nets[0] == n for v in m.nodes.values())
 
@@ -1085,7 +1168,7 @@ class Builder:
     def _V(self, node, opt):
         if self.pullup(node) and not opt.get("wired"):
             return self._chain(node.refs, node.nets, byname=True, name=opt.get("name"))
-        return self._chain(node.refs, node.nets, opt.get("glyph", False), name=opt.get("name"))
+        return self._chain(node.refs, node.nets, opt.get("glyph", False), name=opt.get("name"), tap=opt.get("tap") or "LR")
 
     # --- a part lying in the signal path (or standing between two lanes)
     def _S(self, node, opt):
@@ -1113,7 +1196,7 @@ class Builder:
             if e == "port":
                 ports.append((m.busof.get(n, n), "L" if sg < 0 else "R", sg * half, 0))
                 if n in m.busof:
-                    tap[0] = n
+                    tap[self.m.busof[n], 0] = n
             elif e == "label":
                 w = _stub_text(n)
                 dec.append(("label", n, sg, w))
@@ -1169,7 +1252,7 @@ class Builder:
             rows = sorted((y, x, n) for _p, n, _t, (x, y), o in pins if o == (sg, 0))
             groups = []
             for y, x, n in rows:
-                if groups and n and groups[-1][0] == n and y - groups[-1][1][-1] <= 4:
+                if groups and n and groups[-1][0] == n and groups[-1][2] == x and y - groups[-1][1][-1] <= 4:
                     groups[-1][1].append(y)
                 else:
                     groups.append((n, [y], x))
@@ -1189,7 +1272,7 @@ class Builder:
                     yp = ys[0] if n not in opt.get("low", ()) else ys[-1]
                     ports.append((m.busof.get(n, n), "L" if sg < 0 else "R", x + sg * s, yp))
                     if n in m.busof:
-                        tap[yp] = n
+                        tap[self.m.busof[n], yp] = n
                     ext = s
                 elif e == "label":
                     w = _stub_text(n)
@@ -1217,7 +1300,7 @@ class Builder:
                 else:
                     xr = max(xr, x + ext)
         # caption
-        two_side = {o for _p, n, _t, _a, o in pins if n or o[1] == 0}
+        two_side = {o for _p, n, _t, _a, o in pins if n or o[1] == 0 or len(pins) == 2}
         tops = sorted(x for _p, n, _t, (x, _y), o in pins if o == (0, -1) and n)
         val = m.d.parts[ref].value
         w = max(tw(ref) + (1 if m.d.cat.is_multi_unit(m.d.parts[ref].symbol) else 0), tw(val))
@@ -1237,7 +1320,7 @@ class Builder:
                 cx, just = (x1, "right") if right else (x0, "left")
             elif any(q[0] == ref for q in m.pincap) and tops:         # a capacitor lies on the right of the pin
                 cx, just = tops[0] - 1.6, "right"
-            elif not tops or x0 + w < tops[0] - 2.2 and x0 + w < x1:
+            elif not tops or x0 + w < tops[0] - 2.9 and x0 + w < x1:
                 cx, just = x0, "left"
             elif any(q[0] == ref for q in m.topbank) and opt.get("bank") != "L":      # the caps stand on the right of the pin
                 cx, just = tops[0] - 2, "right"
@@ -1252,7 +1335,7 @@ class Builder:
             up = max(up, -y0 + 3.2)
             if ref not in m.strip and len(pins) < 5 or w <= x1 - x0:                    # a name longer than the chip gets no column of its own (see `captions`)
                 xl, xr = (max(xl, -cx + w), xr) if just == "right" else (xl, max(xr, cx + w))
-        plain_up = max(-y0 + (0 if len(pins) <= 4 else 3.2), *[-a[1] for *_x, a, o in pins])
+        plain_up = max([-y0 + (0 if len(pins) <= 4 else 3.2), *[-a[1] for *_x, a, o in pins]])
         # top / bottom pins
         above, below = [], []                          # chains, listed outwards: (dx, [elements], [links])
         for sg in (-1, 1):
@@ -1376,7 +1459,8 @@ class Builder:
             x, y, _ = pp[0]
             i0 = len(bot_el)
             bot_el += [shift(e, x) for e in ch.el]
-            bot_lk.append((None, i0, x, y, 0 if ch.el[0].row else -ch.el[0].up, n, y + (0 if ch.el[0].row else ch.el[0].up)))
+            name = max([t[2][1] + RAIL_H + 1 - y for t in dec if t[0] == "p" and t[3] == 180 and m.c(t[1]) == "P"], default=0) if kd == "foot" else 0
+            bot_lk.append((None, i0, x, y, 0 if ch.el[0].row else -ch.el[0].up, n, y + max(0, name) + (0 if ch.el[0].row else ch.el[0].up)))
             bot_lk += [(a + i0, c_ + i0, x, da, db, nn, ms) for a, c_, _dx, da, db, nn, ms in ch.links]
         nb = len(top_el)
         b.el = [*top_el, body, *bot_el]
@@ -1410,13 +1494,16 @@ class Builder:
         items, side = [], beside[0] if beside else None
         if beside:
             x = math.ceil(beside[1]) + 1
+        size = lambda c: value_num(self.m.d.parts[c].value)               # the small one stands nearest the pin it serves
+        if len(caps) <= BANK_ROW:                                    # a folded bank keeps the order of the spec
+            caps = sorted(caps, key=lambda c: (-size(c) if side == "L" else size(c), _padkey(c)))
         made = [self._vpart(c, n, False, True) for c in caps]
         rows = math.ceil(len(caps) / BANK_ROW)
         per = math.ceil(len(caps) / rows)
         lead = math.ceil(max(el.xl for el, _h in made)) if beside else max(0, *[el.xl - 2 for el, _h in made])
         step = lead + math.ceil(max(el.xr for el, _h in made)) + (1 if beside else 2)           # one pitch for the whole bank
         deep = math.ceil(max(el.dn + half for el, half in made) + 2) + (2 if beside else 0)
-        upper = (rows - 1) * per if beside else 0                    # these get one ground bar per row, wired down past the last row
+        upper = (rows - 1) * per if beside else 0                    # these get one ground bar and one ground symbol per row
         made = [self._vpart(c, n, False, False) if i < upper else q for i, (c, q) in enumerate(zip(caps, made))]
         spare = 3 if rows > 1 else 0                                 # the feed of the lower rows runs between the chip and the first part
         for i, (el, half) in enumerate(made):
@@ -1428,9 +1515,6 @@ class Builder:
         feed = (max(i[0] for i in items) + step - lead + 1 if side == "L" else min(i[0] for i in items) - lead - 2) if spare else None
         gnd = self.m.other(caps[0], n)
         last = max(i[3] for i in items)
-        ret = min(i[0] for i in items) - lead - 2 if side == "L" else max(i[0] + i[1].xr for i in items) + 1
-        ret = math.floor(ret) if side == "L" else math.ceil(ret)
-        foot = max((low + half + dy for _cx, e, half, low in items if low == last for _dx, dy in e.gnd), default=0)
         gx = ps[0][0] if ps else items[0][0]
         cols = [i[0] for i in items]
         x_last, x_first = max([q[0] for q in ps] + cols), min([q[0] for q in ps] + cols)
@@ -1443,11 +1527,10 @@ class Builder:
                 el.draw(d, X + cx, Y + low + half)
             for low in sorted({i[3] for i in items[:upper]}):
                 row = [i for i in items if i[3] == low]
-                yb = Y + low + 2 * row[0][2]
-                d.wire(gnd, mm(X + min(ret, *[i[0] for i in row]), yb), mm(X + max(ret, *[i[0] for i in row]), yb))
-                d.wire(gnd, mm(X + ret, yb), mm(X + ret, Y + foot))
-            if upper:
-                d.power(gnd, mm(X + ret, Y + foot), 0)
+                yb, at = Y + low + 2 * row[0][2], sorted(i[0] for i in row)
+                d.wire(gnd, *[mm(X + v, yb) for v in at])
+                d.power(gnd, mm(X + at[-1 if side == "R" else 0], yb), 0)
+                d.local.add(mm(X + at[-1 if side == "R" else 0], yb))
             for low in sorted({i[3] for i in items} - {0}):          # a lower row hangs from its own piece of rail
                 here = [i[0] for i in items if i[3] == low]
                 d.wire(n, mm(X + feed, Y), mm(X + feed, Y + low))
@@ -1458,9 +1541,6 @@ class Builder:
         el.gnd = [(cx + dx, low + half + dy) for cx, e, half, low in items if low == last for dx, dy in e.gnd]
         el.sup = [(n, gx, 0)]
         el.cols = [(cx - e.xl, cx + e.xr) for cx, e, _h, _l in items]
-        if upper:
-            el.gnd.append((ret, foot))
-            el.xl, el.xr = max(el.xl, 1 - ret), max(el.xr, ret + 1)
         return el
 
 
@@ -1515,7 +1595,7 @@ class Solver:
 
     def loop(self, n):
         """A part that closes the loop round an amplifier: it lies in the loop, over or under the amplifier."""
-        return n in self.m.fb and self.m.is_amp(self.m.fb[n][2])
+        return n in self.m.fb and self.m.fb[n][2] in self.names and self.m.is_amp(self.m.fb[n][2])
 
     # --- start state
     def initial(self):
@@ -1586,12 +1666,18 @@ class Solver:
                 if n not in pred and succ[n]:
                     lay[n] = min(lay[k] for k in succ[n]) - 1
         for r, (_a, _b, dev) in m.fb.items():
-            if r in lay:
+            if r in lay and dev in lay:
                 lay[r] = lay[dev]
         base = min(lay.values())
         return {n: float(v - base) for n, v in lay.items()}, opt
 
     def node_nets(self, n):
+        got = self.__dict__.setdefault("_nn", {}).get(n)
+        if got is None:
+            got = self._nn[n] = frozenset(self._node_nets(n))
+        return got
+
+    def _node_nets(self, n):
         nd = self.m.nodes[n]
         if nd.kind == "D":
             out = []
@@ -1608,6 +1694,20 @@ class Solver:
         return {self.m.busof.get(k, k) for k in nd.nets if k and self.b.end(k) == "port"}
 
     # --- evaluation
+    def state(self, layf, opt, hint):
+        """What `solve` depends on, as a dictionary key."""
+        rank = {v: i for i, v in enumerate(sorted(set(layf.values())))}
+        return (tuple(rank[layf[n]] for n in self.names), tuple(self._option_key(opt[n]) for n in self.names),
+                None if hint is None else tuple(tuple(v) for _j, v in sorted(hint.items())))
+
+    def _option_key(self, o):
+        k = self.__dict__.setdefault("_okeys", {}).get(id(o))
+        if k is None:
+            k = tuple(sorted((a, b.key() if a == "plan" else b) for a, b in o.items() if b not in (None, False)))
+            self._okeys[id(o)] = k
+            self.__dict__.setdefault("_held", []).append(o)           # an id is only good while its owner lives
+        return k
+
     def solve(self, layf, opt, hint=None, full=True):
         """Rows, tracks and cost for one state. hint: {(layer index): [element keys]} explicit order."""
         self.evals += 1
@@ -1817,7 +1917,7 @@ class Solver:
     # --- rows
     def _rows(self, s):
         els, N = s.els, len(s.els)
-        D = np.full((N, N), NEG)
+        D, buf = np.full((N, N), NEG), np.empty((N, N))
         np.fill_diagonal(D, 0)
         lk = {}
         for a, c, _dx, _da, _dc, _n, ms in s.links:
@@ -1830,13 +1930,14 @@ class Solver:
                     if (i, k) in lk:
                         sep = lk[i, k]
                     elif s.key[i][0] == s.key[k][0]:
-                        sep = a.dn + c.up
+                        sep = a.dn + c.up + (LANE if a.row and c.row and a.net != c.net and a.dn + c.up < 1 else 0)
                     else:
                         sep = a.dn + c.up + (LANE if a.row and c.row and a.dn + c.up < 1 else
                                              .3 if a.dn < 1.2 and c.up < 1.2 and not a.row and not c.row else CLR)
                     D[i, k] = max(D[i, k], math.ceil(sep - 1e-6))
             for kk in ly:                               # closure inside the layer (order = topological)
-                D = self._close(D, kk) if len(ly) > 2 else D
+                if len(ly) > 2:
+                    np.maximum(D, np.add(D[:, kk:kk + 1], D[kk:kk + 1, :], out=buf), out=D)
         self._eq = 0
 
         def tie(a, c, delta):
@@ -1846,8 +1947,9 @@ class Solver:
                 return False
             if abs(D[a, c] - delta) < 1e-6 and abs(D[c, a] + delta) < 1e-6:
                 return True
-            D = np.maximum(D, D[:, a:a + 1] + delta + D[c:c + 1, :])
-            D = np.maximum(D, D[:, c:c + 1] - delta + D[a:a + 1, :])
+            u, v, w, z = D[:, a:a + 1] + delta, D[c:c + 1, :].copy(), D[:, c:c + 1] - delta, D[a:a + 1, :].copy()
+            np.maximum(D, np.add(u, v, out=buf), out=D)
+            np.maximum(D, np.add(w, z, out=buf), out=D)
             return True
 
         def near(a, c, want):
@@ -1881,6 +1983,7 @@ class Solver:
                     if body and e.dummy and e.net in {n for n, *_ in els[body[0]].ports} and s.at[q] == s.L - 1:
                         near(i, body[0], LANE)
         pairs, power = [], self.power
+        place = {i: x / max(1, len(ly) - 1) for ly in s.order for x, i in enumerate(ly)}
         for ch, nets in s.chan.items():
             for n, (lt, rt) in nets.items():
                 for i, dy in lt:
@@ -1899,14 +2002,15 @@ class Solver:
                             w += 8
                         if (ka[0] == "~" or kb[0] == "~") and not {self.m.nodes[q].kind for q in (ka, kb)
                                                                    if q in self.m.nodes} & {"D"}:
-                            w -= 6
-                        pairs.append((-w, len(lt) + len(rt), ch, n, i, k, dy, dk))
+                            w -= 12 if any(q in self.m.fb and self.loop(q) for q in (ka, kb)) else 6      # it leaves at the pin
+                        far = abs(place[i] - place[k]) if any(q in self.m.fb and self.loop(q) for q in (ka, kb)) else 0
+                        pairs.append((-w, len(lt) + len(rt), ch, n, far, i, k, dy, dk))      # a loop part meets the outer one of its peers
         pairs.sort()
-        for _w, _c, _ch, _n, i, k, dy, dk in pairs:
+        for _w, _c, _ch, _n, _f, i, k, dy, dk in pairs:
             tie(i, k, dy - dk + (_n in self.m.buses))       # the two sides of a bus are a row apart: no entry runs on through it
         for a, c, *_r in s.links:
             near(a, c, 0.0)
-        for _w, _c, _ch, _n, i, k, dy, dk in pairs:
+        for _w, _c, _ch, _n, _f, i, k, dy, dk in pairs:
             near(i, k, dy - dk)
         for ly in s.order:
             for i, k in zip(ly, ly[1:]):
@@ -1918,10 +2022,6 @@ class Solver:
                     near(0, i, 0.0)
                     y = np.where(D[0] > NEG / 2, D[0], 0.0)
         s.y = [float(v) for v in y]
-
-    @staticmethod
-    def _close(D, k):
-        return np.maximum(D, D[:, k:k + 1] + D[k:k + 1, :])
 
     @staticmethod
     def _between(s, a, c):
@@ -1936,7 +2036,7 @@ class Solver:
             pre = 0.0
             if n in self.m.buses:
                 w = max(tw(q) for q in self.m.buses[n]) + 3
-                lt, rt = (any(s.els[i].tap.get(dy) for i, dy in side) for side in s.chan[c][n])
+                lt, rt = (any(s.els[i].tap.get((n, dy)) for i, dy in side) for side in s.chan[c][n])
                 pre, nxt = w if lt else 0.0, w if rt else 0.0
             else:
                 nxt = 0.0
@@ -1983,15 +2083,25 @@ class Solver:
         chips = [(s.at[r], r) for r in m.dev if r in s.at and r not in m.conn]
         for v in self.names:                             # a capacitor on a drawn rail does not stand behind some other chip
             nd = m.nodes[v]
-            for j, r in ((s.at[r], r) for r in (m.lane_dev.get(nd.nets[0], ()) if nd.kind == "V" else ()) if r in m.conn and r in s.at):
-                face = m.dev_pins(r, s.opt[r].get("mir"))[0][0][4][0]
-                out += 12 * ((s.at[v] - j) * face < 0)       # nor behind the connector that feeds it
+            if nd.kind == "V" and self.b.end(nd.nets[-1]) == "port":     # a pull-up stands beside the chip, over its wire
+                out += 6 * any(s.at.get(r) == s.at[v] and not m.is_q(r) and r not in m.conn for r in m.drv[nd.nets[-1]] | m.use[nd.nets[-1]])
+            for j, r in ((s.at[r], r) for r in (m.lane_dev.get(nd.nets[0], ()) if nd.kind == "V" else ()) if r[0] in "JP" and r in s.at):
+                face = next((o[0] for _p, n, _t, _a, o in m.dev_pins(r, s.opt[r].get("mir"))[0] if n == nd.nets[0] and o[0]), 0)
+                out += 22 * ((s.at[v] - j) * face < 0)       # nor behind the connector that feeds it
             if nd.kind == "V" and nd.nets[0] in m.lane:
                 own = {r for r in m.lane_dev[nd.nets[0]] if r in s.at}
                 if own:
                     near = min((abs(s.at[r] - s.at[v]), s.at[r]) for r in own)[1]
                     lo, hi = sorted((near, s.at[v]))
                     out += 12 * sum(1 for j, r in chips if r not in own and lo <= j <= hi)
+        banks = {s.opt[r].get("bank") for r, _n in m.topbank if r in s.at}      # all chips wear their capacitors alike
+        out += 6 * (None in banks and len(banks) > 1) + 1 * ({"L", "R"} <= banks)
+        like = defaultdict(list)                         # R1 R2 R3 into one node: top to bottom
+        for r in self.names:
+            if m.nodes[r].kind == "S":
+                for n in m.nodes[r].nets:
+                    like[n, s.at[r], m.kind[r], m.d.parts[r].value].append((_padkey(r), s.y[s.key.index((r, 0))]))
+        out += 1.5 * sum(1 for v in like.values() for a, b in itertools.combinations(sorted(v), 2) if a[1] > b[1])
         for v in tops.values():                          # near enough for one drawn bar (`draw_rails` lifts 14 rows)
             h = max(v) - min(v)
             out += .1 * h + min(7, .8 * max(0, h - 14))
@@ -2013,7 +2123,7 @@ class Solver:
                 for a, b in itertools.combinations(vs, 2):
                     va, vb = (value_num(m.d.parts[v].value) for v in (a, b))
                     if va != vb and (abs(s.at[a] - c) < abs(s.at[b] - c)) != (va < vb):
-                        out += 1
+                        out += 2.5
                     out += .05 * (va == vb and (s.at[a] < s.at[b]) != (_padkey(a) < _padkey(b)))
         return out
 
@@ -2060,6 +2170,7 @@ class Solver:
                 if s.at[a] != s.at[b]:
                     out += COST["twin"] * (3 if m.nodes[a].kind == "D" and m.is_q(a) else 1) * min(12, abs(first[a] - first[b]))
         out += lopsided(m, self.facing, s.at, first) if self.facing else 0
+        out += uneven(m, m.pairs, s) + askew(m, s)
         if len(m.sections) > 1:
             box = {}
             for i, e in enumerate(s.els):
@@ -2124,7 +2235,7 @@ class Solver:
             flat = [n for n in info if info[n][2] == info[n][3]]
             for n in flat:
                 r = info[n][2]
-                cross += sum(1 for k in wig if info[k][2] < r < info[k][3])
+                cross += sum(3 if k in self.m.buses else 1 for k in wig if info[k][2] < r < info[k][3])
 
             def pair(a, b):                              # a's track left of b's
                 la, ra, a0, a1 = info[a]
@@ -2197,7 +2308,7 @@ class Solver:
                 cost += sum(1.5 if m.c(k) == "P" else .2 for k in o.get("low", ()))      # the wire runs straight into the first pin
                 cost += COST["mir"] * (o.get("mir") != m.mirror.get(n)) * (n not in self.facing) + \
                     COST["label" if n in m.conn else "local"] * len(o.get("lab", ()))
-        cost += self._craft(s) + self._rails(s) + self._shape(s)
+        cost += path_cost(m, s, self.b.pullup) + self._craft(s) + self._rails(s) + self._shape(s)
         # hanging parts belong between what drives their net and what reads it; a loop part beside its device
         for n in self.names:
             nd = m.nodes[n]
@@ -2234,14 +2345,47 @@ def in_order(row):
     return out
 
 
+def as_partner(m, ref, pl, mirrors):
+    """Plans of a generated box in which the pins that run to one other part stand in that part's pin order."""
+    for s in "LR":
+        k = pl.side[s]
+        grp = [list(g) for _n, g in itertools.groupby(k, key=lambda t: t[1] or t[0])]
+        for r in m.dev:
+            if r == ref:
+                continue
+            row = {}
+            for _p, n, _t, at, o in m.dev_pins(r, *mirrors(r))[0]:
+                if n and o[1] == 0:
+                    row.setdefault(n, at[1])
+            here = [i for i, g in enumerate(grp) if g[0][1] in row and m.c(g[0][1]) == "S"]
+            want = sorted(here, key=lambda i, row=row: row[grp[i][0][1]])
+            if len(here) > 2 and want != here:
+                g2 = list(grp)
+                for i, j in zip(here, want):
+                    g2[i] = grp[j]
+                q = pl.copy()
+                q.side[s], q.gaps = sum(g2, []), {}
+                yield q
+
+
+LARGE = 30                # elements of one component up to which the whole budget is spent
+
+
 def improve(sv: Solver, max_evals=14000):
     m = sv.m
     lay, opt = sv.initial()
     best = sv.solve(lay, opt)
+    max_evals = round(max_evals * min(1, (LARGE / max(1, len(best.els))) ** 2))      # keeps the time of a big sheet in hand
+    known = {}                                           # state -> cost: a hill climb asks for the same neighbours again and again
 
     def attempt(lay2, opt2, hint=None):
         nonlocal best, lay, opt
+        k = sv.state(lay2, opt2, hint)
+        if known.get(k, NEG) >= best.cost - 1e-6:
+            sv.evals += 1
+            return False
         s = sv.solve(lay2, opt2, hint)
+        known[k] = s.cost
         if s.cost < best.cost - 1e-6:
             best, lay, opt = s, lay2, opt2
             return True
@@ -2301,6 +2445,10 @@ def improve(sv: Solver, max_evals=14000):
                     yield {**o, "loose": not o.get("loose")}
         elif nd.kind == "V":
             yield {**o, "loose": not o.get("loose")}
+            if n in m.bridge.values():                         # which side the tap of a bridge leg leaves on
+                for side in (None, "L", "R"):
+                    if side != o.get("tap"):
+                        yield {**o, "tap": side}
             if sv.b.pullup(nd):
                 yield {**o, "wired": not o.get("wired")}
         elif nd.kind == "D":
@@ -2354,7 +2502,7 @@ def improve(sv: Solver, max_evals=14000):
                             continue
                         for dg in (2, 4, 6, -2):
                             g = pl.gaps.get((s, i), 0) + dg
-                            if 0 <= g <= 8:
+                            if 0 <= g <= 10:
                                 q = pl.copy()
                                 q.gaps[s, i] = g
                                 yield {**o, "plan": q}
@@ -2391,6 +2539,13 @@ def improve(sv: Solver, max_evals=14000):
         descend(max_evals)
         if best.cost < top[0].cost:
             top = (best, lay, opt)
+    for pair in m.pairs:                                 # the two like amplifiers one over the other
+        if set(pair[:3]) <= set(sv.names):
+            lay, opt = stacked(m, pair, *sv.initial())
+            best = sv.solve(lay, opt)
+            descend(sv.evals + max_evals // 2)
+            if best.cost < top[0].cost:
+                top = (best, lay, opt)
     rng = random.Random(1)
     tries = 0
     while len(sv.names) > 2 and sv.evals < max_evals and tries < 120:      # kick a few nodes, descend again
@@ -2411,6 +2566,14 @@ def improve(sv: Solver, max_evals=14000):
         descend(min(max_evals, sv.evals + max(300, max_evals // 12)))
         if best.cost < top[0].cost - 1e-6:
             top = (best, lay, opt)
+    if top[0].cross:                                     # last: does the order of a header's pins undo a crossing?
+        for r in [r for r in sv.names if "plan" in top[2][r]]:
+            for q in list(as_partner(m, r, top[2][r]["plan"], lambda o: (top[2].get(o, {}).get("mir"), top[2].get(o, {}).get("plan")))):
+                lay, opt = top[1], {**top[2], r: {**top[2][r], "plan": q}}
+                best = sv.solve(lay, opt)
+                descend(sv.evals + max_evals // 10)
+                if best.cost < top[0].cost - 1e-6:
+                    top = (best, lay, opt)
     return top[0]
 
 
@@ -2445,24 +2608,35 @@ def draw_solution(d, sv, s: Sol, ox, oy, busy):
             if n in sv.m.buses:
                 ends = []
 
-                def shared(v, lt=lt, rt=rt):
+                foreign = []                                     # rows on which another wire runs past the bus
+                for k, (l2, r2) in nets.items():
+                    if k != n:
+                        kx = x0 + off[tr.index(k)] if k in tr else None
+                        foreign += [y[i] + dy for sd2, sg in ((l2, 1), (r2, -1)) for i, dy in sd2 if kx is None or (kx - tx) * sg > 0]
+
+                def way(r, t, foreign=foreign):                  # an entry that would end on another wire's row slants the other way
+                    return -t if r + 2 * t in foreign and r - 2 * t not in foreign else t
+
+                def shared(v, n=n, lt=lt, rt=rt, foreign=foreign, way=way):
                     at = defaultdict(set)
                     for side, dy2 in zip((lt, rt), v):
                         for i, dy in side:
-                            if s.els[i].tap.get(dy):
-                                at[y[i] + dy + 2 * dy2].add(s.els[i].tap[dy])
-                    pts = [{y[i] + dy + 2 * dy2 for i, dy in side if s.els[i].tap.get(dy)} for side, dy2 in zip((lt, rt), v)]
+                            if s.els[i].tap.get((n, dy)):
+                                at[y[i] + dy + 2 * way(y[i] + dy, dy2)].add(s.els[i].tap[n, dy])
+                    pts = [{y[i] + dy + 2 * way(y[i] + dy, dy2) for i, dy in side if s.els[i].tap.get((n, dy))} for side, dy2 in zip((lt, rt), v)]
                     meet = len(pts[0] & pts[1])                      # two entries at one point of the bus: one line through it, or a V
-                    return 4 * sum(len(q) - 1 for q in at.values()) + meet * (1 if v[0] != v[1] else .7)
+                    ends = [*pts[0], *pts[1]]
+                    hit = sum(1 for r in foreign if min(ends) <= r <= max(ends))
+                    return 100 * hit + 4 * sum(len(q) - 1 for q in at.values()) + meet * (1 if v[0] != v[1] else .7)
                 turn = dict(zip((1, -1), min(((-1, -1), (-1, 1), (1, -1), (1, 1)), key=shared)))
                 for side, sg in ((lt, 1), (rt, -1)):
                     for i, dy in side:
-                        r, xx, q = y[i] + dy, px[i, n, dy, "R" if sg > 0 else "L"], s.els[i].tap.get(dy)
+                        r, xx, q = y[i] + dy, px[i, n, dy, "R" if sg > 0 else "L"], s.els[i].tap.get((n, dy))
                         if q:                                # wire, its name, and the slanted entry
                             d.wire(q, mm(xx, r), mm(tx - 2 * sg, r))
                             d.label(q, mm(tx - 2 * sg, r), "left" if sg > 0 else "right")
-                            d.bus_entry(mm(tx - 2 * sg, r), (sg, turn[sg]))
-                            ends.append(r + 2 * turn[sg])
+                            d.bus_entry(mm(tx - 2 * sg, r), (sg, way(r, turn[sg])))
+                            ends.append(r + 2 * way(r, turn[sg]))
                         elif n in tr:
                             busy[n].append((mm(xx, r), mm(tx, r)))
                             ends.append(r)
@@ -2583,13 +2757,18 @@ HARD = ("body_overlap", "wire_through_body", "wire_on_foreign_pin", "unplaced")
 
 
 def layout(spec: dict, max_evals=14000, report=None) -> Drawing:
+    with symbol_snapshot():
+        return _layout(spec, max_evals, report)
+
+
+def _layout(spec: dict, max_evals, report) -> Drawing:
     """Draw, check the drawing against the spec, and degrade only the nets that came out wrong."""
     report = {} if report is None else report
     cut, wide, tried = set(), 0, []
     for step in range(5):
         try:
-            d = _draw(spec, max_evals, report, cut, wide)
-        except (ValueError, KeyError, IndexError, StopIteration) as e:       # a shape the rules did not foresee
+            d = _draw(spec, max_evals if not step else max_evals // 3, report, cut, wide)
+        except Exception as e:  # noqa: BLE001 - a shape the rules did not foresee: a plain sheet is better than none
             report.setdefault("raised", []).append(f"{type(e).__name__}: {e}")
             wide = 2
             if step:
@@ -2607,6 +2786,9 @@ def layout(spec: dict, max_evals=14000, report=None) -> Drawing:
         else:
             cut = cut | {n for n in bad if not is_ground_net(n)} | {n for n, _q in mt.get("wire_on_foreign_pin", ())}
     best = min(tried, key=lambda t: t[:4])
+    if best[0]:                                          # a sheet that shows another circuit is never handed out
+        report["plain"] = True
+        best = (0, 0, 0, best[3], _plain(spec))
     report.update(cut=sorted(cut) if best[3] else [], steps=best[3], own_net_errors=sorted(netcheck(best[4])))
     return best[4]
 
@@ -2639,7 +2821,7 @@ def _plain(spec) -> Drawing:
 
 def _draw(spec, max_evals, report, cut=frozenset(), wide=0) -> Drawing:
     m = Model(spec)
-    b = Builder(m, cut)
+    b = Builder(m, cut | m.walled())
     comps = components(m, b)
     comps.sort(key=lambda c: -len(c))
     svs = [Solver(m, b, c, wide) for c in comps]
@@ -2673,11 +2855,15 @@ def _draw(spec, max_evals, report, cut=frozenset(), wide=0) -> Drawing:
     tidy(d)
     name_halves(d, Scene)
     draw_buses(d, busy, m, Scene)
+    name_pins(d, m, Scene)
     rails(d, m.source)
     tidy(d)
     align(d, m.cls)
     tidy(d)
+    if over_wire(d):
+        tidy(d)
     captions(d, m)
+    report["suspect"] = [h["message"] for h in lint(m.source) if h["rule"] in ("led_reversed", "flyback_reversed", "diode_forward_across_rails")]
     report["notes_left"] = notes(d, m.source, m.facts)
     report["regions_left"] = regions(d, m.source)
     if report is not None:
@@ -2745,7 +2931,7 @@ def main(argv):
         t = time.time() - t
         r = verify(d, out, Path(f).stem if f.endswith(".json") else f)
         print(f, "netlist", r["netlist_ok"], "erc", r["erc_errors"], "lex", r.get("repo_lex"), r["metrics"]["counts"],
-              rep["sols"], f"{t:.1f}s", flush=True)
+              rep.get("sols"), f"{t:.1f}s", *[f"SPEC? {q}" for q in rep.get("suspect", ())], *["PLAIN"] * bool(rep.get("plain")), flush=True)
 
 
 if __name__ == "__main__":

@@ -107,9 +107,20 @@ class Drawing:
             self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0)
         from silkroute.schematic.authoring.sch_gd._util import _assign_extra_units
         _assign_extra_units(self.parts, self.circuit, self.cat)      # op-amp gate + its shared supply unit
+        self._supply_units()
         for n in self.spec["nets"]:
             for ref, pad in n["nodes"]:
                 self.net_of[(ref, str(pad))] = n["name"]
+
+    def _supply_units(self):
+        """A unit that holds supply pins is always on the sheet, also when the spec leaves them open: ERC asks for it."""
+        for ref, p in self.parts.items():
+            if not self.cat.is_multi_unit(p.symbol):
+                continue
+            have = {int(getattr(p, "unit", 1) or 1), *map(int, getattr(p, "extra_units", ()) or ())}
+            need = {int(self.cat.pin_unit(p.symbol, q)) for q in self.cat.pin_numbers(p.symbol) if self.cat.pin_type(p.symbol, q) == "power_in"}
+            if need - have - {0}:
+                self.parts[ref] = replace(p, extra_units=tuple(sorted((have | need) - {0, int(getattr(p, "unit", 1) or 1)})))
 
     # --- queries ---
     def place(self, ref, at, rot=0, mirror=None):

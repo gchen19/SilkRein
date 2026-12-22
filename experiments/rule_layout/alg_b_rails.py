@@ -21,6 +21,7 @@ from kit import G, is_ground_net
 WORTH, SMALL = 50, 80 # grid units of new wire that one glyph less is worth; the same on a small sheet (O2 is about those)
 FEW = 15              # parts on a small sheet
 PAIR = 30             # longest wire, grid units, that joins two glyphs which no level rail can join
+FEWEST = 3            # glyphs of one supply up to which glyphs alone are the better style
 LEAD = 46             # longest lead, grid units
 
 
@@ -136,6 +137,7 @@ def _owners(d, group):
 def rails(d, spec):
     group = groups(spec)
     for net in sorted({g[0] for g in d.powers}, key=lambda n: (not is_ground_net(n), n)):
+        before = (list(d.wires), list(d.powers))
         for down in (True, False):
             for _ in range(12):
                 own, find = _owners(d, group)
@@ -144,9 +146,26 @@ def rails(d, spec):
                     done |= _one_rail(d, net, down, [g for g in d.powers if own.get(g) == grp and g[0] == net and g[1] not in d.local], find)
                 if not done:
                     break
+        if not is_ground_net(net) and _two_styles(d, net, group, before):
+            d.wires, d.powers = before
     while _join_two(d, group):
         pass
     _drop_spare(d, group)
+
+
+def _two_styles(d, net, group, before):
+    """A supply drawn partly as a rail and partly as lone glyphs in one group, although a few glyphs would name every part of it.
+    One net has one style: with `FEWEST` glyphs or fewer it is the glyphs, else the rail stays and the odd glyph with it."""
+    old = [g for g in before[1] if g[0] == net]
+    if not len([g for g in d.powers if g[0] == net]) < len(old) <= FEWEST:
+        return False
+    own, find = _owners(d, group)
+    joined = Counter(find(g[1]) for g in old)
+    for g in d.powers:
+        for h in d.powers:
+            if g[0] == h[0] == net and own[g] == own[h] and joined[find(g[1])] > 1 and joined[find(h[1])] == 1:
+                return True
+    return False
 
 
 def _join_two(d, group):

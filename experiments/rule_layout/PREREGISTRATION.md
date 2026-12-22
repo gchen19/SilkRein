@@ -78,3 +78,39 @@ Freeze, before any held-out run. sha256 (first 16):
 - alg_b_pair.py `747ac9a949c47b41`
 - alg_b_pre.py `f91ad70a70b48a81`
 - alg_b_rails.py `6e547db1dbcce154`
+
+## Amendment 3 (2026-12-22, after the held-out result: `ship` lost to A 19-1 and to B 19-1, 18-2 with the ERC gate)
+
+The held-out result stands and is not re-run. What follows is new and labelled as such.
+
+1. **Text-only control.** Arm A also won 19-1, although it reads worse than B. So part of the gain may be tidy reference
+   and value text, not layout. `ship+text` = the shipped held-out sheets with only the reference/value text moved
+   (symbols, poses, wires, labels untouched). Judged against `ship` and against B, same protocol. If `ship+text` beats
+   `ship`, text placement is a separate, cheaper repair. If B still beats `ship+text` at p < 0.05, layout has its own effect.
+2. **Agent-placed sheets** (six held-out fixtures drawn by seeded random sample) against B. Six pairs: direction only.
+3. **Repair round for B** on faults the held-out set exposed (bridge shape, right-to-left flow, bus touching a wire, long
+   bus name). The held-out set is therefore burnt for the repaired version, "B2".
+4. **Fresh set for B2**: all corpus fixtures of 4 to 24 parts that no layout author has used, 36 of them:
+   back_to_back_fet, bjt_current_mirror, bq25622, compensation_network, crystal_damping_r, crystal_lse_32k, crystal_rotated, current_source, debug_header_bdm26, diff_pair_mirror, dual_ic_star_ground, ferrite_bead_pi, i2c_bidir_ports, lm2662, lt8640s, ltm4644, mcu_dec_bank, mcu_reset_supervisor, opamp_differentiator, opamp_inverter, opamp_inverting, pi_filter, qspi_flash_bootsel, rc_snubber, same_net_doubled_wire, series_vref, source_follower, tl431_shunt_ref, tlv70033, tps25810, tps546c23, tps546c25, tps59124, vdda_0r_filter, vdda_bead_filter, wheatstone_bridge_rail.
+   Drawn once after B2 is frozen; same gates, judges and win criterion against `ship`.
+
+B2 frozen (2026-12-22), before any fresh fixture was drawn. sha256 (first 16); files not listed are unchanged:
+- kit.py `106ffd7a8d30f487`
+- alg_b.py `71599a4064b6b0e2`
+- alg_b_align.py `564738829fa39f77`
+- alg_b_bus.py `d73744d23b2c5b09`
+- alg_b_emit.py `eeccd7a20f6a723e`
+- alg_b_flow.py `16f9644eef8325eb`
+- alg_b_names.py `62ebd892f17b7931`
+- alg_b_notes.py `add5afdf13cb17b5`
+- alg_b_pair.py `747ac9a949c47b41`
+- alg_b_pre.py `f91ad70a70b48a81`
+- alg_b_rails.py `bc2d613f0f1808e4`
+- alg_b_shape.py `b1ff55b5605dad13`
+- alg_b_stock.py `7a84cc03c5d348c8`
+- retext.py `f73db69a513949c0`
+
+B2 drew the 36 fresh sheets once, from the frozen files: 36 of 36 netlist-exact, 0 ERC errors, one visibly bad sheet
+(ltm4644: parts drawn over each other). Nothing was changed or re-run. Judging of all four comparisons (text-only vs
+ship, B vs text-only, agent-placed vs B, B2 vs ship) is one blind batch: 82 pairs and 6 pixel-identical controls, both
+image orders, two judges.
