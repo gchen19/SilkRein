@@ -35,9 +35,16 @@ from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import bind_recipe, library_recipe
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_thermal_field_nonground_pad_3523 as t3523
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _bound(name):

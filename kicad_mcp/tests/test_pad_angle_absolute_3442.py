@@ -34,6 +34,7 @@ import pytest
 from kicad_mcp.authoring.pcb.via_pad_shorts import via_pad_shorts
 from kicad_mcp.authoring.recipes.hot_loop_drc import _pad_short_filter
 from kicad_mcp.autorouter.dsn_si import FixedVia
+from tests.conftest import seeded_footprints
 
 VIA_MM = 0.6
 _PAD_AT = (1.2, 0.3)          # footprint-local, in every probe below
@@ -71,6 +72,12 @@ _MEASURED_ROUNDED = {
         (94.7348, 79.6588, 0.7219), (94.0357, 80.7562, 0.6107),
         (92.7655, 81.0378, 0.8714), (91.6681, 80.3387, 1.0742)],
 }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _board(footprints: list[str], vias: list[str] = ()) -> str:

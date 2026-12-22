@@ -22,6 +22,7 @@ import pytest
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb.board_placer import _snap_to_grid_keeping_courtyards
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -39,6 +40,12 @@ LIB = Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
 
 
 # --- the snap repair ---------------------------------------------------------
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
+
 
 def _shallow_pair():
     parts = _parts("0402", "0402")

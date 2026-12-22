@@ -37,6 +37,7 @@ from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import bind_recipe, library_recipe
 from kicad_mcp.authoring.recipes import placement_suite as ps
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
@@ -60,15 +61,22 @@ _AT = re.compile(r"\(at (-?[\d.]+) (-?[\d.]+)(?: (-?[\d.]+))?\)")
 _ctx_cache: dict = {}
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A", "RVC0020A", "WQFN-HR18__RYK_TEX"):
+        yield
+
+
 def _ctx(name: str) -> dict:
     """Load + register a reference once: spec, bound, gold, GOOD path, IC anchor."""
-    if name in _ctx_cache:
-        return _ctx_cache[name]
     cfg = next(r for r in REFS if r["name"] == name)
     mod = None
     if cfg.get("mod"):
+        # Before the cache: the module that filled it has put the catalog back (#621).
         mod = __import__(cfg["mod"])
         mod._register()
+    if name in _ctx_cache:
+        return _ctx_cache[name]
     cdir = CORPUS / name
     spec = json.loads((cdir / "spec.json").read_text())
     bound = bind_recipe(parse_spec(spec, strict=True), library_recipe(cfg["recipe"]))[0]

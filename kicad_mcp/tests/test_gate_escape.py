@@ -17,9 +17,16 @@ import pytest
 from kicad_mcp.authoring.pcb.half_bridge import recognize_half_bridges
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes.hot_loop import _half_bridge_gate_nets
+from tests.conftest import seeded_footprints
 
 _TPS59124 = (Path(__file__).parent
              / "datasets/hand_authored_references/tps59124/spec.json")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
 
 
 def _cli_or_skip():
