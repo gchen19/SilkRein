@@ -149,9 +149,17 @@ def _orders(lines: list[dict]) -> list[list[int]]:
 
     Lines for one part are one order: the same LCSC number, the same MPN, or,
     with neither, the same value and footprint. Two different LCSC numbers, or
-    two different stated prices, stay two orders."""
+    two different stated prices, stay two orders. A line that fits both joins
+    the lowest LCSC number, then the first price, whatever the BOM's order."""
+    def rank(i: int) -> tuple:
+        lcsc = _part_key(lines[i].get("lcsc"))
+        price = _stated_price(lines[i])
+        return (not lcsc, len(lcsc), lcsc, price is None, str(price),
+                _part_key(lines[i].get("mpn")))
+
     orders: list[dict] = []
-    for i, line in enumerate(lines):
+    for i in sorted(range(len(lines)), key=rank):
+        line = lines[i]
         price = _stated_price(line)
         lcsc = _part_key(line.get("lcsc"))
         ids = {row for row in (("lcsc", lcsc), ("mpn", _part_key(line.get("mpn"))))
@@ -160,16 +168,18 @@ def _orders(lines: list[dict]) -> list[list[int]]:
             ids = {("value", str(line["value"]), str(line.get("footprint")), price)
                    if line.get("value") else ("line", i)}
         new = {"ids": ids, "lcsc": lcsc, "price": price, "lines": [i]}
-        apart = []
+        apart, at = [], None
         for o in orders:
             if not o["ids"] & new["ids"] or any(
                     o[k] and new[k] and o[k] != new[k] for k in ("lcsc", "price")):
                 apart.append(o)
             else:
+                at = len(apart) if at is None else at
                 new = {"ids": o["ids"] | new["ids"], "lcsc": o["lcsc"] or new["lcsc"],
                        "price": o["price"] or new["price"],
                        "lines": o["lines"] + new["lines"]}
-        orders = [*apart, new]
+        # in its first match's place, so that the next such line joins it too
+        orders = [*apart[:at], new, *([] if at is None else apart[at:])]
     return [sorted(o["lines"]) for o in orders]
 
 
@@ -232,7 +242,7 @@ def _order_sources(members: list[dict], jlc_parts: dict[str, dict],
     """The listings of each price source of one order, in priority order. Once a
     source has identified the part, a later one may only offer that same MPN."""
     def first(key: str) -> Any:
-        return next((ln[key] for ln in members if ln.get(key)), None)
+        return min((ln[key] for ln in members if ln.get(key)), key=str, default=None)
 
     mpn = first("mpn")
     stated = [ln for ln in members if _stated_price(ln) is not None]

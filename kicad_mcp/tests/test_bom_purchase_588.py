@@ -2,6 +2,8 @@
 the listing whose stock covers the build, every packaging, one currency."""
 from __future__ import annotations
 
+import itertools
+
 import pytest
 
 from kicad_mcp.authoring.mouser_sourcing import price_bom_mouser
@@ -527,3 +529,28 @@ def test_packagings_with_their_own_stock_are_not_added_up():
     assert [(o["source"], o.get("packaging"), o["qty"]) for o in run(6100)["orders"]] == [
         ("mouser", None, 5900), ("digikey", "cut", 200)]
     assert run(11900)["covered"] is True and run(11901)["covered"] is False
+
+
+def test_the_bom_order_does_not_change_the_total():
+    """Lines that name only the MPN joined whichever LCSC number came first."""
+    prices = {"C2": 0.30, "C10": 0.10}
+    lines = [{"mpn": "R"}, {"mpn": "r", "qty": 2}, {"mpn": "R", "lcsc": "C10"},
+             {"mpn": "R", "lcsc": "C2"}]
+    lookup = {c: {"ok": True, "part": {"mpn": "R", "assembly_stock": 100000, "price_tiers": [
+        {"qty_from": 1, "unit_price": p}]}} for c, p in prices.items()}
+    totals, by_lcsc = set(), set()
+    for perm in itertools.permutations(lines):
+        comp = _pcba(list(perm), jlc_lookup=lookup.__getitem__)["components"]
+        totals.add(comp["unit_cost"])
+        by_lcsc.add(tuple(sorted((ln["key"], ln["qty_per_board"], ln["unit_price"])
+                                 for ln in comp["lines"])))
+    assert totals == {4 * 0.30 + 0.10} and len(by_lcsc) == 1     # C2 is the lowest number
+
+
+def test_an_lcsc_number_with_two_mpns_does_not_depend_on_the_order_either():
+    lines = [{"mpn": "N", "lcsc": "C1"}, {"mpn": "M", "lcsc": "C1"}]
+    offers = {"M": 0.5, "N": 0.6}
+    seen = {_pcba(p, supply_resolver=lambda q: {"offers": [
+        {"mpn": q, "source": "digikey", "unit_price": offers[q], "stock": 1000}]}
+        )["components"]["unit_cost"] for p in (lines, lines[::-1])}
+    assert seen == {1.0}
