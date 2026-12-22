@@ -36,3 +36,20 @@ regenerated from a corrected reader (GitHub issue 571 has a pull request for it)
 
 The sheets in `results/` were drawn and judged with a bus from three signals, before these answers. Every signal group
 in them that uses a bus would now be drawn as plain wires.
+
+## Symbols and kinds (2026-12-22, from the review of the rule-layout sheets)
+
+The owner's words, whole: "the rule layout is definitely the way to go - we should have some concept of rule violations in
+the case of which a symbol does not match properly - so LDO's and transistors + other components use the appropriate
+symbol so the algorithm does not get confused. OR some mechanism of identify the symbol and driving a deterministic layout
+given those constrains (i.e. if the male header strip symbols are used, they should follow along with typical conventions
+of connections)"
+
+| # | Rule | Owner's words | Test on a spec or a drawing |
+|---|---|---|---|
+| O13 | A symbol must express the part it stands for | "LDO's and transistors + other components use the appropriate symbol so the algorithm does not get confused" | `identify_parts(spec).violations` is empty. The spec check reports each as `parts.*`, with a replacement only when its pin numbers are proven to fit |
+| O14 | A part follows the drawing convention of its kind, and a header is a header only when it is one | "if the male header strip symbols are used, they should follow along with typical conventions of connections" | each pin leaves on the side `part_identity.CONVENTIONS` gives its role; a connector keeps its pins in physical order and faces its circuit (`CONNECTOR`) |
+
+O13 is the first half of the quote and O14 the second; both are built, not one of the two. The sides in `CONVENTIONS` are
+common drafting practice, not the owner's words. A part or pin nobody can identify is `unknown` and gets no convention:
+a transistor's pins are never guessed from their numbers.
