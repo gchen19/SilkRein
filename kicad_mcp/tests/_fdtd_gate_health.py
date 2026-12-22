@@ -23,8 +23,7 @@ wobbles by 2-3 dB, so the same solve — same spectrum to the last printed
 digit — read -1.06 dB one time and +2.99 dB the next. Across 23 healthy PML
 solves of the stub notch the tail ran -3.3..+3.0 dB and 7 were flagged
 ``rising``; across the 4 diverging MUR solves it ran +27.2..+40.8 dB. The
-18 dB line (calibrated in ``sparams`` on other boards: benign up to 14.25,
-broken from 21.3) sits in the middle of that gap.
+18 dB line (broken from 21.3 on another board) sits in that gap.
 """
 from __future__ import annotations
 
@@ -45,7 +44,7 @@ def run_health_misses(result: dict, *, resonator: bool = False) -> list[str]:
     ``@pytest.mark.openems`` gate calls it before its reading
     (``test_openems_gate_health_257.py`` holds them to that). ``resonator``
     is for a closed cavity read for its poles (``run_cavity_point``): no
-    passivity ceiling and no ``ended_at_peak`` refusal, the rest stands.
+    passivity ceiling, the rest stands (``ended_at_peak`` too, since #284).
     """
     from silkroute.em.openems.run_health import run_misses
 

@@ -126,6 +126,14 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      **`AE1`** (SR-2195) and the whole result beside it as
      `<out_pcb stem>.ifa_result.json`; `keep_sim_dirs="best"` (default) keeps
      one solve's 100–200 MB of nf2ff and drops the rest (SR-2199).
+   - A second call with the same `out_pcb` replaces the board whether or not it
+     is better. The board that was there is first copied, with its project
+     files, `.ifa_result.json`, `.antenna_verdict.json` and
+     `.antenna_zin.json`, to `<stem>.replaced-<n>.*` beside it (#514), and
+     `replaced_board.path` names it. Earlier copies are never overwritten.
+     Compare `coverage` with the kept record; if the earlier board was better,
+     copy its files back over `<stem>.*` — no solve. Only the board set is
+     kept: solve directories follow `sim_dir` and `keep_sim_dirs`.
    - **The result you get back is the compact view (SR-2442)** — `full_record`
      (its first key) names the whole record on disk. It keeps what the next
      call is made on: `board.port`, `best_pick`, `coverage`, `match`,
@@ -305,6 +313,17 @@ re-gated with `rules_only=True` first.
   44.5 % (bare 45.0 %); the gate's 0.9 − 4.1j Ω offset at f0, added to the
   tuner sweep, reproduces it. The 2.5 Ω is fitted on seven boards and the
   margin is thin (worst gain −3.5 points on round-6 D, +1.4 on round-5 C).
+  One exception (#513): a match that covers the whole band at the bar on the
+  sweep and at every point of that ring (`robustness.holds_bar`) is kept when
+  the bare port misses the bar as solved (`bare_meets_bar: false`), even with
+  `gain_holds: false`; `detail` then says HOLDS THE BAR. Round-10 E is the
+  case: bare 93.9 % (the gate refused it at 93.2 %, worst −9.88 dB), matched
+  100 % with −19.14 dB worst on the ring, but a worst gain of 0 because a bare
+  port that close to the bar passes somewhere on the ring.
+  Gated once with the match on the board: pass, 100 %, worst −18.70 dB (bare
+  in the same solve: 97.6 %, −9.95 dB, refused). That is 0.44 dB shallower
+  than the ring's worst: Z(f0) moved 3.3 Ω between tuner and gate, more than
+  the ring's 2.5 Ω, so the ring is a scale and not a bound.
   `matched.margin_db` (#114) is how far the predicted worst point sits inside
   the bar (negative: short of it; at f0 without a band). `thin_margin` is
   true when the prediction meets the bar but the same ±2.5 Ω ring takes it
@@ -463,6 +482,13 @@ re-gated with `rules_only=True` first.
   --trend` marks the run `!infra`: count a suspect FAIL as an infrastructure
   loss and repeat it. A clear flag is not proof of a quiet box: round 9's D
   also passed on a re-run, and its solver speed alone does not flag it.
+  To check for a solve before a run, use `python evals/box_health.py --watch 60`
+  (#516): exit 0 none seen, 1 one is running, 2 unknown. `pgrep openEMS` finds
+  nothing, because the engine runs inside the calling Python process. The check
+  sees a running engine only: a tuning loop shows nothing between two solves,
+  hence `--watch`, and the shared lock is still what keeps two solves apart.
+  `box_load.openems_max` in `meta.json` is the same count: the most solves
+  seen at once, `null` where the box cannot tell.
 - **The client's idle clock.** Claude Code aborts a stdio MCP call after
   1800 s without a response *or a progress notification* (its
   `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`; a per-server `"timeout"` in the MCP

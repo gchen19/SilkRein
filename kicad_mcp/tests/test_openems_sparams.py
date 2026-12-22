@@ -71,8 +71,8 @@ def test_verdict_under_integrated_is_discard_even_when_passive():
 
 
 def test_verdict_rising_flag_is_decided_by_passivity():
-    # rising + passive = trusted (measured: the healthy crop cavity rises
-    # +13 dB while its poles stay accurate) …
+    # rising + passive = trusted (measured: healthy resonant boards read up
+    # to +3 dB, SR-3352) …
     v = health_verdict(_result(None, "rising"))
     assert v["trusted"] is True
     # … rising + gain = rig failure.
@@ -96,8 +96,8 @@ def test_verdict_rising_tail_over_threshold_is_broken_even_when_passive():
     assert health_verdict(rising(21.28))["trusted"] is False    # V1 broken
     v = health_verdict(rising(55.01))
     assert any("MUR instability" in r for r in v["reasons"])
-    # the measured-benign side of the 18 dB midpoint stays trusted
-    assert health_verdict(rising(14.25))["trusted"] is True     # crop cavity
+    # under the 18 dB line stays trusted
+    assert health_verdict(rising(14.25))["trusted"] is True     # under 18
     assert health_verdict(rising(1.51))["trusted"] is True      # V2 correct
     # the tripwire is rising-specific: a decayed run with a nonsense slope
     # field is not second-guessed

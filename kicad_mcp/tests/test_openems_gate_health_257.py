@@ -139,14 +139,15 @@ def test_a_result_with_no_spectrum_at_all_is_not_a_pass():
 
 
 def test_a_resonator_keeps_its_ringing_but_not_a_divergence():
-    """``run_cavity_point`` (a closed plane pair, meant to ring): a peak-ended
-    energy and a +1.1 dB |S11| (the validated crop cavity's) are the
-    structure; the rest of the rule stands."""
-    ringing = {"ok": True, "engine_health": AT_PEAK,
+    """``run_cavity_point`` (a closed plane pair, meant to ring): a +1.1 dB
+    |S11| on a run that lost energy is the structure; the rest of the rule
+    stands, an energy that ended at its peak included (#284: the MUR crop
+    cavity's grew 18-fold under a +0.3 dB tail, and the gate passed)."""
+    ringing = {"ok": True, "engine_health": RINGING_UP,
                "s_db": {"S11": [1.1, -0.2]}}
     assert run_health_misses(ringing, resonator=True) == []
     assert run_health_misses(ringing)                    # not as a through line
-    for name in ("diverged", "undersampled", "under_integrated", "no_log"):
+    for name in UNHEALTHY:
         r = {"ok": True, "engine_health": UNHEALTHY[name], "s_db": {"S11": [0.3]}}
         assert run_health_misses(r, resonator=True), name
     nan = {"ok": True, "engine_health": HEALTHY, "s_db": {"S11": [math.nan]}}
@@ -294,6 +295,9 @@ EXEMPT = {
         "a bespoke probe rig (tests/_eps_eff_thick_copper_rig.py) with no "
         "engine log or port spectrum; it grades its own decay first "
         "(tail_over_peak < 1e-4, i.e. 40 dB down) before reading eps_eff",
+    "test_evals_inprocess_solve_516.py::test_a_real_solve_is_seen_only_while_the_engine_runs":
+        "reads the process table, not the result: the solve only has to run "
+        "long enough to be seen, and its box is a cavity that never decays",
 }
 
 
