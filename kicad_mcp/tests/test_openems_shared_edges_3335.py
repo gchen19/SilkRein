@@ -99,7 +99,7 @@ def _off_line_by_dust(coords, lines) -> list[tuple]:
 def _unshared(monkeypatch):
     """The exporter as it was before any sharing: every coordinate as each
     primitive computed it."""
-    from silkroute.em.openems import export_stages
+    from silkrein.em.openems import export_stages
     monkeypatch.setattr(export_stages, "_snap_to_edges",
                         lambda values, edges: list(values))
 
@@ -107,7 +107,7 @@ def _unshared(monkeypatch):
 # --- the registry -------------------------------------------------------------------
 
 def test_shared_edges_reads_like_the_set_it_replaced_and_keeps_notes_off_the_mesh():
-    from silkroute.em.openems.export_geometry import _SharedEdges, _snap_to_edges
+    from silkrein.em.openems.export_geometry import _SharedEdges, _snap_to_edges
 
     edges = _SharedEdges([3.0, 1.0])
     edges.update([2.0, 1.0])
@@ -129,8 +129,8 @@ def test_shared_edges_reads_like_the_set_it_replaced_and_keeps_notes_off_the_mes
 def test_one_primitives_own_corners_agree_with_each_other():
     """Sharing goes coordinate by coordinate, so a polygon whose own two
     vertices are a last bit apart is drawn with one."""
-    from silkroute.em.openems.export_geometry import _SharedEdges
-    from silkroute.em.openems.export_stages import _shared
+    from silkrein.em.openems.export_geometry import _SharedEdges
+    from silkrein.em.openems.export_stages import _shared
 
     edges = _SharedEdges()
     up = math.nextafter(4.0, math.inf)

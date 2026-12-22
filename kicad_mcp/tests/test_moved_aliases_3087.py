@@ -1,7 +1,7 @@
-"""Every module moved into a ``silkroute-*`` package keeps its old name (SR-3087).
+"""Every module moved into a ``silkrein-*`` package keeps its old name (SR-3087).
 
 A move leaves an alias at the legacy ``kicad_mcp`` path whose first line names
-the new home (``# silkroute: alias of silkroute.core.erc_severity``). Until
+the new home (``# silkrein: alias of silkrein.core.erc_severity``). Until
 v1.0 both names must be one module object, so a monkeypatch through either
 reaches the code, and the alias must not carry code of its own. These checks
 read the tree, so each later move is covered without touching this file.
@@ -69,10 +69,10 @@ def test_the_old_name_is_the_moved_module(legacy, target, path):
 def test_an_alias_carries_no_code(legacy, target, path):
     body = [ln for ln in path.read_text().splitlines()
             if ln.strip() and not ln.lstrip().startswith("#")]
-    allowed = ('"""', "import sys", "from silkroute", "sys.modules[__name__] = _impl",
+    allowed = ('"""', "import sys", "from silkrein", "sys.modules[__name__] = _impl",
                # when the package re-exports a same-named function over the
                # submodule, the alias reads the module back from sys.modules (SR-3092)
-               'sys.modules[__name__] = sys.modules["silkroute.')
+               'sys.modules[__name__] = sys.modules["silkrein.')
     code = [ln for ln in body if not ln.startswith(allowed)]
     # a docstring's inner lines are prose; anything that defines or assigns is code
     assert not [ln for ln in code if ln.startswith(("def ", "class ", "@"))
@@ -81,14 +81,14 @@ def test_an_alias_carries_no_code(legacy, target, path):
 
 def test_moved_code_imports_without_the_packages_installed(tmp_path):
     """The ``pip install -e kicad_mcp`` recipe CI uses does not install the
-    ``silkroute-*`` packages: importing ``kicad_mcp`` must put the ones beside
+    ``silkrein-*`` packages: importing ``kicad_mcp`` must put the ones beside
     it on ``sys.path`` — and this checkout's, not another one's."""
     code = (
         "import sys\n"
         "sys.path = [p for p in sys.path if 'packages' not in p]\n"
         f"sys.path.insert(0, {str(REPO / 'kicad_mcp')!r})\n"
         "import importlib.util\n"
-        "assert importlib.util.find_spec('silkroute') is None, 'silkroute already on the path'\n"
+        "assert importlib.util.find_spec('silkrein') is None, 'silkrein already on the path'\n"
         "import kicad_mcp.erc_severity as m\n"
         "print(m.__name__, m.__file__)\n"
     )
@@ -97,5 +97,5 @@ def test_moved_code_imports_without_the_packages_installed(tmp_path):
                        stdin=subprocess.DEVNULL, check=False)
     assert r.returncode == 0, r.stderr
     name, file = r.stdout.split()
-    assert name == "silkroute.core.erc_severity"
+    assert name == "silkrein.core.erc_severity"
     assert Path(file).resolve().is_relative_to(REPO.resolve())

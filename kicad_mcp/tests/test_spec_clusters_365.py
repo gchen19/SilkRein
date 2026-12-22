@@ -18,13 +18,13 @@ import copy
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.declared_clusters import (
+from silkrein.authoring.authoring.declared_clusters import (
     refuse_unknown_motifs,
     stamp_declared_motifs,
 )
-from silkroute.core.authoring.pcb.cluster_spec import ClusterSpec, board_subsystems_restored
-from silkroute.parts.authoring.pcb.cluster_parse import clusters_on_sheet
-from silkroute.schematic.authoring.sch_gd.declared_motif_check import (
+from silkrein.core.authoring.pcb.cluster_spec import ClusterSpec, board_subsystems_restored
+from silkrein.parts.authoring.pcb.cluster_parse import clusters_on_sheet
+from silkrein.schematic.authoring.sch_gd.declared_motif_check import (
     check_declared_motifs,
     registered_motif_names,
 )
@@ -149,7 +149,7 @@ def test_sub_sheet_slice_narrows_the_clusters():
 
 
 def test_clusters_block_is_in_the_schematic_reuse_key():
-    from silkroute.schematic.authoring.sch import sheet_reuse
+    from silkrein.schematic.authoring.sch import sheet_reuse
     spec = _spec(None)
     del spec["clusters"]
     with_block = {**spec, "clusters": [{"name": "x", "parts": ["R1"]}]}
@@ -219,8 +219,8 @@ def test_run_refuses_mfb_declared_on_an_integrator_and_applies_the_truth():
     and the right one comes back ``applied`` with the V± bypass caps the decoupler took
     reported as ``support``. The report-only reading is still there for a row built from
     an engagement list (``check_declared_motifs``)."""
-    from silkroute.core.sch_build_error import SchematicBuildError
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.core.sch_build_error import SchematicBuildError
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     with pytest.raises(SchematicBuildError) as err:
         run_on_spec(_with_cluster("opamp_integrator", "opamp_mfb"))
     assert err.value.code == "motif_not_applicable"
@@ -243,7 +243,7 @@ def test_run_refuses_mfb_declared_on_an_integrator_and_applies_the_truth():
 def test_a_declaration_the_recognizer_already_honours_draws_nothing_differently(tmp_path):
     """A declaration that agrees with the recognizers changes nothing drawn: the same spec
     with and without a motif declaration on a restating cluster engages the same motifs."""
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
     base = golden.load_spec("opamp_integrator")
     a = run_on_spec(copy.deepcopy(base))
     b = run_on_spec(_with_cluster("opamp_integrator", "opamp_integrator",
@@ -311,7 +311,7 @@ def test_planner_drops_clusters_and_the_build_puts_them_back():
     """``plan_sheet_assignments`` rebuilds ``CircuitSpec`` without ``clusters``;
     ``_plan_sheets`` restores them, so the board tail can still read
     ``board_subsystems``."""
-    from silkroute.authoring.authoring.declared_clusters import keep_declared_clusters
+    from silkrein.authoring.authoring.declared_clusters import keep_declared_clusters
 
     from kicad_mcp.authoring.sch.cluster_sheet_planner import plan_sheet_assignments
     parts = [_p(f"U{i}", subsystem=f"blk{i}") for i in range(10)] + [_p("R1", subsystem="own")]
@@ -352,7 +352,7 @@ def test_multi_sheet_build_checks_each_sheet_and_keeps_the_board_subsystem(
     """Two clusters on two sheets: each sub-sheet parses its slice of the block (the
     other sheet's refs are cut out), each reports its declaration tagged with its
     sheet, and the board tail sees the declared clusters (R9 keeps ``own``)."""
-    import silkroute.authoring.authoring.project_builder_stages as stages
+    import silkrein.authoring.authoring.project_builder_stages as stages
     seen = []
     real = stages.board_subsystems_restored
 
@@ -375,7 +375,7 @@ def test_multi_sheet_build_checks_each_sheet_and_keeps_the_board_subsystem(
 def test_board_only_identity_slices_the_block_per_sheet():
     """``spec_schematic_identity`` predicts a board-only build's fields through the same
     per-sheet slice; a block naming the other sheet's refs must not refuse there."""
-    from silkroute.authoring.authoring.spec_schematic_identity import identity_from_spec
+    from silkrein.authoring.authoring.spec_schematic_identity import identity_from_spec
     spec = _two_sheet_spec()
     ident = identity_from_spec(parse_spec(spec, strict=False), spec)
     assert ident["fields"]["R9"]["Subsystem"] == "lp"

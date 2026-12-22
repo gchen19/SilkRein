@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from silkroute.schematic.authoring.sch_gd.layer1_geometry.foreign_pin_touch import (
+from silkrein.schematic.authoring.sch_gd.layer1_geometry.foreign_pin_touch import (
     foreign_pin_count,
 )
 

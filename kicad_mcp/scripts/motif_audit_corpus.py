@@ -39,13 +39,13 @@ DATASETS = REPO / "kicad_mcp" / "tests" / "datasets"
 
 
 def _filter_examples() -> dict:
-    from silkroute.authoring.authoring import filter_fixtures as ff
+    from silkrein.authoring.authoring import filter_fixtures as ff
     return {f"filter/{n}": ("fixture", n) for n in ff.FILTER_CORPUS
             if not n.startswith("lc_")}
 
 
 def _reference_examples() -> dict:
-    from silkroute.schematic.authoring.sch_gd.layer2_templates import iter_primitives
+    from silkrein.schematic.authoring.sch_gd.layer2_templates import iter_primitives
     motifs = {p.name for p in iter_primitives()}
     out = {}
     for d in sorted((DATASETS / "hand_authored_references").iterdir()):
@@ -56,23 +56,23 @@ def _reference_examples() -> dict:
 
 
 def _template_examples() -> dict:
-    from silkroute.authoring.authoring.templates import TEMPLATES
+    from silkrein.authoring.authoring.templates import TEMPLATES
     return {f"template/{n}": ("template", n) for n in sorted(TEMPLATES)}
 
 
 def _spec_for(kind: str, arg: str) -> dict:
     if kind == "fixture":
-        from silkroute.authoring.authoring import filter_fixtures as ff
+        from silkrein.authoring.authoring import filter_fixtures as ff
         return ff.load_fixture(arg)["circuit_spec"]
     if kind == "template":
-        from silkroute.authoring.authoring.templates import synthesize_from_template
+        from silkrein.authoring.authoring.templates import synthesize_from_template
         return synthesize_from_template(arg, {})["spec"]
     return json.loads(Path(arg).read_text())
 
 
 def run_one(name: str, kind: str, arg: str, out_root: str) -> dict:
     """Build one example; return its Layer-2 engagement and audit."""
-    from silkroute.authoring.authoring import build_project
+    from silkrein.authoring.authoring import build_project
     t0 = time.time()
     out = Path(out_root) / name.replace("/", "__")
     try:

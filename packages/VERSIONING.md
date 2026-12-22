@@ -1,24 +1,24 @@
-# How SilkRoute versions move (SR-3084, SR-3086)
+# How SilkRein versions move (SR-3084, SR-3086)
 
-SilkRoute is one bundle over separately versioned packages, all in this repo:
+SilkRein is one bundle over separately versioned packages, all in this repo:
 
 | Distribution | Import | Layer | Version |
 |---|---|---|---|
-| `silkroute-core` | `silkroute.core` | L0 | own |
-| `silkroute-parts`, `silkroute-analysis`, `silkroute-route` | `silkroute.parts` … | L1 | own |
-| `silkroute-schematic`, `silkroute-layout`, `silkroute-em`, `silkroute-firmware`, `silkroute-fab` | `silkroute.schematic` … | L2 | own |
-| `silkroute-authoring` | `silkroute.authoring` | L3 | own |
-| `silkroute` (the MCP server) | `silkroute.server` | L4 | **the release version** |
+| `silkrein-core` | `silkrein.core` | L0 | own |
+| `silkrein-parts`, `silkrein-analysis`, `silkrein-route` | `silkrein.parts` … | L1 | own |
+| `silkrein-schematic`, `silkrein-layout`, `silkrein-em`, `silkrein-firmware`, `silkrein-fab` | `silkrein.schematic` … | L2 | own |
+| `silkrein-authoring` | `silkrein.authoring` | L3 | own |
+| `silkrein` (the MCP server) | `silkrein.server` | L4 | **the release version** |
 | `kicad-mcp` (legacy, `kicad_mcp/`) | `kicad_mcp` | — | equals the release version |
 
 Which package may import which is the `ALLOWED` table in `.github/layer_ratchet.py`; a
-package's `silkroute-*` dependencies must stay inside it.
+package's `silkrein-*` dependencies must stay inside it.
 
 ## The two kinds of version
 
 * **A package version** versions that package's Python API: the names its `api` module
   exports. Everything else in it can change in any release.
-* **The release version** (`silkroute`) versions what an MCP client sees: the tool surface
+* **The release version** (`silkrein`) versions what an MCP client sees: the tool surface
   (tool names, arguments, result shapes) and the exact set of packages behind it. A user of
   the MCP server only ever needs this number. `server_info` reports it, with every package's
   version beside it (`release`).
@@ -44,7 +44,7 @@ From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
    addition, fix.
 3. **The release pins every package with `==`**, so one release version names exactly one
    set of packages. Packages depend on each other with compatible ranges
-   (`silkroute-core ~= 0.3.0`, which admits 0.3.x and not 0.4), so a core patch never
+   (`silkrein-core ~= 0.3.0`, which admits 0.3.x and not 0.4), so a core patch never
    breaks em, and a core minor does until em is updated.
 4. **`kicad-mcp` carries the release version** while it exists (until v1.0 it becomes a
    re-export shim over the packages).
@@ -64,7 +64,7 @@ package's version, raises the release by the highest bump, updates the `==` pins
 * a package's version went down, or changed while the release did not bump by at least as
   much (measured against the merge base);
 * the release's `==` pins don't match the packages' versions, or miss a package;
-* a package depends on a `silkroute-*` package its layer may not import, or its `~=` range
+* a package depends on a `silkrein-*` package its layer may not import, or its `~=` range
   doesn't admit that package's current version;
 * `kicad-mcp`'s version differs from the release version.
 

@@ -14,13 +14,13 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd import glue_stages_refine as refine
-from silkroute.schematic.authoring.sch_gd import open_lanes
-from silkroute.schematic.authoring.sch_gd.ir import LabelGlyph, PowerSym
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
-from silkroute.schematic.authoring.sch_gd.registry_frames import _netlist_preserved_or_unknown
-from silkroute.schematic.authoring.sch_gd.verification import emit_cache, golden
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd import glue_stages_refine as refine
+from silkrein.schematic.authoring.sch_gd import open_lanes
+from silkrein.schematic.authoring.sch_gd.ir import LabelGlyph, PowerSym
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
+from silkrein.schematic.authoring.sch_gd.registry_frames import _netlist_preserved_or_unknown
+from silkrein.schematic.authoring.sch_gd.verification import emit_cache, golden
 
 #: What the selector ships for tps61088 with the honest count on (SR-3532).
 _TPS61088 = {"decap_anchor": True, "derake_body_ride": True, "port_labels": True,

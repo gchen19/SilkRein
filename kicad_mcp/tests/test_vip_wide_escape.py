@@ -27,7 +27,7 @@ for p in (str(ROOT), str(ROOT / "scripts")):
 from kicad_mcp.authoring import _stamp_recipe_via_in_pad_fanout
 from render_nogold_wiring import _route_plan
 
-LIB = ROOT.parent / "packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = ROOT.parent / "packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 
 
 def _rec(stem):

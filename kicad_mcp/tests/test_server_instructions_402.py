@@ -11,7 +11,7 @@ from itertools import combinations
 from pathlib import Path
 
 import pytest
-from silkroute.server import instructions as ins
+from silkrein.server import instructions as ins
 
 from kicad_mcp import tool_profiles as tp
 

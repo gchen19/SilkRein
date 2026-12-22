@@ -7,7 +7,7 @@ the stitching-via pad boxes and the net-class fit read the catalog entry's
 copper). A neighbour's pad could sit on the comb with no refusal.
 
 The oracle for the shape is the board reader itself: the emitted board, read
-by :func:`silkroute.core.pad_copper.iter_file_pad_copper` (SR-3462, measured
+by :func:`silkrein.core.pad_copper.iter_file_pad_copper` (SR-3462, measured
 against KiCad's DRC), must hold copper at exactly the points the pre-board
 pieces do — catalog path and library path, front and back, at a quarter turn
 and an odd angle.
@@ -18,12 +18,12 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.core.pad_copper import iter_file_pad_copper
-from silkroute.layout.authoring.pcb import footprint_geom, pad_clash, stitching
-from silkroute.layout.authoring.pcb.pad_pieces import Pieces, box_pieces, pieces_gap
-from silkroute.parts.authoring.library_footprint import build_catalog_entry
-from silkroute.parts.authoring.pcb.custom_pad import KEY
-from silkroute.parts.authoring.pcb.pad_offsets import copper_pads, pad_angle
+from silkrein.core.pad_copper import iter_file_pad_copper
+from silkrein.layout.authoring.pcb import footprint_geom, pad_clash, stitching
+from silkrein.layout.authoring.pcb.pad_pieces import Pieces, box_pieces, pieces_gap
+from silkrein.parts.authoring.library_footprint import build_catalog_entry
+from silkrein.parts.authoring.pcb.custom_pad import KEY
+from silkrein.parts.authoring.pcb.pad_offsets import copper_pads, pad_angle
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_pcb
@@ -282,7 +282,7 @@ def test_stitching_and_netclass_boxes_are_the_union_box(comb):
 
 def test_the_net_neck_is_not_the_anchor(comb):
     """SR-546's neck default (the narrowest pad on the net) read the 5 µm anchor."""
-    from silkroute.layout.authoring.net_settings import _pad_neck_resolver
+    from silkrein.layout.authoring.net_settings import _pad_neck_resolver
 
     spec = {"parts": [{"ref": "U1", "value": "X", "footprint": "Comb192",
                        "pcb_at_mm": [50.0, 50.0]}],

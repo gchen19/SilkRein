@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from silkroute.schematic.authoring.sch_gd.overlay_runs import (
+from silkrein.schematic.authoring.sch_gd.overlay_runs import (
     overlay_count_by_run,
     wire_endpoints,
 )
@@ -98,7 +98,7 @@ def test_unknown_wire_counts_per_violation():
 
 
 def test_wire_endpoints_reads_the_sheet():
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     tree = sexpr.loads(
         '(kicad_sch (wire (pts (xy 138.4300 111.7600) (xy 137.1600 111.7600))'
         ' (stroke (width 0) (type default)) (uuid "u1")))')
@@ -109,9 +109,9 @@ def test_indicator_not_anchored_candidates_compare_like_for_like():
     """The real fixture: ``{decap_anchor}`` ties the repaired ``{}`` baseline on
     overlay, so the base pick is ``{decap_anchor}`` again, and orient is no
     strict overlay reduction against it."""
-    from silkroute.schematic.authoring.sch_gd import selection as S
-    from silkroute.schematic.authoring.sch_gd.registry_levers import _metrics
-    from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+    from silkrein.schematic.authoring.sch_gd import selection as S
+    from silkrein.schematic.authoring.sch_gd.registry_levers import _metrics
+    from silkrein.schematic.authoring.sch_gd.verification.golden import load_spec
 
     from kicad_mcp.authoring.pcb_writer import parse_spec
 

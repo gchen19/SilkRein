@@ -17,11 +17,11 @@ import json
 import shutil
 
 import pytest
-from silkroute.authoring.authoring.emit_scans import (
+from silkrein.authoring.authoring.emit_scans import (
     _refuse_partition_split,
     _scan_netlist_partition,
 )
-from silkroute.schematic.authoring.sch import gd_bridge
+from silkrein.schematic.authoring.sch import gd_bridge
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.sch_gd.verification import golden as gh

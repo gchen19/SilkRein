@@ -188,7 +188,7 @@ def test_compliance_aggregates_drc_hard_violations(tmp_path: Path):
             ),
         ],
     )
-    with patch("silkroute.parts.footprints.run_drc", return_value=fake):
+    with patch("silkrein.parts.footprints.run_drc", return_value=fake):
         block = build_footprint_compliance(clean, include_drc=True)
 
     assert block["ok"] is False

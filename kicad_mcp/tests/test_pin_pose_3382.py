@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.authoring.sch_gd import pin_pose as pp
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.authoring.sch_gd import pin_pose as pp
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ def test_value_round_trips_sorted_and_drops_junk():
 
 
 def test_entries_are_draw_chains_in_the_693_grammar():
-    from silkroute.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
+    from silkrein.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
     got = pp.entries("R2@U1.6=down10;C5@U1.7=series")
     assert got == [{"anchor": "U1.7", "chain": [{"series": "C5"}]},
                    {"anchor": "U1.6", "chain": [{"gap_mm": 10.16}, {"shunt_down": "R2"}]}]
@@ -90,7 +90,7 @@ def test_the_likeliest_pose_follows_where_the_other_pad_goes():
 
 
 def test_candidates_pose_the_nets_own_companion_on_its_side_pin(monkeypatch):
-    from silkroute.schematic.authoring.sch import geometry as g
+    from silkrein.schematic.authoring.sch import geometry as g
     res, circuit = _sheet()
     out = {"1": (-1.0, 0.0), "3": (1.0, 0.0), "5": (0.0, -1.0)}
     monkeypatch.setattr(g, "pin_outward_unit", lambda part, pad, cat: out.get(str(pad), (1.0, 0.0)))
@@ -109,7 +109,7 @@ def test_candidates_pose_the_nets_own_companion_on_its_side_pin(monkeypatch):
 # --- the search --------------------------------------------------------------
 
 def _res(labels_on: set):
-    from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
+    from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
     res, _circuit = _sheet()
     geo = Geometry()
     geo.labels = [LabelGlyph(net=n, at=(0.0, float(i)), rotation=0)
@@ -122,7 +122,7 @@ def _res(labels_on: set):
 
 def _fake(monkeypatch, wires, refuses=lambda trial: None):
     """A pipeline where ``wires(combo)`` says which nets a combo takes off labels."""
-    from silkroute.schematic.authoring.sch import geometry as g
+    from silkrein.schematic.authoring.sch import geometry as g
     monkeypatch.setattr(g, "pin_outward_unit", lambda part, pad, cat: (1.0, 0.0))
     monkeypatch.setattr(ol, "shipped",
                         lambda spec, combo: _res({"SIG", "STRAP"} - set(wires(combo))))
@@ -198,7 +198,7 @@ def _posed_fixtures() -> list:
 def test_a_pose_on_a_part_with_no_symbol_in_the_spec_is_drawn():
     """A corpus resistor names no ``symbol``; the chain walker read
     ``part.symbol`` and declined it as "not a placed 2-pin part"."""
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = golden.load_spec("max38641")
     assert not next(p for p in spec["parts"] if p["ref"] == "R2").get("symbol")
     res = _run_once(copy.deepcopy(spec), pin_pose="R2@U1.6=series")
@@ -208,8 +208,8 @@ def test_a_pose_on_a_part_with_no_symbol_in_the_spec_is_drawn():
 
 
 def test_no_pose_is_the_same_build_and_the_authors_draw_report_lists_none():
-    from silkroute.schematic.authoring.sch_gd.draw_report import build_draw_report
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.draw_report import build_draw_report
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = golden.load_spec("max38641")
     a = _run_once(copy.deepcopy(spec))
     b = _run_once(copy.deepcopy(spec), pin_pose=None)

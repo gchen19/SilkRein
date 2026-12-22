@@ -12,14 +12,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.analysis import (
+from silkrein.analysis.analysis import (
     NetGraph,
     annotate,
     build_power_tree,
     derive_boot_sequence,
 )
-from silkroute.server import design_review as dr
-from silkroute.server import verify_summary as vs
+from silkrein.server import design_review as dr
+from silkrein.server import verify_summary as vs
 
 from tests.test_verify_bring_up_402 import _described
 

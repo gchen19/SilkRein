@@ -6,7 +6,7 @@ No solver: every result here is synthetic.
 from __future__ import annotations
 
 import pytest
-from silkroute.em.openems import run_health
+from silkrein.em.openems import run_health
 
 from kicad_mcp.openems import antenna_gate as ag
 from kicad_mcp.openems.antenna_gate import (
