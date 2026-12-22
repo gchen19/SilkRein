@@ -19,14 +19,28 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-#: Selection measurements that returned "nothing found" because they did not run:
-#: kicad-cli gave no netlist to count shorts and opens in, or a candidate sheet could
-#: not be scored for visual shorts. The picks treat both as clean (SR-770's posture);
-#: these counters are how a build says it (``result["selection_unmeasured"]``).
+#: Selection measurements that answered "nothing found" because they did not run. The
+#: picks treat each as clean (SR-770's posture); these counters are how a build says it
+#: (``result["selection_unmeasured"]``). A candidate dropped because it could not be
+#: scored is not here: nothing was taken for clean.
+#:
+#: * ``partition`` — kicad-cli gave no netlist to count shorts and opens in;
+#: * ``visual_short`` — a candidate sheet was not scored for visual shorts;
+#: * ``ship_lethal`` — the ship guard could not count the LETHALs of a shipped sheet;
+#: * ``wire_family`` — the wires on pins and bodies of a candidate were not counted;
+#: * ``caption_overlap`` — nor its caption overlaps.
 UNMEASURED = {"partition": "selection_partition_unmeasured",
-              "visual_short": "selection_visual_short_unmeasured"}
+              "visual_short": "selection_visual_short_unmeasured",
+              "ship_lethal": "selection_ship_lethal_unmeasured",
+              "wire_family": "selection_wire_family_unmeasured",
+              "caption_overlap": "selection_caption_overlap_unmeasured"}
 
 _STATS: ContextVar[dict | None] = ContextVar("sch_gd_run_stats", default=None)
+
+
+def bump_unmeasured(name: str) -> None:
+    """Count one :data:`UNMEASURED` measurement that did not run."""
+    bump(UNMEASURED[name])
 
 
 def bump(key: str, n: int = 1) -> None:
@@ -50,7 +64,7 @@ def collecting() -> Iterator[dict]:
 @contextmanager
 def unmeasured() -> Iterator[dict]:
     """The :data:`UNMEASURED` counts of the block, by short name, filled when it ends;
-    empty when every measurement ran. Counts into an enclosing :func:`collecting`
+    empty when every one of those measurements ran. Counts into an enclosing :func:`collecting`
     block as well, never instead of it."""
     out: dict = {}
     outer = _STATS.get()

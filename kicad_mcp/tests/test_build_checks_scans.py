@@ -3,7 +3,8 @@
 * every scan notes an unreadable sheet instead of returning a clean result for it;
 * the four ``strict_*`` gates refuse an unread sheet this build wrote, and only report
   one it did not write;
-* the two selection measurements that answer "none found" when they did not run are
+* a sheet of this build that is gone from the output directory is an unread one;
+* the selection measurements that answer "none found" when they did not run are
   counted, with their answer unchanged.
 """
 from __future__ import annotations
@@ -88,6 +89,17 @@ def test_a_strict_gate_only_reports_a_sheet_this_build_did_not_write(out, key):
     assert [(r["sheet"], r["built"]) for r in unread] == [("stale.kicad_sch", False)]
 
 
+@pytest.mark.parametrize("key", SCANS)
+def test_a_sheet_this_build_wrote_that_is_gone_is_unread(out, key):
+    gone = out / "gone.kicad_sch"
+    with noting_unread([out / "good.kicad_sch", gone]) as unread:
+        _run(key, out)
+    assert [(r["scan"], r["sheet"], r["built"]) for r in unread] == [(key, gone.name, True)]
+    if key in GATED:
+        with noting_unread([gone]), pytest.raises(EmitBlockRefusal, match=r"gone\.kicad_sch"):
+            _run(key, out, strict=True)
+
+
 def test_a_scan_called_on_its_own_refuses_an_unread_sheet(out):
     (out / "bad.kicad_sch").write_bytes(BROKEN["empty"])
     assert _run("lethal_net_merge", out)["total"] == 0
@@ -143,3 +155,27 @@ def test_a_candidate_that_cannot_be_scored_is_counted():
             assert scoring._serialized_visual(None, None) == (0, 0)
     assert skipped == {"visual_short": 1}           # and not the one before the block
     assert outer == {"pipeline_runs": 1, run_stats.UNMEASURED["visual_short"]: 2}
+
+
+def test_a_shipped_sheet_the_guard_cannot_count_is_counted(monkeypatch):
+    """The pick stays, and the build can say nobody looked at it."""
+    def guard():
+        return ship_lethal_guard.guard_ship({"parts": [], "nets": []}, {"a": 1}, "RES",
+                                            incumbents=[{}], ship=lambda _c: "X")
+    with run_stats.unmeasured() as skipped:
+        assert guard() == ({"a": 1}, "RES")
+    assert skipped == {"ship_lethal": 1}
+    monkeypatch.setattr(ship_lethal_guard, "shipped_lethal_kinds", lambda *_a: {})
+    with run_stats.unmeasured() as skipped:
+        assert guard() == ({"a": 1}, "RES")
+    assert skipped == {}
+
+
+@pytest.mark.parametrize(("name", "clean", "counted"), [
+    ("_overlay_short_count", 0, "visual_short"),
+    ("_orient_override_metrics", (0, 0, 0, 0, 0), "wire_family"),
+    ("_serialized_caption_overlaps", (0, 0), "caption_overlap")])
+def test_every_count_that_reads_as_clean_when_it_failed_is_counted(name, clean, counted):
+    with run_stats.unmeasured() as skipped:
+        assert getattr(scoring, name)(None, None) == clean
+    assert skipped == {counted: 1}

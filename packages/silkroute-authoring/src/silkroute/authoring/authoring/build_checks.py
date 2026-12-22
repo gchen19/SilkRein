@@ -6,14 +6,15 @@ refuse a build:
 * ``scans_unchecked`` — the sheets an emit-block scan could not read
   (:mod:`.unread_sheets`), on every build that wrote a schematic; ``[]`` when every
   sheet was read.
-* ``selection_unmeasured`` — how often the lever selection asked for a netlist or a
-  visual-short count and got none (``run_stats.UNMEASURED``); absent when every
-  measurement ran.
+* ``selection_unmeasured`` — how often the lever selection asked for one of the counts
+  in ``run_stats.UNMEASURED``, got none and took the sheet for clean; absent when each
+  of those counts ran.
 * ``schematic_erc`` — KiCad's ERC of the delivered root sheet, read after the last step
   that writes one (:func:`schematic_erc`); absent on a ``schematic=False`` build.
 * ``spec_check`` — the errors and warnings of the read-only spec check
   (:mod:`.spec_check`, #366) on the spec as it was given. The motif forecast, its
-  slowest part, is left out; it reports ``info`` findings only.
+  slowest part, is left out; it reports ``info`` findings only. A ``schematic=False``
+  build leaves out the rules about the sheets too.
 """
 from __future__ import annotations
 
@@ -104,10 +105,11 @@ def erc_warnings(report: dict) -> list[str]:
 
 # --- the spec check -----------------------------------------------------------------
 
-def spec_check_report(spec, extra_lib_symbols: dict | None = None) -> dict:
+def spec_check_report(spec, extra_lib_symbols: dict | None = None, *,
+                      schematic: bool = True) -> dict:
     """:func:`~.spec_check.check_spec` as the build reports it: ``{checked, counts,
     findings}`` with the ``info`` findings counted and left out, or ``{checked: False,
-    reason}``. Never raises."""
+    reason}``. ``schematic=False``: without the rules about the drawing. Never raises."""
     if not isinstance(spec, dict):
         return _not_checked(f"the spec is a {type(spec).__name__}, not a dict: its keys "
                             "were gone before the build saw it")
@@ -115,7 +117,8 @@ def spec_check_report(spec, extra_lib_symbols: dict | None = None) -> dict:
     try:
         with warnings.catch_warnings():       # the build's own parse has warned already
             warnings.simplefilter("ignore")
-            got = check_spec(spec, extra_lib_symbols=extra_lib_symbols, forecast=False)
+            got = check_spec(spec, extra_lib_symbols=extra_lib_symbols, forecast=False,
+                             schematic=schematic)
         return {"checked": True, "counts": got["counts"],
                 "findings": [f for f in got["findings"] if f["severity"] != "info"]}
     except Exception as exc:
@@ -156,7 +159,8 @@ class BuildChecks:
         if root_sch:
             result["schematic_erc"] = schematic_erc(root_sch)
             said += erc_warnings(result["schematic_erc"])
-        result["spec_check"] = spec_check_report(self._spec, self._extra)
+        result["spec_check"] = spec_check_report(self._spec, self._extra,
+                                                 schematic=bool(root_sch))
         said += spec_check_warnings(result["spec_check"])
         if said:
             result["warnings"] = [*(result.get("warnings") or []), *said]

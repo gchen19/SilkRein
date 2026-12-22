@@ -75,6 +75,13 @@ RULES: dict[str, str] = {
 }
 
 
+#: The rules about the drawing alone, which say nothing of a build that draws no sheet.
+SHEET_ONLY_RULES = frozenset(
+    {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
+    | {"structure.multi_unit_sheet_conflict", "parts.strip_without_pin_names",
+       "poses.body_overlap", "poses.symbol_unresolved"})
+
+
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
     return {"rule": rule, "severity": RULES[rule], "refs": sorted(set(refs)),
             "nets": sorted(set(nets)), "sheet": sheet, "message": message}
@@ -494,12 +501,13 @@ def _motif_findings(forecast: dict) -> list[dict]:
 # --- entry point --------------------------------------------------------------
 
 def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
-               forecast: bool = True) -> dict:
+               forecast: bool = True, schematic: bool = True) -> dict:
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
     Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, net_plan,
     motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
+    ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
     """
     t0 = time.perf_counter()
     # Before the parse: a misspelt key is often why the parser refuses the spec.
@@ -523,6 +531,8 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
         motifs = forecast_motifs(spec, part_sheet)
         findings += _motif_findings(motifs)
+    if not schematic:
+        findings = [f for f in findings if f["rule"] not in SHEET_ONLY_RULES]
     return _result(findings, t0, extra={
         "hierarchical": hierarchical,
         "sheet_plan_error": plan_error,

@@ -12,7 +12,8 @@ many such parts. The rule compares, and speaks only when the answer needs no gue
   supply pad on a ground net.
 
 Anything less (another package, a family whose variants differ, one odd pin) is silent: a
-pinout this rule does not mention has not been checked.
+pinout this rule does not mention has not been checked. A library that cannot be read is
+one with nothing to compare; it never stops the rest of the spec check.
 """
 from __future__ import annotations
 
@@ -24,7 +25,8 @@ from silkroute.authoring.authoring.spec_check_values import (
     strip_parts,
 )
 
-_TOP_SYMBOL = re.compile(rb'\n\t\(symbol "([^"]+)"')
+#: KiCad indents a library with one tab; older files and other writers use two spaces.
+_TOP_SYMBOL = re.compile(rb'\n(?:\t|  )\(symbol "([^"]+)"')
 _FOOTPRINT = re.compile(rb'\(property\s+"Footprint"\s+"([^"]*)"')
 _VOLTAGE_TAIL = re.compile(r"[-_ ](?:\d+(?:\.\d+)?V?|\d+V\d+)$", re.IGNORECASE)
 _PART_NUMBER = re.compile(r"^(?=.*[A-Z])(?=.*\d)[A-Z0-9][A-Z0-9.+/-]{3,}$")
@@ -33,38 +35,55 @@ _VARIANT_MARKS = "x-_"
 
 
 class _Stock:
-    """One symbol-library root as it read at ``stamp``: each symbol's package, and the
-    rails of the symbols looked at. Reading every header takes about 0.4 s, once."""
+    """The symbol-library roots as they read at ``stamp``: each symbol's package, and the
+    rails of the symbols looked at. A library in two roots is the first one's, as when the
+    build looks a symbol up. Reading every header takes about 0.4 s, once."""
 
-    def __init__(self, root: Path, stamp: tuple) -> None:
+    def __init__(self, roots: list[Path], stamp: tuple) -> None:
         self.stamp = stamp
         self.packages: dict[str, str] = {}
         self.rails: dict[str, tuple | None] = {}
-        for path in sorted(root.glob("*.kicad_sym")):
-            self._read(path)
-        for lib in sorted(root.glob("*.kicad_symdir")):       # KiCad 10: a file per symbol
-            for path in sorted(lib.glob("*.kicad_sym")):
-                self._read(path, lib.stem)
+        taken: set[str] = set()
+        for root in roots:
+            own = {p.stem: [p] for p in sorted(root.glob("*.kicad_sym"))}
+            for lib in sorted(root.glob("*.kicad_symdir")):   # KiCad 10: a file per symbol
+                own.setdefault(lib.stem, sorted(lib.glob("*.kicad_sym")))
+            for name in own.keys() - taken:
+                for path in own[name]:
+                    self._read(path, name)
+            taken |= own.keys()
 
-    def _read(self, path: Path, lib: str | None = None) -> None:
-        text = path.read_bytes()
+    def _read(self, path: Path, lib: str) -> None:
+        try:
+            text = path.read_bytes()
+        except OSError:
+            return
         heads = list(_TOP_SYMBOL.finditer(text))
-        for m, end in zip(heads, [*(h.start() for h in heads[1:]), len(text)], strict=True):
+        ends = [*(h.start() for h in heads[1:]), len(text)]
+        for m, end in zip(heads, ends, strict=False):         # no head, one end
             own = _FOOTPRINT.search(text, m.end(), end)
             name = m.group(1).decode("utf-8", "replace")
-            self.packages[f"{lib or path.stem}:{name}"] = _package(
+            self.packages[f"{lib}:{name}"] = _package(
                 own.group(1).decode("utf-8", "replace") if own else "")
 
 
-_STOCK: dict[Path, _Stock] = {}
+_STOCK: dict[tuple, _Stock] = {}
 
 
-def _stock(root: Path) -> _Stock:
-    stamp = tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size)
-                  for p in sorted(root.iterdir()))
-    held = _STOCK.get(root)
+def _listing(root: Path) -> tuple:
+    """What tells one state of ``root`` from another; ``()`` when it cannot be listed."""
+    try:
+        return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size)
+                     for p in sorted(root.iterdir()))
+    except OSError:
+        return ()
+
+
+def _stock(roots: list[Path]) -> _Stock:
+    key, stamp = tuple(roots), tuple(_listing(r) for r in roots)
+    held = _STOCK.get(key)
     if held is None or held.stamp != stamp:
-        held = _STOCK[root] = _Stock(root, stamp)
+        held = _STOCK[key] = _Stock(roots, stamp)
     return held
 
 
@@ -102,19 +121,17 @@ def _same_package(own: str, package: str) -> bool:
 
 def _rails(lib_id: str) -> tuple[frozenset, frozenset, tuple] | None:
     """``(ground pads, supply pads, ((pad, name), …))`` of a stock symbol; ``None`` for one
-    without both."""
+    without both, or one that cannot be read."""
     from silkroute.core.authoring.sch.net_roles import is_ground_net
     from silkroute.parts.authoring.symbol_lib import (
-        SymbolNotFound,
         extract_symbol_block,
         parse_pins_from_symbol_block,
     )
     try:
-        block = extract_symbol_block(lib_id)
-    except (SymbolNotFound, ValueError, OSError):
+        pins = [p for p in parse_pins_from_symbol_block(extract_symbol_block(lib_id))
+                if p.get("type") in ("power_in", "power_out")]
+    except Exception:              # somebody else's file: nothing to compare with
         return None
-    pins = [p for p in parse_pins_from_symbol_block(block)
-            if p.get("type") in ("power_in", "power_out")]
     ground = frozenset(str(p["number"]) for p in pins if is_ground_net(p["name"]))
     supply = frozenset(str(p["number"]) for p in pins
                        if not is_ground_net(p["name"])
@@ -145,7 +162,7 @@ def _stock_rails(part, stock: _Stock) -> tuple | None:
 
 def _roots() -> list[Path]:
     from silkroute.parts.authoring.symbol_lib import _default_stock_library_roots
-    return [r for r in _default_stock_library_roots() if r.is_dir()][:1]
+    return [r for r in dict.fromkeys(_default_stock_library_roots()) if r.is_dir()]
 
 
 def pinout_mismatches(circuit) -> list[dict]:
@@ -155,7 +172,7 @@ def pinout_mismatches(circuit) -> list[dict]:
     roots = _roots() if strips else []
     if not roots:
         return []
-    stock = _stock(roots[0])
+    stock = _stock(roots)
     nets_of: dict[str, dict[str, str]] = {}
     for net in circuit.nets:
         for ref, pad in net.nodes:
@@ -176,7 +193,7 @@ def pinout_mismatches(circuit) -> list[dict]:
         out.append({
             "rule": "parts.pinout_mismatch",
             "message": f"{part.ref} ({part.value}, {part.footprint}) is drawn as a plain strip "
-                       f"and its pads disagree with KiCad's {lib_id}: the symbol has {said}, "
+                       f"and its pads disagree with the library symbol {lib_id}: it has {said}, "
                        f"the spec has {drawn}. Check the datasheet's pinout for this package, "
                        f"then rewire the pads or use \"symbol\": \"{lib_id}\".",
             "refs": [part.ref], "nets": sorted({pads[p] for p in hot + cold})})

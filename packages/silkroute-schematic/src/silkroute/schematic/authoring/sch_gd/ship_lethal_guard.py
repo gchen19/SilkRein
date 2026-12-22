@@ -90,7 +90,8 @@ def shipped_lethal_kinds(spec, res, circuit=None) -> dict | None:
     ``score_schematic`` defaults (ink ON) plus ``wire_on_body`` from
     ``detect_wire_hygiene`` on the same file. Serializes a deep copy (the ship
     serializer mutates geometry). ``None`` when unmeasurable, so the caller
-    keeps the pick rather than guessing (blind-oracle posture)."""
+    keeps the pick rather than guessing (blind-oracle posture); :data:`run_stats.UNMEASURED`
+    counts it, and a ``wire_on_body`` that could not be read."""
     try:
         from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
@@ -108,9 +109,11 @@ def shipped_lethal_kinds(spec, res, circuit=None) -> dict | None:
             try:
                 won = getattr(detect_wire_hygiene(out), "wire_on_body", 0)
             except Exception:
+                run_stats.bump_unmeasured("ship_lethal")
                 won = 0
             merged, split = shipped_partition_counts(spec, out)
     except Exception:
+        run_stats.bump_unmeasured("ship_lethal")
         return None
     counts: dict = {}
     for v in sc.all():
@@ -152,7 +155,7 @@ def shipped_partition_counts(spec, sch_path) -> tuple[int, int]:
     rep = check_netlist_partition(
         sch_path, [(n["name"], n["nodes"]) for n in spec.get("nets", [])])
     if not rep.get("checked"):
-        run_stats.bump(run_stats.UNMEASURED["partition"])
+        run_stats.bump_unmeasured("partition")
         return 0, 0
     return len(rep.get("merged") or []), len(rep.get("split") or [])
 
@@ -172,6 +175,7 @@ def guard_ship(spec, combo, res, *, incumbents, ship, diag=None):
     try:
         circuit = parse_spec(spec, strict=False)
     except Exception:
+        run_stats.bump_unmeasured("ship_lethal")
         return combo, res
     pick = shipped_lethal_kinds(spec, res, circuit)
     if not pick:                       # LETHAL-clean, or unmeasurable

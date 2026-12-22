@@ -159,7 +159,7 @@ def _led(k: str, a: str, *, symbol="Device:LED", value="LED") -> dict:
 
 @pytest.mark.parametrize(("k", "a"), [
     ("STAT", "GND"), ("STAT", "R:GND"), ("R:+3V3", "GND"), ("+12V", "DRAIN"),
-    ("R:VDD_3V3", "GPIO5")])
+    ("R:VDD_3V3", "GPIO5"), ("5V", "GND"), ("R:VOUT", "GND")])
 def test_a_reversed_led_is_found(k, a):
     (hit,) = _hits(_led(k, a), "parts.polarity_suspect")
     assert hit["refs"] == ["D1"]
@@ -173,12 +173,95 @@ def test_a_led_that_can_light_is_not_flagged(k, a):
     assert _hits(_led(k, a), "parts.polarity_suspect") == []
 
 
-@pytest.mark.parametrize(("symbol", "value"), [
-    ("Device:D", "1N4148"), ("Device:D_Zener", "5V1"), ("Device:D_TVS", "SMBJ5.0A"),
-    ("Device:D_Schottky", "SS14")])
-def test_a_reverse_biased_diode_is_no_led(symbol, value):
-    assert _hits(_led("+12V", "GND", symbol=symbol, value=value),
-                 "parts.polarity_suspect") == []
+@pytest.mark.parametrize("rail", [
+    "-12V", "5V_NEG", "N5V", "N12V", "12VN", "VOUT_NEG", "VDD_NEG", "MINUS_12V", "AVEE",
+    "VCC-", "VS-", "VOUT-", "VOUT_-5V", "VGL", "VBB", "VOFF", "USB_5V"])
+def test_an_indicator_on_a_rail_that_may_be_negative_is_not_flagged(rail):
+    assert _hits(_led(f"R:{rail}", "GND"), "parts.polarity_suspect") == []
+    # and a rail named so keeps the rule quiet about a cathode net that says nothing
+    if spec_check_values.is_below_ground(rail):
+        spec = _led("SINK", "GND")
+        spec["nets"].append({"name": rail, "nodes": [["J1", "3"]]})
+        assert _hits(spec, "parts.polarity_suspect") == []
+
+
+@pytest.mark.parametrize("rail", [
+    "24V", "12V0", "USB_5V", "PP5V", "BOOST_OUT", "CPOUT", "BAT", "SYS", "PVIN", "LED+",
+    "LED_ANODE"])
+def test_an_anode_that_may_be_on_a_higher_rail_is_not_flagged(rail):
+    for a in (rail, f"R:{rail}"):
+        assert _hits(_led("+5V", a), "parts.polarity_suspect") == []
+
+
+def test_a_resistor_to_a_higher_rail_excuses_a_shared_anode_net():
+    spec = _led("+5V", "R:+12V")
+    assert _hits(spec, "parts.polarity_suspect") == []
+    next(n for n in spec["nets"] if n["name"] == "MID1")["nodes"].append(["J1", "4"])
+    assert _hits(spec, "parts.polarity_suspect") == []
+
+
+@pytest.mark.parametrize(("k", "a", "shared"), [("+5V", "TOP", "TOP"), ("AC", "GND", "AC")])
+@pytest.mark.parametrize("other", ["L1", "D2"])
+def test_a_net_an_inductor_or_another_diode_can_lift_is_not_judged(k, a, shared, other):
+    spec = _led(k, a)
+    assert _hits(spec, "parts.polarity_suspect")
+    spec["parts"].append({"ref": other, "value": "X", "footprint": "0603", "at_mm": [130, 50]})
+    next(n for n in spec["nets"] if n["name"] == shared)["nodes"].append([other, "1"])
+    assert _hits(spec, "parts.polarity_suspect") == []
+
+
+@pytest.mark.parametrize(("k", "a", "symbol", "value"), [
+    ("+12V", "GND", "Device:D", "1N4148"), ("+12V", "GND", "Device:D_Zener", "5V1"),
+    ("+12V", "GND", "Device:D_TVS", "SMBJ5.0A"), ("+12V", "GND", "Device:D_Schottky", "SS14"),
+    ("+12V", "GND", "Device:D_Zener", "LED OVP 24V"), ("+12V", "GND", "Device:D_TVS", "TVS VLED"),
+    ("+12V", "DRAIN", "Device:D_Schottky", "SS14 LED boost"),
+    ("+12V", "DRAIN", "Device:D_Schottky", "B340A SEALED"),
+    ("+12V", "GND", "Device:D_Zener", "LED"), ("+12V", "GND", "Device:D", "LED OVP 24V"),
+    ("+12V", "GND", "Device:D", "B340A SEALED"), ("+12V", "GND", None, "SS14 LED boost")])
+def test_a_reverse_biased_diode_is_no_led(k, a, symbol, value):
+    assert _hits(_led(k, a, symbol=symbol, value=value), "parts.polarity_suspect") == []
+
+
+@pytest.mark.parametrize("value", ["LED", "RED LED", "LED_0603_GREEN"])
+def test_a_plain_diode_symbol_that_is_called_an_led_is_one(value):
+    assert _hits(_led("+12V", "GND", symbol="Device:D", value=value), "parts.polarity_suspect")
+    spec = _led("+12V", "GND", symbol="Device:D", value="IND1")
+    spec["parts"][0]["footprint"] = "LED_SMD:LED_0603_1608Metric"
+    assert _hits(spec, "parts.polarity_suspect")
+
+
+def test_two_leds_that_face_each_other_light_either_way():
+    spec = _led("+5V", "R:GND", symbol="Device:LED_Dual_Bidirectional", value="RED/GRN LED")
+    assert _hits(spec, "parts.polarity_suspect") == []
+
+
+def _symbol(name: str, *pins: str) -> str:
+    drawn = "".join(f'(pin passive line (at 0 {i} 0) (length 1) (name "{n}") (number "{i}"))'
+                    for i, n in enumerate(pins, 1))
+    return f'(symbol "{name}" (symbol "{name}_1_1" {drawn}))'
+
+
+@pytest.mark.parametrize(("name", "pins", "found"), [
+    ("LED_RED", "KA", True), ("LED_RED", "AK", False), ("LED_DUO", ("KA", "AK"), False),
+    ("ZENER", "KA", False)])
+def test_the_pins_of_a_symbol_the_spec_carries_are_read(name, pins, found):
+    spec = _led("+12V", "GND", symbol=f"mine:{name}", value="X")
+    spec["_lib_symbols"] = {f"mine:{name}": _symbol(name, *pins)}
+    assert bool(_hits(spec, "parts.polarity_suspect")) is found
+
+
+def test_the_leds_the_rule_knows_have_kicads_pins():
+    from silkroute.parts.authoring.symbol_lib import (
+        SymbolNotFound,
+        extract_symbol_block,
+        parse_pins_from_symbol_block,
+    )
+    for name in (*spec_check_values._DEVICE_LEDS, "D"):
+        try:
+            pins = parse_pins_from_symbol_block(extract_symbol_block(f"Device:{name}"))
+        except SymbolNotFound:
+            pytest.skip("KiCad's symbol libraries are not installed")
+        assert {p["number"]: p["name"] for p in pins} == {"1": "K", "2": "A"}, name
 
 
 def test_a_resistor_that_shares_its_net_is_not_walked():
@@ -191,8 +274,8 @@ def test_a_resistor_that_shares_its_net_is_not_walked():
 # --- parts.pinout_mismatch ----------------------------------------------------------
 
 def _stock_installed() -> bool:
-    return any("MCP1700x-330xxTT" in lib_id for r in spec_check_pinout._roots()
-               for lib_id in spec_check_pinout._stock(r).packages)
+    return any("MCP1700x-330xxTT" in lib_id for lib_id in
+               spec_check_pinout._stock(spec_check_pinout._roots()).packages)
 
 
 needs_stock = pytest.mark.skipif(not _stock_installed(),
@@ -237,6 +320,47 @@ def test_the_pinout_rule_is_silent_without_proof(pads, part):
 def test_no_symbol_library_means_no_pinout_finding(monkeypatch):
     monkeypatch.setattr(spec_check_pinout, "_roots", list)
     assert _hits(_ldo(CROSSED), "parts.pinout_mismatch") == []
+
+
+_LDO_LIB = '''(kicad_symbol_lib
+  (version 20211014)
+  (symbol "MCP1700-3302E"
+    (property "Footprint" "{package}")
+    (symbol "MCP1700-3302E_1_1"
+      (pin power_in line (at 0 0 0) (length 1) (name "GND") (number "1"))
+      (pin power_out line (at 0 1 0) (length 1) (name "VO") (number "2"))
+      (pin power_in line (at 0 2 0) (length 1) (name "VI") (number "3"))
+    )
+  )
+)'''
+
+
+@pytest.mark.parametrize("text", [
+    '(kicad_symbol_lib (version 20241209) (generator "kicad_symbol_editor"))', "", "\xff\x00",
+    '(kicad_symbol_lib\n\t(symbol "MCP1700" (property "Footprint" "a:SOT-23") (pin power_in',
+    _LDO_LIB.format(package="Package_TO_SOT_SMD:SOT-23-5"), None])
+def test_a_library_that_cannot_be_read_costs_no_finding(monkeypatch, tmp_path, text):
+    """``KICAD_SYMBOL_DIR`` may hold anything; the other rules must still speak, and
+    KiCad's own libraries are still compared with."""
+    if text is None:
+        (tmp_path / "gone.kicad_sym").symlink_to(tmp_path / "nowhere")
+    else:
+        (tmp_path / "v.kicad_sym").write_text(text, encoding="latin-1")
+    monkeypatch.setenv("KICAD_SYMBOL_DIR", str(tmp_path))
+    spec = _ldo(CROSSED)
+    spec["parts"][0]["vlaue"] = "x"
+    rules = [f["rule"] for f in check_spec(spec, forecast=False)["findings"]]
+    assert "spec.unknown_key" in rules
+    if _stock_installed() and not (text or "").startswith("(kicad_symbol_lib\n\t"):
+        assert "parts.pinout_mismatch" in rules
+
+
+def test_a_library_indented_with_spaces_is_read(monkeypatch, tmp_path):
+    (tmp_path / "Mine.kicad_sym").write_text(_LDO_LIB.format(package="x:SOT-23"))
+    monkeypatch.setenv("KICAD_SYMBOL_DIR", str(tmp_path))
+    monkeypatch.setattr(spec_check_pinout, "_roots", lambda: [tmp_path])
+    (hit,) = _hits(_ldo(CROSSED), "parts.pinout_mismatch")
+    assert "Mine:MCP1700-3302E" in hit["message"]
 
 
 # --- parts.strip_without_pin_names --------------------------------------------------

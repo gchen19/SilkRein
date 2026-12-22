@@ -13,6 +13,7 @@ them into findings.
 from __future__ import annotations
 
 import difflib
+import re
 
 #: The keys each level of a spec has a reader for. A key added to a reader must be added
 #: here: ``test_build_checks_spec_rules`` reads the parsers and fails on a missing one.
@@ -121,87 +122,151 @@ def unknown_keys(spec) -> list[dict]:
 
 # --- LED polarity ------------------------------------------------------------------
 
+#: KiCad's one-LED symbols, all with pin 1 = K and pin 2 = A. The others hold several
+#: LEDs, or (``LED_Dual_Bidirectional``) two that face each other.
+_DEVICE_LEDS = frozenset({
+    "LED", "LED_45deg", "LED_45deg_Filled", "LED_Filled", "LED_Small", "LED_Small_Filled",
+    "LED_Series",
+})
+#: Words that describe an LED and nothing else, so ``"LED OVP 24V"`` is not one.
+_LED_WORDS = frozenset({
+    "LED", "RED", "GREEN", "BLUE", "YELLOW", "AMBER", "ORANGE", "WHITE", "PINK", "GRN",
+    "BLU", "YEL", "WHT", "SMD", "THT", "STATUS", "STAT", "POWER", "PWR", "INDICATOR",
+})
+
+
+def _is_led(name: str, part) -> bool:
+    """A symbol, value or footprint that says "LED" as a word of its own: one a rectifier
+    or a clamp has no reason to carry (``B340A SEALED``, ``TVS VLED``, ``LED OVP``)."""
+    words = {w for w in re.split(r"[^A-Z0-9]+", str(part.value).upper()) if w}
+    if "LED" in words and all(w in _LED_WORDS or w.isdigit() for w in words):
+        return True
+    package = str(part.footprint or "").rpartition(":")[2]
+    return any(re.match(r"LED(?![A-Z])", s.upper()) for s in (name, package))
+
+
 def _pin_names(part, lib_symbols: dict) -> dict[str, str]:
-    """``{pad: "K" | "A"}`` of a two-pin LED, else ``{}``. ``Device:LED*`` and
-    ``Device:D*`` number the cathode 1 and the anode 2; a symbol the spec carries itself
-    is read instead."""
+    """``{pad: "K" | "A"}`` of a single two-pin LED, else ``{}``. The pins of a symbol the
+    spec carries itself are read; KiCad's LED symbols, and a plain ``Device:D`` that the
+    part calls an LED, number the cathode 1 and the anode 2. No other symbol is judged."""
     from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for
     lib_id = part.symbol or default_symbol_for(part.ref, part.footprint)
-    lib, _, name = lib_id.partition(":")
+    lib, _, name = lib_id.rpartition(":")
     if lib_id in lib_symbols:
         from silkroute.parts.authoring.symbol_lib import parse_pins_from_symbol_block
         pins = parse_pins_from_symbol_block(lib_symbols[lib_id])
         names = {str(p["number"]): str(p["name"]).upper() for p in pins}
-    elif lib == "Device" and (name == "D" or name.startswith(("D_", "LED"))):
-        names = {"1": "K", "2": "A"}
-    else:
-        return {}
-    said = f"{name} {part.value} {part.footprint}".upper()
-    return names if "LED" in said and sorted(names.values()) == ["A", "K"] else {}
+        return names if sorted(names.values()) == ["A", "K"] and _is_led(name, part) else {}
+    if lib == "Device" and (name in _DEVICE_LEDS or (name == "D" and _is_led("", part))):
+        return {"1": "K", "2": "A"}
+    return {}
 
 
-def _reach(net: str, ref: str, nodes_of: dict, nets_of: dict) -> tuple[str, str]:
-    """``(net, resistor)`` one series resistor beyond ``net``, seen from LED ``ref``;
-    ``("", "")`` when the net has any other pin on it."""
-    others = [r for r, _pad in nodes_of[net] if r != ref]
-    if len(others) != 1 or not others[0].startswith("R") or len(nodes_of[net]) != 2:
-        return "", ""
-    pads = nets_of[others[0]]
-    if len(pads) != 2:
-        return "", ""
-    far = [n for n in pads.values() if n != net]
-    return (far[0], others[0]) if len(far) == 1 else ("", "")
+_VOLTS = r"\d+(?:[.P]\d+)?V\d*"
+#: A name that says the net is below ground, whatever else it says: ``-12V``, ``5V_NEG``,
+#: ``N12V``, ``12VN``, ``MINUS_5V``, ``VCC-``, ``AVEE``, an LCD's ``VGL``.
+_BELOW_GROUND = re.compile(
+    rf"NEG|MINUS|VEE|VBB|VGL|VNN|^-|(?:^|[^A-Z0-9])(?:-|[NM]){_VOLTS}|{_VOLTS}N(?![A-Z])"
+    rf"|^V[A-Z0-9_.]*-$|{_VOLTS}-$")
+#: A word that can name a rail above the ones with a plain supply name: a boosted or
+#: switched node, a charge pump, the top of an LED string.
+_RAIL_WORD = re.compile(
+    r"(?:^|[^A-Z])(?:HV|HT|PWR|POWER|RAIL|SUPPLY|BOOST|BST|BOOT|SW|LX|PH|CP|PP|BAT|BUS"
+    r"|ANODE|LEDP)")
 
 
-def _is_negative(net: str) -> bool:
-    u = net.upper()
-    return u.startswith(("-", "VEE", "V-", "VNEG", "NEG"))
+def is_below_ground(net: str) -> bool:
+    """``net`` is named like a rail under ground."""
+    return bool(_BELOW_GROUND.search(net.upper()))
 
 
 def is_positive_supply(net: str) -> bool:
-    """``net`` is named like a rail above ground."""
+    """``net`` is named like a rail above ground: a supply name, or a bare ``5V``."""
     from silkroute.core.authoring.sch.net_roles import is_ground_net
     from silkroute.schematic.authoring.sch_gd.bypass_bank import _is_supply_name
-    return bool(net) and not is_ground_net(net) and not _is_negative(net) \
-        and _is_supply_name(net)
+    return bool(net) and not is_ground_net(net) and not is_below_ground(net) \
+        and (_is_supply_name(net) or bool(re.fullmatch(_VOLTS, net.upper())))
 
 
-def _led_fault(k: list[tuple[str, str]], a: list[tuple[str, str]]) -> str:
-    """What is wrong with an LED whose cathode and anode reach these ``(net, through)``
-    points, or ``""``."""
+def _maybe_below_ground(net: str) -> bool:
+    """``net`` could be a rail under ground: named so, or named like a rail this module
+    has no sign for (``VOFF``, ``USB_5V``)."""
+    u = net.upper()
+    return is_below_ground(u) or u.endswith("-") or (
+        not is_positive_supply(u) and (u.startswith("V") or bool(re.search(_VOLTS, u))))
+
+
+def _maybe_rail(net: str) -> bool:
+    """``net`` could be a rail of its own, as high as any other."""
+    u = net.upper()
+    return is_positive_supply(u) or u.startswith(("V", "+")) or u.endswith("+") \
+        or bool(re.search(_VOLTS, u) or _RAIL_WORD.search(u))
+
+
+class _Netlist:
+    """The nets of a circuit, as the LED rule walks them."""
+
+    def __init__(self, circuit) -> None:
+        self.nodes_of = {n.name: list(dict.fromkeys(n.nodes)) for n in circuit.nets}
+        self.nets_of: dict[str, dict[str, str]] = {}
+        for name, nodes in self.nodes_of.items():
+            for ref, pad in nodes:
+                self.nets_of.setdefault(ref, {})[str(pad)] = name
+        self.below_ground = any(is_below_ground(n) for n in self.nodes_of)
+
+    def near(self, net: str) -> dict[str, str]:
+        """``{far net: resistor}`` for every two-pin resistor on ``net``."""
+        out: dict[str, str] = {}
+        for ref, _pad in self.nodes_of[net]:
+            pads = list(self.nets_of[ref].values())
+            if ref.startswith("R") and len(pads) == 2:
+                out.update({n: ref for n in pads if n != net})
+        return out
+
+    def series(self, net: str) -> list[tuple[str, str]]:
+        """``net`` itself and, when only the LED and one resistor are on it, the net
+        beyond that resistor: ``[(net, resistor or "")]``."""
+        far = self.near(net) if len(self.nodes_of[net]) == 2 else {}
+        return [(net, ""), *far.items()]
+
+    def pumped(self, net: str, ref: str) -> bool:
+        """Another diode or an inductor is on ``net``: it can take the net past a rail
+        (a boost or inverting output, an LED string, an anti-parallel pair)."""
+        return any(r != ref and r.startswith(("D", "L")) for r, _pad in self.nodes_of[net])
+
+
+def _led_fault(ref: str, k: str, a: str, nets: _Netlist) -> str:
+    """What is wrong with LED ``ref`` whose cathode is on ``k`` and anode on ``a``, or
+    ``""``. Accused on the net itself or one series resistor away; excused by any net a
+    resistor away that could be the rail that lights it."""
     from silkroute.core.authoring.sch.net_roles import is_ground_net
 
     def said(point):
         return f"{point[0]!r}" + (f" through {point[1]}" if point[1] else "")
-    grounded = next((p for p in a if is_ground_net(p[0])), None)
-    if grounded and not any(is_ground_net(n) or _is_negative(n) for n, _r in k):
+    fed = next((p for p in nets.series(k) if is_positive_supply(p[0])), None)
+    grounded = next((p for p in nets.series(a) if is_ground_net(p[0])), None)
+    if grounded and not any(is_ground_net(n) for n, _r in nets.series(k)) \
+            and not any(_maybe_below_ground(n) for n in (k, *nets.near(k))) \
+            and (fed or not (nets.below_ground or nets.pumped(k, ref))):
         return f"its anode (A) is on ground {said(grounded)}"
-    fed = next((p for p in k if is_positive_supply(p[0])), None)
-    # any anode net that might be a rail of its own keeps the rule quiet
-    if fed and not any(is_positive_supply(n) or n.upper().startswith(("V", "+"))
-                       for n, _r in a if n):
+    if fed and not nets.pumped(a, ref) \
+            and not any(_maybe_rail(n) for n in (a, *nets.near(a))):
         return f"its cathode (K) is on the supply {said(fed)}"
     return ""
 
 
 def polarity_suspects(circuit, lib_symbols: dict) -> list[dict]:
     """``parts.polarity_suspect`` rows. Only LEDs are judged: a rectifier, TVS or Zener
-    is meant to be reverse-biased. One two-pin series resistor is walked on each side."""
-    nodes_of = {n.name: list(dict.fromkeys(n.nodes)) for n in circuit.nets}
-    nets_of: dict[str, dict[str, str]] = {}
-    for name, nodes in nodes_of.items():
-        for ref, pad in nodes:
-            nets_of.setdefault(ref, {})[str(pad)] = name
+    is meant to be reverse-biased."""
+    nets = _Netlist(circuit)
     out: list[dict] = []
     for part in circuit.parts:
-        pads = nets_of.get(part.ref, {})
+        pads = nets.nets_of.get(part.ref, {})
         names = _pin_names(part, lib_symbols)
         if not names or set(pads) != set(names):
             continue
         side = {names[pad]: net for pad, net in pads.items()}
-        reach = {s: [(net, ""), _reach(net, part.ref, nodes_of, nets_of)]
-                 for s, net in side.items()}
-        fault = _led_fault(reach["K"], reach["A"])
+        fault = _led_fault(part.ref, side["K"], side["A"], nets)
         if fault:
             out.append({
                 "rule": "parts.polarity_suspect",

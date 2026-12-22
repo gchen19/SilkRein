@@ -1,7 +1,7 @@
 """What an emit-block scan could not read (``result["scans_unchecked"]``).
 
 Each scan in :mod:`.emit_scans` reads every ``*.kicad_sch`` in ``out_dir``. A sheet it
-could not parse or score used to be skipped without a word, so the scan returned the
+could not parse, score or find used to be skipped without a word, so the scan returned the
 result of a clean sheet. "Could not look" is not "nothing found": each scan now notes
 the sheet, and
 
@@ -62,8 +62,13 @@ class UnreadSheets:
         self.rows: list[dict] = []
 
     def sheets(self, out: Path) -> Iterator[Path]:
-        """The ``*.kicad_sch`` files in ``out``, less (and noting) any that is not one."""
-        for path in sorted(out.glob("*.kicad_sch")):
+        """The ``*.kicad_sch`` files in ``out``, less (and noting) any that is not one,
+        and any this build wrote that is no longer there."""
+        found = sorted(out.glob("*.kicad_sch"))
+        scope = _SCOPE.get()
+        for gone in sorted((scope.built if scope else set()) - {p.resolve() for p in found}):
+            self.note(gone, "this build wrote the sheet, and it is not in the output directory")
+        for path in found:
             try:
                 with path.open(encoding="utf-8") as fh:
                     head = fh.read(256)

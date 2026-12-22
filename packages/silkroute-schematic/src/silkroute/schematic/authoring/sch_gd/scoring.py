@@ -178,6 +178,7 @@ def _orient_override_metrics(res, circuit) -> tuple[int, int, int, int, int]:
         return (overlay, hyg.wire_over_foreign_pin, hyg.wire_over_pin_stub,
                 hyg.wire_through_body, hyg.wire_on_body)
     except Exception:
+        run_stats.bump_unmeasured("wire_family")
         return (0, 0, 0, 0, 0)
 
 
@@ -337,7 +338,7 @@ def _serialized_visual(res, circuit) -> tuple[int, int]:
             overlay = overlay_count_by_run_from_file(sc, out)
         return overlay, visual_short_counts(sc)[1]
     except Exception:
-        run_stats.bump(run_stats.UNMEASURED["visual_short"])
+        run_stats.bump_unmeasured("visual_short")
         return (0, 0)
 
 
@@ -385,6 +386,7 @@ def _serialized_caption_overlaps(res, circuit=None) -> tuple[int, int]:
                                        model_pin_numbers=False)
         return caption_overlap_counts(pool, score)
     except Exception:
+        run_stats.bump_unmeasured("caption_overlap")
         return (0, 0)
 
 
@@ -449,4 +451,5 @@ def _overlay_short_count(res, circuit) -> int:
                                  **selection_lens_kwargs(overlay_short=True))  # SR-1548
         return visual_short_counts(sc)[0]
     except Exception:
+        run_stats.bump_unmeasured("visual_short")
         return 0
