@@ -203,3 +203,98 @@ def test_tied_rows_cite_the_same_page_in_any_order(quantity, unit, op, value, bo
     rows = [{**_row(quantity, unit, "TA = 25 C", **bounds), "page": p} for p in (9, 5, 12)]
     seen = [_judge(p, op, value, unit) for p in itertools.permutations(rows)]
     assert all(s == seen[0] for s in seen)
+
+
+# -- which row is shown, and what the note and the source say -------------------
+
+@pytest.mark.parametrize(("op", "value", "actual"), [
+    # typicals of 12, 6 and 1.5 MHz: the one furthest from what was asked
+    ("==", 6, "1.2e+07 Hz"), ("==", 10, "1.5e+06 Hz"), ("<=", 2, "1.2e+07 Hz"),
+    ("range", [5, 13], "1.5e+06 Hz"), ("range", [1, 5], "1.2e+07 Hz"),
+])
+def test_the_value_shown_is_the_least_favourable_typical(op, value, actual):
+    for perm in itertools.permutations(GBW):
+        assert _judge(perm, op, value, "MHz")[0]["actual"] == actual
+
+
+def test_a_requirement_in_an_unreadable_unit_is_marginal():
+    assert _judge(GBW, "==", 6, "furlong")[0]["status"] == "marginal"
+
+
+def test_an_unconstrained_loss_reports_its_highest_row():
+    table = {"format": "kicad_mcp.electrical_characteristics/1", "mpn": "EXAMPLE1",
+             "reviewed": True, "parameters": [
+                 _row("quiescent_current", "uA", "TA = 25 C", typ=1),
+                 _row("quiescent_current", "uA", "TA = 125 C", typ=5)]}
+    res = triage_parts({"part_class": "opamp"}, [{"mpn": "EXAMPLE1", "parameters": {}}],
+                       electrical_characteristics=[table])
+    [bound] = res["ranked"][0]["field_sources"]["quiescent_current"]["bounds"]
+    assert (bound["value"], bound["conditions"]) == (5, "TA = 125 C")
+
+
+@pytest.mark.parametrize(("spans", "at", "status", "actual"), [
+    ([(1.8, 5), (2.7, 5.5)], 3.3, "meets", "2.7 V ~ 5 V"),               # the overlap
+    ([(1.8, 5.5), (1.8, 3.6)], 5, "marginal", "1.8 V ~ 3.6 V"),           # only the tops differ
+    ([(2, 20), (24, 36)], 30, "marginal", "24 V ~ 36 V"),                 # none: the narrowest
+])
+def test_the_span_shown_for_several_rows(spans, at, status, actual):
+    rows = [_row("supply_voltage_v", "V", f"case {i}", min=lo, max=hi)
+            for i, (lo, hi) in enumerate(spans)]
+    for perm in itertools.permutations(rows):
+        chk, _ = _judge(perm, "==", at, "V")
+        assert (chk["status"], chk["actual"]) == (status, actual)
+
+
+@pytest.mark.parametrize("key", ["conditions", "parameter"])
+@pytest.mark.parametrize(("quantity", "unit", "op", "value", "bounds"), [
+    ("quiescent_current", "nA", "<=", 1000, {"max": 900}),
+    ("supply_voltage_v", "V", "==", 3.3, {"min": 1.8, "max": 5.5}),
+])
+def test_tied_rows_are_told_apart_by_what_they_say(key, quantity, unit, op, value, bounds):
+    rows = [{**_row(quantity, unit, "TA = 25 C", **bounds), key: text} for text in "bac"]
+    seen = [_judge(p, op, value, unit) for p in itertools.permutations(rows)]
+    assert all(s == seen[0] for s in seen)
+    assert seen[0][1]["bounds"][0][key] == "a"
+
+
+@pytest.mark.parametrize(("limit", "other", "op", "value"), [
+    ({"min": 10}, {"max": 1.5}, ">=", 3),             # at 1.8 V it never reaches 3
+    ({"max": 10}, {"min": 60}, "<=", 50),
+    ({"min": 5, "max": 20}, {"min": 6, "typ": 60}, "range", [5, 50]),
+])
+def test_a_limit_does_not_hide_a_row_whose_other_figure_misses(limit, other, op, value):
+    rows = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", **limit),
+            _row("gain_bandwidth_hz", "MHz", "VS = 1.8 V", **other)]
+    for perm in itertools.permutations(rows):
+        chk, _ = _judge(perm, op, value, "MHz")
+        assert chk["status"] == "marginal" and "rows disagree" in chk["note"]
+
+
+def test_several_worse_rows_are_named_in_one_order():
+    rows = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", min=10),
+            _row("gain_bandwidth_hz", "MHz", "VS = 1.8 V", typ=1.5),
+            _row("gain_bandwidth_hz", "MHz", "VS = 2.5 V", typ=2)]
+    seen = [_judge(p, ">=", 3, "MHz") for p in itertools.permutations(rows)]
+    assert len(seen[0][1]["rows_differ"]) == 3 and all(s == seen[0] for s in seen)
+
+
+@pytest.mark.parametrize("bounds", [{"min": 1, "max": 5}, {"min": 4, "max": 9}])
+def test_a_range_fails_when_either_of_its_two_limits_does(bounds):
+    rows = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", **bounds)]
+    assert _judge(rows, "range", [3, 6], "MHz")[0]["status"] == "fails"
+
+
+def test_the_note_and_source_say_only_what_the_table_has():
+    row = {**_row("cmrr_db", "dB", None, min=80), "page": None}
+    chk, src = _judge([row], ">=", 70, "dB")
+    assert chk["note"] == "datasheet EXAMPLE1 (min 80 dB; reviewed)"
+    assert src["replaced"] is None                    # the distributor gave no value
+    assert "by_constraint" not in src and "rows_differ" not in src
+    chk, _ = _judge([row], ">=", 90, "dB")
+    assert chk["note"] == ("below floor (80 dB < 90 dB); "
+                           "datasheet EXAMPLE1 (min 80 dB; reviewed)")
+
+
+def test_typical_rows_that_say_the_same_do_not_differ():
+    rows = [_row("gain_bandwidth_hz", "MHz", c, typ=5) for c in ("VS = 5 V", "VS = 3 V")]
+    assert "rows_differ" not in _judge(rows, ">=", 3, "MHz")[1]

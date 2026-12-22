@@ -3145,10 +3145,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   constraint `marginal` ("missing field"), never a silent pass. Verify against
   a live search before trusting a wireless parametric result.
 - **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
-  one, `price_basis` says so and `warnings` names the part that a build of 10 / 100
-  / 1,000 / 10,000 pieces would pick (its minimum orders and stock included) if it
-  is another, or says why that was not checked (a vendor offer in a currency without
-  a rate). It says nothing where no part could fill such a build. With one, the need
+  one, `price_basis` says so, and the ranking is run again for builds of 10, 100,
+  1,000 and 10,000 pieces, with their minimum orders and stock. Where another part
+  wins, `price_basis.best_at_quantity` lists the winner at each such quantity, and
+  `warnings` names each other winner once, at the smallest of the four it wins. A
+  quantity no part could fill is not listed. If that was not checked (a vendor offer
+  in a currency without a rate), the warning says why. With one, the need
   is priced as it stands: triage does not look for a cheaper order by buying *up* to
   the next price break, and a split fills from the cheapest vendor first, one
   packaging each, rather than searching for the best split. Whether the need can be

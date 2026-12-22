@@ -482,7 +482,7 @@ def triage_parts(
     """Triage candidate parts against a requirement spec → explainable
     meets/marginal/fails partition + ranked shortlist.
 
-    ``spec`` is the requirement-dict interchange shape::
+    ``spec`` is a dict::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
@@ -498,8 +498,9 @@ def triage_parts(
     keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
 
     ``build`` (+ ``attrition_pct``): price breaks, reel, MOQ, stock at that
-    quantity (row ``purchase``). Without it price is ONE piece's: read
-    ``warnings``. Mixed currencies need ``currency`` {base, rates}.
+    quantity (row ``purchase``). Without it price is ONE piece's: ``warnings``
+    names what wins at 10 to 10,000. Mixed currencies need ``currency``
+    {base, rates}.
 
     ``candidates``: ``find_parts`` listings, offline. Omitted: a keyword
     search via ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).

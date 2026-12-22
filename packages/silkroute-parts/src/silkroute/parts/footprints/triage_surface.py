@@ -276,9 +276,13 @@ def triage_parts(
     A ``build`` in the spec (#579) prices every candidate for that many boards:
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
     stock across vendors) and price and stock are judged at that quantity
-    (:mod:`.triage_purchase`). Without one the result carries ``price_basis``
-    and a warning when a build of 10, 100, 1,000 or 10,000 pieces has another
-    best part, or when that could not be checked.
+    (:mod:`.triage_purchase`). Without one the result carries ``price_basis``,
+    whose ``best_at_quantity`` lists the best part of a build of 10, 100, 1,000
+    or 10,000 pieces wherever it is another one, and a warning that names each
+    such part once, at the first quantity it wins, or says why that was not
+    checked. Prices in several currencies without rates are left out of the
+    ranking with a warning, or refused (``reason``:
+    ``"currencies_not_comparable"``) when the spec asks for price.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -339,7 +343,7 @@ def triage_parts(
     currency, price_usable, problem = currency_plan(
         req, candidates, _price_asked(req, weights))
     if problem and _price_asked(req, weights):
-        return {"ok": False, "error": problem}
+        return {"ok": False, "error": problem, "reason": "currencies_not_comparable"}
     ask, req = req, build_floor(req)
     entries = _evaluate_candidates(req, candidates, ec_tables, currency)
 

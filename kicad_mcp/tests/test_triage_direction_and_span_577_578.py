@@ -53,11 +53,14 @@ def test_unconstrained_priority_ranks_the_better_part_first(mode, field, key, go
     assert res["best"]["mpn"] == "Z-BETTER"
 
 
-def test_scored_modes_state_the_direction_they_used():
-    res = triage_parts({"part_class": "opamp", "priorities": ["gain_bandwidth_hz"]},
-                       [_part("A", **{"Gain Bandwidth Product": "1MHz"})], ranking="weighted")
+@pytest.mark.parametrize(("field", "direction", "basis"), [
+    ("gain_bandwidth_hz", "higher", "value (no requirement)"),
+    ("quiescent_current", "lower", "-value (no requirement)")])
+def test_scored_modes_state_the_direction_they_used(field, direction, basis):
+    res = triage_parts({"part_class": "opamp", "priorities": [field]},
+                       [_part("A")], ranking="weighted")
     axis = res["ranking"]["attributes"][0]
-    assert (axis["direction"], axis["basis"]) == ("higher", "value (no requirement)")
+    assert (axis["direction"], axis["basis"]) == (direction, basis)
 
 
 @pytest.mark.parametrize(("spec", "kwargs"), [

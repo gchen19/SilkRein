@@ -169,6 +169,23 @@ def _single_supply_bias(vcc: float, pipeline: list, warnings: list) -> dict:
 _PART_SELECTION_MODES = ("generic", "triage")
 
 
+def _triage_across_currencies(requirement: dict, candidates: Optional[list]) -> dict:
+    """``triage_parts`` on a requirement this module wrote, whose caller cannot
+    add exchange rates: candidates priced in several currencies are ranked
+    without price, with triage's warning, instead of refused (#579)."""
+    from silkroute.parts.footprints.triage import triage_parts
+
+    tri = triage_parts(requirement, candidates)
+    if tri.get("reason") != "currencies_not_comparable":
+        return tri
+    tri = triage_parts({**requirement, "priorities": [
+        p for p in requirement.get("priorities") or [] if p != "price"]}, candidates)
+    if tri.get("ok"):
+        tri["warnings"].append("synthesize_design takes no exchange rates: give every "
+                               "candidate's price in one currency to rank on it")
+    return tri
+
+
 def _triage_requirement(requirement: dict, candidates: Optional[list],
                         pipeline: list, warnings: list, *, scope: str) -> dict:
     """Run one SR-89-interchange part requirement through ``triage_parts``.
@@ -181,13 +198,13 @@ def _triage_requirement(requirement: dict, candidates: Optional[list],
     to a recorded fallback, never an exception: the generic part stays and
     the audit says why.
     """
-    from silkroute.parts.footprints.triage import extract_fields, triage_parts
+    from silkroute.parts.footprints.triage import extract_fields
 
     part_class = str(requirement.get("part_class", "?"))
     label = f"part_selection[{part_class}]"
     sel: dict = {"part_class": part_class, "scope": scope, "selected": False}
     try:
-        tri = triage_parts(requirement, candidates)
+        tri = _triage_across_currencies(requirement, candidates)
     except Exception as exc:  # honest surface — triage never kills the build
         tri = {"ok": False,
                "error": f"triage_parts raised {type(exc).__name__}: {exc}"}
@@ -195,6 +212,10 @@ def _triage_requirement(requirement: dict, candidates: Optional[list],
         sel["source"] = tri["source"]
     if tri.get("counts"):
         sel["counts"] = tri["counts"]
+    if tri.get("warnings"):
+        sel["warnings"] = tri["warnings"]
+        if scope == "spec":
+            warnings.extend(f"part_selection ({part_class}): {w}" for w in tri["warnings"])
     best = tri.get("best") if tri.get("ok") else None
     if best is None:
         why = (str(tri.get("error") or "triage failed")
@@ -842,7 +863,8 @@ def synthesize_design(
       single-supply branch ran) goes through
       :func:`..footprints.triage.triage_parts`. Candidates come per
       part_class from ``part_candidates`` (``{"opamp": [<PartListing
-      dicts>], ...}`` — fully offline); a class with no supplied list uses
+      dicts>], ...}`` — fully offline; priced in several currencies, they are
+      ranked without price, with a warning); a class with no supplied list uses
       triage's own guarded live distributor pull (missing creds degrade to
       a recorded fallback, never an exception). The op-amp winner's MPN
       lands in the emitted spec parts (``value`` + ``MPN``/``Manufacturer``/

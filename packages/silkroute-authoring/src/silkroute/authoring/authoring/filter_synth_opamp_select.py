@@ -401,7 +401,9 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None,
     carries the figure. A survivor failing an advisory check that is a hard
     requirement (rail-to-rail input needed, CMRR floor, unity-gain stability)
     is demoted below every survivor that passes. Returns the triage result plus
-    ``ranked_with_advisory`` and ``ideal``."""
+    ``ranked_with_advisory``, ``ideal`` and ``best_with_advisory``: the first MPN
+    that passes, or ``None`` when none does or, with ``ranking="pareto"``, when
+    several that pass share the front (#577)."""
     from silkroute.parts.footprints.triage import triage_parts
 
     cands = list(REFERENCE_OPAMPS if candidates is None else candidates)
@@ -409,7 +411,7 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None,
     if not res.get("ok"):
         return res
     hard = {"rail_to_rail_input", "cmrr_db", "unity_gain_stable"}
-    rows = []
+    rows, passing = [], []
     for row in res["ranked"]:
         checks = [c for c in (_advisory_check(a, row["candidate"])
                               for a in profile["advisory"]) if c]
@@ -418,9 +420,14 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None,
                      "triage_status": row["evaluation"]["status"],
                      "advisory": checks, "advisory_failed": failed,
                      "triage_rank": row["rank"]})
+        if not failed:
+            passing.append(row["candidate"])
     rows.sort(key=lambda r: (bool(r["advisory_failed"]), r["triage_rank"]))
     res["ranked_with_advisory"] = rows
-    res["best_with_advisory"] = next((r["mpn"] for r in rows
-                                      if not r["advisory_failed"]), None)
+    best = passing[0] if passing else None
+    if triage_kwargs.get("ranking") == "pareto":
+        # a part that only a failing one dominated is on the front without it
+        best = triage_parts(profile["requirement"], passing, **triage_kwargs)["best"]
+    res["best_with_advisory"] = best.get("mpn") if best else None
     res["ideal"] = profile["ideal"]
     return res

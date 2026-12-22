@@ -136,6 +136,36 @@ def test_single_supply_ranking_demotes_parts_without_rail_to_rail_input():
     assert all(rri[r["mpn"]] for r in rows if not r["advisory_failed"])
 
 
+def test_a_shared_pareto_front_has_no_best_with_advisory():
+    p = synthesize_filter({**SK_LP4, "cutoff_hz": 1000.0, "order": 2,
+                           "supply": {"vcc": 15, "vee": -15}})["opamp_profile"]
+    res = rank_opamp_candidates(p, ranking="pareto")
+    assert len(res["ranking"]["pareto_front"]) > 1 and res["best"] is None
+    assert res["best_with_advisory"] is None
+    [only] = [o for o in REFERENCE_OPAMPS if o["mpn"] == "OPA197"]
+    assert rank_opamp_candidates(p, [only], ranking="pareto")["best_with_advisory"] == "OPA197"
+    assert rank_opamp_candidates(p)["best_with_advisory"] is not None
+
+
+def test_a_front_part_that_fails_an_advisory_check_hides_no_rival():
+    # BAD beats C on price and GBW, and fails unity-gain stability; without it
+    # B and C trade price for GBW, so neither is the best
+    prof = {"requirement": {"part_class": "opamp", "priorities": ["price", "gain_bandwidth_hz"]},
+            "advisory": [{"field": "unity_gain_stable", "op": "==", "value": True}], "ideal": {}}
+
+    def part(mpn, price, gbw, stable=True):
+        return {"mpn": mpn, "unit_price": price, "currency": "USD", "quantity_available": 9,
+                "product_status": "Active", "advisory": {"unity_gain_stable": stable},
+                "parameters": {"Gain Bandwidth Product": gbw}}
+
+    bad, b, c = part("BAD", 1, "9 MHz", False), part("B", 0.5, "1 MHz"), part("C", 2, "8 MHz")
+    res = rank_opamp_candidates(prof, [bad, b, c], ranking="pareto")
+    assert set(res["ranking"]["pareto_front"]) == {"BAD", "B"}
+    assert res["best_with_advisory"] is None
+    assert rank_opamp_candidates(prof, [bad, c], ranking="pareto")["best_with_advisory"] == "C"
+    assert rank_opamp_candidates(prof, [bad], ranking="pareto")["best_with_advisory"] is None
+
+
 def test_profile_requirement_is_valid_triage_input():
     from silkroute.parts.footprints.triage import triage_parts
     p = synthesize_filter(dict(SK_LP4))["opamp_profile"]
