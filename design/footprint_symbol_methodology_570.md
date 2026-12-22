@@ -71,7 +71,7 @@ and symbol. Useful pieces exist for single steps.
 | KiCad KLC checker | GPL-3.0 | separate style check. It gave the same report for four deliberately wrong SOIC-8 footprints, so it says nothing about copper |
 | CERN KiCad libraries | CERN-OHL-P-2.0 | candidate source: 24,585 part numbers. Pin numbers agree with KiCad's for 408 of 482 shared parts, so it needs step 5 as well |
 | STM32 open pin data | BSD-3-Clause | candidate pin source for STM32 |
-| easyeda2kicad | AGPL-3.0 | converts LCSC parts. To be run as a separate program (#600) |
+| easyeda2kicad | AGPL-3.0 | converts LCSC parts. Runs as a separate program (#600) |
 | KiPart | MIT | writes symbols from a table, but somebody must choose sides and types |
 | tscircuit footprinter | MIT | not used: 11 of 31 packages were within 0.05 mm of KiCad's |
 
@@ -81,7 +81,6 @@ footprints of irregular packages.
 ## Not done
 
 - The CERN and STM32 sources.
-- #600: replacing the imports of KicadModTree (GPL) and easyeda2kicad (AGPL).
 - A second, blind reading of the datasheet compared pad by pad. `land_pattern_check`
   reviews the first reading instead.
 - A paid run on real datasheets with the new input schema.

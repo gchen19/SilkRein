@@ -104,12 +104,12 @@ def test_lcsc_backend_available_when_easyeda2kicad_installed():
 def test_resolve_lcsc_id_passes_through_direct_ids():
     """``C1234`` style inputs skip the search API entirely."""
     backend = LCSCBackend()
-    with patch.object(backend, "_ensure_api") as mock_ensure:
+    with patch.object(backend, "_ask") as asked:
         lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="C7950"))
         assert lcsc_id == "C7950"
         assert meta["source"] == "direct"
         # Search API NEVER called for direct IDs.
-        mock_ensure.assert_not_called()
+        asked.assert_not_called()
 
 
 def test_resolve_lcsc_id_searches_mpn():
@@ -123,7 +123,7 @@ def test_resolve_lcsc_id_searches_mpn():
              "description": ""},
         ],
     }
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         # #576: "LM358" used to be answered with the DIP-8 "LM358P".
         lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="LM358P"))
     assert lcsc_id == "C5213"
@@ -142,7 +142,7 @@ def test_resolve_lcsc_id_uses_manufacturer_to_disambiguate():
             {"lcsc": "C5213", "name": "TI LM358DR", "package": "SOIC-8"},
         ],
     }
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         lcsc_id, meta = backend.resolve_lcsc_id(
             FootprintQuery(part_number="LM358D", manufacturer="Texas Instruments"),
         )
@@ -154,7 +154,7 @@ def test_resolve_lcsc_id_returns_none_when_no_matches():
     backend = LCSCBackend()
     fake_api = MagicMock()
     fake_api.search_jlcpcb_components.return_value = {"total": 0, "results": []}
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="MYSTERY"))
     assert lcsc_id is None
     assert meta["hits"] == 0
@@ -164,7 +164,7 @@ def test_resolve_lcsc_id_handles_api_exception_gracefully():
     backend = LCSCBackend()
     fake_api = MagicMock()
     fake_api.search_jlcpcb_components.side_effect = RuntimeError("network broke")
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="X"))
     assert lcsc_id is None
     assert "network broke" in meta["error"]
@@ -177,7 +177,7 @@ def test_fetch_refuses_when_resolution_fails(tmp_path: Path):
     backend = LCSCBackend()
     fake_api = MagicMock()
     fake_api.search_jlcpcb_components.return_value = {"results": []}
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         art = backend.fetch(FootprintQuery(part_number="MYSTERY"), tmp_path)
     assert isinstance(art, FootprintArtifact)
     assert art.ok is False
@@ -191,7 +191,7 @@ def test_fetch_returns_structured_failure_when_api_empty(tmp_path: Path):
     backend = LCSCBackend()
     fake_api = MagicMock()
     fake_api.get_cad_data_of_component.return_value = {}  # empty
-    with patch.object(backend, "_ensure_api", return_value=fake_api):
+    with patch.object(backend, "_ask", in_process(fake_api)):
         art = backend.fetch(FootprintQuery(part_number="C99999999"), tmp_path)
     assert art.ok is False
     assert "empty CAD data" in (art.reason or "")
@@ -220,7 +220,7 @@ def test_fetch_succeeds_with_mocked_pipeline(tmp_path: Path):
     def write_fp(path, *args, **kwargs):
         Path(path).write_text("(module mock (layer F.Cu))\n")
 
-    with patch.object(backend, "_ensure_api", return_value=fake_api), \
+    with patch.object(backend, "_ask", in_process(fake_api)), \
          patch("easyeda2kicad.EasyedaSymbolImporter") as mock_sym_imp, \
          patch("easyeda2kicad.EasyedaFootprintImporter") as mock_fp_imp, \
          patch("easyeda2kicad.ExporterSymbolKicad") as mock_sym_exp, \
@@ -250,7 +250,7 @@ def _patch_sym_fp(backend, fake_api):
         Path(path).write_text("(module mock (layer F.Cu))\n")
 
     cms = [
-        patch.object(backend, "_ensure_api", return_value=fake_api),
+        patch.object(backend, "_ask", in_process(fake_api)),
         patch("easyeda2kicad.EasyedaSymbolImporter"),
         patch("easyeda2kicad.EasyedaFootprintImporter"),
         patch("easyeda2kicad.ExporterSymbolKicad"),
@@ -317,7 +317,7 @@ def test_fetch_returns_partial_success_when_footprint_fails(tmp_path: Path):
     fake_api = MagicMock()
     fake_api.get_cad_data_of_component.return_value = {"uuid": "x"}
 
-    with patch.object(backend, "_ensure_api", return_value=fake_api), \
+    with patch.object(backend, "_ask", in_process(fake_api)), \
          patch("easyeda2kicad.EasyedaSymbolImporter") as mock_sym_imp, \
          patch("easyeda2kicad.EasyedaFootprintImporter") as mock_fp_imp, \
          patch("easyeda2kicad.ExporterSymbolKicad") as mock_sym_exp, \
@@ -450,6 +450,7 @@ def test_generate_part_tier1_still_works_with_lcsc_in_path(tmp_path: Path):
 from kicad_mcp.footprints.lcsc import (  # noqa: E402
     _derive_attr, _normalize_generated_footprint, _rewrite_attr,
 )
+from tests.util.easyeda import in_process
 
 _LEGACY_SMD_MOD = """\
 (module easyeda2kicad:BULETM-SMD_ANNA-B112 (layer F.Cu) (tedit 5DC5F6A4)

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 
-from KicadModTree import Footprint, Pad
+from silkroute.parts.footprints.writer import Footprint, Pad
 
 #: Share of the land the paste covers.
 PASTE_COVERAGE = 0.65
@@ -69,7 +69,6 @@ def add_exposed_pad(fp: Footprint, number: str | int, x: float, y: float, w: flo
     for dx in _grid(nx, w):
         for dy in _grid(ny, h):
             fp.append(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_ROUNDRECT,
-                          radius_ratio=0.25, maximum_radius=0.25,
                           at=[round(x + dx, 4), round(y + dy, 4)],
                           size=[round(win[0], 3), round(win[1], 3)], layers=["F.Paste"]))
     if not vias:

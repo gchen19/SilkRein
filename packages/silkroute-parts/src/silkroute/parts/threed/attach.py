@@ -147,7 +147,7 @@ def _detect_indent_style(text: str) -> tuple[str, str]:
 
     The ``.kicad_mod`` files we see in the wild use either:
     - **tab** indentation (UL bundles): outer items at one tab, nested at two
-    - **2-space** indentation (KicadModTree emitter): outer at 2 spaces
+    - **2-space** indentation (older generators): outer at 2 spaces
 
     Returns the per-level unit and the leading indent of top-level items
     inside ``(footprint …)``. Defaults to 2-space if we can't tell.

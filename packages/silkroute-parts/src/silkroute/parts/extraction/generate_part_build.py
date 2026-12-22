@@ -395,7 +395,7 @@ def _upgrade_legacy_footprint_format(
 ) -> None:
     """SR-564: rewrite a legacy KiCad-5 ``(module …)`` footprint in place.
 
-    KicadModTree still writes the KiCad-5 ``(module …)`` head token, and
+    Some sources still write the KiCad-5 ``(module …)`` head token, and
     ``authoring/library_footprint.build_catalog_entry`` refuses anything but
     a ``(footprint …)`` block — so a "successfully generated" part was
     unusable by our own ``build_project`` (FootprintResolutionError). SR-494

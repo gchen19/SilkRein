@@ -1,4 +1,4 @@
-"""LCSC / EasyEDA footprint backend (wraps the ``easyeda2kicad`` PyPI package).
+"""LCSC / EasyEDA footprint backend (runs the ``easyeda2kicad`` PyPI package).
 
 Concrete implementation of :class:`FootprintBackend` that pulls a part's
 symbol + footprint + 3D model from EasyEDA's public component API and
@@ -17,19 +17,20 @@ Resolution order:
      package as often as not, so it is named as a candidate, not taken (#576).
   3. ``get_cad_data_of_component(lcsc_id)`` → convert → write files.
 
-This module is a thin wrapper — see ``easyeda2kicad`` source for actual
-conversion details. We delegate everything heavy and just glue the
-``FootprintBackend`` protocol on top.
+``easyeda2kicad`` does the downloading and the conversion, in a process of its own: it is
+AGPL-3.0, so nothing here imports it. :mod:`.easyeda_process` is the program that does, and
+JSON is all that passes between the two (#600).
 
 EasyEDA's symbols and footprints are community drawings: nobody at the
 manufacturer checked them.
 """
 from __future__ import annotations
 
-import contextlib
-import logging
+import importlib.util
+import json
 import re
-from collections.abc import Iterator
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
@@ -172,31 +173,15 @@ def _made_by(hit: _SearchHit, manufacturer: str) -> bool:
     return starts(hit.brand) or starts(hit.name)
 
 
-@contextlib.contextmanager
-def _swallowed_errors() -> Iterator[list[str]]:
-    """What ``easyeda2kicad`` logs as an error while it returns "nothing found":
-    it catches ``URLError`` itself, so a dead network looked like an unknown part."""
-    said: list[str] = []
-
-    class _Listen(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            said.append(record.getMessage())
-
-    listen, root = _Listen(level=logging.ERROR), logging.getLogger()
-    root.addHandler(listen)
-    try:
-        yield said
-    finally:
-        root.removeHandler(listen)
+#: The program that runs ``easyeda2kicad``, and how long it may take over one part.
+_EASYEDA_PROGRAM = Path(__file__).with_name("easyeda_process.py")
+_EASYEDA_TIMEOUT_S = 300
 
 
 class LCSCBackend:
     """``FootprintBackend`` implementation backed by LCSC / EasyEDA.
 
     Conforms to the runtime-checkable :class:`FootprintBackend` Protocol.
-    Holds a lazy reference to ``easyeda2kicad.EasyedaApi`` so importing
-    this module is free when the user doesn't actually call ``fetch``.
-
     ``use_cache=True`` (default) tells ``easyeda2kicad`` to cache API
     responses under ``.easyeda_cache/`` — repeated calls for the same
     LCSC ID become free after the first fetch.
@@ -206,25 +191,26 @@ class LCSCBackend:
 
     def __init__(self, *, use_cache: bool = True):
         self._use_cache = use_cache
-        self._api: Any = None  # lazy: real type is easyeda2kicad.EasyedaApi
 
-    def _ensure_api(self) -> Any:
-        if self._api is None:
-            # Lazy import: keeps the backend module importable even when
-            # easyeda2kicad isn't installed (caller gets a clean failure
-            # from ``available()`` instead of a startup-time ImportError).
-            from easyeda2kicad import EasyedaApi  # type: ignore[import-not-found]
-            self._api = EasyedaApi(use_cache=self._use_cache)
-        return self._api
+    def _ask(self, **request: Any) -> dict:
+        """One question to :mod:`.easyeda_process`; its ``error`` is raised."""
+        # -P: this folder must not be on the program's path, it has a parse.py and more
+        done = subprocess.run(
+            [sys.executable, "-P", str(_EASYEDA_PROGRAM)], text=True, encoding="utf-8",
+            input=json.dumps({**request, "use_cache": self._use_cache}),
+            capture_output=True, check=False, timeout=_EASYEDA_TIMEOUT_S)
+        try:
+            return json.loads(done.stdout)
+        except ValueError:
+            last = (done.stderr.strip().splitlines() or ["it said nothing"])[-1]
+            return {"error": f"easyeda2kicad stopped with code {done.returncode}: {last}"}
 
     @cassette_available("lcsc")
     def available(self) -> tuple[bool, str]:
         """Is ``easyeda2kicad`` installed? Doesn't actually hit the network
         — checking real reachability requires a live API call, which we
         don't want as a side effect of "is this backend usable"."""
-        try:
-            import easyeda2kicad  # noqa: F401
-        except ImportError:
+        if importlib.util.find_spec("easyeda2kicad") is None:
             return (
                 False,
                 "easyeda2kicad not installed; run "
@@ -298,10 +284,10 @@ class LCSCBackend:
         hits: list[_SearchHit] = []
         meta: dict[str, Any] = {"source": "search", "hits": 0, "total": 0}
         for page in (1, 2, 3):
-            with _swallowed_errors() as said:
-                raw = self._ensure_api().search_jlcpcb_components(
-                    keyword=pn, page=page, page_size=_SEARCH_PAGE,
-                )
+            got = self._ask(do="search", keyword=pn, page=page, page_size=_SEARCH_PAGE)
+            if got.get("error"):
+                raise RuntimeError(got["error"])
+            raw, said = got["found"], got["said"]
             found = _parse_search_results(raw)
             if said and not found:
                 if not hits:
@@ -353,76 +339,21 @@ class LCSCBackend:
                         f"{meta.get('matched_name')!r} is not proven to be the part"),
             )
 
-        # --- pull CAD data --------------------------------------------------
-        try:
-            with _swallowed_errors() as said:
-                cad = self._ensure_api().get_cad_data_of_component(lcsc_id)
-        except Exception as exc:  # noqa: BLE001
-            return FootprintArtifact(
-                ok=False, source=self.name,
-                raw_metadata={**meta, "lcsc_id": lcsc_id, "error": str(exc)},
-                reason=f"EasyEDA API call for {lcsc_id} failed: {exc}",
-            )
-        if not cad and said:
-            return FootprintArtifact(
-                ok=False, source=self.name,
-                raw_metadata={**meta, "lcsc_id": lcsc_id, "error": "; ".join(said),
-                              "network_error": True},
-                reason=f"EasyEDA API call for {lcsc_id} failed: {'; '.join(said)}",
-            )
-        if not cad:
-            return FootprintArtifact(
-                ok=False, source=self.name,
-                raw_metadata={**meta, "lcsc_id": lcsc_id},
-                reason=f"EasyEDA returned empty CAD data for {lcsc_id} "
-                       f"(LCSC ID may not exist or carry CAD models)",
-            )
-
-        # --- convert + write ----------------------------------------------
-        # Lazy import the conversion helpers to keep test-time import lean.
-        from easyeda2kicad import (  # type: ignore[import-not-found]
-            EasyedaFootprintImporter,
-            EasyedaSymbolImporter,
-            ExporterFootprintKicad,
-            ExporterSymbolKicad,
-        )
-
+        # --- download, convert, write ----------------------------------------
         sym_path = out_dir / f"{lcsc_id}.kicad_sym"
         fp_dir = out_dir / f"{lcsc_id}.pretty"
         fp_dir.mkdir(exist_ok=True)
         fp_path = fp_dir / f"{lcsc_id}.kicad_mod"
-        model_3d_dir = out_dir / "3dmodels"
-
+        meta = {**meta, "lcsc_id": lcsc_id}
         try:
-            ee_sym = EasyedaSymbolImporter(cad).get_symbol()
-            ExporterSymbolKicad(ee_sym).save_to_lib(
-                str(sym_path), "kicad_mcp_lcsc", overwrite=True,
-            )
-        except Exception as exc:  # noqa: BLE001
+            got = self._ask(do="fetch", lcsc_id=lcsc_id, out_dir=str(out_dir))
+        except (OSError, subprocess.SubprocessError) as exc:
+            got = {"error": str(exc)}
+        if why := _failure(got, lcsc_id, sym_path):
+            reason, more = why
             return FootprintArtifact(
-                ok=False, source=self.name,
-                raw_metadata={**meta, "lcsc_id": lcsc_id},
-                reason=f"symbol conversion failed for {lcsc_id}: {exc}",
-            )
-
-        try:
-            ee_fp = EasyedaFootprintImporter(cad).get_footprint()
-            ExporterFootprintKicad(ee_fp).export(
-                str(fp_path), str(model_3d_dir),
-            )
-        except Exception as exc:  # noqa: BLE001
-            # Footprint conversion failed but symbol was written — partial
-            # success.  Surface that explicitly so the caller can decide
-            # whether to keep the symbol.
-            return FootprintArtifact(
-                ok=False, source=self.name,
-                symbol_path=sym_path,
-                raw_metadata={**meta, "lcsc_id": lcsc_id},
-                reason=(
-                    f"footprint conversion failed for {lcsc_id}: {exc} "
-                    f"(symbol was written to {sym_path})"
-                ),
-            )
+                ok=False, source=self.name, reason=reason, raw_metadata={**meta, **more},
+                symbol_path=sym_path if got.get("failed") == "footprint" else None)
 
         # --- normalise the generated footprint (SR-494) ----------------------
         # easyeda2kicad writes the KiCad-5 ``(module …)`` form and EasyEDA's own
@@ -432,58 +363,39 @@ class LCSCBackend:
         # an SMD part in pick-and-place / assembly output. Fix both here so a
         # part that ``generate_part`` reports as ok is actually usable.
         fmt_warning = _normalize_generated_footprint(fp_path)
-        _name_the_package(fp_path, ee_fp)
-
-        # --- 3D model (best-effort) ---------------------------------------
-        # ``ExporterFootprintKicad.export`` above only writes the footprint's
-        # ``(model …)`` *reference* — it does NOT download the actual STEP/WRL.
-        # easyeda2kicad does that through a separate importer, which we mirror
-        # here so LCSC parts carry a real 3D model. Never fatal: a missing or
-        # broken model must not sink a fetch whose symbol+footprint succeeded.
-        step_path: Optional[Path] = None
-        model_warning: Optional[str] = None
-        try:
-            from easyeda2kicad.easyeda.easyeda_importer import (  # type: ignore[import-not-found]
-                Easyeda3dModelImporter,
-            )
-            from easyeda2kicad.kicad.export_kicad_3d_model import (  # type: ignore[import-not-found]
-                Exporter3dModelKicad,
-            )
-
-            model_3d = Easyeda3dModelImporter(
-                easyeda_cp_cad_data=cad,
-                download_raw_3d_model=True,
-                api=self._ensure_api(),
-            ).output
-            exporter = Exporter3dModelKicad(model_3d=model_3d)
-            if exporter.output is not None:
-                model_3d_dir.mkdir(parents=True, exist_ok=True)
-                exporter.export(output_dir=str(model_3d_dir), overwrite=True)
-                cand = model_3d_dir / f"{exporter.output.name}.step"
-                if cand.is_file():
-                    step_path = cand
-                else:
-                    model_warning = "3D model exported but no .step produced (WRL only?)"
-            else:
-                model_warning = f"no 3D model available on EasyEDA for {lcsc_id}"
-        except Exception as exc:  # noqa: BLE001 — 3D is a bonus, never fatal
-            model_warning = f"3D model fetch failed for {lcsc_id}: {exc}"
+        _name_the_package(fp_path, got.get("package"))
 
         return FootprintArtifact(
             ok=True, source=self.name,
             kicad_mod_path=fp_path,
             symbol_path=sym_path,
-            step_path=step_path,
+            step_path=Path(got["step"]) if got.get("step") else None,
             raw_metadata={
                 **meta,
-                "lcsc_id": lcsc_id,
-                "title": cad.get("title"),
-                "description": cad.get("description"),
-                "uuid": cad.get("uuid"),
-                **({"model_3d_note": model_warning} if model_warning else {}),
+                **got["cad"],
+                **({"model_3d_note": got["model_note"]} if got.get("model_note") else {}),
                 **({"footprint_format_note": fmt_warning} if fmt_warning else {}),
             },
         )
+
+
+def _failure(got: dict, lcsc_id: str, sym_path: Path) -> tuple[str, dict] | None:
+    """The reason and the metadata when :mod:`.easyeda_process` brought no footprint."""
+    error, step = got.get("error"), got.get("failed")
+    if step == "symbol":
+        return f"symbol conversion failed for {lcsc_id}: {error}", {}
+    if step == "footprint":
+        return (f"footprint conversion failed for {lcsc_id}: {error} "
+                f"(symbol was written to {sym_path})"), {}
+    if error is not None:
+        return f"EasyEDA API call for {lcsc_id} failed: {error}", {"error": error}
+    if got["cad"]:
+        return None
+    if said := "; ".join(got["said"]):
+        return (f"EasyEDA API call for {lcsc_id} failed: {said}",
+                {"error": said, "network_error": True})
+    return (f"EasyEDA returned empty CAD data for {lcsc_id} "
+            f"(LCSC ID may not exist or carry CAD models)"), {}
 
 
 def _match_notes(
@@ -541,13 +453,12 @@ def _rewrite_attr(text: str, want: str) -> str:
     return re.sub(r'(\(layer "[^"]*"\)\n)', rf"\1\t(attr {want})\n", text, count=1)
 
 
-def _name_the_package(fp_path: Path, ee_fp: Any) -> None:
+def _name_the_package(fp_path: Path, package: str | None) -> None:
     """Write EasyEDA's name for the package (``SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL``)
     into the file. The upgrade names it after the file, ``C7950``, and nobody can
     then tell which package reference it has to agree with (#576). KiCad itself
     goes by the file name."""
-    package = getattr(getattr(ee_fp, "info", None), "name", None)
-    if not isinstance(package, str) or not package.strip():
+    if not package or not package.strip():
         return
     name = re.sub(r'["\\():/\s]+', "_", package.strip())
     try:

@@ -78,8 +78,8 @@ def test_thermal_vias_are_big_enough_for_a_cheap_fab(tmp_path):
 
 
 def test_vias_that_do_not_fit_are_said():
-    from KicadModTree import Footprint
     from silkroute.parts.footprints.exposed_pad_paste import add_exposed_pad
+    from silkroute.parts.footprints.writer import Footprint
     assert "do not fit" in add_exposed_pad(Footprint("x"), "9", 0, 0, 0.5, 1.4, thermal_vias=True)
     assert add_exposed_pad(Footprint("x"), "9", 0, 0, 0.5, 1.4) is None
 

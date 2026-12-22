@@ -20,7 +20,6 @@ from __future__ import annotations
 
 from typing import Optional
 
-from KicadModTree import Footprint, Pad, PadArray, RectLine, Text
 from silkroute.parts.connectors.jst_series import JST_SERIES as _JST_SERIES
 from silkroute.parts.footprints.generators import (
     CRTYD_CLEARANCE,
@@ -34,6 +33,7 @@ from silkroute.parts.footprints.klc_marks import (
     grow_over_silk,
 )
 from silkroute.parts.footprints.library import with_mount_attr
+from silkroute.parts.footprints.writer import Footprint, Pad, Text, pad_row, rect_lines
 
 #: Connector generators mark pin 1 even on a 2-pin part (SR-2694). A connector's
 #: pins are not interchangeable — a reversed 2-pin power / battery / JST plug
@@ -56,7 +56,7 @@ def _finish(fp: Footprint, name: str, body: Box, *, polarized: bool,
     tri = decorate_footprint(fp, body, polarized=polarized, keep_in=crt)
     crt = grow_over_silk(crt, tri, clearance)
     _add_text_fields(fp, name, crt[1] - 0.5, crt[3] + 0.5)
-    fp.append(RectLine(start=[crt[0], crt[1]], end=[crt[2], crt[3]],
+    fp.extend(rect_lines(start=[crt[0], crt[1]], end=[crt[2], crt[3]],
                        layer="F.CrtYd", width=CRTYD_WIDTH))
 
 # --- pin headers (THT and SMT) ---------------------------------------------
@@ -98,12 +98,12 @@ def pin_header(
         )
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"Pin header {rows}x{cols}, {pitch_mm}mm pitch, "
         f"{pad_diameter_mm}mm pads / {drill_diameter_mm}mm drill"
     )
-    fp.setTags(tags or f"pin header THT {rows}x{cols} {pitch_mm}mm")
+    fp.tags = tags or f"pin header THT {rows}x{cols} {pitch_mm}mm"
 
     half_row_extent = (cols - 1) * pitch_mm / 2
     half_row_span = (rows - 1) * pitch_mm / 2
@@ -157,12 +157,12 @@ def pin_header_smt(
         raise ValueError(f"pin_header_smt cols must be ≥1, got {cols}")
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"SMT pin header {rows}x{cols}, {pitch_mm}mm pitch, "
         f"{pad_length_mm}x{pad_width_mm}mm pads"
     )
-    fp.setTags(tags or f"pin header SMT {rows}x{cols} {pitch_mm}mm")
+    fp.tags = tags or f"pin header SMT {rows}x{cols} {pitch_mm}mm"
 
     half_row_extent = (cols - 1) * pitch_mm / 2
     half_row_span = (rows - 1) * pitch_mm / 2
@@ -229,11 +229,11 @@ def jst(
     pad_W = pad_width_mm if pad_width_mm is not None else land.pad_size[0]
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"{land.title(series, pincount)} {pincount}-pin top-entry SMT, {pitch}mm pitch"
     )
-    fp.setTags(tags or f"JST {series} {pincount}pin SMT connector")
+    fp.tags = tags or f"JST {series} {pincount}pin SMT connector"
 
     half_row_extent = (pincount - 1) * pitch / 2
     for i in range(pincount):
@@ -288,12 +288,12 @@ def screw_terminal(
         )
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"Screw terminal {pincount}-pos, {pitch_mm}mm pitch, "
         f"{pad_diameter_mm}mm pads / {drill_diameter_mm}mm drill"
     )
-    fp.setTags(tags or f"screw terminal {pincount}-pos {pitch_mm}mm")
+    fp.tags = tags or f"screw terminal {pincount}-pos {pitch_mm}mm"
 
     half_row_extent = (pincount - 1) * pitch_mm / 2
     for i in range(pincount):
@@ -403,12 +403,12 @@ def ffc_fpc(
         )
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"FFC/FPC ribbon connector {pincount}-pos, {pitch_mm}mm pitch, "
         f"{contact_side}-contact"
     )
-    fp.setTags(
+    fp.tags = (
         tags or
         f"FFC FPC ribbon connector {pincount}-pos {pitch_mm}mm {contact_side}"
     )
@@ -549,12 +549,12 @@ def usb_c_receptacle_usb2_16p(
     :func:`usb_c_receptacle_usb3_24p`.
     """
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         "USB Type-C receptacle, USB 2.0-only 16P, top-mount horizontal "
         "(GCT USB4105 / equivalent)"
     )
-    fp.setTags(
+    fp.tags = (
         tags or "USB Type-C receptacle USB2.0 16P top-mount horizontal"
     )
 
@@ -683,12 +683,12 @@ def usb_c_receptacle_usb3_24p(
     Connector_USB:USB_C_Receptacle_JAE_DX07S024WJ1R350.
     """
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         "USB Type-C receptacle, full 24P USB 3.x / SuperSpeed SMD "
         "(JAE DX07S024WJ1R350 / equivalent)"
     )
-    fp.setTags(
+    fp.tags = (
         tags or "USB Type-C receptacle USB3 SuperSpeed 24P SMD"
     )
 

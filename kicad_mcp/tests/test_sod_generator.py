@@ -26,7 +26,7 @@ from kicad_mcp.footprints.validate import find_silk_over_pads
 
 def _parse_pads(kicad_mod_text: str) -> list[dict]:
     pat = re.compile(
-        r"\(pad\s+(\S+)\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)"
+        r'\(pad\s+"([^"]*)"\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)'
     )
     return [
         {

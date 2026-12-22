@@ -331,7 +331,7 @@ def _common(e: FootprintExtraction, fam: str) -> dict[str, Any]:
 def _land_style(e: FootprintExtraction, report: dict | None) -> dict[str, Any]:
     """Pad shape and courtyard of an SMD land; a calculated one brings the
     courtyard excess of its density level."""
-    from KicadModTree import Pad
+    from silkroute.parts.footprints.writer import Pad
     shapes = {"roundrect": Pad.SHAPE_ROUNDRECT, "oval": Pad.SHAPE_OVAL}
     out: dict[str, Any] = {"pad_shape": shapes.get(e.pads[0].shape.lower(), Pad.SHAPE_RECT)}
     if report is not None:

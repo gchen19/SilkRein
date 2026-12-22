@@ -17,7 +17,7 @@ def _parse_pads(kicad_mod_text: str) -> list[dict]:
     """Extract pads from a .kicad_mod S-expression (minimal regex parse)."""
     # Matches: (pad N type shape (at X Y[ R]) (size W H) ...
     pat = re.compile(
-        r"\(pad\s+(\S+)\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)"
+        r'\(pad\s+"([^"]*)"\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)'
     )
     return [
         {
@@ -92,7 +92,7 @@ def test_qfn20_four_sides_ccw(tmp_path: Path):
     )
     out = save_to_pretty(fp, tmp_path)
     # The exposed pad's paste windows carry no number (#573).
-    pads = [p for p in _parse_pads(out.read_text()) if p["number"].strip('"')]
+    pads = [p for p in _parse_pads(out.read_text()) if p["number"]]
     # 20 perimeter pads + 1 exposed pad = 21 total.
     assert len(pads) == 21
     by_num = {p["number"]: p for p in pads}

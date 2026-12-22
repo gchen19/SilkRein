@@ -19,6 +19,7 @@ import pytest
 
 from kicad_mcp import server
 from kicad_mcp.footprints import LCSCBackend
+from tests.util.easyeda import in_process
 
 _PADS = "".join(
     f"\t(pad {n} smd rect (at {x} 0) (size 0.8 0.9) (layers F.Cu F.Paste F.Mask))\n"
@@ -40,7 +41,7 @@ def _write(text: str):
 def _generate_part(out_dir: Path, lcsc_id: str = "C3057", **kw) -> dict:
     """The ``generate_part`` tool's result for an LCSC id, tier 4 only."""
     backend = LCSCBackend(use_cache=False)
-    backend._api = MagicMock()
+    backend._ask = in_process(MagicMock())
     with patch("silkroute.parts.footprints.LCSCBackend", return_value=backend), \
          patch("easyeda2kicad.EasyedaSymbolImporter"), \
          patch("easyeda2kicad.EasyedaFootprintImporter"), \

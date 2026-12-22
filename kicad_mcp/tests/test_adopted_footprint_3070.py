@@ -14,11 +14,12 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.extraction import generate_part
 from kicad_mcp.footprints import FootprintArtifact, LCSCBackend, fetch_footprint
 from kicad_mcp.footprints.mouser import MouserBackend
+
+from tests.util.easyeda import in_process
 
 from .test_generate_part_adopted_legacy_3066 import (
     PART,
@@ -58,8 +59,8 @@ def _fetch(backend: str, tmp_path: Path, monkeypatch, mod: str = LEGACY) -> dict
     elif backend == "lcsc":
         kw["part_number"] = "C3070"
         lcsc = LCSCBackend(use_cache=False)
-        lcsc._api = MagicMock()
-        lcsc._api.get_cad_data_of_component.return_value = {"title": "R"}
+        lcsc._ask = in_process(MagicMock(**{
+            "get_cad_data_of_component.return_value": {"title": "R"}}))
         with patch("kicad_mcp.footprints.lcsc.LCSCBackend", return_value=lcsc), \
              patch("easyeda2kicad.EasyedaSymbolImporter"), \
              patch("easyeda2kicad.EasyedaFootprintImporter"), \

@@ -1,7 +1,7 @@
 """Footprint authoring: deterministic parametric generators + external backends.
 
 Two surfaces:
-  - ``generators``: exact-dimension inputs → KicadModTree Footprint for common
+  - ``generators``: exact-dimension inputs → ``writer.Footprint`` for common
     package families (SOIC/SOP, QFN, two-terminal passives). Zero guessing.
   - ``backends``: protocol for "give me a part number, get a footprint" — the
     external-tool slot (SnapEDA, Ultra Librarian, etc.). Stubbed for now.

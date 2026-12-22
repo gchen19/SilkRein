@@ -90,7 +90,7 @@ def test_normalize_family(raw, expected):
 
 def _parse_pads(kicad_mod_text: str) -> list[dict]:
     pat = re.compile(
-        r"\(pad\s+(\S+)\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)"
+        r'\(pad\s+"([^"]*)"\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)'
     )
     return [
         {
@@ -104,7 +104,7 @@ def _parse_pads(kicad_mod_text: str) -> list[dict]:
 
 def _copper(kicad_mod_text: str) -> list[dict]:
     """The pads that carry a number: an exposed pad's paste windows have none (#573)."""
-    return [p for p in _parse_pads(kicad_mod_text) if p["number"] != '""']
+    return [p for p in _parse_pads(kicad_mod_text) if p["number"]]
 
 
 def test_dispatch_soic_from_fixture(tmp_path: Path):
@@ -354,7 +354,7 @@ def test_dispatch_hsoic_with_thermal_pad(tmp_path: Path):
     # 8 leads + 1 EP = 9 pads.
     assert len(_copper(mod)) == 9
     # EP is pad 9, centered, with the rectangular 2.5×3.0 dims.
-    assert "pad 9 " in mod
+    assert 'pad "9" ' in mod
     # Verify pad 9 is rectangular EP (square EP would have w==h after the
     # generator's "if equal, treat as square" simplification).
     pads = _parse_pads(mod)
@@ -767,8 +767,8 @@ def test_bga_generator_emits_double_letter_rows():
         rows=24, cols=2,
         pitch_mm=0.8, ball_diameter_mm=0.4,
     )
-    from KicadModTree import Pad as _KPad
-    numbers = {p.number for p in fp.getNormalChilds() if isinstance(p, _KPad)}
+    from silkroute.parts.footprints.writer import Pad as _KPad
+    numbers = {p.number for p in fp.of(_KPad)}
     assert "AA1" in numbers
     assert "AD2" in numbers  # row 24 == "AD"
     assert "Y1" in numbers   # row 20
@@ -785,7 +785,7 @@ def test_bga_generator_signal_map_attaches_pin_functions():
     """The bga generator attaches signal names from signal_map onto pads as
     pinfunction, keeping pad number == ball designator."""
     from kicad_mcp.footprints import bga
-    from KicadModTree import Pad as _KPad
+    from silkroute.parts.footprints.writer import Pad as _KPad
     sig_map = {"A1": "VDD", "A2": "GND", "B1": "IO0", "b2": "IO1"}  # mixed case
     fp = bga(
         name="BGA_signal",
@@ -793,7 +793,7 @@ def test_bga_generator_signal_map_attaches_pin_functions():
         pitch_mm=0.5, ball_diameter_mm=0.3,
         signal_map=sig_map,
     )
-    pads = {p.number: p for p in fp.getNormalChilds() if isinstance(p, _KPad)}
+    pads = {p.number: p for p in fp.of(_KPad)}
     assert pads["A1"].pinfunction == "VDD"
     assert pads["A2"].pinfunction == "GND"
     assert pads["B1"].pinfunction == "IO0"
@@ -807,7 +807,7 @@ def test_dispatch_bga_threads_pinout_signal_names(tmp_path: Path):
     second pass produces) threads those onto the emitted footprint pads."""
     from kicad_mcp.extraction import BallGrid, Pin
     from kicad_mcp.extraction.generate import _dispatch_bga
-    from KicadModTree import Pad as _KPad
+    from silkroute.parts.footprints.writer import Pad as _KPad
 
     ext = FootprintExtraction(
         part_number="SYNTH_BGA4", package_family="FBGA-4", pin_count=4,
@@ -827,7 +827,7 @@ def test_dispatch_bga_threads_pinout_signal_names(tmp_path: Path):
         ],
     )
     fp = _dispatch_bga(ext, "FBGA-4")
-    pads = {p.number: p for p in fp.getNormalChilds() if isinstance(p, _KPad)}
+    pads = {p.number: p for p in fp.of(_KPad)}
     assert pads["A1"].pinfunction == "VCCIO_3"
     assert pads["A2"].pinfunction == "GND"
     assert pads["B1"].pinfunction == "SPI_CLK"

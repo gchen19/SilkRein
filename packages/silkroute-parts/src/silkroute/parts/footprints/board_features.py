@@ -1,8 +1,7 @@
 """What a footprint carries besides its lands: keep-out areas and holes (#573).
 
-KicadModTree has no node for a rule area, so :func:`add_keepouts` leaves the
-``(zone ... (keepout ...))`` nodes on the footprint for
-:func:`.library.save_to_pretty` to write; ``kicad-cli fp upgrade`` keeps them.
+:func:`add_keepouts` leaves its rule areas in ``Footprint.zones``, as the text KiCad
+reads.
 """
 from __future__ import annotations
 
@@ -10,7 +9,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from KicadModTree import Footprint, Pad, PolygoneLine, Text
+from silkroute.core.sexpr import quote
+from silkroute.parts.footprints.writer import Footprint, Pad, Text, number, poly_lines
 
 Box = tuple[float, float, float, float]
 Pt = tuple[float, float]
@@ -70,17 +70,16 @@ def polygon_meets_box(poly: Sequence[Pt], box: Box) -> bool:
         _crosses(a, b, box) for a, b in zip(poly, (*poly[1:], poly[0]), strict=True))
 
 
-def _zone(area: KeepoutArea, layers: list[str], *, bar_pads: bool) -> list:
-    def rule(name: str, barred: bool) -> list:
-        return [name, "not_allowed" if barred else "allowed"]
-    points = ["pts", *(["xy", round(x, 4), round(y, 4)] for x, y in area.polygon)]
-    return ["zone", ["layers", *layers], ["name", area.name], ["hatch", "full", 0.508],
-            ["connect_pads", ["clearance", 0]], ["min_thickness", 0.254],
-            ["keepout", rule("tracks", area.tracks), rule("vias", area.vias),
-             rule("pads", bar_pads), rule("copperpour", area.copperpour),
-             rule("footprints", area.footprints)],
-            ["fill", ["thermal_gap", 0.508], ["thermal_bridge_width", 0.508]],
-            ["polygon", points]]
+def _zone(area: KeepoutArea, layers: list[str], *, bar_pads: bool) -> str:
+    rules = " ".join(f"({name} {'not_allowed' if barred else 'allowed'})" for name, barred in (
+        ("tracks", area.tracks), ("vias", area.vias), ("pads", bar_pads),
+        ("copperpour", area.copperpour), ("footprints", area.footprints)))
+    points = " ".join(f"(xy {number(round(x, 4))} {number(round(y, 4))})"
+                      for x, y in area.polygon)
+    return (f"(zone (layers {' '.join(map(quote, layers))}) (name {quote(area.name)}) "
+            f"(hatch full 0.508) (connect_pads (clearance 0)) (min_thickness 0.254) "
+            f"(keepout {rules}) (fill (thermal_gap 0.508) (thermal_bridge_width 0.508)) "
+            f"(polygon (pts {points})))")
 
 
 def add_keepouts(fp: Footprint, areas: Sequence[KeepoutArea],
@@ -90,7 +89,6 @@ def add_keepouts(fp: Footprint, areas: Sequence[KeepoutArea],
     A height limit has no rule KiCad could check, so it is drawn on Cmts.User and
     said in a note."""
     notes: list[str] = []
-    zones = list(getattr(fp, "kicad_zones", ()))
     for area in areas:
         if len(area.polygon) < 3 or _area(area.polygon) < 1e-4:
             notes.append(f"keepout {area.name!r} has no area and was left out")
@@ -106,22 +104,21 @@ def add_keepouts(fp: Footprint, areas: Sequence[KeepoutArea],
             notes.append(f"keepout {area.name!r} covers the part's own pads "
                          f"({', '.join(n or 'hole' for n in hit[:6])}), so pads stay allowed in it")
         if area.tracks or area.vias or area.pads or area.copperpour or area.footprints:
-            zones.append(_zone(area, layers, bar_pads=area.pads and not hit))
+            fp.zones.append(_zone(area, layers, bar_pads=area.pads and not hit))
         if area.max_height_mm is not None:
             _draw_height_limit(fp, area)
             notes.append(f"height limit {area.max_height_mm:g} mm in {area.name!r}: drawn on "
                          f"Cmts.User, no DRC rule checks it")
-    fp.kicad_zones = zones
     return notes
 
 
 def _draw_height_limit(fp: Footprint, area: KeepoutArea) -> None:
     ring = [list(p) for p in (*area.polygon, area.polygon[0])]
-    fp.append(PolygoneLine(polygone=ring, layer="Cmts.User", width=0.1))
+    fp.extend(poly_lines(ring, layer="Cmts.User", width=0.1))
     xs, ys = [p[0] for p in area.polygon], [p[1] for p in area.polygon]
     text = f"max height {area.max_height_mm:g} mm"
     size = round(min(1.0, max(0.3, (max(xs) - min(xs)) / len(text))), 2)
-    fp.append(Text(type="user", text=text, layer="Cmts.User", size=[size, size],
+    fp.append(Text(kind="user", content=text, layer="Cmts.User", size=[size, size],
                    thickness=round(0.15 * size, 3),
                    at=[(max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2]))
 

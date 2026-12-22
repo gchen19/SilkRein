@@ -58,7 +58,6 @@ def _restore_catalog():
 def footprints(tmp_path, monkeypatch):
     """``{path: footprint name}`` — #183's comb on the library and catalog
     paths, and the bundled VQFN-HR-10 (pad 8: a 5 µm anchor under a comb)."""
-    from KicadModTree import KicadFileHandler
 
     from kicad_mcp.footprints import generators as G
 
@@ -70,7 +69,7 @@ def footprints(tmp_path, monkeypatch):
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     register_footprint("Comb310_cat", entry)
     vqfn = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    KicadFileHandler(G.vqfn_hr10_rpa()).writeFile(str(vqfn))
+    G.vqfn_hr10_rpa().write(vqfn)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(vqfn))
     register_footprint("Vqfn310", entry)
     return {"library": "T310:Comb183", "catalog": "Comb310_cat", "vqfn": "Vqfn310"}

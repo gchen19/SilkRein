@@ -215,15 +215,25 @@ for.
 
 SilkRoute's own source is Apache-2.0. The libraries below are **not** included
 in this repository. They are installed from their own projects, keep their own
-licences, and are imported into the same Python process as SilkRoute.
+licences, and are imported into the same Python process as SilkRoute. A plain
+install needs none of them.
 
 | library | licence | needed by | imported in |
 |---|---|---|---|
-| [KicadModTree](https://github.com/pointhi/kicad-footprint-generator) | GPL-3.0-or-later | every install: the server loads it at start-up. `kicad-mcp` declares the dependency; `silkroute-parts` imports it without declaring it yet | `silkroute-parts`: `footprints/`, `connectors/` |
-| [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py) | AGPL-3.0 | the optional `lcsc` extra | `silkroute-parts`: `footprints/lcsc.py` |
 | [openEMS](https://github.com/thliebig/openEMS) Python bindings | GPL-3.0-or-later | antenna and field simulation. No extra installs it: the user builds it, or runs `.github/provision_openems.sh` | `silkroute-em`: `openems/` |
 | [CSXCAD](https://github.com/thliebig/CSXCAD) Python bindings | LGPL-3.0-or-later | with openEMS | `silkroute-em`: `openems/` |
 | [Open CASCADE](https://github.com/Open-Cascade-SAS/OCCT), inside the OCP wheel that build123d uses (that wheel's metadata names only Apache-2.0) | LGPL-2.1 with the Open CASCADE exception | the optional `solids` extra | `silkroute-parts`: `threed/` |
+
+One more is optional and runs as a program of its own, never in SilkRoute's
+process: [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py) (AGPL-3.0),
+the `lcsc` extra. `silkroute-parts` starts `footprints/easyeda_process.py`, the
+only file that imports it, sends it a request as JSON on its standard input and
+reads JSON back. That small file is Apache-2.0 like the rest and shares no code
+with SilkRoute; together with easyeda2kicad it is covered by the AGPL.
+KicadModTree (GPL-3.0-or-later), which every install used to need, was replaced
+by our own `footprints/writer.py`
+([#600](https://github.com/gchen19/SilkRoute-public/issues/600)). A test fails
+when product code imports either of them again.
 
 What that means in practice, as the project reads these licences. This is not
 legal advice.
@@ -236,7 +246,7 @@ legal advice.
   in a design without allowing the part files to be republished.
 - **SilkRoute's source stays Apache-2.0**, and may be reused under that licence
   on its own. Apache-2.0 code may be combined with GPLv3 code.
-- **Distributing SilkRoute together with KicadModTree or openEMS** (for example
+- **Distributing SilkRoute together with openEMS** (for example
   in a container image, an installer or an application) means distributing a
   combined work. SilkRoute, those libraries and any code of yours built into the
   same program have to be offered under GPLv3, with the complete corresponding
@@ -244,15 +254,16 @@ legal advice.
   be part of that program. Separate, independent programs that are only shipped
   alongside it are not affected (GPLv3 section 5, "aggregate").
 - **Hosting SilkRoute for other people** is not distribution under the GPL and
-  by itself brings no duty to offer source. The `lcsc` extra changes that:
+  by itself brings no duty to offer source. With the `lcsc` extra,
   easyeda2kicad stays under AGPL-3.0, whose section 13 says that if others use a
   modified version over a network, they must be offered its complete
-  corresponding source, free of charge. Combining the two programs may itself
-  count as modifying, so if you host SilkRoute with that extra, offer your users
-  the source of the whole combination, including your own changes.
-
-Replacing the KicadModTree and easyeda2kicad imports is tracked in
-[#600](https://github.com/gchen19/SilkRoute-public/issues/600).
+  corresponding source, free of charge. Since it runs as a separate program,
+  that reaches easyeda2kicad and `easyeda_process.py`, not the rest of
+  SilkRoute: if you host SilkRoute with that extra, offer your users the source
+  of those two, including your own changes to them.
+- **Distributing SilkRoute together with easyeda2kicad** means including its
+  licence and complete source as well. The two are separate programs in one
+  package (GPLv3 and AGPLv3 section 5, "aggregate").
 
 Other things that matter to a distribution:
 

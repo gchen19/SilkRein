@@ -26,6 +26,8 @@ from silkroute.parts.footprints.digikey import DigiKeyBackend
 from silkroute.parts.footprints.lcsc import _name_the_package
 from silkroute.parts.footprints.ul_variant import pick_footprint_member
 
+from tests.util.easyeda import in_process
+
 from .test_generate_part_adopted_legacy_3066 import _tool
 
 MOD = ('(footprint "{name}" (attr smd)'
@@ -58,7 +60,7 @@ def _lcsc(*hits, pages=None):
         asked.append(page)
         return {"total": 99, "results": pages[page - 1] if page <= len(pages) else []}
     backend = LCSCBackend(use_cache=False)
-    backend._api = SimpleNamespace(search_jlcpcb_components=search, asked=asked)
+    backend._ask = in_process(SimpleNamespace(search_jlcpcb_components=search, asked=asked))
     return backend
 
 
@@ -108,7 +110,7 @@ def test_lcsc_reads_on_while_the_number_is_not_on_the_page():
     first = [_hit(f"C{i}", f"LM358X{i}Q") for i in range(10)]
     backend = _lcsc(pages=[first, [_hit("C99", "LM358DR")]])
     assert _resolve(backend, "LM358DR")[0] == "C99"
-    assert backend._api.asked == [1, 2]
+    assert backend._ask.api.asked == [1, 2]
 
 
 def test_a_dead_network_is_not_an_unknown_part(tmp_path):
@@ -118,13 +120,13 @@ def test_a_dead_network_is_not_an_unknown_part(tmp_path):
     def search(**_kw):
         logging.getLogger().error("Failed to search: <urlopen error timed out>")
         return {"total": 0, "results": []}
-    backend._api = SimpleNamespace(search_jlcpcb_components=search)
+    backend._ask = in_process(SimpleNamespace(search_jlcpcb_components=search))
     art = backend.fetch(FootprintQuery(part_number="LM358DR"), tmp_path)
     assert not art.ok and art.raw_metadata["network_error"] is True
     assert "the search did not run: Failed to search" in art.reason
 
-    backend._api = SimpleNamespace(get_cad_data_of_component=lambda _i: (
-        logging.getLogger().error("Failed to fetch: timed out"), {})[1])
+    backend._ask = in_process(SimpleNamespace(get_cad_data_of_component=lambda _i: (
+        logging.getLogger().error("Failed to fetch: timed out"), {})[1]))
     art = backend.fetch(FootprintQuery(part_number="C7950"), tmp_path)
     assert not art.ok and "EasyEDA API call for C7950 failed" in art.reason
 
@@ -140,10 +142,9 @@ def test_the_file_says_which_package_it_is(tmp_path):
     """``C7950`` tells nobody which reference to compare it with."""
     path = tmp_path / "C7950.kicad_mod"
     path.write_text(MOD.format(name="C7950"))
-    ee = SimpleNamespace(info=SimpleNamespace(name="SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL"))
-    _name_the_package(path, ee)
+    _name_the_package(path, "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL")
     assert path.read_text() == MOD.format(name="SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL")
-    _name_the_package(path, SimpleNamespace(info=SimpleNamespace(name='a "b" (c)/d')))
+    _name_the_package(path, 'a "b" (c)/d')
     assert path.read_text() == MOD.format(name="a_b_c_d")
 
 

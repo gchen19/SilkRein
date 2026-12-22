@@ -41,9 +41,9 @@ def test_pin_header_1x10_has_10_pads(tmp_path: Path):
     text = mod.read_text()
     assert text.count("(pad ") == 10
     # Pin 1 is rectangular for orientation.
-    assert "(pad 1 thru_hole rect" in text
+    assert '(pad "1" thru_hole rect' in text
     # Pins 2-10 are circular.
-    assert "(pad 2 thru_hole circle" in text
+    assert '(pad "2" thru_hole circle' in text
 
 
 def test_pin_header_2x20_has_40_pads_column_first(tmp_path: Path):
@@ -56,7 +56,7 @@ def test_pin_header_2x20_has_40_pads_column_first(tmp_path: Path):
     assert text.count("(pad ") == 40
     # Pad numbers 1-40 all present.
     for n in range(1, 41):
-        assert f"(pad {n} " in text, f"pin {n} missing"
+        assert f'(pad "{n}" ' in text, f"pin {n} missing"
 
 
 def test_pin_header_smt_emits_smd_pads(tmp_path: Path):
@@ -89,7 +89,7 @@ def test_jst_signal_pad_count(tmp_path: Path, series: str, pincount: int, expect
     # Signal pads numbered 1..N, plus 2 mount-tab pads: "MP" as stock (SR-3065);
     # XH's stay unnumbered.
     assert text.count("(pad ") == expected_signal_pads + 2
-    assert text.count('(pad "" ' if series == "XH" else "(pad MP ") == 2
+    assert text.count('(pad "" ' if series == "XH" else '(pad "MP" ') == 2
 
 
 def test_jst_without_mount_tabs(tmp_path: Path):
@@ -114,7 +114,7 @@ def test_screw_terminal_pad_count(tmp_path: Path):
     text = mod.read_text()
     assert text.count("(pad ") == 4
     # Pin 1 rectangular as orientation marker.
-    assert "(pad 1 thru_hole rect" in text
+    assert '(pad "1" thru_hole rect' in text
 
 
 # --- DRC sweep: every supported (family, pincount) combo ---------------
@@ -288,9 +288,9 @@ def test_ffc_fpc_pin1_is_rect_remaining_oval(tmp_path: Path):
     mod = save_to_pretty(fp, tmp_path, filename="X")
     text = mod.read_text()
     # Pin 1 = rectangular orientation marker
-    assert "(pad 1 smd rect" in text
+    assert '(pad "1" smd rect' in text
     # Pin 2+ = oval (slightly more datasheet-faithful than rect for FFC)
-    assert "(pad 2 smd oval" in text
+    assert '(pad "2" smd oval' in text
 
 
 @pytest.mark.parametrize("pitch", [0.5, 0.8, 1.0, 1.25])
@@ -342,11 +342,10 @@ def test_usb_c_16p_emits_16_signal_pads_plus_4_shield_plus_2_npth(tmp_path: Path
     assert text.count("smd rect") == 16        # signal pads
     assert text.count("thru_hole oval") == 4   # shield mount tabs
     assert text.count("np_thru_hole") == 2     # alignment holes
-    # All 8 A-pads + 8 B-pads present. KicadModTree's legacy module format
-    # writes pad numbers unquoted — match both quoted and unquoted forms.
+    # All 8 A-pads + 8 B-pads present.
     for label in ("A1", "A4", "A5", "A6", "A7", "A8", "A9", "A12",
                   "B1", "B4", "B5", "B6", "B7", "B8", "B9", "B12"):
-        assert (f'(pad "{label}"' in text or f"(pad {label} " in text), (
+        assert f'(pad "{label}"' in text, (
             f"missing pad {label}"
         )
 
@@ -400,14 +399,13 @@ def test_usb_c_24p_emits_24_signal_pads_plus_6_shield_plus_2_npth(tmp_path: Path
     mod = save_to_pretty(fp, tmp_path, filename="USB_C_24_TEST")
     text = mod.read_text()
     assert text.count("smd rect") == 24        # full 24-contact signal set
-    # 6 shield / mounting tabs on net "SH" (match quoted + unquoted forms).
-    assert text.count('(pad "SH" thru_hole oval') + text.count("(pad SH thru_hole oval") == 6
+    # 6 shield / mounting tabs on net "SH" (plated).
+    assert text.count('(pad "SH" thru_hole oval') == 6
     assert text.count("np_thru_hole") == 2     # alignment holes
-    # All A1..A12 + B1..B12 position pads present. KicadModTree's legacy
-    # module writer emits pad numbers unquoted — accept both forms.
+    # All A1..A12 + B1..B12 position pads present.
     labels = [f"A{i}" for i in range(1, 13)] + [f"B{i}" for i in range(1, 13)]
     for label in labels:
-        assert (f'(pad "{label}"' in text or f"(pad {label} " in text), (
+        assert f'(pad "{label}"' in text, (
             f"missing pad {label}"
         )
 

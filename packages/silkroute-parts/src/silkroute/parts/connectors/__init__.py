@@ -3,7 +3,7 @@
 Two surfaces:
   - :mod:`.generators` — parametric per-family generators (``pin_header``,
     ``pin_header_smt``, ``jst``, ``screw_terminal``). Dimension-in,
-    KicadModTree Footprint-out; no LLM, no fetching.
+    ``writer.Footprint``-out; no LLM, no fetching.
   - :mod:`.build` — :func:`generate_connector` orchestrator that emits BOTH
     ``.kicad_mod`` and ``.kicad_sym`` in one call, with connector-style
     symbol layout (``J`` ref prefix, pins on left side).

@@ -337,18 +337,18 @@ def plan_land(e: FootprintExtraction, fam: str) -> Land:
 
 
 def _shape(p: Pad) -> tuple[str, str | None]:
-    """KicadModTree shape for a pad, and a note when its outline is not kept."""
-    from KicadModTree import Pad as KmtPad
+    """The drawn shape for a pad, and a note when its outline is not kept."""
+    from silkroute.parts.footprints.writer import Pad as DrawnPad
     if p.drill_mm and p.number in _PIN1:
-        return KmtPad.SHAPE_RECT, None
+        return DrawnPad.SHAPE_RECT, None
     shape = p.shape.strip().lower()
-    known = {"rect": KmtPad.SHAPE_RECT, "roundrect": KmtPad.SHAPE_ROUNDRECT,
-             "oval": KmtPad.SHAPE_OVAL}
+    known = {"rect": DrawnPad.SHAPE_RECT, "roundrect": DrawnPad.SHAPE_ROUNDRECT,
+             "oval": DrawnPad.SHAPE_OVAL}
     if shape == "circle":
-        return (KmtPad.SHAPE_CIRCLE if p.size_mm[0] == p.size_mm[1] else KmtPad.SHAPE_OVAL), None
+        return (DrawnPad.SHAPE_CIRCLE if p.size_mm[0] == p.size_mm[1] else DrawnPad.SHAPE_OVAL), None
     if shape in known:
         return known[shape], None
-    return KmtPad.SHAPE_RECT, (f"pad {p.number} is {p.shape!r} in the datasheet; it was placed as "
+    return DrawnPad.SHAPE_RECT, (f"pad {p.number} is {p.shape!r} in the datasheet; it was placed as "
                                f"a {p.size_mm[0]:g} x {p.size_mm[1]:g} mm rectangle")
 
 
@@ -362,8 +362,8 @@ def _wants_windows(p: Pad, pads: list[Pad], extent: Box) -> bool:
 
 
 def _add_pads(fp: Any, land: Land) -> list[tuple[str, str]]:
-    from KicadModTree import Pad as KmtPad
     from silkroute.parts.footprints.exposed_pad_paste import add_exposed_pad
+    from silkroute.parts.footprints.writer import Pad as DrawnPad
     e = land.extraction
     notes: list[tuple[str, str]] = []
     extent = pads_extent(e.pads)
@@ -375,13 +375,11 @@ def _add_pads(fp: Any, land: Land) -> list[tuple[str, str]]:
         shape, note = _shape(p)
         if note:
             notes.append(("shape_simplified", note))
-        rounding = {"radius_ratio": 0.25, "maximum_radius": 0.25} if (
-            shape == KmtPad.SHAPE_ROUNDRECT) else {}
-        pad = KmtPad(
-            number=p.number, type=KmtPad.TYPE_THT if p.drill_mm else KmtPad.TYPE_SMT, shape=shape,
+        pad = DrawnPad(
+            number=p.number, type=DrawnPad.TYPE_THT if p.drill_mm else DrawnPad.TYPE_SMT, shape=shape,
             at=list(p.position_mm), size=list(p.size_mm),
-            layers=KmtPad.LAYERS_THT if p.drill_mm else KmtPad.LAYERS_SMT,
-            **({"drill": p.drill_mm} if p.drill_mm else {}), **rounding)
+            layers=DrawnPad.LAYERS_THT if p.drill_mm else DrawnPad.LAYERS_SMT,
+            drill=p.drill_mm or None)
         if p.number in signals:
             pad.pinfunction = signals[p.number]
         fp.append(pad)
@@ -411,7 +409,7 @@ def add_board_features(fp: Any, e: FootprintExtraction) -> list[tuple[str, str]]
         add_holes,
         add_keepouts,
     )
-    from silkroute.parts.footprints.klc_marks import _kmt_pads
+    from silkroute.parts.footprints.klc_marks import _drawn_pads
     holes = [Hole(*h.position_mm, (h.drill_mm[0], h.drill_mm[-1]), h.plated,
                   tuple(h.pad_size_mm) if h.pad_size_mm else None, h.number)
              for h in e.mechanical_holes]
@@ -420,7 +418,7 @@ def add_board_features(fp: Any, e: FootprintExtraction) -> list[tuple[str, str]]
                          k.max_height_mm) for k in e.keepouts]
     notes = [("mechanical_hole", n) for n in add_holes(fp, holes)]
     return notes + [("keepout", n)
-                    for n in add_keepouts(fp, areas, _kmt_pads(fp, numbered_only=False))]
+                    for n in add_keepouts(fp, areas, _drawn_pads(fp, numbered_only=False))]
 
 
 def _plus_sign(x: float, y: float) -> list[tuple[tuple[float, float], tuple[float, float]]]:
@@ -431,23 +429,23 @@ def _plus_sign(x: float, y: float) -> list[tuple[tuple[float, float], tuple[floa
 
 
 def build_land(land: Land, *, name: str, description: str, tags: str) -> tuple[Any, list]:
-    """The KicadModTree footprint of ``land`` and what was simplified on the way."""
-    from KicadModTree import Footprint, RectLine, Text
+    """The footprint of ``land`` and what was simplified on the way."""
     from silkroute.parts.footprints.klc_marks import courtyard_box, decorate_footprint
     from silkroute.parts.footprints.library import with_mount_attr
     from silkroute.parts.footprints.silk_art import cathode_bracket, draw_silk
+    from silkroute.parts.footprints.writer import Footprint, Text, rect_lines
 
     fp = Footprint(name)
-    fp.setDescription(description + (f", turned {land.turned} deg from the datasheet drawing"
-                                     if land.turned else ""))
-    fp.setTags(tags)
+    fp.description = description + (f", turned {land.turned} deg from the datasheet drawing"
+                                    if land.turned else "")
+    fp.tags = tags
     notes = _add_pads(fp, land) + add_board_features(fp, land.extraction)
 
     clearance = BGA_COURTYARD_MM if _is_bga(land.family) else COURTYARD_MM
     x0, y0, x1, y1 = courtyard_box(fp, land.body, clearance)
-    fp.append(Text(type="reference", text="REF**", at=[0, y0 - 0.5], layer="F.SilkS"))
-    fp.append(Text(type="value", text=name, at=[0, y1 + 0.5], layer="F.Fab"))
-    fp.append(RectLine(start=[x0, y0], end=[x1, y1], layer="F.CrtYd", width=0.05))
+    fp.append(Text(kind="reference", content="REF**", at=[0, y0 - 0.5], layer="F.SilkS"))
+    fp.append(Text(kind="value", content=name, at=[0, y1 + 0.5], layer="F.Fab"))
+    fp.extend(rect_lines(start=[x0, y0], end=[x1, y1], layer="F.CrtYd", width=0.05))
 
     kw: dict[str, Any] = {"silk_outline": True}
     if land.marked is not None:

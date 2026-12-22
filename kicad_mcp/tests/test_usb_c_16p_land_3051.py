@@ -18,14 +18,15 @@ import warnings
 from pathlib import Path
 
 import pytest
-
-from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint
 from kicad_mcp.authoring.pcb_writer import build_pcb
 from kicad_mcp.connectors import generators as C
 from kicad_mcp.footprints import drc_runner, find_pad_overlaps, run_drc, save_to_pretty
 from kicad_mcp.footprints.parse import parse_kicad_mod
 from kicad_mcp.footprints.shared_pads import USB_C_POWER, pad_signals
+from silkroute.parts.footprints.writer import Pad
+
+from kicad_mcp import sexpr
 
 needs_cli = pytest.mark.skipif(
     shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
@@ -160,9 +161,9 @@ def test_a_board_with_real_usb_nets_has_no_short(which, tmp_path, monkeypatch):
 def _broken_16p(**kw):
     """The SR-3051 land: each signal pair back on one shared place."""
     fp = C.usb_c_receptacle_usb2_16p(**kw)
-    pads = {n.number: n for n in fp.serialize() if getattr(n, "number", "")}
+    pads = {n.number: n for n in fp.of(Pad) if n.number}
     for a, b in SIGNAL_PAIRS_THAT_SHARED_A_LAND:
-        pads[b].at.x = pads[a].at.x
+        pads[b].at = pads[b].at._replace(x=pads[a].at.x)
     return fp
 
 

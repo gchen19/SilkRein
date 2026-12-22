@@ -6,7 +6,7 @@ optionally writes it to a ``.kicad_sym`` library file. Mirrors the design of
 inputs → deterministic textual output.
 
 Format reference: KiCad 10's ``kicad_symbol_lib`` schema (version 20251024).
-The emitter is hand-rolled — KicadModTree only covers the footprint side.
+The emitter is hand-rolled, like the footprint side's ``footprints/writer.py``.
 
 The visual layout of pins is delegated to :mod:`.layout`; this module is
 purely concerned with rendering a :class:`SymbolLayout` into KiCad's text

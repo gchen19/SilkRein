@@ -1,7 +1,7 @@
-"""Parametric footprint generators, built on KicadModTree.
+"""Parametric footprint generators, built on :mod:`.writer`.
 
 Each function takes explicit dimensions (mm) and returns a
-``KicadModTree.Footprint`` ready to serialize or inspect.
+``writer.Footprint`` ready to serialize or inspect.
 
 Conventions followed:
   - Pin 1 is upper-left in KiCad coordinates (-x, -y).
@@ -15,7 +15,7 @@ Conventions followed:
   - An exposed pad's paste is split into windows covering about 65 % of it
     (#573, :mod:`.exposed_pad_paste`).
 
-For non-standard geometries, drop to KicadModTree primitives directly —
+For non-standard geometries, draw with :mod:`.writer` directly —
 this module intentionally doesn't try to cover everything.
 
 MCP exposure (audited 2026-07-25, SR-530)
@@ -49,11 +49,19 @@ import math
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
-from KicadModTree import Circle, Footprint, Pad, PadArray, Polygon, RectLine, Text
 from silkroute.parts.footprints.exposed_pad_paste import add_exposed_pad
 from silkroute.parts.footprints.klc_marks import courtyard_box, decorate_footprint
 from silkroute.parts.footprints.library import with_mount_attr
 from silkroute.parts.footprints.silk_art import cathode_bracket, draw_silk
+from silkroute.parts.footprints.writer import (
+    Circle,
+    Footprint,
+    Pad,
+    Polygon,
+    Text,
+    pad_row,
+    rect_lines,
+)
 
 SILK_WIDTH = 0.12
 FAB_WIDTH = 0.10
@@ -63,12 +71,12 @@ BGA_CRTYD_CLEARANCE = 1.0   # KLC F5.3; 229 of 234 stock Package_BGA lands
 
 
 def _add_text_fields(fp: Footprint, name: str, y_top: float, y_bottom: float) -> None:
-    fp.append(Text(type="reference", text="REF**", at=[0, y_top], layer="F.SilkS"))
-    fp.append(Text(type="value", text=name, at=[0, y_bottom], layer="F.Fab"))
+    fp.append(Text(kind="reference", content="REF**", at=[0, y_top], layer="F.SilkS"))
+    fp.append(Text(kind="value", content=name, at=[0, y_bottom], layer="F.Fab"))
 
 
 def _add_courtyard(fp: Footprint, half_x: float, half_y: float) -> None:
-    fp.append(RectLine(
+    fp.extend(rect_lines(
         start=[-half_x, -half_y], end=[half_x, half_y],
         layer="F.CrtYd", width=CRTYD_WIDTH,
     ))
@@ -101,8 +109,8 @@ def twopad(
     ``pad_pitch_mm`` is the center-to-center distance between the two pads.
     """
     fp = Footprint(name)
-    fp.setDescription(description or f"Two-terminal SMT passive {name}")
-    fp.setTags(tags or "SMT passive")
+    fp.description = description or f"Two-terminal SMT passive {name}"
+    fp.tags = tags or "SMT passive"
 
     half_pitch = pad_pitch_mm / 2
     half_body_x = body_length_mm / 2
@@ -160,8 +168,8 @@ def sod(
     starts with ``SOD-`` — see :func:`kicad_mcp.extraction.generate.build_footprint_from_extraction`.
     """
     fp = Footprint(name)
-    fp.setDescription(description or f"SOD small-signal diode {name}")
-    fp.setTags(tags or "SOD diode SMT polarized")
+    fp.description = description or f"SOD small-signal diode {name}"
+    fp.tags = tags or "SOD diode SMT polarized"
 
     half_pitch = pad_pitch_mm / 2
     half_body_x = body_length_mm / 2
@@ -290,8 +298,8 @@ def soic(
         raise ValueError(f"SOIC pincount must be a positive even number, got {pincount}")
 
     fp = Footprint(name)
-    fp.setDescription(description or f"SOIC-{pincount}, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body")
-    fp.setTags(tags or f"SOIC SOP HSOP HTSSOP {pincount}")
+    fp.description = description or f"SOIC-{pincount}, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body"
+    fp.tags = tags or f"SOIC SOP HSOP HTSSOP {pincount}"
 
     n_per_side = pincount // 2
     half_row_extent = (n_per_side - 1) * pitch_mm / 2
@@ -302,19 +310,19 @@ def soic(
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
     # Left column: pin 1 at upper-left, going down.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=1,
+    fp.extend(pad_row(
+        count=n_per_side, first=1,
         start=[-half_pad_span, -half_row_extent],
-        spacing=[0, pitch_mm], increment=1,
+        step=[0, pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Right column: pin (n/2 + 1) at bottom-right, going up (counter-clockwise).
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
         start=[half_pad_span, half_row_extent],
-        spacing=[0, -pitch_mm], increment=1,
+        step=[0, -pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
@@ -384,11 +392,11 @@ def to92(
         round_shape = Pad.SHAPE_CIRCLE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-92, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or "TO-92 through-hole transistor")
+    fp.tags = tags or "TO-92 through-hole transistor"
 
     half_body_x = body_length_mm / 2
     half_body_y = body_width_mm / 2
@@ -445,12 +453,12 @@ def sot23(
     side (Y, 2.9 mm), ``body_width_mm`` the short one (X, 1.3 mm).
     """
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"SOT-23, {pin12_span_mm}mm pin1-pin2 span, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or "SOT-23 TO-236 SMT transistor")
+    fp.tags = tags or "SOT-23 TO-236 SMT transistor"
 
     half_pin12 = pin12_span_mm / 2
     half_row = row_span_mm / 2
@@ -534,12 +542,12 @@ def to220(
         round_shape = Pad.SHAPE_CIRCLE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-220, {pincount} leads, {pitch_mm}mm pitch, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"TO-220 TO-247 through-hole regulator {pincount}")
+    fp.tags = tags or f"TO-220 TO-247 through-hole regulator {pincount}"
 
     half_row_extent = (pincount - 1) * pitch_mm / 2
     half_body_x = body_length_mm / 2
@@ -576,7 +584,6 @@ def to220(
 
     if mounting_hole_drill_mm is not None and mounting_hole_offset_y_mm is not None:
         # NPTH mounting hole: pad_size == drill_size, no copper layers.
-        # KicadModTree exposes this as a TYPE_NPTH pad.
         fp.append(Pad(
             number="", type=Pad.TYPE_NPTH, shape=Pad.SHAPE_CIRCLE,
             at=[0.0, -mounting_hole_offset_y_mm],
@@ -643,12 +650,12 @@ def to252(
         raise ValueError(msg)
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-252/TO-263, {lead_pincount} leads, {lead_pitch_mm}mm pitch, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"TO-252 TO-263 DPAK D2PAK SMT power {lead_pincount}")
+    fp.tags = tags or f"TO-252 TO-263 DPAK D2PAK SMT power {lead_pincount}"
 
     half_row_extent = (lead_pincount - 1) * lead_pitch_mm / 2
     lead_y = tab_to_lead_span_mm / 2 if lead_y_mm is None else lead_y_mm
@@ -671,7 +678,7 @@ def to252(
     x0, y0, x1, y1 = courtyard_box(
         fp, (-half_body_x, -half_body_y, half_body_x, half_body_y), CRTYD_CLEARANCE)
     _add_text_fields(fp, name, y0 - 0.5, y1 + 0.5)
-    fp.append(RectLine(start=[x0, y0], end=[x1, y1], layer="F.CrtYd", width=CRTYD_WIDTH))
+    fp.extend(rect_lines(start=[x0, y0], end=[x1, y1], layer="F.CrtYd", width=CRTYD_WIDTH))
     _add_fab_outline(fp, half_body_x, half_body_y)
     return with_mount_attr(fp)
 
@@ -750,12 +757,12 @@ def dip(
         )
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"DIP-{pincount}, {pitch_mm}mm pitch, {row_spacing_mm}mm row spacing, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"DIP PDIP CDIP {pincount} through-hole")
+    fp.tags = tags or f"DIP PDIP CDIP {pincount} through-hole"
 
     n_per_side = pincount // 2
     half_row_extent = (n_per_side - 1) * pitch_mm / 2
@@ -777,19 +784,19 @@ def dip(
     ))
     # Left column pins 2..N_per_side, going down.
     if n_per_side > 1:
-        fp.append(PadArray(
-            pincount=n_per_side - 1, initial=2,
+        fp.extend(pad_row(
+            count=n_per_side - 1, first=2,
             start=[-half_row_spacing, -half_row_extent + pitch_mm],
-            spacing=[0, pitch_mm], increment=1,
+            step=[0, pitch_mm],
             type=Pad.TYPE_THT, shape=Pad.SHAPE_CIRCLE,
             size=[pad_diameter_mm, pad_diameter_mm],
             drill=drill_diameter_mm, layers=Pad.LAYERS_THT,
         ))
     # Right column pins (N_per_side + 1)..pincount, going up.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
         start=[half_row_spacing, half_row_extent],
-        spacing=[0, -pitch_mm], increment=1,
+        step=[0, -pitch_mm],
         type=Pad.TYPE_THT, shape=Pad.SHAPE_CIRCLE,
         size=[pad_diameter_mm, pad_diameter_mm],
         drill=drill_diameter_mm, layers=Pad.LAYERS_THT,
@@ -832,7 +839,7 @@ def qfn(
     they default to the corresponding X values when omitted, giving a square
     package. Pincount is still split evenly across the 4 sides — for genuinely
     asymmetric per-side counts the generator would need explicit per-side
-    counts, which isn't supported yet (drop to KicadModTree primitives for
+    counts, which isn't supported yet (draw with :mod:`.writer` for
     that case).
 
     ``ep_size_mm`` adds an exposed pad of that width and ``ep_size_y_mm`` height
@@ -852,8 +859,8 @@ def qfn(
         f"{body_size_mm}x{body_y}mm body"
         if body_y != body_size_mm else f"{body_size_mm}x{body_size_mm}mm body"
     )
-    fp.setDescription(description or f"QFN-{pincount}, {pitch_mm}mm pitch, {desc_body}")
-    fp.setTags(tags or f"QFN DFN VQFN TQFN MLF {pincount}")
+    fp.description = description or f"QFN-{pincount}, {pitch_mm}mm pitch, {desc_body}"
+    fp.tags = tags or f"QFN DFN VQFN TQFN MLF {pincount}"
 
     n_per_side = pincount // 4
     row_extent_x = (n_per_side - 1) * pitch_mm / 2  # extent of top/bottom rows (along X)
@@ -869,37 +876,37 @@ def qfn(
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
     # Left side: pins 1..N, top-to-bottom.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=1,
+    fp.extend(pad_row(
+        count=n_per_side, first=1,
         start=[-half_pad_span_x, -row_extent_y],
-        spacing=[0, pitch_mm], increment=1,
+        step=[0, pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Bottom side: pins N+1..2N, left-to-right; orientation rotated 90°.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
         start=[-row_extent_x, half_pad_span_y],
-        spacing=[pitch_mm, 0], increment=1,
+        step=[pitch_mm, 0],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Right side: pins 2N+1..3N, bottom-to-top.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=2 * n_per_side + 1,
+    fp.extend(pad_row(
+        count=n_per_side, first=2 * n_per_side + 1,
         start=[half_pad_span_x, row_extent_y],
-        spacing=[0, -pitch_mm], increment=1,
+        step=[0, -pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Top side: pins 3N+1..4N, right-to-left; rotated 90°.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=3 * n_per_side + 1,
+    fp.extend(pad_row(
+        count=n_per_side, first=3 * n_per_side + 1,
         start=[row_extent_x, -half_pad_span_y],
-        spacing=[-pitch_mm, 0], increment=1,
+        step=[-pitch_mm, 0],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
@@ -1015,8 +1022,8 @@ def bga(
     the key KiCad uses to bind footprint pads to schematic-symbol pins, so
     it always stays the ball designator. ``signal_map`` optionally attaches
     the datasheet's ball → signal-name mapping (e.g. ``{"A1": "VCCIO_3"}``)
-    onto the emitted pads as a ``pinfunction`` so the footprint carries the
-    real signal names alongside the designators. Unmapped balls just carry
+    onto the pads in memory as a ``pinfunction``; a KiCad library file has no
+    place for it. Unmapped balls just carry
     their designator; a ``signal_map`` key with no matching grid position is
     ignored.
     """
@@ -1053,12 +1060,12 @@ def bga(
     half_crtyd_y = half_y + BGA_CRTYD_CLEARANCE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"BGA {rows}×{cols}, {pitch_mm}mm pitch, {ball_diameter_mm}mm balls, "
         f"{body_x:g}×{body_y:g}mm body"
     )
-    fp.setTags(tags or f"BGA WLCSP FBGA LFBGA {rows}x{cols} {pitch_mm}mm")
+    fp.tags = tags or f"BGA WLCSP FBGA LFBGA {rows}x{cols} {pitch_mm}mm"
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
@@ -1241,12 +1248,12 @@ def land_pattern(
             raise ValueError("pad sites must carry a non-empty pad number")
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"{name}: explicit land pattern, {len(pad_sites)} pad sites, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"land-pattern {len(pad_sites)}")
+    fp.tags = tags or f"land-pattern {len(pad_sites)}"
 
     # Courtyard = union(copper bbox, body bbox) + clearance. Kept asymmetric
     # when the pads are (e.g. WQFN top row deeper than the bottom row).
@@ -1282,7 +1289,7 @@ def land_pattern(
             layer="F.SilkS", width=SILK_WIDTH,
         ))
 
-    fp.append(RectLine(
+    fp.extend(rect_lines(
         start=[x_min, y_min], end=[x_max, y_max],
         layer="F.CrtYd", width=CRTYD_WIDTH,
     ))

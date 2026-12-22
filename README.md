@@ -379,8 +379,8 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
   parametric families: chip 2-pad (0201–1210), SOD, DO-214, SOIC/SOP/TSSOP/SSOP/
   MSOP/POWERSO, TO-92, SOT-23, TO-220/247, TO-252/263/268 (DPAK/D2PAK/D3PAK),
   LQFP/TQFP/PQFP, DIP, QFN/DFN/LGA, and BGA/WLCSP (geometry only — signal→ball
-  mapping is caller-supplied). Built via `KicadModTree`, optional `kicad-cli`
-  DRC gate.
+  mapping is caller-supplied). Written by our own `.kicad_mod` writer, optional
+  `kicad-cli` DRC gate.
 - **Symbol generators** — single-unit, role-banked (power top / ground bottom /
   control left / ports right for ≥12-pin parts), and multi-unit for **op-amp and
   74xx** topologies (other multi-block parts emit as a single unit).
@@ -588,7 +588,7 @@ own only works after `uv sync`.
 
 Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
 `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
-`anyio`, `sexpdata`, `KicadModTree`, `networkx`, `numpy`.
+`anyio`, `sexpdata`, `networkx`, `numpy`.
 
 Optional extras:
 
@@ -777,9 +777,9 @@ their own licenses; they are listed with per-file attribution in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 SilkRoute also imports copyleft libraries that are installed separately:
-KicadModTree (GPL-3.0-or-later, required), easyeda2kicad (AGPL-3.0, the `lcsc`
-extra), openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
-exception, the `solids` extra). Running SilkRoute yourself is unaffected. If you
-**redistribute it together with them**, or **host it for other people with the
-`lcsc` extra**, their terms apply to the combination: see
+openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
+exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
+a separate program. A plain install needs none of them, and running SilkRoute
+yourself is unaffected. If you **redistribute it together with them**, or **host
+it for other people with the `lcsc` extra**, their terms apply: see
 [Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).

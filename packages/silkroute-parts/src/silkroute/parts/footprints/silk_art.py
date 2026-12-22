@@ -65,7 +65,7 @@ def cathode_bracket(body: Box, cathode: Box, anode: Box) -> list[Segment]:
 
 
 def draw_silk(fp, segments: Sequence[Segment]) -> None:
-    from KicadModTree import Line
+    from silkroute.parts.footprints.writer import Line
     for a, b in segments:
         fp.append(Line(start=list(a), end=list(b), layer="F.SilkS", width=STROKE_MM))
 

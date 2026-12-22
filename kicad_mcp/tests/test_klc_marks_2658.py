@@ -195,9 +195,8 @@ def test_a_silk_mark_is_not_added_when_the_generator_draws_its_own():
     """bga() draws its own A1 triangle (SR-2549); the shared helper must not add a
     second mark of any kind."""
     fp = G.bga(name="b", rows=3, cols=3, pitch_mm=1.0, ball_diameter_mm=0.5)
-    from KicadModTree import Line, Polygon, Text
-    silk = [n for n in fp.serialize()
-            if getattr(n, "layer", None) == "F.SilkS" and not isinstance(n, Text)]
+    from silkroute.parts.footprints.writer import Line, Pad, Polygon, Text
+    silk = [n for n in fp.nodes if not isinstance(n, Pad | Text) and n.layer == "F.SilkS"]
     # The body outline (#573) is lines; the mark is the one polygon.
     assert [type(n) for n in silk if not isinstance(n, Line)] == [Polygon]
 

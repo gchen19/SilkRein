@@ -148,7 +148,7 @@ def test_generate_part_emits_footprint_lib_linkage(tmp_path: Path):
 def test_generate_part_emits_modern_footprint_format(tmp_path: Path):
     """SR-564: the emitted ``.kicad_mod`` must be a ``(footprint …)`` block.
 
-    KicadModTree writes the KiCad-5 ``(module …)`` form, which
+    Some sources write the KiCad-5 ``(module …)`` form, which
     ``authoring/library_footprint.build_catalog_entry`` refuses — so a
     "successfully generated" part was unusable by ``build_project``
     (FootprintResolutionError). SR-494 fixed this for the LCSC backend only;

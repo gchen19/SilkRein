@@ -706,7 +706,7 @@ Other packages:
 - `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:802`).
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
-  - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
+  - `lcsc.py` runs `easyeda2kicad` (AGPL) as a separate process through `easyeda_process.py`, the one file that imports it (#600): it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
   - `digikey.py` (1,100 lines) handles OAuth client-credentials and the media lookup.
   - `ultralibrarian.py` adopts a local `ul_bundle` offline, or else delegates to DigiKey.
   - `kicad_builtin.py` indexes the installed KiCad symbol libraries. The index is cached on a library mtime stamp. It matches the MPN, including wildcard symbol names, and adopts the symbol's default footprint.
@@ -731,7 +731,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - registers the part with the library server catalog.
 
 **c. Parametric generators**
-- `footprints/generators.py` (1,490 lines) builds KicadModTree footprints: `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries four bespoke single-part footprints (`vqfn_hr10_rpa`, `wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`).
+- `footprints/generators.py` (1,490 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries four bespoke single-part footprints (`vqfn_hr10_rpa`, `wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`).
 - `validate.py` and `diff.py` compare a footprint against an expected one.
 - `symbols/generators.py` is a hand-rolled `.kicad_sym` emitter (format 20251024). Layout comes from `symbols/layout.py`, role banking from `banking.py`, multi-unit from `multi_unit.py`, and `derived.py` builds derived symbols.
 - `connectors/generators.py` (771 lines) covers pin header, JST, screw terminal, FFC/FPC and USB-C 16P/24P. `connectors/build.py:generate_connector` emits mod + sym together.
