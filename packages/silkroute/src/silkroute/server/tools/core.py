@@ -11,6 +11,7 @@ from typing import Optional
 from silkroute.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkroute.fab import fab_drawings, fab_interchange
 from silkroute.server import design_record_hooks, verify_summary
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     _cli,
     _erc_completeness,
@@ -59,6 +60,7 @@ def server_info() -> dict:
 
 
 @mcp.tool()
+@records.writes_rules("pcb_path")
 def ensure_project_file(pcb_path: str, rules_from: str | None = None,
                         fab_profile: str | None = None) -> dict:
     """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) a board with no project
@@ -163,6 +165,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
 
 @mcp.tool()
+@records.keeps_design_review
 def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
                   impedance_targets: dict | None = None) -> dict:

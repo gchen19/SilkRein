@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkroute.core.board_load_check import with_board_load
 from silkroute.schematic import schematic_edit
+from silkroute.server import design_record_writers as records
 from silkroute.server.build_recording import recorded
 from silkroute.server.build_recording import report as _status_report
 from silkroute.server.design_record_hooks import indexes_build
@@ -28,6 +29,7 @@ from silkroute.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
+@records.writes_rules("out_path")
 def build_pcb(
     spec: dict,
     out_path: str,
@@ -345,6 +347,7 @@ def describe_schematic_region(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def refine_region(
     sch_path: str,
     x0: float,
@@ -423,6 +426,7 @@ def _with_symbol_edit_contract(fn):
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def move_symbol(
     sch_path: str,
     ref: str,
@@ -457,6 +461,7 @@ def move_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def rotate_symbol(
     sch_path: str,
     ref: str,
@@ -481,6 +486,7 @@ def rotate_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def mirror_symbol(
     sch_path: str,
     ref: str,

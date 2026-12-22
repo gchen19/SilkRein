@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.core.analysis.pdn_parse import NetsNotReadable
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     _dft_coverage,
     _insert_test_points,
@@ -370,6 +371,7 @@ def diff_boards(pcb_a: str, pcb_b: str) -> dict:
 
 
 @mcp.tool()
+@records.keeps_fab_package
 def export_fab_package(
     project: str,
     out_dir: str,

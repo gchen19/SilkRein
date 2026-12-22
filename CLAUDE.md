@@ -55,7 +55,8 @@ steps run every time, in order**:
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
    `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
-   record (spec, constraints, rules, fab profile, lock, last build / ERC / DRC) and
+   record (spec, constraints, trace, schematic, rules, fab profile, lock, last build / ERC /
+   DRC / route / review / fab package) and
    one append-only file per change. Never edit it by hand: `check_design_records`
    reports drift and stale results, `record_design_change` says why a record
    changed. Format, and how to wire another tool: `design/design_record_index_471.md`.

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     _build_pcb,
     _build_project,
@@ -374,6 +375,7 @@ def grade_route_layout(
 
 
 @mcp.tool()
+@records.writes_rules("out_path")
 def place_board(
     spec: dict,
     out_path: str,
@@ -724,6 +726,7 @@ def _place_by_nuisance(spec: dict, recipe, bound, *, out_dir: str, project_name:
 
 
 @mcp.tool()
+@records.routes()
 def route_feedback(
     pcb_path: str,
     spec: dict,

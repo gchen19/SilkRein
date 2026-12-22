@@ -315,7 +315,7 @@ def test_build_and_verify_index_what_they_wrote(built):
     assert problems == []
     assert {n: e["written_by"] for n, e in entries.items()} == {
         **dict.fromkeys(["spec", "fab_profile", "project_rules", "custom_rules", "lock",
-                         "build"], "build_project"), "erc": "verify", "drc": "verify"}
+                         "schematic", "build"], "build_project"), "erc": "verify", "drc": "verify"}
     assert entries["fab_profile"]["value"] == "jlcpcb_2layer"       # as the build resolved it
     assert entries["drc"]["outcome"]["errors"] == 0
     assert checked["design_records"]["updated"] == ["erc", "drc"]
