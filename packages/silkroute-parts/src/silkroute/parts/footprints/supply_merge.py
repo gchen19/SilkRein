@@ -42,21 +42,26 @@ def _fold(v: str) -> frozenset[str]:
 
 
 def _same_value(name: str, a: str, b: str) -> bool:
-    """Do two vendors' texts say the same thing (``500mA`` and ``0.5 A``)?"""
-    if _fold(a) == _fold(b):
-        return True
+    """Do two vendors' texts say the same thing (``500mA`` and ``0.5 A``)?
+
+    Letter case is ignored only where neither text is a quantity: ``10 mOhms`` is
+    not ``10 MOhms``, and ``10UF`` cannot be read while ``10uF`` can."""
     if "package" in name.lower():
-        return packages_agree(a, b)
+        return _fold(a) == _fold(b) or packages_agree(a, b)
     if "@" in a or "@" in b:            # the condition is part of the value
-        return False
+        pa, pb = a.split("@"), b.split("@")
+        return len(pa) == len(pb) and all(
+            _same_value(name, x, y) for x, y in zip(pa, pb, strict=True))
     for parse in (parse_quantity, parse_range):
         qa, qb = parse(a), parse(b)
+        if (qa is None) != (qb is None):
+            return False
         if qa is not None and qb is not None:
             pa, pb = (q if isinstance(q, tuple) else (q,) for q in (qa, qb))
             return all(x.unit == y.unit and abs(x.value - y.value)
                        <= 1e-9 * max(abs(x.value), abs(y.value))
                        for x, y in zip(pa, pb, strict=True))
-    return False
+    return _fold(a) == _fold(b)
 
 
 def _parameter_rows(group: list[dict]) -> dict[str, list[dict]]:

@@ -437,14 +437,17 @@ def _raw_rows(candidate: dict, attribute: str) -> list[tuple[str | None, str]]:
 
 
 def _span_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
-    # attributes are the (min, max) halves of one published interval; both must
-    # parse or the field stays missing (marginal, honest).
-    lows, highs = (_raw_rows(candidate, a) for a in spec.attributes)
+    """Each vendor's own span. The attributes are the (min, max) halves of one
+    published interval; a half that a vendor leaves out is taken from the others,
+    and with no such half the field stays missing (marginal, honest)."""
+    lows, highs = ([(who, raw, q) for who, raw in _raw_rows(candidate, a)
+                    if (q := parse_quantity(raw)) is not None] for a in spec.attributes)
+    whole = {x[0] for x in lows} & {x[0] for x in highs}
     out = []
-    for lo_from, lo_raw in lows:
-        for hi_from, hi_raw in highs:
-            lo, hi = parse_quantity(lo_raw), parse_quantity(hi_raw)
-            if lo is None or hi is None or lo.unit != hi.unit:
+    for lo_from, lo_raw, lo in lows:
+        for hi_from, hi_raw, hi in highs:
+            if lo.unit != hi.unit or (
+                    lo_from != hi_from and lo_from in whole and hi_from in whole):
                 continue
             who = lo_from if lo_from == hi_from else f"{lo_from} and {hi_from}"
             out.append(Reading((lo, hi), f"{lo_raw} ~ {hi_raw}", who))

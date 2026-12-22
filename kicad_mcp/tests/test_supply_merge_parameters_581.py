@@ -92,6 +92,8 @@ def test_the_worse_value_depends_on_what_is_asked():
     ("Current - Output", "500mA", "0.5 A"),
     ("Voltage - Supply", "1.8V ~ 5.5V", "1.8 V ~ 5.5 V"),
     ("Interface", "SPI, I2C", "i2c,SPI"),
+    ("Frequency - Switching", "1MHZ", "1000 kHz"),
+    ("Voltage Dropout (Max)", "300mV @ 500mA", "0.3V @ 0.5A"),
     ("Package / Case", "SC-74A, SOT-753", "SOT-23-5"),
     ("Supplier Device Package", "12-WQFN (3x2)", "WQFN-12-EP(2x3)"),
     ("Packaging", "Reel", "Cut Tape"),                      # of the offer, not the part
@@ -99,6 +101,21 @@ def test_the_worse_value_depends_on_what_is_asked():
 def test_the_same_value_spelled_differently_is_no_conflict(name, a, b):
     cand = _merged(_row("digikey", 1, {name: a}), _row("mouser", 2, {name: b}))
     assert "parameter_conflicts" not in cand
+
+
+@pytest.mark.parametrize("digikey_is_cheaper", [True, False])
+@pytest.mark.parametrize("wrong,part_class,field,name,right,target", [
+    ("10 MOhms", "resistor", "resistance", "Resistance", "10 mOhms", (0.01, "ohm")),
+    ("10UF", "mlcc", "capacitance", "Capacitance", "10uF", (22e-6, "F")),
+])
+def test_a_prefix_in_another_letter_case_is_another_value(
+        digikey_is_cheaper, wrong, part_class, field, name, right, target):
+    cand = _merged(_row("digikey", 1 if digikey_is_cheaper else 3, {name: wrong}),
+                   _row("mouser", 2, {name: right}))
+    assert [c["parameter"] for c in cand["parameter_conflicts"]] == [name]
+    spec = {"part_class": part_class, "constraints": [
+        {"field": field, "op": "==", "value": target[0], "unit": target[1]}]}
+    assert triage_parts(spec, [cand])["counts"]["fails"] == 1
 
 
 def test_a_value_at_another_condition_is_a_conflict():
@@ -132,6 +149,37 @@ def test_supply_spans_that_differ_are_judged_on_the_narrower(ends):
     spec = {"part_class": "opamp", "constraints": [
         {"field": "supply_voltage_v", "op": "==", "value": 2.0, "unit": "V"}]}
     assert triage_parts(spec, [_merged(*rows)])["counts"]["fails"] == 1
+
+
+def _span(source: str, low: str | None, high: str | None) -> dict:
+    ends = {"Voltage - Supply Span (Min)": low, "Voltage - Supply Span (Max)": high}
+    return _row(source, 1, {k: v for k, v in ends.items() if v})
+
+
+AT_3V3 = {"part_class": "opamp", "constraints": [
+    {"field": "supply_voltage_v", "op": "==", "value": 3.3, "unit": "V"}]}
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_only_spans_a_vendor_states_are_shown(flip):
+    rows = [_span("digikey", "1.8V", "3.6V"), _span("mouser", "4.5V", "36V")]
+    res = triage_parts(AT_3V3, [_merged(*(rows[::-1] if flip else rows))])
+    assert _check(res, "supply_voltage_v")["status"] == "fails"
+    differ = res["fails"][0]["field_sources"]["supply_voltage_v"]["vendors_differ"]
+    assert {(v["source"], v["value"]) for v in differ} == {
+        ("digikey", "1.8V ~ 3.6V"), ("mouser", "4.5V ~ 36V")}
+
+
+@pytest.mark.parametrize("second,status", [
+    (_span("mouser", "2.7V", None), "meets"),
+    (_span("mouser", "4.5V", None), "fails"),       # its one half rules 3.3 V out
+    (_span("mouser", None, "3V"), "fails"),
+])
+def test_a_half_that_one_vendor_leaves_out_comes_from_the_other(second, status):
+    cand = _merged(_span("digikey", "1.8V", "5.5V"), second)
+    assert _check(triage_parts(AT_3V3, [cand]), "supply_voltage_v")["status"] == status
+    halves = _merged(_span("digikey", "1.8V", None), _span("mouser", None, "5.5V"))
+    assert _check(triage_parts(AT_3V3, [halves]), "supply_voltage_v")["status"] == "meets"
 
 
 def test_an_obsolete_part_stays_obsolete_beside_a_silent_or_active_vendor():
