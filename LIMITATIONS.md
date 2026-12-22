@@ -1465,8 +1465,8 @@ is brittle, and what to revisit.
   `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/.../python3`.
 - **SES import via bundled pcbnew** (`pcbnew.ImportSpecctraSES(board, path)`
   + `pcbnew.SaveBoard(path, board)`). Signatures confirmed present in 10.0.1.
-- **Freerouting JAR** is the pinned release, 2.5.0 since SR-2117
-  (`PINNED_FREEROUTING_VERSION`), downloaded with a SHA-256 check by
+- **Freerouting JAR** is the pinned release, 2.6.0 since #510 (2.5.0 from
+  SR-2117) (`PINNED_FREEROUTING_VERSION`), downloaded with a SHA-256 check by
   `.github/provision_freerouting.py`; `FREEROUTING_JAR` overrides it. The
   jar the KiCad plugin ships (PCM, 2.2.4 as of KiCad 10.0) at
   `~/Documents/KiCad/<ver>/3rdparty/plugins/app_freerouting_kicad-plugin/jar/freerouting-*.jar`
@@ -1523,7 +1523,7 @@ is brittle, and what to revisit.
   (a) `run_action("...ExportSpecctraDSN...")` via IPC — *unstable API per
   kipy's own docs*, action names not guaranteed; (b) own DSN serializer from
   IPC board state (option C from the design discussion; ~2 weeks of work).
-- **Java 25 is required for Freerouting 2.2+** (the pinned 2.5.0 is
+- **Java 25 is required for Freerouting 2.2+** (the pinned 2.6.0 is
   class-file major 69; 2.0/2.1 ran on Java 21) and is not a KiCad dependency.
   `FreeroutingJarBackend.available()` checks the runtime's major version
   against the jar's and refuses an older one with a diagnostic, instead of a
@@ -1568,7 +1568,7 @@ is brittle, and what to revisit.
   - **The stripped board is not affected.** Solar with every track and via removed
     does not trigger it on 2.2.4. It is just slow: about 2–2.5 min a pass at
     `-mt 1`, and 89 unrouted after 13 passes.
-  - **Practical rule:** the pinned jar is 2.5.0 (SR-2117), past the 2.3.0 fix,
+  - **Practical rule:** the pinned jar is 2.6.0 (#510), past the 2.3.0 fix,
     so this bites only a box that fell back to the PCM 2.2.4. There, to
     autoroute a partially routed board, strip it first (`strip_tracks_and_vias`)
     or run `.github/provision_freerouting.py` (or point `FREEROUTING_JAR` at a
@@ -1630,7 +1630,7 @@ is brittle, and what to revisit.
 ### Still open
 
 - Does Freerouting's own KiCad import remove the need for DSN/SES for the
-  Freerouting arm? Still untested: the pinned 2.5.0 jar carries a KiCad
+  Freerouting arm? Still untested: the pinned jar (2.5.0, and 2.6.0 since #510) carries a KiCad
   board-JSON reader (`app/freerouting/io/kicad/`), and nothing here drives it.
   The protocol is no longer DSN-only, though: the external routers
   (SR-3283, `autorouter/external.py`) take and return `.kicad_pcb` directly

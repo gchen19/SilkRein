@@ -98,7 +98,7 @@ Test harnesses alone can't detect upside-down voltage dividers.
 From there:
 
 1. `autoroute(pcb, options)` — runs Freerouting headlessly and returns a DRC delta +
-   routed `.kicad_pcb`. The jar is the **pinned 2.5.0** (SR-2117) —
+   routed `.kicad_pcb`. The jar is the **pinned 2.6.0** (#510; 2.5.0 since SR-2117) —
    `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads it
    to `~/.local/opt/freerouting/` with a SHA-256 check; `FREEROUTING_JAR`
    overrides, and KiCad PCM's 2.2.4 is only the fallback for an unprovisioned
@@ -114,7 +114,7 @@ From there:
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`
    (KRT, then Freerouting finishes around its locked copper — needs a
-   **2.3.0+** jar, which the pinned 2.5.0 is; a 2.2.4 recurses forever on
+   **2.3.0+** jar, which the pinned 2.6.0 is; a 2.2.4 recurses forever on
    fixed wiring, upstream freerouting#759, and the arm refuses it in ms, SR-1527),
    or `"best"` — every arm on the same board; any board with zero DRC errors
    beats any board with errors (SR-1721, a fab veto), then the lowest
@@ -420,7 +420,9 @@ Unlabelled priority is the normal case — don't label everything.
   `--router.optimizer.max_threads=1`; 2.5+ gets `--router.autorouter.max_passes`
   for the deprecated `-mp`, `--router.automatic_neckdown=false` (it necks under
   the board minimum) and `--router.neck_width_um=<board min_track_width>`
-  (`freerouting_cli_args`, SR-2117).
+  (`freerouting_cli_args`, SR-2117). 2.6+ also gets `--router.optimizer.timeout`
+  on any run with a deadline or a pass cap: it optimises incomplete boards, which
+  2.5.0 skipped (`fr_budget.optimizer_cap_s`, #510).
   Don't "simplify" the Freerouting invocation — those flags are load-bearing.
 - **`subprocess.TimeoutExpired.stderr/.stdout` come back as `bytes`** even
   with `text=True`. Defensive-decode before concatenating, or `TypeError`
