@@ -600,10 +600,10 @@ def test_typ_and_max_under_package_headings():
             "RθJC(bot) Junction-to-case (bottom)          1.0   2.0   3.0   4.0   °C/W\n")
     one = text.replace("   TYP   MAX\n", "\n").replace("   3.0   4.0", "").format("  DGN (VSSOP)  ")
     assert _data(one, package="VSSOP").composable_theta_jc()["value_k_w"] == 2.0
-    # Both packages found, or nothing; never the TYP value on its own.
-    two = _data(text.format("  D (SOIC)    DRB (VSON)"))
-    assert two.composable_theta_jc("SOIC")["value_k_w"] in (None, 2.0)
-    assert two.composable_theta_jc("VSON")["value_k_w"] in (None, 4.0)
+    # Headings that miss a column: nothing, not SOIC's 2.0 for the VSON.
+    two = _data(text.format("  D (SOIC) DRB (VSON)"))
+    assert two.composable_theta_jc("SOIC")["value_k_w"] is None
+    assert two.composable_theta_jc("VSON")["value_k_w"] is None
 
 
 #: One package code in two tables, 8 pins and 14 pins (TLV9102 / TLV9104).
@@ -749,6 +749,69 @@ RθJC(bot)  Junction-to-case (bottom) resistance            {}           °C/W
     assert "also gives 0.9 K/W" in comp["reason"]
     r = TJ.jedec_cross_check(d, pad_size_mm=(5, 5))
     assert r["ok"] is False and "38.0, 41.0" in r["reason"]
+
+
+def test_a_number_beside_a_stated_value_is_not_read():
+    """TPS7301Q's dissipation chart prints "RθJC = 57°C/W" beside its axis; the
+    axis number came back as the resistance."""
+    entries = TT.parse_thermal_text(
+        "   3600      RθJC = 37°C/W\n"
+        "    600      RθJA = 172°C/W        2000\n"
+        "    200      RθJC = 57°C/W\n")
+    assert [(e.kind, e.value_k_w) for e in entries] == [
+        (TT.THETA_JC, 37.0), (TT.THETA_JA, 172.0), (TT.THETA_JC, 57.0)]
+
+
+#: One package centred over three devices (SN65HVD230).
+ONE_PACKAGE_THREE_DEVICES = """
+8.4 Thermal Information
+                                                     SN65HVD230   SN65HVD231   SN65HVD232
+                THERMAL METRIC (1)                                     D                     UNIT
+                                                                    8 PINS
+RθJA       Junction-to-ambient thermal resistance       76.8        101.5        101.5       °C/W
+RθJC(top)  Junction-to-case (top) thermal resistance    33.4         43.3         43.3       °C/W
+
+""" + FOOTNOTE
+
+
+@pytest.mark.parametrize("package", ["D", "D-8", None])
+@pytest.mark.parametrize(("part", "value"), [
+    ("SN65HVD230DR", 33.4), ("SN65HVD231", 43.3), ("SN65HVD232", 43.3), (None, None)])
+def test_one_package_over_several_devices_names_every_column(part, package, value):
+    comp = _data(ONE_PACKAGE_THREE_DEVICES, part, package).composable_theta_jc()
+    assert comp["value_k_w"] == value
+
+
+def test_a_footnote_marker_before_a_package_heading():
+    """LM3940: the title's superscript lands at the start of the line that
+    names the packages, which is then no footnote."""
+    text = """
+6.4 Thermal Information
+                                                                     LM3940
+                          (1)                   SOT-223      TO-263 (KTT)   TO-220 (NDE)
+           THERMAL METRIC                                                                   UNIT
+                                                 (DCY)
+                                                 4 PINS         3 PINS         3 PINS
+RθJC(bot)  Junction-to-case (bottom) resistance   n/a             0.8            1.1        °C/W
+
+""" + FOOTNOTE
+    for package, value in (("KTT", 0.8), ("TO-263", 0.8), ("NDE", 1.1), ("DCY", None)):
+        assert _data(text, package=package).composable_theta_jc()["value_k_w"] == value
+
+
+def test_old_and_new_chip_over_the_same_packages():
+    """LP2950: "Legacy Chip" / "New Chip" are no package codes; each package
+    has two columns, so its figure is refused for that reason."""
+    comp = _data("""
+5.4 Thermal Information
+                                                  Legacy Chip            New Chip
+                                                 D         DRG         D         DRG
+           THERMAL METRIC(1)                                                             UNIT
+                                               8 PINS    8 PINS      8 PINS    8 PINS
+RθJC(bot)  Junction-to-case (bottom) resistance   -         -          n/a       2.9     °C/W
+""", package="DRG").composable_theta_jc()
+    assert comp["value_k_w"] is None
+    assert "several columns for DRG, 8 pins (2.9, not given; K/W)" in comp["reason"]
 
 
 def test_extract_reports_the_asked_package(tmp_path, monkeypatch):

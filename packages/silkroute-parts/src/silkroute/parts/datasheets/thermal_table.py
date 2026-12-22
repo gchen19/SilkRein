@@ -117,6 +117,9 @@ def _normalize(text: str) -> str:
 # by a column of whitespace (TI), and °C/W has several spellings.
 _VALUE_UNIT = re.compile(
     r"(?<![\d.])(\d{1,4}(?:\.\d{1,3})?)\s*" + _UNIT, re.IGNORECASE)
+#: "R@TH@JA = 40°C/W": the line says itself which value it gives, so another
+#: number on it is something else, such as the scale of the chart it is in.
+_STATED = re.compile(r"=\s*" + _VALUE_UNIT.pattern, re.IGNORECASE)
 #: "Changed ... from 94.3°C/W to 92.8°C/W" in a revision history: an old value.
 _REVISION_LINE = re.compile(
     r"\s*(?:[•●▪-]\s*)?(?:changed|added|deleted|removed|updated|corrected)\b",
@@ -563,6 +566,8 @@ def _row_kind(lines: list[str], i: int) -> str:
 def _row_values(lines: list[str], i: int) -> list[_tc.Cell]:
     """Row ``i``'s value cells: on its own line, else on the next line that
     holds nothing but values (ST wraps the value below the description)."""
+    if _STATED.search(lines[i]):
+        return []
     found = _tc.value_cells(lines[i])
     if found:
         return found

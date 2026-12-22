@@ -29,8 +29,6 @@ _NOT_GIVEN_CELL = re.compile(
     rf"(?:n\s*/\s*a|n\.\s*a\.?|na|tbd|not\s+applicable|-{{1,3}}){_MARKER}\s*(?:{UNIT})?",
     re.IGNORECASE)
 _UNIT_CELL = re.compile(rf"\(?{UNIT}\)?", re.IGNORECASE)
-#: "... thermal resistance 28.7" with the unit in the next cell.
-_TRAILING_NUMBER = re.compile(rf"^(.*[A-Za-z)])\s({_NUMBER})$")
 _CELL = re.compile(r"\S+(?: \S+)*")
 
 #: A line that is a footnote, not a row: "(1) For more ...", "1. Guaranteed",
@@ -65,8 +63,8 @@ PACKAGE_RE = re.compile(
 _CODE_AND_FAMILY = re.compile(r"\b([A-Z][A-Z0-9-]{0,7})\s*\(([A-Z][A-Z0-9 -]{0,11})\)")
 _PINS = re.compile(r"\b(\d{1,4})[\s-]*(?:PINS?|LEADS?|BALLS?|BUMPS?)\b", re.IGNORECASE)
 _EVALUATION_BOARD = re.compile(r"EVM(?![A-Za-z])|evaluation", re.IGNORECASE)
-#: "TPS62913", never "TPS62913EVM-077": that is a board.
-_PART = r"(?![A-Z0-9-]*EVM)[A-Z]{2,5}\d{3,}[A-Z0-9-]*"
+#: "TPS62913" or "SN65HVD230", never "TPS62913EVM-077": that is a board.
+_PART = r"(?![A-Z0-9-]*EVM)(?=[A-Z0-9]*\d{3})[A-Z]{2,5}\d[A-Z0-9-]*"
 _PART_NUMBER = re.compile(_PART)
 #: One heading for several parts: "TLV9102, TLV9102S(2)".
 _PART_LIST = re.compile(
@@ -74,7 +72,8 @@ _PART_LIST = re.compile(
 #: Joins the names in ``Column.device`` when a table is for several parts.
 DEVICE_SEPARATOR = "/"
 _NOT_A_CODE = {*_STATISTICS, "VALUE", "UNIT", "UNITS", "SYMBOL", "PIN", "PINS", "PACKAGE",
-               "JEDEC", "JESD", "PCB", "EVM", "BOARD", "TEST"}
+               "JEDEC", "JESD", "PCB", "EVM", "BOARD", "TEST",
+               "NEW", "LEGACY", "CHIP"}
 
 
 @dataclass
@@ -172,17 +171,7 @@ def cells(line: str) -> list[Cell]:
     ``@TH@`` / ``@PSI@`` stand for one printed character each, so they are
     folded back to one: positions must match the header line's."""
     line = line.replace("@TH@", "T").replace("@PSI@", "P")
-    out = [Cell(m.group(), m.start(), m.end()) for m in _CELL.finditer(line)]
-    for i in range(len(out) - 1, 0, -1):
-        if _UNIT_CELL.fullmatch(out[i].text) is None:
-            continue
-        m = _TRAILING_NUMBER.match(out[i - 1].text)
-        if m:
-            c = out[i - 1]
-            cut = c.start + m.start(2)
-            out[i - 1:i] = [Cell(m.group(1), c.start, c.start + m.end(1)),
-                            Cell(m.group(2), cut, c.end)]
-    return out
+    return [Cell(m.group(), m.start(), m.end()) for m in _CELL.finditer(line)]
 
 
 def value_cells(line: str) -> list[Cell]:
@@ -233,17 +222,18 @@ def columns_for(lines: list[str], i: int, is_row: Callable[[str], bool]) -> list
         if len(title) == 1 or not c.device:
             c.device = DEVICE_SEPARATOR.join(title) or c.device
         _name_package(c, is_ti)
-    nameless = [c for c in columns if c.statistic and not c.package]
-    named = [c for c in columns if c.package]
-    if nameless and len(named) == 1:
-        # One package printed over its own TYP and MAX columns.
-        for c in nameless:
-            c.package, c.package_code, c.pins = (
-                named[0].package, named[0].package_code, named[0].pins)
-        nameless = []
+    named = [c for c in columns if c.package and not c.is_evaluation_board]
+    if len(named) == 1:
+        # One package centred over several columns: devices, or TYP and MAX.
+        for c in columns:
+            if all(_statistic(text) for text in c.texts):
+                c.package, c.package_code, c.pins = (
+                    named[0].package, named[0].package_code, named[0].pins)
+    # Several packages over TYP and MAX columns, not all of them reached.
+    unsure = bool(named) and any(c.statistic and not c.package for c in columns)
     names = [(*c.is_for, c.statistic) for c in columns]
     for c, name in zip(columns, names, strict=True):
-        c.ambiguous = names.count(name) > 1 or bool(named and nameless)
+        c.ambiguous = unsure or names.count(name) > 1
     return columns
 
 
@@ -286,7 +276,9 @@ def _header_top(lines: list[str], anchor: int) -> int:
     top = anchor
     while top > max(0, anchor - 5):
         above = lines[top - 1]
-        if not above.strip() or _ends_table(above) or "thermal information" in above.lower():
+        # No footnote test: a marker's "(1)" can come first on a heading line.
+        if (not above.strip() or "\f" in above or _SECTION_HEADING.match(above)
+                or "thermal information" in above.lower()):
             break
         top -= 1
     return top
