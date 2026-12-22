@@ -29,9 +29,9 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts  # noqa: E402
 
-from silkroute.em.openems.antenna_gate import antenna_verdict  # noqa: E402
-from silkroute.em.openems.ifa_coverage import band_coverage  # noqa: E402
-from silkroute.em.openems.ifa_lumped_match import (  # noqa: E402
+from silkrein.em.openems.antenna_gate import antenna_verdict  # noqa: E402
+from silkrein.em.openems.ifa_coverage import band_coverage  # noqa: E402
+from silkrein.em.openems.ifa_lumped_match import (  # noqa: E402
     grade_network_on_sweep,
     l_match_candidates,
     label_of,

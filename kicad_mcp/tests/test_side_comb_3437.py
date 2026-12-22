@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.authoring.sch_gd import pin_pose as pp
-from silkroute.schematic.authoring.sch_gd import side_comb as sc
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.authoring.sch_gd import pin_pose as pp
+from silkrein.schematic.authoring.sch_gd import side_comb as sc
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 _TIP_X = 100.0
 _ROW0 = 100.0
@@ -55,7 +55,7 @@ def test_chain_value_round_trips_in_pin_order_and_drops_junk():
 
 
 def test_chain_entries_are_draw_chains_that_clear_each_others_parts():
-    from silkroute.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
+    from silkrein.schematic.authoring.sch_gd.draw_keys import chain_entry_keys_error
     got = pp.entries("U1.6=up.R1:20.32,down.R2:7.62;U1.7=series.R4:12.7,down.C6:2.54;R9@U1.2=up5")
     posed = ["C6", "R1", "R2", "R4"]
     assert got == [
@@ -173,7 +173,7 @@ def _sheet(monkeypatch, *, r9_at=(20.0, 200.0), owned=("C1",)):
     """U1 with seven pins leaving leftward: VIN (decoupler C1), SIG (R1 to a
     rail), FB (R2 up, R3 down), GND, SW on two pins (L1), COMP (R4 then C6 to
     ground). R9 is a part of another net, out of the way unless a test moves it."""
-    from silkroute.schematic.authoring.sch import geometry as g
+    from silkrein.schematic.authoring.sch import geometry as g
     nets = [("VIN", [("U1", "1"), ("C1", "1"), ("C9", "1")]),
             ("SIG", [("U1", "2"), ("R1", "1")]),
             ("FB", [("U1", "3"), ("R2", "1"), ("R3", "1")]),
@@ -203,7 +203,7 @@ def _sheet(monkeypatch, *, r9_at=(20.0, 200.0), owned=("C1",)):
 
 
 def _labels(res, on: set):
-    from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
+    from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
     geo = Geometry()
     geo.labels = [LabelGlyph(net=n, at=(0.0, float(i)), rotation=0)
                   for n in sorted(on) for i in range(2)]
@@ -407,7 +407,7 @@ def test_two_decouplers_of_one_plan_do_not_decline_each_others_chains():
     """tps546c25: C10 and C11 stand at adjacent supply pins. Each one's row runs
     through where the decoupler motif left the other, so each chain declined
     against a part its sibling chain was about to move. ``_clear`` hides them."""
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = golden.load_spec("tps546c25")
     value = "U1.5=down.C10:20.32;U1.6=down.C11:12.7"
 
@@ -423,7 +423,7 @@ def test_two_decouplers_of_one_plan_do_not_decline_each_others_chains():
 
 
 def test_no_chain_is_the_same_build():
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     spec = golden.load_spec("lt3045")
     a = _run_once(copy.deepcopy(spec))
     b = _run_once(copy.deepcopy(spec), pin_pose=None)

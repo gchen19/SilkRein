@@ -71,11 +71,11 @@ def main() -> None:
     ap.add_argument("--gate-rig", action="store_true",
                     help="the gate's own air box (now the default, 6 mm)")
     args = ap.parse_args()
-    from silkroute.authoring.authoring.distributed_elements import (
+    from silkrein.authoring.authoring.distributed_elements import (
         emit_microstrip_board,
         synthesize_distributed_element,
     )
-    from silkroute.em.openems.run import simulate_ports
+    from silkrein.em.openems.run import simulate_ports
 
     expected = json.loads(EXPECTED.read_text())
     req = {"kind": "open_stub_notch", **expected["inputs"]}

@@ -37,7 +37,7 @@ from pathlib import Path
 import kicad_mcp
 
 ROOT = Path(kicad_mcp.__file__).parent.parent
-LIB = ROOT / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = ROOT / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 FX = ROOT / "tests/datasets/hand_authored_references"
 
 

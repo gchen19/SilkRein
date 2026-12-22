@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.core.authoring.sch.pin_roles
-"""Moved to ``silkroute.core.authoring.sch.pin_roles`` (SR-3090; to core in SR-3092, epic SR-3084).
+# silkrein: alias of silkrein.core.authoring.sch.pin_roles
+"""Moved to ``silkrein.core.authoring.sch.pin_roles`` (SR-3090; to core in SR-3092, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.core.authoring.sch import pin_roles as _impl
+from silkrein.core.authoring.sch import pin_roles as _impl
 
 sys.modules[__name__] = _impl

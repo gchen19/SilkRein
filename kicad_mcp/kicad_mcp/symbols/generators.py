@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.parts.symbols.generators
-"""Moved to ``silkroute.parts.symbols.generators`` (SR-3090, epic SR-3084).
+# silkrein: alias of silkrein.parts.symbols.generators
+"""Moved to ``silkrein.parts.symbols.generators`` (SR-3090, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.parts.symbols import generators as _impl
+from silkrein.parts.symbols import generators as _impl
 
 sys.modules[__name__] = _impl

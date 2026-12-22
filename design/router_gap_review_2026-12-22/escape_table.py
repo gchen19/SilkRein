@@ -2,7 +2,7 @@
 
 Uses the product's own fit checks (``bga_escape``). Run with ``kicad_mcp/.venv/bin/python``.
 """
-from silkroute.layout.authoring.pcb import bga_escape as be
+from silkrein.layout.authoring.pcb import bga_escape as be
 
 PITCH_LAND = [(1.27, 0.60), (1.0, 0.45), (0.8, 0.40), (0.65, 0.30), (0.5, 0.25), (0.4, 0.20)]
 # track, clearance, via, drill, hole-to-hole

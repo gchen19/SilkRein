@@ -345,7 +345,7 @@ def test_astable_sheet_has_no_timing_labels():
     import tempfile
     from pathlib import Path
 
-    from silkroute.schematic.authoring.sch.boundary_score import score_schematic
+    from silkrein.schematic.authoring.sch.boundary_score import score_schematic
 
     from kicad_mcp.authoring.sch_gd.glue import run_on_spec
     from kicad_mcp.authoring.sch_gd.serialize import serialize

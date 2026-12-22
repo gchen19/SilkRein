@@ -19,8 +19,8 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import engines, external
-from silkroute.route.autorouter.plane_layers import layer_user_names
+from silkrein.route.autorouter import engines, external
+from silkrein.route.autorouter.plane_layers import layer_user_names
 
 BOARD_4L = """(kicad_pcb
 \t(version 20241229)

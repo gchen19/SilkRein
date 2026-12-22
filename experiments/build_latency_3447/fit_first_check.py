@@ -106,14 +106,14 @@ def cases(authoring) -> list[dict]:
 def run(out_jsonl: str, only: str | None = None) -> None:
     from kicad_mcp.tools import authoring
     try:
-        from silkroute.layout.authoring.pcb import board_emit
+        from silkrein.layout.authoring.pcb import board_emit
         orig = board_emit.board_outline_verdict
     except (ImportError, AttributeError):
         board_emit, orig = None, None
     seen: list = []
     timed: list = []
     try:
-        from silkroute.authoring.authoring import project_builder
+        from silkrein.authoring.authoring import project_builder
         orig_first = project_builder.outline_error_first
     except (ImportError, AttributeError):
         orig_first = None

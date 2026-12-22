@@ -28,7 +28,7 @@ def _no_live_board(monkeypatch):
     open, test_ipc_move_force_bypasses_constraint_check moved J1 to (10, 20)
     on whatever board it held (#424; test_constraints_tolerance.py had the
     same hole, #421)."""
-    from silkroute.core import ipc as core_ipc
+    from silkrein.core import ipc as core_ipc
     monkeypatch.setattr(core_ipc, "_get_board_for_mutation", lambda batched: (
         None, {"ok": False, "reason": "no board in this test"}))
 

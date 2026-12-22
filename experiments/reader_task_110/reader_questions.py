@@ -45,7 +45,7 @@ if str(REPO / "kicad_mcp") not in sys.path:
     sys.path.insert(0, str(REPO / "kicad_mcp"))
 import kicad_mcp  # noqa: F401  (puts this checkout's packages/*/src on sys.path)
 
-_sexpr = importlib.import_module("silkroute.core.sexpr")      # importable only after kicad_mcp
+_sexpr = importlib.import_module("silkrein.core.sexpr")      # importable only after kicad_mcp
 loads, tag_of = _sexpr.loads, _sexpr.tag_of
 
 GROUND = re.compile(r"^(GND|AGND|DGND|PGND|SGND|GNDA|GNDD|GNDPWR|GNDREF|VSS|VSSA|0V|EARTH|CHASSIS)$", re.IGNORECASE)
@@ -139,7 +139,7 @@ def netlist_from_xml(root) -> Netlist:
 
 def load_netlist(sch: Path | str) -> Netlist:
     """kicad-cli's netlist of the sheet, through the same exporter build_project's netlist_partition uses."""
-    from silkroute.core.authoring.netlist_partition import export_netlist
+    from silkrein.core.authoring.netlist_partition import export_netlist
     return netlist_from_xml(export_netlist(sch))
 
 

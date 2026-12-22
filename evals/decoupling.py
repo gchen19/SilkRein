@@ -47,7 +47,7 @@ def farads(text: str) -> float | None:
     """A capacitor's value in farads, from the first token of its Value field
     (``"10uF 50V"`` -> 1e-05, ``"4u7"`` -> 4.7e-06); ``None`` when unreadable."""
     import kicad_mcp  # noqa: F401 — puts packages/*/src on sys.path (SR-3087)
-    from silkroute.core.component_values import parse_value
+    from silkrein.core.component_values import parse_value
 
     first = re.split(r"[\s/,_]+", (text or "").strip(), maxsplit=1)[0]
     return parse_value(first)
@@ -69,13 +69,13 @@ def measure(pcb: Path) -> dict:
     """Every capacitor from an IC supply net to ground, with its value and the
     distance from its pad on that net to the nearest supply pin of the net."""
     import kicad_mcp  # noqa: F401
-    from silkroute.layout.authoring.pcb.board_craft import (
+    from silkrein.layout.authoring.pcb.board_craft import (
         _is_cap,
         _is_ground,
         _numbered,
         report_board_craft,
     )
-    from silkroute.layout.authoring.pcb.placement_board import read_placed_board
+    from silkrein.layout.authoring.pcb.placement_board import read_placed_board
 
     craft = report_board_craft(str(pcb), sections=["decoupling"])
     if not craft.get("ok"):

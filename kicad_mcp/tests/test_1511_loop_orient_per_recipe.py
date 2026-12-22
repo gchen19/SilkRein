@@ -108,7 +108,7 @@ def test_the_mcu_recipe_records_why_its_optin_was_removed():
     import json
     from pathlib import Path
 
-    import silkroute.layout.authoring.recipes as _recipes  # the library moved (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes  # the library moved (SR-3091)
     raw = json.loads((Path(_recipes.__file__).parent
                       / "library"
                       / "mcu_decoupling_congestion.json").read_text())

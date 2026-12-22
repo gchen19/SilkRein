@@ -5,10 +5,10 @@ WT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WT / "kicad_mcp"))
 import kicad_mcp
 assert str(WT) in kicad_mcp.__path__[0]
-from silkroute.layout.authoring.pcb.placement_plan import plan_placement
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
-import silkroute.layout.authoring.pcb.placement_rules as _pr, silkroute.layout.authoring.pcb.placement_check as _pc
+from silkrein.layout.authoring.pcb.placement_plan import plan_placement
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
+import silkrein.layout.authoring.pcb.placement_rules as _pr, silkrein.layout.authoring.pcb.placement_check as _pc
 _pr._MAX_ROWS = _pc._MAX_ROWS = 10**6
 HERE = Path(__file__).resolve().parent
 AB = WT / "experiments/authoring_ab_1792"

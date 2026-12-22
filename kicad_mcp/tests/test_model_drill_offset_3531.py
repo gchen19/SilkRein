@@ -24,10 +24,10 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.core.analysis.pdn_parse import pad_rect_of
-from silkroute.layout.authoring.pcb.pad_pieces import Pieces
-from silkroute.parts.authoring.pcb import back_side, pad_offsets
-from silkroute.parts.authoring.pcb.footprint_registry import catalog_entry
+from silkrein.core.analysis.pdn_parse import pad_rect_of
+from silkrein.layout.authoring.pcb.pad_pieces import Pieces
+from silkrein.parts.authoring.pcb import back_side, pad_offsets
+from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint as lf
@@ -136,7 +136,7 @@ def _core_centre(core, at, rot) -> tuple[float, float]:
 def _iter_file_pads(path):
     """Every numbered pad of the board, apertures of one number kept apart
     (``analysis.pdn._parse_pads`` keys on ``(ref, number)`` and keeps one)."""
-    from silkroute.core.analysis.pdn_parse import _iter_pads
+    from silkrein.core.analysis.pdn_parse import _iter_pads
     for pad in _iter_pads(sexpr.load(path), None):
         if pad.number:
             yield pad
@@ -240,7 +240,7 @@ def test_an_entry_without_an_offset_pad_is_read_as_before():
 def test_the_offset_turns_with_the_pad_as_the_file_reader_turns_it(angle, want):
     """``R(-A)·(dx, dy)`` — the rule of ``pad_rect.file_pad_rect``, asked of that
     reader itself: a pad at the origin of an unrotated footprint."""
-    from silkroute.core.pad_rect import file_pad_rect
+    from silkrein.core.pad_rect import file_pad_rect
     got = pad_offsets.local_shape_offset((0.3, 0.15), angle)
     assert got == pytest.approx(want, abs=1e-12)
     rect = file_pad_rect((0.0, 0.0, 0.0), (0.0, 0.0, float(angle)), (1.0, 1.0), (0.3, 0.15))

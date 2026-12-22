@@ -44,25 +44,25 @@ _PHASES = {
         "_plan_sheets", "gate_authored_splits", "_emit_schematic_multi",
         "_emit_schematic_single", "_renumber_package_pins", "_emit_board",
         "_scan_and_grade", "_grade_antennas", "_single_sheet_result", "_multi_sheet_result"),
-    "silkroute.schematic.authoring.sch_gd.glue": (
+    "silkrein.schematic.authoring.sch_gd.glue": (
         "_run_once", "_gate_connection_aware_orient", "_gate_legibility_refine_final_frame"),
-    "silkroute.schematic.authoring.sch_gd.selection": ("_auto_select_levers", "ship_build"),
-    "silkroute.schematic.authoring.sch_gd.registry_select": ("select_lever_combo_registry",),
-    "silkroute.schematic.authoring.sch_gd.registry_rescue": ("rescue_levers",),
-    "silkroute.schematic.authoring.sch_gd.ship_lethal_guard": ("guard_ship",),
+    "silkrein.schematic.authoring.sch_gd.selection": ("_auto_select_levers", "ship_build"),
+    "silkrein.schematic.authoring.sch_gd.registry_select": ("select_lever_combo_registry",),
+    "silkrein.schematic.authoring.sch_gd.registry_rescue": ("rescue_levers",),
+    "silkrein.schematic.authoring.sch_gd.ship_lethal_guard": ("guard_ship",),
 }
 # Inclusive probes besides every ``_stage_*`` in the sch_gd package.
 _PROBES = {
-    "silkroute.schematic.authoring.sch_gd.layer1_geometry.legibility_refine": (
+    "silkrein.schematic.authoring.sch_gd.layer1_geometry.legibility_refine": (
         "refine_for_legibility",),
-    "silkroute.schematic.authoring.sch_gd.layer1_geometry.power_glyph_refine": (
+    "silkrein.schematic.authoring.sch_gd.layer1_geometry.power_glyph_refine": (
         "refine_glyph_pierce",),
-    "silkroute.schematic.authoring.sch_gd.serialize_emit": ("serialize",),
-    "silkroute.schematic.authoring.sch.boundary_score_api": ("score_schematic",),
-    "silkroute.schematic.authoring.sch.boundary_score_pool": ("score_pool",),
-    "silkroute.schematic.authoring.sch_gd.selection": ("_build_candidate",),
+    "silkrein.schematic.authoring.sch_gd.serialize_emit": ("serialize",),
+    "silkrein.schematic.authoring.sch.boundary_score_api": ("score_schematic",),
+    "silkrein.schematic.authoring.sch.boundary_score_pool": ("score_pool",),
+    "silkrein.schematic.authoring.sch_gd.selection": ("_build_candidate",),
 }
-_SCH_GD = "silkroute.schematic.authoring.sch_gd"
+_SCH_GD = "silkrein.schematic.authoring.sch_gd"
 
 
 def _cpu() -> float:
@@ -141,7 +141,7 @@ def _rebind(orig, new) -> int:
     n = 0
     for mod in list(sys.modules.values()):
         name = getattr(mod, "__name__", "") or ""
-        if not name.startswith(("kicad_mcp", "silkroute")):
+        if not name.startswith(("kicad_mcp", "silkrein")):
             continue
         for attr, val in list(vars(mod).items()):
             if val is orig:

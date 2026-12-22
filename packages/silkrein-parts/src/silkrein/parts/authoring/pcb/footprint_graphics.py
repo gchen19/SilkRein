@@ -1,0 +1,59 @@
+"""Footprint-local geometry of one ``fp_*`` graphic: its extreme points and
+its layer.
+
+Pure s-expression reading, so the footprint resolver (parts) and the board's
+courtyard and body checks (layout, ``authoring.pcb.footprint_geom``) share it.
+Moved out of ``footprint_geom`` by SR-3092, which still exposes both names.
+"""
+from __future__ import annotations
+
+import math
+
+from silkrein.core import sexpr
+
+__all__ = ["_graphic_layer", "_graphic_local_points"]
+
+
+def _graphic_local_points(node) -> tuple[list[tuple[float, float]], float]:
+    """``(points, stroke_width)`` of one ``fp_*`` graphic, footprint-local mm.
+
+    Points are the extreme candidates of the primitive: line/rect endpoints,
+    circle bbox corners, arc start/mid/end, poly/curve vertices. An arc's
+    3-point hull can undershoot its true bbox by less than the sagitta —
+    covered by the stroke width and the courtyard clearance on top.
+    """
+    tag = sexpr.tag_of(node)
+    stroke = sexpr.first(node, "stroke")
+    width = stroke and sexpr.value_of(stroke, "width")
+    if width is None:
+        width = sexpr.value_of(node, "width", 0.0)  # legacy pre-v7 token
+    pts: list[tuple[float, float]] = []
+    if tag in ("fp_line", "fp_rect"):
+        for t in ("start", "end"):
+            c = sexpr.first(node, t)
+            if c is not None and len(c) >= 3:
+                pts.append((float(c[1]), float(c[2])))
+    elif tag == "fp_circle":
+        c = sexpr.first(node, "center")
+        e = sexpr.first(node, "end")
+        if c is not None and e is not None and len(c) >= 3 and len(e) >= 3:
+            cx, cy = float(c[1]), float(c[2])
+            r = math.hypot(float(e[1]) - cx, float(e[2]) - cy)
+            pts.extend(((cx - r, cy - r), (cx + r, cy + r)))
+    elif tag == "fp_arc":
+        for t in ("start", "mid", "end"):
+            c = sexpr.first(node, t)
+            if c is not None and len(c) >= 3:
+                pts.append((float(c[1]), float(c[2])))
+    elif tag in ("fp_poly", "fp_curve"):
+        pts_node = sexpr.first(node, "pts")
+        if pts_node is not None:
+            for xy in sexpr.find_all(pts_node, "xy"):
+                if len(xy) >= 3:
+                    pts.append((float(xy[1]), float(xy[2])))
+    return pts, float(width or 0.0)
+
+
+def _graphic_layer(node) -> str:
+    layer = sexpr.value_of(node, "layer")
+    return str(layer) if layer is not None else ""

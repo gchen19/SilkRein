@@ -24,7 +24,7 @@ python -m kicad_mcp.credentials status
 ```
 
 The prompt does not echo, so the key stays out of your shell history. Each key
-goes to its own file in `~/.config/silkroute/credentials/` (file mode 600,
+goes to its own file in `~/.config/silkrein/credentials/` (file mode 600,
 directory 700 on Linux and macOS; on Windows your profile's permissions apply).
 The MCP client's configuration needs no key at all, so it is safe to share, and
 it works for clients started from a desktop icon, which never read your shell's
@@ -46,7 +46,9 @@ The first source that has a value wins:
    `MOUSER_API_KEY_FILE=/run/secrets/mouser_key` for Docker, Kubernetes or
    systemd. If that file cannot be read the supplier is off and the reason says so.
 3. `NAME_COMMAND`, a command that prints the key. See the next section.
-4. The key directory above. `SILKROUTE_CREDENTIALS_DIR` moves it.
+4. The key directory above. `SILKREIN_CREDENTIALS_DIR` moves it.
+   A directory from before the project was renamed, `~/.config/silkroute/credentials/`, <!-- legacy-name -->
+   stays in use until you rename it to the new path. Rename it in any rule that hides it too.
 
 A key read from a file or a command is not put into the environment, so the programs the
 server starts (KiCad, routers, solvers) do not inherit it.
@@ -106,7 +108,7 @@ read them. On Linux it needs `bubblewrap` and `socat`. In `~/.claude/settings.js
 {
   "permissions": {
     "deny": [
-      "Read(~/.config/silkroute/credentials/**)",
+      "Read(~/.config/silkrein/credentials/**)",
       "Read(~/.kicad_mcp_digikey_token.json)"
     ]
   },
@@ -116,7 +118,7 @@ read them. On Linux it needs `bubblewrap` and `socat`. In `~/.claude/settings.js
     "allowUnsandboxedCommands": false,
     "credentials": {
       "files": [
-        { "path": "~/.config/silkroute/credentials", "mode": "deny" },
+        { "path": "~/.config/silkrein/credentials", "mode": "deny" },
         { "path": "~/.kicad_mcp_digikey_token.json", "mode": "deny" }
       ]
     }

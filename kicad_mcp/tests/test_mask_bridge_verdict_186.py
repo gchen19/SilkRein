@@ -5,10 +5,10 @@ routing tally; these tests pin each one to it."""
 from __future__ import annotations
 
 import pytest
-from silkroute.route.autorouter import finish_adoption, hybrid, neck_repair
-from silkroute.route.autorouter.engines import m5_key
-from silkroute.route.autorouter.orchestrator import _errors_by_type, drc_verdict
-from silkroute.route.autorouter.route_verdict import (
+from silkrein.route.autorouter import finish_adoption, hybrid, neck_repair
+from silkrein.route.autorouter.engines import m5_key
+from silkrein.route.autorouter.orchestrator import _errors_by_type, drc_verdict
+from silkrein.route.autorouter.route_verdict import (
     is_pad_only_mask_bridge,
     is_routing_error,
     pad_only_mask_bridges,

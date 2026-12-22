@@ -278,7 +278,7 @@ def _check_connected(nl: Netlist, a: dict, subject: list) -> tuple[bool, dict]:
 def _farads(text: str) -> float | None:
     """A value in farads from the first token of a Value field (``"10uF 50V"``)."""
     import kicad_mcp  # noqa: F401 — puts packages/*/src on sys.path (SR-3087)
-    from silkroute.core.component_values import parse_value
+    from silkrein.core.component_values import parse_value
 
     return parse_value(re.split(r"[\s/,_]+", text.strip(), maxsplit=1)[0])
 
@@ -470,7 +470,7 @@ def grade_roles(sch: Path, rubric: dict, evals_dir: Path) -> dict:
     (evals-relative) or an inline assertion list. An oracle that could not run
     — no kicad-cli netlist, no role file — is a FAIL, never a pass."""
     import kicad_mcp  # noqa: F401 — puts packages/*/src on sys.path (SR-3087)
-    from silkroute.core.authoring.netlist_partition import export_netlist
+    from silkrein.core.authoring.netlist_partition import export_netlist
 
     roles = rubric["roles"]
     try:

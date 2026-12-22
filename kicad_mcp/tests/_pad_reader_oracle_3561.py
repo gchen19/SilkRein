@@ -1,6 +1,6 @@
 """SR-3561 — how far each MODEL pad reader is from the emitted FILE.
 
-The file is read with :func:`silkroute.core.pad_rect.file_pad_rect` (the SR-3530
+The file is read with :func:`silkrein.core.pad_rect.file_pad_rect` (the SR-3530
 oracle, DRC-measured in SR-3503): a pad's box is the rectangle of its ``(size)``
 — a trapezoid's bound — at its absolute angle, centred on its SHAPE (the drill
 offset applied). Every function here returns the worst distance (mm) between
@@ -19,16 +19,16 @@ name, so a number here is about the drill offset and nothing else:
 * a ``custom`` pad's own shape: since #192 the model reads it as the box of
   its anchor and primitives in the footprint frame (``copper_pads``), so its
   file box here is that box too (:func:`custom_rect`, the primitives read by
-  :func:`silkroute.core.pad_copper.file_pad_copper`), at the footprint's angle.
+  :func:`silkrein.core.pad_copper.file_pad_copper`), at the footprint's angle.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from silkroute.core import sexpr
-from silkroute.core.copper_raster import rot as _rot
-from silkroute.core.pad_copper import file_pad_copper
-from silkroute.core.pad_rect import (
+from silkrein.core import sexpr
+from silkrein.core.copper_raster import rot as _rot
+from silkrein.core.pad_copper import file_pad_copper
+from silkrein.core.pad_rect import (
     PadRect,
     file_pad_rect,
     pad_rect_delta,
@@ -84,7 +84,7 @@ class Row:
 
 def pad_numbers(fp_id: str) -> list[str]:
     """The numbered pads of a library footprint, in file order, once each."""
-    from silkroute.parts.footprints.parse import parse_kicad_mod
+    from silkrein.parts.footprints.parse import parse_kicad_mod
 
     from kicad_mcp.authoring import library_footprint as lf
     path = lf.resolve_library_footprint_path(fp_id)[0]
@@ -269,7 +269,7 @@ def err_outline_fit(rows) -> tuple[float, float]:
     off the board or over its edge."""
     import math
 
-    from silkroute.parts.authoring.pcb.pad_offsets import copper_pads
+    from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 
     from kicad_mcp.authoring.pcb import footprint_geom as geom
     from kicad_mcp.authoring.pcb.outline_fit import _pad_rect_world
@@ -564,7 +564,7 @@ def _segment_to_rect(a, b, rect: PadRect, steps: int = 200) -> float:
 BARE = "Bare3561:OffsetOnly"
 _BARE_MOD = """(footprint "OffsetOnly"
 	(version 20241229)
-	(generator "silkroute_test_3561")
+	(generator "silkrein_test_3561")
 	(layer "F.Cu")
 	(descr "Hand-written for SR-3561: pads only, two of them with a drill offset at the edge")
 	(property "Reference" "REF**" (at 0 -2.5 0) (layer "F.Fab") (hide yes)

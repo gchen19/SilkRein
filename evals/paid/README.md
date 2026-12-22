@@ -147,7 +147,7 @@ carries its split and the report a `by_split` block (per profile).
    that was not shown). `--dry-run` prints the estimate and builds no client.
 3. *Apply, one rewrite at a time* (or one mutual pair), by hand. A tool's
    description is the docstring of its `@mcp.tool()` function in
-   `packages/silkroute/src/silkroute/server/tools/<domain>.py` (the function name is the tool name;
+   `packages/silkrein/src/silkrein/server/tools/<domain>.py` (the function name is the tool name;
    FastMCP sends the docstring as the description, dedented or not depending on
    the `mcp` version). The proposal's `source` gives `path` and `line`. Replace
    the docstring with `new_description`, keeping its indentation; touch nothing
