@@ -1092,7 +1092,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 148.5900 78.7400 0)
+		(at 146.0500 78.7400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1101,27 +1101,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C17"
-			(at 153.6220 78.7400 0)
+			(at 151.0820 78.7400 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100nF"
-			(at 143.5580 78.7400 0)
+			(at 141.0180 78.7400 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 148.5900 78.7400 0)
+			(at 146.0500 78.7400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "MCP_Decouples" "U2.8"
-			(at 148.5900 78.7400 0)
+			(at 146.0500 78.7400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "decoupling"
-			(at 148.5900 78.7400 0)
+			(at 146.0500 78.7400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "flash"
-			(at 148.5900 78.7400 0)
+			(at 146.0500 78.7400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1307,7 +1307,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 148.5900 72.3900 0)
+		(at 146.0500 72.3900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1316,11 +1316,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_0_+3V3"
-			(at 148.5900 75.3900 0)
+			(at 146.0500 75.3900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 148.5900 68.8340 0)
+			(at 146.0500 68.8340 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1353,7 +1353,7 @@
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 154.1920 85.3440 0)
+			(at 152.4000 85.3440 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1462,7 +1462,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 148.5900 82.5500 0)
+		(at 146.0500 82.5500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1471,11 +1471,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 148.5900 79.5500 0)
+			(at 146.0500 79.5500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 148.5900 86.1060 0)
+			(at 146.0500 86.1060 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1509,7 +1509,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 148.5900 72.3900) (xy 148.5900 74.9300))
+		(pts (xy 146.0500 72.3900) (xy 146.0500 74.9300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
