@@ -592,8 +592,7 @@ def build_project(
     A build can take many minutes; ``build_status`` says what a running one is doing. A
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
-    ``place_captions``: last, each part's Reference / Value text moves to a free place;
-    ``captions`` reports it.
+    ``place_captions``: Reference / Value texts move to free places (``captions``).
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
