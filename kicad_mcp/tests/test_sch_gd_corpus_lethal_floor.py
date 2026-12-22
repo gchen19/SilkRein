@@ -792,6 +792,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "mosfet_high_side_switch": (0, 0),
     "mosfet_low_side_switch": (0, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
+    "ne555_astable": (1, 4),   # #336: new fixture
     "opamp_buffer": (0, 0),  # SR-2382: (4, 1) -> (4, 0), supply flags turned sideways
     # SR-2382: (5, 5) -> (5, 4), supply flags turned sideways. SR-2426: (5, 4) -> (5, 3),
     # L3 no longer stacks a second V- label on the port label at the pin tip.
