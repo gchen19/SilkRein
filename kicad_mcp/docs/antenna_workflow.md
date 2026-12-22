@@ -126,6 +126,14 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      **`AE1`** (SR-2195) and the whole result beside it as
      `<out_pcb stem>.ifa_result.json`; `keep_sim_dirs="best"` (default) keeps
      one solve's 100–200 MB of nf2ff and drops the rest (SR-2199).
+   - A second call with the same `out_pcb` replaces the board whether or not it
+     is better. The board that was there is first copied, with its project
+     files, `.ifa_result.json`, `.antenna_verdict.json` and
+     `.antenna_zin.json`, to `<stem>.replaced-<n>.*` beside it (#514), and
+     `replaced_board.path` names it. Earlier copies are never overwritten.
+     Compare `coverage` with the kept record; if the earlier board was better,
+     copy its files back over `<stem>.*` — no solve. Only the board set is
+     kept: solve directories follow `sim_dir` and `keep_sim_dirs`.
    - **The result you get back is the compact view (SR-2442)** — `full_record`
      (its first key) names the whole record on disk. It keeps what the next
      call is made on: `board.port`, `best_pick`, `coverage`, `match`,

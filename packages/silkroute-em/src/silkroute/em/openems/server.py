@@ -1257,6 +1257,8 @@ def openems_synthesize_ifa(
     ``copperpour not_allowed`` keepout (SR-662), the radiator as footprint
     ``AE1`` carrying its port (SR-2195, SR-2442), and the whole record beside it
     as ``<stem>.ifa_result.json`` (``full_record``; else under ``sim_dir``).
+    A board already at ``out_pcb`` is kept with its sidecars as
+    ``<stem>.replaced-<n>.*`` (``replaced_board``): copy it back, don't re-solve.
     The result is the compact view (``board.port``, ``best_pick``,
     ``coverage``, ``match``, ``best.control.checks``, ``lumped_match``,
     ``solver_time``, ``steps``); sweeps, pattern cuts and step ledgers are
@@ -1272,6 +1274,7 @@ def openems_synthesize_ifa(
     ``stop_reason``. Polish is the way past it.
     """
     from .ifa_geometry import SIM_DIR_POLICIES, board_edge_clearance_mm, prune_sim_dirs
+    from .ifa_keep import keep_replaced_board
     from .ifa_lumped_match import emit_caution, emit_refusal
     from .ifa_result_view import DETAIL_LEVELS, finish_ifa_result
     if keep_sim_dirs not in SIM_DIR_POLICIES:
@@ -1358,9 +1361,18 @@ def openems_synthesize_ifa(
         elif caution := emit_caution(lm):              # #114: emitted, but thin
             t.setdefault("warnings", []).append(caution)
         try:
-            t["board"] = emit_ifa_board(t, out_pcb, lumped_match=lm)
-        except (ValueError, OSError) as exc:
-            t["board"] = {"error": str(exc)}
+            # #514: the board already there is kept under a numbered name first.
+            if kept := keep_replaced_board(out_pcb):
+                t["replaced_board"] = kept
+        except OSError as exc:      # not kept, so neither it nor its record is replaced
+            t["board"] = {"error": f"the board already at out_pcb could not be kept "
+                                   f"({exc}), so the new one was not written"}
+            out_pcb = None
+        else:
+            try:
+                t["board"] = emit_ifa_board(t, out_pcb, lumped_match=lm)
+            except (ValueError, OSError) as exc:
+                t["board"] = {"error": str(exc)}
     # SR-2199: prune first so the sidecar records the directories that remain.
     t["sim_dirs"] = prune_sim_dirs(t, keep_sim_dirs)
     # SR-2366: the cost in one field, and each row marked kept / pruned.
