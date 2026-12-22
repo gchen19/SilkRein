@@ -55,6 +55,7 @@
 "mosfet_gate_drive": "267ce2b4543b0a2d6172dc04d4427a79cda371b267b21629c8c35bf17adaa8c1",
 "mosfet_high_side_switch": "ed93f193a2dcf93df0ccc4efc6d93d04912721abf869fa3ac0801d2f26ad9656",
 "mosfet_low_side_switch": "69d46d2105094894cd0a0207f74c61429c7fc7718c7248139d68da994b5dd8c1",
+"ne555_astable": "c0b8c054f5508b5f8f690caf5bca6dfb28875f6e1959b794396ea6ffed35680c",
 "opamp_buffer": "c4b758ba359d7bbc2b64d0528d4c11a2fca1cc9935a7d56b3d9b77c7ac8e7719",
 "opamp_difference": "204505b328578971d464bce501b2e8057f1e4fe5233215820f7026284f141bbe",
 "opamp_differentiator": "7606eb0c4ddbd37aa22f42dbb1f5a2989eb17d31dedc635ffbba28ccd94052fd",

@@ -1,7 +1,7 @@
 """``_generate_switcher_keepout_zones`` returns what it returned before #327.
 
 The byte corpus (``switcher_keepout_corpus_327``) is the gate for the stage
-extraction: 109 specs, 84 direct calls each, the full return value hashed per
+extraction: 110 specs, 84 direct calls each, the full return value hashed per
 spec. Measured on the function before its first edit, the corpus executes 211
 of its 219 statements and kills 18 of 21 hand-made mutants (a constant nudged,
 a sign flipped, a guard dropped). The eight statements and the two live
@@ -36,8 +36,8 @@ def test_the_corpus_is_not_a_pile_of_empty_answers(cases):
     """A corpus of ``([], [])`` would pin nothing: every spec makes a zone under
     some variant, most calls make one, and no call is a pinned exception."""
     flat = [case for by_case in cases.values() for case in by_case.values()]
-    assert len(cases) == 109
-    assert len(flat) == 109 * len(corpus.POSES) * len(corpus.VARIANTS) == 9156
+    assert len(cases) == 110
+    assert len(flat) == 110 * len(corpus.POSES) * len(corpus.VARIANTS) == 9240
     assert not [c for c in flat if "raised" in c]
     assert all(any(c["zones"] for c in by_case.values()) for by_case in cases.values())
     assert sum(bool(c["zones"]) for c in flat) > len(flat) // 2
