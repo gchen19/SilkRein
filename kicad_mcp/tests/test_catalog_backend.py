@@ -64,7 +64,7 @@ def _clean_registry():
 
 def test_unconfigured_is_unavailable():
     ok, why = CatalogFileBackend(None).available()
-    assert not ok and "SILKROUTE_CATALOG_FILE" in why
+    assert not ok and "SILKREIN_CATALOG_FILE" in why
 
 
 def test_missing_file_is_unavailable(tmp_path):

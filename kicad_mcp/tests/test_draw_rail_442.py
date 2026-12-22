@@ -12,7 +12,7 @@ import copy
 import shutil
 
 import pytest
-from silkroute.schematic.authoring.sch_gd.layer2_templates import user_rail
+from silkrein.schematic.authoring.sch_gd.layer2_templates import user_rail
 
 from kicad_mcp.authoring.sch_gd.diagnostics import Diagnostics
 from kicad_mcp.authoring.sch_gd.glue import _run_once

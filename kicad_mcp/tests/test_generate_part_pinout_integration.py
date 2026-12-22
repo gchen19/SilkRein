@@ -160,7 +160,7 @@ def _patch_extract_footprint(extraction: FootprintExtraction, *,
     # generate_part directly fails because the attribute doesn't exist
     # until the lazy import runs.
     return patch(
-        "silkroute.parts.extraction.extract_footprint_dims",
+        "silkrein.parts.extraction.extract_footprint_dims",
         return_value=ExtractionResult(
             ok=True, pdf_path="fake.pdf", extraction=extraction,
             input_tokens=input_tokens, output_tokens=output_tokens,
@@ -381,7 +381,7 @@ def test_checkpoint_replay_skips_pinout_pass(tmp_path: Path):
     assert result.source != "checkpoint"  # first call was an extraction
 
     # Second call: should be a tier-1 hit. Mocks asserted via call counts.
-    with patch("silkroute.parts.extraction.extract_footprint_dims") as mock_fp, \
+    with patch("silkrein.parts.extraction.extract_footprint_dims") as mock_fp, \
          patch("kicad_mcp.extraction.pinout_extractor.extract_pinout_table") \
               as mock_pn:
         result2 = generate_part(

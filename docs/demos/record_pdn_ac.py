@@ -32,7 +32,7 @@ ATTEMPTS = [
 async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "renders").mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     async with Recorder(OUT, work) as r:
         for label, caps in ATTEMPTS:
             proj = work / label

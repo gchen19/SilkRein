@@ -7,7 +7,7 @@ names the class reads. All offline.
 """
 from __future__ import annotations
 
-from silkroute.parts.footprints.triage_vocabulary import (
+from silkrein.parts.footprints.triage_vocabulary import (
     class_vocabulary,
     unrecognised_parameters,
 )
@@ -128,7 +128,7 @@ def test_tool_docstring_within_budget_counted_raw():
     import ast
     import importlib.util
     from pathlib import Path
-    path = importlib.util.find_spec("silkroute.server.tools.parts").origin
+    path = importlib.util.find_spec("silkrein.server.tools.parts").origin
     tree = ast.parse(Path(path).read_text(encoding="utf-8"))
     raw = next(ast.get_docstring(n, clean=False) for n in ast.walk(tree)
                if isinstance(n, ast.FunctionDef) and n.name == "triage_parts")

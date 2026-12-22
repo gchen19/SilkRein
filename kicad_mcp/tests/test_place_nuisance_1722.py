@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.authoring.authoring.board_verdict_first import _with_placer_overrides  # SR-3447: moved
+from silkrein.authoring.authoring.board_verdict_first import _with_placer_overrides  # SR-3447: moved
 
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig
 from kicad_mcp.authoring.recipes import place_best, place_nuisance

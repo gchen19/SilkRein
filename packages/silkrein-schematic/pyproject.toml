@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkrein-schematic"
+# Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
+# packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
+version = "0.1.0"
+description = "SilkRein L2 — the schematic engine: sch, sch_gd and the trace solver."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "silkrein-core ~= 0.1.0",
+    "silkrein-parts ~= 0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.uv.sources]
+silkrein-core = { workspace = true }
+silkrein-parts = { workspace = true }

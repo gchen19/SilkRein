@@ -28,7 +28,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb import sheet_name_follow as snf
+from silkrein.layout.authoring.pcb import sheet_name_follow as snf
 
 from kicad_mcp.authoring.pcb import auto_net_follow as anf
 
@@ -257,7 +257,7 @@ def test_a_reader_with_no_build_result_finds_the_sheet_path_form_on_the_board():
     The sheet-path form is found that way; an authored net left under an AUTO-name is
     not (off the board alone it reads as a rename, which SR-3170 never follows) and
     needs the build result's list."""
-    from silkroute.layout.authoring.pcb import board_net_names as bnn
+    from silkrein.layout.authoring.pcb import board_net_names as bnn
     spec = {"nets": [
         {"name": "LED_A", "nodes": [["R1", "2"], ["D1", "2"]]},
         {"name": "RESET", "nodes": [["U2", "1"], ["SW1", "1"]]},

@@ -15,7 +15,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd.trunk_destrike import _convert
+from silkrein.schematic.authoring.sch_gd.trunk_destrike import _convert
 
 from kicad_mcp.authoring.project_builder import build_project
 from kicad_mcp.authoring.sch_gd import glue

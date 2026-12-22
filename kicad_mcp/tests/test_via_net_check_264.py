@@ -12,10 +12,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core import via_net_check
-from silkroute.core.cli import CliResult
-from silkroute.core.sexpr import insert_before_final_paren
-from silkroute.core.via_net_check import attach, check_via_nets
+from silkrein.core import via_net_check
+from silkrein.core.cli import CliResult
+from silkrein.core.sexpr import insert_before_final_paren
+from silkrein.core.via_net_check import attach, check_via_nets
 
 from kicad_mcp.authoring.return_path import add_return_path_vias
 from tests.test_return_path_sites_243 import _blocked_plus_x, _board, _seg, _via, _zone
@@ -100,8 +100,8 @@ def test_a_via_kicad_leaves_alone_is_ok(tmp_path, items, pours):
 def test_a_one_line_zone_does_not_hide_the_item_after_it(tmp_path):
     """``without_zones`` took the ``)`` line that closes the NEXT item for the zone's
     own, so a via written after a one-line zone was in no short check at all."""
-    from silkroute.core.drc_track_shorts import find_track_shorts, without_zones
-    from silkroute.layout.authoring.pcb_writer import _emit_via
+    from silkrein.core.drc_track_shorts import find_track_shorts, without_zones
+    from silkrein.layout.authoring.pcb_writer import _emit_via
 
     pcb = _board(tmp_path / "b.kicad_pcb", [_seg((5, 10), (20, 10), "F.Cu", 3)])
     pcb.write_text(insert_before_final_paren(pcb.read_text(), [_emit_via(2, 10, 10)]))

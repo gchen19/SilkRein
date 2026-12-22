@@ -20,8 +20,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring.pcb.custom_pad import KEY
-from silkroute.parts.authoring.pcb.pad_offsets import local_shape_offset
+from silkrein.parts.authoring.pcb.custom_pad import KEY
+from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_pcb

@@ -24,7 +24,7 @@ def _no_live_board(monkeypatch):
     """A mutation that passes the constraint gate must stop at "no board", never
     reach a KiCad that happens to be open: these tests used to move, rotate or
     re-layer J1 on whatever board the PCB Editor held (#421)."""
-    from silkroute.core import ipc as core_ipc
+    from silkrein.core import ipc as core_ipc
     monkeypatch.setattr(core_ipc, "_get_board_for_mutation", lambda batched: (
         None, {"ok": False, "reason": "no board in this test"}))
 

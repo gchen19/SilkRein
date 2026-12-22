@@ -4,22 +4,22 @@
 Until SR-3084 every product module was under ``kicad_mcp/kicad_mcp/``, and every
 gate that reads source (the size, lint and layer ratchets, the affected-test
 selector, the facade check, the source-scanning tests) said so in its own
-constant. The split moves code into ``packages/silkroute-<name>/src/silkroute/
-<name>/``, imported as ``silkroute.<name>``. A gate that kept its constant would
+constant. The split moves code into ``packages/silkrein-<name>/src/silkrein/
+<name>/``, imported as ``silkrein.<name>``. A gate that kept its constant would
 stop reading a moved file and still pass, so each one asks this module instead.
 
 A *root* is an importable directory and the dotted name it is imported as:
 
 * ``kicad_mcp/kicad_mcp``                   -> ``kicad_mcp``
-* ``packages/silkroute-core/src/silkroute/core`` -> ``silkroute.core``
-* ``packages/silkroute/src/silkroute/server``    -> ``silkroute.server``
+* ``packages/silkrein-core/src/silkrein/core`` -> ``silkrein.core``
+* ``packages/silkrein/src/silkrein/server``    -> ``silkrein.server``
 
-``silkroute`` itself is a namespace package spread over the ``src`` dirs, so it
+``silkrein`` itself is a namespace package spread over the ``src`` dirs, so it
 has no file of its own. Each package root belongs to one package of the layer
-table: ``silkroute.<name>`` belongs to ``<name>``.
+table: ``silkrein.<name>`` belongs to ``<name>``.
 
 **A moved file keeps its path below the root.** ``kicad_mcp/kicad_mcp/
-authoring/board_spec_validate.py`` moves to ``…/silkroute/core/authoring/
+authoring/board_spec_validate.py`` moves to ``…/silkrein/core/authoring/
 board_spec_validate.py``, so its relative imports still resolve and
 ``kicad_mcp.authoring.board_spec_validate`` can stay as an alias of it. That is
 what :func:`merged` relies on: one view of the tree, keyed by the path below a
@@ -39,7 +39,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 LEGACY_REL = "kicad_mcp/kicad_mcp"
 LEGACY_NAME = "kicad_mcp"
 PACKAGES_REL = "packages"
-NAMESPACE = "silkroute"
+NAMESPACE = "silkrein"
+#: Every namespace a tree may use. The ratchets measure the merge base too, and one
+#: from before the rename has its code under the old name: a gate that skipped it
+#: would read an empty base and call every moved file new.
+NAMESPACES = (NAMESPACE, "silkroute")  # legacy-name
 
 
 @dataclass(frozen=True)
@@ -57,15 +61,15 @@ def roots(repo: Path | str | None = None) -> list[Root]:
     out = [Root((repo / LEGACY_REL).resolve(), LEGACY_NAME, None)]
     pkgs = repo / PACKAGES_REL
     if pkgs.is_dir():
-        for src in sorted(pkgs.glob(f"*/src/{NAMESPACE}")):
+        for src in sorted(p for ns in NAMESPACES for p in pkgs.glob(f"*/src/{ns}")):
             for sub in sorted(p for p in src.iterdir() if p.is_dir()
                               and (p / "__init__.py").is_file()):
-                out.append(Root(sub.resolve(), f"{NAMESPACE}.{sub.name}", sub.name))
+                out.append(Root(sub.resolve(), f"{src.name}.{sub.name}", sub.name))
     return out
 
 
 def package_roots(repo: Path | str | None = None) -> list[Root]:
-    """The ``silkroute.*`` roots only."""
+    """The ``silkrein.*`` roots only."""
     return [r for r in roots(repo) if r.package is not None]
 
 
@@ -85,8 +89,8 @@ def iter_py(repo: Path | str | None = None) -> Iterator[tuple[Root, Path]]:
 
 
 # The first line of the alias a move leaves at a legacy path, naming the
-# module that now holds the code: ``# silkroute: alias of silkroute.core.sexpr``.
-ALIAS_MARKER = "# silkroute: alias of "
+# module that now holds the code: ``# silkrein: alias of silkrein.core.sexpr``.
+ALIAS_MARKER = "# silkrein: alias of "
 
 
 def alias_target(path: Path) -> str | None:
@@ -113,7 +117,7 @@ def merged(repo: Path | str | None = None, sub: str = "", *,
     The moved file takes its key, since it kept its path below its root, so a
     ledger keyed on legacy paths keeps its keys. A package file whose path a
     real legacy file still holds (a package's own ``__init__.py``, a directory
-    ``__init__`` both trees need) is keyed ``silkroute.<pkg>/<path>`` instead.
+    ``__init__`` both trees need) is keyed ``silkrein.<pkg>/<path>`` instead.
     ``__pycache__`` is skipped and nothing else, so it reads what ``rglob``
     read before SR-3087.
     """
@@ -145,7 +149,7 @@ def module_name(root: Root, path: Path) -> str:
 
 def key(root: Root, path: Path) -> str:
     """A stable, readable key for a file: path relative to its root, with the
-    root's name in front for a package root (``silkroute.core/sexpr.py``) and
+    root's name in front for a package root (``silkrein.core/sexpr.py``) and
     bare for the legacy package (``sexpr.py``), so ledgers keyed on legacy
     paths keep their keys."""
     rel = Path(path).resolve().relative_to(root.path).as_posix()
@@ -176,10 +180,10 @@ def root_of_name(rel: str) -> tuple[str, str] | None:
     """``(root import name, path within it)`` for a repo-relative product
     ``.py`` path, from the string alone (it need not exist: a path at a git ref,
     or a deleted file), or None for anything that is not product code — tests,
-    scripts, docs, the ``silkroute`` namespace dir itself.
+    scripts, docs, the ``silkrein`` namespace dir itself.
 
     ``kicad_mcp/kicad_mcp/sexpr.py``                    -> ("kicad_mcp", "sexpr.py")
-    ``packages/silkroute-core/src/silkroute/core/x.py`` -> ("silkroute.core", "x.py")
+    ``packages/silkrein-core/src/silkrein/core/x.py`` -> ("silkrein.core", "x.py")
     """
     parts = rel.replace("\\", "/").split("/")
     if not rel.endswith(".py") or "tests" in parts or "__pycache__" in parts:
@@ -187,10 +191,10 @@ def root_of_name(rel: str) -> tuple[str, str] | None:
     legacy = LEGACY_REL.split("/")
     if parts[:len(legacy)] == legacy and len(parts) > len(legacy):
         return LEGACY_NAME, "/".join(parts[len(legacy):])
-    # packages/<dist>/src/silkroute/<sub>/<file…>
+    # packages/<dist>/src/silkrein/<sub>/<file…>
     if (len(parts) >= 6 and parts[0] == PACKAGES_REL and parts[2] == "src"
-            and parts[3] == NAMESPACE):
-        return f"{NAMESPACE}.{parts[4]}", "/".join(parts[5:])
+            and parts[3] in NAMESPACES):
+        return f"{parts[3]}.{parts[4]}", "/".join(parts[5:])
     return None
 
 
@@ -202,12 +206,12 @@ def legacy_path(rel: str) -> str:
     paths (a selector core, a guard's "this PR touches the board" prefixes)
     still matches it after the move once the changed path goes through here.
     Unlike :func:`root_of_name` it maps any file, data included:
-    ``packages/silkroute-authoring/src/silkroute/authoring/authoring/recipes/x.json``
+    ``packages/silkrein-authoring/src/silkrein/authoring/authoring/recipes/x.json``
     -> ``kicad_mcp/kicad_mcp/authoring/recipes/x.json``.
     """
     parts = rel.replace("\\", "/").split("/")
     if (len(parts) >= 6 and parts[0] == PACKAGES_REL and parts[2] == "src"
-            and parts[3] == NAMESPACE):
+            and parts[3] in NAMESPACES):
         return "/".join([LEGACY_REL, *parts[5:]])
     return rel
 

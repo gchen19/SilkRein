@@ -5,7 +5,7 @@ kicad-cli 10.0.0 lists some violations more than once, and ``--all-track-errors`
 The one parse of a DRC report (``cli._load_drc_report``, behind ``_drc_raw`` and
 ``_refill_zones_raw``) collapses them, rewrites the file to match, and records
 what it dropped on ``res.duplicate_violations`` and on the kept entry
-(``silkroute_duplicates``) — collapsed, never hidden.
+(``silkrein_duplicates``) — collapsed, never hidden.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.core import cli as cli_mod
-from silkroute.core.drc_duplicates import MARK, collapse_duplicates
+from silkrein.core import cli as cli_mod
+from silkrein.core.drc_duplicates import MARK, collapse_duplicates
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 

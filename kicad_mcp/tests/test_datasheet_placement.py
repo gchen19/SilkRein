@@ -56,8 +56,8 @@ def _grade(recipe):
     # intent_ref + intent_gap_mm (which override placement), so strip them to build
     # the pure datasheet_ref board.
     import json as _json
-    rec = _json.loads((Path(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                                    "silkroute/layout/authoring/recipes")
+    rec = _json.loads((Path(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                                    "silkrein/layout/authoring/recipes")
                        / "library" / f"{recipe}.json").read_text())
     for k in ("intent_ref", "gold_ref", "intent_gap_mm"):
         rec.pop(k, None)

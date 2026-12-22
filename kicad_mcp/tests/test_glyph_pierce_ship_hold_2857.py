@@ -70,7 +70,7 @@ def test_without_the_shipped_hold_the_crossing_ships(monkeypatch):
     pre_3138_pose(monkeypatch)       # the sheet SR-2857 was reported on (see the helper)
     monkeypatch.setattr(pgr, "_SHIP_KINDS", ())
     # SR-3292: the trunk pass converts the crossing wire's net, so hold it off too.
-    from silkroute.schematic.authoring.sch_gd import trunk_destrike
+    from silkrein.schematic.authoring.sch_gd import trunk_destrike
     monkeypatch.setattr(trunk_destrike, "DESTRIKE_TRUNKS", False)
     spec = golden.load_spec(FIXTURE)
     # A build of its own: ``emit_fixed`` would hand back the memoised held one.

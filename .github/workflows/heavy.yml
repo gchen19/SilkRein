@@ -45,7 +45,7 @@ concurrency:
 env:
   PYTHON_VERSION: "3.12"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
-  SILKROUTE_NO_NICE: "1"
+  SILKREIN_NO_NICE: "1"
 
 jobs:
   plan:

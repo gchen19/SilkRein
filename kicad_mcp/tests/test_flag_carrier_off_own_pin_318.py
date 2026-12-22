@@ -113,7 +113,7 @@ def test_a_sideways_rail_glyph_on_a_float_tie_is_not_reported(tmp_path):
 
 
 def test_the_tie_tolerance_is_what_clears_it(tmp_path, monkeypatch):
-    import silkroute.schematic.authoring.sch.glyph_into_own_pin as gip
+    import silkrein.schematic.authoring.sch.glyph_into_own_pin as gip
     monkeypatch.setattr(gip, "_TIE_TOL_MM", 0.0)
     assert len(gip.detect_glyphs_into_own_pin(
         build_pool_from_sch(_sideways_sheet(tmp_path, 0)))) == 1

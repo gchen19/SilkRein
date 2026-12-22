@@ -1,6 +1,6 @@
 """SR-2309 — the fab export's plot-time zone refill is measured against the stored fill.
 
-``--check-zones`` stays the default (SilkRoute-emitted boards have unfilled zones;
+``--check-zones`` stays the default (SilkRein-emitted boards have unfilled zones;
 rerouted ones can carry stale fills), but ``export_fab_package`` now plots the stored
 fill too, reports the per-layer difference as ``zone_refill``, warns when a STORED pour
 was changed, and ships the stored fill unchanged under ``refill_zones=False``.

@@ -414,7 +414,7 @@ def test_kicad_drc_sees_the_squared_ends_connected(name, tmp_path: Path):
 # --- the openEMS rig draws that copper ------------------------------------------
 
 def test_snap_to_edges_takes_the_edge_already_drawn():
-    from silkroute.em.openems.export_geometry import _snap_to_edges
+    from silkrein.em.openems.export_geometry import _snap_to_edges
 
     # a track's corner, one ulp off the decimal the file gives the same edge
     track_corner = math.nextafter(13.9555, math.inf)
@@ -441,7 +441,7 @@ def test_the_rig_has_one_edge_where_a_track_meets_its_end_rectangle(
     lost the tie (SR-3335: 1.5 % on this bandpass's solved centre). The exporter
     draws a board-level copper polygon ON an edge already drawn, so the model
     has ONE coordinate for each such edge — and without that it has two."""
-    from silkroute.em.openems import export_stages
+    from silkrein.em.openems import export_stages
 
     from kicad_mcp.openems.export import export_to_csxcad
 

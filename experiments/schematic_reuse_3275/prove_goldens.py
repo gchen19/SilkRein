@@ -35,9 +35,9 @@ TIMEOUT_S = int(os.environ.get("SR3275_TIMEOUT_S", "2400"))
 def one(name: str) -> dict:
     import kicad_mcp  # noqa: F401 — puts the packages on the path
     from kicad_mcp.authoring.sch.entry import build_sch
-    from silkroute.schematic.authoring.sch import sheet_reuse
-    from silkroute.schematic.authoring.sch_gd import run_stats
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch import sheet_reuse
+    from silkrein.schematic.authoring.sch_gd import run_stats
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     spec = golden.load_spec(name)
     sch = os.path.join(tempfile.mkdtemp(prefix="sr3275_"), "s.kicad_sch")
     record = sheet_reuse.record_path(sch)
@@ -82,7 +82,7 @@ def main() -> None:
         print("ROW " + json.dumps(one(a.one)))
         return
     import kicad_mcp  # noqa: F401
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     names = a.names or golden.list_fixtures()
     done = set()
     if a.out and os.path.exists(a.out):

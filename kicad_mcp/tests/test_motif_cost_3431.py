@@ -9,10 +9,10 @@ LETHAL / wire-on-pin family still judges motif wiring exactly as before.
 from __future__ import annotations
 
 import pytest
-from silkroute.schematic.authoring.sch import cross_cluster as cc
-from silkroute.schematic.authoring.sch_gd import motif_cost
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, WireSeg
-from silkroute.schematic.authoring.sch_gd.objective import wire_quality
+from silkrein.schematic.authoring.sch import cross_cluster as cc
+from silkrein.schematic.authoring.sch_gd import motif_cost
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, WireSeg
+from silkrein.schematic.authoring.sch_gd.objective import wire_quality
 
 from kicad_mcp.authoring.sch.boundary_score import ViolationKind, score_pool
 from kicad_mcp.authoring.sch.obstacle_pool import (
@@ -135,8 +135,8 @@ def test_motif_nets_takes_owned_nets_and_placeholders_not_shared_spec_nets():
 def test_the_pipeline_marks_the_crystal_wiring():
     """End to end on the corpus crystal fixture: the oscillator's runs are motif
     nets on the built geometry, the routed VCC rail is not."""
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
-    from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.schematic.authoring.sch_gd.verification.golden import load_spec
     res = _run_once(load_spec("crystal_load_caps"))
     nets = {w.net for w in res.geometry.wires}
     assert "XTAL:U1" in res.geometry.motif_nets

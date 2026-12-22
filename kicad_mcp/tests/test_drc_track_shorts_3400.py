@@ -9,7 +9,7 @@ SR-3375 covered the pairs with a copper graphic in them; these have none.
 
 Held here:
 
-* :mod:`silkroute.core.drc_track_shorts` finds every such contact from the
+* :mod:`silkrein.core.drc_track_shorts` finds every such contact from the
   file's own nets, on the top, bottom and inner layers, naming the two items,
   the nets, the layer and the place;
 * ``run_drc`` merges what KiCad did not report into its report as
@@ -29,9 +29,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.core import drc_graphic_shorts as gs
-from silkroute.core import drc_track_shorts as ts
-from silkroute.core import sexpr
+from silkrein.core import drc_graphic_shorts as gs
+from silkrein.core import drc_track_shorts as ts
+from silkrein.core import sexpr
 
 REPO = Path(__file__).resolve().parent.parent.parent
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
@@ -210,12 +210,12 @@ def test_every_silent_pair_is_reported_with_items_nets_layer_and_place(tmp_path,
     assert [i["description"] for i in v["items"]] == items
     assert v["items"][0]["uuid"] == "00000000-0000-0000-0000-000000000001"
     assert all(i["uuid"] for i in v["items"])
-    short = v["silkroute_short"]
+    short = v["silkrein_short"]
     assert short["layer"] == layer and short["nets"] == ["A", "B"]
     if at is not None:
         assert short["at"]["x"] == pytest.approx(at[0], rel=1e-12, abs=1e-12)
         assert short["at"]["y"] == pytest.approx(at[1], rel=1e-12, abs=1e-12)
-    assert v["silkroute_note"] == ts.NOTE
+    assert v["silkrein_note"] == ts.NOTE
 
 
 @pytest.mark.parametrize("gap_mm, shorts", [(0.0, 1), (-1e-6, 1), (1e-6, 0), (0.001, 0), (1.0, 0)])
@@ -252,14 +252,14 @@ def test_a_pair_that_meets_on_several_layers_is_one_short(tmp_path):
     res = _find(tmp_path, b.board([b.via(1, 10.9, 10, 0.6, 0.3),
                                    b.fp(10, 10, b.tht(2, 0, 0, 2.6, 0.8))]))
     assert len(res["violations"]) == 1
-    assert res["violations"][0]["silkroute_short"]["layer"] == "F.Cu"
+    assert res["violations"][0]["silkrein_short"]["layer"] == "F.Cu"
 
 
 def test_one_track_over_two_tracks_is_two_shorts(tmp_path):
     b = B()
     res = _find(tmp_path, b.board([b.seg(1, 5, 6, 25, 6), b.seg(2, 10, 2, 10, 10),
                                    b.seg(2, 20, 2, 20, 10)]))
-    assert [v["silkroute_short"]["at"] for v in res["violations"]] == [
+    assert [v["silkrein_short"]["at"] for v in res["violations"]] == [
         {"x": 10.0, "y": 6.0}, {"x": 20.0, "y": 6.0}]
 
 
@@ -285,7 +285,7 @@ def test_a_no_net_track_is_a_short_only_when_it_joins_two_nets(tmp_path):
     v = two["violations"][0]
     assert [i["description"] for i in v["items"]] == [
         "Track [<no net>] on F.Cu", "Track [A] on F.Cu", "Track [B] on F.Cu"]
-    assert v["silkroute_short"]["nets"] == ["A", "B"]
+    assert v["silkrein_short"]["nets"] == ["A", "B"]
 
 
 def test_net_tie_pads_tie_their_nets(tmp_path):
@@ -443,7 +443,7 @@ def test_the_tracked_boards_hold_only_the_contacts_verified_by_hand():
         routed += bool(res["tracks"] + res["vias"])
         if res["violations"]:
             found[str(pcb.relative_to(REPO))] = [
-                ([i["description"] for i in v["items"]], sorted(v["silkroute_short"]["nets"]))
+                ([i["description"] for i in v["items"]], sorted(v["silkrein_short"]["nets"]))
                 for v in res["violations"]]
     assert routed >= 100
     assert found == TRACKED_CONTACTS
@@ -516,8 +516,8 @@ def test_run_drc_reports_the_short_kicad_misses(tmp_path, name, refill):
     errors = _errors(res.report)
     assert [v["type"] for v in errors] == ["shorting_items"]
     assert [i["description"] for i in errors[0]["items"]] == items
-    assert errors[0]["silkroute_note"] == ts.NOTE
-    assert errors[0]["silkroute_short"]["layer"] == layer
+    assert errors[0]["silkrein_note"] == ts.NOTE
+    assert errors[0]["silkrein_short"]["layer"] == layer
     assert res.track_shorts["shorts"] == 1 and res.track_shorts["already_reported"] == 0
     assert res.graphic_shorts["shorts"] == 0
     assert res.to_dict()["track_shorts"]["checked"] is True
@@ -537,7 +537,7 @@ def test_a_short_kicad_already_names_is_not_doubled(tmp_path, name):
     res = run_drc(_project(tmp_path, name, PAIRS[name][1]), schematic_parity=False)
     collisions = [v for v in _errors(res.report) if v["type"] in _COLLISIONS]
     assert [v["type"] for v in collisions] == ANCHORED[name]
-    assert not any("silkroute_note" in v for v in res.report["violations"])
+    assert not any("silkrein_note" in v for v in res.report["violations"])
     assert res.track_shorts["shorts"] == 0 and res.track_shorts["already_reported"] == 1
 
 
@@ -571,7 +571,7 @@ def test_the_june_bq_via_is_the_two_contacts_by_the_declared_nets(tmp_path):
     from tests.util.bq_reference_board import BOARD, with_june_via
     assert ts.find_track_shorts(BOARD)["violations"] == []
     res = ts.find_track_shorts(with_june_via(tmp_path / "bq.kicad_pcb"))
-    found = [(sorted(i["description"] for i in v["items"]), sorted(v["silkroute_short"]["nets"]))
+    found = [(sorted(i["description"] for i in v["items"]), sorted(v["silkrein_short"]["nets"]))
              for v in res["violations"]]
     assert sorted(found) == sorted((sorted(items), nets) for items, nets in JUNE_BQ_CONTACTS)
 
@@ -587,7 +587,7 @@ def test_kicad_names_both_contacts_of_the_bq_via_and_run_drc_adds_none(tmp_path)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         res = run_drc(pcb, schematic_parity=False, report_path=tmp_path / "bq.drc.json")
-    assert not any(v.get("silkroute_note") for v in res.report["violations"])
+    assert not any(v.get("silkrein_note") for v in res.report["violations"])
     shorts = [sorted(i["description"] for i in v["items"]) for v in _errors(res.report)
               if v["type"] == "shorting_items"]
     assert sorted(shorts) == sorted(sorted(c[0]) for c in JUNE_BQ_CONTACTS)
