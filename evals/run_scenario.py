@@ -13,6 +13,11 @@ and tool result), grades the result, and persists everything append-only:
         scorecard.json     # layered rubric verdicts (see grade.py)
         meta.json          # model, git revs, wall clock, cost, turn count
 
+``--model`` is required (#518): the CLI's own default moves, and a round that
+followed it changed model unnoticed. ``meta.json`` records the name asked for
+(``model``) and the one the CLI says it ran (``model_reported``), because an
+alias such as ``opus`` moves too.
+
 Usage (run with the kicad_mcp venv python — grading imports kicad_mcp):
 
     kicad_mcp/.venv/bin/python evals/run_scenario.py \
@@ -80,6 +85,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -87,7 +93,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agent_session import estimate_turn_cost, run_agent, turn_cost
+from agent_session import (
+    estimate_turn_cost,
+    reported_models,
+    run_agent,
+    turn_cost,
+)
 
 EVALS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = EVALS_DIR.parent
@@ -129,6 +140,25 @@ def venv_preflight(venv_py: Path | None = None) -> str | None:
     if not os.access(venv_py, os.X_OK):
         return f"MCP server interpreter is not executable: {venv_py}"
     return None
+
+
+def model_preflight(model: str | None) -> str | None:
+    """Why this run has no pinned model, or ``None`` if it has one (#518).
+
+    ``default`` is refused like an omitted name: it is the CLI's own word for
+    "whatever the account's default is today".
+    """
+    if model and model.strip() and model.strip().lower() != "default":
+        return None
+    return ("no model named. Pass --model <name>; the CLI's default changes "
+            "over time, so a run that follows it cannot be compared with "
+            "another. A full ID (claude-opus-5-5) is safer than an alias "
+            "(opus), which moves too.")
+
+
+def _dir_safe(name: str) -> str:
+    """``name`` as one path component that no glob or shell reads specially."""
+    return re.sub(r"[^A-Za-z0-9.-]+", "-", name).strip("-.") or "model"
 
 
 def _git_rev(path: Path) -> str:
@@ -748,12 +778,16 @@ def _make_live_workdir(sid: str, stamp: str) -> Path:
     return _unique_dir(live_workdir_root(), prefix=f"{sid}_{stamp}_")
 
 
-def run(scenario_path: Path, model: str | None, runs_dir: Path,
+def run(scenario_path: Path, model: str, runs_dir: Path,
         max_turns: int | None, timeout_s: int | None,
         ignore_fr_busy: bool = False, isolated_settings: bool = True,
         max_budget_usd: float | None = None) -> int:
     scenario = json.loads(scenario_path.read_text())
     sid = scenario["id"]
+
+    if (why := model_preflight(model)):
+        print(f"infra: {why}", file=sys.stderr)
+        return 2
 
     # Before anything is spent: a checkout that cannot host the MCP server
     # would grade the model for the harness's fault (SR-1105).
@@ -776,7 +810,7 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     # start-date parse is unchanged.
     run_dir = _unique_dir(
         runs_dir / sid,
-        prefix=f"{stamp}_{model or 'default'}_{_git_rev(REPO_ROOT)}_")
+        prefix=f"{stamp}_{_dir_safe(model)}_{_git_rev(REPO_ROOT)}_")
     # The agent's cwd lives OUTSIDE the repo (see live_workdir_root) and its
     # leaf is unique by construction (see _make_live_workdir). It is moved into
     # run_dir/workdir after the run so grading and the run-dir layout are
@@ -876,8 +910,7 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     if isolated_settings:
         base_cmd += ["--settings", str(_isolated_settings(run_dir, denied)),
                      "--setting-sources", "project,local"]
-    if model:
-        base_cmd += ["--model", model]
+    base_cmd += ["--model", model]
 
     print(f"[{sid}] run dir: {run_dir}", flush=True)
     if cassette_meta:
@@ -1028,6 +1061,11 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
         "num_turns": sum(nturns) if nturns else None,
     }
 
+    # #518: the whole transcript, so a turn that resumed onto another model shows.
+    model_reported = reported_models(_read_events(transcript_path, 0)[0])
+    print(f"[{sid}] model: asked for {model}, CLI reported "
+          f"{', '.join(model_reported['session']) or 'none'}", flush=True)
+
     from grade import grade_run
     scorecard = grade_run(run_dir, scenario, box_load)
     (run_dir / "scorecard.json").write_text(json.dumps(scorecard, indent=2))
@@ -1035,7 +1073,10 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
     meta = {
         "scenario": sid,
         "scenario_file": str(scenario_path),
-        "model": model or "default",
+        "model": model,
+        # #518: what the CLI said it ran. ``model`` may be an alias, and an
+        # alias moves. Empty lists mean the CLI reported nothing.
+        "model_reported": model_reported,
         "repo_rev": _git_rev(REPO_ROOT),
         # Provenance: the file the server's `kicad_mcp` package ACTUALLY
         # resolved to. `repo_rev` alone is a claim about this checkout;
@@ -1126,8 +1167,9 @@ def run(scenario_path: Path, model: str | None, runs_dir: Path,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("scenario", type=Path)
-    ap.add_argument("--model", default=None,
-                    help="model for the agent under test (default: CLI default)")
+    ap.add_argument("--model", required=True,
+                    help="model for the agent under test; required, because the "
+                         "CLI's default changes. Prefer a full ID over an alias")
     ap.add_argument("--runs-dir", type=Path, default=EVALS_DIR / "runs")
     ap.add_argument("--max-turns", type=int, default=None)
     ap.add_argument("--timeout", type=int, default=None, dest="timeout_s")

@@ -311,7 +311,8 @@ def stamp_routed_track_widths(result: Any, project_pcb: Path | str | None) -> An
             f"{_NARROW_WARNING} {len(recs)} run(s) on {nets} net(s) are narrower than "
             f"their net class (worst: {worst['net']!r}, {worst['length_mm']:g} mm at "
             f"{worst['value']:g} mm, class {worst['floor']:g} mm); see "
-            "netclass_floor_check.below_floor. KiCad's DRC does not flag them.")
+            "netclass_floor_check.below_floor. KiCad's DRC checks the board minimum, "
+            "not the class width.")
     if warnings or "warnings" in result:
         result["warnings"] = warnings
     return result

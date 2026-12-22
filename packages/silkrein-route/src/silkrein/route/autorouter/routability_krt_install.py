@@ -15,10 +15,17 @@ from typing import Optional
 _DEFAULT_KRT_DIR = Path.home() / ".local/opt/KiCadRoutingTools"
 
 
+#: What ``build_router.py`` calls the core it installs on this platform.
+_RUST_CORE_NAME = "grid_router.pyd" if os.name == "nt" else "grid_router.so"
+_RUST_CORE_GLOBS = (("grid_router*.pyd", "grid_router*.so") if os.name == "nt"
+                    else ("grid_router*.so",))
+
+
 def _has_rust_core(d: Path) -> bool:
-    """The KRT rust core (``grid_router*.so``) is built in this checkout."""
-    return bool(list(d.glob("rust_router/grid_router*.so"))
-                or list(d.glob("grid_router*.so")))
+    """The KRT rust core (``grid_router*.so``, ``.pyd`` on Windows) is built in
+    this checkout."""
+    return any(any(d.glob(f"{sub}{pat}"))
+               for sub in ("rust_router/", "") for pat in _RUST_CORE_GLOBS)
 
 
 def _inrepo_krt() -> Optional[Path]:
@@ -232,14 +239,20 @@ def krt_pin_warning(resolved: Path | None = None) -> str | None:
     )
 
 
+#: Where a checkout's venv keeps its interpreter, in the order tried.
+_VENV_PYTHONS = ((".venv/Scripts/python.exe", ".venv/bin/python") if os.name == "nt"
+                 else (".venv/bin/python",))
+
+
 def _find_krt_python(krt_dir: Optional[Path]) -> Optional[str]:
     env = os.environ.get("KICAD_ROUTING_TOOLS_PYTHON")
     if env and Path(env).exists():
         return env
     if krt_dir is not None:
-        venv_py = krt_dir / ".venv/bin/python"
-        if venv_py.exists():
-            return str(venv_py)
+        for rel in _VENV_PYTHONS:
+            venv_py = krt_dir / rel
+            if venv_py.exists():
+                return str(venv_py)
     return None
 
 

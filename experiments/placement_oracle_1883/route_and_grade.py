@@ -2,7 +2,7 @@
 
 usage: route_and_grade.py <placed_dir> <routed_dir> <name> [engine=best]
 
-One Freerouting user at a time: takes ``flock /tmp/silkrein-freerouting.lock``
+One Freerouting user at a time: takes ``flock /tmp/silkroute-freerouting.lock``
 and waits out any foreign Freerouting java before starting. The project's
 ``.kicad_pro`` / ``.kicad_dru`` are restored from the placed copy after routing
 (SR-1864: the cooperative finish rewrites them), so the DRC below grades against
@@ -27,7 +27,7 @@ os.environ["SILKREIN_FR_PASS_CAPS"] = "off"
 
 src, dst, name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 engine = sys.argv[4] if len(sys.argv) > 4 else "best"
-LOCK = "/tmp/silkrein-freerouting.lock"
+LOCK = "/tmp/silkroute-freerouting.lock"
 
 if dst.exists():
     shutil.rmtree(dst)

@@ -230,6 +230,31 @@ def test_compare_modes_pass_and_fail(expected):
     assert sum(1 for r in bad["modes"] if not r["pass"]) == 1
 
 
+def test_cavity_point_solves_a_closed_pec_box_by_default(monkeypatch):
+    """#522: ``run_cavity_point`` defaults to a closed PEC box and hands that
+    to the solver; MUR (measured diverging on every cavity gate's box) is
+    opt-in. The solver is stubbed — this pins the default, not a solve."""
+    import inspect
+
+    from silkrein.em.openems import run as run_facade
+
+    from kicad_mcp.openems.cavity import run_cavity_point
+
+    assert inspect.signature(run_cavity_point).parameters[
+        "boundary"].default == "PEC"
+    seen = {}
+
+    def fake(*a, **k):
+        seen.update(k)
+        return {"ok": False, "error": "stop here"}
+
+    monkeypatch.setattr(run_facade, "simulate_ports", fake)
+    run_cavity_point("x.kicad_pcb", port_at_mm=(1.0, 1.0))
+    assert seen["boundary"] == "PEC"
+    run_cavity_point("x.kicad_pcb", port_at_mm=(1.0, 1.0), boundary="MUR")
+    assert seen["boundary"] == "MUR"
+
+
 def test_lumped_vs_fdtd_ceiling_synthetic(expected):
     """A lumped sweep that stays flat through the first cavity mode diverges from
     an FDTD sweep that has a pole there — the ceiling lands below f10, N > 1."""

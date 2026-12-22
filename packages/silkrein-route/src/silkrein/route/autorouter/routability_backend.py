@@ -32,8 +32,10 @@ from .routability_board_rules import (
 )
 from .routability_krt_install import (
     _DEFAULT_KRT_DIR,
+    _RUST_CORE_NAME,
     _find_krt_dir,
     _find_krt_python,
+    _has_rust_core,
     _inrepo_krt,
     _krt_version,
     _resolve_script,
@@ -317,11 +319,9 @@ class KiCadRoutingToolsBackend:
         if self.script("route.py") is None:
             return (f"{self.dir}: no route.py (flat) or py_router/route.py "
                     "(newer upstream) — not a KRT checkout.")
-        rust_bin = list(self.dir.glob("rust_router/grid_router*.so")) \
-            + list(self.dir.glob("grid_router*.so"))
-        if not rust_bin:
+        if not _has_rust_core(self.dir):
             return (
-                f"KRT rust core not built ({self.dir}/rust_router/grid_router.so "
+                f"KRT rust core not built ({self.dir}/rust_router/{_RUST_CORE_NAME} "
                 "missing). Run `python build_router.py` in the checkout (downloads "
                 "a prebuilt binary; no Rust toolchain needed)."
             )

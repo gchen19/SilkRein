@@ -10,6 +10,9 @@ from typing import Optional
 
 from silkrein.core.board_load_check import with_board_load
 from silkrein.schematic import schematic_edit
+from silkrein.server.build_recording import recorded
+from silkrein.server.build_recording import report as _status_report
+from silkrein.server.design_record_hooks import indexes_build
 from silkrein.server.mcp_app import (
     _build_pcb,
     _build_project,
@@ -500,6 +503,8 @@ def mirror_symbol(
 
 
 @mcp.tool()
+@indexes_build      # #471: the records this build wrote, in the project's index
+@recorded                 # #498: what it is doing, for ``build_status``
 def build_project(
     spec: dict,
     out_dir: str,
@@ -578,14 +583,14 @@ def build_project(
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
     on_board_edited: str = "backup",
-    # #498: a client stops waiting at 120 s; an unbudgeted MCU sheet ran 979 s.
-    build_budget_seconds: float | None = 100.0,
+    # #498: no default limit; ``build_status`` says what a running build is doing.
+    build_budget_seconds: float | None = None,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
-    ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
-    files are written first, and the sheet search stops at 60 % of the budget; then
-    ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
+    A build can take many minutes; ``build_status`` says what a running one is doing. A
+    first build writes the board and project files before the sheet search. No time limit
+    unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -1110,12 +1115,42 @@ def build_project(
                 schematic=schematic,
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
-                build_budget_seconds=build_budget_seconds,   # #498: None = no budget
+                build_budget_seconds=build_budget_seconds, board_first=True,   # #498
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
             result = refusal_result(exc)
     return finish_build(result, _time.perf_counter() - _t0, _stats, _build_cost, max_rows)
+
+
+@mcp.tool()
+def build_status(out_dir: str = "", project_name: str = "") -> dict:
+    """What a running ``build_project`` is doing. Read-only; call it while the build runs.
+
+    Pass the build's ``out_dir`` (``project_name`` picks one project in it), or nothing
+    for the builds of this server. ``builds`` is newest first, running ones before ended
+    ones. Each has:
+
+    * ``state``: running | finished | refused | failed | dead. ``dead`` means the process
+      that ran it is gone: nothing more will come. ``reason`` says why one ended early.
+    * ``stage``, ``doing``, ``seconds_in_stage``, ``seconds_total``. Stages in order:
+      reading_spec, board_first, schematic, schematic_search (nearly all of a long
+      build), schematic_rescue, schematic_lanes, schematic_write, board, checks.
+    * ``sheet``: on a hierarchy, the sheet now being drawn, ``number`` of ``of``;
+      ``counts`` and ``best_so_far`` are that sheet's.
+    * ``counts``: ``{count, limit}`` of the search's work bounds. The limit is where the
+      search gives up, not how many it needs: most end far below it.
+    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects. The
+      last check, on the sheet as shipped, can still go back to an earlier pick.
+    * ``files_on_disk``: each KiCad file and whether this build wrote it.
+    * ``last_update_seconds_ago``: it reports between candidate builds, so a gap of one
+      candidate (seconds to a few minutes on a large sheet) is normal.
+    * ``client_cancelled``: the call was cancelled, but the build runs on to its end.
+
+    To wait or to stop: rising counts, or a new stage, mean it is working. A stopped
+    first build leaves the board and project files; a rebuild leaves the old bundle.
+    """
+    return _status_report(out_dir, project_name)
 
 
 def _build_cost(seconds: float, stats: dict) -> dict:

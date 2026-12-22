@@ -75,7 +75,8 @@ MIN_VERSION = (2, 4)
 #: Options that set the budget, not the route: they do not split the memo.
 _HEADER = re.compile(rb'\A\s*\(pcb\s+(?:"[^"]*"|\S+)')
 _BUDGET_KEYS = frozenset({"job_timeout_s", "self_stop", "fatal_grace_s", "pass_cap",
-                          "per_net_finish", "neck_repair", "cycle_stop"})
+                          "per_net_finish", "neck_repair", "cycle_stop",
+                          "optimizer_timeout_s"})
 
 
 def cycle_cap(passes: list[dict[str, Any]]) -> dict[str, Any] | None:

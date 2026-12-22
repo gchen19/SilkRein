@@ -36,7 +36,7 @@ import sys
 import time
 
 #: Held (``flock -x``) by the nightly-heavy ``openems-solver`` pytest step.
-SOLVER_JOB_LOCK = "/tmp/silkrein-openems-solver-job.lock"
+SOLVER_JOB_LOCK = "/tmp/silkroute-openems-solver-job.lock"
 #: Path fragment of a self-hosted runner's working tree on this box.
 RUNNER_MARK = "actions-runner"
 _PGREP_PATTERN = r"pytest.* -m openems"

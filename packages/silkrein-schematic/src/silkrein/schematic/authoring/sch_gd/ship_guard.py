@@ -34,6 +34,8 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
+from . import search_stops
+
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
 #: already weighs (SR-126 policy A).
@@ -474,9 +476,14 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
         seen.add(k)
         cands.append(t)
     cands.sort(key=lambda t: (family(t), tuple(t[3]), t[2], tuple(sorted(t[0]))))
-    for t in cands[:MAX_FALLBACK_PROBES]:
+    for i, t in enumerate(cands):
+        if search_stops.at_limit("ship_guard", i, MAX_FALLBACK_PROBES, "fallback picks checked"):
+            break
         probed = probe_rescue(spec, t[0], metered=metered)
         if probed is None:
+            search_stops.note("ship_guard", "probe_over_its_build_allowance",
+                              limit=fallback_probe_builds(spec), unit="candidate builds",
+                              detail="+".join(sorted(t[0])))
             # Its ladder outgrew the probe allowance: unmeasured, so it can
             # never be selected (see fallback_probe_builds).
             continue

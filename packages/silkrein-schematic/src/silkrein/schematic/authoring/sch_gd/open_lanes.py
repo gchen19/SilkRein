@@ -50,8 +50,13 @@ ran.
 """
 from __future__ import annotations
 
+import functools
 import os
 from dataclasses import replace
+
+from silkrein.core import build_status
+
+from . import search_stops
 
 #: A/B switch. ``False``: the selector never searches (a recorded seed still applies).
 ENABLED = True
@@ -540,11 +545,19 @@ def _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spe
                 key = encode(cand)
                 if key in seen:
                     continue
-                if (spent[0] >= MAX_TRIALS or per_net.get(net, 0) >= MAX_TRIALS_PER_NET
-                        or stop()):
+                if search_stops.at_limit("open_lanes", spent[0], MAX_TRIALS, "lane shifts tried"):
+                    break
+                if per_net.get(net, 0) >= MAX_TRIALS_PER_NET:
+                    search_stops.note("open_lanes", "trial_limit_per_net",
+                                      limit=MAX_TRIALS_PER_NET,
+                                      unit="lane shifts tried", detail=f"net {net}")
+                    break
+                if stop():
                     break
                 seen.add(key)
                 spent[0] += 1
+                build_status.doing(f"opening a lane for net {net}: shift {spent[0]} "
+                                   f"of at most {MAX_TRIALS}")
                 per_net[net] = per_net.get(net, 0) + 1
                 combo = {**plain, "open_lanes": key}
                 if key in prior:
@@ -568,6 +581,24 @@ def _next_shift(ctx, plain, cur_combo, cur_res, seed, base_area, seen, stop, spe
     return None
 
 
+#: ``_memo_key`` -> the ``search_stops`` rows of the search that answered it (#498)
+_SEARCH_STOPS: dict = {}
+
+
+def _keeping_stops(run):
+    """:func:`search`, with what it left untried kept beside its memoised answer."""
+    @functools.wraps(run)
+    def kept(spec, circuit, combo, stop=lambda: False):
+        with search_stops.collecting() as got:
+            out = run(spec, circuit, combo, stop)
+        memo = _memo_key(spec, combo)
+        if got and memo is not None:
+            _SEARCH_STOPS[memo] = list(got.values())
+        return out
+    return kept
+
+
+@_keeping_stops
 def search(spec, circuit, combo: dict, stop=lambda: False) -> dict:
     """``combo`` with lanes opened for the nets the sheet it ships left on
     labels. Returns ``combo`` itself when that sheet converted nothing or the
@@ -695,6 +726,19 @@ def untargeted(spec, combo: dict) -> frozenset | None:
     return frozenset(converted_nets((None, res))) - frozenset().union(*runs)
 
 
+def _note_not_run(spec, combo: dict, res, reason: str) -> None:
+    """#498: say so when nets stay on labels and no lane search was asked about this
+    combo. The selector's own search may have been: then nothing is missing."""
+    memo = _memo_key(spec, combo)
+    if combo.get("open_lanes") is not None or memo is None or memo in _AFTER_RESCUE:
+        return
+    nets = sorted(converted_nets((None, res)))
+    if nets:
+        search_stops.note("open_lanes", reason, count=0, unit="lane shifts tried",
+                          detail="not run for the shipped combo; nets left on labels: "
+                                 + ", ".join(nets))
+
+
 def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = None,
                  metered: bool = False):
     """``(combo, build)`` after the SR-102 legibility ladder has had its say.
@@ -714,6 +758,7 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     def stop():                                  # #498: between builds, never inside one
         return build_deadline.stop("open_lanes")
     if context or metered or stop():
+        _note_not_run(spec, combo, res, "build_context" if context else "search_ended_early")
         return combo, res
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
@@ -726,6 +771,8 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
             out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
             if not build_deadline.cut_short():   # #498: a cut-short search is not kept
                 _remember(spec, combo, out)
+        else:
+            search_stops.replay(_SEARCH_STOPS.get(memo, ()))
     elif TARGET_LADDER_NETS and untargeted(spec, combo):
         # SR-3383 item 4: a rung the ladder added after the selector's search
         # converts a net that search never targeted; search again from here so

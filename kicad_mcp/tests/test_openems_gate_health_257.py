@@ -295,6 +295,9 @@ EXEMPT = {
         "a bespoke probe rig (tests/_eps_eff_thick_copper_rig.py) with no "
         "engine log or port spectrum; it grades its own decay first "
         "(tail_over_peak < 1e-4, i.e. 40 dB down) before reading eps_eff",
+    "test_evals_inprocess_solve_516.py::test_a_real_solve_is_seen_only_while_the_engine_runs":
+        "reads the process table, not the result: the solve only has to run "
+        "long enough to be seen, and its box is a cavity that never decays",
 }
 
 

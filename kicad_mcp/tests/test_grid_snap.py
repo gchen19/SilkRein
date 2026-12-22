@@ -13,7 +13,8 @@ pin). These tests lock that in:
   * snapping is lex-invariant — the boundary score is identical with and without
     it, so the regression floor and lever-selector picks are unperturbed.
 
-The scoring tests reuse one ``run_on_spec`` build per fixture (module-scoped).
+The scoring tests reuse one ``run_on_spec`` build per fixture (module-scoped, built
+when a test asks for it).
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ from kicad_mcp.authoring.sch_gd.serialize import (
     serialize,
 )
 from kicad_mcp.authoring.sch.boundary_score import score_schematic
+from tests._lazy_cases import LazyCases
 
 _FX = Path(__file__).parent / "datasets" / "hand_authored_references"
 _FIXTURES = [
@@ -57,24 +59,24 @@ def _emitted_wire_ends(text: str):
 
 @pytest.fixture(scope="module")
 def builds():
-    out = {}
-    for name in _FIXTURES:
-        fx = _FX / name / "spec.json"
-        if not fx.exists():
-            continue
-        spec = json.loads(fx.read_text())
-        res = run_on_spec(spec)
-        kw = dict(driven_power_nets=res.driven_power_nets)
-        out[name] = {
+    def build(name: str) -> dict:
+        res = run_on_spec(json.loads((_FX / name / "spec.json").read_text()))
+        kw = {"driven_power_nets": res.driven_power_nets}
+        return {
             "res": res,
             "raw": serialize(res.geometry, res.parts, res.catalog,
                              center_on_page=False, snap_wires=False, **kw),
             "snap": serialize(res.geometry, res.parts, res.catalog,
                               center_on_page=False, snap_wires=True, **kw),
         }
-    if not out:
-        pytest.skip("corpus not available")
-    return out
+    return LazyCases([n for n in _FIXTURES if (_FX / n / "spec.json").exists()], build)
+
+
+def _free_offgrid(build: dict, text: str) -> list[tuple[float, float]]:
+    """Wire endpoints in ``text`` that are neither on the grid nor on a pin tip."""
+    pin_tips = _pin_tip_set(build["res"].parts, build["res"].catalog)
+    return [end for end in _emitted_wire_ends(text)
+            if not _on_grid(end) and (round(end[0], 3), round(end[1], 3)) not in pin_tips]
 
 
 def _lex(text: str):
@@ -93,39 +95,20 @@ def test_emitted_wires_on_grid_or_pin(builds, name):
     if name not in builds:
         pytest.skip("corpus not available")
     b = builds[name]
-    pin_tips = _pin_tip_set(b["res"].parts, b["res"].catalog)
-    bad = []
-    for end in _emitted_wire_ends(b["snap"]):
-        if _on_grid(end):
-            continue
-        if (round(end[0], 3), round(end[1], 3)) in pin_tips:
-            continue
-        bad.append(tuple(round(c, 4) for c in end))
+    bad = [tuple(round(c, 4) for c in end) for end in _free_offgrid(b, b["snap"])]
     assert not bad, f"{name}: off-grid free-corner wire endpoints survived: {bad}"
 
 
-def test_snapping_is_non_vacuous_and_complete(builds):
-    """Across the corpus the RAW emit really leaks off-grid free corners (so the
-    pass is doing work), and the snapped emit clears every one of them."""
-    raw_off = 0
-    snap_off = 0
-    for name, b in builds.items():
-        pin_tips = _pin_tip_set(b["res"].parts, b["res"].catalog)
-
-        def free_offgrid(text):
-            n = 0
-            for end in _emitted_wire_ends(text):
-                if _on_grid(end):
-                    continue
-                if (round(end[0], 3), round(end[1], 3)) in pin_tips:
-                    continue
-                n += 1
-            return n
-
-        raw_off += free_offgrid(b["raw"])
-        snap_off += free_offgrid(b["snap"])
-    assert raw_off > 0, "expected the raw emit to leak off-grid corners (else vacuous)"
-    assert snap_off == 0, f"snapping left {snap_off} off-grid free corners"
+def test_snapping_is_non_vacuous(builds):
+    """The RAW emit of some fixture really leaks off-grid free corners, so the pass
+    is doing work. That the snapped emit clears every one of them, on every
+    fixture, is ``test_emitted_wires_on_grid_or_pin``. Stops at the first leak,
+    and starts with a cheap fixture that has one."""
+    if not builds:
+        pytest.skip("corpus not available")
+    order = sorted(builds, key=lambda name: name != "opamp_inverter")
+    assert any(_free_offgrid(builds[name], builds[name]["raw"]) for name in order), \
+        "expected the raw emit to leak off-grid corners (else vacuous)"
 
 
 @pytest.mark.parametrize("name", _FIXTURES)

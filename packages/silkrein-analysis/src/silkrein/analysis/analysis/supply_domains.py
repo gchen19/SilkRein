@@ -23,6 +23,9 @@ steps, each named in ``basis``:
 
 A two-supply translator (``VCCA`` + ``VCCB``) is resolved per pin: a pin
 named ``A<n>`` swings to ``VCCA``, ``B<n>`` to ``VCCB``.
+
+A datasheet table that names a pin's supply overrides all of this for that pin:
+:mod:`.datasheet_domains`.
 """
 from __future__ import annotations
 
@@ -49,8 +52,20 @@ def _is_powered_part(ref: str) -> bool:
     return not (ref[0] in ("R", "C", "L") or ref.startswith(("FB", "J")))
 
 
+def _bare_pin_name(name: str, pad: str) -> str:
+    """``('VCCA_1', '1') -> 'VCCA'``: kicad-cli's netlist appends a pin's pad number to
+    a name the symbol uses more than once. Stripped only when the suffix IS this pad
+    (the rule of ``checks._strip_pad_suffix``), so a pin named ``A1_2`` on pad 2 is
+    ``A1`` and a pin genuinely named ``IO0_27`` on another pad keeps its name."""
+    suffix = f"_{pad}"
+    if pad and name.endswith(suffix) and len(name) > len(suffix):
+        return name[: -len(suffix)]
+    return name
+
+
 def _pin_names(graph: NetGraph) -> dict[tuple[str, str], str]:
-    return {(n["ref"], str(n["pin"])): (n.get("pinfunction") or "").upper()
+    return {(n["ref"], str(n["pin"])):
+            _bare_pin_name((n.get("pinfunction") or "").upper(), str(n["pin"]))
             for nodes in graph.nets.values() for n in nodes}
 
 

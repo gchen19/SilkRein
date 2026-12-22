@@ -73,6 +73,7 @@ def _translate_geometry(geometry: Geometry, parts: dict, dx: float, dy: float):
     # (the part moves with them), so carry them verbatim.
     g.annotation_hints = dict(getattr(geometry, "annotation_hints", {}) or {})
     g.reserved_rooms = tuple(getattr(geometry, "reserved_rooms", ()) or ())
+    g.framed_rooms = tuple(getattr(geometry, "framed_rooms", ()) or ())
     g.motif_nets = frozenset(getattr(geometry, "motif_nets", ()) or ())   # SR-3431
     # SR-192 S0: lever-carried flag survives the page-centering copy.
     g.own_stub_pierce_guard = bool(getattr(geometry, "own_stub_pierce_guard", False))
@@ -450,6 +451,10 @@ def _expanded_subsystem_boxes(parts, catalog, geometry, *,
             continue
     _enclose_bodies_the_border_cuts(boxes, parts, catalog, _union_into)
     if lift_strips:
+        for ref, b in getattr(geometry, "framed_rooms", ()) or ():      # #557
+            if ref in parts and sub_of.get(ref) in boxes:
+                x, y = parts[ref].at_mm
+                _union_into(sub_of[ref], (b[0] + x, b[1] + y, b[2] + x, b[3] + y))
         _lift_title_strips_clear_of_bodies(boxes, parts, catalog, _union_into)
         _lift_title_strips_clear_of_wires(boxes, geometry, _union_into)
         _enclose_bodies_the_border_cuts(boxes, parts, catalog, _union_into)

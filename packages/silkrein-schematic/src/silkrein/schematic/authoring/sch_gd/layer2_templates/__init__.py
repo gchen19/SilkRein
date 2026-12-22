@@ -163,6 +163,9 @@ from . import wheatstone_bridge as _wheatstone_bridge  # noqa: F401  (SR-349)
 # requires pins on >=3 sides. OPT-IN (ctx.use_quad_ic_carrier), so detect()
 # returns [] and every emission is byte-identical unless the selector asks.
 from . import quad_ic_carrier as _quad_ic_carrier  # noqa: F401  (SR-396)
+# opamp_network (#557) registers after every op-amp motif: it takes a network they
+# leave parts of, and withdraws what they drew of it.
+from . import opamp_network as _opamp_network
 # user_pose (SR-693) registers LAST of all: a spec ``draw`` entry is the user's
 # explicit intent, so on a contested ref its position_overrides must win over
 # every recognizer's. Absent ``draw`` ⇒ detect() is empty ⇒ byte-identical.

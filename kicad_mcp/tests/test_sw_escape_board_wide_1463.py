@@ -42,6 +42,7 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
+import pytest
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 
 import kicad_mcp
@@ -55,10 +56,21 @@ from kicad_mcp.authoring.recipes import (
     hot_loop_escape,
     library_recipe,
 )
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 FX = Path(kicad_mcp.__file__).parent.parent / "tests/datasets/hand_authored_references"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_tps61235()`` seeds once this module is
+    done. #445 gave its sibling modules this fixture and missed this one: run before
+    ``test_switcher_keepout_corpus_327`` in one worker, it moved that corpus's
+    tps61235 hash (hosted CI, PR #545, shard 18/20; the same on main)."""
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _bind(name: str, board: str):

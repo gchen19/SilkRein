@@ -66,3 +66,43 @@ The recorded open-edge controls of the live-rail study (`2l_control`,
 reads its reference peak height from a similar open-edge MUR control whose
 health was not recorded. Re-solving those controls in a PEC box is not done
 here.
+
+## The fence gates in a PEC box (#522)
+
+Measured 2026-12-21 under the same solve lock, on a loaded box (load 7 to 54
+on 24 cores). Energy figures are from the engine's own samples: "after / exc"
+is the largest sample after the pulse ends against the running peak at the
+last sample inside it (a lower bound on the excitation peak, so a few tenths
+of a dB over 0 is the pulse's own tail, not growth); "slope" is a straight-line
+fit of 10·log10(energy) over the second half of the run.
+
+| gate | box | steps | after / exc dB | final / exc dB | slope dB/10k | gate reading |
+|---|---|---|---:|---:|---:|---|
+| via fence | MUR 2/0.5 | 180k, 2 runs | -7.8, -8.0 | -11.0, -11.0 | +0.08, +0.16 | pass |
+| via fence | MUR 2/0.5 | 540k, 2 runs | +172.4, +172.4 | +172.4, +172.4 | +6.7, +6.7 | refused (tail +79, +85 dB) |
+| via fence | PEC 2/2 | 180k | -8.0 | -10.9 | -0.10 | pass, same six peaks as MUR |
+| via fence | PEC 2/2 | 540k | -7.8 | -15.3 | -0.06 | pass |
+| live-rail 2L | MUR 2/0.5 | 180k | +3.1 | -3.8 | -0.45 | pass |
+| live-rail 2L | MUR 2/0.5 | 540k | +245.8 | +245.8 | +8.1 | refused (tail +82 dB) |
+| live-rail 2L | PEC 2/2 | 180k | +0.5 | -3.0 | -0.18 | pass, f10 1.4182 GHz 11.95 ohm |
+| live-rail 2L | PEC 2/2 | 540k | +0.5 | -7.6 | -0.13 | pass, f10 1.4377 GHz 52.1 ohm |
+| live-rail 4L | PEC 2/2 | 180k | +0.4 | -3.9 | -0.17 | pass, f10 1.3948 GHz 9.71 ohm |
+| live-rail 4L | PEC 2/2 | 540k | +0.4 | -7.6 | -0.12 | pass, f10 1.4182 GHz 41.4 ohm |
+
+The MUR 2L run is bounded over the gate's 180k and starts to run away near
+230k; the via fence near 270k. The MUR 4L figure at 180k is the table
+above (+0.8 / -2.9 dB, #284); 4L under MUR was not run at 3x.
+
+**Sidelobes.** A lossless box rings for the whole window, so every peak
+carries sinc sidelobes about 1/T apart (T = 4.9 ns at 180k, 14.8 ns at 540k).
+On the grounded fence all the weak peaks under the 2.69 GHz fundamental
+(1.49, 1.73, 1.96, 2.19, 2.43 GHz, 234 MHz apart, 1.6-2.9 ohm) are that comb;
+at 540k they close up to 70 MHz and the fundamental reads 2.746 GHz. The gate
+reads the tallest peak and a height floor, so a sidelobe cannot pass it. On
+the live-rail legs the peak each gate reads near f10 is a real mode (9.7-12
+ohm at 180k against 2.3-3.3 ohm sidelobes); the 1.07-1.11 and 1.96-2.04 GHz
+weak peaks are sidelobes. The f10 peak moves between 180k and 540k as the
+sidelobes stop pulling it: 1.418 to 1.438 GHz on 2L, 1.395 to 1.418 GHz on 4L.
+
+**Default.** `run_cavity_point` now defaults to `boundary="PEC"`; MUR is
+opt-in. All four callers pass `"PEC"` explicitly as well.

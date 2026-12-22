@@ -54,6 +54,19 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
+   record (spec, constraints, rules, fab profile, lock, last build / ERC / DRC) and
+   one append-only file per change. Never edit it by hand: `check_design_records`
+   reports drift and stale results, `record_design_change` says why a record
+   changed. Format, and how to wire another tool: `design/design_record_index_471.md`.
+   A build has **no default time limit** (#498): a 15-part MCU sheet searches for
+   16–19 min. Ask with the MCP tool **`build_status(out_dir)`** (stage, counts, best
+   so far, files on disk, `dead` when its process is gone; it reads
+   `<name>.kicad_mcp.build_status.json`, also from another process) and wait or
+   stop on what it says. Through the MCP a first build writes `.kicad_pro` +
+   `.kicad_pcb` before the sheet search; a rebuild keeps the old bundle until its
+   own is ready. `build_budget_seconds` sets a limit for a caller who wants one.
+   What the search left untried, and why: `lever_selection.stopped_early`.
 2. `kicad-cli sch erc` and `kicad-cli pcb drc` — structured validation.
    Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. DRC violations list should be
@@ -98,7 +111,7 @@ Test harnesses alone can't detect upside-down voltage dividers.
 From there:
 
 1. `autoroute(pcb, options)` — runs Freerouting headlessly and returns a DRC delta +
-   routed `.kicad_pcb`. The jar is the **pinned 2.5.0** (SR-2117) —
+   routed `.kicad_pcb`. The jar is the **pinned 2.6.0** (#510; 2.5.0 since SR-2117) —
    `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads it
    to `~/.local/opt/freerouting/` with a SHA-256 check; `FREEROUTING_JAR`
    overrides, and KiCad PCM's 2.2.4 is only the fallback for an unprovisioned
@@ -108,13 +121,16 @@ From there:
    (#446, on by default):** the route runs on a staged copy whose pads keep
    other nets out of their solder-mask opening and whose class vias meet the
    board's minimum ring; `result["derived_rules"]` says what was derived and
-   `not_held` which arms cannot hold it (Freerouting: no per-pad clearance in
-   a DSN). Record: `design/router_bench/2026-12-20-446-derived-rules.md`.
+   `not_held` which arms cannot hold it. Freerouting gets a pad's clearance
+   override as a pin clearance class in its DSN (#489, `pad_clearance_dsn.py`;
+   `SILKREIN_PAD_CLEARANCE_DSN=off` is the A/B switch). Records:
+   `design/router_bench/2026-12-20-446-derived-rules.md`,
+   `design/router_bench/2026-12-21-489-fr-pad-clearance.md`.
    **`engine=`**
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`
    (KRT, then Freerouting finishes around its locked copper — needs a
-   **2.3.0+** jar, which the pinned 2.5.0 is; a 2.2.4 recurses forever on
+   **2.3.0+** jar, which the pinned 2.6.0 is; a 2.2.4 recurses forever on
    fixed wiring, upstream freerouting#759, and the arm refuses it in ms, SR-1527),
    or `"best"` — every arm on the same board; any board with zero DRC errors
    beats any board with errors (SR-1721, a fab veto), then the lowest
@@ -420,7 +436,9 @@ Unlabelled priority is the normal case — don't label everything.
   `--router.optimizer.max_threads=1`; 2.5+ gets `--router.autorouter.max_passes`
   for the deprecated `-mp`, `--router.automatic_neckdown=false` (it necks under
   the board minimum) and `--router.neck_width_um=<board min_track_width>`
-  (`freerouting_cli_args`, SR-2117).
+  (`freerouting_cli_args`, SR-2117). 2.6+ also gets `--router.optimizer.timeout`
+  on any run with a deadline or a pass cap: it optimises incomplete boards, which
+  2.5.0 skipped (`fr_budget.optimizer_cap_s`, #510).
   Don't "simplify" the Freerouting invocation — those flags are load-bearing.
 - **`subprocess.TimeoutExpired.stderr/.stdout` come back as `bytes`** even
   with `text=True`. Defensive-decode before concatenating, or `TypeError`

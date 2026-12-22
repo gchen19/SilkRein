@@ -2,11 +2,17 @@
 """Rename SilkRoute to SilkRein across the tree. Safe to run more than once.
 
     python scripts/rename_to_silkrein.py            # apply to this checkout
-    python scripts/rename_to_silkrein.py --check    # list what is left; exit 1 if any
+    python scripts/rename_to_silkrein.py --check    # list what is left; exit 1 if any (CI)
+    python <this file> --carry origin/main          # bring a branch from before the rename across
 
 The rename is a script, not only a diff, because open branches keep adding the
-old name: after merging ``main`` (or on a branch being brought forward) run it
-again, then ``uv lock``.
+old name. ``--carry`` brings such a branch over without rename conflicts: it
+renames the branch and the last ``main`` before the rename, merges with the
+renamed ``main`` as the base, so git sees only what the branch and the
+hand-written part of the rename changed, and leaves one merge commit. A branch
+from before the rename does not have this file; take it from ``main``::
+
+    git show origin/main:scripts/rename_to_silkrein.py > /tmp/rename_to_silkrein.py
 
 Three things keep the old name on purpose:
 
@@ -24,9 +30,10 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+SELF = "scripts/rename_to_silkrein.py"
 
 RENAMES = (("SILKROUTE", "SILKREIN"), ("SilkRoute", "SilkRein"), ("silkroute", "silkrein"))
 
@@ -38,15 +45,15 @@ RECORDS = ("design/", "renders/", "experiments/", "pmars_corpus/", "logo/",
            "kicad_mcp/tests/fixtures/")
 CODE_IN_RECORDS = ("design/", "experiments/", "kicad_mcp/tests/datasets/",
                    "kicad_mcp/tests/fixtures/")
-#: Whole files: this script and its test, the environment fallback, the submodule table, and the lock (``uv lock`` writes it).
+#: Whole files: this script and its test, the environment fallback, the submodule table.
 SKIP_FILES = frozenset({
-    "scripts/rename_to_silkrein.py", "kicad_mcp/tests/test_silkrein_rename.py",
-    "packages/silkrein-core/src/silkrein/core/legacy_env.py", ".gitmodules", "uv.lock"})
+    SELF, "kicad_mcp/tests/test_silkrein_rename.py",
+    "packages/silkrein-core/src/silkrein/core/legacy_env.py", ".gitmodules"})
 
 KEEP = re.compile("|".join((
     # GitHub repositories, the KRT fork and its branches
     r"KiCadRoutingTools-silkroute",
-    r"gchen19/(?:\" \+ \")?SilkRoute(?:-public)?",
+    r"gchen19/(?:\" \+ \")?(?:SilkRoute|silkroute)(?:-public)?",
     r"SilkRoute/issues",
     r"silkroute-0\.22[\w.-]*",
     r"(?:branch|KRT)\s+`?silkroute\b`?",
@@ -54,8 +61,7 @@ KEEP = re.compile("|".join((
     r"silkroute-claims?\b",
     r"SILKROUTE_(?:AGENT|SESSION_ID|CLAIM_)\w*",
     # machine-wide locks, caches, data and runners
-    r"silkroute-openems\.lock",
-    r"silkroute-layout-ruler-guard-fr\.lock",
+    r"silkroute-[\w-]+\.lock",
     r"\.cache/silkroute",
     r"\"\.cache\" / \"silkroute\"",
     r"silkroute-(?:eval-data|local|ci|machine)\b",
@@ -127,13 +133,19 @@ def move_all(root: Path, moves: list[tuple[str, str]]) -> None:
             parent.rmdir()
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true", help="report only; exit 1 if any is left")
-    args = ap.parse_args()
+def git(root: Path, *args: str, check: bool = True) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    if check and done.returncode:
+        raise SystemExit(f"rename_to_silkrein: git {' '.join(args)} failed:\n"
+                         f"{done.stdout}{done.stderr}")
+    return done.stdout.strip()
+
+
+def pending(root: Path) -> tuple[list[tuple[Path, str]], list[tuple[str, str]]]:
+    """``(edits, moves)`` the tree still needs: new texts by path, and path pairs."""
     edits, moves = [], []
-    for rel in tracked(REPO_ROOT):
-        path = REPO_ROOT / rel
+    for rel in tracked(root):
+        path = root / rel
         if path.is_symlink() or not path.is_file() or not in_scope(rel):
             continue
         if rename_path(rel) != rel:
@@ -147,17 +159,93 @@ def main() -> int:
             continue
         if (new := rename_text(text)) != text:
             edits.append((path, new))
+    return edits, moves
+
+
+def apply(root: Path) -> tuple[int, int]:
+    edits, moves = pending(root)
+    for path, new in edits:
+        path.write_bytes(new.encode("utf-8"))
+    move_all(root, moves)
+    return len(edits), len(moves)
+
+
+def renamed_commit(root: Path, rev: str) -> str:
+    """A commit, on no branch, holding the tree of ``rev`` with the rename applied."""
+    with tempfile.TemporaryDirectory(prefix="silkrein-carry-") as tmp:
+        tree = Path(tmp) / "tree"
+        git(root, "worktree", "add", "--detach", str(tree), rev)
+        try:
+            apply(tree)
+            git(tree, "add", "-u")
+            return git(tree, "commit-tree", git(tree, "write-tree"), "-p", rev, "-m", "renamed")
+        finally:
+            git(root, "worktree", "remove", "--force", str(tree))
+
+
+def carry(root: Path, target: str) -> int:
+    """Merge the commit that landed the rename on ``target`` into the current branch."""
+    if git(root, "status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("rename_to_silkrein: commit or stash your changes first")
+    landed = git(root, "log", "--first-parent", "-m", "--diff-filter=A", "--format=%H", "-1",
+                 target, "--", SELF)
+    if not landed:
+        raise SystemExit(f"rename_to_silkrein: the rename is not on {target} yet")
+    before = git(root, "rev-parse", f"{landed}^1")
+    if git(root, "merge-base", "HEAD", landed) == landed:
+        print("rename_to_silkrein: this branch already has the rename")
+        return 0
+    if git(root, "merge-base", "HEAD", before) != before:
+        print(f"rename_to_silkrein: merging {before[:8]}, the last {target} before the rename")
+        done = subprocess.run(["git", "merge", "--no-edit", before], cwd=root, check=False)
+        if done.returncode:
+            print("rename_to_silkrein: these conflicts are not from the rename. "
+                  "Resolve and commit them, then run --carry again.")
+            return 1
+    base, ours = renamed_commit(root, before), renamed_commit(root, "HEAD")
+    out = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages",
+              f"--merge-base={base}", ours, landed, check=False).splitlines()
+    if not out:
+        raise SystemExit("rename_to_silkrein: git merge-tree failed; it needs git 2.40 or newer")
+    tree, conflicts = out[0], out[1:]
+    git(root, "read-tree", "-u", "--reset", tree)
+    git(root, "update-ref", "MERGE_HEAD", landed)
+    if conflicts:
+        print("rename_to_silkrein: resolve the conflict markers in these files, "
+              "then `git add` them and `git commit`:")
+        print("\n".join(f"  {p}" for p in conflicts))
+        return 1
+    git(root, "commit", "--no-verify", "-m",
+        f"Merge the SilkRein rename ({landed[:8]}) with scripts/rename_to_silkrein.py --carry")
+    left = pending(root)
+    print(f"rename_to_silkrein: carried across; {len(left[0])} files and {len(left[1])} paths "
+          f"left. Now merge {target}.")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--check", action="store_true", help="report only; exit 1 if any is left")
+    ap.add_argument("--carry", metavar="REF", help="merge the rename from REF (origin/main) "
+                    "into the current branch without rename conflicts")
+    args = ap.parse_args()
+    root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
+    if args.carry:
+        return carry(root, args.carry)
     if args.check:
+        edits, moves = pending(root)
         for path, _new in edits:
-            print(f"content  {path.relative_to(REPO_ROOT)}")
+            print(f"content  {path.relative_to(root)}")
         for old, _new in moves:
             print(f"path     {old}")
         print(f"rename_to_silkrein: {len(edits)} files and {len(moves)} paths left")
+        if edits or moves:
+            print("The project is SilkRein now. Run `python scripts/rename_to_silkrein.py`; for a "
+                  "branch from before the rename, see --carry in that file. A line that needs "
+                  f"the old name on purpose carries the word {LEGACY_MARK}.")
         return 1 if edits or moves else 0
-    for path, new in edits:
-        path.write_bytes(new.encode("utf-8"))
-    move_all(REPO_ROOT, moves)
-    print(f"rename_to_silkrein: {len(edits)} files edited, {len(moves)} moved. Now run `uv lock`.")
+    edited, moved = apply(root)
+    print(f"rename_to_silkrein: {edited} files edited, {moved} moved.")
     return 0
 
 

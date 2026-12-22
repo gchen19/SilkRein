@@ -239,9 +239,10 @@ def scorer_core(files: list[str] | None = None) -> set[str]:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         from ci_import_graph import ImportGraph
+        # Inside the insert: ``for_tree`` imports its own sibling, ``product_tree``.
+        graph = ImportGraph.for_tree(ROOT)       # moved code too (SR-3087)
     finally:
         sys.path.pop(0)
-    graph = ImportGraph.for_tree(ROOT)       # moved code too (SR-3087)
     reached = graph.closure([ROOT / e for e in SCORER_ENTRIES], within=SCORER_WITHIN)
     core.update(_legacy_path(p.resolve().relative_to(ROOT).as_posix()) for p in reached)
     return core
