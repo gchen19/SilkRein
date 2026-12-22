@@ -509,7 +509,7 @@ def test_one_family_in_two_devices_is_not_guessed():
 def test_packages_that_differ_are_not_guessed_without_a_hint():
     comp = _data(CODES_AND_EVM).composable_theta_jc()
     assert comp["value_k_w"] is None
-    assert "DGR: junction-to-case, bottom (exposed pad) 11.7" in comp["reason"]
+    assert "DGR, 8 pins: junction-to-case, bottom (exposed pad) 11.7" in comp["reason"]
 
 
 def test_dashes_give_the_top_value_flagged():
@@ -577,6 +577,178 @@ def test_typ_max_columns_give_the_worst_case():
             "RθJA   Junction-to-Ambient Thermal Resistance (1)                 50   °C/W\n")
     assert [(e.kind, e.value_k_w) for e in TT.parse_thermal_text(text)] == [
         (TT.THETA_JC, 0.8), (TT.THETA_JA, 50.0)]
+
+
+@pytest.mark.parametrize(("head", "sub", "row"), [
+    ("Parameter                             Symbol         Values        Unit    Note",
+     "                                               Min.   Typ.   Max.",
+     "Thermal resistance, junction - case   RthJC     -      1.0    1.7   K/W     -"),
+    ("PARAMETER                                 SYMBOL   TYPICAL   MAXIMUM   UNIT", "",
+     "Maximum Junction-to-Case (Drain) Steady State   RthJC    1.0      1.7     °C/W"),
+    ("PARAMETER       SYMBOL    CONDITIONS     MIN.   TYP.   MAX.   UNITS", "",
+     "Junction-to-Case   θJC      -   -     1.7   °C/W"),
+])
+def test_dotted_and_long_spellings_of_max(head, sub, row):
+    """Infineon and Vishay head these columns "Max." and "MAXIMUM"."""
+    comp = _data("\n".join(x for x in (head, sub, row) if x)).composable_theta_jc()
+    assert (comp["value_k_w"], comp["kind"]) == (1.7, TT.THETA_JC)
+
+
+def test_typ_and_max_under_package_headings():
+    text = ("     THERMAL METRIC                             {}    UNIT\n"
+            "                                             TYP   MAX   TYP   MAX\n"
+            "RθJC(bot) Junction-to-case (bottom)          1.0   2.0   3.0   4.0   °C/W\n")
+    one = text.replace("   TYP   MAX\n", "\n").replace("   3.0   4.0", "").format("  DGN (VSSOP)  ")
+    assert _data(one, package="VSSOP").composable_theta_jc()["value_k_w"] == 2.0
+    # Both packages found, or nothing; never the TYP value on its own.
+    two = _data(text.format("  D (SOIC)    DRB (VSON)"))
+    assert two.composable_theta_jc("SOIC")["value_k_w"] in (None, 2.0)
+    assert two.composable_theta_jc("VSON")["value_k_w"] in (None, 4.0)
+
+
+#: One package code in two tables, 8 pins and 14 pins (TLV9102 / TLV9104).
+SAME_CODE_TWO_SIZES = """
+6.5 Thermal Information for Dual Channel
+                                                              TLV9102, TLV9102S
+                  THERMAL METRIC(1)                               D                UNIT
+                                                                (SOIC)
+                                                                8 PINS
+RθJA       Junction-to-ambient thermal resistance               138.7              °C/W
+RθJC(top)  Junction-to-case (top) thermal resistance             78.7              °C/W
+
+""" + FOOTNOTE + """
+6.6 Thermal Information for Quad Channel
+                                                              TLV9104, TLV9104S
+                  THERMAL METRIC(1)                               D                UNIT
+                                                                (SOIC)
+                                                                14 PINS
+RθJA       Junction-to-ambient thermal resistance               105.2              °C/W
+RθJC(top)  Junction-to-case (top) thermal resistance             61.2              °C/W
+
+""" + FOOTNOTE
+
+
+def test_one_code_with_two_pin_counts_is_two_packages():
+    for hint in ("SOIC", "D"):
+        comp = _data(SAME_CODE_TWO_SIZES, package=hint).composable_theta_jc()
+        assert comp["value_k_w"] is None
+        assert "8 pins: junction-to-case, top 78.7" in comp["reason"]
+        assert "14 pins: junction-to-case, top 61.2" in comp["reason"]
+    for hint, value in (("SOIC-8", 78.7), ("14-SOIC", 61.2)):
+        assert _data(SAME_CODE_TWO_SIZES, package=hint).composable_theta_jc()["value_k_w"] == value
+    # The heading lists the parts the table is for.
+    for part, value in (("TLV9102IDR", 78.7), ("TLV9104SID", 61.2)):
+        assert _data(SAME_CODE_TWO_SIZES, part, "SOIC").composable_theta_jc()["value_k_w"] == value
+
+
+def test_cross_check_does_not_mix_two_pin_counts():
+    d = _data(SAME_CODE_TWO_SIZES)
+    assert TJ.jedec_cross_check(d, pad_size_mm=(2, 2), package="SOIC")["ok"] is False
+    r = TJ.jedec_cross_check(d, pad_size_mm=(2, 2), package="SOIC-14")
+    assert (r["theta_jc_k_w"], r["published_theta_ja_k_w"]) == (61.2, 105.2)
+
+
+#: The same heading over a JEDEC and an evaluation-board column (TPS61023), and
+#: over two parts named in one title (OPA320).
+STANDARD_AND_EVM = """
+6.4 Thermal Information
+                                                       TPS61023                 TPS61023
+             THERMAL METRIC(1)                 DRL (SOT563) - 6 PINS    DRL (SOT563) - 6 PINS   UNIT
+                                                     Standard                  EVM(2)
+RθJA   Junction-to-ambient thermal resistance         142.7                     91.4            °C/W
+RθJC   Junction-to-case thermal resistance             55.7                     N/A             °C/W
+
+""" + FOOTNOTE
+TITLE_WITH_TWO_PARTS = """
+6.4 Thermal Information: OPA320 and OPA320S
+                                                     OPA320            OPA320S
+               THERMAL METRIC                     DBV (SOT-23)      DBV (SOT-23)      UNIT
+                                                     5 PINS            6 PINS
+RθJA       Junction-to-ambient thermal resistance    219.3             177.5          °C/W
+RθJC(top)  Junction-to-case (top) resistance         107.5             108.9          °C/W
+
+""" + FOOTNOTE
+
+
+def test_a_heading_shared_with_the_evaluation_board_keeps_its_package():
+    for hint in ("SOT563", "DRL", None):
+        assert _data(STANDARD_AND_EVM, package=hint).composable_theta_jc()["value_k_w"] == 55.7
+    got = {e.value_k_w: e for e in TT.parse_thermal_text(STANDARD_AND_EVM)
+           if e.kind == TT.THETA_JA}
+    assert {v: e.evaluation_board for v, e in got.items()} == {142.7: False, 91.4: True}
+    assert [e.value_k_w for e in _data(STANDARD_AND_EVM, package="DRL").of_kind(TT.THETA_JA)] == [
+        142.7]
+
+
+@pytest.mark.parametrize(("part", "package", "value"), [
+    ("OPA320AIDBVR", "SOT-23", 107.5), ("OPA320SAIDBVR", "DBV", 108.9),
+    (None, "SOT-23-6", 108.9), (None, "SOT-23", None)])
+def test_a_title_with_two_parts_leaves_the_choice_to_the_columns(part, package, value):
+    assert _data(TITLE_WITH_TWO_PARTS, part, package).composable_theta_jc()["value_k_w"] == value
+
+
+def test_one_code_printed_between_two_pin_counts_names_both():
+    text = """
+                    THERMAL METRIC(1)                         DBV                 DCK        UNIT
+                                                           (SOT-23)              (SC70)
+                                                    5 PINS         6 PINS        5 PINS
+RθJC(top)  Junction-to-case (top) resistance         113.7          113.5         116.6      °C/W
+"""
+    assert {(e.package_code, e.package, e.pins): e.value_k_w
+            for e in TT.parse_thermal_text(text)} == {
+        ("DBV", "SOT-23", 5): 113.7, ("DBV", "SOT-23", 6): 113.5, ("DCK", "SC70", 5): 116.6}
+
+
+def test_an_identical_heading_twice_names_the_package_and_refuses():
+    comp = _data("""
+                    THERMAL METRIC(1)                  D (SOIC)     D (SOIC)     UNIT
+                                                        8 PINS       8 PINS
+RθJC(top)  Junction-to-case (top) resistance             78.7         61.2       °C/W
+""", package="SOIC").composable_theta_jc()
+    assert comp["value_k_w"] is None
+    assert "several columns for D (SOIC), 8 pins (78.7, 61.2; K/W)" in comp["reason"]
+
+
+@pytest.mark.parametrize("board", ["TPS6291xEVM-077", "TPS62841-2EVM123", "TPS62913EVM", "EVM(2)"])
+def test_evaluation_boards_by_part_number(board):
+    ja = [e for e in TT.parse_thermal_text(f"""
+                                                                    TPS6291x
+                   THERMAL METRIC(1)                         RPU 10-pin QFN                     UNIT
+                                                     JEDEC 51-7 PCB          {board}
+RθJA       Junction-to-ambient thermal resistance         87.7                56.6              °C/W
+""") if e.kind == TT.THETA_JA]
+    assert [(e.value_k_w, e.jedec_board, e.evaluation_board) for e in ja] == [
+        (87.7, "JESD51-7", False), (56.6, None, True)]
+    assert (ja[0].package_code, ja[0].package) == ("RPU", "QFN")
+
+
+def test_a_page_number_after_an_empty_cell_is_no_value():
+    for gap in ("\n                        6\n", "\f                        6\n"):
+        got = TT.parse_thermal_text(
+            "          THERMAL METRIC(1)                         D (SOIC)    UNIT\n"
+            "                                                     8 PINS\n"
+            "RθJA      Junction-to-ambient thermal resistance     120         °C/W\n"
+            "RθJC(bot) Junction-to-case (bottom) thermal resistance\n" + gap)
+        assert [(e.kind, e.value_k_w, e.package) for e in got] == [(TT.THETA_JA, 120.0, "SOIC")]
+
+
+def test_two_tables_for_one_package_give_the_larger_value_flagged():
+    """A legacy and a new die, both in the KTT package (LM317)."""
+    table = """
+6.4 Thermal Information ({} Chip)
+                    THERMAL METRIC(1)                  KTT (TO-263)     UNIT
+                                                          3 PINS
+RθJA       Junction-to-ambient thermal resistance          {}           °C/W
+RθJC(bot)  Junction-to-case (bottom) resistance            {}           °C/W
+
+""" + FOOTNOTE
+    d = _data(table.format("Legacy", "38.0", "1.1") + table.format("New", "41.0", "0.9"),
+              package="TO-263")
+    comp = d.composable_theta_jc()
+    assert (comp["value_k_w"], comp["confident"]) == (1.1, False)
+    assert "also gives 0.9 K/W" in comp["reason"]
+    r = TJ.jedec_cross_check(d, pad_size_mm=(5, 5))
+    assert r["ok"] is False and "38.0, 41.0" in r["reason"]
 
 
 def test_extract_reports_the_asked_package(tmp_path, monkeypatch):

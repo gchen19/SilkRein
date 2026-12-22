@@ -373,7 +373,10 @@ is brittle, and what to revisit.
   notes are never read, and a package the datasheet does not list — or packages
   that differ when none is named — gives no composable figure. The package must
   be spelled as the table spells it: TPS62840 prints only the code `YBG`, so
-  asking for "DSBGA" finds nothing and lists the codes; (6) ADI's
+  asking for "DSBGA" finds nothing and lists the codes. One package in two pin
+  counts is two packages ("SOIC-8", "SOIC-14"). When two tables give one
+  package different figures (LM317's legacy and new die), the larger is used,
+  low-confidence, and the reason names the other; (6) ADI's
   one-row-per-package table (`Package Type  θJA  θJC` in the heading) is not
   read, and the result says no metrics were found; (7) without a bottom value
   the fallback is still θJC(top), low-confidence: on a wafer-level package that

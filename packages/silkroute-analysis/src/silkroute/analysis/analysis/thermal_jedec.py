@@ -118,8 +118,16 @@ def jedec_cross_check(
     ja = data.of_kind(THETA_JA, package)
     if comp["entry"]:
         # The theta-JA beside that theta-JC, not another package's (#585).
-        same = ("device", "package_code", "package")
+        same = ("device", "package_code", "package", "pins")
         ja = [e for e in ja if all(getattr(e, k) == comp["entry"][k] for k in same)]
+    # A legacy and a new die in one package, say.
+    clash = sorted({e.value_k_w for e in ja if e.jedec_board == ja[0].jedec_board})
+    if comp["entry"] and len(clash) > 1:
+        return {"ok": False, "reason": (
+                    "the datasheet gives several theta-JA figures for "
+                    f"{ja[0].variant_label} ({', '.join(map(str, clash))} K/W) and nothing "
+                    "says which one goes with its theta-JC"),
+                "published_theta_ja": None, "theta_jc": comp["value_k_w"]}
     if comp["value_k_w"] is None or not ja:
         missing = "theta-JC" if comp["value_k_w"] is None else "theta-JA"
         why = f": {comp['reason']}" if comp["value_k_w"] is None else ""

@@ -39,8 +39,12 @@ FOOTNOTE_LINE = re.compile(r"\s*(?:\(\d{1,2}\)\s|\d{1,2}[.)]\s|notes?\b|[*†‡
                            re.IGNORECASE)
 _SECTION_HEADING = re.compile(r"\s*\d{1,2}(?:\.\d{1,2})+\s+[A-Z]")
 _TI_HEADER = re.compile(r"thermal\s+metric", re.IGNORECASE)
+#: "MAX", "Max." and "MAXIMUM" head the same column. Worst case first.
+_STATISTICS = {"MAX": r"max(?:imum)?", "TYP": r"typ(?:ical)?",
+               "NOM": r"nom(?:inal)?", "MIN": r"min(?:imum)?"}
+_ANY_STATISTIC = "|".join(_STATISTICS.values())
 _OTHER_HEADER = re.compile(
-    r"(?=.*\bunits?\b)(?=.*\b(?:parameter|symbol|min|typ|max|value)\b)", re.IGNORECASE)
+    rf"(?=.*\bunits?\b)(?=.*\b(?:parameter|symbol|values?|{_ANY_STATISTIC})\b)", re.IGNORECASE)
 
 # NFKC folds U+00B5 MICRO SIGN to U+03BC GREEK SMALL MU, but either can survive
 # a bad extraction. A mu prefix is common (uDFN, uMAX, uSOIC) and it defeats a
@@ -60,8 +64,15 @@ PACKAGE_RE = re.compile(
     r"))(?![A-Za-z0-9])", re.IGNORECASE)
 _CODE_AND_FAMILY = re.compile(r"\b([A-Z][A-Z0-9-]{0,7})\s*\(([A-Z][A-Z0-9 -]{0,11})\)")
 _PINS = re.compile(r"\b(\d{1,4})[\s-]*(?:PINS?|LEADS?|BALLS?|BUMPS?)\b", re.IGNORECASE)
-_PART_NUMBER = re.compile(r"[A-Z]{2,5}\d{3,}[A-Z0-9-]*")
-_STATISTICS = ("MAX", "TYP", "NOM", "MIN")
+_EVALUATION_BOARD = re.compile(r"EVM(?![A-Za-z])|evaluation", re.IGNORECASE)
+#: "TPS62913", never "TPS62913EVM-077": that is a board.
+_PART = r"(?![A-Z0-9-]*EVM)[A-Z]{2,5}\d{3,}[A-Z0-9-]*"
+_PART_NUMBER = re.compile(_PART)
+#: One heading for several parts: "TLV9102, TLV9102S(2)".
+_PART_LIST = re.compile(
+    rf"{_PART}{_MARKER}(?:(?:\s*[,/&]\s*|\s+and\s+|\s){_PART}{_MARKER})*,?")
+#: Joins the names in ``Column.device`` when a table is for several parts.
+DEVICE_SEPARATOR = "/"
 _NOT_A_CODE = {*_STATISTICS, "VALUE", "UNIT", "UNITS", "SYMBOL", "PIN", "PINS", "PACKAGE",
                "JEDEC", "JESD", "PCB", "EVM", "BOARD", "TEST"}
 
@@ -103,7 +114,11 @@ class Column:
     package: str | None = None        # "SOIC", or the code when no family is printed
     package_code: str | None = None   # "D"
     pins: int | None = None
+    #: One part, or several joined by ``DEVICE_SEPARATOR``.
     device: str | None = None
+    #: The heading does not single this column out (another one has the very
+    #: same), so its value is not known to be this package's.
+    ambiguous: bool = False
 
     @property
     def label(self) -> str:
@@ -113,7 +128,7 @@ class Column:
     def is_evaluation_board(self) -> bool:
         """TI adds a column measured on its own evaluation board. That is a
         board, not a package."""
-        return re.search(r"\bEVM\b|EVM\d|evaluation", self.label, re.IGNORECASE) is not None
+        return _EVALUATION_BOARD.search(self.label) is not None
 
     @property
     def mentions_package(self) -> bool:
@@ -123,8 +138,32 @@ class Column:
 
     @property
     def statistic(self) -> str | None:
-        words = self.label.upper().split()
-        return next((s for s in _STATISTICS if s in words), None)
+        return _statistic(self.label)
+
+    @property
+    def is_for(self) -> tuple[str | None, str | None, str | None, int | None, bool]:
+        return (self.device, self.package_code, self.package, self.pins,
+                self.is_evaluation_board)
+
+
+def _statistic(text: str) -> str | None:
+    return next((s for s, spelling in _STATISTICS.items()
+                 if re.search(rf"\b{spelling}\b", text, re.IGNORECASE)), None)
+
+
+def worst_case(placed: list[tuple[Cell, Column]]) -> list[tuple[Cell, Column]]:
+    """MIN / TYP / MAX columns of one package reduced to one: the maximum, or
+    the next best the row gives. Other columns pass through."""
+    out: dict[tuple, tuple[Cell, Column]] = {}
+    rank = [*_STATISTICS]
+    for n, (cell, col) in enumerate(placed):
+        key = col.is_for if col.statistic else (n,)
+        kept = out.get(key)
+        if kept is None or (cell.value is not None and (
+                kept[0].value is None
+                or rank.index(col.statistic) < rank.index(kept[1].statistic))):
+            out[key] = (cell, col)
+    return list(out.values())
 
 
 def cells(line: str) -> list[Cell]:
@@ -147,8 +186,12 @@ def cells(line: str) -> list[Cell]:
 
 
 def value_cells(line: str) -> list[Cell]:
-    """The row's value cells, left to right, "N/A" and dashes included."""
-    return [c for c in cells(line) if c.is_value or c.is_not_given]
+    """The row's value cells, left to right, "N/A" and dashes included. What
+    stands right of the unit is a note, not a value."""
+    found = cells(line)
+    last_unit = max((k for k, c in enumerate(found) if _UNIT_CELL.fullmatch(c.text)), default=0)
+    before = [c for c in found[:last_unit] if c.is_value or c.is_not_given]
+    return before or [c for c in found if c.is_value or c.is_not_given]
 
 
 def is_values_only(line: str) -> bool:
@@ -174,7 +217,8 @@ def columns_for(lines: list[str], i: int, is_row: Callable[[str], bool]) -> list
             break
         # Only this table's rows shape its columns: metric rows, and values
         # wrapped onto a line of their own.
-        if is_row(lines[k]) or is_values_only(lines[k]):
+        # A number after a blank line is a page number.
+        if is_row(lines[k]) or (is_values_only(lines[k]) and lines[k - 1].strip()):
             rows.append(value_cells(lines[k]))
     n = max((len(r) for r in rows), default=0)
     if n == 0:
@@ -183,16 +227,23 @@ def columns_for(lines: list[str], i: int, is_row: Callable[[str], bool]) -> list
     spans = [(min(r[k].start for r in full), max(r[k].end for r in full)) for k in range(n)]
     columns = [Column(a, b, (a + b) / 2) for a, b in spans]
     _read_header(lines[_header_top(lines, anchor):first_row], columns)
-    title = _title_device(lines, anchor)
+    title = _title_devices(lines, anchor)
     for c in columns:
-        c.device = title or c.device
+        # A title that names several parts leaves the choice to the heading.
+        if len(title) == 1 or not c.device:
+            c.device = DEVICE_SEPARATOR.join(title) or c.device
         _name_package(c, is_ti)
-    names = [(c.device, c.package_code, c.package) for c in columns]
+    nameless = [c for c in columns if c.statistic and not c.package]
+    named = [c for c in columns if c.package]
+    if nameless and len(named) == 1:
+        # One package printed over its own TYP and MAX columns.
+        for c in nameless:
+            c.package, c.package_code, c.pins = (
+                named[0].package, named[0].package_code, named[0].pins)
+        nameless = []
+    names = [(*c.is_for, c.statistic) for c in columns]
     for c, name in zip(columns, names, strict=True):
-        if names.count(name) > 1:
-            # One heading over two value columns: it does not say which is
-            # which, so neither value may be given as that package's.
-            c.package = c.package_code = None
+        c.ambiguous = names.count(name) > 1 or bool(named and nameless)
     return columns
 
 
@@ -241,13 +292,15 @@ def _header_top(lines: list[str], anchor: int) -> int:
     return top
 
 
-def _title_device(lines: list[str], anchor: int) -> str | None:
+def _title_devices(lines: list[str], anchor: int) -> list[str]:
     """"6.6 Thermal Information: TLV9062" says which part the table is for."""
     for k in range(anchor - 1, max(-1, anchor - 8), -1):
-        m = re.search(r"thermal information\s*:\s*(\S+)", lines[k], re.IGNORECASE)
+        m = re.search(r"thermal information\s*:\s*(\S.*)", lines[k], re.IGNORECASE)
         if m:
-            return m.group(1).strip(",;.").upper()
-    return None
+            title = m.group(1).upper()
+            named = list(dict.fromkeys(_PART_NUMBER.findall(title)))
+            return named or [title.split()[0].strip(",;.")]
+    return []
 
 
 def _header_cells(line: str, left: float) -> list[Cell]:
@@ -272,26 +325,52 @@ def _read_header(header: list[str], columns: list[Column]) -> None:
     """Hand each header text to the column(s) it is printed over."""
     gap = columns[1].start - columns[0].end if len(columns) > 1 else 20
     left = columns[0].start - gap / 2
+    values = [(c.start, c.end) for c in columns]
     for line in header:
         found = _header_cells(line, left)
-        parts = [c.text for c in found if _PART_NUMBER.fullmatch(c.text)]
+        parts = [_PART_NUMBER.findall(c.text) for c in found
+                 if _PART_LIST.fullmatch(c.text) and not PACKAGE_RE.search(c.text)]
         if parts and len(parts) == len(found):
-            # Part numbers centred over several package columns. With more than
-            # one, where each group ends cannot be told, so name them all.
-            for k, col in enumerate(columns):
-                col.device = parts[k] if len(parts) == len(columns) else "/".join(parts)
+            _name_devices(columns, parts)
             continue
-        for k, c in enumerate(found):
-            if len(found) == len(columns):
-                over = [columns[k]]
-            else:
-                over = ([col for col in columns if c.start < col.end and col.start < c.end]
-                        or [_nearest(c, columns)])
-            for col in over:
-                col.texts.append(c.text)
+        for cell, over in _columns_under(found, columns, values):
+            for k in over:
+                columns[k].texts.append(cell.text)
             if len(over) == 1:
-                over[0].start = min(over[0].start, c.start)
-                over[0].end = max(over[0].end, c.end)
+                col = columns[over[0]]
+                col.start, col.end = min(col.start, cell.start), max(col.end, cell.end)
+
+
+def _name_devices(columns: list[Column], parts: list[list[str]]) -> None:
+    """Part numbers centred over several package columns. With more than one,
+    where each group ends cannot be told, so every column names them all. A
+    long list goes on over the next line."""
+    every = [name for names in parts for name in names]
+    for k, col in enumerate(columns):
+        known = col.device.split(DEVICE_SEPARATOR) if col.device else []
+        col.device = DEVICE_SEPARATOR.join(dict.fromkeys(
+            known + (parts[k] if len(parts) == len(columns) else every)))
+
+
+def _columns_under(found: list[Cell], columns: list[Column],
+                   values: list[tuple[int, int]]) -> list[tuple[Cell, list[int]]]:
+    """Each header text of one line with the columns it heads. ``values`` are
+    the columns' extents before any header text widened them."""
+    statistics = [c for c in found if _statistic(c.text)]
+    for cells_ in (found, statistics):
+        if len(cells_) == len(columns):
+            return [(c, [k]) for k, c in enumerate(cells_)]
+    out = [(c, [k for k, col in enumerate(columns) if c.start < col.end and col.start < c.end]
+            or [columns.index(_nearest(c, columns))]) for c in found]
+    headed = {k for _, over in out for k in over}
+    for cell, over in out:
+        # "DBV" printed between "5 PINS" and "6 PINS" is the name of both.
+        for k in range(len(columns) - 1):
+            pair = {k, k + 1}
+            if (values[k][1] <= cell.start and cell.end <= values[k + 1][0]
+                    and len(over) == 1 and over[0] in pair and not pair <= headed):
+                over[:] = sorted(pair)
+    return out
 
 
 def _name_package(col: Column, is_ti: bool) -> None:
@@ -300,7 +379,7 @@ def _name_package(col: Column, is_ti: bool) -> None:
     Only TI's own header may name a package by a bare code ("YFP"); under any
     other header a short word is as likely to be something else. Two names
     over one column of values leave it unnamed: either could be the one."""
-    text = col.label.upper()
+    text = re.sub(r"\(\d{1,2}\)", " ", col.label.upper())      # "DRL(2) (SOT-553)"
     pins = {int(n) for n in _PINS.findall(text)}
     col.pins = pins.pop() if len(pins) == 1 else None
     both = {m.groups() for m in _CODE_AND_FAMILY.finditer(text)}
@@ -310,6 +389,7 @@ def _name_package(col: Column, is_ti: bool) -> None:
             if PACKAGE_RE.fullmatch(first) and not PACKAGE_RE.fullmatch(second):
                 first, second = second, first
             col.package_code, col.package = first, second
+        _mark_evaluation_board(col)
         return
     families = set(PACKAGE_RE.findall(text))
     rest = PACKAGE_RE.sub(" ", _PINS.sub(" ", text))
@@ -319,5 +399,11 @@ def _name_package(col: Column, is_ti: bool) -> None:
         return
     col.package_code = codes.pop() if codes else None
     col.package = families.pop() if families else col.package_code
+    _mark_evaluation_board(col)
+
+
+def _mark_evaluation_board(col: Column) -> None:
     if col.is_evaluation_board:
-        col.package = f"{col.package or 'vendor'} evaluation board"
+        named = [n for n in (col.package, col.package_code)
+                 if n and not _EVALUATION_BOARD.search(n)]
+        col.package = f"{named[0] if named else 'vendor'} evaluation board"

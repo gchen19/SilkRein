@@ -322,10 +322,11 @@ def extract_chip_thermal_data_tool(
     marks "N/A", "TBD" or a dash. ``composable``: the one number that may go
     in series with the board model, and why.
 
-    Name ``package_hint`` (family "SOT-23" or code "DBV") and ``part`` (when
-    one datasheet covers several). ``composable`` never answers with another
-    package's number: an unlisted package, or packages that differ with no
-    hint, give ``value_k_w: None`` and a ``reason`` naming the choices.
+    Name ``package_hint`` ("SOT-23", code "DBV", or "SOIC-8" when one comes in
+    several pin counts) and ``part`` (when one datasheet covers several).
+    ``composable`` never answers with another package's number: an unlisted
+    package, or several that match and differ, give ``value_k_w: None`` and a
+    ``reason`` naming the choices.
 
     **What composes matters more than the numbers.** ``theta_jc_bottom`` is the
     exposed-pad path and is preferred; ``theta_jc_top`` is the heatsink path;

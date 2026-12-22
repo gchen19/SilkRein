@@ -172,11 +172,11 @@ def _classify(line: str) -> str | None:
 # --- board condition / package context ------------------------------------
 
 _JEDEC_PATTERNS = (
-    # TI also prints "JEDEC PCB 51-7".
-    (r"(?:jesd|jedec pcb)\s*51\s*-\s*7", "JESD51-7"),
-    (r"(?:jesd|jedec pcb)\s*51\s*-\s*3", "JESD51-3"),
-    (r"(?:jesd|jedec pcb)\s*51\s*-\s*9", "JESD51-9"),
-    (r"(?:jesd|jedec pcb)\s*51\s*-\s*5", "JESD51-5"),
+    # TI also prints "JEDEC PCB 51-7" and "JEDEC 51-7 PCB".
+    (r"(?:jesd|jedec(?: pcb)?)\s*51\s*-\s*7", "JESD51-7"),
+    (r"(?:jesd|jedec(?: pcb)?)\s*51\s*-\s*3", "JESD51-3"),
+    (r"(?:jesd|jedec(?: pcb)?)\s*51\s*-\s*9", "JESD51-9"),
+    (r"(?:jesd|jedec(?: pcb)?)\s*51\s*-\s*5", "JESD51-5"),
     (r"2\s*s\s*2\s*p", "2s2p"),
     (r"\bfour[\s-]*layer\b", "4-layer"),
     (r"\b4[\s-]*layer\b", "4-layer"),
@@ -224,10 +224,14 @@ class ThermalEntry:
     #: The vendor's package code ("D", "DGK") and pin count.
     package_code: str | None = None
     pins: int | None = None
-    #: The part the table is for, when one datasheet covers several.
+    #: The part the table is for, when one datasheet covers several. Parts
+    #: that share a table are joined with "/".
     device: str | None = None
     #: Measured on the vendor's evaluation board: not a figure for a package.
     evaluation_board: bool = False
+    #: The heading does not single its column out: the figure is not known to
+    #: be this package's.
+    ambiguous: bool = False
 
     @property
     def label(self) -> str:
@@ -238,9 +242,10 @@ class ThermalEntry:
         return self.kind in COMPOSABLE_ORDER
 
     @property
-    def variant(self) -> tuple[str | None, str | None, str | None]:
-        """What the figure is for. Two variants never stand in for each other."""
-        return (self.device, self.package_code, self.package)
+    def variant(self) -> tuple[str | None, str | None, str | None, int | None]:
+        """What the figure is for. Two variants never stand in for each other:
+        an 8-pin SOIC is not a 14-pin SOIC."""
+        return (self.device, self.package_code, self.package, self.pins)
 
     @property
     def variant_label(self) -> str:
@@ -251,7 +256,12 @@ class ThermalEntry:
             text = f"{code} ({name})"
         else:
             text = name
-        return f"{self.device} {text}" if self.device else text
+        if self.pins:
+            text += f", {self.pins} pins"
+        parts = _devices(self)
+        if len(parts) > 3:
+            parts = [*parts[:2], f"{len(parts) - 2} more"]
+        return f"{'/'.join(parts)} {text}" if parts else text
 
     def matches_package(self, hint: str) -> bool:
         """Is this figure for the package ``hint`` names?
@@ -285,6 +295,8 @@ class ThermalEntry:
         }
         if self.evaluation_board:
             out["evaluation_board"] = True
+        if self.ambiguous:
+            out["ambiguous"] = True
         return out
 
 
@@ -318,12 +330,12 @@ class ThermalData:
         A device name matches an order code that starts with it; the longest
         wins, so TLV9062SIDGSR is a TLV9062S and not a TLV9062."""
         part = (self.order_code or "").upper()
-        devices = {e.device for e in [*self.entries, *self.not_given]
-                   if e.device and part.startswith(e.device)}
+        devices = {name for e in [*self.entries, *self.not_given]
+                   for name in _devices(e) if part.startswith(name)}
         if not devices:
             return entries
         mine = max(devices, key=len)
-        return [e for e in entries if e.device == mine]
+        return [e for e in entries if mine in _devices(e)]
 
     def of_kind(self, kind: str, package: str | None = None) -> list[ThermalEntry]:
         """The values of one metric. With a package (here or as
@@ -382,7 +394,10 @@ class ThermalData:
             return _nothing("the datasheet gives a different figure for each variant, so "
                             f"none is chosen; name the package (or the part) — {each}")
         if picks and picks[0][1][0]:
-            return _verdict(picks[0][1][0], has_exposed_pad)
+            best = picks[0][1][0]
+            others = {e.value_k_w for rows in variants.values() for e in rows
+                      if e.kind == best.kind} - {best.value_k_w, None}
+            return _verdict(best, has_exposed_pad, sorted(others))
         ja = self.of_kind(THETA_JA, package)
         reason = "no composable junction-to-case figure in this datasheet"
         if package:
@@ -396,7 +411,7 @@ class ThermalData:
 
     def _variant_names(self) -> str:
         names = [rows[0].variant_label for rows in self._variants(None).values()]
-        return ", ".join(dict.fromkeys(names))
+        return "; ".join(dict.fromkeys(names))
 
     def to_dict(self) -> dict:
         pkgs: list[str] = []
@@ -419,30 +434,42 @@ def _nothing(reason: str) -> dict:
             "reason": reason, "confident": False}
 
 
+def _devices(e: ThermalEntry) -> list[str]:
+    return e.device.split(_tc.DEVICE_SEPARATOR) if e.device else []
+
+
 def _pick(rows: list[ThermalEntry], order: tuple[str, ...],
           ) -> tuple[ThermalEntry | None, str | None]:
     """``(entry, None)`` for one variant, or ``(None, why)`` when one row holds
-    several values and nothing says which column is meant."""
+    several values and nothing says which column is meant.
+
+    Two tables can each give the variant a figure (a legacy and a new die):
+    the larger one is taken, so that the part is not made to look cooler."""
     for kind in order:
         found = [e for e in rows if e.kind == kind and e.value_k_w is not None]
         if not found:
             continue
-        best = min(found, key=lambda e: e.value_k_w)
-        same_row = dict.fromkeys(e.value_k_w for e in rows if e.kind == kind
-                                 and e.source_line == best.source_line)
-        if len(same_row) > 1:
-            shown = ", ".join("not given" if v is None else str(v) for v in same_row)
-            return None, (f"{best.label} has several columns in one row ({shown}; K/W) "
-                          "and the headings do not say which package each is for")
-        return best, None
+        for e in found:
+            row = [x.value_k_w for x in rows if x.kind == kind
+                   and x.source_line == e.source_line]
+            if len(set(row)) > 1 or (e.ambiguous and len(row) == 1):
+                shown = ", ".join("not given" if v is None else str(v) for v in row)
+                name = f" for {e.variant_label}" if e.package else ""
+                return None, (f"the row for {e.label} has several columns{name} ({shown}; "
+                              "K/W) and the headings do not say which is which")
+        return max(found, key=lambda e: e.value_k_w), None
     return None, None
 
 
-def _verdict(e: ThermalEntry, has_exposed_pad: bool) -> dict:
+def _verdict(e: ThermalEntry, has_exposed_pad: bool, others: list[float]) -> dict:
     confident = e.kind in (THETA_JC_BOTTOM, THETA_JC_TOP)
     reason = f"using {e.label} = {e.value_k_w} K/W"
     if e.package:
         reason += f" for {e.variant_label}"
+    if others:
+        reason += (f" — the datasheet also gives {', '.join(map(str, others))} K/W for it "
+                   "in another place; the largest is used, so check which one applies")
+        confident = False
     if e.kind == THETA_JB:
         reason += (" — fallback: theta-JB's JEDEC ring-cold-plate fixture "
                    "adds resistance our board model also accounts for, so "
@@ -542,7 +569,9 @@ def _row_values(lines: list[str], i: int) -> list[_tc.Cell]:
     if _names_two_metrics(lines[i]) or _VALUE_UNIT.search(lines[i]):
         return []
     for nxt in lines[i + 1:i + 3]:
-        if _tc.FOOTNOTE_LINE.match(nxt) or _is_row(nxt):
+        # Past a blank line or a page break a lone number is a page number.
+        if (not nxt.strip() or "\f" in nxt or _tc.FOOTNOTE_LINE.match(nxt)
+                or _is_row(nxt)):
             break
         if _tc.is_values_only(nxt):
             found = _tc.value_cells(nxt)
@@ -591,19 +620,17 @@ def _table_entries(lines: list[str], i: int, found: list[_tc.Cell]) -> list[Ther
     placed = _tc.place(found, columns)
     if any(col.statistic for col in columns) and not any(col.package for col in columns):
         # MIN / TYP / MAX columns: one figure for the part, the worst case.
-        given = [(c, col) for c, col in placed if c.value is not None]
-        placed = given[-1:] or placed[:1]
         package = _package_near(lines, i)
         return [ThermalEntry("", c.value, package=package, device=col.device,
                              jedec_board=_board_above(lines, i), source_line=raw)
-                for c, col in placed]
+                for c, col in _tc.worst_case(placed)]
     boards = [_board_condition(col.label) for col in columns]
     shared = None if any(boards) else _board_above(lines, i)
     return [ThermalEntry("", c.value, package=col.package, package_code=col.package_code,
                          pins=col.pins, device=col.device,
-                         evaluation_board=col.is_evaluation_board,
+                         evaluation_board=col.is_evaluation_board, ambiguous=col.ambiguous,
                          jedec_board=_board_condition(col.label) or shared, source_line=raw)
-            for c, col in placed]
+            for c, col in _tc.worst_case(placed)]
 
 
 def _package_near(lines: list[str], i: int) -> str | None:
