@@ -165,7 +165,9 @@ def apply(dsn_path: Path | str, pcb: Path | str) -> dict:
     ``SILKROUTE_PAD_CLEARANCE_DSN=off`` skips it (the A/B switch)."""
     if os.environ.get("SILKROUTE_PAD_CLEARANCE_DSN", "").lower() == "off":
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0, "off": True}
-    overrides = pad_overrides(Path(pcb).read_text(errors="replace"))
+    pcb = Path(pcb)
+    # a caller with a DSN and no board file has no override to carry
+    overrides = pad_overrides(pcb.read_text(errors="replace")) if pcb.is_file() else {}
     if not overrides:
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0}
     dsn_path = Path(dsn_path)

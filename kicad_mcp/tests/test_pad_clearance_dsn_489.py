@@ -246,3 +246,11 @@ def test_freerouting_keeps_the_pads_own_clearance(tmp_path):
     # without the class the track passes the pad at about the 150 um class rule
     assert gaps["plain"] < 600, gaps
     assert gaps["pin"] >= 1000 - 5, gaps
+
+
+def test_a_missing_board_leaves_the_dsn_alone(tmp_path):
+    dsn = tmp_path / "b.dsn"
+    dsn.write_text("(pcb x)")
+    info = pcd.apply(dsn, tmp_path / "absent.kicad_pcb")
+    assert info["pins"] == 0
+    assert dsn.read_text() == "(pcb x)"
