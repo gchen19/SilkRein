@@ -880,7 +880,11 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
     "tps546c23": (1, 13),
     # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
-    "tps546c25": (7, 18),
+    # #559: (7, 18) -> (7, 20) for HARD 1 -> 0. PMB_ADDR's text ran 0.51 mm into R3 (the
+    # old zone stopped short of it); it now reads up from its pin, which also takes it off
+    # C9's VOUT. The two cosmetics: its box edge on its own resistor (0.000 mm²) and R3's
+    # Reference grazing the T of that VOUT (0.13 mm²).
+    "tps546c25": (7, 20),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two

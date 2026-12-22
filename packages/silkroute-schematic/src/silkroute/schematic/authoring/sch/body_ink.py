@@ -65,25 +65,39 @@ def label_ink_in_body(label, body, overlap_area: float, ink_frame: bool) -> floa
     """The label area (mm²) ``body`` is charged with. Outside the ink frame, or
     for a global / hierarchical label, that is the bbox ``overlap_area`` the
     caller measured. In the ink frame a plain label is priced by its TEXT ZONE
-    (SR-1535: the half of its bbox on the text side of the anchor, not the
-    connection-pad strip) against the body's bbox — unless the body carries its
+    (SR-1535: the text side of the anchor, not the connection-pad strip; #559: as
+    long as KiCad draws it, ``label_text_ink.label_ink_zone``) against the body's
+    bbox — unless the body carries its
     strokes and the text zone touches none of them (nor sits in a closed
     outline), which is 0.0: the box's empty corner, not the body (SR-2419).
     ``Device:LED``'s arrows are the case: a label at the cathode tip reading
     away from the diode measured 1.20-1.35 mm² "inside" it with nothing under
     the glyphs (led_single_sink's STAT, bq25622_charger's STAT_DRV,
     mosfet_gate_drive's LOAD, regulator_with_fb_and_indicator's PGIND)."""
-    from .boundary_score_api import _label_text_zone
     from .boundary_score_model import _overlap_area
+    from .label_text_ink import label_ink_zone
     from .obstacle_pool import Kind
     if not (ink_frame and label.kind is Kind.LABEL):
         return overlap_area
-    zone = _label_text_zone(label)
+    zone = label_ink_zone(label)
     ink = _overlap_area(zone, body.bbox)
     shapes = getattr(body, "ink_shapes", None)
     if ink > 0.0 and shapes is not None and not rect_touches_ink(zone, shapes):
         return 0.0
     return ink
+
+
+def strip_label_ruler_mm2(label, body, overlap_area: float) -> float:
+    """The area the connector-strip HARD boundary was judged on (SR-1552 / SR-1553): the
+    label's 0.85-per-character text zone in the strip's box. Kept on that ruler by #559:
+    on the drawn width the 2.90 mm² labels the judge put in the soft band read 3.50-4.05
+    and would turn HARD with nothing on the sheet changed."""
+    from .boundary_score_api import _label_text_zone
+    from .boundary_score_model import _overlap_area
+    from .obstacle_pool import Kind
+    if label.kind is not Kind.LABEL:
+        return overlap_area
+    return _overlap_area(_label_text_zone(label), body.bbox)
 
 
 def rect_touches_ink(rect: _Rect, shapes) -> bool:

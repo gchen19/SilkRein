@@ -649,19 +649,18 @@
   "tps59124": {
    "production": [
     20,
-    10,
+    9,
     42,
-    94
+    95
    ],
    "eyeball": [
     20,
-    33,
+    32,
     80,
-    75
+    76
    ],
    "junctions_on_sheet": 0,
    "kinds": {
-    "hard:label_inside_body": 1,
     "hard:label_over_annotation": 4,
     "hard:wire_through_body": 5,
     "lethal:inter_net_wire_overlap": 1,
