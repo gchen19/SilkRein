@@ -113,7 +113,12 @@ def test_fetch_footprint_leaves_a_current_footprint_alone(
     assert Path(out["kicad_mod_path"]).read_text() == current
     three_d = [w for w in out["warnings"] if w.startswith("3d: ")]
     assert len(three_d) == (backend == "lcsc"), out["warnings"]
-    assert out["warnings"] == three_d
+    # The bundle holds two footprints (A and B) and its symbol names neither (#576).
+    pick = [w for w in out["warnings"] if w.startswith("the bundle holds several")]
+    assert len(pick) == (backend in ("digikey", "ultralibrarian")), out["warnings"]
+    # About the symbol, which is not the subject here.
+    about_symbol = [w for w in out["warnings"] if w.startswith("symbol: ")]
+    assert sorted(out["warnings"]) == sorted([*pick, *three_d, *about_symbol])
 
 
 def test_fetch_footprint_passes_the_bundle_warnings_on(tmp_path, monkeypatch):

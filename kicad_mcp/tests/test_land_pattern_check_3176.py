@@ -11,6 +11,7 @@ import types
 from types import SimpleNamespace
 
 import pytest
+from silkroute.parts.extraction.wire import WireLandPatternCheck
 
 from kicad_mcp.extraction.land_pattern_check import (
     CHECK_SYSTEM_PROMPT,
@@ -123,7 +124,8 @@ def test_check_pass_request_matches_the_opus_5_5_surface():
         assert banned not in kw
     assert kw["thinking"] == {"type": "adaptive"}
     assert kw["output_config"] == {"effort": "high"}
-    assert kw["output_format"] is LandPatternCheck
+    # #576: LandPatternCheck itself has 61 optional fields, over the API's 24
+    assert kw["output_format"] is WireLandPatternCheck
     assert kw["system"][0]["text"] == CHECK_SYSTEM_PROMPT
     assert kw["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert kw["messages"][-1]["role"] == "user"  # no assistant prefill
@@ -246,7 +248,7 @@ def test_estimate_falls_back_to_page_count(tmp_path):
     from kicad_mcp.extraction import bench_cost
     pdf = tmp_path / "datasheet.pdf"
     pdf.write_bytes(b"%PDF-1.4 not really a pdf")
-    part = SimpleNamespace(slug="NEW_PART", datasheet_path=pdf)
+    part = SimpleNamespace(slug="NEW_PART", part_number="NEW-PART", datasheet_path=pdf)
     est = bench_cost.estimate_bench([part], model="claude-opus-5-5",
                                     check_pass=False, recorded={})
     (p,) = est["parts"]

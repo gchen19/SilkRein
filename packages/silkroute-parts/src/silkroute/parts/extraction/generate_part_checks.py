@@ -1,23 +1,26 @@
-"""Compliance verdict and datasheet-fidelity diff (SR-86), and registering an extraction-built part
-with the library.
+"""Compliance verdict and datasheet-fidelity diff (SR-86), the verdict on a finished part
+(:func:`verify_part`, #575).
 
 Split out of :mod:`generate_part` (SR-1788); re-exported there.
 """
 from __future__ import annotations
 
+import collections
 from pathlib import Path
 from typing import Optional
 
-from silkroute.parts.extraction.generate_part_format import copy_footprint_to_library
+from silkroute.core.unrun_check import TOOL_FAILURES, unrun
+from silkroute.parts.extraction import part_verification
 from silkroute.parts.extraction.generate_part_result import (
     GeneratePartResult,
 )
 from silkroute.parts.extraction.models import FootprintExtraction
+from silkroute.parts.footprints.mpn_match import EXACT, PROVEN
 
 # --- compliance verdict (issue SR-86) -----------------------------------------
 
 # Validator issue kinds that count as a compliance failure. Errors (pad
-# overlaps, missing copper, mask_covers_pad) always count; these warning
+# overlaps, missing copper, a land under the mask) always count; these warning
 # kinds — the graphics-fidelity pair plus the mask/paste expansion pair
 # (issue SR-86 stretch) — are exactly what the compliance verdict exists to
 # surface.
@@ -33,11 +36,15 @@ def build_footprint_compliance(
     """Aggregate the graphics-aware structural validator and (optionally)
     kicad-cli DRC hard violations into one typed compliance verdict.
 
-    Returns ``{"ok": bool, "checks": [...]}``. A check is
+    Returns ``{"ok": bool, "checks": [...], "drc": {...}}``. A check is
     ``{"check", "severity", "ok": False, "source", "detail", [pad_a, pad_b]}``.
-    ``ok`` is True iff no failing check was found. Never raises — a parse or
-    DRC failure degrades to a single ``compliance_error`` check rather than
+    ``ok`` is True iff no failing check was found. Never raises — a parse
+    failure degrades to a single ``compliance_error`` check rather than
     propagating.
+
+    ``drc`` says whether KiCad's DRC graded the footprint: ``{"checked": True}``
+    or ``{"checked": False, "reason": …}``. No kicad-cli leaves ``ok`` to the
+    validator; a footprint KiCad could not grade fails with ``drc_error`` (#575).
 
     ``include_drc`` runs ``kicad-cli pcb drc`` (~1 s, KiCad's authoritative
     engine); disable for a fast, hermetic validator-only verdict.
@@ -78,27 +85,42 @@ def build_footprint_compliance(
                 entry["pad_b"] = issue.pad_b
             checks.append(entry)
 
+    drc = {"checked": False, "reason": "not asked for"}
     if include_drc:
-        try:
-            from silkroute.parts.footprints import run_drc
+        drc, found = _drc_checks(mod_path)
+        checks += found
+    return {"ok": not checks, "checks": checks, "drc": drc}
 
-            drc = run_drc(mod_path)
-            # kicad-cli unavailable degrades silently (matches generate.py).
-            if not (drc.error and "kicad-cli" in drc.error.lower()):
-                for v in drc.hard_violations():
-                    checks.append({
-                        "check": v.kind, "severity": "error", "ok": False,
-                        "source": "drc", "detail": v.description,
-                    })
-        except FileNotFoundError:
-            pass  # kicad-cli not on PATH
-        except Exception as exc:  # noqa: BLE001 — DRC is best-effort
-            checks.append({
-                "check": "drc_error", "severity": "warning", "ok": False,
-                "source": "drc", "detail": f"{type(exc).__name__}: {exc}",
-            })
 
-    return {"ok": not checks, "checks": checks}
+def _drc_checks(mod_path: Path | str) -> tuple[dict, list[dict]]:
+    """``(record, failing checks)`` of KiCad's DRC; one check per rule broken."""
+    from silkroute.parts.footprints import run_drc
+
+    try:
+        drc = run_drc(mod_path)
+    except FileNotFoundError as exc:            # no kicad-cli on this machine
+        return {"checked": False, "reason": f"kicad-cli is not available: {exc}"}, []
+    except Exception as exc:  # noqa: BLE001 — a broken check is reported, not raised
+        rec = unrun(exc, expected=TOOL_FAILURES, what="footprint DRC")
+        return rec, [_drc_error(rec["reason"])]
+    if not drc.checked:
+        rec = {"checked": False, "reason": drc.error or "no reason given"}
+        if drc.check_error:
+            rec["check_error"] = drc.check_error
+        return rec, [_drc_error(rec["reason"])]
+    rules: dict[str, list[str]] = collections.defaultdict(list)
+    for v in drc.hard_violations():
+        rules[v.kind].append(v.description)
+    return {"checked": True}, [{
+        "check": kind, "severity": "error", "ok": False, "source": "drc",
+        "detail": said[0] + (f" (and {len(said) - 1} more)" if len(said) > 1 else ""),
+        "count": len(said),
+    } for kind, said in rules.items()]
+
+
+def _drc_error(reason: str) -> dict:
+    return {"check": "drc_error", "severity": "error", "ok": False,
+            "source": "drc", "detail": f"KiCad's DRC did not grade it: {reason}"}
 
 
 def _attach_compliance(
@@ -117,6 +139,9 @@ def _attach_compliance(
         result.compliance = {"status": "error", "detail": str(exc)}
         return
     result.compliance = block
+    if include_drc and not block["drc"]["checked"] and block["ok"]:
+        result.warnings.append(
+            f"compliance: KiCad's DRC did not run: {block['drc']['reason']}")
     if not block["ok"]:
         for c in block["checks"]:
             result.warnings.append(
@@ -127,60 +152,57 @@ def _attach_compliance(
 # --- datasheet-fidelity diff (issue SR-86) ------------------------------------
 
 
+def _fetch_reference(
+    source: str, part_number: str, ref_dir: Path, manufacturer: str | None,
+) -> tuple[Path | None, str]:
+    """``(path, how the number matched)``, or ``(None, why not)``."""
+    from silkroute.parts.footprints import FootprintQuery, LCSCBackend
+    from silkroute.parts.footprints.kicad_builtin import KicadBuiltinBackend
+
+    backend = KicadBuiltinBackend() if source == "kicad_builtin" else LCSCBackend(use_cache=True)
+    avail, why = backend.available()
+    if not avail:
+        return None, str(why)
+    art = backend.fetch(FootprintQuery(part_number=part_number, manufacturer=manufacturer),
+                        ref_dir)
+    if not (art.ok and art.kicad_mod_path and Path(art.kicad_mod_path).is_file()):
+        return None, art.reason or "no footprint"
+    meta = art.raw_metadata or {}
+    # A backend that does not say how it matched is taken at its word.
+    match = meta.get("match_quality", EXACT)
+    if match not in PROVEN or meta.get("keyword"):
+        return None, "only a part with a similar number"
+    return Path(art.kicad_mod_path), match
+
+
 def _resolve_reference_footprint(
     part_number: str,
     ref_dir: Path,
     *,
     manufacturer: Optional[str],
     fidelity_reference: dict,
-) -> tuple[Optional[Path], Optional[str], list[str]]:
+) -> tuple[Optional[Path], Optional[str], list[str], Optional[str]]:
     """Find a trusted vendor ``.kicad_mod`` to diff a generated footprint
     against. Tries the free/local KiCad stock libraries first, then LCSC
-    (network). Returns ``(path, source, tried)`` — ``path`` is None when no
-    tier produced a footprint; ``tried`` collects per-tier miss reasons.
+    (network). Returns ``(path, source, tried, match)`` — ``path`` is None when
+    no tier produced a footprint; ``tried`` collects per-tier miss reasons;
+    ``match`` is how the part number matched (:mod:`..footprints.mpn_match`).
+
+    A tier's hit counts only when it names this order code (#576): the footprint
+    of a sibling part would contradict a good one.
     """
     tried: list[str] = []
-
-    if fidelity_reference.get("kicad_builtin"):
+    for source in ("kicad_builtin", "lcsc"):
+        if not fidelity_reference.get(source):
+            continue
         try:
-            from silkroute.parts.footprints import FootprintQuery
-            from silkroute.parts.footprints.kicad_builtin import KicadBuiltinBackend
-
-            backend = KicadBuiltinBackend()
-            avail, why = backend.available()
-            if avail:
-                art = backend.fetch(
-                    FootprintQuery(part_number=part_number, manufacturer=manufacturer),
-                    ref_dir,
-                )
-                if art.ok and art.kicad_mod_path and Path(art.kicad_mod_path).is_file():
-                    return Path(art.kicad_mod_path), "kicad_builtin", tried
-                tried.append(f"kicad_builtin: {art.reason or 'no footprint'}")
-            else:
-                tried.append(f"kicad_builtin: {why}")
+            path, said = _fetch_reference(source, part_number, ref_dir, manufacturer)
         except Exception as exc:  # noqa: BLE001 — reference lookup is best-effort
-            tried.append(f"kicad_builtin: {exc}")
-
-    if fidelity_reference.get("lcsc"):
-        try:
-            from silkroute.parts.footprints import FootprintQuery, LCSCBackend
-
-            backend = LCSCBackend(use_cache=True)
-            avail, why = backend.available()
-            if avail:
-                art = backend.fetch(
-                    FootprintQuery(part_number=part_number, manufacturer=manufacturer),
-                    ref_dir,
-                )
-                if art.ok and art.kicad_mod_path and Path(art.kicad_mod_path).is_file():
-                    return Path(art.kicad_mod_path), "lcsc", tried
-                tried.append(f"lcsc: {art.reason or 'no footprint'}")
-            else:
-                tried.append(f"lcsc: {why}")
-        except Exception as exc:  # noqa: BLE001 — reference lookup is best-effort
-            tried.append(f"lcsc: {exc}")
-
-    return None, None, tried
+            path, said = None, str(exc)
+        if path is not None:
+            return path, source, tried, said
+        tried.append(f"{source}: {said}")
+    return None, None, tried, None
 
 
 def _attach_fidelity(
@@ -203,7 +225,7 @@ def _attach_fidelity(
     if result.kicad_mod_path is None or not Path(result.kicad_mod_path).is_file():
         return
     try:
-        ref_path, source, tried = _resolve_reference_footprint(
+        ref_path, source, tried, *match = _resolve_reference_footprint(
             result.part_number,
             out_root / "_fidelity_reference",
             manufacturer=manufacturer,
@@ -223,6 +245,7 @@ def _attach_fidelity(
         block["status"] = "diffed"
         block["reference_source"] = source
         block["reference_path"] = str(ref_path)
+        block["reference_match"] = match[0] if match else None
         result.fidelity = block
         if diff.fidelity == "mismatch":
             result.warnings.append(
@@ -233,55 +256,36 @@ def _attach_fidelity(
         result.fidelity = {"status": "error", "detail": str(exc)}
 
 
-def _register_extraction_with_library(
+# --- the verdict on the finished part (#575) -----------------------------------
+
+
+def verify_part(
     result: GeneratePartResult,
-    extraction: FootprintExtraction,
-    library_dir: Path,
+    extraction: FootprintExtraction | None,
+    out_root: Path,
     *,
-    footprint_lib_namespace: str,
-    manufacturer: Optional[str],
+    manufacturer: str | None,
+    fidelity_reference: dict,
+    trusted_source: bool = False,
 ) -> None:
-    """Fold an extraction-built part into the shared library + catalog.
+    """Fill ``result.fidelity``, ``.compliance`` and ``.verification``.
 
-    Mirrors :func:`_register_lcsc_with_library` for the extraction path
-    where we have both files on disk AND the structured ``FootprintExtraction``.
-    The per-part footprint is copied into the shared .pretty; the symbol
-    is text-merged into the shared library; the catalog entry uses richer
-    metadata (datasheet URL from the extraction, ref prefix from the symbol
-    builder).
+    ``verification`` is ``{"status": "confirmed" | "unconfirmed" | "contradicted",
+    "reasons": [...], "reference": {...} | None}``: see
+    :mod:`.part_verification`. ``contradicted`` sets ``ok`` False and ``error``;
+    the files stay on disk to be looked at.
+
+    ``extraction`` is None for a part taken from a database. ``fidelity`` and
+    ``compliance`` are kept when a caller has already set them.
+    ``fidelity_reference`` gates the sources (``kicad_builtin``, ``lcsc``), the
+    package lookup included. ``trusted_source``: the files are KiCad's own.
+    Never raises.
     """
-    from silkroute.parts.library_server import CatalogEntry, register_part
-    from silkroute.parts.symbols import merge_library_files
-
-    library_dir.mkdir(parents=True, exist_ok=True)
-    shared_sym = library_dir / f"{footprint_lib_namespace}.kicad_sym"
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    shared_pretty.mkdir(exist_ok=True)
-
-    if result.kicad_sym_path is not None and result.kicad_sym_path.is_file():
-        merge_library_files(shared_sym, result.kicad_sym_path, notes=result.warnings)
-    if result.kicad_mod_path is not None and result.kicad_mod_path.is_file():
-        copy_footprint_to_library(result, result.kicad_mod_path, shared_pretty)
-
-    fp_stem = result.kicad_mod_path.stem if result.kicad_mod_path else result.part_number
-    sym_stem = result.kicad_sym_path.stem if result.kicad_sym_path else result.part_number
-    entry = CatalogEntry(
-        id=fp_stem,
-        name=fp_stem,
-        symbol_lib=footprint_lib_namespace,
-        # Symbol name inside the library file is the same as the footprint
-        # name by convention (build_symbol_from_extraction uses
-        # _footprint_name() for the symbol name too).
-        symbol_name=fp_stem,
-        footprint_lib=footprint_lib_namespace,
-        footprint_name=fp_stem,
-        mpn=result.part_number,
-        manufacturer=manufacturer,
-        description=f"Extracted {extraction.part_number} ({result.family_canonical})",
-        ref_prefix=result.ref_prefix or "U",
-        source=result.source,
-    )
-    register_part(library_dir, entry)
-    result.warnings.append(
-        f"registered with HTTP library at {library_dir} as id={entry.id!r}"
-    )
+    if result.fidelity is None:
+        _attach_fidelity(result, out_root, manufacturer=manufacturer,
+                         fidelity_reference=fidelity_reference)
+    if result.compliance is None:
+        _attach_compliance(result)
+    part_verification.verify(
+        result, extraction, package_lookup=bool(fidelity_reference.get("kicad_builtin")),
+        trusted_source=trusted_source)

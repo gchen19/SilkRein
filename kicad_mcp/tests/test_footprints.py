@@ -91,7 +91,8 @@ def test_qfn20_four_sides_ccw(tmp_path: Path):
         pad_span_mm=3.7, body_size_mm=4.0, ep_size_mm=2.5,
     )
     out = save_to_pretty(fp, tmp_path)
-    pads = _parse_pads(out.read_text())
+    # The exposed pad's paste windows carry no number (#573).
+    pads = [p for p in _parse_pads(out.read_text()) if p["number"].strip('"')]
     # 20 perimeter pads + 1 exposed pad = 21 total.
     assert len(pads) == 21
     by_num = {p["number"]: p for p in pads}

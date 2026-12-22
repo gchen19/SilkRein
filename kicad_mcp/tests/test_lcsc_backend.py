@@ -113,7 +113,7 @@ def test_resolve_lcsc_id_passes_through_direct_ids():
 
 
 def test_resolve_lcsc_id_searches_mpn():
-    """MPN inputs invoke search_jlcpcb_components and pick the top hit."""
+    """MPN inputs invoke search_jlcpcb_components and take the ordered part."""
     backend = LCSCBackend()
     fake_api = MagicMock()
     fake_api.search_jlcpcb_components.return_value = {
@@ -124,7 +124,8 @@ def test_resolve_lcsc_id_searches_mpn():
         ],
     }
     with patch.object(backend, "_ensure_api", return_value=fake_api):
-        lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="LM358"))
+        # #576: "LM358" used to be answered with the DIP-8 "LM358P".
+        lcsc_id, meta = backend.resolve_lcsc_id(FootprintQuery(part_number="LM358P"))
     assert lcsc_id == "C5213"
     assert meta["source"] == "search"
     assert meta["matched_name"] == "TI LM358P"
@@ -138,12 +139,12 @@ def test_resolve_lcsc_id_uses_manufacturer_to_disambiguate():
     fake_api.search_jlcpcb_components.return_value = {
         "results": [
             {"lcsc": "C9999", "name": "Diodes LM358D", "package": "SOIC-8"},
-            {"lcsc": "C5213", "name": "TI LM358P", "package": "DIP-8"},
+            {"lcsc": "C5213", "name": "TI LM358DR", "package": "SOIC-8"},
         ],
     }
     with patch.object(backend, "_ensure_api", return_value=fake_api):
         lcsc_id, meta = backend.resolve_lcsc_id(
-            FootprintQuery(part_number="LM358", manufacturer="Texas Instruments"),
+            FootprintQuery(part_number="LM358D", manufacturer="Texas Instruments"),
         )
     assert lcsc_id == "C5213"  # TI bubbled to top
     assert "TI" in meta["matched_name"]
@@ -343,9 +344,12 @@ def test_fetch_returns_partial_success_when_footprint_fails(tmp_path: Path):
 # --- integration with generate_part (tier-4 fallback) ---------------------
 
 
-def test_generate_part_falls_through_to_lcsc_when_url_resolver_misses(tmp_path: Path):
-    """ATmega328P (Microchip — no URL resolver) falls through to LCSC tier 4."""
+def test_generate_part_asks_lcsc_before_the_datasheet(tmp_path: Path):
+    """An exact LCSC hit is taken before anything is downloaded or extracted
+    (#576: a database part comes first; LCSC used to be the last resort)."""
     from kicad_mcp.extraction import generate_part
+
+    from .test_digikey_backend import _part_files
 
     # Mock the LCSC backend to confirm it's invoked AND to avoid network IO.
     with patch("kicad_mcp.extraction.generate_part.time.monotonic", return_value=0.0):
@@ -353,8 +357,7 @@ def test_generate_part_falls_through_to_lcsc_when_url_resolver_misses(tmp_path: 
         fake_backend.available.return_value = (True, "ok")
         fake_backend.fetch.return_value = FootprintArtifact(
             ok=True, source="lcsc",
-            kicad_mod_path=tmp_path / "fake.kicad_mod",
-            symbol_path=tmp_path / "fake.kicad_sym",
+            **_part_files(tmp_path),
             raw_metadata={
                 "lcsc_id": "C33901",
                 "matched_name": "MICROCHIP ATMEGA328P-PU",
@@ -363,7 +366,8 @@ def test_generate_part_falls_through_to_lcsc_when_url_resolver_misses(tmp_path: 
         )
 
         with patch("silkroute.parts.footprints.LCSCBackend",
-                   return_value=fake_backend):
+                   return_value=fake_backend), \
+             patch("silkroute.parts.datasheets.fetch_datasheet") as download:
             result = generate_part(
                 "ATMEGA328P-PU",
                 out_dir=tmp_path / "atmega",
@@ -375,9 +379,8 @@ def test_generate_part_falls_through_to_lcsc_when_url_resolver_misses(tmp_path: 
     assert result.source == "lcsc"
     assert result.kicad_mod_path is not None
     assert result.kicad_sym_path is not None
-    # The tier-3 reason gets surfaced as a warning so the agent can see why
-    # we fell through.
-    assert any("tier-3" in w for w in result.warnings)
+    download.assert_not_called()
+    assert any("community drawings" in w for w in result.warnings)
 
 
 def test_generate_part_refuses_tier4_when_disabled(tmp_path: Path):

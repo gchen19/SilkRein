@@ -1,8 +1,7 @@
 """#462 — datasheet PDF → the electrical-characteristics table.
 
 A fifth LLM pass beside :mod:`.pin_limit_extractor`, with the same client
-contract (``client.messages.parse`` with a pydantic ``output_format``,
-streamed when the client can stream) and the same never-raise result shape.
+contract (:mod:`.model_reply`) and the same never-raise result shape.
 It sends only the pages that hold the table (:func:`find_ec_pages`).
 
 The result is written as ``kicad_mcp.electrical_characteristics/1`` JSON
@@ -13,19 +12,19 @@ was available when it was written (see the #462 PR).
 """
 from __future__ import annotations
 
-import base64
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
 from silkroute.parts.extraction import electrical_characteristics as EC
+from silkroute.parts.extraction.extractor import document_message
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.extraction.model_reply import ask
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
            "find_ec_pages", "pick_ec_pages"]
@@ -153,15 +152,6 @@ class ECExtraction(BaseModel):
     notes: str | None = Field(default=None, description="Ambiguities, unreadable cells.")
 
 
-def _call(client: Any, **kw: Any) -> Any:
-    """One structured-output request, streamed when the client can stream."""
-    stream = getattr(getattr(client, "messages", None), "stream", None)
-    if stream is None:
-        return client.messages.parse(**kw)
-    with stream(**kw) as s:
-        return s.get_final_message()
-
-
 def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
                    part_number_hint: str | None = None) -> dict:
     """The keyword arguments of one request, without ``output_format``."""
@@ -173,11 +163,7 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
         "thinking": {"type": "adaptive"}, "output_config": {"effort": DEFAULT_EXTRACTION_EFFORT},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": [
-            {"type": "document", "source": {
-                "type": "base64", "media_type": "application/pdf",
-                "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-            {"type": "text", "text": prompt}]}],
+        "messages": document_message(pdf_bytes, prompt),
     }
 
 
@@ -195,30 +181,16 @@ def extract_electrical_characteristics(
         pages = find_ec_pages(pdf_path)
         pdf_bytes = (slice_to_pages(pdf_path, pages) if pages is not None
                      else slice_datasheet(pdf_path))
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    started = time.monotonic()
-    try:
-        response = _call(client, **request_params(
-            pdf_bytes, model=model, max_tokens=max_tokens,
-            part_number_hint=part_number_hint), output_format=ECExtraction)
-    except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
-                "wall_seconds": round(time.monotonic() - started, 2), "model": model}
-    usage = getattr(response, "usage", None)
-    out = {"ok": False, "model": model,
-           "wall_seconds": round(time.monotonic() - started, 2),
-           "input_tokens": getattr(usage, "input_tokens", 0) or 0,
-           "output_tokens": getattr(usage, "output_tokens", 0) or 0,
-           "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    stop = getattr(response, "stop_reason", None)
-    parsed = getattr(response, "parsed_output", None)
-    if stop == "refusal" or not isinstance(parsed, ECExtraction):
-        return {**out, "error": ("no usable structured output: the model refused, was "
-                                 f"cut off or answered off-schema (stop_reason {stop or '?'})")}
+    reply = ask(client, output_format=ECExtraction, **request_params(
+        pdf_bytes, model=model, max_tokens=max_tokens,
+        part_number_hint=part_number_hint))
+    out, parsed = reply.report(model, pages), reply.parsed
+    if reply.error is not None:
+        return {**out, "error": f"no usable structured output: {reply.error}"}
+    if not isinstance(parsed, ECExtraction):
+        return {**out, "error": "no usable structured output: the reply is off-schema"}
     if not parsed.rows:
         return {**out, "error": "the extraction gives no row; these pages hold no table "
                                 "the model could read"}

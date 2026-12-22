@@ -19,12 +19,15 @@ because a verified KiCad symbol is itself the valuable artifact.
 
 Matching
 --------
-KiCad symbol names frequently fold the package suffix into the name
-(``NE555P``, ``ATmega328P-AU``) while an MPN may carry a different suffix
-(``LM358DR``). So matching is normalized (lower-case, alnum-only) with three
-tiers: exact, then symbol-name-is-a-prefix-of-MPN (``LM358`` ⊂ ``LM358DR``),
-then MPN-is-a-prefix-of-symbol-name (``LM358`` ⊂ ``LM358DR``). Closest length
-wins; ties break deterministically by ``lib:name``.
+:mod:`.mpn_match` reads what is left over between the ordered number and the
+symbol name (#576). ``match_quality`` in the artifact's metadata is ``exact``,
+``wildcard_full`` (KiCad's ``x`` placeholder filled), ``packing_suffix`` (only
+reel / finish codes left, or the footprint's own package code) or ``inexact``.
+Only the first three pair a footprint. An ``inexact`` match returns the symbol
+with the stock candidates and their packages named: ``NE555PWR`` is a TSSOP-8 and
+KiCad's ``NE555P`` a DIP-8. A cut inside a number (LM35 / LM358) never matches.
+A symbol whose footprint is not the package its own number ends in is a mistake
+in the library, and its footprint is not paired either.
 
 Layout
 ------
@@ -52,11 +55,23 @@ from typing import Optional
 
 from silkroute.parts.footprints.adopted import is_original, library_inodes, symbol_names
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkroute.parts.footprints.mpn_match import (
+    INEXACT,
+    PACKING_SUFFIX,
+    NameMatch,
+    match_name,
+    names_this_package,
+    package_code,
+    package_marker_base,
+    rank,
+)
+from silkroute.parts.footprints.mpn_match import norm as _norm
+from silkroute.parts.package_family import family_classes
 from silkroute.parts.symbols.derived import DerivedSymbolError, flatten_symbol
 from silkroute.parts.symbols.generators import _extract_symbol_blocks
 
 _LICENSE = "CC-BY-SA-4.0 WITH KiCad-Libraries-Exception"
-_MIN_MATCH_LEN = 3  # normalized symbol-name length floor (avoid trivial hits)
+_MAX_CANDIDATES = 8  # stock alternatives named for an inexact match
 
 
 def _symbol_roots() -> list[Path]:
@@ -88,10 +103,6 @@ def _footprint_roots(symbol_roots: list[Path]) -> list[Path]:
     return out
 
 
-def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
-
-
 def _safe_stem(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", s or "").strip("_") or "part"
 
@@ -102,6 +113,8 @@ class _SymEntry:
     name: str
     path: str          # per-symbol file (symdir) OR monolithic legacy lib
     per_symbol_file: bool
+    footprint: str | None = None  # its default footprint, when the index read it
+    datasheet: str | None = None  # likewise; its address names the maker
 
 
 def _build_index(roots_key: tuple[str, ...]) -> tuple[_SymEntry, ...]:
@@ -148,54 +161,125 @@ def _index_at(roots_key: tuple[str, ...], stamp: tuple) -> tuple[_SymEntry, ...]
                 blocks = _extract_symbol_blocks(legacy.read_text())
             except OSError:
                 continue
-            for name in blocks:
-                entries.append(_SymEntry(lib, name, str(legacy), False))
+            entries.extend(
+                _SymEntry(lib, name, str(legacy), False, _block_footprint(block),
+                          _block_property(block, "Datasheet"))
+                for name, block in blocks.items())
     return tuple(entries)
 
 
-def _wildcard_pattern(sym_norm: str) -> str:
-    """Regex for a KiCad symbol name where ``x`` is a single-char wildcard.
+@dataclass(frozen=True)
+class StockMatch:
+    """The best stock symbol for a part number, and how good it is."""
+    entry: _SymEntry
+    how: NameMatch
+    candidates: tuple[_SymEntry, ...] = ()  # an inexact match's alternatives
+    conflict: str = ""   # why the library's own entry for this number is wrong
 
-    KiCad folds part-variant characters into the symbol name as a lowercase
-    ``x`` placeholder (``STM32F103C8Tx`` covers ``…T6``/``…T7``, ``STM32F100C8Tx``,
-    etc.). Each ``x`` becomes ``.`` (one char); everything else is literal.
+    @property
+    def lib_id(self) -> str:
+        return f"{self.entry.lib}:{self.entry.name}"
+
+    def candidate_packages(self) -> list[dict[str, str]]:
+        """One stock symbol per package this number could mean."""
+        by_package: dict[str, str] = {}
+        for e in self.candidates:
+            fp = _entry_footprint(e)
+            if fp:
+                by_package.setdefault(fp, f"{e.lib}:{e.name}")
+        return [{"lib_id": lib_id, "footprint_id": fp}
+                for fp, lib_id in list(by_package.items())[:_MAX_CANDIDATES]]
+
+
+def _entry_footprint(e: _SymEntry) -> str:
+    if e.footprint is not None:
+        return e.footprint
+    try:
+        return _read_footprint_property(Path(e.path).read_text(), e.name)
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def _entry_datasheet(e: _SymEntry) -> str:
+    if e.datasheet is not None:
+        return e.datasheet
+    try:
+        blocks = _extract_symbol_blocks(Path(e.path).read_text())
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return _block_property(blocks.get(e.name, ""), "Datasheet")
+
+
+def _against_its_code(
+    hits: list[tuple[NameMatch, _SymEntry]], mpn: str,
+) -> StockMatch | None:
+    """What to use when the best symbol's footprint is not the package ``mpn``
+    ends in; None when it is, or when that cannot be told.
+
+    KiCad's THVD1450DR (D is the SOIC-8, R the reel) names a VSON-8, and its
+    DAC8551IxDGK (the VSSOP-8) does too. For the first the THVD1450D beside it is
+    right, and is taken; the second has no replacement, so its package is open."""
+    best = hits[0][1]
+    footprint = _entry_footprint(best)
+    name = footprint.partition(":")[2].removeprefix("Texas_")
+    if not family_classes(name):
+        return None             # no name to judge by
+    code = package_code(mpn, _entry_datasheet(best))
+    if code is None or code.fits(footprint):
+        return None
+    said = (f"KiCad's symbol {best.lib}:{best.name} names the footprint {footprint}, but "
+            f"{code.code} at the end of {mpn} is another package")
+    for how, e in hits[1:]:
+        if how.proven and code.fits(_entry_footprint(e)):
+            return StockMatch(e, how, conflict=f"{said}; {e.lib}:{e.name} was used instead")
+    if not code.certain:
+        return None
+    return StockMatch(best, NameMatch(INEXACT, hits[0][0].leftover), conflict=said)
+
+
+def match_stock(entries: tuple[_SymEntry, ...], mpn: str) -> StockMatch | None:
+    """Best stock symbol for ``mpn`` (see the module docstring).
+
+    Symbols that tie, or that differ only in KiCad's package tail
+    (``LM317_TO3`` / ``LM317_TO-220``), settle nothing when their footprints
+    differ: the match is then inexact.
     """
-    return "".join("." if ch == "x" else re.escape(ch) for ch in sym_norm)
+    hits = [(how, e) for e in entries if (how := match_name(e.name, mpn)) is not None]
+    if not hits:
+        return None
+    hits.sort(key=lambda h: (rank(h[0]), f"{h[1].lib}:{h[1].name}"))
+    how, best = hits[0]
+    if how.proven:
+        if fixed := _against_its_code(hits, mpn):
+            return fixed
+        base = package_marker_base(best.name)
+        rivals = [
+            e for h, e in hits
+            if rank(h) == rank(how) or (base and package_marker_base(e.name) == base)]
+        if len({_entry_footprint(e) for e in rivals} - {""}) <= 1 or _norm(
+                best.name) == _norm(mpn):
+            return StockMatch(best, how)
+        return StockMatch(best, NameMatch(INEXACT, how.leftover, how.stub), tuple(rivals))
+    for h, e in hits:
+        if not h.stub and names_this_package(h.leftover, _entry_footprint(e)):
+            return StockMatch(e, NameMatch(PACKING_SUFFIX, h.leftover))
+    return StockMatch(best, how, tuple(e for _h, e in hits))
 
 
 def _match(entries: tuple[_SymEntry, ...], mpn: str) -> Optional[_SymEntry]:
-    """Best symbol for ``mpn`` (see module docstring for the matching rule)."""
-    target = _norm(mpn)
-    if not target:
-        return None
-    best: Optional[tuple[tuple[int, int], str, _SymEntry]] = None
-    for e in entries:
-        n = _norm(e.name)
-        if len(n) < _MIN_MATCH_LEN:
-            continue
-        if n == target:
-            score = (0, 0)
-        elif target.startswith(n):           # symbol name ⊂ MPN (LM358 ⊂ LM358DR)
-            score = (1, len(target) - len(n))
-        elif n.startswith(target) and len(target) >= 4:  # MPN ⊂ symbol name
-            score = (2, len(n) - len(target))
-        elif "x" in n and len(n) >= 6 and n.count("x") <= 3:
-            # Wildcard tier (lowest priority — only fires when the literal
-            # tiers all missed). KiCad's `x` variant placeholder matches any
-            # single MPN char: symbol `STM32F103C8Tx` ↔ MPN `STM32F103C8T6`.
-            pat = _wildcard_pattern(n)
-            if re.fullmatch(pat, target):
-                score = (3, 0)
-            elif re.match(pat + r"$", target[: len(n)]) and len(target) >= len(n):
-                score = (3, len(target) - len(n))  # wildcard-symbol ⊂ MPN
-            else:
-                continue
-        else:
-            continue
-        key = (score, f"{e.lib}:{e.name}")
-        if best is None or key < (best[0], best[1]):
-            best = (score, f"{e.lib}:{e.name}", e)
-    return best[2] if best else None
+    """The symbol of :func:`match_stock`, whatever its quality."""
+    found = match_stock(entries, mpn)
+    return found.entry if found else None
+
+
+def _block_property(block: str, name: str) -> str:
+    """Property ``name`` of one symbol block, ``""`` when unset."""
+    m = re.search(rf'\(property\s+"{name}"\s+"([^"]*)"', block)
+    return m.group(1) if m else ""
+
+
+def _block_footprint(block: str) -> str:
+    return _block_property(block, "Footprint")
 
 
 def _read_footprint_property(symbol_text: str, symbol_name: str) -> str:
@@ -208,10 +292,7 @@ def _read_footprint_property(symbol_text: str, symbol_name: str) -> str:
     block = blocks.get(symbol_name)
     if block is None and blocks:
         block = next(iter(blocks.values()))  # per-symbol file: the only block
-    if not block:
-        return ""
-    m = re.search(r'\(property\s+"Footprint"\s+"([^"]*)"', block)
-    return m.group(1) if m else ""
+    return _block_footprint(block or "")
 
 
 class KicadBuiltinBackend:
@@ -252,16 +333,17 @@ class KicadBuiltinBackend:
         out_dir.mkdir(parents=True, exist_ok=True)
 
         entries = _build_index(tuple(str(r) for r in self._symbol_roots))
-        match = _match(entries, query.part_number)
-        if match is None:
+        found = match_stock(entries, query.part_number)
+        if found is None:
             return FootprintArtifact(
                 ok=False, source=self.name,
                 raw_metadata={"part_number": query.part_number},
                 reason=f"no KiCad stock symbol matches {query.part_number!r}",
             )
 
+        match = found.entry
         stem = _safe_stem(query.part_number)
-        lib_id = f"{match.lib}:{match.name}"
+        lib_id = found.lib_id
 
         # --- symbol: copy (symdir) or extract+wrap (legacy) ---------------
         src_text = Path(match.path).read_text()
@@ -273,15 +355,24 @@ class KicadBuiltinBackend:
                 ok=False, source=self.name,
                 raw_metadata={"part_number": query.part_number, "lib_id": lib_id},
                 reason=f"KiCad stock symbol {lib_id!r} cannot be used: {exc}")
-        sym_path = self._place_symbol(
-            match, src_text, flat, out_dir / f"{stem}.kicad_sym", warnings)
-
-        # --- footprint: pair iff the symbol names a resolvable one --------
         fp_id = _read_footprint_property(flat or src_text, match.name)
+        sym_path = self._place_symbol(
+            match, src_text, flat, out_dir / f"{stem}.kicad_sym", warnings,
+            keep_footprint=found.how.proven)
+
+        # --- footprint: pair iff the symbol names a resolvable one, and the
+        # match proves the package ----------------------------------------
         mod_path: Path | None = None
         in_place = False
         fp_reason = ""
-        if fp_id and ":" in fp_id:
+        candidates = [] if found.how.proven else found.candidate_packages()
+        if found.conflict and found.how.proven:
+            warnings.append(found.conflict)
+        if found.conflict and not found.how.proven:
+            fp_reason = found.conflict
+        elif candidates:
+            fp_reason = _unproven_package(query.part_number, found, candidates)
+        elif fp_id and ":" in fp_id:
             mod_src = self._resolve_footprint(fp_id)
             if mod_src is not None:
                 mod_path, in_place = self._place_footprint(
@@ -298,6 +389,8 @@ class KicadBuiltinBackend:
             "license": _LICENSE,
             "attribution": f"{lib_id} from KiCad stock libraries",
             "matched_via": "kicad_builtin",
+            "match_quality": found.how.quality,
+            **({"candidates": candidates} if candidates else {}),
             # True when the footprint named is a library's own file, not a copy.
             **({"adopted_in_place": True, "original_of": "library"}
                if in_place else {}),
@@ -335,10 +428,11 @@ class KicadBuiltinBackend:
 
     def _place_symbol(
         self, match: _SymEntry, src_text: str, flat: str | None, dst: Path,
-        warnings: list[str],
+        warnings: list[str], *, keep_footprint: bool = True,
     ) -> Path | None:
         """Write the matched symbol, ``flat`` when it is a derived one, to
-        ``dst``; the file that holds it.
+        ``dst``; the file that holds it. Without ``keep_footprint`` the copy
+        names no footprint: the symbol's own is for another package.
 
         When ``dst`` is kept, that is ``dst`` if it is what we would have
         written, else the library file if it holds this symbol alone and whole,
@@ -351,6 +445,9 @@ class KicadBuiltinBackend:
         else:
             block = _extract_symbol_blocks(src_text).get(match.name, "")
             data = _wrap_single_symbol(block).encode()
+        if not keep_footprint:
+            data = re.sub(
+                rb'(\(property\s+"Footprint"\s+)"[^"]*"', rb'\1""', data, count=1)
         why = self._why_kept(dst)
         if why is None:
             dst.write_bytes(data)
@@ -400,6 +497,21 @@ class KicadBuiltinBackend:
         return None
 
 
+def _unproven_package(
+    mpn: str, found: StockMatch, candidates: list[dict[str, str]],
+) -> str:
+    """Why an inexact match pairs no footprint, with the packages to pick from."""
+    named = ", ".join(f"{c['lib_id']} = {c['footprint_id']}" for c in candidates)
+    left = found.how.leftover
+    gap = (f"the order code leaves {left!r} open" if found.how.stub
+           else f"{left!r} is not a packing code" if left
+           else "the number fits several packages")
+    own = "" if _entry_footprint(found.entry) else (
+        "the symbol carries no default footprint; ")
+    return (f"{own}{found.lib_id} matches {mpn!r} by family only ({gap}), so its "
+            f"package is not proven; stock candidates: {named}")
+
+
 def _wrap_single_symbol(block: str) -> str:
     """Wrap one extracted symbol block in a complete ``(kicad_symbol_lib …)``."""
     from silkroute.parts.symbols.generators import (
@@ -417,4 +529,4 @@ def _wrap_single_symbol(block: str) -> str:
     )
 
 
-__all__ = ["KicadBuiltinBackend"]
+__all__ = ["KicadBuiltinBackend", "StockMatch", "match_stock"]

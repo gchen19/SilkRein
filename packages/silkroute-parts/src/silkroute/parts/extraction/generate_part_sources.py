@@ -1,5 +1,9 @@
-"""Footprint source tiers (LCSC, DigiKey, UltraLibrarian, KiCad built-in) and their library
-registration.
+"""The database sources of :func:`generate_part`: KiCad stock, Ultra Librarian,
+LCSC and DigiKey.
+
+Each ``_try_*`` fetches, repairs, validates and verifies; none registers the
+part or attaches a 3D model, because the cascade may still turn it down (#576).
+:func:`finish_part` does that for the one it takes.
 
 Split out of :mod:`generate_part` (SR-1788); re-exported there.
 """
@@ -7,50 +11,76 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any
 
 from silkroute.core.unrun_check import mark
-from silkroute.parts.extraction.generate_part_build import (
-    _extract_first_symbol_name,
-)
-from silkroute.parts.extraction.generate_part_format import (
-    copy_footprint_to_library,
-    is_users_library,
-    merge_symbol_into_library,
-)
-from silkroute.parts.extraction.generate_part_result import (
-    GeneratePartResult,
-)
+from silkroute.parts.extraction import generate_part_checks
+from silkroute.parts.extraction.generate_part_register import register_result
+from silkroute.parts.extraction.generate_part_result import GeneratePartResult
 from silkroute.parts.extraction.generate_part_threed import (
     _attach_3d_to_result,
 )
+from silkroute.parts.extraction.turned_part import verify_in_any_turn
+from silkroute.parts.footprints.mpn_match import norm as _ul_norm_token
+from silkroute.parts.footprints.mpn_match import same_order_code
+
+
+@dataclass(frozen=True)
+class PartRequest:
+    """What :func:`generate_part` was asked for, as every source reads it."""
+    part_number: str
+    out_root: Path
+    manufacturer: str | None = None
+    library_dir: Path | None = None
+    namespace: str = "kicad_mcp_generated"
+    attach_3d: bool = True
+    fidelity_reference: dict = field(default_factory=dict)
+    t0: float = field(default_factory=time.monotonic)
+
+    def result(self, source: str) -> GeneratePartResult:
+        return GeneratePartResult(ok=False, part_number=self.part_number, source=source)
+
+    def fail(self, res: GeneratePartResult, why: str) -> GeneratePartResult:
+        res.ok = False
+        res.error = why
+        res.wall_seconds = time.monotonic() - self.t0
+        return res
+
+
+@dataclass
+class Adopted:
+    """A part from a database, and what :func:`finish_part` needs to keep it."""
+    result: GeneratePartResult
+    artifact: Any = None                 # the backend's FootprintArtifact
+    flaw: str | None = None              # why something better is worth looking for
+    library_roots: list[Path] | None = None
+    description: str | None = None
+
 
 # --- internals -------------------------------------------------------------
 
 
 def _validate_fetched_footprint(
-    res: GeneratePartResult, art: "FootprintArtifact",  # noqa: F821
-) -> None:
+    res: GeneratePartResult, art: FootprintArtifact,  # noqa: F821
+) -> str | None:
     """Run :func:`validate_footprint` on a fetched .kicad_mod and surface any
-    issues in ``res.warnings``.
-
-    Used for tier-4 (LCSC) and tier-5 (DigiKey) fetches where we're trusting
-    third-party CAD. Errors propagate as warnings (we don't reject the part —
-    a broken footprint with the right pin names is still better than no part
-    at all — but loudly flag the issue so the agent / user knows to inspect).
+    issues in ``res.warnings``. Returns the first error, or why the file does not
+    parse: the cascade then looks for a sound part first.
 
     No-op when ``art.kicad_mod_path`` is unset (e.g. symbol-only artifacts).
     """
     if art.kicad_mod_path is None:
-        return
+        return None
     mod_path = Path(art.kicad_mod_path)
     if not mod_path.is_file():
         res.warnings.append(
             f"validator: .kicad_mod path {mod_path} doesn't exist on disk; "
             f"skipping structural validation"
         )
-        return
+        return None
 
     from silkroute.parts.footprints import validate_footprint
     try:
@@ -60,13 +90,13 @@ def _validate_fetched_footprint(
         # SR-3371: validate_footprint never raises on a malformed file (that is
         # its ``parse_error``), so anything that gets here is a defect in it.
         res.warnings += mark({}, exc, what="fetched-footprint validator")
-        return
+        return None
 
     if report.parse_error:
         res.warnings.append(
             f"validator: .kicad_mod failed to parse — {report.parse_error}"
         )
-        return
+        return f"its footprint does not parse: {report.parse_error}"
 
     # Surface every issue as a separate warning line so the agent can see
     # what's wrong without having to print the whole report. Errors get a
@@ -77,604 +107,241 @@ def _validate_fetched_footprint(
             else f"validator-{issue.severity}"
         )
         res.warnings.append(f"{prefix} ({issue.kind}): {issue.description}")
+    return next((f"its footprint has structural errors: {issue.description}"
+                 for issue in report.issues if issue.severity == "error"), None)
 
 
-def _try_lcsc(
-    part_number: str,
-    manufacturer: Optional[str],
-    out_root: Path,
-    t0: float,
-    *,
-    library_dir: Optional[Path] = None,
-    footprint_lib_namespace: str = "kicad_mcp_generated",
-    attach_3d: bool = True,
-) -> GeneratePartResult:
-    """Tier-4 LCSC / EasyEDA fallback. Returns a populated
-    :class:`GeneratePartResult` regardless of success/failure.
+def _take(
+    req: PartRequest, res: GeneratePartResult, art: Any, *,
+    vendor: str, trusted: bool = False, headline: str,
+) -> str | None:
+    """Turn a successful fetch into ``res``: files checked, repaired and verified.
+    Returns what is wrong with a part that is usable only for want of a better.
 
-    The LCSC backend is lazy-imported so the dependency isn't required for
-    tiers 1-3 to work; callers without ``easyeda2kicad`` installed see a
-    clean refusal here rather than a startup-time ImportError.
+    ``trusted`` is KiCad's own library: its symbol keeps its types and its link,
+    and it is itself the reference.
     """
-    res = GeneratePartResult(ok=False, part_number=part_number, source="lcsc")
-    try:
-        from silkroute.parts.footprints import FootprintQuery, LCSCBackend
-    except ImportError as exc:
-        res.error = f"LCSC backend unavailable: {exc}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    backend = LCSCBackend(use_cache=True)
-    available, why = backend.available()
-    if not available:
-        res.error = f"LCSC backend not usable: {why}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    query = FootprintQuery(part_number=part_number, manufacturer=manufacturer)
-    art = backend.fetch(query, out_root)
-
-    if not art.ok:
-        res.error = f"LCSC fetch failed: {art.reason}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
+    for what, path in (("footprint", art.kicad_mod_path), ("symbol", art.symbol_path)):
+        if path is not None and not Path(path).is_file():
+            req.fail(res, f"{vendor} named a {what} file that is not on disk: {path}")
+            return None
     res.ok = True
     res.kicad_mod_path = art.kicad_mod_path
     res.kicad_sym_path = art.symbol_path
     # Vendor CAD *is* the fidelity reference — nothing generated to diff.
     res.fidelity = {"status": "reference_is_source", "reference_source": res.source}
-    # The LCSC backend doesn't return the extractor's structured family
-    # info; populate what we can from the raw metadata so the agent has
-    # *something* to display.  No token usage / cost (free API).
-    meta = art.raw_metadata or {}
-    res.family_canonical = meta.get("matched_package") or None
-    res.warnings.append(
-        f"LCSC ID={meta.get('lcsc_id')!r} matched={meta.get('matched_name')!r}"
-        if meta.get("matched_name")
-        else f"LCSC ID={meta.get('lcsc_id')!r} (direct lookup)"
+    res.warnings.append(headline)
+
+    from silkroute.parts.footprints.adopted import (
+        is_bundle_original,
+        settle_adopted,
+        settle_adopted_symbol,
     )
-    from silkroute.parts.footprints.adopted import settle_adopted
-    res.warnings.extend(settle_adopted(art, attach_3d=attach_3d))
-
-    # Run structural validation on the LCSC-converted .kicad_mod. easyeda2kicad
-    # ships clean files most of the time but pad-overlaps + missing-copper-
-    # layer issues do slip through on edge-case packages — surface those as
-    # warnings before the agent commits to the part.
-    _validate_fetched_footprint(res, art)
-
-    if library_dir is not None:
-        try:
-            _register_lcsc_with_library(
-                res, art, library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                manufacturer=manufacturer,
-            )
-        except Exception as exc:  # noqa: BLE001 — library registration is best-effort
-            res.warnings.append(f"library registration failed: {exc}")
-
-    if attach_3d:
-        try:
-            _attach_3d_to_result(
-                res,
-                out_root=out_root,
-                library_dir=library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                extraction=None,
-                artifact_step_path=getattr(art, "step_path", None),
-            )
-        except Exception as exc:  # noqa: BLE001
-            res.warnings.append(f"3d: orchestrator failed: {exc}")
-
-    res.wall_seconds = time.monotonic() - t0
-    return res
+    res.warnings.extend(settle_adopted(art, attach_3d=trusted or req.attach_3d))
+    sym = art.symbol_path
+    if sym is not None and not trusted and not is_bundle_original(
+            Path(sym), art.raw_metadata):
+        link = (f"{req.namespace}:{Path(art.kicad_mod_path).stem}"
+                if art.kicad_mod_path else None)
+        res.warnings.extend(settle_adopted_symbol(Path(sym), link))
+    flaw = _validate_fetched_footprint(res, art)
+    verify_in_any_turn(res, lambda r: generate_part_checks.verify_part(
+        r, None, req.out_root, manufacturer=req.manufacturer,
+        # LCSC is no witness for a part that came from LCSC, and a part from a
+        # database does not justify a network call to check it.
+        fidelity_reference={**req.fidelity_reference, "lcsc": False},
+        trusted_source=trusted))
+    res.wall_seconds = time.monotonic() - req.t0
+    missing = [what for what, path in (
+        ("footprint", art.kicad_mod_path), ("symbol", art.symbol_path)) if path is None]
+    return f"it has no {' and no '.join(missing)}" if missing else flaw
 
 
-def _try_digikey(
-    part_number: str,
-    manufacturer: Optional[str],
-    out_root: Path,
-    t0: float,
-    *,
-    library_dir: Optional[Path] = None,
-    footprint_lib_namespace: str = "kicad_mcp_generated",
-    attach_3d: bool = True,
-) -> GeneratePartResult:
-    """Tier-5 DigiKey + Ultra Librarian fallback. Returns a populated
-    :class:`GeneratePartResult` regardless of success/failure.
-
-    The DigiKey backend is lazy-imported so even if the digikey module ever
-    grows non-stdlib deps, tiers 1-4 still work without them. Today the
-    backend is pure stdlib so this is just defensive.
-    """
-    res = GeneratePartResult(ok=False, part_number=part_number, source="digikey")
-    try:
-        from silkroute.parts.footprints import DigiKeyBackend, FootprintQuery
-    except ImportError as exc:
-        res.error = f"DigiKey backend unavailable: {exc}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    backend = DigiKeyBackend()
-    available, why = backend.available()
-    if not available:
-        res.error = f"DigiKey backend not usable: {why}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    query = FootprintQuery(part_number=part_number, manufacturer=manufacturer)
-    art = backend.fetch(query, out_root)
-
-    if not art.ok:
-        res.error = f"DigiKey fetch failed: {art.reason}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    res.ok = True
-    res.kicad_mod_path = art.kicad_mod_path
-    res.kicad_sym_path = art.symbol_path
-    # Vendor CAD *is* the fidelity reference — nothing generated to diff.
-    res.fidelity = {"status": "reference_is_source", "reference_source": res.source}
+def finish_part(req: PartRequest, part: Adopted) -> GeneratePartResult:
+    """Register the part and attach its 3D model: the cascade takes this one."""
+    res, art = part.result, part.artifact
     meta = art.raw_metadata or {}
-    res.warnings.append(
-        f"DigiKey PN={meta.get('digikey_pn')!r} "
-        f"matched={meta.get('matched_mpn')!r} via {meta.get('source')!r}"
-    )
-
-    from silkroute.parts.footprints.adopted import settle_adopted
-    res.warnings.extend(settle_adopted(art, attach_3d=attach_3d))
-
-    # Run structural validation on the UL-shipped .kicad_mod. Ultra Librarian
-    # bundles vary in quality across vendors — the validator catches the
-    # common issues (pad overlap, stacked-at-origin, missing copper layer)
-    # before the part lands in the agent's library.
-    _validate_fetched_footprint(res, art)
-
-    if library_dir is not None:
+    if req.library_dir is not None:
         try:
-            _register_digikey_with_library(
-                res, art, library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                manufacturer=manufacturer,
-            )
+            register_result(
+                res, req.library_dir, namespace=req.namespace,
+                manufacturer=req.manufacturer or meta.get("matched_brand")
+                or meta.get("matched_manufacturer"),
+                description=part.description, meta=meta,
+                library_roots=part.library_roots)
         except Exception as exc:  # noqa: BLE001 — registration is best-effort
             res.warnings.append(f"library registration failed: {exc}")
-
-    if attach_3d:
+    # KiCad's stock footprints already carry their own (model ...) reference.
+    if req.attach_3d and part.library_roots is None:
         try:
             _attach_3d_to_result(
                 res,
-                out_root=out_root,
-                library_dir=library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
+                out_root=req.out_root,
+                library_dir=req.library_dir,
+                footprint_lib_namespace=req.namespace,
                 extraction=None,
                 artifact_step_path=getattr(art, "step_path", None),
+                bundle_meta=meta if res.source == "ultralibrarian" else None,
             )
         except Exception as exc:  # noqa: BLE001
             res.warnings.append(f"3d: orchestrator failed: {exc}")
-
-    res.wall_seconds = time.monotonic() - t0
+    res.wall_seconds = time.monotonic() - req.t0
     return res
 
 
-def _register_digikey_with_library(
-    res: GeneratePartResult,
-    art: "FootprintArtifact",  # noqa: F821 — forward ref to avoid top-level import
-    library_dir: Path,
-    *,
-    footprint_lib_namespace: str,
-    manufacturer: Optional[str],
-) -> None:
-    """Fold a DigiKey-fetched part into the shared library + catalog.
+def _fetch(
+    req: PartRequest, res: GeneratePartResult, vendor: str,
+    make_backend: Callable[[], Any], extra: dict | None = None,
+) -> tuple[Any, Any]:
+    """``(backend, artifact)``; the artifact is None when ``res`` holds the reason."""
+    from silkroute.parts.footprints import FootprintQuery
 
-    Mirrors :func:`_register_lcsc_with_library` exactly — the DigiKey
-    backend writes the same shape of artifact (a one-symbol .kicad_sym +
-    a single .kicad_mod), and the catalog entry uses the DigiKey PN as
-    its primary id.
-    """
-    from silkroute.parts.library_server import CatalogEntry, register_part
-    from silkroute.parts.symbols import merge_library_files
+    try:
+        backend = make_backend()
+    except ImportError as exc:
+        req.fail(res, f"{vendor} backend unavailable: {exc}")
+        return None, None
+    # A local bundle needs neither network nor key, which available() asks about.
+    available, why = (True, "") if extra else backend.available()
+    if not available:
+        req.fail(res, f"{vendor} backend not usable: {why}")
+        return backend, None
+    art = backend.fetch(FootprintQuery(
+        part_number=req.part_number, manufacturer=req.manufacturer,
+        extra=extra or {}), req.out_root)
+    if not art.ok:
+        req.fail(res, f"{vendor} fetch failed: {art.reason}")
+        return backend, None
+    return backend, art
 
-    library_dir.mkdir(parents=True, exist_ok=True)
-    shared_sym = library_dir / f"{footprint_lib_namespace}.kicad_sym"
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    shared_pretty.mkdir(exist_ok=True)
 
-    sym_name = ""
-    if art.symbol_path is not None and Path(art.symbol_path).is_file():
-        merge_library_files(shared_sym, art.symbol_path, notes=res.warnings)
-        sym_name = _extract_first_symbol_name(art.symbol_path)
-    if art.kicad_mod_path is not None and Path(art.kicad_mod_path).is_file():
-        copy_footprint_to_library(res, art.kicad_mod_path, shared_pretty)
+def _try_lcsc(req: PartRequest) -> Adopted:
+    """LCSC / EasyEDA by exact part number. ``ok`` says whether it may be used;
+    the backend is imported only here, so ``easyeda2kicad`` stays optional."""
+    from silkroute.parts import footprints
 
+    res = req.result("lcsc")
+    _, art = _fetch(req, res, "LCSC", lambda: footprints.LCSCBackend(use_cache=True))
+    if art is None:
+        return Adopted(res)
     meta = art.raw_metadata or {}
-    entry_id = meta.get("digikey_pn") or (
-        Path(art.kicad_mod_path).stem if art.kicad_mod_path else res.part_number
-    )
-    entry = CatalogEntry(
-        id=str(entry_id),
-        name=meta.get("matched_mpn") or str(entry_id),
-        symbol_lib=footprint_lib_namespace,
-        symbol_name=sym_name or str(entry_id),
-        footprint_lib=footprint_lib_namespace,
-        footprint_name=(
-            Path(art.kicad_mod_path).stem if art.kicad_mod_path else str(entry_id)
-        ),
-        mpn=res.part_number,
-        manufacturer=manufacturer or meta.get("matched_manufacturer"),
-        description=meta.get("matched_description") or meta.get("cad_title"),
-        ref_prefix=res.ref_prefix or "U",
-        source=res.source,
-    )
-    register_part(library_dir, entry)
-    res.warnings.append(
-        f"registered with HTTP library at {library_dir} as id={entry.id!r}"
-    )
+    res.family_canonical = meta.get("matched_package") or None
+    known = (f"matched={meta.get('matched_model') or meta['matched_name']!r}"
+             if meta.get("matched_name") else "(direct lookup)")
+    flaw = _take(
+        req, res, art, vendor="LCSC",
+        headline=(
+            f"LCSC ID={meta.get('lcsc_id')!r} {known}: symbol and footprint are "
+            f"EasyEDA community drawings, not the manufacturer's; compare them with "
+            f"the datasheet, or pass allow_lcsc_fallback=False to build the part "
+            f"from its datasheet instead"))
+    return Adopted(res, art, flaw,
+                   description=meta.get("matched_name") or meta.get("title"))
 
 
-def _register_lcsc_with_library(
-    res: GeneratePartResult,
-    art: "FootprintArtifact",  # noqa: F821 — forward ref to avoid top-level import
-    library_dir: Path,
-    *,
-    footprint_lib_namespace: str,
-    manufacturer: Optional[str],
-) -> None:
-    """Fold an LCSC-fetched part into the shared library + catalog.
+def _try_digikey(req: PartRequest) -> Adopted:
+    """DigiKey's Ultra Librarian link (opt-in, see :func:`generate_part`)."""
+    from silkroute.parts import footprints
 
-    The LCSC backend has already written ``art.symbol_path`` (a single-
-    symbol .kicad_sym) and ``art.kicad_mod_path`` (a footprint in its own
-    .pretty/). We merge the symbol file into the shared library and copy
-    the footprint into the shared .pretty so the HTTP server only needs
-    one sym-lib-table + one fp-lib-table row per namespace.
-    """
-    from silkroute.parts.library_server import CatalogEntry, register_part
-    from silkroute.parts.symbols import merge_library_files
-
-    library_dir.mkdir(parents=True, exist_ok=True)
-    shared_sym = library_dir / f"{footprint_lib_namespace}.kicad_sym"
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    shared_pretty.mkdir(exist_ok=True)
-
-    sym_name = ""
-    if art.symbol_path is not None and Path(art.symbol_path).is_file():
-        merge_library_files(shared_sym, art.symbol_path, notes=res.warnings)
-        sym_name = _extract_first_symbol_name(art.symbol_path)
-    if art.kicad_mod_path is not None and Path(art.kicad_mod_path).is_file():
-        copy_footprint_to_library(res, art.kicad_mod_path, shared_pretty)
-
+    res = req.result("digikey")
+    _, art = _fetch(req, res, "DigiKey", footprints.DigiKeyBackend)
+    if art is None:
+        return Adopted(res)
     meta = art.raw_metadata or {}
-    entry_id = meta.get("lcsc_id") or Path(art.kicad_mod_path).stem
-    entry = CatalogEntry(
-        id=entry_id, name=meta.get("matched_name") or entry_id,
-        symbol_lib=footprint_lib_namespace,
-        symbol_name=sym_name or entry_id,
-        footprint_lib=footprint_lib_namespace,
-        footprint_name=Path(art.kicad_mod_path).stem if art.kicad_mod_path else entry_id,
-        mpn=res.part_number,
-        manufacturer=manufacturer,
-        description=meta.get("matched_name") or meta.get("title"),
-        ref_prefix=res.ref_prefix or "U",
-        source=res.source,
-    )
-    register_part(library_dir, entry)
-    res.warnings.append(
-        f"registered with HTTP library at {library_dir} as id={entry.id!r}"
-    )
+    flaw = _take(
+        req, res, art, vendor="DigiKey",
+        headline=(f"DigiKey PN={meta.get('digikey_pn')!r} "
+                  f"matched={meta.get('matched_mpn')!r} via {meta.get('source')!r}"))
+    return Adopted(res, art, flaw,
+                   description=meta.get("matched_description") or meta.get("cad_title"))
 
 
-def _ul_norm_token(s: str) -> str:
-    """Lower-case alnum-only normalization for MPN<->bundle-name matching."""
-    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+# Words an export folder carries besides the part number.
+_UL_WORDS = re.compile(
+    r"^(?:ul|ultra[-_ ]?librarian|kicad(?:v?\d+)?)[-_ ]+"
+    r"|[-_ ]+(?:ul|ultra[-_ ]?librarian|kicad(?:v?\d+)?|export|bundle)$"
+    r"|\s*\(\d+\)$", re.IGNORECASE)
 
 
-def _find_ul_bundle_in_dir(ul_dir: Path, part_number: str) -> Optional[Path]:
-    """Find a UL bundle (sub-dir or ``.zip``) in ``ul_dir`` matching ``part_number``.
-
-    Matches on a normalized (lower-case, alnum-only) basis: a top-level entry
-    whose name *contains* the normalized MPN. Handles the common export
-    namings — ``ul_BQ25622RYKR/``, ``BQ25622RYKR.zip``,
-    ``BQ25622RYKR-ultralibrarian/``. When several match, the one whose name is
-    closest in length to the MPN wins (prefers the tightest match over a
-    longer superstring). Returns ``None`` when nothing matches.
-    """
-    if not ul_dir.is_dir():
-        return None
-    target = _ul_norm_token(part_number)
-    if not target:
-        return None
-    candidates: list[tuple[int, Path]] = []
-    for entry in sorted(ul_dir.iterdir()):
+def _ul_entries(ul_dir: Path) -> list[tuple[str, Path]]:
+    """``(part number in the name, path)`` of every bundle in ``ul_dir``."""
+    out = []
+    for entry in sorted(ul_dir.iterdir()) if ul_dir.is_dir() else []:
         is_zip = entry.is_file() and entry.suffix.lower() == ".zip"
         if not (entry.is_dir() or is_zip):
             continue
-        name = _ul_norm_token(entry.stem if is_zip else entry.name)
-        if target and target in name:
-            candidates.append((abs(len(name) - len(target)), entry))
-    if not candidates:
-        return None
-    candidates.sort(key=lambda t: (t[0], str(t[1])))
-    return candidates[0][1]
+        name, before = entry.name[:-4] if is_zip else entry.name, None
+        while name != before:
+            before, name = name, _UL_WORDS.sub("", name)
+        out.append((name, entry))
+    return out
 
 
-def _try_ultralibrarian(
-    part_number: str,
-    bundle: Path,
-    out_root: Path,
-    t0: float,
-    *,
-    manufacturer: Optional[str] = None,
-    library_dir: Optional[Path] = None,
-    footprint_lib_namespace: str = "kicad_mcp_generated",
-    attach_3d: bool = True,
-) -> GeneratePartResult:
-    """Tier-3.5 Ultra Librarian local-bundle adoption. Returns a populated
-    :class:`GeneratePartResult` regardless of success/failure.
+def _find_ul_bundle_in_dir(ul_dir: Path, part_number: str) -> Path | None:
+    """The UL bundle (sub-dir or ``.zip``) in ``ul_dir`` for ``part_number``.
 
-    No network, no key — walks a user-supplied UL export (dir or ``.zip``)
-    for its ``.kicad_mod`` / ``.kicad_sym`` / ``.step`` and materializes them
-    into ``out_root`` via :class:`UltraLibrarianBackend`'s offline path.
+    The name, without wrappers such as ``ul_`` or ``-ultralibrarian``, has to be
+    the part number, packing codes aside (#576): ``LM358`` used to take
+    ``LM3580`` or ``LM358PWR``. The equal name wins over one with a reel code.
     """
-    res = GeneratePartResult(
-        ok=False, part_number=part_number, source="ultralibrarian",
-    )
-    try:
-        from silkroute.parts.footprints import FootprintQuery
-        from silkroute.parts.footprints.ultralibrarian import UltraLibrarianBackend
-    except ImportError as exc:
-        res.error = f"Ultra Librarian backend unavailable: {exc}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
+    hits = [(m.quality != "exact", len(name), str(path), path)
+            for name, path in _ul_entries(ul_dir)
+            if (m := same_order_code(name, part_number)) is not None]
+    return min(hits)[-1] if hits else None
 
-    backend = UltraLibrarianBackend()
-    query = FootprintQuery(
-        part_number=part_number, manufacturer=manufacturer,
-        extra={"ul_bundle": str(bundle)},
-    )
-    art = backend.fetch(query, out_root)
 
-    if not art.ok:
-        res.error = f"Ultra Librarian bundle adoption failed: {art.reason}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
+def _near_ul_bundles(ul_dir: Path, part_number: str) -> list[str]:
+    """Bundles whose name merely contains the number, for the reason."""
+    want = _ul_norm_token(part_number)
+    return [path.name for name, path in _ul_entries(ul_dir)
+            if want and want in _ul_norm_token(name)][:5]
 
-    res.ok = True
-    res.kicad_mod_path = art.kicad_mod_path
-    res.kicad_sym_path = art.symbol_path
-    # Vendor CAD *is* the fidelity reference — nothing generated to diff.
-    res.fidelity = {"status": "reference_is_source", "reference_source": res.source}
+
+def _try_ultralibrarian(req: PartRequest, bundle: Path) -> Adopted:
+    """Adopt a hand-exported Ultra Librarian bundle (dir or ``.zip``). No
+    network, no key."""
+    from silkroute.parts.footprints.ultralibrarian import UltraLibrarianBackend
+
+    res = req.result("ultralibrarian")
+    _, art = _fetch(req, res, "Ultra Librarian bundle", UltraLibrarianBackend,
+                    extra={"ul_bundle": str(bundle)})
+    if art is None:
+        return Adopted(res)
     meta = art.raw_metadata or {}
-    res.warnings.append(
-        f"Ultra Librarian bundle adopted from {meta.get('ul_bundle')!r} "
-        f"(footprint member {meta.get('member_kicad_mod')!r})"
-    )
+    flaw = _take(
+        req, res, art, vendor="Ultra Librarian",
+        headline=(f"Ultra Librarian bundle adopted from {meta.get('ul_bundle')!r} "
+                  f"(footprint member {meta.get('member_kicad_mod')!r})"))
     if art.symbol_path is None:
         res.warnings.append(
             "UL bundle had no .kicad_sym — footprint-only part (export the "
             "symbol from Ultra Librarian too if you need the schematic symbol)"
         )
-
-    from silkroute.parts.footprints.adopted import settle_adopted
-    res.warnings.extend(settle_adopted(art, attach_3d=attach_3d))
-
-    # Same trust posture as LCSC/DigiKey: third-party CAD, validate structurally.
-    _validate_fetched_footprint(res, art)
-
-    if library_dir is not None:
-        try:
-            _register_ultralibrarian_with_library(
-                res, art, library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                manufacturer=manufacturer,
-            )
-        except Exception as exc:  # noqa: BLE001 — registration is best-effort
-            res.warnings.append(f"library registration failed: {exc}")
-
-    if attach_3d:
-        try:
-            _attach_3d_to_result(
-                res,
-                out_root=out_root,
-                library_dir=library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                extraction=None,
-                artifact_step_path=getattr(art, "step_path", None),
-                bundle_meta=meta,
-            )
-        except Exception as exc:  # noqa: BLE001
-            res.warnings.append(f"3d: orchestrator failed: {exc}")
-
-    res.wall_seconds = time.monotonic() - t0
-    return res
+    return Adopted(res, art, flaw,
+                   description="Ultra Librarian bundle (local adoption)")
 
 
-def _register_ultralibrarian_with_library(
-    res: GeneratePartResult,
-    art: "FootprintArtifact",  # noqa: F821 — forward ref to avoid top-level import
-    library_dir: Path,
-    *,
-    footprint_lib_namespace: str,
-    manufacturer: Optional[str],
-) -> None:
-    """Fold an adopted UL bundle into the shared library + catalog.
+def _try_kicad_builtin(req: PartRequest) -> Adopted:
+    """KiCad's stock libraries. Free, local, no API cost.
 
-    Mirrors :func:`_register_lcsc_with_library`. A local UL bundle carries no
-    distributor part number, so the catalog id is the requested MPN.
-    """
-    from silkroute.parts.library_server import CatalogEntry, register_part
-
-    library_dir.mkdir(parents=True, exist_ok=True)
-    shared_sym = library_dir / f"{footprint_lib_namespace}.kicad_sym"
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    shared_pretty.mkdir(exist_ok=True)
-
-    sym_name = ""
-    if art.symbol_path is not None and Path(art.symbol_path).is_file():
-        merge_symbol_into_library(res, art.symbol_path, shared_sym, art.raw_metadata)
-        sym_name = _extract_first_symbol_name(art.symbol_path)
-    if art.kicad_mod_path is not None and Path(art.kicad_mod_path).is_file():
-        copy_footprint_to_library(
-            res, art.kicad_mod_path, shared_pretty, art.raw_metadata)
-
-    entry_id = res.part_number
-    fp_name = Path(art.kicad_mod_path).stem if art.kicad_mod_path else entry_id
-    entry = CatalogEntry(
-        id=str(entry_id), name=str(entry_id),
-        symbol_lib=footprint_lib_namespace,
-        symbol_name=sym_name or str(entry_id),
-        footprint_lib=footprint_lib_namespace,
-        footprint_name=fp_name,
-        mpn=res.part_number,
-        manufacturer=manufacturer,
-        description="Ultra Librarian bundle (local adoption)",
-        ref_prefix=res.ref_prefix or "U",
-        source=res.source,
-    )
-    register_part(library_dir, entry)
-    res.warnings.append(
-        f"registered with HTTP library at {library_dir} as id={entry.id!r}"
-    )
-
-
-def _try_kicad_builtin(
-    part_number: str,
-    out_root: Path,
-    t0: float,
-    *,
-    library_dir: Optional[Path] = None,
-    footprint_lib_namespace: str = "kicad_mcp_generated",
-    manufacturer: Optional[str] = None,
-) -> GeneratePartResult:
-    """Tier-1.5 KiCad stock-library retrieval. Free, local, no API cost.
-
-    Returns ``ok=True`` **only** for a COMPLETE part (symbol + a resolvable
-    default footprint). A generic symbol-only hit returns ``ok=False`` with a
-    reason so the cascade continues to a tier that can supply a footprint.
-    """
-    res = GeneratePartResult(
-        ok=False, part_number=part_number, source="kicad_builtin",
-    )
-    try:
-        from silkroute.parts.footprints import FootprintQuery
-        from silkroute.parts.footprints.kicad_builtin import KicadBuiltinBackend
-    except ImportError as exc:
-        res.error = f"KiCad built-in backend unavailable: {exc}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    backend = KicadBuiltinBackend()
-    avail, why = backend.available()
-    if not avail:
-        res.error = f"KiCad built-in libraries not usable: {why}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    art = backend.fetch(
-        FootprintQuery(part_number=part_number, manufacturer=manufacturer),
-        out_root,
-    )
-    if not art.ok:
-        res.error = f"KiCad built-in: {art.reason}"
-        res.wall_seconds = time.monotonic() - t0
-        return res
-
-    # Tier semantics: only a complete part terminates the cascade.
-    if art.kicad_mod_path is None:
-        res.error = (
-            f"KiCad stock has symbol {art.raw_metadata.get('lib_id')!r} but no "
-            f"paired footprint ({art.reason}); falling through for a footprint"
-        )
-        res.wall_seconds = time.monotonic() - t0
-        return res  # ok stays False → cascade continues
-
-    res.ok = True
-    res.kicad_mod_path = art.kicad_mod_path
-    res.kicad_sym_path = art.symbol_path
-    # Vendor CAD *is* the fidelity reference — nothing generated to diff.
-    res.fidelity = {"status": "reference_is_source", "reference_source": res.source}
-    meta = art.raw_metadata or {}
-    res.warnings.append(
-        f"KiCad stock library hit: {meta.get('lib_id')!r} "
-        f"(footprint {meta.get('footprint_id')!r}) — free, no API cost"
-    )
-
-    # A user's own library root may still hold legacy footprints.
-    from silkroute.parts.footprints.adopted import settle_adopted
-    res.warnings.extend(settle_adopted(art))
-    _validate_fetched_footprint(res, art)
-
-    if library_dir is not None:
-        try:
-            _register_kicad_builtin_with_library(
-                res, art, library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
-                manufacturer=manufacturer,
-            )
-        except Exception as exc:  # noqa: BLE001 — registration is best-effort
-            res.warnings.append(f"library registration failed: {exc}")
-
-    # No 3D-attach orchestrator: KiCad's stock footprints already carry their
-    # own (model ...) reference to the bundled 3D shape.
-    res.wall_seconds = time.monotonic() - t0
-    return res
-
-
-def _register_kicad_builtin_with_library(
-    res: GeneratePartResult,
-    art: "FootprintArtifact",  # noqa: F821 — forward ref to avoid top-level import
-    library_dir: Path,
-    *,
-    footprint_lib_namespace: str,
-    manufacturer: Optional[str],
-) -> None:
-    """Fold a KiCad stock part into the shared library + catalog.
-
-    Mirrors :func:`_register_lcsc_with_library`; the catalog id is the
-    KiCad ``lib_id`` (e.g. ``Regulator_Linear:AMS1117``).
+    ``ok`` **only** for a complete part whose package the number proves. A
+    generic or family match is not ok; its reason names the stock candidates.
     """
     from silkroute.parts.footprints.kicad_builtin import KicadBuiltinBackend
-    from silkroute.parts.library_server import CatalogEntry, register_part
-    from silkroute.parts.symbols import merge_library_files
 
-    shared_sym = library_dir / f"{footprint_lib_namespace}.kicad_sym"
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    if art.symbol_path is None:  # it is only in a whole library (SR-3077)
-        res.warnings.append(
-            f"library: {res.part_number} was not registered: no file holds its "
-            f"symbol alone")
-        return
-    shared_mod = (shared_pretty / Path(art.kicad_mod_path).name
-                  if art.kicad_mod_path else None)
-    if is_users_library(
-            res, shared_sym, shared_mod, KicadBuiltinBackend().library_roots()):
-        return
-    shared_pretty.mkdir(parents=True, exist_ok=True)
-
-    sym_name = ""
-    if art.symbol_path is not None and Path(art.symbol_path).is_file():
-        merge_library_files(shared_sym, art.symbol_path, notes=res.warnings)
-        sym_name = _extract_first_symbol_name(art.symbol_path)
-    if art.kicad_mod_path is not None and Path(art.kicad_mod_path).is_file():
-        copy_footprint_to_library(res, art.kicad_mod_path, shared_pretty)
-
+    res = req.result("kicad_builtin")
+    backend, art = _fetch(req, res, "KiCad built-in", KicadBuiltinBackend)
+    if art is None:
+        return Adopted(res)
     meta = art.raw_metadata or {}
-    entry_id = meta.get("lib_id") or res.part_number
-    entry = CatalogEntry(
-        id=str(entry_id),
-        name=str(meta.get("symbol_name") or res.part_number),
-        symbol_lib=footprint_lib_namespace,
-        symbol_name=sym_name or str(res.part_number),
-        footprint_lib=footprint_lib_namespace,
-        footprint_name=(
-            Path(art.kicad_mod_path).stem if art.kicad_mod_path else str(res.part_number)
-        ),
-        mpn=res.part_number,
-        manufacturer=manufacturer,
-        description="KiCad stock library part",
-        ref_prefix=res.ref_prefix or "U",
-        source=res.source,
-    )
-    register_part(library_dir, entry)
-    res.warnings.append(
-        f"registered with HTTP library at {library_dir} as id={entry.id!r}"
-    )
+    if art.kicad_mod_path is None:
+        req.fail(res, (
+            f"KiCad stock has symbol {meta.get('lib_id')!r} but no "
+            f"paired footprint ({art.reason}); falling through for a footprint"))
+        return Adopted(res)
+    flaw = _take(
+        req, res, art, vendor="KiCad", trusted=True,
+        headline=(f"KiCad stock library hit: {meta.get('lib_id')!r} "
+                  f"(footprint {meta.get('footprint_id')!r}) — free, no API cost"))
+    return Adopted(res, art, flaw, library_roots=backend.library_roots(),
+                   description=f"KiCad stock library part {meta.get('lib_id')}")

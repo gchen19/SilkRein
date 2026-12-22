@@ -25,16 +25,16 @@ never-raises structured-error contract.
 """
 from __future__ import annotations
 
-import base64
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from silkroute.parts.extraction.extractor import document_message
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.extraction.model_reply import ask
 from silkroute.parts.extraction.models import CircuitExtraction
 
 # --- constants --------------------------------------------------------------
@@ -159,6 +159,20 @@ class CircuitExtractionResult:
 # --- extraction entry point -------------------------------------------------
 
 
+def _pages_to_send(pdf_path: Path, slice_pdf: bool) -> tuple[bytes, list[int] | None]:
+    """The PDF bytes and the 1-indexed pages in them; None when the page finder did
+    not choose them."""
+    if not slice_pdf:
+        return pdf_path.read_bytes(), None
+    from silkroute.parts.extraction.page_finder import find_application_pages
+    from silkroute.parts.extraction.pdf_slicer import slice_datasheet, slice_to_pages
+    pages = find_application_pages(pdf_path)
+    if pages is None:
+        # No outline, no marker: a naive slice rather than the whole document.
+        return slice_datasheet(pdf_path), None
+    return slice_to_pages(pdf_path, pages), [p + 1 for p in pages]
+
+
 def extract_circuit(
     pdf_path: Path | str,
     part_number: Optional[str] = None,
@@ -207,8 +221,6 @@ def extract_circuit(
         errors / refusals all come back as ``ok=False`` with a structured
         ``error``.
     """
-    import anthropic
-
     pdf_path = Path(pdf_path)
     if not pdf_path.is_file():
         return CircuitExtractionResult(
@@ -216,28 +228,12 @@ def extract_circuit(
             error=f"PDF not found: {pdf_path}",
         )
 
-    if client is None:
-        client = anthropic.Anthropic()
-
-    # Pre-slice via the application page-finder (outline -> text -> front page).
-    sliced_pages: Optional[list[int]] = None
-    if slice_pdf:
-        from silkroute.parts.extraction.page_finder import find_application_pages
-        from silkroute.parts.extraction.pdf_slicer import slice_datasheet, slice_to_pages
-
-        pages = find_application_pages(pdf_path)
-        if pages is not None:
-            pdf_bytes = slice_to_pages(pdf_path, pages)
-            sliced_pages = [p + 1 for p in pages]  # 1-indexed for report
-        else:
-            # Page-finder found nothing (unreadable outline + no markers +
-            # front-page union disabled upstream). Naive slice rather than
-            # ship the whole document.
-            pdf_bytes = slice_datasheet(pdf_path)
-    else:
-        pdf_bytes = pdf_path.read_bytes()
-
-    pdf_b64 = base64.standard_b64encode(pdf_bytes).decode("ascii")
+    try:
+        pdf_bytes, sliced_pages = _pages_to_send(pdf_path, slice_pdf)
+    except Exception as e:      # pypdf raises many types on a broken page
+        return CircuitExtractionResult(
+            ok=False, pdf_path=str(pdf_path), model=model,
+            error=f"the PDF could not be cut to its pages: {type(e).__name__}: {e}")
 
     user_prompt = (
         "Extract the Typical-Application circuit from this datasheet into the "
@@ -257,94 +253,26 @@ def extract_circuit(
             "figures, extract only the one indicated."
         )
 
-    started = time.monotonic()
-    try:
-        response = client.messages.parse(
-            model=model,
-            max_tokens=max_tokens,
-            thinking={"type": "adaptive"},
-            output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
-            system=[
-                {
-                    "type": "text",
-                    "text": SYSTEM_PROMPT,
-                    # Cached separately from the footprint / pinout prompts —
-                    # different content, different cache key.
-                    "cache_control": {"type": "ephemeral"},
-                },
-            ],
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "document",
-                            "source": {
-                                "type": "base64",
-                                "media_type": "application/pdf",
-                                "data": pdf_b64,
-                            },
-                        },
-                        {"type": "text", "text": user_prompt},
-                    ],
-                },
-            ],
-            output_format=CircuitExtraction,
-        )
-        elapsed = time.monotonic() - started
-
-        parsed: Optional[CircuitExtraction] = response.parsed_output
-        if parsed is None:
-            return CircuitExtractionResult(
-                ok=False, pdf_path=str(pdf_path),
-                error=(
-                    "parsed_output is None — model refused or returned "
-                    "non-schema text. Check response.stop_reason."
-                ),
-                input_tokens=response.usage.input_tokens,
-                output_tokens=response.usage.output_tokens,
-                cache_read_tokens=response.usage.cache_read_input_tokens or 0,
-                cache_creation_tokens=response.usage.cache_creation_input_tokens or 0,
-                wall_seconds=elapsed, model=model,
-                sliced_pages=sliced_pages,
-            )
-
-        # Backfill application_variant from the hint when the model left it
-        # blank but the caller asked for a specific circuit.
-        if parsed.application_variant is None and application_hint:
-            parsed.application_variant = application_hint
-
-        return CircuitExtractionResult(
-            ok=True, pdf_path=str(pdf_path), extraction=parsed,
-            input_tokens=response.usage.input_tokens,
-            output_tokens=response.usage.output_tokens,
-            cache_read_tokens=response.usage.cache_read_input_tokens or 0,
-            cache_creation_tokens=response.usage.cache_creation_input_tokens or 0,
-            wall_seconds=elapsed, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except anthropic.BadRequestError as e:
-        return CircuitExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"BadRequestError: {e.message}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except anthropic.APIError as e:
-        status = getattr(e, "status_code", "unknown")
-        return CircuitExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"APIError ({status}): {getattr(e, 'message', str(e))}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except Exception as e:  # pragma: no cover — defensive
-        return CircuitExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"{type(e).__name__}: {e}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
+    reply = ask(
+        client,
+        model=model,
+        max_tokens=max_tokens,
+        thinking={"type": "adaptive"},
+        output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
+        # Cached separately from the footprint / pinout prompts: other content,
+        # other cache key.
+        system=[{"type": "text", "text": SYSTEM_PROMPT,
+                 "cache_control": {"type": "ephemeral"}}],
+        messages=document_message(pdf_bytes, user_prompt),
+        output_format=CircuitExtraction,
+    )
+    parsed: CircuitExtraction | None = reply.parsed
+    # The model may leave the variant blank when the caller asked for one circuit.
+    if parsed is not None and parsed.application_variant is None and application_hint:
+        parsed.application_variant = application_hint
+    return CircuitExtractionResult(
+        ok=reply.error is None, pdf_path=str(pdf_path), extraction=parsed, error=reply.error,
+        wall_seconds=reply.wall_seconds, model=model, sliced_pages=sliced_pages, **reply.usage)
 
 
 __all__ = [

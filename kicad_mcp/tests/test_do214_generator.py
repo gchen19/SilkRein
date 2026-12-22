@@ -96,8 +96,8 @@ def test_do214_emits_cathode_bar_silkscreen(tmp_path: Path):
                pad_length_mm=pl, pad_width_mm=pw, pad_pitch_mm=pp)
     out = save_to_pretty(fp, tmp_path)
     text = out.read_text()
-    # 1 cathode bar drawn on F.SilkS (sod() emits a single line)
-    assert _count_silk_lines(text) == 1
+    # The cathode bracket: a bar outside the pad and two arms (#573).
+    assert _count_silk_lines(text) == 3
 
 
 def test_do214_cathode_bar_omitted_when_disabled(tmp_path: Path):
@@ -217,7 +217,7 @@ def test_dispatcher_honors_cathode_named_pin(tmp_path: Path):
     assert by_num["1"]["x"] == pytest.approx(2.0)
 
 
-def test_dispatcher_refuses_do214_without_body_dims(tmp_path: Path):
+def test_do214_without_body_dims_is_drawn_from_its_pads(tmp_path: Path):
     ext = FootprintExtraction(
         part_number="NOBODY", package_family="SMA", pin_count=2,
         body_mm=None,    # missing
@@ -228,5 +228,5 @@ def test_dispatcher_refuses_do214_without_body_dims(tmp_path: Path):
         pins=[],
     )
     res = build_footprint_from_extraction(ext, tmp_path / "x.kicad_mod")
-    assert not res.ok
-    assert "body_mm" in (res.error or "")
+    assert res.ok, res.error             # the copper is known; only the outline is not (#573)
+    assert any("no body size" in w for w in res.warnings)

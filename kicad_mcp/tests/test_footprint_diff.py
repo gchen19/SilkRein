@@ -77,8 +77,10 @@ def test_wrong_pitch_is_caught_and_named():
     # Explainable: both measured values are in the verdict.
     assert c.generated == pytest.approx(1.0)
     assert c.reference == pytest.approx(1.27)
-    # The unchanged axis doesn't false-alarm.
-    assert _check(diff, "pitch_x").status == "match"
+    # The rows facing each other are no pitch, and their distance is unchanged.
+    assert _check(diff, "pitch_x").status == "skipped"
+    span = _check(diff, "row_span")
+    assert span.generated[0] == span.reference[0]
 
 
 def test_missing_pad_is_caught_and_named():

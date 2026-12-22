@@ -15,19 +15,19 @@ with ``--dry-run`` (an estimate; nothing is called) and ``--max-usd``.
 """
 from __future__ import annotations
 
-import base64
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from silkroute.core import pin_limits as PL
+from silkroute.parts.extraction.extractor import document_message
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.extraction.model_reply import ask
 
 __all__ = ["PinLimitExtraction", "datasheet_limits", "extract_pin_limits",
            "find_pin_limit_pages"]
@@ -177,16 +177,6 @@ class PinLimitExtraction(BaseModel):
         default=None, description="Ambiguities, expansions, unreadable cells.")
 
 
-def _call(client: Any, **kw: Any) -> Any:
-    """One structured-output request, streamed when the client can stream
-    (a 32k ``max_tokens`` request is refused unstreamed; SR-2617)."""
-    stream = getattr(getattr(client, "messages", None), "stream", None)
-    if stream is None:
-        return client.messages.parse(**kw)
-    with stream(**kw) as s:
-        return s.get_final_message()
-
-
 def _prompt(part_number_hint: str | None, package_hint: str | None) -> str:
     prompt = ("Extract the pin-voltage rows of the Absolute Maximum Ratings and "
               "Recommended Operating Conditions tables from this datasheet.")
@@ -206,11 +196,7 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
         "thinking": {"type": "adaptive"}, "output_config": {"effort": DEFAULT_EXTRACTION_EFFORT},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": [
-            {"type": "document", "source": {
-                "type": "base64", "media_type": "application/pdf",
-                "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-            {"type": "text", "text": _prompt(part_number_hint, package_hint)}]}],
+        "messages": document_message(pdf_bytes, _prompt(part_number_hint, package_hint)),
     }
 
 
@@ -231,33 +217,16 @@ def extract_pin_limits(pdf_path: Path | str, *, client: Any = None,
         pages = find_pin_limit_pages(pdf_path)
         pdf_bytes = (slice_to_pages(pdf_path, pages) if pages is not None
                      else slice_datasheet(pdf_path))
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    started = time.monotonic()
-    try:
-        response = _call(client, **request_params(
-            pdf_bytes, model=model, max_tokens=max_tokens,
-            part_number_hint=part_number_hint, package_hint=package_hint),
-            output_format=PinLimitExtraction)
-    except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
-                "wall_seconds": round(time.monotonic() - started, 2), "model": model}
-    usage = getattr(response, "usage", None)
-    out = {"ok": False, "model": model,
-           "wall_seconds": round(time.monotonic() - started, 2),
-           "input_tokens": getattr(usage, "input_tokens", 0) or 0,
-           "output_tokens": getattr(usage, "output_tokens", 0) or 0,
-           "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
-           "cache_creation_input_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
-           "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    stop = getattr(response, "stop_reason", None)
-    parsed = getattr(response, "parsed_output", None)
-    if stop == "refusal" or not isinstance(parsed, PinLimitExtraction):
-        return {**out, "error": ("no usable structured output: the model refused, was "
-                                 f"cut off or answered off-schema (stop_reason {stop or '?'})")}
+    reply = ask(client, output_format=PinLimitExtraction, **request_params(
+        pdf_bytes, model=model, max_tokens=max_tokens,
+        part_number_hint=part_number_hint, package_hint=package_hint))
+    out, parsed = reply.report(model, pages), reply.parsed
+    if reply.error is not None:
+        return {**out, "error": f"no usable structured output: {reply.error}"}
+    if not isinstance(parsed, PinLimitExtraction):
+        return {**out, "error": "no usable structured output: the reply is off-schema"}
     if not any(r.pins and (r.min or r.max) for r in parsed.rows):
         return {**out, "error": ("the extraction gives no voltage limit for any pin; "
                                  "these pages hold no limit table the model could read")}

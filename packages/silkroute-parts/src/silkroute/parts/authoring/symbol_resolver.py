@@ -34,9 +34,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-# A matcher is any callable ``(query: str) -> Optional[str]`` returning a
-# KiCad ``lib_id`` ("Amplifier_Operational:OPA196xD") or None.
-MatchFn = Callable[[str], Optional[str]]
+# A matcher is any callable ``(query: str)`` returning a KiCad ``lib_id``
+# ("Amplifier_Operational:OPA196xD") or None; ``(lib_id, warning)`` when the
+# match does not prove the part (#576).
+MatchFn = Callable[[str], "str | tuple[str, str] | None"]
 
 # Part ``type`` values that denote a two-pin passive. Mirrors
 # ``footprint_resolver._PASSIVE_CLASSES`` so the two resolvers agree on what
@@ -62,7 +63,7 @@ _PASSIVE_SYMBOL_BY_REF_PREFIX: dict[str, str] = {
 }
 
 # A query shorter than this can't discriminate a part family — the underlying
-# matcher applies the same floor (``kicad_builtin._MIN_MATCH_LEN``).
+# matcher applies the same floor (``mpn_match``).
 _MIN_QUERY_LEN = 3
 
 # Values that are a quantity, not a part number ("10uF", "4.7k", "100nF").
@@ -139,17 +140,26 @@ def _query_for(part: dict) -> tuple[Optional[str], Optional[str]]:
 def _default_match_fn() -> MatchFn:
     """Bind the stock-library matcher from :mod:`footprints.kicad_builtin`.
 
-    Reuses the existing cached index + 4-tier wildcard matcher rather than
-    re-implementing enumeration; ``kicad_builtin`` is the only module in the
-    tree that enumerates stock symbols.
+    Reuses the existing cached index + matcher rather than re-implementing
+    enumeration; ``kicad_builtin`` is the only module in the tree that
+    enumerates stock symbols. A family match (``NE555PWR`` found as ``NE555P``)
+    is what ``generate_part`` takes no footprint from; here the symbol is kept
+    and the report says what it was matched to (#576).
     """
     from silkroute.parts.footprints import kicad_builtin
 
-    def match(query: str) -> Optional[str]:
+    def match(query: str) -> str | tuple[str, str] | None:
         roots = kicad_builtin._symbol_roots()
         key = roots if isinstance(roots, tuple) else tuple(str(r) for r in roots)
-        entry = kicad_builtin._match(kicad_builtin._build_index(key), query)
-        return f"{entry.lib}:{entry.name}" if entry else None
+        found = kicad_builtin.match_stock(kicad_builtin._build_index(key), query)
+        if found is None or found.how.proven:
+            return found.lib_id if found else None
+        packages = ", ".join(
+            f"{c['lib_id']} = {c['footprint_id']}" for c in found.candidate_packages())
+        return found.lib_id, (
+            f"{found.lib_id} matches {query!r} by family only, not by its full order "
+            f"code: check the pin numbers against the ordered package"
+            + (f" (stock candidates: {packages})" if packages else ""))
 
     return match
 
@@ -280,13 +290,14 @@ def resolve_circuit_symbols(
             continue
 
         try:
-            lib_id = match_fn(query)
+            matched = match_fn(query)
         except Exception as e:  # a matcher fault must not break the build
             report.fallback.append(
                 {"ref": ref, "query": query, "reason": f"match error: {e}"})
             parts_out.append(new_part)
             continue
 
+        lib_id, note = matched if isinstance(matched, tuple) else (matched, None)
         if not lib_id:
             report.fallback.append({
                 "ref": ref, "query": query,
@@ -296,7 +307,7 @@ def resolve_circuit_symbols(
             continue
 
         units = _unit_count(lib_id)
-        warns: list[str] = []
+        warns: list[str] = [note] if note else []
         if warn_multi_unit and units > 1:
             warns.append(
                 f"{lib_id} declares {units} units; the power unit currently "

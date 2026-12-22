@@ -32,6 +32,7 @@ from pathlib import Path
 
 from silkroute.core import pin_limits as PL
 from silkroute.parts.extraction import pin_limit_extractor as X
+from silkroute.parts.extraction.bench_cost import usage_usd
 from silkroute.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 
 # A PDF page sent as a document costs its text plus a page image; ~1.5k-3k
@@ -40,14 +41,6 @@ TOKENS_PER_PAGE = 2500
 PROMPT_TOKENS = 1200
 TYPICAL_OUTPUT = 6000
 DEFAULT_CACHE_DIR = Path("~/.cache/silkroute/pin_limits")
-# $/MTok: input, output, cache read, cache write
-PRICES = {
-    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
-    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
-    "claude-fable-5-2": (8.0, 40.0, 0.20, 10.0),
-    "claude-opus-4-8": (5.0, 25.0, 0.50, 6.25),
-}
 _PKG_SUFFIX = re.compile(r"_[A-Za-z]*\d+[A-Za-z]*$|_(qfn|son|soic|sot|dip|bga|to)\w*$",
                          re.IGNORECASE)
 
@@ -89,18 +82,20 @@ def estimate(job: dict, model: str, max_tokens: int) -> dict:
     pages = X.find_pin_limit_pages(job["pdf"])
     n = len(pages) if pages is not None else X.FALLBACK_FRONT_PAGES
     tin = n * TOKENS_PER_PAGE + PROMPT_TOKENS
-    p_in, p_out, _, _ = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
+
+    def usd(tout: int) -> float:
+        return round(usage_usd(model, input_tokens=tin, output_tokens=tout,
+                               cache_read_tokens=0, cache_creation_tokens=0), 4)
     return {"pages": n, "input_tokens": tin,
-            "usd_typical": round((tin * p_in + TYPICAL_OUTPUT * p_out) / 1e6, 4),
-            "usd_worst": round((tin * p_in + max_tokens * p_out) / 1e6, 4)}
+            "usd_typical": usd(TYPICAL_OUTPUT), "usd_worst": usd(max_tokens)}
 
 
 def measured_usd(res: dict, model: str) -> float:
     """What one extraction cost, from the usage it reported."""
-    p_in, p_out, p_cr, p_cw = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
-    return round((res.get("input_tokens", 0) * p_in + res.get("output_tokens", 0) * p_out
-                  + res.get("cache_read_input_tokens", 0) * p_cr
-                  + res.get("cache_creation_input_tokens", 0) * p_cw) / 1e6, 4)
+    return round(usage_usd(
+        model, input_tokens=res.get("input_tokens", 0), output_tokens=res.get("output_tokens", 0),
+        cache_read_tokens=res.get("cache_read_input_tokens", 0),
+        cache_creation_tokens=res.get("cache_creation_input_tokens", 0)), 4)
 
 
 def _print_plan(rows: list[tuple[dict, dict]], model: str) -> dict:

@@ -5,9 +5,9 @@ to a DigiKey part number via DigiKey's Product Search V4 API, then pulls
 the Ultra Librarian CAD bundle (zipped ``.kicad_sym`` + ``.kicad_mod`` +
 ``.step``) from the part's ``/media`` endpoint and extracts the KiCad files.
 
-Tier 5 in :func:`kicad_mcp.extraction.generate_part` — runs only when the
-LCSC fallback (tier 4) misses. Picks up the long tail of parts LCSC doesn't
-carry: specialty industrial, RF, aerospace, high-end FPGAs.
+The last source of :func:`kicad_mcp.extraction.generate_part`, and an opt-in
+one (``allow_digikey_fallback``): asked when no database, checkpoint or
+datasheet gave the part.
 
 Resolution order:
 
@@ -47,7 +47,9 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkroute.parts.footprints.mpn_match import same_order_code
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
+from silkroute.parts.footprints.ul_variant import pick_footprint_member
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
 DEFAULT_BASE_URL = "https://api.digikey.com"
@@ -569,7 +571,10 @@ def _extract_ul_bundle(
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
             members = zf.namelist()
             sym_member = _first_member_with_suffix(members, ".kicad_sym")
-            mod_member = _first_member_with_suffix(members, ".kicad_mod")
+            sym_text = (zf.read(sym_member).decode("utf-8", "replace")
+                        if sym_member is not None else None)
+            mod_member, notes = pick_footprint_member(members, sym_text)
+            warnings.extend(notes)
             step_member = _first_member_with_suffix(members, ".step")
 
             if sym_member is None and mod_member is None:
@@ -602,9 +607,7 @@ def _extract_ul_bundle(
 def _first_member_with_suffix(members: list[str], suffix: str) -> Optional[str]:
     """Return the first ZIP member ending in ``suffix`` (case-insensitive).
 
-    UL bundles often have multiple ``.kicad_sym`` files when a part has
-    variant footprints; for now we take the first. If/when this matters,
-    the caller can extend to match a specific subfolder hint.
+    Footprints are picked by :func:`~.ul_variant.pick_footprint_member` instead.
     """
     suffix_lower = suffix.lower()
     for m in members:
@@ -830,7 +833,8 @@ class DigiKeyBackend:
             )
 
         ranked = _rank_for_manufacturer(hits, query.manufacturer)
-        best = ranked[0]
+        proven = [h for h in ranked if same_order_code(h.mpn, pn) is not None]
+        best = (proven or ranked)[0]
         return (
             best.digikey_pn,
             {
@@ -839,6 +843,8 @@ class DigiKeyBackend:
                 "matched_mpn": best.mpn,
                 "matched_manufacturer": best.manufacturer,
                 "matched_description": best.description,
+                # False: the first hit is a relative, not the ordered part (#576).
+                "exact_part": bool(proven),
             },
         )
 
@@ -956,6 +962,17 @@ class DigiKeyBackend:
                     f"no DigiKey match for part {query.part_number!r}"
                     + (f" (mfg {query.manufacturer!r})" if query.manufacturer else "")
                     + (f": {meta.get('error', '')}" if meta.get('error') else "")
+                ),
+            )
+
+        if meta.get("exact_part") is False:
+            return FootprintArtifact(
+                ok=False, source=self.name, raw_metadata=meta,
+                reason=(
+                    f"no DigiKey match for part {query.part_number!r}: the nearest "
+                    f"hit is {meta['matched_mpn']!r} "
+                    f"({meta['matched_manufacturer'] or 'manufacturer unknown'}), "
+                    f"another part or package"
                 ),
             )
 

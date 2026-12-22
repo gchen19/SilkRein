@@ -28,7 +28,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from silkroute.parts.footprints.adopted import bundle_inodes, is_original, settle_adopted
+from silkroute.parts.footprints.adopted import (
+    bundle_inodes,
+    is_original,
+    settle_adopted,
+    settle_adopted_symbol,
+)
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
 
 # --- registry --------------------------------------------------------------
@@ -115,10 +120,12 @@ _register_default_backends()
 
 
 # Default order tried by ``fetch_footprint`` when no explicit backend is
-# named: the real, no-approval-gate sources only (LCSC needs no key; DigiKey
-# + UL need a key but are ToS-clean). SnapEDA is intentionally absent — it is
+# named: KiCad's own library first (local, checked, #576), then the real,
+# no-approval-gate sources (LCSC needs no key; DigiKey + UL need a key but are
+# ToS-clean). SnapEDA is intentionally absent — it is
 # a retired, unverified stub (issue SR-251) and is not registered at all.
-DEFAULT_BACKEND_ORDER: tuple[str, ...] = ("lcsc", "digikey", "ultralibrarian")
+DEFAULT_BACKEND_ORDER: tuple[str, ...] = (
+    "kicad_builtin", "lcsc", "digikey", "ultralibrarian")
 
 
 # --- owned-output write ----------------------------------------------------
@@ -250,7 +257,8 @@ def adopt_artifact(
     (or the bundle's, SR-3071).
 
     The adopted footprint is then repaired like ``generate_part``'s
-    (:func:`~.adopted.settle_adopted`).
+    (:func:`~.adopted.settle_adopted`), and a vendor's symbol gets pin types and
+    a link to the footprint beside it (:func:`~.adopted.settle_adopted_symbol`).
     """
     pretty_dir = Path(pretty_dir)
     pretty_dir.mkdir(parents=True, exist_ok=True)
@@ -278,6 +286,11 @@ def adopt_artifact(
         replace(artifact, kicad_mod_path=kicad_mod_dst), mod_path=kicad_mod_dst,
         in_place=mod_kept, owner="bundle" if kicad_mod_dst and is_original(
             kicad_mod_dst, originals) else "library")
+
+    # KiCad's own symbols keep their types and their link; a kept file is not ours.
+    if symbol_dst and backend != "kicad_builtin" and symbol_dst.name not in kept:
+        warnings += settle_adopted_symbol(
+            symbol_dst, f"{pretty_dir.stem}:{stem}" if kicad_mod_dst else None)
 
     # Re-point a copy of the artifact at the adopted paths so the provenance
     # sidecar's ``files`` block names the owned files, not the scratch ones.
@@ -321,7 +334,10 @@ def fetch_footprint(
     """Fetch a footprint by part number and land it as an owned ``.pretty`` lib.
 
     ``backend`` selects a single registered backend by name; when omitted we
-    try :data:`DEFAULT_BACKEND_ORDER` in turn and adopt the first success.
+    try :data:`DEFAULT_BACKEND_ORDER` in turn and adopt the first that has a
+    footprint; one with only a symbol is recorded in ``attempts`` (#576).
+    ``extra={"ul_bundle": <dir-or-zip>}`` asks Ultra Librarian's offline path for
+    that bundle first.
 
     The backend fetches into ``scratch_dir`` (a temp working area, defaults to
     ``<pretty_dir>/.fetch_scratch``); on success the files are *adopted* into
@@ -341,7 +357,10 @@ def fetch_footprint(
         else pretty_dir.parent / f".{pretty_dir.name}.fetch_scratch"
     )
 
+    bundle = (extra or {}).get("ul_bundle")
     names = [backend] if backend else list(DEFAULT_BACKEND_ORDER)
+    if bundle and not backend:
+        names = ["ultralibrarian", *(n for n in names if n != "ultralibrarian")]
     attempts: list[dict[str, Any]] = []
 
     for name in names:
@@ -351,13 +370,11 @@ def fetch_footprint(
             attempts.append({"backend": name, "stage": "lookup", "reason": str(exc)})
             continue
 
-        # ``available()`` reports on the *default* (usually network) path and
-        # can't see per-call ``extra`` (e.g. an offline UL bundle). So when
-        # the caller supplied ``extra``, skip the gate and let ``fetch``
-        # decide — its structured failure is more accurate than an
-        # availability check that doesn't know about the local bundle.
+        # ``available()`` cannot see the per-call bundle, which needs neither
+        # network nor key; a named backend decides itself what ``extra`` is worth.
         avail, why = be.available()
-        if not avail and not extra:
+        offline = extra if backend else bundle and name == "ultralibrarian"
+        if not avail and not offline:
             attempts.append({"backend": name, "stage": "available", "reason": why})
             continue
 
@@ -370,6 +387,14 @@ def fetch_footprint(
         if not art.ok:
             attempts.append({
                 "backend": name, "stage": "fetch", "reason": art.reason,
+                "raw_metadata": dict(art.raw_metadata or {}),
+            })
+            continue
+
+        if art.kicad_mod_path is None and not backend:
+            attempts.append({
+                "backend": name, "stage": "fetch",
+                "reason": f"symbol only: {art.reason or 'no footprint'}",
                 "raw_metadata": dict(art.raw_metadata or {}),
             })
             continue
@@ -388,7 +413,7 @@ def fetch_footprint(
         reason=(
             f"no backend produced a footprint for {part_number!r}"
             + (f" (mfg {manufacturer!r})" if manufacturer else "")
-            + f"; tried {', '.join(names)}"
+            + "; tried " + "; ".join(f"{a['backend']}: {a['reason']}" for a in attempts)
         ),
     )
 

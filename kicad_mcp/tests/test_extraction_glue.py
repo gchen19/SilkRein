@@ -23,6 +23,7 @@ from kicad_mcp.extraction import (
     render_review_sheet,
 )
 from kicad_mcp.extraction.generate import _normalize_family
+from silkroute.parts.extraction.models import MechanicalHole
 
 from .test_extraction import SAMPLE_FIXTURES
 
@@ -99,6 +100,11 @@ def _parse_pads(kicad_mod_text: str) -> list[dict]:
         }
         for m in pat.finditer(kicad_mod_text)
     ]
+
+
+def _copper(kicad_mod_text: str) -> list[dict]:
+    """The pads that carry a number: an exposed pad's paste windows have none (#573)."""
+    return [p for p in _parse_pads(kicad_mod_text) if p["number"] != '""']
 
 
 def test_dispatch_soic_from_fixture(tmp_path: Path):
@@ -179,8 +185,8 @@ def test_dispatch_to220_three_lead(tmp_path: Path):
 
 
 def test_dispatch_to220_with_mounting_hole(tmp_path: Path):
-    """TO-220 with the extractor's ``exposed_pad`` slot repurposed as an NPTH
-    mounting-hole hint: emits a TYPE_NPTH pad at the indicated offset."""
+    """A TO-220 tab's mounting hole is a ``mechanical_holes`` entry (#573): one
+    unplated hole at its place, beside the three leads."""
     ext = FootprintExtraction(
         part_number="LM317", package_family="TO-220-3", pin_count=3,
         body_mm=BodyDimensions(width=4.6, length=10.16, height=9.0),
@@ -189,8 +195,7 @@ def test_dispatch_to220_with_mounting_hole(tmp_path: Path):
                 size_mm=[1.7, 1.7], shape="circle", drill_mm=1.1)
             for i in range(3)
         ],
-        # size_mm[0] = drill diameter, position_mm[1] = vertical offset.
-        exposed_pad=ExposedPad(size_mm=[3.6, 3.6], position_mm=[0.0, -8.7]),
+        mechanical_holes=[MechanicalHole(position_mm=[0.0, -8.7], drill_mm=[3.6])],
         pins=[],
     )
     out = tmp_path / "to220mh.pretty" / "LM317.kicad_mod"
@@ -202,6 +207,21 @@ def test_dispatch_to220_with_mounting_hole(tmp_path: Path):
     assert "np_thru_hole" in mod
     # Hole at (0, -8.7).
     assert "(at 0 -8.7)" in mod
+    assert "(drill 3.6)" in mod
+
+
+def test_to220_tab_given_as_an_exposed_pad_is_not_drilled(tmp_path: Path):
+    """Its size is the tab's, not a drill's: a 10 mm tab used to become a 10 mm hole
+    (#573). The tab of a standing part has no land, so it is left out and named."""
+    ext = FootprintExtraction(
+        part_number="LM317", package_family="TO-220-3", pin_count=3,
+        pads=[Pad(number=str(i + 1), position_mm=[(i - 1) * 2.54, 0.0],
+                  size_mm=[1.7, 1.7], shape="circle", drill_mm=1.1) for i in range(3)],
+        exposed_pad=ExposedPad(size_mm=[10.0, 12.0], position_mm=[0.0, -8.7]))
+    res = build_footprint_from_extraction(ext, tmp_path / "x.kicad_mod", run_kicad_drc=False)
+    assert res.ok, res.error
+    assert "np_thru_hole" not in res.path.read_text()
+    assert any("mechanical_holes" in w for w in res.warnings)
 
 
 def test_dispatch_to220_refuses_when_pads_missing(tmp_path: Path):
@@ -255,8 +275,10 @@ def test_dispatch_lqfp_synthetic_32(tmp_path: Path):
     assert any(y < 0 for y in ys) and any(y > 0 for y in ys)
     # All SMT (no drill).
     assert all(p["type"] == "smd" for p in pads_out)
-    # No overlap warnings.
-    assert res.warnings == [], res.warnings
+    # No overlap warnings; that 24 of the 32 pads were not extracted is said (#573).
+    assert len(res.warnings) == 1, res.warnings
+    assert res.warnings[0].startswith("8 of 32 pads were extracted")
+    assert res.copper_source == "parametric"
 
 
 def test_dispatch_lqfp_refuses_odd_pincount(tmp_path: Path):
@@ -277,9 +299,9 @@ def test_dispatch_lqfp_refuses_odd_pincount(tmp_path: Path):
     assert "multiple of 4" in (res.error or "").lower() or "must be" in (res.error or "").lower()
 
 
-def test_dispatch_sot223_routes_to_to252(tmp_path: Path):
-    """SOT-223 has the same DPAK topology (N leads + 1 large tab), so it
-    routes to to252() — AMS1117 LDO is the canonical example."""
+def test_dispatch_sot223_keeps_leads_and_tab(tmp_path: Path):
+    """SOT-223 has the same DPAK topology (N leads + 1 large tab) — AMS1117 LDO
+    is the canonical example."""
     ext = FootprintExtraction(
         part_number="AMS1117-3.3", package_family="SOT-223-3", pin_count=3,
         body_mm=BodyDimensions(width=3.5, length=6.5, height=1.55),
@@ -295,16 +317,15 @@ def test_dispatch_sot223_routes_to_to252(tmp_path: Path):
     res = build_footprint_from_extraction(ext, out, run_kicad_drc=False)
     assert res.ok, res.error
     assert res.family_canonical == "SOT-223-3"
-    # SOT-223 routes through the TO-252-family dispatcher.
     assert res.family_matched == "SOT-223-3"
-    pads = _parse_pads(res.path.read_text())
+    pads = _copper(res.path.read_text())
     # 3 lead pads + 1 tab pad = 4.
     assert len(pads) == 4
-    # Tab is on opposite side from leads (negative Y vs positive Y).
-    tab = next(p for p in pads if p["w"] == 3.7 and p["h"] == 3.8)
+    # Drawn with its leads at the bottom, built in KiCad's pose: leads left, tab right.
+    tab = next(p for p in pads if p["w"] == 3.8 and p["h"] == 3.7)
     leads = [p for p in pads if p is not tab]
-    assert all(l["y"] > 0 for l in leads)
-    assert tab["y"] < 0
+    assert all(l["x"] < 0 for l in leads)
+    assert tab["x"] > 0
 
 
 def test_dispatch_hsoic_with_thermal_pad(tmp_path: Path):
@@ -331,7 +352,7 @@ def test_dispatch_hsoic_with_thermal_pad(tmp_path: Path):
     assert res.family_matched == "HSOIC"
     mod = res.path.read_text()
     # 8 leads + 1 EP = 9 pads.
-    assert mod.count("(pad ") == 9
+    assert len(_copper(mod)) == 9
     # EP is pad 9, centered, with the rectangular 2.5×3.0 dims.
     assert "pad 9 " in mod
     # Verify pad 9 is rectangular EP (square EP would have w==h after the
@@ -382,23 +403,23 @@ def test_dispatch_to252_dpak_3lead(tmp_path: Path):
     assert res.family_matched == "TO-252-3"
 
     mod = res.path.read_text()
-    pads = _parse_pads(mod)
+    pads = _copper(mod)
     # 3 leads + 1 tab = 4 pads.
     assert len(pads) == 4
     # All SMT.
     assert all(p["type"] == "smd" for p in pads)
-    # Lead row at Y = +tab_to_lead_span/2 = +2.6 (positive Y).
-    leads = [p for p in pads if p["y"] > 0]
+    # KiCad's pose, whatever way the drawing lies: the lead row at -X, the tab at +X.
+    leads = [p for p in pads if p["x"] < 0]
     assert len(leads) == 3
-    # Lead pitch = 2.286.
-    xs = sorted(p["x"] for p in leads)
-    assert abs(xs[1] - xs[0] - 2.286) < 0.01
-    # Drain tab at Y = -tab_to_lead_span/2 = -2.6.
-    tabs = [p for p in pads if p["y"] < 0]
+    # Lead pitch = 2.286, pin 1 at the top.
+    ys = sorted(p["y"] for p in leads)
+    assert abs(ys[1] - ys[0] - 2.286) < 0.01
+    assert next(p["y"] for p in leads if p["number"] == "1") == ys[0]
+    tabs = [p for p in pads if p["x"] > 0]
     assert len(tabs) == 1
-    assert tabs[0]["w"] == 5.5 and tabs[0]["h"] == 6.0
+    assert tabs[0]["w"] == 6.0 and tabs[0]["h"] == 5.5
     assert tabs[0]["number"] == "2"
-    assert res.warnings == [], res.warnings
+    assert [i["kind"] for i in res.issues] == ["turned"]
 
 
 def test_dispatch_to252_d2pak_5lead(tmp_path: Path):
@@ -421,7 +442,7 @@ def test_dispatch_to252_d2pak_5lead(tmp_path: Path):
     assert res.ok, res.error
     assert res.family_canonical == "TO-263-5"
     mod = res.path.read_text()
-    pads = _parse_pads(mod)
+    pads = _copper(mod)
     # 5 leads + 1 tab = 6 pads.
     assert len(pads) == 6
 
@@ -553,7 +574,7 @@ def test_dispatch_qfn_with_exposed_pad(tmp_path: Path):
 
     assert res.ok, res.error
     assert res.family_canonical == "QFN-20-1EP"
-    pads = _parse_pads(res.path.read_text())
+    pads = _copper(res.path.read_text())
     # Generator regenerates all 20 perimeter pads on 4 sides + the EP = 21.
     assert len(pads) == 21
     ep = next(p for p in pads if p["number"] == "21")

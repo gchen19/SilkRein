@@ -49,7 +49,9 @@ def test_classify_pin_function_mapping():
         ("reset",        "input",        "L"),
         ("enable",       "input",        "L"),
         ("nc",           "no_connect",   "R"),
-        ("unclassified", "unspecified",  "R"),
+        # Not "unspecified": KiCad warns on every net an unspecified pin joins,
+        # and the banked layout already said passive for the same pin (#574).
+        ("unclassified", "passive",      "R"),
     ]
     for func, expected_elec, expected_side in cases:
         elec, side = classify_pin(PinSpec(number="1", name="X", function=func))

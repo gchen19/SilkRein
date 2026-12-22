@@ -50,7 +50,8 @@ def test_a_real_sdk_client_is_not_refused_before_the_request(tmp_path, monkeypat
     assert "Connection" in res["error"] or "connect" in res["error"].lower()
 
 
-def test_a_streaming_client_is_streamed():
+def test_a_streaming_client_is_streamed(tmp_path, monkeypatch):
+    pytest.importorskip("anthropic")
     seen = {}
 
     class _Final:
@@ -77,9 +78,16 @@ def test_a_streaming_client_is_streamed():
             pytest.fail("non-streaming path used")
 
     client = type("C", (), {"messages": _Messages()})()
-    assert X._call(client, max_tokens=5, output_format=X.PinFunctionExtraction) \
-        .parsed_output.pins[0].functions == ["USART2_CTS"]
-    assert seen["output_format"] is X.PinFunctionExtraction
+    monkeypatch.setattr(X, "find_pin_function_pages", lambda _p: [0])
+    monkeypatch.setattr("kicad_mcp.extraction.pdf_slicer.slice_to_pages",
+                        lambda _p, _pg: b"%PDF")
+    pdf = tmp_path / "ds.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    res = X.extract_pin_functions(pdf, client=client, max_tokens=5)
+    assert res["ok"] and res["extraction"].pins[0].functions == ["USART2_CTS"]
+    assert seen["max_tokens"] == 5
+    schema = seen["output_config"]["format"]["schema"]
+    assert set(schema["properties"]) == set(X.PinFunctionExtraction.model_fields)
 
 
 # --------------------------------------------------------------------------

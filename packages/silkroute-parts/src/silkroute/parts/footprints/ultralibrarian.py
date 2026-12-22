@@ -38,6 +38,7 @@ from typing import Any, Optional
 
 from silkroute.parts.footprints.adopted import bundle_files, bundle_inodes, is_original
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkroute.parts.footprints.ul_variant import pick_footprint_member
 
 _BUNDLE_SUFFIXES = (".kicad_mod", ".kicad_sym", ".step", ".stp")
 
@@ -136,7 +137,8 @@ class UltraLibrarianBackend:
 
         UL bundle layout varies (``KiCADv6/footprints.pretty/X.kicad_mod``,
         ``KiCad/X.kicad_mod``, a flat dir, ...). We don't hard-code a path:
-        walk for the first file of each suffix we care about. A file of the
+        walk for the first file of each suffix we care about; of several
+        footprints the nominal one (:mod:`.ul_variant`, #576). A file of the
         bundle that sits at an output path is kept, never written (SR-3071).
         """
         if not bundle.exists():
@@ -173,7 +175,7 @@ class UltraLibrarianBackend:
 
         stem = _safe_stem(query.part_number)
         originals = bundle_inodes(bundle)
-        warnings: list[str] = []
+        warnings: list[str] = list(found.pop("notes", []))
         kicad_mod_dst = out_dir / f"{stem}.pretty" / f"{stem}.kicad_mod"
         in_place = is_original(kicad_mod_dst, originals)
         self._place_member(found, ".kicad_mod", kicad_mod_dst, originals, warnings)
@@ -206,23 +208,37 @@ class UltraLibrarianBackend:
 
     @staticmethod
     def _scan_dir(root: Path) -> dict[str, Any]:
-        """First filesystem path per suffix under ``root`` (recursive)."""
+        """One filesystem path per suffix under ``root`` (recursive)."""
+        files = bundle_files(root)
         found: dict[str, Any] = {}
-        for p in bundle_files(root):
+        for p in files:
             suf = p.suffix.lower()
             if suf in _BUNDLE_SUFFIXES and suf not in found:
                 found[suf] = p
+        sym = found.get(".kicad_sym")
+        text = sym.read_text(encoding="utf-8", errors="replace") if sym else None
+        pick, notes = pick_footprint_member([str(p) for p in files], text)
+        if pick is not None:
+            found[".kicad_mod"] = Path(pick)
+            found["notes"] = notes
         return found
 
     @staticmethod
     def _scan_zip(zip_path: Path) -> dict[str, Any]:
-        """First ZIP member per suffix in ``zip_path`` (returns (zip, member))."""
+        """One ZIP member per suffix in ``zip_path`` (returns (zip, member))."""
         found: dict[str, Any] = {}
         with zipfile.ZipFile(zip_path) as zf:
-            for member in sorted(zf.namelist()):
+            members = sorted(zf.namelist())
+            for member in members:
                 suf = Path(member).suffix.lower()
                 if suf in _BUNDLE_SUFFIXES and suf not in found:
                     found[suf] = (zip_path, member)
+            sym = found.get(".kicad_sym")
+            text = zf.read(sym[1]).decode("utf-8", "replace") if sym else None
+        pick, notes = pick_footprint_member(members, text)
+        if pick is not None:
+            found[".kicad_mod"] = (zip_path, pick)
+            found["notes"] = notes
         return found
 
     @classmethod

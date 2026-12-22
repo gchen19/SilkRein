@@ -28,6 +28,14 @@ DEFAULT_FRONT_PAGES = 5
 DEFAULT_BACK_PAGES = 12
 
 
+def naive_page_indices(total_pages: int, front_pages: int = DEFAULT_FRONT_PAGES,
+                       back_pages: int = DEFAULT_BACK_PAGES) -> list[int]:
+    """0-indexed pages of the front + back slice; every page of a short document."""
+    if total_pages <= front_pages + back_pages:
+        return list(range(total_pages))
+    return [*range(front_pages), *range(total_pages - back_pages, total_pages)]
+
+
 def slice_datasheet(
     pdf_path: Path | str,
     *,
@@ -57,14 +65,7 @@ def slice_datasheet(
         # to do with them.
         return pdf_path.read_bytes()
 
-    # Decide which page indices to keep (0-indexed).
-    if total_pages <= front_pages + back_pages:
-        # Document is already small — keep everything.
-        keep_indices = list(range(total_pages))
-    else:
-        front = list(range(front_pages))
-        back = list(range(total_pages - back_pages, total_pages))
-        keep_indices = front + back
+    keep_indices = naive_page_indices(total_pages, front_pages, back_pages)
 
     writer = PdfWriter()
     for idx in keep_indices:

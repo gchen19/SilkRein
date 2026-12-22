@@ -291,7 +291,8 @@ def decorate_footprint(fp, body: Box, *, cathode_xy: Pt | None = None,
                        silk_mark: bool = True,
                        polarized: bool | None = None,
                        keep_in: Box | None = None,
-                       pin1_xy: Pt | None = None) -> list[Pt] | None:
+                       pin1_xy: Pt | None = None,
+                       silk_outline: bool = False) -> list[Pt] | None:
     """Draw the Fab body of a generated footprint per KLC F5.2 — a pin-1
     chamfered outline on a marked part (:func:`wants_pin1_mark`), a plain box
     otherwise, a cathode bar when ``cathode_xy`` is given, and a
@@ -305,6 +306,9 @@ def decorate_footprint(fp, body: Box, *, cathode_xy: Pt | None = None,
 
     ``pin1_xy`` is where pin 1 sits when no pad carries that number (a BGA
     with ball A1 depopulated).
+
+    ``silk_outline`` also draws the body on silk, cut clear of the pads and of the
+    triangle (#573). Off by default: a connector draws its own.
 
     Call it after the pads are appended (it reads them)."""
     from KicadModTree import Line, Polygon, PolygoneLine, RectLine, Text
@@ -327,12 +331,14 @@ def decorate_footprint(fp, body: Box, *, cathode_xy: Pt | None = None,
     fp.append(Text(type="user", text="${REFERENCE}", at=list(body_centre(body)),
                    rotation=fab_text_local_angle(body), layer="F.Fab",
                    size=[size, size], thickness=fab_text_thickness(size)))
-    if not (silk_mark and marked and not _has_silk_art(fp)):
-        return None
-    if keep_in is None:
-        keep_in = _crtyd_box(fp)
     holes = [b for n, b in _kmt_pads(fp, numbered_only=False) if n == ""]
-    tri = silk_pin1_triangle(pads, keep_in, body, holes)
+    tri = None
+    if silk_mark and marked and not _has_silk_art(fp):
+        tri = silk_pin1_triangle(pads, keep_in or _crtyd_box(fp), body, holes)
+    if silk_outline:
+        from silkroute.parts.footprints.silk_art import body_outline, draw_silk
+        mark = [_pts_box(tri)] if tri else []
+        draw_silk(fp, body_outline(body, [*(b for _, b in pads), *holes, *mark]))
     if tri is not None:
         fp.append(Polygon(nodes=[list(p) for p in tri], layer="F.SilkS",
                           width=SILK_STROKE_MM))

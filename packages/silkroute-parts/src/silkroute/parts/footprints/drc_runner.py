@@ -4,34 +4,60 @@ Builds a minimal synthetic ``.kicad_pcb`` that wraps the footprint, assigns
 each pad to its own net (so DRC sees pin-to-pin clearance, not same-net
 copper merging), then invokes KiCad's own DRC engine.
 
-This is the authoritative complement to the bbox-based
-:mod:`~kicad_mcp.footprints.validate` checker — slower (~1 s/footprint
-including KiCad startup) but uses KiCad's exact clearance and short-circuit
-geometry. Catches edge cases the bbox check approximates over (rotated
-pads, oval-pad-to-rect tangencies, mask vs. paste vs. copper layer-aware
-checks).
+This is the authoritative complement to
+:mod:`~silkroute.parts.footprints.validate` — slower (~1 s/footprint including
+KiCad startup) but KiCad's own clearance, short-circuit, drill and mask rules.
 
-The synthetic PCB strips body outlines, silk, and reference text — DRC
-ignores them anyway and emitting them risks pulling in fp_text formatting
-quirks that don't survive the KicadModTree → .kicad_pcb round-trip.
+The pads go onto the board as the file writes them: angle, corner radius, slot,
+drill offset, custom primitives, chamfers and layers. They used to be rebuilt
+from a few fields, so a turned pad was graded unturned and a custom pad as its
+anchor alone (#575). Copper and mask drawn by the footprint itself, its mask
+margins and its declared net ties go along too; silk, fab and text do not.
 
-Returns a :class:`DrcResult` carrying ``ok`` (True iff KiCad reported zero
-hard violations), the parsed JSON report, and a list of relevant pad-pair
-violations for easy display.
+The board is graded against declared limits (:func:`_fab_rules`), written into a
+``.kicad_pro`` beside it: what an advanced fab process can make, taken from the
+repo's own fab profile. KiCad's built-in 0.2 mm clearance, used before, failed
+every 0.4 mm pitch package KiCad itself ships.
+
+Returns a :class:`DrcResult`. ``checked`` says whether DRC ran at all: a board
+kicad-cli could not load is not a clean footprint, and not a bad one either.
 """
 from __future__ import annotations
 
-import json
 import tempfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any
 
+import sexpdata
 from silkroute.core import sexpr
+from silkroute.core.authoring.board_spec_fabs import get_fab_profile
+from silkroute.core.authoring.project_writer import build_pro
+from silkroute.core.unrun_check import TOOL_FAILURES, unrun
+from silkroute.parts.footprints.pad_land import pads_box
 from silkroute.parts.footprints.parse import Pad, parse_kicad_mod
 from silkroute.parts.footprints.shared_pads import may_coincide, pad_signals
 
 _PCB_FORMAT_VERSION = 20241229
+_SHEET_UUID = "00000000-0000-0000-0000-000000000001"
+
+# The process a lone footprint is graded for. A footprint does not know its
+# board, so the limit is the tightest process a normal buyer can order: 0.4 mm
+# pitch parts are ordinary and leave under 0.2 mm between lands.
+_FAB_PROFILE = "jlcpcb_hdi_6layer"
+
+# What a pad node carries that DRC reads. ``net``, ``uuid``, pin names and
+# tokens newer than the board format stay behind.
+_PAD_TOKENS = frozenset({
+    "at", "size", "rect_delta", "drill", "layers", "roundrect_rratio",
+    "chamfer_ratio", "chamfer", "options", "primitives", "clearance",
+    "solder_mask_margin", "solder_paste_margin", "solder_paste_margin_ratio"})
+_FOOTPRINT_TOKENS = frozenset({
+    "attr", "clearance", "solder_mask_margin", "solder_paste_margin",
+    "solder_paste_margin_ratio", "net_tie_pad_groups"})
+_DRAWN_LAYERS = frozenset({"F.Cu", "B.Cu", "F.Mask", "B.Mask"})
+_SHAPES = frozenset({"fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_curve"})
 
 
 _PCB_LAYERS = """\
@@ -72,14 +98,20 @@ class DrcViolation:
 @dataclass
 class DrcResult:
     """Outcome of running KiCad's DRC engine on a synthetic PCB containing
-    just the footprint under test."""
+    just the footprint under test.
+
+    ``ok`` is True only when DRC ran and reported no error. ``checked`` is False
+    when it did not run; ``error`` then says why, and ``check_error`` is set when
+    the cause is a defect of this check (:mod:`silkroute.core.unrun_check`)."""
     ok: bool
-    pcb_path: Optional[Path]
-    report: Optional[dict]
+    pcb_path: Path | None
+    report: dict | None
     violations: list[DrcViolation] = field(default_factory=list)
     unconnected: int = 0
     parity: int = 0
-    error: Optional[str] = None
+    error: str | None = None
+    checked: bool = True
+    check_error: dict | None = None
 
     def hard_violations(self) -> list[DrcViolation]:
         """Filter to error-severity items only — warnings (e.g. silk-over-mask
@@ -88,35 +120,51 @@ class DrcResult:
         return [v for v in self.violations if v.severity == "error"]
 
 
-def _pad_to_sexpr(pad: Pad, net_id: int, net_name: str) -> str:
-    """Re-emit a parsed Pad into the KiCad 6+ ``(pad ...)`` syntax used by
-    ``.kicad_pcb`` embedded footprints. We don't trust round-tripping the
-    raw .kicad_mod node — we own the geometry via the dataclass and re-
-    emit cleanly with the bits DRC cares about."""
-    layers_quoted = " ".join(f'"{l}"' for l in pad.layers)
-    pad_type = pad.pad_type
-    shape = pad.shape
-    px, py = pad.position_mm
-    sx, sy = pad.size_mm
-    # A slot must stay a slot: drilled round at its first (often longer) size it
-    # reports a hole gap the part does not have (SR-3051).
-    size = ("oval {} {}".format(*pad.drill_slot_mm) if pad.drill_slot_mm
-            else pad.drill_mm)
-    drill = (
-        f" (drill {size})"
-        if pad.drill_mm is not None and pad_type in ("thru_hole", "np_thru_hole")
-        else ""
-    )
-    return (
-        f'  (pad "{sexpr.escape(pad.number)}" {pad_type} {shape} '
-        f'(at {px} {py}) (size {sx} {sy}){drill} '
-        f'(layers {layers_quoted}) (net {net_id} "{sexpr.escape(net_name)}"))'
-    )
+def _dump(node: Any) -> str:
+    # the emitter's writer; imported here because it pulls in the board emitter
+    from silkroute.parts.authoring.library_footprint import _dump_node
+    return _dump_node(node, 2)
+
+
+def _pad_text(node: list, net_id: int, net_name: str) -> str:
+    """A ``(pad …)`` node of a ``.kicad_mod`` as a board pad on one net."""
+    kept = [c for c in node[4:] if sexpr.tag_of(c) in _PAD_TOKENS]
+    net = [sexpdata.Symbol("net"), net_id, str(net_name)]
+    return _dump([node[0], str(sexpr._sym(node[1]) or node[1]), *node[2:4], *kept, net])
+
+
+def _footprint_extras(root: list) -> Iterable[str]:
+    """The footprint-level nodes DRC reads: settings, and drawn copper / mask."""
+    for child in root[1:]:
+        tag = sexpr.tag_of(child)
+        if tag in _FOOTPRINT_TOKENS or (
+                tag in _SHAPES and str(sexpr._sym(sexpr.value_of(child, "layer"))
+                                       or sexpr.value_of(child, "layer")) in _DRAWN_LAYERS):
+            yield _dump([c for c in child if sexpr.tag_of(c) not in ("uuid", "tstamp")])
+
+
+def _fab_rules() -> tuple[dict, dict]:
+    """``(design rules, net settings)`` of the graded board, from the profile."""
+    fab = get_fab_profile(_FAB_PROFILE)
+    rules = {
+        "min_clearance": fab.min_clearance_mm,
+        "min_track_width": fab.min_track_width_mm,
+        "min_through_hole_diameter": fab.min_hole_mm,
+        "min_via_annular_width": fab.min_annular_ring_mm,
+        "min_hole_clearance": fab.min_hole_clearance_floor_mm,
+    }
+    default = {"name": "Default", "clearance": fab.min_clearance_mm,
+               "track_width": fab.min_track_width_mm,
+               "via_diameter": fab.min_via_diameter_mm, "via_drill": fab.min_via_drill_mm}
+    return rules, {"classes": [default], "meta": {"version": 4}}
 
 
 def _build_synthetic_pcb(kicad_mod_path: Path) -> tuple[str, dict[str, int]]:
     """Construct the .kicad_pcb text. Returns (pcb_text, net_id_by_pad_number)."""
-    fp = parse_kicad_mod(kicad_mod_path)
+    text = Path(kicad_mod_path).read_text(encoding="utf-8")
+    fp = parse_kicad_mod(kicad_mod_path, text=text)
+    root = sexpr.loads(text)
+    nodes = [c for c in root[1:] if sexpr.tag_of(c) == "pad"]
     if not fp.pads:
         raise ValueError(f"footprint has no pads: {kicad_mod_path}")
 
@@ -149,16 +197,10 @@ def _build_synthetic_pcb(kicad_mod_path: Path) -> tuple[str, dict[str, int]]:
     net_id_by_number = {n: i + 1 for i, n in enumerate(distinct_numbers)}
 
     # Board outline: bbox of all pads plus a 5mm margin.
-    xs = []
-    ys = []
-    for pad in fp.pads:
-        cx, cy = pad.position_mm
-        w, h = pad.size_mm
-        xs += [cx - w / 2, cx + w / 2]
-        ys += [cy - h / 2, cy + h / 2]
     margin = 5.0
-    x_min, x_max = min(xs) - margin, max(xs) + margin
-    y_min, y_max = min(ys) - margin, max(ys) + margin
+    left, top, right, bottom = pads_box(fp.pads)
+    x_min, x_max = left - margin, right + margin
+    y_min, y_max = top - margin, bottom + margin
 
     # Center the board around (50, 50) so it sits in a positive coord range.
     cx_shift = 50.0 - (x_min + x_max) / 2
@@ -166,33 +208,30 @@ def _build_synthetic_pcb(kicad_mod_path: Path) -> tuple[str, dict[str, int]]:
     x_min, x_max = x_min + cx_shift, x_max + cx_shift
     y_min, y_max = y_min + cy_shift, y_max + cy_shift
 
-    net_lines = ['  (net 0 "")']
-    for number in distinct_numbers:
-        net_lines.append(f'  (net {net_id_by_number[number]} "Net-(P1-{number})")')
+    net_lines = ['  (net 0 "")', *(
+        f"  (net {net_id_by_number[n]} {sexpr.quote(f'Net-(P1-{n})')})"
+        for n in distinct_numbers)]
 
     # Pads with no pin number (mechanical mount tabs, shield pads) get net 0
     # — KiCad's "no net" sentinel. They still participate in clearance checks
     # but aren't bound to any signal. Matches KiCad's stock USB-C / FFC
     # convention (see Connector_USB.pretty/USB_C_Receptacle_GCT_*).
     pad_lines = []
-    for idx, pad in enumerate(fp.pads):
-        if not pad.number:
-            pad_lines.append(_pad_to_sexpr(pad, 0, ""))
-            continue
-        canonical = canonical_number_for_pad[idx]
-        pad_lines.append(_pad_to_sexpr(
-            pad, net_id_by_number[canonical], f"Net-(P1-{canonical})",
-        ))
+    for idx, node in enumerate(nodes):
+        number = canonical_number_for_pad.get(idx)
+        pad_lines.append(
+            _pad_text(node, 0, "") if number is None
+            else _pad_text(node, net_id_by_number[number], f"Net-(P1-{number})"))
 
     edge_cuts = [
-        f'  (gr_line (start {x_min} {y_min}) (end {x_max} {y_min}) '
-        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))',
-        f'  (gr_line (start {x_max} {y_min}) (end {x_max} {y_max}) '
-        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))',
-        f'  (gr_line (start {x_max} {y_max}) (end {x_min} {y_max}) '
-        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))',
-        f'  (gr_line (start {x_min} {y_max}) (end {x_min} {y_min}) '
-        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))',
+        (f'  (gr_line (start {x_min} {y_min}) (end {x_max} {y_min}) '
+        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))'),
+        (f'  (gr_line (start {x_max} {y_min}) (end {x_max} {y_max}) '
+        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))'),
+        (f'  (gr_line (start {x_max} {y_max}) (end {x_min} {y_max}) '
+        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))'),
+        (f'  (gr_line (start {x_min} {y_max}) (end {x_min} {y_min}) '
+        f'(stroke (width 0.05) (type default)) (layer "Edge.Cuts"))'),
     ]
 
     pcb_text = (
@@ -205,7 +244,8 @@ def _build_synthetic_pcb(kicad_mod_path: Path) -> tuple[str, dict[str, int]]:
         f'  )\n'
         + "\n".join(net_lines) + "\n"
         + "\n".join(edge_cuts) + "\n"
-        + f'  (footprint "{fp.name or "test"}" (layer "F.Cu") (uuid "00000000-0000-0000-0000-000000000001") (at {50.0 + cx_shift - 50.0} {50.0 + cy_shift - 50.0})\n'
+        + f'  (footprint {sexpr.quote(fp.name or "test")} (layer "F.Cu") (uuid "{_SHEET_UUID}") (at {cx_shift} {cy_shift})\n'
+        + "\n".join(_footprint_extras(root)) + "\n"
         + "\n".join(pad_lines) + "\n"
         + "  )\n"
         + ")\n"
@@ -213,14 +253,23 @@ def _build_synthetic_pcb(kicad_mod_path: Path) -> tuple[str, dict[str, int]]:
     return pcb_text, net_id_by_number
 
 
+def _unchecked(error: str, *, check_error: dict | None = None,
+               pcb_path: Path | None = None) -> DrcResult:
+    return DrcResult(ok=False, pcb_path=pcb_path, report=None, error=error,
+                     checked=False, check_error=check_error)
+
+
 def run_drc(
     kicad_mod_path: Path | str, *,
-    work_dir: Optional[Path] = None,
+    work_dir: Path | None = None,
     keep_artifacts: bool = False,
 ) -> DrcResult:
     """Run ``kicad-cli pcb drc`` against a synthetic PCB containing only
     the given footprint. Each pad on its own net so any pad-to-pad
     clearance violation is reported as a hard short.
+
+    A missing kicad-cli raises ``FileNotFoundError``; any other reason DRC did
+    not run comes back as ``checked=False`` with the reason in ``error``.
 
     ``work_dir`` lets the caller pick where the synthetic .kicad_pcb +
     .drc.json land; defaults to a TemporaryDirectory cleaned up on
@@ -230,18 +279,15 @@ def run_drc(
 
     kicad_mod_path = Path(kicad_mod_path)
     if not kicad_mod_path.is_file():
-        return DrcResult(
-            ok=False, pcb_path=None, report=None,
-            error=f"kicad_mod not found: {kicad_mod_path}",
-        )
+        return _unchecked(f"kicad_mod not found: {kicad_mod_path}")
 
     try:
         pcb_text, _ = _build_synthetic_pcb(kicad_mod_path)
-    except Exception as e:
-        return DrcResult(
-            ok=False, pcb_path=None, report=None,
-            error=f"synthetic-PCB build failed: {type(e).__name__}: {e}",
-        )
+    except Exception as e:  # noqa: BLE001 — unrun() tells a defect from a bad file
+        rec = unrun(e, expected=(ValueError, UnicodeDecodeError, *TOOL_FAILURES),
+                    what="footprint DRC board")
+        return _unchecked(f"synthetic-PCB build failed: {rec['reason']}",
+                          check_error=rec.get("check_error"))
 
     ctx = (
         tempfile.TemporaryDirectory()
@@ -262,39 +308,39 @@ def run_drc(
     try:
         pcb_path = work_root / f"{kicad_mod_path.stem}.kicad_pcb"
         pcb_path.write_text(pcb_text)
-        cli = KiCadCli()
-        # allow_builtin_rules (SR-1202): this board is SYNTHESISED here to wrap
-        # one .kicad_mod — there is no project and no netclass to honour, so
-        # KiCad's built-in defaults ARE the yardstick. Declared, not silent.
-        result = cli.drc(pcb_path, schematic_parity=False,
-                         allow_builtin_rules=True)
+        rules, net_settings = _fab_rules()
+        build_pro(pcb_path.with_suffix(".kicad_pro"), sheet_uuid=_SHEET_UUID,
+                  design_rules=rules, net_settings=net_settings)
+        kept = pcb_path if (keep_artifacts or work_dir is not None) else None
+        cli = KiCadCli()        # FileNotFoundError when kicad-cli is missing
+        try:
+            result = cli.drc(pcb_path, schematic_parity=False)
+        except (*TOOL_FAILURES, ValueError) as e:
+            return _unchecked(f"kicad-cli pcb drc did not run: {type(e).__name__}: {e}",
+                              pcb_path=kept)
+        report = result.report
+        if not result.ok or not isinstance(report, dict):
+            # Only a failure exits non-zero: violations alone do not.
+            said = (result.stderr or result.stdout or "").strip()[-200:]
+            return _unchecked(
+                f"kicad-cli pcb drc gave no verdict (exit {result.returncode}): {said}",
+                pcb_path=kept)
 
-        report = result.report or {}
-        violations_raw = (
-            report.get("violations") or []
-        ) if isinstance(report, dict) else []
+        violations_raw = report.get("violations") or []
+        violations = [DrcViolation(
+            severity=v.get("severity", "warning"),
+            kind=v.get("type", "unknown"),
+            description=v.get("description", ""),
+            items=v.get("items", []) or [],
+        ) for v in violations_raw]
 
-        violations: list[DrcViolation] = []
-        for v in violations_raw:
-            violations.append(DrcViolation(
-                severity=v.get("severity", "warning"),
-                kind=v.get("type", "unknown"),
-                description=v.get("description", ""),
-                items=v.get("items", []) or [],
-            ))
-
-        unconnected = len(report.get("unconnected_items") or []) if isinstance(report, dict) else 0
-        parity = len(report.get("schematic_parity") or []) if isinstance(report, dict) else 0
-
-        hard = [v for v in violations if v.severity == "error"]
         return DrcResult(
-            ok=len(hard) == 0 and result.ok,
-            pcb_path=pcb_path if (keep_artifacts or work_dir is not None) else None,
-            report=report if isinstance(report, dict) else None,
+            ok=not any(v.severity == "error" for v in violations),
+            pcb_path=kept,
+            report=report,
             violations=violations,
-            unconnected=unconnected,
-            parity=parity,
-            error=None if result.ok else "kicad-cli pcb drc exited non-zero",
+            unconnected=len(report.get("unconnected_items") or []),
+            parity=len(report.get("schematic_parity") or []),
         )
     finally:
         if ctx is not None:

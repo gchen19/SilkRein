@@ -27,24 +27,28 @@ symbol-build pipeline.
 """
 from __future__ import annotations
 
-import base64
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from silkroute.parts.extraction.extractor import document_message
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.extraction.model_reply import ask
 from silkroute.parts.extraction.models import PinoutExtraction
+from silkroute.parts.extraction.page_finder import find_pinout_pages
+from silkroute.parts.extraction.pdf_slicer import naive_page_indices, slice_to_pages
+from silkroute.parts.extraction.pdf_text import PdfText
 
 # --- constants --------------------------------------------------------------
 
 
 # Shared across the extraction passes — bump it in one place (model_config).
 DEFAULT_MODEL = DEFAULT_EXTRACTION_MODEL
-DEFAULT_MAX_TOKENS = 16000
+# A 256-ball table is about 15,000 tokens of output on its own.
+DEFAULT_MAX_TOKENS = 32000
 
 
 # System prompt — focused on the pinout table specifically. Separate from
@@ -57,7 +61,7 @@ Your output feeds an automated symbol generator, so accuracy and \
 schema-conformance matter more than completeness.
 
 WHERE TO LOOK
-1. Prefer the "Pin Description" / "Pin Assignment" / "Ball Assignment" / \
+1. Prefer the "Pin Functions" / "Pin Description" / "Pin Assignment" / "Ball Assignment" / \
 "Signal Description" table. This is the multi-row table where each row has \
 (designator, signal name, type, [optional alternate functions]).
 2. For BGAs, the table can span 5–15 pages — extract EVERY row across all \
@@ -70,6 +74,8 @@ DESIGNATORS
 - BGA / WLCSP: alphanumeric like "A1", "B14", "P16". Match the datasheet's \
 exact casing. JEDEC skips letters I, O, Q, X — don't invent them.
 - QFP / SOIC / DIP: numeric. Match the datasheet's numbering convention.
+- A table with one number column per package: use the wanted package's column, and skip \
+rows that have no pin there.
 - Multi-function pins: keep the PRIMARY signal name in ``name``; secondary \
 functions go in ``notes`` at the top level, not per-pin.
 
@@ -80,8 +86,7 @@ underscores: "VCCIO_3", "RESET_n", "GPIO_AD_B0_06". Don't normalize.
 a separate pin — don't collapse them.
 - For ground pins labeled identically across many balls ("GND" × 64), \
 emit one pin entry per ball — the symbol generator needs all of them.
-- Pins explicitly labeled "NC" / "DNC" / "RESERVED": use that as ``name`` \
-and set ``function="nc"``.
+- Pins labeled "NC" / "DNC" / "RESERVED": use that as ``name``.
 
 FUNCTION CLASSIFICATION (rubric-scored asymmetrically)
 - CORRECT → +1. confidence="high" when the datasheet's Type column \
@@ -90,8 +95,16 @@ power_in by convention).
 - "unclassified" WHEN DATASHEET IS SILENT → +1.
 - CONFIDENTLY WRONG → -1. If the type column is blank, return \
 "unclassified", not a guess.
-- Common values: power_in, power_out, ground, digital_io, analog_io, \
-clock, reset, enable, nc, unclassified.
+- Use exactly these values: power_in, power_out, ground, digital_in, digital_out, \
+digital_io, open_drain, open_emitter, tri_state, analog_in, analog_out, analog_io, passive, \
+clock_in, clock_out, reset_in, reset_out, enable, exposed_pad, reserved, nc, unclassified.
+- Read the Type column for the direction: I = in, O = out, I/O = digital_io (truly both \
+ways), OD or open collector = open_drain, 3-state = tri_state, P = power_in unless the pin \
+supplies something (a regulator's output is power_out), G = ground.
+- nc is only a pin the datasheet calls not connected inside. RESERVED, RSVD, "do not \
+connect" and "must be tied to ..." pins are reserved; put what the datasheet says to do with \
+each (leave open, tie to GND) in the top-level notes.
+- passive: a pin that only takes an external part (bootstrap, compensation, timing capacitor).
 
 OUTPUT REQUIREMENTS
 - Report source_pages (1-indexed list) for the pages the table was read \
@@ -103,7 +116,9 @@ DO NOT
 - Do not invent designators not present in the table.
 - Do not skip rows because they look redundant (every GND ball matters).
 - Do not normalize signal names — match casing and punctuation exactly.
-- Do not include the exposed/thermal pad in the pin list.
+- Do not leave out the exposed / thermal pad when the table has a row for it: list it with \
+the number or label the table gives, its name, and function exposed_pad. Do not add one the \
+table does not have, and do not count it in pin_count.
 """
 
 
@@ -123,7 +138,11 @@ class PinoutExtractionResult:
     cache_creation_tokens: int = 0
     wall_seconds: float = 0.0
     model: str = DEFAULT_MODEL
+    # The pinout pages found (1-indexed); None when nothing was found or no slice asked.
     sliced_pages: Optional[list[int]] = field(default=None)
+    # Every datasheet page the model saw; None when the file could not be read here.
+    pages_sent: list[int] | None = None
+    review_reasons: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         out: dict[str, Any] = {
@@ -137,6 +156,8 @@ class PinoutExtractionResult:
             "wall_seconds": round(self.wall_seconds, 2),
             "model": self.model,
             "sliced_pages": self.sliced_pages,
+            "pages_sent": self.pages_sent,
+            "review_reasons": self.review_reasons,
         }
         if self.extraction is not None:
             out["extraction"] = self.extraction.model_dump()
@@ -144,6 +165,39 @@ class PinoutExtractionResult:
 
 
 # --- extraction entry point -------------------------------------------------
+
+
+def _pages_to_send(pdf_path: Path, slice_pdf: bool
+                   ) -> tuple[bytes, list[int] | None, list[int] | None, list[str]]:
+    """``(bytes, pages sent, pinout pages found, review reasons)``, 1-indexed."""
+    total = PdfText(pdf_path).total
+    if total == 0:
+        return pdf_path.read_bytes(), None, None, []
+    if not slice_pdf:
+        return pdf_path.read_bytes(), list(range(1, total + 1)), None, []
+    pages = find_pinout_pages(pdf_path)
+    if pages is not None:
+        found = [p + 1 for p in pages]
+        return slice_to_pages(pdf_path, pages), found, found, []
+    # Neither heuristic matched. Still sliced: a 200-page datasheet would be a
+    # 5x cost spike, and small parts have the table in the first few pages.
+    keep = naive_page_indices(total)
+    reasons = [] if len(keep) == total else [
+        (f"no pinout heading found; the pin table was read from the first and last "
+        f"{len(keep)} of {total} pages")]
+    return slice_to_pages(pdf_path, keep), [p + 1 for p in keep], None, reasons
+
+
+def _with_original_pages(parsed: PinoutExtraction, sent: list[int] | None
+                         ) -> tuple[PinoutExtraction, list[str]]:
+    """``source_pages`` as datasheet pages: the model counted the pages it was sent."""
+    if sent is None or not parsed.source_pages:
+        return parsed, []
+    pages = [sent[p - 1] for p in parsed.source_pages if 1 <= p <= len(sent)]
+    lost = len(parsed.source_pages) - len(pages)
+    reasons = [(f"{lost} of the pin table's page numbers are not pages of the "
+               f"{len(sent)}-page excerpt")] if lost else []
+    return parsed.model_copy(update={"source_pages": pages or None}), reasons
 
 
 def extract_pinout_table(
@@ -191,8 +245,6 @@ def extract_pinout_table(
         violations / network errors / refusals all come back as
         ``ok=False`` with a structured ``error`` field.
     """
-    import anthropic
-
     pdf_path = Path(pdf_path)
     if not pdf_path.is_file():
         return PinoutExtractionResult(
@@ -200,29 +252,14 @@ def extract_pinout_table(
             error=f"PDF not found: {pdf_path}",
         )
 
-    if client is None:
-        client = anthropic.Anthropic()
-
-    # Pre-slice via the outline / text-marker page-finder.
-    sliced_pages: Optional[list[int]] = None
-    if slice_pdf:
-        from silkroute.parts.extraction.page_finder import find_pinout_pages
-        from silkroute.parts.extraction.pdf_slicer import slice_datasheet, slice_to_pages
-
-        pages = find_pinout_pages(pdf_path)
-        if pages is not None:
-            pdf_bytes = slice_to_pages(pdf_path, pages)
-            sliced_pages = [p + 1 for p in pages]  # 1-indexed for report
-        else:
-            # Neither heuristic matched — fall back to naive slice. We
-            # still slice (rather than ship the whole PDF) because for a
-            # 200-page datasheet that'd be a 5× cost spike. The naive
-            # slice catches small parts (TI template) at no quality loss.
-            pdf_bytes = slice_datasheet(pdf_path)
-    else:
-        pdf_bytes = pdf_path.read_bytes()
-
-    pdf_b64 = base64.standard_b64encode(pdf_bytes).decode("ascii")
+    try:
+        pdf_bytes, pages_sent, sliced_pages, reasons = _pages_to_send(pdf_path, slice_pdf)
+    except Exception as e:      # pypdf raises many types on a broken page
+        return PinoutExtractionResult(
+            ok=False, pdf_path=str(pdf_path), model=model,
+            error=f"the PDF could not be cut to its pages: {type(e).__name__}: {e}")
+    base: dict[str, Any] = {"pdf_path": str(pdf_path), "model": model,
+                            "sliced_pages": sliced_pages, "pages_sent": pages_sent}
 
     user_prompt = "Extract the full pin/ball signal-assignment table from this datasheet."
     hints: list[str] = []
@@ -236,92 +273,31 @@ def extract_pinout_table(
             "If the PDF covers multiple variants, extract only this one."
         )
 
-    started = time.monotonic()
-    try:
-        response = client.messages.parse(
-            model=model,
-            max_tokens=max_tokens,
-            thinking={"type": "adaptive"},
-            output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
-            system=[
-                {
-                    "type": "text",
-                    "text": SYSTEM_PROMPT,
-                    # System prompt cached separately from the footprint
-                    # extractor's — different content, different cache key.
-                    "cache_control": {"type": "ephemeral"},
-                },
-            ],
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "document",
-                            "source": {
-                                "type": "base64",
-                                "media_type": "application/pdf",
-                                "data": pdf_b64,
-                            },
-                        },
-                        {"type": "text", "text": user_prompt},
-                    ],
-                },
-            ],
-            output_format=PinoutExtraction,
-        )
-        elapsed = time.monotonic() - started
+    if pages_sent and pages_sent != list(range(1, len(pages_sent) + 1)):
+        user_prompt += (
+            f"\n\nThe attached PDF is an excerpt of {len(pages_sent)} pages. Give source_pages "
+            "as positions in this file (its first page is 1).")
 
-        parsed: Optional[PinoutExtraction] = response.parsed_output
-        if parsed is None:
-            return PinoutExtractionResult(
-                ok=False, pdf_path=str(pdf_path),
-                error=(
-                    "parsed_output is None — model refused or returned "
-                    "non-schema text. Check response.stop_reason."
-                ),
-                input_tokens=response.usage.input_tokens,
-                output_tokens=response.usage.output_tokens,
-                cache_read_tokens=response.usage.cache_read_input_tokens or 0,
-                cache_creation_tokens=response.usage.cache_creation_input_tokens or 0,
-                wall_seconds=elapsed, model=model,
-                sliced_pages=sliced_pages,
-            )
-
-        return PinoutExtractionResult(
-            ok=True, pdf_path=str(pdf_path), extraction=parsed,
-            input_tokens=response.usage.input_tokens,
-            output_tokens=response.usage.output_tokens,
-            cache_read_tokens=response.usage.cache_read_input_tokens or 0,
-            cache_creation_tokens=response.usage.cache_creation_input_tokens or 0,
-            wall_seconds=elapsed, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except anthropic.BadRequestError as e:
-        return PinoutExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"BadRequestError: {e.message}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except anthropic.APIError as e:
-        # status_code only exists on HTTP-specific subclasses (RateLimitError
-        # etc.); base APIError has no such field. Use getattr defensively
-        # so a generic APIError doesn't AttributeError our handler.
-        status = getattr(e, "status_code", "unknown")
-        return PinoutExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"APIError ({status}): {getattr(e, 'message', str(e))}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
-    except Exception as e:  # pragma: no cover — defensive
-        return PinoutExtractionResult(
-            ok=False, pdf_path=str(pdf_path),
-            error=f"{type(e).__name__}: {e}",
-            wall_seconds=time.monotonic() - started, model=model,
-            sliced_pages=sliced_pages,
-        )
+    reply = ask(
+        client,
+        model=model,
+        max_tokens=max_tokens,
+        thinking={"type": "adaptive"},
+        output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
+        # Cached separately from the footprint extractor's: other content,
+        # other cache key.
+        system=[{"type": "text", "text": SYSTEM_PROMPT,
+                 "cache_control": {"type": "ephemeral"}}],
+        messages=document_message(pdf_bytes, user_prompt),
+        output_format=PinoutExtraction,
+    )
+    base.update(reply.usage, wall_seconds=reply.wall_seconds)
+    if reply.error is not None:
+        return PinoutExtractionResult(ok=False, error=reply.error,
+                                      review_reasons=reasons, **base)
+    parsed, lost = _with_original_pages(reply.parsed, pages_sent)
+    return PinoutExtractionResult(ok=True, extraction=parsed,
+                                  review_reasons=reasons + lost, **base)
 
 
 __all__ = [

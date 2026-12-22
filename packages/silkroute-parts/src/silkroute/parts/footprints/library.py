@@ -1,12 +1,16 @@
 """Save generated Footprints into a .pretty library directory."""
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
 from KicadModTree import Footprint, KicadFileHandler, Pad
+from KicadModTree.util.kicad_util import SexprSerializer
+
+_EXPONENT_PAD = re.compile(r"\(pad (\d+[Ee]\d+) ")
 
 
 def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None = None) -> Path:
@@ -27,8 +31,19 @@ def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None =
 
 
 class _FileHandler(KicadFileHandler):
-    """KicadModTree's writer plus the pad property it has no field for: a pad
-    with a ``kicad_property`` attribute gets ``(property <value>)`` (SR-3051)."""
+    """KicadModTree's writer plus what it has no field for: a pad with a
+    ``kicad_property`` attribute gets ``(property <value>)`` (SR-3051), and a
+    footprint's ``kicad_zones`` are written as they are (keep-out areas, #573)."""
+
+    def serialize(self, **kwargs):
+        # Unquoted, a staggered grid's ball "1E10" reads back as a number.
+        return _EXPONENT_PAD.sub(r'(pad "\1" ', super().serialize(**kwargs))
+
+    def _serializeTree(self):  # noqa: N802  KicadModTree's name
+        out = super()._serializeTree()
+        for zone in getattr(self.kicad_mod, "kicad_zones", ()):
+            out += [zone, SexprSerializer.NEW_LINE]
+        return out
 
     def _serialize_Pad(self, node):  # KicadModTree dispatches on this name
         out = super()._serialize_Pad(node)

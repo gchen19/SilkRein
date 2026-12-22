@@ -1,23 +1,23 @@
-"""Phase 11d — generic catalog footprints -> real LCSC land patterns.
+"""Phase 11d — generic catalog footprints -> the ordered part's real land pattern.
 
 Phase 11c resolves a generic extracted part (``C1 "10uF"``) to a concrete MPN
 + package (``GRM21BR71A106KA73K``, 0805). But the emitted ``.kicad_pcb`` still
 carries a GENERIC catalog land pattern, not the chosen part's real footprint.
 This module closes that gap: for every 11c-resolved part it fetches the real
-``.kicad_mod`` (LCSC, the free no-key CAD source) and rewrites the part's
+``.kicad_mod`` (KiCad's stock libraries first, then LCSC, see
+:data:`footprints.registry.DEFAULT_BACKEND_ORDER`) and rewrites the part's
 ``footprint`` to that land pattern.
 
-The one non-obvious bit (see ``design/phase_11d_real_footprints.md``): the PCB
-emitter is **catalog-only** — ``pcb_writer.build_pcb`` inlines pad geometry
-from ``FOOTPRINT_CATALOG[part.footprint]`` and has no path to read an external
-``.kicad_mod``. So we *adapt* a fetched footprint into a catalog entry
-(reusing :func:`footprints.parse.parse_kicad_mod`) and register it under an
-owned-library key; every existing emit / DRC / bbox path then works unchanged.
+The board emitter reads ``FOOTPRINT_CATALOG[part.footprint]``. A fetched file
+is registered there with its text, the way a stock library footprint is
+(:func:`.library_footprint.build_catalog_entry`), so it is written verbatim:
+mounting holes, slots, silkscreen, keepouts and pad shapes included. Before
+#576 only its numbered pads were copied and all of that was lost.
 
 Design choices (mirroring :mod:`mpn_resolver`, which worked cleanly for 11c):
   - ``fetch_fn`` is injectable, so the whole resolver is unit-testable offline
     with a fake fetch — no network, no key. The default lazily binds
-    :func:`footprints.registry.fetch_footprint` to a backend.
+    :func:`footprints.registry.fetch_footprint`.
   - Per-part GRACEFUL FALLBACK to the generic catalog, always with a logged
     reason — no silent generic substitution. Triggers: no MPN (design-
     dependent / unresolved), fetch miss, unparseable footprint / no numbered
@@ -254,6 +254,26 @@ def fab_source_text(fp: Footprint) -> list[str]:
     return out
 
 
+def fetched_catalog_entry(kmod: Path, fp: Footprint) -> tuple[dict, list[str]]:
+    """The catalog entry of a fetched ``.kicad_mod``: the file's own text, to be
+    emitted verbatim (#576), plus its drawn extents for the placer.
+
+    A file still in the legacy ``(module …)`` form cannot be emitted verbatim;
+    its numbered pads alone are used and a warning says what is missing.
+    """
+    from silkroute.parts.authoring.library_footprint import build_catalog_entry
+
+    if not kmod.read_text(encoding="utf-8").lstrip().startswith("(footprint"):
+        entry, warnings = footprint_to_catalog_entry(fp)
+        return entry, [*warnings, (
+            f"{kmod.name} is in the legacy '(module …)' format: only its numbered pads "
+            f"reach the board, not its holes, slots, silkscreen or keepouts; run "
+            f"'kicad-cli fp upgrade {kmod.parent}'")]
+    # The name the file gives itself, as before: BOM and height lookups read it.
+    entry = build_catalog_entry(fp.name or kmod.stem, kmod)
+    return {**entry, **drawn_extents(fp)}, []
+
+
 def _emittable_reason(fp: Footprint) -> Optional[str]:
     """Reason ``fp`` can't be emitted by the SMD-only catalog writer, else None."""
     numbered = [p for p in fp.pads if p.number]
@@ -323,7 +343,7 @@ def resolve_circuit_footprints(
     pretty_dir: Path | str,
     *,
     fetch_fn: Optional[FetchFn] = None,
-    backend: str = "lcsc",
+    backend: str | None = None,
     validate: bool = True,
     pin_counts: Optional[dict[str, int]] = None,
 ) -> tuple[dict, FootprintReport]:
@@ -331,20 +351,22 @@ def resolve_circuit_footprints(
 
     ``circuit`` is the 11c-annotated ``to_spec_dict()`` shape — parts carrying
     ``mpn`` (+ optionally ``manufacturer``/``package``). For every part with an
-    ``mpn`` we fetch its ``.kicad_mod`` (via ``fetch_fn``, default LCSC), adapt
-    it into a ``FOOTPRINT_CATALOG`` entry, register that entry, and set the
-    part's ``footprint`` to the owned key. Parts that can't be resolved fall
-    back to generic (their ``footprint`` is left unset for ``circuit_to_spec``
-    to fill) and are recorded with a reason.
+    ``mpn`` we fetch its ``.kicad_mod`` (via ``fetch_fn``), register it in
+    ``FOOTPRINT_CATALOG`` to be emitted verbatim, and set the part's
+    ``footprint`` to the owned key. Parts that can't be resolved fall back to
+    generic (their ``footprint`` is left unset for ``circuit_to_spec`` to fill)
+    and are recorded with a reason.
 
     ``fetch_fn(part_number, pretty_dir, *, manufacturer)`` returns an object
     with ``.ok`` / ``.kicad_mod_path`` / ``.backend`` (a
     :class:`footprints.registry.FetchResult`). When None, a default bound to
-    :func:`footprints.registry.fetch_footprint` with ``backend`` is used.
+    :func:`footprints.registry.fetch_footprint` with ``backend`` is used
+    (``None`` = KiCad stock, then the other databases in their default order).
 
     ``pin_counts`` maps a ref -> expected pad count; when given, a fetched
     footprint whose pad count differs falls back (LCSC's free conversion
-    occasionally drops pads). Passives default to an expected count of 2.
+    occasionally drops pads). Passives default to an expected count of 2; any
+    other part is compared with the symbol fetched beside its footprint.
 
     Returns ``(annotated_circuit, report)``. Never raises on a fetch/parse
     miss. Registration is a deterministic, content-keyed side effect into the
@@ -413,13 +435,15 @@ def resolve_circuit_footprints(
             continue
 
         if validate:
-            vbad = _validate_reason(kmod, expected)
+            vbad = _validate_reason(kmod, expected) or (
+                _uncovered_pins(fp, result) if expected is None else None)
             if vbad:
                 report.fallback.append({"ref": ref, "mpn": mpn, "reason": vbad})
                 parts_out.append(new_part)
                 continue
 
-        entry, warns = footprint_to_catalog_entry(fp)
+        entry, warns = fetched_catalog_entry(kmod, fp)
+        warns = [*(getattr(result, "warnings", None) or []), *warns]
         key = f"{LIB_PREFIX}:{_safe_stem(mpn)}"
         try:
             register_footprint(key, entry)
@@ -433,7 +457,7 @@ def resolve_circuit_footprints(
         report.resolved.append(FootprintChoice(
             ref=ref, mpn=mpn,
             footprint_key=key, footprint_name=entry["namespace"],
-            backend=getattr(result, "backend", backend),
+            backend=getattr(result, "backend", None) or backend,
             pad_count=len(entry["pads"]),
             pretty_dir=str(getattr(result, "pretty_dir", pretty_dir) or pretty_dir),
             kicad_mod_path=str(kmod),
@@ -443,6 +467,24 @@ def resolve_circuit_footprints(
 
     annotated = {**circuit, "parts": parts_out}
     return annotated, report
+
+
+def _uncovered_pins(fp: Footprint, result: Any) -> str | None:
+    """Pins of the fetched symbol that the fetched footprint has no pad for."""
+    from silkroute.parts.symbols.symbol_pins import read_symbol_pins
+
+    sym = getattr(result, "symbol_path", None)
+    if not sym or not Path(sym).is_file():
+        return None
+    try:
+        pins = {p.number for p in read_symbol_pins(sym)}
+    except (OSError, ValueError):
+        return None
+    missing = sorted(pins - {p.number for p in fp.pads if p.number})
+    if not missing:
+        return None
+    return (f"pad/pin mismatch: the footprint has no pad for pins "
+            f"{', '.join(missing[:8])} of the symbol fetched with it")
 
 
 def _validate_reason(kmod: Path, expected: Optional[int]) -> Optional[str]:
@@ -464,7 +506,7 @@ def _validate_reason(kmod: Path, expected: Optional[int]) -> Optional[str]:
 __all__ = [
     "FootprintChoice",
     "FootprintReport",
-    "drawn_extents", "footprint_to_catalog_entry",
+    "drawn_extents", "fetched_catalog_entry", "footprint_to_catalog_entry",
     "resolve_circuit_footprints",
     "LIB_PREFIX",
 ]

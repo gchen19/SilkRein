@@ -124,10 +124,29 @@ def _render_unit_body(symbol_name: str, unit_index: int, layout: SymbolLayout) -
     half_w = layout.body_half_width
     half_h = layout.body_half_height
     parts = [f'\t\t(symbol "{symbol_name}_{unit_index}_1"']
-    parts.append(
-        f'\t\t\t(rectangle\n'
-        f'\t\t\t\t(start {_fnum(-half_w)} {_fnum(-half_h)})\n'
-        f'\t\t\t\t(end {_fnum(half_w)} {_fnum(half_h)})\n'
+    parts.extend(_render_outline(layout))
+    for laid in layout.pins:
+        parts.append(_render_pin(laid))
+    parts.append('\t\t)')
+    return '\n'.join(parts)
+
+
+def _render_outline(layout: SymbolLayout) -> list[str]:
+    """The unit's body graphic: a box, the op-amp triangle, or none at all for a
+    supply unit that sits on its gate."""
+    half_w, half_h = layout.body_half_width, layout.body_half_height
+    if layout.outline == "none":
+        return []
+    if layout.outline == "triangle":
+        corners = ((-half_w, half_h), (half_w, 0.0), (-half_w, -half_h), (-half_w, half_h))
+        shape = '(polyline\n\t\t\t\t(pts\n' + ''.join(
+            f'\t\t\t\t\t(xy {_fnum(x)} {_fnum(y)})\n' for x, y in corners) + '\t\t\t\t)\n'
+    else:
+        shape = (f'(rectangle\n'
+                 f'\t\t\t\t(start {_fnum(-half_w)} {_fnum(-half_h)})\n'
+                 f'\t\t\t\t(end {_fnum(half_w)} {_fnum(half_h)})\n')
+    return [(
+        f'\t\t\t{shape}'
         f'\t\t\t\t(stroke\n'
         f'\t\t\t\t\t(width {RECT_STROKE_WIDTH})\n'
         f'\t\t\t\t\t(type default)\n'
@@ -136,11 +155,7 @@ def _render_unit_body(symbol_name: str, unit_index: int, layout: SymbolLayout) -
         f'\t\t\t\t\t(type background)\n'
         f'\t\t\t\t)\n'
         f'\t\t\t)'
-    )
-    for laid in layout.pins:
-        parts.append(_render_pin(laid))
-    parts.append('\t\t)')
-    return '\n'.join(parts)
+    )]
 
 
 def render_library(symbols: list[Symbol]) -> str:
@@ -236,6 +251,7 @@ def default_properties(
     description: Optional[str] = None,
     keywords: Optional[str] = None,
     fp_filters: Optional[str] = None,
+    layout: SymbolLayout | None = None,
 ) -> list[SymbolProperty]:
     """Build the canonical 4-7 KiCad properties for a symbol.
 
@@ -245,12 +261,18 @@ def default_properties(
     cluttering the schematic.
 
     ``body_half_height`` positions the Reference / Value text just above
-    the body's top edge with a 2.54 mm clearance.
+    the body's top edge with a 2.54 mm clearance. Given ``layout``, they also
+    start right of the last top / bottom pin instead of across it.
     """
     text_y = body_half_height + PIN_LENGTH
+
+    def beside(side: str) -> float:
+        columns = [p.x for p in layout.pins if p.side == side] if layout else []
+        return max(columns) + PIN_LENGTH / 2 if columns else 0
+
     props = [
-        SymbolProperty("Reference", ref_prefix, x=0, y=text_y, justify="left"),
-        SymbolProperty("Value", name, x=0, y=-text_y, justify="left"),
+        SymbolProperty("Reference", ref_prefix, x=beside("T"), y=text_y, justify="left"),
+        SymbolProperty("Value", name, x=beside("B"), y=-text_y, justify="left"),
         SymbolProperty("Footprint", footprint_lib_name or "", hide=True),
         SymbolProperty("Datasheet", datasheet_url or "", hide=True),
     ]
@@ -295,7 +317,7 @@ def _render_pin(p) -> str:
     return (
         f'\t\t\t(pin {p.electrical_type} line\n'
         f'\t\t\t\t(at {_fnum(p.x)} {_fnum(p.y)} {p.angle})\n'
-        f'\t\t\t\t(length {PIN_LENGTH})\n'
+        f'\t\t\t\t(length {_fnum(p.length)})\n'
         f'\t\t\t\t(name "{name}"\n'
         f'\t\t\t\t\t(effects\n'
         f'\t\t\t\t\t\t(font\n'

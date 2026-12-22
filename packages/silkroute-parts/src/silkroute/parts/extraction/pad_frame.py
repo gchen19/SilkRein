@@ -19,7 +19,10 @@ and exposed-pad positions. Pad sizes are not rotated with them: the saved
 LM358 extraction had its positions in the wrong frame but its sizes already
 in the KiCad one, so a size taken from the model's frame cannot be trusted.
 Instead every non-square pad of such a package gets its long side along X,
-across the rows, which is how a gull-wing, DFN or oval DIP land lies.
+across the rows, which is how a gull-wing, DFN or oval DIP land lies. Pads whose
+positions were right already keep their sizes when those leave room between the
+lands of a row (#576): 20 stock DFN, SO and SMD-DIP footprints have lands that
+are wider than long, and were turned.
 
 The exposed pad of a DFN/SON or SOIC-EP has no such fixed rule (SR-3201): it
 usually runs down the body length (Y), but a DFN-8 3x2 mm or a WDFN-8 8x6 mm
@@ -38,7 +41,12 @@ Geometry alone cannot tell a rotated DIP-6 from a SOT-23-6, whose rows the
 bench keeps on ±Y, so only an extraction whose ``package_family`` names a
 dual-row family (DIP, SO/SOIC/SOP and their variants, SON/DFN) is touched.
 Anything else, or anything that is not plainly DIP-numbered (a 2xN header
-numbered across the rows, a SOT, a QFP, a BGA), is returned unchanged.
+numbered across the rows, a SOT, a QFP, a BGA), is not turned.
+
+A QFP, QFN, SOT-23 or SC-70 is only checked for its handedness (#576): seen from
+the top its leads count counter-clockwise, so a set that counts clockwise is the
+mirror image a +Y-up reading gives. It cannot be soldered whichever way it is
+turned, so it is mirrored back. Its rotation is left alone.
 """
 from __future__ import annotations
 
@@ -47,13 +55,23 @@ from collections.abc import Callable
 from itertools import pairwise
 from typing import Any
 
+from silkroute.parts.package_family import family_classes
+
 #: Positions closer than this (mm) count as the same row.
 ROW_TOL_MM = 0.05
+
+#: Closest two neighbouring lands of a real footprint come (mm).
+MIN_LAND_GAP_MM = 0.15
 
 #: Leading letters of a ``package_family`` that name a dual-row family: DIP and
 #: PDIP/CDIP, SO/SOIC/SOP and SSOP/TSSOP/MSOP/VSSOP/HTSSOP, SON and DFN with their
 #: W/V/T/U prefixes. SOT, SC-70, TO, QFN, QFP and BGA do not match.
 _DUAL_ROW_SUFFIXES = ("DIP", "SOIC", "SOP", "SON", "DFN")
+#: The same families under other vendors' names (LFCSP, X2SON, uMAX). An LFCSP may
+#: have four sides; :func:`find_kicad_transform` finds no two rows in it then.
+_DUAL_ROW_CLASSES = frozenset({"dfn", "msop"})
+#: Families whose leads count counter-clockwise around the body.
+_COUNTER_CLOCKWISE_CLASSES = frozenset({"qfp", "qfn", "lcc", "sot23", "sc70", "sot5x3"})
 
 _Xform = Callable[[float, float], tuple[float, float]]
 
@@ -79,11 +97,12 @@ def is_dual_row_family(family: str | None) -> bool:
     if m is None:
         return False
     token = m.group(0)
-    return token == "SO" or token.endswith(_DUAL_ROW_SUFFIXES)
+    return (token == "SO" or token.endswith(_DUAL_ROW_SUFFIXES)
+            or bool(family_classes(family) & _DUAL_ROW_CLASSES))
 
 
-def _numbered(pads: list[dict]) -> dict[int, tuple[float, float]] | None:
-    """``{pin number: (x, y)}`` when the pads are exactly 1..N with N even."""
+def _positions(pads: list[dict]) -> dict[int, tuple[float, float]] | None:
+    """``{pin number: (x, y)}`` when the pads are exactly 1..N."""
     out: dict[int, tuple[float, float]] = {}
     for pad in pads:
         try:
@@ -94,10 +113,27 @@ def _numbered(pads: list[dict]) -> dict[int, tuple[float, float]] | None:
         if num in out or not pos or len(pos) != 2:
             return None
         out[num] = (float(pos[0]), float(pos[1]))
-    n = len(out)
-    if n < 4 or n % 2 or set(out) != set(range(1, n + 1)):
-        return None
-    return out
+    return out if set(out) == set(range(1, len(out) + 1)) else None
+
+
+def _numbered(pads: list[dict]) -> dict[int, tuple[float, float]] | None:
+    """:func:`_positions` when N is even and at least 4."""
+    out = _positions(pads)
+    return out if out and len(out) >= 4 and len(out) % 2 == 0 else None
+
+
+def counts_clockwise(pads: list[dict]) -> bool:
+    """Whether pads 1..N run clockwise around their centre, seen from the top."""
+    pos = _positions(pads)
+    if not pos or len(pos) < 3:
+        return False
+    points = [pos[i] for i in sorted(pos)]
+    cx = sum(x for x, _ in points) / len(points)
+    cy = sum(y for _, y in points) / len(points)
+    around = [(x - cx, y - cy) for x, y in points]
+    # +Y is down, so a positive shoelace sum is clockwise to the eye
+    return sum(a[0] * b[1] - b[0] * a[1]
+               for a, b in zip(around, around[1:] + around[:1], strict=True)) > ROW_TOL_MM
 
 
 def _is_kicad_dual_row(pos: dict[int, tuple[float, float]]) -> bool:
@@ -138,11 +174,41 @@ def _move(item: dict, fn: _Xform) -> dict:
     return out
 
 
+def _move_features(extraction: dict[str, Any], fn: _Xform) -> dict[str, Any]:
+    """Keepouts and holes, moved with the pads they were drawn around."""
+    out: dict[str, Any] = {}
+    if keepouts := extraction.get("keepouts"):
+        out["keepouts"] = [
+            {**k, "polygon_mm": [[round(v, 4) + 0.0 for v in fn(*map(float, corner))]
+                                 for corner in k["polygon_mm"]]} for k in keepouts]
+    if holes := extraction.get("mechanical_holes"):
+        out["mechanical_holes"] = [_move(h, fn) for h in holes]
+        if _swaps_axes(fn):
+            for hole in out["mechanical_holes"]:
+                hole["drill_mm"] = hole["drill_mm"][::-1]
+                if hole.get("pad_size_mm"):
+                    hole["pad_size_mm"] = hole["pad_size_mm"][::-1]
+    return out
+
+
 def _long_side_along_x(item: dict) -> dict:
     size = item.get("size_mm")
     if not size or len(size) != 2 or size[0] >= size[1]:
         return item
     return {**item, "size_mm": [size[1], size[0]]}
+
+
+def _sizes_fit_as_given(pads: list[dict]) -> bool:
+    """Whether surface-mount pads long along Y still clear their neighbours.
+
+    A size in the wrong frame makes the lands of a row touch. When they do not,
+    the drawing means it: a DFN-8 6x5 mm has lands wider than long."""
+    if any(p.get("drill_mm") for p in pads):
+        return False
+    ys = sorted({round(float(p["position_mm"][1]), 3) for p in pads})
+    pitch = min((b - a for a, b in pairwise(ys)), default=0.0)
+    return all(p["size_mm"][1] <= pitch - MIN_LAND_GAP_MM + 1e-6 for p in pads
+               if p.get("size_mm") and len(p["size_mm"]) == 2)
 
 
 def _swaps_axes(fn: _Xform) -> bool:
@@ -178,20 +244,39 @@ def _turn_exposed_pad(ep: dict, pads: list[dict], fn: _Xform) -> dict:
     return {**ep, "size_mm": [size[1], size[0]]}
 
 
+def _mirrored_back(extraction: dict[str, Any], family: str | None,
+                   pads: list[dict]) -> tuple[dict[str, Any], str | None]:
+    """A quad or SOT package whose leads count the wrong way round, mirrored."""
+    if not (family_classes(family) & _COUNTER_CLOCKWISE_CLASSES and counts_clockwise(pads)):
+        return extraction, None
+    name, fn = "mirrored in Y", _XFORMS[2][1]
+    out = {**extraction, "pads": [_move(p, fn) for p in pads], **_move_features(extraction, fn)}
+    ep = extraction.get("exposed_pad")
+    if ep and ep.get("position_mm"):
+        out["exposed_pad"] = _move(ep, fn)
+    note = (f"pads {name}: they counted clockwise seen from the top, which is the "
+            "part's mirror image")
+    prior = extraction.get("notes")
+    out["notes"] = f"{prior} | {note}" if prior else note
+    return out, note
+
+
 def normalize_extraction_dict(extraction: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
     """Return ``(extraction in the KiCad frame, note)``.
 
     ``note`` says what was changed, or is ``None`` when the extraction was
-    already in the KiCad frame or is not a dual-row package.
+    already in the KiCad frame or is of a family this module does not know.
     """
-    if not is_dual_row_family(extraction.get("package_family")):
-        return extraction, None
-    pads = extraction.get("pads") or []
+    family, pads = extraction.get("package_family"), extraction.get("pads") or []
+    if not is_dual_row_family(family):
+        return _mirrored_back(extraction, family, pads)
     found = find_kicad_transform(pads)
     if found is None:
         return extraction, None
     name, fn = found
-    moved = [_long_side_along_x(_move(p, fn)) for p in pads]
+    moved = [_move(p, fn) for p in pads]
+    if name != "identity" or not _sizes_fit_as_given(pads):
+        moved = [_long_side_along_x(p) for p in moved]
     changes = []
     if name != "identity":
         changes.append(f"pads {name} into the KiCad frame (rows on +/-X, pin 1 "
@@ -212,6 +297,8 @@ def normalize_extraction_dict(extraction: dict[str, Any]) -> tuple[dict[str, Any
         return extraction, None
     out = dict(extraction)
     out["pads"] = moved
+    if name != "identity":
+        out.update(_move_features(extraction, fn))
     if new_ep is not ep:
         out["exposed_pad"] = new_ep
     note = "; ".join(changes)
@@ -229,5 +316,5 @@ def normalize_extraction(parsed: Any) -> Any:
     return type(parsed).model_validate(fixed)
 
 
-__all__ = ["ROW_TOL_MM", "find_kicad_transform", "is_dual_row_family",
+__all__ = ["ROW_TOL_MM", "counts_clockwise", "find_kicad_transform", "is_dual_row_family",
            "normalize_extraction", "normalize_extraction_dict"]

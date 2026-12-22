@@ -270,7 +270,7 @@ def test_build_from_drawing_emits_the_stock_soic8_lands(tmp_path):
      None, 2, (-0.825, 0.0, 0.80, 0.95)),
     ("SOT-23", 3, 0.95, {"lead_span_mm": _t(2.10, 2.64), "terminal_length_mm": _t(0.4, 0.6),
                              "terminal_width_mm": _t(0.3, 0.5)},
-     None, 3, (-0.95, -0.925, 0.60, 1.50)),
+     None, 3, (-0.925, -0.95, 1.50, 0.60)),
     ("QFN-32-1EP", 32, 0.5, {"lead_span_mm": _t(4.9, 5.1), "terminal_length_mm": _t(0.3, 0.5),
                                  "terminal_width_mm": _t(0.18, 0.30)},
      [3.1, 3.1], 33, (-2.4375, -1.75, 0.875, 0.25)),

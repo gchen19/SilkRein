@@ -7,8 +7,8 @@ only each pin's PRIMARY name and pushes alternate functions into a free-text
 note; a pinmux check needs exactly those alternates, per pin, as a list — so
 this pass asks for them and nothing else.
 
-It reuses the pinout pass's client contract (``client.messages.parse`` with a
-pydantic ``output_format``) and its never-raise result shape, but NOT its page
+It sends its request the way the pinout pass does (:mod:`.model_reply`) and has
+its never-raise result shape, but NOT its page
 selection alone: on ST datasheets ``find_pinout_pages`` returns the pinout
 drawings and stops before the pin-definition and alternate-function tables
 (STM32L431: pages 55-59 of 208, tables on 60-79). :func:`find_pin_function_pages`
@@ -18,19 +18,19 @@ can be read, corrected by hand, and passed back as ``pin_data``.
 """
 from __future__ import annotations
 
-import base64
 import itertools
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
+from silkroute.parts.extraction.extractor import document_message
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkroute.parts.extraction.model_reply import ask
 
 __all__ = ["PinFunctionExtraction", "PinFunctions", "datasheet_table",
            "extract_pin_functions", "find_pin_function_pages"]
@@ -204,22 +204,6 @@ class PinFunctionExtraction(BaseModel):
         default=None, description="The feature-table column the counts were read from.")
 
 
-def _call(client: Any, **kw: Any) -> Any:
-    """One structured-output request, STREAMED when the client can stream.
-
-    SR-2617: with ``max_tokens=32000`` the SDK refuses a non-streaming request
-    outright ("Streaming is required for operations that may take longer than
-    10 minutes") before anything is sent, so every live run of this pass
-    failed in 0 s and only the stubbed client (``parse`` alone) ever passed.
-    ``messages.stream(..., output_format=…)`` returns the same
-    ``ParsedMessage`` from ``get_final_message()``."""
-    stream = getattr(getattr(client, "messages", None), "stream", None)
-    if stream is None:
-        return client.messages.parse(**kw)
-    with stream(**kw) as s:
-        return s.get_final_message()
-
-
 def extract_pin_functions(pdf_path: Path | str, *, client: Any = None,
                           model: str = DEFAULT_EXTRACTION_MODEL,
                           max_tokens: int = DEFAULT_MAX_TOKENS,
@@ -237,9 +221,6 @@ def extract_pin_functions(pdf_path: Path | str, *, client: Any = None,
         pages = find_pin_function_pages(pdf_path)
         pdf_bytes = (slice_to_pages(pdf_path, pages) if pages is not None
                      else slice_datasheet(pdf_path))
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
     prompt = "Extract the pin-multiplexing table from this datasheet."
@@ -247,33 +228,17 @@ def extract_pin_functions(pdf_path: Path | str, *, client: Any = None,
                          package_hint and f"Package: {package_hint}") if h]
     if hints:
         prompt += ("\n\nExtract only this variant: " + "; ".join(hints) + ".")
-    started = time.monotonic()
-    try:
-        response = _call(
-            client, model=model, max_tokens=max_tokens,
-            thinking={"type": "adaptive"},
-            output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
-            system=[{"type": "text", "text": SYSTEM_PROMPT,
-                     "cache_control": {"type": "ephemeral"}}],
-            messages=[{"role": "user", "content": [
-                {"type": "document", "source": {
-                    "type": "base64", "media_type": "application/pdf",
-                    "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-                {"type": "text", "text": prompt}]}],
-            output_format=PinFunctionExtraction)
-    except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
-                "wall_seconds": round(time.monotonic() - started, 2), "model": model}
-    usage = getattr(response, "usage", None)
-    out = {"ok": False, "model": model,
-           "wall_seconds": round(time.monotonic() - started, 2),
-           "input_tokens": getattr(usage, "input_tokens", 0),
-           "output_tokens": getattr(usage, "output_tokens", 0),
-           "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    parsed = getattr(response, "parsed_output", None)
-    if parsed is None:
-        return {**out, "error": ("parsed_output is None — the model refused or was "
-                                 f"cut off (stop_reason {getattr(response, 'stop_reason', '?')})")}
+    reply = ask(
+        client, model=model, max_tokens=max_tokens,
+        thinking={"type": "adaptive"},
+        output_config={"effort": DEFAULT_EXTRACTION_EFFORT},
+        system=[{"type": "text", "text": SYSTEM_PROMPT,
+                 "cache_control": {"type": "ephemeral"}}],
+        messages=document_message(pdf_bytes, prompt),
+        output_format=PinFunctionExtraction)
+    out, parsed = reply.report(model, pages), reply.parsed
+    if reply.error is not None:
+        return out
     if not any(p.functions for p in parsed.pins):
         return {**out, "error": ("the extraction lists no function on any pin — this "
                                  "PDF has no pin-multiplexing table the model could read")}
