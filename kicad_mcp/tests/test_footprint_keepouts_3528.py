@@ -43,9 +43,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.fab.copper_thieving_board import read_features
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
+from silkrein.fab.copper_thieving_board import read_features
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring.pcb_writer import build_pcb

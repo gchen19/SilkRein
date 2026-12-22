@@ -32,7 +32,7 @@ _ORIENT = "connection_aware_orient"
 def ladder(monkeypatch):
     """``rescue_levers`` with every rung eligible and none winning; records the
     rungs it actually builds."""
-    import silkroute.parts.authoring.pcb.spec_parse as spec_parse
+    import silkrein.parts.authoring.pcb.spec_parse as spec_parse
 
     from kicad_mcp.authoring.sch_gd.verification import legibility_floor
     kinds = {k: 1 for ks, _ in RR._LEGIBILITY_RESCUE_LADDER for k in ks}

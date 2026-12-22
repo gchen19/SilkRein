@@ -21,7 +21,7 @@ import copy
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch.obstacle_pool import (
+from silkrein.schematic.authoring.sch.obstacle_pool import (
     Kind,
     Obstacle,
     ObstaclePool,
@@ -32,8 +32,8 @@ from silkroute.schematic.authoring.sch.obstacle_pool import (
     make_power_symbol_obstacle,
     make_wire_obstacle,
 )
-from silkroute.schematic.authoring.sch_gd import declared_motif_steer as steer
-from silkroute.schematic.authoring.sch_gd.pin_label_strip import strip_intrusions
+from silkrein.schematic.authoring.sch_gd import declared_motif_steer as steer
+from silkrein.schematic.authoring.sch_gd.pin_label_strip import strip_intrusions
 
 from kicad_mcp.authoring.sch_gd.verification import golden
 
@@ -197,7 +197,7 @@ def test_no_clean_candidate_ships_the_fewest_overlaps_and_says_so():
 
 
 def test_nothing_that_applies_the_motif_still_refuses_without_fanning_out():
-    from silkroute.core.sch_build_error import SchematicBuildError
+    from silkrein.core.sch_build_error import SchematicBuildError
     with pytest.raises(SchematicBuildError) as err:
         _relay({})
     assert err.value.detail["precondition"] == "survives_levers"
@@ -206,7 +206,7 @@ def test_nothing_that_applies_the_motif_still_refuses_without_fanning_out():
 # --- the fan-out -----------------------------------------------------------------------
 
 def test_fan_out_lays_each_nets_caps_in_a_row_past_the_name_column():
-    from silkroute.schematic.authoring.sch.placement import decoupler_snap as ds
+    from silkrein.schematic.authoring.sch.placement import decoupler_snap as ds
     left = (-1.0, 0.0)
     seated = {"C1": ("U1", ((100.0, 100.0), left), "VIN"),
               "C2": ("U1", ((100.0, 105.08), left), "VIN"),
@@ -230,8 +230,8 @@ def test_fan_out_lays_each_nets_caps_in_a_row_past_the_name_column():
 
 @pytest.mark.slow     # the auto-selected build, then eight re-lay builds, ~90 s
 def test_declared_regulator_ships_nothing_in_u1s_pin_label_strip():
-    from silkroute.schematic.authoring.sch_gd.glue import run_on_spec
-    from silkroute.schematic.authoring.sch_gd.pin_label_strip import sheet_intrusions
+    from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
+    from silkrein.schematic.authoring.sch_gd.pin_label_strip import sheet_intrusions
     spec = copy.deepcopy(golden.load_spec("regulator_with_fb_and_indicator"))
     spec["clusters"] = [{"name": "reg", "parts": ["C3", "C4"], "motif": "decoupler"}]
     res = run_on_spec(spec)

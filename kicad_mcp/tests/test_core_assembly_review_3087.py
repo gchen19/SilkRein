@@ -45,13 +45,13 @@ def board(tmp_path: Path) -> Path:
 
 def test_the_tool_calls_the_full_check():
     # Read, not imported: importing mcp_app needs kicad-cli on PATH. It lives in
-    # the silkroute bundle since SR-3092; its legacy file is an alias.
-    origin = importlib.util.find_spec("silkroute.server.mcp_app").origin
+    # the silkrein bundle since SR-3092; its legacy file is an alias.
+    origin = importlib.util.find_spec("silkrein.server.mcp_app").origin
     src = Path(origin).read_text()
     homes = {node.module for node in ast.walk(ast.parse(src))
              if isinstance(node, ast.ImportFrom)
              and any((a.asname or a.name) == "_validate_against_fab" for a in node.names)}
-    assert homes == {"silkroute.layout.authoring.pcb.assembly_review"}
+    assert homes == {"silkrein.layout.authoring.pcb.assembly_review"}
 
 
 def test_core_refuses_a_review_flag_rather_than_skipping_it():

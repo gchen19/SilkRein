@@ -16,11 +16,11 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import pin_swaps as PS
-from silkroute.firmware.firmware import pin_map as PM
-from silkroute.layout.authoring.pcb.net_swap_score import NetSwapScore
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_check import _ratsnest
+from silkrein.authoring.authoring import pin_swaps as PS
+from silkrein.firmware.firmware import pin_map as PM
+from silkrein.layout.authoring.pcb.net_swap_score import NetSwapScore
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_check import _ratsnest
 
 STM = Path(__file__).parent / "datasets" / "pin_map_2585" / "stm32f103_usart_i2c.kicad_sch"
 needs_cli = pytest.mark.skipif(
@@ -262,7 +262,7 @@ def test_a_missing_board_is_named(tmp_path):
 def test_the_tool_on_a_real_sheet_is_read_only_and_holds_an_f1_remap(tmp_path):
     """STM32F103: SPI1_SCK is alone on its peripheral and may move to PB3;
     USART1_TX may not leave USART1_RX behind on the unremapped pins."""
-    from silkroute.server.server import mcp
+    from silkrein.server.server import mcp
     sch = tmp_path / STM.name
     shutil.copy(STM, sch)
     netlist = PM.load_netlist(sch)

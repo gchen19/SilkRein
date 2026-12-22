@@ -31,7 +31,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.ipc7351 import (
+from silkrein.parts.footprints.ipc7351 import (
     FILLET_GOALS,
     Dim,
     calculate_land_pattern,

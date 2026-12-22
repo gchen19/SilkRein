@@ -17,14 +17,14 @@ from tests.test_openems_absorber_103 import _lines, _prepare
 
 
 def test_the_default_policy_is_widen():
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     assert absorber.XY_POLICY == "widen"
     assert absorber.xy_policy() == "widen"
 
 
 def test_an_unknown_policy_is_an_error(monkeypatch):
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     monkeypatch.setattr(absorber, "XY_POLICY", "shrink")
     with pytest.raises(ValueError, match="XY_POLICY"):
@@ -34,20 +34,20 @@ def test_an_unknown_policy_is_an_error(monkeypatch):
 @pytest.mark.parametrize("cells, res_bg, want", [
     (8, 1.4292, 9 * 1.4292), (12, 1.0, 13.0), (0, 1.4292, 0.0)])
 def test_min_xy_air_is_the_absorber_plus_one_background_cell(cells, res_bg, want):
-    from silkroute.em.openems.absorber import min_xy_air_mm
+    from silkrein.em.openems.absorber import min_xy_air_mm
 
     assert min_xy_air_mm(cells, res_bg) == pytest.approx(want)
 
 
 def _xy_report():
-    from silkroute.em.openems.absorber import absorber_report
+    from silkrein.em.openems.absorber import absorber_report
 
     lines = {"x": _lines(-1.0, 1.0, 0.25), "z": _lines(-6.0, 6.2, 0.25)}
     return absorber_report(lines, {"x": (-0.5, 0.5), "z": (0.0, 0.2)}, "PML_8")
 
 
 def test_refuse_refuses_an_x_face_and_names_air_margin(monkeypatch):
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     monkeypatch.setattr(absorber, "XY_POLICY", "refuse")
     ref = absorber.absorber_refusal(_xy_report())
@@ -59,7 +59,7 @@ def test_refuse_refuses_an_x_face_and_names_air_margin(monkeypatch):
 
 @pytest.mark.parametrize("policy", ["report", "widen"])
 def test_only_refuse_refuses_an_x_face(monkeypatch, policy):
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     monkeypatch.setattr(absorber, "XY_POLICY", policy)
     assert absorber.absorber_refusal(_xy_report()) is None
@@ -68,7 +68,7 @@ def test_only_refuse_refuses_an_x_face(monkeypatch, policy):
 @requires_openems_bindings
 def test_report_leaves_the_stub_notch_mesh_as_it_was(monkeypatch):
     """Setup only. ``"report"`` meshes the gate's box as #103 did."""
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     monkeypatch.setattr(absorber, "XY_POLICY", "report")
     prep = _prepare()
@@ -82,7 +82,7 @@ def test_report_leaves_the_stub_notch_mesh_as_it_was(monkeypatch):
 @requires_openems_bindings
 def test_refuse_refuses_the_stub_notch_gate_box(monkeypatch):
     """Setup only. The gate's own rig, 5 mm of x/y air, refused."""
-    from silkroute.em.openems import absorber
+    from silkrein.em.openems import absorber
 
     monkeypatch.setattr(absorber, "XY_POLICY", "refuse")
     prep = _prepare()

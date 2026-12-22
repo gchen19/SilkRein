@@ -13,17 +13,17 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch.boundary_score_api import _label_text_zone
-from silkroute.schematic.authoring.sch.label_body_ink import (
+from silkrein.schematic.authoring.sch.boundary_score_api import _label_text_zone
+from silkrein.schematic.authoring.sch.label_body_ink import (
     count_label_inside_body,
     count_label_text_past_box,
 )
-from silkroute.schematic.authoring.sch.label_text_ink import (
+from silkrein.schematic.authoring.sch.label_text_ink import (
     drawn_text,
     ink_span,
     label_ink_zone,
 )
-from silkroute.schematic.schematic_inspect import LENSES, score_schematic_report
+from silkrein.schematic.schematic_inspect import LENSES, score_schematic_report
 
 from kicad_mcp.authoring.sch.boundary_score import Tier, ViolationKind, score_pool, score_schematic
 from kicad_mcp.authoring.sch.obstacle_pool import Kind

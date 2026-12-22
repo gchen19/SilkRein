@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb.board_emit import build_pcb
-from silkroute.layout.authoring.pcb.placement_plan import (
+from silkrein.layout.authoring.pcb.board_emit import build_pcb
+from silkrein.layout.authoring.pcb.placement_plan import (
     PLAN_KIND,
     PlacementPlanError,
     apply_placement_plan,
@@ -24,7 +24,7 @@ from silkroute.layout.authoring.pcb.placement_plan import (
     plan_path_for,
     plan_placement,
 )
-from silkroute.server import placement_preflight as pf
+from silkrein.server import placement_preflight as pf
 
 from kicad_mcp.authoring.pcb.placement_check import check_placement
 
@@ -99,7 +99,7 @@ def test_sources_name_who_decided_a_pose(tmp_path):
 def test_a_plan_of_the_wrong_kind_is_refused(tmp_path):
     bad = tmp_path / "x.placement.json"
     bad.write_text(json.dumps({"version": 1, "fixed": []}))
-    with pytest.raises(PlacementPlanError, match=r"not a silkroute\.placement_plan"):
+    with pytest.raises(PlacementPlanError, match=r"not a silkrein\.placement_plan"):
         load_placement_plan(bad)
     bad.write_text(json.dumps({"kind": PLAN_KIND, "version": 99, "parts": {}}))
     with pytest.raises(PlacementPlanError, match="version 99"):
@@ -171,7 +171,7 @@ def test_a_crystal_behind_a_series_resistor_is_measured(tmp_path):
     """rp2040_min's XOUT reaches the MCU through a damping resistor: the rule
     follows it to the MCU pin. Since #376 the placer seats such a crystal, so
     its own placement is inside the bound; one posed 20 mm away is flagged."""
-    from silkroute.layout.authoring.pcb.placement_plan import apply_placement_plan
+    from silkrein.layout.authoring.pcb.placement_plan import apply_placement_plan
     spec = _spec("rp2040_min")
     plan = plan_placement(spec, tmp_path / "rp.kicad_pcb", place_board=True)
     (row,) = plan["measured"]["crystals"]
@@ -290,7 +290,7 @@ def test_preflight_passes_a_legal_board_and_survives_an_unreadable_one(tmp_path)
 
 def test_autoroute_refuses_an_illegal_placement_before_routing(tmp_path, monkeypatch):
     """``placement_preflight="refuse"`` returns before any router is built."""
-    from silkroute.server.tools import routing
+    from silkrein.server.tools import routing
     bad = _board(tmp_path, (50.0, 50.0, 0.0), (50.4, 50.0, 0.0))
 
     def _no_router(*a, **k):
@@ -304,8 +304,8 @@ def test_autoroute_refuses_an_illegal_placement_before_routing(tmp_path, monkeyp
 
 
 def test_the_tools_are_registered_and_build_takes_a_plan(tmp_path):
-    from silkroute.server.tools import authoring
-    from silkroute.server.tools import placement_plan as tools
+    from silkrein.server.tools import authoring
+    from silkrein.server.tools import placement_plan as tools
     spec = _spec("afe4ch")
     direct = tmp_path / "direct"
     direct.mkdir()
@@ -325,7 +325,7 @@ def test_autoroute_refuses_a_pad_short_by_default_and_routes_an_overlap(tmp_path
     preflight."""
     import inspect
 
-    from silkroute.server.tools import routing
+    from silkrein.server.tools import routing
     assert inspect.signature(routing.autoroute).parameters["placement_preflight"].default == "auto"
     (tmp_path / "sh").mkdir()
     (tmp_path / "ov").mkdir()

@@ -16,22 +16,22 @@ with the spec's, and the unit rows walk the cases in which the end must stay.
 from __future__ import annotations
 
 import pytest
-from silkroute.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
-from silkroute.schematic.authoring.sch.unconnected_wire_endpoint import (
+from silkrein.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
+from silkrein.schematic.authoring.sch.unconnected_wire_endpoint import (
     detect_unconnected_wire_endpoints,
 )
-from silkroute.schematic.authoring.sch_gd.glue import _run_once, run_on_spec
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
-from silkroute.schematic.authoring.sch_gd.layer1_geometry.wire_cleanup import (
+from silkrein.schematic.authoring.sch_gd.glue import _run_once, run_on_spec
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
+from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_cleanup import (
     dedup_collinear,
     orthogonalize_wires,
 )
-from silkroute.schematic.authoring.sch_gd.layer1_geometry.wire_tail import (
+from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_tail import (
     repose_on_stub,
     retract_tail,
 )
-from silkroute.schematic.authoring.sch_gd.serialize import serialize_to_file
-from silkroute.schematic.authoring.sch_gd.verification import netlist as NL
+from silkrein.schematic.authoring.sch_gd.serialize import serialize_to_file
+from silkrein.schematic.authoring.sch_gd.verification import netlist as NL
 
 _ESP = {"value": "ESP32-S3-WROOM-1", "symbol": "RF_Module:ESP32-S3-WROOM-1",
         "footprint": "RF_Module:ESP32-S3-WROOM-1"}
@@ -184,8 +184,8 @@ def test_without_the_pin_map_nothing_is_taken_back():
 def test_a_rung_that_gains_nothing_shipped_is_declined(monkeypatch):
     """Tie in every shipped lens declines; a gain in one, another rung or an
     unmeasurable lens does not."""
-    from silkroute.schematic.authoring.sch_gd import ship_guard
-    from silkroute.schematic.authoring.sch_gd.registry_rescue import _rung_gains_nothing_shipped
+    from silkrein.schematic.authoring.sch_gd import ship_guard
+    from silkrein.schematic.authoring.sch_gd.registry_rescue import _rung_gains_nothing_shipped
 
     orient = "connection_aware_orient"
     lex = {name: {"was": (0, 0, 4, 0), "now": (0, 0, 4, 0)}
@@ -202,7 +202,7 @@ def test_a_rung_that_gains_nothing_shipped_is_declined(monkeypatch):
 def test_i2c_pullup_pair_keeps_its_sheet():
     """The orient rung no longer turns C1 for a sheet that scores the same, so the comb
     that put C1's value against the SDA wire is judged from the unturned sheet."""
-    from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+    from silkrein.schematic.authoring.sch_gd.verification.golden import load_spec
     combo = run_on_spec(load_spec("i2c_pullup_pair")).lever_selection["combo"]
     assert "connection_aware_orient" not in combo
     assert "pin_pose" not in combo

@@ -18,5 +18,5 @@ def no_edge_limit(monkeypatch) -> None:
     """Make every arm fit, for a stand-in solver that lays no copper out.
     ``arm_max_fit_mm`` is only ever called from inside ``ifa_fit``, so that
     module's binding is the one to patch."""
-    ifa_fit = importlib.import_module("silkroute.em.openems.ifa_fit")
+    ifa_fit = importlib.import_module("silkrein.em.openems.ifa_fit")
     monkeypatch.setattr(ifa_fit, "arm_max_fit_mm", lambda kw: 1e9)

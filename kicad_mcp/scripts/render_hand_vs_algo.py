@@ -32,7 +32,7 @@ from kicad_mcp.rendering import render_pcb              # noqa: E402
 from kicad_mcp.render_dir import category_render_dir    # noqa: E402
 
 CORPUS = PKG / "tests/datasets/hand_authored_references"
-LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 NON_SWITCHER = ["ams1117", "lm2662", "lmr33630"]
 DPI = 300
 PAD = 28
