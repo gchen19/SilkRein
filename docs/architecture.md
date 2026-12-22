@@ -623,13 +623,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      analysis' `impedance` and `pdn` models". The layer ratchet reports 0 crossings, and
      `length_match` now reads `core.analysis.length_match`.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
-   - `LIMITATIONS.md:1356` and the server `autoroute` docstring still say "Java 21+".
-     The code requires Java 25 for jar 2.2+ (`freerouting.py:14,332`).
-   - `LIMITATIONS.md:1301` says the jar is reused from the KiCad plugin "rather than
-     shipping or downloading our own". The pinned, provisioned 2.5.0 jar is now first in
-     `_find_jar`.
-   - `LIMITATIONS.md` §External routers gives `DEFAULT_BEST_ARMS` without
-     `trouting_then_krt`. The code includes it.
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
    - arcs are not locked by `lock_routed_copper`;
@@ -703,7 +696,7 @@ Other packages:
 **a. Footprint backend registry** (`footprints/backends.py`, 50 lines; `footprints/registry.py`, 465 lines)
 - `FootprintBackend` is a `runtime_checkable` Protocol with `name`, `available() -> (bool, why)` and `fetch(FootprintQuery, out_dir) -> FootprintArtifact`.
 - Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
-- `DEFAULT_BACKEND_ORDER = ("lcsc", "digikey", "ultralibrarian")` (`registry.py:121`). `kicad_builtin` and `mouser` are registered but are **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:802`).
+- `DEFAULT_BACKEND_ORDER = ("lcsc", "digikey", "ultralibrarian")` (`registry.py:121`). `kicad_builtin` and `mouser` are registered but are **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:749`).
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
   - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it searches and ranks by manufacturer, then post-normalises the generated footprint's `attr`.
@@ -920,7 +913,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
    - `pdn.py:16-21` still says zones are only "pass-through" and that sheet spreading is not solved; zone meshing is DONE (`pdn_graph._add_zones_to_graph`, LIMITATIONS "7b-planes").
    - `impedance.py:4` points at `.line_models`, which is now `silkroute.core.analysis.line_models`.
 5. **The private `_parse_pcb` is effectively the public board parser.** It should be promoted to a public name in core and imported from core directly; em currently takes it through analysis.
-6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md:2586-2593):
+6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md, "Enhanced ERC (Phase 13a) known blind spots"):
    - regulators are identified by a name pattern only;
    - chip-internal pull-ups are invisible, so NRST is flagged as floating;
    - pins that are power_in on USB-C controllers can act as outputs, and only a name-pattern override handles that;
@@ -1132,7 +1125,7 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   ("slice 6"). Rescue rungs come from `registry_rescue._LEGIBILITY_RESCUE_LADDER`.
 - Budgets:
   - `lever_budget.SearchBudget` (SR-3277) is wall-clock, so budgeted builds are **not**
-    reproducible (LIMITATIONS.md l.1813ff).
+    reproducible (LIMITATIONS.md, "Known 4b-1 limitations").
   - `work_bound` (SR-3114) caps units of work, not seconds.
   - `build_memo` (SR-1062) and the selector's combo memo dedupe builds.
 - `sheet_reuse.py` records that 82 % of `build_project` CPU time is lever selection, measured
@@ -1212,9 +1205,9 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
 - Partitioning happens before that, in authoring `_plan_sheets`:
   - `sch/partition.py` is a part-count pack threshold with Louvain subsystem and rule-based role
     inference.
-  - `sch/cluster_sheet_planner.py` is a real-estate split. LIMITATIONS.md l.1790ff says it uses
-    **legacy `Cluster.pack` dims, not sch_gd's layout**: a density proxy kept because blind judges
-    preferred it. SR-2460 is open to size it on sch_gd's own overflow signal.
+  - `sch/cluster_sheet_planner.py` is a real-estate split. LIMITATIONS.md, "Known 4b-1
+    limitations", says it uses **legacy `Cluster.pack` dims, not sch_gd's layout**: a density
+    proxy kept because blind judges preferred it. SR-2460 is open to size it on sch_gd's own overflow signal.
 - Inside one sheet, Layer 3 `grouping.py` reuses `subsystem_inference` for blocks.
 
 #### Legacy engine status
@@ -1251,8 +1244,8 @@ it, some for private legacy names (`_place_parts`, `_drc_place_labels`, `_label_
 `_replace_body_crossing_wires_with_labels`). Because `silkroute.authoring.authoring/__init__.py`
 imports `build_sch` from it, these dead modules are still **loaded** at server import time.
 `design/architecture_schematic_pipeline.md` still documents the legacy `build_sch` flow with its
-`use_trace_solver`/`honor_spec_positions` flags, and LIMITATIONS.md l.1784 still says multi-unit
-is "legacy engine only".
+`use_trace_solver`/`honor_spec_positions` flags, and LIMITATIONS.md, "Known 4b-1
+limitations", still says multi-unit is "legacy engine only".
 
 #### Edit tools for existing sheets
 
@@ -1400,12 +1393,12 @@ the `sch_writer` shim and private-name test imports, and loaded at import. Stale
 - `sch_writer.py` docstring
 - `design/architecture_schematic_pipeline.md`
 - `hierarchy.py` header
-- LIMITATIONS.md l.1784 (multi-unit "legacy engine only") and l.1853ff ("on BOTH engines")
+- LIMITATIONS.md, "Known 4b-1 limitations" (multi-unit "legacy engine only", annotations "on BOTH engines")
 
 *Next fix*: migrate the 21 test importers to `sch.entry.build_sch`, delete the shim and the 17
 modules, and rewrite the architecture doc.
 
-**Sheet planner uses legacy dims (verified, LIMITATIONS.md l.1790).** It can emit 1-part pages.
+**Sheet planner uses legacy dims (verified, LIMITATIONS.md, "Known 4b-1 limitations").** It can emit 1-part pages.
 SR-2460 is open.
 
 **Known reds and goldens (verified in `.github/ci_deselect.py`).**
@@ -2189,7 +2182,6 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
 6. **Alias removal at v1.0 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. Removing them needs a plan: a deprecation warning on import, the console-script rename, and fixes to the docstring references.
-7. **LIMITATIONS.md:5121** "Project structure" still lists personal home-directory paths for solar_charger copies. That conflicts with the CLAUDE.md rule against machine-specific detail in the repo [verified].
 
 ---
 
@@ -2304,7 +2296,7 @@ The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkroute.part
 Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports nothing from schematic**, even though the layer table allows firmware→schematic. The pin roles moved to core, so that edge is unused and could be dropped from `ALLOWED` [verified by grep]. Only the server imports firmware; authoring does not, contrary to the README's "Imported by authoring and the server" [verified].
 
 #### Weak spots / candidate fixes
-1. **Coverage gaps [verified, LIMITATIONS.md:3656–3775 and PHASES.md:913–946].**
+1. **Coverage gaps [verified, the "Firmware handoff" sections of LIMITATIONS.md and PHASES.md:913–946].**
    - Zephyr support is nRF and STM32 only; RP2040, ESP32 and AVR get the table only.
    - Only UART, I2C and SPI are derived on nRF.
    - Clocks, baud rates, AF numbers and electrical limits are not checked.
@@ -2321,7 +2313,7 @@ Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports noth
 3. **Merge `_single_sheet_result` and `_multi_sheet_result`** before `project_builder_stages.py` crosses 1500 lines.
 4. **Split `ifa_tune.py`, `chip_antenna.py` and `distributed_elements.py`** (1498–1499 lines each) for real.
 5. **Prepare for v1.0 alias removal.** Rewrite the 53 `kicad_mcp.*` docstring references, plan the console-script rename, and remove the `parents[5]` checkout assumptions in `tool_profiles` and `release_manifest`.
-6. **Fix the stale docs:** tool counts (139 / ~190 / "6-tool"), the README edges for firmware, the `server.py` re-export claim, and the home-directory paths in LIMITATIONS.md.
+6. **Fix the stale docs:** tool counts (139 / ~190 / "6-tool"), the README edges for firmware, and the `server.py` re-export claim.
 
 ---
 
@@ -2345,10 +2337,9 @@ already exists.
      start time when it ends.
    - Fix: decorate the tool, or refuse in `engine_run` when the active record
      belongs to another tool.
-2. **Agent-facing tool docs give the wrong Java version [V].** The `autoroute`
-   docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1356` say Java 21+.
-   The pinned Freerouting 2.5.0 needs Java 25. An agent that follows the tool
-   description will misdiagnose a failed route.
+2. **Agent-facing tool docs gave the wrong Java version [V, fixed].** The
+   `autoroute` docstrings (`server/tools/routing.py`) and LIMITATIONS.md now say
+   Java 25, which the pinned Freerouting 2.5.0 needs.
 3. **Routing constraints reached the router only through the MCP tools [V, fixed].**
    The impedance widths, `allow_nets` keep-out corridors and isolation rules were
    read in `server/tools/routing.py`, because two of the readers lived in
@@ -2432,7 +2423,7 @@ ship as separate wheels:
     reachable only through the `sch_writer` re-export shim that 21 test files use.
     The only other references are docstrings. Delete them, and update
     `design/architecture_schematic_pipeline.md`, the `sch_writer` and
-    `hierarchy.py` headers, and `LIMITATIONS.md` (~l.1784, ~l.1853).
+    `hierarchy.py` headers, and `LIMITATIONS.md` ("Known 4b-1 limitations").
 13. **Duplicated logic worth one owner each.**
     - The before/after DRC-plus-refill grading is implemented four times in route.
     - `krt_then_fr` has its own path beside the generic `hybrid.py`.
@@ -2490,11 +2481,6 @@ ship as separate wheels:
 - Tool counts in code headers: "139" (`mcp_app.py`, `server.py`), "~190"
   (`tool_profiles`), and "6-tool" for openEMS in `PHASES.md`. The live count is 219.
 - The `server.py` re-export list misses 27 tools.
-- `LIMITATIONS.md`:
-  - its "Project structure" section names personal home-directory paths, against
-    the repo's own no-machine-detail rule;
-  - its Freerouting text predates the provisioned 2.5.0 jar;
-  - its default `best` arms omit `trouting_then_krt`.
 - `autorouter/krt_deps.py:28` names a personal checkout path in a comment.
 - The route package README does not mention external routers, hybrids or
   `best_arms`.

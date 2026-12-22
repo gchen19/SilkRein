@@ -3204,15 +3204,18 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   a live search before trusting a wireless parametric result.
 - **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
   one, `price_basis` says so, and the ranking is run again for builds of 10, 100,
-  1,000 and 10,000 pieces, with their minimum orders and stock. Where another part
-  wins, `price_basis.best_at_quantity` lists the winner at each such quantity, and
-  `warnings` names each other winner once, at the smallest of the four it wins. A
-  quantity no part could fill is not listed. If that was not checked (a vendor offer
-  in a currency without a rate), the warning says why. With one, the need
-  is priced as it stands: a split fills from the cheapest vendor first, one packaging
-  each, rather than searching for the best split. Whether the need can be bought
-  counts every offer: `price` is unknown when only an offer without one can fill it,
-  and the stock check is `marginal` when only an offer with unknown stock could.
+  1,000 and 10,000 pieces, with their minimum orders and stock. One piece is taken
+  from the vendor offer that keeps to the stock floor; when that offer is in a
+  currency without a rate, price is refused or left out, as for any mixed list.
+  Where another part wins, `price_basis.best_at_quantity` lists the winner at each
+  such quantity, and `warnings` names each other winner once, at the smallest of the
+  four it wins. A quantity no part could fill is not listed. If that was not checked
+  (a vendor offer in a currency without a rate), the warning says why. With one, the
+  need is priced as it stands: a split fills from the cheapest vendor first, one
+  packaging each, rather than searching for the best split. Whether the need can be
+  bought counts every offer: `price` is unknown when only an offer without one can
+  fill it, and the stock check is `marginal` when only an offer with unknown stock
+  could.
 - **`triage_parts`, `price_bom_mouser` and `estimate_pcba_cost` price an order by the
   same rules (#579, #588)**, so the same limits hold. None looks for a cheaper order
   by buying *up* to the next price break, and none knows an *order multiple*: a
@@ -3221,12 +3224,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   do not split a line over several listings; it is flagged short instead.
 - **What `estimate_pcba_cost` takes for one order (#588).** BOM lines that share an
   LCSC number, an MPN (in any case; `LM358-DR` and `LM358DR` count as two parts, as
-  `SMBJ5.0A` and `SMBJ50A` are), or (with neither) value and footprint; one MPN under
-  two LCSC numbers, or at two stated prices, is two orders. It sees a hand-filled
-  line's stock only if the line gives `stock`. A line priced as another part, because
-  the distributor search had no priced offer for its MPN, has `other_part` set and is
-  named in a warning; a line with only a value is priced as the best keyword match,
-  named in `priced_mpn` alone.
+  `SMBJ5.0A` and `SMBJ50A` are), or (with neither) value and footprint; one MPN
+  under two LCSC numbers, or at two stated prices, is two orders, and a line that
+  gives only that MPN joins the one with the lowest LCSC number. It sees a
+  hand-filled line's stock only if the line gives `stock`. A line priced as another
+  part, because the distributor search had no priced offer for its MPN, has
+  `other_part` set and is named in a warning; a line with only a value is priced as
+  the best keyword match, named in `priced_mpn` alone.
 - **Only DigiKey listings carry several packagings (`packagings`, #579, #588).** They
   come from `ProductVariations`: the listing itself quotes the smallest minimum order
   (`max_moq` without a `build` reads that one), and a build or a BOM line picks among
@@ -3246,7 +3250,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   guaranteed min / max takes the worst row, even one outside your temperature range.
   A `range` with only one of its two limits in the table fails when that limit is
   outside it. If that limit passes but another row's typical does not (1.5 MHz at
-  1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too.
+  1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of
+  one MPN, equally reviewed, are read as one table with all their rows, and
+  `warnings` names them.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
@@ -3287,27 +3293,29 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   package that needs other feedback resistors it says so in `parameters.note`
   and does not reject it.
 - **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
-  pass the filter's own `opamp_check` with the numbers its listing publishes.
-  A figure the listing leaves out (a supply limit, slew, noise) is named in the
-  selection's `unverified` and in `warnings`, and the part is still picked; a
-  supply minimum is enforced without its maximum. Distributors publish no
-  rail-to-rail *input*, CMRR or unity-gain stability: an input range that decides
-  the check is named the same way, the other two are not. An unstated
-  `signal.v_peak` is taken as 1 V, less where the output would come within 0.1 V
-  of a rail, and warns; state it, because it decides the output swing, slew and
-  noise. The output swing uses 1 V of headroom for a part not listed as
-  rail-to-rail and 50 mV for one that is, not the part's own figure at your load.
-  1 V is not enough for every part (an LM358 stops about 1.5 V under V+), so an
-  output that comes within 2 V of a rail is named in `unverified`. The SNR counts
-  the output noise of the op-amps and resistors up to ten times the corner (for a
-  high-pass, up to 1,000 times), `noise_to_hz` in the check, and agrees with
-  ngspice there. Wideband noise past that is left out: a second-order Sallen-Key
-  measured over 100 times the corner reads about 8 dB lower. 1/f noise is not
-  modelled. A part whose listing says obsolete, or that has no stock, is refused; a
-  listing that gives neither figure is not. No part is picked when the
-  filter's resistors alone miss a stated `snr_db`; the impedances are not
-  rescaled. No DC error target can be stated: offset and bias current are only
-  compared with 1 % of the signal peak, in the selection's `advisory`.
+  pass the filter's own `opamp_check` with the numbers its listing publishes. A
+  figure the listing leaves out (a supply limit, slew, noise) is named in the
+  selection's `unverified` and in `warnings`, and the part is still picked; a supply
+  minimum is enforced without its maximum. Distributors publish no rail-to-rail
+  *input*, CMRR or unity-gain stability: an input range that decides the check is
+  named the same way, the other two are not. An unstated `signal.v_peak` is taken as
+  1 V, less where the output would come within 0.1 V of a rail, and warns; state it,
+  because it decides the output swing, slew and noise. The output swing uses 1 V of
+  headroom for a part not listed as rail-to-rail and 50 mV for one that is, not the
+  part's own figure at your load. 1 V is not enough for every part (an LM358 stops
+  about 1.5 V under V+), so an output that comes within 2 V of a rail is named in
+  `unverified`. The SNR counts the output noise of the op-amps and resistors up to
+  ten times the corner (for a high-pass, up to 1,000 times), `noise_to_hz` in the
+  check, and agrees with ngspice there. Wideband noise past that is left out: a
+  second-order Sallen-Key measured over 100 times the corner reads about 8 dB lower.
+  1/f noise is not modelled. Listings do not publish an op-amp's input current
+  noise, so the SNR leaves it out and reads about 1 dB high for a bipolar part; a
+  pick with a stated `snr_db` names this in `unverified`. A part whose listing says
+  obsolete, or that has no stock, is refused; a listing that gives neither figure is
+  not. No part is picked when the filter's resistors alone miss a stated `snr_db`;
+  the impedances are not rescaled. No DC error target can be stated: offset and bias
+  current are only compared with 1 % of the signal peak, in the selection's
+  `advisory`.
 - **`synthesize_power_tree` checks heat for linear stages only (#587).** The loss is
   taken at the source's `v_max` and the source current at `v_min`, for the
   budgeted load. A linear stage is held to typical θJA figures with a 0.70
