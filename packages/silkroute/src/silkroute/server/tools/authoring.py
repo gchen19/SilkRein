@@ -585,26 +585,27 @@ def build_project(
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
     ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
-    files are written first, and the sheet search stops at 60 % of it; then
-    ``build_budget.search_cut_short`` and a warning say it is the best so far.
-    ``place_captions``: last, each part's Reference / Value text moves to a free place
-    (``captions``).
+    files are written first, and the sheet search stops at 60 % of the budget; then
+    ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
+    ``place_captions``: last, each part's Reference / Value text moves to a free place;
+    ``captions`` reports it.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
-    sheet. Changing either can redraw the schematic, the slow part of a build.
+    sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
     ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
     the sheet holds exactly (``schematic_pins``), or the build refuses.
-    To move or turn a footprint, set the ``pcb_`` fields: ``{"ref": "U1", ...,
-    "pcb_rotation_deg": 90}`` turns U1's footprint and leaves the sheet as it was.
+    To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
+    "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
+    as it was.
     With ``place_board=True`` the board placer holds a part at its ``pcb_at_mm``, turned
-    to ``pcb_rotation_deg``, and places the others around it; a part with only
+    to ``pcb_rotation_deg``, and places the other parts around it; a part with only
     ``pcb_rotation_deg`` keeps that rotation at a point the placer picks. A layout recipe
-    or ``<name>.constraints.json`` entry for the same part wins; a pose not kept is
+    or ``<name>.constraints.json`` entry for the same part wins; a pose not kept is named
     in the warnings. ``place_board=False`` emits the spec's positions as given.
-    With ``place_board`` unset, a part with its own position is emitted there,
-    ``pcb_`` fields included. Parts stacked on a point go to the placer.
+    With ``place_board`` unset, a part that has its own position is emitted where the spec
+    put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
     ``placement_plan`` (#370): a ``plan_placement`` file; its poses are emitted, placer off.
     A 2-layer board gets GND poured on B.Cu, pads solid (#163);
     ``board.ground_pour: false`` or ``generate_pours=False`` opts out.
@@ -619,10 +620,9 @@ def build_project(
     ``"pin_labels"`` overrides the text per pad. See ``build_pcb``.
 
     ``engine`` selects the schematic emitter: ``"auto"`` (default) and ``"sch_gd"`` are the
-    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it; the
-    .pro/.pcb sides do not depend on it. Rebuilds of one spec are byte-stable. Still run
-    ``render_schematic`` and eyeball the result. ``schematic=False`` (SR-1728) builds the
-    BOARD ONLY — .kicad_pro + .kicad_pcb (+ .kicad_dru), byte-identical to a full
+    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it.
+    Rebuilds of one spec are byte-stable. Still run ``render_schematic`` and eyeball
+    it. ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+ .kicad_dru), byte-identical to a full
     build's; no schematic / lock / engine (``engine`` is ``None``, schematic-side keys
     absent). The footprint fields and ``unconnected-(…)`` pad nets a full build copies
     from its schematic are predicted from the spec (SR-1969: ``schematic_sync.source ==
@@ -741,7 +741,7 @@ def build_project(
     render — a pinned lever is a hypothesis, not a guarantee.
 
     ``strict_footprints`` (SR-791 / SR-1440, default ``True``) governs BOTH sides.
-    ``True`` refuses a spec naming a footprint absent from the footprint
+    ``True`` refuses a spec naming a footprint absent from the
     catalog with ``UnregisteredFootprintError`` — naming every offending
     ``(ref, footprint)`` and how to register a land pattern — before anything
     is written, **schematic included**. ``False`` keeps the schematic exactly
@@ -765,7 +765,7 @@ def build_project(
     emitted ``.kicad_sch`` and visually verify the layout. ERC-clean does not
     imply legible — the rendered PNG is the only way to catch upside-down
     dividers, wires crossing symbol bodies, or overlapping labels. Iterate on
-    the spec or the placer until the rendered schematic passes sniff check.
+    the spec until the picture reads well.
     Pair the render with ``score_schematic(sch, spec, lens="eyeball")`` (SR-1439):
     that lens prices what the render shows (the default lens is the selector's
     frame and reads a different, non-comparable number); a pinned
