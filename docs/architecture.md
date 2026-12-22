@@ -510,8 +510,8 @@ lines) [V]
   `deadline_headroom_s`) becomes one of two adapters:
   - `ExternalDsnBackend` reuses `orchestrator.autoroute`;
   - `ExternalPcbBackend` runs the router in a scratch copy with the board's sidecars.
-- There are built-in specs for Topola, GridLess and Trouting (pinned commit, run through
-  `trouting_planes_shim.py`). User specs come from `$SILKROUTE_ROUTERS` via
+- There are built-in specs for Topola, GridLess and Trouting (pinned commit, told the plane
+  layers with `--plane-layers`, by their user names where renamed). User specs come from `$SILKROUTE_ROUTERS` via
   `load_user_specs`. Nothing is ever downloaded.
 - `external_arm.route_external` grades the result like the KRT arm.
 

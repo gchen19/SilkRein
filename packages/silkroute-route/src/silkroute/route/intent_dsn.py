@@ -42,6 +42,7 @@ from .autorouter.dsn_si import (
     _fmt,
     _inject_into_scope,
     _keepout_blocks,
+    _layer_token,
     _mm_to_unit,
     _quote_if_needed,
     _strip_nets_from_classes,
@@ -135,7 +136,8 @@ def _via_name(dia_mm: float, drill_mm: float, n_layers: int) -> str:
 def _add_via_padstack(text: str, name: str, dia_mm: float, unit: str,
                       layers: list[str]) -> str:
     """Declare a through-via padstack ``name`` in the library and put it on the
-    structure's via menu (no-op when the library already has it)."""
+    structure's via menu (no-op when the library already has it). ``layers``
+    are DSN tokens."""
     q = _quote_if_needed(name)
     if re.search(r"\(padstack\s+" + re.escape(q) + r"[\s)]", text):
         return text
@@ -229,12 +231,14 @@ def _claim(members: dict[str, list[str]], tok: str, nets: list[str]) -> None:
     members[tok] = nets
 
 
-def _render_class(tok: str, nets: list[str], spec: dict, unit: str) -> str:
+def _render_class(tok: str, nets: list[str], spec: dict, unit: str,
+                  layer_names: dict[str, str] | None = None) -> str:
     circuit = []
     if spec["use_via"]:
         circuit.append(f"(use_via {_quote_if_needed(spec['use_via'])})")
     if spec["use_layer"]:
-        circuit.append("(use_layer " + " ".join(spec["use_layer"]) + ")")
+        circuit.append("(use_layer " + " ".join(
+            _layer_token(lay, layer_names) for lay in spec["use_layer"]) + ")")
     circ = ("\n  (circuit " + " ".join(circuit) + ")") if circuit else ""
     return (f"(class {tok} " + " ".join(_quote_if_needed(n) for n in nets) + circ
             + f"\n  (rule (width {_fmt(_mm_to_unit(spec['width_mm'], unit))})"
@@ -242,7 +246,8 @@ def _render_class(tok: str, nets: list[str], spec: dict, unit: str) -> str:
 
 
 def _class_blocks(intent: RoutingIntent, text: str, unit: str, names: list[str],
-                  layers: list[str], out: list[dict]) -> tuple[str, dict, dict]:
+                  layers: list[str], out: list[dict],
+                  layer_names: dict[str, str] | None = None) -> tuple[str, dict, dict]:
     """The class + diff-pair class scopes; returns (text with via padstacks,
     {class token: block}, applied)."""
     before = _class_rules(text, unit)
@@ -271,7 +276,8 @@ def _class_blocks(intent: RoutingIntent, text: str, unit: str, names: list[str],
         via = None
         if c.via_diameter_mm and c.via_drill_mm:
             via = _via_name(c.via_diameter_mm, c.via_drill_mm, len(layers))
-            text = _add_via_padstack(text, via, c.via_diameter_mm, unit, layers)
+            text = _add_via_padstack(text, via, c.via_diameter_mm, unit,
+                                     [_layer_token(lay, layer_names) for lay in layers])
         tok = _class_token(c.name)
         specs[tok] = {
             "width_mm": c.track_width_mm or widest(nets, "width_mm", def_w),
@@ -301,13 +307,25 @@ def _class_blocks(intent: RoutingIntent, text: str, unit: str, names: list[str],
     for tok, nets in members.items():
         if not nets:
             continue
-        blocks[tok] = _render_class(tok, nets, specs[tok], unit)
+        blocks[tok] = _render_class(tok, nets, specs[tok], unit, layer_names)
         applied["classes"][_unquote(tok)] = {"nets": list(nets), **specs[tok]}
     return text, blocks, applied
 
 
-def compile_intent_dsn(intent: RoutingIntent, dsn_text: str) -> tuple[DsnIntent, list[dict]]:
+def _canonical_layers(dsn_text: str, layer_names: dict[str, str] | None) -> list[str]:
+    """The DSN's copper layers in stack order, under KiCad's canonical names."""
+    canonical = {user: name for name, user in (layer_names or {}).items()}
+    return [canonical.get(n, n) for n in map(_unquote, _dsn_layers(dsn_text))]
+
+
+def compile_intent_dsn(intent: RoutingIntent, dsn_text: str,
+                       layer_names: dict[str, str] | None = None,
+                       ) -> tuple[DsnIntent, list[dict]]:
     """Compile ``intent`` into ``dsn_text`` (a KiCad DSN export).
+
+    An intent names layers canonically (``In1.Cu``) and so does ``applied``; the
+    DSN has the user name of a renamed one, which ``layer_names`` gives
+    (:func:`.autorouter.plane_layers.board_layer_names`, #616).
 
     Returns ``(DsnIntent(text, applied), intent_ignored)``. An empty intent
     returns the text unchanged."""
@@ -315,7 +333,7 @@ def compile_intent_dsn(intent: RoutingIntent, dsn_text: str) -> tuple[DsnIntent,
     if intent.is_empty():
         return DsnIntent(dsn_text, {}), out
     unit = _detect_unit(dsn_text)
-    layers = [_unquote(lay) for lay in _dsn_layers(dsn_text)]
+    layers = _canonical_layers(dsn_text, layer_names)
     names = dsn_net_names(dsn_text)
     out += dsn_ignored_static(intent)
     for i, c in enumerate(intent.net_classes):
@@ -323,7 +341,8 @@ def compile_intent_dsn(intent: RoutingIntent, dsn_text: str) -> tuple[DsnIntent,
             if c.restrict_layers and lay != "*" and lay not in layers:
                 out.append(ignored(f"net_classes[{i}].preferred_layers", TARGET,
                                    f"layer {lay} is not a copper layer of this board"))
-    text, blocks, applied = _class_blocks(intent, dsn_text, unit, names, layers, out)
+    text, blocks, applied = _class_blocks(intent, dsn_text, unit, names, layers, out,
+                                          layer_names)
     if blocks:
         nets = {n for c in applied["classes"].values() for n in c["nets"]}
         text = _strip_nets_from_classes(text, {_quote_if_needed(n) for n in nets} | nets)
@@ -336,7 +355,8 @@ def compile_intent_dsn(intent: RoutingIntent, dsn_text: str) -> tuple[DsnIntent,
             out.append(ignored(f"keepouts[{i}]", TARGET,
                                f"layer {k.layer} is not a copper layer of this board"))
         else:
-            areas.append(([*layers] if k.layer == "*" else [k.layer],
+            areas.append(([_layer_token(lay, layer_names) for lay in
+                           (layers if k.layer == "*" else [k.layer])],
                           {"name": CLASS_PREFIX + k.name, "polygon": list(k.polygon_mm)}))
     for lays, area in areas:
         text = _inject_into_scope(text, "structure", _keepout_blocks([area], unit, lays))
@@ -348,12 +368,18 @@ def compile_intent_dsn(intent: RoutingIntent, dsn_text: str) -> tuple[DsnIntent,
     return DsnIntent(text, applied), out
 
 
-def read_intent_dsn(dsn_text: str) -> dict:
+def read_intent_dsn(dsn_text: str, layer_names: dict[str, str] | None = None) -> dict:
     """Read back what :func:`compile_intent_dsn` wrote (in mm): ``classes``
     ``{name: {nets, width_mm, clearance_mm, use_via, use_layer}}``, ``vias``
     (the structure's via menu), ``padstacks`` ``{name: diameter_mm}``,
-    ``keepouts`` ``{name: {layer: polygon_mm}}``, ``fixed_nets``."""
+    ``keepouts`` ``{name: {layer: polygon_mm}}``, ``fixed_nets``. Layers are
+    canonical, given the board's ``layer_names``."""
     unit = _detect_unit(dsn_text)
+    canonical = {user: name for name, user in (layer_names or {}).items()}
+
+    def _layer(token: str) -> str:
+        return canonical.get(_unquote(token), _unquote(token))
+
     classes: dict[str, dict] = {}
     for block in _blocks(dsn_text, "class"):
         head = re.match(r"\(class\s+" + _DSN_NAME + r"((?:\s+" + _DSN_NAME + r")*)", block)
@@ -368,7 +394,7 @@ def read_intent_dsn(dsn_text: str) -> dict:
             "width_mm": _unit_to_mm(float(w.group(1)), unit) if w else None,
             "clearance_mm": _unit_to_mm(float(c.group(1)), unit) if c else None,
             "use_via": _unquote(v.group(1)) if v else None,
-            "use_layer": [_unquote(t) for t in re.findall(_DSN_NAME, lay.group(1))]
+            "use_layer": [_layer(t) for t in re.findall(_DSN_NAME, lay.group(1))]
             if lay else []}
     span = _scope(dsn_text, "structure")
     vias: list[str] = []
@@ -378,16 +404,17 @@ def read_intent_dsn(dsn_text: str) -> dict:
     padstacks: dict[str, float] = {}
     for block in _blocks(dsn_text, "padstack"):
         nm = re.match(r"\(padstack\s+" + _DSN_NAME, block)
-        d = re.search(r"\(circle\s+\S+\s+([\d.]+)", block)
+        d = re.search(r"\(circle\s+" + _DSN_NAME + r"\s+([\d.]+)", block)
         if nm and d:
-            padstacks[_unquote(nm.group(1))] = _unit_to_mm(float(d.group(1)), unit)
+            padstacks[_unquote(nm.group(1))] = _unit_to_mm(float(d.group(2)), unit)
     keepouts: dict[str, dict] = {}
-    for m in re.finditer(r'\(keepout\s+"(' + CLASS_PREFIX + r'[^"]*)"\s*\(polygon\s+(\S+)\s+'
+    for m in re.finditer(r'\(keepout\s+"(' + CLASS_PREFIX + r'[^"]*)"\s*\(polygon\s+'
+                         + _DSN_NAME + r"\s+"
                          r"[-\d.]+\s+([-\d.\s]+?)\)\s*\)", dsn_text):
         nums = [float(t) for t in m.group(3).split()]
         pts = [(round(_unit_to_mm(x, unit), 6), round(-_unit_to_mm(y, unit), 6))
                for x, y in zip(nums[::2], nums[1::2], strict=False)]
-        keepouts.setdefault(m.group(1)[len(CLASS_PREFIX):], {})[m.group(2)] = pts
+        keepouts.setdefault(m.group(1)[len(CLASS_PREFIX):], {})[_layer(m.group(2))] = pts
     fixed: set[str] = set()
     wspan = _scope(dsn_text, "wiring")
     if wspan:
@@ -420,15 +447,17 @@ def intent_dsn_active(intent: RoutingIntent):
         _ACTIVE.reset(token)
 
 
-def apply_active_intent_dsn(dsn_path: Path | str) -> dict | None:
-    """Compile the active intent into the exported DSN at ``dsn_path`` in place.
+def apply_active_intent_dsn(dsn_path: Path | str,
+                            layer_names: dict[str, str] | None = None) -> dict | None:
+    """Compile the active intent into the exported DSN at ``dsn_path`` in place;
+    ``layer_names`` as for :func:`compile_intent_dsn`.
     ``None`` (and the file untouched) when no intent is active."""
     state = _ACTIVE.get()
     if state is None:
         return None
     p = Path(dsn_path)
     try:
-        compiled, ign = compile_intent_dsn(state["intent"], p.read_text())
+        compiled, ign = compile_intent_dsn(state["intent"], p.read_text(), layer_names)
     except (OSError, ValueError) as exc:
         # The file is left as exported; the miss is on the result, not a crash.
         entry = {"dsn": str(p), "applied": {}, "read_back": {},
@@ -437,6 +466,6 @@ def apply_active_intent_dsn(dsn_path: Path | str) -> dict | None:
         return entry
     p.write_text(compiled.text)
     entry = {"dsn": str(p), "applied": compiled.applied, "ignored": ign,
-             "read_back": read_intent_dsn(p.read_text())["classes"]}
+             "read_back": read_intent_dsn(p.read_text(), layer_names)["classes"]}
     state["log"].append(entry)
     return entry
