@@ -9,6 +9,7 @@ import shutil
 import pytest
 from silkroute.parts.extraction import characteristic_curves as C
 from silkroute.parts.extraction import curves_tool
+from silkroute.parts.extraction.curve_reader.text import axis_quantity
 from silkroute.server import server
 
 from tests._plot_pdf import (
@@ -81,6 +82,41 @@ def test_a_curve_nobody_can_name_is_not_used():
     [why] = res["thermal"]["curves"]["A"]["not_used"]
     assert "nobody knows which" in why
     assert any("A: " in w and "nobody knows which" in w for w in res["warnings"])
+
+
+@pytest.mark.parametrize(("mpn", "title", "other"), [
+    ("TPS62933", "Figure 8-18. TPS62933 Efficiency, VOUT = 3.3 V", None),
+    ("TPS62933DRLR", "Figure 8-18. TPS62933 Efficiency", None),
+    ("TPS62933", "TPS6293x Efficiency", None),
+    ("TPS62933", "Efficiency of the TPS62932 and the TPS62933", None),
+    ("TPS62933", "Efficiency with L = IHLP5050 at 500 kHz", None),
+    ("TPS62933", "Efficiency, VOUT = 5 V", None),
+    ("TPS62933", "Figure 8-21. TPS62932 Efficiency, VOUT = 5 V", "TPS62932"),
+    ("TPS62933DRLR", "Figure 8-22. TPS62933F Efficiency", "TPS62933F")])
+def test_a_figure_of_another_member_of_the_family_is_not_ours(mpn, title, other):
+    """#598: one datasheet for TPS62932, TPS62933, TPS62933F and O has a figure for each."""
+    file = held(mpn=mpn)
+    file["plots"][0]["title"] = title
+    res = run(spec("buck", point=POINT), [part(mpn)], {mpn: pad()}, curves=file)
+    assert entry(res, mpn)["thermal"]["loss"]["method"] == ("estimate" if other else "curve")
+    if other:
+        assert any(f"its title says it is the {other}'s" in w for w in res["warnings"])
+
+
+def test_an_efficiency_plot_over_an_axis_nobody_knows_is_named():
+    """#598: it was left out without a word."""
+    file = held()
+    file["plots"][0]["x"] |= {"title": "I in the coil", "quantity": None}
+    res = buck(file)
+    assert entry(res, "A")["thermal"]["loss"]["method"] == "estimate"
+    assert any("nobody knows what its x axis 'I in the coil' is" in w for w in res["warnings"])
+    file["plots"][0]["x"] |= {"title": "Input voltage", "unit": "V", "quantity": "vin"}
+    assert "x axis" not in json.dumps(buck(file).get("warnings"))    # another kind of curve
+
+
+@pytest.mark.parametrize("title", ["I-Load", "ILOAD", "I_OUT", "Load Current", "IO"])
+def test_the_names_of_a_load_axis(title):
+    assert axis_quantity(title, "A") == "iout"
 
 
 def test_a_log_axis_is_read_as_drawn():

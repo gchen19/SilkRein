@@ -3681,7 +3681,10 @@ electrical-characteristics pages; the calling agent fills in the rows and
   directory given as `curves_dir`, for its loss and junction temperature (#594).
   `compare_parts` (#597) draws the others and takes no value from them. A curve that
   states no input or no output voltage, or whose label is not known, gives no loss and is
-  named in `warnings`; so is every curve used that nobody has reviewed. A curve read off a
+  named in `warnings`; so is every curve used that nobody has reviewed. So is a figure whose
+  title names another member of the family (`TPS62932`, `TPS62933F` for a `TPS62933`), and an
+  efficiency plot over an x axis nobody knows. A title that names no part is taken for ours,
+  though the datasheet may be a family's. A curve read off a
   plot is taken as up to 0.7 points of efficiency wrong, one read by a person or a model as
   1.0: the first is the largest error found on four plots, the second a round number. The
   curve is of a typical part, and the loss from it is one too: it can pass a temperature

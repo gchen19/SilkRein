@@ -179,7 +179,7 @@ _BARE_PERCENT = re.compile(r"(.*\w)\s*(%)\s*$")
 _QUANTITIES = (
     ("efficiency_pct", "%", r"(?:[\w ]*\b)?efficiency|η"),
     ("iout", "A", (r"load|(?:dc )?(?:output|load) current(?: ?,? ?i ?(?:out|load|o|l))?"
-                   r"|i ?_?(?:out|load|o)|(?:output|load) ?,? ?i ?_?(?:out|load|o)?"
+                   r"|i ?[_-]?(?:out|load|o)|(?:output|load) ?,? ?i ?_?(?:out|load|o)?"
                    r"|i ?_?(?:out|load|o) ?-? ?(?:output|load) current")),
     ("vin", "V", (r"input voltage(?: ?,? ?v ?_?in?)?|v ?_?in?"
                   r"|v ?_?in? ?-? ?input voltage")),

@@ -27,6 +27,7 @@ so a gap, a vertical step or a curve that runs back has no value here either.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from pathlib import Path
@@ -223,6 +224,26 @@ def _refusal(plot: Plot, series: Series) -> str | None:
     return f"it states no {' and no '.join(lacks)} voltage" if lacks else None
 
 
+#: A maker's part number in a figure's title: ``TPS62933F``, ``TPS6293x``.
+_PART_IN_TITLE = re.compile(r"\b([A-Z]{2,5})(\d{3,}[A-Za-z0-9]*|\d{2,}x+)\b")
+
+
+def _of_a_sibling(plot: Plot, table: CurveTable) -> str | None:
+    """The other part a figure's title says it shows, when it names one with our part's
+    letters (``TPS62932`` for a ``TPS62933``) and not ours. A datasheet of a family has
+    one figure per member; without a name in its title a figure is taken for ours."""
+    own = [normalize_mpn(n) for n in (table.mpn, *table.aliases)]
+    named = []
+    for letters, rest in _PART_IN_TITLE.findall(plot.title or ""):
+        if not any(re.match(rf"{letters}\d", n) for n in own):
+            continue
+        if any(re.match(letters + "".join("[A-Z0-9]" if c == "x" else c.upper() for c in rest), n)
+               for n in own):
+            return None
+        named.append(letters + rest)
+    return f"its title says it is the {' and the '.join(named)}'s" if named else None
+
+
 def curve_name(plot: Plot, series: Series) -> str:
     """How a warning or a note calls one curve of a file."""
     figure = plot.figure or plot.title or f"plot {plot.id}"
@@ -237,8 +258,11 @@ def usable_curves(table: CurveTable) -> tuple[list[Curve], list[str]]:
     out, refused = [], []
     for plot, series in table.find(y="efficiency_pct", x="iout"):
         name = curve_name(plot, series)
-        if why := _refusal(plot, series):
+        if why := _of_a_sibling(plot, table) or _refusal(plot, series):
             refused.append(f"{name}: {why}")
         else:
             out.append(Curve(plot, series, _READ_OFF[plot.origin], name))
+    refused += [f"{plot.figure or plot.title or f'plot {plot.id}'}: nobody knows what its x axis "
+                f"{plot.x.title!r} is" for plot in table.plots
+                if plot.y.quantity == "efficiency_pct" and plot.x.quantity is None]
     return sorted(out, key=Curve.order), refused
