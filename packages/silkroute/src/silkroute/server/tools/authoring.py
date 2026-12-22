@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkroute.core.board_load_check import with_board_load
 from silkroute.schematic import schematic_edit
+from silkroute.server.design_record_hooks import indexes_build
 from silkroute.server.mcp_app import (
     _build_pcb,
     _build_project,
@@ -500,6 +501,7 @@ def mirror_symbol(
 
 
 @mcp.tool()
+@indexes_build      # #471: the records this build wrote, in the project's index
 def build_project(
     spec: dict,
     out_dir: str,

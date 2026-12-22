@@ -54,6 +54,11 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
+   record (spec, constraints, rules, fab profile, lock, last build / ERC / DRC) and
+   one append-only file per change. Never edit it by hand: `check_design_records`
+   reports drift and stale results, `record_design_change` says why a record
+   changed. Format, and how to wire another tool: `design/design_record_index_471.md`.
 2. `kicad-cli sch erc` and `kicad-cli pcb drc` — structured validation.
    Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. DRC violations list should be
