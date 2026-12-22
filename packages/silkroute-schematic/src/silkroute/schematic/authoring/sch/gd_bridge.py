@@ -714,6 +714,9 @@ def _build_sch_via_sch_gd(
             # SR-2314: a stubless glyph drawn back along its own pin (op-amp V+/V-
             # PWR_FLAGs) is turned to point away from the part; ship-frame-only.
             turn_flags_off_own_pin=True,
+            # #443: a caption in an IC's pin-name strip is moved to another side
+            # of its part; ship-frame-only.
+            strip_caption_repair=True,
             # SR-1102/SR-1411: R25 driver/consumers/purpose as hidden symbol properties
             # (computed per sheet from the narrowed spec, so a sub-sheet carries
             # only the endpoints that live on it; the extractor re-unions them).

@@ -22,7 +22,10 @@ template that disagrees without a code change.
 
 **Unfilled cells.** Each variant names its ``required`` columns; a row with
 one of them empty is listed in the report (``unfilled``: refs, MPN, missing
-headers) and summarised in a warning, never written silently.
+headers) and summarised in a warning, never written silently. A column empty on every
+line is listed in ``empty_columns`` and warned about too. ``generic``'s
+sources are resolved against the schematic's fields, any case, and one that
+matches none is refused (:mod:`silkroute.fab.fab_bom_columns`).
 
 **Distributor numbers** are read from symbol properties. No SilkRoute stage
 writes them yet, so these names are a convention: ``DigiKey`` (also
@@ -37,6 +40,7 @@ import tempfile
 from pathlib import Path
 
 from silkroute.core.cli import KiCadCli
+from silkroute.fab import fab_bom_columns
 
 # Logical source field → the symbol properties read for it, first non-empty wins.
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -121,7 +125,8 @@ def parse_columns(bom_columns) -> list[tuple[str, str]]:
     ``field`` is a logical field (``Reference``, ``Quantity``, ``Item``,
     ``Value``, ``Footprint``, ``Package``, ``Manufacturer``, ``MPN``,
     ``LCSC``, ``DigiKey``, ``Mouser``, ``Description``, ``Datasheet``) or any
-    other symbol property name, read verbatim. Raises ``ValueError`` on an
+    other symbol property name. Sources are resolved later, against the
+    schematic (:func:`silkroute.fab.fab_bom_columns.resolve_columns`). Raises ``ValueError`` on an
     empty map, a non-string entry or a repeated header.
     """
     if isinstance(bom_columns, dict):
@@ -205,12 +210,14 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
     required = spec["required"] or tuple(h for h, _ in cols)
     path = Path(out_dir) / spec["filename"]
     unfilled: list[dict] = []
+    written: list[list[str]] = []
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow([h for h, _ in cols])
         for i, row in enumerate(rows, start=1):
             cells = [_cell(row, f, i) for _, f in cols]
             w.writerow(cells)
+            written.append(cells)
             missing = [h for (h, _), c in zip(cols, cells, strict=True)
                        if h in required and not c]
             if missing:
@@ -221,6 +228,7 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         "file": spec["filename"], "rows": len(rows),
         "columns": [{"header": h, "field": f} for h, f in cols],
         "required": list(required), "unfilled": unfilled,
+        "empty_columns": fab_bom_columns.empty_columns([h for h, _ in cols], written),
         "format_checked": spec["format_checked"], "format_note": spec["format_note"],
     }
 
@@ -231,6 +239,14 @@ def _warning(variant: str, rep: dict) -> str:
     more = f"; +{len(rep['unfilled']) - 6} more" if len(rep["unfilled"]) > 6 else ""
     return (f"{rep['file']}: {len(rep['unfilled'])} of {rep['rows']} line(s) have an "
             f"empty required column ({shown}{more}) — see bom_reports[{variant!r}]")
+
+
+def _generic_columns(bom_columns, sch: Path) -> list[tuple[str, str]]:
+    """``bom_columns`` parsed, each source resolved against ``sch``'s fields
+    (:mod:`silkroute.fab.fab_bom_columns`)."""
+    logical = [*_ALIASES, *_DERIVED]
+    fields = fab_bom_columns.schematic_fields(sch)
+    return fab_bom_columns.resolve_columns(parse_columns(bom_columns), logical, fields)
 
 
 def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str],
@@ -251,7 +267,7 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
             wanted.remove("generic")
         else:
             try:
-                columns = parse_columns(bom_columns)
+                columns = _generic_columns(bom_columns, sch)
             except (TypeError, ValueError) as exc:
                 out["errors"].append(f"bom_columns: {exc}; bom.generic.csv not written")
                 wanted.remove("generic")
@@ -271,4 +287,7 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
         out["files"].append(Path(out_dir) / rep["file"])
         if rep["unfilled"]:
             out["warnings"].append(_warning(v, rep))
+        if rep["empty_columns"]:
+            out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
+                                   f"{', '.join(rep['empty_columns'])}")
     return out

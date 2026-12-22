@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from silkroute.fab import fab_completeness as fc
 from silkroute.server import design_review as dr
+from silkroute.server.tool_descriptions import as_sent
 from silkroute.server.tools import core, fab
 
 REPO = Path(__file__).resolve().parents[2]
@@ -113,7 +114,7 @@ def test_findings_win_the_verdict_and_list_only_the_worst(monkeypatch):
 
 
 def test_the_tool_is_registered_with_a_short_docstring():
-    assert len(_fn(core.design_review).__doc__) < 2000
+    assert len(as_sent(_fn(core.design_review).__doc__)) < 2000
     groups = json.loads((REPO / "evals/tool_groups.json").read_text())["groups"]
     assert "design_review" in groups["verification"]["tools"]
 

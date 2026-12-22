@@ -198,6 +198,8 @@ class BoardSpec:
         default. ``None`` ⇒ the default; an explicit ``stackup`` list wins.
     ``design_rules`` — ``None`` ⇒ inherit fab profile floors + defaults.
     ``fab_profile`` — key into :data:`FAB_PROFILES`; ``None`` ⇒ ``generic_2layer``.
+        A fab's name (``"jlcpcb"``) is resolved at parse to its profile for
+        ``layers`` (:mod:`.fab_profile_name`); ``fab_profile_requested`` keeps it.
     ``impedance_targets`` — per-net controlled-impedance intent. Each entry is
         ``{"net", "z0", "width_mm"?, "layer"?, "pad_width_mm"?,
         "taper_len_mm"?}``. The stackup solver back-solves the dielectric
@@ -319,3 +321,6 @@ class BoardSpec:
     # changes a layer of the board.
     layers_declared: bool = True
     stackup_source: str | None = None
+    # #499: what the spec wrote as ``fab_profile`` when it was a fab's name
+    # (``"jlcpcb"``) that resolved to the ``fab_profile`` key above.
+    fab_profile_requested: str | None = None

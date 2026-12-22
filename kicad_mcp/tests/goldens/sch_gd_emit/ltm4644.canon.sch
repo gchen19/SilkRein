@@ -2194,8 +2194,8 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "22uF"
-			(at 256.5880 116.8400 0)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 271.7320 116.8400 0)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0805"
 			(at 261.6200 116.8400 0)
@@ -2256,8 +2256,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C6"
-			(at 109.2200 97.7420 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 114.2520 93.9800 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "47uF"
 			(at 104.1880 93.9800 0)
@@ -2289,8 +2289,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C7"
-			(at 102.8220 115.5700 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 97.7900 124.4120 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "47uF"
 			(at 92.7580 115.5700 0)
@@ -2359,7 +2359,7 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "47uF"
-			(at 104.1880 139.7000 0)
+			(at 99.1080 139.7000 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0805"
@@ -2520,11 +2520,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "U1"
-			(at 251.9200 123.1900 0)
+			(at 182.8800 156.6700 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "LTM4644"
-			(at 182.8800 156.6700 0)
+			(at 182.8800 159.2100 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "LTM4644_BGA77"

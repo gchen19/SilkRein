@@ -33,6 +33,7 @@ from __future__ import annotations
 import re
 
 from silkroute.core.authoring.sch.pin_roles import normalize_pin_segments
+from silkroute.firmware.firmware.shared_pads import unshared
 
 __all__ = ["ZEPHYR_FAMILIES", "gpio_of", "net_signal", "zephyr_skeleton"]
 
@@ -183,11 +184,14 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
     for row in mcu["pins"]:
         if row["kind"] != "signal" or row["status"] in ("unconnected", "no_connect"):
             continue
-        gpio = gpio_of(family, row["name"])
+        gpio, shared = gpio_of(family, row["name"]), unshared(family, row["name"])
         base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
                 "peers": row["peers"], "gpio": gpio}
         if gpio is None:
             continue          # SWDIO, ANT, XC1 ...: fixed-function, no pinctrl
+        if shared:            # #505: no table says which pad carries the net
+            todo.append({**base, **shared})
+            continue
         sig = net_signal(row["net"])
         if sig is None:
             todo.append({**base, "reason": _NO_SIGNAL})
@@ -251,7 +255,9 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
     return derived, todo
 
 
-def _gpio_spec(gpio: tuple[str, int]) -> str:
+def _gpio_spec(gpio: tuple[str, int] | None) -> str:
+    if gpio is None:             # a shared pin whose pad is not derived (#505)
+        return "<no GPIO spec: shared pin, pad not derived>"
     return f"<&gpio{gpio[0]} {gpio[1]} FLAGS>"
 
 

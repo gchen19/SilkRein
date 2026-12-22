@@ -878,7 +878,7 @@
 		(uuid "<UUID>")
 		(property "Reference" "R2"
 			(at 133.5560 111.7600 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100k"
 			(at 129.5400 117.3000 0)

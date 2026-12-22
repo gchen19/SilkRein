@@ -2663,8 +2663,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C17"
-			(at 140.9220 153.6700 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 130.8580 153.6700 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "1uF"
 			(at 135.8900 157.4320 0)
@@ -2960,8 +2960,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C9"
-			(at 139.7000 48.2120 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 139.7000 40.6880 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "10uF"
 			(at 134.6680 44.4500 0)

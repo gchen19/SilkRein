@@ -100,3 +100,16 @@ def note_stackup_decision(pcb_result: dict, pcb_path: Path | str, circuit) -> No
                 if table:
                     block["impedance_table"] = table
     note_unset_layers(pcb_result, circuit)
+    note_fab_profile_name(pcb_result, board)
+
+
+def note_fab_profile_name(pcb_result: dict, board) -> None:
+    """Say which profile a fab's name in ``board.fab_profile`` resolved to (#499)."""
+    requested = getattr(board, "fab_profile_requested", None)
+    if board is None or not requested or requested == board.fab_profile:
+        return
+    from silkroute.core.authoring.fab_profile_name import FabProfileName
+    note = FabProfileName(board.fab_profile, requested, board.layers).note()
+    pcb_result["fab_profile_resolved"] = note
+    pcb_result["warnings"] = [*(pcb_result.get("warnings") or []),
+                              note["message"]]

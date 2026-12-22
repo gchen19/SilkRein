@@ -109,7 +109,9 @@ _TIERS = ("lethal", "hard", "soft", "cosmetic")
 #: must not move which label is promoted. SR-3383: ``wire_through_lead`` likewise.
 REPORT_ONLY_KWARGS: dict = {"detect_label_crossed_by_foreign_wire": False,
                             "detect_split_wire_crossings": False,
-                            "detect_wire_through_lead": False}
+                            "detect_wire_through_lead": False,
+                            # #443: placing a flag must not be steered by it.
+                            "detect_pin_label_strip": False}
 
 
 def _reports(text: str, scratch: Path, score_kws: tuple) -> list[dict]:

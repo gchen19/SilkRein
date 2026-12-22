@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from dataclasses import replace as _dc_replace
 from typing import Optional
 
+from . import build_deadline as _build_deadline
 from . import lead_clear as _lead_clear
+from . import lever_fan_out as _fan_out
 from . import lever_wire_first as _wire_first
 from . import name_lens as _name_lens
 from . import ship_guard as _ship_guard
@@ -152,7 +154,9 @@ class Lever:
     guard: GuardPolicy
 
     def accept(self, ctx, cand, chosen) -> bool:
-        if self.improvement is not None and not self.improvement.fn(ctx, cand, chosen):
+        # #498: judging a candidate costs ship passes; past the deadline it is declined.
+        if _build_deadline.stop("lever_accept") or (
+                self.improvement is not None and not self.improvement.fn(ctx, cand, chosen)):
             return False
         if not self.guard.holds(ctx, cand, chosen):
             # SR-734 — the overlay FRAME re-check (see
@@ -708,4 +712,10 @@ LEVERS: tuple[Lever, ...] = (
           Improvement("serialized (lethal,HARD) ↓ strictly",
                       _multi_channel_repeat_improves),
           GuardPolicy(overlay_final_frame=True)),
+    # 19 (#443): the decoupler fan-out (#427) for a sheet that draws something in
+    # an IC's pin-name strip. Rank LAST: it re-lays the snapped caps of the fully
+    # composed pick. Its trigger is OFF (``lever_fan_out.OFFERED``) — see there.
+    Lever("decap_fan_out", 19, _fan_out.trigger, _merge({_fan_out.FLAG: True}),
+          Improvement("pin-name strip intrusions ↓, SOFT not ↑", _fan_out.improves),
+          GuardPolicy()),
 )
