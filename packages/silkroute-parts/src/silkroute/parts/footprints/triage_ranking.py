@@ -12,6 +12,7 @@ from silkroute.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
 )
+from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -58,6 +59,20 @@ def _constraint_for(req: PartRequirement, field: str) -> Optional[Constraint]:
     return None
 
 
+def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
+    """Refuse to rank on a field with no better direction and no constraint.
+
+    Ranking it anyway put the lowest value first, whatever the field (#577)."""
+    bad = [n for n in dict.fromkeys(names)
+           if n not in _SPECIAL_PRIORITIES and better_direction(n) is None
+           and _constraint_for(req, n) is None]
+    if not bad:
+        return None
+    return (f"cannot rank on {', '.join(bad)}: neither more nor less is better "
+            f"for such a field. Add a constraint that says what is wanted "
+            f"('==' a target, 'range' or 'enum'), or drop it from the ranking")
+
+
 def _priority_component(pri: str, req: PartRequirement, candidate: dict,
                         fields: dict) -> float:
     """Lower-is-better scalar for one priority axis. Missing data = worst."""
@@ -83,7 +98,9 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
                 con.value if con.op == "=="
                 else (con.value[0] + con.value[1]) / 2.0, con.unit)
             return abs(val.value - target.value) if target else _WORST
-        return val.value  # "<=" or unconstrained numeric: lower is better
+        if con is None and better_direction(pri) == "higher":
+            return -val.value
+        return val.value  # "<=", or unconstrained and lower is better
     if val is None:
         return _WORST
     # textual field: satisfied-constraint-first, else stable on the text

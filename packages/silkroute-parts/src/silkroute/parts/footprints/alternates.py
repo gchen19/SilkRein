@@ -57,27 +57,13 @@ from silkroute.parts.footprints.triage_attributes import (
     extract_fields,
 )
 from silkroute.parts.footprints.triage_checks import evaluate_candidate
+from silkroute.parts.footprints.triage_directions import AT_LEAST, AT_MOST
 from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_packages import normalize_package
 from silkroute.parts.footprints.triage_units import Quantity
 
 CLASSES = ("drop_in", "footprint_compatible", "functional", "no")
 
-# --- parameter directions -------------------------------------------------------
-
-#: A candidate's value must be >= the original's (ratings, capability).
-AT_LEAST = frozenset({
-    "output_current", "input_voltage_max", "voltage_rating", "power_rating",
-    "output_voltage_max", "gain_bandwidth_hz", "slew_rate_v_per_us",
-    "number_of_channels", "bits", "sample_rate_hz", "speed_hz", "flash_kb",
-    "ram_kb", "gpio", "tx_power_dbm", "data_rate_bps",
-})
-#: A candidate's value must be <= the original's (losses, error terms).
-AT_MOST = frozenset({
-    "dropout_voltage", "quiescent_current", "tolerance", "input_voltage_min",
-    "input_noise_density_nv_sqrthz", "input_offset_voltage",
-    "input_bias_current", "rx_sensitivity_dbm",
-})
 #: Relative band inside which two nominal values count as equal.
 NOMINAL_TOLERANCE = 0.005
 

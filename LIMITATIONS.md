@@ -3144,6 +3144,18 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   re-captured from a live payload — a name that has since drifted lands the
   constraint `marginal` ("missing field"), never a silent pass. Verify against
   a live search before trusting a wireless parametric result.
+- **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
+  one, `price_basis` says so and `warnings` names the part that wins at 10 / 100 /
+  1,000 / 10,000 pieces if it is another. With one, the need is priced as it
+  stands: triage does not look for a cheaper order by buying *up* to the next
+  price break, and a split fills from the cheapest vendor first rather than
+  searching for the best split. Reel sizes are known only as a listing's minimum
+  order. Exchange rates come from the caller; none is fetched.
+- **Datasheet rows are not matched to your operating point (#580, #590).** When a
+  table gives a typical value or a supply span at several conditions and they
+  disagree, the check is `marginal` and names each row; triage does not pick one.
+  A guaranteed min / max takes the worst row, even one outside your temperature
+  range.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

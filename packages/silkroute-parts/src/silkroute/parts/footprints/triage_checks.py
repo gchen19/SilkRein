@@ -57,6 +57,11 @@ class CandidateEvaluation:
     status: str
     checks: list[Check] = dc_field(default_factory=list)
 
+    def rejudge(self) -> None:
+        """Set ``status`` to the worst of the checks, after one was changed."""
+        worst = max((_STATUS_ORDER[c.status] for c in self.checks), default=0)
+        self.status = {0: "meets", 1: "marginal", 2: "fails"}[worst]
+
     @property
     def violations(self) -> list[Check]:
         return [c for c in self.checks if c.status == "fails"]
@@ -141,9 +146,10 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
 
     * ``range [lo, hi]`` — the span must **cover** the required window
       (part runs on every rail the design will apply);
-    * ``>= t`` — the span's top reaches ``t``;
-    * ``<= t`` — the span's bottom reaches down to ``t``;
     * ``== t`` — ``t`` lies inside the span.
+
+    ``>=`` / ``<=`` would test one end only; :class:`Constraint` refuses them
+    on a span field, and here they never earn a ``meets``.
     """
     tol = abs(con.tolerance)
     alo, ahi = actual[0].value, actual[1].value
@@ -167,22 +173,9 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
         return ("marginal", "constraint value is not numeric")
     t = target_q.value
     band = tol * abs(t)
-    if con.op == ">=":
-        if ahi >= t:
-            return ("meets", "")
-        if ahi >= t - band:
-            return ("marginal", f"span top short of {target_q.display()} "
-                                f"(within {tol:.0%} band)")
-        return ("fails", f"span top {actual[1].display()} < "
-                         f"{target_q.display()}")
-    if con.op == "<=":
-        if alo <= t:
-            return ("meets", "")
-        if alo <= t + band:
-            return ("marginal", f"span bottom above {target_q.display()} "
-                                f"(within {tol:.0%} band)")
-        return ("fails", f"span bottom {actual[0].display()} > "
-                         f"{target_q.display()}")
+    if con.op != "==":
+        return ("marginal", f"{con.op} tests one end of the span "
+                            f"{_interval_display(actual)}; use == or range")
     # "=="
     if alo <= t <= ahi:
         return ("meets", "")
@@ -378,6 +371,6 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
                                     f"{normalize_package(req.package_ceiling)}"))
     if req.availability is not None:
         checks.extend(_check_availability(req.availability, candidate))
-    worst = max((_STATUS_ORDER[c.status] for c in checks), default=0)
-    status = {0: "meets", 1: "marginal", 2: "fails"}[worst]
-    return CandidateEvaluation(status=status, checks=checks)
+    evaluation = CandidateEvaluation(status="meets", checks=checks)
+    evaluation.rejudge()
+    return evaluation

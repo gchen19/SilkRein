@@ -361,12 +361,12 @@ def test_engine_unit_mismatch_is_marginal():
 def test_engine_range_op():
     req = PartRequirement.from_dict({
         "part_class": "buck",
-        "constraints": [{"field": "input_voltage_max", "op": "range",
+        "constraints": [{"field": "output_voltage_max", "op": "range",
                          "value": [4, 36], "unit": "V"}],
     })
 
-    def cand(vin):
-        return {"mpn": "X", "parameters": {"Voltage - Input (Max)": vin}}
+    def cand(vout):
+        return {"mpn": "X", "parameters": {"Voltage - Output (Max)": vout}}
 
     assert evaluate_candidate(req, cand("12V")).status == "meets"
     assert evaluate_candidate(req, cand("37V")).status == "marginal"
@@ -1129,23 +1129,20 @@ def test_interval_range_is_containment():
     assert _span_status("range", [3.3, 3.3]).status == "meets"
     # bottom misses 1.0 by more than the 10% band → fails
     assert _span_status("range", [1.0, 5.0]).status == "fails"
-    # bottom misses 1.5 by 0.3 < band (0.1 * 5.0) → marginal
-    assert _span_status("range", [1.5, 5.0]).status == "marginal"
+    # a supply limit has no marginal band by default (#578): 1.8 V does not
+    # run at 1.5 V, however near
+    assert _span_status("range", [1.5, 5.0]).status == "fails"
 
 
-def test_interval_point_and_bound_ops():
+def test_interval_point_op_and_refused_one_sided_ops():
     # == : the point must lie inside the span
     assert _span_status("==", 3.3).status == "meets"
-    assert _span_status("==", 6.0).status == "marginal"   # 5.5 + 10% band
+    assert _span_status("==", 5.6).status == "fails"      # no band (#578)
     assert _span_status("==", 12.0).status == "fails"
-    # >= : the span top must reach the value
-    assert _span_status(">=", 5.0).status == "meets"
-    assert _span_status(">=", 5.9).status == "marginal"
-    assert _span_status(">=", 12.0).status == "fails"
-    # <= : the span bottom must reach down to the value
-    assert _span_status("<=", 2.0).status == "meets"
-    assert _span_status("<=", 1.7).status == "marginal"
-    assert _span_status("<=", 1.0).status == "fails"
+    # one end of a span says nothing about running at the value (#578)
+    for op in (">=", "<="):
+        with pytest.raises(ValueError, match="operating span"):
+            _span_status(op, 5.0)
 
 
 def test_interval_unit_mismatch_is_marginal():

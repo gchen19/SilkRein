@@ -25,11 +25,20 @@ from silkroute.parts.footprints.triage_model import (
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
 )
+from silkroute.parts.footprints.triage_purchase import (
+    annotate_checks,
+    at_quantity,
+    build_floor,
+    currency_plan,
+    purchase_view,
+    quantities_to_check,
+)
 from silkroute.parts.footprints.triage_ranking import (
     _SPECIAL_PRIORITIES,
     _effective_priorities,
     _rank_key,
     _why_over_next,
+    undirected_error,
 )
 from silkroute.parts.footprints.triage_scoring import (
     rank_survivors,
@@ -110,9 +119,9 @@ def _order_survivors(survivors: list[dict], req: PartRequirement,
                      weights: dict | None) -> tuple:
     """``(survivors, whys, row extras, ranking meta)`` for one ``ranking``.
 
-    The lexicographic path is the pre-#460 code, unchanged: ``survivors``
-    arrive sorted by ``_rank_key`` and no extras or meta are added.
+    The lexicographic path adds no extras or meta.
     """
+    survivors = sorted(survivors, key=lambda e: _rank_key(e, priorities, req))
     if ranking == "lexicographic":
         whys = [_why_over_next(e, survivors[i + 1], priorities, req)
                 if i + 1 < len(survivors) else "last ranked survivor"
@@ -121,6 +130,77 @@ def _order_survivors(survivors: list[dict], req: PartRequirement,
     rows, meta = rank_survivors(survivors, req, priorities, ranking, weights)
     return ([r["entry"] for r in rows], [r["why"] for r in rows],
             [r["extra"] for r in rows], meta)
+
+
+def _ranking_problem(req: PartRequirement, ranking: str,
+                     weights: dict | None) -> str | None:
+    """What is wrong with the priorities, ``ranking`` or ``weights``, if anything."""
+    known = ({s.field for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
+             | set(_SPECIAL_PRIORITIES) | {c.field for c in req.constraints})
+    unknown_pri = [p for p in req.priorities if p not in known]
+    if unknown_pri:
+        return "priorities name unknown fields: " + ", ".join(unknown_pri)
+    return validate_ranking(ranking, weights, known) or undirected_error(
+        req, [*req.priorities, *(k for k, w in (weights or {}).items() if w > 0)])
+
+
+def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
+    """Did the caller ask for price, rather than get it as the last tie-break?"""
+    return ("price" in req.priorities or bool((weights or {}).get("price"))
+            or req.build is not None
+            or (req.availability is not None
+                and req.availability.max_unit_price is not None))
+
+
+def _one_off_price(survivors: list[dict], currency: str, best: list[str],
+                   order: Callable[[list[dict]], tuple]) -> dict:
+    """The ``price_basis`` / ``warnings`` of a ranking with no ``build`` (#579).
+
+    ``order`` ranks a list of survivors, as :func:`_order_survivors` does."""
+    basis: dict = {"basis": "one_off", "currency": currency,
+                   "note": "unit_price is the price of one piece; give the spec a "
+                           "build {boards, qty_per_board, attrition_pct} to rank "
+                           "on the price at quantity"}
+    changed = {}
+    for qty in quantities_to_check([e["candidate"] for e in survivors]):
+        ordered, _, extras, meta = order(
+            [{**e, "candidate": at_quantity(e["candidate"], qty)} for e in survivors])
+        winner = _winners(ordered, extras, meta)
+        if winner != best:
+            changed[str(qty)] = winner
+    if not changed:
+        return {"price_basis": basis}
+    basis["best_at_quantity"] = changed
+    qty, winner = next(iter(changed.items()))
+    return {"price_basis": basis, "warnings": [
+        f"ranked on the price of one piece; at {qty} pieces the best part is "
+        f"{' or '.join(winner)} instead of {' or '.join(best)}"]}
+
+
+def _winners(survivors: list[dict], extras: list[dict],
+             ranking_meta: dict | None) -> list[str]:
+    """The best part's MPN, or several when a Pareto ranking has no single one:
+    the whole front, else the parts level with the first ranked."""
+    if not survivors:
+        return []
+    front = (ranking_meta or {}).get("pareto_front") or []
+    if len(front) > 1:
+        return sorted(front)
+    layer = extras[0].get("pareto_layer")
+    level = [e for e, x in zip(survivors, extras, strict=True)
+             if x.get("pareto_layer") == layer and e["evaluation"].status
+             == survivors[0]["evaluation"].status] if layer else survivors[:1]
+    return [str(e["candidate"].get("mpn") or "?") for e in level]
+
+
+def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> str:
+    if not survivors:
+        return "no candidate meets or comes close to the spec"
+    if len(winners) > 1:
+        return (f"no single best: none of {', '.join(winners)} beats another on every "
+                f"attribute; choose from them, or rank with weights")
+    head = f"{winners[0]}: {survivors[0]['evaluation'].status}"
+    return head if len(survivors) < 2 else f"{head}; {why}"
 
 
 def triage_parts(
@@ -173,6 +253,12 @@ def triage_parts(
     list of those: a candidate with a table has its fields read from it
     (:mod:`.triage_datasheet`), every entry carries ``field_sources``, and the
     result a ``datasheet`` summary.
+
+    A ``build`` in the spec (#579) prices every candidate for that many boards:
+    each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
+    stock across vendors) and price and stock are judged at that quantity
+    (:mod:`.triage_purchase`). Without one the result carries ``price_basis``
+    and a warning when the best part changes at a higher quantity.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -188,19 +274,7 @@ def triage_parts(
         req, with_datasheets=electrical_characteristics is not None)
     if field_error:
         return field_error
-    class_fields = {s.field for s in
-                    CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
-    unknown_pri = [p for p in req.priorities
-                   if p not in _SPECIAL_PRIORITIES
-                   and p not in class_fields
-                   and not any(c.field == p for c in req.constraints)]
-    if unknown_pri:
-        return {"ok": False,
-                "error": "priorities name unknown fields: "
-                         + ", ".join(unknown_pri)}
-    ranking_error = validate_ranking(
-        ranking, weights, class_fields | set(_SPECIAL_PRIORITIES)
-        | {c.field for c in req.constraints})
+    ranking_error = _ranking_problem(req, ranking, weights)
     if ranking_error:
         return {"ok": False, "error": ranking_error}
 
@@ -241,44 +315,48 @@ def triage_parts(
 
     ec_tables, ec_problems = (load_tables(electrical_characteristics)
                               if electrical_characteristics is not None else ([], []))
-    entries = _evaluate_candidates(req, candidates, ec_tables)
+    candidates = [_candidate_to_dict(c) for c in candidates]
+    currency, price_usable, problem = currency_plan(
+        req, candidates, _price_asked(req, weights))
+    if problem and _price_asked(req, weights):
+        return {"ok": False, "error": problem}
+    ask, req = req, build_floor(req)
+    entries = _evaluate_candidates(req, candidates, ec_tables, currency)
 
     partition: dict[str, list[dict]] = {"meets": [], "marginal": [], "fails": []}
     for e in entries:
         partition[e["evaluation"].status].append(e)
 
-    priorities = _effective_priorities(req)
-    survivors = sorted(partition["meets"] + partition["marginal"],
-                       key=lambda e: _rank_key(e, priorities, req))
+    priorities = [p for p in _effective_priorities(req)
+                  if price_usable or p != "price"]
 
     def _entry_dict(e: dict) -> dict:
-        return {"candidate": e["candidate"],
+        return {"candidate": e["listing"],
                 "evaluation": e["evaluation"].to_dict(),
-                "field_sources": e["field_sources"]}
+                "field_sources": e["field_sources"],
+                **({"purchase": e["purchase"]} if e["purchase"] else {})}
 
-    survivors, whys, extras, ranking_meta = _order_survivors(
-        survivors, req, priorities, ranking, weights)
+    def _order(some: list[dict]) -> tuple:
+        return _order_survivors(some, req, priorities, ranking, weights)
 
-    ranked_out: list[dict] = []
-    for i, e in enumerate(survivors):
-        row = _entry_dict(e)
-        row["rank"] = i + 1
-        row["why_over_next"] = whys[i]
-        row.update(extras[i])
-        ranked_out.append(row)
+    survivors, whys, extras, ranking_meta = _order(
+        partition["meets"] + partition["marginal"])
 
-    best = survivors[0] if survivors else None
-    if best is None:
-        rationale = "no candidate meets or comes close to the spec"
-    else:
-        mpn = best["candidate"].get("mpn") or "?"
-        head = f"{mpn}: {best['evaluation'].status}"
-        rationale = head if len(survivors) < 2 else f"{head}; {whys[0]}"
+    ranked_out = [{**_entry_dict(e), "rank": i, "why_over_next": why, **extra}
+                  for i, (e, why, extra) in enumerate(
+                      zip(survivors, whys, extras, strict=True), start=1)]
+
+    winners = _winners(survivors, extras, ranking_meta)
+    price_extras: dict = {}
+    if not price_usable:
+        price_extras = {"warnings": [problem]}
+    elif req.build is None and survivors:
+        price_extras = _one_off_price(survivors, currency, winners, _order)
 
     return {
         "ok": True,
         "part_class": req.part_class,
-        "spec": req.to_dict(),
+        "spec": ask.to_dict(),
         "priorities": priorities,
         "counts": {"candidates": len(entries),
                    "meets": len(partition["meets"]),
@@ -288,8 +366,9 @@ def triage_parts(
         "marginal": [_entry_dict(e) for e in partition["marginal"]],
         "fails": [_entry_dict(e) for e in partition["fails"]],
         "ranked": ranked_out,
-        "best": best["candidate"] if best else None,
-        "rationale": rationale,
+        "best": survivors[0]["listing"] if len(winners) == 1 else None,
+        "rationale": _rationale(survivors, winners, whys[0] if whys else None),
+        **price_extras,
         **vocabulary_extras(req.part_class, entries),
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
@@ -301,17 +380,22 @@ def triage_parts(
 
 
 def _evaluate_candidates(req: PartRequirement, candidates: list,
-                         ec_tables: list) -> list[dict]:
+                         ec_tables: list, currency: str) -> list[dict]:
     """One entry per candidate: its fields (a datasheet table's over the
-    distributor's, #462), where each came from, and its evaluation."""
+    distributor's, #462), where each came from, and its evaluation.
+
+    ``listing`` is the record as given; ``candidate`` is what is judged and
+    ranked, with the build's price and stock in it (``purchase``, #579)."""
     entries: list[dict] = []
-    for c in candidates:
-        cand = _candidate_to_dict(c)
+    for listing in candidates:
+        cand, purchase = purchase_view(req, listing, currency)
         fields = extract_fields(req.part_class, cand)
         fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
         evaluation = apply_datasheet_checks(
             req, evaluate_candidate(req, cand, fields), fields, field_sources)
-        entries.append({"candidate": cand, "fields": fields,
+        annotate_checks(evaluation, purchase)
+        entries.append({"candidate": cand, "listing": listing,
+                        "purchase": purchase, "fields": fields,
                         "field_sources": field_sources, "evaluation": evaluation})
     return entries
 
@@ -320,7 +404,7 @@ def _alternates(original: dict, entries: list[dict],
                 req: PartRequirement) -> dict:
     from silkroute.parts.footprints.alternates import find_alternates
 
-    return find_alternates(original, [e["candidate"] for e in entries],
+    return find_alternates(original, [e["listing"] for e in entries],
                            part_class=req.part_class, requirement=req)
 
 

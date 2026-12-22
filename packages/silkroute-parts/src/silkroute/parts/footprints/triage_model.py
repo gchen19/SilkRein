@@ -4,10 +4,15 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_directions import (
+    HARD_LIMIT_FIELDS,
+    SPAN_FIELDS,
+)
 from silkroute.parts.footprints.triage_units import (
     DEFAULT_TOLERANCE,
     Quantity,
@@ -34,27 +39,48 @@ def _to_canonical(value: Any, unit: Optional[str]) -> Optional[Quantity]:
     return Quantity(float(value) * scale, canon)
 
 
+def _default_tolerance(field: str) -> float:
+    """The marginal band a constraint gets when it states none (#578)."""
+    return 0.0 if field in HARD_LIMIT_FIELDS else DEFAULT_TOLERANCE
+
+
+def _check_span_op(field: str, op: str) -> None:
+    """Refuse a one-sided op on a span: ``supply_voltage_v >= 1.8`` was true
+    of a 10..36 V part, because the span's top reaches 1.8 (#578)."""
+    if field in SPAN_FIELDS and op in (">=", "<="):
+        msg = (f"constraint {field!r} is an operating span, and {op!r} does not "
+               f"say whether the part runs at that voltage: use '==' (the span "
+               f"includes the value) or 'range' (the span covers [lo, hi], e.g. "
+               f"the rail with its tolerance)")
+        raise ValueError(msg)
+
+
 @dataclass
 class Constraint:
     """One typed parametric constraint.
 
     ``value`` stays in the spec's own unit; :meth:`canonical` converts. For
     ``range`` the value is ``[lo, hi]``; for ``enum`` a list of allowed
-    strings. ``tolerance`` is the relative marginal band for numeric ops.
+    strings. ``tolerance`` is the relative marginal band for numeric ops;
+    unset, it is 10 %, or 0 for an operating limit (``HARD_LIMIT_FIELDS``).
+    A span field (``SPAN_FIELDS``) takes only ``==`` and ``range``.
     """
 
     field: str
     op: str
     value: Any
     unit: Optional[str] = None
-    tolerance: float = DEFAULT_TOLERANCE
+    tolerance: float | None = None
 
     def __post_init__(self) -> None:
+        if self.tolerance is None:
+            self.tolerance = _default_tolerance(self.field)
         if self.op not in VALID_OPS:
             raise ValueError(
                 f"constraint {self.field!r}: unknown op {self.op!r} "
                 f"(valid: {', '.join(VALID_OPS)})"
             )
+        _check_span_op(self.field, self.op)
         if self.op == "range":
             try:
                 lo, hi = self.value
@@ -77,7 +103,7 @@ class Constraint:
     def to_dict(self) -> dict:
         d = {"field": self.field, "op": self.op, "value": self.value,
              "unit": self.unit}
-        if self.tolerance != DEFAULT_TOLERANCE:
+        if self.tolerance != _default_tolerance(self.field):
             d["tolerance"] = self.tolerance
         return d
 
@@ -93,7 +119,8 @@ class Constraint:
             op=str(d["op"]),
             value=d["value"],
             unit=d.get("unit"),
-            tolerance=float(d.get("tolerance", DEFAULT_TOLERANCE)),
+            tolerance=(None if d.get("tolerance") is None
+                       else float(d["tolerance"])),
         )
 
     # -- display -------------------------------------------------------------
@@ -162,6 +189,90 @@ class AvailabilityFloor:
         )
 
 
+def _refuse_unknown_keys(d: dict, what: str, known: tuple[str, ...]) -> None:
+    unknown = sorted(str(k) for k in d if k not in known)
+    if unknown:
+        msg = f"{what} has unknown key(s) {', '.join(unknown)} (known: {', '.join(known)})"
+        raise ValueError(msg)
+
+
+def _positive(value: Any, what: str, *, zero_ok: bool = False) -> float:
+    ok = (isinstance(value, (int, float)) and not isinstance(value, bool)
+          and math.isfinite(value) and (value > 0 or (zero_ok and value == 0)))
+    if not ok:
+        msg = f"{what} must be a number {'>= 0' if zero_ok else '> 0'}, got {value!r}"
+        raise ValueError(msg)
+    return float(value)
+
+
+@dataclass
+class Build:
+    """The production run the part is bought for (#579): price breaks, minimum
+    orders and stock are judged at :attr:`need` pieces, not at one."""
+
+    boards: int
+    qty_per_board: float = 1
+    attrition_pct: float = 0.0
+
+    @property
+    def need(self) -> int:
+        """Pieces to have in hand, attrition included."""
+        pieces = self.boards * self.qty_per_board * (100.0 + self.attrition_pct) / 100.0
+        return math.ceil(round(pieces, 6))
+
+    def to_dict(self) -> dict:
+        return {"boards": self.boards, "qty_per_board": self.qty_per_board,
+                "attrition_pct": self.attrition_pct}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> Build | None:
+        if d is None:
+            return None
+        if not isinstance(d, dict) or "boards" not in d:
+            msg = "build must be {boards, qty_per_board, attrition_pct}"
+            raise ValueError(msg)
+        _refuse_unknown_keys(d, "build", ("boards", "qty_per_board", "attrition_pct"))
+        boards = _positive(d["boards"], "build.boards")
+        if boards != int(boards):
+            msg = f"build.boards must be a whole number, got {d['boards']!r}"
+            raise ValueError(msg)
+        return cls(boards=int(boards),
+                   qty_per_board=_positive(d.get("qty_per_board", 1), "build.qty_per_board"),
+                   attrition_pct=_positive(d.get("attrition_pct", 0), "build.attrition_pct",
+                                           zero_ok=True))
+
+
+@dataclass
+class Currency:
+    """The currency prices are compared in, and what one unit of each other
+    currency is worth in it (``{"base": "USD", "rates": {"EUR": 1.08}}``)."""
+
+    base: str
+    rates: dict[str, float] = dc_field(default_factory=dict)
+
+    def rate(self, code: str) -> float:
+        return self.rates[code]
+
+    def to_dict(self) -> dict:
+        return {"base": self.base, "rates": dict(self.rates)}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> Currency | None:
+        if d is None:
+            return None
+        if not isinstance(d, dict) or not d.get("base"):
+            msg = 'currency must be {"base": "USD", "rates": {"EUR": ...}}'
+            raise ValueError(msg)
+        _refuse_unknown_keys(d, "currency", ("base", "rates"))
+        base = str(d["base"]).strip().upper()
+        rates = {str(k).strip().upper(): _positive(v, f"currency.rates.{k}")
+                 for k, v in (d.get("rates") or {}).items()}
+        if rates.get(base, 1.0) != 1.0:
+            msg = f"currency.rates.{base} must be 1: {base} is the base"
+            raise ValueError(msg)
+        return cls(base=base, rates={**rates, base: 1.0})
+
+
 @dataclass
 class PartRequirement:
     """A structured part spec: class + constraints + package/availability floors.
@@ -178,6 +289,8 @@ class PartRequirement:
     package_ceiling: Optional[str] = None
     availability: Optional[AvailabilityFloor] = None
     priorities: list[str] = dc_field(default_factory=list)
+    build: Build | None = None
+    currency: Currency | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -187,6 +300,8 @@ class PartRequirement:
             "availability": (self.availability.to_dict()
                              if self.availability else None),
             "priorities": list(self.priorities),
+            **({"build": self.build.to_dict()} if self.build else {}),
+            **({"currency": self.currency.to_dict()} if self.currency else {}),
         }
 
     @classmethod
@@ -202,4 +317,6 @@ class PartRequirement:
             package_ceiling=d.get("package_ceiling"),
             availability=AvailabilityFloor.from_dict(d.get("availability")),
             priorities=[str(p) for p in (d.get("priorities") or [])],
+            build=Build.from_dict(d.get("build")),
+            currency=Currency.from_dict(d.get("currency")),
         )

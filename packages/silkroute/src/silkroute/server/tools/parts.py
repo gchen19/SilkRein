@@ -488,34 +488,34 @@ def triage_parts(
          "constraints": [{"field": "dropout_voltage", "op": "<=",
                           "value": 300, "unit": "mV"}, ...],
          "package_ceiling": "SOT-23-5",  # or smaller
-         "priorities": ["package", "dropout_voltage", "stock"]}
+         "priorities": ["package", "dropout_voltage", "stock"],
+         "build": {"boards": 500, "qty_per_board": 2}}
 
-    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
-    *Marginal*: inside the tolerance band (default 10%) or field missing. A
-    constraint on a field the class lacks is refused with ``vocabulary``
-    (each field → the ``parameters`` keys it reads); ``candidates=[]``
-    returns it too. Unread keys: ``unrecognised_parameters``.
+    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list);
+    ``supply_voltage_v`` is a span: only ``==`` (runs at) / ``range`` (covers).
+    *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
+    An unknown field is refused with ``vocabulary`` (field → ``parameters``
+    keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
 
-    ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
-    offline. When omitted, a keyword search from the spec supplies them via
-    ``source``: ``"digikey"`` (``DIGIKEY_CLIENT_ID`` + ``_SECRET``) or
-    ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
+    ``build`` (+ ``attrition_pct``): price breaks, MOQ and stock at that
+    quantity (row ``purchase``). Without it price is ONE piece's: read
+    ``warnings``. Mixed currencies need ``currency`` {base, rates}.
+
+    ``candidates``: ``find_parts`` listings, offline. Omitted: a keyword
+    search via ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
 
     ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
     | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
     ``active_or_nrnd``), ``max_unit_price``, ``max_moq``.
 
-    ``ranking``: ``"lexicographic"`` (default: priorities in turn),
-    ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
-    omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
-    Both add ``ranking`` (direction, scale, missing policy) and per-row
-    ``attributes`` (value, margin, score).
+    ``ranking``: ``"lexicographic"`` (priorities in turn), ``"weighted"``
+    (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
+    several: ``best`` null). The last two add ``ranking`` and ``attributes``.
 
     Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
     (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
-    (a part) adds ``find_alternates``.
-    ``electrical_characteristics_dir``: datasheet tables replace
-    distributor fields (``field_sources``, ``datasheet``).
+    (a part) adds ``find_alternates``. ``electrical_characteristics_dir``:
+    datasheet tables replace distributor fields (``field_sources``).
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 

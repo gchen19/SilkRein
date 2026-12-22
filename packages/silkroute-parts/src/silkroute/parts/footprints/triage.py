@@ -22,14 +22,22 @@ Three layers, all offline-testable:
          ],
          "package_ceiling": "SOT-23-5",
          "availability": {"min_stock": 1, "lifecycle": "active"},
-         "priorities": ["package", "dropout_voltage", "stock"]
+         "priorities": ["package", "dropout_voltage", "stock"],
+         "build": {"boards": 500, "qty_per_board": 2, "attrition_pct": 3},
+         "currency": {"base": "USD", "rates": {"EUR": 1.08}}
        }
+
+   ``build`` (optional, #579) judges price and stock at the pieces the run
+   needs; ``currency`` (optional) gives rates for a list priced in several.
 
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs
    can be written in whatever unit is natural. ``priorities`` name canonical
    fields and/or the specials ``package`` / ``stock`` / ``price`` /
-   ``lifecycle``.
+   ``lifecycle``; a field where neither more nor less is better
+   (``output_voltage``) needs a constraint to be ranked on (#577). An operating
+   span (``supply_voltage_v``) takes only ``==`` / ``range``, and operating
+   limits have no marginal band unless ``tolerance`` is given (#578).
 
 2. **Constraint engine** — evaluates a candidate's extracted fields against
    every constraint and records a per-constraint check. A candidate *fails*
@@ -48,6 +56,7 @@ Three layers, all offline-testable:
 Ranking orders survivors (meets before marginal) by the spec's priority list,
 then always by stock desc → price asc → lifecycle → MPN for a deterministic
 total order, and emits a "why this one over the next" delta per ranked item.
+Without a ``build`` the price is that of ONE piece, and the result says so.
 
 ``triage_parts(spec, candidates=None)`` is the MCP-facing entry point:
 candidates may be supplied directly (``PartListing``-shaped dicts — fully

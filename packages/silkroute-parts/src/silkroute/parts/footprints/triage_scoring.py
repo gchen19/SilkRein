@@ -29,6 +29,7 @@ from silkroute.parts.footprints.triage_checks import (
     _STATUS_ORDER,
     _check_constraint,
 )
+from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -132,7 +133,8 @@ def _field_axis(pri: str, req: PartRequirement, fields: dict) -> dict:
         return {"basis": None, "margin": None}
     if isinstance(val, Quantity):
         if con is None:
-            return {"basis": -val.value, "margin": None}
+            sign = 1.0 if better_direction(pri) == "higher" else -1.0
+            return {"basis": sign * val.value, "margin": None}
         if _is_numeric(con):
             margin = _numeric_margin(con, val)
             return {"basis": margin, "margin": margin,
@@ -200,7 +202,9 @@ def _describe(pri: str, req: PartRequirement, column: list[dict]) -> dict:
                 "requirement": requirement}
     con = _constraint_for(req, pri)
     if con is None:
-        return {"direction": "lower", "basis": "-value (no requirement)",
+        higher = better_direction(pri) == "higher"
+        return {"direction": "higher" if higher else "lower",
+                "basis": f"{'' if higher else '-'}value (no requirement)",
                 "requirement": None}
     checked = ("satisfied", "constraint check: meets 1, marginal 0.5, fails 0")
     direction, basis = {

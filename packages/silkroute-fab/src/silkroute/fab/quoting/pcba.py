@@ -33,6 +33,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional
 
 from silkroute.fab.quoting import QuoteSpec, quote_with_backend
+from silkroute.parts.footprints.triage_purchase import break_price
 
 __all__ = ["estimate_pcba_cost", "bom_lines_from_circuit",
            "_ASSEMBLY_MODEL"]
@@ -133,30 +134,6 @@ def _tier_price(tiers: list, qty: int) -> Optional[float]:
     return best
 
 
-def _break_price(breaks: list, qty: int,
-                 fallback: Optional[float]) -> Optional[float]:
-    """Unit price from ``price_breaks`` rows (largest break qty <= qty)."""
-    best_qty = -1
-    best_price = None
-    for row in breaks or []:
-        try:
-            bq = int(row.get("qty"))
-            price = float(row.get("unit_price"))
-        except (TypeError, ValueError):
-            continue
-        if bq <= qty and bq > best_qty:
-            best_qty, best_price = bq, price
-    if best_price is not None:
-        return best_price
-    # Below the smallest break: the smallest break's price (you still pay
-    # at least that rate), else the flat unit price.
-    prices = [(int(r["qty"]), float(r["unit_price"])) for r in breaks or []
-              if r.get("qty") is not None and r.get("unit_price") is not None]
-    if prices:
-        return min(prices)[1]
-    return fallback
-
-
 def _price_line(line: dict, build_qty: int,
                 jlc_parts: dict[str, dict],
                 supply_resolver: Optional[Callable[[str], dict]],
@@ -173,7 +150,7 @@ def _price_line(line: dict, build_qty: int,
 
     # 1) explicit price on the line (offline/hand-filled BOMs).
     if line.get("unit_price") is not None or line.get("price_breaks"):
-        unit = _break_price(line.get("price_breaks") or [], needed,
+        unit = break_price(line.get("price_breaks") or [], needed,
                             line.get("unit_price"))
         out["unit_price"] = unit
         out["source"] = "bom_line"
@@ -200,7 +177,7 @@ def _price_line(line: dict, build_qty: int,
                 buy = max(needed, int(moq)) if moq else needed
                 out["moq"] = moq
                 out["buy_qty"] = buy
-                out["unit_price"] = _break_price(
+                out["unit_price"] = break_price(
                     best.get("price_breaks") or [], buy, best["unit_price"])
                 out["currency"] = best.get("currency") or "USD"
                 out["source"] = best.get("source")

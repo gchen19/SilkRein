@@ -19,7 +19,13 @@ The rules:
 * **The bound a constraint needs.** ``>=`` reads the row's ``min``, ``<=`` its
   ``max``, ``range`` both (the worse check wins); ``==``, ``enum`` and an
   unconstrained field read ``typ``. Several rows for one quantity (25 °C and
-  full temperature range) give the most conservative bound.
+  full temperature range) give the most conservative bound, compared in the
+  field's own unit (900 nA against 5 µA), whatever order the table lists them.
+* **Rows that disagree decide nothing.** Typical values at several conditions
+  (12 MHz at VS = 5 V, 1.5 MHz at 1.8 V), or several operating spans, are each
+  judged. When some pass and some fail, and the spec does not say which
+  condition applies, the check is ``marginal`` and names every row (#580). The
+  value reported is the worst typical, or the overlap of the spans.
 * **A ``typ`` is not a limit.** When a ``>=`` / ``<=`` / ``range`` constraint's
   bound is missing, the value used is the typical (or the other bound), and a
   ``meets`` it earns is reported ``marginal`` — "the datasheet guarantees no
@@ -35,9 +41,15 @@ from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_checks import (
     _STATUS_ORDER,
     CandidateEvaluation,
+    Check,
     _check_constraint,
 )
-from silkroute.parts.footprints.triage_model import Constraint, PartRequirement
+from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_model import (
+    Constraint,
+    PartRequirement,
+    _to_canonical,
+)
 from silkroute.parts.footprints.triage_units import Quantity
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "load_tables"]
@@ -45,6 +57,10 @@ __all__ = ["apply_datasheet_checks", "datasheet_fields", "load_tables"]
 _LIMIT_OPS = {">=": ("min",), "<=": ("max",), "range": ("min", "max")}
 # for each bound, which of two candidate values is the conservative one
 _WORSE = {"min": min, "max": max}
+
+#: One bound read from one row: the value in the field's canonical unit, the
+#: bound's name and the row.
+_Reading = tuple[Quantity, str, dict]
 
 
 def load_tables(source: Any) -> tuple[list[EC.ECTable], list[str]]:
@@ -80,56 +96,97 @@ def _rows_for(table: EC.ECTable, quantity: str) -> list[dict]:
     return [r for r in table.parameters if r.get("quantity") == quantity]
 
 
-def _pick(rows: list[dict], bounds: tuple[str, ...]) -> dict[str, tuple[float, dict]]:
-    """For each wanted bound, the most conservative value across ``rows`` and
-    the row it came from. ``typ`` takes the first row that gives one."""
-    out: dict[str, tuple[float, dict]] = {}
-    for b in bounds:
-        have = [(r[b], r) for r in rows if r.get(b) is not None]
-        if not have:
-            continue
-        if b == "typ":
-            out[b] = have[0]
-        else:
-            best = _WORSE[b](v for v, _ in have)
-            out[b] = next(h for h in have if h[0] == best)
-    return out
+def _readings(rows: list[dict], bound: str) -> list[_Reading]:
+    """``bound`` of every row that gives it in a unit triage can read, sorted
+    so that the table's row order cannot matter."""
+    got = [(q, bound, r) for r in rows if r.get(bound) is not None
+           and (q := EC.row_quantity(r[bound], r["unit"])) is not None]
+    return sorted(got, key=lambda x: (x[0].value, str(x[2].get("conditions") or ""),
+                                      str(x[2].get("parameter") or "")))
 
 
-def _choose(rows: list[dict], con: Constraint | None, kind: str):
-    """``(value, bounds_used, guaranteed)`` or ``None`` when no row helps.
-    ``bounds_used`` maps a bound name to its ``(number, row)``."""
-    if kind == "interval":
-        got = _pick(rows, ("min", "max"))
-        if len(got) < 2:
-            return None
-        return (got["min"][0], got["max"][0]), got, True
+def _limit(rows: list[dict], bound: str) -> _Reading | None:
+    """The most conservative guaranteed ``min`` or ``max`` across ``rows``."""
+    got = _readings(rows, bound)
+    if not got:
+        return None
+    worst = _WORSE[bound](x[0].value for x in got)
+    return next(x for x in got if x[0].value == worst)
+
+
+def _worst(got: list[_Reading], con: Constraint | None, field: str) -> _Reading:
+    """The least favourable of several readings for ``con`` (or, with no
+    constraint, for the field's better direction)."""
+    op = con.op if con is not None else {"higher": ">=", "lower": "<="}.get(
+        better_direction(field))
+    if op == ">=":
+        return got[0]
+    if op in ("==", "range"):
+        ends = con.value if op == "range" else [con.value]
+        aim = [q.value for q in (_to_canonical(v, con.unit) for v in ends) if q]
+        if aim:
+            mid = sum(aim) / len(aim)
+            return max(got, key=lambda x: abs(x[0].value - mid))
+    return got[-1]
+
+
+def _spans(rows: list[dict]) -> list[tuple[_Reading, _Reading]]:
+    """Every row's operating span, in an order the table's cannot change."""
+    got = [(lo[0], hi[0]) for r in rows
+           if (lo := _readings([r], "min")) and (hi := _readings([r], "max"))]
+    return sorted(got, key=lambda s: (s[0][0].value, s[1][0].value,
+                                      str(s[0][2].get("conditions") or "")))
+
+
+def _choose_span(rows: list[dict]) -> tuple | None:
+    """The overlap of the rows' spans: where every row says the part runs."""
+    spans = _spans(rows)
+    if not spans:
+        return None
+    lo = max((s[0] for s in spans), key=lambda x: x[0].value)
+    hi = min((s[1] for s in spans), key=lambda x: x[0].value)
+    if lo[0].value > hi[0].value:           # no overlap: show the narrowest row
+        lo, hi = min(spans, key=lambda s: (s[1][0].value - s[0][0].value, s[0][0].value))
+    distinct = {(a[0].value, b[0].value) for a, b in spans}
+    return (lo[0], hi[0]), [lo, hi], True, spans if len(distinct) > 1 else []
+
+
+def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | None:
+    """``(value, readings used, guaranteed, alternatives)``, or ``None`` when no
+    row helps. ``alternatives`` holds every reading when they differ and no
+    rule makes one of them the limit."""
+    if EC.QUANTITIES[field][1] == "interval":
+        return _choose_span(rows)
     need = _LIMIT_OPS.get(con.op, ()) if con is not None else ()
-    got = _pick(rows, need) if need else {}
-    if need and len(got) == len(need):
-        return got[need[0]][0], got, True
+    limits = [x for b in need if (x := _limit(rows, b)) is not None]
+    if need and len(limits) == len(need):
+        return limits[0][0], limits, True, []
     # no limit wanted (``==``, enum, unconstrained), or the limit is missing:
     # the typical, else whichever bound there is — a limit is then unguaranteed
     order = ("typ", "max", "min") if need else ("typ", "min", "max")
-    got = _pick(rows, order)
-    b = next((b for b in order if b in got), None)
-    return None if b is None else (got[b][0], {b: got[b]}, not need)
+    got = next((g for b in order if (g := _readings(rows, b))), None)
+    if got is None:
+        return None
+    pick = _worst(got, con, field)
+    differ = len({x[0].value for x in got}) > 1
+    return pick[0], [pick], not need, [(x,) for x in got] if differ else []
 
 
-def _quantity(v: float, unit: str) -> Quantity | None:
-    return EC.row_quantity(v, unit)
+def _reading_dict(x: _Reading) -> dict:
+    _, bound, r = x
+    return {"bound": bound, "value": r[bound], "unit": r["unit"],
+            "parameter": r["parameter"], "conditions": r.get("conditions"),
+            "page": r.get("page")}
 
 
-def _source(table: EC.ECTable, how: str, used: dict, guaranteed: bool,
-            replaced: Any) -> dict:
-    rows = []
-    for b, (v, r) in used.items():
-        rows.append({"bound": b, "value": v, "unit": r["unit"], "parameter": r["parameter"],
-                     "conditions": r.get("conditions"), "page": r.get("page")})
+def _source(table: EC.ECTable, how: str, chosen: tuple, replaced: Any) -> dict:
+    _, used, guaranteed, alternatives = chosen
     return {"source": "datasheet", "mpn": table.mpn, "match": how,
             "reviewed": table.reviewed, "origin": table.origin, "file": table.file,
-            "bounds": rows, "guaranteed": guaranteed,
-            "replaced": _display(replaced) if replaced is not None else None}
+            "bounds": [_reading_dict(x) for x in used], "guaranteed": guaranteed,
+            "replaced": _display(replaced) if replaced is not None else None,
+            **({"rows_differ": [[_reading_dict(x) for x in alt] for alt in alternatives]}
+               if alternatives else {})}
 
 
 def _display(v: Any) -> str:
@@ -157,39 +214,52 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     constraints = {c.field: c for c in req.constraints}
     out = dict(fields)
     for quantity in sorted(wanted & set(EC.QUANTITIES)):
-        _, kind, _ = EC.QUANTITIES[quantity]
         for table, how in hits:
-            rows = _rows_for(table, quantity)
-            chosen = _choose(rows, constraints.get(quantity), kind) if rows else None
+            chosen = _choose(_rows_for(table, quantity), constraints.get(quantity),
+                             quantity)
             if chosen is None:
                 continue
-            value, used, guaranteed = chosen
-            unit = next(iter(used.values()))[1]["unit"]
-            if kind == "interval":
-                lo, hi = _quantity(value[0], unit), _quantity(value[1], unit)
-                q: Any = (lo, hi) if lo and hi else None
-            else:
-                q = _quantity(value, unit)
-            if q is None:
-                continue
-            sources[quantity] = _source(table, how, used, guaranteed, fields.get(quantity))
-            out[quantity] = q
+            sources[quantity] = _source(table, how, chosen, fields.get(quantity))
+            out[quantity] = chosen[0]
             break
     return out, sources
 
 
+def _reading_text(r: dict) -> str:
+    return (f"{r['bound']} {r['value']:g} {r['unit']}".strip()
+            + (f" at {r['conditions']}" if r.get("conditions") else "")
+            + (f" p.{r['page']}" if r.get("page") else ""))
+
+
 def _note(src: dict) -> str:
-    b = ", ".join(f"{r['bound']} {r['value']:g} {r['unit']}".strip()
-                  + (f" p.{r['page']}" if r.get("page") else "") for r in src["bounds"])
+    b = ", ".join(_reading_text(r) for r in src["bounds"])
     who = "reviewed" if src["reviewed"] else "unreviewed extraction"
     return f"datasheet {src['mpn']} ({b}; {who})"
+
+
+def _judge_rows(chk: Check, con: Constraint, rows_differ: list[list[dict]]) -> str | None:
+    """Judge each differing row on its own. One verdict: it stands. Several:
+    ``marginal``, and the returned note says which row gives which."""
+    verdicts = []
+    for row in rows_differ:
+        qs = [EC.row_quantity(r["value"], r["unit"]) for r in row]
+        one = _check_constraint(con, {chk.field: qs[0] if len(qs) == 1 else tuple(qs)})
+        verdicts.append((one, ", ".join(_reading_text(r) for r in row)))
+    if len({one.status for one, _ in verdicts}) == 1:
+        # the overlap of spans can miss where every single row passes, or back
+        chk.status, chk.note = verdicts[0][0].status, chk.note or verdicts[0][0].note
+        return None
+    chk.status, chk.note = "marginal", ""
+    return ("the datasheet's rows disagree and the spec does not say which applies: "
+            + "; ".join(f"{text} {one.status}" for one, text in verdicts))
 
 
 def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation,
                            fields: dict, sources: dict) -> CandidateEvaluation:
     """Re-judge each check whose field came from a datasheet: a ``range``
-    check at both bounds, a ``meets`` on an unguaranteed value demoted to
-    ``marginal``, and each such check's note naming its source. Recomputes
+    check at both bounds, rows that disagree row by row, a ``meets`` on an
+    unguaranteed value demoted to ``marginal``, and each such check's note
+    naming its source and conditions. Recomputes
     the candidate's status; returns the same evaluation object."""
     constraints = {c.field: c for c in req.constraints}
     for chk in evaluation.checks:
@@ -200,18 +270,19 @@ def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation
         bounds = {r["bound"]: r for r in src["bounds"]}
         if con.op == "range" and {"min", "max"} <= bounds.keys() \
                 and EC.QUANTITIES[chk.field][1] == "value":
-            ends = [_check_constraint(con, {chk.field: _quantity(r["value"], r["unit"])})
+            ends = [_check_constraint(con, {chk.field: EC.row_quantity(r["value"], r["unit"])})
                     for r in (bounds["min"], bounds["max"])]
             worst = max(ends, key=lambda c: _STATUS_ORDER[c.status])
             chk.status, chk.note = worst.status, worst.note
             chk.actual = f"{ends[0].actual} .. {ends[1].actual}"
-        notes = [chk.note] if chk.note else []
+        disagree = _judge_rows(chk, con, src["rows_differ"]) \
+            if "rows_differ" in src else None
+        notes = [n for n in (chk.note, disagree) if n]
         if not src["guaranteed"] and chk.status == "meets":
             chk.status = "marginal"
             notes.append(f"the datasheet gives only a {'/'.join(bounds)} value here, "
                          f"not a guaranteed {'/'.join(_LIMIT_OPS[con.op])} limit")
         notes.append(_note(src))
         chk.note = "; ".join(notes)
-    worst = max((_STATUS_ORDER[c.status] for c in evaluation.checks), default=0)
-    evaluation.status = {0: "meets", 1: "marginal", 2: "fails"}[worst]
+    evaluation.rejudge()
     return evaluation

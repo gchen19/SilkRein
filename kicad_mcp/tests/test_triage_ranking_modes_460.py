@@ -173,6 +173,10 @@ def test_pareto_front_and_dominated_rows():
     assert [r["pareto_layer"] for r in res["ranked"]] == [1, 1, 1, 2, 1]
     assert _row(res, "OPA-C")["dominated_by"] == ["OPA-B", "OPA-B2"]
     assert _row(res, "OPA-D")["missing"] == ["input_offset_voltage"]
+    # a front of several parts has no single best (#577)
+    assert res["best"] is None
+    assert res["rationale"].startswith(
+        "no single best: none of OPA-A, OPA-B, OPA-B2, OPA-D beats another")
 
 
 def test_pareto_why_names_trade_offs_ties_and_dominance():

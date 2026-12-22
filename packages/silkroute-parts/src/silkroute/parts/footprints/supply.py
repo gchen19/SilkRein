@@ -418,6 +418,8 @@ import re as _re
 _VENDOR_OFFER_FIELDS = (
     "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
+    # what a build of N pieces costs at this vendor (#579)
+    "price_breaks", "minimum_order_quantity",
 )
 
 

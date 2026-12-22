@@ -749,9 +749,9 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 8 modules, 1,883 lines)
+**f. Triage** (`footprints/triage*.py`, 13 modules, 3,394 lines)
 
-A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. The result is meets / marginal / fails; a missing field counts as marginal. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:66-76`).
+A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. The result is meets / marginal / fails; a missing field counts as marginal. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields and the limits with no marginal band. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged; the listing itself is returned unchanged. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:66-76`).
 
 **g. Footprint catalog, registry and `parse_spec`**
 - `authoring/pcb/footprint_catalog.py:FOOTPRINT_CATALOG` is a module-global dict of 119 static entries, each `{pads:[(num,(x,y),(w,h))], attr, namespace, …}`. Its pad layouts come from the module's own `_soic_pads`, `_qfn_pads`, `_sot23_pads`, ….
