@@ -57,6 +57,21 @@ def _ideal_s(f, l_loop, c_plane, z0):
     return s[:, 0, 0], s[:, 1, 0]
 
 
+def test_the_solve_is_asked_to_ring_down(monkeypatch):
+    """#555: stopped at −50 dB the pair still rings, and the reading then moves
+    with the wall-clock instant openEMS checks its energy. −70 dB settles it."""
+    from kicad_mcp.openems import cavity, run
+    asked = {}
+
+    def solve(*_a, **kw):
+        asked.update(kw)
+        return {"ok": False, "error": "stub"}
+    monkeypatch.setattr(run, "simulate_ports", solve)
+    out = cavity.run_spreading_point(BOARD, center_mm=(LX / 2, LY / 2), sep_mm=16.0)
+    assert out["error"] == "stub"
+    assert asked["end_criteria"] <= 1e-7
+
+
 def test_loop_inductance_from_s_recovers_l_and_c():
     """The odd/even split returns the loop L and the plane C it was built from."""
     f = np.linspace(5e7, 5e8, 50)
