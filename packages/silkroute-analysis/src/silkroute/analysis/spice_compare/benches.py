@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass
 
 from . import linear, opamp, switchers
-from .request import Param, Values, check_keys, read_values, refuse
+from .request import Param, Values, read_values, refuse
 
 CONVERTERS = (switchers.BUCK, switchers.BOOST, linear.LDO)
 KINDS = (*CONVERTERS, opamp.OPAMP)
