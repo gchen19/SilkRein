@@ -22,6 +22,7 @@ This file now does three things, in order:
 # like the ngspice / Freerouting backends). Safe to call without the bindings —
 # the heavy imports are deferred into the tool bodies.
 from silkroute.em.openems.server import register as _register_openems
+from silkroute.server.design_record_writers import keeps_openems_records as _keeps_openems_records
 from silkroute.server.instructions import install as _install_instructions
 from silkroute.server.mcp_app import *
 from silkroute.server.mcp_app import (  # underscored, so NOT starred;
@@ -318,7 +319,7 @@ from silkroute.server.tools.traceability import (
     trace_requirements,
 )
 
-_register_openems(mcp)
+_register_openems(mcp, wrap=_keeps_openems_records)
 # #500: every Python sends the same dedented description, the one the docstring
 # ratchet measures (3.12 would otherwise send each docstring's indentation too).
 _dedent_descriptions(mcp)

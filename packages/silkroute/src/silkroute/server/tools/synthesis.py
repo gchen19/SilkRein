@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     _decide_architecture,
     _list_templates,
@@ -176,6 +177,7 @@ def decide_architecture(requirements: dict) -> dict:
 
 
 @mcp.tool()
+@records.keeps_synthesis
 def synthesize_design(
     requirements: dict,
     out_dir: Optional[str] = None,

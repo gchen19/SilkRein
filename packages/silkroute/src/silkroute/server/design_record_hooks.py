@@ -1,8 +1,8 @@
 """How the tools that write a record keep its index entry (#471).
 
-``build_project`` and ``verify`` are wired; ``design/design_record_index_471.md`` lists
-the writers that are not. To wire one, take a ``design_records.snapshot`` before the
-tool writes and call ``design_records.record_run`` with its entries after.
+``build_project`` and ``verify`` are here, the other writers in
+``design_record_writers``; ``design/design_record_index_471.md`` lists the few that are not
+wired.
 
 An index that cannot be written never fails the tool: the work is done and the files are
 there. The result then says ``design_records: {recorded: false, reason}``, and
@@ -24,9 +24,10 @@ KEY = "design_records"
 
 
 def cleared(project: dr.Project) -> dr.Project:
-    """``project``, once every file its index names is inside the workspace root (when
-    one is set). An index is a file anyone can edit."""
+    """``project``, once it and every file its index names are inside the workspace root
+    (when one is set). An index, a trace and an origin record are files anyone can edit."""
     if workspace_root() is not None:
+        confine(project.home)
         for path in dr.referenced_files(project):
             confine(path)
     return project
@@ -64,6 +65,21 @@ def _locks(files: dict) -> dict[str, str]:
     return {k: v for k, v in out.items() if v}
 
 
+def sheet_record(project: dr.Project, path: Path) -> str:
+    """The record a sheet file is: ``schematic``, or ``schematic.<sheet>`` below the root."""
+    if path.resolve() == project.conventional("schematic").resolve():
+        return "schematic"
+    return "schematic." + re.sub(r"[^A-Za-z0-9_-]", "_", path.name.partition(".")[0])
+
+
+def _sheets(project: dr.Project, files: dict) -> dict[str, str]:
+    """``{record: path}`` of every sheet the build left. Always recorded, not only once
+    somebody edited one: the build is what writes a sheet most often, and without its entry
+    an edit by hand would show nowhere until ERC had graded the sheet."""
+    paths = [files.get("sch"), *(sub.get("path") for sub in files.get("sub_sheets") or ())]
+    return {sheet_record(project, Path(p)): p for p in paths if p}
+
+
 def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                    before: dict) -> list[dict]:
     tool, files = "build_project", result["files"]
@@ -72,7 +88,7 @@ def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                     path=project.resolve(kept) if kept else None)]
     out += _fab_profile(project, spec, before, tool)
     written = {"project_rules": files.get("pro"), "custom_rules": files.get("dru"),
-               **_locks(files)}
+               **_locks(files), **_sheets(project, files)}
     out += [dr.entry(project, name, path=path, written_by=tool)
             for name, path in written.items() if path and Path(path).is_file()]
     out.append(dr.entry(

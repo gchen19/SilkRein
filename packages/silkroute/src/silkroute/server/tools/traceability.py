@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import _cli, _confine, _workspace_root, mcp
 
 
@@ -45,6 +46,7 @@ def _settle_reimported_retirements(delta: dict, still_retired: set[str]) -> None
 
 
 @mcp.tool()
+@records.keeps_trace
 def trace_requirements(
     trace_path: str,
     requirements: list[dict] | None = None,
@@ -148,6 +150,7 @@ def trace_requirements(
 
 
 @mcp.tool()
+@records.keeps_trace
 def record_trace_check(
     trace_path: str,
     tool: str,

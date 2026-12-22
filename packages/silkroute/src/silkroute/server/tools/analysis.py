@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     NetGraph,
     annotate,
@@ -489,6 +490,7 @@ def derive_isolation_rules_tool(spec: dict,
 
 
 @mcp.tool()
+@records.keeps_constraints
 def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
                           axis: str = "x",
                           board_size_mm: list | None = None,

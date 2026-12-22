@@ -4,6 +4,7 @@ Importing this module REGISTERS its tools on the shared ``mcp`` instance.
 """
 from __future__ import annotations
 
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import _placer_config, mcp
 
 
@@ -18,6 +19,7 @@ def planned_spec(spec: dict, placement_plan: str) -> dict:
 
 
 @mcp.tool()
+@records.keeps_placement_plan
 def plan_placement(
     spec: dict,
     out_path: str,
@@ -86,6 +88,7 @@ def plan_placement(
 
 
 @mcp.tool()
+@records.keeps_placement_plan
 def check_placement_plan(spec: dict, plan_path: str, write: bool = True) -> dict:
     """Re-check an edited ``<stem>.placement.json`` against its spec (#370).
 

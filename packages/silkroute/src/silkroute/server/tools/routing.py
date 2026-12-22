@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkroute.route.autorouter.routability import krt_pin_status, krt_pin_warning
+from silkroute.server import design_record_writers as records
 from silkroute.server.mcp_app import (
     FreeroutingJarBackend,
     KiCadRoutingToolsBackend,
@@ -141,6 +142,7 @@ def list_unrouted_nets(pcb_path: str, sample_pads_per_net: int = 3) -> dict:
 
 
 @mcp.tool()
+@records.routes()
 def cooperative_route(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -382,6 +384,7 @@ def diagnose_routability(
 
 
 @mcp.tool()
+@records.routes()
 def route_diff_pairs(
     pcb_path: str,
     nets: Optional[list[str]] = None,
@@ -475,6 +478,7 @@ def route_diff_pairs(
 
 
 @mcp.tool()
+@records.routes()
 def route_length_matched(
     pcb_path: str,
     nets: Optional[list[str]] = None,
@@ -564,6 +568,7 @@ def route_length_matched(
 
 
 @mcp.tool()
+@records.routes()
 def route_planes(
     pcb_path: str,
     nets: list[str],
@@ -632,6 +637,7 @@ def route_planes(
 
 
 @mcp.tool()
+@records.routes()
 def repair_planes(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -681,6 +687,7 @@ def repair_planes(
 
 
 @mcp.tool()
+@records.routes()
 def stitch_planes(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -724,6 +731,7 @@ def stitch_planes(
 
 
 @mcp.tool()
+@records.routes("pcb_in", "pcb_out")
 def strip_tracks_and_vias(pcb_in: str, pcb_out: str) -> dict:
     """Rewrite a PCB with every track segment / arc / via removed.
 
@@ -735,6 +743,7 @@ def strip_tracks_and_vias(pcb_in: str, pcb_out: str) -> dict:
 
 
 @mcp.tool()
+@records.routes("pcb_in", "pcb_out")
 def delete_tracks(
     pcb_in: str,
     pcb_out: str | None = None,
@@ -802,6 +811,7 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
 
 
 @mcp.tool()
+@records.routes()
 def autoroute(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -1205,6 +1215,7 @@ def autoroute(
 
 
 @mcp.tool()
+@records.routes()
 def route_with_intent(
     pcb_path: str,
     intent: dict | str,
@@ -1240,6 +1251,7 @@ def route_with_intent(
 
 
 @mcp.tool()
+@records.routes()
 def fanout(
     pcb_path: str,
     out_pcb: str | None = None,
@@ -1294,6 +1306,7 @@ def fanout(
 
 
 @mcp.tool()
+@records.routes()
 def route_through_waypoints(
     pcb_path: str,
     waypoints: list,
