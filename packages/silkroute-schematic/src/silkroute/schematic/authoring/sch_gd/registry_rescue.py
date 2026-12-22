@@ -522,6 +522,43 @@ def _rung_draws_own_body_caption(chosen_res, cand_res, flag, *, diag=None) -> bo
     return True
 
 
+#: #546: the rungs that must improve the sheet that SHIPS, not only the ladder's own
+#: frame. ``connection_aware_orient`` is offered for a SOFT caption-on-caption defect
+#: that the shipped serialization, which re-places captions, usually does not carry.
+_SHIPPED_GAIN_RUNGS = frozenset({"connection_aware_orient"})
+_SHIPPED_GAIN_LENSES = ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex")
+
+
+def _rung_gains_nothing_shipped(spec, chosen_combo, cand_combo, flag, *,
+                                diag=None) -> bool:
+    """True if this rung's sheet, as SHIPPED, is no better than the incumbent's in
+    any shipped lens (#546) — a tie keeps the incumbent, as everywhere in the ladder.
+
+    Measured on ``i2c_pullup_pair``: the ladder's frame prints one caption on another,
+    the shipped sheet does not. The orient rung turned C1 to clear it, for a shipped
+    sheet that scored the same in all three lenses, and the comb search that runs next
+    started from the turned sheet and shipped a value caption against the SDA wire.
+    The rung's five other carriers on the routine corpus each gain in a shipped lens.
+
+    Only the rungs in :data:`_SHIPPED_GAIN_RUNGS`. Under a naming context the two sheets
+    are still built without it: names do not decide whether turning a part pays, and
+    the ladder's answer stays the bare build's (SR-1875). An unmeasurable lens does
+    not decline."""
+    if flag not in _SHIPPED_GAIN_RUNGS:
+        return False
+    from . import ship_guard
+    for name in _SHIPPED_GAIN_LENSES:
+        lens = getattr(ship_guard, name)
+        was, now = lens(spec, chosen_combo), lens(spec, cand_combo)
+        if was is None or now is None or now < was:
+            return False
+    if diag is not None:
+        diag.record(component="legibility_rescue", subject="(sheet)",
+                    decision="declined", rule="no_gain_on_the_shipped_sheet",
+                    rationale=f"{flag}: the shipped sheet scores no better in any lens")
+    return True
+
+
 def _pinned_memo_key(pinned_refs) -> tuple:
     """Hashable, order-free form of a ``{ref: ((x, y), rot)}`` pin set (SR-1920),
     normalised the way ``glue_stages_place`` reads it — so a JSON-lock list
@@ -679,7 +716,8 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
         if _rung_manufactures_lethal(spec, chosen[0], hit[0][0], flag,
                                      diag=log, naming_ctx=naming_ctx):
             continue
-        if _rung_draws_own_body_caption(chosen[1], hit[0][1], flag, diag=log):
+        if (_rung_draws_own_body_caption(chosen[1], hit[0][1], flag, diag=log)
+                or _rung_gains_nothing_shipped(spec, chosen[0], hit[0][0], flag, diag=log)):
             continue
         if log is not None:
             log.record(component="legibility_rescue", subject="(sheet)",
