@@ -423,7 +423,7 @@ without the jitter band; record every round so an agent can see what it already 
 
 ## 10. Order of work
 
-1. **Fix the lost arms** (days). Defects 1, 2, 4, 7 and 10. PRs [#533](https://github.com/gchen19/silkroute-public/pull/533) and
+1. **Fix the lost arms** (days). Defect 1 is done; then 2, 4, 7, 10 and 12. PRs [#533](https://github.com/gchen19/silkroute-public/pull/533) and
    [#560](https://github.com/gchen19/silkroute-public/pull/560) both improve Freerouting, today's default engine, so re-measure once they land.
    *Done when* Trouting runs on renamed layers.
 2. **A ruler with layers** (days). Add 12 to 15 four-layer PCBench boards and the three BGA fixtures to the bench. Fix defect 6 first, or a
@@ -434,8 +434,11 @@ without the jitter band; record every round so an agent can see what it already 
    closed electrical loop. *Done when* a check on an unknown net fails and the #259 board gets enough vias with no new DRC error.
 5. **Escape plan for QFN and BGA** ([#30](https://github.com/gchen19/silkroute-public/issues/30), [#32](https://github.com/gchen19/silkroute-public/issues/32)), and escape room as a placement input. Includes defect 8.
 6. **Tuning runner** ([#144](https://github.com/gchen19/silkroute-public/issues/144)), on the boards of step 2, with the jitter control built in.
-7. **Global plan**, only if steps 3 to 6 leave "full channel" as the main cause of failure.
-8. **Layer-pair vias**, the spike of section 8. Independent of the rest; start when a real 0.5 mm board needs it.
+7. **Run engines side by side** (decision 3), all arms and hybrids, within a core budget. *Done when* `best` on an idle machine
+   returns the same board as the serial run, sooner, and on a busy one falls back to fewer at a time.
+8. **Global plan**, only if steps 3 to 6 leave "full channel" as the main cause of failure.
+9. **Layer-pair vias**, the spike of section 8. In scope (decision 2). Starts after the escape plan of step 5,
+   with the cheap paths first.
 
 GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 
@@ -444,17 +447,20 @@ GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 1. **Should Trouting become the default where it is installed, with KRT finishing what is open?** I recommend yes for boards without a fine-pitch
    ball grid. Against it: it needs a separate install, it writes nothing if it runs out of time, and it lays about four times the vias of today's
    default on 4 layers. Re-measure once #533 and #560 land, because both improve Freerouting.
-2. **Are 0.5 mm BGA and HDI in scope?** Step 8 exists only for them.
-3. **May the MCP run several engines at once on a user's machine?** It is the cheapest speed-up.
+2. **Are 0.5 mm BGA and HDI in scope?** *Decided 2026-12-22: yes, to be considered.* So step 9 is planned work, not
+   conditional. It still starts with the cheap paths of section 8, after the escape plan of step 5.
+3. **May the MCP run several engines at once on a user's machine?** *Decided 2026-12-22: probably yes, hybrids included, when there is compute to
+   spare.* This needs a limit from the cores available: Trouting as shipped fills four cores on its own, and an arm that is starved of
+   time returns a worse board or none (section 2). Hybrids that start from an engine's board must wait for that engine.
 
 ## 11. Defects found on the way
 
-None is fixed here. Two are already known: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
-defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-public/issues/32). I filed nothing.
+Defect 1 is fixed ([#611](https://github.com/gchen19/SilkRoute-public/issues/611)); the rest are not. Two are already known: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
+defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-public/issues/32). The others are not filed.
 
 | # | defect | where | effect |
 |---|---|---|---|
-| 1 | Trouting is given canonical layer names (`In1.Cu`), but it knows the board's own names. A renamed plane layer makes it exit 1 | `autorouter/external.py` `_trouting_prepare` | The arm is lost, and `best` runs without it. 49 of 123 PCBench boards with 4 or more layers rename a copper layer [new] |
+| 1 | Trouting is given canonical layer names (`In1.Cu`), but it knows the board's own names. A renamed plane layer makes it exit 1 | `autorouter/external.py` `_trouting_prepare` | The arm is lost, and `best` runs without it. 49 of 123 PCBench boards with 4 or more layers rename a copper layer; on the 119 that load, the arm was lost on 32, where a renamed layer is a plane [new]. Fixed in [#611](https://github.com/gchen19/SilkRoute-public/issues/611) |
 | 2 | The intent compiler assumes KRT's via cost is 50; it is 75 | `route/intent_krt.py:41` | A neutral objective makes vias a third cheaper. "4x" is really 2.7x [new] |
 | 3 | `objective.bends` is reported as impossible on KRT, which has `--turn-cost` | `route/intent_krt.py:139` | A working dial is refused |
 | 4 | `guide_corridor` draws the guide and never passes `--guide-corridor` | `autorouter/routability_backend.py:474` | An advertised capability does nothing |
@@ -465,6 +471,7 @@ defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-pu
 | 9 | Ampacity and reference-plane checks pass on a net that does not exist | `pdn_ampacity.py`, `pdn_reference_plane.py` | An agent reads a typo as success [new] |
 | 10 | Placer ignores mounting holes, polygon outlines and board side | `placer_legalize.py`, `placer_constraints.py` | Illegal or wasteful placements that score as perfect [new] |
 | 11 | Undeclared MCP arguments are dropped silently | all tools | An agent believes it turned a dial |
+| 12 | The Freerouting path has the same name mismatch as defect 1, but silently: the DSN carries user layer names, so no `use_layer` limit is written | `autorouter/plane_layers.py` `restrict_dsn_plane_layers` | On a board with renamed planes Freerouting may route signals through them, while the result says `restricted: true` [new] |
 
 ## 12. Limits
 
