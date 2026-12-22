@@ -326,7 +326,8 @@ def test_an_open_in_the_emitted_sheet_is_a_net_split_through_the_library_and_the
     assert len(split) == 1 and len(split[0]["groups"]) == 2
     net, groups = split[0]["spec_net"], split[0]["groups"]
     wanted = next(n for n in parse_spec(spec).nets if n.name == net)
-    assert sorted(pin for half in groups for pin in half) == sorted(f"{r}.{p}" for r, p in wanted.nodes)
+    pins = sorted(pin for half in groups for pin in half)
+    assert pins == sorted(f"{r}.{p}" for r, p in wanted.nodes)
     assert exc.code == "net_split" and exc.nets == (net,)
     assert f"spec net {net} is 2 nets" in str(exc)
     assert exc.detail["split"][0]["groups"] == groups
