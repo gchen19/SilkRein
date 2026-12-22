@@ -3113,6 +3113,104 @@ clauses shape the code:
 
 ---
 
+## Generated and adopted parts — what the checks prove (#573–#576)
+
+Method: `design/footprint_symbol_methodology_570.md`.
+
+**Verification**
+- `verification: confirmed` means the lands agree with a KiCad footprint of the part
+  number or the package, that the footprint's own pin-1 or cathode mark is at the right
+  pad, and that a DIP's rows fit its body. It never covers pin names against the datasheet.
+- A tab or exposed pad under another number than KiCad's (onsemi's DPAK tab is 4, KiCad's
+  is 2) is `unconfirmed`, for a person to check. So is a DIP without a body size, a drilled
+  part whose body sits elsewhere against its holes, and lands of an SOIC under the name of
+  a TSSOP.
+- Every warning of the consistency check holds a part at `unconfirmed`, unless KiCad's own
+  footprint has every land in the same place. A footprint a user drew does not settle it.
+- The tab and the middle lead of a DPAK, D2PAK or SOT-223 on two nets is a question, never a
+  refusal. A BSP75N really has the two apart. Packages whose tab is an outer lead, SOT-89-5
+  and tab packages with seven or more leads are not asked about.
+- The names for small and odd packages (SOT-583, SOT-883, DFN1006-3, PowerPAK, TDSON, LFPAK)
+  and 31 NXP outline codes come from a table in `package_reference.py`. The NXP codes were
+  written from memory and not checked against NXP's list.
+- A leaded body that differs from the reference by up to 0.9 mm and 25 % per side is only
+  noted, because vendors draw it with or without mould flash.
+- A footprint without a pin-1 or cathode mark is not checked for one. A few correct KiCad
+  footprints (some PLCC-4 LEDs, eDIP-12B) stay `unconfirmed` because of theirs.
+- There is no package reference for DirectFET, vendor-code package names or TO-220 with
+  four or more leads, nor for a bare part number sold in several packages. Those parts
+  are at best `unconfirmed`.
+- The footprint DRC uses the fab profile `jlcpcb_hdi_6layer` (0.0889 mm clearance). A
+  clean result does not mean that a cheaper fab accepts the footprint.
+
+**Footprints**
+- An exposed pad's paste is windowed at about 65 %. Thermal vias are drawn only when
+  `thermal_via_recommended` is set.
+- A part is turned to KiCad's pose (leads left, tab right), never mirrored, and the build
+  says so. Check the rotation in the placement file, not against the datasheet drawing.
+- Leads that share the slug's land (PowerPAK SO-8, TDSON-8) become one land under the
+  lowest number, with a warning. A plain `SO-8` reading without pin names is refused.
+- A mirrored ball grid or LGA is a warning, not a refusal. Four Bosch LGAs that really run
+  clockwise get it too.
+- A lead lost from the pads, the pin count and the pin table at once shows only against the
+  package name, or as an empty place in a row or opposite another lead. A package with leads
+  that are really cut off (MSOP-12-16, a BM83's pads 51 to 55) gets the same question. A
+  package with one row shows nothing.
+- A lead off its row or its pitch is a warning. In a part with three leads, and in some with
+  four, it is not seen.
+- Rows of lands that do not suit the body, a ball field larger than its package and a pin 1
+  that is not at the end of its row are warnings. Two correct stock footprints
+  (`MPS_QFN-18_2x3mm`, `LGA-28_5.2x3.8mm`) get the last one.
+- Which side of a body runs along the leads is worked out from the lands. The outline is
+  crosswise for about 300 of 2,295 non-square stock footprints, mostly inductors, transformers and
+  modules; the build warns, and the copper is not affected.
+- An SSO-8 whose last lead is cut off is refused.
+- A diode whose reading names neither end gets its mark at pad 1 and a warning.
+- A slotted plated hole becomes a round hole of the larger size, with a review reason.
+- A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
+- `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- LCSC parts are EasyEDA community drawings, often turned against KiCad's. The
+  verification says so when it finds it; check the rotation in the placement file.
+
+**Symbols**
+- Pin types guessed from names alone match KiCad's for about 60 % of the pins of its stock
+  symbols (measured without processors), so ERC is only as good as the directions the
+  extraction gives.
+- An adopted symbol gets a type only where the part's names settle it. SDO, OUT, SW, VBAT
+  and VREF stay `unspecified`; ERC warns about them, and an input fed only by such a pin
+  reports `power_pin_not_driven` although the circuit is right.
+- Two outputs with one name (both `OUT`) in a part drawn as one body count as one node, so a
+  short between them is not reported.
+- Logic whose names carry no gate index, decoders and transceivers are drawn as one body.
+- A pin called VCC or GND that was read as another kind of pin keeps its type, with a warning.
+- Contacts of analog switches and multiplexers are passive, so ERC does not check them.
+- An exposed pad whose net the datasheet reading does not state is passive, so ERC does not
+  check it. Reserved pins are passive too. The warnings name both.
+- An output is open-collector only when declared or in the listed families. Any other
+  comparator counts as push-pull, so a wired-OR of it gives a false `pin_to_pin` error.
+- A second pin of one supply or switch output is passive, as in KiCad's libraries.
+- Op-amp pins carry KiCad's names (`+`, `-`, `V+`, `V-`, unnamed output). Wire them by
+  number, or look the datasheet's name up in `pin_renames`.
+
+**Datasheet input**
+- Finding the pages and the package variant needs a text layer. A scanned datasheet gets its
+  first 5 and last 12 pages and a review reason.
+- KiCad's libraries name the wrong package for a few parts (THVD1450DR, some DAC855x). They are
+  caught only for TI and LTC order codes in the tables of `mpn_match.py`.
+- Two or more exposed pads without printed numbers are numbered in reading order, with a
+  review reason.
+- When a model reply breaks off midway, its output tokens are not known, so the reported
+  cost is too low by that much.
+- A base part number with several packages is not guessed: all drawings are sent, up to
+  a page limit, the result says so, and the part is `unconfirmed`. Give the full order code.
+- Checkpoints written before #576 have no `pages_sent`; their `source_page` counts the
+  pages of the excerpt.
+- The request schema was checked against the documented limits, not against the live API.
+- Entries registered before #576 keep the KiCad library id as their catalog id, so
+  registering such a part again adds a second row.
+
+---
+
 ## Pluggable part-search backends + parametric filtering (epic SR-335)
 
 Part *search* is a registry (`footprints/supply_backends.py`) that

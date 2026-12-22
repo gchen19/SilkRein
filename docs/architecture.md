@@ -703,29 +703,31 @@ Other packages:
 **a. Footprint backend registry** (`footprints/backends.py`, 50 lines; `footprints/registry.py`, 465 lines)
 - `FootprintBackend` is a `runtime_checkable` Protocol with `name`, `available() -> (bool, why)` and `fetch(FootprintQuery, out_dir) -> FootprintArtifact`.
 - Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
-- `DEFAULT_BACKEND_ORDER = ("lcsc", "digikey", "ultralibrarian")` (`registry.py:121`). `kicad_builtin` and `mouser` are registered but are **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:802`).
+- `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:802`).
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
-  - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it searches and ranks by manufacturer, then post-normalises the generated footprint's `attr`.
+  - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
   - `digikey.py` (1,100 lines) handles OAuth client-credentials and the media lookup.
   - `ultralibrarian.py` adopts a local `ul_bundle` offline, or else delegates to DigiKey.
   - `kicad_builtin.py` indexes the installed KiCad symbol libraries. The index is cached on a library mtime stamp. It matches the MPN, including wildcard symbol names, and adopts the symbol's default footprint.
 - `snapeda.py` is retired (SR-251): `ENABLED = False` and it is never registered.
 
-**b. `generate_part` cascade** (`extraction/generate_part_entry.py:generate_part`, 373 lines, split from `generate_part.py` by SR-1788)
+**b. `generate_part` cascade** (`extraction/generate_part_entry.py:generate_part`; method in [`design/footprint_symbol_methodology_570.md`](../design/footprint_symbol_methodology_570.md))
 
 The real order, as the code runs it:
-1. Checkpoint JSON in `<corpus>/extraction_checkpoints/`.
-2. **Tier 1.5: KiCad stock library** (`_try_kicad_builtin`). It finishes only when the stock symbol names a footprint; a symbol-only hit falls through.
-3. Local corpus PDF, then LLM extraction.
-4. Datasheet URL resolve + fetch, then extraction. A BGA can trigger a second pinout pass (`extract_pinout_table`).
-5. **Tier 3.5: Ultra Librarian local bundle** (`ul_bundle` / `ul_dir`).
-6. Tier 4: LCSC/EasyEDA.
-7. Tier 5: DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
+1. An Ultra Librarian bundle the caller passed (`ul_bundle`).
+2. KiCad stock library (`_try_kicad_builtin`). It finishes only when the stock symbol names a footprint; a symbol-only hit falls through.
+3. A folder of downloaded UL bundles (`ul_dir`).
+4. Checkpoint JSON in `<corpus>/extraction_checkpoints/`.
+5. LCSC/EasyEDA, on an exact part number only.
+6. Local corpus PDF, then LLM extraction.
+7. Datasheet URL resolve + fetch, then extraction. Missing or unnamed pins trigger a second pinout pass (`extract_pinout_table`).
+8. DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
 
 Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and those reasons are folded into the final error. Helpers live in `generate_part_{build,sources,checks,format,result,threed}.py`, 2,514 lines in all. A successful build:
 - writes `.kicad_mod` and `.kicad_sym`, with symbol layout chosen by `banking=` / `multi_unit=` (`symbols/banking.py`, `multi_unit.py`);
 - attaches a 3D body (`generate_part_threed.py`);
+- is compared with an independent footprint (`generate_part_checks.verify_part`); a contradicted part is not registered;
 - registers the part with the library server catalog.
 
 **c. Parametric generators**
@@ -792,9 +794,9 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **Two modules are at the size ratchet's edge.** `footprints/generators.py` has 1,490 lines; the threshold is 1,500. Once it crosses, it may gain only 20 lines per PR. The four bespoke single-part footprints at `generators.py:1313-1490` could move to their own module before then.
-2. **`generate_part` is near the 400-line function cap.** It is 373 lines, so a new tier added inline will soon trip the ratchet. A tier table (list of `(name, enabled, fn)`) would remove the repeated `tierN_reason` bookkeeping.
-3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss. Separately, `kicad_builtin` (free, local, verified) is registered but is not in the default order.
+1. **`footprints/generators.py` is at the size ratchet's edge** (1,499 lines; the threshold is 1,500). Its four bespoke single-part footprints could move to their own module.
+2. ~~`generate_part` is near the 400-line function cap.~~ Split in #576: `_Cascade` keeps the bookkeeping.
+3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss.
 4. **Pad generation is duplicated.** `footprint_catalog.py` has its own `_soic_pads` / `_qfn_pads` / `_sot23_pads`, independent of `footprints/generators.py:soic/qfn/sot23`. Two sources of truth for the same land shapes can drift.
 5. **`FOOTPRINT_CATALOG` is process-global and mutable** (`register_footprint` → `FOOTPRINT_CATALOG[key] = entry`, `footprint_registry.py:~286`). *Inference:* in a long-lived MCP server, an 11d entry registered by one project's build stays visible to later builds in the same process.
 6. **Helpers are copy-pasted.** `_safe_stem` exists in `registry.py:399`, `kicad_builtin.py:95`, `ultralibrarian.py:266`, `footprint_resolver.py:64`, `threed/resolve.py:510` and `snapeda.py:228`. The `threed` variant keeps `.`, so the copies are not identical, and the same MPN can produce different stems.
@@ -939,7 +941,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 ### Ranked next fixes (both packages)
 1. Make `_parse_pcb` public in core and repoint the 17 external users (low risk, mechanical).
 2. Pre-emptively split `footprints/generators.py` (its bespoke footprints) and `simulation.py` (its reflection SI) before they cross 1,500 lines.
-3. Reconcile `DEFAULT_BACKEND_ORDER` with the `generate_part` evidence: drop DigiKey/UL from the default order and consider adding `kicad_builtin` first.
+3. Reconcile `DEFAULT_BACKEND_ORDER` with the `generate_part` evidence: drop DigiKey/UL from the default order (`kicad_builtin` is first since #576).
 4. Unify the SOIC/QFN/SOT pad math between `footprint_catalog.py` and `footprints/generators.py`, and dedupe `_safe_stem`.
 5. Scope or reset the global `FOOTPRINT_CATALOG` mutations per build.
 6. Add a scipy-sparse PDN solve and lift the 2,500-node cap.
