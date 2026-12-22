@@ -920,7 +920,8 @@ def apply_templates(
                 _retract_overlapping(app, ctx, local, _emitted, diag=diag,
                                      cause=(m.meta or {}).get("index"), relink=again.relink)
             elif local.placed_parts:
-                reposed = _reposed_by(local, _emitted)
+                reposed = (set(local.placed_parts) if getattr(prim, "takes_over", False)
+                           else _reposed_by(local, _emitted))
                 if reposed:
                     _retract_overlapping(app, ctx, local, _emitted, diag=diag,
                                          relink=again.relink, refs=reposed)
