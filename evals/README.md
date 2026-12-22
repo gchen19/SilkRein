@@ -14,7 +14,11 @@ kicad_mcp/.venv/bin/python evals/run_scenario.py \
     evals/scenarios/ne555_pwm_tht.json --model sonnet
 ```
 
-Requires the `claude` CLI on PATH. Scenarios, each aimed at a capability the
+Requires the `claude` CLI on PATH. **`--model` is required** (#518): the CLI's
+own default changes between releases, so a run without a name (or with
+`default`) is refused with exit 2 before anything is spent. An alias such as
+`sonnet` moves too; name a full ID (`claude-opus-5-5`) for a round that will be
+compared with another. Scenarios, each aimed at a capability the
 others don't reach:
 
 | scenario | what it is for |
@@ -53,7 +57,7 @@ Each run is append-only under
 | `workdir/` | everything the agent emitted (the KiCad project, renders) |
 | `reports/` | kicad-cli ERC/DRC JSON from grading |
 | `scorecard.json` | layered rubric verdicts (below) + the `harness` validity section, with `solver_speed` and the `infra_suspect` flag (#117) |
-| `meta.json` | model, git rev, wall clock, `box_load` (#117), cost, turn count, effective `tool_grant`, pass/fail |
+| `meta.json` | `model` (the name asked for, also in the directory name) and `model_reported` (what the CLI said it ran: `session`, `answered`, `billed`; #518), git rev, wall clock, `box_load` (#117), cost, turn count, effective `tool_grant`, pass/fail |
 
 Exit code: 0 pass, 1 fail, 2 infra error — which includes a **harness fault**
 (a permission wall or an ungranted tool call), because such a run measured the

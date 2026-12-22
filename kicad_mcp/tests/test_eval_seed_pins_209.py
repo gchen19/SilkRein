@@ -240,7 +240,7 @@ def test_a_timed_out_run_is_reaped_and_its_cost_counted(tmp_path, monkeypatch):
     spath.write_text(json.dumps({"id": "hang", "timeout_s": 3, "max_turns": 5,
                                  "prompt": "go", "rubric": {"process": {}}}))
 
-    rs.run(spath, None, tmp_path / "runs", None, None, max_budget_usd=50.0)
+    rs.run(spath, "stub-model", tmp_path / "runs", None, None, max_budget_usd=50.0)
 
     pids = _wait_for(pids_file)
     assert _gone(pids), f"left running: {[p for p in pids if _alive(p)]}"
