@@ -553,7 +553,8 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     ``parameter_conflicts`` (:mod:`.supply_merge`, #581), so a sparse listing
     cannot hide another vendor's failing value. Every distributor's offer is
     kept under ``vendor_offers`` and the contributing distributors under
-    ``sources``. The list is returned best-first per :func:`_cand_sort_key`.
+    ``sources``. A part that every listing of it calls ``filtered_out`` is left
+    out. The list is returned best-first per :func:`_cand_sort_key`.
     """
     groups: dict = {}
     order: list = []
@@ -566,6 +567,8 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
 
     merged_list: list = []
     for key in order:
+        if all(c.get("filtered_out") for c in groups[key]):
+            continue
         group = sorted(groups[key], key=lambda c: _cand_sort_key(c, prefer_order))
         primary = group[0]
         merged = {
@@ -656,8 +659,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
     ``find_parts_all`` re-applies every constraint client-side over the merged
     candidates, a partial push-down is always finished client-side (no silent
     drop); the push-down is a server-side *narrowing*, not the authority. The
-    first call's listings that the filter removed are returned too, for that
-    pass to refuse by name.
+    first call's listings that the filter removed are returned too, marked
+    ``filtered_out``: they count only where another vendor lists the same part.
     """
 
     def __init__(self, underlying: Any):
@@ -707,9 +710,9 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                 # Filtered call failed — keep discovery listings, client pass.
                 f_meta = {}
             else:
-                # What DigiKey filtered out still goes to the merge: a part it
-                # gives a failing value for must not come back as another
-                # vendor's listing without that value (#581).
+                # What DigiKey filtered out still goes to the merge, as evidence
+                # only: a part it gives a failing value for must not come back as
+                # another vendor's listing without that value (#581).
                 kept = {_mpn_key(li.mpn) for li in f_listings}
                 refused = [li for li in listings if _mpn_key(li.mpn) not in kept]
                 listings, meta = f_listings, f_meta
@@ -720,7 +723,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                "parametric_pushdown": {"pushed": pushed, "residual": residual}}
         if meta.get("rate_limited"):
             out["rate_limited"] = True
-        return _cands([*listings, *refused]), out
+        return _cands(listings) + [
+            {**c, "filtered_out": True} for c in _cands(refused)], out
 
 
 class _LCSCSearchBackend:

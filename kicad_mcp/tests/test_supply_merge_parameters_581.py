@@ -225,7 +225,10 @@ def test_digikey_listing_reads_packaging_and_lead_time():
 # -- through the search -------------------------------------------------------
 
 class _DigiKey:
-    """Offers one 0.5 A part, and filters it out when asked for 3 A."""
+    """Offers one 0.5 A part and a board that states no current. Asked for 3 A, it
+    returns only ``good``."""
+
+    good: tuple = ()
 
     def available(self):
         return True, "ok"
@@ -237,7 +240,11 @@ class _DigiKey:
         part = PartListing("BUCK-1", "B-ND", "Acme", "buck", unit_price=1.0,
                            quantity_available=100, product_status="Active",
                            parameters={"Current - Output": "500mA"})
-        return ([] if filter_request else [part]), {"total": 1, "filter_options": options}
+        board = PartListing("EVALBOARD", "E-ND", "Acme", "buck", unit_price=0.1,
+                            quantity_available=100, product_status="Active",
+                            parameters={"Mounting Type": "SMD"})
+        return (list(self.good) if filter_request else [board, part],
+                {"total": 1, "filter_options": options})
 
 
 class _Mouser(_DigiKey):
@@ -255,7 +262,18 @@ def test_a_part_digikey_filtered_out_does_not_return_through_mouser():
     assert res["candidates"] == []
     assert res["filters"]["dropped"] == 1
     found, _ = _DigiKeySearchBackend(_DigiKey()).search(SupplyQuery("buck"))
-    assert [c["mpn"] for c in found] == ["BUCK-1"]
+    assert [c["mpn"] for c in found] == ["EVALBOARD", "BUCK-1"]
+
+
+def test_what_digikey_filtered_out_does_not_return_by_itself():
+    shop = _DigiKey()
+    shop.good = tuple(PartListing(f"GOOD{i}", f"G{i}-ND", "Acme", "buck", unit_price=1.0,
+                                  quantity_available=100, product_status="Active",
+                                  parameters={"Current - Output": "3A"}) for i in range(2))
+    res = find_parts_all("buck", sources=["digikey"], part_class="buck", limit=2,
+                         filters=[NEED_3A], backend_factory=lambda _: shop)
+    assert [c["mpn"] for c in res["candidates"]] == ["GOOD0", "GOOD1"]
+    assert res["count"] == res["sources"]["digikey"]["returned"] == 2
 
 
 # -- alternates ---------------------------------------------------------------
