@@ -243,7 +243,9 @@ def run_cavity_point(
     grew ~10 orders of magnitude by 58k, with or without laminate loss), so
     its gate solves a closed ``"PEC"`` box instead: stable, and lossless but
     for the port, so it needs a longer ``nr_timesteps`` to resolve the
-    (1,1)/(2,0) pair 80 MHz apart.
+    (1,1)/(2,0) pair 80 MHz apart. A 35 x 30 mm crop of that pair gains
+    energy under MUR in the default box too, slowly (18-fold by 180k), and
+    decays in the PEC box (#284).
     """
     from .run import simulate_ports
 
@@ -260,9 +262,9 @@ def run_cavity_point(
         z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
         # SR-3499 refuses a run that ends at its peak energy, but a bare plane pair
         # is a resonator: its modes ring, and the peaks are read off |Z_in(f)|,
-        # not off a decayed response. The engine health (and its "rising"
-        # warning) still rides on the result; a run that really diverged shows
-        # up as peaks that miss the closed form.
+        # not off a decayed response. The engine health still rides on the
+        # result, and the caller must grade it: a run that gains energy can
+        # keep accurate peaks (#284), so the peaks do not show it.
         refuse_never_decayed=False,
     )
     if not result.get("ok"):
