@@ -747,7 +747,7 @@ def emit_part_symbol(
     # Listing a pin that doesn't belong to the emitted unit yields a phantom
     # connection point KiCad can't map back to the symbol body.
     pin_entries = "".join(
-        f'\t\t(pin "{num}" (uuid "{deterministic_uuid(f"pininst/{part.ref}/{num}")}"))\n'
+        f'\t\t(pin "{escape(num)}" (uuid "{deterministic_uuid(f"pininst/{part.ref}/{num}")}"))\n'
         for num in catalog.pin_numbers(lib_id, unit)
     )
 

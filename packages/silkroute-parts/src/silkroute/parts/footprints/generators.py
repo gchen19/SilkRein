@@ -44,6 +44,7 @@ tiers:
    footprints :func:`vqfn_hr10_rpa`, :func:`wqfn_fcrlf33`,
    :func:`qfn18_udcf`, :func:`vqfn_rhl0020a` — those are specific real parts
    with irregular pad maps, not families; they take no meaningful parameters.
+   ``land_patterns_ti.py`` holds more of them, read off TI's drawings (#445).
 """
 from __future__ import annotations
 

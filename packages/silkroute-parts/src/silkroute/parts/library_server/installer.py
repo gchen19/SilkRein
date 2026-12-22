@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
 from silkroute.parts.library_server.catalog import DEFAULT_LIBRARY_NAME
 
 
@@ -97,16 +98,19 @@ def build_install_plan(
     fp_lib = library_dir / f"{library_name}.pretty"
 
     sym_row = (
-        f'(lib (name "{library_name}") (type "KiCad") '
-        f'(uri "{sym_lib}") (options "") (descr "Shared symbol library written by kicad-mcp"))'
+        f'(lib (name "{sexpr.escape(library_name)}") (type "KiCad") '
+        f'(uri "{sexpr.escape(sym_lib)}") (options "") '
+        '(descr "Shared symbol library written by kicad-mcp"))'
     )
     fp_row = (
-        f'(lib (name "{library_name}") (type "KiCad") '
-        f'(uri "{fp_lib}") (options "") (descr "Shared footprint library written by kicad-mcp"))'
+        f'(lib (name "{sexpr.escape(library_name)}") (type "KiCad") '
+        f'(uri "{sexpr.escape(fp_lib)}") (options "") '
+        '(descr "Shared footprint library written by kicad-mcp"))'
     )
     httplib_row = (
         f'(lib (name "kicad_mcp_http") (type "HTTP") '
-        f'(uri "{httplib_path}") (options "") (descr "kicad-mcp HTTP catalog"))'
+        f'(uri "{sexpr.escape(httplib_path)}") (options "") '
+        '(descr "kicad-mcp HTTP catalog"))'
     )
     return InstallPlan(
         httplib_path=httplib_path,

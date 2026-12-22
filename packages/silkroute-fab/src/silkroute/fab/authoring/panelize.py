@@ -68,6 +68,7 @@ from typing import Any
 import sexpdata
 from silkroute.core import sexpr
 from silkroute.core.authoring.board_spec import FabProfile, get_fab_profile
+from silkroute.core.authoring.fab_profile_name import board_copper_layers as _cu_layers
 from silkroute.core.pad_copper import file_pad_box, is_custom_pad
 from silkroute.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkroute.fab.authoring import panel_coupons
@@ -275,6 +276,7 @@ def parse_panel_spec(
     *,
     board_thickness_mm: float | None = None,
     fab_profile: str | None = None,
+    layers: int | None = None,
 ) -> PanelSpec:
     """Validate a ``panel`` dict into a :class:`PanelSpec`.
 
@@ -287,7 +289,7 @@ def parse_panel_spec(
     declaration alone is made here.
 
     ``fab_profile`` is the fallback profile key when the panel dict does not
-    name one (pass the board's, so a panel inherits its board's fab).
+    name one (pass the board's, so a panel inherits its board's fab); ``layers``.
     """
     if not isinstance(raw, dict):
         msg = f"'panel' must be a dict, got {type(raw).__name__}"
@@ -307,7 +309,7 @@ def parse_panel_spec(
         raise ValueError(msg)
 
     profile_key = raw.get("fab_profile", fab_profile)
-    profile = get_fab_profile(str(profile_key) if profile_key else None)
+    profile = get_fab_profile(str(profile_key) if profile_key else None, layers=layers)
     default_gap = 0.0 if method == "v_score" else profile.min_panel_gap_mm
     spec = PanelSpec(
         rows=rows, cols=cols,
@@ -330,7 +332,7 @@ def parse_panel_spec(
         fiducial_copper_mm=_positive(raw, "fiducial_copper_mm", 1.0),
         fiducial_mask_mm=_positive(raw, "fiducial_mask_mm", 2.0),
         tab_keepout_mm=_positive(raw, "tab_keepout_mm", _DEFAULT_TAB_KEEPOUT_MM),
-        fab_profile=str(profile_key) if profile_key else None,
+        fab_profile=profile.key if profile_key else None,
         coupons=panel_coupons.parse_coupon_spec(raw.get("coupons"), sides),
     )
     _check_rails(spec, profile)
@@ -1166,7 +1168,7 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f'\t\t(uuid "{_uuid(seed)}")\n'
             f"\t\t(at {x:.4f} {y:.4f})\n"
             f"\t\t(attr exclude_from_bom allow_missing_courtyard)\n"
-            f'\t\t(property "Reference" "{ref}"\n'
+            f'\t\t(property "Reference" "{sexpr.escape(ref)}"\n'
             f"\t\t\t(at 0 -1.5 0)\n"
             f'\t\t\t(layer "F.SilkS")\n'
             f'\t\t\t(uuid "{_uuid(f"{seed}/ref")}")\n'
@@ -1431,8 +1433,8 @@ def panelize(
         board_thickness_mm = source.thickness_mm
     spec = (panel if isinstance(panel, PanelSpec)
             else parse_panel_spec(panel, board_thickness_mm=board_thickness_mm,
-                                  fab_profile=fab_profile))
-    profile = get_fab_profile(spec.fab_profile or fab_profile)
+                                  fab_profile=fab_profile, layers=_cu_layers(pcb_path)))
+    profile = get_fab_profile(spec.fab_profile or fab_profile, layers=_cu_layers(pcb_path))
     band = rail_src = None
     if spec.coupons is not None:
         spec, band, rail_src = panel_coupons.prepare(source.path, spec)

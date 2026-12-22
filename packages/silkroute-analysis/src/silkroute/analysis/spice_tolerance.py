@@ -49,6 +49,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from silkroute.analysis import simulation
+from silkroute.analysis import spice_error_terms as error_terms_mod
 from silkroute.core.component_values import parse_value
 from silkroute.core.component_values import report_warnings as component_values_warnings
 
@@ -375,18 +376,23 @@ class _Runner:
         self.kw = {"sources": list(sources), "probes": probes, "models": list(models),
                        "directives": list(directives), "backend": backend,
                        "timeout_s": timeout_s}
-        self.nominals: dict[str, float] = {}
+        self.nominals: dict[str, float] = {}      # device ref → nominal value
+        self.variables: dict[str, dict] = {}      # variable → {effects: [...]}
         self.runs = 0
 
-    def run(self, factors: dict | None, label: str) -> tuple[float | None, str | None, dict]:
-        """``(value, error, artifacts)``. ``factors=None`` runs the netlist
-        untouched; otherwise every named ref is rewritten to nominal × factor
-        through the same mutator ``sweep_parameter`` uses."""
+    def device_values(self, devs: dict) -> dict:
+        """``{device: value}`` at a deviation in ``[-1, 1]`` per variable."""
+        return error_terms_mod.device_values(self.nominals, self.variables, devs)
+
+    def run(self, devs: dict | None, label: str) -> tuple[float | None, str | None, dict]:
+        """``(value, error, artifacts)``. ``devs=None`` runs the netlist
+        untouched; otherwise every device a variable touches is rewritten to
+        its value at that deviation (:meth:`device_values`) through the same
+        mutator ``sweep_parameter`` uses."""
         netlist = self.netlist
-        if factors is not None:
-            for ref in sorted(factors):
-                netlist = simulation._rewrite_component_value(
-                    netlist, ref, _fmt(self.nominals[ref] * factors[ref]))
+        if devs is not None:
+            for ref, value in self.device_values(devs).items():
+                netlist = simulation._rewrite_component_value(netlist, ref, _fmt(value))
         run_dir = self.work / label
         run_dir.mkdir(parents=True, exist_ok=True)
         cir = run_dir / "tolerance.cir"
@@ -410,9 +416,42 @@ class _Runner:
         return value, None, arts
 
 
+def _passive_variables(varied: dict) -> dict:
+    """The SR-2587 tolerance of each R / L / C as a variable."""
+    return {r: {"effects": [(r, "scale", v["tolerance_pct"] / 100.0)]}
+            for r, v in varied.items()}
+
+
+def _apply_terms(runner: _Runner, error_terms, temperature_c, t_nominal_c) -> dict:
+    """Inject the #467 error terms into the runner's netlist; returns the
+    result fields that describe them."""
+    applied = error_terms_mod.apply_error_terms(
+        runner.netlist, error_terms, temperature_c=temperature_c,
+        t_nominal_c=t_nominal_c)
+    runner.netlist = applied["netlist"]
+    runner.nominals.update(applied["devices"])
+    runner.variables.update(applied["variables"])
+    if temperature_c is not None:
+        runner.kw["directives"].append(f".temp {float(temperature_c)!r}")
+    return {"error_terms": applied["variables"],
+            "error_terms_held": applied["held"],
+            "injected": applied["injected"],
+            "temperature": {"temperature_c": temperature_c,
+                            "t_nominal_c": float(t_nominal_c),
+                            "delta_t_c": applied["delta_t_c"]}}
+
+
+def _variables(out: dict) -> dict:
+    """Every varied quantity — passive tolerances and error terms — in
+    sorted order: the set Monte Carlo draws and worst case probes."""
+    merged = {**out["tolerances"], **out.get("error_terms", {})}
+    return {k: merged[k] for k in sorted(merged)}
+
+
 def _setup(source, *, analysis, measure, parts, tolerances, components,
            default_tolerance_pct, limits, sources, probes, models, directives,
-           out_dir, backend, timeout_s) -> tuple[_Runner | None, dict]:
+           out_dir, backend, timeout_s, error_terms=None, temperature_c=None,
+           t_nominal_c=error_terms_mod.T_NOMINAL_C) -> tuple[_Runner | None, dict]:
     """Shared front half: resolve tolerances, run nominal, check the value
     parser against the simulator. Returns ``(runner, base_result)``; a
     ``None`` runner means ``base_result`` is the final (failed) answer."""
@@ -425,6 +464,8 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
                              default_tolerance_pct=default_tolerance_pct)
     varied = tol["varied"]
     runner.nominals = {r: v["nominal"] for r, v in varied.items()}
+    runner.variables = _passive_variables(varied)
+    terms = _apply_terms(runner, error_terms, temperature_c, t_nominal_c)
     warnings: list[str] = component_values_warnings(runner.values)
     if tol["defaulted"]:
         warnings.append(
@@ -440,15 +481,18 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
         "defaulted": tol["defaulted"],
         "default_tolerance_pct": tol["defaults_pct"],
         "held": tol["held"],
+        **terms,
         "limits": limits,
-        "values": runner.values,
+        "values": {k: v for k, v in runner.values.items() if k != "excluded_from_sim"},
+        "excluded_from_sim": runner.values.get("excluded_from_sim", []),
         "warnings": warnings,
         "artifacts": {"work_dir": str(runner.work)},
     }
-    if not varied:
+    if not runner.variables:
         base.update(ok=False, errors=[(
             "no component to vary: the netlist has no R/L/C device line with "
-            "a plain numeric value and a non-zero tolerance (see 'held')")])
+            "a plain numeric value and a non-zero tolerance, and no non-zero "
+            "error term (see 'held' / 'error_terms_held')")])
         return None, base
     nominal, err, arts = runner.run(None, "nominal")
     base["artifacts"]["nominal"] = arts
@@ -459,7 +503,8 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
     # Guard: the perturbed runs are centred on OUR reading of each value token.
     # If that disagrees with the simulator's reading, every result is centred
     # on the wrong circuit — say so instead of reporting a tidy distribution.
-    recentred, err, _ = runner.run(dict.fromkeys(varied, 1.0), "nominal_rewritten")
+    recentred, err, _ = runner.run(dict.fromkeys(runner.variables, 0.0),
+                                   "nominal_rewritten")
     if err is not None or not math.isclose(recentred, nominal, rel_tol=1e-6,
                                            abs_tol=1e-12):
         base.update(ok=False, errors=[(
@@ -553,14 +598,18 @@ def _mc_sensitivity(refs: list[str], devs: list[dict], values: list[float],
     syy = math.fsum((y - my) ** 2 for y in values)
     out = []
     for ref in refs:
-        xs = [d[ref] * tolerances[ref]["tolerance_pct"] for d in devs]
+        pct = tolerances[ref].get("tolerance_pct")
+        scale = pct if pct is not None else tolerances[ref]["range"]
+        xs = [d[ref] * scale for d in devs]
         mx = math.fsum(xs) / n
         sxx = math.fsum((x - mx) ** 2 for x in xs)
         sxy = math.fsum((x - mx) * (y - my) for x, y in zip(xs, values, strict=True))
         r = sxy / math.sqrt(sxx * syy) if sxx > 0 and syy > 0 else 0.0
+        slope = sxy / sxx if sxx > 0 else 0.0
         out.append({"ref": ref, "correlation": r, "r_squared": r * r,
-                    "slope_per_pct": sxy / sxx if sxx > 0 else 0.0,
-                    "tolerance_pct": tolerances[ref]["tolerance_pct"]})
+                    # per % of the part, or per unit (V / A) of an offset term
+                    ("slope_per_pct" if pct is not None else "slope_per_unit"): slope,
+                    "tolerance_pct": pct})
     out.sort(key=lambda e: (-abs(e["correlation"]), e["ref"]))
     return out
 
@@ -570,7 +619,7 @@ def _mc_report(out: dict, values: list[float], devs: list[dict],
                return_samples: bool) -> dict:
     """Fill a Monte Carlo result from the completed runs: failures first (they
     decide ``ok``), then statistics, pass rate and the sensitivity ranking."""
-    varied = out["tolerances"]
+    varied = _variables(out)
     out["failed_runs"] = len(failures)
     out["failures"] = failures[:10]
     if failures:
@@ -631,6 +680,9 @@ def monte_carlo(
     out_dir: Path | str | None = None,
     backend: simulation.SpiceBackend | None = None,
     timeout_s: int = 60,
+    error_terms: Any = None,
+    temperature_c: float | None = None,
+    t_nominal_c: float = error_terms_mod.T_NOMINAL_C,
 ) -> dict:
     """Monte Carlo over component tolerances. See the module docstring for
     where tolerances come from; the MCP wrapper documents the result shape.
@@ -638,7 +690,11 @@ def monte_carlo(
     ``distribution`` is ``"uniform"`` (flat across ±tol — the conservative
     reading of a tolerance band) or ``"gaussian"`` (tol = 3σ, truncated at
     ±tol). Both keep every draw inside the band, so on a monotonic circuit no
-    sample can leave the :func:`worst_case` bounds."""
+    sample can leave the :func:`worst_case` bounds.
+
+    ``error_terms`` (#467) adds op-amp offset / bias and reference / tempco
+    variables (:mod:`spice_error_terms`); ``temperature_c`` sizes the drift
+    terms by ``|T - t_nominal_c|`` and runs ngspice at ``.temp T``."""
     for name, val in (("runs", runs), ("seed", seed)):
         if isinstance(val, bool) or not isinstance(val, int):
             _refuse(f"{name} must be an integer; got {val!r}", TypeError)
@@ -654,7 +710,9 @@ def monte_carlo(
         tolerances=tolerances, components=components,
         default_tolerance_pct=default_tolerance_pct, limits=limits,
         sources=sources, probes=probes, models=models, directives=directives,
-        out_dir=out_dir, backend=backend, timeout_s=timeout_s)
+        out_dir=out_dir, backend=backend, timeout_s=timeout_s,
+        error_terms=error_terms, temperature_c=temperature_c,
+        t_nominal_c=t_nominal_c)
     out.update(method="monte_carlo", seed=seed, runs_requested=runs,
                distribution={
                    "kind": distribution,
@@ -664,8 +722,7 @@ def monte_carlo(
                             "tolerance = 3 sigma, truncated at ±tolerance")})
     if runner is None:
         return out
-    varied = out["tolerances"]
-    refs = list(varied)                       # sorted by resolve_tolerances
+    refs = list(_variables(out))              # sorted
     rng = random.Random(seed)                 # private: never the global RNG
     devs: list[dict] = []
     values: list[float] = []
@@ -674,13 +731,10 @@ def monte_carlo(
         # Draw for EVERY component before running, so a failed run cannot
         # shift the stream the later runs see.
         dev = {ref: _draw(rng, distribution) for ref in refs}
-        factors = {ref: 1.0 + dev[ref] * varied[ref]["tolerance_pct"] / 100.0
-                   for ref in refs}
-        value, err, _ = runner.run(factors, "mc_run")
+        value, err, _ = runner.run(dev, "mc_run")
         if err is not None:
             failures.append({"run": i, "error": err,
-                             "values": {r: varied[r]["nominal"] * factors[r]
-                                        for r in refs}})
+                             "values": runner.device_values(dev)})
             continue
         devs.append(dev)
         values.append(value)
@@ -693,17 +747,12 @@ def monte_carlo(
 
 # --- worst case ----------------------------------------------------------------
 
-def _corner_values(varied: dict, signs: dict) -> dict:
-    return {r: varied[r]["nominal"] * (1 + signs[r] * varied[r]["tolerance_pct"] / 100.0)
-            for r in varied}
-
-
 def _probe_each_component(out: dict, evaluate: Callable) -> dict[str, int]:
     """One-at-a-time runs at both ends of every band. Fills
     ``out["sensitivity"]`` / ``out["non_monotonic"]`` and returns each
     component's direction: +1 when raising it raises the measurement, -1 when
     it lowers it, 0 when it does nothing (or a probe failed)."""
-    varied, nominal = out["tolerances"], out["nominal"]
+    varied, nominal = _variables(out), out["nominal"]
     refs = list(varied)
     sens: list[dict] = []
     direction: dict[str, int] = {}
@@ -716,15 +765,18 @@ def _probe_each_component(out: dict, evaluate: Callable) -> dict[str, int]:
         d_hi, d_lo = hi - nominal, lo - nominal
         swing = (hi - lo) / 2.0
         direction[ref] = (swing > 0) - (swing < 0)
-        tol = varied[ref]["tolerance_pct"]
+        tol = varied[ref].get("tolerance_pct")
         sens.append({
             "ref": ref, "tolerance_pct": tol,
             "at_plus_tol": hi, "at_minus_tol": lo,
             "delta_plus": d_hi, "delta_minus": d_lo,
             "half_swing": abs(swing), "direction": direction[ref],
             # normalised: % change of the measurement per % change of the part
-            "pct_per_pct": (None if nominal == 0 else
+            "pct_per_pct": (None if nominal == 0 or not tol else
                             swing / abs(nominal) * 100.0 / tol),
+            **({} if tol is not None else
+               {"per_unit": swing / varied[ref]["range"],
+                "unit": varied[ref]["unit"]}),
             # both probes on the same side of nominal ⇒ an extremum sits
             # inside this component's band
             "monotonic": not (d_hi * d_lo > 0),
@@ -738,16 +790,18 @@ def _probe_each_component(out: dict, evaluate: Callable) -> dict[str, int]:
     return direction
 
 
-def _wc_report(out: dict, points: list[tuple[float, dict]], *, signed: bool) -> dict:
+def _wc_report(out: dict, points: list[tuple[float, dict]], *, signed: bool,
+               values_at: Callable[[dict], dict]) -> dict:
     """Bounds, warnings and the verdict from every point that was simulated.
     With ``signed`` the last two points are the signed corners (max, min)."""
-    varied, nominal = out["tolerances"], out["nominal"]
+    nominal = out["nominal"]
     v_max, s_max = max(points, key=lambda p: p[0])
     v_min, s_min = min(points, key=lambda p: p[0])
     out["max"] = {"value": v_max, "pct_of_nominal": _pct_of_nominal(v_max, nominal),
-                  "corner": s_max, "values": _corner_values(varied, s_max)}
+                  "corner": s_max, "values": values_at(s_max)}
     out["min"] = {"value": v_min, "pct_of_nominal": _pct_of_nominal(v_min, nominal),
-                  "corner": s_min, "values": _corner_values(varied, s_min)}
+                  "corner": s_min, "values": values_at(s_min)}
+    out["budget"] = error_terms_mod.budget(out["sensitivity"])
     out["max_deviation_pct"] = (None if nominal == 0 else
                                 max(v_max - nominal, nominal - v_min)
                                 / abs(nominal) * 100.0)
@@ -796,6 +850,9 @@ def worst_case(
     out_dir: Path | str | None = None,
     backend: simulation.SpiceBackend | None = None,
     timeout_s: int = 60,
+    error_terms: Any = None,
+    temperature_c: float | None = None,
+    t_nominal_c: float = error_terms_mod.T_NOMINAL_C,
 ) -> dict:
     """Extreme-value (corner) analysis over component tolerances.
 
@@ -804,7 +861,9 @@ def worst_case(
     :data:`MAX_EXHAUSTIVE_COMPONENTS` components. Both report the bounds as the
     extreme over EVERY point they simulated, so a one-at-a-time probe that
     beats the signed corner widens the bound (and is flagged) rather than
-    being discarded."""
+    being discarded. ``error_terms`` / ``temperature_c`` as in
+    :func:`monte_carlo`; the result's ``budget`` breaks the output error down
+    by contributor (root-sum-square and linear sum of the probe swings)."""
     if method not in ("signed", "exhaustive"):
         _refuse(f"method must be 'signed' or 'exhaustive'; got {method!r}")
     runner, out = _setup(
@@ -812,13 +871,14 @@ def worst_case(
         tolerances=tolerances, components=components,
         default_tolerance_pct=default_tolerance_pct, limits=limits,
         sources=sources, probes=probes, models=models, directives=directives,
-        out_dir=out_dir, backend=backend, timeout_s=timeout_s)
+        out_dir=out_dir, backend=backend, timeout_s=timeout_s,
+        error_terms=error_terms, temperature_c=temperature_c,
+        t_nominal_c=t_nominal_c)
     out["method"] = ("sensitivity_signed_corners" if method == "signed"
                      else "exhaustive_corners")
     if runner is None:
         return out
-    varied = out["tolerances"]
-    refs = list(varied)
+    refs = list(_variables(out))
     n = len(refs)
     if method == "exhaustive" and n > MAX_EXHAUSTIVE_COMPONENTS:
         out.update(ok=False, errors=[(
@@ -831,8 +891,7 @@ def worst_case(
     points: list[tuple[float, dict]] = [(out["nominal"], dict.fromkeys(refs, 0))]
 
     def evaluate(signs: dict, label: str) -> float | None:
-        factors = {r: 1 + signs[r] * varied[r]["tolerance_pct"] / 100.0 for r in refs}
-        value, err, arts = runner.run(factors, label)
+        value, err, arts = runner.run(signs, label)
         if err is not None:
             errors.append(f"{label}: {err}")
             return None
@@ -856,7 +915,8 @@ def worst_case(
     if errors:
         out.update(ok=False, errors=errors[:10])
         return out
-    return _wc_report(out, points, signed=method == "signed")
+    return _wc_report(out, points, signed=method == "signed",
+                      values_at=runner.device_values)
 
 
 __all__ = [

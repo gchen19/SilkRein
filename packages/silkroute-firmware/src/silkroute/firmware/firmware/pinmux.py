@@ -42,6 +42,7 @@ from silkroute.firmware.firmware.pin_map import (
     root_schematic,
 )
 from silkroute.firmware.firmware.rp2040_functions import builtin_table
+from silkroute.firmware.firmware.shared_pads import bare, shared_note
 from silkroute.firmware.firmware.zephyr import (
     _OPPOSITE,
     _peer_uart_signal,
@@ -98,9 +99,10 @@ def _parse_function(fn: str) -> list[dict]:
     true with the MCU as SPI controller, so the reading carries
     ``controller_mode`` — and a chip select (``SPIn_CSn``, ``SPIn_NSS``) is
     signal ``cs``, which no net requirement asks for (a CS net is a GPIO).
-    A net called ``SPI_TX`` stays unread: whose TX it is, is not in the name."""
+    A net called ``SPI_TX`` stays unread: whose TX it is, is not in the name.
+    A shared pin's pad qualifier (``I2C2_SCL (PA11)``, #505) is not read."""
     out = []
-    for part in re.sub(r"_RTS_DE(?:_CK)?\b", "_RTS", fn).split("/"):
+    for part in re.sub(r"_RTS_DE(?:_CK)?\b", "_RTS", bare(fn)).split("/"):
         sig = net_signal(part)
         if not sig or not sig.get("kind"):
             continue
@@ -135,7 +137,7 @@ def _literal(net: str, vocabulary: list[str]) -> list[str]:
     best: list[str] = []
     size = 0
     for fn in vocabulary:
-        ft = [t for t in re.split(r"[^A-Z0-9]+", fn.upper()) if t]
+        ft = [t for t in re.split(r"[^A-Z0-9]+", bare(fn).upper()) if t]
         if not ft or (len(ft) == 1 and not any(c.isdigit() for c in ft[0])):
             continue
         if any(toks[i:i + len(ft)] == ft for i in range(len(toks) - len(ft) + 1)):
@@ -331,7 +333,7 @@ def _spi_role_caveat(out: dict, req: dict, funcs: list[str]) -> dict:
 
 
 def _check_literal(base: dict, req: dict, funcs: list[str]) -> dict:
-    hit = [n for n in req["names"] if n in funcs]
+    hit = [f for n in req["names"] for f in funcs if bare(f) == bare(n)]
     if hit:
         return {**base, "status": "ok", "required": hit[0], "resolved": hit[0],
                 "basis": req["basis"]}
@@ -344,7 +346,7 @@ def _check_literal(base: dict, req: dict, funcs: list[str]) -> dict:
 
 def _check_analog(base: dict, req: dict, funcs: list[str],
                   vocabulary: list[str]) -> dict:
-    analog = [f for f in funcs if any(_ANALOG_FN.fullmatch(p) for p in f.split("/"))]
+    analog = [f for f in funcs if any(_ANALOG_FN.fullmatch(p) for p in bare(f).split("/"))]
     out = {**base, "required": "analog input", "basis": req["basis"]}
     channel = req.get("channel")
     if channel and any(_AIN_TOKEN.fullmatch(f) for f in vocabulary):
@@ -356,7 +358,7 @@ def _check_analog(base: dict, req: dict, funcs: list[str],
                            f"{', '.join(funcs) or 'no listed function'}")}
     if analog:
         return {**out, "status": "ok", "candidates": analog}
-    if not any(_ANALOG_FN.fullmatch(p) for f in vocabulary for p in f.split("/")):
+    if not any(_ANALOG_FN.fullmatch(p) for f in vocabulary for p in bare(f).split("/")):
         return {**out, "status": "undetermined", "reason": (
             "the table lists no analog input on any pin, so it cannot say this "
             "pin lacks one")}
@@ -431,7 +433,7 @@ def _conflicts(rows: list[dict]) -> None:
     for r in rows:
         req = r.get("_req")
         if r["status"] == "ok" and r.get("resolved"):
-            claims.setdefault(("resolved", r["resolved"]), []).append(r)
+            claims.setdefault(("resolved", bare(r["resolved"])), []).append(r)
         elif (r["status"] in ("ok", "undetermined") and req
               and req["instance"] is not None and "direction_unknown" in req):
             claims.setdefault(("as named", _spell(req)), []).append(r)
@@ -547,6 +549,10 @@ def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
     _bus_groups(rows)
     _conflicts(rows)
     demote_unconfirmed(rows, table)
+    for r in rows:
+        note = shared_note(family, r["name"], r.get("resolved"))
+        if note:
+            r["note"] = f"{r['note']}; {note}" if r.get("note") else note
     advisories = _nordic_extras(rows, mcu, parts) if table.any_pin else []
     summary = {"checked_pins": len(rows)}
     for r in rows:

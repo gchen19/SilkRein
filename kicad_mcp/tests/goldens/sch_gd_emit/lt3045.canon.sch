@@ -1201,7 +1201,7 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R5"
-			(at 155.1460 107.9500 0)
+			(at 151.1300 116.0300 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100k"

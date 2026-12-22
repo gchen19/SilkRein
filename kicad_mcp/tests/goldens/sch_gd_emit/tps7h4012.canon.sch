@@ -2148,8 +2148,8 @@
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "22uF"
-			(at 149.8120 54.6100 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 139.7480 49.5300 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_1206"
 			(at 144.7800 49.5300 0)
@@ -2375,12 +2375,12 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C8"
-			(at 154.8920 171.4500 0)
+			(at 149.8600 180.2920 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10nF"
 			(at 149.8600 175.2120 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
 			(at 149.8600 171.4500 0)
@@ -2540,8 +2540,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R3"
-			(at 153.6700 160.7840 90)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 148.1300 165.1000 90)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "20k"
 			(at 156.2100 169.1160 90)
@@ -3148,7 +3148,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 157.4800 116.8400 0)
+		(at 154.9400 116.8400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3157,11 +3157,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_14_GND"
-			(at 160.4800 116.8400 0)
+			(at 157.9400 116.8400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 157.4800 120.3960 0)
+			(at 154.9400 120.3960 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3360,6 +3360,16 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 154.9400 111.7600) (xy 154.9400 116.8400))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 154.9400 111.7600) (xy 160.0200 111.7600))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 157.4800 58.4200) (xy 160.0200 58.4200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -3381,16 +3391,6 @@
 	)
 	(wire
 		(pts (xy 157.4800 99.0600) (xy 160.0200 99.0600))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 157.4800 111.7600) (xy 157.4800 116.8400))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 157.4800 111.7600) (xy 160.0200 111.7600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3491,7 +3491,7 @@
 	)
 	(label "SW"
 		(at 160.0200 119.3800 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "SW"

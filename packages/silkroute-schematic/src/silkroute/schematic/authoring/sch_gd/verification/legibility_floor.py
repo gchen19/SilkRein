@@ -172,6 +172,13 @@ KIND_TIER: dict[str, str] = {
     # lenses — so the ladder cannot start trading real geometry to clear a graze
     # the reader cannot see.
     "wire_crosses_annotation_band": "soft",
+    # #443 — a foreign body / caption / net name in an IC's pin-name strip. SOFT,
+    # the tier the scorer gives it (``sch.pin_label_strip.TIER``). Declared and
+    # INERT, the SR-1870 discipline: in neither ``LEGIBILITY_KINDS`` (29 of the 101
+    # routine goldens carried it when it was priced, so enrolment would bless the
+    # population rather than ratchet it) nor ``RESCUE_KINDS`` (the rescue's
+    # ``diagnose(..., ink_overlaps=False)`` frame does not price it, by design).
+    "pin_label_strip_intrusion": "soft",
 }
 
 # SR-325 — the kinds the LEGIBILITY-RESCUE ladder measures: the floor set PLUS the two

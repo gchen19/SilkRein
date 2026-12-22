@@ -11,6 +11,7 @@ from itertools import pairwise as _pairwise
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import sexpr
 from silkroute.core.authoring.pcb.spec_model import untitled_layout_groups
 
 from ..sch.constants import KICAD_SCH_FORMAT_VERSION
@@ -229,7 +230,7 @@ class _SerializePass:
                  emit_sheet_instances_block, skip_pwr_flag_for, net_intent,
                  omit_invented_titles=False, collapse_point_wires=False,
                  turn_stacked_flags=False, turn_flags_off_own_pin=False,
-                 subsystem_titles=None):
+                 subsystem_titles=None, strip_caption_repair=False):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -242,6 +243,7 @@ class _SerializePass:
         self.collapse_point_wires = collapse_point_wires
         self.turn_stacked_flags = turn_stacked_flags
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
+        self.strip_caption_repair = strip_caption_repair      # #443
         self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
         self.hide_placeholder_pin_numbers = hide_placeholder_pin_numbers
         self._run_pierce_pass, self.pierce_clear = _run_pierce_pass, pierce_clear
@@ -436,7 +438,7 @@ class _SerializePass:
             '\t(generator "kicad_mcp_sch_gd")',
             '\t(generator_version "0.1")',
             f'\t(uuid "{sheet_uuid}")',
-            f'\t(paper "{paper}")',
+            f'\t(paper "{sexpr.escape(paper)}")',
         ]
         # SR-685: (title_block …) sits between (paper …) and (lib_symbols …), exactly
         # where the legacy writer puts it. Page furniture — no coupling to placement,
@@ -533,6 +535,15 @@ class _SerializePass:
                     parts, catalog, geometry, ann_overrides,
                     driven_power_nets=driven_power_nets,
                     subsys_boxes=subsys_boxes, title_bboxes=title_bboxes)
+            if self.strip_caption_repair:
+                # #443: a caption in an IC's pin-name strip, moved to another side
+                # of its own part. Ship-frame only (``golden.SHIP_RUNGS``).
+                from .strip_caption_repair import repair_strip_captions
+                with _suppress(Exception):  # never block emission on the repair pass
+                    repair_strip_captions(
+                        parts, catalog, geometry, ann_overrides,
+                        driven_power_nets=driven_power_nets,
+                        subsys_boxes=subsys_boxes, title_bboxes=title_bboxes)
 
         # SR-685: spec-supplied free-text annotations (R3/R15/R18 in the legacy writer).
         # Emitted HERE — after the joint/pierce relocation passes above — so the
@@ -852,6 +863,7 @@ def serialize(
     collapse_point_wires: bool = False,
     turn_stacked_flags: bool = False,
     turn_flags_off_own_pin: bool = False,
+    strip_caption_repair: bool = False,
     frame_out: dict | None = None,
     subsystem_titles: dict | None = None,
 ) -> str:
@@ -1019,6 +1031,12 @@ def serialize(
     are still moving, and with the turn visible there the op-amp decaps were
     re-placed (measured: 8 goldens re-laid-out, opamp_buffer's Cvp rotated).
 
+    ``strip_caption_repair`` (default OFF, #443): a part's Reference / Value the ship
+    frame draws in an IC's pin-name strip is moved to another side of its part
+    (``strip_caption_repair.repair_strip_captions``, score-gated). Ship-frame-only,
+    like ``turn_flags_off_own_pin``: it runs only with ``horizontal_fields``, and no
+    candidate or selection frame asks for it.
+
     ``frame_out`` (SR-3453): when a dict is passed, ``frame_out["translation"]``
     is set to the ``(dx, dy)`` the page centring applied (``(0.0, 0.0)`` when it
     did not move the sheet). A scorer that reads this sheet and also holds
@@ -1041,7 +1059,8 @@ def serialize(
                         collapse_point_wires=collapse_point_wires,
                         turn_stacked_flags=turn_stacked_flags,
                         turn_flags_off_own_pin=turn_flags_off_own_pin,
-                        subsystem_titles=subsystem_titles)
+                        subsystem_titles=subsystem_titles,
+                        strip_caption_repair=strip_caption_repair)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation

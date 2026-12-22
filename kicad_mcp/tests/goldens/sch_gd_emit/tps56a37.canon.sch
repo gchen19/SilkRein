@@ -1354,7 +1354,7 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R4"
-			(at 134.6200 109.9840 90)
+			(at 134.6200 123.3960 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100k"

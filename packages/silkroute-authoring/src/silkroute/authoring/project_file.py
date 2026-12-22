@@ -23,7 +23,6 @@ and reports exactly what it wrote. An existing project is never overwritten.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from silkroute.core.drc import (
@@ -34,28 +33,19 @@ from silkroute.core.drc import (
     stage_design_rules,
 )
 
-_COPPER_LAYER_RE = re.compile(r'\(\s*\d+\s+"((?:F|B|In\d+)\.Cu)"')
-
-
-def _copper_layer_count(pcb: Path) -> int | None:
-    try:
-        head = pcb.read_text(errors="replace")[:20000]
-    except OSError:
-        return None
-    n = len(set(_COPPER_LAYER_RE.findall(head)))
-    return n or None
-
 
 def _generated_pro(pcb: Path, fab_profile: str | None) -> dict:
     """The ``build_pro`` arguments for ``pcb`` on ``fab_profile``."""
     from silkroute.core.authoring.board_spec_fabs import get_fab_profile
     from silkroute.core.authoring.board_spec_rules import board_design_rules, hdi_design_rules
+    from silkroute.core.authoring.fab_profile_name import board_copper_layers
     from silkroute.layout.authoring.net_settings import _board_net_settings
     from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
-    profile = get_fab_profile(fab_profile)          # ValueError on an unknown key
+    layers = board_copper_layers(pcb)
+    # ValueError on an unknown key; a fab's name resolves for these layers (#499)
+    profile = get_fab_profile(fab_profile, layers=layers)
     board: dict = {"fab_profile": profile.key}
-    layers = _copper_layer_count(pcb)
     if layers and layers in profile.supported_layers:
         board["layers"] = layers
     circuit = parse_spec({"parts": [], "nets": [], "board": board})

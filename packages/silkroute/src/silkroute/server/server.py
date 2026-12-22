@@ -92,6 +92,7 @@ from silkroute.server.mcp_app import (  # underscored, so NOT starred;
     _workspace_root,
     mcp,  # tests and callers reach for these off `server`
 )
+from silkroute.server.tool_descriptions import dedent_registered as _dedent_descriptions
 from silkroute.server.tools.analysis import (
     analyze_enable_tree,
     analyze_power_tree,
@@ -124,6 +125,7 @@ from silkroute.server.tools.board_sync import sync_board_to_schematic
 from silkroute.server.tools.connector_protection import check_connector_protection
 from silkroute.server.tools.core import (
     describe_schematic,
+    design_review,
     export,
     kicad_version,
     verify,
@@ -187,6 +189,7 @@ from silkroute.server.tools.parts import (
     describe_part,
     download_jlc_parts_snapshot,
     fetch_datasheet,
+    find_alternates,
     find_antennas,
     find_parts,
     find_parts_all,
@@ -310,6 +313,9 @@ from silkroute.server.tools.traceability import (
 )
 
 _register_openems(mcp)
+# #500: every Python sends the same dedented description, the one the docstring
+# ratchet measures (3.12 would otherwise send each docstring's indentation too).
+_dedent_descriptions(mcp)
 # #402: the text a client gets at ``initialize``; last, so it names only tools that
 # are registered under this process's tool profile.
 _install_instructions(mcp)

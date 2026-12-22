@@ -198,7 +198,8 @@ def test_a_board_kicad_cannot_load_is_a_failed_build(tmp_path, monkeypatch):
 def test_the_load_check_leaves_the_bundle_as_it_was(tmp_path):
     result = _build(tmp_path)
     out = Path(result["out_dir"])
-    assert sorted(p.name for p in out.iterdir()) == ["c.kicad_pcb", "c.kicad_pro"]
+    assert sorted(p.name for p in out.iterdir()) == [
+        "c.kicad_mcp.board.json", "c.kicad_pcb", "c.kicad_pro"]  # #251
     before = {p.name: p.read_bytes() for p in out.iterdir()}
     board_load_check._SEEN.clear()
     assert board_load_check.check_board_loads(out / "c.kicad_pcb")["ok"] is True

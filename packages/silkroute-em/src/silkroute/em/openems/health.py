@@ -54,7 +54,7 @@ from .workdir import EnergyNeverDecayed, preserve_cwd
 __all__ = ["ENERGY_SAMPLE_SLACK_DB", "EnergyNeverDecayed", "budget_timesteps",
            "conductor_fallback", "ended_at_peak", "engine_call",
            "measure_excitation_timesteps", "never_decayed_refusal",
-           "parse_engine_log", "run_engine_logged"]
+           "parse_engine_log", "parse_excitation_probe", "run_engine_logged"]
 
 #: Slack on a printed energy figure, in dB, for the interval between two
 #: progress samples. It is the allowance ``reached_end_criteria`` has always
@@ -75,6 +75,12 @@ _ENERGY_RE = re.compile(
 # that burned the first SR-288 run: dt collapsed, the excitation alone ate
 # 54k of 60k timesteps, and the S-params were source tail, not physics.
 _EXCITE_RE = re.compile(r"Excitation signal length is:\s*(\d+)\s*timesteps")
+# The engine's warning (cerr, excitation.cpp — "pusle" is its spelling) when
+# the pulse is longer than the run's nr_timesteps and is cut to it; the
+# "signal length" line above then states the CUT length (#430).
+_EXCITE_CUT_RE = re.compile(
+    r"Requested excitation pu(?:ls|sl)e would be\s*(\d+)\s*timesteps or\s*"
+    r"([0-9.eE+-]+)\s*s long")
 
 # How far the run ACTUALLY integrated. The progress lines above are printed on
 # a wall-clock cadence (~4 s), so on a short run the last one lands wherever
@@ -559,24 +565,45 @@ def measure_excitation_timesteps(fdtd, sim_path: str | Path) -> dict:
     without timestepping (~1 min on a 4 M-cell model); this runs it and
     reads the number.
 
-    Returns ``{excite_timesteps, excite_seconds, log_path}`` —
+    Returns ``{excite_timesteps, excite_seconds, clipped_to, log_path}`` —
     ``excite_timesteps`` is ``None`` when the engine did not print it (the
-    caller keeps its requested budget and says so).
+    caller keeps its requested budget and says so). ``clipped_to`` is the
+    length the probe's engine cut the pulse to (its ``nr_timesteps``), or
+    ``None`` when it did not cut it — see :func:`parse_excitation_probe`.
     """
     sim_path = Path(sim_path)
     sim_path.mkdir(parents=True, exist_ok=True)
     log_path = sim_path / "setup_probe.log"
     with _redirect_fds_to(log_path):
         engine_call(fdtd, sim_path, log_path=log_path, setup_only=True)
-    text = log_path.read_text(errors="replace")
+    return {**parse_excitation_probe(log_path.read_text(errors="replace")),
+            "log_path": str(log_path)}
+
+
+def parse_excitation_probe(text: str) -> dict:
+    """The excitation length a setup log states (pure). Returns
+    ``{excite_timesteps, excite_seconds, clipped_to}``.
+
+    #430: openEMS builds the Gaussian pulse against the run's
+    ``nr_timesteps`` and CUTS it to that length when it is longer, warning
+    ``Requested excitation pusle would be N timesteps or T s long. Cutting to
+    max number of timesteps!``; the "signal length" line then prints the cut
+    length, which is the budget itself. Read off that line, the probe asked
+    for 3 × 30 000 on the 7c microstrip at 4 GHz, whose pulse is 31 593 — the
+    run covered it 2.85× and was condemned ``under_integrated``. The pulse's
+    real length is the warning's N; the cut length goes in ``clipped_to``.
+    """
     m = _EXCITE_RE.search(text)
     secs = re.search(r"Excitation signal length is:\s*\d+\s*timesteps\s*"
                      r"\(([0-9.eE+-]+)s\)", text)
-    return {
-        "excite_timesteps": int(m.group(1)) if m else None,
-        "excite_seconds": float(secs.group(1)) if secs else None,
-        "log_path": str(log_path),
-    }
+    cut = _EXCITE_CUT_RE.search(text)
+    if cut:
+        return {"excite_timesteps": int(cut.group(1)),
+                "excite_seconds": float(cut.group(2)),
+                "clipped_to": int(m.group(1)) if m else None}
+    return {"excite_timesteps": int(m.group(1)) if m else None,
+            "excite_seconds": float(secs.group(1)) if secs else None,
+            "clipped_to": None}
 
 
 def budget_timesteps(requested: int, excite_timesteps: int | None,

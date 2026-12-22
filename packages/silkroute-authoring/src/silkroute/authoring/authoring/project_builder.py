@@ -10,15 +10,18 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from silkroute.authoring.authoring import build_budget as _build_budget
 from silkroute.authoring.authoring.authored_split_gate import (
     authored_sheet_of,
     check_auto_split,
     gate_authored_splits,
 )
+from silkroute.authoring.authoring.board_keep import guard_edited_board, settle_and_record
 from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkroute.authoring.authoring.drawn_edits_report import reports_drawn_edits
 from silkroute.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkroute.authoring.authoring.ground_pour_default import with_default_pour_spec
 from silkroute.authoring.authoring.project_builder_options import (
@@ -63,6 +66,7 @@ if TYPE_CHECKING:
 
 
 @symbol_snapshot()
+@reports_drawn_edits                     # #494: the sheet edits a rebuild redrew
 def build_project(
     spec: dict | CircuitSpec,
     out_dir: Path | str,
@@ -169,6 +173,10 @@ def build_project(
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs; OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None,
+    # #251: an edited board is backed up and warned about, not silently replaced.
+    on_board_edited: str = "backup",
+    # #498: a wall-clock budget; None (the default) is no budget. See ``build_budget``.
+    build_budget_seconds: float | None = None,
 ) -> dict:
     """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
     (``schematic=False``: the project file and the board only, SR-1728).
@@ -184,6 +192,13 @@ def build_project(
     which mirrors this signature exactly.
     """
     opts = _BuildOptions(**{k: v for k, v in locals().items() if k in _OPTION_NAMES})
+    scope = _build_budget.BudgetScope(_build_budget.check(opts.build_budget_seconds))
+    return _build_budget.stamp(scope, _build(opts, spec, out_dir, scope))
+
+
+def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope") -> dict:
+    """:func:`build_project`'s pipeline, under ``scope``'s budget (#498)."""
+    synth_ic_symbols = opts.synth_ic_symbols
     if synth_ic_symbols is not None and isinstance(spec, dict):
         # SR-1637: the caller's choice travels IN the spec — every sheet reads it
         # there, and it is not a lever override (selection still runs).
@@ -203,6 +218,8 @@ def build_project(
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)
     rules = _project_rules(opts, out_dir, circuit, iso_ruleset, recipes.width_overrides)
+    # #251: before ANY file of the bundle is written (the schematic included).
+    kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.
     authored = authored_sheet_of(_unify_multi_unit_atoms(circuit)[0].parts)
@@ -210,16 +227,31 @@ def build_project(
 
     if not opts.schematic:
         return _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
-                                 auto_split_info, lever_budget_warnings, spec_dict_for_gd)
+                                 auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
     # SR-3447: an outline the placement cannot fit is said BEFORE the schematic search.
     if outline_error_first(opts, circuit, rules, recipes, _predict_identity) is not None:
         early = board_only_refusal(_board_only_build(
             replace(opts, schematic=False), spec, copy.deepcopy(circuit), rules,
             copy.deepcopy(recipes), iso_topology, iso_ruleset, copy.deepcopy(auto_split_info),
-            lever_budget_warnings, spec_dict_for_gd))
+            lever_budget_warnings, spec_dict_for_gd, kept))
         if early is not None:
             return early
+    # #498: under a budget the board and project files go to disk before the search.
+    _build_budget.write_board_first(
+        scope, _board_only_build, opts, spec, circuit, rules, recipes, iso_topology,
+        iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
+    with _build_budget.search_deadline(scope):
+        return _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+                         auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
+                         hierarchical, authored, split_mode, strict_defaults)
 
+
+def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+              auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
+              hierarchical, authored, split_mode, strict_defaults) -> dict:
+    """The schematic (one sheet or a hierarchy), the ONE board tail, the scans and the
+    result — everything after the board-first write (#498 split this out of
+    :func:`build_project`, unchanged)."""
     if hierarchical:
         # SR-2460: an authored sheet the planner split ships split only if sch_gd's own
         # drawing of it whole crowds its labels (``authored_split_gate``).
@@ -232,7 +264,8 @@ def build_project(
         pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
             [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])],
             circuit)
-        board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, sub_sheets)
+        board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid,
+                                 sub_sheets)
         try:
             lethal, iso_report = _scan_and_grade(
                 opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
@@ -261,7 +294,7 @@ def build_project(
         [sch_result["path"]], circuit, reused=reused)
     if pkg_pins:     # build_sch's own partition read the sheet before the renumber
         sch_result = {**sch_result, "netlist_partition": None}
-    board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
+    board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
         lethal, iso_report = _scan_and_grade(
             opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
@@ -284,7 +317,8 @@ def build_project(
 
 
 def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
-                      auto_split_info, lever_budget_warnings, spec_dict_for_gd) -> dict:
+                      auto_split_info, lever_budget_warnings, spec_dict_for_gd,
+                      kept=()) -> dict:
     """SR-1728: board-only. The sheet planner still ran — it is what re-attaches the board
     config and rebuilds the circuit the board tail sees, so the board is byte-identical to
     a full build's. The project file's root sheet UUID is the one a schematic would have
@@ -292,8 +326,8 @@ def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_rul
     not written, so the project file lists only the root. SR-3447: also the build an
     outline that cannot fit gets, before any schematic is drawn."""
     sheet_uuid = _board_only_sheet_uuid(opts)
-    board = _emit_board(opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None,
-                        spec_dict=spec_dict_for_gd)
+    board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None,
+                             spec_dict=spec_dict_for_gd)
     iso_report = _grade_board_only(
         opts, iso_topology, iso_ruleset, rules.iso_superseded,
         board.dru_path, board.pro_result["path"])
@@ -306,9 +340,22 @@ def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_rul
         objective_warnings=recipes.objective_warnings, antenna=antenna))
 
 
+def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
+    """The board tail (``_emit_board``), then #251's record of what it left: the hashes
+    of the board files, and the backups of the hand-edited ones ``kept`` named — run
+    here, before the scans, so a refused build records the bundle it left on disk too."""
+    board = _emit_board(opts, circuit, rules, *args, **kwargs)
+    settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
+                      board.dru_path)
+    return board
+
+
 def _finished(board, result: dict) -> dict:
     """Where every build ends: the SR-3262 strap report, then KiCad's own verdict on
-    whether it can load the board that was written (SR-3512, ``board_load``)."""
+    whether it can load the board that was written (SR-3512, ``board_load``). #251: the
+    hand-edited board files this build backed up (or overwrote), as ``board_preserved``."""
+    if board.pcb_result.get("board_preserved"):
+        result["board_preserved"] = board.pcb_result["board_preserved"]
     return with_board_load(_with_flag_straps(board, result), board.pcb_result.get("path"))
 
 

@@ -21,6 +21,7 @@ from silkroute.server.mcp_app import (
     schematic_refine,
 )
 from silkroute.server.result_detail import finish_build
+from silkroute.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
@@ -367,7 +368,12 @@ def refine_region(
     delta without writing. Returns ``{before, after, delta_cost, n_moves, moves,
     targets_in_region, written}`` — pair with ``score_schematic`` /
     ``render_schematic`` to confirm. Typical loop: ``score_schematic`` to find a
-    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball."""
+    crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball.
+
+    **A rebuild does not keep it.** ``build_project``'s lock keeps part positions
+    only; a rebuild that emits the sheet draws its labels and power glyphs again, so
+    the rotations made here are undone. That build names each one in its
+    ``drawn_edits`` (and warns): re-run ``refine_region`` after every rebuild."""
     return schematic_refine.refine_region(
         sch_path, x0, y0, x1, y1, apply=apply, out_path=out_path)
 
@@ -406,7 +412,9 @@ _SYMBOL_EDIT_CONTRACT = """
 def _with_symbol_edit_contract(fn):
     """Append the shared delta contract to a symbol-edit tool's docstring BEFORE
     ``mcp.tool()`` reads it as the tool description."""
-    fn.__doc__ = (fn.__doc__ or "").rstrip() + "\n" + _SYMBOL_EDIT_CONTRACT
+    # Both halves dedented: Python 3.13 strips the body's indentation at compile
+    # time and not the appended constant's, so a raw join is uneven there.
+    fn.__doc__ = as_sent(fn.__doc__) + "\n\n" + as_sent(_SYMBOL_EDIT_CONTRACT)
     return fn
 
 
@@ -569,9 +577,15 @@ def build_project(
     schematic: bool = True,
     # SR-1637: four-side IC symbols for strip-placeholder ICs. OPT-IN (None = spec key, else off).
     synth_ic_symbols: bool | None = None, max_rows: int = 0, placement_plan: str = "",
+    on_board_edited: str = "backup",
+    # #498: a client stops waiting at 120 s; an unbudgeted MCU sheet ran 979 s.
+    build_budget_seconds: float | None = 100.0,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
+    ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
+    files are written first, and the sheet search stops at 60 % of the budget; then
+    ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -677,15 +691,10 @@ def build_project(
     search runs on any sheet and stops when one more candidate would cross
     the budget. A candidate is priced from this build's own first pass (from
     the connected-pin count before that), so a search overruns by about one
-    pass at most. The budget covers the search only: the build that is
-    written costs about two passes more. A budgeted result depends on how
-    fast the box is: two such builds of one spec can emit different sheets.
-
-    **Budget for ~8 candidates or don't bother** (SR-708): at 1-2 candidates
-    the search emits what the unbudgeted build emits, and a budget under two
-    passes runs no search (``reason: "budget_too_small"``, a warning, and
-    ``stop_detail`` says what one costs). Use it mainly when the unbudgeted
-    build reports lethal/HARD defects you want gone.
+    pass at most; the written build costs about two passes more. A budgeted
+    result depends on the box's speed. **Budget for ~8 candidates or don't
+    bother** (SR-708): a budget under two passes runs no search (``reason:
+    "budget_too_small"``, a warning; ``stop_detail`` says what one costs).
 
     **The result always reports which mode it ran in.** ``lever_selection``
     carries ``{ran, reason, parts, max_parts, combo}`` — ``reason`` is
@@ -772,12 +781,11 @@ def build_project(
     backend, and lists the refs that shipped without Manufacturer/MPN/LCSC
     identity because of it.
 
-    Edit-preservation (default on): a sidecar
-    ``<project_name>.kicad_mcp.lock.json`` records each part's last-emitted
-    position. Subsequent ``build_project`` calls consult the lock and the
-    current ``.kicad_sch`` so human moves survive regeneration. New parts go
-    through the placer; removed parts drop from the lock. Pass
-    ``preserve_edits=False`` to force a clean placer run.
+    Edit-preservation (default on): ``<project_name>.kicad_mcp.lock.json`` records
+    each part's last-emitted position, so hand moves on the sheet survive a
+    rebuild; ``preserve_edits=False`` re-places every part. The board is
+    re-emitted; one edited since the last build is kept as ``<file>.<stamp>.bak``
+    (``board_preserved``; ``on_board_edited``=backup|refuse|overwrite).
 
     A rebuild into an existing ``out_dir`` is therefore a PRESERVING rebuild:
     a part nobody hand-moved keeps the previous build's position, even if the
@@ -1101,6 +1109,8 @@ def build_project(
                 strict_footprints=strict_footprints,
                 schematic=schematic,
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
+                on_board_edited=on_board_edited,     # #251: "backup" IS the library default
+                build_budget_seconds=build_budget_seconds,   # #498: None = no budget
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data

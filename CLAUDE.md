@@ -36,9 +36,16 @@ steps run every time, in order**:
 1. `build_project(spec, out_dir, project_name)` — emits `.kicad_pro` +
    `.kicad_sch` + `.kicad_pcb` + sidecar `<name>.kicad_mcp.lock.json`
    that records last-emitted part positions. Subsequent `build_project`
-   runs preserve any hand edits the user made to the `.kicad_sch` —
+   runs preserve the parts the user moved by hand in the `.kicad_sch` —
    **don't delete the lock file casually**; it's the edit-preservation
-   contract (Phase 4b-4).
+   contract (Phase 4b-4). It keeps part positions only: labels, power glyphs
+   and wires are redrawn on every emit, so a `refine_region` pass or a
+   hand-drawn wire is undone, and the build names each in `drawn_edits` with a
+   warning (#494). The board is NOT merged: it is re-emitted from the
+   spec. But a `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` edited since the last
+   build (`<name>.kicad_mcp.board.json` holds their hashes) is copied to
+   `<file>.<stamp>.bak` and named in `board_preserved` + `warnings` (#251;
+   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns).
    Each sheet also gets `<sheet>.kicad_mcp.reuse.json` (SR-3275): a cache, safe
    to delete. A rebuild whose schematic inputs are unchanged keeps the sheet
    (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo with
@@ -97,7 +104,13 @@ From there:
    overrides, and KiCad PCM's 2.2.4 is only the fallback for an unprovisioned
    box. It needs Java 25 (backend reads `FREEROUTING_JAVA`).
    Freerouting can hit local minima on dense boards;
-   expect to accept partial solutions and iterate per-net. **`engine=`**
+   expect to accept partial solutions and iterate per-net. **Derived rules
+   (#446, on by default):** the route runs on a staged copy whose pads keep
+   other nets out of their solder-mask opening and whose class vias meet the
+   board's minimum ring; `result["derived_rules"]` says what was derived and
+   `not_held` which arms cannot hold it (Freerouting: no per-pad clearance in
+   a DSN). Record: `design/router_bench/2026-12-20-446-derived-rules.md`.
+   **`engine=`**
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`
    (KRT, then Freerouting finishes around its locked copper — needs a

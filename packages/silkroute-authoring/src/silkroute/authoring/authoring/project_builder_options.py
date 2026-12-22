@@ -651,6 +651,13 @@ class _BuildOptions:
     # is written into the spec as that key, so it reaches every sub-sheet and does
     # not count as an explicit lever (lever selection still runs).
     synth_ic_symbols: bool | None = None
+    # #251: what a rebuild does to a board file edited since the last build —
+    # "backup" (copy it to ``<file>.<stamp>.bak``, warn) | "refuse" | "overwrite".
+    on_board_edited: str = "backup"
+    # #498: a wall-clock budget for the whole build, in seconds (``build_budget``):
+    # the board and project files are written first, and the schematic search stops
+    # between candidate builds at 60 % of it. ``None`` = no budget, nothing changes.
+    build_budget_seconds: float | None = None
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))

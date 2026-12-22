@@ -30,6 +30,7 @@ from .board_spec_stackup import (
 from .board_spec_validate import (
     validate_against_fab,
 )
+from .fab_profile_name import resolve_fab_profile_name
 from .impedance_width import parse_impedance_solve
 
 # --- dict → BoardSpec parsing ----------------------------------------------
@@ -309,8 +310,9 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
 
     fab_profile = raw.get("fab_profile")
     if fab_profile is not None:
-        fab_profile = str(fab_profile)
-        profile = get_fab_profile(fab_profile)  # raises on unknown key
+        # #499: a fab's name resolves to its profile for these layers.
+        fab_profile = resolve_fab_profile_name(str(fab_profile), layers).key
+        profile = get_fab_profile(fab_profile)
         if layers not in profile.supported_layers:
             raise ValueError(
                 f"board.layers {layers} not supported by fab_profile "
@@ -351,6 +353,8 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
         impedance_targets=[dict(t) for t in imp_targets],
         impedance_solve=parse_impedance_solve(raw),
         layers_declared=raw.get("layers") is not None,
+        fab_profile_requested=(None if raw.get("fab_profile") is None
+                               else str(raw["fab_profile"])),
         stackup_source=parse_stackup_source(raw),
         target_thickness_mm=_positive("target_thickness_mm"),
         copper_weight_oz=_positive("copper_weight_oz"),

@@ -1599,7 +1599,7 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C5"
-			(at 147.3200 105.3620 90)
+			(at 147.3200 90.2180 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1uF"
@@ -1968,7 +1968,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 151.1300 125.7300 0)
+		(at 143.5100 125.7300 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1977,11 +1977,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_1_GND"
-			(at 154.1300 125.7300 0)
+			(at 146.5100 125.7300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 151.1300 129.2860 0)
+			(at 143.5100 129.2860 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2105,7 +2105,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 151.1300 115.5700 0)
+		(at 143.5100 115.5700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2114,11 +2114,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_5_GND"
-			(at 154.1300 115.5700 0)
+			(at 146.5100 115.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 151.1300 119.1260 0)
+			(at 143.5100 119.1260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2335,7 +2335,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 138.4300) (xy 153.6700 138.4300))
+		(pts (xy 143.5100 113.0300) (xy 143.5100 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2368,7 +2368,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 140.9700) (xy 153.6700 140.9700))
+		(pts (xy 143.5100 113.0300) (xy 153.6700 113.0300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2401,6 +2401,26 @@
 		)
 	)
 	(wire
+		(pts (xy 143.5100 123.1900) (xy 143.5100 125.7300))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 143.5100 123.1900) (xy 153.6700 123.1900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 146.0500 138.4300) (xy 153.6700 138.4300))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 146.0500 140.9700) (xy 153.6700 140.9700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 148.5900 148.5900) (xy 153.6700 148.5900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -2421,27 +2441,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 151.1300 113.0300) (xy 151.1300 115.5700))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 151.1300 113.0300) (xy 153.6700 113.0300))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 151.1300 120.6500) (xy 153.6700 120.6500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 151.1300 123.1900) (xy 151.1300 125.7300))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 151.1300 123.1900) (xy 153.6700 123.1900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2527,12 +2527,12 @@
 	)
 	(label "SW"
 		(at 153.6700 118.1100 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VIN"
 		(at 153.6700 128.2700 180)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VIN"

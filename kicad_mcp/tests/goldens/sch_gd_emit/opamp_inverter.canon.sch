@@ -892,7 +892,7 @@
 		(uuid "<UUID>")
 		(property "Reference" "Cvn"
 			(at 151.1300 112.9820 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100nF"
 			(at 146.0980 109.2200 0)

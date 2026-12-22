@@ -24,6 +24,9 @@ PLACE_KEYS = frozenset({
 CHAIN_ENTRY_KEYS = frozenset({
     "anchor", "chain", "override", "mirror", "face", "captions"})
 
+#: a ``rail`` entry (#442) — draws one net through parts that already stand.
+RAIL_KEYS = frozenset({"rail", "axis", "at_mm"})
+
 #: per chain step, keyed by its verb (SR-693, SR-1207, SR-1237). A step's verb is
 #: the first of these present, in this order — the order the walker reads.
 STEP_KEYS: dict[str, frozenset[str]] = {

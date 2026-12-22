@@ -452,6 +452,7 @@ def _rot_pins(rot: int) -> tuple[tuple[float, float], tuple[float, float]]:
 def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
             ic_pin_tips: dict[str, tuple[float, float]], ic_bbox: tuple[float, float, float, float],
             scale: float, ic_tip_nets: dict[str, str] | None = None,
+            rail_rows: bool = False,
             ) -> tuple[dict[str, dict], list[str]]:
     """``{ref: {"sch_at_mm", "sch_rotation_deg"}}`` for every fixture 2-pin part.
 
@@ -466,6 +467,13 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
     distance out from the IC is the figure's, times ``scale`` (mm/pt, the
     symbol's own). A vertical part hangs from its upper terminal, as the
     figure draws a shunt cap under its rail.
+
+    ``rail_rows`` (#442): when both terminals of a part have a placed source,
+    the row comes from the terminal on the net with MORE members (the rail the
+    figure draws), so that terminal lands on the rail's row and the smaller net
+    takes the jog. Off, the upper terminal wins, as in #437. (Limiting it to
+    vertical parts was measured and is worse on three of the four drawings;
+    ``experiments/template_rails_442/NOTES.md``.)
     """
     notes: list[str] = []
     by_fig: dict[str, list[str]] = {}
@@ -505,6 +513,9 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
                 upper = min(range(2), key=lambda i: term[i]["pos"][0])
             # the terminal that fixes the row: not GND if the other is not GND
             order = [upper, 1 - upper]
+            if rail_rows:
+                size = _figure_net_sizes(template, trace)
+                order.sort(key=lambda i: -size.get(term[i]["net"], 0))
             anchor_i = next((i for i in order if term[i]["net"] != "GND"
                              and sources.get(term[i]["net"])), None)
             if anchor_i is None:
@@ -591,6 +602,19 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
                     sources.setdefault(net, []).append((term[i]["pos"], sheet_pos))
             del fx_nets
     return out, notes
+
+
+def _figure_net_sizes(template: list[dict], trace: dict) -> dict[str, int]:
+    """Members per figure net: part terminals plus IC pins."""
+    size: dict[str, int] = {}
+    for t in template:
+        for term in t["terminals"]:
+            if term.get("net"):
+                size[term["net"]] = size.get(term["net"], 0) + 1
+    for p in trace["pins"]:
+        if p.get("net"):
+            size[p["net"]] = size.get(p["net"], 0) + 1
+    return size
 
 
 def _part_box(cx: float, cy: float, axis: str) -> tuple[float, float, float, float]:

@@ -66,8 +66,10 @@ schema-conformance matter more than completeness.
 WHERE TO LOOK IN THE PDF
 1. Prefer the "Recommended Land Pattern" or "PCB Footprint" figure/table — dimensions \
 there are tuned for the solder paste stencil and reflow profile.
-2. If no land-pattern is printed, fall back to the mechanical drawing's pin dimensions \
-and IPC-7351 density-B defaults, and mark overall_confidence="low".
+2. If no land-pattern is printed, leave pads[] empty and fill package_drawing from the \
+mechanical drawing with min and max: lead_span_mm (L, toe to toe; the body for QFN/DFN/chip), \
+terminal_length_mm (T), terminal_width_mm (W). The footprint is then calculated per IPC-7351 \
+density B. Mark overall_confidence="low".
 3. For BGA / WLCSP parts, find the ball matrix diagram (row letters × column numbers) \
 and the ball-pitch table. Use ball_grid instead of enumerating pads[].
 

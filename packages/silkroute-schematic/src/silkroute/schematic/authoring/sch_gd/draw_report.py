@@ -63,6 +63,8 @@ def _entry_shape(entry) -> tuple[str, str | None]:
     if "anchor" in entry or "chain" in entry:
         anchor = entry.get("anchor")
         return "chain", anchor.split(".")[0] if isinstance(anchor, str) else None
+    if "rail" in entry:                                   # #442: a rail names a net
+        return "rail", None
     return "invalid", None
 
 

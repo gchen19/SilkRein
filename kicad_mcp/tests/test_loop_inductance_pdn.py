@@ -161,13 +161,20 @@ def test_parallel_inductance_ranks_the_oracle():
 
 def test_analytic_oracle_is_cheap():
     import time
-    t = time.process_time()
-    for _ in range(100):
-        _peak_z([(2.0, 2.0), (3.0, 2.0), (4.0, 3.0)])
-    per = (time.process_time() - t) / 100
-    # CPU time, so a busy machine does not decide it. About
-    # 1.5 ms with refined peaks — usable directly in a placement loop.
-    assert per < 5e-3
+    caps = [(2.0, 2.0), (3.0, 2.0), (4.0, 3.0)]
+    _peak_z(caps)  # warm-up: the first call pays one-off setup, not the loop
+    rounds = []
+    for _ in range(3):
+        t = time.process_time()
+        for _ in range(100):
+            _peak_z(caps)
+        rounds.append((time.process_time() - t) / 100)
+    per = min(rounds)
+    # CPU time, so a busy machine does not decide it, and the best of three
+    # rounds after a warm-up, so one-off setup and a slow first round don't
+    # either. About 1.5-2 ms with refined peaks: usable in a placement loop.
+    ms = [round(r * 1e3, 2) for r in rounds]
+    assert per < 5e-3, f"per-call CPU {per * 1e3:.2f} ms (rounds, ms: {ms})"
 
 
 # --- the board cap-model geometry hook (default-off byte-identical) ---------

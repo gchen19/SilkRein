@@ -27,6 +27,16 @@ from kicad_mcp.cli import KiCadCli
 # from a multi-fixture dict to the single genuine RWL0009A part — both are no-arg, and
 # the real TPS61235PRWLR symbol is injected via ``extra_lib_symbols=LIB_SYMBOLS``.)
 from .test_sw_inner_layer import LIB_SYMBOLS, _register, _spec
+from tests.conftest import seeded_footprints
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    """Restore the RWL0009A catalog entry ``_register()`` seeds once this
+    module is done, so it cannot leak into later tests in the same worker
+    (#445: it moved the switcher keep-out corpus hash)."""
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _sw_via_xy(pcb_path: Path) -> list:

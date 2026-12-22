@@ -46,6 +46,10 @@ def _ref(name: str) -> dict:
     return json.loads((_FX / "hand_authored_references" / name / "spec.json").read_text())
 
 
+# What a board-only build writes; #251 added the record of the board files it left.
+_BOARD_ONLY_FILES = ["p.kicad_mcp.board.json", "p.kicad_pcb", "p.kicad_pro"]
+
+
 def _files(d: Path) -> list[str]:
     return sorted(p.name for p in Path(d).iterdir())
 
@@ -61,7 +65,7 @@ def test_the_knob_is_on_the_library_the_options_and_the_mcp_tool_defaulting_on()
 
 def test_board_only_writes_the_project_file_and_the_board_and_nothing_else(tmp_path):
     r = pb.build_project(SPEC, tmp_path, project_name="p", schematic=False)
-    assert _files(tmp_path) == ["p.kicad_pcb", "p.kicad_pro"]
+    assert _files(tmp_path) == _BOARD_ONLY_FILES
     assert r["ok"] is True and r["engine"] is None and r["schematic"] is False
     assert r["files"] == {"pro": str(tmp_path / "p.kicad_pro"), "sch": None,
                           "pcb": str(tmp_path / "p.kicad_pcb"), "lock": None, "dru": None}
@@ -73,7 +77,7 @@ def test_board_only_writes_the_project_file_and_the_board_and_nothing_else(tmp_p
 def test_the_mcp_tool_forwards_it(tmp_path):
     r = _mcp_build_project(SPEC, str(tmp_path), project_name="p", schematic=False)
     assert r["schematic"] is False and r["files"]["sch"] is None
-    assert _files(tmp_path) == ["p.kicad_pcb", "p.kicad_pro"]
+    assert _files(tmp_path) == _BOARD_ONLY_FILES
 
 
 # --- the equivalence: the board side of a full build, byte for byte --------------------------
@@ -86,9 +90,10 @@ def test_board_only_bytes_equal_a_full_builds_and_the_board_side_of_the_result_a
     full = pb.build_project(spec, tmp_path / "full", project_name="p", place_board=True)
     bo = pb.build_project(spec, tmp_path / "bo", project_name="p", schematic=False,
                           place_board=True)
-    assert _files(tmp_path / "full") == ["p.kicad_mcp.lock.json", "p.kicad_mcp.reuse.json",
+    assert _files(tmp_path / "full") == ["p.kicad_mcp.board.json",              # #251
+                                         "p.kicad_mcp.lock.json", "p.kicad_mcp.reuse.json",
                                          "p.kicad_pcb", "p.kicad_pro", "p.kicad_sch"]  # SR-3275
-    assert _files(tmp_path / "bo") == ["p.kicad_pcb", "p.kicad_pro"]
+    assert _files(tmp_path / "bo") == _BOARD_ONLY_FILES
     for name in ("p.kicad_pro", "p.kicad_pcb"):
         assert (tmp_path / "full" / name).read_bytes() == \
             (tmp_path / "bo" / name).read_bytes(), name
@@ -116,7 +121,7 @@ def test_a_hierarchical_spec_builds_the_same_board_and_a_root_only_project_file(
     pb.build_project(spec, tmp_path / "full", project_name="p")
     bo = pb.build_project(spec, tmp_path / "bo", project_name="p", schematic=False)
     assert len(_files(tmp_path / "full")) > 4                     # root + sub-sheets + lock
-    assert _files(tmp_path / "bo") == ["p.kicad_pcb", "p.kicad_pro"]
+    assert _files(tmp_path / "bo") == _BOARD_ONLY_FILES
     # The same board — KiCad's ``unconnected-(…)`` net on each no-connect pad (SR-1797)
     # included, which board-only left netless until SR-1969.
     full_pcb = (tmp_path / "full" / "p.kicad_pcb").read_text()

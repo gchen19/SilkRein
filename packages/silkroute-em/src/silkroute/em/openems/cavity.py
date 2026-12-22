@@ -209,6 +209,7 @@ def run_cavity_point(
     verbose: int = 0,
     z_air_above_mm: float | None = None,
     z_air_below_mm: float | None = None,
+    boundary: str = "MUR",
 ) -> dict:
     """One bare-plane-pair FDTD run → ``|Z_in(f)|`` cavity peaks.
 
@@ -235,6 +236,14 @@ def run_cavity_point(
     takes its default box (at least 6 mm each side since #103). A closed
     resonator read for its peaks may want a smaller box: the taller MUR air box
     adds spurious in-band peaks of its own (#103).
+
+    ``boundary`` passes to ``simulate_ports`` (default ``"MUR"``). The bare
+    50 x 30 mm plane pair diverges under MUR in that small box (#431: the
+    engine energy left the excitation peak between timestep 25k and 43k and
+    grew ~10 orders of magnitude by 58k, with or without laminate loss), so
+    its gate solves a closed ``"PEC"`` box instead: stable, and lossless but
+    for the port, so it needs a longer ``nr_timesteps`` to resolve the
+    (1,1)/(2,0) pair 80 MHz apart.
     """
     from .run import simulate_ports
 
@@ -244,7 +253,8 @@ def run_cavity_point(
     result = simulate_ports(
         pcb_path, [port], signal_layer=signal_layer, ref_layer=ref_layer,
         driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
-        boundary="MUR", nr_timesteps=nr_timesteps, end_criteria=end_criteria,
+        boundary=boundary, nr_timesteps=nr_timesteps,
+        end_criteria=end_criteria,
         mesh_override=mesh_override, lambda_frac=lambda_frac,
         region_mm=region_mm, sim_dir=sim_dir, verbose=verbose,
         z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,

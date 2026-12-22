@@ -33,13 +33,13 @@ def estimate_reliability(
     out_dir: str | None = None,
     top_n: int = 10,
 ) -> dict:
-    """SR-2592 — OPTIONAL parts-count failure rate / MTBF. Never a gate.
+    """OPTIONAL parts-count failure rate / MTBF. Never a gate.
 
     Read-only. Pass ONE of ``project_path`` (``.kicad_pro`` / ``.kicad_sch``)
     or ``spec``. Method: MIL-HDBK-217F Notice 2 Appendix A,
     ``lambda = sum(lambda_g * pi_Q)``; ``standard`` in the result names the
     document and each part's ``source`` cites its page and row. A bid-stage
-    ballpark: use it to rank contributors.
+    ballpark for ranking contributors.
 
     * ``environment`` — ``GB`` | ``GF`` | ``GM`` (ground benign / fixed /
       mobile). The other handbook environments are not vendored and refuse.

@@ -266,7 +266,8 @@ def _partition_draw_by_sheet(
                    "on one sheet, so name parts of one sheet only")
         else:
             why = (f"names no part of the spec (refs: {refs})"
-                   if refs else "names no part (not a 'place' or 'anchor'/'chain' entry)")
+                   if refs else "names no part (not a 'place' or 'anchor'/'chain' entry; "
+                   "a 'rail' entry names a net, so it runs on a one-sheet spec only)")
         declined.append({"index": i, "verb": verb, "ref": ref,
                          "sheet": on_sheet[0][1] if on_sheet else None,
                          "decision": "declined", "rationale": why})

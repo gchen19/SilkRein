@@ -92,6 +92,7 @@ from silkroute.analysis.analysis.impedance import solve_width_for_z0
 from silkroute.parts.footprints.antenna_catalog import ChipAntenna, load_catalog
 
 from .antenna_gate import DEFAULT_COPPER_CONDUCTIVITY_S_PER_M, antenna_verdict, recipe_for
+from .chip_calibration_record import measured_record, solve_summary
 from .chip_surrogate_coupling import apply_coupling_geometry, coupling_layout, coupling_record
 from .chip_surrogate_q import (
     BLOCK_TAN_D,
@@ -1221,14 +1222,6 @@ def _rig_signature(solve: dict | None = None, **knobs) -> dict:
                             "copper_conductivity_s_per_m", "pec_conductor")}}
 
 
-def _summ(s: dict) -> dict:
-    return {k: s.get(k) for k in
-            ("params", "f_res_hz", "detuning_pct", "f_res_from", "r_at_res_ohm",
-             "bw_10db_hz", "q_series", "bw_potential_10db_hz", "eta_rad",
-             "eta_rad_at_res", "in_band", "setup", "matching", "unmatched",
-             "raw_dip_6db", "raw_dip_3db", "port_sweep", "farfield_at", "regraded")}
-
-
 def calibrate_chip_surrogate(
     entry: Any,
     *,
@@ -1306,7 +1299,7 @@ def calibrate_chip_surrogate(
             s.setdefault("params", p)
         row = {"params": p, "ok": bool(s.get("ok")), "error": s.get("error")}
         if s.get("ok"):
-            row.update(_summ(s))
+            row.update(solve_summary(s))
             row["engine_health"] = (s.get("engine_health") or {}).get("verdict")
         history.append(row)
         return s if s.get("ok") else None
@@ -1327,7 +1320,7 @@ def calibrate_chip_surrogate(
         "entry_id": e.id, "mpn": e.mpn, "f0_hz": f0,
         "band_hz": best["band_hz"],
         "params": dict(best["params"]),
-        "measured": _summ(best),
+        "measured": measured_record(best),
         "residual_pct": round(residual, 3),
         "residual_matched_pct": round(residual_matched, 3),
         "f_tol_pct": f_tol_pct,
@@ -1490,7 +1483,7 @@ def ground_plane_sweep(entry: Any, params: dict, plane_lengths_mm,
         row = {"plane_len_mm": float(L), "ok": bool(s.get("ok")),
                "error": s.get("error")}
         if s.get("ok"):
-            row.update(_summ(s))
+            row.update(solve_summary(s))
             row["engine_health"] = (s.get("engine_health") or {}).get("verdict")
             row["cells"] = (s.get("setup") or {}).get("cells")
             row["wall_s"] = (s.get("setup") or {}).get("wall_s")
