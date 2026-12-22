@@ -443,7 +443,8 @@ def labels_crossed(spec, circuit, combo) -> int | None:
     return sum(1 for v in found if v.get("kind") == "label_crossed_by_foreign_wire")
 
 
-def step_refusal(ctx, trial, current, base_area: float) -> str | None:
+def step_refusal(ctx, trial, current, base_area: float, *,
+                 rewired_owe: bool = True) -> str | None:
     """Why one more shift is NOT kept, or ``None`` when it is. ``trial`` and
     ``current`` are ``(combo, shipped build)``: everything is judged on the
     sheet that ships. The caller has already seen the trial connect strictly
@@ -459,10 +460,13 @@ def step_refusal(ctx, trial, current, base_area: float) -> str | None:
     (:func:`labels_crossed`), and the moved part's own text may not land on an
     IC's pin names (``seat_text.refuses``, SR-3516), and no supply rail of a
     part the step does not move may be drawn with more glyphs
-    (:func:`splits_a_bystander_rail`, SR-3496)."""
+    (:func:`splits_a_bystander_rail`, SR-3496). ``rewired_owe=False`` (#78): a
+    port name the current sheet drew only for a converted wire is not lost when
+    the trial draws that wire (``lever_wire_first.names_owed``)."""
     from . import lever_wire_first as lw
     from . import seat_text
     from .registry_frames import _netlist_preserved_or_unknown
+    from .registry_select import _legibility_not_worse
 
     def glyph_lands() -> bool:
         (tp, ta), (cp, ca) = glyphs_on_parts(trial[1]), glyphs_on_parts(current[1])
@@ -489,7 +493,9 @@ def step_refusal(ctx, trial, current, base_area: float) -> str | None:
         ("shipped sheet gains a LETHAL, a HARD or a short",
          lambda: not shipped_tiers_held(ctx.spec, trial[0], current[0])),
         ("drops a port name or the legibility floor",
-         lambda: not lw.keeps_names_and_floor(ctx, trial, current)),
+         lambda: (not lw.keeps_names_and_floor(ctx, trial, current) if rewired_owe
+                  else bool(lw.names_owed(ctx, trial, current))
+                  or not _legibility_not_worse(ctx.spec, trial[0], current[0]))),
         ("draws a wire across another net's label", strikes_a_label),
         ("puts the moved part's text on an IC's pin names",
          lambda: seat_text.refuses(ctx.spec, ctx.circuit, trial[0], current[0])),
@@ -600,10 +606,12 @@ def search(spec, circuit, combo: dict, stop=lambda: False) -> dict:
         cur_combo, cur_res, seed = got
         targets |= set(converted_nets((None, cur_res)))
     # SR-3437: the sides that still carry a net on labels are combed whole;
-    # SR-3382: a net still on labels gets its companion hung on its pin.
-    from . import pin_pose, side_comb
+    # SR-3382: a net still on labels gets its companion hung on its pin;
+    # #78: a capacitor bridging two pins of one side is seated on them.
+    from . import cap_bridge, pin_pose, side_comb
     out = side_comb.search(ctx, {**plain, "open_lanes": encode(seed)}, base_area, stop)
     out = pin_pose.search(ctx, out, base_area, stop)
+    out = cap_bridge.search(ctx, out, base_area, stop)
     _remember_targets(spec, out, targets)
     return out
 
