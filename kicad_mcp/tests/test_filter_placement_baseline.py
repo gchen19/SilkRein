@@ -28,6 +28,7 @@ import pytest
 from kicad_mcp.authoring import filter_fixtures as ff
 from kicad_mcp.authoring import filter_metrics as fm
 from kicad_mcp.authoring.filter_synthesis import synthesize_filter
+from tests._lazy_cases import LazyCases
 
 requires_kicad_cli = pytest.mark.skipif(
     shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
@@ -68,13 +69,14 @@ def test_corpus_covers_every_topology_class():
 
 @pytest.fixture(scope="session")
 def built_boards(tmp_path_factory):
-    """name → build_project result, one generic-placer build per fixture."""
+    """name → build_project result: one generic-placer build per fixture, made
+    when a test asks for it."""
     root = tmp_path_factory.mktemp("filter_corpus_boards")
-    out = {}
-    for name in CORPUS_NAMES:
+
+    def build(name: str) -> tuple:
         fx = ff.load_fixture(name)
-        out[name] = (fx, ff.build_fixture_board(fx, root / name))
-    return out
+        return fx, ff.build_fixture_board(fx, root / name)
+    return LazyCases(CORPUS_NAMES, build)
 
 
 @requires_kicad_cli
