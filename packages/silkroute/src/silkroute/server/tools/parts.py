@@ -199,9 +199,11 @@ def find_parts(
 
     Returns a dict with ``ok``, ``count``, ``total`` (DigiKey's full match
     count), ``listings`` (each: mpn, digikey_pn, manufacturer, description,
-    unit_price, price_breaks, quantity_available, product_status,
-    datasheet_url, product_url, category, rohs_status, parameters; and
-    packagings, when sold in several), and on failure ``error`` + ``reason``.
+    unit_price, price_breaks, quantity_available, minimum_order_quantity,
+    product_status, datasheet_url, product_url, category, rohs_status,
+    parameters, and, when sold in several, ``packagings``: cut tape, reel, ...
+    each with its own part number, breaks and MOQ; the listing quotes the
+    smallest MOQ), and on failure ``error`` + ``reason``.
     """
     from silkroute.parts.footprints.digikey import DigiKeyBackend
 
@@ -768,15 +770,14 @@ def price_bom_mouser(
     lines: list[dict],
     build_qty: int = 1,
     customs_paid: bool = False,
+    currency: dict | None = None,
 ) -> dict:
     """Live BOM sourcing rollup against Mouser — DISPLAY-ONLY.
 
     Given BOM lines (each ``{"mpn": str, "qty": int, "ref"/"refs": ...}``;
-    ``qty`` is per-board, default 1), batch-look-up every part and return a
-    sourcing summary: per-line unit + extended cost at the build quantity, the
-    grand total, and out-of-stock / not-found / lifecycle flags plus lead times
-    and alternates. Lookups are batched ≤10/call, so a 100-line BOM is ~10
-    rate-limited calls.
+    ``qty`` is per-board, default 1), batch-look-up every part and price one
+    order per MPN: the cheapest listing whose stock covers the build, minimum
+    order included. Lookups are batched ≤10/call.
 
     **ToS NOTICE** (§4): the report carries live Mouser price/stock and is
     DISPLAY-ONLY — do NOT write it into a saved spec, a file, or the fab
@@ -790,11 +791,17 @@ def price_bom_mouser(
       lines: BOM lines with ``mpn`` and optional per-board ``qty`` + ``ref``/``refs``.
       build_qty: number of boards to build (multiplies each line's qty). Default 1.
       customs_paid: when True, request duty/customs-inclusive pricing.
+      currency: ``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``. Without
+        it, prices in several currencies are not added up: ``total_cost`` is
+        None and ``totals_by_currency`` has the sums.
 
-    Returns the report dict: ``ok`` (all found + in stock + no errors),
-    ``display_only`` (True), ``attribution``, ``build_qty``, ``total_cost``,
-    ``currency``, ``line_count``, ``lines`` (per-line quotes), ``not_found``,
-    ``out_of_stock``, ``calls``, ``errors``.
+    Returns ``ok`` (all found, priced, in stock, no errors), ``display_only``
+    (True), ``attribution``, ``build_qty``, ``total_cost`` (money spent,
+    leftover included), ``currency``, ``totals_by_currency``, ``lines`` (each:
+    ``total_qty`` needed, ``buy_qty``, ``moq``, ``stock``, ``leftover_qty``,
+    ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
+    lifecycle, lead time, alternates), ``not_found``, ``out_of_stock``,
+    ``unpriced``, ``calls``, ``errors``.
     """
     from silkroute.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkroute.parts.footprints.mouser import MouserBackend
@@ -804,10 +811,14 @@ def price_bom_mouser(
         return {"ok": False, "display_only": True, "lines": [],
                 "error": reason, "reason": reason}
 
-    report = _price_bom(
-        lines, search_fn=backend.search_part_numbers,
-        build_qty=build_qty, customs_paid=customs_paid,
-    )
+    try:
+        report = _price_bom(
+            lines, search_fn=backend.search_part_numbers,
+            build_qty=build_qty, customs_paid=customs_paid, currency=currency,
+        )
+    except ValueError as exc:          # an ill-formed currency block
+        return {"ok": False, "display_only": True, "lines": [],
+                "error": str(exc), "reason": str(exc)}
     return {**report.to_dict(), **_rate_wait(backend)}
 
 

@@ -274,11 +274,11 @@ def _candidate_moq(candidate: dict) -> Optional[int]:
 
     Prefers the explicit ``minimum_order_quantity`` (both backends parse it
     from the live payload); falls back to the smallest price-break quantity
-    (``supply.py``'s MOQ convention). Tolerates both the dict
+    (``supply.py``'s MOQ convention), also for a minimum given as 0. Tolerates both the dict
     (``{"qty": ...}``) and tuple ``(qty, price)`` price-break spellings.
     """
     moq = candidate.get("minimum_order_quantity")
-    if isinstance(moq, (int, float)) and not isinstance(moq, bool):
+    if isinstance(moq, (int, float)) and not isinstance(moq, bool) and moq > 0:
         return int(moq)
     qtys = []
     for pb in candidate.get("price_breaks") or []:

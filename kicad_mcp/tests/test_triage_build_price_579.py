@@ -284,11 +284,11 @@ def test_a_build_buys_the_cheapest_packaging(variations, merged, boards, packagi
     assert row["purchase"]["unit_price_needed"] == price
 
 
-def test_packagings_share_one_stock_and_leave_the_quoted_fields_alone():
+def test_packagings_share_one_stock_and_the_listing_quotes_the_smallest_minimum():
     listing = _digikey(REEL, CUT, stock=600)
     assert (listing.digikey_pn, listing.minimum_order_quantity, listing.price_breaks) == (
-        "DK-2-ND", 3000, [(3000, 0.3)])
-    assert [p["minimum_order_quantity"] for p in listing.to_dict()["packagings"]] == [3000, 1]
+        "DK-1-ND", 1, [(1, 0.9), (100, 0.5)])
+    assert [p["minimum_order_quantity"] for p in listing.to_dict()["packagings"]] == [1, 3000]
     status, note, buy = _stock([listing])
     assert (status, note, buy["stock_total"]) == ("fails", "only 600 in stock", 600)
     # one packaging is the listing itself, as before

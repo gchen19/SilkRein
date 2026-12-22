@@ -3044,9 +3044,12 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
   batched ≤10 MPNs/call (Mouser allows a `|`-joined list), so a known set costs
   `ceil(N/10)` calls.
 - **`price_bom_mouser`** — live BOM sourcing rollup
-  (`authoring/mouser_sourcing.py`): per-line unit+extended cost at `build_qty`,
-  total, not-found / out-of-stock flags, lead times, alternates. Batches via the
-  exact lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
+  (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
+  over, their cost, stock, lead time and alternates; a total; not-found /
+  out-of-stock / unpriced flags. One MPN is one order, from the cheapest listing
+  whose stock covers it, minimum order included (#588). Prices in several
+  currencies are not added up without `currency` rates. Batches via the exact
+  lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
   package** (§4).
 - **`generate_part_from_mouser`** — datasheet bridge: validate the MPN on Mouser
   (confirm it's buyable, read verified manufacturer + datasheet URL + package),
@@ -3149,17 +3152,37 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   / 1,000 / 10,000 pieces would pick (its minimum orders and stock included) if it
   is another, or says why that was not checked (a vendor offer in a currency without
   a rate). It says nothing where no part could fill such a build. With one, the need
-  is priced as it stands: triage does not look for a cheaper order by buying *up* to
-  the next price break, and a split fills from the cheapest vendor first, one
-  packaging each, rather than searching for the best split. Whether the need can be
-  bought counts every offer: `price` is unknown when only an offer without one can
-  fill it, and the stock check is `marginal` when only an offer with unknown stock
-  could. Exchange rates come from the caller; none is fetched.
-- **Only DigiKey listings carry several packagings (`packagings`, #579).** A build
-  picks among them (cut tape, reel) as offers of one stock; a Digi-Reel fee is not
-  counted. Elsewhere a reel is known only as a listing's minimum order. Without a
-  `build`, `max_moq` and the listing's own price and minimum order are still those
-  of the first packaging DigiKey returns, as they are in `resolve_supply`.
+  is priced as it stands: a split fills from the cheapest vendor first, one packaging
+  each, rather than searching for the best split. Whether the need can be bought
+  counts every offer: `price` is unknown when only an offer without one can fill it,
+  and the stock check is `marginal` when only an offer with unknown stock could.
+- **`triage_parts`, `price_bom_mouser` and `estimate_pcba_cost` price an order by the
+  same rules (#579, #588)**, so the same limits hold. None looks for a cheaper order
+  by buying *up* to the next price break, and none knows an *order multiple*: a
+  reel-only part needed at 3,500 with a 3,000 minimum is priced as 3,500 pieces, not
+  two reels. Exchange rates come from the caller; none is fetched. The two BOM tools
+  do not split a line over several listings; it is flagged short instead.
+- **What `estimate_pcba_cost` takes for one order (#588).** BOM lines that share an
+  LCSC number, an MPN (in any case; `LM358-DR` and `LM358DR` count as two parts, as
+  `SMBJ5.0A` and `SMBJ50A` are), or (with neither) value and footprint; one MPN under
+  two LCSC numbers, or at two stated prices, is two orders. It sees a hand-filled
+  line's stock only if the line gives `stock`. A line priced as another part, because
+  the distributor search had no priced offer for its MPN, has `other_part` set and is
+  named in a warning; a line with only a value is priced as the best keyword match,
+  named in `priced_mpn` alone.
+- **Only DigiKey listings carry several packagings (`packagings`, #579, #588).** They
+  come from `ProductVariations`: the listing itself quotes the smallest minimum order
+  (`max_moq` without a `build` reads that one), and a build or a BOM line picks among
+  all of them. Elsewhere a reel is known only as a listing's minimum order. The
+  per-packaging stock (`QuantityAvailableforPackageType`), the packaging name and the
+  Digi-Reel fee are read under the names the V4 API is understood to use, which were
+  not checked against a live response; without the first, the product's stock counts
+  for each packaging. Packagings of one part are never added up as separate stocks.
+  The Digi-Reel fee only breaks a tie with cut tape and is in no cost.
+- **A Mouser price such as `1,234` can be read two ways (#588).** The other prices
+  of the listing decide, then its currency: comma decimal for EUR and similar,
+  dot for the rest. A listing whose only price is like that, in a locale that
+  writes its currency the other way (euro prices in English), is misread.
 - **Datasheet rows are not matched to your operating point (#580, #590).** When a
   table gives a typical value or a supply span at several conditions and they
   disagree, the check is `marginal` and names each row; triage does not pick one. A

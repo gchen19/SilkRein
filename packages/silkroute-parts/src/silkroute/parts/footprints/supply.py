@@ -48,6 +48,8 @@ from silkroute.parts.footprints.supply_backends import (
     register_supply_backend,
     registered_supply_backends,
 )
+from silkroute.parts.footprints.triage_checks import _candidate_moq
+from silkroute.parts.footprints.triage_purchase import _break_rows
 
 __all__ = [
     "SupplyOffer",
@@ -78,7 +80,7 @@ class SupplyOffer:
     currency: Optional[str] = None
     price_breaks: list = field(default_factory=list)  # [{"qty", "unit_price"}]
     stock: Optional[int] = None
-    moq: Optional[int] = None        # smallest price-break quantity
+    moq: int | None = None        # the listing's, else its smallest break
     lifecycle: Optional[str] = None
     lead_time: Optional[str] = None
     rohs: Optional[str] = None
@@ -87,6 +89,9 @@ class SupplyOffer:
     parameters: dict = field(default_factory=dict)
     display_only: bool = False       # ToS: must not be persisted into outputs
     attribution: Optional[str] = None
+    # One row per packaging of a part the source sells in several (DigiKey: cut
+    # tape, reel, ...), each with its own price breaks, MOQ and stock (#588).
+    packagings: list = field(default_factory=list)
     # JLC assembly-catalog block (opt-in enrichment; persistable):
     # {"library_type": "basic"|"extended"|None, "preferred": bool,
     #  "assembly_stock": int|None, "assembly_moq": int|None,
@@ -114,26 +119,26 @@ class SupplyOffer:
             "parameters": dict(self.parameters),
             "display_only": self.display_only,
             **({"attribution": self.attribution} if self.attribution else {}),
+            **({"packagings": list(self.packagings)} if self.packagings else {}),
             **({"jlc_assembly": dict(self.jlc_assembly)}
                if self.jlc_assembly is not None else {}),
         }
 
 
-def _breaks(raw) -> tuple[list, Optional[int]]:
-    """Normalize ``[(qty, price), ...]`` → dict rows + MOQ (smallest qty)."""
-    rows = []
-    for item in raw or []:
-        try:
-            qty, price = item
-        except (TypeError, ValueError):
-            continue
-        rows.append({"qty": int(qty), "unit_price": float(price)})
-    rows.sort(key=lambda r: r["qty"])
-    return rows, (rows[0]["qty"] if rows else None)
+def _breaks(listing: Any) -> list[dict]:
+    """The listing's ``[(qty, price), ...]`` as dict rows, smallest first."""
+    return [{"qty": q, "unit_price": p}
+            for q, p in _break_rows(getattr(listing, "price_breaks", None))]
+
+
+def _moq(listing: Any) -> int | None:
+    """The minimum order by triage's rule: the listing's, else its smallest break."""
+    return _candidate_moq({
+        "minimum_order_quantity": getattr(listing, "minimum_order_quantity", None),
+        "price_breaks": _breaks(listing)})
 
 
 def _offer_from_digikey(listing: Any) -> SupplyOffer:
-    breaks, moq = _breaks(getattr(listing, "price_breaks", None))
     return SupplyOffer(
         source="digikey",
         mpn=getattr(listing, "mpn", "") or "",
@@ -143,19 +148,19 @@ def _offer_from_digikey(listing: Any) -> SupplyOffer:
         package=(getattr(listing, "parameters", None) or {}).get("Package / Case"),
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
-        price_breaks=breaks,
-        moq=moq,
+        price_breaks=_breaks(listing),
+        moq=_moq(listing),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         rohs=getattr(listing, "rohs_status", None),
         datasheet_url=getattr(listing, "datasheet_url", None),
         product_url=getattr(listing, "product_url", None),
         parameters=dict(getattr(listing, "parameters", None) or {}),
+        packagings=list(getattr(listing, "packagings", None) or []),
     )
 
 
 def _offer_from_mouser(listing: Any) -> SupplyOffer:
-    breaks, moq = _breaks(getattr(listing, "price_breaks", None))
     return SupplyOffer(
         source="mouser",
         mpn=getattr(listing, "mpn", "") or "",
@@ -164,8 +169,8 @@ def _offer_from_mouser(listing: Any) -> SupplyOffer:
         description=getattr(listing, "description", None),
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
-        price_breaks=breaks,
-        moq=moq,
+        price_breaks=_breaks(listing),
+        moq=_moq(listing),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         lead_time=getattr(listing, "lead_time", None),
@@ -530,7 +535,7 @@ def _vendor_offer(c: dict) -> dict:
     offer = {"source": c.get("source")}
     for k in _VENDOR_OFFER_FIELDS:
         offer[k] = c.get(k)
-    if c.get("packagings"):             # cut tape / reel: one stock, #579
+    if c.get("packagings"):             # sold in several: cut tape, reel (#588)
         offer["packagings"] = c["packagings"]
     if c.get("id_only"):
         offer["id_only"] = True

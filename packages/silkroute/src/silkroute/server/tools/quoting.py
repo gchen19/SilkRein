@@ -180,13 +180,14 @@ def estimate_pcba_cost(
     use_supply: bool = False,
     gerber_dir: Optional[str] = None,
     overrides: Optional[dict] = None,
+    currency: dict | None = None,
 ) -> dict:
     """Full assembled-unit (PCBA) cost at a build volume: board + assembly + BOM.
 
     Board input as in ``quote_board`` (one of ``spec``/``pcb``). Components
     come from the ``spec``'s ``parts`` (DNP excluded and reported) or an
     explicit ``bom`` (lines: ``{mpn|lcsc|value, qty_per_board, unit_price?,
-    price_breaks?}``). When quoting a routed ``pcb``, pass ``bom`` (or a
+    price_breaks?, currency?, moq?, stock?}``). When quoting a routed ``pcb``, pass ``bom`` (or a
     ``spec`` that carries the parts) — the board file alone has no BOM.
 
     Opt-in live pricing (both default off — extra network):
@@ -196,6 +197,12 @@ def estimate_pcba_cost(
     (DigiKey/Mouser/LCSC — a Mouser price marks the whole rollup
     ``display_only``, do not persist it). Unpriced lines land in
     ``components.missing`` rather than being guessed.
+
+    Lines for one part are one order, charged its minimum; each reports
+    ``needed``, ``buy_qty``, ``stock``, ``leftover_qty`` (on the last of them),
+    ``leftover_cost`` and ``priced_mpn``. Lines short of stock are in
+    ``components.short_stock``. A non-USD price counts only with a rate:
+    ``currency={"base": "USD", "rates": {"EUR": 1.08}}``.
 
     Returns per-unit ``board_fab`` / ``assembly`` / ``components`` sections
     (each flagged ``estimated`` or live), ``total_unit_cost`` at
@@ -231,7 +238,7 @@ def estimate_pcba_cost(
             qspec, circuit=circuit, bom=bom,
             board_backend=board_backend, assembly=assembly,
             quantities=quantities, jlc_lookup=jlc_lookup,
-            supply_resolver=supply_resolver)
+            supply_resolver=supply_resolver, currency=currency)
     except (ValueError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
 
