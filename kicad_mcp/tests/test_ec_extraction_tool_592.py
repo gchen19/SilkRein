@@ -609,12 +609,12 @@ def test_a_broken_server_does_not_end_the_search(world, cache, site, monkeypatch
     world.offers[0]["datasheet_url"] = site.url + "/bad.pdf"
 
     def fetch(url, out, **kw):
-        return (world.fetch if "ti.com" in url else fetcher.fetch)(url, out, **kw)
+        return (world.fetch if url in world.web else fetcher.fetch)(url, out, **kw)
     monkeypatch.setattr(datasheets, "fetch", fetch)
     for url in _ti_candidates(MPN):
         world.web[url] = world.pdf.read_bytes()
     got = get(cache)
-    assert got["status"] == "needs_table" and "ti.com" in got["pdf_source"]
+    assert got["status"] == "needs_table" and got["pdf_source"].split()[0] in _ti_candidates(MPN)
     assert "/bad.pdf" in site.asked
 
 
