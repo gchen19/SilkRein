@@ -2,7 +2,7 @@
 
 ``at_mm`` / ``rotation_deg`` pose the symbol AND place the footprint wherever
 ``pcb_at_mm`` / ``pcb_rotation_deg`` are absent. The ``sch_*`` keys pose only the
-symbol (``silkroute.core.authoring.sch.pose``):
+symbol (``silkrein.core.authoring.sch.pose``):
 
 * parsed and checked — a value that cannot be used is ``pose_invalid``;
 * on the sheet they are read exactly as the legacy keys would be (same sheet);
@@ -21,10 +21,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core.authoring.sch.pose import parse_sch_pose, schematic_pose, schematic_view
-from silkroute.core.sch_build_error import SchematicBuildError
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring import lockfile
+from silkrein.core.authoring.sch.pose import parse_sch_pose, schematic_pose, schematic_view
+from silkrein.core.sch_build_error import SchematicBuildError
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring import lockfile
 
 from kicad_mcp.authoring.project_builder import build_project
 
@@ -128,7 +128,7 @@ def test_the_lock_records_the_schematic_pose():
 
 
 def test_the_board_does_not_follow_a_schematic_key_change():
-    from silkroute.authoring.authoring.spec_pose_note import board_follows
+    from silkrein.authoring.authoring.spec_pose_note import board_follows
     parts = parse_spec({"parts": [
         _part(ref="R1", sch_at_mm=[1, 2], sch_rotation_deg=90),     # board untouched
         _part(ref="R2", sch_at_mm=[1, 2]),                           # rotation is shared
@@ -209,7 +209,7 @@ def test_build_project_refuses_an_unusable_pose(tmp_path):
 
 @_KICAD
 def test_schematic_to_spec_writes_the_sch_keys_on_request(tmp_path):
-    from silkroute.schematic.authoring.sch_to_spec import sch_to_spec
+    from silkrein.schematic.authoring.sch_to_spec import sch_to_spec
     _build(_posed("sch"), tmp_path / "b")
     sch = tmp_path / "b" / "t.kicad_sch"
     legacy = sch_to_spec(sch, nets_from="drawing", check=False)["spec"]
@@ -223,7 +223,7 @@ def test_schematic_to_spec_writes_the_sch_keys_on_request(tmp_path):
 def test_schematic_overrides_read_the_sch_keys(tmp_path):
     """#403's reporter reads the schematic view: a ``sch_*`` key wins over the legacy
     one and the row names the key the author wrote."""
-    from silkroute.authoring.authoring import schematic_overrides as so
+    from silkrein.authoring.authoring import schematic_overrides as so
     spec = {"parts": [{"ref": "R1", "at_mm": [0, 0], "sch_at_mm": [10, 10]},
                       {"ref": "R2", "sch_at_mm": [20, 10]},
                       {"ref": "R3", "at_mm": [30, 10], "sch_at_mm": [99, 99],

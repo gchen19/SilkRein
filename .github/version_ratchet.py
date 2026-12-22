@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Version ratchet (SR-3086, epic SR-3084): package versions and the release move together.
 
-Every ``silkroute-*`` package under ``packages/`` has its own version; the
-``silkroute`` bundle's version is the release version, and it bumps whenever a
+Every ``silkrein-*`` package under ``packages/`` has its own version; the
+``silkrein`` bundle's version is the release version, and it bumps whenever a
 package bumps, by at least as much. ``packages/VERSIONING.md`` is the rule; this
 script checks the parts of it that the files can show:
 
-  * every package's ``silkroute-*`` dependencies are allowed by its layer
+  * every package's ``silkrein-*`` dependencies are allowed by its layer
     (``ALLOWED`` in ``layer_ratchet.py``) and each ``~=`` range admits the
     dependency's current version;
   * the bundle pins every package with ``==`` its current version, and nothing
-    else of the ``silkroute-*`` kind;
+    else of the ``silkrein-*`` kind;
   * ``kicad-mcp`` (``kicad_mcp/pyproject.toml``) carries the release version;
   * against the merge base (packages new on this branch are skipped): no version
     went down, and when any package's version changed, the release bumped by at
@@ -37,14 +37,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from layer_ratchet import ALLOWED
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = "silkroute"
+BUNDLE = "silkrein"
 LEGACY_PYPROJECT = "kicad_mcp/pyproject.toml"
-PREFIX = "silkroute-"
+PREFIX = "silkrein-"
 
 _PROJECT = re.compile(r"^\[project\]\s*$(.*?)(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
 _DEPS = re.compile(r"^dependencies\s*=\s*\[(.*?)\]", re.MULTILINE | re.DOTALL)
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
-_REQ = re.compile(r"^\s*(silkroute(?:-[a-z0-9]+)?)\s*(==|~=)\s*([0-9][0-9.]*)\s*$")
+_REQ = re.compile(r"^\s*(silkrein(?:-[a-z0-9]+)?)\s*(==|~=)\s*([0-9][0-9.]*)\s*$")
 
 FIX, ADDITION, BREAKING = 1, 2, 3
 _LEVEL_NAME = {FIX: "fix", ADDITION: "addition", BREAKING: "breaking"}
@@ -183,7 +183,7 @@ def check_tree(projects: dict[str, Project], legacy: Project | None) -> list[str
             m = _REQ.match(dep)
             if not m:
                 if dep.lstrip().startswith(PREFIX) or dep.strip().startswith(BUNDLE):
-                    out.append(f"{p.where}: `{dep}` — pin silkroute packages with "
+                    out.append(f"{p.where}: `{dep}` — pin silkrein packages with "
                                "`==` (the bundle) or `~=` (between packages)")
                 continue
             dname, op, spec = m.groups()

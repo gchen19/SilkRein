@@ -21,7 +21,7 @@ BOARD = EX / "stub_notch.kicad_pcb"
 
 
 def test_the_default_z_air_is_at_least_6_mm_each_side():
-    from silkroute.em.openems.mesh import DEFAULT_Z_AIR_MIN_MM, default_z_air_mm
+    from silkrein.em.openems.mesh import DEFAULT_Z_AIR_MIN_MM, default_z_air_mm
 
     assert DEFAULT_Z_AIR_MIN_MM == 6.0
     assert default_z_air_mm(0.2) == (6.0, 6.0)      # was (2.0, 0.5)
@@ -31,7 +31,7 @@ def test_the_default_z_air_is_at_least_6_mm_each_side():
 @pytest.mark.parametrize("boundary, cells", [
     ("PML_8", 8), ("pml_8", 8), ("PML_12", 12), ("PML", 8), ("MUR", 0)])
 def test_absorber_cells(boundary, cells):
-    from silkroute.em.openems.absorber import absorber_cells
+    from silkrein.em.openems.absorber import absorber_cells
 
     assert absorber_cells(boundary) == cells
 
@@ -42,7 +42,7 @@ def _lines(lo_wall: float, hi_wall: float, cell: float) -> list[float]:
 
 
 def test_a_pml_deeper_than_its_z_air_is_refused_with_both_numbers():
-    from silkroute.em.openems.absorber import absorber_refusal, absorber_report
+    from silkrein.em.openems.absorber import absorber_refusal, absorber_report
 
     # 0.25 mm cells, board z 0..0.2, 1 mm of air below, 3 mm above:
     # 8 cells = 2 mm of absorber, deeper than the 1 mm below
@@ -61,7 +61,7 @@ def test_a_pml_deeper_than_its_z_air_is_refused_with_both_numbers():
 
 
 def test_mur_and_a_clear_pml_are_not_refused():
-    from silkroute.em.openems.absorber import absorber_refusal, absorber_report
+    from silkrein.em.openems.absorber import absorber_refusal, absorber_report
 
     lines = {"z": _lines(-1.0, 3.2, 0.25)}
     assert absorber_refusal(absorber_report(lines, {"z": (0.0, 0.2)}, "MUR")) is None
@@ -75,7 +75,7 @@ def test_mur_and_a_clear_pml_are_not_refused():
 def test_x_and_y_are_not_refused_by_default():
     """#185: an x/y face deeper than its air is not refused by default; the
     mesher widens the x/y air instead (``tests/test_openems_absorber_xy_185``)."""
-    from silkroute.em.openems.absorber import (
+    from silkrein.em.openems.absorber import (
         XY_POLICY,
         absorber_refusal,
         absorber_report,
@@ -96,7 +96,7 @@ def _stub_ports():
 
 
 def _prepare(**kw):
-    from silkroute.em.openems import run_ports as rp
+    from silkrein.em.openems import run_ports as rp
 
     args = {"signal_layer": "F.Cu", "ref_layer": "B.Cu", "driven_port": 0,
             "f_max_hz": 10e9, "lambda_frac": 50, "resolution_mm": None,
@@ -136,7 +136,7 @@ def test_the_old_gate_box_is_refused_before_the_engine_starts():
 
 @requires_openems_bindings
 def test_simulate_ports_returns_the_refusal(tmp_path):
-    from silkroute.em.openems.run_ports import simulate_ports
+    from silkrein.em.openems.run_ports import simulate_ports
 
     r = simulate_ports(BOARD, _stub_ports(), boundary="PML_8",
                        z_air_above_mm=2.0, z_air_below_mm=0.5,

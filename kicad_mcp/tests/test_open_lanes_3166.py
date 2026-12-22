@@ -18,11 +18,11 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import lever_wire_first as lw
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
-from silkroute.schematic.authoring.sch_gd.layer2_templates import lane_open
+from silkrein.schematic.authoring.sch_gd import lever_wire_first as lw
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
+from silkrein.schematic.authoring.sch_gd.layer2_templates import lane_open
 
 
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ def test_a_shift_onto_another_body_is_not_offered():
 def test_a_seat_puts_the_companions_pad_on_its_pins_row(monkeypatch):
     """R1 stands 10 mm out and its SIG pad 3.81 above the row of U1.1, whose tip
     is at (90, 100) facing -x. The first seat is that pad on the row, 5.08 out."""
-    from silkroute.schematic.authoring.sch import geometry as g
+    from silkrein.schematic.authoring.sch import geometry as g
     res, circuit = _sheet()
     res.catalog = None
     tips = {("U1", "1"): (90.0, 100.0), ("R1", "1"): (80.0, 96.19)}
@@ -132,7 +132,7 @@ def _res(labels_on: set):
 def _fresh_memo(monkeypatch):
     # SR-3437: the side comb follows the lane search and reads a whole sheet
     # (part values, pin geometry); these tests model the lane search alone.
-    from silkroute.schematic.authoring.sch_gd import side_comb
+    from silkrein.schematic.authoring.sch_gd import side_comb
     monkeypatch.setattr(side_comb, "ENABLED", False)
     # #303: the #93 first-round refusals are memoised per process too; one
     # test's refused seeds made a later test skip its shift as "(earlier search)".
@@ -214,7 +214,7 @@ def test_after_the_ladder_the_mark_is_written_from_what_the_selector_searched(mo
     after the ladder marks that same combo without building anything again."""
     _out, chosen, _taken, _built = _search(monkeypatch, lambda seed: {"SIG"})
     monkeypatch.setattr(ol, "search", lambda *a, **k: pytest.fail("searched twice"))
-    monkeypatch.setattr("silkroute.schematic.authoring.sch_gd.glue._run_once",
+    monkeypatch.setattr("silkrein.schematic.authoring.sch_gd.glue._run_once",
                         lambda spec, **kw: ("built", kw))
     combo, res = ol.after_rescue({}, dict(chosen[0]), "res")
     assert combo == {"port_labels": True, "open_lanes": "0"}
@@ -239,7 +239,7 @@ def test_a_rung_the_ladder_adds_is_searched_when_it_converts_an_untargeted_net(m
     searched: list = []
     monkeypatch.setattr(ol, "search",
                         lambda _s, _c, combo, stop=None: searched.append(combo) or combo)
-    monkeypatch.setattr("silkroute.parts.authoring.pcb.spec_parse.parse_spec",
+    monkeypatch.setattr("silkrein.parts.authoring.pcb.spec_parse.parse_spec",
                         lambda spec, strict=False: None)
     assert ol.after_rescue({}, dict(rung), "res") == (rung, "res")
     assert searched == [rung]

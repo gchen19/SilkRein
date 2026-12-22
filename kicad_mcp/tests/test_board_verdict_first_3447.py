@@ -25,8 +25,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import board_verdict_first, project_builder
-from silkroute.layout.authoring.pcb import board_emit
+from silkrein.authoring.authoring import board_verdict_first, project_builder
+from silkrein.layout.authoring.pcb import board_emit
 
 from kicad_mcp.authoring import build_project
 

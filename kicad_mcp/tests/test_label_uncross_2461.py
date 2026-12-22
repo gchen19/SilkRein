@@ -180,7 +180,7 @@ def _emit(fx, monkeypatch, flag):
     monkeypatch.setattr(label_unturn, "UNTURN_LABELS", flag)
     # SR-3292: the trunk pass after it can also clear a crossing (by converting
     # the crossing wire's net), so "off" holds it off too.
-    from silkroute.schematic.authoring.sch_gd import trunk_destrike
+    from silkrein.schematic.authoring.sch_gd import trunk_destrike
     monkeypatch.setattr(trunk_destrike, "DESTRIKE_TRUNKS", flag)
     combo = _UNCOMBED.get(fx) or json.loads(gh._combo_path(fx).read_text())["combo"]
     return gh.emit_fixed(fx, combo)

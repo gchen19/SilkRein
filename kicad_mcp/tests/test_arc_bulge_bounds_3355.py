@@ -19,10 +19,10 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.core.arc_geometry import arc_circle
-from silkroute.fab import fab_drawings
-from silkroute.layout.authoring.pcb import placement_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
+from silkrein.core.arc_geometry import arc_circle
+from silkrein.fab import fab_drawings
+from silkrein.layout.authoring.pcb import placement_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 
 from kicad_mcp import sexpr
 

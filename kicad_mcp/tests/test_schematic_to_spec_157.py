@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch_to_spec import (
+from silkrein.schematic.authoring.sch_to_spec import (
     netlist_check,
     sch_to_spec,
     sheet_files,
@@ -258,7 +258,7 @@ def test_single_sheet_drawing_read_says_it_was_not_checked(tmp_path):
 
 
 def test_no_kicad_cli_refuses_the_kicad_read_and_flags_the_drawing_read(tmp_path, monkeypatch):
-    from silkroute.schematic.authoring import sch_to_spec as mod
+    from silkrein.schematic.authoring import sch_to_spec as mod
 
     def gone(_path):
         msg = "kicad-cli not found (test)"
@@ -303,7 +303,7 @@ def test_server_registers_schematic_to_spec_and_groups_it():
 
 @needs_cli
 def test_tool_writes_the_spec_or_returns_it_inline(tmp_path, monkeypatch):
-    from silkroute.server.tools import schematic_import
+    from silkrein.server.tools import schematic_import
 
     import kicad_mcp.server as S
 

@@ -18,9 +18,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import lever_wire_first as lw
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
+from silkrein.schematic.authoring.sch_gd import lever_wire_first as lw
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
 
 
 @pytest.fixture(autouse=True)
@@ -161,11 +161,11 @@ def test_the_rescue_is_armed_by_a_last_resort_label_only():
 
 
 def test_comb_beats_a_label_only_on_a_better_shipped_sheet(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd import ship_guard as sg
+    from silkrein.schematic.authoring.sch_gd import ship_guard as sg
     ctx = SimpleNamespace(spec={}, circuit=None)
     chosen = _build(last_resort=["A", "B"])
     cand = ({"comb_planner": True}, *_build(last_resort=["A", "C"])[1:])
-    from silkroute.schematic.authoring.sch_gd import registry_frames
+    from silkrein.schematic.authoring.sch_gd import registry_frames
     lex = {(): (0, 2, 0, 4), (("comb_planner", True),): (0, 1, 0, 4)}
     shorts = {(): (0, 0, 0, 0), (("comb_planner", True),): (0, 0, 0, 0)}
     for name in ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex"):
@@ -187,8 +187,8 @@ def test_comb_beats_a_label_only_on_a_better_shipped_sheet(monkeypatch):
 def _closure_world(monkeypatch, shipped, wire_on=None, shorts=None):
     """Stub what ``closure_keeps_wires`` measures: the three shipped lenses (one
     table), the netlist floor (held) and the wire-on family (per combo key)."""
-    from silkroute.schematic.authoring.sch_gd import registry_frames, scoring
-    from silkroute.schematic.authoring.sch_gd import ship_guard as sg
+    from silkrein.schematic.authoring.sch_gd import registry_frames, scoring
+    from silkrein.schematic.authoring.sch_gd import ship_guard as sg
     key = lambda combo: tuple(sorted(combo))                              # noqa: E731
     for name in ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex"):
         monkeypatch.setattr(sg, name, lambda spec, combo, res=None: shipped[key(combo)])
@@ -246,7 +246,7 @@ def test_the_wire_first_rescue_seeds_and_takes_the_wired_closure(monkeypatch):
     """Armed by the pick's last-resort label; seeds the base candidate with fewer
     of them, the orient seed and pin_anchor on the pick and on the base pick;
     takes the closure that only takes nets off labels. Unarmed: no build at all."""
-    from silkroute.schematic.authoring.sch_gd import registry_frames
+    from silkrein.schematic.authoring.sch_gd import registry_frames
     pick = _tagged("pick", ["A", "A", "B", "B"], ["A", "B"])
     base = _tagged("base", ["A", "A", "B", "B"], ["A", "B"])
     lean = _tagged("lean", ["A", "A", "B", "B"], ["A"])
@@ -277,10 +277,10 @@ def test_the_wire_first_rescue_seeds_and_takes_the_wired_closure(monkeypatch):
 # --- the two sheets of SR-3245 --------------------------------------------------
 
 def _candidate(fixture, flags):
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd.registry_levers import _Ctx
-    from silkroute.schematic.authoring.sch_gd.selection import _build_candidate
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd.registry_levers import _Ctx
+    from silkrein.schematic.authoring.sch_gd.selection import _build_candidate
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     spec = golden.load_spec(fixture)
     circuit = parse_spec(spec, strict=False)
     ctx = _Ctx(spec, circuit, {p.ref: p for p in circuit.parts})
@@ -290,7 +290,7 @@ def _candidate(fixture, flags):
 def test_tlv70033_compact_fires_on_the_flung_pull_up():
     """R1 (EN pull-up) lands behind U1 in the default pose. The trigger fires on
     that, whatever the frame scores, and the compact pose un-flings it."""
-    from silkroute.schematic.authoring.sch_gd import registry_levers as rl
+    from silkrein.schematic.authoring.sch_gd import registry_levers as rl
     ctx, flung = _candidate("tlv70033", ["port_labels"])
     assert lw.flung_companions(flung, ctx.circuit) == 1
     assert rl._connector_ic_trigger(ctx, flung)
@@ -303,7 +303,7 @@ def test_tlv70033_compact_fires_on_the_flung_pull_up():
 
 
 def test_ams1117_is_not_flung_and_stays_untriggered():
-    from silkroute.schematic.authoring.sch_gd import registry_levers as rl
+    from silkrein.schematic.authoring.sch_gd import registry_levers as rl
     ctx, base = _candidate("ams1117", [])
     assert lw.flung_companions(base, ctx.circuit) == 0
     if base[3][0] + base[3][1] == 0:
@@ -321,8 +321,8 @@ def test_the_recorded_pick_keeps_its_wires(fixture, wired):
     connect by name is on the last-resort record with the repairs tried."""
     import json
 
-    from silkroute.schematic.authoring.sch_gd.verification import golden
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     spec = golden.load_spec(fixture)
     combo = json.loads((golden.GOLDEN_DIR / f"{fixture}.combo.json").read_text())["combo"]
     res = golden.shipped_build(spec, cached_run_once(spec, combo), combo)
@@ -359,8 +359,8 @@ def _names_world(monkeypatch, dropped, floor=None, shipped=None, ships=None):
     stubbed per build tag, the legibility floor per combo key (held unless
     ``floor`` says otherwise), and the sheet a combo SHIPS is the candidate
     build itself unless ``ships`` names another for its tag."""
-    from silkroute.schematic.authoring.sch_gd import registry_select
-    from silkroute.schematic.authoring.sch_gd.layer3_judgment import detectors
+    from silkrein.schematic.authoring.sch_gd import registry_select
+    from silkrein.schematic.authoring.sch_gd.layer3_judgment import detectors
     real = lw.keeps_names_and_floor
     ctx = _closure_world(monkeypatch, shipped or {})
     monkeypatch.setattr(lw, "keeps_names_and_floor", real)
@@ -499,7 +499,7 @@ def test_the_wires_win_pass_weighs_the_rescues_candidates_again(monkeypatch):
     """The rescue hands over what it weighed; the pass runs on a pick that still
     has a last-resort label, builds one named twin per closure, and takes the
     closure, the twin, or nothing."""
-    from silkroute.schematic.authoring.sch_gd import registry_frames
+    from silkrein.schematic.authoring.sch_gd import registry_frames
     pick = _tagged("pick", ["A", "A", "B", "B"], ["A", "B"])
     wired = _tagged("wired", ["A", "A"], ["A"])
     twin = ({"wired": True, "port_labels": True},
@@ -558,7 +558,7 @@ def test_the_wires_win_pass_runs_after_the_lane_search():
     and keeps the names. So the selector calls the pass after ``open_lanes``."""
     import inspect
 
-    from silkroute.schematic.authoring.sch_gd import registry_select
+    from silkrein.schematic.authoring.sch_gd import registry_select
     src = inspect.getsource(registry_select)
     order = [src.index(call) for call in ("_wire_first.rescue(", "_open_lanes.rescue(",
                                           "_wire_first.wires_win(")]
@@ -570,7 +570,7 @@ def test_the_wires_win_pass_runs_after_the_lane_search():
 @pytest.fixture()
 def honest_count(monkeypatch):
     """The guard is armed by the honest crossing count (``family_guard_armed``)."""
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
     monkeypatch.setattr(same_ink, "COUNT_ON_DRAWN_LINE", True)
     return same_ink
 
@@ -608,7 +608,7 @@ def test_the_family_guard_is_armed_by_the_honest_count_only(monkeypatch, honest_
 
 def test_the_cleanest_fold_candidate_is_the_cleanest_that_keeps_the_wires(
         monkeypatch, honest_count):
-    from silkroute.schematic.authoring.sch_gd import registry_frames, registry_select
+    from silkrein.schematic.authoring.sch_gd import registry_frames, registry_select
     fam = {"pick": (0, 0, 4), "trade": (0, 0, 1), "wired": (0, 0, 3)}
     monkeypatch.setattr(registry_select, "_family", lambda ctx, t: fam[t[1].tag])
     monkeypatch.setattr(registry_frames, "_netlist_preserved_or_unknown", lambda res, spec: True)
@@ -628,7 +628,7 @@ def test_the_family_rescue_asks_the_wire_guard_before_every_take():
     a candidate a lever declined — go through the guard."""
     import inspect
 
-    from silkroute.schematic.authoring.sch_gd import registry_select
+    from silkrein.schematic.authoring.sch_gd import registry_select
     seeds = inspect.getsource(registry_select.select_lever_combo_registry)
     loop = seeds[seeds.index("for seed in seeds:"):seeds.index("RESCUE_WEIGHS_FOLD_CANDIDATES")]
     assert loop.index("family_keeps_wires(alt, chosen)") < loop.index("chosen = alt")
@@ -640,8 +640,8 @@ def test_tps61088_the_guard_refuses_the_closure_that_labels_comp_and_ilim(honest
     """The measured carrier, on the two candidates themselves. The fold's pick
     wires COMP, FSW and ILIM; the closure ``lane_arbiter`` was declined on
     reads a cleaner family with all three by name and only BOOT taken off."""
-    from silkroute.schematic.authoring.sch_gd import registry_select
-    from silkroute.schematic.authoring.sch_gd.registry_frames import _family
+    from silkrein.schematic.authoring.sch_gd import registry_select
+    from silkrein.schematic.authoring.sch_gd.registry_frames import _family
     ctx, pick = _candidate("tps61088", ["decap_anchor", "port_labels"])
     _, closure = _candidate("tps61088", ["decap_anchor", "lane_arbiter", "port_labels"])
     onto_labels = lw.label_joined_nets(closure) - lw.label_joined_nets(pick)

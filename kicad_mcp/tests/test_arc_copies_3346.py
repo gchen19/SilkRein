@@ -22,16 +22,16 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.core.analysis import mask_openings
-from silkroute.core.arc_geometry import arc_circle, is_whole_turn
-from silkroute.core.copper_raster import arc_points
-from silkroute.fab import fab_drawings
-from silkroute.layout.authoring.pcb import board_craft_copper, courtyard_outline, placement_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
-from silkroute.parts.footprints import silk_geometry
-from silkroute.route.autorouter import engines
-from silkroute.schematic.authoring.sch import body_ink
+from silkrein.core import sexpr
+from silkrein.core.analysis import mask_openings
+from silkrein.core.arc_geometry import arc_circle, is_whole_turn
+from silkrein.core.copper_raster import arc_points
+from silkrein.fab import fab_drawings
+from silkrein.layout.authoring.pcb import board_craft_copper, courtyard_outline, placement_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
+from silkrein.parts.footprints import silk_geometry
+from silkrein.route.autorouter import engines
+from silkrein.schematic.authoring.sch import body_ink
 
 needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 

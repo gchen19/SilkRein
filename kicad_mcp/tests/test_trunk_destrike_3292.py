@@ -6,8 +6,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import trunk_destrike as td
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
+from silkrein.schematic.authoring.sch_gd import trunk_destrike as td
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
 
 
 def _geom(wires, labels) -> Geometry:
@@ -97,7 +97,7 @@ def test_the_writer_that_ships_is_the_one_scored(monkeypatch, tmp_path):
 def test_a_kept_conversion_is_recorded_as_a_last_resort(lanes):
     """SR-3245's record (user's call on SR-3292, 2026-12-09): a wire that struck text
     was tried and failed, so its labels are the last resort, not a skipped wire."""
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry import crossing_wire_first as wf
     g = _geom([], [])
     g.lanes_tried = lanes
     td._record_last_resort(g, "N_CAPP", before=3, left=0, pins=2)
@@ -110,8 +110,8 @@ def test_a_kept_conversion_is_recorded_as_a_last_resort(lanes):
 def test_the_ship_pass_record_does_not_steer_selection():
     """SR-3166's lane search and SR-3245's lever read what the BUILD converted; the
     ship pass's record is written after the solve and must not change the pick."""
-    from silkroute.schematic.authoring.sch_gd import lever_wire_first as lw
-    from silkroute.schematic.authoring.sch_gd import open_lanes as ol
+    from silkrein.schematic.authoring.sch_gd import lever_wire_first as lw
+    from silkrein.schematic.authoring.sch_gd import open_lanes as ol
     g = _geom([], [])
     td._record_last_resort(g, "N_CAPP", before=1, left=0, pins=2)
     build = ({}, SimpleNamespace(geometry=g))

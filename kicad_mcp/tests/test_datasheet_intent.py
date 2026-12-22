@@ -402,8 +402,8 @@ def test_conditional_engine_evaluates_antecedent():
     from kicad_mcp.authoring.recipes import bind_recipe, load_recipe
     src = json.loads(
         (Path(__file__).parents[1] /
-         ("../packages/silkroute-layout/src/"
-          "silkroute/layout/authoring/recipes/library/bq25622.json")).read_text())
+         ("../packages/silkrein-layout/src/"
+          "silkrein/layout/authoring/recipes/library/bq25622.json")).read_text())
     # achieved clearance is ~5.8 mm; a 2 mm bar exempts, a 9 mm bar does not.
     src["conditional"]["min_clearance_mm"] = 9.0
     bq._register()

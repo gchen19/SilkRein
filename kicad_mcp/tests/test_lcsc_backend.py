@@ -362,7 +362,7 @@ def test_generate_part_falls_through_to_lcsc_when_url_resolver_misses(tmp_path: 
             },
         )
 
-        with patch("silkroute.parts.footprints.LCSCBackend",
+        with patch("silkrein.parts.footprints.LCSCBackend",
                    return_value=fake_backend):
             result = generate_part(
                 "ATMEGA328P-PU",
@@ -408,7 +408,7 @@ def test_generate_part_combined_error_when_tier3_and_tier4_both_fail(tmp_path: P
         reason="no LCSC match for part 'MYSTERY'",
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_backend):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_backend):
         result = generate_part(
             "MYSTERY_PART_999",
             out_dir=tmp_path / "x",
@@ -426,7 +426,7 @@ def test_generate_part_tier1_still_works_with_lcsc_in_path(tmp_path: Path):
     from kicad_mcp.extraction import generate_part
 
     # Mock LCSCBackend to assert it's never called.
-    with patch("silkroute.parts.footprints.LCSCBackend") as mock_backend_cls:
+    with patch("silkrein.parts.footprints.LCSCBackend") as mock_backend_cls:
         result = generate_part(
             "LM358", out_dir=tmp_path / "lm358", allow_fetch=False,
         )

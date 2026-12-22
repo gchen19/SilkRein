@@ -73,7 +73,7 @@ nice -n 10 $PY kicad_mcp/scripts/layout_ruler_guard.py refs --base ~/SilkRoute-w
   different finishers and the comparison is of the provisioning.
 - The route worker takes its own lock and waits (up to `--max-wait-s`, 3600) on any foreign
   Freerouting; it never kills one.
-- The route worker switches Freerouting's pass-cap memo off (`SILKROUTE_FR_PASS_CAPS=off`) for
+- The route worker switches Freerouting's pass-cap memo off (`SILKREIN_FR_PASS_CAPS=off`) for
   its own route, whatever your environment says. The memo is box-wide state keyed on the DSN's
   bytes: with it on, the first route of a board learns a cap and later routes of the same board
   run capped, so base 1 and base 2 / head were different router configurations (rp2040_min 12

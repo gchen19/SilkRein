@@ -56,7 +56,7 @@ from tool_selection_cases import CASES  # noqa: E402
 CACHE_DIR = HERE / ".cache" / "tool_selection"
 MAX_TOKENS = 2048
 EST_OUTPUT_TOKENS = 200          # a tool_use block plus a sentence, per case
-SYSTEM = ("You are an electronics design agent with the SilkRoute KiCad tools. "
+SYSTEM = ("You are an electronics design agent with the SilkRein KiCad tools. "
           "Do the user's request with the tools. The paths they give exist.")
 FULL = "all"
 

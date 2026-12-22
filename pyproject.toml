@@ -1,13 +1,13 @@
-# SilkRoute uv workspace (SR-3086, epic SR-3084).
+# SilkRein uv workspace (SR-3086, epic SR-3084).
 #
 # A virtual root: it is not a package itself. Its members are the legacy
 # `kicad_mcp/` distribution (now aliases to the moved modules, the tests and the
-# console script) and the `silkroute-*` packages under `packages/`, which steps
+# console script) and the `silkrein-*` packages under `packages/`, which steps
 # 3-8 of SR-3084 filled. One
 # `uv.lock` pins the whole set; `packages/VERSIONING.md` says how versions move.
 #
 #   uv sync --all-packages --extra dev     # one .venv at the repo root, every member editable
-#   uv run --locked kicad-mcp              # the MCP server (kicad_mcp/docs/mcp_deployment.md)
+#   uv run --locked silkrein               # the MCP server (kicad_mcp/docs/mcp_deployment.md)
 #   uv lock                                # after changing any member's dependencies
 #
 # The kicad_mcp/.venv + `pip install -e ".[dev]"` recipe keeps working; CI still

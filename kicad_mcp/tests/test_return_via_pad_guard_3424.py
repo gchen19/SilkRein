@@ -114,7 +114,7 @@ def test_default_build_refuses_the_vias_that_crowd_the_caps_other_pad(tmp_path):
 def test_board_is_byte_identical_where_every_via_has_room(tmp_path, monkeypatch):
     """The control: 0603 / 0805 caps leave 0.9-1.0 mm. The guarded build must be
     the unguarded one — same vias, same uuids, same file."""
-    from silkroute.layout.authoring.recipes import hot_loop_return_vias as RV
+    from silkrein.layout.authoring.recipes import hot_loop_return_vias as RV
 
     res, pcb, _c, _b = _build(tmp_path / "guarded", small=False, return_vias=True)
     assert res["layout_recipes"]["return_vias_stamped"] == 4
@@ -169,7 +169,7 @@ def test_a_refused_candidate_falls_through_to_the_next_one(monkeypatch):
     """A cap that asked for an array has more candidates than the pad centre.
     When the centre is refused the next clear one is taken; only candidates
     refused before the cap filled are reported."""
-    from silkroute.layout.authoring.recipes import hot_loop_return_vias as RV
+    from silkrein.layout.authoring.recipes import hot_loop_return_vias as RV
 
     refused_at = {(10.0, 10.0), (10.8, 10.0)}
 

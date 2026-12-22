@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.server.tool_descriptions import as_sent
+from silkrein.server.tool_descriptions import as_sent
 
 import kicad_mcp.openems.ifa as ifa_facade
 import kicad_mcp.openems.server as srv

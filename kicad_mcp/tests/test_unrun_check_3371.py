@@ -21,8 +21,8 @@ from tests.test_unrun_check_3354 import DEFECT, _err, _loud
 
 
 def test_ground_truth_connectivity_site(monkeypatch, tmp_path):
-    from silkroute.core import cli
-    from silkroute.layout.authoring.recipes import ground_truth_runner as gtr
+    from silkrein.core import cli
+    from silkrein.layout.authoring.recipes import ground_truth_runner as gtr
 
     monkeypatch.setattr(gtr.shutil, "which", lambda _n: "/usr/bin/kicad-cli")
 
@@ -45,7 +45,7 @@ def test_ground_truth_connectivity_site(monkeypatch, tmp_path):
 
 
 def test_gerber_inspect_layer_and_drill_sites(monkeypatch, tmp_path):
-    from silkroute.fab import gerber_inspect as gi
+    from silkrein.fab import gerber_inspect as gi
 
     monkeypatch.setattr(gi, "gerbonara_available", lambda: True)
 
@@ -72,7 +72,7 @@ def test_gerber_inspect_layer_and_drill_sites(monkeypatch, tmp_path):
 
 
 def test_quote_drill_stats_site(monkeypatch, tmp_path):
-    from silkroute.fab import gerber_inspect, quoting
+    from silkrein.fab import gerber_inspect, quoting
 
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text('(kicad_pcb (layers (0 "F.Cu" signal) (31 "B.Cu" signal))\n'
@@ -91,7 +91,7 @@ def test_quote_drill_stats_site(monkeypatch, tmp_path):
 
 
 def test_fab_package_jlc_enrichment_site(monkeypatch, tmp_path):
-    from silkroute.fab import manufacturing
+    from silkrein.fab import manufacturing
 
     bom = tmp_path / "bom.jlcpcb.csv"
     bom.write_text("Refs,Value\nR1,10k\n")
@@ -112,8 +112,8 @@ def test_fab_package_jlc_enrichment_site(monkeypatch, tmp_path):
 
 
 def test_fab_package_sourcing_probe_site(monkeypatch):
-    from silkroute.fab import manufacturing
-    from silkroute.parts.footprints import availability
+    from silkrein.fab import manufacturing
+    from silkrein.parts.footprints import availability
 
     monkeypatch.setattr(availability, "no_sourcing_backend_warning", lambda: None)
     assert manufacturing._sourcing_backend_warnings() == []
@@ -131,7 +131,7 @@ def test_fab_package_sourcing_probe_site(monkeypatch):
 
 
 def test_spacing_evidence_version_probe_site(monkeypatch, tmp_path):
-    from silkroute.fab.authoring import spacing_evidence as se
+    from silkrein.fab.authoring import spacing_evidence as se
 
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text("(kicad_pcb)\n")
@@ -153,9 +153,9 @@ def test_spacing_evidence_version_probe_site(monkeypatch, tmp_path):
 
 
 def test_fiducial_scan_site(monkeypatch, tmp_path):
-    from silkroute.core import sexpr
-    from silkroute.core.authoring.board_spec import get_fab_profile
-    from silkroute.core.authoring.board_spec_validate import scan_fiducials
+    from silkrein.core import sexpr
+    from silkrein.core.authoring.board_spec import get_fab_profile
+    from silkrein.core.authoring.board_spec_validate import scan_fiducials
 
     profile = get_fab_profile("jlcpcb_2layer")
     pcb = tmp_path / "b.kicad_pcb"
@@ -177,7 +177,7 @@ def test_fiducial_scan_site(monkeypatch, tmp_path):
 
 
 def test_scorecard_serialize_and_score_site(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd import scorecard
+    from silkrein.schematic.authoring.sch_gd import scorecard
 
     res = SimpleNamespace(geometry=None, parts=None, catalog=None)
     monkeypatch.setattr(scorecard, "serialize_to_file", _raiser(PermissionError("tmp")))
@@ -194,7 +194,7 @@ def test_scorecard_serialize_and_score_site(monkeypatch):
 
 
 def test_connector_footprint_check_sites(monkeypatch, tmp_path):
-    from silkroute.parts.connectors import build
+    from silkrein.parts.connectors import build
 
     def gen(sub):
         res = build.generate_connector("JST_PH", pincount=4, out_dir=tmp_path / sub)
@@ -215,8 +215,8 @@ def test_connector_footprint_check_sites(monkeypatch, tmp_path):
 
 
 def test_fetched_footprint_validator_site(monkeypatch, tmp_path):
-    from silkroute.parts import footprints
-    from silkroute.parts.extraction import generate_part_sources as gps
+    from silkrein.parts import footprints
+    from silkrein.parts.extraction import generate_part_sources as gps
 
     mod = tmp_path / "x.kicad_mod"
     mod.write_text("(footprint x)\n")
@@ -232,7 +232,7 @@ def test_fetched_footprint_validator_site(monkeypatch, tmp_path):
 
 
 def test_sourcing_availability_site(monkeypatch):
-    from silkroute.parts.footprints import availability, registry
+    from silkrein.parts.footprints import availability, registry
 
     names = list(availability.SOURCING_BACKEND_NAMES[:3])
     assert len(names) == 3
@@ -253,7 +253,7 @@ def test_sourcing_availability_site(monkeypatch):
 
 
 def test_supply_backend_menu_site(monkeypatch):
-    from silkroute.parts.footprints import supply
+    from silkrein.parts.footprints import supply
 
     caps = SimpleNamespace(to_dict=lambda: {"parametric": False})
     good = SimpleNamespace(available=lambda: (True, "ready"), capabilities=lambda: caps)
@@ -273,11 +273,11 @@ def test_supply_backend_menu_site(monkeypatch):
 
 
 @pytest.mark.parametrize("module", [
-    "silkroute.fab.gerber_inspect", "silkroute.fab.quoting", "silkroute.fab.manufacturing",
-    "silkroute.parts.connectors.build", "silkroute.parts.extraction.generate_part_sources",
-    "silkroute.parts.footprints.availability", "silkroute.parts.footprints.supply",
-    "silkroute.layout.authoring.recipes.ground_truth_runner",
-    "silkroute.schematic.authoring.sch_gd.scorecard",
+    "silkrein.fab.gerber_inspect", "silkrein.fab.quoting", "silkrein.fab.manufacturing",
+    "silkrein.parts.connectors.build", "silkrein.parts.extraction.generate_part_sources",
+    "silkrein.parts.footprints.availability", "silkrein.parts.footprints.supply",
+    "silkrein.layout.authoring.recipes.ground_truth_runner",
+    "silkrein.schematic.authoring.sch_gd.scorecard",
 ])
 def test_converted_modules_import(module):
     __import__(module)

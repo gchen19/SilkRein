@@ -200,8 +200,8 @@ def _loose_recipe(cfg) -> dict:
     routability-tuned intent placement), so the tests that need the *pre-intent*
     baseline (the inversion + the default the realizer is compared against, the M5
     D1 reference) must opt out of it explicitly."""
-    lib = (Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                           "silkroute/layout/authoring/recipes/library")
+    lib = (Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                           "silkrein/layout/authoring/recipes/library")
            / f"{cfg['recipe']}.json")
     rec = json.loads(lib.read_text())
     for k in ("intent_ref", "gold_ref", "intent_gap_mm"):
@@ -269,8 +269,8 @@ def test_tight_decaps_tightens_ams1117_decoupling_loop(tmp_path):
     alone is the objective — the LOOP is. See design/placer_vs_nonswitcher_golds_2026-06-22.md."""
     c = _ctx("ams1117")
     lib = json.loads((Path(__file__).parent.parent /
-                      ("../packages/silkroute-layout/src/"
-                       "silkroute/layout/authoring/recipes/library/ams1117.json")).read_text())
+                      ("../packages/silkrein-layout/src/"
+                       "silkrein/layout/authoring/recipes/library/ams1117.json")).read_text())
     res = build_project(c["spec"], tmp_path / "p", project_name="ams1117",
                         place_board=True, layout_recipes=[lib])   # shipped placer
     placer = Path(res["files"]["pcb"])
@@ -305,8 +305,8 @@ def test_tight_decaps_builds_lmr33630_output_cap_column(tmp_path):
     that it's DRC short-free. See design/placer_vs_nonswitcher_golds_2026-06-22.md."""
     c = _ctx("lmr33630")
     lib = json.loads((Path(__file__).parent.parent /
-                      ("../packages/silkroute-layout/src/"
-                       "silkroute/layout/authoring/recipes/library/lmr33630.json")).read_text())
+                      ("../packages/silkrein-layout/src/"
+                       "silkrein/layout/authoring/recipes/library/lmr33630.json")).read_text())
     res = build_project(c["spec"], tmp_path / "p", project_name="lmr33630",
                         place_board=True, layout_recipes=[lib])
     placer = Path(res["files"]["pcb"])
@@ -338,8 +338,8 @@ def _build_gold_board(name: str, tmp_path, tag: str = "p") -> Path:
     """Build ``name``'s placer output with its shipped library recipe."""
     c = _ctx(name)
     lib = json.loads((Path(__file__).parent.parent /
-                      ("../packages/silkroute-layout/src/"
-                        f"silkroute/layout/authoring/recipes/library/{name}.json")).read_text())
+                      ("../packages/silkrein-layout/src/"
+                        f"silkrein/layout/authoring/recipes/library/{name}.json")).read_text())
     res = build_project(c["spec"], tmp_path / tag, project_name=name,
                         place_board=True, layout_recipes=[lib])
     return Path(res["files"]["pcb"])
@@ -487,8 +487,8 @@ def test_intent_realizer_beats_default_on_pose(name, tmp_path):
     B0: the intent is resolved from the registered NAME ``name`` — proving the
     IntentRef is a real shipped artifact, not a path to corpus test data."""
     c = _ctx(name)
-    lib = (Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                           "silkroute/layout/authoring/recipes/library")
+    lib = (Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                           "silkrein/layout/authoring/recipes/library")
            / f"{c['cfg']['recipe']}.json")
     recipe = json.loads(lib.read_text())
     kw = {"extra_lib_symbols": c["lib_symbols"]} if c["lib_symbols"] else {}
@@ -585,8 +585,8 @@ def test_m5_intent_routes_at_least_as_well_as_default(name, recipe_name, tmp_pat
     circ = parse_spec(c["spec"], strict=True)
     kw = {"extra_lib_symbols": c["lib_symbols"]} if c["lib_symbols"] else {}
     lib = json.loads((Path(__file__).parent.parent /
-                      ("../packages/silkroute-layout/src/"
-                        f"silkroute/layout/authoring/recipes/library/{recipe_name}.json")).read_text())
+                      ("../packages/silkrein-layout/src/"
+                        f"silkrein/layout/authoring/recipes/library/{recipe_name}.json")).read_text())
 
     def _route(rec, tag):
         res = build_project(c["spec"], tmp_path / tag, project_name=tag,

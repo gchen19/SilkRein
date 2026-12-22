@@ -5,7 +5,7 @@ selection is the real ``engines.select_best`` (``selection_key``: the SR-1721 DR
 veto widened by the SR-3323 plane veto) imported from the tree this runs in, so
 run it with that tree on ``PYTHONPATH``:
 
-    PYTHONPATH=<wt>/packages/silkroute-route/src:<wt>/kicad_mcp \\
+    PYTHONPATH=<wt>/packages/silkrein-route/src:<wt>/kicad_mcp \\
         kicad_mcp/.venv/bin/python design/router_bench/2026-12-08-3388-gridless-best-arm/replay.py
 
 Rows used (all graded the bench's way: recipe pours, refill, KiCad DRC in
@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from silkroute.route.autorouter import engines
+from silkrein.route.autorouter import engines
 
 HERE = Path(__file__).resolve().parent
 RB = HERE.parent

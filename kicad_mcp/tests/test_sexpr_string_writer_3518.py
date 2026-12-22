@@ -1,7 +1,7 @@
 """SR-3518 — a line break in a string was written raw by the catalog board emitter
 and by ``panelize``, and KiCad could not load the file.
 
-``silkroute.core.sexpr.quote`` / ``escape`` are the one string writer now. What
+``silkrein.core.sexpr.quote`` / ``escape`` are the one string writer now. What
 is pinned here, against KiCad itself wherever a reader is involved:
 
 * **the form** — the four characters KiCad's own writer escapes (``\\``, ``"``,
@@ -25,11 +25,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import board_load_check
-from silkroute.core import sexpr
-from silkroute.core.cli import find_kicad_cli
-from silkroute.fab.authoring import panelize as panelize_mod
-from silkroute.layout.authoring.pcb import sexpr_emit
+from silkrein.authoring.authoring import board_load_check
+from silkrein.core import sexpr
+from silkrein.core.cli import find_kicad_cli
+from silkrein.fab.authoring import panelize as panelize_mod
+from silkrein.layout.authoring.pcb import sexpr_emit
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.tools import authoring as authoring_tools
@@ -193,7 +193,7 @@ def test_a_board_with_no_control_characters_is_byte_identical(tmp_path, monkeypa
     new = Path(_build(tmp_path, "new")["files"]["pcb"]).read_bytes()
     for mod in ("sexpr_emit", "board_emit", "silk_labels", "board_features"):
         monkeypatch.setattr(
-            importlib.import_module(f"silkroute.layout.authoring.pcb.{mod}"),
+            importlib.import_module(f"silkrein.layout.authoring.pcb.{mod}"),
             "_escape", _old_escape)
     old = Path(_build(tmp_path, "old")["files"]["pcb"]).read_bytes()
     assert new == old
@@ -283,17 +283,17 @@ def test_kicad_loads_a_schematic_whose_value_has_control_characters(tmp_path, va
 
 # module → (name, the shared function it must be)
 _WRITERS = {
-    "silkroute.layout.authoring.pcb.sexpr_emit": ("_escape", "escape"),
-    "silkroute.layout.authoring.pcb.schematic_parity_sync": ("_escape", "escape"),
-    "silkroute.layout.authoring.pcb.dft": ("_escape", "escape"),
-    "silkroute.analysis.analysis.antenna_substrate": ("_escape", "escape"),
-    "silkroute.parts.symbols.generators": ("_escape", "escape"),
-    "silkroute.parts.authoring.library_footprint": ("_quote", "quote"),
-    "silkroute.core.threed.model_strip": ("_quote", "quote"),
-    "silkroute.core.analysis.pdn_parse": ("_quote_net", "quote"),
-    "silkroute.schematic.schematic_splice": ("sexpr_quote", "quote"),
-    "silkroute.fab.fab_drawings": ("_q", "quote"),
-    "silkroute.schematic.authoring.sch.emit": ("escape", "escape"),
+    "silkrein.layout.authoring.pcb.sexpr_emit": ("_escape", "escape"),
+    "silkrein.layout.authoring.pcb.schematic_parity_sync": ("_escape", "escape"),
+    "silkrein.layout.authoring.pcb.dft": ("_escape", "escape"),
+    "silkrein.analysis.analysis.antenna_substrate": ("_escape", "escape"),
+    "silkrein.parts.symbols.generators": ("_escape", "escape"),
+    "silkrein.parts.authoring.library_footprint": ("_quote", "quote"),
+    "silkrein.core.threed.model_strip": ("_quote", "quote"),
+    "silkrein.core.analysis.pdn_parse": ("_quote_net", "quote"),
+    "silkrein.schematic.schematic_splice": ("sexpr_quote", "quote"),
+    "silkrein.fab.fab_drawings": ("_q", "quote"),
+    "silkrein.schematic.authoring.sch.emit": ("escape", "escape"),
 }
 
 
@@ -306,7 +306,7 @@ def test_each_emitters_writer_is_the_shared_one(module):
 
 def test_the_panel_and_coupon_writers_go_through_the_shared_one():
     assert panelize_mod._fmt_atom(NASTY) == NASTY_QUOTED
-    from silkroute.fab.authoring import impedance_coupon
+    from silkrein.fab.authoring import impedance_coupon
     src = Path(impedance_coupon.__file__).read_text()
     assert "sexpr.escape(s)" in src
 

@@ -13,7 +13,7 @@ placed by KiCad 10 itself at every pose in ``poses.json`` — front and back at
 Python; the back poses through the editor's Flip). Compared twice: the stored
 text nodes, and what ``kicad-cli pcb export svg`` draws of the two boards.
 
-The rule measured there (:mod:`silkroute.parts.authoring.pcb.text_angle`),
+The rule measured there (:mod:`silkrein.parts.authoring.pcb.text_angle`),
 ``a`` the library's angle and ``r`` the stored rotation:
 
 * front: ``(a + r) mod 360``;
@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 import sexpdata
-from silkroute.parts.authoring.pcb import back_side, text_angle
+from silkrein.parts.authoring.pcb import back_side, text_angle
 
 from kicad_mcp.authoring import library_footprint as lf
 from kicad_mcp.authoring import pcb_writer

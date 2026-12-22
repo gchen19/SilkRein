@@ -1,6 +1,6 @@
 """``.github/layer_ratchet.py`` (SR-3085, step 1 of SR-3084) — no new layer crossing.
 
-The split of ``kicad_mcp`` into ``silkroute-*`` packages starts by writing the
+The split of ``kicad_mcp`` into ``silkrein-*`` packages starts by writing the
 packages down as a table and refusing any new import that crosses it. These
 cases pin the table lookup (most specific rule wins), the edge semantics
 (function-local imports count, a submodule import is not a hub import, implicit

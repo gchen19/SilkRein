@@ -33,7 +33,7 @@ dependencies = [
     # The PDN solve is scipy.sparse (#239): a runtime dependency now, not only
     # the `dev` extra's CI-parity pin below.
     "scipy>=1.10",
-    # The line models (`silkroute.core.analysis.line_models`) hold every dense
+    # The line models (`silkrein.core.analysis.line_models`) hold every dense
     # solve to one BLAS thread through threadpoolctl (SR-3148): on a busy
     # multi-core box OpenBLAS otherwise fans a 100-400 unknown solve out over
     # every core and spins for seconds. It used to arrive only with the
@@ -106,7 +106,7 @@ solids = ["build123d>=0.11"]
 # from the /media endpoint. Requires DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET
 # env vars (see design/phase_10b_digikey_kickoff.md for portal setup). The
 # extra has no third-party deps and exists only as a documentation hook so
-# `pip install kicad-mcp[digikey]` is a discoverable "I want this enabled"
+# `pip install -e './kicad_mcp[digikey]'` is a discoverable "I want this enabled"
 # signal.
 digikey = []
 # Phase 4c-text-3: embedding-based subsystem inference (Pattern B in
@@ -116,13 +116,14 @@ digikey = []
 embeddings = ["sentence-transformers>=3.0.0", "scikit-learn>=1.3.0"]
 
 [project.scripts]
-kicad-mcp = "kicad_mcp.server:main"
+silkrein = "kicad_mcp.server:main"
+kicad-mcp = "kicad_mcp.server:main"     # the old command, kept for existing client configs
 
 [tool.setuptools.packages.find]
 include = ["kicad_mcp*"]
 
 # The trace format's JSON Schema (SR-2591) moved with the traceability code to
-# silkroute-analysis in SR-3092, which ships it as package data.
+# silkrein-analysis in SR-3092, which ships it as package data.
 
 # --- lint / type-check (SR-601) ------------------------------------------------
 #
@@ -175,28 +176,28 @@ ignore = [
 # resolving for the test suite and direct callers. `mcp_app.py` holds the
 # import surface those tool modules pull FROM, so its imports look unused from
 # inside the file. In both, an "unused" import is the entire point.
-# They live in the silkroute bundle since SR-3092.
-"../packages/silkroute/src/silkroute/server/server.py" = ["F401", "F403"]
-"../packages/silkroute/src/silkroute/server/mcp_app.py" = ["F401"]
-"../packages/silkroute/src/silkroute/server/tools/*.py" = ["F401", "F403"]
+# They live in the silkrein bundle since SR-3092.
+"../packages/silkrein/src/silkrein/server/server.py" = ["F401", "F403"]
+"../packages/silkrein/src/silkrein/server/mcp_app.py" = ["F401"]
+"../packages/silkrein/src/silkrein/server/tools/*.py" = ["F401", "F403"]
 # SR-604: same story for `pcb_writer.py` — the emitter moved into
 # `authoring/pcb/*.py` and this module re-exports all 163 names it used to
 # define so `kicad_mcp.authoring.pcb_writer.X` keeps resolving (482 import
 # statements across 404 files depend on it). Its imports ARE its interface.
-# It lives in silkroute-layout since SR-3091.
-"../packages/silkroute-layout/src/silkroute/layout/authoring/pcb_writer.py" = ["F401"]
+# It lives in silkrein-layout since SR-3091.
+"../packages/silkrein-layout/src/silkrein/layout/authoring/pcb_writer.py" = ["F401"]
 # SR-604: and for `sch_writer.py` — the legacy schematic emitter moved into
 # `authoring/sch/*.py` and this module re-exports all 20 names it used to
 # define (plus its original header imports), so `sch_writer.X` keeps
 # resolving for every existing import site. Its imports ARE its interface.
-# It lives in silkroute-schematic since SR-3090.
-"../packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_writer.py" = ["F401"]
+# It lives in silkrein-schematic since SR-3090.
+"../packages/silkrein-schematic/src/silkrein/schematic/authoring/sch_writer.py" = ["F401"]
 # SR-604: and for `pcb/board_placer.py` — the placer moved into sibling
 # `authoring/pcb/placer_*.py` modules and this module re-exports all 117 names it
 # used to define (plus its original header imports), so `board_placer.X` keeps
 # resolving for every existing import site. Its imports ARE its interface.
-# It lives in silkroute-layout since SR-3091.
-"../packages/silkroute-layout/src/silkroute/layout/authoring/pcb/board_placer.py" = ["F401"]
+# It lives in silkrein-layout since SR-3091.
+"../packages/silkrein-layout/src/silkrein/layout/authoring/pcb/board_placer.py" = ["F401"]
 
 [tool.mypy]
 python_version = "3.10"

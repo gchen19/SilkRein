@@ -175,8 +175,8 @@ def test_pad_in_thermal_relief_hole_still_connects(tmp_path):
 
 
 def test_fractured_hole_reads_as_void():
-    from silkroute.analysis.analysis.ac_pdn import _polygon_area_mm2
-    from silkroute.analysis.analysis.pdn_mesh import _points_in_poly
+    from silkrein.analysis.analysis.ac_pdn import _polygon_area_mm2
+    from silkrein.analysis.analysis.pdn_mesh import _points_in_poly
 
     ring = _fractured(OUTLINE, RELIEF_HOLE)
     assert _polygon_area_mm2(ring) == pytest.approx(80 * 28 - 4)
@@ -188,7 +188,7 @@ def test_fractured_hole_reads_as_void():
 def test_grid_edge_does_not_bridge_a_narrow_slot():
     """Two grid nodes either side of a slot narrower than the step are both
     copper, but the edge between them is not."""
-    from silkroute.analysis.analysis.pdn_mesh import _mesh_island
+    from silkrein.analysis.analysis.pdn_mesh import _mesh_island
 
     # 10 × 10 mm square with a 0.4 mm slot at x 4.8..5.2 from y=0 to y=10
     # except a 1 mm neck at the bottom.
