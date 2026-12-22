@@ -3634,8 +3634,10 @@ electrical-characteristics pages; the calling agent fills in the rows and
   `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
   that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
   for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
-  keeps the page's temperature or voltages out. A condition stated elsewhere on the page
-  is not found.
+  keeps the page's temperature or voltages out. So does `3.3 V in PFM Mode`: a separate
+  "in" or "out" names the voltage only at the end of the words, before a comma, semicolon,
+  colon, bracket or full stop, or before "to" and a number, so `12 V IN Efficiency` is not
+  read either. A condition stated elsewhere on the page is not found.
 - **Units in a symbol font are mended by rule.** A tick `10P` is 10 µ where the axis fits
   only so; an axis in `PA`, `qC` or, for a resistance, `mW` is in µA, °C or mΩ. Every
   mend is in `warnings`.

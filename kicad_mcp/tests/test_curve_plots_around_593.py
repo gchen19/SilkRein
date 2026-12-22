@@ -119,12 +119,27 @@ def test_a_caption_that_names_the_output_before_the_word_is_read(caption):
 
 @pytest.mark.parametrize("words", [
     "24-V to 3.3-V Conversion Efficiency", "Efficiency, Output 3V3", "Efficiency, 5.0V",
-    "6 V to 36 V Input", "5, 12 and 24 VIN", "\u20135-V Output"])
+    "6 V to 36 V Input", "5, 12 and 24 VIN", "\u20135-V Output",
+    # the English word, in any case
+    "Efficiency at 3.3 V in PFM Mode", "Efficiency for 1.8 V in Auto Mode", "3.3 V in PWM",
+    "EFFICIENCY AT 3.3 V IN PFM MODE", "3.3-V In-Regulation Efficiency", "5 V out of Dropout"])
 def test_a_voltage_that_is_not_understood_keeps_the_pages_voltages_out(words):
     """The page says 12 V in and 5 V out: neither may pass for this plot's."""
     got = conditions(None, words)
-    assert got.get("vin") != span(12.0)
-    assert got.get("vout") != span(5.0)
+    assert "vin" not in got
+    assert "vout" not in got
+
+
+def test_in_and_out_apart_from_their_volts_are_read_where_nothing_goes_on_from_them():
+    for words in ("5 V in, 3.3 V out", "5 V in to 3.3 V out", "Efficiency (5 V IN; 3.3 V OUT)"):
+        got = conditions(None, words)
+        assert (got["vin"], got["vout"]) == (span(5.0), span(3.3))
+    # written together it is a name, whatever follows
+    assert conditions(None, "Efficiency, 5Vin PFM Mode")["vin"] == span(5.0)
+    # and a voltage already named has no second name
+    got = conditions(None, "Efficiency at VOUT = 3.3 V in PFM Mode")
+    assert "vin" not in got
+    assert got.get("vout") in (None, span(3.3))
 
 
 def test_a_range_of_input_voltages_is_not_one_of_them():

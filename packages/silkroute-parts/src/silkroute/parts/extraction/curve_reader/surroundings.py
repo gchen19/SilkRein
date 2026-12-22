@@ -240,8 +240,11 @@ _AROUND = re.compile(r"\(?\s*(?:unless otherwise [a-z]+|except as noted)\s*\)?[.
 _AMOUNT = re.compile(r"(?<![\w.])\d+(?:\.\d+)?[\s-]?"
                      r"(?:([mkµμ]?)([Vv])|([mkµμM]?(?:A|Hz)|°\s?C)(?![\w/]))")
 # "8 VIN", "12VIN", "5-V Input", "3.3 V output": a voltage and which one it is
-_NAMED = re.compile(r"(?<![\w.+±-])(\d+(?:\.\d+)?)[\s-]?(m?)V\s?-?(?:(IN|OUT)|\s?(input|output))\b",
+_NAMED = re.compile(r"(?<![\w.+±-])(\d+(?:\.\d+)?)[\s-]?(m?)V(\s?-?\s?)(IN|OUT)(PUT)?\b",
                     re.IGNORECASE)
+# "5 V in, 3.3 V out", "12 V in to 5 V out", but not "3.3 V in PFM Mode": apart from its
+# V, "in" is the input only where no sentence goes on from it
+_ENDS = re.compile(r"\s*(?:$|[,;:)]|\.(?!\d)|to\s+\d)", re.IGNORECASE)
 # what makes such an amount part of an equation, a range or a list
 _JOINED = re.compile(r"(?:[=<>≤≥≈±+-]|\d[\s-]?(?:m?V)?\s?(?:to|and|or|[,/&-]))\s*$", re.IGNORECASE)
 _GOES_ON = re.compile(r"\s*(?:voltage|current|ripple|power)?\s*=", re.IGNORECASE)
@@ -253,11 +256,13 @@ _MODE = re.compile(r"(?<=[VAz])\s+(?=\(?(?:forced|pulse|pwm|pfm|fpwm|auto|burst|
 
 
 def _set_out(m: re.Match) -> str:
-    """``8 VIN`` as ``VIN = 8 V``. An amount in an equation, a range or a list stays as it
-    is, and so stays unread."""
-    if _JOINED.search(m.string[:m.start()]) or _GOES_ON.match(m.string[m.end():]):
+    """``8 VIN`` as ``VIN = 8 V``. An amount in an equation, a range or a list, or before
+    the word "in" of a sentence, stays as it is, and so stays unread."""
+    rest = m.string[m.end():]
+    if _JOINED.search(m.string[:m.start()]) or _GOES_ON.match(rest) or (
+            m[3] and not m[5] and not _ENDS.match(rest)):
         return m[0]
-    return f"; V{(m[3] or m[4]).upper().removesuffix('PUT')} = {m[1]} {m[2]}V; "
+    return f"; V{m[4].upper()} = {m[1]} {m[2]}V; "
 
 
 def _plain(text: str) -> str:
