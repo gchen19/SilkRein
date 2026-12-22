@@ -325,8 +325,8 @@ def test_timing_leg_may_not_meet_the_poses_own_disch_tap():
     so only the ``drawn`` test sees a crossing, or an end that would short."""
     from types import SimpleNamespace
 
-    from silkroute.schematic.authoring.sch_gd.ir import WireSeg
-    from silkroute.schematic.authoring.sch_gd.layer2_templates import timer_555 as t5
+    from silkrein.schematic.authoring.sch_gd.ir import WireSeg
+    from silkrein.schematic.authoring.sch_gd.layer2_templates import timer_555 as t5
 
     pins = {"6": (0.0, 0.0), "7": (0.0, 2.54), "2": (0.0, 5.08)}
     ctx = SimpleNamespace(
@@ -373,7 +373,7 @@ def test_astable_sheet_has_no_timing_labels():
     import tempfile
     from pathlib import Path
 
-    from silkroute.schematic.authoring.sch.boundary_score import score_schematic
+    from silkrein.schematic.authoring.sch.boundary_score import score_schematic
 
     from kicad_mcp.authoring.sch_gd.glue import run_on_spec
     from kicad_mcp.authoring.sch_gd.serialize import serialize

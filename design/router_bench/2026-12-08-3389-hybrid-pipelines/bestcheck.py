@@ -2,7 +2,7 @@ import json
 import time
 from pathlib import Path
 
-from silkroute.route.autorouter import engines
+from silkrein.route.autorouter import engines
 
 import kicad_mcp
 

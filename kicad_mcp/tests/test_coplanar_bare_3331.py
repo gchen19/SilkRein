@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.core.analysis import coplanar_mask as cm
+from silkrein.core.analysis import coplanar_mask as cm
 
 from kicad_mcp.analysis.impedance import (
     BASIS_BARE,

@@ -15,7 +15,7 @@ pytest.importorskip("kipy")
 
 from kipy.board_types import BoardLayer, Track
 from kipy.proto.board import board_types_pb2 as bt
-from silkroute.core import ipc
+from silkrein.core import ipc
 
 from tests.test_ipc_add_via_size_247 import (  # noqa: F401
     FakeBoard,

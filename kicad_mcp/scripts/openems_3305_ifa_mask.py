@@ -36,10 +36,10 @@ def main() -> None:
     ap.add_argument("--gate", action="store_true",
                     help="also gate the two emitted boards (two more solves)")
     args = ap.parse_args()
-    from silkroute.em.openems.antenna_gate import antenna_gate
-    from silkroute.em.openems.ifa_geometry import emit_ifa_board
-    from silkroute.em.openems.ifa_sim import simulate_ifa
-    from silkroute.em.openems.ifa_tune import verdict_mesh_for
+    from silkrein.em.openems.antenna_gate import antenna_gate
+    from silkrein.em.openems.ifa_geometry import emit_ifa_board
+    from silkrein.em.openems.ifa_sim import simulate_ifa
+    from silkrein.em.openems.ifa_tune import verdict_mesh_for
 
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"f0_hz": F0, "arm_mm": ARM_MM, "mask": MASK,

@@ -14,8 +14,8 @@ placed fails ERC-clean with ``missing_unit`` / ``missing_input_pin``.
 from __future__ import annotations
 
 import pytest
-from silkroute.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
-from silkroute.authoring.authoring.power_synth_bias import BIAS_OPAMP_SYMBOL
+from silkrein.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
+from silkrein.authoring.authoring.power_synth_bias import BIAS_OPAMP_SYMBOL
 
 from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
 from kicad_mcp.authoring.symbol_lib import SymbolNotFound

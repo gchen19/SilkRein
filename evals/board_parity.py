@@ -63,7 +63,7 @@ def _one_sided_parts(netlist: dict, pcb_text: str, board_pads: dict,
     carry a net, and references on two symbols. ``check_refusals`` raises on
     the first refusal it meets; the rest is then read off the same tables. A
     refusal of another kind (``sheet_mismatch``) is recorded on ``out``."""
-    from silkroute.layout.authoring.pcb import board_schematic_sync as bss
+    from silkrein.layout.authoring.pcb import board_schematic_sync as bss
 
     missing: list[str] = []
     duplicates: list[str] = []
@@ -103,7 +103,7 @@ def _footprint_mismatches(netlist: dict, pcb_text: str,
     ``Capacitor_SMD:C_0603`` is one pattern found in another library (a
     generated part, a project-local copy) and is only counted.
     """
-    from silkroute.layout.authoring.pcb import board_schematic_sync as bss
+    from silkrein.layout.authoring.pcb import board_schematic_sync as bss
 
     comps = netlist["comps"]
     wrong, other_library, unnamed = [], [], 0
@@ -129,10 +129,10 @@ def compare_parity(netlist: dict, pcb_text: str) -> dict:
     """The pure comparison. ``netlist`` is ``board_schematic_sync.read_netlist``'s
     dict for the schematic; ``pcb_text`` the delivered ``.kicad_pcb``."""
     import kicad_mcp  # noqa: F401 — puts packages/*/src on sys.path (SR-3087)
-    from silkroute.core.authoring.netlist_partition import (
+    from silkrein.core.authoring.netlist_partition import (
         compare_net_names, compare_partition,
     )
-    from silkroute.layout.authoring.pcb.schematic_parity_sync import (
+    from silkrein.layout.authoring.pcb.schematic_parity_sync import (
         read_board_pad_nets,
     )
 
@@ -208,8 +208,8 @@ def grade_parity(sch: Path, pcb: Path, rubric: dict | None = None) -> dict:
     pass: this layer exists because "nothing complained" was the old verdict.
     """
     import kicad_mcp  # noqa: F401 — puts packages/*/src on sys.path (SR-3087)
-    from silkroute.core.authoring.netlist_partition import export_netlist
-    from silkroute.layout.authoring.pcb.board_schematic_sync import read_netlist
+    from silkrein.core.authoring.netlist_partition import export_netlist
+    from silkrein.layout.authoring.pcb.board_schematic_sync import read_netlist
 
     try:
         netlist = read_netlist(export_netlist(sch))

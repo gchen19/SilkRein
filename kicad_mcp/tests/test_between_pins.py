@@ -150,7 +150,7 @@ def _decline_notes(spec, recipe, *, lib_symbols=None, strict=True) -> list[str]:
 
 _TPS25810_DIR = Path(__file__).parent / "datasets/hand_authored_references/tps25810"
 _RECIPE_LIB = (Path(__file__).parent.parent
-               / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library")
+               / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library")
 
 
 def _t25_spec() -> dict:

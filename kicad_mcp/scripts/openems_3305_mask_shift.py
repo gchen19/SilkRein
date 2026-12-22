@@ -7,7 +7,7 @@ PEC trace, PEC ground wall, port-derived Z0 and beta), solved bare and coated,
 each pair on ONE mesh so the mesh's own error cancels in the ratio:
 
 * ``coarse``   — the rig's own z lines; the coat homogenised into the first
-  cell above the laminate (:mod:`silkroute.em.openems.mask_coat`) — what the
+  cell above the laminate (:mod:`silkrein.em.openems.mask_coat`) — what the
   IFA tuner's rig does;
 * ``foil``     — one more z line 35 um above the laminate (the cell an exported
   board has for its outer copper); the coat homogenised into that cell;
@@ -47,12 +47,12 @@ COPPER_MM = 0.035
 def _solve(tag: str, *, h: float, eps_r: float, w: float, f_max: float, mesh_kind: str,
            coat: str | None, out: Path, length_mm: float = 90.0) -> dict:
     from CSXCAD import ContinuousStructure
-    from silkroute.core.analysis.mask_declared import mask_of
-    from silkroute.em.openems.health import engine_call
-    from silkroute.em.openems.mask_coat import paint_sheet_rig
-    from silkroute.em.openems.mesh import add_edge, lambda_resolution_mm
-    from silkroute.em.openems.ports import add_msl_port_pair, set_microstrip_boundaries
-    from silkroute.em.openems.run_board import _new_fdtd
+    from silkrein.core.analysis.mask_declared import mask_of
+    from silkrein.em.openems.health import engine_call
+    from silkrein.em.openems.mask_coat import paint_sheet_rig
+    from silkrein.em.openems.mesh import add_edge, lambda_resolution_mm
+    from silkrein.em.openems.ports import add_msl_port_pair, set_microstrip_boundaries
+    from silkrein.em.openems.run_board import _new_fdtd
 
     mask = mask_of(MASK)
     res = lambda_resolution_mm(f_max, eps_r, n=50)
@@ -130,8 +130,8 @@ def main() -> None:
     ap.add_argument("--case", choices=sorted(CASES), action="append")
     ap.add_argument("--mesh", choices=("coarse", "foil", "resolved"), action="append")
     args = ap.parse_args()
-    from silkroute.core.analysis import line_models
-    from silkroute.core.analysis.tline import solve_width_for_z0
+    from silkrein.core.analysis import line_models
+    from silkrein.core.analysis.tline import solve_width_for_z0
 
     report = {"mask": MASK, "copper_mm": COPPER_MM, "kicad_mcp": kicad_mcp.__path__[0],
               "cases": {}}

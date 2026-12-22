@@ -11,7 +11,7 @@ comes from the layout.
 from __future__ import annotations
 
 import pytest
-from silkroute.em.openems.ifa_fit import (
+from silkrein.em.openems.ifa_fit import (
     FIT_REFUSE_MARGIN_PCT,
     arm_max_fit_mm,
     fit_the_step,

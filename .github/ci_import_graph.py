@@ -44,7 +44,7 @@ class ImportGraph:
                  extra_roots: tuple[tuple[Path, str], ...] = ()):
         self.pkg_dir = Path(pkg_dir)                 # …/kicad_mcp/kicad_mcp
         # More importable dirs and their dotted names, e.g.
-        # (packages/silkroute-core/src/silkroute/core, "silkroute.core") once
+        # (packages/silkrein-core/src/silkrein/core, "silkrein.core") once
         # code moves out of the legacy package (SR-3087). ``product_tree.roots``
         # lists the tree's; a test's synthetic package passes none.
         self.roots: list[tuple[Path, str]] = [
@@ -56,7 +56,7 @@ class ImportGraph:
     @classmethod
     def for_tree(cls, repo: Path) -> "ImportGraph":
         """The graph of a whole checkout: the legacy package and every
-        ``packages/*/src/silkroute/*`` root (``product_tree``)."""
+        ``packages/*/src/silkrein/*`` root (``product_tree``)."""
         import product_tree  # sibling script; on sys.path when run from .github
         rs = product_tree.roots(repo)
         return cls(rs[0].path, tuple((r.path, r.name) for r in rs[1:]))
@@ -200,7 +200,7 @@ class ImportGraph:
     # -- closure -------------------------------------------------------------
     def _below(self, dotted: str) -> str:
         """``dotted`` with its root's name taken off (``kicad_mcp.authoring.sch.``
-        and ``silkroute.schematic.authoring.sch.`` -> ``authoring.sch.``): a
+        and ``silkrein.schematic.authoring.sch.`` -> ``authoring.sch.``): a
         moved module keeps its path below its root (SR-3087), so a ``within``
         written with the legacy name still confines the walk after a move."""
         for _root, name in sorted(self.roots, key=lambda r: -len(r[1])):

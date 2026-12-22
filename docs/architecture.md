@@ -1,4 +1,4 @@
-# How SilkRoute works — an architecture review
+# How SilkRein works — an architecture review
 
 *Snapshot of `main` at 2026-12-16 (release 0.1.0, 219 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
@@ -9,7 +9,7 @@ the roadmap, see [`PHASES.md`](../PHASES.md); for known quirks,
 **weak spots**: evidence-based candidates for the next fixes. A summary of them
 is in [Where to fix next](#where-to-fix-next).*
 
-Paths below are relative to each package's `src/silkroute/<name>/` unless they
+Paths below are relative to each package's `src/silkrein/<name>/` unless they
 start with `packages/`. A `path:function` reference names where the code is.
 
 ---
@@ -19,43 +19,43 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkroute            MCP server: 219 tools, structured errors, path policy, profiles
+L4  silkrein            MCP server: 219 tools, structured errors, path policy, profiles
       │
-L3  silkroute-authoring  build_project and its stages, design synthesis, review
+L3  silkrein-authoring  build_project and its stages, design synthesis, review
       │
 L2  schematic   layout   em   firmware   fab
       │           │        │      │        │
 L1  parts      analysis     route
       │           │           │
-L0  silkroute-core       S-expr I/O, kicad-cli, DRC, IPC, spec model, stackups
+L0  silkrein-core       S-expr I/O, kicad-cli, DRC, IPC, spec model, stackups
 ```
 
 | Package | Modules | Lines | What it does, in a phrase |
 |---|---:|---:|---|
-| `silkroute-schematic` | 346 | 124k | lays a circuit out as a legible `.kicad_sch` (sch_gd) and edits existing sheets |
-| `silkroute-layout` | 122 | 49k | emits and places the `.kicad_pcb` |
-| `silkroute-parts` | 134 | 46k | gets a real part: footprint, symbol, 3D, datasheet, supply |
-| `silkroute-analysis` | 72 | 29k | checks a design without changing it: PDN, ERC trees, SI, SPICE, rules |
-| `silkroute-authoring` | 81 | 28k | `build_project` and design synthesis |
-| `silkroute-core` | 92 | 27k | KiCad file I/O, kicad-cli, DRC, the spec model |
-| `silkroute-em` | 53 | 27k | openEMS FDTD and antenna synthesis |
-| `silkroute-route` | 58 | 22k | the routers and the `engine=` choice |
-| `silkroute-fab` | 26 | 14k | the fab package, panels, quotes |
-| `silkroute` (server) | 35 | 13k | the MCP surface |
-| `silkroute-firmware` | 22 | 5k | pin maps, pinmux, Zephyr |
+| `silkrein-schematic` | 346 | 124k | lays a circuit out as a legible `.kicad_sch` (sch_gd) and edits existing sheets |
+| `silkrein-layout` | 122 | 49k | emits and places the `.kicad_pcb` |
+| `silkrein-parts` | 134 | 46k | gets a real part: footprint, symbol, 3D, datasheet, supply |
+| `silkrein-analysis` | 72 | 29k | checks a design without changing it: PDN, ERC trees, SI, SPICE, rules |
+| `silkrein-authoring` | 81 | 28k | `build_project` and design synthesis |
+| `silkrein-core` | 92 | 27k | KiCad file I/O, kicad-cli, DRC, the spec model |
+| `silkrein-em` | 53 | 27k | openEMS FDTD and antenna synthesis |
+| `silkrein-route` | 58 | 22k | the routers and the `engine=` choice |
+| `silkrein-fab` | 26 | 14k | the fab package, panels, quotes |
+| `silkrein` (server) | 35 | 13k | the MCP surface |
+| `silkrein-firmware` | 22 | 5k | pin maps, pinmux, Zephyr |
 
 The schematic engine alone is about 30 % of the code. The layer rule is enforced
 by `.github/layer_ratchet.py`, and today the report shows **0 crossing edges out
 of 5,475 package-internal import edges** — the split (epic SR-3084) is done. The
 size ratchet (`.github/size_ratchet.py --report`) lists **one** module over
-1,500 lines (`packages/silkroute-em/src/silkroute/em/openems/server.py`, 1,579)
+1,500 lines (`packages/silkrein-em/src/silkrein/em/openems/server.py`, 1,579)
 and **no** function over 400 lines.
 
 ### Three design stances that shape everything
 
 1. **Files are the API.** KiCad 10 has no schematic IPC and no netlist import, so
    schematics, boards and projects are emitted as S-expressions directly
-   (`silkroute.core.sexpr`). `kicad-cli` is the oracle (ERC, DRC, netlist,
+   (`silkrein.core.sexpr`). `kicad-cli` is the oracle (ERC, DRC, netlist,
    render, export); IPC (kipy) is used only to mutate a board open in the PCB
    Editor.
 2. **Every mutation ships its verification delta.** Schematic work returns ERC
@@ -75,12 +75,12 @@ through every package:
 
 ```
 MCP client
-  │  build_project(spec, out_dir, ...)                  silkroute.server.tools.authoring
+  │  build_project(spec, out_dir, ...)                  silkrein.server.tools.authoring
   ▼
-silkroute.server.mcp_app  ── path policy (KICAD_MCP_WORKSPACE_ROOT), thread offload,
+silkrein.server.mcp_app  ── path policy (KICAD_MCP_WORKSPACE_ROOT), thread offload,
   │                          structured errors, call log, result sizing
   ▼
-silkroute.authoring.authoring.project_builder:build_project
+silkrein.authoring.authoring.project_builder:build_project
   │ 1 options    _BuildOptions (≈85 keywords), engine + strict defaults      [authoring]
   │ 2 expand     multi-unit ICs to per-unit form (multi_unit_gate)           [authoring]
   │ 3 parse      dict → CircuitSpec, isolation topology gate                  [core spec model, parts spec_parse]
@@ -118,18 +118,18 @@ package paths (so a monkeypatch through either name reaches the same object, via
 `_mirror_package`), and `ci_solver_job` (run as a script by file path). Its
 `__init__` prepends `packages/*/src` to `sys.path`, which is how the
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
-does **not** declare the `silkroute-*` packages as dependencies. The
+does **not** declare the `silkrein-*` packages as dependencies. The
 `kicad-mcp` console script points at `kicad_mcp.server:main`, which runs
-`silkroute.server.server`.
+`silkrein.server.server`.
 
 ---
 
 ## 2. Core and route (L0, L1)
 
 
-Notation: `core/x.py` = `packages/silkroute-core/src/silkroute/core/x.py`;
-`ar/x.py` = `packages/silkroute-route/src/silkroute/route/autorouter/x.py`;
-`server/...` = `packages/silkroute/src/silkroute/server/...`.
+Notation: `core/x.py` = `packages/silkrein-core/src/silkrein/core/x.py`;
+`ar/x.py` = `packages/silkrein-route/src/silkrein/route/autorouter/x.py`;
+`server/...` = `packages/silkrein/src/silkrein/server/...`.
 **[V]** = verified in code or by running a script. **[I]** = my inference.
 
 Snapshot (2026-12-16): core has 101 `.py` files and route has 57 (48,818 lines across both).
@@ -139,7 +139,7 @@ offender is `em/openems/server.py`, at 1,579 lines [V].
 
 ---
 
-### 2.1 silkroute-core (L0)
+### 2.1 silkrein-core (L0)
 
 #### Purpose
 Core is the bottom layer every other package uses. It does four jobs:
@@ -157,7 +157,7 @@ surface. It decides nothing about a design.
 #### Entry points actually used (import counts across `packages/*/src`) [V]
 | Used as | Where | Notes |
 |---|---|---|
-| `from silkroute.core import sexpr` (117 imports) | `core/sexpr.py: loads, load, find_all, first, value_of, quote, escape, insert_before_final_paren` | the most-imported symbol in the repo |
+| `from silkrein.core import sexpr` (117 imports) | `core/sexpr.py: loads, load, find_all, first, value_of, quote, escape, insert_before_final_paren` | the most-imported symbol in the repo |
 | `KiCadCli` (74 modules) | `core/cli.py:KiCadCli` (`drc`, `erc`, `refill_zones`, `export_*`, `export_netlist`), `LazyKiCadCli` | 18 route modules import it |
 | spec model (55) | `core/authoring/pcb/spec_model.py: CircuitSpec(547), PartSpec(22), NetSpec(378), PlacementPrefs, ProjectMetadata` | |
 | board parsing (46) | `core/analysis/pdn_parse.py: _parse_pcb, _net_tables, _loads_board_text, _net_ref_tokens, _iter_pads, pad_rect_of, NetsNotReadable` | **private `_` names imported by other packages**, see 1.6 |
@@ -221,7 +221,7 @@ surface. It decides nothing about a design.
   the count, nets or clusters.
 - It is applied through `drc_canon_shim`: a fake `kicad-cli` that `shim_env()` puts
   first on KRT's `PATH`. KRT's plane-finalize oracle then stops forking on KiCad's
-  run-to-run anchor noise. `SILKROUTE_DRC_ANCHOR_CANON=0` disables it.
+  run-to-run anchor noise. `SILKREIN_DRC_ANCHOR_CANON=0` disables it.
 - **Our own `run_drc` reports are not canonicalised.** Only KRT's subprocess sees the
   shim. [V: `drc_canon_shim` is imported only by `ar/routability_backend.py`]
 
@@ -286,7 +286,7 @@ surface. It decides nothing about a design.
   - `netclass_floors`.
 
 #### Interfaces
-- Core imports no `silkroute.*` package and no `kicad_mcp.*` [V].
+- Core imports no `silkrein.*` package and no `kicad_mcp.*` [V].
 - `kicad_mcp/kicad_mcp/<path>.py` are one-line aliases back into core. 928 files remain
   under `kicad_mcp/kicad_mcp/`. The only one over 63 lines is `ci_solver_job.py` (167),
   which is the deliberate hold-out [V].
@@ -294,15 +294,15 @@ surface. It decides nothing about a design.
   `kipy` (lazy, in `ipc._import_kipy`).
 
 #### Weak spots / candidate fixes (core)
-1. **`silkroute-core` declares `dependencies = []`** [V]
-   (`packages/silkroute-core/pyproject.toml`).
+1. **`silkrein-core` declares `dependencies = []`** [V]
+   (`packages/silkrein-core/pyproject.toml`).
    - `sexpr.py` imports `sexpdata` at module level, and `numpy` is imported by
      `copper_raster`, `drc_anchor_canon`, `zone_fill_transplant`, `line_models` and
-     others. Route likewise declares only `silkroute-core`, yet imports `numpy`
+     others. Route likewise declares only `silkrein-core`, yet imports `numpy`
      (`ar/fanout_repair.py:46`).
    - Every third-party dependency lives only in `kicad_mcp/pyproject.toml`. No
-     `silkroute-*` package declares one [V, all 11 checked].
-   - [I] A standalone `pip install silkroute-core` cannot `import silkroute.core.sexpr`.
+     `silkrein-*` package declares one [V, all 11 checked].
+   - [I] A standalone `pip install silkrein-core` cannot `import silkrein.core.sexpr`.
      This blocks the "packages install separately" goal of SR-3084.
 2. **The private board parser is a public API in practice** [V].
    - Other packages import `_net_tables` (12×), `_loads_board_text` (9×),
@@ -336,7 +336,7 @@ surface. It decides nothing about a design.
    They are harmless until the v1.0 alias removal, at which point they become wrong.
 7. **`_no_rules(strict=...)` is dead.** Its docstring says that since SR-2410 every path
    refuses, so `strict` changes nothing [V `drc.py:329`].
-8. **The README was stale** *(fixed alongside this review)*. `packages/silkroute-core/README.md` said the package is
+8. **The README was stale** *(fixed alongside this review)*. `packages/silkrein-core/README.md` said the package is
    "Being filled now… core's remaining modules are still in `kicad_mcp/kicad_mcp/`" and
    "Paths are today's, below `kicad_mcp/kicad_mcp/`". In fact every core module has
    moved; only `ci_solver_job` is held back [V].
@@ -349,7 +349,7 @@ surface. It decides nothing about a design.
 
 ---
 
-### 2.2 silkroute-route (L1)
+### 2.2 silkrein-route (L1)
 
 #### Purpose
 Route takes a placed `.kicad_pcb` and returns a routed board, plus a verdict that is
@@ -359,7 +359,7 @@ It wraps several routers behind one result contract:
 - Freerouting (DSN/SES via a JVM);
 - KiCadRoutingTools (KRT, a git submodule run as a subprocess);
 - external CLI routers (Trouting, GridLess, Topola, and any declared in
-  `$SILKROUTE_ROUTERS`).
+  `$SILKREIN_ROUTERS`).
 
 It composes them in four ways: the cooperative FR→KRT finish, two-stage hybrids, `best`
 (every arm, then pick one), and fanout pre-passes. It also does diff-pair /
@@ -511,7 +511,7 @@ lines) [V]
   - `ExternalDsnBackend` reuses `orchestrator.autoroute`;
   - `ExternalPcbBackend` runs the router in a scratch copy with the board's sidecars.
 - There are built-in specs for Topola, GridLess and Trouting (pinned commit, run through
-  `trouting_planes_shim.py`). User specs come from `$SILKROUTE_ROUTERS` via
+  `trouting_planes_shim.py`). User specs come from `$SILKREIN_ROUTERS` via
   `load_user_specs`. Nothing is ever downloaded.
 - `external_arm.route_external` grades the result like the KRT arm.
 
@@ -553,7 +553,7 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
 - `M5Key` / `FabKey` tuples.
 
 #### Interfaces [V]
-- Route imports only `silkroute.core`. The modules it uses:
+- Route imports only `silkrein.core`. The modules it uses:
   - `cli.KiCadCli` (18 modules), `drc` (`stage_design_rules`,
     `board_design_rules`, `carry_project`);
   - `zone_fill_transplant`;
@@ -656,8 +656,8 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
 ## 3. Parts and analysis (L1)
 
 
-Both are L1 packages: each may import only `silkroute.core`. Everything below was read
-from the tree at `packages/silkroute-{parts,analysis}/src/silkroute/{parts,analysis}/`
+Both are L1 packages: each may import only `silkrein.core`. Everything below was read
+from the tree at `packages/silkrein-{parts,analysis}/src/silkrein/{parts,analysis}/`
 on 2026-12-16. Line counts come from `wc -l`. Function lengths come from an AST walk.
 Gate results come from `.github/size_ratchet.py --report` and `.github/layer_ratchet.py --report`.
 Where something is **inference**, it is labelled that way.
@@ -665,25 +665,25 @@ Where something is **inference**, it is labelled that way.
 | | parts | analysis |
 |---|---|---|
 | `.py` files / lines | 134 / 46,165 | 72 / 29,243 |
-| Imports from | `silkroute.core` (57 import lines), self (352) | `silkroute.core` (82), self (113) |
+| Imports from | `silkrein.core` (57 import lines), self (352) | `silkrein.core` (82), self (113) |
 | Imported by (files) | schematic 73, layout 26, authoring 13, server 8, firmware 5, fab 3, em 2 | layout 34, em 20, authoring 19, server 9, fab 3 |
 | Layer crossings | 0 | 0 (the ratchet reports 0 crossing edges repo-wide) |
 | Own tests dir | none (tests live in `kicad_mcp/tests/`) | none |
 
 ---
 
-### 3.1 `silkroute-parts` (`silkroute.parts`)
+### 3.1 `silkrein-parts` (`silkrein.parts`)
 
 #### Purpose
 Everything about one part in isolation. It finds or generates a part's footprint, symbol,
 3D model and datasheet, and resolves a spec's generic parts to buyable MPNs with supply
 data. It also owns the **footprint catalog** that the catalog-only PCB emitter reads, and
 `parse_spec`, which checks a circuit spec against that catalog. The spec *model*
-(`CircuitSpec`) lives in core (`silkroute.core.authoring.pcb.spec_model`). Its *parser*
+(`CircuitSpec`) lives in core (`silkrein.core.authoring.pcb.spec_model`). Its *parser*
 lives here because the parser needs the catalog.
 
 #### Entry points (verified imports)
-MCP server, mostly through `packages/silkroute/src/silkroute/server/mcp_app.py:133-170` plus lazy imports inside the tools:
+MCP server, mostly through `packages/silkrein/src/silkrein/server/mcp_app.py:133-170` plus lazy imports inside the tools:
 - `footprints/registry.py:fetch_footprint`, `registered_backends`, `get_backend` (`tools/footprints.py:343`).
 - `footprints/generators.py:{twopad,soic,qfn,dip,bga}`, `footprints/library.py:save_to_pretty`, `footprints/mount_agreement.py:check_mount_agreement`.
 - `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:960-1018`, `tools/runtime.py:31`).
@@ -746,7 +746,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - `resolve_supply(query, sources=DEFAULT_SUPPLY_ORDER=("digikey","mouser","lcsc"))` normalises each distributor's listings into `SupplyOffer`. It ranks them with `_offer_sort_key` and returns `{ok, best, rationale, offers, sources}`.
 - Errors degrade to a per-source diagnostic. `for_persistence=True` drops Mouser, which is display-only under its ToS. `jlc_catalog=True` adds a `jlc_assembly` block (`jlc_catalog.py`: live endpoint, TTL cache and snapshot fallback).
 - `find_parts_all` merges candidates across backends and applies parametric filters.
-- The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
+- The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKREIN_LOAD_PLUGINS`), and `SILKREIN_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
 **f. Triage** (`footprints/triage*.py`, 8 modules, 1,883 lines)
@@ -780,12 +780,12 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 - `GeneratePartResult` (`generate_part_result.py:191`).
 - The Pydantic extraction models (`extraction/models.py`).
 - `SupplyOffer` (`supply.py:68`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
-- `PartRequirement` and `Constraint` (`triage_model.py`). Note that `silkroute.core.constraints.Constraint` is a different class with the same name.
+- `PartRequirement` and `Constraint` (`triage_model.py`). Note that `silkrein.core.constraints.Constraint` is a different class with the same name.
 - `FOOTPRINT_CATALOG` entry dicts, and `CircuitSpec` / `PartSpec` (from core).
 - `BodyGeometry` and `FootprintSpec` (threed).
 
 #### Interfaces and layer crossings
-- There are 0 layer crossings, and every outbound import goes to `silkroute.core`.
+- There are 0 layer crossings, and every outbound import goes to `silkrein.core`.
 - Private names imported across packages (single-line `from … import _x` only, so this is a lower bound): 4. They are `_PASSIVE_FAMILIES`, `_matching_close`, `_bom_field` and `_PASSIVE_`.
 - `kicad_mcp.*` mentions left in docstrings and comments across both packages: 151. They are stale paths, mostly harmless.
 
@@ -814,7 +814,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 
 ---
 
-### 3.2 `silkroute-analysis` (`silkroute.analysis`)
+### 3.2 `silkrein-analysis` (`silkrein.analysis`)
 
 #### Purpose
 Read-only checks and calculations over a design. It never mutates the design: at most it writes reports, or a `.kicad_pro` / `.kicad_dru` patch when the caller explicitly applies one. It covers:
@@ -907,7 +907,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 #### Interfaces and layer crossings
 - There are 0 crossings. Its core dependencies are heavy and fine-grained: `core.analysis.pdn_parse` (13 import lines), `board_stackup` (8), and `schematic`, `pin_limits`, `component_values` (4 each).
 - Analysis takes its parts data as **values or files**: pin limits, a `resolve_supply` callable, and `PartRatings` from core. That is the right pattern for the layer rule.
-- **Private API leaks.** At least 39 single-line `from silkroute.analysis… import _x` statements sit outside the package. `_parse_pcb`, a *core* private function re-exported by `analysis.pdn`, is used in 17 files outside core and analysis (8 of them in `em/openems/*`), plus `_parse_graphic_polys`, `_parse_pads`, `_point_in_poly`, `_build_graph` and `_add_zones_to_graph`.
+- **Private API leaks.** At least 39 single-line `from silkrein.analysis… import _x` statements sit outside the package. `_parse_pcb`, a *core* private function re-exported by `analysis.pdn`, is used in 17 files outside core and analysis (8 of them in `em/openems/*`), plus `_parse_graphic_polys`, `_parse_pads`, `_point_in_poly`, `_build_graph` and `_add_zones_to_graph`.
 
 #### Weak spots / candidate next fixes
 
@@ -918,7 +918,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 4. **Docstrings have drifted from the code.**
    - `pdn.py:16-21` still says zones are only "pass-through" and that sheet spreading is not solved; zone meshing is DONE (`pdn_graph._add_zones_to_graph`, LIMITATIONS "7b-planes").
    - `simulation.py:23` says "No parameter sweeps", but `sweep_parameter` exists at `simulation.py:1182`.
-   - `impedance.py:4` points at `.line_models`, which is now `silkroute.core.analysis.line_models`.
+   - `impedance.py:4` points at `.line_models`, which is now `silkrein.core.analysis.line_models`.
 5. **The private `_parse_pcb` is effectively the public board parser.** It should be promoted to a public name in core and imported from core directly; em currently takes it through analysis.
 6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md:2545-2552):
    - regulators are identified by a name pattern only;
@@ -932,7 +932,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
    - the datasheet tier of `pin_voltage`, which depends on a pending paid pin-limit extraction run.
 
 **Inference**
-- **The PDN chain is split across two layers.** Parsing and constants are in core, the graph and solver in analysis. That makes `pdn.py`'s re-export façade, with its monkeypatch caveat at `pdn.py:40-46`, the de-facto API. A deliberate public `silkroute.analysis.pdn` surface (and a public `silkroute.core.board_parse`) would let the 39+ private imports go.
+- **The PDN chain is split across two layers.** Parsing and constants are in core, the graph and solver in analysis. That makes `pdn.py`'s re-export façade, with its monkeypatch caveat at `pdn.py:40-46`, the de-facto API. A deliberate public `silkrein.analysis.pdn` surface (and a public `silkrein.core.board_parse`) would let the 39+ private imports go.
 
 ---
 
@@ -951,7 +951,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 
 
 Measured on the working tree checked out on 2026-12-16 (version `0.1.0`).
-`packages/silkroute-schematic/src/silkroute/schematic/` holds **346 `.py` files and 124,469 lines**.
+`packages/silkrein-schematic/src/silkrein/schematic/` holds **346 `.py` files and 124,469 lines**.
 Paths below are relative to that directory unless they start with `packages/`.
 Statements marked *(inference)* were not checked line by line in the code. Everything else was.
 
@@ -983,11 +983,11 @@ it. KiCad 10 has no schematic IPC, so everything is S-expression text. The verdi
 
 The layer ratchet (`python3 .github/layer_ratchet.py --report`) reports **0 crossing edges**
 repo-wide, and schematic imports only `core` and `parts`. Every caller outside the package
-appears below (grep of `silkroute.schematic` across `packages/`). `silkroute-firmware` is
+appears below (grep of `silkrein.schematic` across `packages/`). `silkrein-firmware` is
 allowed to import schematic but has no import today; `firmware/pin_map.py` names it only in
 a docstring.
 
-**`build_project` (silkroute-authoring)**, `packages/silkroute-authoring/src/silkroute/authoring/authoring/project_builder_stages.py`:
+**`build_project` (silkrein-authoring)**, `packages/silkrein-authoring/src/silkrein/authoring/authoring/project_builder_stages.py`:
 - `_plan_sheets` (l.389) → `sch.partition:partition_subsystems_to_sheets` (Louvain
   `subsystem_inference:infer_subsystems_from_nets` + `role_inference:infer_roles_from_topology`),
   then `sch.cluster_sheet_planner:plan_sheet_assignments` (auto-split), and
@@ -1013,12 +1013,12 @@ a docstring.
 - `hier_golden.py` and `authored_split_gate.py` read `sch_gd.verification.{canonical,golden}`,
   `schematic_inspect:score_schematic_report` and `work_bound`. `review/reviewer.py` reads
   `sch_extractor`.
-- `netlist_partition` itself is **core** (`silkroute.core.authoring.netlist_partition`).
+- `netlist_partition` itself is **core** (`silkrein.core.authoring.netlist_partition`).
   Schematic calls it in `sch/gd_bridge.py` l.828, `sch_gd/ship_lethal_guard.py:shipped_partition_counts`
   and `sch_gd/registry_frames.py` (`compare_partition`). The build-level report and refusal
   live in authoring (`emit_scans._scan_netlist_partition`, `_refuse_partition_split`).
 
-**MCP tools (silkroute server)**, under `packages/silkroute/src/silkroute/server/`:
+**MCP tools (silkrein server)**, under `packages/silkrein/src/silkrein/server/`:
 - `tools/authoring.py`:
   - `score_schematic` → `schematic_inspect.score_schematic_report`
   - `describe_schematic_region` → `schematic_inspect.describe_schematic_region`
@@ -1195,7 +1195,7 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     selection, rescue or ship guard (`pinned_build`).
   - **searched**: anything else.
   - The keys hash the spec (minus `board`, `pcb_at_mm` and `pcb_rotation_deg`), lever defaults,
-    every `silkroute` package source digest and version, symbol libraries, env switches and
+    every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
   `netlist_hash` plus `reuse_pose.verdict`.
@@ -1248,7 +1248,7 @@ reachable from product code**:
 `sch_writer.py` has become a re-export shim, roughly 60 import lines of legacy helpers. Its
 docstring still describes the "Phase 4b-2" force-directed L-router writer. 21 test files import
 it, some for private legacy names (`_place_parts`, `_drc_place_labels`, `_label_clear_endpoint`,
-`_replace_body_crossing_wires_with_labels`). Because `silkroute.authoring.authoring/__init__.py`
+`_replace_body_crossing_wires_with_labels`). Because `silkrein.authoring.authoring/__init__.py`
 imports `build_sch` from it, these dead modules are still **loaded** at server import time.
 `design/architecture_schematic_pipeline.md` still documents the legacy `build_sch` flow with its
 `use_trace_solver`/`honor_spec_positions` flags, and LIMITATIONS.md l.1784 still says multi-unit
@@ -1446,20 +1446,20 @@ SR-2460 is open.
 
 Snapshot reviewed 2026-12-16. "Verified" means read in the tree or measured with a command.
 "Inference" is marked as such. Paths are relative to the repo root. `L/` stands for
-`packages/silkroute-layout/src/silkroute/layout/` and `F/` for `packages/silkroute-fab/src/silkroute/fab/`.
+`packages/silkrein-layout/src/silkrein/layout/` and `F/` for `packages/silkrein-fab/src/silkrein/fab/`.
 
 Sizes: layout has 122 `.py` files and 49,406 lines. Fab has 26 `.py` files and 14,213 lines.
 Every old `kicad_mcp/kicad_mcp/<name>.py` is a 10-line alias that does
 `sys.modules[__name__] = <moved module>`. For example, `kicad_mcp/kicad_mcp/manufacturing.py`
-aliases `silkroute.fab.manufacturing`.
+aliases `silkrein.fab.manufacturing`.
 
 ---
 
-### 5.1 silkroute-layout
+### 5.1 silkrein-layout
 
 #### Purpose
 
-`silkroute-layout` turns a parsed `CircuitSpec` into a `.kicad_pcb` file by writing
+`silkrein-layout` turns a parsed `CircuitSpec` into a `.kicad_pcb` file by writing
 S-expressions directly. It does not use netlist import or pcbnew. It owns:
 - the deterministic board placer that decides where each footprint goes
 - the datasheet "layout recipe" system that biases placement and stamps fixed copper
@@ -1471,9 +1471,9 @@ authoring and the server.
 
 #### Entry points actually used (verified by grep)
 
-**From `silkroute-authoring` (`build_project`):**
+**From `silkrein-authoring` (`build_project`):**
 - `L/authoring/pcb_writer.py:build_pcb` and `CircuitSpec` (re-exported), called from
-  `packages/silkroute-authoring/.../project_builder_stages.py:64-79`.
+  `packages/silkrein-authoring/.../project_builder_stages.py:64-79`.
 - `L/authoring/net_settings.py:_board_net_settings`, `_emit_routing_dru` and
   `length_class_netclass_patch`. Two of these are private names imported across a package boundary.
 - `L/authoring/netclass_fit.py:netclass_fit_report`, `note_netclass_fit` and `hoist_netclass_reports`.
@@ -1490,7 +1490,7 @@ authoring and the server.
   `pcb/route_feedback.py:refine_pcb_by_routability`.
 - `board_verdict_first.py` calls `pcb/board_emit.py:board_outline_verdict` and `pcb/clearance_rules`.
 
-**From the MCP tools (`packages/silkroute/src/silkroute/server/tools/`):**
+**From the MCP tools (`packages/silkrein/src/silkrein/server/tools/`):**
 - `placement.py` defines these tools:
   - `place_board` → `pcb/board_placer.place_board`, plus `outline_fit` and `placer_keepouts`
   - `grade_layout_recipe` and `grade_route_layout` → `recipes`
@@ -1510,7 +1510,7 @@ authoring and the server.
 - `analysis.py` and `authoring.py` use `pcb_writer.parse_spec`, `PourStyle` and `isolation_rules`.
 
 **Stackup recommendation is not in layout.** `recommend_stackup` lives in
-`silkroute.authoring.authoring.stackup_recommend` (verified: `tools/fab.py:125`).
+`silkrein.authoring.authoring.stackup_recommend` (verified: `tools/fab.py:125`).
 
 #### How it works, end to end
 
@@ -1759,9 +1759,9 @@ Separate placement-adjacent pieces:
     `board_schematic_sync`, `schematic_parity_sync`, `placement_portfolio`,
     `route_feedback_quench`, `recipes/hot_loop_stubs`), and `grader._parse_footprint_placements`.
     There is no shared typed board reader in layout.
-12. **Stale README** *(fixed alongside this review)*. `packages/silkroute-layout/README.md` "Status" said `place_best`,
+12. **Stale README** *(fixed alongside this review)*. `packages/silkrein-layout/README.md` "Status" said `place_best`,
     `place_nuisance`, `recipe_extractor` and `toys` "stay in `kicad_mcp` until step 8". They are
-    now in `packages/silkroute-authoring/.../authoring/{recipes,pcb}/`, and the `kicad_mcp`
+    now in `packages/silkrein-authoring/.../authoring/{recipes,pcb}/`, and the `kicad_mcp`
     copies are aliases. It also says "108 modules"; the package has 122 `.py` files.
 
 **Inference:**
@@ -1771,11 +1771,11 @@ Separate placement-adjacent pieces:
 
 ---
 
-### 5.2 silkroute-fab
+### 5.2 silkrein-fab
 
 #### Purpose
 
-`silkroute-fab` takes a finished KiCad project to a manufacturable, checked bundle. It wraps
+`silkrein-fab` takes a finished KiCad project to a manufacturable, checked bundle. It wraps
 every relevant `kicad-cli` export into one call that writes a SHA-256 manifest. It then layers on:
 - read-back checks (gerber inspection and gerber-vs-PCB diff)
 - fab-facing documents (stackup order note, assembly and fab drawings, IPC-2581, ODB++, IPC-D-356)
@@ -1793,7 +1793,7 @@ authoring and the server.
 **MCP tools (`tools/fab.py`, `tools/quoting.py`, `tools/mech_3d.py`, `tools/core.py`; module
 handles imported in `mcp_app.py:117-120`):**
 - `export_fab_package` → `F/manufacturing.py:export_fab_package`. The tool injects
-  `antenna_checker=silkroute.em.openems.antenna_gate.check_antenna_verdicts`, which keeps EM out
+  `antenna_checker=silkrein.em.openems.antenna_gate.check_antenna_verdicts`, which keeps EM out
   of fab's imports.
 - `bom_variants_supported` → `manufacturing.bom_variants_supported`.
 - `inspect_gerbers`, `render_gerbers` and `diff_gerbers_vs_pcb` → `F/gerber_inspect.py`.
@@ -1956,8 +1956,8 @@ It runs stages in this order:
 8. **Optional-dependency cliffs.** Without gerbonara every read-back is header-only, and
    `render_gerbers` refuses. This is flagged in-band (`degraded: true`), which is good, but the
    default install verifies less than the bundle claims to support.
-9. **Stale README** *(fixed alongside this review)*. `packages/silkroute-fab/README.md` said "Paths are today's, below
-   `kicad_mcp/kicad_mcp/`". Everything is now under `src/silkroute/fab/`.
+9. **Stale README** *(fixed alongside this review)*. `packages/silkrein-fab/README.md` said "Paths are today's, below
+   `kicad_mcp/kicad_mcp/`". Everything is now under `src/silkrein/fab/`.
 
 ---
 
@@ -1987,8 +1987,8 @@ It runs stages in this order:
 ## 6. Authoring, server, EM and firmware (L3, L4, L2)
 
 
-Scope: `silkroute-authoring` (L3), `silkroute` / `silkroute.server` (L4), `silkroute-em` (L2) and
-`silkroute-firmware` (L2). All paths below are relative to the repo root. Line counts come from `wc -l`.
+Scope: `silkrein-authoring` (L3), `silkrein` / `silkrein.server` (L4), `silkrein-em` (L2) and
+`silkrein-firmware` (L2). All paths below are relative to the repo root. Line counts come from `wc -l`.
 Function sizes leave out the docstring, which is how `.github/size_ratchet.py` measures them.
 Each claim is marked **[verified]** (read in code or by running a script) or **[inference]**
 (a reading of the code that was not run).
@@ -2001,10 +2001,10 @@ Checks run on 2026-12-16:
 
 ---
 
-### 6.1 silkroute-authoring (`packages/silkroute-authoring/src/silkroute/authoring/`, 27.8k lines)
+### 6.1 silkrein-authoring (`packages/silkrein-authoring/src/silkrein/authoring/`, 27.8k lines)
 
 #### Purpose
-This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, an optional `.kicad_dru`, and the lock and reuse sidecars. It also checks that bundle against the spec. Above that, it synthesizes specs from requirements (an architect and an orchestrator, plus filter, power and distributed-element synthesis, and templates). It turns extracted circuits and boards back into specs, and it hosts an LLM self-review agent. It owns no domain engine: schematic drawing goes to `silkroute.schematic`, board emission and placement to `silkroute.layout`, and the antenna rules to `silkroute.em`.
+This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, an optional `.kicad_dru`, and the lock and reuse sidecars. It also checks that bundle against the spec. Above that, it synthesizes specs from requirements (an architect and an orchestrator, plus filter, power and distributed-element synthesis, and templates). It turns extracted circuits and boards back into specs, and it hosts an LLM self-review agent. It owns no domain engine: schematic drawing goes to `silkrein.schematic`, board emission and placement to `silkrein.layout`, and the antenna rules to `silkrein.em`.
 
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
@@ -2019,7 +2019,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### How `build_project` works end to end [verified, from `project_builder.py`, 335 lines]
 The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The body is a stage pipeline, split out in SR-1668:
 
-0. **Options.** `_BuildOptions(**locals())` (`project_builder_options.py:81`) mirrors the signature. `_OPTION_NAMES` is computed from its fields. The function is wrapped in `@symbol_snapshot()` from `silkroute.parts`.
+0. **Options.** `_BuildOptions(**locals())` (`project_builder_options.py:81`) mirrors the signature. `_OPTION_NAMES` is computed from its fields. The function is wrapped in `@symbol_snapshot()` from `silkrein.parts`.
 1. **Pre-normalisation.** `synth_ic_symbols` is written into the spec dict. `multi_unit_gate.expand_single_entry_multi_unit` rewrites a multi-unit IC that is listed once into per-unit form (SR-1862).
 2. **`_resolve_engine`** (`options.py:630`):
    - `check_engine` runs. `"legacy"` is gone, so every build now resolves to `engine = "sch_gd"` (SR-1732).
@@ -2042,7 +2042,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `_plan_sheets` (`stages.py:389`) runs the auto-split planner and returns `(circuit, hierarchical, auto_split_info)`.
    - `schematic=False` goes to `_board_only_build`.
    - Otherwise `outline_error_first` checks first whether the requested outline can hold the placement (SR-3447). It returns a board-only early refusal if not.
-7. **Schematic emission (calls into silkroute.schematic).**
+7. **Schematic emission (calls into silkrein.schematic).**
    - **Single sheet** (`_emit_schematic_single`, `stages.py:581`):
      - `_reuse_decision` hashes the netlist (`lockfile.netlist_hash_for`) and compares it with the lock (SR-1231/3272/3311).
      - The global-label promotion mode is resolved (`"one"` by default, SR-1797).
@@ -2066,7 +2066,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - **`netlist_partition`:** `emit_scans._scan_netlist_partition` gets kicad-cli's netlist of the root sheet and compares it with the circuit (the logic is in `core/authoring/netlist_partition.py:check_netlist_partition`). It refuses on `merged` or `split` entries under `strict_net_merge`, and never on a schematic reused from disk. `with_net_names` folds in the `renamed` / `auto_names_followed` results.
    - The isolation report proves the spacing rules reached the `.kicad_dru` and `.kicad_pro`.
    - A `ValueError` from this stage is re-raised by `refusal_with_context`, which lists the files left on disk (SR-2570).
-10. **Antenna grade** (`_grade_antennas`): only when the spec has `rf.antennas`. It runs the *static* rules from `silkroute.em.openems.antenna_gate`; the solver is never run here.
+10. **Antenna grade** (`_grade_antennas`): only when the spec has `rf.antennas`. It runs the *static* rules from `silkrein.em.openems.antenna_gate`; the solver is never run here.
 11. **Result assembly:**
     - `_single_sheet_result` (157 lines), `_multi_sheet_result` (176) or `_board_only_result`.
     - `_finished` then adds `erc_flag_straps` and `board_load`, KiCad's own load check of the written board (`core.board_load_check`, SR-3512).
@@ -2090,13 +2090,13 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 - **Power synthesis** (`power_synth_*.py`) works out rail merging, the current budget and an LDO-vs-switcher table. It then checks itself round trip by building the circuit and running `analysis/power_tree` plus `pin_voltage` on it.
 - **Templates:** `TEMPLATES` has only 3 entries, all NE555 (`ne555_astable`, `ne555_monostable`, `ne555_pwm`).
 - **`circuit_to_spec`** maps pin names to pin numbers using a pinmap, maps footprints for passives and ICs, and stamps an "agent draft" notice on the result.
-- **`schematic_to_spec`** is an MCP tool (`server/tools/schematic_import.py`), but its engine is in `silkroute.schematic.authoring.sch_to_spec`, not in authoring.
+- **`schematic_to_spec`** is an MCP tool (`server/tools/schematic_import.py`), but its engine is in `silkrein.schematic.authoring.sch_to_spec`, not in authoring.
 - **Review** (`review/reviewer.py`): extract the spec, render a PNG, infer subsystems, run deterministic structural checks, run a Claude rubric call (`DEFAULT_MODEL = "claude-opus-5-5"`, `anthropic` imported lazily), filter by per-category threshold, and return a `ReviewResult`. **No MCP tool exposes review**; it is reachable only from the CLI and Python [verified: no `review` import under `server/`].
 
 #### Key data structures
 - `_BuildOptions` (frozen dataclass, `options.py:81`, roughly 545 lines of fields and docs).
 - `_RecipePlan`, `_ProjectRules`, `_BoardResult` (pro/pcb results, dru_path, xtalk_report, net_names) and `_AntennaGrade`.
-- `CircuitSpec`, `PartSpec` and `NetSpec` come from `silkroute.layout.authoring.pcb_writer`. Authoring does not own the spec model.
+- `CircuitSpec`, `PartSpec` and `NetSpec` come from `silkrein.layout.authoring.pcb_writer`. Authoring does not own the spec model.
 
 #### Interfaces
 Imports by package, counting import lines in `src/` [verified]: layout 94, schematic 66, core 90, analysis 32, route 21, parts 18, fab 7, em 1 (the `antenna_gate`, imported inside a function). No imports from firmware.
@@ -2123,14 +2123,14 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
 
 ---
 
-### 6.2 silkroute: the MCP server (`packages/silkroute/src/silkroute/server/`, 12.7k lines)
+### 6.2 silkrein: the MCP server (`packages/silkrein/src/silkrein/server/`, 12.7k lines)
 
 #### Purpose
 This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every tool call passes through, the tool definitions (`tools/*.py`, plus openEMS's own registration), the tool profiles, the result summaries, provenance and the release manifest. Each tool body is meant to parse its arguments, call a lower package and shape the result.
 
 #### Entry points
-- `server/server.py:main`. The `kicad-mcp` console script resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
-- `server/mcp_app.py:mcp`, the single `FastMCP("kicad-mcp")` instance.
+- `server/server.py:main`. The `silkrein` console script (and its old name `kicad-mcp`) resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
+- `server/mcp_app.py:mcp`, the single `FastMCP("silkrein")` instance.
 
 #### How it works [verified]
 1. **Import order is load-bearing** (`mcp_app.py`):
@@ -2150,7 +2150,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - `_deliver` stamps `server_staleness` (`server_provenance`, SR-1795). For tools whose declared return type is not a dict, it raises `StructuredToolError` with the dict as JSON (SR-3342).
    - The decorator returns the **unwrapped** function, so direct Python callers and the tests get the raw behaviour, including exceptions.
    - `KICAD_MCP_OFFLOAD=0` switches to an inline sync path. Coroutine tools get an async variant.
-3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkroute.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 18 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
+3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkrein.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 18 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
 4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, or from `KICAD_MCP_TOOL_GROUPS`. There are 6 profiles over 17 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
 5. **Payload sizing** (`result_detail.py`): the `max_rows` knob. `0` returns the full result; `>0` cuts lists, adds `counts`, `omitted` and `truncated`, and writes `full_report` JSON beside the output. It has summarisers for verify, autoroute, power rails, stackup and build, plus two dedupes. Five tool modules use it. `verify_summary.py` (#402) adds the fixed-size `bring_up` and `legibility` blocks to `verify`: five analysis checks on one net graph, and the `score_schematic` eyeball counts over every sheet.
 6. **`server_info`** (`tools/core.py:31`) reports provenance (git SHA, branch, dirty, behind/ahead of main, `head_moved`), the kicad-cli version, staleness, `tool_profile` and `release_manifest.manifest()`. The manifest reads the versions from `packages/*/pyproject.toml` in a checkout, or from `importlib.metadata` when installed.
@@ -2158,7 +2158,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
 8. **The `kicad_mcp` alias shim:**
    - `kicad_mcp/kicad_mcp/__init__.py:_put_packages_on_path` puts `packages/*/src` first on `sys.path` in a source tree.
    - `_mirror_package` makes a monkeypatch of a legacy package name also patch the moved package.
-   - 897 of the 928 `.py` files under `kicad_mcp/kicad_mcp/` are one-line aliases (`# silkroute: alias of …`, then `sys.modules[__name__] = _impl`). The rest are re-exporting `__init__`s and `ci_solver_job.py`, which is kept on purpose.
+   - 897 of the 928 `.py` files under `kicad_mcp/kicad_mcp/` are one-line aliases (`# silkrein: alias of …`, then `sys.modules[__name__] = _impl`). The rest are re-exporting `__init__`s and `ci_solver_job.py`, which is kept on purpose.
 
 #### Tool count: 219 [verified]
 | module | tools | module | tools |
@@ -2176,7 +2176,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
 | tools/mech_3d.py | 8 | **total** | **219** |
 
 #### Interfaces
-The server imports every package: layout 54 import lines, parts 49, analysis 29, authoring 27, core 24, route 24, fab 20, schematic 7, em 2, firmware 2. It also has 67 imports of its own `silkroute.server` modules. There are no layer crossings, because L4 may import anything.
+The server imports every package: layout 54 import lines, parts 49, analysis 29, authoring 27, core 24, route 24, fab 20, schematic 7, em 2, firmware 2. It also has 67 imports of its own `silkrein.server` modules. There are no layer crossings, because L4 may import anything.
 
 #### Weak spots / candidate fixes
 1. **Stale counts in the docs [verified].**
@@ -2184,7 +2184,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
    - The `mcp_app` and `server.py` headers say "139 tool bodies".
    - PHASES.md:167 calls openEMS a "6-tool MCP sub-server"; it registers 18 tools.
    - The `server.py` docstring says it re-exports "every tool function by name", but 27 tools are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
-2. **Tool definitions live in two packages [verified].** 18 tools are defined in L2 `silkroute-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkroute README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
+2. **Tool definitions live in two packages [verified].** 18 tools are defined in L2 `silkrein-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkrein README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
 3. **A wide import hub [verified].** `mcp_app.py` imports roughly 60 helpers from lower packages eagerly, under underscore names, and `server.py` re-exports them. Tool modules depend on `mcp_app` private names rather than on the packages directly, so any rename ripples through. Startup imports every package [inference: this matters for cold-start time; not measured].
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
@@ -2193,7 +2193,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 
 ---
 
-### 6.3 silkroute-em (`packages/silkroute-em/src/silkroute/em/openems/`, 26.9k lines)
+### 6.3 silkrein-em (`packages/silkrein-em/src/silkrein/em/openems/`, 26.9k lines)
 
 #### Purpose
 This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-parameters, crosstalk calibration, return-path studies and the far field. On top of that it does antenna synthesis and gating (IFA, chip antennas) that produces fab-checkable verdicts. The heavy bindings (`CSXCAD`, `openEMS`) are imported lazily, and `OpenEMSBackend.available()` gates every tool.
@@ -2263,7 +2263,7 @@ Imports: analysis (`pdn._parse_pcb`, impedance, antenna_rules), core (stackup, b
 
 ---
 
-### 6.4 silkroute-firmware (`packages/silkroute-firmware/src/silkroute/firmware/`, 4.5k lines)
+### 6.4 silkrein-firmware (`packages/silkrein-firmware/src/silkrein/firmware/`, 4.5k lines)
 
 #### Purpose
 This package is the hardware-to-firmware handoff. It reads which MCU pin does what from KiCad's own netlist of the saved schematic. It checks that each pin can carry the function its net name asks for, and it writes a Zephyr board skeleton in which every line is either read from the schematic or vendor files, or marked `TODO`.
@@ -2298,7 +2298,7 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.
 
 #### Key data structures
-The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkroute.parts.firmware.pin_functions`), `PinMapError`, `ZEPHYR_FAMILIES`, and the per-MCU `data_source` block.
+The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkrein.parts.firmware.pin_functions`), `PinMapError`, `ZEPHYR_FAMILIES`, and the per-MCU `data_source` block.
 
 #### Interfaces
 Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports nothing from schematic**, even though the layer table allows firmware→schematic. The pin roles moved to core, so that edge is unused and could be dropped from `ALLOWED` [verified by grep]. Only the server imports firmware; authoring does not, contrary to the README's "Imported by authoring and the server" [verified].
@@ -2310,7 +2310,7 @@ Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports noth
    - Clocks, baud rates, AF numbers and electrical limits are not checked.
    - MCU recognition by part-number list refuses a custom MCU symbol outside the list.
 2. **Net-name dependence [verified, by design].** Everything keys on net names. Auto-named nets (`Net-(U1-PB2)`) and sheet-path prefixes leave rows `not_named`. A candidate improvement: let `build_project` carry spec-level pin intent through to the netlist.
-3. **Docs drift [verified].** `pin_map.py:14` still cites `kicad_mcp.authoring.sch.pin_roles`; the module is now at `silkroute.core.authoring.sch.pin_roles`. The package README's dependency and "imported by" lines are stale (see Interfaces).
+3. **Docs drift [verified].** `pin_map.py:14` still cites `kicad_mcp.authoring.sch.pin_roles`; the module is now at `silkrein.core.authoring.sch.pin_roles`. The package README's dependency and "imported by" lines are stale (see Interfaces).
 4. **Healthy size [verified].** The largest module is `pinmux.py` at 687 lines, with no function over 200 lines. This package needs no decomposition.
 
 ---
@@ -2379,15 +2379,15 @@ already exists.
 The split is done at the import level (0 crossings), but the packages cannot yet
 ship as separate wheels:
 
-7. **No `silkroute-*` package declares its third-party dependencies [V].**
-   `silkroute-core` has `dependencies = []` but imports `sexpdata` at module level
+7. **No `silkrein-*` package declares its third-party dependencies [V].**
+   `silkrein-core` has `dependencies = []` but imports `sexpdata` at module level
    and `numpy` in many places. All third-party dependencies live in
    `kicad_mcp/pyproject.toml`. That distribution in turn does not depend on the
-   `silkroute-*` packages; it reaches them through a `sys.path` prepend in
+   `silkrein-*` packages; it reaches them through a `sys.path` prepend in
    `kicad_mcp/__init__.py`. `tool_profiles` and `release_manifest` find the repo
    root by walking up from their own file, so named tool profiles work only from
    a checkout. Fix: move each dependency to the package that imports it, make
-   `kicad-mcp` (or `silkroute`) the installable entry point, and add a CI job that
+   `kicad-mcp` (or `silkrein`) the installable entry point, and add a CI job that
    installs the bundle wheel into a clean venv and lists the tools.
 8. **Private names are the de facto API [V].** The layer ratchet counts package
    edges but not underscore imports. The board parser is the main case:

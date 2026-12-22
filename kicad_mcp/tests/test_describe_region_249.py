@@ -15,8 +15,8 @@ pytest.importorskip("kipy")
 
 from kipy.board_types import ArcTrack, BoardLayer, Net, Track, Via, Zone, ZoneType
 from kipy.geometry import ArcStartMidEnd, PolygonWithHoles, PolyLine, PolyLineNode, Vector2
-from silkroute.core import ipc, queries
-from silkroute.core import region_geometry as rg
+from silkrein.core import ipc, queries
+from silkrein.core import region_geometry as rg
 
 RECT = (8, 4, 4, 2)     # x 8..12, y 4..6
 
