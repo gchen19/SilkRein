@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import pytest
 import sexpdata
-from silkroute.core import sexpr
-from silkroute.parts.footprints.diff import exposed_lands
-from silkroute.parts.footprints.package_reference import footprint_roots
-from silkroute.parts.footprints.pad_land import pads_box
-from silkroute.parts.footprints.parse import parse_kicad_mod
-from silkroute.parts.footprints.pin1_mark import cathode_pin, marked_pad, misplaced_mark
+from silkrein.core import sexpr
+from silkrein.parts.footprints.diff import exposed_lands
+from silkrein.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.footprints.pad_land import pads_box
+from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.pin1_mark import cathode_pin, marked_pad, misplaced_mark
 
 from tests._footprint_text import box, footprint, pad, soic8, write
 
@@ -43,8 +43,8 @@ def test_a_lone_c_or_a_plus_makes_no_diode():
 @pytest.mark.parametrize("family", ["SOD-123", "0603", "DFN1006-2", "EIA-3528-21", "MYSTERY"])
 def test_the_builder_and_the_verdict_read_the_same_cathode(family):
     """The builder draws the mark at one end and the verdict looks for it there."""
-    from silkroute.parts.extraction.explicit_land import cathode_number
-    from silkroute.parts.extraction.models import FootprintExtraction
+    from silkrein.parts.extraction.explicit_land import cathode_number
+    from silkrein.parts.extraction.models import FootprintExtraction
     said = ("+", "-", "K", "A", "C", "Cathode", "ANODE (A)", "Cathode band", "K1", "1", "", "NC",
             "A/K", "COM")
     for one in said:

@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring import pcb_writer
-from silkroute.parts.authoring import footprint_resolver as fr
+from silkrein.layout.authoring import pcb_writer
+from silkrein.parts.authoring import footprint_resolver as fr
 
 from .test_database_sources_576 import sym
 from .test_phase11d_real_footprints import FakeResult

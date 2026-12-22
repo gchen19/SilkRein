@@ -4,9 +4,9 @@ from __future__ import annotations
 import statistics
 
 import pytest
-from silkroute.parts.footprints import qfn, run_drc, save_to_pretty, soic
-from silkroute.parts.footprints.parse import parse_kicad_mod
-from silkroute.parts.footprints.validate import validate_footprint
+from silkrein.parts.footprints import qfn, run_drc, save_to_pretty, soic
+from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.validate import validate_footprint
 
 from ._stock_extraction import STOCK, stock_files
 
@@ -78,8 +78,8 @@ def test_thermal_vias_are_big_enough_for_a_cheap_fab(tmp_path):
 
 
 def test_vias_that_do_not_fit_are_said():
-    from silkroute.parts.footprints.exposed_pad_paste import add_exposed_pad
-    from silkroute.parts.footprints.writer import Footprint
+    from silkrein.parts.footprints.exposed_pad_paste import add_exposed_pad
+    from silkrein.parts.footprints.writer import Footprint
     assert "do not fit" in add_exposed_pad(Footprint("x"), "9", 0, 0, 0.5, 1.4, thermal_vias=True)
     assert add_exposed_pad(Footprint("x"), "9", 0, 0, 0.5, 1.4) is None
 
@@ -93,7 +93,7 @@ def test_the_pad_is_valid_in_kicad(tmp_path, vias):
     (ep,) = [p for p in parse_kicad_mod(path).pads if p.number == "9" and "F.Cu" in p.layers]
     assert (ep.position_mm, ep.size_mm) == ((0.0, 0.1), (2.4, 3.1))
     assert not [i for i in validate_footprint(path).issues if "overlap" in i.kind]
-    from silkroute.core.cli import find_kicad_cli
+    from silkrein.core.cli import find_kicad_cli
     try:
         find_kicad_cli()
     except FileNotFoundError:

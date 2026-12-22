@@ -1,7 +1,7 @@
 """SR-2971 measurement: route one placed board twice per arm, the way an A/B
 driver does (MCP ``routing.autoroute``, default options, cooperative finish).
 
-arm ``memo``   — $SILKROUTE_FR_PASS_CAPS = a private, initially empty file:
+arm ``memo``   — $SILKREIN_FR_PASS_CAPS = a private, initially empty file:
                  models a box that has not routed this board yet, without
                  touching the shared ~/.cache memo. Route 2 sees route 1's entry.
 arm ``pinned`` — inside fr_pass_cap.pinned("off"): the fix.

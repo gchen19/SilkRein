@@ -1,0 +1,268 @@
+"""#462 — datasheet PDF → the electrical-characteristics table.
+
+A fifth LLM pass beside :mod:`.pin_limit_extractor`, with the same client
+contract (:mod:`.model_reply`) and the same never-raise result shape.
+It sends only the pages that hold the table (:func:`find_ec_pages`).
+
+The result is written as ``kicad_mcp.electrical_characteristics/1`` JSON
+(:mod:`.electrical_characteristics`) keyed by MPN, unreviewed, so a part is
+billed once and the file can be read and corrected by hand before
+``triage_parts`` trusts it. The model pass has not been benched: no API key
+was available when it was written (see the #462 PR).
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, Field
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction.extractor import document_message
+from silkrein.parts.extraction.model_config import (
+    DEFAULT_EXTRACTION_EFFORT,
+    DEFAULT_EXTRACTION_MODEL,
+)
+from silkrein.parts.extraction.model_reply import ask
+
+__all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
+           "find_ec_pages", "pick_ec_pages"]
+
+DEFAULT_MODEL = DEFAULT_EXTRACTION_MODEL
+DEFAULT_MAX_TOKENS = 32000
+MAX_PAGES = 10
+FALLBACK_FRONT_PAGES = 10
+
+_HEADING = re.compile(r"electrical\s*characteristics|electrical\s*specifications"
+                      r"|dc\s*characteristics|ac\s*characteristics", re.IGNORECASE)
+# the column header every vendor prints over the table
+_COLUMNS = re.compile(r"\bmin\.?\s+typ\.?\s+max\b|\bmin\s*/\s*typ\s*/\s*max\b"
+                      r"|\btyp\.?\s+max\.?\s+unit", re.IGNORECASE)
+_REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
+                       re.IGNORECASE)
+_TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
+_LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
+
+
+def _quantity_lines() -> str:
+    return "\n".join(f"- {k}: {d} (unit {u})" for k, (u, _, d) in EC.QUANTITIES.items())
+
+
+SYSTEM_PROMPT = f"""\
+You extract the electrical-characteristics table of an integrated circuit \
+from its datasheet. Your output replaces a distributor's parametrics when a \
+part is chosen, so a value you invent is worse than one you omit.
+
+WHERE TO LOOK
+- The "Electrical Characteristics" table (also "Electrical Specifications", \
+"DC/AC Characteristics"), including every sub-table for another supply \
+voltage or temperature range. Ignore Absolute Maximum Ratings, Recommended \
+Operating Conditions (except an operating supply range printed in the \
+electrical table itself) and typical-performance graphs.
+
+ONE ROW PER TABLE ROW (per line of numbers)
+- parameter: the row's own words; symbol: its symbol ("GBW", "VOS"), or null.
+- min, typ, max: the numbers in those columns, in the row's unit. A missing \
+cell is null; never fill one from another column. A "±1.5" max is 1.5 with \
+the magnitude meant. Keep the row's unit as printed ("MHz", "nV/√Hz", "µA", \
+"dB", "mV").
+- conditions: the test conditions that apply to the row, including the \
+table-wide ones in its header ("VS = 5 V, TA = 25 °C") and the temperature \
+range when the row is over temperature.
+- quantity: one of the keys below when the row measures it, else null. A row \
+measured over the full temperature range is a separate row with the same key.
+{_quantity_lines()}
+- page: the page number of the PDF you were given, counting from 1.
+
+DO NOT
+- Do not read a value from a graph.
+- Do not include rows for a part or package other than the one asked for.
+- If a cell is unreadable, leave it null and say so in notes.
+"""
+
+
+def _usable_text(text: str) -> bool:
+    return not (_TOC.search(text) or _REVISION.search(text)
+                or len(_LEADER.findall(text)) >= 5)
+
+
+def pick_ec_pages(texts: list[str]) -> list[int]:
+    """0-indexed pages to send, from each page's extracted text.
+
+    A page with a table heading AND a ``MIN TYP MAX`` column header starts a
+    run, and the run goes on while the following pages carry the column
+    header (the table spans pages). A contents or revision-history page is
+    never picked. No heading anywhere: every column-header page. Neither: the
+    first :data:`FALLBACK_FRONT_PAGES`. At most :data:`MAX_PAGES`."""
+    cols = [bool(_COLUMNS.search(t)) and _usable_text(t) for t in texts]
+    starts = [i for i, t in enumerate(texts) if cols[i] and _HEADING.search(t)]
+    chosen: list[int] = []
+    for s in starts:
+        i = s
+        while i < len(texts) and (i == s or cols[i]) and len(chosen) < MAX_PAGES:
+            if i not in chosen:
+                chosen.append(i)
+            i += 1
+    if not chosen:
+        chosen = [i for i, c in enumerate(cols) if c][:MAX_PAGES]
+    if not chosen:
+        chosen = list(range(min(len(texts), FALLBACK_FRONT_PAGES)))
+    return sorted(chosen)
+
+
+def find_ec_pages(pdf_path: Path | str) -> list[int] | None:
+    """:func:`pick_ec_pages` on a PDF, or ``None`` for an unreadable one."""
+    from pypdf import PdfReader
+    from silkrein.parts.extraction.pin_function_extractor import _join_letter_spacing
+    try:
+        reader = PdfReader(str(pdf_path))
+        texts = [_page_text(page, _join_letter_spacing) for page in reader.pages]
+    except Exception:
+        return None
+    return pick_ec_pages(texts)
+
+
+def _page_text(page: Any, join: Callable[[str], str]) -> str:
+    """One page's text, ``""`` when pypdf cannot read it."""
+    try:
+        return join(page.extract_text() or "")
+    except Exception:
+        return ""
+
+
+class ECRow(BaseModel):
+    quantity: str | None = Field(default=None, description="A listed quantity key, or null.")
+    parameter: str = Field(description="The row's own words.")
+    symbol: str | None = None
+    min: float | None = None
+    typ: float | None = None
+    max: float | None = None
+    unit: str = Field(default="", description="The row's unit as printed.")
+    conditions: str | None = Field(default=None, description="Test conditions of the row.")
+    page: int | None = Field(default=None, description="1-indexed page of the PDF sent.")
+
+
+class ECExtraction(BaseModel):
+    """The rows of one part's electrical-characteristics table."""
+    part_number: str = Field(description="Part number as on the datasheet.")
+    rows: list[ECRow] = Field(default_factory=list)
+    overall_confidence: str = Field(
+        default="high", description="'high' for clean tables, 'low' when cells were inferred.")
+    notes: str | None = Field(default=None, description="Ambiguities, unreadable cells.")
+
+
+def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
+                   part_number_hint: str | None = None) -> dict:
+    """The keyword arguments of one request, without ``output_format``."""
+    prompt = "Extract the electrical-characteristics table from this datasheet."
+    if part_number_hint:
+        prompt += f"\n\nExtract only this variant: Part: {part_number_hint}."
+    return {
+        "model": model, "max_tokens": max_tokens,
+        "thinking": {"type": "adaptive"}, "output_config": {"effort": DEFAULT_EXTRACTION_EFFORT},
+        "system": [{"type": "text", "text": SYSTEM_PROMPT,
+                    "cache_control": {"type": "ephemeral"}}],
+        "messages": document_message(pdf_bytes, prompt),
+    }
+
+
+def extract_electrical_characteristics(
+        pdf_path: Path | str, *, client: Any = None, model: str = DEFAULT_MODEL,
+        max_tokens: int = DEFAULT_MAX_TOKENS, part_number_hint: str | None = None) -> dict:
+    """Run the extraction. Returns ``{ok, extraction | error, usage…}`` and
+    never raises on an ordinary failure (no PDF, no SDK or key, refusal,
+    truncation, a response that does not parse, API error)."""
+    pdf_path = Path(pdf_path)
+    if not pdf_path.is_file():
+        return {"ok": False, "error": f"PDF not found: {pdf_path}"}
+    try:
+        from silkrein.parts.extraction.pdf_slicer import slice_datasheet, slice_to_pages
+        pages = find_ec_pages(pdf_path)
+        pdf_bytes = (slice_to_pages(pdf_path, pages) if pages is not None
+                     else slice_datasheet(pdf_path))
+    except Exception as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    reply = ask(client, output_format=ECExtraction, **request_params(
+        pdf_bytes, model=model, max_tokens=max_tokens,
+        part_number_hint=part_number_hint))
+    out, parsed = reply.report(model, pages), reply.parsed
+    if reply.error is not None:
+        return {**out, "error": f"no usable structured output: {reply.error}"}
+    if not isinstance(parsed, ECExtraction):
+        return {**out, "error": "no usable structured output: the reply is off-schema"}
+    if not parsed.rows:
+        return {**out, "error": "the extraction gives no row; these pages hold no table "
+                                "the model could read"}
+    return {**out, "ok": True, "extraction": parsed}
+
+
+def _original_page(page: int | None, sliced: list[int] | None) -> int | None:
+    if page is None or not sliced:
+        return page
+    return sliced[page - 1] if 1 <= page <= len(sliced) else None
+
+
+def table_from_extraction(res: dict, *, mpn: str,
+                          pdf_name: str = "") -> tuple[EC.ECTable, list[str]]:
+    """An extraction → an unreviewed :class:`ECTable`, and one line per row
+    dropped because it does not validate (an unknown quantity is kept as a
+    plain row; a row with no number, bad order or a wrong unit is dropped)."""
+    ex: ECExtraction = res["extraction"]
+    sliced = res.get("sliced_pages")
+    kept: list[dict] = []
+    dropped: list[str] = []
+    for r in ex.rows:
+        row = {**r.model_dump(), "page": _original_page(r.page, sliced)}
+        if row["quantity"] not in (None, *EC.QUANTITIES):
+            row["quantity"] = None
+        problems = EC.validate_table({"format": EC.EC_FORMAT, "mpn": mpn, "parameters": [row]})
+        if problems and row["quantity"] is not None:
+            problems = EC.validate_table({"format": EC.EC_FORMAT, "mpn": mpn,
+                                          "parameters": [{**row, "quantity": None}]})
+            if not problems:
+                dropped.append(f"{r.parameter}: kept without its quantity ({r.unit!r})")
+                row["quantity"] = None
+        if problems:
+            dropped.append(f"{r.parameter}: dropped ({'; '.join(problems)})")
+            continue
+        kept.append(row)
+    printed = ex.part_number.strip()
+    aliases = ([printed] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", printed)
+               and EC.normalize_mpn(printed) != EC.normalize_mpn(mpn) else [])
+    table = EC.table_from_dict({
+        "format": EC.EC_FORMAT, "mpn": mpn, "aliases": aliases, "reviewed": False,
+        "origin": "datasheet extraction (LLM)",
+        "detail": (f"extracted from {pdf_name or 'a datasheet'}"
+                   + (f" pages {sliced}" if sliced else "")
+                   + f" by {res.get('model') or 'model ?'}; confidence "
+                     f"{ex.overall_confidence}; part as printed {printed!r}"),
+        "notes": [n for n in [ex.notes, *dropped] if n], "parameters": kept})
+    return table, dropped
+
+
+def datasheet_characteristics(pdf_path: Path | str, *, mpn: str,
+                              cache_dir: Path | str | None = None,
+                              extractor: Callable[..., dict] | None = None):
+    """``(ECTable, None)`` or ``(None, reason)`` for one part.
+
+    A table cached under ``cache_dir`` for ``mpn`` is returned without a
+    model call (a hand-corrected one included); a fresh extraction is written
+    there. ``extractor`` replaces :func:`extract_electrical_characteristics`."""
+    cached = EC.cache_path(cache_dir, mpn) if cache_dir is not None else None
+    if cached is not None and cached.is_file():
+        try:
+            return EC.load_ec_json(cached), None
+        except EC.ECError as e:
+            return None, f"cached table unusable: {e}"
+    res = (extractor or extract_electrical_characteristics)(Path(pdf_path),
+                                                            part_number_hint=mpn)
+    if not res.get("ok"):
+        return None, res.get("error") or "extraction failed"
+    try:
+        table, _ = table_from_extraction(res, mpn=mpn, pdf_name=Path(pdf_path).name)
+    except (EC.ECError, TypeError, ValueError) as e:
+        return None, f"extraction did not convert: {type(e).__name__}: {e}"
+    if cached is not None:
+        table.file = str(EC.save_ec(table, cached.parent))
+    return table, None

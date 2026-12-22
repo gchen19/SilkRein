@@ -10,14 +10,14 @@ import random
 import re
 from pathlib import Path
 
-from silkroute.parts.extraction.models import (
+from silkrein.parts.extraction.models import (
     BodyDimensions,
     ExposedPad,
     FootprintExtraction,
     MechanicalHole,
     Pad,
 )
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 STOCK = Path("/usr/share/kicad/footprints")
 # The package token of a name such as Texas_RTY_WQFN-16-1EP_4x4mm_P0.65mm.

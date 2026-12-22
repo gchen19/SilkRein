@@ -3,13 +3,13 @@ turn a right part into a wrong one (#573, #575)."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction.consistency import check_extraction_consistency
-from silkroute.parts.extraction.dimension_check import TURNED
-from silkroute.parts.extraction.exposed_pad import sort_lands
-from silkroute.parts.extraction.families import family_pin_count
-from silkroute.parts.extraction.generate_part_build import _withhold_confirmation
-from silkroute.parts.extraction.generate_part_result import GeneratePartResult
-from silkroute.parts.extraction.models import (
+from silkrein.parts.extraction.consistency import check_extraction_consistency
+from silkrein.parts.extraction.dimension_check import TURNED
+from silkrein.parts.extraction.exposed_pad import sort_lands
+from silkrein.parts.extraction.families import family_pin_count
+from silkrein.parts.extraction.generate_part_build import _withhold_confirmation
+from silkrein.parts.extraction.generate_part_result import GeneratePartResult
+from silkrein.parts.extraction.models import (
     BallGrid,
     BodyDimensions,
     ExposedPad,
@@ -17,8 +17,8 @@ from silkroute.parts.extraction.models import (
     Pad,
     Pin,
 )
-from silkroute.parts.footprints.package_reference import footprint_roots
-from silkroute.parts.symbols.symbol_pins import read_symbol_pins
+from silkrein.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.symbols.symbol_pins import read_symbol_pins
 
 from ._stock_extraction import STOCK, stock_extraction, stock_files
 from .test_verify_stock_575 import SMD, _build, _said, no_drc  # noqa: F401 — a fixture
@@ -139,7 +139,7 @@ def test_a_part_with_two_ends_has_two_lands(family):
 
 def test_a_large_ball_grid_is_checked_in_seconds(monkeypatch):
     """The usual size of a pad was found again for every ball."""
-    from silkroute.parts.extraction import exposed_pad
+    from silkrein.parts.extraction import exposed_pad
     calls = []
     real = exposed_pad.median_area
     monkeypatch.setattr(exposed_pad, "median_area", lambda pads: calls.append(1) or real(pads))

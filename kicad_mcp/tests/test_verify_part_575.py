@@ -5,12 +5,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from silkroute.parts.extraction import generate_part_checks as checks
-from silkroute.parts.extraction.consistency import Issue
-from silkroute.parts.extraction.generate_part_result import GeneratePartResult
-from silkroute.parts.extraction.models import FootprintExtraction, Pad, Pin
-from silkroute.parts.extraction.part_verification import judge_part
-from silkroute.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.extraction import generate_part_checks as checks
+from silkrein.parts.extraction.consistency import Issue
+from silkrein.parts.extraction.generate_part_result import GeneratePartResult
+from silkrein.parts.extraction.models import FootprintExtraction, Pad, Pin
+from silkrein.parts.extraction.part_verification import judge_part
+from silkrein.parts.footprints.package_reference import footprint_roots
 
 from tests._footprint_text import SMD, SOIC8, dip8, dual_row, pad, soic8, symbol, write
 
@@ -32,9 +32,9 @@ def library(tmp_path, monkeypatch) -> Path:
     write(root / "Package_SO.pretty" / f"{SOIC8}.kicad_mod", soic8())
     write(root / "Package_DFN_QFN.pretty" / f"{QFN8}.kicad_mod", _dfn())
     write(root / "Package_DIP.pretty" / "DIP-8_W7.62mm.kicad_mod", dip8())
-    monkeypatch.setattr("silkroute.parts.footprints.package_reference.footprint_roots",
+    monkeypatch.setattr("silkrein.parts.footprints.package_reference.footprint_roots",
                         lambda: [root])
-    monkeypatch.setattr("silkroute.parts.footprints.run_drc",
+    monkeypatch.setattr("silkrein.parts.footprints.run_drc",
                         lambda _p: (_ for _ in ()).throw(FileNotFoundError("no kicad-cli")))
     return root
 
@@ -261,7 +261,7 @@ def test_a_doubt_about_the_reading_is_settled_by_kicad_alone(
         tmp_path, monkeypatch, kind, source, status):
     """A user's drawing may have been copied from the same page."""
     monkeypatch.setattr(
-        "silkroute.parts.extraction.part_verification.check_extraction_consistency",
+        "silkrein.parts.extraction.part_verification.check_extraction_consistency",
         lambda _e: [Issue(kind, "warning", "look at lead 3"),
                     Issue("joined_leads", "warning", "a repair")])
     result = _verify(tmp_path, soic8(), extraction=_reading(),
@@ -309,11 +309,11 @@ def test_a_number_sold_in_two_packages(tmp_path):
 
 
 def test_a_similar_part_number_is_no_reference(tmp_path):
-    from silkroute.parts.footprints import FootprintArtifact
+    from silkrein.parts.footprints import FootprintArtifact
     art = FootprintArtifact(ok=True, source="kicad_builtin",
                             kicad_mod_path=write(tmp_path / "r.kicad_mod", soic8()),
                             raw_metadata={"match_quality": "inexact"})
-    target = "silkroute.parts.footprints.kicad_builtin.KicadBuiltinBackend"
+    target = "silkrein.parts.footprints.kicad_builtin.KicadBuiltinBackend"
     with patch(f"{target}.available", return_value=(True, "")), \
             patch(f"{target}.fetch", return_value=art):
         path, _, tried, _ = checks._resolve_reference_footprint(
@@ -356,7 +356,7 @@ def test_missing_and_broken_files_do_not_raise(tmp_path):
 
 
 def test_a_defect_in_the_check_is_marked_and_the_part_survives(tmp_path):
-    with patch("silkroute.parts.extraction.part_verification.measure_package",
+    with patch("silkrein.parts.extraction.part_verification.measure_package",
                side_effect=TypeError("boom")):
         result = _verify(tmp_path, soic8(), extraction=_extraction())
     assert result.ok and _status(result) == "unconfirmed"
@@ -370,9 +370,9 @@ def test_a_defect_in_the_check_is_marked_and_the_part_survives(tmp_path):
     "Package_DIP.pretty/DIP-28_W7.62mm", "Package_TO_SOT_SMD.pretty/TO-252-2_TabPin1",
     "Package_DFN_QFN.pretty/QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm_ThermalVias"])
 def test_kicads_own_footprints_are_confirmed(tmp_path, monkeypatch, name):
-    from silkroute.parts.footprints.parse import parse_kicad_mod
+    from silkrein.parts.footprints.parse import parse_kicad_mod
     monkeypatch.undo()
-    monkeypatch.setattr("silkroute.parts.footprints.run_drc",
+    monkeypatch.setattr("silkrein.parts.footprints.run_drc",
                         lambda _p: (_ for _ in ()).throw(FileNotFoundError("no kicad-cli")))
     path = footprint_roots()[0] / f"{name}.kicad_mod"
     if not path.is_file():

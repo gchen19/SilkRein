@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction.generate_part_result import GeneratePartResult
-from silkroute.parts.extraction.turned_part import turned_footprint, verify_in_any_turn
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.extraction.generate_part_result import GeneratePartResult
+from silkrein.parts.extraction.turned_part import turned_footprint, verify_in_any_turn
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from tests._footprint_text import footprint, pad, soic8, write
 

@@ -10,16 +10,16 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.models import (
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.models import (
     BodyDimensions,
     FootprintExtraction,
     PackageDrawing,
     Toleranced,
 )
-from silkroute.parts.footprints import generators as G
-from silkroute.parts.footprints import land_patterns_ti, save_to_pretty
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints import generators as G
+from silkrein.parts.footprints import land_patterns_ti, save_to_pretty
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from ._stock_extraction import STOCK
 

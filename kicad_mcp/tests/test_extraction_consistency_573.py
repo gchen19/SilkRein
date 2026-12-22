@@ -6,13 +6,13 @@ alarm; the same extractions with one mistake put in must raise one.
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.consistency import (
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.consistency import (
     check_extraction_consistency,
     compare_built_to_extraction,
 )
-from silkroute.parts.extraction.explicit_land import turn_extraction
-from silkroute.parts.extraction.models import (
+from silkrein.parts.extraction.explicit_land import turn_extraction
+from silkrein.parts.extraction.models import (
     BallGrid,
     BodyDimensions,
     ExposedPad,
@@ -20,7 +20,7 @@ from silkroute.parts.extraction.models import (
     MechanicalHole,
     Pad,
 )
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from ._stock_extraction import STOCK, stock_extraction, stock_files
 

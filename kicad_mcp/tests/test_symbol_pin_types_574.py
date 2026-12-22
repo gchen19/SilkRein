@@ -9,12 +9,12 @@ import typing
 from pathlib import Path
 
 import pytest
-from silkroute.parts.corpus import score
-from silkroute.parts.extraction.models import Pin
-from silkroute.parts.symbols import PinSpec, electrical_type, natural_pin_key, normalize_function
-from silkroute.parts.symbols.banking import lay_out_banked
-from silkroute.parts.symbols.layout import PinElectricalType, lay_out, lay_out_units, with_types
-from silkroute.parts.symbols.pin_functions import (
+from silkrein.parts.corpus import score
+from silkrein.parts.extraction.models import Pin
+from silkrein.parts.symbols import PinSpec, electrical_type, natural_pin_key, normalize_function
+from silkrein.parts.symbols.banking import lay_out_banked
+from silkrein.parts.symbols.layout import PinElectricalType, lay_out, lay_out_units, with_types
+from silkrein.parts.symbols.pin_functions import (
     FUNCTION_ALIASES,
     FUNCTION_TO_ELECTRICAL,
     is_exposed_pad_name,

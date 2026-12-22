@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.package_reference import (
+from silkrein.parts.footprints.package_reference import (
     AMBIGUOUS,
     FOUND,
     INSUFFICIENT,
@@ -17,7 +17,7 @@ from silkroute.parts.footprints.package_reference import (
     parse_package_name,
     query_from_footprint,
 )
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from tests._footprint_text import dip8, dual_row, pad, soic8, write
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from silkroute.core import sexpr
+from silkrein.core import sexpr
 
 from tests.util.product_tree import product_files
 
@@ -99,7 +99,7 @@ def test_no_product_module_writes_an_unreviewed_string_between_quotes():
     found = _census()
     new = {rel: sorted(exprs - set(REVIEWED.get(rel, {})))
            for rel, exprs in found.items() if exprs - set(REVIEWED.get(rel, {}))}
-    assert new == {}, ("route these through silkroute.core.sexpr.escape, or add "
+    assert new == {}, ("route these through silkrein.core.sexpr.escape, or add "
                        f"them to REVIEWED with the reason: {new}")
 
 
@@ -123,7 +123,7 @@ def _strings(text: str) -> list:
 
 
 def test_a_stackup_material_with_a_quote_reads_back():
-    from silkroute.core.analysis.tline import dielectric_layer_sexpr
+    from silkrein.core.analysis.tline import dielectric_layer_sexpr
     text = dielectric_layer_sexpr("dielectric 1", thickness_mm=0.2, epsilon_r=4.3,
                                   loss_tangent=0.02, material=NASTY)
     assert "\n" not in text.replace("\\n", "")
@@ -131,7 +131,7 @@ def test_a_stackup_material_with_a_quote_reads_back():
 
 
 def test_a_pad_number_and_net_name_with_a_quote_read_back():
-    from silkroute.parts.footprints import drc_runner
+    from silkrein.parts.footprints import drc_runner
     pad = sexpr.loads(f'(pad {sexpr.quote(NASTY)} smd rect (at 0 0) (size 1 1) '
                       '(layers "F.Cu"))')
     text = drc_runner._pad_text(pad, 1, NASTY)
@@ -139,7 +139,7 @@ def test_a_pad_number_and_net_name_with_a_quote_read_back():
 
 
 def test_a_library_path_with_a_quote_and_a_backslash_reads_back(tmp_path):
-    from silkroute.parts.library_server import installer
+    from silkrein.parts.library_server import installer
     lib = tmp_path / 'my "libs"' / "sub\\dir"
     lib.mkdir(parents=True)
     plan = installer.build_install_plan(lib, server_url="http://localhost:1",
@@ -153,7 +153,7 @@ def test_a_library_path_with_a_quote_and_a_backslash_reads_back(tmp_path):
 
 
 def test_a_3d_model_path_with_a_backslash_reads_back():
-    from silkroute.parts.threed import attach
+    from silkrein.parts.threed import attach
     ref = "C:\\models\\my \"part\".step"
     text = attach._format_model_block(
         model_ref=ref, offset_xyz=(0, 0, 0), rotate_xyz=(0, 0, 0),
@@ -162,7 +162,7 @@ def test_a_3d_model_path_with_a_backslash_reads_back():
 
 
 def test_a_synthesized_ic_symbol_keeps_a_value_and_a_pin_name_with_a_quote():
-    from silkroute.schematic.authoring.sch_gd import ic_symbol_synth as synth
+    from silkrein.schematic.authoring.sch_gd import ic_symbol_synth as synth
     text = synth.build_symbol_block("syn:U_X", NASTY, ["1", "2", "3", "4"],
                                     {"1": 'EN"1', "2": "GND", "3": "VIN", "4": "OUT"})
     got = _strings(text)

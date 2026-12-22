@@ -23,7 +23,7 @@ from kicad_mcp.extraction import (
     render_review_sheet,
 )
 from kicad_mcp.extraction.generate import _normalize_family
-from silkroute.parts.extraction.models import MechanicalHole
+from silkrein.parts.extraction.models import MechanicalHole
 
 from .test_extraction import SAMPLE_FIXTURES
 
@@ -767,7 +767,7 @@ def test_bga_generator_emits_double_letter_rows():
         rows=24, cols=2,
         pitch_mm=0.8, ball_diameter_mm=0.4,
     )
-    from silkroute.parts.footprints.writer import Pad as _KPad
+    from silkrein.parts.footprints.writer import Pad as _KPad
     numbers = {p.number for p in fp.of(_KPad)}
     assert "AA1" in numbers
     assert "AD2" in numbers  # row 24 == "AD"
@@ -785,7 +785,7 @@ def test_bga_generator_signal_map_attaches_pin_functions():
     """The bga generator attaches signal names from signal_map onto pads as
     pinfunction, keeping pad number == ball designator."""
     from kicad_mcp.footprints import bga
-    from silkroute.parts.footprints.writer import Pad as _KPad
+    from silkrein.parts.footprints.writer import Pad as _KPad
     sig_map = {"A1": "VDD", "A2": "GND", "B1": "IO0", "b2": "IO1"}  # mixed case
     fp = bga(
         name="BGA_signal",
@@ -807,7 +807,7 @@ def test_dispatch_bga_threads_pinout_signal_names(tmp_path: Path):
     second pass produces) threads those onto the emitted footprint pads."""
     from kicad_mcp.extraction import BallGrid, Pin
     from kicad_mcp.extraction.generate import _dispatch_bga
-    from silkroute.parts.footprints.writer import Pad as _KPad
+    from silkrein.parts.footprints.writer import Pad as _KPad
 
     ext = FootprintExtraction(
         part_number="SYNTH_BGA4", package_family="FBGA-4", pin_count=4,

@@ -5,7 +5,7 @@ import json
 from typing import Any
 from unittest.mock import patch
 
-from silkroute.parts.footprints import easyeda_process
+from silkrein.parts.footprints import easyeda_process
 
 
 def in_process(api: Any):

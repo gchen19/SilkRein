@@ -12,17 +12,17 @@ pytest.importorskip("anthropic")
 pytest.importorskip("pypdf")
 
 from pypdf import PdfReader
-from silkroute.parts.extraction.datasheet_pages import (
+from silkrein.parts.extraction.datasheet_pages import (
     checkpoint_source_page,
     load_datasheet_pages,
 )
-from silkroute.parts.extraction.extractor import extract_footprint_dims
-from silkroute.parts.extraction.inspect import _describe_checkpoint, inspect_checkpoint
-from silkroute.parts.extraction.models import FootprintExtraction, Pin, PinoutExtraction
-from silkroute.parts.extraction.page_finder import find_package_pages, find_pinout_pages
-from silkroute.parts.extraction.pdf_slicer import slice_datasheet
-from silkroute.parts.extraction.pinout_extractor import extract_pinout_table
-from silkroute.parts.extraction.variant import resolve_variant
+from silkrein.parts.extraction.extractor import extract_footprint_dims
+from silkrein.parts.extraction.inspect import _describe_checkpoint, inspect_checkpoint
+from silkrein.parts.extraction.models import FootprintExtraction, Pin, PinoutExtraction
+from silkrein.parts.extraction.page_finder import find_package_pages, find_pinout_pages
+from silkrein.parts.extraction.pdf_slicer import slice_datasheet
+from silkrein.parts.extraction.pinout_extractor import extract_pinout_table
+from silkrein.parts.extraction.variant import resolve_variant
 
 from tests._text_pdf import write_text_pdf
 

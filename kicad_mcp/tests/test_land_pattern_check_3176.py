@@ -11,7 +11,7 @@ import types
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.extraction.wire import WireLandPatternCheck
+from silkrein.parts.extraction.wire import WireLandPatternCheck
 
 from kicad_mcp.extraction.land_pattern_check import (
     CHECK_SYSTEM_PROMPT,

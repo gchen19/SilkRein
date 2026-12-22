@@ -52,7 +52,7 @@ def test_reading_a_datasheet_names_what_is_missing(tmp_path):
     pdf = tmp_path / "x.pdf"
     pdf.write_bytes(b"%PDF-1.4")
     out = _run("""
-from silkroute.parts.extraction import datasheet_pages, page_finder, pdf_slicer
+from silkrein.parts.extraction import datasheet_pages, page_finder, pdf_slicer
 out = []
 for read in (datasheet_pages.load_datasheet_pages, pdf_slicer.slice_datasheet,
              page_finder.find_pinout_pages, page_finder.find_application_pages):

@@ -8,18 +8,18 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.extraction import bench_cost, families, generate_part_build
-from silkroute.parts.extraction.consistency import check_extraction_consistency
-from silkroute.parts.extraction.dimension_check import dimension_doubts
-from silkroute.parts.extraction.exposed_pad import exposed_numbers, sort_lands
-from silkroute.parts.extraction.generate_part_result import (
+from silkrein.parts.extraction import bench_cost, families, generate_part_build
+from silkrein.parts.extraction.consistency import check_extraction_consistency
+from silkrein.parts.extraction.dimension_check import dimension_doubts
+from silkrein.parts.extraction.exposed_pad import exposed_numbers, sort_lands
+from silkrein.parts.extraction.generate_part_result import (
     GeneratePartResult,
     _estimate_cost_usd,
 )
-from silkroute.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
-from silkroute.parts.extraction.models import FootprintExtraction, Pad, Pin
-from silkroute.parts.extraction.stray_leads import stand_so_in
-from silkroute.parts.extraction.wire import WireGeometry, geometry_fields
+from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
+from silkrein.parts.extraction.models import FootprintExtraction, Pad, Pin
+from silkrein.parts.extraction.stray_leads import stand_so_in
+from silkrein.parts.extraction.wire import WireGeometry, geometry_fields
 
 from ._stock_extraction import STOCK, stock_extraction, stock_files
 from .test_explicit_land_573 import _dual, _pad, _part

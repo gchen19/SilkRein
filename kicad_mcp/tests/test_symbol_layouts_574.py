@@ -6,16 +6,16 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
-from silkroute.parts.symbols import (
+from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+from silkrein.parts.symbols import (
     PinSpec,
     infer_unit_partition,
     is_converter,
     plan_units,
     read_symbol_pins,
 )
-from silkroute.parts.symbols.layout import SymbolLayout, lay_out
-from silkroute.parts.symbols.role_layout import lay_out_by_role
+from silkrein.parts.symbols.layout import SymbolLayout, lay_out
+from silkrein.parts.symbols.role_layout import lay_out_by_role
 
 from tests.test_symbol_pads_574 import BUCK, DUAL_OPAMP, MCU, part
 

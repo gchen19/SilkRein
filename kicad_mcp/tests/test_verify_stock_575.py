@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 import sexpdata
-from silkroute.core import sexpr
-from silkroute.parts.extraction import generate_part_build, part_verification
-from silkroute.parts.extraction.generate_part_result import GeneratePartResult
-from silkroute.parts.extraction.models import FootprintExtraction
-from silkroute.parts.extraction.turned_part import turned_footprint, verify_in_any_turn
-from silkroute.parts.footprints.land_numbering import _tab
-from silkroute.parts.footprints.package_reference import footprint_roots
-from silkroute.parts.footprints.pad_land import pads_box
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.core import sexpr
+from silkrein.parts.extraction import generate_part_build, part_verification
+from silkrein.parts.extraction.generate_part_result import GeneratePartResult
+from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.turned_part import turned_footprint, verify_in_any_turn
+from silkrein.parts.footprints.land_numbering import _tab
+from silkrein.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.footprints.pad_land import pads_box
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from tests import _live_parts as live
 from tests._footprint_mutations import MUTATIONS, _area, _pads, numbers
@@ -83,7 +83,7 @@ OPEN = {
 @pytest.fixture
 def no_drc(monkeypatch):
     """KiCad's DRC takes a second a part and has its own tests."""
-    monkeypatch.setattr("silkroute.parts.extraction.generate_part_checks._drc_checks",
+    monkeypatch.setattr("silkrein.parts.extraction.generate_part_checks._drc_checks",
                         lambda _path: ({"checked": True}, []))
 
 

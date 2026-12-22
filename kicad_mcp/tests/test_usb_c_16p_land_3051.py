@@ -18,7 +18,7 @@ import warnings
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.writer import Pad
+from silkrein.parts.footprints.writer import Pad
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint

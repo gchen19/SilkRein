@@ -8,11 +8,11 @@ would return, so these tests grade everything after the reading. Before #573 and
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction.exposed_pad import exposed_pad_number
-from silkroute.parts.extraction.generate import build_footprint_from_extraction
-from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
-from silkroute.parts.footprints.parse import parse_kicad_mod
-from silkroute.parts.symbols.symbol_pins import read_symbol_pins
+from silkrein.parts.extraction.exposed_pad import exposed_pad_number
+from silkrein.parts.extraction.generate import build_footprint_from_extraction
+from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.symbols.symbol_pins import read_symbol_pins
 
 from tests import _live_parts as live
 

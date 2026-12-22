@@ -4696,7 +4696,7 @@ def test_only_rf_layout_rules_declares_a_deliverable_3321():
 def test_footprint_metrics_of_short_and_tabbed_packages_575(lib_id, pads, exposed, pitch, body):
     """Four leads are two pairs and no row of three, and a tab may share a lead's
     number: both read as another pin count and pitch than the datasheet's."""
-    from silkroute.parts.footprints.package_reference import footprint_roots
+    from silkrein.parts.footprints.package_reference import footprint_roots
 
     from kicad_mcp.footprints.parse import parse_kicad_mod
 

@@ -8,14 +8,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.parts.extraction.generate_part_checks import build_footprint_compliance
-from silkroute.parts.footprints.drc_runner import (
+from silkrein.core import sexpr
+from silkrein.parts.extraction.generate_part_checks import build_footprint_compliance
+from silkrein.parts.footprints.drc_runner import (
     DrcResult,
     _build_synthetic_pcb,
     run_drc,
 )
-from silkroute.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.footprints.package_reference import footprint_roots
 
 from tests._footprint_text import box, footprint, pad
 
@@ -90,14 +90,14 @@ def test_kicads_fine_pitch_footprints_pass(name):
 # --- "did not run" is not "clean" --------------------------------------------------
 
 def _compliance(tmp_path: Path, **run: object) -> dict:
-    with patch("silkroute.parts.footprints.run_drc", **run):
+    with patch("silkrein.parts.footprints.run_drc", **run):
         return build_footprint_compliance(_mod(tmp_path, pad("1", 0, 0, 1, 1)))
 
 
 def test_a_failed_drc_run_is_not_checked(tmp_path):
     failed = SimpleNamespace(ok=False, returncode=3, report=None, stdout="",
                              stderr="could not load board")
-    with patch("silkroute.core.cli.KiCadCli") as cli:
+    with patch("silkrein.core.cli.KiCadCli") as cli:
         cli.return_value.drc.return_value = failed
         res = run_drc(_mod(tmp_path, pad("1", 0, 0, 1, 1)))
     assert (res.ok, res.checked) == (False, False)

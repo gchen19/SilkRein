@@ -9,9 +9,9 @@ import sys
 
 import pytest
 import tomllib
-from silkroute.core import sexpr
-from silkroute.parts.footprints.parse import parse_kicad_mod
-from silkroute.parts.footprints.writer import (
+from silkrein.core import sexpr
+from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.writer import (
     Circle,
     Footprint,
     Line,
@@ -162,7 +162,7 @@ def test_product_code_imports_no_copyleft_library():
 
 
 def test_the_easyeda_program_stands_alone():
-    """It shares no code with SilkRoute, and no module of SilkRoute loads it."""
+    """It shares no code with SilkRein, and no module of SilkRein loads it."""
     files = product_files()
     source = files[OWN_PROGRAM].read_text(encoding="utf-8")
     assert _imports(source) <= {*sys.stdlib_module_names, "easyeda2kicad"}

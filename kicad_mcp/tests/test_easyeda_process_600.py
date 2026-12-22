@@ -9,8 +9,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints import lcsc
-from silkroute.parts.footprints.backends import FootprintQuery
+from silkrein.parts.footprints import lcsc
+from silkrein.parts.footprints.backends import FootprintQuery
 
 _LIBRARY = '''
 import logging, os

@@ -1,4 +1,4 @@
-"""#367 — the spec pre-planner (``silkroute.authoring.authoring.spec_plan``).
+"""#367 — the spec pre-planner (``silkrein.authoring.authoring.spec_plan``).
 
 * across the hand-authored corpus, in both modes: the planned spec parses, carries no
   error finding the input did not, keeps every authored value, and planning it again
@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.spec_check import check_spec
-from silkroute.authoring.authoring.spec_plan import plan_spec
+from silkrein.authoring.authoring.spec_check import check_spec
+from silkrein.authoring.authoring.spec_plan import plan_spec
 
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
@@ -115,7 +115,7 @@ def test_the_big_corpus_specs_plan_clean_and_idempotent(seed_poses):
 
 
 def _pages(spec: dict) -> tuple[dict, list]:
-    from silkroute.authoring.authoring import spec_check as sc
+    from silkrein.authoring.authoring import spec_check as sc
     circuit, _spec, _lib = sc._parse(spec, None)
     planned, _hier, _info, _err = sc._plan(circuit)
     order = list(dict.fromkeys(p.sheet for p in planned.parts))

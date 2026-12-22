@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.parts.extraction.pad_frame import (
+from silkrein.parts.extraction.pad_frame import (
     counts_clockwise,
     is_dual_row_family,
     normalize_extraction_dict,

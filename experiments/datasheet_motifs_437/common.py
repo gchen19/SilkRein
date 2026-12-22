@@ -32,12 +32,12 @@ def load_fixture_spec(fx: str) -> dict:
 
 
 def assert_tree() -> str:
-    """Fail unless ``kicad_mcp`` and ``silkroute`` import from THIS checkout (a
+    """Fail unless ``kicad_mcp`` and ``silkrein`` import from THIS checkout (a
     worktree's venv is a symlink to the main checkout's)."""
-    import silkroute.schematic
+    import silkrein.schematic
 
     here = str(REPO)
-    for mod in (kicad_mcp, silkroute.schematic):
+    for mod in (kicad_mcp, silkrein.schematic):
         path = str(next(iter(mod.__path__)))
         if not path.startswith(here):
             msg = f"{mod.__name__} imports from {path}, not {here}"
@@ -128,7 +128,7 @@ def multi(part: set[frozenset]) -> set[frozenset]:
 
 def eyeball_score(sch: Path, spec: dict | None = None) -> dict:
     """The eyeball-lens legibility report (``score_schematic`` lens="eyeball")."""
-    from silkroute.schematic.schematic_inspect import score_schematic_report
+    from silkrein.schematic.schematic_inspect import score_schematic_report
 
     rep = score_schematic_report(str(sch), spec=spec, lens="eyeball")
     summ = rep.get("summary") or {}
@@ -142,8 +142,8 @@ def eyeball_score(sch: Path, spec: dict | None = None) -> dict:
 
 def render(sch: Path, label: str, png_name: str) -> Path:
     """Render ``sch`` to PNG under ``kicad_mcp/renders/schematic/<date>/<label>/``."""
-    from silkroute.core.render_dir import category_render_dir
-    from silkroute.core.rendering import render_schematic
+    from silkrein.core.render_dir import category_render_dir
+    from silkrein.core.rendering import render_schematic
 
     out_dir = Path(category_render_dir("schematic", label))
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -10,8 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction import bench_cost, pin_limits_run
-from silkroute.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
+from silkrein.parts.extraction import bench_cost, pin_limits_run
+from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 
 from kicad_mcp.extraction import generate_part_build as gp_build
 from kicad_mcp.extraction import generate_part_sources as gp_sources
@@ -146,7 +146,7 @@ def test_validate_fetched_footprint_surfaces_each_issue(tmp_path: Path, monkeypa
         issues = (_Issue("error", "pad_overlap", "pads 1 and 2 overlap"),
                   _Issue("warning", "courtyard", "no courtyard"))
 
-    import silkroute.parts.footprints as fp_mod
+    import silkrein.parts.footprints as fp_mod
     monkeypatch.setattr(fp_mod, "validate_footprint", lambda p: _Report())
     res = _result()
     gp_sources._validate_fetched_footprint(

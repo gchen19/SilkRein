@@ -9,22 +9,22 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from silkroute.parts.authoring.symbol_resolver import resolve_circuit_symbols
-from silkroute.parts.extraction.generate_part_sources import (
+from silkrein.parts.authoring.symbol_resolver import resolve_circuit_symbols
+from silkrein.parts.extraction.generate_part_sources import (
     _find_ul_bundle_in_dir,
     _near_ul_bundles,
 )
-from silkroute.parts.footprints import (
+from silkrein.parts.footprints import (
     FootprintArtifact,
     FootprintQuery,
     LCSCBackend,
     kicad_builtin,
 )
-from silkroute.parts.footprints import registry as reg
-from silkroute.parts.footprints.adopted import settle_adopted_symbol
-from silkroute.parts.footprints.digikey import DigiKeyBackend
-from silkroute.parts.footprints.lcsc import _name_the_package
-from silkroute.parts.footprints.ul_variant import pick_footprint_member
+from silkrein.parts.footprints import registry as reg
+from silkrein.parts.footprints.adopted import settle_adopted_symbol
+from silkrein.parts.footprints.digikey import DigiKeyBackend
+from silkrein.parts.footprints.lcsc import _name_the_package
+from silkrein.parts.footprints.ul_variant import pick_footprint_member
 
 from tests.util.easyeda import in_process
 
@@ -193,9 +193,9 @@ def test_digikey_refuses_another_order_code(tmp_path):
                              token_cache_path=tmp_path / "t.json")
     products = [{"DigiKeyProductNumber": "1-ND", "ManufacturerProductNumber": "LM358PWR",
                  "Manufacturer": {"Name": "Texas Instruments"}}]
-    with patch("silkroute.parts.footprints.digikey._http_post_form",
+    with patch("silkrein.parts.footprints.digikey._http_post_form",
                return_value={"access_token": "T", "expires_in": 600}), \
-         patch("silkroute.parts.footprints.digikey._http_post_json",
+         patch("silkrein.parts.footprints.digikey._http_post_json",
                return_value={"Products": products}):
         art = backend.fetch(FootprintQuery(part_number="LM358DR"), tmp_path)
     assert not art.ok

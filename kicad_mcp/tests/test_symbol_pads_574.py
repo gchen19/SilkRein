@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.models import BodyDimensions, ExposedPad, FootprintExtraction, Pad
-from silkroute.parts.extraction.models import Pin as P
-from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
-from silkroute.parts.footprints.parse import parse_kicad_mod
-from silkroute.parts.symbols import infer_unit_partition, read_symbol_pins
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.models import BodyDimensions, ExposedPad, FootprintExtraction, Pad
+from silkrein.parts.extraction.models import Pin as P
+from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.symbols import infer_unit_partition, read_symbol_pins
 
 
 def part(

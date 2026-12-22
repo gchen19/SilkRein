@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.mount_agreement import check_mount_agreement
+from silkrein.parts.footprints.mount_agreement import check_mount_agreement
 
 
 def _check(package: str, footprint: str, *, strict: bool = False) -> dict:

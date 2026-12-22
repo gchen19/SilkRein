@@ -17,16 +17,16 @@ pytest.importorskip("pypdf")
 
 import anthropic
 from pydantic import BaseModel
-from silkroute.parts.extraction.circuit_extractor import extract_circuit
-from silkroute.parts.extraction.electrical_characteristics_extractor import (
+from silkrein.parts.extraction.circuit_extractor import extract_circuit
+from silkrein.parts.extraction.electrical_characteristics_extractor import (
     extract_electrical_characteristics,
 )
-from silkroute.parts.extraction.extractor import extract_footprint_dims
-from silkroute.parts.extraction.land_pattern_check import check_land_pattern
-from silkroute.parts.extraction.model_reply import ask
-from silkroute.parts.extraction.pin_function_extractor import extract_pin_functions
-from silkroute.parts.extraction.pin_limit_extractor import extract_pin_limits
-from silkroute.parts.extraction.pinout_extractor import extract_pinout_table
+from silkrein.parts.extraction.extractor import extract_footprint_dims
+from silkrein.parts.extraction.land_pattern_check import check_land_pattern
+from silkrein.parts.extraction.model_reply import ask
+from silkrein.parts.extraction.pin_function_extractor import extract_pin_functions
+from silkrein.parts.extraction.pin_limit_extractor import extract_pin_limits
+from silkrein.parts.extraction.pinout_extractor import extract_pinout_table
 
 from tests._text_pdf import write_text_pdf
 from tests.test_generate_part_pinout_integration import _make_corpus_with_pdf

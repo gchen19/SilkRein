@@ -5,13 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.diff import (
+from silkrein.parts.footprints.diff import (
     FootprintFidelityDiff,
     diff_footprint,
     measure_package,
 )
-from silkroute.parts.footprints.package_reference import footprint_roots
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from tests._footprint_text import box, dip8, dual_row, footprint, pad, soic8, write
 

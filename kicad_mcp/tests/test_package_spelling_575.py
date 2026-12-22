@@ -2,15 +2,15 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction.families import family_pin_count, is_tab_family
-from silkroute.parts.footprints.package_reference import (
+from silkrein.parts.extraction.families import family_pin_count, is_tab_family
+from silkrein.parts.footprints.package_reference import (
     FOUND,
     PackageQuery,
     find_package_reference,
     footprint_roots,
     parse_package_name,
 )
-from silkroute.parts.package_family import one_spelling
+from silkrein.parts.package_family import one_spelling
 
 needs_kicad = pytest.mark.skipif(not footprint_roots(),
                                  reason="KiCad footprint libraries not installed")

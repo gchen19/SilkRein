@@ -11,12 +11,12 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.consistency import check_extraction_consistency
-from silkroute.parts.extraction.explicit_land import body_box, plan_land, turn_extraction
-from silkroute.parts.extraction.families import normalize_family
-from silkroute.parts.extraction.models import (
+from silkrein.core import sexpr
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.consistency import check_extraction_consistency
+from silkrein.parts.extraction.explicit_land import body_box, plan_land, turn_extraction
+from silkrein.parts.extraction.families import normalize_family
+from silkrein.parts.extraction.models import (
     BallGrid,
     BodyDimensions,
     ExposedPad,
@@ -24,9 +24,9 @@ from silkroute.parts.extraction.models import (
     Pad,
     Pin,
 )
-from silkroute.parts.extraction.pad_set import prepare_pads
-from silkroute.parts.footprints.pad_land import land_box
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.extraction.pad_set import prepare_pads
+from silkrein.parts.footprints.pad_land import land_box
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from . import _live_parts as live
 from ._stock_extraction import STOCK, stock_extraction, stock_files
@@ -374,7 +374,7 @@ def test_a_lost_pad_is_refused_not_invented(tmp_path):
 
 
 def test_the_cathode_is_marked_clear_of_the_pads(tmp_path):
-    from silkroute.parts.footprints.validate import find_silk_over_pads
+    from silkrein.parts.footprints.validate import find_silk_over_pads
     e = _part("SOD-123", [_pad(1, 1.65, 0, 0.9, 1.2), _pad(2, -1.65, 0, 0.9, 1.2)], 2,
               body=(1.6, 2.7), pins=[Pin(number="1", name="K", function="passive"),
                                     Pin(number="2", name="A", function="passive")])
@@ -440,7 +440,7 @@ def test_a_ball_grid_under_the_name_of_a_leaded_package_is_refused(tmp_path, fam
                     for p in _dual(8, 2.54, 3.81, 1.6, 1.6)], 8, body=(6.35, 9.27)),
 ])
 def test_what_is_built_validates_clean(tmp_path, e):
-    from silkroute.parts.footprints.validate import validate_footprint
+    from silkrein.parts.footprints.validate import validate_footprint
     res = _build(e, tmp_path)
     assert res.ok, res.error
     report = validate_footprint(res.path, include_graphics_checks=True)

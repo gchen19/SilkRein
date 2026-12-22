@@ -29,9 +29,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.analysis.analysis.impedance import microstrip_eps_eff
-from silkroute.authoring.authoring import coupled_line_dispersion as cld
-from silkroute.authoring.authoring import distributed_elements as de
+from silkrein.analysis.analysis.impedance import microstrip_eps_eff
+from silkrein.authoring.authoring import coupled_line_dispersion as cld
+from silkrein.authoring.authoring import distributed_elements as de
 
 REPO = Path(__file__).resolve().parents[2]
 EX = REPO / "kicad_mcp" / "examples" / "phase_7c_openems"

@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.parts.symbols import read_symbol_pins, settle_adopted_symbol_types
-from silkroute.parts.symbols.symbol_pins import expand_pin_number
+from silkrein.parts.symbols import read_symbol_pins, settle_adopted_symbol_types
+from silkrein.parts.symbols.symbol_pins import expand_pin_number
 
 
 def _pin(number: str, name: str, etype: str = "unspecified") -> str:

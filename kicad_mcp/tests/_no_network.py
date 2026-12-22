@@ -11,7 +11,7 @@ import urllib.request
 from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
-from silkroute.parts.footprints import FootprintArtifact
+from silkrein.parts.footprints import FootprintArtifact
 
 
 @contextlib.contextmanager
@@ -27,7 +27,7 @@ def lcsc_has_no_match() -> Iterator[MagicMock]:
         opened.append(getattr(url, "full_url", url))
         msg = f"a test opened {opened[-1]}"
         raise OSError(msg)
-    with (patch("silkroute.parts.footprints.LCSCBackend", return_value=lcsc),
+    with (patch("silkrein.parts.footprints.LCSCBackend", return_value=lcsc),
           patch.object(urllib.request.OpenerDirector, "open", refuse)):
         yield lcsc
     assert not opened, f"a test went to the network: {opened}"

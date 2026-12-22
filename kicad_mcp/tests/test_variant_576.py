@@ -7,8 +7,8 @@ import pytest
 
 pytest.importorskip("pypdf")
 
-from silkroute.parts.extraction.variant import Variant, check_variant, resolve_variant
-from silkroute.parts.package_family import family_classes, find_packages, same_family
+from silkrein.parts.extraction.variant import Variant, check_variant, resolve_variant
+from silkrein.parts.package_family import family_classes, find_packages, same_family
 
 from tests._text_pdf import write_text_pdf
 

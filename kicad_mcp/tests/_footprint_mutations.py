@@ -12,9 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 import sexpdata
-from silkroute.core import sexpr
-from silkroute.parts.footprints.diff import exposed_lands
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.core import sexpr
+from silkrein.parts.footprints.diff import exposed_lands
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 Mutation = Callable[[list], "list | None"]
 

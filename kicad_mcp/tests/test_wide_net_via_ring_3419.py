@@ -152,7 +152,7 @@ def test_the_stored_reference_board_has_no_via_pad_short():
     by this file's own reading of the pads. It still carries its strategic vias
     (an empty board would pass everything above), two of them on SW, and none of
     them on the U1 pad row."""
-    from silkroute.core import drc_track_shorts as ts
+    from silkrein.core import drc_track_shorts as ts
 
     from kicad_mcp.authoring.pcb.via_pad_shorts import via_pad_shorts
 
@@ -177,13 +177,13 @@ def test_the_checks_above_see_the_june_via_when_it_is_put_back(tmp_path):
     """The control for the test above, on the same board. A 0.6 mm SW via on pad
     16 is what the June board held: its ring meets both neighbours at 0 mm. One
     pad along, on pad 17 (PMID), the same via is a short the audit must name."""
-    from silkroute.core import drc_track_shorts as ts
+    from silkrein.core import drc_track_shorts as ts
 
     from kicad_mcp.authoring.pcb.via_pad_shorts import via_pad_shorts
 
     assert _crowded(BOARD, "SW", PAD16) == {"U1.17": 0.0, "U1.15": 0.0}
     june = _with_via(BOARD, tmp_path / "june.kicad_pcb", "SW", PAD16)
-    found = {tuple(sorted(v["silkroute_short"]["nets"]))
+    found = {tuple(sorted(v["silkrein_short"]["nets"]))
              for v in ts.find_track_shorts(june)["violations"]}
     assert found == {("PMID", "SW"), ("GND", "SW")}
 
@@ -269,8 +269,8 @@ def test_the_stamp_reports_what_it_declined_when_there_is_no_kicad_cli(tmp_path,
     warning names the pads in the way."""
     import shutil
 
-    import silkroute.core.cli as core_cli
-    from silkroute.authoring.authoring import recipe_stamps as RS
+    import silkrein.core.cli as core_cli
+    from silkrein.authoring.authoring import recipe_stamps as RS
 
     def _no_cli(*_a, **_k):
         raise FileNotFoundError("kicad-cli")

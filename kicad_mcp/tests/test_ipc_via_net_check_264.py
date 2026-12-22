@@ -13,8 +13,8 @@ import pytest
 
 pytest.importorskip("kipy")
 
-from silkroute.core import ipc
-from silkroute.core.cli import KiCadCli
+from silkrein.core import ipc
+from silkrein.core.cli import KiCadCli
 
 from tests.test_ipc_add_via_size_247 import FakeBoard
 from tests.test_via_net_check_264 import GND_BACK, _board, _in_foreign_fill, _on_foreign_track, _via

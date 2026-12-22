@@ -1,4 +1,4 @@
-# SilkRoute — `kicad_mcp`
+# SilkRein — `kicad_mcp`
 
 **An MCP server that lets AI agents design, verify, source, and manufacture real PCBs through KiCad 10.**
 
@@ -17,7 +17,7 @@ every step about structured verification deltas instead of raw file diffs.
 > local pours shipped, P1 was a NO-GO; 20: the JLCPCB live quote is deferred).
 > Phase 16 (constraint- and electrically-aware placement) and 19 (KRT-assisted
 > layout closure) are in progress, and the `sch_gd` schematic engine is under
-> active legibility work. The code split into eleven `silkroute-*` packages
+> active legibility work. The code split into eleven `silkrein-*` packages
 > (epic SR-3084) is complete: every module now lives under
 > [`packages/`](packages/README.md) with **zero** cross-layer imports, and the
 > old `kicad_mcp.*` import paths are aliases kept until v1.0. How the packages
@@ -207,11 +207,11 @@ it ships with the result instead of being summarized away.
 | **Server & environment** | `server_info` (release + per-package versions, tool profile), `kicad_version`, `ensure_project_file` (give a detached board its `.kicad_pro`, SR-2410), `inspect_checkpoint`, `list_footprint_backends`, `list_supply_backends`, `list_corpus_parts`, `list_passive_packages`, `describe_part` |
 
 Tool bodies live in per-domain modules under
-[`packages/silkroute/src/silkroute/server/tools/`](packages/silkroute/src/silkroute/server/tools/)
+[`packages/silkrein/src/silkrein/server/tools/`](packages/silkrein/src/silkrein/server/tools/)
 (plus the 18 openEMS tools in
-[`openems/server.py`](packages/silkroute-em/src/silkroute/em/openems/server.py));
+[`openems/server.py`](packages/silkrein-em/src/silkrein/em/openems/server.py));
 registration is an import side effect of
-[`server.py`](packages/silkroute/src/silkroute/server/server.py). The largest tool
+[`server.py`](packages/silkrein/src/silkrein/server/server.py). The largest tool
 modules are `parts` (23), `signal_integrity` (19), `fab` (18), openEMS (18),
 `analysis` (17), `routing` (16), `ipc` (15) and `placement` (14). To get the live
 list, run:
@@ -297,7 +297,7 @@ and boards with more layers get no pour unless asked (limits in
    always KiCad's own DRC after a zone refill, never a router's self-report.
    **Any registered external router is an engine too** (SR-3283): the built-in
    specs `topola` (DSN/SES), `gridless` and `trouting` (`.kicad_pcb`), plus any
-   declared in the JSON file named by `$SILKROUTE_ROUTERS`; they are found
+   declared in the JSON file named by `$SILKREIN_ROUTERS`; they are found
    through their env vars and never downloaded, and `router_backends` lists
    them. **Two-stage pipelines** (SR-3389) — `trouting_then_krt`,
    `trouting_then_fr`, `fr_then_trouting`, `krt_then_trouting`,
@@ -422,7 +422,7 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 The authoring input is a small, declarative JSON contract
 (`PartSpec` / `NetSpec` / `CircuitSpec` in
-[`silkroute/core/authoring/pcb/spec_model.py`](packages/silkroute-core/src/silkroute/core/authoring/pcb/spec_model.py),
+[`silkrein/core/authoring/pcb/spec_model.py`](packages/silkrein-core/src/silkrein/core/authoring/pcb/spec_model.py),
 re-exported by the `authoring.pcb_writer` facade).
 A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 
@@ -492,27 +492,27 @@ has, and how far the layout had drifted it).
 ## Repository layout
 
 ```
-SilkRoute/
-├── packages/                  # the code: eleven silkroute-* distributions (uv workspace)
-│   ├── silkroute-core/        # L0  S-expr I/O, kicad-cli, DRC, IPC, board/schematic
+SilkRein/
+├── packages/                  # the code: eleven silkrein-* distributions (uv workspace)
+│   ├── silkrein-core/        # L0  S-expr I/O, kicad-cli, DRC, IPC, board/schematic
 │   │                          #     reading, the circuit + board spec model, stackups
-│   ├── silkroute-parts/       # L1  footprints, symbols, connectors, 3D, datasheets,
+│   ├── silkrein-parts/       # L1  footprints, symbols, connectors, 3D, datasheets,
 │   │                          #     LLM part extraction, sourcing + triage, resolvers
-│   ├── silkroute-analysis/    # L1  PDN, enhanced ERC trees, impedance/IBIS, SPICE,
+│   ├── silkrein-analysis/    # L1  PDN, enhanced ERC trees, impedance/IBIS, SPICE,
 │   │                          #     layout-rule derivation, thermal, reliability, trace
-│   ├── silkroute-route/       # L1  Freerouting, KRT, external + hybrid routers, fanout,
+│   ├── silkrein-route/       # L1  Freerouting, KRT, external + hybrid routers, fanout,
 │   │                          #     diff pairs, length match, planes, routability
-│   ├── silkroute-schematic/   # L2  sch_gd schematic engine, trace solver, lock file,
+│   ├── silkrein-schematic/   # L2  sch_gd schematic engine, trace solver, lock file,
 │   │                          #     schematic edit tools
-│   ├── silkroute-layout/      # L2  board emission, board placer, recipes, BGA escape,
+│   ├── silkrein-layout/      # L2  board emission, board placer, recipes, BGA escape,
 │   │                          #     board craft, schematic↔board sync
-│   ├── silkroute-em/          # L2  openEMS FDTD + antenna synthesis (+ its 18 tools)
-│   ├── silkroute-firmware/    # L2  pin maps, pinmux checks, Zephyr board skeletons
-│   ├── silkroute-fab/         # L2  fab package, gerber inspection, panels, quoting,
+│   ├── silkrein-em/          # L2  openEMS FDTD + antenna synthesis (+ its 18 tools)
+│   ├── silkrein-firmware/    # L2  pin maps, pinmux checks, Zephyr board skeletons
+│   ├── silkrein-fab/         # L2  fab package, gerber inspection, panels, quoting,
 │   │                          #     copper balance/thieving, enclosures
-│   ├── silkroute-authoring/   # L3  build_project and its stages, design synthesis,
+│   ├── silkrein-authoring/   # L3  build_project and its stages, design synthesis,
 │   │                          #     templates, review sub-agent
-│   └── silkroute/             # L4  the MCP server (the bundle): mcp_app, server,
+│   └── silkrein/             # L4  the MCP server (the bundle): mcp_app, server,
 │                              #     tools/ (one module per domain), tool profiles
 ├── kicad_mcp/                 # the legacy project shell
 │   ├── kicad_mcp/             # one-line aliases from every old module path to its
@@ -549,8 +549,8 @@ SilkRoute/
 ```
 
 Each package keeps its modules at the path they had under `kicad_mcp/kicad_mcp/`,
-below its own `src/silkroute/<name>/` (e.g. `kicad_mcp/authoring/sch_gd/glue.py` is
-now `packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/glue.py`).
+below its own `src/silkrein/<name>/` (e.g. `kicad_mcp/authoring/sch_gd/glue.py` is
+now `packages/silkrein-schematic/src/silkrein/schematic/authoring/sch_gd/glue.py`).
 A package may import only the packages below it; `.github/layer_ratchet.py` holds
 that at zero crossings. [`packages/README.md`](packages/README.md) has the layer
 table and versioning rules ([`packages/VERSIONING.md`](packages/VERSIONING.md));
@@ -582,9 +582,9 @@ pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
 
 The two routes differ in one way worth knowing: `uv sync` installs every
-`silkroute-*` package, while `pip install -e kicad_mcp` installs none of them.
+`silkrein-*` package, while `pip install -e kicad_mcp` installs none of them.
 In a source checkout, importing `kicad_mcp` puts `packages/*/src` on `sys.path`
-first, so the server and tests work either way — but `import silkroute.…` on its
+first, so the server and tests work either way — but `import silkrein.…` on its
 own only works after `uv sync`.
 
 Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
@@ -629,13 +629,19 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 ## Running the server
 
 ```bash
-kicad-mcp                         # console script (runs silkroute.server.server)
+silkrein                          # console script (runs silkrein.server.server)
 python -m kicad_mcp.server        # or as a module, from either install
-python -m silkroute.server.server # the new name; needs the uv install (see below)
+python -m silkrein.server.server  # the package itself; needs the uv install (see above)
 ```
 
+**Upgrading from before the rename?** Run your install command again after pulling (`uv sync --all-packages --extra dev`, or `pip install -e .` in `kicad_mcp/`). Until you do, only `kicad-mcp` and `python -m kicad_mcp.server` start the server.
+
+Two things stop working: <!-- legacy-name --> `python -m silkroute.server.server` (use a command above) and `import silkroute.…` (now `import silkrein.…`, so `silkroute.core` is `silkrein.core`). The server now introduces itself to clients as `silkrein`, not `kicad-mcp`, and `server_info` lists the packages as `silkrein-*`.
+
+These still work: the `kicad-mcp` command, `python -m kicad_mcp.server`, `import kicad_mcp`, <!-- legacy-name --> `SILKROUTE_*` settings, and the `silkroute_*` keys in DRC reports (until v1.0).
+
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
-way as any stdio MCP server, pointing at the `kicad-mcp` command. File-emitting
+way as any stdio MCP server, pointing at the `silkrein` command (`kicad-mcp` still works). File-emitting
 and `kicad-cli` tools work without a running KiCad GUI; IPC tools require KiCad's
 PCB editor open with the API enabled and a board loaded (they self-skip cleanly
 otherwise). Sourcing/generation tools that call external vendor APIs no-op
@@ -697,7 +703,7 @@ The ratchets are the part most likely to surprise a first PR:
   module of ≥ 1,500 lines may grow by at most 20 lines;
 - the **lint ratchet**: a broader ruff rule set than the hard gate, whose
   finding count may not rise over the merge base;
-- the **layer ratchet**: no new imports across the `silkroute-*` package layers.
+- the **layer ratchet**: no new imports across the `silkrein-*` package layers.
 
 Run them before pushing:
 `kicad_mcp/.venv/bin/python .github/lint_ratchet.py --vs-base origin/main`
@@ -779,10 +785,10 @@ Upstream projects whose code or algorithms were ported into `kicad_mcp` keep
 their own licenses; they are listed with per-file attribution in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-SilkRoute also imports copyleft libraries that are installed separately:
+SilkRein also imports copyleft libraries that are installed separately:
 openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
 exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
-a separate program. A plain install needs none of them, and running SilkRoute
+a separate program. A plain install needs none of them, and running SilkRein
 yourself is unaffected. If you **redistribute it together with them**, or **host
 it for other people with the `lcsc` extra**, their terms apply: see
 [Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).

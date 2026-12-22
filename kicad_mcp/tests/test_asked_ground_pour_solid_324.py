@@ -21,7 +21,7 @@ What is pinned here:
 from __future__ import annotations
 
 import pytest
-from silkroute.authoring.authoring import ground_pour_default as gpd
+from silkrein.authoring.authoring import ground_pour_default as gpd
 
 from kicad_mcp.authoring.pcb_writer import parse_spec
 
@@ -37,7 +37,7 @@ FOUR_LAYER = {"layers": 4, "fab_profile": "jlcpcb_4layer"}
 
 
 def _thermal(spec: dict, **kw) -> bool:
-    from silkroute.authoring.authoring.project_builder_options import _BuildOptions
+    from silkrein.authoring.authoring.project_builder_options import _BuildOptions
     return gpd.resolve(_BuildOptions(**kw), parse_spec(spec))[0].pour_thermal
 
 

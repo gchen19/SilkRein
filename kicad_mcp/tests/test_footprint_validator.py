@@ -258,7 +258,7 @@ def test_lcsc_fetch_runs_validator_and_surfaces_errors(tmp_path: Path):
         raw_metadata={"lcsc_id": "C123", "matched_name": "TEST"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "TEST_PART",
             out_dir=tmp_path / "out",
@@ -287,7 +287,7 @@ def test_lcsc_fetch_with_clean_footprint_emits_no_validator_warnings(tmp_path: P
         raw_metadata={"lcsc_id": "C456"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "CLEAN_PART",
             out_dir=tmp_path / "out",
@@ -318,7 +318,7 @@ def test_lcsc_fetch_skips_validation_when_no_kicad_mod(tmp_path: Path):
         raw_metadata={"lcsc_id": "C789"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "SYM_ONLY",
             out_dir=tmp_path / "out",
@@ -357,8 +357,8 @@ def test_digikey_fetch_runs_validator_and_surfaces_errors(tmp_path: Path):
                       "source": "search"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
-         patch("silkroute.parts.footprints.DigiKeyBackend", return_value=fake_dk):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
+         patch("silkrein.parts.footprints.DigiKeyBackend", return_value=fake_dk):
         result = generate_part(
             "AD9361",
             out_dir=tmp_path / "out",
@@ -397,8 +397,8 @@ def test_digikey_fetch_with_clean_footprint_emits_no_validator_warnings(tmp_path
         raw_metadata={"digikey_pn": "X-ND"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
-         patch("silkroute.parts.footprints.DigiKeyBackend", return_value=fake_dk):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
+         patch("silkrein.parts.footprints.DigiKeyBackend", return_value=fake_dk):
         result = generate_part(
             "CLEAN",
             out_dir=tmp_path / "out",

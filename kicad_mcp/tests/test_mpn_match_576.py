@@ -7,8 +7,8 @@ footprint on the second.
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints import kicad_builtin
-from silkroute.parts.footprints.mpn_match import (
+from silkrein.parts.footprints import kicad_builtin
+from silkrein.parts.footprints.mpn_match import (
     EXACT,
     INEXACT,
     PACKING_SUFFIX,

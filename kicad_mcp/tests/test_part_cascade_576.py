@@ -10,17 +10,17 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.parts.extraction import generate_part, generate_part_checks
-from silkroute.parts.extraction.generate_part_build import _should_run_pinout_pass
-from silkroute.parts.extraction.models import (
+from silkrein.core import sexpr
+from silkrein.parts.extraction import generate_part, generate_part_checks
+from silkrein.parts.extraction.generate_part_build import _should_run_pinout_pass
+from silkrein.parts.extraction.models import (
     BodyDimensions,
     FootprintExtraction,
     Pad,
     Pin,
 )
-from silkroute.parts.extraction.turned_part import turned_footprint
-from silkroute.parts.footprints import FootprintArtifact, kicad_builtin
+from silkrein.parts.extraction.turned_part import turned_footprint
+from silkrein.parts.footprints import FootprintArtifact, kicad_builtin
 
 from .test_database_sources_576 import MOD, sym
 from .test_generate_part_pinout_integration import _make_corpus_with_pdf, _patch_extract_footprint
@@ -81,8 +81,8 @@ def world(tmp_path):
         return path
     w.checkpoint = checkpoint
     with ExitStack() as stack:
-        stack.enter_context(patch("silkroute.parts.footprints.LCSCBackend", return_value=lcsc))
-        w.download = stack.enter_context(patch("silkroute.parts.datasheets.fetch_datasheet"))
+        stack.enter_context(patch("silkrein.parts.footprints.LCSCBackend", return_value=lcsc))
+        w.download = stack.enter_context(patch("silkrein.parts.datasheets.fetch_datasheet"))
         w.download.return_value = SimpleNamespace(ok=False, path=None, error="HTTP 404")
         yield w
 
@@ -402,7 +402,7 @@ def test_when_the_pin_table_is_read(change, runs):
 
 
 def test_describe_part_says_whose_checkpoint_it_found(world):
-    from silkroute.parts.extraction.inspect import describe_part
+    from silkrein.parts.extraction.inspect import describe_part
     world.checkpoint("LM358DR", soic("LM358"), requested_part_number="LM358DR")
     found = {mpn: describe_part(mpn, corpus_root=world.corpus)["checkpoint"]
              for mpn in ("LM358DR", "LM358")}

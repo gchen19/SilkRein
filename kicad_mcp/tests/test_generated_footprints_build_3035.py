@@ -20,7 +20,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.writer import Footprint, Pad
+from silkrein.parts.footprints.writer import Footprint, Pad
 
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.connectors import generators as C

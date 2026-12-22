@@ -4,9 +4,9 @@ from __future__ import annotations
 import subprocess
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.models import (
+from silkrein.core import sexpr
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.models import (
     BallGrid,
     BodyDimensions,
     FootprintExtraction,
@@ -14,7 +14,7 @@ from silkroute.parts.extraction.models import (
     MechanicalHole,
     Pad,
 )
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 SQUARE = [[4.0, -2.0], [8.0, -2.0], [8.0, 2.0], [4.0, 2.0]]
 
@@ -68,7 +68,7 @@ def test_a_keepout_is_a_rule_area_however_the_part_is_built(tmp_path, make):
 
 
 def test_kicad_reads_the_area_and_keeps_it(tmp_path):
-    from silkroute.core.cli import find_kicad_cli
+    from silkrein.core.cli import find_kicad_cli
     try:
         cli = find_kicad_cli()
     except FileNotFoundError:

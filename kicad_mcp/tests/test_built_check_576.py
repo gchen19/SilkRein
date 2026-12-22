@@ -5,11 +5,11 @@ import copy
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.extraction import built_check, report
-from silkroute.parts.extraction.built_check import check_built_footprint, compare_footprint
-from silkroute.parts.extraction.extractor import ExtractionResult
-from silkroute.parts.extraction.models import FootprintExtraction
-from silkroute.parts.footprints.parse import Footprint, Pad
+from silkrein.parts.extraction import built_check, report
+from silkrein.parts.extraction.built_check import check_built_footprint, compare_footprint
+from silkrein.parts.extraction.extractor import ExtractionResult
+from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.footprints.parse import Footprint, Pad
 
 from tests.test_score_strict_576 import _groundtruth
 

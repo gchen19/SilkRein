@@ -10,17 +10,17 @@ from __future__ import annotations
 import re
 
 import pytest
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.consistency import check_extraction_consistency
-from silkroute.parts.extraction.exposed_pad import (
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.consistency import check_extraction_consistency
+from silkrein.parts.extraction.exposed_pad import (
     exposed_pad_number,
     is_exposed_label,
     is_mount_label,
     sort_lands,
 )
-from silkroute.parts.extraction.joined_leads import joined_leads
-from silkroute.parts.extraction.models import ExposedPad, FootprintExtraction, Pad, Pin
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.extraction.joined_leads import joined_leads
+from silkrein.parts.extraction.models import ExposedPad, FootprintExtraction, Pad, Pin
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from . import _live_parts as live
 from ._stock_extraction import STOCK, stock_extraction, stock_files

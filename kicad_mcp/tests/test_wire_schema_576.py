@@ -11,11 +11,11 @@ import pytest
 pytest.importorskip("anthropic")
 pytest.importorskip("pypdf")
 
-import silkroute.parts.extraction as extraction_package
-from silkroute.parts.extraction.extractor import SYSTEM_PROMPT, extract_footprint_dims
-from silkroute.parts.extraction.land_pattern_check import check_land_pattern
-from silkroute.parts.extraction.models import FootprintExtraction
-from silkroute.parts.extraction.wire import (
+import silkrein.parts.extraction as extraction_package
+from silkrein.parts.extraction.extractor import SYSTEM_PROMPT, extract_footprint_dims
+from silkrein.parts.extraction.land_pattern_check import check_land_pattern
+from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.wire import (
     MAX_OPTIONAL_PARAMETERS,
     MAX_UNION_PARAMETERS,
     PinFunction,
@@ -338,9 +338,9 @@ def test_an_exposed_pad_listed_twice_is_one_land():
 
 
 def test_two_exposed_pads_reach_the_footprint_and_the_symbol(tmp_path):
-    from silkroute.parts.extraction.generate import build_footprint_from_extraction
-    from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
-    from silkroute.parts.footprints.parse import parse_kicad_mod
+    from silkrein.parts.extraction.generate import build_footprint_from_extraction
+    from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+    from silkrein.parts.footprints.parse import parse_kicad_mod
     base = _soic8(package_family="DFN-8", lead_form="no_lead")
     base["geometry"]["exposed_pad"] = [_ep(-0.8, "9", "VIN"), _ep(0.8, "10", "SW")]
     base["pins"] = [{"number": str(i), "name": f"IO{i}", "function": "digital_io",
@@ -470,7 +470,7 @@ def test_prompt_names_every_function_the_schema_allows():
 
 
 def test_every_function_word_has_a_kicad_pin_type():
-    from silkroute.parts.symbols.pin_functions import FUNCTION_TO_ELECTRICAL
+    from silkrein.parts.symbols.pin_functions import FUNCTION_TO_ELECTRICAL
     assert set(PinFunction.__args__) <= set(FUNCTION_TO_ELECTRICAL)
 
 

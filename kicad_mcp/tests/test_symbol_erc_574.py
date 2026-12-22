@@ -15,9 +15,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.parts.extraction.symbol_build import build_symbol_from_extraction
-from silkroute.parts.symbols.library_text import extract_symbol_blocks
+from silkrein.core import sexpr
+from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+from silkrein.parts.symbols.library_text import extract_symbol_blocks
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.cli import KiCadCli

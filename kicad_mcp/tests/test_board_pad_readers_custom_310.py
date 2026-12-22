@@ -6,7 +6,7 @@ the ANCHOR: 5 µm on the VQFN-HR-10 comb pad 8, whose copper is about
 2.1 x 0.97 mm. ``read_placed_board`` (the placement checks) and ``pdn_parse``
 (the PDN, thermal, openEMS and RF readers) saw a point.
 
-The oracle is :func:`silkroute.core.pad_copper.iter_file_pad_copper` (SR-3462,
+The oracle is :func:`silkrein.core.pad_copper.iter_file_pad_copper` (SR-3462,
 measured against KiCad's DRC) reading the same emitted board: every reader
 under test must hold that copper, with its box at the pad's own angle tight
 on it — size and centre from the same box. Library pass-through and catalog
@@ -19,15 +19,15 @@ from pathlib import Path
 
 import networkx as nx
 import pytest
-from silkroute.analysis.analysis import pdn_graph
-from silkroute.analysis.analysis.thermal import vias_under_pad
-from silkroute.core.analysis.pdn_parse import _parse_pads, _Via, pad_rect_of
-from silkroute.core.pad_copper import iter_file_pad_copper
-from silkroute.core.pad_rect import PadRect
-from silkroute.fab.authoring.panelize import _pad_rects, read_source_board
-from silkroute.layout.authoring.pcb import orientation_audit, routability_oracle
-from silkroute.layout.authoring.pcb.placement_board import _rotated_size, read_placed_board
-from silkroute.parts.threed import heights
+from silkrein.analysis.analysis import pdn_graph
+from silkrein.analysis.analysis.thermal import vias_under_pad
+from silkrein.core.analysis.pdn_parse import _parse_pads, _Via, pad_rect_of
+from silkrein.core.pad_copper import iter_file_pad_copper
+from silkrein.core.pad_rect import PadRect
+from silkrein.fab.authoring.panelize import _pad_rects, read_source_board
+from silkrein.layout.authoring.pcb import orientation_audit, routability_oracle
+from silkrein.layout.authoring.pcb.placement_board import _rotated_size, read_placed_board
+from silkrein.parts.threed import heights
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_pcb

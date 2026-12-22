@@ -9,12 +9,12 @@ from __future__ import annotations
 import time
 
 import pytest
-from silkroute.parts.extraction import build_footprint_from_extraction
-from silkroute.parts.extraction.consistency import check_extraction_consistency
-from silkroute.parts.extraction.explicit_land import cathode_number, turn_extraction
-from silkroute.parts.extraction.families import is_known, normalize_family, sides
-from silkroute.parts.extraction.models import FootprintExtraction, Pad, Pin
-from silkroute.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.extraction import build_footprint_from_extraction
+from silkrein.parts.extraction.consistency import check_extraction_consistency
+from silkrein.parts.extraction.explicit_land import cathode_number, turn_extraction
+from silkrein.parts.extraction.families import is_known, normalize_family, sides
+from silkrein.parts.extraction.models import FootprintExtraction, Pad, Pin
+from silkrein.parts.footprints.parse import parse_kicad_mod
 
 from . import _live_parts as live
 from ._stock_extraction import STOCK, stock_extraction, stock_files
@@ -72,8 +72,8 @@ def test_a_mirrored_tabbed_part_is_reported(tmp_path):
 def test_no_live_part_is_contradicted(tmp_path):
     """Datasheet truth through the whole build, verdict included. NTD20P06LT4G, whose
     datasheet has the leads at the bottom, used to be contradicted by KiCad's DPAK."""
-    from silkroute.parts.extraction.generate_part_build import _build_outputs
-    from silkroute.parts.extraction.generate_part_result import GeneratePartResult
+    from silkrein.parts.extraction.generate_part_build import _build_outputs
+    from silkrein.parts.extraction.generate_part_result import GeneratePartResult
     got = {}
     for part in live.PACKAGES:
         out = tmp_path / part

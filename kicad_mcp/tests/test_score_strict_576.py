@@ -4,8 +4,8 @@ from __future__ import annotations
 import copy
 
 import pytest
-from silkroute.parts.corpus import score
-from silkroute.parts.corpus.score import score_extraction
+from silkrein.parts.corpus import score
+from silkrein.parts.corpus.score import score_extraction
 
 
 def _groundtruth() -> dict:

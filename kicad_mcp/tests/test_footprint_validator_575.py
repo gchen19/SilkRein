@@ -6,8 +6,8 @@ import random
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.package_reference import footprint_roots
-from silkroute.parts.footprints.validate import validate_footprint
+from silkrein.parts.footprints.package_reference import footprint_roots
+from silkrein.parts.footprints.validate import validate_footprint
 
 from tests._footprint_text import SMD, THT, box, footprint, pad
 

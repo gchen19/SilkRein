@@ -1,5 +1,5 @@
 name: Question
-description: How do I…? Why does…? Ask about using or developing SilkRoute.
+description: How do I…? Why does…? Ask about using or developing SilkRein.
 labels: ["question"]
 body:
   - type: markdown

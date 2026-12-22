@@ -33,7 +33,7 @@ importlib.import_module("kicad_mcp")
 
 def main():
     import inject
-    from silkroute.schematic.authoring.sch.redundant_names import redundant_names_of_sch
+    from silkrein.schematic.authoring.sch.redundant_names import redundant_names_of_sch
 
 
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
