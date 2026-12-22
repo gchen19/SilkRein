@@ -10,18 +10,21 @@ pose the shipped sheet did not keep is reported.
 * ``schematic_overrides`` names each authored ``at_mm`` / ``rotation_deg`` the
   shipped sheet did not keep.
 
-The #397 repro (an authored rotation set that opens AIN2_F on afe4ch) is the
-end-to-end case; it is a ~2 min build, so it is ``slow``. The raise path itself is
-held without KiCad below.
+The end-to-end case cuts a wire of the sheet the build just emitted, so kicad-cli's
+netlist finds a real open (#565). It used to be the #397 board, whose open #493
+removed; that board is now held to building whole (a ~2 min build, so ``slow``).
+The raise path itself is held without KiCad below.
 """
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from silkroute.authoring.authoring import project_builder_stages as stages
 from silkroute.authoring.authoring import schematic_overrides as so
 from silkroute.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
@@ -38,6 +41,7 @@ from silkroute.authoring.authoring.sch_refusals import (
     SheetPlanRefusal,
     refusal_result,
 )
+from silkroute.core.authoring.netlist_partition import check_netlist_partition
 from silkroute.core.sch_build_error import SchematicBuildError
 
 from kicad_mcp import server
@@ -280,7 +284,62 @@ def test_a_multi_block_sheet_lists_every_discarded_position(tmp_path):
     assert all(r["reason"].startswith("not kept") for r in rows)
 
 
-# ── the #397 repro, end to end ─────────────────────────────────────────────────
+# ── an open in the emitted sheet, end to end ───────────────────────────────────
+
+_RC = Path(__file__).parent / "data" / "build_latency_3260" / "rc_filter_masked.json"
+
+
+def _cut_a_wire(sch: Path, nets) -> dict:
+    """Delete the first wire of ``sch`` whose loss opens a net; kicad-cli's report."""
+    text = sch.read_text()
+    for m in re.finditer(r"\n[ \t]*\(wire\b", text):
+        depth, end = 0, text.index("(", m.start())
+        while True:
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+            if depth == 0:
+                break
+        sch.write_text(text[:m.start()] + text[end:])
+        report = check_netlist_partition(sch, nets)
+        if report["split"]:
+            return report
+    pytest.fail("no wire of the emitted sheet carries a net on its own")
+
+
+@needs_kicad
+def test_an_open_in_the_emitted_sheet_is_a_net_split_through_the_library_and_the_tool(
+        tmp_path, monkeypatch):
+    spec = json.loads(_RC.read_text())["spec"]
+    whole = build_project(spec, tmp_path / "whole", project_name="proj")
+    assert whole["netlist_partition"]["checked"] and whole["netlist_partition"]["ok"]
+    real, cuts = stages._scan_netlist_partition, []
+
+    def cut_then_scan(root_sch, circuit, strict, precomputed=None):
+        nets = [(n.name, n.nodes) for n in circuit.nets]
+        cuts.append(_cut_a_wire(Path(root_sch), nets))
+        return real(root_sch, circuit, strict)       # its own kicad-cli netlist
+    monkeypatch.setattr(stages, "_scan_netlist_partition", cut_then_scan)
+
+    with pytest.raises(SchematicBuildError) as info:
+        build_project(spec, tmp_path / "lib", project_name="proj")
+    exc, split = info.value, cuts[0]["split"]
+    assert len(split) == 1 and len(split[0]["groups"]) == 2
+    net, groups = split[0]["spec_net"], split[0]["groups"]
+    wanted = next(n for n in parse_spec(spec).nets if n.name == net)
+    pins = sorted(pin for half in groups for pin in half)
+    assert pins == sorted(f"{r}.{p}" for r, p in wanted.nodes)
+    assert exc.code == "net_split" and exc.nets == (net,)
+    assert f"spec net {net} is 2 nets" in str(exc)
+    assert exc.detail["split"][0]["groups"] == groups
+    res = server.build_project(spec, str(tmp_path / "mcp"), project_name="proj")
+    assert len(cuts) == 2
+    assert res["ok"] is False and res["refused"] is True
+    assert res["error"]["code"] == "net_split" and res["error"]["nets"] == [net]
+    assert res["error"]["detail"]["split"][0]["groups"] == groups
+    assert Path(res["files"]["sch"]).is_file()
+
+
+# ── the #397 board ─────────────────────────────────────────────────────────────
 
 _AFE4CH = _REPO / "experiments" / "authoring_ab_1792" / "runs" / "afe4ch" / "C" / \
     "afe4ch.spec.orig.json"
@@ -301,17 +360,11 @@ def _spec_397() -> dict:
 @pytest.mark.slow
 @needs_kicad
 @pytest.mark.skipif(not _AFE4CH.is_file(), reason="afe4ch experiment spec not present")
-def test_the_397_repro_is_a_net_split_through_the_library_and_the_tool(tmp_path):
-    with pytest.raises(SchematicBuildError) as info:
-        build_project(_spec_397(), tmp_path / "lib", project_name="proj",
-                      schematic=True, place_board=True)
-    exc = info.value
-    assert exc.code == "net_split" and exc.nets == ("AIN2_F",)
-    assert "spec net AIN2_F is 2 nets [C3.1, R5.2, U1.5 | D3.3]" in str(exc)
-    assert exc.detail["split"][0]["groups"] == [["C3.1", "R5.2", "U1.5"], ["D3.3"]]
-    res = server.build_project(_spec_397(), str(tmp_path / "mcp"), project_name="proj",
-                               schematic=True, place_board=True)
-    assert res["ok"] is False and res["refused"] is True
-    assert res["error"]["code"] == "net_split" and res["error"]["nets"] == ["AIN2_F"]
-    assert res["error"]["detail"]["split"][0]["groups"][1] == ["D3.3"]
-    assert Path(res["files"]["sch"]).is_file()
+def test_the_397_board_builds_with_every_net_whole(tmp_path):
+    """Its authored rotations opened AIN2_F (C3.1, R5.2, U1.5 | D3.3) until #493."""
+    res = build_project(_spec_397(), tmp_path, project_name="proj",
+                        schematic=True, place_board=True)
+    rep = res["netlist_partition"]
+    assert res["ok"] and rep["checked"] and rep["ok"], rep
+    assert rep["split"] == [] and rep["merged"] == []
+    assert rep["spec_nets"] == 27 and rep["pins_compared"] == 115

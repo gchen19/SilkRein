@@ -27,6 +27,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.glue import run_on_spec
 from kicad_mcp.authoring.sch_gd.serialize import serialize_to_file
 from kicad_mcp.cli import KiCadCli
+from tests._lazy_cases import LazyCases
 
 _FX = Path(__file__).parent / "datasets" / "hand_authored_references"
 _FIXTURES = [
@@ -78,23 +79,22 @@ def _recorded_fixtures() -> list[str]:
 
 @pytest.fixture(scope="module")
 def erc_errors_at_recorded(tmp_path_factory):
-    """{fixture: [error-severity violation type, ...]} on the RECORDED-combo emit."""
+    """{fixture: [error-severity violation type, ...]} on the RECORDED-combo emit,
+    each built when a test asks for it."""
     import shutil
     if shutil.which("kicad-cli") is None:
         pytest.skip("kicad-cli not available")
     from kicad_mcp.authoring.sch_gd.verification.golden import GOLDEN_DIR, emit_fixed
     cli = KiCadCli()
     td = tmp_path_factory.mktemp("corpus_erc_recorded")
-    out: dict[str, list[str]] = {}
-    for name in _recorded_fixtures():
+
+    def errors(name: str) -> list[str]:
         combo = json.loads((GOLDEN_DIR / f"{name}.combo.json").read_text())["combo"]
         sch = td / f"{name}.kicad_sch"
         sch.write_text(emit_fixed(name, combo))
         r = cli.erc(sch, td / f"{name}.erc.json")
-        out[name] = _error_types(r.report or {})
-    if not out:
-        pytest.skip("corpus not available")
-    return out
+        return _error_types(r.report or {})
+    return LazyCases(_recorded_fixtures(), errors)
 
 
 @pytest.mark.parametrize("name", _recorded_fixtures())
@@ -126,27 +126,23 @@ def _violation_types(report: dict) -> list[str]:
 
 @pytest.fixture(scope="module")
 def erc_types(tmp_path_factory):
-    """{fixture: [violation_type, ...]} from kicad-cli ERC on each emitted artifact."""
+    """{fixture: [violation_type, ...]} from kicad-cli ERC on each emitted artifact,
+    each built when a test asks for it."""
     import shutil
     if shutil.which("kicad-cli") is None:
         pytest.skip("kicad-cli not available")
     cli = KiCadCli()
     td = tmp_path_factory.mktemp("corpus_erc")
-    out: dict[str, list[str]] = {}
-    for name in _FIXTURES:
-        fx = _FX / name / "spec.json"
-        if not fx.exists():
-            continue
-        spec = json.loads(fx.read_text())
+
+    def types(name: str) -> list[str]:
+        spec = json.loads((_FX / name / "spec.json").read_text())
         res = run_on_spec(spec)
         sch = td / f"{name}.kicad_sch"
         serialize_to_file(res.geometry, res.parts, res.catalog, sch, paper="A4",
                           driven_power_nets=res.driven_power_nets)
         r = cli.erc(sch, td / f"{name}.erc.json")
-        out[name] = _violation_types(r.report or {})
-    if not out:
-        pytest.skip("corpus not available")
-    return out
+        return _violation_types(r.report or {})
+    return LazyCases([n for n in _FIXTURES if (_FX / n / "spec.json").exists()], types)
 
 
 @pytest.mark.parametrize("name", _FIXTURES)

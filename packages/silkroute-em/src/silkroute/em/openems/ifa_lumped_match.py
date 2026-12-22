@@ -103,6 +103,13 @@ ROBUST_KEEP_FRAC = 0.5
 #: +5.2 (gate +10.9), B +100 (gate +64); 3 Ω would cut round 5 C to +0.5.
 ROBUST_Z_OHM = 2.5
 ROBUST_Z_DIRECTIONS = 12
+#: #513: a bare port that nearly meets the bar covers the whole band somewhere
+#: on that ring, so the worst gain is 0 however good the match is (round 10 E:
+#: bare 93.9 %, refused by the gate at 93.2 % / -9.88 dB; matched 100 % on the
+#: whole ring, worst -19.14 dB). ``holds_bar`` and not ``bare_meets_bar`` keeps
+#: such a match (:func:`_gain_refused`). Bare is read by coverage, not by
+#: ``margin_db``: E's worst in-band SAMPLE is 0.04 dB inside the bar while the
+#: interpolated edge leaves 6 % of the band out.
 #: #114: the same ±2.5 Ω ring also says whether a prediction that MEETS the bar
 #: has room for that error (``thin_margin``). It is not a dB floor: the tuner →
 #: gate gap in the worst point is signed, and on the six distinct boards whose
@@ -313,6 +320,9 @@ def gain_under_z_error(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: f
     """SR-2763: the coverage the match buys over bare (matched − bare
     ``covered_frac``) with ``radius_ohm·e^{jθ}`` added to the whole sweep, at
     ``n_dir`` angles; ``gain_holds`` is the worst of them staying positive.
+    ``holds_bar`` (#513): the matched port covers the whole band at the bar, on
+    the sweep as solved and at every ring point; ``bare_meets_bar``: the bare
+    port covers it on the sweep as solved.
     ``worst_db_min`` / ``margin_db_min`` (#114) are the shallowest matched
     worst point of the same ring and what it leaves inside the bar."""
     def graded(zz):
@@ -320,14 +330,28 @@ def gain_under_z_error(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: f
                                    bar_db=bar_db, z0=z0)
         m = grade_network_on_sweep(f, zz, elements, f0_hz=f0_hz, band_hz=band_hz,
                                    bar_db=bar_db, z0=z0)
-        return ((m["covered_frac"] or 0.0) - (b["covered_frac"] or 0.0), m)
+        return ((m["covered_frac"] or 0.0) - (b["covered_frac"] or 0.0), m, b)
+    nominal, m0, b0 = graded(z)
     ring = [graded(z + radius_ohm * np.exp(2j * np.pi * k / n_dir))
             for k in range(n_dir)]
-    worst = min(g for g, _ in ring)
-    thin = min((m for _, m in ring), key=lambda m: m["margin_db"])
-    return {"z_error_ohm": radius_ohm, "gain_nominal": round(graded(z)[0], 4),
+    worst = min(g for g, _, _ in ring)
+    thin = min((m for _, m, _ in ring), key=lambda m: m["margin_db"])
+    return {"z_error_ohm": radius_ohm, "gain_nominal": round(nominal, 4),
             "gain_min": round(worst, 4), "gain_holds": bool(worst > 0),
+            "holds_bar": all(bool(m["coverage"].get("covered"))
+                             for m in (m0, *(m for _, m, _ in ring))),
+            "bare_meets_bar": bool(b0["coverage"].get("covered")),
             "worst_db_min": thin["worst_db"], "margin_db_min": thin["margin_db"]}
+
+
+def _gain_refused(rb: dict | None) -> bool:
+    """The gain over bare does not survive the impedance ring (SR-2763) and
+    nothing excuses it. #513's excuse: the match meets the bar over the whole
+    ring and the bare port misses it as solved, so a worst gain of 0 says only
+    that some error would have rescued bare too."""
+    if not rb or rb.get("gain_holds") is not False:
+        return False
+    return not (rb.get("holds_bar") and rb.get("bare_meets_bar") is False)
 
 
 def _margin_text(margin_db: float) -> str:
@@ -476,7 +500,13 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
             f"scale the gate's antenna differs from the tuner's — this sweep keeps "
             f"{rb['covered_frac_min'] * 100:.1f} % covered, so the prediction is not "
             f"one the board can be trusted to meet; emit_match leaves it off")
-    if rb and not rb["gain_holds"] and m["covered_frac"] >= b["covered_frac"]:
+    if rb and not rb["gain_holds"] and not _gain_refused(rb) and not rb["fragile"]:
+        block["detail"] += (
+            f". HOLDS THE BAR: with a ±{rb['z_error_ohm']:g} Ω error in Z the match "
+            f"still covers the whole band (worst point {rb['worst_db_min']:+.2f} dB); "
+            f"the bare port could cover it inside that error too, but not as "
+            f"solved, so emit_match keeps the match")
+    if _gain_refused(rb) and m["covered_frac"] >= b["covered_frac"]:
         block["detail"] += (
             f". UNRELIABLE GAIN: with a ±{rb['z_error_ohm']:g} Ω error in Z — "
             f"the scale the gate's impedance differs from the tuner's — the match "
@@ -502,7 +532,8 @@ def emit_refusal(lm: dict | None) -> str | None:
     """Why ``emit_match=True`` leaves the board bare, or ``None`` to emit:
     no usable block, a FRAGILE match (SR-2625), one that loses band coverage
     against the bare antenna (SR-2775), or one whose gain over bare does not
-    survive the tuner↔gate impedance error (SR-2763)."""
+    survive the tuner↔gate impedance error (SR-2763) — unless it meets the bar
+    throughout that error and the bare port misses it as solved (#513)."""
     if not (lm or {}).get("ok"):
         return ("emit_match=True but the tune carries no usable lumped_match "
                 "(objective met, no sweep, or no L section) — the board is bare")
@@ -517,7 +548,7 @@ def emit_refusal(lm: dict | None) -> str | None:
                 f"than the bare antenna ({m['covered_frac'] * 100:.1f} % vs "
                 f"{b['covered_frac'] * 100:.1f} %) — the board is bare")
     rb = lm.get("robustness") or {}
-    if rb.get("gain_holds") is False:
+    if _gain_refused(rb):
         return (f"emit_match=True but the lumped_match's coverage gain does not "
                 f"survive a ±{rb['z_error_ohm']:g} Ω error in Z (worst "
                 f"{rb['gain_min'] * 100:+.1f} points over bare) — the board is bare")
