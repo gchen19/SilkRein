@@ -136,6 +136,51 @@ def test_a_signal_no_part_can_drive_says_so():
     assert not sel["selected"] and "exceeds the rails" in sel["why"]
 
 
+def _noise_limit(res):
+    return [c["value"] for c in res["part_requirements"][0]["constraints"]
+            if c["field"] == "input_noise_density_nv_sqrthz"]
+
+
+@pytest.mark.parametrize("v_peak", [0.7, 0.01])
+def test_an_snr_the_resistors_already_miss_picks_no_part(v_peak):
+    """The noise clause cannot be written, and used to vanish: the noisiest part
+    was then picked with the verdict 'meets' and no warning."""
+    req = _req([12.0], v_peak=v_peak, snr_db=120)
+    res, sel = _pick(req, REFERENCE_OPAMPS)
+    assert _noise_limit(res) == [] and not sel["selected"]
+    assert "resistors alone hold the output SNR" in sel["why"]
+    assert sum("under the 120 dB asked" in w for w in res["warnings"]) == 1
+    # without triage the requirement still comes back short of a clause
+    bare = synthesize_design(req)
+    assert sum("under the 120 dB asked" in w for w in bare["warnings"]) == 1
+
+
+@pytest.mark.parametrize(("mpn", "snr_db", "picked"), [
+    # nodal noise of this 14.7k/147k/7.32k stage, integrated to 100 kHz, gives
+    # 96.0 dB with the NE5532 and 85.6 dB with the LM358
+    ("NE5532", 85, True), ("NE5532", 90, True),
+    ("LM358", 80, True), ("LM358", 90, False), ("LM358", 95, False)])
+def test_the_noise_limit_counts_the_filters_gain(mpn, snr_db, picked):
+    res, sel = _pick(_req([12.0], gain_db=20, v_peak=0.1, snr_db=snr_db), [TABLE[mpn]])
+    assert sel["selected"] is picked, sel
+    if picked:
+        assert sel["opamp_check"]["noise"]["snr_db"] >= snr_db
+    else:
+        assert _noise_limit(res)[0] < 40
+
+
+@pytest.mark.parametrize(("mpn", "supply", "f_max_hz"), [
+    ("LM358", 12.0, 50e3), ("MCP6002", 5.0, 100e3)])
+def test_a_signal_band_past_the_corner_refuses_no_part(mpn, supply, f_max_hz):
+    """The filter attenuates 50 kHz by 68 dB: its output has no such swing."""
+    req = _req([supply])
+    req["signal"]["f_max_hz"] = f_max_hz
+    _, sel = _pick(req, [TABLE[mpn]])
+    assert sel["selected"], sel["why"]
+    slew = sel["opamp_check"]["slew"]
+    assert slew["large_signal_bandwidth_hz"] < f_max_hz and slew["margin"] > 1
+
+
 def test_unstated_peak_is_synthesize_filters_default_and_says_so():
     res, sel = _pick(_req([15.0, -15.0], v_peak=None), [TABLE["LM358"]])
     assert sel["mpn"] == "LM358"
@@ -195,6 +240,21 @@ def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, mon
     assert {c["mpn"] for c in pulls[1]} == set(TABLE)
     assert all(v == res["part_selection"]["selections"][0]["mpn"]
                for parts in seen for v in parts)
+
+
+def test_a_retry_drops_the_first_attempts_warnings(tmp_path, monkeypatch):
+    """The order-2 stages take the AD8628, the order-3 ones leave its swing."""
+    seen = _fake_realize(monkeypatch)
+    res = synthesize_design(_req([3.3]), tmp_path, part_selection="triage",
+                            part_candidates={"opamp": [TABLE["AD8628"]]})
+    assert seen == [["AD8628"], ["OPAMP"]]
+    assert not any("AD8628 is recorded" in w or "AD8628 comes in" in w
+                   for w in res["warnings"])
+    assert any("mid-supply bias" in w for w in res["warnings"])   # not per attempt
+    seen.clear()
+    res = synthesize_design(_req([3.3], v_peak=None), tmp_path)
+    assert len(seen) == 2
+    assert sum("signal.v_peak unstated" in w for w in res["warnings"]) == 1
 
 
 @pytest.mark.parametrize("supplies", [[5.0, -5.0], [3.3]])

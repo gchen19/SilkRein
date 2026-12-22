@@ -222,7 +222,7 @@ def _record_pick(sel: dict, best: dict, status: str, rationale: str | None,
     return sel
 
 
-def _triage_requirement(requirement: dict, candidates: Optional[list],
+def _triage_requirement(requirement: dict, candidates: list | None,
                         pipeline: list, warnings: list) -> dict:
     """Run one power-tree part requirement through ``triage_parts``.
 
@@ -268,10 +268,9 @@ def _opamp_request(request: dict, filt: dict, decision: dict,
         gain = need["output_swing_v_peak"] / need["assumes_signal"]["v_peak"]
         full = max(min(vcc - bias, bias - vee) - 0.1, 0.01) / gain
         signal["v_peak"] = min(1.0, full)
-        note = (f"signal.v_peak unstated — the op-amp requirement assumes a "
-                f"{signal['v_peak']:.3g} V peak input; state it to size the part")
-        if note not in warnings:
-            warnings.append(note)
+        warnings.append(
+            "signal.v_peak unstated — the op-amp requirement assumes a "
+            f"{signal['v_peak']:.3g} V peak input; state it to size the part")
     design = {"snr_db": decision["features"]["snr_db"],
               "power_budget_w": reqs["constraints"].get("power_budget_w"),
               "load_ohm": reqs.get("load_impedance_ohm")}
@@ -280,7 +279,7 @@ def _opamp_request(request: dict, filt: dict, decision: dict,
             "design": {k: v for k, v in design.items() if v is not None}}
 
 
-def _select_opamp(request: dict, candidates: Optional[list],
+def _select_opamp(request: dict, candidates: list | None,
                   pipeline: list, warnings: list) -> tuple[dict, list | None]:
     """Pick the filter's op-amp and hold it to ``opamp_check`` (#584).
 
@@ -292,7 +291,7 @@ def _select_opamp(request: dict, candidates: Optional[list],
     except Exception as exc:  # honest surface — selection never kills the build
         out = {"triage": {"ok": False,
                           "error": f"op-amp selection raised {type(exc).__name__}: {exc}"},
-               "pick": None, "refused": [], "profile": {"notes": []}}
+               "pick": None, "refused": [], "profile": {"unmet": []}}
     tri, pick, refused = out["triage"], out["pick"], out["refused"]
     sel = _selection("opamp", "spec", tri)
     pool = ([e["candidate"] for part in ("meets", "marginal", "fails") for e in tri[part]]
@@ -301,9 +300,9 @@ def _select_opamp(request: dict, candidates: Optional[list],
         sel["refused"] = refused
     names = "; ".join(f"{r['mpn']}: {r['why']}" for r in refused)
     if pick is None:
-        why = (f"no candidate that meets the requirement passes opamp_check ({names})"
-               if refused else _no_pick_reason(tri))
-        why = "; ".join([why, *(n for n in out["profile"]["notes"] if "exceeds the rails" in n)])
+        why = "; ".join(out["profile"]["unmet"]) or (
+            f"no candidate that meets the requirement passes opamp_check ({names})"
+            if refused else _no_pick_reason(tri))
         return _fall_back(sel, why, pipeline, warnings), pool
     row = pick["row"]
     ranked = tri["ranked"][row["triage_rank"] - 1]
@@ -317,17 +316,11 @@ def _select_opamp(request: dict, candidates: Optional[list],
     if pick["unverified"]:
         sel["unverified"] = pick["unverified"]
         warnings.extend(f"{sel['mpn']}: not verified — {u}" for u in pick["unverified"])
-    warnings.extend(
-        f"{sel['mpn']}: {a['field']} is {a['actual']:g}, over the {a['required']:g} "
-        "that keeps the DC error at a stage output within 1 % of the signal peak "
-        "(an assumed budget; the part is kept)"
-        for a in row["advisory"]
-        if not a["ok"] and a["field"] in ("input_offset_voltage", "input_bias_current"))
     return sel, pool
 
 
-def _select_parts(opamp_request: dict | None, power: Optional[dict],
-                  part_candidates: Optional[dict],
+def _select_parts(opamp_request: dict | None, power: dict | None,
+                  part_candidates: dict | None,
                   pipeline: list, warnings: list) -> tuple[dict, list | None]:
     """Triage every derived SR-89 requirement on the analog branch.
 
@@ -449,21 +442,17 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         else:
             kept += 1
     if kept:
-        note = (
+        warnings.append(
             f"{sel['mpn']} comes in "
             f"{sel.get('package') or sel.get('package_raw') or 'an unmapped package'}"
             " — that package cannot host the generic 8-pin op-amp pin map "
             f"(3=in+ 2=in- 8=vcc 4=vee 1=out), so {kept} op-amp part(s) keep "
             f"the generic {generic_fp} footprint; per-package pin remapping "
             "is a named residual")
-        if note not in warnings:
-            warnings.append(note)
-    sim_note = (
+    warnings.append(
         f"the AC verification still instantiates the generic "
         f"kicad_builtin_opamp model — {sel['mpn']} is recorded on the "
         "part(s); its vendor SPICE model is not simulated")
-    if sim_note not in warnings:
-        warnings.append(sim_note)
     _step(pipeline, "spec_merge[opamp]", "design_orchestrator", True,
           f"{len(targets)} op-amp part(s) -> {sel['mpn']}"
           + (f" (footprint {fp_key})" if swapped and fp_key
@@ -740,6 +729,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
             return result
         result["power"] = power
 
+    kept = len(warnings)        # what follows describes one attempt's design
     total_gain = float(request.get("gain", 1.0))
     _distribute_gain(request, total_gain, pipeline, warnings)
 
@@ -777,6 +767,8 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
             result.update(ok=False, status="executor_infeasible",
                           why=str(exc), attempts=attempts)
             return result
+        if attempts:            # a retry's design replaces the last one's
+            del warnings[kept:]
         order = int(filt["request"]["order"])
         stage_gains = [st.get("gain") for st in filt.get("stages", [])
                        if st.get("gain") is not None]
@@ -805,8 +797,10 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
         attempt = {"attempt": n, "order": order, "synthesis": synthesis}
         opamp_request = _opamp_request(request, filt, decision, rail_map, warnings)
         if opamp_request is not None:
-            result["part_requirements"] = [
-                synthesize_filter(opamp_request)["opamp_profile"]["requirement"]]
+            profile = synthesize_filter(opamp_request)["opamp_profile"]
+            result["part_requirements"] = [profile["requirement"]]
+            if part_selection != "triage":      # triage says why it picked nothing
+                warnings.extend(profile["unmet"])
         opamp_sel = None
         if part_selection == "triage":
             opamp_sel, opamp_pool = _select_for_attempt(

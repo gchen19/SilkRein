@@ -34,6 +34,7 @@ from silkroute.authoring.authoring.filter_synth_opamp import (
     _4KT,
     _analysis_grid,
     _cascade_finite,
+    _output_noise,
     _required_gbw,
     _signal_spec,
 )
@@ -140,7 +141,10 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
     * ``power_budget_w`` — total quiescent power for all op-amps;
     * ``load_ohm`` — what the last stage drives (default 10 kΩ).
 
-    Returns ``{"requirement", "advisory", "derivation", "ideal", "stages"}``.
+    Returns ``{"requirement", "advisory", "derivation", "ideal", "stages",
+    "notes", "unmet"}``. ``unmet`` names each target no op-amp can reach in this
+    filter; the requirement has no clause for it, so a pick against the
+    requirement alone does not meet it.
     """
     design = dict(design or {})
     active = [st for st in stages if not st["type"].startswith("rc_")]
@@ -148,17 +152,17 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
         raise ValueError(_PASSIVE)
     sig = _signal_spec(req, kind, supply)
     freq = _analysis_grid(kind, req)
-    _, cum = _cascade_finite(stages, freq, None)
+    h, cum = _cascade_finite(stages, freq, None)
     in_band = freq <= sig["f_max_hz"]
     x = SimpleNamespace(
         stages=stages, active=active, kind=kind, req=req, supply=supply,
         design=design, sig=sig, v_peak=sig["v_peak"], bias=sig["bias_v"],
-        freq=freq, cum=cum, in_band=in_band,
+        freq=freq, h=h, cum=cum, in_band=in_band,
         f_hi=float(freq[in_band].max()) if in_band.any() else sig["f_max_hz"],
         stage_peaks=[float(m.max()) * sig["v_peak"] for m in cum],
         sk=any(st["type"].startswith("sallen_key") for st in active),
         gain_err=float(design.get("gain_error", 1e-3)),
-        cons=[], adv=[], notes=[], per_stage=[], ideal={})
+        cons=[], adv=[], notes=[], unmet=[], per_stage=[], ideal={})
     x.out_peak = max(x.stage_peaks)
     _dynamics(x, min_gbw_hz)
     span = _rails(x)
@@ -182,7 +186,7 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
     return {"requirement": requirement, "advisory": x.adv,
             "derivation": x.cons + x.adv, "ideal": x.ideal, "stages": x.per_stage,
             "assumes": {"signal": sig, "supply": supply, "design": design},
-            "notes": x.notes}
+            "notes": x.notes + x.unmet, "unmet": x.unmet}
 
 
 def _dynamics(x, min_gbw_hz) -> None:
@@ -223,7 +227,7 @@ def _rails(x) -> float | None:
     x.ideal.update(output_headroom_v=round(out_room, 3),
                    input_cm_headroom_v=[round(room_lo, 3), round(room_hi, 3)])
     if out_room < 0:
-        x.notes.append(f"the signal ({bias - out_peak:g}..{bias + out_peak:g} V) "
+        x.unmet.append(f"the signal ({bias - out_peak:g}..{bias + out_peak:g} V) "
                        f"exceeds the rails ({vee:g}..{vcc:g} V): no op-amp fixes "
                        "this — lower v_peak or the stage gain")
     if needs_rro:
@@ -294,22 +298,19 @@ def _noise(x) -> float:
                   for st in x.active)
     snr = x.design.get("snr_db")
     if snr is not None:
-        h_mag = np.abs(_cascade_finite(x.stages, x.freq, None)[0])
-        peak2 = float((h_mag ** 2).max()) or 1.0
-        trapz = getattr(np, "trapezoid", None) or np.trapz
-        enbw = float(trapz(h_mag ** 2, x.freq)) / peak2
-        vn_max = (x.v_peak / math.sqrt(2)) / 10 ** (float(snr) / 20)
-        r_noise = sum(_4KT * sum(v for k, v in st["components"].items()
-                                 if k.startswith("R")) for st in x.active)
-        room = vn_max ** 2 / enbw - r_noise
+        out = _output_noise(x.stages, x.freq, x.h, x.cum)
+        signal2 = (x.v_peak * out["gain"]) ** 2 / 2 / out["enbw_hz"]
+        room = signal2 / 10 ** (float(snr) / 10) - out["resistor_v2"]
         if room <= 0:
-            x.notes.append(f"the resistors alone exceed the {snr} dB SNR budget: "
-                           "scale the impedances down before choosing a part")
+            best = 10 * math.log10(signal2 / out["resistor_v2"]) if signal2 else -math.inf
+            x.unmet.append(f"the resistors alone hold the output SNR at {best:.1f} dB, "
+                           f"under the {snr:g} dB asked: no op-amp fixes this — lower "
+                           "the impedances, raise v_peak or relax snr_db")
         else:
-            en = math.sqrt(room / sum(_noise_gain(st) ** 2 for st in x.active)) * 1e9
+            en = math.sqrt(room / out["en_gain2"]) * 1e9
             _clause(x.cons, "input_noise_density_nv_sqrthz", "<=", round(en, 3),
-                    "nV/sqrtHz", f"meets {snr} dB SNR over the {enbw:.4g} Hz noise "
-                    "bandwidth after the resistors' 4kTR")
+                    "nV/sqrtHz", f"meets {snr:g} dB output SNR over the "
+                    f"{out['enbw_hz']:.4g} Hz noise bandwidth after the resistors' 4kTR")
     x.adv.append({"field": "input_noise_density_nv_sqrthz", "op": "<=",
                   "value": round(matched, 2),
                   "why": "noise-matched: no noisier than the smallest stage resistor's "
@@ -339,13 +340,6 @@ def _drive_and_power(x, span: float | None) -> None:
     x.adv.append({"field": "unity_gain_stable", "op": "==", "value": True,
                   "why": "SK stages are unity followers" if x.sk else
                          "MFB noise gain falls toward 1 above the corner"})
-
-
-def _noise_gain(st: dict) -> float:
-    c = st["components"]
-    if st["type"].startswith("sallen_key"):
-        return 1.0
-    return 1.0 + c["R2"] / (1.0 / (1.0 / c["R1"] + 1.0 / c["R3"]))
 
 
 def _input_stage_hint(ib_max: float, matched_nv: float) -> str:
@@ -576,12 +570,16 @@ def select_opamp(request: dict, candidates: list | None = None,
     means a distributor pull. Returns ``{"profile", "triage", "pick",
     "refused"}``: ``pick`` is ``{"candidate", "row", "check", "unverified"}``
     or None, and ``refused`` names each better-ranked part and what it failed.
+    Nothing is picked while the profile has a target no op-amp can meet
+    (``profile["unmet"]``).
     """
     from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
 
     profile = synthesize_filter(dict(request))["opamp_profile"]
     res = rank_opamp_candidates(profile, candidates, pull=True, **triage_kwargs)
     out: dict = {"profile": profile, "triage": res, "pick": None, "refused": []}
+    if profile["unmet"]:
+        return out
     for row in res.get("ranked_with_advisory") or []:
         ranked = res["ranked"][row["triage_rank"] - 1]
         verdict = _judge(row, ranked, request)

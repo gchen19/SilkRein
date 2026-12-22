@@ -144,6 +144,38 @@ def _stage_noise_gain(st: dict) -> float:
     return 1.0 + c["R2"] / r_par  # inverting stage noise gain
 
 
+def _output_noise(stages: list, freq: np.ndarray, h: np.ndarray, cum: list) -> dict:
+    """First-order noise at the filter OUTPUT: each source's passband density,
+    carried through the gain of the stages after it and held over the ENBW.
+
+    ``gain`` is the peak passband gain, ``enbw_hz`` the noise bandwidth;
+    ``resistor_v2`` (V^2/Hz) is the resistors' own part, ``en_gain2`` and
+    ``in_ohm2`` multiply the op-amp's squared voltage and current densities.
+    """
+    mag = np.abs(h)
+    ref = int(mag.argmax())
+    gain = float(mag[ref]) or 1.0
+    trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy<2 compat
+    r_sum = en_gain2 = in_ohm2 = 0.0
+    before = 1.0
+    for st, stage_mag in zip(stages, cum, strict=True):
+        c, t, through = st["components"], st["type"], float(stage_mag[ref]) or 1.0
+        own, after2 = through / before, (gain / through) ** 2
+        before = through
+        if t == "mfb_lp":
+            r_sum += (c["R1"] * own ** 2 + c["R2"] + c["R3"] * (1 + own) ** 2) * after2
+        elif t == "mfb_bp":               # at the centre, with C1 = C2
+            r_in = (own * c["R1"]) ** 2 * (1 / c["R1"] + 1 / c["R3"])
+            r_sum += (c["R2"] + 2 * r_in) * after2
+        else:                             # unity in the passband
+            r_sum += sum(v for k, v in c.items() if k.startswith("R")) * after2
+        en_gain2 += _stage_noise_gain(st) ** 2 * after2
+        if not t.startswith("rc_"):
+            in_ohm2 += c["R2"] ** 2 * after2
+    return {"gain": gain, "enbw_hz": float(trapz(mag ** 2, freq)) / gain ** 2,
+            "resistor_v2": _4KT * r_sum, "en_gain2": en_gain2, "in_ohm2": in_ohm2}
+
+
 def _signal_spec(req: dict, kind: str, supply: Optional[dict]) -> dict:
     sig = dict(req.get("signal") or {})
     v_peak = float(sig.get("v_peak", 1.0))
@@ -274,8 +306,10 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
     }
 
     # 2. slew rate — worst 2pi*f*Vout over the in-band grid per stage
-    #    output (Q peaking makes intermediate outputs exceed the input),
-    #    plus the large-signal bandwidth combining SR with GBW/noise-gain.
+    #    output (Q peaking makes intermediate outputs exceed the input).
+    #    The large-signal bandwidth (SR at the full swing, or GBW/noise-gain)
+    #    is reported, not judged: past the corner the filter attenuates, so the
+    #    output never has that swing at f_max_hz (#584).
     in_band = freq <= sig["f_max_hz"]
     slew_needed = 0.0
     for mag in cum_real:
@@ -293,8 +327,7 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
             "available_v_per_us": float(opamp["slew_v_per_us"]),
             "margin": round(sr / slew_needed, 2) if slew_needed else None,
             "large_signal_bandwidth_hz": round(lsb, 1),
-            "ok": bool(sr >= slew_needed
-                       and lsb >= sig["f_max_hz"]),
+            "ok": bool(sr >= slew_needed),
         })
     else:
         slew_block["ok"] = None
@@ -344,24 +377,17 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
     if opamp.get("en_nv_rthz") is not None:
         en = float(opamp["en_nv_rthz"]) * 1e-9
         i_n = float(opamp.get("in_pa_rthz", 0.0)) * 1e-12
-        mag_total = np.abs(h_real)
-        peak2 = float((mag_total ** 2).max()) or 1.0
-        _trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy<2 compat
-        enbw = float(_trapz(mag_total ** 2, freq)) / peak2
-        density2 = 0.0
-        for st in stages:
-            c = st["components"]
-            rs = [v for k, v in c.items() if k.startswith("R")]
-            ng = _stage_noise_gain(st) or 1.0
-            r_eq = c.get("R2", sum(rs))
-            density2 += (en * ng) ** 2 + _4KT * sum(rs) + (i_n * r_eq) ** 2
-        vn_rms = math.sqrt(density2 * enbw)
-        snr_db = 20 * math.log10((sig["v_peak"] / math.sqrt(2)) / vn_rms) \
-            if vn_rms > 0 else None
+        out = _output_noise(stages, freq, h_real, cum_real)
+        vn_rms = math.sqrt(out["enbw_hz"] * (
+            out["resistor_v2"] + en ** 2 * out["en_gain2"] + i_n ** 2 * out["in_ohm2"]))
+        signal_rms = sig["v_peak"] * out["gain"] / math.sqrt(2)
+        snr_db = 20 * math.log10(signal_rms / vn_rms) \
+            if vn_rms > 0 and signal_rms > 0 else None
         checks["noise"] = {
-            "method": "first-order: (en*NG)^2 + 4kT*sum(R) + (in*R2)^2 per "
-                      "stage over the numeric ENBW (no SPICE .noise run)",
-            "enbw_hz": round(enbw, 2),
+            "method": "first-order, at the output: (en*NG)^2 + the resistors' "
+                      "4kTR + (in*R2)^2 per stage, times the later stages' "
+                      "gain, over the numeric ENBW (no SPICE .noise run)",
+            "enbw_hz": round(out["enbw_hz"], 2),
             "output_noise_vrms": vn_rms,
             "snr_db": round(snr_db, 1) if snr_db is not None else None,
             "ok": None,  # informational — the pass bar is application-specific

@@ -3164,10 +3164,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   rail-to-rail *input*, CMRR or unity-gain stability: an input range that decides
   the check is named the same way, the other two are not. An unstated
   `signal.v_peak` is taken as 1 V, less where the output would come within 0.1 V
-  of a rail, and warns; state it, because it decides the output swing and slew. The output swing uses 1 V of
-  headroom for a part not listed as rail-to-rail and 50 mV for one that is, not
-  the part's own figure at your load. No DC error target can be stated: offset and
-  bias current over 1 % of the signal peak warn and reject nothing.
+  of a rail, and warns; state it, because it decides the output swing, slew and
+  noise. The output swing uses 1 V of headroom for a part not listed as
+  rail-to-rail and 50 mV for one that is, not the part's own figure at your load.
+  The SNR is a first-order estimate at the output: noise past the filter's noise
+  bandwidth is left out, so it can read a few dB high. No part is picked when the
+  filter's resistors alone miss a stated `snr_db`; the impedances are not
+  rescaled. No DC error target can be stated: offset and bias current are only
+  compared with 1 % of the signal peak, in the selection's `advisory`.
 - **`synthesize_power_tree` checks heat for linear stages only (#587).** The loss is
   taken at the source's `v_max` and the source current at `v_min`, for the
   budgeted load. A linear stage is held to typical θJA figures with a 0.70
