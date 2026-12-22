@@ -1,6 +1,6 @@
 # How SilkRoute works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 229 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 237 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkroute            MCP server: 229 tools, structured errors, path policy, profiles
+L4  silkroute            MCP server: 237 tools, structured errors, path policy, profiles
       │
 L3  silkroute-authoring  build_project and its stages, design synthesis, review
       │
@@ -2004,7 +2004,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 210 decorated tools. `openems.server.register` adds 19 more, for **229 registered tools**. That matches the 229 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 218 decorated tools. `openems.server.register` adds 19 more, for **237 registered tools**. That matches the 237 distinct tools in the 17 groups of `evals/tool_groups.json`.
 
 ---
 

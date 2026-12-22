@@ -3716,10 +3716,10 @@ of triage above holds here too. What is particular to the page, the files and th
   carries another number; a unit without one is passed over if another has it. A reference that was renumbered shows as missing or
   as changed. Whether price, stock or the requirement moved since is not checked. Reading a
   project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
-- **Not yet in the design-record index (#471).** That index is an open pull request. The
+- **Not yet in the design-record index (#471).** The index does not know this record. The
   record has the form it takes (a file beside the project, SHA-256 of its bytes, UTC times,
   a valid record name `part_selection.<slot>`; `index_entry` in the result has the rest).
-  To connect after it merges: have `record_part_selection` write its index entry, add
+  To connect them: have `record_part_selection` write its index entry, add
   `part_selection.*` to the index's known records as an intent, and have its staleness check call
   `check_part_selections`. Until then an index only sees the record if it is named to it.
 

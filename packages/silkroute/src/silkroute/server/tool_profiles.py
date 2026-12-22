@@ -1,6 +1,6 @@
 """Named tool-surface profiles, selected when the server starts (SR-2584).
 
-The server registers 233 tools flat (release 0.1.0). A client that loads every schema pays
+The server registers 237 tools flat (release 0.1.0). A client that loads every schema pays
 for all of them on every turn, and picks the wrong tool more often as the
 count grows. A profile is a named union of the capability groups in
 ``evals/tool_groups.json``; starting the server with one registers only the
