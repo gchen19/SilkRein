@@ -98,7 +98,11 @@ def test_a_supply_limit_holds_when_the_listing_omits_the_other(supplies, missing
 def test_a_figure_the_listing_omits_is_reported(part, supplies, named):
     res, sel = _pick(_req(supplies, v_peak=0.2), [part])
     assert sel["selected"]
-    assert len(sel["unverified"]) == 1 and named in sel["unverified"][0]
+    first, *rest = sel["unverified"]
+    assert named in first
+    # and what the listing does give, it gives without a supply (#590)
+    assert len(rest) == 1 and rest[0].startswith("gain_bandwidth_hz")
+    assert f"not given for the {sum(map(abs, supplies)):g} V supply" in rest[0]
     assert any("not verified" in w and named in w for w in res["warnings"])
 
 
@@ -128,7 +132,7 @@ def test_an_input_range_the_listing_omits_is_reported_not_assumed():
     # and one known not to reach the rails is refused
     known = {**bare, "advisory": {"rail_to_rail_input": False}}
     assert not _pick(req, [known])[1]["selected"]
-    assert _pick(req, [TABLE["MCP6002"]])[1].get("unverified") is None
+    assert not any("common-mode" in u for u in _pick(req, [TABLE["MCP6002"]])[1]["unverified"])
 
 
 def test_a_signal_no_part_can_drive_says_so():
@@ -399,10 +403,10 @@ def test_an_snr_target_says_the_current_noise_is_left_out():
     req = _req([15, -15], gain_db=0, v_peak=1.0)
     res, sel = _pick({**req, "snr_db": 110}, [TABLE["NE5532"]])
     assert sel["selected"] and "current noise" in sel["opamp_check"]["noise"]["note"]
-    assert ["current noise" in u for u in sel["unverified"]] == [True]
+    assert ["current noise" in u for u in sel["unverified"]] == [True, False]
     assert any("NE5532: not verified" in w and "current noise" in w for w in res["warnings"])
     # no SNR asked: nothing to verify
-    assert "unverified" not in _pick(req, [TABLE["NE5532"]])[1]
+    assert not any("noise" in u for u in _pick(req, [TABLE["NE5532"]])[1]["unverified"])
 
 
 def test_a_given_current_noise_is_counted_and_carries_no_note():

@@ -424,7 +424,7 @@ def _requirement(stage: dict, *, is_final: bool, fam: str,
     Interchange shape (agreed with the sibling triage PR):
     ``{"part_class": str, "constraints": [{"field", "op", "value", "unit"}],
     "package_ceiling": str|None, "availability": {"min_stock", "lifecycle"}
-    |None, "priorities": [str]}`` with ``op`` ∈ ``==|<=|>=|range|enum``.
+    |None, "priorities": [str], "operating_point": {...}}`` with ``op`` ∈ ``==|<=|>=|range|enum``.
     """
     kind = stage["kind"]
     in_lo, in_hi = stage["input_window"]
@@ -492,4 +492,10 @@ def _requirement(stage: dict, *, is_final: bool, fam: str,
         "package_ceiling": stage["package"],
         "availability": dict(_DEFAULT_AVAILABILITY),
         "priorities": priorities,
+        # where the regulator runs, in triage's own names (#590)
+        "operating_point": {
+            "input_voltage": {"min": round(min(in_lo, in_hi), 4),
+                              "max": round(max(in_lo, in_hi), 4), "unit": "V"},
+            "output_voltage": {"value": round(stage["output_v"], 4), "unit": "V"},
+            "load_current": {"value": round(stage["i_out_a"], 4), "unit": "A"}},
     }

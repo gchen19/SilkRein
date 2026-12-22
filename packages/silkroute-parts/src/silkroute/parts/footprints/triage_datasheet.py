@@ -8,6 +8,11 @@ constraint checks and the ranking are the ones triage already runs.
 
 The rules:
 
+* **The operating point first (#590).** Where the spec states one, the rows given
+  there are the only ones read, and of several sources the most trusted that has
+  such a value: a distributor's 200 mV ``@ 300mA`` goes before a datasheet's 20 mV
+  at 10 mA. Where no source has one, the rules below choose, and a pass is
+  ``marginal`` with the reason ("given at 5 V, project is 1.8 V").
 * **Datasheet over distributor.** A table row whose ``quantity`` is one of the
   candidate class's fields, or a field the spec constrains, replaces the
   distributor's value. The field's source names the table, page, conditions
@@ -34,11 +39,13 @@ The rules:
   condition applies, the check is ``marginal`` and names every row (#580). The
   value reported is the worst typical, or the overlap of the spans.
 * **A ``typ`` is not a limit.** When a ``>=`` / ``<=`` / ``range`` constraint's
-  bound is missing, the value used is the typical (or the other bound), and a
-  ``meets`` it earns is reported ``marginal`` — "the datasheet guarantees no
-  limit". A ``fails`` stands. A ``range`` with one of its two limits missing
-  still fails on the other: a guaranteed 1 MHz minimum is below 3..6 MHz
-  whatever the typical.
+  bound is missing, the value used is the typical (or the other bound), and the
+  note says that nothing is guaranteed. A pass on a typical counts where the
+  distributor's figure for the field is a typical too, which passes as well
+  (#590); otherwise (a dropout, listed as a maximum; a CMRR, not listed) and on
+  the other bound it is ``marginal``. A ``fails`` stands. A ``range`` with one of
+  its two limits missing still fails on the other: a guaranteed 1 MHz minimum is
+  below 3..6 MHz whatever the typical.
 """
 from __future__ import annotations
 
@@ -56,6 +63,19 @@ from silkroute.parts.footprints.triage_checks import (
     Check,
     _check_constraint,
     _target,
+    evaluate_candidate,
+    hold_to_point,
+    listing_sources,
+    point_source,
+    settle_fields,
+)
+from silkroute.parts.footprints.triage_conditions import (
+    Asked,
+    Gap,
+    Given,
+    at_point,
+    gaps,
+    read_conditions,
 )
 from silkroute.parts.footprints.triage_directions import (
     SETTABLE_FIELDS,
@@ -68,7 +88,8 @@ from silkroute.parts.footprints.triage_model import (
 )
 from silkroute.parts.footprints.triage_units import Quantity, _le, _same
 
-__all__ = ["apply_datasheet_checks", "datasheet_fields", "load_tables"]
+__all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
+           "load_tables"]
 
 _LIMIT_OPS = {">=": ("min",), "<=": ("max",), "range": ("min", "max")}
 # for each bound, which of two candidate values is the conservative one
@@ -108,8 +129,27 @@ def _names(candidate: dict) -> list[str]:
             if candidate.get(k)]
 
 
-def _rows_for(table: EC.ECTable, quantity: str) -> list[dict]:
-    return [r for r in table.parameters if r.get("quantity") == quantity]
+def _given(r: dict) -> Given:
+    return read_conditions(r.get("conditions"), r.get("measured_at"))
+
+
+def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked]) -> list[dict]:
+    """The table's rows for ``quantity`` that say most about the operating point."""
+    return at_point(
+        quantity, [r for r in table.parameters if r.get("quantity") == quantity], point,
+        lambda r: (_given(r), frozenset(b for b in ("min", "typ", "max")
+                                        if r.get(b) is not None)))
+
+
+def _far(quantity: str, rows: list[dict], point: dict[str, Asked]) -> dict[str, Gap]:
+    """Why the rows read are not at the operating point, the worst of them for each
+    condition."""
+    out: dict[str, Gap] = {}
+    for r in rows:
+        for word, gap in gaps(quantity, _given(r), point).items():
+            if word not in out or gap.level > out[word].level:
+                out[word] = gap
+    return out
 
 
 def _order(x: _Reading) -> tuple:
@@ -220,6 +260,7 @@ def _reading_dict(x: _Reading) -> dict:
     _, bound, r = x
     return {"bound": bound, "value": r[bound], "unit": r["unit"],
             "parameter": r["parameter"], "conditions": r.get("conditions"),
+            **({"measured_at": r["measured_at"]} if r.get("measured_at") else {}),
             "page": r.get("page")}
 
 
@@ -232,11 +273,11 @@ def _pick_dict(chosen: tuple) -> dict:
 
 
 def _source(table: EC.ECTable, how: str, chosen: tuple, replaced: Any,
-            own: list[dict]) -> dict:
+            own: list[dict], at: dict) -> dict:
     return {"source": "datasheet", "mpn": table.mpn, "match": how,
             "reviewed": table.reviewed, "origin": table.origin, "file": table.file,
             "replaced": _display(replaced) if replaced is not None else None,
-            **_pick_dict(chosen),
+            **_pick_dict(chosen), **at,
             # several constraints on the field: what each one read, in spec order
             **({"by_constraint": own} if len(own) > 1 else {})}
 
@@ -249,40 +290,58 @@ def _display(v: Any) -> str:
     return str(v)
 
 
+def _shown(source: dict) -> bool:
+    return source.get("operating_point", {}).get("shown", True)
+
+
 def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
-                     tables: list[EC.ECTable]) -> tuple[dict, dict]:
+                     tables: list[EC.ECTable],
+                     sources: dict | None = None) -> tuple[dict, dict]:
     """``(fields, sources)``: the candidate's fields with datasheet values in
     place of distributor ones, and ``{field: source}`` for every field.
 
-    A distributor field's source is ``{"source": "distributor"}``. With no
-    matching table both come back unchanged apart from the sources. A field
-    with several constraints also lists what each one read (``by_constraint``)."""
-    sources: dict[str, dict] = {f: {"source": "distributor"} for f in fields
-                                if f not in ("package_raw", "output_kind")}
+    ``sources`` are the distributor values' (:func:`listing_sources`), else
+    ``{"source": "distributor"}`` each. With no matching table both come back
+    unchanged. A field with several constraints also lists what each one read
+    (``by_constraint``)."""
+    if sources is None:
+        sources = {f: {"source": "distributor"} for f in fields
+                   if f not in ("package_raw", "output_kind")}
     hits = EC.match_tables(_names(candidate), tables)
     if not hits:
         return fields, sources
     wanted = {s.field for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
     wanted |= {c.field for c in req.constraints}
-    out = dict(fields)
+    out, sources = dict(fields), dict(sources)
     # a table's output voltage is a fixed part's; it says nothing of what an
     # adjustable one can be set to (#582), whichever vendor calls it adjustable
     readings = field_readings(req.part_class, candidate)
     settable = {f for f in SETTABLE_FIELDS
                 if any(isinstance(x.value, tuple) for x in readings.get(f, []))}
     for quantity in sorted((wanted & set(EC.QUANTITIES)) - settable):
-        for table, how in hits:
-            rows = _rows_for(table, quantity)
-            chosen = _choose(rows, _ranking_constraint(req, quantity), quantity)
-            if chosen is None:
-                continue
-            own = [{"required": c.required_display(),
-                    **_pick_dict(_choose(rows, c, quantity) or chosen)}
-                   for c in req.constraints if c.field == quantity]
-            sources[quantity] = _source(table, how, chosen, fields.get(quantity), own)
-            out[quantity] = chosen[0]
-            break
+        found = [hit for table, how in hits
+                 if (hit := _from_table(req, table, how, quantity, fields.get(quantity)))]
+        if quantity in fields:
+            found.append((fields[quantity], sources[quantity]))
+        if found:       # the most trusted that is given at the operating point, or at all
+            out[quantity], sources[quantity] = next(
+                (hit for hit in found if _shown(hit[1])), found[0])
     return out, sources
+
+
+def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str,
+                replaced: Any) -> tuple[Any, dict] | None:
+    """``(value, source)`` for one field from one table, if it has a row for it."""
+    point = req.point()
+    rows = _rows_for(table, quantity, point)
+    chosen = _choose(rows, _ranking_constraint(req, quantity), quantity)
+    if chosen is None:
+        return None
+    own = [{"required": c.required_display(),
+            **_pick_dict(_choose(rows, c, quantity) or chosen)}
+           for c in req.constraints if c.field == quantity]
+    at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point), req)
+    return chosen[0], _source(table, how, chosen, replaced, own, at)
 
 
 def _reading_text(r: dict) -> str:
@@ -317,8 +376,16 @@ def _judge_rows(chk: Check, con: Constraint, rows_differ: list[list[dict]]) -> s
             + "; ".join(f"{text} {one.status}" for one, text in verdicts))
 
 
-def _judge(chk: Check, con: Constraint, src: dict) -> None:
-    """Set ``chk`` to the verdict of ``con`` on what ``src`` says it read."""
+def _listed_as_typical(part_class: str) -> set[str]:
+    """The fields whose distributor figure is itself a typical, by its name: a
+    ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)``."""
+    return {s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
+            if not any(p.endswith(("(Max)", "(Min)")) for p in s.attributes)}
+
+
+def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None:
+    """Set ``chk`` to the verdict of ``con`` on what ``src`` says it read, held to the
+    operating point."""
     bounds = src["bounds"]
     interval = EC.QUANTITIES[con.field][1] == "interval"
     ends = [_check_constraint(con, {con.field: _row_value(row)})
@@ -329,18 +396,23 @@ def _judge(chk: Check, con: Constraint, src: dict) -> None:
     disagree = _judge_rows(chk, con, src["rows_differ"]) if src.get("rows_differ") else None
     notes = [n for n in (chk.note, disagree) if n]
     if not src["guaranteed"] and chk.status == "meets":
-        chk.status = "marginal"
+        # a typical passes where a distributor's would (#590); the bound on the other
+        # side ("never above 9 MHz", for >= 5) shows nothing
+        if con.field not in _listed_as_typical(req.part_class) or any(
+                r["bound"] != "typ" for r in bounds):
+            chk.status = "marginal"
         notes.append(f"the datasheet gives only a {'/'.join(r['bound'] for r in bounds)} "
                      f"value here, not a guaranteed {'/'.join(_LIMIT_OPS[con.op])} limit")
     chk.note = "; ".join([*notes, _note(src)])
+    hold_to_point(chk, _far(con.field, bounds, req.point()))
 
 
 def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation,
                            fields: dict, sources: dict) -> CandidateEvaluation:
     """Re-judge each constraint whose field came from a datasheet on the bound
-    it needs: a ``range`` at both, rows that disagree row by row, a ``meets`` on
-    an unguaranteed value demoted to ``marginal``, each note naming its source
-    and conditions. Recomputes the candidate's status; returns the same
+    it needs: a ``range`` at both, rows that disagree row by row, a pass on a value
+    not given at the operating point demoted to ``marginal``, each note naming its
+    source and conditions. Recomputes the candidate's status; returns the same
     evaluation object."""
     nth: dict[str, int] = {}
     # evaluate_candidate puts one check per constraint first, in spec order
@@ -351,6 +423,19 @@ def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation
         i = nth[con.field] = nth.get(con.field, -1) + 1
         _judge(chk, con, {**src, **src["by_constraint"][i], "rows_differ":
                           src["by_constraint"][i].get("rows_differ")}
-               if "by_constraint" in src else src)
+               if "by_constraint" in src else src, req)
     evaluation.rejudge()
     return evaluation
+
+
+def evaluate_with_tables(req: PartRequirement, candidate: dict, tables: list[EC.ECTable],
+                         ) -> tuple[dict, dict, CandidateEvaluation]:
+    """``(fields, sources, evaluation)``: one candidate judged on its datasheet
+    tables' values and the distributor's."""
+    fields, readings = settle_fields(req, candidate)
+    fields, sources = datasheet_fields(req, candidate, fields, tables,
+                                       listing_sources(req, fields, readings))
+    listed = {f: found for f, found in readings.items()
+              if sources[f]["source"] == "distributor"}
+    return fields, sources, apply_datasheet_checks(
+        req, evaluate_candidate(req, candidate, fields, listed), fields, sources)

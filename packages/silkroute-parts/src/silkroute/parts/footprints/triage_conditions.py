@@ -1,22 +1,39 @@
-"""#590 — the conditions a value was measured at.
+"""#590 — where a value was measured, and whether that is where the project runs.
 
-Read from a datasheet row's ``measured_at`` structure, and for each condition it
-leaves out from the ``conditions`` text (:func:`read_conditions`). The text reader is
+A datasheet gives an op-amp's bandwidth at 5 V and a distributor a dropout
+``@ 10mA``. Neither says what the part does at 1.8 V or 300 mA. This module
+reads such conditions, reads the project's ``operating_point`` from the spec,
+and compares the two by one table, :data:`RULES`.
+
+**What is read.** A row's ``measured_at`` structure, and for each condition it
+leaves out the ``conditions`` text (:func:`read_conditions`). The text reader is
 conservative: a clause is read only when all of it is ``symbol = value``,
 ``symbol = low to high`` or an inequality with a unit. ``VIN = VOUT + 0.3 V``,
 ``VCM < (V+) - 1.4 V``, a list of values, or two clauses that differ on one
 symbol are left unread, and the text is shown as it stands.
+
+**How it is compared** (:func:`gaps`). A value is *shown* at the operating point
+when its condition includes the whole of the project's range. With a
+``tolerance_pct`` the project has one value: a condition that includes it, or lies
+within its tolerance, will do. Only one pair has a harder direction that can be
+relied on: a dropout at more current than the project draws is an upper limit for
+its dropout. Everything else must be given where it is used; a bandwidth or a
+current at a lower supply says nothing of a higher one, nor the reverse.
 """
 from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
 from silkroute.parts.footprints.triage_units import (
+    Quantity,
+    _le,
     _resolve_unit,
+    _same,
     refuse_unknown_keys,
     tidy,
 )
@@ -26,6 +43,59 @@ CONDITION_UNITS = {"vs": "V", "vin": "V", "vout": "V", "iout": "A", "vcm": "V",
                    "freq": "Hz", "temperature": "degC"}
 
 Span = tuple[float, float]
+
+
+# =============================================================================
+# The rules: one row per thing a project can state
+# =============================================================================
+
+_AMPLIFIER = frozenset({
+    "gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
+    "input_offset_voltage", "input_bias_current", "input_offset_current", "cmrr_db"})
+_ERRORS = _AMPLIFIER | {"quiescent_current", "psrr_db", "output_voltage_accuracy"}
+
+
+@dataclass(frozen=True)
+class Rule:
+    """How one project condition is compared with a value's.
+
+    ``bears_on``: the fields it is compared for. ``must_state``: those of them that
+    are not shown at the operating point when the value does not say. ``more_covers``:
+    the fields where a value at more of it also holds at less."""
+
+    word: str
+    asked: tuple[str, ...]            # keys of the spec's operating_point
+    given: tuple[str, ...]            # keys of a row's conditions, first that is there
+    bears_on: frozenset[str]
+    must_state: frozenset[str]
+    more_covers: frozenset[str] = frozenset()
+
+
+RULES = (
+    # A regulator's supply is its input, so a project states one of the two. Not for
+    # dropout, which is measured where the input has fallen to the output. An output
+    # current is a rating, given without conditions.
+    Rule("supply", ("supply", "input_voltage"), ("vs", "vin"),
+         _ERRORS | {"output_current"}, _ERRORS),
+    # A fixed part has one output voltage, so its listing need not repeat it.
+    Rule("output voltage", ("output_voltage",), ("vout",),
+         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}), frozenset()),
+    # Not for a quiescent current: that is the current without a load.
+    Rule("load", ("load_current",), ("iout",),
+         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}),
+         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}),
+         more_covers=frozenset({"dropout_voltage"})),
+    Rule("frequency", ("frequency",), ("freq",),
+         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"}),
+         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"})),
+    Rule("common mode", ("input_common_mode",), ("vcm",),
+         frozenset({"cmrr_db", "input_offset_voltage", "input_bias_current"}),
+         frozenset({"cmrr_db"})),
+    # TA and TJ alike: self-heating is not added to the ambient.
+    Rule("ambient", ("ambient",), ("temperature",),
+         _ERRORS | {"dropout_voltage", "output_current", "supply_voltage_v"},
+         _ERRORS | {"dropout_voltage"}),
+)
 
 
 # =============================================================================
@@ -47,7 +117,9 @@ _SYMBOLS = {
     "IL": "iout", "VCM": "vcm", "VIC": "vcm", "F": "freq", "FREQ": "freq",
     "TA": "temperature", "TJ": "temperature", "TAMB": "temperature"}
 _SAME_SIGN = str.maketrans({
-    "–": "-", "—": "-", "−": "-", "‑": "-", "℃": "°C", "˚": "°", "º": "°",
+    # en dash, em dash, minus sign, non-breaking hyphen
+    **dict.fromkeys("\u2013\u2014\u2212\u2011", "-"),
+    **dict.fromkeys("\u02da\u00ba", "°"), "\u2103": "°C",
     "≤": "<=", "≥": ">=", "\n": " ", "\t": " ", "\u00a0": " "})
 _NUM = r"[+-]?\d+(?:\.\d+)?"
 _UNIT = r"[A-Za-z°µμ]+"
@@ -60,6 +132,7 @@ _ONE_SIDED = re.compile(rf"({_SYM})\s*([<>])=?\s*(.*)")
 _BETWEEN = re.compile(rf"([^<>=]*)<=?\s*({_SYM})\s*<=?([^<>=]*)")
 # a new clause without a comma: "IOUT = 0 mA TJ = 25°C", "5.5V at TA = 25°C"
 _NEXT = re.compile(rf"(?<![=<>])\s(?:(?:at|for|with|and|when)\s)?(?={_SYM}\s?=)")
+_LEAD = re.compile(r"^(?:at|for|with|and|when)\s", re.IGNORECASE)
 _NOISE = re.compile(
     r"\(±[^)]*\)|\(\d\)|\(nom\)|\(unless otherwise noted\)"   # "(±2.5 V)", footnotes
     r"|\((?:total )?supply voltage\)|\(V\+\)\s*-\s*\(V-\)\s*=", re.IGNORECASE)
@@ -128,13 +201,12 @@ def _mentions(text: str, key: str) -> bool:
 @lru_cache(maxsize=4096)
 def _read_text(text: str) -> Given:
     text = _NOISE.sub(" ", text.translate(_SAME_SIGN))
-    clauses = [c for part in re.split(r"[,;]", text)
+    clauses = [_LEAD.sub("", c.strip()) for part in re.split(r"[,;]", text)
                for c in _NEXT.split(re.sub(r"\s+", " ", part).strip()) if c.strip()]
     found: list[tuple[str, Span]] = []
     unread = []
     dropped = set()
     for clause in clauses:
-        clause = re.sub(r"^(?:at|for|with|and|when)\s", "", clause.strip(), flags=re.I)
         got = _clause(clause)
         if got is None:
             unread.append(clause)
@@ -191,10 +263,10 @@ def measured_at_problems(data: Any) -> list[str]:
         if key not in CONDITION_UNITS:
             out.append(f"{key!r} is not one of {', '.join(CONDITION_UNITS)}")
             continue
+        if not isinstance(d, dict):
+            out.append(f'{key}: must be {{"min", "max", "unit"}}, not {d!r}')
+            continue
         try:
-            if not isinstance(d, dict):
-                msg = f'must be {{"min", "max", "unit"}}, not {d!r}'
-                raise ValueError(msg)  # noqa: TRY004 — one list of problems
             refuse_unknown_keys(d, "it", ("min", "max", "unit"))
             _check_ends(d.get("min"), d.get("max"), d.get("unit"), CONDITION_UNITS[key])
         except ValueError as e:
@@ -217,3 +289,200 @@ def _check_ends(low: Any, high: Any, unit: Any, want: str) -> None:
     if not isinstance(unit, str) or to_unit(1.0, unit, want) is None:
         msg = f"unit {unit!r} does not convert to {want}"
         raise ValueError(msg)
+
+
+# =============================================================================
+# The project's operating point
+# =============================================================================
+
+@dataclass(frozen=True)
+class Asked:
+    """One thing the project states: its range, or with a tolerance its nominal
+    value and the range around it. ``implied`` when a constraint says it instead."""
+
+    span: Span
+    nominal: float | None = None
+    implied: bool = False
+
+
+_KEYS = tuple(k for rule in RULES for k in rule.asked)
+_QUANTITY_KEYS = ("value", "tolerance_pct", "min", "max", "unit")
+_SHAPE = '{"value", "unit", "tolerance_pct"} or {"min", "max", "unit"}'
+
+
+def _asked(key: str, d: Any, unit: str) -> Asked:
+    what = f"operating_point.{key}"
+    if not isinstance(d, dict):
+        msg = f"{what} must be {_SHAPE}, not {d!r}"
+        raise ValueError(msg)  # noqa: TRY004 — every spec error is a ValueError
+    refuse_unknown_keys(d, what, _QUANTITY_KEYS)
+    pct = d.get("tolerance_pct")
+    ends = [d.get(k) for k in (("min", "max") if d.get("value") is None else ("value",) * 2)]
+    if (d.get("value") is not None and not (d.get("min") is d.get("max") is None)) \
+            or not all(_is_number(v) for v in ends) \
+            or (pct is not None and (d.get("value") is None or not _is_number(pct) or pct < 0)):
+        msg = f"{what} must be {_SHAPE}, not {d!r}"
+        raise ValueError(msg)
+    try:
+        _check_ends(*ends, d.get("unit"), unit)
+    except ValueError as e:
+        msg = f"{what}: {e}"
+        raise ValueError(msg) from None
+    low, high = (to_unit(v, d["unit"], unit) for v in ends)
+    if not pct:
+        return Asked((low, high))
+    room = abs(low) * pct / 100
+    return Asked((tidy(low - room), tidy(high + room)), nominal=low)
+
+
+@dataclass(frozen=True)
+class OperatingPoint:
+    """The spec's ``operating_point``: where the project runs the part."""
+
+    stated: dict[str, dict]           # as the caller wrote it
+    asked: dict[str, Asked]           # by Rule.word
+
+    def to_dict(self) -> dict:
+        return {k: dict(v) for k, v in self.stated.items()}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> OperatingPoint | None:
+        if d is None:
+            return None
+        if not isinstance(d, dict):
+            msg = f"operating_point must be a dict of {', '.join(_KEYS)}"
+            raise ValueError(msg)  # noqa: TRY004 — every spec error is a ValueError
+        refuse_unknown_keys(d, "operating_point", _KEYS)
+        stated = {k: v for k, v in d.items() if v is not None}
+        if "supply" in stated and "input_voltage" in stated:
+            msg = ("operating_point takes supply or input_voltage, not both: a regulator's "
+                   "supply is its input (an op-amp's signal range is input_common_mode)")
+            raise ValueError(msg)
+        asked = {rule.word: _asked(k, stated[k], CONDITION_UNITS[rule.given[0]])
+                 for rule in RULES for k in rule.asked if k in stated}
+        return cls(stated, asked) if stated else None
+
+
+# =============================================================================
+# Comparing the two
+# =============================================================================
+
+@dataclass(frozen=True)
+class Gap:
+    """Why one condition does not show the value at the operating point.
+
+    ``level`` 3: given where it is easier, so the project's own is worse. 2: given
+    elsewhere. 1: not stated. 0: given where it is harder, so the project's own is no
+    worse and may be better."""
+
+    level: int
+    text: str
+
+
+def span_text(span: Span, unit: str) -> str:
+    low, high = (Quantity(v, unit).display() for v in span)
+    if math.isinf(span[0]):
+        return f"at most {high}"
+    if math.isinf(span[1]):
+        return f"at least {low}"
+    return low if _same(*span) else f"{low} to {high}"
+
+
+def _within(inner: Span, outer: Span) -> bool:
+    return _le(outer[0], inner[0]) and _le(inner[1], outer[1])
+
+
+def _shown(asked: Asked, given: Span) -> bool:
+    if _within(asked.span, given):
+        return True
+    n = asked.nominal
+    return n is not None and (_within((n, n), given) or _within(given, asked.span))
+
+
+def _span_for(rule: Rule, given: Given) -> Span | None:
+    return next((given.spans[k] for k in rule.given if k in given.spans), None)
+
+
+def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
+    unit, span = CONDITION_UNITS[rule.given[0]], _span_for(rule, given)
+    project = span_text(asked.span, unit)
+    if span is None:
+        return (Gap(1, f"{rule.word}: not stated, project is {project}")
+                if quantity in rule.must_state and not asked.implied else None)
+    at = span_text(span, unit)
+    if quantity in rule.more_covers and _le(asked.span[1], span[1]):
+        harder = not _le(span[0], asked.span[1])
+        return Gap(0, f"{rule.word}: given at {at}, more than the project's {project}"
+                   ) if harder else None
+    if _shown(asked, span):
+        return None
+    return Gap(3 if quantity in rule.more_covers else 2,
+               f"{rule.word}: given at {at}, project is {project}")
+
+
+def _rules(quantity: str, point: dict[str, Asked]) -> list[Rule]:
+    """The rules that compare ``quantity`` at ``point``. What a constraint implies
+    (the load, from ``output_current >= 300 mA``) counts only for the harder
+    direction: a spec without an operating point is otherwise judged as it was."""
+    return [r for r in RULES if r.word in point and quantity in r.bears_on
+            and (not point[r.word].implied or quantity in r.more_covers)]
+
+
+def gaps(quantity: str, given: Given, point: dict[str, Asked]) -> dict[str, Gap]:
+    """``{Rule.word: Gap}`` for a value of ``quantity``, empty when it is shown at
+    the operating point (or the spec states none)."""
+    found = {r.word: _gap(r, quantity, point[r.word], given) for r in _rules(quantity, point)}
+    return {word: gap for word, gap in found.items() if gap}
+
+
+def as_point(given: Given) -> dict[str, Asked]:
+    """A value's own conditions as an operating point, to hold another value to."""
+    return {rule.word: Asked(span) for rule in RULES
+            if (span := _span_for(rule, given)) is not None}
+
+
+def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
+    """Does value ``a`` say more about the operating point than ``b``?
+
+    It does when no condition is worse and one is better. Of two that are level, the
+    one given closer around the point does (25 °C, for a 25 °C ambient, before -40 to
+    125 °C), if they differ in nothing else and it gives every bound the other gives."""
+    (ga, bounds_a, gaps_a), (gb, bounds_b, gaps_b) = a, b
+    levels = [(gaps_a[r.word].level if r.word in gaps_a else 0,
+               gaps_b[r.word].level if r.word in gaps_b else 0) for r in rules]
+    if any(x > y for x, y in levels):
+        return False
+    if any(x < y for x, y in levels):
+        return True
+    ruled = {k for r in rules for k in r.given}
+    if (not bounds_a >= bounds_b or ga.unread != gb.unread
+            or any(ga.spans.get(k) != gb.spans.get(k)
+                   for k in ga.spans.keys() | gb.spans.keys() if k not in ruled)):
+        return False
+    closer = False
+    for rule in rules:
+        x, y = _span_for(rule, ga), _span_for(rule, gb)
+        if x == y:
+            continue
+        if x is None or y is None or gaps_a.get(rule.word, Gap(0, "")).level:
+            return False
+        if quantity in rule.more_covers:                  # only the top counts
+            x, y = (x[1], x[1]), (-math.inf, y[1])
+        if not _within(x, y):
+            return False
+        closer = closer or quantity not in rule.more_covers or not _same(x[1], y[1])
+    return closer
+
+
+def at_point(quantity: str, items: list, point: dict[str, Asked],
+             read: Callable[[Any], tuple[Given, frozenset[str]]]) -> list:
+    """The ``items`` (rows, or vendors' values) that say most about ``point``, in
+    their own order; all of them when the point says nothing about ``quantity``.
+    ``read`` gives an item's conditions and the bounds it has."""
+    rules = _rules(quantity, point)
+    if not rules or len(items) < 2:
+        return items
+    seen = [(given, bounds, gaps(quantity, given, point))
+            for given, bounds in map(read, items)]
+    return [x for x, b in zip(items, seen, strict=True)
+            if not any(_nearer(a, b, quantity, rules) for a in seen if a is not b)]

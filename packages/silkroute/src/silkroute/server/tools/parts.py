@@ -489,21 +489,24 @@ def triage_parts(
                           "value": 300, "unit": "mV"}, ...],
          "package_ceiling": "SOT-23-5",  # or smaller
          "priorities": ["package", "dropout_voltage", "stock"],
-         "build": {"boards": 500, "qty_per_board": 2}}
+         "build": {"boards": 500, "qty_per_board": 2},
+         "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
     Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list);
     ``supply_voltage_v`` is a span: only ``==`` (runs at) / ``range`` (covers).
     ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
-    An unknown field is refused with ``vocabulary`` (field → ``parameters``
-    keys). Unread keys: ``unrecognised_parameters``.
+    Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
-    ``build`` (+ ``attrition_pct``): price, reel, MOQ, stock at that count
-    (row ``purchase``). Without it price is ONE piece's: ``warnings`` names
-    what wins at 10 to 10,000. Mixed currencies need ``currency`` {base, rates}.
+    ``operating_point``: a value given elsewhere is *marginal*. Also ``supply``
+    | ``input_voltage``, ``output_voltage``, ``frequency``, ``ambient``,
+    ``input_common_mode``: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
-    ``candidates``: ``find_parts`` listings, offline. Omitted: a search at
-    ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
+    ``build`` (+ ``attrition_pct``): price and stock at that count; else of
+    ONE piece. Mixed currencies need ``currency`` {base, rates}.
+
+    ``candidates``: ``find_parts`` listings. Omitted: a search at ``source``
+    ``"digikey"`` | ``"mouser"`` (needs credentials).
 
     ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
     | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
@@ -511,13 +514,11 @@ def triage_parts(
 
     ``ranking``: ``"lexicographic"`` (priorities in turn), ``"weighted"``
     (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
-    several: ``best`` null). Both add ``ranking``, ``attributes``.
+    several: ``best`` null).
 
-    ``selection_ok`` is the verdict: ``best`` meets every constraint (null:
-    none given). ``ok`` says it ran. Also ``counts``, ``meets``/``marginal``/
-    ``fails``, ``ranked``, ``best``. ``alternates_for`` (a part) adds
-    ``find_alternates``. ``electrical_characteristics_dir``: tables
-    replacing distributor fields.
+    ``selection_ok``: ``best`` meets every constraint (null: none given).
+    ``alternates_for`` (a part) adds ``find_alternates``.
+    ``electrical_characteristics_dir``: datasheet tables.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 

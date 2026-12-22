@@ -14,6 +14,7 @@ import copy
 import math
 
 import pytest
+from silkroute.parts.footprints.triage_model import PartRequirement
 
 from kicad_mcp.authoring.design_architect import (
     ARCHITECTURES,
@@ -559,7 +560,7 @@ def test_opamp_placeholder_uses_interchange_shape():
     res = _fixture_result("moderate_active_lp_with_gain")
     placeholders = res["handoff"]["part_requirements"]
     assert len(placeholders) == 1
-    assert set(placeholders[0]) == _INTERCHANGE_KEYS
+    assert set(placeholders[0]) == _INTERCHANGE_KEYS | {"operating_point"}
     assert placeholders[0]["part_class"] == "opamp"
     assert any("derived here" in n for n in res["handoff"]["notes"])
     # session 2: constraints are now derived, not an empty placeholder
@@ -588,7 +589,9 @@ def test_opamp_requirement_derives_gbw_slew_noise_and_supply():
     assert len(reqs) == 1
     opamp = reqs[0]
     # SR-89 interchange-shape parity: outer keys + per-clause {field,op,value,unit}
-    assert set(opamp) == _INTERCHANGE_KEYS
+    assert set(opamp) == _INTERCHANGE_KEYS | {"operating_point"}
+    assert opamp["operating_point"] == {"supply": {"value": 10.0, "unit": "V"}}
+    assert PartRequirement.from_dict(opamp).to_dict()["operating_point"]
     assert opamp["part_class"] == "opamp"
     for clause in opamp["constraints"]:
         assert set(clause) == {"field", "op", "value", "unit"}

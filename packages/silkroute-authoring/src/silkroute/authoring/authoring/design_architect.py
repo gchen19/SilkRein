@@ -874,6 +874,8 @@ def _opamp_requirement(reqs: dict, features: dict) -> tuple:
         # requirement passes triage_parts' priority validation verbatim.
         "priorities": ["gain_bandwidth_hz", "slew_rate_v_per_us",
                        "input_noise_density_nv_sqrthz", "price"],
+        **({"operating_point": {"supply": {"value": span, "unit": "V"}}}
+           if supplies is not None else {}),
     }
     return requirement, notes
 

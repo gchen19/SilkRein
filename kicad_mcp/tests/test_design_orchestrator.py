@@ -327,10 +327,13 @@ def test_triage_selects_real_opamp_and_merges_it_into_the_spec():
     sels = res["part_selection"]["selections"]
     opamp = next(s for s in sels if s["part_class"] == "opamp")
     assert opamp["scope"] == "spec" and opamp["selected"]
-    assert opamp["mpn"] == "GOOD-A"          # the cheaper of the two that meet
-    assert opamp["verdict"] == "meets"
-    assert opamp["counts"] == {"candidates": 4, "meets": 2,
-                               "marginal": 0, "fails": 2}
+    assert opamp["mpn"] == "GOOD-A"          # the cheaper of the two that pass
+    # marginal: the listings do not say at which supply they were measured (#590)
+    assert opamp["verdict"] == "marginal"
+    assert opamp["counts"] == {"candidates": 4, "meets": 0,
+                               "marginal": 2, "fails": 2}
+    assert opamp["unverified"] == [
+        "gain_bandwidth_hz, slew_rate_v_per_us: not given for the 3.3 V supply"]
     assert "cheaper than GOOD-B" in opamp["rationale"]  # why-this-one delta
     assert opamp["opamp_check"]["ok"]
     assert opamp["package"] == "SOT-23-5"
@@ -339,7 +342,7 @@ def test_triage_selects_real_opamp_and_merges_it_into_the_spec():
                 if s["step"] == "part_selection[opamp]")
     assert step["tool"] == "triage_parts" and step["ok"]
     assert "GOOD-A" in step["produced"]
-    assert "2 meet" in step["produced"]
+    assert "2 marginal" in step["produced"]
 
     # the winner flows into the emitted spec parts (value + BOM properties)
     for part in _opamp_parts(res):

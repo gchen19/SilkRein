@@ -17,6 +17,15 @@ from silkroute.parts.footprints.triage_attributes import (
     field_readings,
     least_favourable,
 )
+from silkroute.parts.footprints.triage_conditions import (
+    RULES,
+    Asked,
+    Gap,
+    Given,
+    at_point,
+    gaps,
+    read_qualifier,
+)
 from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     AvailabilityFloor,
@@ -55,6 +64,9 @@ class Check:
     actual: Optional[str]
     status: str  # "meets" | "marginal" | "fails"
     note: str = ""
+    # it passes, and is marginal only as the value is not given at the operating
+    # point (#590); false when the part is known to do worse there
+    elsewhere: bool = False
 
     def to_dict(self) -> dict:
         return {"field": self.field, "op": self.op, "required": self.required,
@@ -72,6 +84,14 @@ class CandidateEvaluation:
         """Set ``status`` to the worst of the checks, after one was changed."""
         worst = max((_STATUS_ORDER[c.status] for c in self.checks), default=0)
         self.status = {0: "meets", 1: "marginal", 2: "fails"}[worst]
+
+    @property
+    def tier(self) -> int:
+        """What a ranking goes by first: the status, with the parts whose figures all
+        pass, but not all at the operating point, before those that miss or lack one."""
+        if self.status == "marginal":
+            return 1 if all(c.elsewhere for c in self.marginal_reasons) else 2
+        return {"meets": 0, "fails": 3}[self.status]
 
     @property
     def violations(self) -> list[Check]:
@@ -428,20 +448,30 @@ def _target(con: Constraint) -> float | None:
     return tidy(sum(aim) / len(aim)) if aim else None
 
 
+def reading_conditions(part_class: str, x: Reading) -> Given:
+    """The conditions after a distributor value's ``@``."""
+    return read_qualifier(x.qualifier, supply=part_class == "opamp")
+
+
 def settle_fields(req: PartRequirement,
                   candidate: dict) -> tuple[dict, dict[str, list[Reading]]]:
-    """``(fields, conflicts)`` for one candidate (#581).
+    """``(fields, readings)`` for one candidate (#581).
 
-    A field its vendors disagree on takes the value that does worst against the
-    spec, and ``conflicts`` keeps every vendor's reading for the checks."""
+    Of values given at different conditions, those that say most about the
+    operating point are read (#590). A field its vendors still disagree on takes the
+    value that does worst against the spec, and ``readings`` keeps every vendor's
+    for the checks."""
     chosen: dict[str, Reading] = {}
-    conflicts: dict[str, list[Reading]] = {}
-    for field, found in field_readings(req.part_class, candidate).items():
+    readings: dict[str, list[Reading]] = {}
+    point = req.point()
+    for field, every in field_readings(req.part_class, candidate).items():
+        found = readings[field] = at_point(
+            field, every, point,
+            lambda x: (reading_conditions(req.part_class, x), frozenset()))
         con = _ranking_constraint(req, field)
         if len(found) == 1:
             chosen[field] = found[0]
             continue
-        conflicts[field] = found
         if con is None:
             chosen[field] = least_favourable(field, found)
             continue
@@ -452,7 +482,49 @@ def settle_fields(req: PartRequirement,
             field, worst, con.op, _target(con),
             lambda v, con=con, settable=field in SETTABLE_FIELDS:
                 set_point(con, v) if settable and _is_interval(v) else v)
-    return as_fields(chosen), conflicts
+    return as_fields(chosen), readings
+
+
+def point_source(quantity: str, found: dict[str, Gap], req: PartRequirement) -> dict:
+    """What a field's source says of the operating point: is the value ``shown``
+    there, and if not why. Empty when nothing was compared."""
+    if not found and (req.operating_point is None or not any(
+            quantity in rule.bears_on for rule in RULES
+            if rule.word in req.operating_point.asked)):
+        return {}
+    return {"operating_point": {"shown": not any(g.level for g in found.values()),
+                                **({"why": [g.text for g in found.values()]} if found else {})}}
+
+
+def listing_sources(req: PartRequirement, fields: dict,
+                    readings: dict[str, list[Reading]]) -> dict[str, dict]:
+    """``{field: source}`` for the distributor's values: the conditions the vendor
+    gives, whether that is the operating point, and every vendor's where they differ."""
+    point, out = req.point(), {}
+    for field, found in readings.items():
+        x = next((x for x in found if x.value is fields[field]), found[0])
+        out[field] = {
+            "source": "distributor",
+            **({"conditions": x.qualifier} if x.qualifier else {}),
+            **point_source(field, gaps(field, reading_conditions(req.part_class, x), point),
+                           req),
+            **({"vendors_differ": [y.to_dict() for y in found]} if len(found) > 1 else {})}
+    return out
+
+
+def hold_to_point(chk: Check, found: dict[str, Gap]) -> Check:
+    """Hold a check to the operating point (#590). A pass on a value that is not given
+    there is ``marginal``; a miss stands, unless the value was measured where the part
+    does worse than in the project."""
+    if chk.actual is None or not found:
+        return chk
+    if chk.status == "meets" and any(g.level for g in found.values()):
+        chk.status = "marginal"
+        chk.elsewhere = all(g.level < 3 for g in found.values())
+    elif chk.status == "fails" and any(g.level == 0 for g in found.values()):
+        chk.status = "marginal"
+    chk.note = "; ".join(t for t in (chk.note, *(g.text for g in found.values())) if t)
+    return chk
 
 
 def _differ_note(rows: list[dict]) -> str:
@@ -460,18 +532,24 @@ def _differ_note(rows: list[dict]) -> str:
             + "; judged on the least favourable")
 
 
-def _judge(con: Constraint, fields: dict, found: list[Reading]) -> Check:
+def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
+           point: dict[str, Asked]) -> Check:
     """One constraint, against every vendor's value when they differ: the worst
-    check stands, and its note names them all."""
-    chk = _check_constraint(con, fields)
+    check stands, and its note names them all. Each is held to the operating point."""
     if not found:
-        return chk
-    for x in found:
-        other = _check_constraint(con, {con.field: x.value})
-        if _STATUS_ORDER[other.status] > _STATUS_ORDER[chk.status]:
-            chk = other
-    note = _differ_note([x.to_dict() for x in found])
-    chk.note = f"{chk.note}; {note}" if chk.note else note
+        return _check_constraint(con, fields)
+    checks = []
+    for x in sorted(found, key=lambda x: x.value is not fields.get(con.field)):
+        far = gaps(con.field, reading_conditions(part_class, x), point)
+        chk = hold_to_point(_check_constraint(con, {con.field: x.value}), far)
+        if x.qualifier and all(g.level == 1 for g in far.values()):
+            # said here where no gap says it
+            chk.note = "; ".join(t for t in (chk.note, f"given at {x.qualifier}") if t)
+        checks.append(chk)
+    chk = max(checks, key=lambda c: _STATUS_ORDER[c.status])
+    if len(found) > 1:
+        note = _differ_note([x.to_dict() for x in found])
+        chk.note = f"{chk.note}; {note}" if chk.note else note
     return chk
 
 
@@ -487,20 +565,21 @@ def _note_status_conflict(checks: list[Check], candidate: dict) -> None:
 
 def evaluate_candidate(req: PartRequirement, candidate: dict,
                        fields: Optional[dict] = None,
-                       conflicts: dict[str, list[Reading]] | None = None,
+                       readings: dict[str, list[Reading]] | None = None,
                        ) -> CandidateEvaluation:
     """Evaluate one PartListing-shaped candidate dict against the spec.
 
     Fails iff any check fails; marginal when clean of failures but at least
     one check is marginal (tolerance-band near-miss or missing field).
-    ``fields`` and ``conflicts`` are :func:`settle_fields`' when not given.
+    ``fields`` and ``readings`` are :func:`settle_fields`' when not given.
     """
     if fields is None:
-        fields, conflicts = settle_fields(req, candidate)
-    conflicts = conflicts or {}
+        fields, readings = settle_fields(req, candidate)
+    readings, point = readings or {}, req.point()
     checks: list[Check] = []
     for con in req.constraints:
-        checks.append(_judge(con, fields, conflicts.get(con.field, [])))
+        checks.append(_judge(con, fields, readings.get(con.field, []),
+                             req.part_class, point))
     if req.package_ceiling:
         pkg_raw = fields.get("package_raw") or fields.get("package")
         req_disp = f"<= {normalize_package(req.package_ceiling)}"
@@ -508,11 +587,12 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
             checks.append(Check("package", "<=", req_disp, None, "marginal",
                                 "candidate package unknown"))
         else:
-            raws = [x.raw for x in conflicts.get("package", [])] or [str(pkg_raw)]
+            packages = readings.get("package", [])
+            raws = [x.raw for x in packages] or [str(pkg_raw)]
             chk = max((_package_check(raw, req.package_ceiling, req_disp) for raw in raws),
                       key=lambda c: _STATUS_ORDER[c.status])
-            if "package" in conflicts:
-                note = _differ_note([x.to_dict() for x in conflicts["package"]])
+            if len(packages) > 1:
+                note = _differ_note([x.to_dict() for x in packages])
                 chk.note = f"{chk.note}; {note}" if chk.note else note
             checks.append(chk)
     if req.availability is not None:

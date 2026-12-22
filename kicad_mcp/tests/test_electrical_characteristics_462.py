@@ -294,14 +294,15 @@ class TestTriageMerge:
         assert "warning" not in r["datasheet"]
 
     def test_typ_only_is_not_a_guaranteed_limit(self):
-        # GBW is typ-only in the table: 10 MHz >= 5 MHz, but nothing is guaranteed
+        # GBW is typ-only in the table: 10 MHz >= 5 MHz passes, as a distributor's
+        # typical does (#590), and the note says that nothing is guaranteed
         r = triage_parts(_spec(("gain_bandwidth_hz", ">=", 5, "MHz")), [_opamp()],
                          electrical_characteristics=DATA)
         checks, e = _checks(r)
-        assert checks["gain_bandwidth_hz"]["status"] == "marginal"
+        assert checks["gain_bandwidth_hz"]["status"] == "meets"
         assert "not a guaranteed min limit" in checks["gain_bandwidth_hz"]["note"]
         assert e["field_sources"]["gain_bandwidth_hz"]["guaranteed"] is False
-        assert e["evaluation"]["status"] == "marginal"
+        assert e["evaluation"]["status"] == "meets"
 
     def test_typ_only_failure_stands(self):
         r = triage_parts(_spec(("gain_bandwidth_hz", ">=", 50, "MHz")), [_opamp()],
@@ -389,14 +390,14 @@ class TestTriageMerge:
                          electrical_characteristics=[_table([_row(typ=None)])])
         assert r["ok"] and r["datasheet"]["problems"]
 
-    def test_typ_only_part_ranks_behind_a_guaranteed_one(self):
-        # the datasheet's 6 V/us replaces the distributor's 2 V/us, but it is a
-        # typical, so the part is marginal and ranks behind one that meets
+    def test_a_researched_typical_does_not_lose_to_an_unresearched_one(self):
+        # the datasheet's typical 6 V/us replaces the distributor's 2 V/us and is
+        # compared with the other part's 5.5 V/us, a typical as well (#590)
         spec = {**_spec(("slew_rate_v_per_us", ">=", 1, "V/us")),
                 "priorities": ["slew_rate_v_per_us"]}
         other = _opamp(mpn="OTHER100", **{"Slew Rate": "5.5V/µs"})
         mine = _opamp(**{"Slew Rate": "2V/µs"})
         r = triage_parts(spec, [mine, other], electrical_characteristics=DATA)
-        assert [e["candidate"]["mpn"] for e in r["ranked"]] == ["OTHER100",
-                                                                 "EXAMPLEOPA321IDBVR"]
+        assert [e["candidate"]["mpn"] for e in r["ranked"]] == ["EXAMPLEOPA321IDBVR",
+                                                                 "OTHER100"]
         assert _checks(r, "EXAMPLEOPA321IDBVR")[0]["slew_rate_v_per_us"]["actual"] == "6 V/us"

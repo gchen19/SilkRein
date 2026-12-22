@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 
 import pytest
+from silkroute.parts.footprints.triage_conditions import OperatingPoint
 
 import math
 
@@ -494,7 +495,9 @@ class TestRequirementInterchange:
 
     def test_exact_interchange_shape(self):
         for req in self._all_requirements():
-            assert set(req) == _REQ_KEYS
+            assert set(req) == _REQ_KEYS | {"operating_point"}
+            point = OperatingPoint.from_dict(req["operating_point"])      # triage's names
+            assert set(point.asked) == {"supply", "output voltage", "load"}
             assert isinstance(req["part_class"], str) and req["part_class"]
             assert isinstance(req["constraints"], list) and req["constraints"]
             for c in req["constraints"]:

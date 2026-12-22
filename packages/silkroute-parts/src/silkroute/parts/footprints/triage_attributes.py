@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_conditions import read_qualifier
 from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_packages import (
     contradicts_name,
@@ -34,7 +35,8 @@ from silkroute.parts.footprints.triage_units import (
 class AttributeSpec:
     """canonical field ← DigiKey ``ParameterText`` names (checked in order).
 
-    ``parser``: ``quantity`` (single value, drops an ``@`` qualifier) |
+    ``parser``: ``quantity`` (single value; an ``@`` qualifier is
+    :attr:`Reading.qualifier`) |
     ``quantity_max`` (single value, or the max of an ``a ~ b`` range) |
     ``quantity_paren`` (strips a trailing parenthetical first — DigiKey
     annotates e.g. ``"17µA (x2 Channels)"``) |
@@ -421,6 +423,11 @@ class Reading:
     source: str | None
     kind: str | None = None     # of an ``output_setting``: fixed | adjustable | assumed fixed
 
+    @property
+    def qualifier(self) -> str | None:
+        """What the vendor writes after ``@``: where the value was measured (#590)."""
+        return self.raw.partition("@")[2].strip() or None
+
     def to_dict(self) -> dict:
         return {"source": self.source, "value": self.raw}
 
@@ -531,6 +538,10 @@ def _package_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
 
 
 def _same_reading(field: str, a: Reading, b: Reading) -> bool:
+    """The same value, at the same conditions where both vendors give them."""
+    if a.qualifier and b.qualifier and (
+            read_qualifier(a.qualifier) != read_qualifier(b.qualifier)):
+        return False
     if field == "package":
         return packages_agree(a.raw, b.raw)
     if all(isinstance(x.value, (Quantity, tuple)) for x in (a, b)):
@@ -551,10 +562,11 @@ def _distinct(field: str, readings: list[Reading]) -> list[Reading]:
             best == 0 and contradicts_name(x.raw)
             and not any(packages_agree(x.raw, y.raw) for y in sized))]
     out: list[Reading] = []
-    for x in readings:
+    # of two equal values, the one that says where it was measured
+    for x in sorted(readings, key=lambda x: x.qualifier is None):
         if not any(_same_reading(field, x, y) for y in out):
             out.append(x)
-    return out
+    return sorted(out, key=readings.index)
 
 
 def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]:

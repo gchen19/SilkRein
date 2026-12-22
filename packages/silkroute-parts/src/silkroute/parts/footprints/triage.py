@@ -24,11 +24,27 @@ Three layers, all offline-testable:
          "availability": {"min_stock": 1, "lifecycle": "active"},
          "priorities": ["package", "dropout_voltage", "stock"],
          "build": {"boards": 500, "qty_per_board": 2, "attrition_pct": 3},
-         "currency": {"base": "USD", "rates": {"EUR": 1.08}}
+         "currency": {"base": "USD", "rates": {"EUR": 1.08}},
+         "operating_point": {
+           "input_voltage":  {"value": 5, "tolerance_pct": 10, "unit": "V"},
+           "output_voltage": {"value": 3.3, "unit": "V"},
+           "load_current":   {"min": 1, "max": 300, "unit": "mA"},
+           "ambient":        {"min": -20, "max": 60, "unit": "C"}}
        }
+
+   A key that is not in this shape is an error at every level (#590).
 
    ``build`` (optional, #579) judges price and stock at the pieces the run
    needs; ``currency`` (optional) gives rates for a list priced in several.
+
+   ``operating_point`` (optional, #590) is where the project runs the part. Its
+   keys are ``supply`` (rail to rail) or ``input_voltage`` (a regulator's),
+   ``output_voltage``, ``load_current``, ``frequency``, ``input_common_mode``
+   (from the negative rail) and ``ambient``, each one value with an optional
+   ``tolerance_pct``, or a ``min`` and ``max`` that must both be covered. Values
+   given there are read before others; one given only elsewhere is ``marginal``
+   (:mod:`.triage_conditions` has the rules). An ``output_current >= 300 mA``
+   without a stated load still means that a dropout ``@ 10mA`` is not enough.
 
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs
@@ -56,7 +72,9 @@ Three layers, all offline-testable:
    from live V4 payloads on 2026-07-11 — see ``tests/data/triage/``). Adding
    a class is a data addition to ``CLASS_ATTRIBUTE_MAPS``.
 
-Ranking orders survivors (meets before marginal) by the spec's priority list,
+Ranking orders survivors (meets before marginal; among the marginal, those whose
+values all pass but are not all given at the operating point first) by the spec's
+priority list, a value given at the operating point before one that is not,
 then always by stock desc → price asc → lifecycle → MPN for a deterministic
 total order, and emits a "why this one over the next" delta per ranked item.
 Without a ``build`` the price is that of ONE piece, and the result says so.

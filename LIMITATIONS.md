@@ -3244,11 +3244,25 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of the listing decide, then its currency: comma decimal for EUR and similar,
   dot for the rest. A listing whose only price is like that, in a locale that
   writes its currency the other way (euro prices in English), is misread.
-- **Datasheet rows are not matched to your operating point (#580, #590).** When a
-  table gives a typical value or a supply span at several conditions and they
-  disagree, the check is `marginal` and names each row; triage does not pick one. A
-  guaranteed min / max takes the worst row, even one outside your temperature range.
-  A `range` with only one of its two limits in the table fails when that limit is
+- **Values are matched to your operating point only if you state one (#580, #590).**
+  Without an `operating_point` in the spec, a table that gives a typical value or a
+  supply span at several conditions that disagree is `marginal` and names each row,
+  and a guaranteed min / max takes the worst row, even one outside your temperature
+  range. With one, the row given there is read. A value given elsewhere, or that does
+  not say where, is `marginal` at best; no value is scaled from one condition to
+  another. Distributors state few conditions, so most of their figures are then
+  `marginal`, and `selection_ok` is false for a part that has nothing better.
+  Temperature decides only when you state `ambient`, and ambient and junction
+  temperature are read alike: self-heating is not added (#594). Load, gain and other
+  conditions outside supply, input, output, load current, common mode, frequency and
+  temperature are shown, not compared. A condition in words or relative to another
+  pin (`VIN = VOUT + 0.3 V`, `VCM < (V+) - 1.4 V`) is not read and counts as not
+  stated, even in a table of your own unless its row has `measured_at`. A typical
+  passes a check, with a note that nothing is guaranteed, where the distributor's
+  figure is a typical too (bandwidth, slew, noise, offset, supply current), whether it
+  comes from the listing or the datasheet. The units after a distributor's `@` are
+  taken at their word: `@ 500mA` is the load, and a bare voltage is the supply only
+  for an op-amp. A `range` with only one of its two limits in the table fails when that limit is
   outside it. If that limit passes but another row's typical does not (1.5 MHz at
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of
   one MPN, equally reviewed, are read as one table with all their rows, and
@@ -3298,7 +3312,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   selection's `unverified` and in `warnings`, and the part is still picked; a supply
   minimum is enforced without its maximum. Distributors publish no rail-to-rail
   *input*, CMRR or unity-gain stability: an input range that decides the check is
-  named the same way, the other two are not. An unstated `signal.v_peak` is taken as
+  named the same way, the other two are not. Listings rarely say at which supply
+  bandwidth, slew or noise was measured: a pick whose figures are not given for the
+  design's supply is `marginal` and names them there (#590). An unstated `signal.v_peak` is taken as
   1 V, less where the output would come within 0.1 V of a rail, and warns; state it,
   because it decides the output swing, slew and noise. The output swing uses 1 V of
   headroom for a part not listed as rail-to-rail and 50 mV for one that is, not the
@@ -3323,7 +3339,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   out. A switcher's loss comes from one assumed efficiency per topology at every
   load, so it can read half the real one; it is warned about, never checked, and
   `ok` stays true. The requirements it emits still use field names `triage_parts`
-  does not accept, and carry heat as `pd_max` (the worst-case loss) and a package
+  does not accept (their `operating_point` it does), and carry heat as `pd_max` (the worst-case loss) and a package
   ceiling, not as a junction temperature at your ambient (#594).
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.

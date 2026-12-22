@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_conditions import Asked, OperatingPoint
 from silkroute.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
     SPAN_FIELDS,
@@ -18,6 +19,7 @@ from silkroute.parts.footprints.triage_units import (
     DEFAULT_TOLERANCE,
     Quantity,
     _resolve_unit,
+    refuse_unknown_keys,
     tidy,
 )
 
@@ -116,6 +118,8 @@ class Constraint:
         missing = [k for k in ("field", "op", "value") if k not in d]
         if missing:
             raise ValueError(f"constraint missing key(s): {', '.join(missing)}")
+        refuse_unknown_keys(d, f"constraint {d['field']!r}",
+                            ("field", "op", "value", "unit", "tolerance"))
         return cls(
             field=str(d["field"]),
             op=str(d["op"]),
@@ -181,6 +185,8 @@ class AvailabilityFloor:
             return None
         if not isinstance(d, dict):
             raise ValueError("availability must be a dict or null")
+        refuse_unknown_keys(d, "availability",
+                            ("min_stock", "lifecycle", "max_unit_price", "max_moq"))
         mp = d.get("max_unit_price")
         mq = d.get("max_moq")
         return cls(
@@ -189,13 +195,6 @@ class AvailabilityFloor:
             max_unit_price=(float(mp) if mp is not None else None),
             max_moq=(int(mq) if mq is not None else None),
         )
-
-
-def _refuse_unknown_keys(d: dict, what: str, known: tuple[str, ...]) -> None:
-    unknown = sorted(str(k) for k in d if k not in known)
-    if unknown:
-        msg = f"{what} has unknown key(s) {', '.join(unknown)} (known: {', '.join(known)})"
-        raise ValueError(msg)
 
 
 def _positive(value: Any, what: str, *, zero_ok: bool = False) -> float:
@@ -233,7 +232,7 @@ class Build:
         if not isinstance(d, dict) or "boards" not in d:
             msg = "build must be {boards, qty_per_board, attrition_pct}"
             raise ValueError(msg)
-        _refuse_unknown_keys(d, "build", ("boards", "qty_per_board", "attrition_pct"))
+        refuse_unknown_keys(d, "build", ("boards", "qty_per_board", "attrition_pct"))
         boards = _positive(d["boards"], "build.boards")
         if boards != int(boards):
             msg = f"build.boards must be a whole number, got {d['boards']!r}"
@@ -266,7 +265,7 @@ class Currency:
                 or not isinstance(d.get("rates") or {}, dict)):
             msg = 'currency must be {"base": "USD", "rates": {"EUR": ...}}'
             raise ValueError(msg)
-        _refuse_unknown_keys(d, "currency", ("base", "rates"))
+        refuse_unknown_keys(d, "currency", ("base", "rates"))
         base = str(d["base"]).strip().upper()
         rates = {str(k).strip().upper(): _positive(v, f"currency.rates.{k}")
                  for k, v in (d.get("rates") or {}).items()}
@@ -294,6 +293,20 @@ class PartRequirement:
     priorities: list[str] = dc_field(default_factory=list)
     build: Build | None = None
     currency: Currency | None = None
+    operating_point: OperatingPoint | None = None
+
+    def point(self) -> dict[str, Asked]:
+        """Where the project runs the part, by :data:`~.triage_conditions.RULES` word.
+
+        A spec that states no load but wants ``output_current >= 300 mA`` runs a
+        regulator at 300 mA: its dropout at 10 mA is not the one asked about (#590)."""
+        point = dict(self.operating_point.asked) if self.operating_point else {}
+        loads = [q.value for c in self.constraints
+                 if c.field == "output_current" and c.op in (">=", "==")
+                 and (q := _to_canonical(c.value, c.unit)) is not None and q.unit == "A"]
+        if loads and "load" not in point:
+            point["load"] = Asked((max(loads),) * 2, implied=True)
+        return point
 
     def to_dict(self) -> dict:
         return {
@@ -305,6 +318,8 @@ class PartRequirement:
             "priorities": list(self.priorities),
             **({"build": self.build.to_dict()} if self.build else {}),
             **({"currency": self.currency.to_dict()} if self.currency else {}),
+            **({"operating_point": self.operating_point.to_dict()}
+               if self.operating_point else {}),
         }
 
     @classmethod
@@ -313,6 +328,9 @@ class PartRequirement:
             raise ValueError(f"spec must be a dict, got {type(d).__name__}")
         if not d.get("part_class"):
             raise ValueError("spec missing 'part_class'")
+        refuse_unknown_keys(d, "spec", (
+            "part_class", "constraints", "package_ceiling", "availability", "priorities",
+            "build", "currency", "operating_point"))
         return cls(
             part_class=str(d["part_class"]).lower().strip(),
             constraints=[Constraint.from_dict(c)
@@ -322,6 +340,7 @@ class PartRequirement:
             priorities=[str(p) for p in (d.get("priorities") or [])],
             build=Build.from_dict(d.get("build")),
             currency=Currency.from_dict(d.get("currency")),
+            operating_point=OperatingPoint.from_dict(d.get("operating_point")),
         )
 
 

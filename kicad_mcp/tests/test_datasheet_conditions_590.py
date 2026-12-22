@@ -17,15 +17,15 @@ INF = math.inf
 @pytest.mark.parametrize(("text", "spans"), [
     ("VS = 5V, G = +1", {"vs": (5, 5)}),
     ("VS = 1.8V to 5.5V", {"vs": (1.8, 5.5)}),
-    ("VS = 1.8V – 5.5V, VCM = (V–)", {"vs": (1.8, 5.5)}),
-    ("VS = 5 V – 36 V (±2.5 V – ±18 V), TA = 25°C", {"vs": (5, 36), "temperature": (25, 25)}),
+    ("VS = 1.8V - 5.5V, VCM = (V-)", {"vs": (1.8, 5.5)}),
+    ("VS = 5 V - 36 V (±2.5 V - ±18 V), TA = 25°C", {"vs": (5, 36), "temperature": (25, 25)}),
     ("VS = ±15 V", {"vs": (30, 30)}), ("VS = ±2.25 V to ±18 V", {"vs": (4.5, 36)}),
-    ("VS = 5V, TA = –40°C to +85°C(1)", {"vs": (5, 5), "temperature": (-40, 85)}),
+    ("VS = 5V, TA = -40°C to +85°C(1)", {"vs": (5, 5), "temperature": (-40, 85)}),
     ("VDD = 5 V, RL = 10 kOhm, TA = 25 C", {"vs": (5, 5), "temperature": (25, 25)}),
-    ("For VS (Total Supply Voltage) = (V+) – (V–) = 1.8V to 5.5V at TA = 25°C",
+    ("For VS (Total Supply Voltage) = (V+) - (V-) = 1.8V to 5.5V at TA = 25°C",
      {"vs": (1.8, 5.5), "temperature": (25, 25)}),
     ("TJ = -40 to 125 °C", {"temperature": (-40, 125)}),
-    ("VEN = VIN = 6 V,\nIOUT = 0 mA\nTJ = –40℃ to +125℃",
+    ("VEN = VIN = 6 V,\nIOUT = 0 mA\nTJ = -40℃ to +125℃",
      {"vin": (6, 6), "iout": (0, 0), "temperature": (-40, 125)}),
     ("IOUT = 1 mA to 300 mA, VOUT ≥ 1.85 V", {"iout": (.001, .3), "vout": (1.85, INF)}),
     ("IOUT = 300 mA, 1.5 V ≤ VOUT < 2.5 V", {"iout": (.3, .3), "vout": (1.5, 2.5)}),
@@ -35,24 +35,26 @@ INF = math.inf
     ("VDD = 3.3 V ± 10%", {"vs": (2.97, 3.63)}),
 ])
 def test_plain_conditions_are_read(text, spans):
-    assert TC.read_conditions(text).spans == spans
+    for dash in ("-", "\u2013", "\u2212"):                # as typed, and as TI prints it
+        assert TC.read_conditions(text.replace("-", dash)).spans == spans
 
 
 @pytest.mark.parametrize("text", [
     "VIN = VOUT(NOM) + 0.3 V or 1.6V, whichever is greater",
     "VIN = (VOUT(NOM) + 0.3 V) to 6.0 V",
-    "(V–) – 0.1V < VCM < (V+) – 1.4V", "VCM = 0 V to VS", "VCM = VS / 2",
+    "(V-) - 0.1V < VCM < (V+) - 1.4V", "VCM = 0 V to VS", "VCM = VS / 2",
     "VOUT = 1.55V or VOUT = 1.8V device not switching",   # two values
     "VS = 5 V, 3.3 V", "VS = 5 V, VS = 1.8 V",
     "VS = 5", "VS = 5 mA", "VOUT = 5 V - 0.1 V", "VOUT = 95% x VOUT(NOM)",
     "BW = 10 Hz to 100 kHz", "I = 200mA", "over temperature", "see Figure 6", "",
 ])
 def test_anything_else_stays_unread(text):
-    assert TC.read_conditions(text).spans == {}
+    for dash in ("-", "\u2013"):
+        assert TC.read_conditions(text.replace("-", dash)).spans == {}
 
 
 def test_an_unread_clause_is_kept_and_does_not_hide_the_others():
-    got = TC.read_conditions("VS = 5.5V, (V–) – 0.1V < VCM < (V+) – 1.4V, TA = –40°C to 125°C")
+    got = TC.read_conditions("VS = 5.5V, (V-) - 0.1V < VCM < (V+) - 1.4V, TA = -40°C to 125°C")
     assert got.spans == {"vs": (5.5, 5.5), "temperature": (-40, 125)}
     assert got.unread == ("(V-) - 0.1V < VCM < (V+) - 1.4V",)
 

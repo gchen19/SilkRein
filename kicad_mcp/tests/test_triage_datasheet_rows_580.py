@@ -58,7 +58,8 @@ def test_typical_rows_that_disagree_are_marginal_and_all_named():
 def test_typical_rows_that_agree_keep_their_verdict():
     assert _judge(GBW, ">=", 20, "MHz")[0]["status"] == "fails"
     low = _judge(GBW, ">=", 1, "MHz")[0]
-    assert low["status"] == "marginal" and "rows disagree" not in low["note"]   # typ only
+    assert low["status"] == "meets" and "rows disagree" not in low["note"]
+    assert "not a guaranteed min limit" in low["note"]
 
 
 def test_bounds_are_compared_in_one_unit():
@@ -119,7 +120,7 @@ ONE = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", min=1, typ=12, max=20)]
 @pytest.mark.parametrize(("rows", "cons", "want"), [
     (SPAN, [("==", 0.9, "V"), ("==", 5, "V")], ["fails", "meets"]),
     (SPAN, [("==", 1.8, "V"), ("==", 5, "V")], ["marginal", "meets"]),
-    (GBW, [(">=", 20, "MHz"), ("<=", 50, "MHz")], ["fails", "marginal"]),
+    (GBW, [(">=", 20, "MHz"), ("<=", 50, "MHz")], ["fails", "meets"]),
     # each reads the bound it needs: the min against 15, the max against 50
     (ONE, [(">=", 15, "MHz"), ("<=", 50, "MHz")], ["fails", "meets"]),
 ])
@@ -166,7 +167,7 @@ def test_a_failing_limit_is_not_softened_by_a_good_typical():
     ({"min": 1, "typ": 4}, "fails", "min 1 MHz"),      # guaranteed only down to 1
     ({"typ": 4, "max": 9}, "fails", "max 9 MHz"),
     ({"min": 7}, "fails", "min 7 MHz"),                # never as low as 6
-    ({"min": 3.5, "typ": 4}, "marginal", "typ 4 MHz"),  # passes, but no max
+    ({"min": 3.5, "typ": 4}, "meets", "typ 4 MHz"),    # no max: as a typical (#590)
     ({"min": 3.5, "typ": 7}, "fails", "typ 7 MHz"),
 ])
 def test_a_range_fails_on_the_one_limit_there_is(bounds, status, read):
@@ -329,12 +330,12 @@ def test_the_same_table_twice_is_one_and_a_reviewed_one_still_goes_first():
     tables = [_table("A-1", 1, reviewed=False), _table("A-1", 10)]
     for p in (tables, tables[::-1]):
         res = _with_tables(p)
-        [e] = res["marginal"]
+        [e] = res["meets"]
         assert "warnings" not in res and e["field_sources"]["gain_bandwidth_hz"]["reviewed"]
 
 
 def test_a_tables_own_mpn_goes_before_anothers_alias():
     tables = [_table("B-2", 1, aliases=["A-1"]), _table("A-1", 10)]
     for p in (tables, tables[::-1]):
-        [e] = _with_tables(p)["marginal"]
+        [e] = _with_tables(p)["meets"]
         assert e["field_sources"]["gain_bandwidth_hz"]["mpn"] == "A-1"

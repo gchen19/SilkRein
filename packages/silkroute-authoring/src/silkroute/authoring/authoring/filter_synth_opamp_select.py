@@ -188,11 +188,23 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
         "priorities": [f for f in ("input_noise_density_nv_sqrthz",
                                    "quiescent_current")
                        if any(c["field"] == f for c in x.cons)] + ["price"],
+        **_operating_point(x, span),
     }
     return {"requirement": requirement, "advisory": x.adv,
             "derivation": x.cons + x.adv, "ideal": x.ideal, "stages": x.per_stage,
             "assumes": {"signal": sig, "supply": supply, "design": design},
             "notes": x.notes + x.unmet, "unmet": x.unmet}
+
+
+def _operating_point(x, span: float | None) -> dict:
+    """The supply and input range the figures must hold at (#590), from V-."""
+    if not span:
+        return {}
+    vee = float(x.supply.get("vee", 0.0))
+    lo, hi = (round(v - vee, 3) for v in x.ideal["input_cm_range_v"])
+    return {"operating_point": {
+        "supply": {"value": round(span, 3), "unit": "V"},
+        "input_common_mode": {"min": lo, "max": hi, "unit": "V"}}}
 
 
 def _dynamics(x, min_gbw_hz) -> None:
@@ -553,6 +565,15 @@ def _check_failures(check: dict) -> list[str]:
     return out
 
 
+def _elsewhere(ranked: dict, supply: dict) -> list[str]:
+    """The figures that pass, and are not given for the project's supply (#590)."""
+    fields = [c["field"] for c in ranked["evaluation"]["marginal_reasons"]
+              if not ranked["field_sources"].get(c["field"], {})
+              .get("operating_point", {}).get("shown", True)]
+    return [f"{', '.join(fields)}: not given for the {supply['vcc'] - supply['vee']:g} V "
+            "supply"] if fields else []
+
+
 def _unpublished(evaluation: dict, model: dict, supply: dict) -> list[str]:
     """The requirements the listing gives no figure for, so nothing judged them."""
     out = [f"{c['field']}: must be {c['required']} and the listing gives no figure"
@@ -611,6 +632,7 @@ def _judge(row: dict, ranked: dict, request: dict) -> dict:
     if (request.get("design") or {}).get("snr_db") is not None \
             and check["noise"].get("note") == _NO_CURRENT_NOISE:
         unverified.append(f"SNR: {_NO_CURRENT_NOISE}")
+    unverified += _elsewhere(ranked, request["supply"])
     why = None if check["ok"] else "; ".join(_check_failures(check))
     return {"why": why, "check": check, "unverified": unverified}
 

@@ -18,17 +18,15 @@ last tie-break. Normalisation is stated in the result (``ranking.attributes``):
 direction, basis, the scale actually used, and the missing-value policy. A
 missing value is never imputed: it scores 0.0 (no better than the worst
 candidate that has a value) in weighted mode, ranks below every present value
-in Pareto mode, and is listed in the row's ``missing``.
+in Pareto mode, and is listed in the row's ``missing``. So does a value not given at
+the spec's operating point, where another candidate's is (#590).
 """
 from __future__ import annotations
 
 import math
 from typing import Any
 
-from silkroute.parts.footprints.triage_checks import (
-    _STATUS_ORDER,
-    _check_constraint,
-)
+from silkroute.parts.footprints.triage_checks import _check_constraint
 from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_model import (
     Constraint,
@@ -40,6 +38,8 @@ from silkroute.parts.footprints.triage_packages import package_area
 from silkroute.parts.footprints.triage_ranking import (
     _fmt_axis,
     comparable_value,
+    given_elsewhere,
+    tier_why,
 )
 from silkroute.parts.footprints.triage_units import Quantity, difference, tidy
 
@@ -54,9 +54,11 @@ _MISSING_POLICY = {
               "attribute; never imputed; listed in the row's 'missing'",
 }
 _TIE_BREAK = {
-    "weighted": "status (meets before marginal), then score (higher first), "
+    "weighted": "status (meets, passes but not shown at the operating point, other "
+                "marginal), then score (higher first), "
                 "then MPN",
-    "pareto": "status (meets before marginal), then Pareto layer (1 = "
+    "pareto": "status (meets, passes but not shown at the operating point, other "
+              "marginal), then Pareto layer (1 = "
               "non-dominated), then MPN",
 }
 
@@ -232,11 +234,24 @@ def _axis(pri: str, req: PartRequirement, entry: dict) -> dict:
 # Scoring
 # -----------------------------------------------------------------------------
 
+def _drop_elsewhere(column: list[dict], elsewhere: list[bool]) -> None:
+    """Count a value not given at the operating point as missing beside one that is
+    (#590). Where no part has one, all are compared as they are."""
+    if not any(x["basis"] is not None and not e
+               for x, e in zip(column, elsewhere, strict=True)):
+        return
+    for x, e in zip(column, elsewhere, strict=True):
+        if e and x["basis"] is not None:
+            x.update(basis=None, note="not given at the operating point")
+
+
 def _attribute_table(entries: list[dict], attrs: list[str],
                      req: PartRequirement) -> tuple[list[str], list[dict],
                                                     list[list[dict]]]:
     """Per-entry axes, the scorable attributes and their stated scales."""
     axes = [[_axis(a, req, e) for a in attrs] for e in entries]
+    for j, a in enumerate(attrs):
+        _drop_elsewhere([row[j] for row in axes], [given_elsewhere(a, e) for e in entries])
     keep, excluded = [], []
     for j, a in enumerate(attrs):
         col = [row[j] for row in axes]
@@ -307,9 +322,8 @@ def _row_attributes(attrs: list[str], row: list[dict], entry: dict) -> dict:
 # -----------------------------------------------------------------------------
 
 def _status_why(a: dict, b: dict) -> str | None:
-    if a["entry"]["evaluation"].status != b["entry"]["evaluation"].status:
-        return (f"meets all constraints while {_mpn(b['entry']) or '?'} is "
-                f"{b['entry']['evaluation'].status}")
+    if a["entry"]["evaluation"].tier != b["entry"]["evaluation"].tier:
+        return tier_why(a["entry"], b["entry"])
     return None
 
 
@@ -401,7 +415,7 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
         row["dominated_by"] = sorted(
             _mpn(o["entry"]) or "?" for o in rows
             if o is not row and _dominates(o["axes"], row["axes"]))
-    status = lambda r: _STATUS_ORDER[r["entry"]["evaluation"].status]  # noqa: E731
+    status = lambda r: r["entry"]["evaluation"].tier  # noqa: E731
     if mode == "weighted":
         rows.sort(key=lambda r: (status(r), -r["score"], _mpn(r["entry"])))
     else:

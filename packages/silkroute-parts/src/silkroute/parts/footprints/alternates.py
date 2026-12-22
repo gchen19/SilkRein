@@ -66,7 +66,9 @@ from silkroute.parts.footprints.triage_attributes import (
 from silkroute.parts.footprints.triage_checks import (
     _interval_display,
     evaluate_candidate,
+    reading_conditions,
 )
+from silkroute.parts.footprints.triage_conditions import as_point, gaps
 from silkroute.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
@@ -395,15 +397,27 @@ def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None
                     if ok is False else "whether both are adjustable is not published"}
 
 
-def _worst_pair(field: str, wants: list[Reading],
+def _worst_pair(part_class: str, field: str, wants: list[Reading],
                 gots: list[Reading]) -> tuple[bool | None, Reading, Reading]:
     """The least favourable comparison over every vendor's value on both sides,
     ``False`` before ``None`` before ``True`` (#581)."""
     op = _direction(field)
-    pairs = [(_compare_output(w.value, g.value) if field in SETTABLE_FIELDS
-              else _compare_value(op, w.value, g.value), w, g)
+    pairs = [(_at_one_point(part_class, field, w, g,
+                            _compare_output(w.value, g.value) if field in SETTABLE_FIELDS
+                            else _compare_value(op, w.value, g.value)), w, g)
              for w in wants for g in gots]
     return min(pairs, key=lambda p: (False, None, True).index(p[0]))
+
+
+def _at_one_point(part_class: str, field: str, want: Reading, got: Reading,
+                  ok: bool | None) -> bool | None:
+    """``ok``, or ``None`` when the two values were measured at conditions that do not
+    let it be told: 0.05 V at 10 mA against 0.2 V at 300 mA (#590)."""
+    levels = [g.level for g in gaps(
+        field, reading_conditions(part_class, got),
+        as_point(reading_conditions(part_class, want))).values()]
+    undecided = any(n >= 2 for n in levels) or (ok is False and 0 in levels)
+    return None if undecided else ok
 
 
 def _vendors(which: str, found: list[Reading]) -> list[str]:
@@ -429,8 +443,11 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
                            "actual": None, "status": "unknown",
                            "note": "candidate does not publish this field"})
             continue
-        ok, want, got = _worst_pair(k, of[k], cf[k])
+        ok, want, got = _worst_pair(part_class, k, of[k], cf[k])
         notes = _vendors("original", of[k]) + _vendors("candidate", cf[k])
+        if want.qualifier or got.qualifier:
+            notes.append(f"original given at {want.qualifier or 'no stated condition'}, "
+                         f"candidate at {got.qualifier or 'no stated condition'}")
         checks.append({"field": k, "op": op, "required": _disp(want.value),
                        "actual": _disp(got.value),
                        "status": ("unknown" if ok is None
@@ -451,7 +468,8 @@ def _requirement_parameters(req: PartRequirement, original: dict,
     another feedback network fails too; on another one the layout changes anyway,
     so that is only a note, and with an unknown footprint it is undecided."""
     bare = PartRequirement(part_class=req.part_class,
-                           constraints=list(req.constraints))
+                           constraints=list(req.constraints),
+                           operating_point=req.operating_point)
     ev = evaluate_candidate(bare, candidate)
     status = ev.status if ev.checks else "unknown"
     out = {"status": status, "basis": "requirement",

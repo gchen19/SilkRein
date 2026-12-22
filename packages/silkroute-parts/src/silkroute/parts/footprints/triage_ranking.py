@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_checks import (
-    _STATUS_ORDER,
     _check_constraint,
     _interval_display,
     _is_interval,
@@ -125,12 +124,20 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
     return 0.0
 
 
+def given_elsewhere(pri: str, entry: dict) -> bool:
+    """Is the field's value not given at the project's operating point? Then it
+    ranks after those that are: 50 mV at 10 mA is no better than 200 mV at the
+    300 mA the project draws (#590)."""
+    source = entry.get("field_sources", {}).get(pri, {})
+    return not source.get("operating_point", {}).get("shown", True)
+
+
 def _rank_key(entry: dict, priorities: list[str],
               req: PartRequirement) -> tuple:
-    parts: list = [_STATUS_ORDER[entry["evaluation"].status]]
+    parts: list = [entry["evaluation"].tier]
     for p in priorities:
-        parts.append(tidy(_priority_component(p, req, entry["candidate"],
-                                              entry["fields"])))
+        value = tidy(_priority_component(p, req, entry["candidate"], entry["fields"]))
+        parts.append((value == _WORST or given_elsewhere(p, entry), value))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
 
@@ -169,14 +176,22 @@ _AXIS_VERB = {"package": "smaller package", "stock": "more stock",
               "price": "cheaper", "lifecycle": "better lifecycle"}
 
 
+def tier_why(entry: dict, nxt: dict) -> str:
+    """Why ``entry`` ranks before ``nxt``, whose status or evidence is worse."""
+    mpn = nxt["candidate"].get("mpn") or "?"
+    if entry["evaluation"].status == "meets":
+        return f"meets all constraints while {mpn} is {nxt['evaluation'].status}"
+    return (f"every value passes, if not all given at the operating point, while {mpn} "
+            f"is near a limit or lacks a value")
+
+
 def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
                    req: PartRequirement) -> str:
     ka = _rank_key(entry, priorities, req)
     kb = _rank_key(nxt, priorities, req)
     nxt_mpn = nxt["candidate"].get("mpn") or "?"
     if ka[0] < kb[0]:
-        return (f"meets all constraints while {nxt_mpn} is "
-                f"{nxt['evaluation'].status}")
+        return tier_why(entry, nxt)
     axes = ["status"] + priorities + ["mpn"]
     for i in range(1, len(ka)):
         if ka[i] != kb[i]:
@@ -186,6 +201,10 @@ def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
             if _unknown_axis(axis, req, nxt):
                 name = "package size" if axis == "package" else axis
                 return (f"{name} is unknown for {nxt_mpn}, which ranks after "
+                        f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
+            if ka[i][0] != kb[i][0]:
+                return (f"{axis} is not given at the operating point for {nxt_mpn}, "
+                        f"which ranks after "
                         f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             verb = _AXIS_VERB.get(axis, f"better {axis}")
             return (f"{verb} than {nxt_mpn} "
