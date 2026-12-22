@@ -11,8 +11,10 @@ from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_packages import (
+    contradicts_name,
     normalize_package,
     package_size,
+    package_text,
     packages_agree,
 )
 from silkroute.parts.footprints.triage_units import (
@@ -500,6 +502,17 @@ def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     return out
 
 
+def _package_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's package, with a body size that only its second package
+    parameter gives (#583)."""
+    out = []
+    for first in _attribute_readings(spec, candidate):
+        texts = [raw for attr in spec.attributes for vendor, raw in _raw_rows(candidate, attr)
+                 if vendor == first.source and raw != first.raw]
+        out.append(Reading(first.value, package_text([first.raw, *texts]), first.source))
+    return out
+
+
 def _same_reading(field: str, a: Reading, b: Reading) -> bool:
     if field == "package":
         return packages_agree(a.raw, b.raw)
@@ -514,12 +527,15 @@ def _same_reading(field: str, a: Reading, b: Reading) -> bool:
 def _distinct(field: str, readings: list[Reading]) -> list[Reading]:
     """One reading per different value. A package name whose size is unknown (or
     assumed) is another vendor's spelling, not a disagreement, when a vendor
-    gives a size."""
+    gives a size; but one that contradicts every size given is kept."""
     if field == "package":
         tier = {"string": 0, "table": 0, "typical": 1, "unknown": 2}
         ranked = [(tier[package_size(x.raw).source], x) for x in readings]
         best = min((t for t, _ in ranked), default=0)
-        readings = [x for t, x in ranked if t == best]
+        sized = [x for t, x in ranked if t == best]
+        readings = [x for t, x in ranked if t == best or (
+            best == 0 and contradicts_name(x.raw)
+            and not any(packages_agree(x.raw, y.raw) for y in sized))]
     out: list[Reading] = []
     for x in readings:
         if not any(_same_reading(field, x, y) for y in out):
@@ -534,7 +550,7 @@ def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]
     out: dict[str, list[Reading]] = {}
     specs = CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
     for spec in specs:
-        read = {"span_pair": _span_readings,
+        read = {"span_pair": _span_readings, "package": _package_readings,
                 "output_setting": _output_readings}.get(spec.parser, _attribute_readings)
         found = _distinct(spec.field, read(spec, candidate))
         if found:
@@ -554,7 +570,8 @@ def least_favourable(field: str, readings: list[Reading], op: str | None = None,
     if len(readings) == 1:
         return readings[0]
     if field == "package":
-        return max(readings, key=lambda x: package_size(x.raw).area or 0.0)
+        return max(readings, key=lambda x: package_size(x.raw).area or (
+            math.inf if contradicts_name(x.raw) else 0.0))
     if all(isinstance(x.value, tuple) for x in readings):
         return min(readings, key=lambda x: x.value[1].value - x.value[0].value)
     want = op or {"higher": ">=", "lower": "<="}.get(better_direction(field) or "")

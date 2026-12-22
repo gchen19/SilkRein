@@ -25,6 +25,7 @@ from silkroute.parts.footprints.triage_model import (
     _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
+    contradicts_name,
     normalize_package,
     package_fits,
     package_size,
@@ -395,6 +396,10 @@ def _package_check(raw: str, ceiling: str, required: str) -> Check:
     """Is the package no larger than the ceiling? Says which size it had to
     assume, and which it does not know (#583)."""
     name, cap = normalize_package(raw) or raw, normalize_package(ceiling) or ceiling
+    if contradicts_name(raw) or (name == cap and package_fits(raw, ceiling) is False):
+        name = raw                  # the name alone would hide what differs
+    if contradicts_name(ceiling):
+        cap = ceiling
     sizes = [(name, package_size(raw)), (cap, package_size(ceiling))]
     unknown = list(dict.fromkeys(n for n, size in sizes if size.area is None))
     if unknown:
@@ -494,7 +499,9 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
             checks.append(Check("package", "<=", req_disp, None, "marginal",
                                 "candidate package unknown"))
         else:
-            chk = _package_check(str(pkg_raw), req.package_ceiling, req_disp)
+            raws = [x.raw for x in conflicts.get("package", [])] or [str(pkg_raw)]
+            chk = max((_package_check(raw, req.package_ceiling, req_disp) for raw in raws),
+                      key=lambda c: _STATUS_ORDER[c.status])
             if "package" in conflicts:
                 note = _differ_note([x.to_dict() for x in conflicts["package"]])
                 chk.note = f"{chk.note}; {note}" if chk.note else note

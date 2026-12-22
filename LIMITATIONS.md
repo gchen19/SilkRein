@@ -3159,11 +3159,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
-  size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`, a wide SOIC) is unknown unless the
-  string gives one: it ranks after the known ones and the reason says "unknown".
+  size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
+  one: it ranks after the known ones and the reason says "unknown". SOIC, MSOP,
+  TSSOP and SOT-23 names cover several bodies: a stated size (`16-SOIC (10.3x7.5)`)
+  is used, with the leads added; a stated width alone (`7.50mm Width`, in either
+  DigiKey package parameter) that is not the usual one makes the size unknown.
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
-  the check says so. A name used for two bodies is read as the usual one: an
-  8-pin VSSOP given without its size counts as the 3 mm wide one, not the 2.3 mm.
+  the check says so. With no size and no width such a name is read as the usual
+  body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
 - **Listings are merged by part number alone (#581).** `find_parts_all` joins
   `parameters` over vendors and judges the least favourable where they differ
   (`parameter_conflicts`), but it does not check that the maker is the same: two
