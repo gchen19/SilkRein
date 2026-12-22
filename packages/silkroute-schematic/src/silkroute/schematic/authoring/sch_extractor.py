@@ -8,12 +8,14 @@ to the original.
 Approach:
 - **Parts.** Walk top-level ``(symbol …)`` instances, skipping the
   ``lib_symbols`` definition block. Pull ``Reference`` / ``Value`` /
-  ``Footprint`` properties, ``lib_id``, ``at (x y rot)``, and the pin UUIDs.
+  ``Footprint`` properties, ``lib_id``, ``at (x y rot)``, ``mirror``, and the
+  pin UUIDs.
 - **Nets.** Parse ``(wire …)``, ``(label …)``, ``(hierarchical_label …)``,
   and power-symbol instances. Build a connectivity graph keyed by quantized
   (x, y) position: pins, wire endpoints, and labels all become nodes; wire
-  segments merge the two endpoints into the same component; labels
-  additionally merge same-name components across the sheet. The resulting
+  segments merge the two endpoints into the same component; a label joins the
+  wire it sits on, at an end or along it, and same-name labels merge their
+  components across the sheet. The resulting
   components are named by label text, power net, or auto-generated
   ``Net-(RefX-PadY)`` when unnamed.
 
@@ -26,6 +28,8 @@ Limitations the extractor deliberately leaves on the table:
   dropped from the net list, which matches how ERC interprets them.
 - **Bus wires and bus entries** are not parsed; the solar_charger sheets we
   care about use plain wires + labels only.
+- **A junction in the middle of a wire** does not join it. KiCad splits a wire
+  at a junction when it saves, so this needs a file something else wrote.
 """
 from __future__ import annotations
 
@@ -125,6 +129,30 @@ def _rotate_2d(x: float, y: float, rotation_deg: float) -> tuple[float, float]:
     rad = math.radians(-rotation_deg)
     c, s = math.cos(rad), math.sin(rad)
     return (x * c - y * s, x * s + y * c)
+
+
+def _instance_mirror(sym_node: list) -> str | None:
+    """``"x"`` / ``"y"`` from a placed symbol's ``(mirror …)``, else ``None``."""
+    node = sexpr.first(sym_node, "mirror")
+    axis = str(node[1]) if node is not None and len(node) > 1 else ""
+    return axis if axis in ("x", "y") else None
+
+
+def _pin_offset(
+    pin: dict, rotation_deg: float, mirror: str | None,
+) -> tuple[float, float]:
+    """Sheet offset of a library pin from its symbol's ``(at …)``.
+
+    The library's Y is flipped, then KiCad rotates the symbol, then mirrors it in
+    SCREEN space — the order ``sch.geometry.pin_world_position`` uses. Mirroring
+    first gives the same answer at 0 / 180 degrees and the wrong one at 90 / 270
+    (#571, measured on kicad-cli 10)."""
+    rx, ry = _rotate_2d(pin["x_local"], -pin["y_local"], rotation_deg)
+    if mirror == "x":
+        return rx, -ry
+    if mirror == "y":
+        return -rx, ry
+    return rx, ry
 
 
 # --- lib_symbols → pin position table ---
@@ -234,6 +262,9 @@ def extract_parts(sch_tree: list) -> list[dict]:
             "at_mm": (x, y),
             "rotation_deg": rot,
         }
+        mirror = _instance_mirror(sym)
+        if mirror:
+            record["mirror"] = mirror
         if purpose:
             record["purpose"] = purpose
         if role:
@@ -328,6 +359,17 @@ def _shape_to_direction(shape: str) -> str:
     return _SHAPE_TO_DIRECTION.get(shape, "bidir")
 
 
+def _join_wires_under(xy: tuple[float, float], segments, union) -> None:
+    """Union the point ``xy`` with every wire it lies on, ends included."""
+    x, y = xy
+    for a, b in segments:
+        if (min(a[0], b[0]) - _QUANT <= x <= max(a[0], b[0]) + _QUANT
+                and min(a[1], b[1]) - _QUANT <= y <= max(a[1], b[1]) + _QUANT
+                and abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]))
+                <= _QUANT * max(abs(b[0] - a[0]), abs(b[1] - a[1]), _QUANT)):
+            union(_q(xy), _q(a))
+
+
 def _netclass_flags(sch_tree: list, segments, union) -> list[tuple[tuple[int, int], str]]:
     """``[(quantized position, class)]`` for every ``(netclass_flag …)`` (SR-1799).
 
@@ -346,12 +388,7 @@ def _netclass_flags(sch_tree: list, segments, union) -> list[tuple[tuple[int, in
         x, y, _r = _at_coords(flag)
         pos = _q((x, y))
         union(pos, pos)
-        for a, b in segments:
-            if (min(a[0], b[0]) - _QUANT <= x <= max(a[0], b[0]) + _QUANT
-                    and min(a[1], b[1]) - _QUANT <= y <= max(a[1], b[1]) + _QUANT
-                    and abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]))
-                    <= _QUANT * max(abs(b[0] - a[0]), abs(b[1] - a[1]), _QUANT)):
-                union(pos, _q(a))
+        _join_wires_under((x, y), segments, union)
         out.append((pos, cls))
     return out
 
@@ -391,7 +428,10 @@ def extract_nets(
     from three sources:
     1. ``(wire (pts (xy ...) (xy ...)))`` segments merge the two endpoints.
     2. Part pins at position P join that pin's ``(ref, pad)`` to position P.
-    3. Labels at position P tag the component of P with their text.
+    3. Labels at position P join any wire passing through P and tag the
+       component of P with their text. A pin does NOT join a wire it merely
+       touches between the ends, a power symbol's included: that is KiCad's
+       rule (#571, measured on kicad-cli 10).
 
     After union-find, each connected component maps to a net. Name priority:
     power-symbol value > regular label > hierarchical label > auto-generated
@@ -426,8 +466,7 @@ def extract_nets(
         px, py = p["at_mm"]
         rot = p["rotation_deg"]
         for pin in pins:
-            # sch renderer Y-flips library coord, then rotates.
-            rx, ry = _rotate_2d(pin["x_local"], -pin["y_local"], rot)
+            rx, ry = _pin_offset(pin, rot, p.get("mirror"))
             wx, wy = px + rx, py + ry
             pin_world[(p["ref"], pin["number"])] = (wx, wy)
             union((p["ref"], pin["number"]), _q((wx, wy)))
@@ -456,6 +495,7 @@ def extract_nets(
             name = str(literals[0])
             x, y, _r = _at_coords(lbl)
             label_at[_q((x, y))] = name
+            _join_wires_under((x, y), segments, union)
             style = _TAG_TO_STYLE[tag]
             existing = label_style.get(name)
             if existing is None or _STYLE_RANK[style] > _STYLE_RANK[existing]:

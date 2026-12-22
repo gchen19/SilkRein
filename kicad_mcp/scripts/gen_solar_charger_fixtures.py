@@ -14,11 +14,16 @@ guesses.
     solar_charger_pd     68 parts   from charger_and_usb_pd.kicad_sch
     solar_charger_full  115 parts   the two merged
 
-The merge is sound because the sheets are ref-disjoint and the 18 net names they
+The merge is sound because the sheets are ref-disjoint and the 20 net names they
 share are all genuine cross-sheet globals (``GND``, ``+3V0``, ``+5V``, ``+VSYS``,
 ``VBUS``, and the BQ25622 / TPS25810 / TPS61235P control signals) — so a
 merge-by-name reproduces the real board's connectivity rather than inventing it.
-The script asserts both properties instead of assuming them.
+
+That is checked, not assumed (#571): every run, ``--check`` included, compares the
+three net partitions with kicad-cli's netlist of the real project and refuses to
+write a fixture that differs. Until then the specs carried 18 of the board's nets
+split in two or more, because the extractor did not read ``(mirror …)`` and nothing
+compared. So the script needs kicad-cli.
 
 ``at_mm`` / ``rotation_deg`` are dropped. sch_gd never reads them off the spec
 (verified byte-identical A/B on ``led_bank4``), every existing large fixture
@@ -39,6 +44,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]          # .../kicad_mcp
 SOLAR = REPO.parent / "solar_charger"
+ROOT_SCH = SOLAR / "solar_charger.kicad_sch"
 CORPUS = REPO / "tests" / "datasets" / "hand_authored_references"
 
 # Fields kept off each extracted part. ``at_mm``/``rotation_deg`` are dropped
@@ -65,19 +71,20 @@ _COMMENTS = {
         "Netlist-verified under sch_gd in SR-796.",
     "solar_charger_full":
         "The WHOLE solar_charger board, 115 parts — mcu_touch_display (47) and "
-        "charger_and_usb_pd (68) merged. The sheets are ref-disjoint; the 18 net "
+        "charger_and_usb_pd (68) merged. The sheets are ref-disjoint; the 20 net "
         "names they share are genuine cross-sheet globals (GND, +3V0, +5V, "
         "+VSYS, VBUS, and the BQ25622/TPS25810/TPS61235P control signals) and are "
-        "merged by name, so this is the real board's connectivity, not a "
-        "synthetic union. SR-801 LARGE fixture — the largest in the corpus and the "
-        "only one at the scale CLAUDE.md calls the integration testbed.",
+        "merged by name, so this is the real board's connectivity (checked against "
+        "kicad-cli's netlist by the generator, #571), not a synthetic union. "
+        "SR-801 LARGE fixture — the largest in the corpus and the only one "
+        "at the scale CLAUDE.md calls the integration testbed.",
 }
 
 _STATUS = (
     "LARGE (SR-801). Excluded from every routine tier by ``_tier: large`` — see "
     "verification/golden.list_fixtures. MEASURED single UNSELECTED emit "
-    "(fixed-combo _run_once, 2026-08-02, loaded box): 133.9 s @ 47 parts, "
-    "479.3 s @ 68, 1897.1 s @ 115 — all three netlist-GREEN on both the "
+    "(fixed-combo _run_once, 2026-08-02, loaded box, on the nets before #571): "
+    "133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 — all three netlist-GREEN on both the "
     "in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the "
     "N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather "
     "than the ~5 h previously projected. These belong to the ``slow`` marker "
@@ -197,6 +204,61 @@ def build() -> dict[str, dict]:
     return out
 
 
+def partition_diff(spec: dict, nl) -> dict[str, list]:
+    """How ``spec``'s nets differ from KiCad's netlist ``nl`` of the whole project,
+    as pin groups over the parts ``spec`` has: ``{"kicad_only", "spec_only"}``, both
+    empty when they agree.
+
+    Names are not compared (KiCad's carry the sheet path). A pin KiCad calls
+    ``unconnected-(…)`` may be absent from the spec: a no-connect pin is left
+    un-netted there. A one-pin net the other sheet continues is one pin on both
+    sides, since KiCad's nets are cut down to the spec's parts."""
+    import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
+    from silkroute.schematic.authoring.sch_to_spec import kicad_nets
+
+    refs = {p["ref"] for p in spec["parts"]}
+    theirs = {}
+    for name, pins in kicad_nets(nl).items():
+        group = frozenset(pin for pin in pins if pin[0] in refs)
+        if group:
+            theirs[group] = name
+    ours = {frozenset((r, p) for r, p in n["nodes"]): n["name"] for n in spec["nets"]}
+
+    def rows(groups: dict, other: dict) -> list:
+        return sorted((name, [f"{r}.{p}" for r, p in sorted(g)])
+                      for g, name in groups.items() if g not in other)
+
+    return {
+        "kicad_only": [row for row in rows(theirs, ours)
+                       if not row[0].startswith("unconnected-(")],
+        "spec_only": rows(ours, theirs),
+    }
+
+
+def verify(built: dict[str, dict]) -> None:
+    """Refuse (SystemExit) unless every fixture connects its pins as KiCad says the
+    real project does, and the merged one has every part of it (#571)."""
+    import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
+    from silkroute.core.authoring.netlist_partition import export_netlist
+
+    try:
+        nl = export_netlist(ROOT_SCH)
+    except RuntimeError as e:
+        raise SystemExit(f"cannot check the fixtures against KiCad: {e}") from e
+
+    wrong = []
+    on_board = {c.get("ref") for c in nl.findall(".//components/comp")}
+    lost = on_board ^ {p["ref"] for p in built["solar_charger_full"]["parts"]}
+    if lost:
+        wrong.append(f"solar_charger_full: parts differ from KiCad's: {sorted(lost)}")
+    for name, spec in built.items():
+        for side, rows in partition_diff(spec, nl).items():
+            wrong.extend(f"{name}: {side} {net}: {' '.join(pins)}" for net, pins in rows)
+    if wrong:
+        raise SystemExit("the fixtures do not match KiCad's netlist of "
+                         f"{ROOT_SCH.name}:\n  " + "\n  ".join(wrong))
+
+
 def _dump(spec: dict) -> str:
     return json.dumps(spec, indent=2, sort_keys=False) + "\n"
 
@@ -208,6 +270,7 @@ def main() -> int:
     args = ap.parse_args()
 
     built = build()
+    verify(built)
     drift = []
     for name, spec in built.items():
         dest = CORPUS / name / "spec.json"

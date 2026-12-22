@@ -1,6 +1,6 @@
 {
-  "_comment": "solar_charger's mcu_touch_display sheet (47 parts) \u2014 STM32 + 24-pin display connector + touch controller, extracted verbatim via sch_extractor.extract_spec. #801 LARGE fixture: above the #708 size-gate ceiling of 30, so the lever auto-selector skips it unless the gate is lifted. Netlist-verified under sch_gd in #796.",
-  "_status": "LARGE (#801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
+  "_comment": "solar_charger's mcu_touch_display sheet (47 parts) \u2014 STM32 + 24-pin display connector + touch controller, extracted verbatim via sch_extractor.extract_spec. SR-801 LARGE fixture: above the SR-708 size-gate ceiling of 30, so the lever auto-selector skips it unless the gate is lifted. Netlist-verified under sch_gd in SR-796.",
+  "_status": "LARGE (SR-801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box, on the nets before #571): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
   "_tier": "large",
   "_lib_symbols": {
     "Connector:Conn_ARM_JTAG_SWD_10": "\t(symbol \"Connector:Conn_ARM_JTAG_SWD_10\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"J\"\n\t\t\t(at -2.54 16.51 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"Conn_ARM_JTAG_SWD_10\"\n\t\t\t(at -2.54 13.97 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf\"\n\t\t\t(at -8.89 -31.75 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Cortex Debug Connector, standard ARM Cortex-M SWD and JTAG interface\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"Cortex Debug Connector ARM SWD JTAG\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"PinHeader?2x05?P1.27mm*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -10.16 12.7)\n\t\t\t\t(end 10.16 -12.7)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -2.794 -12.7)\n\t\t\t\t(end -2.286 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 12.7)\n\t\t\t\t(end 0.254 11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 -12.7)\n\t\t\t\t(end 0.254 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 2.286)\n\t\t\t\t(end 10.16 2.794)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 7.874)\n\t\t\t\t(end 9.144 7.366)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -0.254)\n\t\t\t\t(end 9.144 0.254)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -2.794)\n\t\t\t\t(end 9.144 -2.286)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 -5.334)\n\t\t\t\t(end 10.16 -4.826)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin no_connect line\n\t\t\t\t(at -10.16 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"KEY\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -2.54 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GNDDetect\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 15.24 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VTref\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin open_collector line\n\t\t\t\t(at 12.7 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~{RESET}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWCLK/TCK\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 12.7 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWDIO/TMS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 12.7 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWO/TDO\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC/TDI\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
@@ -836,7 +836,7 @@
         ],
         [
           "U1",
-          "22"
+          "21"
         ]
       ]
     },
@@ -849,7 +849,7 @@
         ],
         [
           "U1",
-          "21"
+          "22"
         ]
       ]
     },
@@ -857,8 +857,20 @@
       "name": "MCU_RESET",
       "nodes": [
         [
+          "C40",
+          "1"
+        ],
+        [
           "R18",
           "2"
+        ],
+        [
+          "R32",
+          "2"
+        ],
+        [
+          "U1",
+          "7"
         ]
       ]
     },
@@ -979,19 +991,6 @@
       ]
     },
     {
-      "name": "Net-(C33-Pad2)",
-      "nodes": [
-        [
-          "C33",
-          "2"
-        ],
-        [
-          "J6",
-          "23"
-        ]
-      ]
-    },
-    {
       "name": "Net-(C34-Pad2)",
       "nodes": [
         [
@@ -1001,23 +1000,6 @@
         [
           "J6",
           "24"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(C40-Pad1)",
-      "nodes": [
-        [
-          "C40",
-          "1"
-        ],
-        [
-          "R32",
-          "2"
-        ],
-        [
-          "U1",
-          "7"
         ]
       ]
     },
@@ -1211,8 +1193,16 @@
       "name": "PREVGL",
       "nodes": [
         [
+          "C33",
+          "2"
+        ],
+        [
           "D1",
           "2"
+        ],
+        [
+          "J6",
+          "23"
         ]
       ]
     },
