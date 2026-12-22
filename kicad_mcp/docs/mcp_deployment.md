@@ -123,11 +123,11 @@ against these numbers on another version.
 
 | profile | tools | schema bytes | ~tokens | of `all` | groups |
 |---|---:|---:|---:|---:|---|
-| `all` | 243 | 571,878 | 142,970 | 100% | (every group) |
+| `all` | 243 | 572,188 | 143,047 | 100% | (every group) |
 | `authoring` | 71 | 188,750 | 47,188 | 33% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
 | `layout` | 91 | 191,824 | 47,956 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
-| `rf` | 78 | 202,355 | 50,589 | 35% | introspection, verification, si_pi_rf, openems, antenna, simulation |
-| `antenna` | 103 | 301,445 | 75,361 | 53% | introspection, authoring, verification, openems, antenna, routing, fab |
+| `rf` | 78 | 202,665 | 50,666 | 35% | introspection, verification, si_pi_rf, openems, antenna, simulation |
+| `antenna` | 103 | 301,755 | 75,439 | 53% | introspection, authoring, verification, openems, antenna, routing, fab |
 | `analysis` | 65 | 133,491 | 33,373 | 23% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
 | `sourcing` | 44 | 75,915 | 18,979 | 13% | introspection, sourcing, part_cad, datasheet |
 | `fab` | 54 | 95,340 | 23,835 | 17% | introspection, verification, fab, mech_3d, safety |
