@@ -1,17 +1,17 @@
 # Drafting rules set by the repository owner (2026-12-22)
 
-Answers from the "Schematic drafting choices" page. Where a literature rule, an audit or a judge disagrees with one of
+Answers from the "Schematic drafting choices" page, and from the page that followed it (marked "page 2"). Where a literature rule, an audit or a judge disagrees with one of
 these, this file wins. **Quoted text is the owner's; the "Test" column is our reading of it.**
 
 | # | Rule | Owner's words | Test on a drawing |
 |---|---|---|---|
 | O1 | A chip is a box, never a connector strip | "The strip should not be used to express a chip, because the strip is suggestive of a header pin connection." | no part with a U reference uses a `Connector_*` symbol |
-| O2 | Supply and ground rails are drawn as wires on a small sheet | picked "Drawn rails" | parts sharing a rail inside one block hang from one straight wire |
+| O2 | Supply and ground rails are drawn as wires on a small sheet | picked "Drawn rails" | parts sharing a rail inside one block hang from one straight wire. Not at an op-amp: there the capacitor sits at the supply pin with its own ground symbol (page 2) |
 | O3 | Feedback does not cross: put it on the side of the − input, or flip the op-amp and put it above | "What should not happen is the feedback wire crossing over." | no crossing on a feedback net around an op-amp |
 | O4 | A decoupling capacitor shows which part it serves: wired beside the pin, or grouped **with a written note naming the part** | "either by wire, or using clear annotation" | each bypass capacitor is wired to its pin, or lies in a group whose note names the part |
 | O5 | A feedback tap is always wired, as long as needed. Change the arrangement rather than use a label. It may cross wires (no dot), never a component | "a reviewer would glance at B and say 'that's your power defect there, it has no feedback'" | feedback net is one wired piece, no label joins it, no wire passes over a body |
 | O6 | Pull-ups and pull-downs are wired, not joined by label | "try your best to ensure pullup/pulldown resistors are connected by wire, not with net labels" | the resistor's signal pin shares a wired piece with the pin it pulls |
-| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | three or more like signals to one destination use a bus (three is our number) |
+| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals to one destination use a bus (see page 2 below) |
 | O8 | The sheet states board intent: notes for rules, shapes round parts of the board that are to be kept apart | "use comments and annotations as needed to express rules, and shapes to express isolation of different parts of the board" | placement-critical parts carry a note; each declared region has an outline and a title |
 
 O3 and O5 fit together: around an op-amp there is always a side with no crossing, so none is accepted. A long regulator
@@ -19,3 +19,20 @@ feedback wire may cross other wires if it must.
 
 Notes (O4, O8) must come from the spec (`decouples`, `purpose`, regions) or from a rule that names its source. The
 layout never invents a design rule.
+
+## Page 2 (2026-12-22)
+
+| # | Rule | Owner's words | Test, or what it changes |
+|---|---|---|---|
+| O2/O4 | At an op-amp the capacitor at the pin wins over one drawn ground wire | picked "Capacitor at the pin, own ground symbol" | `amp_bypass_grounds` in `owner_rules.py` |
+| O7 | A bus starts at about eight like signals | "QSPI wires or fewer often don't need a bus. It's usually something like 8,16 wires (LCD wires, for example) or drawing multiple gpio pins out to wires." | `BUS_MIN = 8` (it was 3) |
+| O9 | How a filtered supply reaches its pin depends on the side the pin is on | "B works because VDDA is on the top, and it looks cleaner to not have a wire crosss. A works because VDDA is on the left." | wire it when the pin faces the filter; use a supply symbol when the wire would have to cross |
+| O10 | An analog circuit is wired; connections between chips are named; a block is titled when it is a module of its own | "wires are often used so a viewer can have a good grasp of the current/voltage going through nodes [...] If it's digital/analog input connections on chip packages, net labels to the other components often works better, wherein the analog circuit is sectioned off." | no test yet: it needs a spec key that says which parts form a module (`subsystem` is the nearest) |
+| O11 | VOUT is a signal, not a supply | "VOUT of a power component, like an LDO or DCDC could be a supply rail, but then designers often specify the voltage output if it's fixed, VOUT in this context is reserved for variable voltage output, and an annotation presents the voltage output range." | VOUT is a rail only on a regulator's output (`View.is_rail`); a variable output carries a note with its range, a fixed one is named by its voltage |
+| O12 | Only a net that leaves the sheet carries a tag | "tags are useful only in the context in which a wire on a different circuit is also connected to it." | no global label on a net whose pins are all on this sheet. `build_project(single_sheet_global_labels="follow")` draws it so; the default does not |
+
+Also decided there: the rule layout becomes the default for small sheets, and the three solar example files are to be
+regenerated from a corrected reader (GitHub issue 571 has a pull request for it).
+
+The sheets in `results/` were drawn and judged with a bus from three signals, before these answers. Every signal group
+in them that uses a bus would now be drawn as plain wires.

@@ -42,7 +42,7 @@ SMALL_SHEET_PARTS = 15        # O2: a "small sheet" has at most this many parts
 BYPASS_WIRE_MM = 50.8         # O4: capacitor pin to supply pin along the wire, when that wire also feeds other chips
 BYPASS_OWN_WIRE_MM = 101.6    # O4: the same when the wire reaches one chip only, so what it serves is plain
 NOTE_REACH_MM = 15.0          # O4/O8: an unframed note belongs to parts within this distance of its text
-BUS_MIN = 3                   # O7
+BUS_MIN = 8                   # O7: "QSPI wires or fewer often don't need a bus. It's usually something like 8,16 wires"
 CORPUS = enrich.kit.CORPUS
 GOLDENS = enrich.kit.REPO / "kicad_mcp/tests/goldens/sch_gd_emit"
 
@@ -423,11 +423,19 @@ def o1(v: View):
 
 
 # --- O2 ---------------------------------------------------------------------------------------------------------
+def amp_bypass_grounds(v: View):
+    """Ground pins of the capacitors wired to an amplifier's supply pin: there the capacitor at the pin with its own ground
+    symbol wins over one drawn ground wire (owner, page 2)."""
+    amps, wired = {a[0] for a in enrich._amps(v.n)}, {c["ref"] for c in o4(v)["caps"] if c["wire_mm"] is not None and c["ok"]}
+    return {(c, p) for c, _rail, serve, _said in bypass_caps(v) if c in wired and serve and set(serve) <= amps
+            for p, net in v.n.pads[c].items() if net and is_ground_net(net)}
+
+
 def o2(v: View):
     """Per group (the spec's `subsystem`; none declared = the sheet is one group) and rail: all pins on one wired piece."""
     if len(v.n.parts) > SMALL_SHEET_PARTS:
         return verdict(False, [], why=f"{len(v.n.parts)} parts; the rule is for sheets of at most {SMALL_SHEET_PARTS}")
-    findings, rails, un = [], [], []
+    findings, rails, un, own = [], [], [], amp_bypass_grounds(v)
     group = {r: str(p.get("subsystem") or "") for r, p in v.n.parts.items()}
     for net in v.n.nets:
         if not v.is_rail(net):
@@ -437,7 +445,7 @@ def o2(v: View):
             if len(refs) < 2:
                 continue
             un += [f"{r} is not on this sheet" for r in refs if r in v.missing]
-            pins = [q for q in v.drawn(net) if q.ref in refs]
+            pins = [q for q in v.drawn(net) if q.ref in refs and not any(q is v.pin.get(k) for k in own)]
             if not pins:
                 continue
             pieces = defaultdict(list)
@@ -838,8 +846,8 @@ def o6(v: View):
 
 
 # --- O7 ---------------------------------------------------------------------------------------------------------
-def families(names):
-    """Groups of at least BUS_MIN like-named nets: D0 D1 D2, or one prefix (SPI_SCK SPI_MOSI SPI_MISO). Differential
+def families(names, least=None):
+    """Groups of at least `least` (BUS_MIN) like-named nets: D0 D1 D2, or one prefix (SPI_SCK SPI_MOSI SPI_MISO). Differential
     pairs never make a family; a name like CS_N whose other half is absent is active-low, not half a pair."""
     by, pair = defaultdict(set), re.compile(r"(.*?)(_?DP|_?DM|_?DN|[+-]|_P|_N)$", re.IGNORECASE)
     halves = defaultdict(set)
@@ -855,7 +863,7 @@ def families(names):
         if m := re.match(r"([A-Za-z][A-Za-z0-9]*)[_.](?=.)", u):
             by[(m[1] + "_",)].add(x)
     out = []
-    for s in sorted((s for s in by.values() if len(s) >= BUS_MIN), key=len, reverse=True):
+    for s in sorted((s for s in by.values() if len(s) >= (least or BUS_MIN)), key=len, reverse=True):
         if not any(s <= t for t in out):
             out.append(s)
     return [sorted(s, key=lambda x: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]) for s in out]

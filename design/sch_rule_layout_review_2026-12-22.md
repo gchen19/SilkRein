@@ -105,8 +105,11 @@ IEC = IEC 61082-1, O*n* = owner. IEC was read through extracts only. "Human" = 9
 | E3 | wire short nets; name long ones (humans wire nearly all under 25 mm, almost none over 100 mm) | prefer | measured |
 | E4 | small sheet: supply and ground as drawn rails. Large sheet: a symbol at each point of use | prefer | O2; HH for large sheets |
 | E5 | labels read horizontally | must | human 0.3 % vertical, ours 9 % |
-| E6 | several like signals leaving together form a bus (three is our number, not the owner's) | prefer | O7 |
+| E6 | about eight or more like signals leaving together form a bus; a QSPI-sized group stays plain wires | prefer | O7, page 2 |
 | E7 | name a signal once | prefer | HH |
+| E8 | only a net that leaves the sheet carries a tag | must | O12 |
+| E9 | an analog circuit is wired; connections between chips may be named | prefer | O10 |
+| E10 | VOUT is a rail only on a regulator's output; a variable output states its range | must | O11 |
 | **Sheet** | | | |
 | F1 | nothing over the title or frame | must | HH |
 | F2 | room around every part for its text | prefer | HH |

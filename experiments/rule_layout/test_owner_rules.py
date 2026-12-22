@@ -369,10 +369,28 @@ def test_a_resistor_drawn_end_for_end_is_the_same_circuit(tmp_path):
     assert r["sheet"]["drawn_end_for_end"] == ["R1"]
 
 
+def test_o2_a_capacitor_at_an_amplifiers_pin_keeps_its_own_ground_symbol(tmp_path):
+    d = amp()                                                             # here the capacitors stand apart, joined by symbols
+    bad(run(d, tmp_path), "O2", "GND", "Cvp.2")
+    d = amp()
+    v = d.pin("U1", 4).at
+    d.powers = [x for x in d.powers if x[0] not in ("V+", "V-") and x[1] != d.pin("Cvn", 2).at]
+    d.place("Cvn", (160.02, v[1] + 35.56))
+    d.power("GND", d.pin("Cvn", 2).at)
+    for c, n, pad in (("Cvp", "V+", "8"), ("Cvn", "V-", "4")):
+        a, p = d.pin("U1", pad).at, d.pin(c, 1).at
+        y = a[1] + (-12.7 if n == "V+" else 27.94)
+        d.wire(n, a, (a[0], y), (p[0], y), p)
+        d.power(n, (p[0], y), 0 if n == "V+" else 180)
+    r = run(d, tmp_path)
+    good(r, "O4")
+    assert not any("Cvp" in f["what"] or "Cvn" in f["what"] for f in r["O2"]["findings"])
+
+
 # --- O7 ---------------------------------------------------------------------------------------------------------
-def bus_sheet(n=4, bus=True, name=True, drop=(), names="D{}"):
+def bus_sheet(n=8, bus=True, name=True, drop=(), names="D{}"):
     ds = [names.format(i) for i in range(n)]
-    spec = mk({"J1": ("A", "Connector_Generic:Conn_01x04", {}), "J2": ("B", "Connector_Generic:Conn_01x04", {})},
+    spec = mk({"J1": ("A", "Connector_Generic:Conn_01x08", {}), "J2": ("B", "Connector_Generic:Conn_01x08", {})},
               {x: f"J1.{i + 1} J2.{i + 1}" for i, x in enumerate(ds)})
     d = Drawing(spec)
     d.place("J1", (76.2, Y), 0, "y")
@@ -390,26 +408,27 @@ def bus_sheet(n=4, bus=True, name=True, drop=(), names="D{}"):
                 d.bus_entry(w, (s, 1))
     if bus:
         xa, xb = d.pin("J1", 1).at[0] + 12.7, d.pin("J2", 1).at[0] - 12.7
-        d.bus(ds, (xa, Y - 5.08), (xa, Y + 12.7), (xb, Y + 12.7), (xb, Y - 5.08), label_at=(xa + 5.08, Y + 12.7))
-    return d if name else (d, lambda t: re.sub(r'\(label "D\[0\.\.3\]"', '(label "OTHER"', t))
+        d.bus(ds, (xa, Y - 10.16), (xa, Y + 15.24), (xb, Y + 15.24), (xb, Y - 10.16), label_at=(xa + 5.08, Y + 15.24))
+    return d if name else (d, lambda t: re.sub(r'\(label "D\[0\.\.7\]"', '(label "OTHER"', t))
 
 
 def test_o7(tmp_path):
     good(run(bus_sheet(), tmp_path), "O7")
-    bad(run(bus_sheet(bus=False), tmp_path), "O7", "4 like signals", "D0, D1, D2, D3")
+    bad(run(bus_sheet(bus=False), tmp_path), "O7", "8 like signals", "D0, D1, D2, D3")
     r = run(bus_sheet(drop=(2,)), tmp_path)
     bad(r, "O7", "not on a bus: D2")
     d, rename = bus_sheet(name=False)
     bad(run(d, tmp_path, edit=rename), "O7", "D0")                       # a bus that does not carry the names
 
 
-def test_o7_two_signals_need_no_bus(tmp_path):
-    assert run(bus_sheet(n=2, bus=False), tmp_path)["O7"]["applicable"] is False
+@pytest.mark.parametrize("n", [2, 4, 7])
+def test_o7_a_qspi_or_fewer_needs_no_bus(tmp_path, n):
+    assert run(bus_sheet(n=n, bus=False), tmp_path)["O7"]["applicable"] is False
 
 
 def test_o7_families():
-    assert O.families(["D0", "D1", "D2", "D10", "CLK"]) == [["D0", "D1", "D2", "D10"]]
-    assert O.families(["SPI_SCK", "SPI_MOSI", "SPI_MISO"]) == [["SPI_MISO", "SPI_MOSI", "SPI_SCK"]]
+    assert O.families(["D0", "D1", "D2", "D10", "CLK"], 3) == [["D0", "D1", "D2", "D10"]]
+    assert O.families(["SPI_SCK", "SPI_MOSI", "SPI_MISO"], 3) == [["SPI_MISO", "SPI_MOSI", "SPI_SCK"]]
     assert O.families(["USB_DP", "USB_DM", "USB_ID"]) == []
     assert O.families(["SDA", "SCL", "INT"]) == []
     assert O.bus_members("D[0..3]") == {"D0", "D1", "D2", "D3"}
@@ -518,7 +537,7 @@ def test_shipped_defects_seen_by_eye():
     r = O.check(*golden("adp5052"))
     bad(r, "O1", "U1")
     bad(r, "O5", "FB1", "runs over U1")
-    bad(O.check(*golden("qspi_flash_bootsel")), "O7", "6 like signals U1 to U2")
+    assert O.check(*golden("qspi_flash_bootsel"))["O7"]["applicable"] is False      # six signals: the owner wants no bus
     bad(O.check(*golden("window_comparator")), "O2", "U2.8")              # V+ sits on the amplifier's bodiless supply unit
 
 
@@ -696,13 +715,13 @@ def test_o5_the_inductor_of_a_later_filter_does_not_make_the_output(tmp_path):
 def test_o7_bus_wires_need_their_labels_and_an_alias_counts(tmp_path):
     bad(run(bus_sheet(), tmp_path, edit=lambda t: re.sub(r'\(label "D\d".*?\n\t\)', "", t, flags=re.DOTALL)), "O7", "D0, D1, D2, D3")
     bad(run(bus_sheet(), tmp_path, edit=lambda t: t.replace('(label "D2"', '(label "X2"', 1)), "O7", "not on a bus: D2")
-    alias = '\t(bus_alias "DATA" (members "D0" "D1" "D2" "D3"))\n\t(lib_symbols'
-    good(run(bus_sheet(), tmp_path, edit=lambda t: t.replace('(label "D[0..3]"', '(label "{DATA}"').replace("\t(lib_symbols", alias, 1)), "O7")
+    alias = '\t(bus_alias "DATA" (members "D0" "D1" "D2" "D3" "D4" "D5" "D6" "D7"))\n\t(lib_symbols'
+    good(run(bus_sheet(), tmp_path, edit=lambda t: t.replace('(label "D[0..7]"', '(label "{DATA}"').replace("\t(lib_symbols", alias, 1)), "O7")
 
 
 def test_o7_active_low_names_are_not_half_a_pair():
-    assert O.families(["MEM_CS_N", "MEM_WE_N", "MEM_OE_N"]) == [["MEM_CS_N", "MEM_OE_N", "MEM_WE_N"]]
-    assert O.families(["CAN1_P", "CAN1_N", "CAN2_P", "CAN2_N"]) == []
+    assert O.families(["MEM_CS_N", "MEM_WE_N", "MEM_OE_N"], 3) == [["MEM_CS_N", "MEM_OE_N", "MEM_WE_N"]]
+    assert O.families(["CAN1_P", "CAN1_N", "CAN2_P", "CAN2_N"], 2) == []
 
 
 @pytest.mark.parametrize("text,ok", [("R3: place close to the load", False), ("R1 is 10k 1%", False), ("Place close to U1", True),
