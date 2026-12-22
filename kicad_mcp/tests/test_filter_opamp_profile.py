@@ -84,6 +84,20 @@ def test_bias_current_budget_uses_the_stage_resistors():
     assert _clauses(p)["input_offset_voltage"]["value"] == pytest.approx(0.005)
 
 
+def test_an_unstated_dc_budget_rejects_no_part():
+    """#584: the 1 % default is an assumption, so its limits are goals."""
+    p = synthesize_filter({**SK_LP4, "cutoff_hz": 1000.0, "order": 2,
+                           "supply": {"vcc": 5, "vee": 0},
+                           "signal": {"v_peak": 0.5}})["opamp_profile"]
+    assert not {"input_offset_voltage", "input_bias_current"} & set(_clauses(p))
+    assert "goal" in _adv(p)["input_offset_voltage"]["why"]
+    row = next(r for r in rank_opamp_candidates(p)["ranked_with_advisory"]
+               if r["mpn"] == "MCP6002")
+    offset = next(c for c in row["advisory"] if c["field"] == "input_offset_voltage")
+    assert offset["actual"] == pytest.approx(4.5e-3) and not offset["ok"]
+    assert row["advisory_failed"] == []
+
+
 def test_snr_target_sets_a_noise_floor_and_matched_noise_is_advisory():
     p = synthesize_filter({**SK_LP4, "signal": {"v_peak": 1.0},
                            "design": {"snr_db": 100}})["opamp_profile"]

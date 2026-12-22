@@ -150,7 +150,7 @@ def _signal_spec(req: dict, kind: str, supply: Optional[dict]) -> dict:
     if "bias_v" in sig:
         bias = float(sig["bias_v"])
     elif supply:
-        bias = (supply["vcc"] + supply["vee"]) / 2.0
+        bias = (supply["vcc"] + supply.get("vee", 0.0)) / 2.0
     else:
         bias = 0.0
     if "f_max_hz" in sig:
@@ -199,6 +199,37 @@ def _opamp_requirements(stages: list, kind: str, req: dict) -> dict:
     }
 
 
+#: Every key ``request["opamp"]`` is read for; any other is named in a warning.
+_OPAMP_KEYS = frozenset({
+    "gbw_hz", "aol", "slew_v_per_us", "supply", "supply_min_v", "supply_max_v",
+    "rail_to_rail_input", "rail_to_rail_output", "cm_headroom_low_v",
+    "cm_headroom_high_v", "output_headroom_v", "en_nv_rthz", "in_pa_rthz"})
+_SUPPLY_KEYS = frozenset({"vcc", "vee"})
+
+
+def _unknown_opamp_keys(opamp: dict) -> list[str]:
+    """Keys nothing reads: a misspelt limit would otherwise pass unseen (#584)."""
+    return sorted([str(k) for k in opamp if k not in _OPAMP_KEYS]
+                  + [f"supply.{k}" for k in (opamp.get("supply") or {})
+                     if k not in _SUPPLY_KEYS])
+
+
+def _check_supply_span(opamp: dict, supply: dict | None) -> dict:
+    """Does the part run at VCC - VEE? (``supply_min_v`` / ``supply_max_v``)"""
+    lo, hi = opamp.get("supply_min_v"), opamp.get("supply_max_v")
+    if supply is None:
+        return {"ok": None, "note": "supply not given — check skipped"}
+    if lo is None and hi is None:
+        return {"ok": None, "note": "supply_min_v / supply_max_v not given — "
+                                    "check skipped"}
+    span = supply["vcc"] - supply["vee"]
+    return {"span_v": round(span, 4),
+            "part_min_v": None if lo is None else float(lo),
+            "part_max_v": None if hi is None else float(hi),
+            "ok": bool((lo is None or span >= float(lo) - 1e-9)
+                       and (hi is None or span <= float(hi) + 1e-9))}
+
+
 def _check_opamp(stages: list, kind: str, family: str, req: dict,
                  opamp: dict) -> dict:
     """Verify the design against a real part's parameters (see module doc)."""
@@ -224,6 +255,10 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
         "kind": "single_pole", "gbw_hz": gbw, "aol": aol,
         "supply": supply, "signal": sig,
     }}
+    unknown = _unknown_opamp_keys(opamp)
+    if unknown:
+        checks["unknown_keys"] = unknown
+    checks["supply_span"] = _check_supply_span(opamp, supply)
 
     # 1. realized frequency response (finite GBW; also captures the
     #    GBW-limits-the-curve interaction the slew number alone misses)
@@ -337,10 +372,12 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
 
     ran = [b["ok"] for b in (checks["response"], checks["slew"],
                              checks["output_swing"],
-                             checks["input_common_mode"])
+                             checks["input_common_mode"],
+                             checks["supply_span"])
            if b.get("ok") is not None]
     checks["ok"] = bool(ran and all(ran))
     checks["skipped"] = [name for name in ("slew", "output_swing",
-                                           "input_common_mode", "noise")
+                                           "input_common_mode",
+                                           "supply_span", "noise")
                          if checks[name].get("ok") is None]
     return checks

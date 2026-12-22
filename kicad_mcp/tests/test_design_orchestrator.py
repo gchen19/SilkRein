@@ -10,7 +10,6 @@ kicad-cli ERC zero errors → ngspice AC vs the original Bode mask.
 
 from __future__ import annotations
 
-import json
 import os
 import shutil
 from pathlib import Path
@@ -266,25 +265,38 @@ def test_contradictory_intake_raises():
 # --- part selection: SR-89 triage wired in (the PR SR-224 residual) -------------------
 
 
-_TRIAGE_DATA = Path(__file__).parent / "data" / "triage"
+def _listing(mpn, mfr, package, price, gbw, slew, vmin, vmax, output="CMOS, Rail-to-Rail"):
+    """An invented op-amp listing in DigiKey's parameter names."""
+    return {
+        "mpn": mpn, "manufacturer": mfr, "unit_price": price,
+        "quantity_available": 1000, "product_status": "Active",
+        "parameters": {
+            "Gain Bandwidth Product": gbw, "Slew Rate": slew,
+            "Voltage - Supply Span (Min)": vmin,
+            "Voltage - Supply Span (Max)": vmax,
+            "Output Type": output, "Current - Output / Channel": "20 mA",
+            "Supplier Device Package": package,
+        },
+    }
 
 
 def _opamp_candidates() -> list[dict]:
-    """The committed live DigiKey opamp fixture as PartListing dicts."""
-    from kicad_mcp.footprints.digikey import _parse_part_listings
+    """Two parts that suit TRIAGE_REQ, the cheaper first, and two that do not."""
+    return [
+        _listing("GOOD-A", "Acme", "SOT-23-5", 0.30, "3 MHz", "2V/µs", "2.7 V", "5.5 V"),
+        _listing("GOOD-B", "Acme", "SOT-23-5", 0.40, "1 MHz", "1V/µs", "1.8 V", "5.5 V"),
+        _listing("SLOW", "Acme", "SOT-23-5", 0.10, "350 kHz", "0.16V/µs", "1.8 V", "5.5 V"),
+        _listing("HIGH-V", "Acme", "SOT-23-5", 0.20, "3 MHz", "2V/µs", "4.5 V", "36 V"),
+    ]
 
-    raw = json.loads((_TRIAGE_DATA / "opamp_digikey_search.json").read_text())
-    return [listing.to_dict() for listing in _parse_part_listings(raw)]
 
-
-# Single positive rail (the PR SR-223 architect→triage interchange shape): the
-# derived supply constraint is range [3.3, 3.3] — coverable by real published
-# supply spans — and v_peak 0.35 x 10x gain forces rail_to_rail_output=True,
-# so the requirement is honestly checkable against the committed fixture.
+# Single positive rail: the part must run on a 3.3 V span, and 0.15 V x 10
+# around the 1.65 V mid-supply bias comes within 0.15 V of each rail, so the
+# output must be rail-to-rail.
 TRIAGE_REQ = {
     "bode_mask": _lp(1e3, 10e3, 40),
     "gain_db": 20,
-    "signal": {"v_peak": 0.35, "f_max_hz": 1e3},
+    "signal": {"v_peak": 0.15, "f_max_hz": 1e3},
     "constraints": {"supplies_v": [3.3]},
 }
 
@@ -304,8 +316,8 @@ def test_generic_default_never_touches_triage():
 
 
 def test_triage_selects_real_opamp_and_merges_it_into_the_spec():
-    """requirement → decide_architecture's SR-89 op-amp spec → triage_parts
-    over the committed live DigiKey fixture → the winner's MPN in the
+    """requirement → the synthesized filter's op-amp profile → triage_parts +
+    opamp_check over the supplied listings → the winner's MPN in the
     emitted circuit_spec, with the full verdict in the audit."""
     res = synthesize_design(TRIAGE_REQ, part_selection="triage",
                             part_candidates={"opamp": _opamp_candidates()})
@@ -315,32 +327,33 @@ def test_triage_selects_real_opamp_and_merges_it_into_the_spec():
     sels = res["part_selection"]["selections"]
     opamp = next(s for s in sels if s["part_class"] == "opamp")
     assert opamp["scope"] == "spec" and opamp["selected"]
-    assert opamp["mpn"] == "TLV271IW5-7"          # highest-GBW survivor
+    assert opamp["mpn"] == "GOOD-A"          # the cheaper of the two that meet
     assert opamp["verdict"] == "meets"
-    assert opamp["counts"] == {"candidates": 7, "meets": 5,
+    assert opamp["counts"] == {"candidates": 4, "meets": 2,
                                "marginal": 0, "fails": 2}
-    assert "gain_bandwidth_hz" in opamp["rationale"]  # why-this-one delta
+    assert "cheaper than GOOD-B" in opamp["rationale"]  # why-this-one delta
+    assert opamp["opamp_check"]["ok"]
     assert opamp["package"] == "SOT-23-5"
     assert opamp["stock"] and opamp["unit_price"]
     step = next(s for s in res["pipeline"]
                 if s["step"] == "part_selection[opamp]")
     assert step["tool"] == "triage_parts" and step["ok"]
-    assert "TLV271IW5-7" in step["produced"]
-    assert "5 meet" in step["produced"]
+    assert "GOOD-A" in step["produced"]
+    assert "2 meet" in step["produced"]
 
     # the winner flows into the emitted spec parts (value + BOM properties)
     for part in _opamp_parts(res):
-        assert part["value"] == "TLV271IW5-7"
-        assert part["mpn"] == "TLV271IW5-7"
-        assert part["properties"]["MPN"] == "TLV271IW5-7"
-        assert part["properties"]["Manufacturer"] == "Diodes Incorporated"
+        assert part["value"] == "GOOD-A"
+        assert part["mpn"] == "GOOD-A"
+        assert part["properties"]["MPN"] == "GOOD-A"
+        assert part["properties"]["Manufacturer"] == "Acme"
         assert part["properties"]["Package"] == "SOT-23-5"
         # SOT-23-5 cannot host the generic 8-pin op-amp pin map — the
         # footprint is honestly kept generic, never silently mismatched
         assert part["footprint"] == "SOIC-8"
-    assert any("pin map" in w and "TLV271IW5-7" in w for w in res["warnings"])
+    assert any("pin map" in w and "GOOD-A" in w for w in res["warnings"])
     # ...and the sim-model honesty note is recorded
-    assert any("kicad_builtin_opamp" in w and "TLV271IW5-7" in w
+    assert any("kicad_builtin_opamp" in w and "GOOD-A" in w
                for w in res["warnings"])
 
     # the SR-100 power-tree regulator requirements (single-supply branch) are
@@ -383,12 +396,11 @@ def test_triage_footprint_follows_a_pin_compatible_package():
 
 
 def test_triage_all_fail_falls_back_to_generic_and_says_why():
-    """A split ±5 V supply derives supply_voltage_v range [-5, 5]; no real
-    published span covers a negative rail value, so every fixture candidate
-    fails — the design continues on the generic part with the reason in the
+    """A split ±5 V supply is a 10 V span, which no 5.5 V part covers — the
+    design continues on the generic part with the reason in the
     audit, never pretending a real part was chosen."""
     res = synthesize_design(ACTIVE_REQ, part_selection="triage",
-                            part_candidates={"opamp": _opamp_candidates()})
+                            part_candidates={"opamp": _opamp_candidates()[:3]})
     assert res["ok"] and res["status"] == "spec_emitted"  # still emits
     opamp = next(s for s in res["part_selection"]["selections"]
                  if s["part_class"] == "opamp")
@@ -458,7 +470,7 @@ def test_triage_winner_reaches_the_spec_handed_to_build(tmp_path, monkeypatch):
     assert captured
     built_opamps = [p for p in captured[0]["parts"] if p.get("spice")]
     assert built_opamps
-    assert all(p["value"] == "TLV271IW5-7" for p in built_opamps)
+    assert all(p["value"] == "GOOD-A" for p in built_opamps)
 
 
 def test_passive_verdict_records_nothing_to_triage():
@@ -498,7 +510,7 @@ def test_synthesize_design_triage_knob_exposed_as_mcp_tool():
     direct = synthesize_design(
         TRIAGE_REQ, part_selection="triage",
         part_candidates={"opamp": cands})
-    assert via_tool["part_selection"]["selections"][0]["mpn"] == "TLV271IW5-7"
+    assert via_tool["part_selection"]["selections"][0]["mpn"] == "GOOD-A"
     assert via_tool == direct
 
 
@@ -535,7 +547,7 @@ def test_active_filter_requirement_to_verified_design(tmp_path):
 @requires_kicad_cli
 @requires_ngspice
 def test_triage_winner_lands_in_the_built_schematic(tmp_path):
-    """requirement → triage (committed DigiKey fixture) → build: the real
+    """requirement → triage → build: the real
     MPN is the part value AND a BOM-visible property in the .kicad_sch,
     with ERC still at zero errors.
 
@@ -550,9 +562,9 @@ def test_triage_winner_lands_in_the_built_schematic(tmp_path):
         (res["status"], res.get("why"))
     assert res["erc"]["error_count"] == 0
     sch_text = Path(res["files"]["sch"]).read_text()
-    assert "TLV271IW5-7" in sch_text
-    assert '(property "MPN" "TLV271IW5-7"' in sch_text
-    assert '(property "Manufacturer" "Diodes Incorporated"' in sch_text
+    assert "GOOD-A" in sch_text
+    assert '(property "MPN" "GOOD-A"' in sch_text
+    assert '(property "Manufacturer" "Acme"' in sch_text
 
 
 def _digikey_creds() -> dict:

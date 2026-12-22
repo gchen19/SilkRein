@@ -38,7 +38,8 @@ here); digital verdicts get the plain-dict inputs of
 part needs are emitted as requirement dicts in the SR-89 triage interchange
 shape (sibling PR SR-137 — plain dicts, no import). The op-amp requirement's
 *contents* (GBW/slew/noise/supply math) are derived here (session 2,
-``_opamp_requirement``); ADC/DAC/DSP contents remain placeholders (their
+``_opamp_requirement``) as an estimate that the synthesized filter's
+``opamp_profile`` replaces; ADC/DAC/DSP contents remain placeholders (their
 sizing is SR-136/SR-99); filter math itself belongs to SR-96/SR-99; rail
 derivation to SR-100. Executor orchestration and the SPICE-AC verification
 loop remain research-grade.
@@ -54,6 +55,10 @@ from __future__ import annotations
 import math
 import operator
 
+from silkroute.authoring.authoring.filter_synth_opamp_select import (
+    opamp_rails,
+    output_room,
+)
 from silkroute.authoring.authoring.filter_synthesis import required_order
 
 __all__ = [
@@ -771,6 +776,10 @@ def _opamp_requirement(reqs: dict, features: dict) -> tuple:
     Returns ``(requirement, notes)`` — the derivation notes bottom the audit
     trail out in formulas, not vibes.
 
+    This is the estimate available before a filter exists. Once one is
+    synthesized its ``opamp_profile`` is the requirement: ``synthesize_design``
+    selects and reports against that, not this (#584).
+
     Constraints (all derived, none guessed):
 
     * ``gain_bandwidth_hz >= 100 * corner_hz * 10^(gain_db/20)`` — the
@@ -781,9 +790,11 @@ def _opamp_requirement(reqs: dict, features: dict) -> tuple:
     * ``input_noise_density_nv_sqrthz <= ...`` — when ``snr_db`` (or
       ``dynamic_range_db``) is given: the input-referred noise density that
       still meets the SNR over the signal bandwidth.
-    * supply window + ``rail_to_rail_output`` — when
-      ``constraints.supplies_v`` is given: the rails the part must run on
-      and whether the output must swing rail-to-rail to reach the peak.
+    * supply span + ``rail_to_rail_output`` — when
+      ``constraints.supplies_v`` is given: the VCC-VEE span the part must run
+      on, and ``rail_to_rail_output == True`` only when the swing around the
+      bias point comes too close to a rail for a classic output stage. A part
+      is never asked NOT to be rail-to-rail.
     """
     corner_hz = features["corner_hz"]
     gain_db = features["gain_db"]
@@ -839,19 +850,20 @@ def _opamp_requirement(reqs: dict, features: dict) -> tuple:
             "signal bandwidth (brick-wall noise-bandwidth approximation)")
 
     if supplies is not None:
-        vmin, vmax = min(supplies), max(supplies)
+        vcc, vee, bias = opamp_rails(supplies)
+        span = round(vcc - vee, 4)
         constraints.append({"field": "supply_voltage_v", "op": "range",
-                            "value": [round(vmin, 4), round(vmax, 4)],
-                            "unit": "V"})
+                            "value": [span, span], "unit": "V"})
         v_out_peak = v_peak * gain_linear
-        rail_min_mag = min(abs(v) for v in supplies)
-        needs_rro = v_out_peak >= rail_min_mag - 0.2
-        constraints.append({"field": "rail_to_rail_output", "op": "==",
-                            "value": bool(needs_rro), "unit": None})
+        room, needs_rro = output_room(bias, v_out_peak, vcc, vee)
+        if needs_rro:
+            constraints.append({"field": "rail_to_rail_output", "op": "==",
+                                "value": True, "unit": None})
         notes.append(
-            f"supplies_v {supplies} -> part must run on [{vmin:g}, {vmax:g}] "
-            f"V; peak output {v_out_peak:g} V vs {rail_min_mag:g} V rail "
-            f"(0.2 V headroom) -> rail_to_rail_output={needs_rro}")
+            f"supplies_v {supplies} -> part must run on a {span:g} V span; "
+            f"peak output {v_out_peak:g} V around a {bias:g} V bias comes "
+            f"within {room:.3g} V of a rail -> rail-to-rail output "
+            + ("required" if needs_rro else "not required"))
 
     requirement = {
         "part_class": "opamp",
@@ -993,7 +1005,8 @@ def _build_handoff(verdict: str, reqs: dict, features: dict, rule: str):
         if verdict == "active":
             handoff["notes"].append(
                 "opamp part_requirements GBW/slew/noise/supply constraints "
-                "derived here (feeding part triage); executor "
+                "derived here are the estimate before synthesis "
+                "(synthesize_filter's opamp_profile replaces it); executor "
                 "orchestration + SPICE-AC verification remain research-grade")
             handoff["notes"].extend(opamp_notes)
         return handoff

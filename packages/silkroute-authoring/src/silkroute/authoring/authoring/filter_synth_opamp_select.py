@@ -17,6 +17,8 @@ verbatim); the figures DigiKey does not publish as a parametric field (CMRR,
 rail-to-rail input, unity-gain stability) are carried as ``advisory`` checks.
 :func:`rank_opamp_candidates` runs the triage and then those advisory checks,
 over distributor listings or the small offline :data:`REFERENCE_OPAMPS` table.
+:func:`select_opamp` walks that ranking and picks the first part whose own
+numbers pass the filter's ``opamp_check`` (``synthesize_design`` uses it, #584).
 
 Stage conventions are :mod:`filter_synth_emit`'s: SK stages are unity
 followers (``-IN`` tied to ``OUT``, signal on ``+IN``); MFB stages are inverting
@@ -36,7 +38,8 @@ from silkroute.authoring.authoring.filter_synth_opamp import (
     _signal_spec,
 )
 
-__all__ = ["REFERENCE_OPAMPS", "opamp_ideal_profile", "rank_opamp_candidates"]
+__all__ = ["REFERENCE_OPAMPS", "opamp_ideal_profile", "opamp_model",
+           "opamp_rails", "output_room", "rank_opamp_candidates", "select_opamp"]
 
 #: Headroom a non-rail-to-rail part typically needs (V), used only to decide
 #: whether rail-to-rail input / output is REQUIRED.
@@ -45,6 +48,24 @@ _OUT_HEADROOM_V = 1.0
 #: Below this headroom the part must be rail-to-rail (V).
 _RR_THRESHOLD_V = 0.3
 _PASSIVE = "no op-amp stage: the filter is passive"
+#: Advisory checks that rule a part out; the others are goals.
+_HARD_ADVISORY = frozenset({"rail_to_rail_input", "cmrr_db", "unity_gain_stable"})
+
+
+def opamp_rails(supplies: list) -> tuple[float, float, float]:
+    """``(vcc, vee, bias)`` for the available rails: the highest positive one,
+    the lowest negative one (else ground), and where the stages sit — ground
+    between split rails, mid-supply on a single one."""
+    vcc = max([v for v in supplies if v > 0], default=0.0)
+    vee = min([v for v in supplies if v < 0], default=0.0)
+    return vcc, vee, 0.0 if vcc and vee else (vcc + vee) / 2.0
+
+
+def output_room(bias: float, peak: float, vcc: float, vee: float) -> tuple[float, bool]:
+    """How close ``bias`` +/- ``peak`` comes to a rail (V, negative past it), and
+    whether that needs a rail-to-rail output. The one place this is decided."""
+    room = min(vcc - (bias + peak), (bias - peak) - vee)
+    return room, room < _OUT_HEADROOM_V
 
 
 def _dc_input_resistance(st: dict) -> dict:
@@ -110,8 +131,9 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
     ``supply`` is ``{"vcc", "vee"}`` (V). ``design`` holds the optional targets:
 
     * ``snr_db`` — output SNR over the filter's noise bandwidth;
-    * ``offset_budget_v`` — DC error allowed at each stage output (default 1 %
-      of the signal peak);
+    * ``offset_budget_v`` — DC error allowed at each stage output. Not given,
+      1 % of the signal peak is assumed and the offset and bias-current limits
+      from it are ``advisory``: a limit nobody stated rejects no part;
     * ``gain_error`` — fractional AC error allowed from finite CMRR (default
       1e-3, i.e. 60 dB below the signal);
     * ``supply_ripple_vpp`` — ripple on the rails, for a PSRR floor;
@@ -196,7 +218,7 @@ def _rails(x) -> float | None:
     span = vcc - vee
     _clause(x.cons, "supply_voltage_v", "range", [round(span, 3), round(span, 3)],
             "V", f"the part's supply span must include VCC-VEE = {span:g} V")
-    out_room = min(vcc - (bias + out_peak), (bias - out_peak) - vee)
+    out_room, needs_rro = output_room(bias, out_peak, vcc, vee)
     room_hi, room_lo = vcc - cm_hi, cm_lo - vee
     x.ideal.update(output_headroom_v=round(out_room, 3),
                    input_cm_headroom_v=[round(room_lo, 3), round(room_hi, 3)])
@@ -204,7 +226,7 @@ def _rails(x) -> float | None:
         x.notes.append(f"the signal ({bias - out_peak:g}..{bias + out_peak:g} V) "
                        f"exceeds the rails ({vee:g}..{vcc:g} V): no op-amp fixes "
                        "this — lower v_peak or the stage gain")
-    if out_room < _OUT_HEADROOM_V:
+    if needs_rro:
         _clause(x.cons, "rail_to_rail_output", "==", True, None,
                 f"output comes within {out_room:.3g} V of a rail "
                 f"(< {_OUT_HEADROOM_V:g} V a classic output stage needs)")
@@ -223,7 +245,10 @@ def _rails(x) -> float | None:
 def _dc_precision(x) -> float:
     """Offset and bias-current ceilings from the stage resistors; returns the
     bias-current ceiling (inf when no input sees resistance)."""
-    budget = float(x.design.get("offset_budget_v", 0.01 * x.v_peak))
+    stated = x.design.get("offset_budget_v") is not None
+    budget = float(x.design["offset_budget_v"]) if stated else 0.01 * x.v_peak
+    out, goal = (x.cons, "") if stated else (
+        x.adv, " (an assumed 1 % budget: a goal, not a pass bar)")
     vos_max, ib_max = math.inf, math.inf
     for i, st in enumerate(x.active):
         dc = _dc_input_resistance(st)
@@ -235,11 +260,11 @@ def _dc_precision(x) -> float:
                             "dc_source_resistance_ohm": round(r_in, 1),
                             "dc_noise_gain": round(dc["ng_dc"], 4), "dc_note": dc["why"],
                             "peak_out_v": round(x.stage_peaks[x.stages.index(st)], 4)})
-    _clause(x.cons, "input_offset_voltage", "<=", float(f"{vos_max:.3g}"), "V",
-            f"half the {budget:g} V per-stage output DC budget, / DC noise gain")
+    _clause(out, "input_offset_voltage", "<=", float(f"{vos_max:.3g}"), "V",
+            f"half the {budget:g} V per-stage output DC budget, / DC noise gain{goal}")
     if math.isfinite(ib_max):
-        _clause(x.cons, "input_bias_current", "<=", float(f"{ib_max:.3g}"), "A",
-                "half the DC budget / (noise gain * DC resistance at the input)")
+        _clause(out, "input_bias_current", "<=", float(f"{ib_max:.3g}"), "A",
+                f"half the DC budget / (noise gain * DC resistance at the input){goal}")
     return ib_max
 
 
@@ -380,8 +405,10 @@ REFERENCE_OPAMPS: tuple = (
 )
 
 
-def _advisory_check(adv: dict, cand: dict) -> dict | None:
+def _advisory_check(adv: dict, cand: dict, fields: dict) -> dict | None:
     have = (cand.get("advisory") or {}).get(adv["field"])
+    if have is None and adv.get("unit") in ("V", "A"):   # published by distributors
+        have = getattr(fields.get(adv["field"]), "value", None)
     if have is None:
         return None
     if adv["op"] == "==":
@@ -394,26 +421,30 @@ def _advisory_check(adv: dict, cand: dict) -> dict | None:
             "ok": bool(ok)}
 
 
-def rank_opamp_candidates(profile: dict, candidates: list | None = None,
-                          **triage_kwargs) -> dict:
+def rank_opamp_candidates(profile: dict, candidates: list | None = None, *,
+                          pull: bool = False, **triage_kwargs) -> dict:
     """Triage ``candidates`` (default :data:`REFERENCE_OPAMPS`) against the
     profile's requirement, then apply its advisory checks where a candidate
     carries the figure. A survivor failing an advisory check that is a hard
     requirement (rail-to-rail input needed, CMRR floor, unity-gain stability)
     is demoted below every survivor that passes. Returns the triage result plus
-    ``ranked_with_advisory`` and ``ideal``."""
-    from silkroute.parts.footprints.triage import triage_parts
+    ``ranked_with_advisory`` and ``ideal``. ``pull=True`` leaves a missing
+    ``candidates`` to ``triage_parts``' own distributor search."""
+    from silkroute.parts.footprints.triage import extract_fields, triage_parts
 
-    cands = list(REFERENCE_OPAMPS if candidates is None else candidates)
+    cands = candidates
+    if cands is not None or not pull:
+        cands = list(REFERENCE_OPAMPS if cands is None else cands)
     res = triage_parts(profile["requirement"], cands, **triage_kwargs)
     if not res.get("ok"):
         return res
-    hard = {"rail_to_rail_input", "cmrr_db", "unity_gain_stable"}
     rows = []
     for row in res["ranked"]:
-        checks = [c for c in (_advisory_check(a, row["candidate"])
+        fields = extract_fields("opamp", row["candidate"])
+        checks = [c for c in (_advisory_check(a, row["candidate"], fields)
                               for a in profile["advisory"]) if c]
-        failed = [c["field"] for c in checks if not c["ok"] and c["field"] in hard]
+        failed = [c["field"] for c in checks
+                  if not c["ok"] and c["field"] in _HARD_ADVISORY]
         rows.append({"mpn": row["candidate"].get("mpn"),
                      "triage_status": row["evaluation"]["status"],
                      "advisory": checks, "advisory_failed": failed,
@@ -424,3 +455,107 @@ def rank_opamp_candidates(profile: dict, candidates: list | None = None,
                                       if not r["advisory_failed"]), None)
     res["ideal"] = profile["ideal"]
     return res
+
+
+def opamp_model(candidate: dict, supply: dict) -> dict:
+    """The ``request["opamp"]`` parameters a candidate's listing publishes.
+
+    A missing figure is left out. ``gbw_hz`` absent means ``opamp_check`` cannot
+    run at all; a listing that says nothing about the input range is left to
+    the check's non-rail-to-rail default, which :func:`select_opamp` reports.
+    """
+    from silkroute.parts.footprints.triage import extract_fields
+
+    fields = extract_fields("opamp", candidate)
+    model: dict = {"supply": dict(supply),
+                   "rail_to_rail_output": fields.get("rail_to_rail_output") is True}
+    for key, field, scale in (
+            ("gbw_hz", "gain_bandwidth_hz", 1.0),
+            ("slew_v_per_us", "slew_rate_v_per_us", 1.0),
+            ("en_nv_rthz", "input_noise_density_nv_sqrthz", 1e9)):
+        value = getattr(fields.get(field), "value", None)
+        if value is not None:
+            model[key] = value * scale
+    span = fields.get("supply_voltage_v")
+    if isinstance(span, tuple):
+        model["supply_min_v"], model["supply_max_v"] = (q.value for q in span)
+    rri = (candidate.get("advisory") or {}).get("rail_to_rail_input")
+    if rri is not None:
+        model["rail_to_rail_input"] = bool(rri)
+    return model
+
+
+def _check_failures(check: dict) -> list[str]:
+    """What a failed ``opamp_check`` failed on, with the numbers."""
+    out = []
+    for name in ("response", "slew", "output_swing", "input_common_mode", "supply_span"):
+        block = check[name]
+        if block.get("ok") is not False:
+            continue
+        if "range_needed_v" in block:
+            (lo, hi), (alo, ahi) = block["range_needed_v"], block["range_available_v"]
+            out.append(f"{name} needs {lo:g} to {hi:g} V, the part gives {alo:g} to {ahi:g} V")
+        elif name == "supply_span":
+            out.append(f"supply_span {block['span_v']:g} V is outside the part's "
+                       f"{block['part_min_v']} to {block['part_max_v']} V")
+        elif name == "slew":
+            out.append(f"slew needs {block['needed_v_per_us']:g} V/us, the part "
+                       f"gives {block['available_v_per_us']:g} V/us")
+        else:
+            out.append(f"response is {block['max_passband_deviation_db']:g} dB off "
+                       "the ideal curve in the passband")
+    return out
+
+
+def _judge(row: dict, candidate: dict, request: dict) -> dict:
+    """``opamp_check`` on one ranked candidate: ``{"why", "check", "unverified"}``;
+    ``why`` is None when the part may be used."""
+    from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
+
+    if row["advisory_failed"]:
+        return {"why": "fails " + ", ".join(row["advisory_failed"])}
+    model = opamp_model(candidate, request["supply"])
+    if "gbw_hz" not in model:
+        return {"why": "the listing has no gain-bandwidth figure to check"}
+    check = synthesize_filter({**request, "opamp": model})["opamp_check"]
+    unverified = []
+    cm = check["input_common_mode"]
+    if cm["ok"] is False and "rail_to_rail_input" not in model:
+        # The listing does not say how close to the rails the inputs work, so
+        # the failure is the check's assumed headroom, not the part's figure.
+        lo, hi = cm["range_needed_v"]
+        unverified.append(f"input common-mode range: the inputs must work from "
+                          f"{lo:g} to {hi:g} V and the listing gives no range")
+        cm = {**cm, "ok": None, "note": f"{cm['note']}; the listing gives no input range"}
+        check = {**check, "input_common_mode": cm,
+                 "skipped": [*check["skipped"], "input_common_mode"]}
+        check["ok"] = all(check[k]["ok"] is not False for k in
+                          ("response", "slew", "output_swing", "supply_span"))
+    why = None if check["ok"] else "; ".join(_check_failures(check))
+    return {"why": why, "check": check, "unverified": unverified}
+
+
+def select_opamp(request: dict, candidates: list | None = None,
+                 **triage_kwargs) -> dict:
+    """The best-ranked part whose own numbers pass the filter's ``opamp_check``.
+
+    ``request`` is a ``synthesize_filter`` request with ``supply`` and
+    ``signal``; its ``opamp_profile`` is the requirement. No ``candidates``
+    means a distributor pull. Returns ``{"profile", "triage", "pick",
+    "refused"}``: ``pick`` is ``{"candidate", "row", "check", "unverified"}``
+    or None, and ``refused`` names each better-ranked part and what it failed.
+    """
+    from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
+
+    profile = synthesize_filter(dict(request))["opamp_profile"]
+    res = rank_opamp_candidates(profile, candidates, pull=True, **triage_kwargs)
+    out: dict = {"profile": profile, "triage": res, "pick": None, "refused": []}
+    for row in res.get("ranked_with_advisory") or []:
+        cand = res["ranked"][row["triage_rank"] - 1]["candidate"]
+        verdict = _judge(row, cand, request)
+        if verdict["why"] is None:
+            out["pick"] = {"candidate": cand, "row": row, "check": verdict["check"],
+                           "unverified": verdict["unverified"]}
+            break
+        out["refused"].append({"mpn": row["mpn"], "why": verdict["why"]})
+    return out
