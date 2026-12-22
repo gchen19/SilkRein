@@ -341,6 +341,21 @@ class TestDecisionTable:
         by_class = {reg["requirement"]["part_class"] for reg in r["regulators"]}
         assert "voltage_reference" in by_class
 
+    @pytest.mark.parametrize(("vref", "v_in", "kinds"), [
+        (5.0, 3.3, ["boost", "reference"]),
+        (3.3, 3.3, ["buck_boost", "reference"]),
+        (3.0, 3.3, ["buck_boost", "reference"]),   # 3.135 V at worst: no dropout
+        (2.5, 3.3, ["reference"])])
+    def test_a_reference_without_headroom_gets_a_switcher_in_front(self, vref, v_in, kinds):
+        """A 5 V series reference was fed from 3.3 V, at a loss of -0.2 W."""
+        r = synthesize_power_tree(_one_rail(vref, 0.1, role="reference"), {"v_nom": v_in})
+        assert r["ok"] and [reg["kind"] for reg in r["regulators"]] == kinds
+        last = r["regulators"][-1]
+        assert last["value"].startswith("VREF-LDO_")
+        assert last["input_window"][0] >= vref + r["policy"]["ldo_dropout_v"]
+        assert last["dissipation_w"] > 0 and last["thermal"]["loss_w"] > 0
+        assert last["requirement"]["part_class"] == "voltage_reference"
+
     def test_direct_rail_emits_no_regulator(self):
         r = synthesize_power_tree(_mixed_signal_parts(), _SOURCE_5V)
         direct = [rail for rail in r["rails"] if rail["direct"]]

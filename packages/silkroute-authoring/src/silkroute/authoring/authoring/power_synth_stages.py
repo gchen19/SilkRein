@@ -196,8 +196,9 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
     rail_window = rail["v_window"]
 
     # Row 0 — reference rails: series voltage reference, dissipation checked
-    # like a linear device.
-    if fam == "reference":
+    # like a linear device. It only drops voltage: where the source leaves no
+    # headroom, rows 2 and 3 put a switcher in front of it.
+    if fam == "reference" and src["v_min"] >= vt + LDO_DROPOUT_V:
         p = _max_drop(src_window, vt) * i_out
         pkg, notes = _pick_package(p, package_ceiling, ambient_c)
         rationale = [
@@ -269,7 +270,9 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
         ldo_p = drop * i_out
         pkg, notes = _pick_package(ldo_p, package_ceiling, ambient_c)
         post = _stage(
-            "ldo", value=f"LDO_{token}{'_A' if fam == 'analog' else ''}",
+            "reference" if fam == "reference" else "ldo",
+            value=f"VREF-LDO_{token}" if fam == "reference"
+            else f"LDO_{token}{'_A' if fam == 'analog' else ''}",
             input_rail=pre_name, input_v=v_pre,
             input_window=_pre_window(v_pre), output_rail=rail["name"],
             output_v=vt, output_window=rail_window, i_out=i_out,
@@ -289,7 +292,7 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
                 f"switcher pre-stage to {v_pre:.2f} V "
                 f"({POST_LDO_INPUT_MARGIN_V:.1f} V above target) at "
                 f"η≈{SWITCHER_EFFICIENCY[pre_kind]:.2f} carries the bulk of "
-                "the conversion; the LDO strips the ripple",
+                "the conversion; the linear stage strips the ripple",
             ])
         return [pre, post]
 
