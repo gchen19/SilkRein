@@ -123,14 +123,14 @@ against these numbers on another version.
 
 | profile | tools | schema bytes | ~tokens | of `all` | groups |
 |---|---:|---:|---:|---:|---|
-| `all` | 243 | 572,188 | 143,047 | 100% | (every group) |
-| `authoring` | 71 | 188,750 | 47,188 | 33% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
-| `layout` | 91 | 191,824 | 47,956 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
-| `rf` | 78 | 202,665 | 50,666 | 35% | introspection, verification, si_pi_rf, openems, antenna, simulation |
-| `antenna` | 103 | 301,755 | 75,439 | 53% | introspection, authoring, verification, openems, antenna, routing, fab |
-| `analysis` | 65 | 133,491 | 33,373 | 23% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
+| `all` | 247 | 580,445 | 145,111 | 100% | (every group) |
+| `authoring` | 75 | 197,007 | 49,252 | 34% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
+| `layout` | 94 | 197,692 | 49,423 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
+| `rf` | 80 | 206,419 | 51,605 | 36% | introspection, verification, si_pi_rf, openems, antenna, simulation |
+| `antenna` | 106 | 307,379 | 76,845 | 53% | introspection, authoring, verification, openems, antenna, routing, fab |
+| `analysis` | 67 | 137,764 | 34,441 | 24% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
 | `sourcing` | 44 | 75,915 | 18,979 | 13% | introspection, sourcing, part_cad, datasheet |
-| `fab` | 54 | 95,340 | 23,835 | 17% | introspection, verification, fab, mech_3d, safety |
+| `fab` | 56 | 99,094 | 24,774 | 17% | introspection, verification, fab, mech_3d, safety |
 
 The grouping was drawn for eval coverage, so three seams show: `refine_repair` holds both
 the schematic symbol edits and the board placement graders, so `authoring` and `layout`
