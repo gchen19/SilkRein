@@ -124,6 +124,9 @@ _GRID_MM = 1.27
 _ROW_MM = 7.62
 # The THRES/TRIG stub onto the TIMING spine (#197): one 2.54 mm grid step.
 _STUB_MM = 2.54
+#: Ra's captions (#336): the gap from its body and a glyph's advance.
+_CAPTION_GAP_MM = 1.27
+_CHAR_MM = 1.1
 
 # Which recognized forms the pose actually DRAWS. The astable ladder is
 # measured-positive; the PWM diamond is measured-NEGATIVE on its carrier and
@@ -135,6 +138,12 @@ _POSED_FORMS = ("astable",)
 
 def _snap(v: float) -> float:
     return round(v / _GRID_MM) * _GRID_MM
+
+
+def _segments_meet(a, b, eps: float = 1e-6) -> bool:
+    """Do two axis-aligned wires cross, touch or overlap?"""
+    return all(min(a.a[k], a.b[k]) <= max(b.a[k], b.b[k]) + eps
+               and min(b.a[k], b.b[k]) <= max(a.a[k], a.b[k]) + eps for k in (0, 1))
 
 
 def _on_segment(p, a, b, tol: float = 1e-3) -> bool:
@@ -459,6 +468,7 @@ class Timer555Primitive:
         return LocalLayout(
             placed_parts=placed,
             wires=wires,
+            annotation_hints=self._ra_captions(ctx, m, placed, ux, pool),
             # DISCH + the fully-posed chain nets, + TIMING when the astable
             # leg was drawn (#197). Ra's rail is the power router's, and the
             # cap's ground side is the GND glyph router's.
@@ -619,18 +629,19 @@ class Timer555Primitive:
             return None
         leg = None
         if timing_owned and pool is not None:
-            leg = self._timing_leg(ctx, m, bot_w, boxes, pool)
+            leg = self._timing_leg(ctx, m, bot_w, boxes, pool, wires)
         if leg:
             wires.extend(leg)
         return {"placed": placed, "wires": wires, "boxes": boxes,
                 "timing_leg": bool(leg)}
 
-    def _timing_leg(self, ctx, m, junction, boxes, pool):
+    def _timing_leg(self, ctx, m, junction, boxes, pool, drawn=()):
         """THRES + TRIG stubbed onto one spine just outside their pin tips,
         then one wire to the Rb/cap ``junction`` (#197). None when the two
         pins do not share a horizontal edge column, or the leg would touch
         another anchor pin, cross a foreign pin/stub/body, or cross a posed
-        body — the caller then leaves TIMING to Layer 1 (labels, as before)."""
+        body or a wire of another net the pose has ``drawn`` (the DISCH tap) —
+        the caller then leaves TIMING to Layer 1 (labels, as before)."""
         from ...sch.geometry import pin_outward_unit
 
         aref, timing_net = m["anchor_ref"], m["timing_net"]
@@ -663,14 +674,17 @@ class Timer555Primitive:
         wires += [WireSeg(a=(sx, a), b=(sx, b), net=timing_net)
                   for a, b in itertools.pairwise(ys)]
         wires.append(WireSeg(a=(sx, jy), b=(jx, jy), net=timing_net))
-        return wires if self._leg_clear(ctx, m, wires, boxes, pool) else None
+        return wires if self._leg_clear(ctx, m, wires, boxes, pool, drawn) else None
 
     @staticmethod
-    def _leg_clear(ctx, m, wires, boxes, pool) -> bool:
+    def _leg_clear(ctx, m, wires, boxes, pool, drawn=()) -> bool:
         """The TIMING leg touches no other anchor pin and crosses no foreign
-        pin/stub/body (the pool) and no posed body. The DISCH tip is exempt
-        from the pool, so the anchor's pins are tested explicitly: a spine
-        through DISCH would short it to TIMING."""
+        pin/stub/body (the pool), no posed body and no wire of another net the
+        pose itself ``drawn`` (#336). The DISCH tip is exempt from the pool, so
+        the anchor's pins are tested explicitly. The spine stands one stub out
+        from the THRES/TRIG tips, so what it can meet of DISCH is the TAP that
+        runs outward from that tip, not the tip: across the tap is a crossing,
+        an end on it is a short."""
         aref, timing_net = m["anchor_ref"], m["timing_net"]
         legal = {str(m["thr_pad"]), str(m["tr_pad"])}
         for pad in ctx.catalog.pin_numbers(ctx.symbol_of(aref) or ""):
@@ -678,6 +692,9 @@ class Timer555Primitive:
             if xy is not None and any(
                     _on_segment(xy, w.a, w.b) for w in wires):
                 return False
+        if any(_segments_meet(w, d) for w in wires for d in drawn
+               if d.net != timing_net):
+            return False
         return not any(
             pool.segment_count(w.a, w.b, net=timing_net)
             or any(_crosses_box(w.a, w.b, bb) for bb in boxes)
@@ -725,6 +742,31 @@ class Timer555Primitive:
             return False
         boxes.append(bb)
         return True
+
+    def _ra_captions(self, ctx, m, placed, ux, pool) -> dict:
+        """Ra's Reference over its Value, between the ladder and the 555 (#336).
+
+        Left to the serializer they went outboard, where the supply decoupler
+        stands (the blinker's top left read "15k C3 R1"). The strip above the
+        DISCH row on the IC's side holds nothing of the pose. They stand level
+        with Ra's upper half: centred on it, they pushed RESET's supply glyph
+        (its row is one above DISCH) sideways onto the DISCH tap. ``{}``, and the
+        serializer's search as before, when Ra is absent or something foreign
+        is in the strip."""
+        ra = m.get("ra_ref")
+        if ra not in placed:
+            return {}
+        part, ((cx, cy), rot) = ctx.part_at[ra], placed[ra]
+        body = self._body(part, (cx, cy), rot, ctx)
+        if body is None:
+            return {}
+        near = (body[0] if ux > 0 else body[2]) - ux * _CAPTION_GAP_MM
+        width = _CHAR_MM * max(len(ra), len(str(getattr(part, "value", "") or "")))
+        x0, x1 = sorted((near, near - ux * width))
+        if pool.collides((x0, cy - _GRID_MM * 4, x1, cy), net=m["dis_net"]):
+            return {}
+        dx, just = round(near - cx, 4), "right" if ux > 0 else "left"
+        return {ra: ((dx, -3 * _GRID_MM, just), (dx, -_GRID_MM, just))}
 
     # --- small resolvers (the fb_divider `_pad_on` / `_body` patterns) ------
 
