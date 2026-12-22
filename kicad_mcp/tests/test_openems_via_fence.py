@@ -220,7 +220,9 @@ def test_via_fence_fdtd_shifts_modes(expected, recorded):
     open-edge control MUR-unstable), search band [1, 3.4] GHz (above the
     capacitive tail, below the near-f_max ABC artifact), lambda_frac=55
     (λ/50's thirds-rule straddles collide on the 0.6/0.3 via — see
-    run_cavity_point), :data:`FENCED_NR_TIMESTEPS`. ~3 min on a quiet box.
+    run_cavity_point), :data:`FENCED_NR_TIMESTEPS`, solved in a closed PEC
+    box since #522 (the study's MUR box diverges past ~270 k steps). ~4 min
+    on a quiet box.
     """
     from kicad_mcp.openems.cavity import run_cavity_point
 
@@ -229,15 +231,23 @@ def test_via_fence_fdtd_shifts_modes(expected, recorded):
     f10 = baseline[0]["f_hz"]
     f01 = baseline[1]["f_hz"]
 
-    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
-    # default box so the air box's own spurious modes do not enter the peak
-    # list (on 6/6 mm the lowest peak was a 2.03 GHz one, under 1.05 x f01).
-    # This is the box the study was recorded on: 2 mm above, 0.5 mm below.
+    # #522: a closed PEC box, not MUR. The study's MUR 2 / 0.5 mm box is
+    # bounded over the gate's 180 k steps (energy after the excitation stays
+    # 8 dB under its excitation peak, flat tail) but diverges past ~270 k: at
+    # 3x (540 k) the energy ends 172 dB over that peak, |S11| +52 dB, on both
+    # solves. PEC, 2 mm above and below (#431's box), gives the same six peaks
+    # to the last printed digit at 180 k and stays bounded at 540 k. The weak
+    # peaks below the 2.69 GHz fundamental (1.49 ... 2.43 GHz, 234 MHz apart)
+    # are that mode's window sidelobes: at 540 k they close to 70 MHz apart
+    # and the one tall peak left is 2.746 GHz (8.0 ohm).
+    # #103: the box is kept small so the air box's own spurious modes do not
+    # enter the peak list (on 6/6 mm the lowest peak was a 2.03 GHz one).
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
                            n_peaks=6, lambda_frac=55,
                            nr_timesteps=FENCED_NR_TIMESTEPS,
                            search_lo_hz=1.0e9, search_hi_hz=3.4e9,
-                           z_air_above_mm=2.0, z_air_below_mm=0.5)
+                           z_air_above_mm=2.0, z_air_below_mm=2.0,
+                           boundary="PEC")
     assert run["ok"], run.get("error")
     # Grade the run before reading a number off it (#257): a closed cavity
     # read for its poles, so as a resonator (#289's shim, now #283's helper).
