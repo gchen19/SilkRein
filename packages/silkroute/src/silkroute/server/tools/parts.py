@@ -555,15 +555,16 @@ def find_alternates(
       known facts still allow. A missing pin map is ``unknown``, never a
       match.
 
-    Pins are compared by function: another vendor's spelling of the same pin
-    (``VSS``/``V-``, ``VIN+``/``IN+``) matches and is listed in
-    ``pins.names_differ``; a name the pin-function table cannot place is
-    ``unknown`` (``pins.unknown``).
+    Pins are compared by function: another spelling of a pin
+    (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
+    name the pin-function table cannot place is ``unknown``
+    (``pins.unknown``).
 
     Parameters: with ``requirement`` (a ``triage_parts`` spec) its
-    constraints decide; otherwise each class field the original publishes is
-    required in its own direction (ratings >=, losses <=, nominal values
-    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    constraints decide, but on the same footprint a regulator that needs
+    another feedback network fails; otherwise each class field the original
+    publishes is required in its own direction (ratings >=, losses <=,
+    nominal ==), or only ``key_parameters``. ``part_class`` is a
     ``triage_parts`` class (else ``original["part_class"]``).
 
     Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,

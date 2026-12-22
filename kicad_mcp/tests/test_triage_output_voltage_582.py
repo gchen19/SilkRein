@@ -83,6 +83,14 @@ def test_a_one_sided_constraint_warns_about_parts_fixed_elsewhere(part_class):
     assert "warnings" not in exact
 
 
+@pytest.mark.parametrize("part_class", CLASSES)
+def test_a_window_does_not_warn(part_class):
+    res = triage_parts(_spec(part_class, ("output_voltage", ">=", 1.7),
+                             ("output_voltage", "<=", 1.9)), PARTS)
+    assert _split(res) == {"meets": ["ADJ", "FIX18"], "marginal": [], "fails": ["FIX12"]}
+    assert "warnings" not in res
+
+
 @pytest.mark.parametrize("value,status", [(0.6, "meets"), (1.8, "marginal"), (0.4, "fails")])
 def test_an_adjustable_part_without_a_maximum_is_not_passed(value, status):
     res = triage_parts(_spec("ldo", ("output_voltage", "==", value)),
@@ -151,7 +159,49 @@ def test_an_alternate_must_give_the_same_output_on_the_same_board(original, cand
     (row,) = find_alternates(original, [candidate], part_class="buck",
                              key_parameters=["output_voltage"])["alternates"]
     assert row["parameters"]["status"] == status
-    # a rail the candidate can produce does not make it a replacement either
-    req = _spec("buck", ("output_voltage", "==", 1.8))
-    (row,) = find_alternates(original, [candidate], requirement=req)["alternates"]
-    assert row["parameters"]["status"] == status
+
+
+def _packaged(part: dict, package: str) -> dict:
+    return {**part, "parameters": {**part["parameters"], "Supplier Device Package": package,
+                                   "Current - Output": "3A"}}
+
+
+RAIL = ("output_voltage", "==", 1.8)
+NEED_2A = {"part_class": "buck", "constraints": [
+    {"field": "output_current", "op": ">=", "value": 2, "unit": "A"}]}
+
+
+@pytest.mark.parametrize("requirement", [NEED_2A, _spec("buck", RAIL)])
+@pytest.mark.parametrize("original,candidate", [
+    (FIX18, ADJ), (ADJ, FIX18), (ADJ, _reg("C", "0.8V", "6V", "Adjustable"))])
+@pytest.mark.parametrize("package,cls,status", [
+    ("SOT-23-5", "no", "fails"),
+    ("8-SOIC", "functional", "meets"),          # the layout changes anyway
+    ("", "unknown", "unknown"),
+])
+def test_another_feedback_network_only_matters_on_the_same_footprint(
+        requirement, original, candidate, package, cls, status):
+    (row,) = find_alternates(_packaged(original, "SOT-23-5"), [_packaged(candidate, package)],
+                             requirement=requirement)["alternates"]
+    assert (row["class"], row["parameters"]["status"]) == (cls, status)
+    assert ("feedback network" in row["parameters"].get("note", "")) == (cls == "functional")
+
+
+@pytest.mark.parametrize("package", ["SOT-23-5", "8-SOIC"])
+@pytest.mark.parametrize("high,at_rail", [("5V", "meets"), ("3.6V", "meets"),
+                                          ("1.5V", "fails"), (None, "marginal")])
+def test_a_requirement_not_the_original_says_how_high_an_adjustable_part_must_go(
+        package, high, at_rail):
+    cand = _packaged(_reg("C", "0.6V", high, "Adjustable"), package)
+    for requirement, status in ((NEED_2A, "meets"), (_spec("buck", RAIL), at_rail)):
+        (row,) = find_alternates(_packaged(ADJ, "SOT-23-5"), [cand],
+                                 requirement=requirement)["alternates"]
+        assert row["parameters"]["status"] == status
+        assert "note" not in row["parameters"]
+
+
+def test_a_part_only_assumed_to_be_fixed_is_undecided():
+    cand = _packaged(_reg("C", "0.6V"), "SOT-23-5")
+    (row,) = find_alternates(_packaged(ADJ, "SOT-23-5"), [cand],
+                             requirement=NEED_2A)["alternates"]
+    assert row["parameters"]["status"] == "unknown"

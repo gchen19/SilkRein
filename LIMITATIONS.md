@@ -3185,7 +3185,10 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
   `triage_parts` searches by itself, the rail's voltage is one of the keywords,
   which favours fixed parts: to compare adjustable ones, search for them with
-  `find_parts_all` and pass both lists.
+  `find_parts_all` and pass both lists. `find_alternates` with a `requirement`
+  does not compare how high the original's output goes; for a part in another
+  package that needs other feedback resistors it says so in `parameters.note`
+  and does not reject it.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

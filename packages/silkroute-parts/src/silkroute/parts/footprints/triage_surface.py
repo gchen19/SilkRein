@@ -184,9 +184,15 @@ def _one_off_price(survivors: list[dict], currency: str, best: list[str],
 
 def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
     """Name the fixed parts a one-sided ``output_voltage`` lets through at another
-    voltage: ``<= 1.8`` accepts a fixed 1.2 V part (#582)."""
+    voltage: ``<= 1.8`` accepts a fixed 1.2 V part (#582). A field bounded on both
+    sides, or by a target, says what it wants."""
     out = []
+    ops: dict[str, set[str]] = {}
     for con in req.constraints:
+        ops.setdefault(con.field, set()).add(con.op)
+    for con in req.constraints:
+        if len(ops[con.field]) > 1:
+            continue
         want = _to_canonical(con.value, con.unit) if con.op in ("<=", ">=") else None
         if con.field not in SETTABLE_FIELDS or want is None:
             continue

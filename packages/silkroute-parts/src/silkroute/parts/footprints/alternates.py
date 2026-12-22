@@ -30,9 +30,10 @@ Each candidate is compared with the original on three independent axes:
   the candidate; without one, every class field the original publishes becomes
   a requirement in the field's own direction (a rating must be at least the
   original's, a loss at most, a nominal value equal). That derived requirement
-  is conservative: a candidate the board would accept may fail it. In both
-  cases a fixed regulator and an adjustable one, or two with different
-  references, do not replace each other: the feedback network would change.
+  is conservative: a candidate the board would accept may fail it. With a
+  requirement, a regulator that needs another feedback network (fixed for
+  adjustable, or another reference voltage) also fails on the original's
+  footprint; with another footprint ``parameters.note`` says so.
 
 The class follows from the axes:
 
@@ -356,15 +357,27 @@ def _compare_output(want: Any, got: Any) -> bool | None:
     return got[1].value >= want[1].value * (1 - NOMINAL_TOLERANCE)
 
 
+def _same_setting(want: Reading, got: Reading) -> bool | None:
+    """Would the original's feedback network set ``got`` to the same voltage? Only
+    the kind and the reference count here: how high it goes, and what a fixed part
+    gives, is for the requirement's own constraints."""
+    spans = [isinstance(x.value, tuple) for x in (want, got)]
+    if not any(spans):
+        return True
+    if not all(spans):
+        return None if "assumed fixed" in (want.kind, got.kind) else False
+    return _compare_quantity("==", want.value[0], got.value[0])
+
+
 def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None:
-    """A requirement for a rail is met by a part of the other kind, or with
-    another reference, which this board would set to another voltage. The check
-    that says so, or ``None`` when both are fixed or nothing differs."""
+    """The check that says a part of the other kind, or with another reference,
+    would give another voltage on this board, whatever the requirement asks. ``None``
+    when nothing differs."""
     of, cf = (field_readings(part_class, x).get("output_voltage", [])
               for x in (original, candidate))
-    if not of or not cf or not any(isinstance(x.value, tuple) for x in (*of, *cf)):
-        return None
-    ok, want, got = _worst_pair("output_voltage", of, cf)
+    pairs = [(_same_setting(w, g), w, g) for w in of for g in cf]
+    ok, want, got = min(pairs, key=lambda p: (False, None, True).index(p[0]),
+                        default=(True, None, None))
     if ok:
         return None
     return {"field": "output_voltage", "op": "same setting as the original",
@@ -372,7 +385,7 @@ def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None
             "actual": f"{got.kind} {_disp(got.value)}",
             "status": "unknown" if ok is None else "fails",
             "note": "the board's feedback network would set another voltage"
-                    if ok is False else "a maximum output is not published"}
+                    if ok is False else "whether both are adjustable is not published"}
 
 
 def _worst_pair(field: str, wants: list[Reading],
@@ -426,23 +439,38 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
 
 
 def _requirement_parameters(req: PartRequirement, original: dict,
-                            candidate: dict) -> dict:
+                            candidate: dict, footprint: str) -> dict:
+    """The requirement's checks. On the original's footprint a regulator that needs
+    another feedback network fails too; on another one the layout changes anyway,
+    so that is only a note, and with an unknown footprint it is undecided."""
     bare = PartRequirement(part_class=req.part_class,
                            constraints=list(req.constraints))
     ev = evaluate_candidate(bare, candidate)
     status = ev.status if ev.checks else "unknown"
+    out = {"status": status, "basis": "requirement",
+           "checks": [c.to_dict() for c in ev.checks]}
     row = _output_row(req.part_class, original, candidate)
-    if row is not None and status != "fails":
-        status = row["status"]
-    return {"status": status, "basis": "requirement",
-            "checks": [c.to_dict() for c in ev.checks] + ([row] if row else [])}
+    if row is None:
+        return out
+    if footprint == "different":
+        out["note"] = (f"{row['note']} (original {row['required']}, candidate "
+                       f"{row['actual']}): change it with the layout")
+        return out
+    if footprint != "same":
+        row["status"] = "unknown"
+    if status != "fails":
+        out["status"] = row["status"]
+    out["checks"].append(row)
+    return out
 
 
 def compare_parameters(original: dict, candidate: dict, part_class: str | None,
                        requirement: PartRequirement | None = None,
-                       key_parameters: list | None = None) -> dict:
+                       key_parameters: list | None = None,
+                       footprint: str = "unknown") -> dict:
+    """The parameters axis. ``footprint`` is the footprint axis' status."""
     if requirement is not None and requirement.constraints:
-        return _requirement_parameters(requirement, original, candidate)
+        return _requirement_parameters(requirement, original, candidate, footprint)
     if part_class not in CLASS_ATTRIBUTE_MAPS:
         return {"status": "unknown", "basis": "none",
                 "reason": f"no attribute map for part_class {part_class!r}"}
@@ -527,7 +555,7 @@ def compare_candidate(original: dict, candidate: dict,
             else {"status": "not_compared",
                   "reason": "footprints differ; pins are not compared"})
     params = compare_parameters(original, candidate, part_class,
-                                requirement, key_parameters)
+                                requirement, key_parameters, fp["status"])
     cls, possible = classify(fp["status"], pins["status"], params["status"],
                              same_class)
     return {
