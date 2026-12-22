@@ -22,6 +22,7 @@ from silkroute.parts.footprints.triage_model import (
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
     package_fits,
+    package_size,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
@@ -339,6 +340,25 @@ def _check_availability(floor: AvailabilityFloor, candidate: dict) -> list[Check
     return checks
 
 
+def _package_check(raw: str, ceiling: str, required: str) -> Check:
+    """Is the package no larger than the ceiling? Says which size it had to
+    assume, and which it does not know (#583)."""
+    name, cap = normalize_package(raw) or raw, normalize_package(ceiling) or ceiling
+    sizes = [(name, package_size(raw)), (cap, package_size(ceiling))]
+    unknown = list(dict.fromkeys(n for n, size in sizes if size.area is None))
+    if unknown:
+        return Check("package", "<=", required, name, "marginal",
+                     f"package size not comparable: the size of {' and '.join(unknown)} "
+                     f"is unknown (a size in the name is read, e.g. 'DFN-8 (2x2)')")
+    note = "; ".join(f"{n} names no size, {size.area:g} mm² assumed"
+                     for n, size in dict.fromkeys(sizes) if size.source == "typical")
+    if package_fits(raw, ceiling):
+        return Check("package", "<=", required, name, "meets", note)
+    larger = f"{name} is larger than {cap}"
+    return Check("package", "<=", required, name, "fails",
+                 f"{larger}; {note}" if note else larger)
+
+
 def evaluate_candidate(req: PartRequirement, candidate: dict,
                        fields: Optional[dict] = None) -> CandidateEvaluation:
     """Evaluate one PartListing-shaped candidate dict against the spec.
@@ -358,17 +378,7 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
             checks.append(Check("package", "<=", req_disp, None, "marginal",
                                 "candidate package unknown"))
         else:
-            fits = package_fits(pkg_raw, req.package_ceiling)
-            disp = normalize_package(pkg_raw) or str(pkg_raw)
-            if fits is None:
-                checks.append(Check("package", "<=", req_disp, disp,
-                                    "marginal", "package size not comparable"))
-            elif fits:
-                checks.append(Check("package", "<=", req_disp, disp, "meets"))
-            else:
-                checks.append(Check("package", "<=", req_disp, disp, "fails",
-                                    f"{disp} is larger than "
-                                    f"{normalize_package(req.package_ceiling)}"))
+            checks.append(_package_check(str(pkg_raw), req.package_ceiling, req_disp))
     if req.availability is not None:
         checks.extend(_check_availability(req.availability, candidate))
     evaluation = CandidateEvaluation(status="meets", checks=checks)

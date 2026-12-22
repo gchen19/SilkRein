@@ -24,6 +24,7 @@ from silkroute.parts.footprints.triage_model import (
 )
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
+    package_size,
 )
 from silkroute.parts.footprints.triage_purchase import (
     annotate_checks,
@@ -391,6 +392,9 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
         cand, purchase = purchase_view(req, listing, currency)
         fields = extract_fields(req.part_class, cand)
         fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        if "package" in field_sources:
+            size = package_size(fields.get("package_raw") or fields.get("package"))
+            field_sources["package"].update(area_mm2=size.area, area_from=size.source)
         evaluation = apply_datasheet_checks(
             req, evaluate_candidate(req, cand, fields), fields, field_sources)
         annotate_checks(evaluation, purchase)

@@ -79,6 +79,7 @@ __all__ = [
     "normalize_package",
     "package_area",
     "package_fits",
+    "package_size",
     "Constraint",
     "AvailabilityFloor",
     "PartRequirement",
@@ -144,11 +145,14 @@ from silkroute.parts.footprints.triage_packages import (
     _PACKAGE_ALIASES,
     _PACKAGE_AREA,
     _PACKAGE_FAMILIES,
+    _PACKAGE_OUTLINE,
     _PIN_PREFIX_RE,
+    PackageSize,
     _clean_package_token,
     normalize_package,
     package_area,
     package_fits,
+    package_size,
 )
 from silkroute.parts.footprints.triage_ranking import (
     _AXIS_VERB,

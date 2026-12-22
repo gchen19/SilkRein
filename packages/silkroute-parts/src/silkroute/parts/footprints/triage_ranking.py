@@ -21,6 +21,7 @@ from silkroute.parts.footprints.triage_model import (
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
     package_area,
+    package_size,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
@@ -123,9 +124,9 @@ def _fmt_axis(pri: str, entry: dict) -> str:
     """Human display of one priority axis for one candidate."""
     cand, fields = entry["candidate"], entry["fields"]
     if pri == "package":
-        pkg = normalize_package(fields.get("package_raw")
-                                or fields.get("package")) or "unknown"
-        return pkg
+        raw = fields.get("package_raw") or fields.get("package")
+        name = normalize_package(raw)
+        return f"{name}, {package_size(raw).display()}" if name else "unknown"
     if pri == "stock":
         s = cand.get("quantity_available")
         return f"{int(s)}" if s is not None else "unknown"
@@ -141,6 +142,12 @@ def _fmt_axis(pri: str, entry: dict) -> str:
     if _is_interval(v):
         return _interval_display(v)
     return str(v) if v is not None else "unknown"
+
+
+def _unknown_axis(pri: str, req: PartRequirement, entry: dict) -> bool:
+    """Is this axis unknown for the candidate, so that no order may be claimed?"""
+    return _priority_component(pri, req, entry["candidate"],
+                               entry["fields"]) == _WORST
 
 
 _AXIS_VERB = {"package": "smaller package", "stock": "more stock",
@@ -161,6 +168,10 @@ def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
             axis = axes[i]
             if axis == "mpn":
                 break
+            if _unknown_axis(axis, req, nxt):
+                name = "package size" if axis == "package" else axis
+                return (f"{name} is unknown for {nxt_mpn}, which ranks after "
+                        f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             verb = _AXIS_VERB.get(axis, f"better {axis}")
             return (f"{verb} than {nxt_mpn} "
                     f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")

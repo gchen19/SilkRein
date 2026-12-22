@@ -3156,6 +3156,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   disagree, the check is `marginal` and names each row; triage does not pick one.
   A guaranteed min / max takes the worst row, even one outside your temperature
   range.
+- **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
+  compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
+  a leadless part). A courtyard is larger for every package. A name that fixes no
+  size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`, a wide SOIC) is unknown unless the
+  string gives one: it ranks after the known ones and the reason says "unknown".
+  A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
+  the check says so. A name used for two bodies is read as the usual one: an
+  8-pin VSSOP given without its size counts as the 3 mm wide one, not the 2.3 mm.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 
