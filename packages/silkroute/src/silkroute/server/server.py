@@ -130,6 +130,10 @@ from silkroute.server.tools.core import (
     kicad_version,
     verify,
 )
+from silkroute.server.tools.design_records import (
+    check_design_records,
+    record_design_change,
+)
 from silkroute.server.tools.fab import (
     bom_variants_supported,
     diff_boards,
