@@ -126,3 +126,26 @@ def test_the_model_is_asked_for_the_structure_and_a_bad_one_costs_only_itself():
     assert table.parameters[0]["conditions"] == "VS = 5V, G = +1"
     assert len(dropped) == 3 and all("condition left out" in d for d in dropped)
     assert all(d in table.notes for d in dropped)
+
+
+@pytest.mark.parametrize("text", [
+    "VCC = +15 V, VEE = -15 V", "VDD = 5 V, VSS = -5 V", "VCC = 15 V, -VCC = -15 V",
+    "VCC = 15 V, VEE <= -5 V", "VS = 15 V, V- = -15 V"])
+def test_a_positive_rail_beside_a_negative_one_is_not_the_supply(text):
+    for dash in ("-", "\u2013", "\u2212"):
+        got = TC.read_conditions((text + ", VCM = 0 V, TA = 25°C").replace("-", dash))
+        assert got.spans == {"temperature": (25, 25)} and got.unsure >= {"vs"}
+
+
+@pytest.mark.parametrize("text", [
+    "VCC = 5 V, VEE = 0 V", "VCC = 5 V, VEE = GND", "VCC = 5 V, VSS = -0 V",
+    "VCC = 5 V, V- = GND", "VCC = 5 V, VCM = (V-) - 0.1 V"])
+def test_a_low_rail_at_ground_leaves_the_supply(text):
+    assert TC.read_conditions(text).spans["vs"] == (5, 5)
+
+
+@pytest.mark.parametrize("text", ["IOUT = 0 A", "IOUT = -0 A", "IOUT = 0 mA to 0 mA",
+                                  "IOUT = -5 mA to 0 mA"])
+def test_no_load_is_not_minus_zero(text):
+    low, high = TC.read_conditions(text).spans["iout"]
+    assert "-" not in TC.span_text((low, high), "A") and math.copysign(1, low) == 1

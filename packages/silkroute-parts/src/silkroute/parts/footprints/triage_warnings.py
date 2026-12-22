@@ -1,13 +1,13 @@
 """What a ranking compared that may not be comparable (#591)."""
 from __future__ import annotations
 
-import math
-
+from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_checks import qualifier_conditions
 from silkroute.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
     LOSS_FIELDS,
     RULES,
+    Asked,
     Given,
     for_class,
     read_conditions,
@@ -20,7 +20,11 @@ from silkroute.parts.footprints.triage_units import Quantity, _le
 
 #: The fields that say whether a part works at a condition, by :attr:`Rule.word`.
 _WORKS_AT = {"supply": ("supply_voltage_v", "input_voltage_min", "input_voltage_max"),
-             "load": ("output_current",), "ambient": ("operating_temperature",)}
+             "output voltage": ("output_voltage",),
+             "load": ("output_current", "drain_current", "drain_current_case",
+                      "saturation_current", "rms_current"),
+             "gate drive": ("gate_source_voltage_max",),
+             "ambient": ("operating_temperature",)}
 
 
 def _conditions(entry: dict, field: str, part_class: str) -> Given | None:
@@ -62,31 +66,55 @@ def _differing(req: PartRequirement, entries: list[dict], field: str) -> list[st
     return out
 
 
+def _covers(field: str, v: Quantity | tuple, asked: Asked) -> bool:
+    """Does a part with ``v`` work over all the project states?"""
+    low, high = asked.span
+    if isinstance(v, tuple):
+        return _le(v[0].value, low) and _le(high, v[1].value)
+    if field == "output_voltage":       # a fixed part: is its voltage one the project takes?
+        return _le(low, v.value) and _le(v.value, high)
+    if field in RAIL_FIELDS:
+        if v.value * (low + high) < 0:  # a positive regulator on a negative rail
+            return False
+        low, high = sorted((abs(low), abs(high)))
+    return _le(abs(v.value), low) if field == "input_voltage_min" else _le(high, abs(v.value))
+
+
 def range_warnings(req: PartRequirement, entries: list[dict]) -> list[str]:
     """Name each part that its own figures say does not work at the operating point: an
     LDO for 5.5 V at most, on a stated input of 12 V. No constraint asks for that, so its
-    checks pass."""
+    checks pass. And each key of the operating point that no field of the class is
+    compared at."""
     point = req.operating_point.asked if req.operating_point else {}
-    out = []
-    for word, fields in _WORKS_AT.items():
-        if word not in point:
-            continue
-        low, high = sorted(abs(v) for v in point[word].span) if word != "ambient" \
-            else point[word].span
+    cmap, out = CLASS_ATTRIBUTE_MAPS[req.part_class], []
+    known = {s.field for s in cmap["fields"]} | set(cmap.get("datasheet", ()))
+    for rule in (r for r in RULES if r.word in point):
+        asked, fields = point[rule.word], _WORKS_AT.get(rule.word, ())
+        if not known & (rule.bears_on | set(fields)):
+            key = next(k for k in rule.asked if k in req.operating_point.stated)
+            out.append(f"operating_point.{key} is not compared: no field of the "
+                       f"{req.part_class} class depends on it")
         for e, field in ((e, f) for e in entries for f in fields):
             v = e["fields"].get(field)
-            ends = (v[0].value, v[1].value) if isinstance(v, tuple) else \
-                (-math.inf, math.inf) if not isinstance(v, Quantity) else \
-                (abs(v.value), math.inf) if field == "input_voltage_min" else \
-                (-math.inf, abs(v.value))
-            if _le(ends[0], low) and _le(high, ends[1]):
+            if not isinstance(v, (Quantity, tuple)) or _covers(field, v, asked):
                 continue
             unit = v[0].unit if isinstance(v, tuple) else v.unit
-            shown = span_text(ends, unit) if isinstance(v, tuple) else v.display()
+            shown = span_text((v[0].value, v[1].value), unit) if isinstance(v, tuple) \
+                else v.display()
             out.append(f"{e['candidate'].get('mpn') or '?'} does not cover the operating "
-                       f"point: {field} is {shown}, the project's {word} is "
-                       f"{span_text((low, high), unit)}")
+                       f"point: {field} is {shown}{_remark(e, field)}, the project's "
+                       f"{rule.word} is {span_text(asked.span, unit)}")
     return out
+
+
+def _remark(entry: dict, field: str) -> str:
+    """What to know of a value: that a fixed voltage is assumed, or that a gate takes more
+    on its other side."""
+    if field == "output_voltage":
+        return " (assumed fixed)" if entry["fields"].get("output_kind") == "assumed fixed" else ""
+    src = entry["field_sources"].get(field, {})
+    larger = any(r.get("larger_side") for r in src.get("bounds", []))
+    return " (its smaller side)" if larger or "smaller side" in src.get("basis", "") else ""
 
 
 def condition_warnings(req: PartRequirement, entries: list[dict],

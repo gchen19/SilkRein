@@ -639,3 +639,132 @@ def test_an_operating_point_that_find_alternates_does_not_use_is_said():
         _ldo("ORIG", "0.2V @ 300mA"), [_ldo("ALT", "0.05V @ 10mA")], part_class="ldo",
         requirement={"part_class": "ldo", "operating_point": {"load_current": _v(10, "mA")}})
     assert "operating_point is not used" in res["alternates"][0]["parameters"]["note"]
+
+
+# -- a typical value, and what it must not hide --------------------------------------
+
+VOS = [_row("input_offset_voltage", "mV", "VS = 5V, TA = 25°C", typ=.3)]
+
+
+@pytest.mark.parametrize("cond", ["TA = -40°C to 125°C", "VS = 2.7V, TA = -40°C to 125°C"])
+def test_a_typical_at_the_projects_supply_does_not_hide_a_limit_that_fails(cond):
+    rows = [*VOS, _row("input_offset_voltage", "mV", cond, max=2)]
+    chk, _ = _every_order(rows, "input_offset_voltage", "<=", 1, "mV",
+                          point={"supply": _v(5, "V")})
+    assert chk["status"] == "marginal"
+    assert "typ 0.3 mV" in chk["note"] and "max 2 mV" in chk["note"]
+    # one that passes too changes nothing
+    chk, _ = _every_order(rows, "input_offset_voltage", "<=", 3, "mV",
+                          point={"supply": _v(5, "V")})
+    assert chk["status"] == "meets"
+
+
+def test_a_limit_at_another_frequency_says_nothing_of_the_typical():
+    rows = [_row("psrr_db", "dB", "VS = 5V, f = 1kHz", typ=70),
+            _row("psrr_db", "dB", "VS = 5V, f = 1MHz", min=30)]
+    chk, _ = _every_order(rows, "psrr_db", ">=", 60, "dB", point={"frequency": _v(1, "kHz")})
+    assert "30 dB" not in chk["note"]
+
+
+def test_a_typical_rating_does_not_hide_a_guaranteed_one():
+    rows = [_row("output_current", "mA", "VIN = 5V", typ=500),
+            _row("output_current", "mA", "VIN = 3.6V", min=300)]
+    chk, _ = _every_order(rows, "output_current", ">=", 400, "mA", part_class="ldo",
+                          point={"input_voltage": _v(5, "V")})
+    assert chk["status"] == "marginal" and "min 300 mA" in chk["note"]
+
+
+# -- an adjustable part's output voltage -----------------------------------------------
+
+ADJ = {"Voltage - Output (Min/Fixed)": "0.8V", "Voltage - Output (Max)": "5V",
+       "Output Type": "Adjustable"}
+FIXED = {"Voltage - Output (Min/Fixed)": "1.8V", "Output Type": "Fixed"}
+AT_VOUT = {"output_voltage": _v(1.8, "V"), "load_current": _v(300, "mA")}
+DROPOUT = {"Voltage Dropout (Max)": "0.2V @ 300mA"}
+
+
+@pytest.mark.parametrize(("output", "status"), [(ADJ, "marginal"), (FIXED, "meets")])
+def test_an_adjustable_parts_dropout_must_say_at_which_output(output, status):
+    chk, _ = _judge([], "dropout_voltage", "<=", 300, "mV", part_class="ldo", point=AT_VOUT,
+                    listing={**output, **DROPOUT})
+    assert chk["status"] == status
+    assert ("output voltage: not stated" in chk["note"]) == (status == "marginal")
+
+
+@pytest.mark.parametrize("field", ["output_voltage_accuracy", "psrr_db"])
+def test_a_datasheet_row_of_an_adjustable_part_must_say_it_too(field):
+    unit, op = ("%", "<=") if field == "output_voltage_accuracy" else ("dB", ">=")
+    rows = [_row(field, unit, "IOUT = 300mA", **{"max" if op == "<=" else "min": 50})]
+    chk, _ = _judge(rows, field, op, 50, unit, part_class="ldo", point=AT_VOUT, listing=ADJ)
+    assert chk["status"] == "marginal" and "output voltage: not stated" in chk["note"]
+
+
+@pytest.mark.parametrize("output", [ADJ, FIXED, {}])
+def test_a_silent_listing_does_not_displace_a_row_that_says_another_output(output):
+    rows = [_row("dropout_voltage", "mV", "VOUT = 3.3V, IOUT = 300mA", max=250)]
+    chk, src = _judge(rows, "dropout_voltage", "<=", 300, "mV", part_class="ldo",
+                      point=AT_VOUT, listing={**output, **DROPOUT})
+    assert src["source"] == "datasheet" and chk["status"] == "marginal"
+    assert "output voltage: given at 3.3 V, project is 1.8 V" in chk["note"]
+
+
+# -- what the parts' own ratings say of the operating point --------------------------------
+
+def _outside(part_class, point, **params):
+    res = triage_parts({"part_class": part_class, "operating_point": point},
+                       [{"mpn": "A", "parameters": params}])
+    assert res["ok"], res
+    return [w for w in res.get("warnings", []) if "does not cover" in w or "not compared" in w]
+
+
+@pytest.mark.parametrize(("part_class", "point", "key", "low", "enough"), [
+    ("mosfet", {"load_current": _v(8, "A")}, "Current - Continuous Drain (Id) @ 25°C",
+     "5A (Ta)", "10A (Ta)"),
+    ("mosfet", {"gate_voltage": _v(10, "V")}, "Vgs (Max)", "±8V", "±20V"),
+    ("mosfet", {"gate_voltage": _v(-10, "V")}, "Vgs (Max)", "±8V", "±20V"),
+    ("inductor", {"load_current": _v(2, "A")}, "Current - Saturation (Isat)", "1.5A", "3A"),
+    ("inductor", {"load_current": _v(2, "A")}, "Current Rating (Amps)", "1.5A", "3A"),
+    ("ldo", {"output_voltage": _v(3.3, "V", tolerance_pct=2)}, "Voltage - Output (Min/Fixed)",
+     "1.8V", "3.3V"),
+    ("ldo", {"output_voltage": _span(1.8, 3.3, "V")}, "Voltage - Output (Min/Fixed)",
+     "0.6V ~ 3V", "0.6V ~ 5V"),
+    ("ldo", {"input_voltage": _v(-12, "V")}, "Voltage - Input (Max)", "35V", "-35V"),
+    ("ldo", {"input_voltage": _v(-12, "V")}, "Voltage - Input (Max)", "-5V", "-35V"),
+    ("ldo", {"input_voltage": _v(12, "V")}, "Voltage - Input (Max)", "-35V", "35V"),
+])
+def test_every_class_is_held_to_its_own_ratings(part_class, point, key, low, enough):
+    [said] = _outside(part_class, point, **{key: low})
+    assert said.startswith("A does not cover the operating point: ")
+    assert _outside(part_class, point, **{key: enough}) == []
+
+
+def test_a_two_sided_gate_rating_says_which_side_is_too_small():
+    [said] = _outside("mosfet", {"gate_voltage": _v(5, "V")}, **{"Vgs (Max)": "+6V, -4V"})
+    assert "gate_source_voltage_max is 4 V (its smaller side)" in said
+
+
+def test_a_key_that_no_field_of_the_class_depends_on_is_said():
+    assert _outside("resistor", {"gate_voltage": _v(5, "V")}) == [
+        "operating_point.gate_voltage is not compared: no field of the resistor class "
+        "depends on it"]
+    assert _outside("opamp", {"supply": _v(5, "V")}) == []
+
+
+@pytest.mark.parametrize(("part_class", "supply", "said"), [
+    ("opamp", _span(-15, 15, "V"), "rail to rail, 30 V"),
+    ("ldo", _span(-5, 5, "V"), "rail to rail, 10 V"),
+    ("opamp", _v(-15, "V"), "it is positive"), ("comparator", _span(-5, 0, "V"), "it is positive")])
+def test_a_supply_of_two_signs_is_refused(part_class, supply, said):
+    res = triage_parts({"part_class": part_class, "operating_point": {"supply": supply}}, [])
+    assert not res["ok"] and said in res["error"]
+
+
+@pytest.mark.parametrize(("orig", "alt", "status"), [
+    ("0.2V", "0.05V @ 10mA", "unknown"), ("0.2V @ 300mA", "0.05V", "unknown"),
+    ("0.2V", "0.05V", "meets"), ("0.2V", "0.3V @ 10mA", "fails"),
+    ("0.2V @ 300mA", "0.1V @ 300mA", "meets")])
+def test_an_alternate_is_not_matched_on_a_load_one_side_leaves_out(orig, alt, status):
+    [got] = find_alternates(_ldo("ORIG", orig), [_ldo("ALT", alt)],
+                            part_class="ldo")["alternates"]
+    row = next(c for c in got["parameters"]["checks"] if c["field"] == "dropout_voltage")
+    assert row["status"] == status

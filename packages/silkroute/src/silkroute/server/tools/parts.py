@@ -492,7 +492,7 @@ def triage_parts(
          "build": {"boards": 500, "qty_per_board": 2},
          "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
-    Ops: == / <= / >= / range ([lo, hi]) / enum (list);
+    Ops: ==, <=, >=, range ([lo, hi]), enum (list); ``unit`` is needed;
     ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
     ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.

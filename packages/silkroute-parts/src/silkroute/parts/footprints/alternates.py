@@ -68,15 +68,15 @@ from silkroute.parts.footprints.triage_checks import (
     evaluate_candidate,
     reading_conditions,
 )
-from silkroute.parts.footprints.triage_conditions import as_point, gaps
+from silkroute.parts.footprints.triage_conditions import as_point, gaps, one_sided
 from silkroute.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
     RAIL_FIELDS,
-    SETTABLE_FIELDS,
 )
 from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_packages import normalize_package
+from silkroute.parts.footprints.triage_text import fold
 from silkroute.parts.footprints.triage_units import Quantity
 
 CLASSES = ("drop_in", "footprint_compatible", "functional", "no")
@@ -338,7 +338,7 @@ def _compare_value(op: str, want: Any, got: Any) -> bool | None:
     elif isinstance(want, bool) or isinstance(got, bool):
         result = want == got if type(want) is type(got) else None
     elif isinstance(want, str) and isinstance(got, str):
-        result = want.strip().lower() == got.strip().lower()
+        result = fold(want) == fold(got)
     return result
 
 
@@ -399,7 +399,7 @@ def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None
 
 
 def _compare_field(field: str, op: str, want: Any, got: Any) -> bool | None:
-    if field in SETTABLE_FIELDS:
+    if field == "output_voltage":
         return _compare_output(want, got)
     if field in RAIL_FIELDS and all(isinstance(q, Quantity) for q in (want, got)):
         if want.value * got.value < 0:
@@ -429,6 +429,9 @@ def _at_one_point(part_class: str, field: str, want: Reading, got: Reading,
         as_point(reading_conditions(part_class, want))).values()]
     # 0.3 V at 10 mA is worse than 0.2 V at 300 mA already: more current adds to it
     undecided = 2 in levels or (0 in levels if ok is False else 3 in levels)
+    # 0.05 V at 10 mA passes no 0.2 V at a load that is not stated (#590)
+    if ok and one_sided(field, *(reading_conditions(part_class, x) for x in (want, got))):
+        undecided = True
     return None if undecided else ok
 
 

@@ -23,7 +23,6 @@ from silkroute.parts.footprints.triage_datasheet import (
     evaluate_with_tables,
     load_tables,
 )
-from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     Build,
     PartRequirement,
@@ -221,7 +220,7 @@ def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
         if len(ops[con.field]) > 1:
             continue
         want = _to_canonical(con.value, con.unit) if con.op in ("<=", ">=") else None
-        if con.field not in SETTABLE_FIELDS or want is None:
+        if con.field != "output_voltage" or want is None:
             continue
         other = [f"{e['candidate'].get('mpn') or '?'} ({v.display()})" for e in survivors
                  if (v := e["fields"].get(con.field)) is not None

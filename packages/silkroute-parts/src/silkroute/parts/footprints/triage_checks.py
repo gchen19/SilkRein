@@ -5,7 +5,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from dataclasses import field as dc_field
 from typing import Any, Optional
 
@@ -34,6 +34,7 @@ from silkroute.parts.footprints.triage_model import (
     PartRequirement,
     _ranking_constraint,
     _to_canonical,
+    lacks_unit,
 )
 from silkroute.parts.footprints.triage_packages import (
     contradicts_name,
@@ -249,7 +250,8 @@ def _setting_check(con: Constraint, actual: tuple) -> tuple[str, str]:
     if status == "meets" and math.isinf(actual[1].value) and at.value > actual[0].value:
         return ("marginal", f"adjustable, {span}: {at.display()} may be out of reach")
     if status == "meets":
-        return (status, f"adjustable, {span}: set it with its feedback network")
+        how = "with its feedback network" if con.field == "output_voltage" else "on the board"
+        return (status, f"adjustable, {span}: set it {how}")
     return (status, f"adjustable, {span}: {note}")
 
 
@@ -330,6 +332,9 @@ def _check_constraint(con: Constraint, fields: dict) -> Check:
         return Check(con.field, con.op, required, actual.display(), "marginal",
                      f"unit mismatch (spec {target.unit}, "
                      f"candidate {actual.unit})")
+    if lacks_unit(con.field, con.unit, actual.unit):
+        return Check(con.field, con.op, required, actual.display(), "marginal",
+                     f"the constraint names no unit (candidate {actual.unit})")
     status, note = _numeric_check(con, actual)
     return Check(con.field, con.op, required, actual.display(), status, note)
 
@@ -473,8 +478,9 @@ def settle_fields(req: PartRequirement,
     for the checks."""
     chosen: dict[str, Reading] = {}
     readings: dict[str, list[Reading]] = {}
-    point = req.point()
-    for field, every in field_readings(req.part_class, candidate).items():
+    published = field_readings(req.part_class, candidate)
+    point = for_candidate(req, published).point()
+    for field, every in published.items():
         found = readings[field] = at_point(
             field, every, point,
             lambda x: (reading_conditions(req.part_class, x),
@@ -496,6 +502,18 @@ def settle_fields(req: PartRequirement,
     return as_fields(chosen), readings
 
 
+def for_candidate(req: PartRequirement, readings: dict[str, list[Reading]],
+                  ) -> PartRequirement:
+    """``req`` as one candidate is held to it: an adjustable part's dropout, accuracy or
+    PSRR must say at which output voltage it was given (#590)."""
+    word, op = "output voltage", req.operating_point
+    if op is None or word not in op.asked or not any(
+            _is_interval(x.value) for x in readings.get("output_voltage", [])):
+        return req
+    return replace(req, operating_point=replace(
+        op, asked={**op.asked, word: replace(op.asked[word], open=True)}))
+
+
 def point_source(quantity: str, found: dict[str, Gap], req: PartRequirement) -> dict:
     """What a field's source says of the operating point: is the value ``shown``
     there, and if not why. Empty when nothing was compared."""
@@ -511,7 +529,7 @@ def listing_sources(req: PartRequirement, fields: dict,
                     readings: dict[str, list[Reading]]) -> dict[str, dict]:
     """``{field: source}`` for the distributor's values: the conditions the vendor
     gives, whether that is the operating point, and every vendor's where they differ."""
-    point, out = req.point(), {}
+    point, out = for_candidate(req, readings).point(), {}
     for field, found in readings.items():
         x = next((x for x in found if x.value is fields[field]), found[0])
         out[field] = {
@@ -539,6 +557,17 @@ def hold_to_point(chk: Check, found: dict[str, Gap]) -> Check:
     return chk
 
 
+def hold_to_sides(chk: Check, con: Constraint, larger: Quantity | None) -> Check:
+    """A gate rated +6 V and -4 V takes a 5 V drive, one way only (#591): a miss on the
+    smaller side alone does not rule the part out."""
+    if larger is not None and chk.status == "fails" and _check_constraint(
+            con, {con.field: larger}).status == "meets":
+        chk.status = "marginal"
+        chk.note = (f"{chk.actual} on one side of zero and {larger.display()} on the other: "
+                    f"only one of them is enough")
+    return chk
+
+
 def _differ_note(rows: list[dict]) -> str:
     return ("vendors differ: " + ", ".join(f"{r['source']} {r['value']}" for r in rows)
             + "; judged on the least favourable")
@@ -556,7 +585,8 @@ def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
     checks = []
     for x in sorted(found, key=lambda x: x.value is not fields.get(con.field)):
         far = gaps(con.field, reading_conditions(part_class, x), point)
-        chk = hold_to_point(_check_constraint(con, {con.field: x.value}), far)
+        chk = hold_to_point(hold_to_sides(
+            _check_constraint(con, {con.field: x.value}), con, x.larger), far)
         if x.qualifier and all(g.level == 1 for g in far.values()):
             # said here where no gap says it
             chk.note = "; ".join(t for t in (chk.note, f"given at {x.qualifier}") if t)
@@ -598,7 +628,8 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
     """
     if fields is None:
         fields, readings = settle_fields(req, candidate)
-    readings, point = readings or {}, req.point()
+    readings = readings or {}
+    point = for_candidate(req, readings).point()
     checks: list[Check] = []
     for con in req.constraints:
         checks.append(_judge(con, fields, readings.get(con.field, []),

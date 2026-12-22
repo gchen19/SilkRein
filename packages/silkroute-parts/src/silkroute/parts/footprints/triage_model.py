@@ -5,10 +5,13 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Any, Optional
 
+from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
+from silkroute.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_conditions import Asked, OperatingPoint
 from silkroute.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
@@ -43,6 +46,28 @@ def _to_canonical(value: Any, unit: Optional[str]) -> Optional[Quantity]:
         return None
     canon, scale = resolved
     return Quantity(tidy(float(value) * scale), canon)
+
+
+#: Units that are written with a prefix as often as without: 300 of them may be 300 mA.
+_PREFIXED = frozenset({"V", "A", "ohm", "Hz", "H", "F", "C", "s", "W", "Vpp"})
+#: Names that say the unit themselves: ``gain_bandwidth_hz``.
+_UNIT_IN_NAME = re.compile(r"_(?:hz|v|db|dbm|pct|bps|kb|v_per_us|nv_sqrthz)$")
+
+
+def lacks_unit(field: str, unit: str | None, canonical: str) -> bool:
+    """Is a bare number for ``field``, whose values are in ``canonical``, ambiguous (#591)?"""
+    return not unit and canonical in _PREFIXED and not _UNIT_IN_NAME.search(field)
+
+
+def _check_unit(field: str, value: Any, unit: str | None) -> None:
+    ends = value if isinstance(value, (list, tuple)) else [value]
+    if not any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in ends):
+        return
+    canonical = QUANTITIES.get(field, ("",))[0]
+    if lacks_unit(field, unit, canonical):
+        msg = (f"constraint {field!r}: {value!r} has no unit: give one that converts to "
+               f"{canonical}, e.g. \"unit\": \"m{canonical}\"")
+        raise ValueError(msg)
 
 
 def _default_tolerance(field: str) -> float:
@@ -89,7 +114,8 @@ class Constraint:
     ``range`` the value is ``[lo, hi]``; for ``enum`` a list of allowed
     strings. ``tolerance`` is the relative marginal band for numeric ops;
     unset, it is 10 %, or 0 for an operating limit (``HARD_LIMIT_FIELDS``).
-    A span field (``SPAN_FIELDS``) takes only ``==`` and ``range``.
+    A span field (``SPAN_FIELDS``) takes only ``==`` and ``range``. A number needs its
+    unit, unless the field's name says it or there is only one: 300 may be mA or A.
     """
 
     field: str
@@ -106,6 +132,9 @@ class Constraint:
                 f"constraint {self.field!r}: unknown op {self.op!r} "
                 f"(valid: {', '.join(VALID_OPS)})"
             )
+        if not self.unit and self.field.endswith("_nv_sqrthz") and self.op != "enum":
+            self.unit = "nV/√Hz"
+        _check_unit(self.field, self.value, self.unit)
         _check_span_op(self.field, self.op)
         _check_sign(self.field, self.op, self.value)
         if self.op == "range":
@@ -316,6 +345,16 @@ class PartRequirement:
     build: Build | None = None
     currency: Currency | None = None
     operating_point: OperatingPoint | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a negative supply of a part that runs between two rails (#590)."""
+        supply = self.operating_point and self.operating_point.asked.get("supply")
+        cmap = CLASS_ATTRIBUTE_MAPS.get(self.part_class, {"fields": ()})
+        if supply and supply.span[0] < 0 and any(
+                s.field == "supply_voltage_v" for s in cmap["fields"]):
+            msg = (f"operating_point: the supply of a part of class {self.part_class} counts "
+                   f"from rail to rail, so it is positive: ±15 V is 30 V")
+            raise ValueError(msg)
 
     def point(self) -> dict[str, Asked]:
         """Where the project runs the part, by :data:`~.triage_conditions.RULES` word.

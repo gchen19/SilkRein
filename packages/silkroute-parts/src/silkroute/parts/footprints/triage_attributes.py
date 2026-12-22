@@ -30,6 +30,7 @@ from silkroute.parts.footprints.triage_packages import (
     package_text,
     packages_agree,
 )
+from silkroute.parts.footprints.triage_text import fold
 from silkroute.parts.footprints.triage_units import (
     Quantity,
     parse_quantity,
@@ -106,8 +107,19 @@ _SAYS_BOUND = re.compile(r"\(\s*(?:max|typ|min)\b\.?\s*\)", re.IGNORECASE)
 
 def _plain(raw: str) -> str:
     """``"36mOhm Max"`` and ``"5.7A (Ta)"`` without what a distributor adds."""
-    return re.sub(r"\s+(?:max|typ|min)\b\.?", " ", re.sub(r"\([^)]*\)", " ", raw),
-                  flags=re.IGNORECASE).strip()
+    bare = SAYS_PER_CHANNEL.sub(" ", re.sub(r"\([^)]*\)", " ", raw))
+    return re.sub(r"\s+(?:max|typ|min)\b\.?", " ", bare, flags=re.IGNORECASE).strip()
+
+
+def _first_quantity(raw: str) -> Quantity | None:
+    """The first of a value's spellings that is read: ``"0.1W, 1/10W"``."""
+    return next((q for part in str(raw).split(",") if (q := parse_quantity(part.strip()))), None)
+
+
+def _sides(raw: str) -> list[Quantity]:
+    """The sizes of a two-sided rating, the smaller first: ``"+6V, -4V"``."""
+    sizes = [q for part in str(raw).split(",") if (q := parse_quantity(part.strip()))]
+    return sorted((Quantity(abs(q.value), q.unit) for q in sizes), key=lambda q: q.value)
 
 
 def _height(raw: str, attribute: str) -> Quantity | None:
@@ -181,9 +193,10 @@ def _parse_attribute(raw: str, parser: str) -> Any:
         return _parse_ranged(raw, parser)
     if parser in ("switch_current", "ambient_current", "case_current"):
         return _marked_current(raw, parser)
+    if parser == "quantity_first":
+        return _first_quantity(raw)
     if parser == "smallest_size":
-        sizes = [q for part in str(raw).split(",") if (q := parse_quantity(part.strip()))]
-        return min(sizes, key=lambda q: abs(q.value), default=None)
+        return next(iter(_sides(raw)), None)
     if parser == "sample_rate":
         m = _SAMPLE_RATE_RE.match(str(raw).strip())
         if not m:
@@ -234,7 +247,8 @@ class Reading:
     raw: str
     source: str | None
     kind: str | None = None     # of an ``output_setting``: fixed | adjustable | assumed fixed
-    basis: str | None = None    # of a supply current: for how many channels, and who says so
+    basis: str | None = None    # how the value was counted, where the raw text needs it
+    larger: Quantity | None = None      # the other side of a two-sided rating
 
     @property
     def qualifier(self) -> str | None:
@@ -336,19 +350,21 @@ def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
 
     ``"60µA (x4 Channels)"`` and ``"60µA (per channel)"`` are a channel's: a quad draws
     240 µA. A figure without such a mark is taken as the package's, and the basis says
-    that nobody says so. One with a remark that is not understood is left out."""
+    that nobody says so. One with a remark that is not understood is left out. Where
+    vendors differ on the number of channels the one that gives the larger current counts."""
     out = []
+    counts = channel_counts(candidate)
     for x in _attribute_readings(replace(spec, parser="quantity_paren"), candidate):
         times = _TIMES.search(x.raw)
         marked = bool(times or SAYS_PER_CHANNEL.search(x.raw))
-        n = int(times[1]) if times else channel_count(candidate)
         total = spec.parser == "supply_total"
+        n = int(times[1]) if times else counted_for(counts, total=total)
         if not n and total == marked:
             continue                    # the number of channels decides, and is not known
         if not marked and "(" in _SAYS_BOUND.sub("", x.raw):
             continue
         scale = (n if total else 1) if marked else (1 if total else 1 / n)
-        basis = (f"{n} channels at {_plain(x.raw)} each" if marked and n > 1 else
+        basis = (f"{n} channels at {_plain(x.raw)} each" if marked and (n or 0) > 1 else
                  "taken as the whole package's, which the listing does not say"
                  if not marked and n != 1 else None)
         out.append(replace(x, value=Quantity(tidy(x.value.value * scale), x.value.unit),
@@ -356,16 +372,21 @@ def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     return out
 
 
-def channel_count(candidate: dict) -> int | None:
-    """How many amplifiers, comparators or regulators the package holds, if a vendor
-    says so."""
+def channel_counts(candidate: dict) -> list[int]:
+    """How many amplifiers, comparators or regulators the package holds, one number for
+    each different answer of a vendor, sorted."""
     for key in ("Number of Circuits", "Number of Elements", "Number of Outputs",
                 "Number of Regulators"):
-        for _, raw in _raw_rows(candidate, key):
-            n = _parse_attribute(raw, "count_max")
-            if n is not None and n.value >= 1:
-                return int(n.value)
-    return None
+        read = [_parse_attribute(raw, "count_max") for _, raw in _raw_rows(candidate, key)]
+        if counts := {int(n.value) for n in read if n is not None and n.value >= 1}:
+            return sorted(counts)
+    return []
+
+
+def counted_for(counts: list[int], *, total: bool) -> int | None:
+    """Of several channel counts the one that gives the larger current: the most channels
+    for the whole package's, the fewest for one channel's share of it."""
+    return (max if total else min)(counts, default=None)
 
 
 def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
@@ -382,7 +403,11 @@ def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
             if parsed is not None:
                 if spec.field in MAGNITUDE_FIELDS and isinstance(parsed, Quantity):
                     parsed = Quantity(abs(parsed.value), parsed.unit)
-                out.append(Reading(parsed, raw, vendor))
+                sides = _sides(raw) if spec.parser == "smallest_size" else []
+                two = len(sides) > 1 and not same_quantity(sides[0], sides[-1])
+                out.append(Reading(
+                    parsed, raw, vendor, larger=sides[-1] if two else None,
+                    basis=f"the smaller side of {raw}" if two else None))
     return out
 
 
@@ -406,7 +431,7 @@ def _same_reading(field: str, a: Reading, b: Reading) -> bool:
         return packages_agree(a.raw, b.raw)
     if all(isinstance(x.value, (Quantity, tuple)) for x in (a, b)):
         return same_quantity(a.value, b.value)
-    return str(a.value).casefold() == str(b.value).casefold()
+    return fold(str(a.value)) == fold(str(b.value))
 
 
 def _distinct(field: str, readings: list[Reading]) -> list[Reading]:

@@ -18,7 +18,15 @@ _FORCED_PWM = re.compile(r"\b(?:forced[- ](?:pwm|ccm|continuous)|fpwm|fccm)\b", 
 _PFM = re.compile(r"\bpfm\b|\bpower[- ]?sav|\bpulse[- ]skip|\beco-?mode\b|\bburst\b",
                   re.IGNORECASE)
 _PWM = re.compile(r"\bpwm\b", re.IGNORECASE)
-_DENIED = re.compile(r"\b(?:no|not|non|without|never)\b", re.IGNORECASE)
+_DENIED = re.compile(r"\b(?:no|not|non|without|never|disabled?|off|inhibit(?:s|ed)?|except"
+                     r"|excluding|cannot)\b", re.IGNORECASE)
+_JOINTS = re.compile(r"[-\s\u2010\u2011]+")
+
+
+def fold(text: str) -> str:
+    """``text`` as it is compared: "Open-Drain", "open drain" and "Open  Drain" are one
+    answer, whichever vendor writes it."""
+    return _JOINTS.sub(" ", text).strip().lower()
 
 
 def _light_load(text: str) -> set[str]:
@@ -39,19 +47,17 @@ def _differs(field: str, wanted: str, actual: str) -> bool | None:
             return False
         # "PFM/PWM" does not say whether the part can be held in PWM
         return True if want and have and not _PWM.search(_FORCED_PWM.sub("", actual)) else None
-    kinds = _KINDS.get(field)
-    return None if kinds and not {wanted, actual} <= kinds else True
+    kinds = {fold(k) for k in _KINDS.get(field, ())}
+    return None if kinds and not {fold(wanted), fold(actual)} <= kinds else True
 
 
 def text_matches(field: str, allowed: list[str], actual: str) -> bool | None:
     """Does ``actual`` say one of ``allowed``? Any entry of a list ("SPI, DSP") may.
     ``None``: they differ, and may mean the same."""
-    actual = actual.strip().lower()
-    wanted = [a.strip().lower() for a in allowed]
     parts = {p.strip() for p in actual.split(",") if p.strip()}
-    if actual in wanted or parts & set(wanted):
+    if {fold(a) for a in allowed} & {fold(p) for p in (actual, *parts)}:
         return True
     if field == "light_load_mode":
         parts = {actual}
-    verdicts = {_differs(field, w, p) for w in wanted for p in parts}
+    verdicts = {_differs(field, w, p) for w in allowed for p in parts}
     return True if False in verdicts else None if None in verdicts else False

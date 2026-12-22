@@ -15,6 +15,7 @@ from silkroute.authoring.authoring.filter_synth_opamp_select import (
     opamp_rails,
 )
 from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
+from silkroute.parts.footprints.triage_attributes import extract_fields
 
 TABLE = {c["mpn"]: c for c in REFERENCE_OPAMPS}
 
@@ -422,11 +423,19 @@ def test_a_given_current_noise_is_counted_and_carries_no_note():
 
 def test_the_power_budget_holds_for_every_package_placed():
     """Each stage gets a package of its own: an LM358 draws the current of both its
-    amplifiers, 4.2 mW at 12 V, in a one-stage filter with 3 mW to spend."""
+    amplifiers, 700 µA or 8.4 mW at 12 V, in a one-stage filter with 5 mW to spend."""
     req = _req([12], gain_db=0, v_peak=0.3)
-    req["constraints"]["power_budget_w"] = 0.003
+    req["constraints"]["power_budget_w"] = 0.005
     _, sel = _pick(req, REFERENCE_OPAMPS)
     assert not sel["selected"], sel
-    req["constraints"]["power_budget_w"] = 0.0043
+    req["constraints"]["power_budget_w"] = 0.0085
     _, sel = _pick(req, REFERENCE_OPAMPS)
     assert sel.get("mpn") == "LM358"
+
+
+def test_the_offline_duals_list_the_current_of_each_amplifier():
+    """Typical supply current of the whole package, from each part's datasheet."""
+    whole = {m: extract_fields("opamp", c)["quiescent_current"].value for m, c in TABLE.items()}
+    assert whole == pytest.approx({
+        "LM358": 700e-6, "NE5532": 8e-3, "OPA197": 1e-3, "OPA1612": 7.2e-3,
+        "MCP6002": 200e-6, "AD8628": 850e-6})

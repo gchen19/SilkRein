@@ -46,8 +46,8 @@ NEEDS_CONSTRAINT = frozenset({
 })
 #: Fields that say what a part can be SET to: one number for a fixed part, a
 #: ``(lo, hi)`` span for an adjustable one. A constraint asks whether the part can
-#: produce such a value (#582).
-SETTABLE_FIELDS = frozenset({"output_voltage"})
+#: produce such a value (#582, #591).
+SETTABLE_FIELDS = frozenset({"output_voltage", "switching_frequency"})
 #: Operating limits: a part outside one does not work or is damaged, so a
 #: near miss is a failure. Every other field keeps the 10 % marginal band.
 HARD_LIMIT_FIELDS = SPAN_FIELDS | {
@@ -59,8 +59,14 @@ HARD_LIMIT_FIELDS = SPAN_FIELDS | {
 MAGNITUDE_FIELDS = frozenset({
     "output_voltage_accuracy", "tolerance", "temperature_drift",
     "drain_source_voltage", "gate_source_voltage_max", "gate_threshold_voltage",
-    "drain_current", "drain_current_case", "gate_charge", "rds_on",
+    "drain_current", "drain_current_case", "gate_charge", "rds_on", "output_current",
     "input_offset_voltage", "input_bias_current", "input_offset_current"})
+#: Of those, what a part is off by: a limit on either side of zero is a limit on the size.
+_ERROR_FIELDS = frozenset({
+    "output_voltage_accuracy", "tolerance", "temperature_drift",
+    "input_offset_voltage", "input_bias_current", "input_offset_current"})
+#: And what a part gives or takes on both sides of zero, of which the smaller counts.
+_TWO_SIDED = frozenset({"gate_source_voltage_max", "output_current"})
 #: Rail limits keep their sign: -40 V is the input limit of a negative regulator, and
 #: reaches further than -20 V.
 RAIL_FIELDS = frozenset({"input_voltage_min", "input_voltage_max", "output_voltage_max"})
@@ -85,17 +91,20 @@ def magnitude(field: str, low: float | None, typ: float | None,
     """A row's bounds, without the sign where ``field`` is compared by size. A P-channel
     table prints a gate threshold as MIN -0.4, MAX -1 V, so a column keeps its meaning;
     -1 to -0.4 V is 0.4 to 1 V too. Bounds on both sides of zero limit the size from
-    above: at the larger of the two, but a gate rated -8 to +12 V takes only 8 V. A
-    typical error of 0 % says nothing of its size."""
+    above: at the larger of the two, but a gate rated -8 to +12 V takes only 8 V, and an
+    output rated -10 to +15 mA gives 10 mA. An error with no more than a MIN of -5 mV is
+    5 mV at worst. A typical error of 0 % says nothing of its size."""
     if field in MAGNITUDE_FIELDS and typ == 0 and not low is high is None:
         typ = None
     given = [v for v in (low, typ, high) if v is not None]
     if field not in MAGNITUDE_FIELDS or not any(v < 0 for v in given):
         return low, typ, high
     size = None if typ is None else abs(typ)
+    if high is None and low is not None and low < 0 and field in _ERROR_FIELDS:
+        return None, size, abs(low)
     if low is None or high is None:
         return low and abs(low), size, high and abs(high)
     if low * high < 0:
         ends = abs(low), abs(high)
-        return None, size, min(ends) if field == "gate_source_voltage_max" else max(ends)
+        return None, size, min(ends) if field in _TWO_SIDED else max(ends)
     return min(abs(low), abs(high)), size, max(abs(low), abs(high))

@@ -34,7 +34,9 @@ class AttributeSpec:
     ``temperature_range`` (``"-40°C ~ 125°C (TJ)"`` → an interval, only of a range) |
     ``switch_current`` (``"3.7A (Switch)"``, which is no output current) |
     ``ambient_current`` / ``case_current`` (of ``"11A (Ta), 52A (Tc)"``, one each) |
-    ``smallest_size`` (``"+20V, -16V"`` → the -16 V) |
+    ``smallest_size`` (``"+20V, -16V"`` → the -16 V, and the note names both) |
+    ``quantity_first`` (one value written in several ways: ``"0.1W, 1/10W"`` → 0.1 W) |
+    ``quantity_or_range`` (``"500kHz"`` or, for what the board sets, ``"0.1MHz ~ 2MHz"``) |
     ``height`` (mm: ``0.083" (2.10mm)``, or the third size of ``4 x 4 x 2.1mm``) |
     ``quantity_range`` (an ``a ~ b`` range → ``(lo, hi)`` Quantity interval;
     a single value degrades to a zero-width interval) |
@@ -88,7 +90,7 @@ _SWITCHER_FIELDS = (
     AttributeSpec("output_voltage_max", (_OUTPUT_MAX,), "quantity"),
     AttributeSpec("output_current", ("Current - Output",), "quantity"),
     _unchecked("switch_current_limit", ("Current - Output",), "switch_current"),
-    AttributeSpec("switching_frequency", ("Frequency - Switching",), "quantity_max"),
+    AttributeSpec("switching_frequency", ("Frequency - Switching",), "quantity_or_range"),
     AttributeSpec("fet_integrated", ("FET - Integrated",), "flag"),
     AttributeSpec("synchronous", ("Synchronous Rectifier",), "flag"),
     _IQ,
@@ -150,7 +152,7 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
         "fields": (
             AttributeSpec("resistance", ("Resistance",), "quantity"),
             AttributeSpec("tolerance", ("Tolerance",), "quantity"),
-            AttributeSpec("power_rating", ("Power (Watts)",), "quantity"),
+            AttributeSpec("power_rating", ("Power (Watts)",), "quantity_first"),
             AttributeSpec("temp_coefficient", ("Temperature Coefficient",),
                           "text"),
             AttributeSpec("package",
@@ -377,7 +379,7 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
                           "quantity"),
             AttributeSpec("efficiency_pct", ("Efficiency",), "quantity"),
             AttributeSpec("switching_frequency", ("Frequency - Switching",),
-                          "quantity_max"),
+                          "quantity_or_range"),
             AttributeSpec("isolation_voltage", ("Voltage - Isolation",), "quantity"),
             _IQ,
             AttributeSpec("height", ("Height - Seated (Max)", "Size / Dimension",

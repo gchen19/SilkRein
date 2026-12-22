@@ -98,7 +98,8 @@ RULES = (
          _ERRORS | _SUPPLIED_LOSS | {"output_current", "switch_current_limit",
                                      "propagation_delay"},
          _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"}),
-    # A fixed part has one output voltage, so its listing need not repeat it.
+    # A fixed part has one output voltage, so its listing need not repeat it; for an
+    # adjustable one Asked.open says that a value must.
     Rule("output voltage", ("output_voltage",), ("vout",),
          frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db",
                     "efficiency_pct"}), frozenset({"efficiency_pct"})),
@@ -138,7 +139,8 @@ def _unsigned(span: Span) -> Span:
     low, high = span
     if low < 0 < high:              # "VGS <= 8 V" has no lower end
         return 0.0, max(abs(v) for v in span if math.isfinite(v))
-    return (-high, -low) if high <= 0 else span
+    # plus 0.0, or a load of 0 A reads "-0 A"
+    return (0.0 - high, 0.0 - low) if low < 0 else (low + 0.0, high + 0.0)
 
 
 @dataclass(frozen=True)
@@ -188,6 +190,11 @@ _NOISE = re.compile(
 _BOTH_RAILS = re.compile(r"\b(VCC|VDD|VS)\s?±(?=\s*=)", re.IGNORECASE)
 _TOP_RAIL = re.compile(r"\b(VCC|VDD|VS)\s?\+(?=\s*=)", re.IGNORECASE)
 _LOW_RAIL = re.compile(r"\b(?:VCC|VDD|VS)\s?-|\bVEE\b", re.IGNORECASE)
+# "VCC = +15 V, VEE = -15 V": a low rail that is not at ground, so the VCC beside it is not
+# the supply from rail to rail
+_BELOW_GROUND = re.compile(
+    r"(?:\b(?:VEE|VSS|V(?:CC|DD|S)?\s?-)|(?<![\w)])-\s?V(?:CC|DD|S)|\bV(?:CC|DD|S)N)"
+    r"\s*[=<>]+\s*-\s*(?=[\d.]*[1-9])", re.IGNORECASE)
 
 
 def to_unit(value: float, unit: str, want: str) -> float | None:
@@ -316,6 +323,8 @@ def _read_text(text: str) -> Given:
             strict |= _strict_ends(clause)
     spans = dict(found)
     dropped |= {k for k, span in found if span != spans[k]}
+    if _BELOW_GROUND.search(whole):
+        dropped.add("vs")
     unsure = dropped.union(*map(_gives, unread))
     dropped |= {k for k in spans if any(_mentions(c, k) for c in unread)}
     spans = {k: v for k, v in sorted(spans.items()) if k not in dropped}
@@ -417,11 +426,13 @@ def _check_ends(low: Any, high: Any, unit: Any, want: str) -> None:
 @dataclass(frozen=True)
 class Asked:
     """One thing the project states: its range, or with a tolerance its nominal
-    value and the range around it. ``implied`` when a constraint says it instead."""
+    value and the range around it. ``implied`` when a constraint says it instead.
+    ``open`` when the part itself leaves it open, so that a value must say it."""
 
     span: Span
     nominal: float | None = None
     implied: bool = False
+    open: bool = False
 
 
 _KEYS = tuple(k for rule in RULES for k in rule.asked)
@@ -448,6 +459,10 @@ def _asked(key: str, d: Any, unit: str) -> Asked:
         msg = f"{what}: {e}"
         raise ValueError(msg) from None
     low, high = (to_unit(v, d["unit"], unit) for v in ends)
+    if key in ("supply", "input_voltage") and low < 0 < high:
+        msg = (f"{what} goes from {low:g} to {high:g} V: give a split supply from rail to "
+               f"rail, {high - low:g} V, and a range of one sign")
+        raise ValueError(msg)
     if key in ("gate_voltage", "load_current"):
         low, high = _unsigned((low, high))
     if not pct:
@@ -528,7 +543,7 @@ def _unread_gap(rule: Rule, quantity: str, asked: Asked, given: Given,
                 project: str) -> Gap | None:
     """The gap of a value that does not say at what ``rule`` it was given."""
     unsure = any(k in given.unsure for k in rule.given)
-    if asked.implied or not (unsure or quantity in rule.must_state):
+    if asked.implied or not (unsure or asked.open or quantity in rule.must_state):
         return None
     what = "given in a form that is not read" if unsure else "not stated"
     return Gap(1, f"{rule.word}: {what}, project is {project}")
@@ -575,6 +590,24 @@ def says_load(quantity: str, given: Given, point: dict[str, Asked]) -> bool:
     passes as it always did, but no other value gives way to it."""
     return all(span_for(r, given) is not None for r in _rules(quantity, point)
                if point[r.word].implied)
+
+
+def elsewhere(quantity: str, given: Given, point: dict[str, Asked]) -> set[str]:
+    """The conditions a value is given for at another place than the project's."""
+    return {word for word, gap in gaps(quantity, given, point).items() if gap.level >= 2}
+
+
+def silent(quantity: str, given: Given, point: dict[str, Asked]) -> set[str]:
+    """The conditions that bear on a value and that it does not state."""
+    return {r.word for r in _rules(quantity, point) if span_for(r, given) is None}
+
+
+def one_sided(quantity: str, a: Given, b: Given) -> bool:
+    """Does one of two values state a condition that decides ``quantity`` and the other
+    not? Then they cannot be compared. The ambient is left out: hardly any listing
+    gives it."""
+    return any((span_for(r, a) is None) != (span_for(r, b) is None) for r in RULES
+               if quantity in r.must_state and r.word != "ambient")
 
 
 def header_gaps(quantity: str, given: Given) -> list[str]:

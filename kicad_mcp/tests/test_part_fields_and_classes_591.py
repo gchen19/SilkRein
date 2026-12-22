@@ -741,7 +741,8 @@ def test_the_shipped_tables_rank_an_accuracy_by_its_size():
     ("inductor", ("tolerance", "<=", 20, "%"), {"min": -30, "max": 20}, "fails"),
     ("voltage_reference", ("temperature_drift", "<=", 25, "ppm/°C"),
      {"min": -60, "max": 10}, "fails"),
-    ("mosfet", ("gate_source_voltage_max", ">=", 10, "V"), {"min": -8, "max": 12}, "fails"),
+    ("mosfet", ("gate_source_voltage_max", ">=", 15, "V"), {"min": -8, "max": 12}, "fails"),
+    ("mosfet", ("gate_source_voltage_max", ">=", 10, "V"), {"min": -8, "max": 12}, "marginal"),
     ("mosfet", ("gate_source_voltage_max", ">=", 8, "V"), {"min": -8, "max": 12}, "meets"),
     # a rated output current stands under MAX as often as under MIN
     ("buck", ("output_current", ">=", 2, "A"), {"max": 3}, "meets"),
@@ -917,3 +918,171 @@ def test_a_height_is_in_mm_and_is_no_diameter(key, text, mm):
     ("2824 (7260 Metric)", 43.2)])
 def test_a_metric_code_that_its_inch_code_denies_is_no_size(text, area):
     assert package_size(text).area == area
+
+
+# -- values with two sides, two figures or two spellings ------------------------------
+
+@pytest.mark.parametrize(("supply", "per", "total"), [
+    ("60µA (per channel)", 60, None), ("60µA (Per Amplifier)", 60, None), ("60µA/Ch", 60, None),
+    ("60µA per channel", 60, None), ("60µA (x4 Channels)", 60, 240), ("60µA (x4)", 60, 240),
+    ("60µA (x1 Channels)", 60, 60), ("60µA", None, 60), ("60µA (Typ)", None, 60),
+    ("60µA (both)", None, None)])
+@pytest.mark.parametrize("cls", ["opamp", "comparator"])
+def test_a_supply_current_without_a_channel_count_is_read(cls, supply, per, total):
+    [key] = next(s.attributes for s in CLASS_ATTRIBUTE_MAPS[cls]["fields"]
+                 if s.field == "quiescent_current")[:1]
+    got = extract_fields(cls, _part("A", **{key: supply}))
+    for field, want in (("quiescent_current_per_channel", per), ("quiescent_current", total)):
+        q = got.get(field)
+        assert (q and round(q.value * 1e6, 6)) == want, field
+
+
+def _two_vendors(first: str, second: str) -> dict:
+    names = ("digikey", "mouser")
+    return {**_amp("A", "1mA (per channel)", first), "parameter_conflicts": [
+        {"parameter": "Number of Circuits", "values": [
+            {"source": s, "value": v} for s, v in zip(names, (first, second), strict=True)]}]}
+
+
+def test_vendors_that_count_channels_differently_do_not_decide_by_their_order():
+    con = _spec("opamp", ("quiescent_current", "<=", 3, "mA"))
+    tables = [[], [_table("A", _row("quiescent_current_per_channel", 1, "max", "mA"))]]
+    for tab in tables:
+        for pair in (("2", "4"), ("4", "2")):
+            assert _status(triage_parts(con, [_two_vendors(*pair)],
+                                        electrical_characteristics=tab)) == {"A": "fails"}
+    # and one channel's share of a total is counted with the fewest
+    con = _spec("opamp", ("quiescent_current_per_channel", "<=", 1.5, "mA"))
+    tab = [_table("A", _row("quiescent_current", 4, "max", "mA", conditions="all amplifiers"))]
+    for pair in (("2", "4"), ("4", "2")):
+        part = {**_two_vendors(*pair)}
+        part["parameters"] = {k: v for k, v in part["parameters"].items() if "Supply" not in k}
+        assert _status(triage_parts(con, [part], electrical_characteristics=tab)) == {
+            "A": "fails"}
+
+
+@pytest.mark.parametrize("field", [
+    "input_offset_voltage", "input_bias_current", "input_offset_current",
+    "output_voltage_accuracy", "tolerance", "temperature_drift"])
+def test_an_error_given_only_as_a_negative_minimum_is_that_large(field):
+    assert magnitude(field, -5, None, None) == (None, None, 5)
+    assert magnitude(field, -5, 1, None) == (None, 1, 5)
+
+
+def test_an_offset_of_minus_5_mv_at_worst_fails_a_2_mv_limit():
+    res = triage_parts(_spec("opamp", ("input_offset_voltage", "<=", 2, "mV")), [_part("A")],
+                       electrical_characteristics=[
+                           _table("A", _row("input_offset_voltage", -5, "min", "mV", typ=1))])
+    assert _status(res) == {"A": "fails"}
+
+
+@pytest.mark.parametrize(("cls", "low", "high", "want", "status"), [
+    ("ldo", -10, 10, 5, "meets"), ("ldo", -10, 20, 15, "fails"), ("ldo", 0, 3000, 2000, "meets"),
+    ("ldo", -20, -5, 5, "meets"),
+    # an amplifier's MAX is no guaranteed minimum, whatever its sign
+    ("opamp", -30, 30, 20, "marginal")])
+def test_an_output_that_sources_and_sinks_is_compared_by_size(cls, low, high, want, status):
+    row = {**_row("output_current", low, "min", "mA"), "max": high}
+    res = triage_parts(_spec(cls, ("output_current", ">=", want, "mA")), [_part("A")],
+                       electrical_characteristics=[_table("A", row)])
+    assert _status(res) == {"A": status}
+
+
+@pytest.mark.parametrize(("want", "status"), [(3, "meets"), (5, "marginal"), (8, "fails")])
+@pytest.mark.parametrize("listed", [True, False])
+def test_a_gate_rating_that_is_enough_on_one_side_is_marginal(want, status, listed):
+    part = _part("A", **({"Vgs (Max)": "+6V, -4V"} if listed else {}))
+    row = {**_row("gate_source_voltage_max", -4, "min", "V"), "max": 6}
+    res = triage_parts(_spec("mosfet", ("gate_source_voltage_max", ">=", want, "V")), [part],
+                       electrical_characteristics=None if listed else [_table("A", row)])
+    assert _status(res) == {"A": status}
+    if status == "marginal":
+        [chk] = res["ranked"][0]["evaluation"]["checks"]
+        assert "4 V" in chk["note"] and "6 V" in chk["note"]
+
+
+@pytest.mark.parametrize(("raw", "want"), [
+    ("Open Drain", "Open-Drain"), ("Open-Drain", "open drain"), ("Push-Pull", "Push Pull"),
+    ("CMOS, Open Collector", "Open-Collector")])
+def test_a_hyphen_is_no_difference(raw, want):
+    part = _part("A", **{"Output Type": raw})
+    res = triage_parts(_spec("comparator", ("output_type", "enum", [want], None)), [part])
+    assert _status(res) == {"A": "meets"}
+
+
+def test_an_alternate_spelt_with_a_hyphen_is_the_same():
+    parts = [_part(m, **{"Output Type": t}) for m, t in (("O", "Open Drain"), ("A", "Open-Drain"))]
+    [alt] = find_alternates(parts[0], parts[1:], part_class="comparator")["alternates"]
+    assert alt["parameters"]["status"] == "meets"
+
+
+@pytest.mark.parametrize(("raw", "want", "status"), [
+    ("100kHz ~ 2.2MHz", 500, "meets"), ("100kHz ~ 2.2MHz", 3000, "fails"),
+    ("500kHz", 500, "meets"), ("2.2MHz", 500, "fails")])
+@pytest.mark.parametrize("cls", ["buck", "power_module"])
+def test_a_switching_frequency_that_can_be_set_is_a_range(cls, raw, want, status):
+    res = triage_parts(_spec(cls, ("switching_frequency", "==", want, "kHz")),
+                       [_part("A", **{"Frequency - Switching": raw})])
+    assert _status(res) == {"A": status}
+    # nor is it told about a feedback network, or as a part fixed at another voltage
+    assert "feedback" not in str(res["ranked"])
+    low = triage_parts(_spec(cls, ("switching_frequency", "<=", 4, "MHz")),
+                       [_part("A", **{"Frequency - Switching": raw})])
+    assert "another voltage" not in str(low.get("warnings"))
+
+
+@pytest.mark.parametrize(("cls", "key", "field"), [
+    ("ldo", "Mounting Type", None), ("opamp", "Mounting Type", None),
+    ("ldo", "Current - Output (Typ)", "output_current"), ("inductor", "Test Frequency", None),
+    ("mcu", "EEPROM Size", None)])
+def test_a_common_word_is_no_hint_either(cls, key, field):
+    [row] = triage_parts({"part_class": cls}, [_part("A", **{key: "1"})])[
+        "unrecognised_parameters"]
+    assert row.get("nearest_field") == field
+
+
+@pytest.mark.parametrize("text", [
+    "PFM disabled", "PFM off", "pulse skipping inhibited", "PWM except burst mode"])
+def test_a_light_load_mode_that_is_switched_off_is_not_offered(text):
+    res = triage_parts(_spec("buck", ("light_load_mode", "==", "PFM", None)), [_part("A")],
+                       electrical_characteristics=[_table("A", _row(
+                           "light_load_mode", text, "text", ""))])
+    assert _status(res) == {"A": "marginal"}
+
+
+@pytest.mark.parametrize(("raw", "status"), [
+    ("0.1W, 1/10W", "meets"), ("1/10W, 0.1W", "meets"), ("0.063W, 1/16W", "fails"),
+    ("0.1W", "meets")])
+def test_a_resistors_power_is_read_from_either_spelling(raw, status):
+    res = triage_parts(_spec("resistor", ("power_rating", ">=", .1, "W")),
+                       [_part("A", **{"Power (Watts)": raw})])
+    assert _status(res) == {"A": status}
+
+
+# -- a constraint without a unit ---------------------------------------------------------
+
+@pytest.mark.parametrize(("cls", "field", "value"), [
+    ("ldo", "output_current", 300), ("ldo", "dropout_voltage", .3), ("mosfet", "rds_on", 10),
+    ("buck", "switching_frequency", 500), ("inductor", "inductance", 2.2)])
+def test_a_bare_number_that_could_be_milli_or_kilo_is_refused(cls, field, value):
+    res = triage_parts(_spec(cls, (field, ">=", value, None)), [_part("A")])
+    assert not res["ok"] and "no unit" in res["error"] and field in res["error"]
+
+
+def test_a_field_whose_name_says_the_unit_needs_none():
+    part = _part("A", **{"Gain Bandwidth Product": "10MHz"})
+    for value, status in ((5e6, "meets"), (20e6, "fails")):
+        res = triage_parts(_spec("opamp", ("gain_bandwidth_hz", ">=", value, None)), [part])
+        assert _status(res) == {"A": status}
+    noise = [_table("A", _row("input_noise_density_nv_sqrthz", 7, "typ", "nV/√Hz"))]
+    for value, status in ((10, "meets"), (5, "fails")):
+        res = triage_parts(_spec("opamp", ("input_noise_density_nv_sqrthz", "<=", value, None)),
+                           [_part("A")], electrical_characteristics=noise)
+        assert _status(res) == {"A": status}
+
+
+def test_a_field_no_datasheet_lists_is_marginal_without_its_unit():
+    res = triage_parts(_spec("resistor", ("power_rating", ">=", 100, None)),
+                       [_part("A", **{"Power (Watts)": "0.1W"})])
+    [chk] = [c for e in (*res["ranked"], *res["fails"]) for c in e["evaluation"]["checks"]]
+    assert chk["status"] == "marginal" and "names no unit" in chk["note"]

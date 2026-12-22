@@ -26,9 +26,9 @@ from silkroute.parts.footprints.triage_model import PartRequirement
 #: Below this similarity a key gets no ``nearest`` (a guess would mislead).
 _NEAREST_FLOOR = 0.6
 #: Words that many keys share. "Current - Limit" and "Current - Output" have one of them
-#: in common, and nothing else.
+#: in common, and nothing else; "Mounting Type" is no "Output Type".
 _SHARED_WORDS = frozenset({"current", "voltage", "output", "input", "supply", "max", "min",
-                           "typ", "to"})
+                           "typ", "to", "type", "size", "frequency"})
 #: Names whose words mislead: the field each is here, or none.
 _KNOWN_NAMES = {
     "supply_current": "quiescent_current", "Current - Supply (Max)": "quiescent_current",
@@ -159,7 +159,9 @@ def _shares_a_word(a: str, b: str) -> bool:
     """Do two names have more in common than ``Current`` or ``Voltage``? Either a word
     that says what is meant, a misspelt one included, or all the words of the shorter."""
     wa, wb = sorted((_words(a), _words(b)), key=len)
-    alike = {w for w in wa if difflib.get_close_matches(w, wb, n=1, cutoff=0.8)}
+    # a shared word is no misspelling of another one: "typ" and "type"
+    alike = {w for w in wa if w in wb or (
+        w not in _SHARED_WORDS and difflib.get_close_matches(w, wb, n=1, cutoff=0.8))}
     return bool(alike - _SHARED_WORDS) or alike == wa
 
 
