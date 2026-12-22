@@ -1096,7 +1096,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 138.4300 86.3600 0)
+		(at 135.8900 86.3600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1105,27 +1105,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "Cvp"
-			(at 143.4620 86.3600 0)
+			(at 140.9220 86.3600 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100nF"
-			(at 133.3980 86.3600 0)
+			(at 130.8580 86.3600 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 138.4300 86.3600 0)
+			(at 135.8900 86.3600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "V+ supply bypass cap (pin 8)."
-			(at 138.4300 86.3600 0)
+			(at 135.8900 86.3600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "decoupling"
-			(at 138.4300 86.3600 0)
+			(at 135.8900 86.3600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "tia"
-			(at 138.4300 86.3600 0)
+			(at 135.8900 86.3600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1461,7 +1461,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 138.4300 90.1700 0)
+		(at 135.8900 90.1700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1470,11 +1470,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 138.4300 87.1700 0)
+			(at 135.8900 87.1700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 138.4300 93.7260 0)
+			(at 135.8900 93.7260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1516,7 +1516,7 @@
 		)
 	)
 	(wire
-		(pts (xy 138.4300 82.5500) (xy 151.1300 82.5500))
+		(pts (xy 135.8900 82.5500) (xy 151.1300 82.5500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1601,7 +1601,7 @@
 		(uuid "<UUID>")
 	)
 	(label "V+"
-		(at 138.4300 82.5500 0)
+		(at 135.8900 82.5500 0)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)

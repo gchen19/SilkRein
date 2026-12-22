@@ -865,7 +865,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 157.4800 91.4400 0)
+		(at 154.9400 91.4400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -874,23 +874,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "Rload"
-			(at 161.4960 91.4400 0)
+			(at 158.9560 91.4400 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "330"
-			(at 153.4640 91.4400 0)
+			(at 150.9240 91.4400 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 157.4800 91.4400 0)
+			(at 154.9400 91.4400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Output load the regulated current flows through: +5V -> Rload -> Q1 collector. The collector node is the current-source output."
-			(at 157.4800 91.4400 0)
+			(at 154.9400 91.4400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "bias"
-			(at 157.4800 91.4400 0)
+			(at 154.9400 91.4400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1019,7 +1019,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 157.4800 85.0900 0)
+		(at 154.9400 85.0900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1028,11 +1028,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_1_+5V"
-			(at 157.4800 88.0900 0)
+			(at 154.9400 88.0900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+5V"
-			(at 157.4800 81.5340 0)
+			(at 154.9400 81.5340 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1161,7 +1161,12 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 157.4800 85.0900) (xy 157.4800 87.6300))
+		(pts (xy 154.9400 85.0900) (xy 154.9400 87.6300))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 154.9400 95.2500) (xy 157.4800 95.2500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1197,6 +1202,12 @@
 	)
 	(junction
 		(at 132.0800 129.5400)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 157.4800 95.2500)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")

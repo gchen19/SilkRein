@@ -230,7 +230,8 @@ class _SerializePass:
                  emit_sheet_instances_block, skip_pwr_flag_for, net_intent,
                  omit_invented_titles=False, collapse_point_wires=False,
                  turn_stacked_flags=False, turn_flags_off_own_pin=False,
-                 subsystem_titles=None, strip_caption_repair=False):
+                 subsystem_titles=None, strip_caption_repair=False,
+                 strip_body_repair=False):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -244,6 +245,7 @@ class _SerializePass:
         self.turn_stacked_flags = turn_stacked_flags
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
         self.strip_caption_repair = strip_caption_repair      # #443
+        self.strip_body_repair = strip_body_repair            # #443
         self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
         self.hide_placeholder_pin_numbers = hide_placeholder_pin_numbers
         self._run_pierce_pass, self.pierce_clear = _run_pierce_pass, pierce_clear
@@ -456,6 +458,29 @@ class _SerializePass:
         lines.append("\t)")
         self.lines = lines
 
+    def _strip_repairs(self, ann_overrides, subsys_boxes, title_bboxes) -> None:
+        """#443, ship frame only (``golden.SHIP_RUNGS``): a caption in an IC's pin-name
+        strip is moved to another side of its own part; then a two-pin part still
+        standing in one is moved out of it whole, and the captions it carried are
+        offered their sides again. Never blocks emission."""
+        from .strip_body_repair import repair_strip_bodies
+        from .strip_caption_repair import repair_strip_captions
+        parts, catalog, geometry = self.parts, self.catalog, self.geometry
+        kw = {"driven_power_nets": self.driven_power_nets, "subsys_boxes": subsys_boxes}
+
+        def captions() -> None:
+            if self.strip_caption_repair:
+                with _suppress(Exception):  # never block emission on the repair pass
+                    repair_strip_captions(parts, catalog, geometry, ann_overrides,
+                                          title_bboxes=title_bboxes, **kw)
+        captions()
+        if self.strip_body_repair:
+            moved = 0
+            with _suppress(Exception):      # never block emission on the repair pass
+                moved = repair_strip_bodies(parts, catalog, geometry, ann_overrides, **kw)
+            if moved:
+                captions()
+
     def pre_emit(self):
         """Subsystem and title boxes, the relocate actors and the Reference/Value overrides."""
         geometry, parts, catalog = self.geometry, self.parts, self.catalog
@@ -535,15 +560,7 @@ class _SerializePass:
                     parts, catalog, geometry, ann_overrides,
                     driven_power_nets=driven_power_nets,
                     subsys_boxes=subsys_boxes, title_bboxes=title_bboxes)
-            if self.strip_caption_repair:
-                # #443: a caption in an IC's pin-name strip, moved to another side
-                # of its own part. Ship-frame only (``golden.SHIP_RUNGS``).
-                from .strip_caption_repair import repair_strip_captions
-                with _suppress(Exception):  # never block emission on the repair pass
-                    repair_strip_captions(
-                        parts, catalog, geometry, ann_overrides,
-                        driven_power_nets=driven_power_nets,
-                        subsys_boxes=subsys_boxes, title_bboxes=title_bboxes)
+            self._strip_repairs(ann_overrides, subsys_boxes, title_bboxes)
 
         # SR-685: spec-supplied free-text annotations (R3/R15/R18 in the legacy writer).
         # Emitted HERE — after the joint/pierce relocation passes above — so the
@@ -864,6 +881,7 @@ def serialize(
     turn_stacked_flags: bool = False,
     turn_flags_off_own_pin: bool = False,
     strip_caption_repair: bool = False,
+    strip_body_repair: bool = False,
     frame_out: dict | None = None,
     subsystem_titles: dict | None = None,
 ) -> str:
@@ -1037,6 +1055,11 @@ def serialize(
     like ``turn_flags_off_own_pin``: it runs only with ``horizontal_fields``, and no
     candidate or selection frame asks for it.
 
+    ``strip_body_repair`` (default OFF, #443): a two-pin part the ship frame draws in
+    an IC's pin-name strip is moved out of it whole, with what is drawn on its pins
+    (``strip_body_repair.repair_strip_bodies``, score-gated), before the caption repair.
+    Ship-frame-only, like ``strip_caption_repair``.
+
     ``frame_out`` (SR-3453): when a dict is passed, ``frame_out["translation"]``
     is set to the ``(dx, dy)`` the page centring applied (``(0.0, 0.0)`` when it
     did not move the sheet). A scorer that reads this sheet and also holds
@@ -1060,7 +1083,8 @@ def serialize(
                         turn_stacked_flags=turn_stacked_flags,
                         turn_flags_off_own_pin=turn_flags_off_own_pin,
                         subsystem_titles=subsystem_titles,
-                        strip_caption_repair=strip_caption_repair)
+                        strip_caption_repair=strip_caption_repair,
+                        strip_body_repair=strip_body_repair)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation

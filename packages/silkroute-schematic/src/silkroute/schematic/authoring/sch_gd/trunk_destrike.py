@@ -159,12 +159,13 @@ class _Sheet:
         writer = SHIP_WRITER.get()
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "destrike.kicad_sch"
+            # copies of both: the ship rungs move parts (#443's strip_body_repair)
             if writer is not None:
-                writer(copy.deepcopy(self.geometry), self.parts, self.catalog, p,
+                writer(copy.deepcopy(self.geometry), dict(self.parts), self.catalog, p,
                        self.net_intent, self.driven)
             else:
                 p.write_text(serialize(
-                    copy.deepcopy(self.geometry), self.parts, self.catalog,
+                    copy.deepcopy(self.geometry), dict(self.parts), self.catalog,
                     net_intent=self.net_intent, **SERIALIZE_KW, destack_escape_rings=True,
                     omit_invented_titles=True, driven_power_nets=self.driven, **SHIP_RUNGS))
             prod = score_schematic(p).lex_tuple()

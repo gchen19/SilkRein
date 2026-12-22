@@ -144,6 +144,8 @@ def test_the_ship_repair_takes_r5s_caption_out_of_u1s_strip(tmp_path, monkeypatc
     from silkroute.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
     from silkroute.schematic.schematic_inspect import score_schematic_report
     spec, combo = golden.load_spec("lt3045"), _recorded("lt3045")
+    # the caption repair alone: the part repair (test_strip_body_repair_443) off
+    monkeypatch.setitem(golden.SHIP_RUNGS, "strip_body_repair", False)
     fixed = golden.emit_shipped(spec, combo)
     monkeypatch.setitem(golden.SHIP_RUNGS, "strip_caption_repair", False)
     plain = golden.emit_shipped(spec, combo)

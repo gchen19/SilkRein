@@ -1121,7 +1121,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 193.0400 92.7100 0)
+		(at 195.5800 92.7100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1130,15 +1130,15 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C3"
-			(at 198.0720 92.7100 0)
+			(at 200.6120 92.7100 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10uF"
-			(at 193.0400 96.4720 0)
+			(at 195.5800 96.4720 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0805"
-			(at 193.0400 92.7100 0)
+			(at 195.5800 92.7100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1443,7 +1443,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 193.0400 99.0600 0)
+		(at 195.5800 99.0600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1452,11 +1452,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 193.0400 96.0600 0)
+			(at 195.5800 96.0600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 193.0400 102.6160 0)
+			(at 195.5800 102.6160 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1619,12 +1619,12 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 189.2300 88.9000) (xy 193.0400 88.9000))
+		(pts (xy 189.2300 88.9000) (xy 195.5800 88.9000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 193.0400 96.5200) (xy 193.0400 99.0600))
+		(pts (xy 195.5800 96.5200) (xy 195.5800 99.0600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

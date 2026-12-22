@@ -2151,7 +2151,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 161.2900 73.6600 0)
+		(at 154.9400 73.6600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2160,15 +2160,15 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C5"
-			(at 156.2580 72.3900 0)
+			(at 149.9080 72.3900 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "0.1uF"
-			(at 156.2580 74.9300 0)
+			(at 149.9080 74.9300 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 161.2900 73.6600 0)
+			(at 154.9400 73.6600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3332,6 +3332,16 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 154.9400 69.8500) (xy 171.4500 69.8500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 154.9400 77.4700) (xy 161.2900 77.4700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 158.7500 102.8700) (xy 158.7500 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -3358,11 +3368,6 @@
 	)
 	(wire
 		(pts (xy 161.2900 54.6100) (xy 171.4500 54.6100))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 161.2900 69.8500) (xy 171.4500 69.8500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3531,6 +3536,11 @@
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
+	(label "BOOT"
+		(at 154.9400 69.8500 0)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "<UUID>")
+	)
 	(label "VIN"
 		(at 158.7500 102.8700 0)
 		(effects (font (size 1.27 1.27)) (justify left))
@@ -3544,11 +3554,6 @@
 	(label "RT"
 		(at 161.2900 52.0700 0)
 		(effects (font (size 1.27 1.27)) (justify left))
-		(uuid "<UUID>")
-	)
-	(label "BOOT"
-		(at 161.2900 69.8500 0)
-		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "SW"

@@ -976,7 +976,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 152.4000 80.0100 0)
+		(at 158.7500 80.0100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -985,27 +985,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C3"
-			(at 157.4320 80.0100 0)
+			(at 163.7820 80.0100 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100nF"
-			(at 157.4320 85.0900 0)
+			(at 163.7820 85.0900 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 152.4000 80.0100 0)
+			(at 158.7500 80.0100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "MCP_Decouples" "U1.10"
-			(at 152.4000 80.0100 0)
+			(at 158.7500 80.0100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Decoupler on TOP side (Vcc_T = U1.pin10). Cap inverted."
-			(at 152.4000 80.0100 0)
+			(at 158.7500 80.0100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "mcu4"
-			(at 152.4000 80.0100 0)
+			(at 158.7500 80.0100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1451,7 +1451,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 152.4000 83.8200 0)
+		(at 158.7500 83.8200 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1460,11 +1460,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_6_GND"
-			(at 152.4000 80.8200 0)
+			(at 158.7500 80.8200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 152.4000 87.3760 0)
+			(at 158.7500 87.3760 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1602,7 +1602,7 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 152.4000 73.6600 0)
+		(at 158.7500 73.6600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1611,11 +1611,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_10_VCC"
-			(at 152.4000 76.6600 0)
+			(at 158.7500 76.6600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "VCC"
-			(at 152.4000 70.1040 0)
+			(at 158.7500 70.1040 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1733,7 +1733,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 143.5100 76.2000) (xy 152.4000 76.2000))
+		(pts (xy 143.5100 76.2000) (xy 158.7500 76.2000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1763,11 +1763,6 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 73.6600) (xy 152.4000 76.2000))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 152.4000 95.2500) (xy 154.9400 95.2500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -1779,6 +1774,11 @@
 	)
 	(wire
 		(pts (xy 154.9400 92.7100) (xy 154.9400 95.2500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 158.7500 73.6600) (xy 158.7500 76.2000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

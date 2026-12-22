@@ -1822,7 +1822,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 195.5800 118.1100 0)
+		(at 190.5000 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1831,15 +1831,15 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C1"
-			(at 195.5800 121.8720 0)
+			(at 190.5000 121.8720 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10uF"
-			(at 190.5480 118.1100 0)
+			(at 185.4680 118.1100 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0805"
-			(at 195.5800 118.1100 0)
+			(at 190.5000 118.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3059,7 +3059,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 195.5800 124.4600 0)
+		(at 190.5000 124.4600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3068,11 +3068,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_11_GND"
-			(at 195.5800 121.4600 0)
+			(at 190.5000 121.4600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 195.5800 128.0160 0)
+			(at 190.5000 128.0160 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -3216,32 +3216,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 195.5800 91.4400) (xy 195.5800 114.3000))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 195.5800 91.4400) (xy 215.9000 91.4400))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 195.5800 114.3000) (xy 199.3900 114.3000))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 195.5800 121.9200) (xy 195.5800 124.4600))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 199.3900 114.3000) (xy 199.3900 118.1100))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 199.3900 118.1100) (xy 203.2000 118.1100))
+		(pts (xy 190.5000 121.9200) (xy 190.5000 124.4600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3505,6 +3480,11 @@
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
+	(label "VIN_PWR"
+		(at 190.5000 114.3000 90)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "<UUID>")
+	)
 	(label "LL2"
 		(at 203.2000 113.0300 180)
 		(effects (font (size 1.27 1.27)) (justify right))
@@ -3515,6 +3495,11 @@
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
+	(label "VIN_PWR"
+		(at 203.2000 118.1100 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "<UUID>")
+	)
 	(label "LL1"
 		(at 213.3600 86.3600 90)
 		(effects (font (size 1.27 1.27)) (justify left))
@@ -3522,6 +3507,11 @@
 	)
 	(label "DRVH1"
 		(at 215.9000 88.9000 0)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "<UUID>")
+	)
+	(label "VIN_PWR"
+		(at 215.9000 91.4400 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)

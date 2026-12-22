@@ -1997,7 +1997,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 163.8300 77.4700 0)
+		(at 161.2900 77.4700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2006,23 +2006,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C2"
-			(at 168.8620 77.4700 0)
+			(at 166.3220 77.4700 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "4.7uF"
-			(at 158.7980 77.4700 0)
+			(at 156.2580 77.4700 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-			(at 163.8300 77.4700 0)
+			(at 161.2900 77.4700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "VBUS bulk."
-			(at 163.8300 77.4700 0)
+			(at 161.2900 77.4700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "usb"
-			(at 163.8300 77.4700 0)
+			(at 161.2900 77.4700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2498,7 +2498,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 163.8300 81.2800 0)
+		(at 161.2900 81.2800 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2507,11 +2507,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_3_GND"
-			(at 163.8300 78.2800 0)
+			(at 161.2900 78.2800 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 163.8300 84.8360 0)
+			(at 161.2900 84.8360 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2652,6 +2652,11 @@
 		)
 	)
 	(wire
+		(pts (xy 161.2900 73.6600) (xy 167.6400 73.6600))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 162.5600 114.3000) (xy 162.5600 116.8400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -2663,11 +2668,6 @@
 	)
 	(wire
 		(pts (xy 162.5600 119.3800) (xy 162.5600 121.9200))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 163.8300 73.6600) (xy 167.6400 73.6600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

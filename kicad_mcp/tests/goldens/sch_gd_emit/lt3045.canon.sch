@@ -1060,7 +1060,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 151.1300 125.7300 0)
+		(at 149.8600 125.7300 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1069,15 +1069,15 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R1"
-			(at 151.1300 131.2700 0)
+			(at 149.8600 131.2700 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "33k"
-			(at 151.1300 120.1900 0)
+			(at 149.8600 120.1900 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:R_0402"
-			(at 151.1300 125.7300 0)
+			(at 149.8600 125.7300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1361,7 +1361,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 151.1300 132.0800 0)
+		(at 149.8600 132.0800 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1370,11 +1370,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_2_GND"
-			(at 151.1300 129.0800 0)
+			(at 149.8600 129.0800 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 151.1300 135.6360 0)
+			(at 149.8600 135.6360 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1487,7 +1487,7 @@
 		)
 	)
 	(wire
-		(pts (xy 143.5100 121.9200) (xy 151.1300 121.9200))
+		(pts (xy 143.5100 121.9200) (xy 149.8600 121.9200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1558,22 +1558,22 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 149.8600 121.9200) (xy 163.8300 121.9200))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 149.8600 129.5400) (xy 149.8600 132.0800))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 151.1300 104.1400) (xy 151.1300 106.6800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 151.1300 114.3000) (xy 163.8300 114.3000))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 151.1300 121.9200) (xy 163.8300 121.9200))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 151.1300 129.5400) (xy 151.1300 132.0800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

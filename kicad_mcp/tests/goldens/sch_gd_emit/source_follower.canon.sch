@@ -1077,7 +1077,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 137.1600 101.6000 90)
+		(at 137.1600 104.1400 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1086,27 +1086,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "Rg"
-			(at 137.1600 105.6160 90)
+			(at 137.1600 108.1560 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1k"
-			(at 137.1600 105.9160 90)
+			(at 137.1600 108.4560 90)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 137.1600 101.6000 0)
+			(at 137.1600 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "MCP_NetDriver:IN" "Rg/1"
-			(at 137.1600 101.6000 0)
+			(at 137.1600 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Gate series resistor: IN port -> Rg -> Q1 gate. Damps gate ringing / sets input series-Z."
-			(at 137.1600 101.6000 0)
+			(at 137.1600 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "buffer"
-			(at 137.1600 101.6000 0)
+			(at 137.1600 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1223,12 +1223,12 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 99.0600) (xy 140.9700 101.6000))
+		(pts (xy 133.3500 101.6000) (xy 133.3500 104.1400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 152.4000 93.9800)
+		(at 140.9700 101.6000)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
@@ -1262,7 +1262,7 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 101.6000) (xy 144.7800 101.6000))
+		(pts (xy 140.9700 99.0600) (xy 140.9700 101.6000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1295,14 +1295,24 @@
 		)
 	)
 	(wire
-		(pts (xy 147.3200 93.9800) (xy 152.4000 93.9800))
+		(pts (xy 140.9700 101.6000) (xy 140.9700 104.1400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 152.4000 120.6500)
+		(at 152.4000 93.9800)
 		(diameter 0)
 		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 140.9700 101.6000) (xy 144.7800 101.6000))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 147.3200 93.9800) (xy 152.4000 93.9800))
+		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
@@ -1348,6 +1358,12 @@
 	(label "OUT"
 		(at 166.3700 106.6800 0)
 		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 152.4000 120.6500)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(sheet_instances

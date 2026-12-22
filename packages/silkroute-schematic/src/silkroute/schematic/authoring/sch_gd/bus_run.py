@@ -320,8 +320,9 @@ class _Sheet:
         from .verification.golden import SERIALIZE_KW, SHIP_RUNGS
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "bus_run.kicad_sch"
+            # copies of both: the ship rungs move parts (#443's strip_body_repair)
             p.write_text(serialize(
-                copy.deepcopy(self.geometry), self.parts, self.catalog,
+                copy.deepcopy(self.geometry), dict(self.parts), self.catalog,
                 net_intent=self.net_intent, **SERIALIZE_KW, destack_escape_rings=True,
                 omit_invented_titles=True, driven_power_nets=self.driven, **SHIP_RUNGS))
             eye = score_schematic(p, **EYEBALL_SCORE_KWARGS)

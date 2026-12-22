@@ -1025,7 +1025,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 146.0500 50.8000 270)
+		(at 144.7800 50.8000 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1034,23 +1034,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C1"
-			(at 146.0500 54.1020 90)
+			(at 144.7800 54.1020 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10uF"
-			(at 146.0500 56.6420 90)
+			(at 144.7800 56.6420 90)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0805"
-			(at 146.0500 50.8000 0)
+			(at 144.7800 50.8000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "VIN input bulk cap. Input bank (C1/C2) fans left of VIN."
-			(at 146.0500 50.8000 0)
+			(at 144.7800 50.8000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "reg"
-			(at 146.0500 50.8000 0)
+			(at 144.7800 50.8000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1467,7 +1467,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 142.2400 50.8000 0)
+		(at 140.9700 50.8000 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1476,11 +1476,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_1_GND"
-			(at 145.2400 50.8000 0)
+			(at 143.9700 50.8000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 142.2400 54.3560 0)
+			(at 140.9700 54.3560 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1734,7 +1734,7 @@
 		(uuid "<UUID>")
 	)
 	(label "VIN"
-		(at 149.8600 50.8000 0)
+		(at 148.5900 50.8000 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
