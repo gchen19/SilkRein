@@ -14,7 +14,10 @@ What these hold:
   ships a sheet, says so (``build_budget``, ``lever_selection.reason``, a warning) and
   keeps the cut-short pick out of the combo memo and the reuse record;
 * a budget the search never reaches emits the same files as no budget at all;
-* (``slow``) the issue's board returns inside its budget through the MCP tool.
+* (``slow``) the issue's board returns inside a caller's budget through the MCP tool.
+
+No budget is the default everywhere (owner decision on #498); ``test_build_status_498``
+holds that, and how a caller watches a build that has none.
 """
 from __future__ import annotations
 
@@ -148,7 +151,7 @@ def test_a_spent_budget_ships_the_unselected_sheet_and_says_so(tmp_path):
     from silkrein.authoring.authoring.project_builder import build_project
     from silkrein.schematic.authoring.sch_gd import registry_select
     spec = json.loads(_RC.read_text())["spec"]
-    memo_before = set(registry_select._REGISTRY_COMBO_CACHE)
+    registry_select._REGISTRY_COMBO_CACHE.clear()    # another file may have built this spec
     res = build_project(spec, tmp_path, project_name="rc", build_budget_seconds=1e-6)
     blk = res["build_budget"]
     assert blk["search_cut_short"] is True, blk
@@ -162,7 +165,7 @@ def test_a_spent_budget_ships_the_unselected_sheet_and_says_so(tmp_path):
     for ext in ("kicad_pro", "kicad_pcb", "kicad_sch"):
         assert (tmp_path / f"rc.{ext}").is_file(), ext
     # a pick the clock cut is never served to a later caller
-    assert set(registry_select._REGISTRY_COMBO_CACHE) == memo_before
+    assert not registry_select._REGISTRY_COMBO_CACHE
     assert "deadline" in res["schematic_reuse"]["reason"], res["schematic_reuse"]
     reuse = list(tmp_path.glob("*.reuse.json"))
     assert not reuse or not json.loads(reuse[0].read_text()).get("runs"), reuse
@@ -212,8 +215,8 @@ def test_a_budget_the_search_never_reaches_changes_no_file(tmp_path):
 
 @_kicad
 @pytest.mark.slow
-def test_the_g0_board_returns_inside_its_default_budget(tmp_path):
-    """979 s without a budget; the MCP tool's default (100 s) must hold. The search
+def test_the_g0_board_returns_inside_a_100_s_budget(tmp_path):
+    """979 s without a budget, which is the default; a caller's 100 s must hold. The search
     stops between candidate builds, so allow a fifth over for a loaded box."""
     case = tmp_path / "case.json"
     case.write_text(json.dumps({"spec": json.loads(_G0.read_text())}))

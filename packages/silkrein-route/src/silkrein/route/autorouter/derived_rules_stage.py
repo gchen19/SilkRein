@@ -15,9 +15,11 @@ from pathlib import Path
 from . import derived_rules as dr
 
 _SIDECARS = (".kicad_pro", ".kicad_dru", ".kicad_prl")
-#: engines (and ``best`` arms) whose router reads a pad's ``(clearance …)``
-PAD_RULE_READERS = ("krt", "krt_guarded", "trouting")
-_NOT_HELD = ("the per-pad clearance is not in the DSN Freerouting routes from; "
+#: engines (and ``best`` arms) whose router is held to a pad's ``(clearance …)``:
+#: KRT and Trouting read it off the board; Freerouting gets it as a pin
+#: clearance class in its DSN (#489, :mod:`pad_clearance_dsn`).
+PAD_RULE_READERS = ("krt", "krt_guarded", "trouting", "freerouting", "fr")
+_NOT_HELD = ("this router is not known to read a pad's clearance override; "
              "only the via ring reaches it")
 
 

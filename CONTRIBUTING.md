@@ -60,7 +60,7 @@ Optional tools, needed only for the parts of the tree that use them:
 
 | tool | for | how |
 |---|---|---|
-| Freerouting 2.5.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
+| Freerouting 2.6.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
 | KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (needs a Rust toolchain the first time) |
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
@@ -107,6 +107,8 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
 - **ruff** (the hard gate): from `kicad_mcp/`,
   `.venv/bin/python -m ruff check --config pyproject.toml kicad_mcp tests ../packages`;
 - **the ratchets** (below);
+- **the project's name**: SilkRein replaced SilkRoute in December 2026, and  <!-- legacy-name -->
+  `python scripts/rename_to_silkrein.py --check` refuses new uses of the old one;
 - **`uv lock --check`**: after changing any dependency, run `uv lock` and
   commit the lock file;
 - **pytest** with the default markers, sharded across jobs. The shards start
@@ -121,6 +123,23 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
 - **a leak scan** for machine-specific identifiers (hostnames, home
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
+
+### A branch from before the rename to SilkRein
+
+Do not merge `main` into it directly: about 1,200 files moved, and git reports
+conflicts that are only the rename. Commit your work, then:
+
+```bash
+git fetch origin
+git show origin/main:scripts/rename_to_silkrein.py > /tmp/rename_to_silkrein.py
+python /tmp/rename_to_silkrein.py --carry origin/main
+git merge origin/main
+```
+
+`--carry` first merges the last `main` before the rename, so a conflict it
+stops on there is an ordinary one. It then leaves one merge commit, and the
+PR's diff shows only your change. The old environment variables, plugin
+entry-point group and key directory still work.
 
 ### The ratchets
 

@@ -15,6 +15,7 @@ import pytest
 from kicad_mcp.authoring import filter_fixtures as ff
 from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
 from kicad_mcp.authoring.symbol_lib import SymbolNotFound
+from tests._lazy_cases import LazyCases
 
 
 def _lib_present() -> bool:
@@ -177,11 +178,9 @@ def test_mfb_second_feedback_helper():
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
-    out = {}
-    for name in ("sk_lp_10k", "sk_hp_10k", "mfb_lp_10k", "mfb_bp_10k"):
-        res = ff.build_fixture_board(ff.load_fixture(name), tmp_path_factory.mktemp(name))
-        out[name] = res
-    return out
+    def build(name: str) -> dict:
+        return ff.build_fixture_board(ff.load_fixture(name), tmp_path_factory.mktemp(name))
+    return LazyCases(("sk_lp_10k", "sk_hp_10k", "mfb_lp_10k", "mfb_bp_10k"), build)
 
 
 @pytest.mark.parametrize(("name", "motif"), [

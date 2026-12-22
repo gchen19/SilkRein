@@ -68,7 +68,8 @@ if not pcbnew.SaveBoard(sys.argv[2], board):
 
 
 def cache_root() -> Path:
-    env = os.environ.get("SILKREIN_PCBENCH_CACHE") or os.environ.get("SILKROUTE_PCBENCH_CACHE")  # legacy-name
+    env = (os.environ.get("SILKREIN_PCBENCH_CACHE")
+           or os.environ.get("SILKROUTE_PCBENCH_CACHE"))  # legacy-name
     return Path(env) if env else Path.home() / ".cache" / "silkroute" / "pcbench"
 
 

@@ -51,7 +51,7 @@ from typing import Any
 from silkrein.analysis.traceability import model
 from silkrein.core import sexpr
 
-__all__ = ["COVERS", "DESIGN_SUFFIXES", "collect", "design_problems",
+__all__ = ["COVERS", "DESIGN_SUFFIXES", "collect", "design_problems", "file_row",
            "grading_settings", "watched_files"]
 
 DESIGN_SUFFIXES = (".kicad_sch", ".kicad_pcb")
@@ -105,7 +105,7 @@ def grading_settings(project: Any) -> dict:
     return out
 
 
-def _row(path: Path, trace_dir: Path) -> dict:
+def file_row(path: Path, trace_dir: Path) -> dict:
     """The manifest row of one recorded file. A ``.kicad_pro`` is hashed as its
     grading settings; one that does not parse, as its bytes."""
     if path.suffix != ".kicad_pro":
@@ -210,7 +210,7 @@ def collect(trace: dict, trace_path: Path, parameters: dict | None,
     return {"source": source,
             "roots": [model.stored_path(r, trace_dir) for r in roots],
             "covers": list(COVERS),
-            "files": [_row(f, trace_dir) for f in sorted(_follow(files))]}
+            "files": [file_row(f, trace_dir) for f in sorted(_follow(files))]}
 
 
 def watched_files(inputs: dict, trace_dir: Path) -> set[Path]:
@@ -239,13 +239,13 @@ def design_problems(check: dict, trace_dir: Path) -> list[dict]:
             out.append({"reason": "design_changed", "change": "missing",
                         "design_file": row["path"], "expected_sha256": row["sha256"]})
             continue
-        actual = _row(path, trace_dir)["sha256"]
+        actual = file_row(path, trace_dir)["sha256"]
         if actual != row["sha256"]:
             out.append({"reason": "design_changed", "change": "modified",
                         "design_file": row["path"], "expected_sha256": row["sha256"],
                         "actual_sha256": actual})
     out += [{"reason": "design_changed", "change": "added",
              "design_file": model.stored_path(f, trace_dir),
-             "actual_sha256": _row(f, trace_dir)["sha256"]}
+             "actual_sha256": file_row(f, trace_dir)["sha256"]}
             for f in sorted(watched_files(inputs, trace_dir) - known)]
     return out

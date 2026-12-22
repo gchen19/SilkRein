@@ -86,6 +86,8 @@ import itertools
 import math
 import random
 
+from .search_stops import at_limit
+
 #: A/B switch. ``False``: the selector never plans (a recorded plan still applies).
 #: ON. On the routine corpus it keeps two plans, six nets off labels (lt3045
 #: ILIM, PG, SET; mcu_decoupling_congestion IO0, IO1, IO2), puts none on, and
@@ -885,7 +887,7 @@ def search(ctx, combo: dict, base_area: float, stop=lambda: False) -> dict:
                 and any(net in sheet.on_labels for _y, _x, _p, net in rows)]
         kept = None
         for hub, side, rows in todo:
-            if spent >= MAX_TRIALS or stop():
+            if at_limit("side_comb", spent, MAX_TRIALS, "combs tried") or stop():
                 break
             tried.add((hub, side))
             for plan in _plans(sheet, hub, side, rows, taken):
@@ -900,6 +902,8 @@ def search(ctx, combo: dict, base_area: float, stop=lambda: False) -> dict:
                         trials.append({**trial, "port_labels": True})
                     elif (again := _repair(ctx, plan, trial, res, why, done)) is not None:
                         trials.append(again)
+                if trials and kept is None:
+                    at_limit("side_comb", spent, MAX_TRIALS, "combs tried")
                 if kept is not None:
                     break
             if kept is not None:

@@ -122,10 +122,8 @@ def results(workdir: Path, max_rows: int = MAX_ROWS, build: bool = True) -> dict
     workdir = Path(workdir)
     out: dict = {}
     if build:
-        # #498: no wall-clock budget — a sheet a deadline cut is not kept for the
-        # summary rebuild, and the two forms must describe the same build.
         out["build_project"] = _both(authoring.build_project, max_rows, spec(),
-                                     str(workdir / "build"), NAME, build_budget_seconds=None)
+                                     str(workdir / "build"), NAME)
         out["verify"] = _both(core.verify, max_rows,
                               str(workdir / "build" / f"{NAME}.kicad_pro"))
     out["recommend_stackup"] = _both(fab.recommend_stackup, max_rows, spec())

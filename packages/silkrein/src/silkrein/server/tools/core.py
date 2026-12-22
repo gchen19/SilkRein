@@ -10,7 +10,7 @@ from typing import Optional
 
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkrein.fab import fab_drawings, fab_interchange
-from silkrein.server import verify_summary
+from silkrein.server import design_record_hooks, verify_summary
 from silkrein.server.mcp_app import (
     _cli,
     _erc_completeness,
@@ -79,7 +79,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and the sheet's legibility.
 
-    ``project_path`` accepts the .kicad_pro, .kicad_sch, or .kicad_pcb path.
+    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up`` (#402): boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
@@ -102,13 +102,14 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board with one beside it) is
     graded too, but kicad-cli 10 links none of its symbols, so its ERC sees only
     wires (SR-2296): ``erc_completeness.legacy_schematic`` says which violations are
-    import artifacts, and ``trustworthy: false`` that the ERC neither clears nor
-    condemns the design. DRC skips ``--schematic-parity`` there
+    import artifacts, and ``trustworthy: false`` that the ERC proves nothing.
+    DRC skips ``--schematic-parity`` there
     (``drc.parity_skipped``).
 
-    A board with no ``.kicad_pro`` is not graded (SR-2410): ``drc`` is ``{ok: false,
+    A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
+    ``design_records``: the project's index, if it has one.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
     # a nonexistent .kicad_pro otherwise resolves to (None, None) and reports a
@@ -123,6 +124,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
+    index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
     legacy_diag = None
     if sch:
         erc = _cli.erc(sch)
@@ -149,7 +151,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
             # Neither clean nor dirty: the report does not grade the design.
             completeness["clean"] = False
             completeness["trustworthy"] = False
-    return summarize_verify({
+    summary = summarize_verify({
         "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
         "erc_completeness": completeness,
         "bring_up": verify_summary.bring_up(
@@ -157,6 +159,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
         "drc": drc_out,
     }, max_rows)
+    return summary | index.record(erc if sch else None, drc, completeness)
 
 
 @mcp.tool()

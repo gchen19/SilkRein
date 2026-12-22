@@ -19,6 +19,7 @@ Paths are below `src/silkrein/authoring/`, the same path each module had below
 * The board toys and the recipe searches that run whole builds (`authoring/pcb/toys`,
   `authoring/recipes/place_best`, `place_nuisance`, `recipe_extractor`) and turning a
   board back into a spec (`authoring/sch_gd/pcb_to_spec`).
+* MCU pin swaps scored on the placed board (`authoring/pin_swaps`): firmware's pin rules against layout's ratsnest.
 * Design review (`review/`) and making a detached board's `.kicad_pro` from a fab profile (`project_file`).
 
 ## Does not own

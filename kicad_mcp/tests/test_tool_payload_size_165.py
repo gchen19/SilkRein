@@ -455,6 +455,8 @@ def test_the_full_report_on_disk_is_the_complete_result(measured, tool):
     whole = json.loads(json.dumps(pair["full"], default=str))
     volatile = {"build_s", "build_work", "pipeline_runs", "budget", "hole_clearance_guard",
                 "drc_before", "drc_after", "schematic_reuse", "sub_sheets", "work_bound"}
+    # the index entry holds this file's own hash, so the file cannot carry it (#471)
+    assert whole.pop("design_records", {"recorded": True})["recorded"]
     assert set(on_disk) == set(whole)
     for key in set(whole) - volatile:
         assert on_disk[key] == whole[key], key

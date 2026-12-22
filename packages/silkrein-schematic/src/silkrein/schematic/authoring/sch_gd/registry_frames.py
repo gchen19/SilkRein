@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.core import build_status
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 from . import build_deadline, lethal_floor, work_bound
@@ -53,6 +54,7 @@ def _bounded_build(spec, circuit, combo, spec_key):
         return _cached_build(spec, circuit, combo, spec_key)
     if not sweep.admit():
         return None
+    build_status.count("lever_candidates", sweep.candidates, *work_bound.LIMITS["lever_candidates"])
     k = (spec_key, tuple(sorted(combo.items())))
     known = _BUILD_COST.get(k) if spec_key is not None and k in _BUILD_CACHE else None
     with work_bound.tally() as spent:
@@ -60,8 +62,10 @@ def _bounded_build(spec, circuit, combo, spec_key):
             t = _cached_build(spec, circuit, combo, spec_key)
         except Exception:
             sweep.charge(spent[0])
+            sweep.failed += 1
             raise
     sweep.charge(spent[0] if known is None else known, t[1] if t is not None else None)
+    build_status.count("lever_work", sweep.work, *work_bound.LIMITS["lever_work"])
     return t
 
 

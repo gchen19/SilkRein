@@ -494,6 +494,8 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
         (round(xy[0], 2), round(xy[1], 2)): (ic_tip_nets or {}).get(name, f"?{name}")
         for name, xy in ic_pin_tips.items()}
 
+    v_tips: dict[tuple[float, float], str] = {}      # of the vertical parts placed
+
     def overlaps(b):
         return any(not (b[2] <= o[0] or b[0] >= o[2] or b[3] <= o[1] or b[1] >= o[3])
                    for o in boxes)
@@ -575,8 +577,18 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
                     if at in tips and tips[at] != net:
                         return True
                 return False
+
+            def stacked(cx: float, cy: float, own=own, p1o=p1o, p2o=p2o, t=t) -> bool:
+                # a vertical part end to end with another net's part in one column:
+                # nothing touches, but no wire can reach either facing pin (LT8640
+                # C4 over C8, which shut out the VOUT and BIAS rails)
+                return rail_rows and t["axis"] == "v" and any(
+                    abs(x - round(cx + ox, 2)) < HALF and abs(y - round(cy + oy, 2)) <= 2 * GRID
+                    and other != net
+                    for (ox, oy), net in ((p1o, own[0]), (p2o, own[1]))
+                    for (x, y), other in v_tips.items())
             tries = 0
-            while (overlaps(bx) or foreign_tip(cx, cy)) and tries < 8:
+            while (overlaps(bx) or foreign_tip(cx, cy) or stacked(cx, cy)) and tries < 8:
                 step = COL_PITCH if t["side"] in ("left", "right") else 0
                 sgn = -1 if t["side"] == "left" else 1
                 if step:
@@ -590,6 +602,8 @@ def realise(template: list[dict], mapping: dict, trace: dict, fx_parts: dict,
             boxes.append(bx)
             for (ox, oy), net in ((p1o, own[0]), (p2o, own[1])):
                 tips[(round(cx + ox, 2), round(cy + oy, 2))] = net
+                if t["axis"] == "v":
+                    v_tips[(round(cx + ox, 2), round(cy + oy, 2))] = net
             out[ref] = {"sch_at_mm": [round(cx, 2), round(cy, 2)], "sch_rotation_deg": rot}
             # this part's terminals become sources for parts further out
             pa, pb = _rot_pins(rot)
