@@ -78,6 +78,23 @@ evidence, not a gate.
   stock symbol and the bootstrap cap's two nets both want its row. A BOOT/SW
   motif (the cap above the pin pair, as every buck figure draws it) is the fix,
   not a rail.
-- The LT8640 datasheet C4/C8 column: the template stacks two parts in one
-  column, which blocks the VOUT and BIAS rails.
+- VOUT and BIAS still have no rail on the LT8640 datasheet drawing (see the
+  2026-12-21 follow-up): SW and BST wires now stand where the trunk would go.
 - The `rail` entry is single-sheet; a hierarchical build declines it.
+
+## Follow-up 2026-12-21: C4 and C8 no longer share a column
+
+`realise(rail_rows=True)` moves a vertical part one column out when it would stand
+end to end (within two pin pitches) with another net's vertical part. On the
+LT8640 that separates C4 (BST-SW) from C8 (VOUT-FB). `results.json` and the tables
+below are re-measured on current main; the tables above are the original run.
+
+| LT8640 drawing, with rails | before L/H/S | labels | after L/H/S | labels |
+|---|---|---|---|---|
+| datasheet symbol | 0/1/3 | 13 | 0/0/3 | 14 |
+| stock symbol | 0/1/2 | 21 | 0/2/3 | 22 |
+
+ERC 0/0 and netlists identical; both LMR33630 drawings are unchanged. The stock
+drawing gains a `label_over_label` (FB on BST). The blind judge (Opus, both orders,
+four identical controls clean) prefers the new drawing on **both** pairs. Two pairs
+are evidence, not a gate. The aim, rails for VOUT and BIAS, is not met.

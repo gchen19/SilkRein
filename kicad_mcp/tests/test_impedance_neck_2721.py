@@ -12,6 +12,10 @@ Two defects, measured on the SR-2641 board (``jlcpcb_4layer`` +
 * **The router.** FR's fanout micro-neckdown takes the class width to 3/4
   (0.266 -> 0.1994, 0.35 -> 0.2624 mm), above the board's 0.127 mm minimum, so
   the SR-2332 neck repair never looked at it.
+
+Freerouting 2.6.0 (#510) no longer necks in its fanout stage when automatic
+neck-down is off, so on 2.6+ the live test asserts the raw route holds every
+class width; the repair is still covered by the unit tests on planted segments.
 """
 from __future__ import annotations
 
@@ -198,7 +202,13 @@ def test_impedance_neck_is_reported_then_repaired(tmp_path):
                     out_pcb=tmp_path / "raw.kicad_pcb")
     n_raw = _kicad_track_width_errors(cli, tmp_path / "raw.kicad_pcb", tmp_path)
     assert raw["drc_errors_by_type"].get("track_width", 0) == n_raw
-    assert raw["drc_clean"] is False and n_raw > 0
+    if _jar_version_tuple(backend.version) < (2, 6):
+        assert raw["drc_clean"] is False and n_raw > 0
+    else:
+        # #510: 2.6.0's fanout stage no longer necks a class below its width
+        # with automatic neck-down off (upstream b51633f0), so there is
+        # nothing to repair; a jar that necks again fails here.
+        assert n_raw == 0, n_raw
     assert Path(raw["dru_out"]).is_file()
 
     # the router: the shipped route holds every class width
@@ -206,4 +216,7 @@ def test_impedance_neck_is_reported_then_repaired(tmp_path):
     assert fixed["ok"]
     assert _kicad_track_width_errors(cli, tmp_path / "fixed.kicad_pcb", tmp_path) == 0
     assert fixed["drc_errors_by_type"].get("track_width", 0) == 0
-    assert fixed["neck_repair"]["rule_width_found"] == n_raw
+    if n_raw:
+        assert fixed["neck_repair"]["rule_width_found"] == n_raw
+    else:   # 2.6+: nothing to repair, so the repair does not run (#510)
+        assert (fixed.get("neck_repair") or {}).get("rule_width_found", 0) == 0

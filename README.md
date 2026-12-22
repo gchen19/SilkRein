@@ -287,10 +287,10 @@ and boards with more layers get no pour unless asked (limits in
 
 1. **`autoroute` / `cooperative_route`** — `autoroute` routes headlessly and
    returns a DRC delta + routed `.kicad_pcb`. Its `engine=` picks the router:
-   `"freerouting"` (default; the pinned FR 2.5.0 needs Java 25, via `FREEROUTING_JAVA`),
+   `"freerouting"` (default; the pinned FR 2.6.0 needs Java 25, via `FREEROUTING_JAVA`),
    `"krt"` (KiCadRoutingTools natively, held to the board's rules),
    `"krt_then_fr"` (KRT, then Freerouting finishes around the locked copper;
-   needs a 2.3.0+ jar, which the pinned 2.5.0 is), or `"best"`, which runs
+   needs a 2.3.0+ jar, which the pinned 2.6.0 is), or `"best"`, which runs
    several arms on the same board and keeps the winner. A board with zero DRC
    errors beats any board with errors; ties go to the lowest (unconnected, DRC
    errors, vias, track length). No engine wins every board. The verdict is
@@ -607,7 +607,9 @@ Optional extras:
 **Credential-gated, no extra needed** (pure stdlib + network): **Mouser**
 (`MOUSER_API_KEY` → `find_parts_mouser`, `price_bom_mouser`, `resolve_supply`)
 **JLCPCB** (no key → `resolve_supply`, `download_jlc_parts_snapshot`), and
-**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`).
+**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`). Store keys with
+`python -m kicad_mcp.credentials set <NAME>`, not in a client config or a shell
+startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ### External tools
 
@@ -615,7 +617,7 @@ Optional extras:
 |---|---|---|
 | **KiCad 10 / `kicad-cli`** | ERC, DRC, render, gerber/drill/STEP/PDF/BOM | required (found via `$KICAD_BIN`, PATH, or standard install paths) |
 | **trouting** (optional) | a default `best` arm, external router | `kicad_mcp/.venv/bin/python .github/provision_trouting.py` (pinned commit + KiCad's Python with its deps under `~/.local/opt/trouting/`); its `best` row reads `unavailable` without it. `topola` / `gridless` are found through their env vars and never downloaded |
-| **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.5.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
+| **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.6.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
 | **KiCadRoutingTools** (submodule, optional) | KRT routing engine, cooperative routing, routability diagnostics | [`gchen19/KiCadRoutingTools-silkroute`](https://github.com/gchen19/KiCadRoutingTools-silkroute), a fork of [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT). `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (links deps, copies or builds the rust `grid_router.so`, verifies with a real route); `KICAD_ROUTING_TOOLS_DIR` to co-develop |
 | **ngspice** | SPICE simulation (Phase 7a) | headless batch mode |
 | **openEMS** | FDTD field solver (Phase 7c) | optional Python bindings (`CSXCAD`/`openEMS`) |

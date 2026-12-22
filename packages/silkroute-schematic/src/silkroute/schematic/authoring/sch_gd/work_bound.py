@@ -54,6 +54,7 @@ LIMITS: dict[str, tuple[int, str]] = {
     "interior_pin_leaders": (200, "labels tried"),              # 0: lever-only
     "label_uncross": (100, "label moves tried"),                # 5, bga216
     "glyph_clear_for_flip": (24, "glyph moves tried"),          # #438: 2, tps546c25
+    "flag_body_clear": (40, "flag poses tried"),                # #26: 2, solar_charger_full
     "bus_run": (20, "parallel runs tried"),                     # SR-3146: 1, rp2040_min E_opus
     "trunk_destrike": (40, "striking nets tried"),              # SR-3292: MAX_NETS is 8
     "emit_pierce_clear": (200, "pierced glyphs tried"),         # 44, kit
@@ -357,6 +358,7 @@ _EFFECT = {
     "lever_work": "the levers are the best of the candidates built, not of all of them",
     "one_global_label": "the remaining nets took their first label choice, the others unscored",
     "place_reruns": "every remaining 'place' entry was declined",
+    "flag_body_clear": "a global flag may still be printed into a part",
     "bus_run": "the remaining parallel runs stay wires",
     "cluster_clearance": "two cluster frames may still overlap",
     "pin_tip_declash": "pin tips of different nets may still coincide (a net merge)",

@@ -61,7 +61,6 @@ Pure stdlib — :mod:`urllib` + :mod:`json`.
 from __future__ import annotations
 
 import json
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,6 +68,7 @@ from typing import Optional
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from silkroute.core.credentials import credential, missing_reason
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintQuery
 from silkroute.parts.footprints.mouser_rate import (
     MAX_CALLS_PER_DAY,
@@ -517,7 +517,7 @@ class MouserBackend:
         calls_per_day: int = MAX_CALLS_PER_DAY,
         rate_limiter: Optional[_RateLimiter] = None,
     ) -> None:
-        key = api_key if api_key is not None else os.getenv("MOUSER_API_KEY")
+        key = api_key if api_key is not None else credential("MOUSER_API_KEY")
         self._api_key = key.strip() if isinstance(key, str) else key
         self._base_url = base_url.rstrip("/")
         self._api_version = str(api_version)
@@ -557,8 +557,8 @@ class MouserBackend:
         if not self._api_key:
             return (
                 False,
-                "set MOUSER_API_KEY env var (or pass api_key=) — get a free "
-                "Search API key at https://www.mouser.com/api-hub/",
+                missing_reason("MOUSER_API_KEY")
+                + " — get a free Search API key at https://www.mouser.com/api-hub/",
             )
         return (True, f"Mouser backend ({self._base_url})")
 
