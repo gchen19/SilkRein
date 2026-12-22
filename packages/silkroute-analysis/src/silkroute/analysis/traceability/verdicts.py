@@ -29,6 +29,7 @@ RAN_ONLY_OK: dict[str, str] = {
     "route_through_waypoints": "drc_clean",
     "design_review": "verdict with pass_when",
     "check_pinmux": "verdict with pass_when",
+    "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),
                     "count with pass_when"),

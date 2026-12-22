@@ -623,9 +623,9 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      analysis' `impedance` and `pdn` models". The layer ratchet reports 0 crossings, and
      `length_match` now reads `core.analysis.length_match`.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
-   - `LIMITATIONS.md:1315` and the server `autoroute` docstring still say "Java 21+".
+   - `LIMITATIONS.md:1356` and the server `autoroute` docstring still say "Java 21+".
      The code requires Java 25 for jar 2.2+ (`freerouting.py:14,332`).
-   - `LIMITATIONS.md:1260` says the jar is reused from the KiCad plugin "rather than
+   - `LIMITATIONS.md:1301` says the jar is reused from the KiCad plugin "rather than
      shipping or downloading our own". The pinned, provisioned 2.5.0 jar is now first in
      `_find_jar`.
    - `LIMITATIONS.md` §External routers gives `DEFAULT_BEST_ARMS` without
@@ -686,10 +686,10 @@ lives here because the parser needs the catalog.
 MCP server, mostly through `packages/silkroute/src/silkroute/server/mcp_app.py:133-170` plus lazy imports inside the tools:
 - `footprints/registry.py:fetch_footprint`, `registered_backends`, `get_backend` (`tools/footprints.py:343`).
 - `footprints/generators.py:{twopad,soic,qfn,dip,bga}`, `footprints/library.py:save_to_pretty`, `footprints/mount_agreement.py:check_mount_agreement`.
-- `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:960-1018`, `tools/runtime.py:31`).
-- `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:224`).
+- `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:972-1030`, `tools/runtime.py:31`).
+- `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:231`).
 - `footprints/triage_surface.py:triage_parts` (`tools/parts.py:522`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
-- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:866,914`).
+- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:878,914`).
 - `connectors/build.py:generate_connector`, `datasheets/isolation_table.py:extract_isolation_ratings`, `footprints/isolation_parts.py:select_barrier_parts`, `footprints/{wireless_index,antenna_catalog,jlc_catalog}`.
 - `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:297`), `library_server` (`tools/runtime.py:58`).
 
@@ -779,7 +779,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 - `FootprintQuery` / `FootprintArtifact` / `FootprintBackend` (`backends.py`) and `FetchResult` (`registry.py:128`).
 - `GeneratePartResult` (`generate_part_result.py:191`).
 - The Pydantic extraction models (`extraction/models.py`).
-- `SupplyOffer` (`supply.py:75`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
+- `SupplyOffer` (`supply.py:76`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
 - `PartRequirement` and `Constraint` (`triage_model.py`). Note that `silkroute.core.constraints.Constraint` is a different class with the same name.
 - `FOOTPRINT_CATALOG` entry dicts, and `CircuitSpec` / `PartSpec` (from core).
 - `BodyGeometry` and `FootprintSpec` (threed).
@@ -888,7 +888,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 
 **f. SPICE** (`simulation.py`, 1,498 lines; `spice_models.py`, 1,024; `spice_tolerance.py`, 930; `spice_deck_guard.py`)
 - `simulate()` first runs `materialize_netlist`, which calls `kicad-cli sch export netlist --format spice` for a `.kicad_sch` source. It then emits a `.control` block and calls `SpiceBackend.run`.
-- `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:94`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
+- `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:99`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
 - `check_deck` refuses `shell`, `source` and similar commands, code loading outside the code roots, and writes outside the write roots, recursively through `.include`s.
 - `spice_models` resolves vendor models in this order: lib_path, then URL, then a URL scraped from supply offers. The `resolve_supply` function is **passed in** from `tools/spice.py:11`, because analysis cannot import parts.
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
@@ -897,7 +897,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 **g. Traceability** (`traceability/`, 13 modules)
 - One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
-- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:250`.
+- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:251`.
 
 #### Key data structures
 - `NetGraph`, `NetTags`, `PinTags`, `CausalityGraph` (`graph.py`) and `Regulator` (`power_tree.py:37`).
@@ -913,15 +913,14 @@ Read-only checks and calculations over a design. It never mutates the design: at
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **`simulation.py` is 7 lines under the 1,500 module ratchet** (1,493 lines). `analyze_reflection` / `reflection_coefficient` / `line_delay_ps` (`simulation.py:1336+`) are reflection SI rather than a SPICE bridge, and are a natural split. `_simulate_netlist` is 233 lines.
+1. **`simulation.py` is 2 lines under the 1,500 module ratchet** (1,498 lines). `analyze_reflection` / `reflection_coefficient` / `line_delay_ps` (`simulation.py:1335+`) are reflection SI rather than a SPICE bridge, and are a natural split. `_simulate_netlist` is 243 lines.
 2. **Several long functions are below the cap but are refactor candidates:** `pdn_ampacity.check_ampacity` (256 lines), `check_via_ampacity` (228), `thermal.analyze_thermal` (226), `pdn_analyze.analyze_pdn` (210), `checks.check_strap_conflicts` (203) and `rf_rules.check_rf_structure_layout` (201).
 3. **The PDN solver uses a dense O(N³) solve with a 2,500-node cap.** Large planes auto-coarsen with a warning. LIMITATIONS.md (Phase 7b, "Known limitations") says scipy-sparse would lift the cap. It also says zones are meshed from the *outline*, not `filled_polygon`, so a pad fed through a fill finger outside the outline does not snap.
 4. **Docstrings have drifted from the code.**
    - `pdn.py:16-21` still says zones are only "pass-through" and that sheet spreading is not solved; zone meshing is DONE (`pdn_graph._add_zones_to_graph`, LIMITATIONS "7b-planes").
-   - `simulation.py:23` says "No parameter sweeps", but `sweep_parameter` exists at `simulation.py:1182`.
    - `impedance.py:4` points at `.line_models`, which is now `silkroute.core.analysis.line_models`.
 5. **The private `_parse_pcb` is effectively the public board parser.** It should be promoted to a public name in core and imported from core directly; em currently takes it through analysis.
-6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md:2545-2552):
+6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md:2586-2593):
    - regulators are identified by a name pattern only;
    - chip-internal pull-ups are invisible, so NRST is flagged as floating;
    - pins that are power_in on USB-C controllers can act as outputs, and only a name-pattern override handles that;
@@ -2114,7 +2113,7 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
    - `project_builder_stages.py` is 1472 lines, 28 under the module gate.
    - `distributed_elements.py` is 1498 lines.
    - `_single_sheet_result` and `_multi_sheet_result` build the result dict twice in parallel ("key for key as it always was"). Merging them into one builder would remove about 150 lines and a source of drift. SR-1715 was exactly such a drift: the antenna grade existed on only one of the two paths.
-   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (228).
+   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (233).
 3. **Double work [inference].**
    - The spec is parsed twice per MCP call (strict=False, then strict=True).
    - When an outline is requested, `outline_error_first` runs `board_outline_verdict` on a deep copy using the same `build_pcb` keywords, so placement probably runs twice on every build with an outline.
@@ -2190,7 +2189,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
 6. **Alias removal at v1.0 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. Removing them needs a plan: a deprecation warning on import, the console-script rename, and fixes to the docstring references.
-7. **LIMITATIONS.md:4950** "Project structure" still lists personal home-directory paths for solar_charger copies. That conflicts with the CLAUDE.md rule against machine-specific detail in the repo [verified].
+7. **LIMITATIONS.md:5121** "Project structure" still lists personal home-directory paths for solar_charger copies. That conflicts with the CLAUDE.md rule against machine-specific detail in the repo [verified].
 
 ---
 
@@ -2305,7 +2304,7 @@ The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkroute.part
 Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports nothing from schematic**, even though the layer table allows firmware→schematic. The pin roles moved to core, so that edge is unused and could be dropped from `ALLOWED` [verified by grep]. Only the server imports firmware; authoring does not, contrary to the README's "Imported by authoring and the server" [verified].
 
 #### Weak spots / candidate fixes
-1. **Coverage gaps [verified, LIMITATIONS.md:3485–3775 and PHASES.md:913–946].**
+1. **Coverage gaps [verified, LIMITATIONS.md:3656–3775 and PHASES.md:913–946].**
    - Zephyr support is nRF and STM32 only; RP2040, ESP32 and AVR get the table only.
    - Only UART, I2C and SPI are derived on nRF.
    - Clocks, baud rates, AF numbers and electrical limits are not checked.
@@ -2347,7 +2346,7 @@ already exists.
    - Fix: decorate the tool, or refuse in `engine_run` when the active record
      belongs to another tool.
 2. **Agent-facing tool docs give the wrong Java version [V].** The `autoroute`
-   docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1315` say Java 21+.
+   docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1356` say Java 21+.
    The pinned Freerouting 2.5.0 needs Java 25. An agent that follows the tool
    description will misdiagnose a failed route.
 3. **Routing constraints reached the router only through the MCP tools [V, fixed].**

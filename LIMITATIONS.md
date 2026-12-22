@@ -2943,7 +2943,7 @@ linking requirement → check → evidence. What it cannot do:
   true when the best part meets every constraint (a marginal one does not).
   `record_trace_check` refuses a pass read off the bare `ok` of the tools in
   `traceability/verdicts.py` (triage, the part and supply
-  searches, the routers, `design_review`, `check_pinmux`), off an `ok` that
+  searches, the routers, `design_review`, `check_pinmux`, `synthesize_design`), off an `ok` that
   stands beside a false or null verdict field (`all_within_budget`, `passed`,
   `drc_clean`, … — `VERDICT_FIELDS` there), and off a result that carries an
   `error` and no `ok: true`. The report judges a pass off that table
@@ -3262,7 +3262,10 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   `parameters` over vendors and judges the least favourable where they differ
   (`parameter_conflicts`), but it does not check that the maker is the same: two
   makers' parts under one number become one candidate, and each `vendor_offers`
-  row gives its `manufacturer`. Only DigiKey's parameter names are read, so a
+  row gives its `mpn` and `manufacturer`. Punctuation and case are ignored but for a
+  decimal point (`SMBJ5.0A` is not `SMBJ50A`). Listings in several currencies are
+  not compared by price in the merge: the preferred source's comes first, and
+  `triage_parts` picks the cheapest once the spec gives `currency` rates. Only DigiKey's parameter names are read, so a
   vendor that names a parameter otherwise contributes no value and no conflict.
   A parametric source that drops a part itself (a catalog, a plugin) takes its
   value out of the merge; DigiKey's own listings are kept only if its first,
@@ -3270,7 +3273,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   live payload, so an empty `lead_time` may mean the key is named otherwise.
 - **A regulator's `output_voltage` is read from three DigiKey parameters (#582).**
   With neither a maximum nor an output type the voltage is taken as fixed, and the
-  row's `output` says that is assumed. An adjustable part with no maximum is
+  row's `output` says that is assumed. Where one vendor says fixed and another
+  adjustable, the check names both and a datasheet's `output_voltage` is not read. An adjustable part with no maximum is
   `marginal` above its reference. Headroom is not checked: the span is what the
   part can be set to, not what it can hold from your input. A list of several
   outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
@@ -3291,8 +3295,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of a rail, and warns; state it, because it decides the output swing, slew and
   noise. The output swing uses 1 V of headroom for a part not listed as
   rail-to-rail and 50 mV for one that is, not the part's own figure at your load.
-  The SNR is a first-order estimate at the output: noise past the filter's noise
-  bandwidth is left out, so it can read a few dB high. No part is picked when the
+  1 V is not enough for every part (an LM358 stops about 1.5 V under V+), so an
+  output that comes within 2 V of a rail is named in `unverified`. The SNR counts
+  the output noise of the op-amps and resistors up to ten times the corner (for a
+  high-pass, up to 1,000 times), `noise_to_hz` in the check, and agrees with
+  ngspice there. Wideband noise past that is left out: a second-order Sallen-Key
+  measured over 100 times the corner reads about 8 dB lower. 1/f noise is not
+  modelled. A part whose listing says obsolete, or that has no stock, is refused; a
+  listing that gives neither figure is not. No part is picked when the
   filter's resistors alone miss a stated `snr_db`; the impedances are not
   rescaled. No DC error target can be stated: offset and bias current are only
   compared with 1 % of the signal peak, in the selection's `advisory`.
