@@ -15,15 +15,15 @@ STATE = {"n": 0}
 
 
 def variant() -> dict:
-    from silkroute.schematic.authoring.sch_gd import open_lanes as ol
+    from silkrein.schematic.authoring.sch_gd import open_lanes as ol
     return {"skip_prior": getattr(ol, "SKIP_PRIOR_REFUSED", None)}
 
 
 def install() -> None:
     from kicad_mcp.tools import authoring  # noqa: F401 — import the whole surface first
-    from silkroute.schematic.authoring.sch_gd import (  # noqa: F401
+    from silkrein.schematic.authoring.sch_gd import (  # noqa: F401
         glue, open_lanes, registry, registry_select, selection)
-    from silkroute.schematic.authoring.sch_gd.verification import golden  # noqa: F401
+    from silkrein.schematic.authoring.sch_gd.verification import golden  # noqa: F401
     orig = glue._run_once
 
     def counted(*a, **k):
@@ -32,7 +32,7 @@ def install() -> None:
 
     for mod in list(sys.modules.values()):
         name = getattr(mod, "__name__", "") or ""
-        if not name.startswith(("kicad_mcp", "silkroute")):
+        if not name.startswith(("kicad_mcp", "silkrein")):
             continue
         for attr, val in list(vars(mod).items()):
             if val is orig:
@@ -46,7 +46,7 @@ def cpu() -> float:
 
 
 def take_trace() -> list:
-    from silkroute.schematic.authoring.sch_gd import open_lanes
+    from silkrein.schematic.authoring.sch_gd import open_lanes
     out = list(open_lanes.TRACE or [])
     open_lanes.TRACE = []
     return out

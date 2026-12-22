@@ -12,11 +12,11 @@ from itertools import pairwise
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch import flag_body_clear as fbc
-from silkroute.schematic.authoring.sch import gd_bridge
-from silkroute.schematic.authoring.sch.emit import emit_wire_segment
-from silkroute.schematic.authoring.sch.entry import build_sch
-from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+from silkrein.schematic.authoring.sch import flag_body_clear as fbc
+from silkrein.schematic.authoring.sch import gd_bridge
+from silkrein.schematic.authoring.sch.emit import emit_wire_segment
+from silkrein.schematic.authoring.sch.entry import build_sch
+from silkrein.schematic.authoring.sch_gd.verification.golden import load_spec
 
 pytestmark = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
 

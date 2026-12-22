@@ -1,7 +1,7 @@
 """The copper reader draws a ``gr_curve`` / ``fp_curve`` on a copper layer (SR-3426).
 
 A cubic bezier with a pen width is copper KiCad plots. Before SR-3426 the shared
-reader (:mod:`silkroute.core.copper_geometry`) counted it in ``not_counted`` and
+reader (:mod:`silkrein.core.copper_geometry`) counted it in ``not_counted`` and
 drew nothing, so the copper-balance report and every other consumer of
 ``read_board_copper`` left it out. It is now the pen along the flattened cubic,
 never a fill.

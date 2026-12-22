@@ -79,10 +79,10 @@ def _extracted(sch: Path) -> set[frozenset]:
 
 
 def _kicad(sch: Path) -> set[frozenset]:
-    from silkroute.core.authoring.netlist_partition import export_netlist
-    from silkroute.schematic.authoring.sch_to_spec import kicad_nets
+    from silkrein.core.authoring.netlist_partition import export_netlist
+    from silkrein.schematic.authoring.sch_to_spec import kicad_nets
 
-    import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
+    import kicad_mcp  # noqa: F401 — puts the silkrein packages on the path
     return set(kicad_nets(export_netlist(sch)).values())
 
 
@@ -185,7 +185,7 @@ def test_the_committed_fixtures_connect_what_kicad_connects(gen):
 @needs_cli
 @pytest.mark.parametrize("name", sorted(_LARGE))
 def test_the_check_refuses_a_split_and_a_merged_net(gen, name):
-    from silkroute.core.authoring.netlist_partition import export_netlist
+    from silkrein.core.authoring.netlist_partition import export_netlist
     nl = export_netlist(_ROOT_SCH)
 
     split = _committed(name)

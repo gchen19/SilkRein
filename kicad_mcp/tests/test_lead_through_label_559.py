@@ -9,13 +9,13 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch.lead_through_label import detect_leads_through_labels
-from silkroute.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
-from silkroute.schematic.authoring.sch_gd.verification.legibility_floor import (
+from silkrein.schematic.authoring.sch.lead_through_label import detect_leads_through_labels
+from silkrein.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
+from silkrein.schematic.authoring.sch_gd.verification.legibility_floor import (
     LEGIBILITY_KINDS,
     RESCUE_KINDS,
 )
-from silkroute.schematic.schematic_inspect import (
+from silkrein.schematic.schematic_inspect import (
     EYEBALL_SCORE_KWARGS,
     LENSES,
     score_schematic_report,

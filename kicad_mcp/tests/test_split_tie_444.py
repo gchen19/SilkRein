@@ -84,7 +84,7 @@ def test_main_pour_stays_off_the_split_tie(tmp_path, tie_pad):
     segs = [tuple(map(float, m.groups())) for m in re.finditer(
         r'\(segment\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)', text)]
     assert segs
-    from silkroute.layout.authoring.pcb.necktie_channel import pad_boxes_on_layer
+    from silkrein.layout.authoring.pcb.necktie_channel import pad_boxes_on_layer
     star = pad_boxes_on_layer(_circuit(), "F.Cu")[tie_pad][1]
     on_main = []
     for x1, y1, x2, y2 in segs:

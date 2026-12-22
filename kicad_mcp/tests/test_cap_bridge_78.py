@@ -10,10 +10,10 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd import cap_bridge as cb
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd import cap_bridge as cb
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 from tests._withheld_data import require_spec
 
@@ -24,7 +24,7 @@ def sheet(monkeypatch):
     C1 bridges BOOT-SW, R1 hangs on MODE, R2 on EN. BOOT is on labels."""
     side = {"1": 1, "2": 1, "3": 1, "4": 1, "5": -1, "6": None}
     monkeypatch.setattr(cb, "_side", lambda _res, _hub, pad: side[pad])
-    monkeypatch.setattr("silkroute.schematic.authoring.sch.geometry.pin_world_position",
+    monkeypatch.setattr("silkrein.schematic.authoring.sch.geometry.pin_world_position",
                         lambda _part, pad, _cat: (0.0, 2.54 * int(pad)))
     monkeypatch.setattr(ol, "converted_nets", lambda _b: {"BOOT": {}})
     monkeypatch.setattr(ol, "_labels", lambda _r: frozenset({"BOOT"}))

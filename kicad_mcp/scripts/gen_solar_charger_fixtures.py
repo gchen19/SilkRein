@@ -213,8 +213,8 @@ def partition_diff(spec: dict, nl) -> dict[str, list]:
     ``unconnected-(…)`` may be absent from the spec: a no-connect pin is left
     un-netted there. A one-pin net the other sheet continues is one pin on both
     sides, since KiCad's nets are cut down to the spec's parts."""
-    import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
-    from silkroute.schematic.authoring.sch_to_spec import kicad_nets
+    import kicad_mcp  # noqa: F401 — puts the silkrein packages on the path
+    from silkrein.schematic.authoring.sch_to_spec import kicad_nets
 
     refs = {p["ref"] for p in spec["parts"]}
     theirs = {}
@@ -238,8 +238,8 @@ def partition_diff(spec: dict, nl) -> dict[str, list]:
 def verify(built: dict[str, dict]) -> None:
     """Refuse (SystemExit) unless every fixture connects its pins as KiCad says the
     real project does, and the merged one has every part of it (#571)."""
-    import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
-    from silkroute.core.authoring.netlist_partition import export_netlist
+    import kicad_mcp  # noqa: F401 — puts the silkrein packages on the path
+    from silkrein.core.authoring.netlist_partition import export_netlist
 
     try:
         nl = export_netlist(ROOT_SCH)

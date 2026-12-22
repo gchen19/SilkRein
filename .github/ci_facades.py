@@ -68,7 +68,7 @@ class FacadeIndex:
                  extra_roots: tuple[tuple[Path, str], ...] = ()):
         self.pkg_dir = Path(pkg_dir)                    # …/kicad_mcp/kicad_mcp
         # (dir, dotted import name) of every root, the legacy package first;
-        # ``for_tree`` adds the ``packages/*/src/silkroute/*`` ones (SR-3087), so
+        # ``for_tree`` adds the ``packages/*/src/silkrein/*`` ones (SR-3087), so
         # a façade that re-exports moved code is still a façade.
         self.roots: list[tuple[Path, list[str]]] = [
             (self.pkg_dir, [self.pkg_dir.name]),

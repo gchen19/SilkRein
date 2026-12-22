@@ -1,5 +1,5 @@
 """#100 — a footprint's own copper against its own NPTH pegs gets a per-reference
-``hole_clearance`` rule (``silkroute.core.authoring.own_npth_rule``).
+``hole_clearance`` rule (``silkrein.core.authoring.own_npth_rule``).
 
 kicad-cli 10.0.9 reports the stock GCT USB4105 USB-C footprint's own GND pads
 0.1944 mm from its own locating pegs, against the board's 0.25 mm; 10.0.0 does
@@ -14,7 +14,7 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.core.authoring.own_npth_rule import (
+from silkrein.core.authoring.own_npth_rule import (
     OWN_NPTH_MIN_MM,
     merge_own_npth_rules,
     own_npth_dru_rules,

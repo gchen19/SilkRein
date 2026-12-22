@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring.pcb import back_side
+from silkrein.parts.authoring.pcb import back_side
 
 from kicad_mcp.authoring import library_footprint as lf
 from kicad_mcp.authoring.pcb_writer import build_pcb

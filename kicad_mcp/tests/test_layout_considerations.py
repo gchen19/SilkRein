@@ -32,8 +32,8 @@ from kicad_mcp.authoring.recipes.schema import (
     LayoutConsideration, RecipeSchemaError, load_recipe)
 
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
-LIB = Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                      "silkroute/layout/authoring/recipes/library")
+LIB = Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                      "silkrein/layout/authoring/recipes/library")
 # the golds that ship a transcribed layout_considerations block + are gated on
 # RULE-COMPLIANCE (not gold-resemblance / the switcher intent-realizer). max38641
 # is a buck but ships no intent_ref — its user gold is a compact, rule-sensible

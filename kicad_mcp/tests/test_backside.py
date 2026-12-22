@@ -110,8 +110,8 @@ def _max38641_outcap_dists(cluster):
         mod._register()
     spec = mod._spec() if hasattr(mod, "_spec") else mod.spec()
     lib = getattr(mod, "LIB_SYMBOLS", None)
-    LIBDIR = Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                             "silkroute/layout/authoring/recipes/library")
+    LIBDIR = Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                             "silkrein/layout/authoring/recipes/library")
     rec = json.loads((LIBDIR / "max38641.json").read_text())
     with tempfile.TemporaryDirectory() as td:
         res = build_project(spec, Path(td) / "f", project_name="max38641",

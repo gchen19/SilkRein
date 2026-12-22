@@ -2,7 +2,7 @@
 
 Covers the opt-in env gate, isolation (a broken plugin is skipped, not fatal),
 and the ``examples/vendor_plugin/`` skeleton joining ``find_parts_all`` with no
-edits to SilkRoute.
+edits to SilkRein.
 """
 from __future__ import annotations
 
@@ -64,18 +64,18 @@ def _clean_registry():
 
 
 def test_plugins_enabled_parsing(monkeypatch):
-    monkeypatch.delenv("SILKROUTE_LOAD_PLUGINS", raising=False)
+    monkeypatch.delenv("SILKREIN_LOAD_PLUGINS", raising=False)
     assert not plugins_enabled()
     for v in ("1", "true", "yes", "on", "TRUE"):
-        monkeypatch.setenv("SILKROUTE_LOAD_PLUGINS", v)
+        monkeypatch.setenv("SILKREIN_LOAD_PLUGINS", v)
         assert plugins_enabled(), v
     for v in ("0", "false", "no", "off", ""):
-        monkeypatch.setenv("SILKROUTE_LOAD_PLUGINS", v)
+        monkeypatch.setenv("SILKREIN_LOAD_PLUGINS", v)
         assert not plugins_enabled(), v
 
 
 def test_disabled_discovery_is_noop(monkeypatch):
-    monkeypatch.delenv("SILKROUTE_LOAD_PLUGINS", raising=False)
+    monkeypatch.delenv("SILKREIN_LOAD_PLUGINS", raising=False)
     report = load_supply_plugins(
         entry_point_loader=lambda: [_EP("x", lambda: _good_factory)])
     assert report == {"enabled": False, "loaded": [], "failed": {}}
@@ -117,7 +117,7 @@ def test_example_plugin_joins_fan_out():
               / "examples" / "vendor_plugin")
     sys.path.insert(0, str(ex_dir))
     try:
-        import silkroute_example_vendor as ev
+        import silkrein_example_vendor as ev
         report = load_supply_plugins(force=True, entry_point_loader=lambda: [
             _EP("examplevendor", lambda: ev.make_backend)])
         assert report["loaded"] == ["examplevendor"]
@@ -133,4 +133,4 @@ def test_example_plugin_joins_fan_out():
         assert ex["capabilities"]["keyword_search"] is True
     finally:
         sys.path.remove(str(ex_dir))
-        sys.modules.pop("silkroute_example_vendor", None)
+        sys.modules.pop("silkrein_example_vendor", None)

@@ -140,7 +140,7 @@ Contains:
 
 ### Initialization
 
-After cloning SilkRoute, fetch this submodule with:
+After cloning SilkRein, fetch this submodule with:
 
 ```bash
 git submodule update --init --depth 1 references/OLINUXINO

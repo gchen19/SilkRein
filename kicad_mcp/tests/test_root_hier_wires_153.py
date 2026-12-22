@@ -34,7 +34,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import root_layout, root_wires
+from silkrein.schematic.authoring.sch import root_layout, root_wires
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.cli import KiCadCli

@@ -205,7 +205,7 @@ def _crystal_spec(across: bool):
 def test_a_crystals_feedback_resistor_and_load_cap_are_declined(monkeypatch):
     from types import SimpleNamespace
 
-    from silkroute.schematic.authoring.sch_gd.layer2_templates import rc_lowpass as rl
+    from silkrein.schematic.authoring.sch_gd.layer2_templates import rc_lowpass as rl
     # The detector is out of the picture on purpose: the guard holds without it.
     monkeypatch.setattr(rl, "detect_oscillator_motifs", lambda *_a: [])
 
@@ -224,9 +224,9 @@ def test_the_held_out_carriers_keep_their_crystals_resistor():
     import json
     from types import SimpleNamespace
 
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.rc_lowpass import (
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.rc_lowpass import (
         RcLowpassPrimitive,
     )
     held = Path(__file__).parent / "datasets" / "held_out"

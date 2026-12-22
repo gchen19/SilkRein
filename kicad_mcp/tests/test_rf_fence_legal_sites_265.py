@@ -14,13 +14,13 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.analysis.rf_rules import _region_of_nets
-from silkroute.authoring.authoring.antenna_keepout import _entering_feeds
-from silkroute.authoring.authoring.return_path_sites import SiteChecker
-from silkroute.core.analysis.pdn_parse import _parse_pcb
-from silkroute.core.sexpr import insert_before_final_paren
-from silkroute.layout.authoring.pcb_writer import _emit_via
-from silkroute.layout.authoring.recipes.route_grader import _min_same_layer_clearance
+from silkrein.analysis.analysis.rf_rules import _region_of_nets
+from silkrein.authoring.authoring.antenna_keepout import _entering_feeds
+from silkrein.authoring.authoring.return_path_sites import SiteChecker
+from silkrein.core.analysis.pdn_parse import _parse_pcb
+from silkrein.core.sexpr import insert_before_final_paren
+from silkrein.layout.authoring.pcb_writer import _emit_via
+from silkrein.layout.authoring.recipes.route_grader import _min_same_layer_clearance
 
 from kicad_mcp.authoring.rf_fence import generate_rf_fence
 from tests.test_return_path_sites_243 import _board, _errors, _seg, _uuid, _via, _zone

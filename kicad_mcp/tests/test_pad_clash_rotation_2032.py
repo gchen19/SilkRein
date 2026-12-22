@@ -27,7 +27,7 @@ import subprocess
 import warnings
 
 import pytest
-from silkroute.layout.authoring.pcb.pad_pieces import Pieces
+from silkrein.layout.authoring.pcb.pad_pieces import Pieces
 
 from kicad_mcp.authoring.pcb import pad_clash
 from kicad_mcp.authoring.pcb.board_emit import build_pcb

@@ -7,7 +7,7 @@ sp,root=sys.argv[1],sys.argv[2]
 name=os.path.basename(sp).replace(".spec.json","").replace(".json","")
 if len(sys.argv)>3: name=sys.argv[3]
 out=f"{root}/{name}"; os.makedirs(out,exist_ok=True)
-os.environ["SILKROUTE_FR_PASS_CAPS"]="off"
+os.environ["SILKREIN_FR_PASS_CAPS"]="off"
 spec=json.load(open(sp)); t=time.time()
 for k in ("schematic",): spec.pop(k,None)
 r=authoring.build_project(spec,out,project_name=name)

@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.schematic.authoring.sch_gd.layer2_templates.mosfet_low_side_switch
-"""Moved to ``silkroute.schematic.authoring.sch_gd.layer2_templates.mosfet_low_side_switch``
+# silkrein: alias of silkrein.schematic.authoring.sch_gd.layer2_templates.mosfet_low_side_switch
+"""Moved to ``silkrein.schematic.authoring.sch_gd.layer2_templates.mosfet_low_side_switch``
 (SR-3090, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
@@ -8,6 +8,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.schematic.authoring.sch_gd.layer2_templates import mosfet_low_side_switch as _impl
+from silkrein.schematic.authoring.sch_gd.layer2_templates import mosfet_low_side_switch as _impl
 
 sys.modules[__name__] = _impl

@@ -7,7 +7,7 @@ attribute, and gerbonara 1.6 raises ``SyntaxError: Attempt to TD delete
 previously undefined attribute`` — so ``refill_delta`` raised, and
 ``export_fab_package`` never measured the plot-time refill on an antenna board.
 
-``silkroute.core.gerber_text`` drops exactly those no-op deletions before
+``silkrein.core.gerber_text`` drops exactly those no-op deletions before
 gerbonara parses; every reader (``zone_refill``, ``copper_balance``,
 ``gerber_inspect``'s stack) goes through it.
 """
@@ -20,7 +20,7 @@ import pytest
 
 gerbonara = pytest.importorskip("gerbonara", reason="needs the 'gerber' extra")
 
-from silkroute.core.gerber_text import (  # noqa: E402
+from silkrein.core.gerber_text import (  # noqa: E402
     drop_undefined_attribute_deletes,
     open_gerber,
 )
@@ -115,7 +115,7 @@ def test_open_gerber_keeps_the_original_path(tmp_path):
 
 
 def test_copper_layer_metrics_reads_fp_poly_copper(tmp_path):
-    from silkroute.core.zone_refill import copper_layer_metrics
+    from silkrein.core.zone_refill import copper_layer_metrics
 
     p = tmp_path / "x-F_Cu.gtl"
     p.write_text(KICAD_FP_POLY)
@@ -129,7 +129,7 @@ def test_inspect_gerbers_reads_a_stack_with_fp_poly_copper(tmp_path):
     layer at its own path, not the copy's."""
     if not SOLAR_GERBER.is_dir():
         pytest.skip("solar_charger gerbers missing")
-    from silkroute.fab import gerber_inspect as gi
+    from silkrein.fab import gerber_inspect as gi
 
     d = tmp_path / "Gerber"
     shutil.copytree(SOLAR_GERBER, d)
@@ -154,8 +154,8 @@ def test_inspect_gerbers_reads_a_stack_with_fp_poly_copper(tmp_path):
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 def test_refill_delta_measures_an_emitted_ifa_board(tmp_path):
     """The issue's repro: an emitted IFA board, refilled plot, ``refill_delta``."""
-    from silkroute.core.cli import KiCadCli
-    from silkroute.core.zone_refill import copper_gerbers, refill_delta
+    from silkrein.core.cli import KiCadCli
+    from silkrein.core.zone_refill import copper_gerbers, refill_delta
 
     from tests.test_openems_3396_counterpoise_inset import _emit, _result
 

@@ -37,7 +37,7 @@ def ac_args(sch: Path) -> dict:
 async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "renders").mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     async with Recorder(OUT, work) as r:
         # Attempt 1: the agent's own guess, a 2nd-order Butterworth.
         f2 = await r.call("synthesize_filter", {"request": {
