@@ -237,12 +237,13 @@ def _triage_requirement(requirement: dict, candidates: list | None,
     invalid interchange shape, distributor offline, zero survivors — degrades
     to a recorded fallback, never an exception.
     """
+    from silkroute.authoring.authoring.part_thermal import BOARD_SOLVER
     from silkroute.parts.footprints.triage import triage_parts
 
     part_class = str(requirement.get("part_class", "?"))
     try:
         tri = triage_across_currencies(
-            requirement, lambda req: triage_parts(req, candidates))
+            requirement, lambda req: triage_parts(req, candidates, board_solver=BOARD_SOLVER))
     except Exception as exc:  # honest surface — triage never kills the build
         tri = {"ok": False,
                "error": f"triage_parts raised {type(exc).__name__}: {exc}"}
@@ -335,9 +336,9 @@ def _select_parts(opamp_request: dict | None, power: dict | None,
     None when it has no op-amp stage). Where the single-supply power executor
     ran, the SR-100 tree's regulator requirements follow (scope
     ``informational`` — those stages are not emitted
-    spec parts; today they also fail triage's interchange validation because
-    SR-100 emits its own class/field names, and that fallback is recorded
-    honestly rather than shimmed here). Candidates come per part_class from
+    spec parts). They go through triage as they are (#594); without a board in
+    them no part's junction temperature is known, so none meets one in full.
+    Candidates come per part_class from
     ``part_candidates``; a class with no supplied list goes through
     ``triage_parts``'s own guarded live pull. Returns the record and the op-amp
     candidates judged (:func:`_select_opamp`).

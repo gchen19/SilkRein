@@ -13,7 +13,7 @@ from __future__ import annotations
 import copy
 
 import pytest
-from silkroute.parts.footprints.triage_conditions import OperatingPoint
+from silkroute.parts.footprints.triage_model import PartRequirement
 
 import math
 
@@ -496,8 +496,9 @@ class TestRequirementInterchange:
     def test_exact_interchange_shape(self):
         for req in self._all_requirements():
             assert set(req) == _REQ_KEYS | {"operating_point"}
-            point = OperatingPoint.from_dict(req["operating_point"])      # triage's names
-            assert set(point.asked) == {"supply", "output voltage", "load"}
+            parsed = PartRequirement.from_dict(req)     # triage understands all of it (#594)
+            assert set(parsed.operating_point.asked) == {
+                "supply", "output voltage", "load", "ambient"}
             assert isinstance(req["part_class"], str) and req["part_class"]
             assert isinstance(req["constraints"], list) and req["constraints"]
             for c in req["constraints"]:
@@ -523,32 +524,31 @@ class TestRequirementInterchange:
                                   {"name": "+12V", "v_nom": 12.0},
                                   verify=False)
         pre, post = r["regulators"]
-        post_fields = {c["field"] for c in post["requirement"]["constraints"]}
-        pre_fields = {c["field"] for c in pre["requirement"]["constraints"]}
-        assert {"output_noise_uvrms", "psrr_1khz_db"} <= post_fields
-        assert "output_noise_uvrms" not in pre_fields  # pre-stage is noisy ok
-        assert post["requirement"]["priorities"][0] == "noise"
+        assert "psrr_db" in {c["field"] for c in post["datasheet_constraints"]}
+        assert "output noise" in post["not_in_requirement"][0]["want"]
+        assert pre["not_in_requirement"] == []          # pre-stage is noisy ok
+        assert post["requirement"]["priorities"][0] == "junction_margin"
 
-    def test_ldo_requirement_carries_dropout_and_dissipation(self):
+    def test_ldo_requirement_carries_dropout_and_junction_limits(self):
         r = synthesize_power_tree(_one_rail(3.3, 0.25),
                                   {"name": "+5V", "v_nom": 5.0}, verify=False)
         (reg,) = r["regulators"]
         by_field = {c["field"]: c for c in reg["requirement"]["constraints"]}
-        assert by_field["dropout_v"]["op"] == "<="
-        assert by_field["dropout_v"]["value"] == pytest.approx(4.75 - 3.3)
-        assert by_field["pd_max"]["value"] == pytest.approx(
-            reg["dissipation_max_w"], abs=1e-3)
-        assert reg["requirement"]["package_ceiling"] == "SOT-223"
+        assert by_field["dropout_voltage"]["op"] == "<="
+        assert by_field["dropout_voltage"]["value"] == pytest.approx(4.75 - 3.3)
+        assert by_field["junction_temperature"] == {
+            "field": "junction_temperature", "op": "<=", "value": 125.0, "unit": "C"}
+        assert by_field["junction_margin"]["op"] == ">="
+        # the stage's own pick is no ceiling: it would refuse the cooler, larger parts
+        assert (reg["package"], reg["requirement"]["package_ceiling"]) == ("SOT-223", None)
 
-    def test_switcher_requirement_uses_enum_topology(self):
+    def test_switcher_requirement_names_its_topology_as_the_class(self):
         r = synthesize_power_tree(_one_rail(1.8, 1.2),
                                   {"name": "+12V", "v_nom": 12.0},
                                   verify=False)
         (reg,) = r["regulators"]
-        by_field = {c["field"]: c for c in reg["requirement"]["constraints"]}
-        assert by_field["topology"] == {
-            "field": "topology", "op": "enum", "value": ["buck"],
-            "unit": None}
+        assert reg["requirement"]["part_class"] == "buck"
+        assert [c["field"] for c in reg["datasheet_constraints"]] == ["efficiency_pct"]
 
 
 # ---------------------------------------------------------------------------

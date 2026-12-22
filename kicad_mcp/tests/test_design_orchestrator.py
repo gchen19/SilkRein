@@ -360,14 +360,13 @@ def test_triage_selects_real_opamp_and_merges_it_into_the_spec():
                for w in res["warnings"])
 
     # the SR-100 power-tree regulator requirements (single-supply branch) are
-    # triaged too; today they fail triage's interchange validation (SR-100
-    # emits its own class/field names) and that is recorded, not shimmed
+    # triaged too; triage understands them (#594) and there is nothing to choose from
     info = [s for s in sels if s["scope"] == "informational"]
     assert info, "single positive rail must surface the SR-100 requirements"
     for s in info:
         assert not s["selected"]
         assert "fell back to generic" in s["why"]
-        assert "unknown part_class" in s["why"]
+        assert "no candidates given" in s["why"]
 
 
 def test_triage_footprint_follows_a_pin_compatible_package():

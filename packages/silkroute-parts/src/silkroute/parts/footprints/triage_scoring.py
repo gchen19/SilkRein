@@ -27,7 +27,11 @@ import math
 from typing import Any
 
 from silkroute.parts.footprints.triage_checks import _check_constraint
-from silkroute.parts.footprints.triage_directions import badness, better_direction
+from silkroute.parts.footprints.triage_directions import (
+    JUNCTION_FIELDS,
+    badness,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -41,6 +45,7 @@ from silkroute.parts.footprints.triage_ranking import (
     given_elsewhere,
     tier_why,
 )
+from silkroute.parts.footprints.triage_ties import standing, tie_note
 from silkroute.parts.footprints.triage_units import Quantity, difference, tidy
 
 #: The ``ranking`` modes ``triage_parts`` accepts; the first is the default.
@@ -204,6 +209,10 @@ def _describe(pri: str, req: PartRequirement, column: list[dict]) -> dict:
         return {"direction": direction, "basis": basis,
                 "requirement": requirement}
     con = _ranking_constraint(req, pri)
+    if pri in JUNCTION_FIELDS:
+        return {"direction": better_direction(pri),
+                "basis": "the best value of the group of parts that tie (thermal.tie_rule)",
+                "requirement": con.required_display() if con else None}
     if con is None:
         higher = better_direction(pri) == "higher"
         return {"direction": "higher" if higher else "lower",
@@ -225,6 +234,8 @@ def _describe(pri: str, req: PartRequirement, column: list[dict]) -> dict:
 def _axis(pri: str, req: PartRequirement, entry: dict) -> dict:
     axis = (_special_axis(pri, req, entry["candidate"], entry["fields"])
             if pri in _SPECIAL_DIRECTION else _field_axis(pri, req, entry["fields"]))
+    if (tied := standing(entry, pri)) is not None:
+        axis["basis"] = -badness(pri, tied.basis)
     return {**axis, **{k: tidy(axis[k]) for k in ("basis", "margin")
                        if axis[k] is not None}}
 
@@ -438,6 +449,7 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
         why = ("last ranked survivor" if nxt is None else
                _weighted_why(r, nxt, attrs, wts) if mode == "weighted" else
                _pareto_why(r, nxt, attrs))
+        why += tie_note(r["entry"], nxt["entry"], attrs) if nxt else ""
         top = i == 0 if mode == "weighted" else i < len(rivals) and not any(
             _dominates(x, r["axes"]) for x in rivals)
         out.append({"entry": r["entry"], "extra": extra, "why": why, "top": top})

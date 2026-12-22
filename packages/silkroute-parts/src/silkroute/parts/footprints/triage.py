@@ -29,7 +29,12 @@ Three layers, all offline-testable:
            "input_voltage":  {"value": 5, "tolerance_pct": 10, "unit": "V"},
            "output_voltage": {"value": 3.3, "unit": "V"},
            "load_current":   {"min": 1, "max": 300, "unit": "mA"},
-           "ambient":        {"min": -20, "max": 60, "unit": "C"}}
+           "ambient":        {"min": -20, "max": 60, "unit": "C"}},
+         "board": {
+           "area": {"value": 2500, "unit": "mm2"}, "layers": 4,
+           "outer_copper": {"value": 1, "unit": "oz"},
+           "inner_copper": {"value": 0.5, "unit": "oz"},
+           "vias": {"count": 9, "drill": {"value": 0.3, "unit": "mm"}}}
        }
 
    A key that is not in this shape is an error at every level (#590).
@@ -46,6 +51,11 @@ Three layers, all offline-testable:
    elsewhere is ``marginal`` (:mod:`.triage_conditions` has the rules). An
    ``output_current >= 300 mA`` without a stated load still means that a dropout
    ``@ 10mA`` is not enough.
+
+   ``board`` (optional, #594) is what cools the part, for the three fields that are
+   computed and not looked up: ``power_loss``, ``junction_temperature`` and
+   ``junction_margin`` (:mod:`.triage_thermal`; :mod:`.triage_board` has the shape, and
+   that of the ``part_thermal`` argument with what only a part's datasheet says).
 
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs

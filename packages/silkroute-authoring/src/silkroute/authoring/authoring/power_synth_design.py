@@ -38,6 +38,7 @@ from silkroute.authoring.authoring.power_synth_rails import (
     _budget_rail,
     derive_rails,
 )
+from silkroute.authoring.authoring.power_synth_requirement import stage_requirement
 from silkroute.authoring.authoring.power_synth_sequencing import (
     synthesize_rail_sequencing,
     verify_rail_sequencing,
@@ -46,11 +47,11 @@ from silkroute.authoring.authoring.power_synth_spec import (
     _parse_source,
 )
 from silkroute.authoring.authoring.power_synth_stages import (
-    _requirement,
     _select_stages,
     stage_thermal,
     thermal_warning,
 )
+from silkroute.parts.footprints.triage_board import Board
 
 # ---------------------------------------------------------------------------
 # Top-level synthesis
@@ -64,6 +65,7 @@ def synthesize_power_tree(
     efficiency_floor: Optional[float] = None,
     package_ceiling: Optional[str] = None,
     ambient_c: float | None = None,
+    board: dict | None = None,
     verify: bool = True,
 ) -> dict:
     """Derive rails, budget, and regulators from declared supply specs.
@@ -71,7 +73,9 @@ def synthesize_power_tree(
     ``parts``: ``[{"ref", "value"?, "supply_spec": {...}}]`` (see
     :func:`parse_supply_spec`). ``source``: the external input —
     ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
-    ``ambient_c``: the air around the board (default 50 °C).
+    ``ambient_c``: the air around the board (default 50 °C). ``board``: the board context
+    of ``triage_parts``' spec (:mod:`silkroute.parts.footprints.triage_board`), passed on in
+    each stage's requirement so that triage can compute the junction temperature on it.
 
     Heat and source current are judged at the worst end of the source window:
     a linear stage's loss at ``v_max``, a switcher's input current at ``v_min``.
@@ -82,7 +86,9 @@ def synthesize_power_tree(
 
     Returns the full design: ``rails`` (with per-rail budget + rationale),
     ``regulators`` (stage chains with real dissipation watts, package pick,
-    rationale, and a SR-89-shaped ``requirement``), ``budget`` totals for
+    rationale, and a ``requirement`` that goes into ``triage_parts`` unchanged, with
+    ``datasheet_constraints`` and ``not_in_requirement`` beside it, see
+    :mod:`.power_synth_requirement`), ``budget`` totals for
     source/thermal sizing, ``requirements`` (flat list), ``warnings``,
     ``policy`` (the knobs that produced the numbers), ``sequencing`` (the
     power-up/power-down rail order from declared constraints — see
@@ -112,6 +118,7 @@ def synthesize_power_tree(
         msg = (f"ambient_c {ambient} must be above -100 °C and below the "
                f"{T_JUNCTION_MAX_C:g} °C junction limit")
         raise ValueError(msg)
+    Board.from_dict(board)      # refuses a faulty one here, not in a later triage
 
     src = _parse_source(source)
     warnings: list[str] = []
@@ -149,10 +156,10 @@ def synthesize_power_tree(
         for pos, stage in enumerate(stages):
             stage["for_rail"] = rail["name"]
             stage["thermal"] = stage_thermal(stage, package_ceiling, ambient)
-            stage["requirement"] = _requirement(
+            stage.update(stage_requirement(
                 stage, is_final=(pos == len(stages) - 1),
-                fam=rail["domain"].replace("negative_", ""),
-                efficiency_floor=ef)
+                fam=rail["domain"].replace("negative_", ""), efficiency_floor=ef,
+                ambient_c=ambient, package_ceiling=package_ceiling, board=board))
             regulators.append(stage)
 
     # Deterministic regulator refs, skipping any consumer ref collisions.

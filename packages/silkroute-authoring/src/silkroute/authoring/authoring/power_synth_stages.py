@@ -1,4 +1,4 @@
-"""Regulator selection decision table and the SR-89 requirement interchange.
+"""Regulator selection decision table.
 
 Split out of :mod:`power_synthesis` (SR-1667); re-exported there.
 """
@@ -8,9 +8,6 @@ from typing import Optional
 
 from silkroute.analysis.analysis.annotate import classify_net, infer_rail_voltage
 from silkroute.authoring.authoring.power_synth_policy import (
-    _DEFAULT_AVAILABILITY,
-    ANALOG_NOISE_UVRMS_MAX,
-    ANALOG_PSRR_1KHZ_DB_MIN,
     EFFICIENCY_CURRENT_THRESHOLD_A,
     LDO_DROPOUT_V,
     LDO_GROUND_CURRENT_A,
@@ -32,16 +29,6 @@ from silkroute.authoring.authoring.power_synth_spec import (
 # ---------------------------------------------------------------------------
 
 _LINEAR_KINDS = frozenset({"ldo", "negative_ldo", "reference"})
-
-_PART_CLASS = {
-    "ldo": "ldo_regulator",
-    "negative_ldo": "negative_ldo_regulator",
-    "buck": "buck_regulator",
-    "boost": "boost_regulator",
-    "buck_boost": "buck_boost_regulator",
-    "inverting": "inverting_regulator",
-    "reference": "voltage_reference",
-}
 
 # Expected power_tree ``kind_guess`` per stage kind (None = extractor cannot
 # classify the value string; the round-trip skips the label there).
@@ -411,91 +398,3 @@ def _rail_name_intermediate(v: float, used: set[str]) -> str:
                 f"want {v} V")
     used.add(name)
     return name
-
-
-# ---------------------------------------------------------------------------
-# SR-89 requirement interchange (plain dicts; do NOT import the triage engine)
-# ---------------------------------------------------------------------------
-
-def _requirement(stage: dict, *, is_final: bool, fam: str,
-                 efficiency_floor: float) -> dict:
-    """Emit the part requirement for one regulator stage.
-
-    Interchange shape (agreed with the sibling triage PR):
-    ``{"part_class": str, "constraints": [{"field", "op", "value", "unit"}],
-    "package_ceiling": str|None, "availability": {"min_stock", "lifecycle"}
-    |None, "priorities": [str], "operating_point": {...}}`` with ``op`` ∈ ``==|<=|>=|range|enum``.
-    """
-    kind = stage["kind"]
-    in_lo, in_hi = stage["input_window"]
-    constraints: list[dict] = [
-        {"field": "vin_min", "op": "<=", "value": round(in_lo, 4), "unit": "V"},
-        {"field": "vin_max", "op": ">=", "value": round(in_hi, 4), "unit": "V"},
-    ]
-    if is_final:
-        constraints.append({
-            "field": "vout", "op": "range",
-            "value": [round(stage["output_window"][0], 4),
-                      round(stage["output_window"][1], 4)],
-            "unit": "V"})
-    else:
-        constraints.append({
-            "field": "vout", "op": "==",
-            "value": round(stage["output_v"], 4), "unit": "V"})
-    constraints.append({
-        "field": "iout", "op": ">=",
-        "value": round(stage["i_out_a"], 4), "unit": "A"})
-
-    if kind in _LINEAR_KINDS:
-        # min |Vin| − |Vout| over the input window is the dropout budget.
-        dropout_budget = min(abs(in_lo), abs(in_hi)) - abs(stage["output_v"])
-        constraints.append({
-            "field": "dropout_v", "op": "<=",
-            "value": round(dropout_budget, 4), "unit": "V"})
-        constraints.append({
-            "field": "pd_max", "op": ">=",
-            "value": round(stage["dissipation_max_w"], 4), "unit": "W"})
-    else:
-        constraints.append({
-            "field": "topology", "op": "enum", "value": [kind], "unit": None})
-        constraints.append({
-            "field": "efficiency", "op": ">=",
-            "value": round(min(SWITCHER_EFFICIENCY[kind], efficiency_floor)
-                           if kind in SWITCHER_EFFICIENCY else efficiency_floor,
-                           4),
-            "unit": None})
-
-    if fam in ("analog", "reference") and is_final:
-        constraints.append({
-            "field": "output_noise_uvrms", "op": "<=",
-            "value": ANALOG_NOISE_UVRMS_MAX, "unit": "uVrms"})
-        constraints.append({
-            "field": "psrr_1khz_db", "op": ">=",
-            "value": ANALOG_PSRR_1KHZ_DB_MIN, "unit": "dB"})
-    if kind == "reference":
-        constraints.append({
-            "field": "initial_accuracy_pct", "op": "<=",
-            "value": 0.5, "unit": "%"})
-
-    if kind == "reference":
-        priorities = ["accuracy", "noise", "temperature_drift"]
-    elif fam in ("analog", "reference") and is_final:
-        priorities = ["noise", "psrr", "accuracy"]
-    elif kind in _LINEAR_KINDS:
-        priorities = ["cost", "dropout", "simplicity"]
-    else:
-        priorities = ["efficiency", "cost"]
-
-    return {
-        "part_class": _PART_CLASS[kind],
-        "constraints": constraints,
-        "package_ceiling": stage["package"],
-        "availability": dict(_DEFAULT_AVAILABILITY),
-        "priorities": priorities,
-        # where the regulator runs, in triage's own names (#590)
-        "operating_point": {
-            "input_voltage": {"min": round(min(in_lo, in_hi), 4),
-                              "max": round(max(in_lo, in_hi), 4), "unit": "V"},
-            "output_voltage": {"value": round(stage["output_v"], 4), "unit": "V"},
-            "load_current": {"value": round(stage["i_out_a"], 4), "unit": "A"}},
-    }

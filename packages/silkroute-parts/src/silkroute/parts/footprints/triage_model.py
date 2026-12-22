@@ -11,10 +11,13 @@ from dataclasses import field as dc_field
 from typing import Any, Optional
 
 from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
+from silkroute.parts.footprints.triage_board import Board
 from silkroute.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_conditions import Asked, OperatingPoint
 from silkroute.parts.footprints.triage_directions import (
+    COMPUTED_FIELDS,
     HARD_LIMIT_FIELDS,
+    JUNCTION_FIELDS,
     MAGNITUDE_FIELDS,
     RAIL_FIELDS,
     SPAN_FIELDS,
@@ -75,9 +78,26 @@ def _check_unit(field: str, value: Any, unit: str | None) -> None:
         raise ValueError(msg)
 
 
+def _computed_unit(field: str, op: str, value: Any, unit: str | None) -> str:
+    """The unit of a constraint on a computed field (#594). Its number needs a unit even in
+    degrees, a margin may be in K, and only the op that means something is taken."""
+    want = COMPUTED_FIELDS[field]
+    asked = "degC" if unit == "K" and field == "junction_margin" else unit
+    only = ">=" if better_direction(field) == "higher" else "<="
+    if op != only:
+        msg = f"constraint {field!r} takes only {only!r}, not {op!r}"
+        raise ValueError(msg)
+    got = _to_canonical(value, asked) if asked else None
+    if got is None or got.unit != want or not math.isfinite(got.value):
+        shown = "K" if field == "junction_margin" else want.replace("degC", "C")
+        msg = f"constraint {field!r}: {value!r} {unit or 'without a unit'} is no number in {shown}"
+        raise ValueError(msg)
+    return asked
+
+
 def _default_tolerance(field: str) -> float:
     """The marginal band a constraint gets when it states none (#578)."""
-    return 0.0 if field in HARD_LIMIT_FIELDS else DEFAULT_TOLERANCE
+    return 0.0 if field in HARD_LIMIT_FIELDS | JUNCTION_FIELDS else DEFAULT_TOLERANCE
 
 
 def _check_span_op(field: str, op: str) -> None:
@@ -139,6 +159,12 @@ class Constraint:
             )
         if not self.unit and self.field.endswith("_nv_sqrthz") and self.op != "enum":
             self.unit = "nV/√Hz"
+        if self.field in COMPUTED_FIELDS:
+            self.unit = _computed_unit(self.field, self.op, self.value, self.unit)
+            if self.tolerance and self.field in JUNCTION_FIELDS:
+                msg = (f"constraint {self.field!r} takes no tolerance: it is judged with the "
+                       f"board model's own band")
+                raise ValueError(msg)
         _check_unit(self.field, self.value, self.unit)
         _check_span_op(self.field, self.op)
         _check_sign(self.field, self.op, self.value)
@@ -350,6 +376,7 @@ class PartRequirement:
     build: Build | None = None
     currency: Currency | None = None
     operating_point: OperatingPoint | None = None
+    board: Board | None = None
 
     def __post_init__(self) -> None:
         """Refuse a negative supply of a part that runs between two rails (#590)."""
@@ -386,6 +413,7 @@ class PartRequirement:
             **({"currency": self.currency.to_dict()} if self.currency else {}),
             **({"operating_point": self.operating_point.to_dict()}
                if self.operating_point else {}),
+            **({"board": self.board.to_dict()} if self.board else {}),
         }
 
     @classmethod
@@ -396,7 +424,7 @@ class PartRequirement:
             raise ValueError("spec missing 'part_class'")
         refuse_unknown_keys(d, "spec", (
             "part_class", "constraints", "package_ceiling", "availability", "priorities",
-            "build", "currency", "operating_point"))
+            "build", "currency", "operating_point", "board"))
         return cls(
             part_class=str(d["part_class"]).lower().strip(),
             constraints=[Constraint.from_dict(c)
@@ -407,6 +435,7 @@ class PartRequirement:
             build=Build.from_dict(d.get("build")),
             currency=Currency.from_dict(d.get("currency")),
             operating_point=OperatingPoint.from_dict(d.get("operating_point")),
+            board=Board.from_dict(d.get("board")),
         )
 
 

@@ -113,7 +113,7 @@ from silkroute.parts.footprints.triage_model import (
 from silkroute.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
-           "load_tables"]
+           "listed_as_typical", "load_tables"]
 
 _LIMIT_OPS = {">=": ("min",), "<=": ("max",), "range": ("min", "max")}
 # for each bound, which of two candidate values is the conservative one
@@ -589,7 +589,7 @@ def _judge_rows(chk: Check, con: Constraint, rows_differ: list[list[dict]]) -> s
             + "; ".join(f"{text} {one.status}" for one, text in verdicts))
 
 
-def _listed_as_typical(part_class: str) -> set[str]:
+def listed_as_typical(part_class: str) -> set[str]:
     """The fields whose distributor figure is itself a typical, by its name: a
     ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)`` or an ``Rds On (Max) @
     Id, Vgs``. And the quantities no vendor guarantees."""
@@ -629,7 +629,7 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
     if not src["guaranteed"] and passed:
         # a typical passes where a distributor's would (#590); the bound on the other
         # side ("never above 9 MHz", for >= 5) shows nothing
-        if con.field not in _listed_as_typical(req.part_class) or any(
+        if con.field not in listed_as_typical(req.part_class) or any(
                 r["bound"] != "typ" for r in bounds):
             chk.status = "marginal"
         limit = " ".join(["/".join(_LIMIT_OPS.get(con.op, ())), "limit"]).strip()

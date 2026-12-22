@@ -479,34 +479,33 @@ def triage_parts(
     weights: dict | None = None,
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
+    part_thermal: dict | None = None,
 ) -> dict:
     """Triage parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is a dict::
+    ``spec``::
 
         {"part_class": "ldo",
-         "constraints": [{"field": "dropout_voltage",
-             "op": "<=", "value": 300, "unit": "mV"}, ...],
-         "package_ceiling": "SOT-23-5",  # or smaller
-         "priorities": ["package", "dropout_voltage", "stock"],
+         "constraints": [{"field": "dropout_voltage", "op": "<=",
+          "value": 300, "unit": "mV"}],
+         "package_ceiling": "SOT-23-5",
+         "priorities": ["dropout_voltage", "stock"],
          "build": {"boards": 500, "qty_per_board": 2},
          "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
     Ops: ==, <=, >=, range ([lo, hi]), enum (list); ``unit`` is needed;
     ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
-    ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
     Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
-    ``operating_point``: a value given elsewhere is *marginal*. Also ``supply``
-    | input_voltage, output_voltage, frequency, ambient, input_common_mode,
+    ``operating_point``: a value given elsewhere is *marginal*. Also supply |
+    input_voltage, output_voltage, frequency, ambient, input_common_mode,
     gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
-    ``build`` (+ ``attrition_pct``): price and stock at that count, else for
-    ONE. Mixed currencies need ``currency`` {base, rates}.
+    ``build`` (+ attrition_pct): price and stock at that count, else ONE.
+    Mixed currencies need ``currency`` {base, rates}.
 
-    ``candidates``: ``find_parts`` listings. Omitted: a search at ``source``
-    digikey | mouser (needs credentials).
+    ``candidates``: listings; omitted: a search at ``source`` digikey | mouser.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -514,19 +513,27 @@ def triage_parts(
     ``availability``: min_stock, lifecycle (active | active_or_nrnd),
     max_unit_price, max_moq.
 
-    ``ranking``: lexicographic (priorities in turn), weighted (``weights``
-    {field: w}, default equal) or pareto (non-dominated; several: ``best`` null).
-
-    ``selection_ok``: ``best`` meets every constraint (null: none given).
-    ``alternates_for`` (a part) adds ``find_alternates``.
+    ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
+    ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
     ``electrical_characteristics_dir``: datasheet tables.
+
+    Heat: fields power_loss, junction_temperature, junction_margin (±25%).
+    Spec ``board``: area, layers, outer_copper, inner_copper, vias {count,
+    drill}. ``part_thermal`` {mpn: {footprint | exposed_pad, datasheet_pdf,
+    package | theta_jc_bottom, junction_max, efficiency}}.
     """
+    from silkroute.authoring.authoring.part_thermal import BOARD_SOLVER, resolve_part_thermal
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 
+    try:
+        part_thermal = resolve_part_thermal(part_thermal)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
     return _triage_parts(spec, candidates, limit=limit, source=source,
                          ranking=ranking, weights=weights,
                          alternates_for=alternates_for,
-                         electrical_characteristics=electrical_characteristics_dir)
+                         electrical_characteristics=electrical_characteristics_dir,
+                         part_thermal=part_thermal, board_solver=BOARD_SOLVER)
 
 
 @mcp.tool()

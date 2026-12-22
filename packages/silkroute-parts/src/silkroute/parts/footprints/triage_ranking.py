@@ -29,6 +29,7 @@ from silkroute.parts.footprints.triage_packages import (
     package_area,
     package_size,
 )
+from silkroute.parts.footprints.triage_ties import standing, tie_note
 from silkroute.parts.footprints.triage_units import (
     Quantity,
     difference,
@@ -140,6 +141,8 @@ def _rank_key(entry: dict, priorities: list[str],
     parts: list = [entry["evaluation"].tier]
     for p in priorities:
         value = tidy(_priority_component(p, req, entry["candidate"], entry["fields"]))
+        if (tied := standing(entry, p)) is not None:
+            value = tied.group          # parts the board model cannot tell apart (#594)
         parts.append((value == _WORST or given_elsewhere(p, entry), value))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
@@ -190,6 +193,10 @@ def tier_why(entry: dict, nxt: dict) -> str:
 
 def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
                    req: PartRequirement) -> str:
+    return _why(entry, nxt, priorities, req) + tie_note(entry, nxt, priorities)
+
+
+def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:
     ka = _rank_key(entry, priorities, req)
     kb = _rank_key(nxt, priorities, req)
     nxt_mpn = nxt["candidate"].get("mpn") or "?"

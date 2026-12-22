@@ -3312,7 +3312,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   Distributors state few conditions, so most of their figures are then `marginal`, and
   `selection_ok` is false for a part that has nothing better. Temperature decides only
   when you state `ambient`, and ambient and junction temperature are read alike:
-  self-heating is not added (#594). Load, gain and other conditions outside supply,
+  self-heating is added only in the computed fields below (#594). Load, gain and other conditions outside supply,
   input, output, load current, common mode, gate voltage, frequency and temperature are
   shown, not compared. A condition in words or relative to another pin (`VIN = VOUT +
   0.3 V`, `VCM < (V+) - 1.4 V`) is not read and counts as not stated, even in a table
@@ -3414,9 +3414,61 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   derating, not to your board or part, and its ground current's own loss is left
   out. A switcher's loss comes from one assumed efficiency per topology at every
   load, so it can read half the real one; it is warned about, never checked, and
-  `ok` stays true. The requirements it emits still use field names `triage_parts`
-  does not accept (their `operating_point` it does), and carry heat as `pd_max` (the worst-case loss) and a package
-  ceiling, not as a junction temperature at your ambient (#594).
+  `ok` stays true. Heat per candidate part is `triage_parts`' work, below.
+- **A power-tree requirement goes into `triage_parts` as it is (#594), but not all of
+  it can be asked there.** It wants a junction at or below 125 °C and within the part's
+  own limit, on the `board` you pass to `synthesize_power_tree`; without a board no part
+  meets it. The package it used to name as a ceiling is gone: only a `package_ceiling`
+  you set yourself is passed on. What only a datasheet table can answer (an LDO's
+  minimum input, PSRR, a switcher's efficiency) stands beside the requirement in
+  `datasheet_constraints`, because a listing would leave every part `marginal` on it: add
+  those constraints when you pass tables. Integrated output noise has no field in triage and
+  is in `not_in_requirement`. An inverting converter is asked for as `buck_boost` with a
+  negative output, which also returns non-inverting parts; those fail on the output
+  voltage where it is listed. `synthesize_design` passes no board.
+- **`power_loss`, `junction_temperature` and `junction_margin` are computed before there
+  is a layout (#594).** They say which part runs cooler, not what a thermocouple will
+  read. The limits:
+  - *Board.* One part on a rectangular board in still air, spread by the solver of
+    `rank_thermal_via_arrays` with its ±25 % band. Neighbours that heat the same copper,
+    airflow, a heat sink and the enclosure are not in it, nor is time: pulsed loads are
+    out of scope, so state the average load. The vias you state are taken for every
+    candidate, whether or not they fit under its pad. Thickness (1.6 mm) and copper
+    coverage (85 %) are assumed unless stated, and listed in `thermal.model.assumed`.
+  - *Heat path.* Only through an exposed pad. A part without one, or whose pad size or
+    θJC(bottom) is not given, has no temperature: it is `marginal`, however hot a SOT-23
+    is likely to get. It fails only if it would be too hot with its whole outline
+    soldered down and no resistance inside, which no real part reaches. Listings give
+    neither figure: pass them in `part_thermal`, or a footprint and a datasheet to read
+    them from. The θJA of a datasheet is shown and never used.
+  - *Switchers.* An efficiency curve must be given for your input and output voltage and
+    cover your load; there is no interpolation between two curves, and on a rail with a
+    tolerance the curve of its nominal voltage stands for the rail. A curve is of a
+    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
+    It includes the inductor and what else was on the test board. State `inductor_dcr`
+    to take the copper loss off; core loss stays in, so the part reads too hot, and
+    without the DCR it can pass but never fail on it. Without a curve the loss is an estimate from
+    RDS(on) and supply current that names what it lacks and never passes. A controller
+    with external FETs gets no figure, and `power_module` is taken as one body with its
+    inductor.
+  - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
+    0.5 %/K is assumed above the temperature the value is given for, and such a part does
+    not pass; a value for a hot junction does. A supply current that is typical or given
+    elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
+    pass. An LDO's ground current at load is not known to triage: the no-load figure is
+    used, which is too low for a bipolar part.
+  - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
+    supply times load, the most it can be, and that share never fails a part.
+  - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.
+    `junction_max` is taken at its word, so give the recommended maximum and not the
+    absolute one. Above 217 °C, where solder melts, a part fails without a limit too.
+  - *Ties.* Two parts tie when their temperatures are closer than the larger of the two
+    half bands. That is not transitive: A may tie with B and B with C while A is cooler
+    than C. For ranking the coolest part and all that tie with it form a group, then the
+    coolest of the rest, and so on; `thermal.ties` lists every tied pair. The band is one
+    of the model, shared by all parts on one board, so a tie is cautious: two parts with
+    much the same pad and quite different losses are likely in the order they are shown.
+  - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

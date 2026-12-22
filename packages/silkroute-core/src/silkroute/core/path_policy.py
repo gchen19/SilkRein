@@ -128,6 +128,8 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "design_files": _r(PATH, "*"),          # record_trace_check: design hashed (SR-2644)
     "pin_data": _r(PATH, "*"),              # {ref: vendor pin file}
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
+    "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
+                     Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
