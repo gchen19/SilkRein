@@ -20,6 +20,7 @@ returns a clear diagnostic.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -427,6 +428,20 @@ def board_min_track_um(pcb: Path | str) -> float | None:
         return None
 
 
+#: Freerouting halves a width in DSN units (0.1 um, ``(resolution um 10)``) and
+#: truncates, so only even multiples come back as asked.
+_DSN_WIDTH_STEP_UM = 0.2
+
+
+def neck_width_arg_um(min_um: float) -> float:
+    """The narrowest width at or above ``min_um`` that Freerouting reproduces (#456).
+
+    A 3.5 mil board minimum (88.9 um, ``jlcpcb_hdi_6layer``) is 889 DSN units; asked for
+    88.9, the jar lays 2 x 444 = 88.8 um and KiCad's DRC calls every segment of the
+    retried net a ``track_width`` error. 89.0 um comes back as 89.0."""
+    return round(math.ceil(round(float(min_um) / _DSN_WIDTH_STEP_UM, 6)) * _DSN_WIDTH_STEP_UM, 3)
+
+
 def _jar_version_tuple(version: str) -> tuple[int, ...]:
     """``"2.5.0"`` → ``(2, 5, 0)``; ``()`` for ``"unknown"`` / unparsable."""
     return tuple(int(x) for x in re.findall(r"\d+", version or "")[:3])
@@ -504,7 +519,7 @@ def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
         # neck-down and 24 with none; 0 DRC errors in all three).
         args.append("--router.automatic_neckdown=false")
         if (neck := options.get("neck_width_um")):
-            args.append(f"--router.neck_width_um={float(neck):g}")
+            args.append(f"--router.neck_width_um={neck_width_arg_um(neck):g}")
         args += fanout_via_args(options)
     if (passes := options.get("passes")) is not None:
         args += ([f"--router.autorouter.max_passes={passes}"] if v >= (2, 5)
