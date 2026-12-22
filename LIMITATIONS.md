@@ -476,9 +476,10 @@ is brittle, and what to revisit.
   with plausible S-params** — tol-floor 0.01 mm gaps made the excitation
   eat 54k/60k timesteps; `min_gap_mm` floors in-plane gaps and
   `engine_health` gains an `under_integrated` verdict (healthy=False).
-  (7) **`rising` engine energy is a flag, not a conviction** — the
-  validated crop cavity rises +13 dB while keeping 1 %-accurate poles;
-  healthy=None, S-param passivity decides. (8) **a region crop severs GND
+  (7) **`rising` engine energy is a flag, not a conviction** — healthy
+  resonant boards read up to +3 dB; healthy=None, the gate rule decides. (The
+  MUR crop cavity once cited here, +13 dB with 1 %-accurate poles, was gaining
+  energy for as long as it ran: #284. Accurate poles do not prove a run.) (8) **a region crop severs GND
   return stitching** (ONE GND via kept; series-capacitor S21 through a
   connected net) — opt-in `stitch_crop_nets` draws model-only perimeter
   barrels between adjacent-layer same-net pours (SR-269 electric-wall
@@ -517,8 +518,8 @@ is brittle, and what to revisit.
   120k (identical mesh) the tail is +55 dB and the whole spectrum is
   garbage **while passivity still squeaks under the +0.5 dB ceiling**
   (max +0.43 dB). `health_verdict` therefore also trips on
-  `rising` + tail slope ≥ 18 dB — an honest 2-point calibration (benign
-  crop cavity +14.25 dB with accurate poles vs measured-broken +21.3 dB);
+  `rising` + tail slope ≥ 18 dB (measured-broken from +21.3 dB; healthy
+  resonant boards up to +3 dB);
   a stronger pre/post-solve discriminator is SR-301's lane.
 - **`dielectric_model="djordjevic"`: `n_poles` is floored, and convergence in
   it is non-monotonic (SR-1110).** The multi-pole Djordjević–Sarkar fit (SR-593)
@@ -4810,9 +4811,12 @@ flow depends on them, neither is a gate.
   `openems`-marked test and fails on one that reaches no health check
   (8 exempt: setup-only, a log-mechanism run, the SR-3160 probe rig with its
   own decay check). The three cavity gates (`run_cavity_point`) are graded as
-  resonators: no passivity ceiling and no `ended_at_peak` refusal, since a
-  closed plane pair is meant to ring; their tails were never recorded, so a
-  plane-pair tail over 18 dB would now fail them. `health_verdict` (what
+  resonators: no passivity ceiling, since a truncated ringing cavity
+  overshoots 0 dB. `ended_at_peak` is refused there too since #284, which
+  recorded their tails: the plane pair and its crop gain energy under MUR and
+  solve in a closed PEC box; the two fence gates stay on MUR, where the via
+  fence is sound at its 180k steps and diverges from about 270k
+  (`design/openems_cavity_gate_tails_284.md`). `health_verdict` (what
   `rf_net_sparams` reports as `health.trusted`) still reads `undersampled` /
   `coverage_unknown` as flags, not refusals.
 - **In an openEMS rig, two primitives that share an edge can disagree about it

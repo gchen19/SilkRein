@@ -26,12 +26,11 @@ Two pieces:
   ``"rising"`` (late-time energy trend upward). Two verdicts exist purely to
   say *not enough evidence* rather than guess — ``"coverage_unknown"`` and
   ``"undersampled"``, both ``healthy: None`` (issue SR-871). Rising is a *flag*,
-  not a conviction (``healthy: None``): the validated crop-cavity known answer
-  itself shows +13 dB of raw post-excitation growth while its poles stay
-  within 1 % of closed form and |S11| within +1.1 dB — marginal MUR on a
-  resonant structure. The calibrated disqualifier remains S-parameter gain
-  (tens of dB when MUR truly diverges); a rising verdict means *go check
-  passivity*, an under_integrated one means *discard*.
+  not a conviction (``healthy: None``): a resonant board that has not rung down
+  wobbles by up to +3 dB between samples on a healthy run (SR-3352). Growth
+  that ends the run at its peak energy is ``ended_at_peak``, which the gates
+  refuse, resonators included (#284). A rising verdict means *ask the gate
+  rule* (:mod:`.run_health`), an under_integrated one means *discard*.
 
 Scope honesty: parsing is tolerant of format drift (returns
 ``parsed: False`` rather than raising) and the tail-trend threshold is a
@@ -305,9 +304,8 @@ def parse_engine_log(
     divergence detection because a growing run *is* its own peak and pins at
     ~0.0 dB there. Positive raw-tail growth (> +1 dB) means late-time energy
     gain (``verdict: "rising"`` — an indeterminate flag, ``healthy: None``:
-    the validated crop-cavity known answer rises +13 dB yet keeps 1 %-accurate
-    poles and passive S-params, so the caller's S-parameter gain check is the
-    decider). ``verdict: "ringing"`` (timesteps exhausted, flat tail) is
+    healthy resonant boards wobble by up to +3 dB, so the caller's gate rule,
+    :mod:`.run_health`, is the decider). ``verdict: "ringing"`` (timesteps exhausted, flat tail) is
     honest physics on high-Q structures — trustworthy peaks, under-resolved
     decay.
 
@@ -440,8 +438,8 @@ def parse_engine_log(
         "aborted": aborted,
         "verdict": verdict,
         # False = discard (measured: source-tail S-params); None = flag,
-        # let the caller's S-parameter passivity check decide (measured:
-        # the healthy crop cavity rises +13 dB); True = clean.
+        # let the caller's gate rule decide (measured: healthy resonant
+        # boards read up to +3 dB, SR-3352); True = clean.
         "healthy": (False if verdict in ("under_integrated", "aborted")
                     else None if verdict in ("rising", "coverage_unknown",
                                              "undersampled")

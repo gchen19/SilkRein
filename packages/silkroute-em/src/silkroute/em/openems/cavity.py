@@ -243,7 +243,9 @@ def run_cavity_point(
     grew ~10 orders of magnitude by 58k, with or without laminate loss), so
     its gate solves a closed ``"PEC"`` box instead: stable, and lossless but
     for the port, so it needs a longer ``nr_timesteps`` to resolve the
-    (1,1)/(2,0) pair 80 MHz apart.
+    (1,1)/(2,0) pair 80 MHz apart. A 35 x 30 mm crop of that pair gains
+    energy under MUR in the default box too, slowly (18-fold by 180k), and
+    decays in the PEC box (#284).
     """
     from .run import simulate_ports
 
@@ -260,9 +262,9 @@ def run_cavity_point(
         z_air_above_mm=z_air_above_mm, z_air_below_mm=z_air_below_mm,
         # SR-3499 refuses a run that ends at its peak energy, but a bare plane pair
         # is a resonator: its modes ring, and the peaks are read off |Z_in(f)|,
-        # not off a decayed response. The engine health (and its "rising"
-        # warning) still rides on the result; a run that really diverged shows
-        # up as peaks that miss the closed form.
+        # not off a decayed response. The engine health still rides on the
+        # result, and the caller must grade it: a run that gains energy can
+        # keep accurate peaks (#284), so the peaks do not show it.
         refuse_never_decayed=False,
     )
     if not result.get("ok"):
@@ -338,8 +340,12 @@ def run_spreading_point(
     ``width/4``) with a ``z0_ohm`` reference. The box is **closed PEC**: under
     MUR the bare pair's energy diverged after the pulse on every run (#242),
     and a quasi-static inductance below f10 needs nothing to radiate. A 1 Ω
-    reference loads the pair enough that the run decays (−58 dB in ~250 k
-    steps). Solver — do **not** call from the default test tier.
+    reference loads the pair enough that the run decays. It must decay to the
+    ``end_criteria`` of −70 dB: openEMS checks the energy at wall-clock
+    intervals, and a run stopped near −50 dB still rings, so the inductance at
+    100 MHz moved with the machine's speed (#555: 341.7-360.6 pH at 16 mm for
+    stops above −45 dB, 351.4 pH once settled). Solver — do **not** call from
+    the default test tier.
 
     Returns ``{ok, l_loop_h, c_plane_f, freq_hz, r_equiv_mm, engine_health,
     sim_path}`` or ``{ok: False, error}``.
@@ -354,7 +360,7 @@ def run_spreading_point(
         pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
         driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
         boundary="PEC", resolution_mm=resolution_mm, nr_timesteps=nr_timesteps,
-        end_criteria=1e-5, z_air_above_mm=2.0, z_air_below_mm=0.5,
+        end_criteria=1e-7, z_air_above_mm=2.0, z_air_below_mm=0.5,
         refuse_never_decayed=False, sim_dir=sim_dir)
     if not result.get("ok"):
         from .workdir import refusal_of

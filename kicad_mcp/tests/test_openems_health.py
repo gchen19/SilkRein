@@ -61,10 +61,9 @@ def test_parse_ringing_run():
 
 
 def test_parse_rising_run_flags_indeterminate():
-    # Late-time energy growth is a FLAG, not a conviction: the validated
-    # crop-cavity known answer rises +13 dB post-excitation while its poles
-    # stay within 1% and S11 within +1.1 dB (marginal MUR on a resonant
-    # structure). healthy=None → the caller's passivity check decides.
+    # A rising tail is a FLAG in the parser, not a conviction: healthy
+    # resonant boards wobble by up to +3 dB. healthy=None → the gate rule
+    # (run_health) decides, and it refuses this one: it ended at its peak.
     h = parse_engine_log(
         _log([(15000, 4e-17, -30.0), (30000, 4e-16, -20.0),
               (45000, 4e-14, -0.2), (60000, 4e-12, 0.0)]),

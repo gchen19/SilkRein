@@ -71,11 +71,12 @@ ONE_PORT_PASSIVITY_MAX_DB = 0.1
 # instability on a MUR-marginal cropped board can pollute the whole spectrum
 # while passivity still squeaks under +0.5 dB (S21 phase −12° vs −87° known
 # answer at tail slope +55 dB; already −118° at +21.3 dB). The benign side:
-# the validated crop cavity rises +14.25 dB with 1 %-accurate poles, the
-# correct coupon window +1.5 dB, solar −8.4 dB. 18 dB is the midpoint of the
-# measured benign/broken gap (14.25 / 21.3) — a deliberately thin, honest
-# 2-point calibration; SR-301's pre-solve gate lane is where a stronger
-# discriminator lands.
+# the correct coupon window +1.5 dB, solar −8.4 dB, 23 stub-notch solves up to
+# +3.0 dB (SR-3352), the crop cavity in a PEC box up to +5.4 dB (#284).
+# 18 dB was set as the midpoint of a 14.25 / 21.3 gap whose lower end was that
+# crop cavity under MUR. #284 found the MUR run gaining energy for as long as
+# it ran, so it is no benign example, accurate poles or not; it now fails on
+# ``ended_at_peak``. The line itself has not been re-derived.
 RISING_TAIL_MAX_DB = 18.0
 
 #: Engine verdicts that say nothing was measured about the energy tail.
@@ -87,8 +88,8 @@ _TRACE_KEYS = ("s11_db", "s21_db", "s31_db", "s41_db")
 _MIXED_MODE_KEYS = ("sdd_db", "scc_db", "sdc_db", "scd_db")
 
 
-def engine_misses(engine: dict | None, *, refuse_no_evidence: bool = False,
-                  resonator: bool = False) -> list[str]:
+def engine_misses(engine: dict | None, *,
+                  refuse_no_evidence: bool = False) -> list[str]:
     """Why the engine's energy trace ``engine`` (a result's ``engine_health``)
     says the run is not one to grade — empty when it does not.
 
@@ -98,11 +99,11 @@ def engine_misses(engine: dict | None, *, refuse_no_evidence: bool = False,
     more. With ``refuse_no_evidence`` a :data:`NO_EVIDENCE` verdict that none
     of those caught is a reason too.
 
-    ``resonator`` is for a solve that is MEANT to ring — a closed plane-pair
-    cavity read for its poles (``run_cavity_point``, which opts out of the
-    SR-3499 refusal for that reason): an energy that ends near its peak is the
-    structure, not a fault, so ``ended_at_peak`` is not a reason there. The
-    rest of the rule stands.
+    A solve that is MEANT to ring gets no exemption here (#284). A passive
+    structure gains no energy once the source stops, however high its Q, and
+    the tail figure alone misses slow growth: it compares the last few
+    wall-clock samples, and the crop cavity under MUR read +0.3..+2.2 dB while
+    its energy rose 18-fold.
     """
     engine = engine or {}
     reasons: list[str] = []
@@ -114,7 +115,7 @@ def engine_misses(engine: dict | None, *, refuse_no_evidence: bool = False,
             f"engine verdict {engine.get('verdict')!r} — discard: the "
             "excitation was still injecting when the run ended; the "
             "S-parameters are source tail")
-    elif engine.get("ended_at_peak") is True and not resonator:
+    elif engine.get("ended_at_peak") is True:
         # SR-3499: the solver refuses these before any S-parameter is read
         # (``refused: "energy_never_decayed"``); a result graded here anyway
         # (a recorded one, a hand-built one) gets the same answer.
@@ -229,11 +230,13 @@ def run_misses(result: dict, *, refuse_no_evidence: bool = True,
     run to grade — empty when it is: passivity of every S-parameter sample it
     carries, then :func:`engine_misses`.
 
-    ``resonator`` (see :func:`engine_misses`) also drops the passivity check:
-    a ringing closed cavity's truncated port spectrum overshoots 0 dB on a
-    healthy run (the validated crop cavity reads |S11| up to +1.1 dB with its
-    poles within 1 % of closed form), so passivity is not its decider — the
-    gate's closed-form comparison is. A non-finite sample is still refused.
+    ``resonator`` is for a closed cavity read for its poles
+    (``run_cavity_point``) and drops the passivity ceiling only: a ringing
+    cavity's truncated port spectrum overshoots 0 dB on a healthy run (the
+    plane pair in a closed PEC box reads |S11| up to +1.7 dB while its energy
+    decays), so passivity is not its decider — the gate's closed-form
+    comparison is. A non-finite sample is still refused, and the energy trace
+    is graded like any other run's (#284).
     """
     spectrum = spectrum_db(result)
     if resonator:
@@ -245,8 +248,7 @@ def run_misses(result: dict, *, refuse_no_evidence: bool = True,
         passivity = passivity_misses(spectrum,
                                      passivity_max_db=passivity_max_db)
     return passivity + engine_misses(result.get("engine_health"),
-                                     refuse_no_evidence=refuse_no_evidence,
-                                     resonator=resonator)
+                                     refuse_no_evidence=refuse_no_evidence)
 
 
 def run_health_check(result: dict) -> dict:
