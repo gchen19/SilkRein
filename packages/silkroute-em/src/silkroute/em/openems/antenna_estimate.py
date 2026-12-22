@@ -726,7 +726,8 @@ def emerge_status() -> dict:
         return {"available": False, "why": f"{who} names no file"}
     probe = "import importlib.util as u, sys; sys.exit(0 if u.find_spec('emerge') else 3)"
     try:
-        r = subprocess.run([exe, "-I", "-c", probe], capture_output=True, timeout=30, check=False)
+        r = subprocess.run([exe, "-I", "-c", probe], capture_output=True, timeout=30,
+                           stdin=subprocess.DEVNULL, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"available": False, "why": f"{who} did not run: {type(exc).__name__}"}
     if r.returncode:
