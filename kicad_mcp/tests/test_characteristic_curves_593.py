@@ -236,9 +236,9 @@ def test_a_curve_without_a_legend_entry_has_no_label(tmp_path):
     chart.legend([("VIN=2.5V", RED, ())])
     plot = only(tmp_path, sheet)
     assert plot.legend == {"entries": 1, "curves": 2, "matched": 1, "missing": []}
-    assert by_label(plot)[None].look == "#009900 solid"
+    assert by_label(plot)[None].look == "#0a9900 solid"
     assert "vin" not in by_label(plot)[None].measured_at
-    assert any("1 of 2 curves have no label: #009900 solid" in w for w in plot.warnings)
+    assert any("1 of 2 curves have no label: #0a9900 solid" in w for w in plot.warnings)
 
 
 @needs_poppler
