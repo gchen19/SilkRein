@@ -250,24 +250,26 @@ class TestDecisionTable:
         assert reg["package"] == "SOT-23-5"
 
     def test_package_escalates_with_dissipation(self):
-        # 0.325 A budget -> 0.5525 W: above SOT-23-5 (0.24 W) and SOT-89
-        # (0.5 W), inside SOT-223 (0.85 W).
+        # 0.325 A budget -> 0.634 W at 5.25 V in: above SOT-23-5 (0.24 W) and
+        # SOT-89 (0.5 W), inside SOT-223 (0.85 W).
         r = synthesize_power_tree(_one_rail(3.3, 0.25),
                                   {"name": "+5V", "v_nom": 5.0})
         (reg,) = r["regulators"]
         assert reg["kind"] == "ldo"
         assert reg["dissipation_w"] == pytest.approx(1.7 * 0.325)
+        assert reg["dissipation_max_w"] == pytest.approx(1.95 * 0.325)
         assert reg["package"] == "SOT-223"
         assert any("rejected" in line for line in reg["rationale"])
 
     def test_thermal_infeasible_ldo_becomes_buck(self):
-        # (12 - 1.8) V x 1.56 A = 15.9 W: no package survives -> buck.
+        # (12.6 - 1.8) V x 1.56 A = 16.8 W at the source maximum: no package
+        # survives -> buck.
         r = synthesize_power_tree(_one_rail(1.8, 1.2, role="core"),
                                   {"name": "+12V", "v_nom": 12.0})
         (reg,) = r["regulators"]
         assert reg["kind"] == "buck"
         text = " ".join(reg["rationale"])
-        assert "15.9" in text and "rejected" in text
+        assert "16.8" in text and "rejected" in text
 
     def test_efficiency_floor_forces_buck_at_meaningful_current(self):
         # 3.3/12 = 0.275 < 0.60 at 260 mA -> buck even though thermal also fails
@@ -352,6 +354,95 @@ class TestDecisionTable:
 
 
 # ---------------------------------------------------------------------------
+# Worst-case input corners and the heat verdict (#587)
+# ---------------------------------------------------------------------------
+
+class TestWorstCaseCorners:
+    def test_ldo_heat_is_judged_at_the_input_maximum(self):
+        # 0.13 A from 14 V to 3.3 V is 1.39 W, six times SOT-23-5's limit.
+        r = synthesize_power_tree(
+            _one_rail(3.3, 0.1), {"v_nom": 5.0, "v_min": 4.5, "v_max": 14.0})
+        (reg,) = r["regulators"]
+        assert reg["kind"] == "ldo" and reg["package"] == "TO-263"
+        assert reg["dissipation_w"] == pytest.approx(0.221)
+        assert reg["dissipation_max_w"] == pytest.approx(10.7 * 0.13)
+        t = reg["thermal"]
+        assert t["ok"] is True and t["loss_w"] == reg["dissipation_max_w"]
+        # θJA carries the same 0.70 derating the package limit does
+        assert t["t_junction_c"] == pytest.approx(50 + 1.391 * 30 / 0.70, abs=0.1)
+        assert r["ok"] is True
+
+    def test_no_package_for_the_loss_is_not_ok(self):
+        r = synthesize_power_tree(_one_rail(5.0, 5.0, role="analog"),
+                                  {"name": "+24V", "v_nom": 24.0})
+        post = r["regulators"][-1]
+        assert post["kind"] == "ldo" and post["package"] is None
+        # 1.3 V at the top of the pre-rail's window, 6.5 A
+        assert post["dissipation_max_w"] == pytest.approx(1.3 * 6.5)
+        assert post["thermal"]["ok"] is False
+        assert post["thermal"]["t_junction_c"] > post["thermal"]["t_junction_max_c"]
+        assert r["ok"] is False and r["verification"]["ok"] is True
+        assert r["thermal"]["no_package"] == [post["ref"]]
+        assert any(post["ref"] in w and "no allowed package" in w
+                   for w in r["warnings"])
+
+    def test_a_package_ceiling_can_be_what_leaves_nothing(self):
+        kw = {"parts": _one_rail(2.5, 0.2, role="reference"),
+              "source": {"name": "+5V", "v_nom": 5.0}, "verify": False}
+        assert synthesize_power_tree(**kw)["ok"] is True
+        r = synthesize_power_tree(**kw, package_ceiling="SOT-23-5")
+        assert r["ok"] is False
+        assert r["regulators"][0]["thermal"]["package"] == "SOT-23-5"
+
+    def test_an_unchecked_switcher_loss_warns(self):
+        r = synthesize_power_tree(
+            _one_rail(5.0, 10.0), {"v_nom": 3.6, "v_min": 3.4, "v_max": 3.8})
+        (reg,) = r["regulators"]
+        assert reg["kind"] == "boost"
+        assert reg["dissipation_max_w"] == pytest.approx(11.47, abs=0.01)
+        assert reg["thermal"]["checked"] is False
+        assert reg["thermal"]["ok"] is None and reg["thermal"]["t_junction_c"] is None
+        assert r["thermal"]["not_checked"] == [reg["ref"]]
+        (w,) = [w for w in r["warnings"] if "was not checked" in w]
+        assert "11.47 W" in w and "largest package" in w
+
+    def test_source_current_is_judged_at_the_input_minimum(self):
+        src = {"v_nom": 3.7, "v_min": 2.7, "v_max": 4.2, "i_max_a": 1.5}
+        r = synthesize_power_tree(_one_rail(5.0, 0.7), src)
+        assert r["budget"]["source_current_a"] == pytest.approx(1.447, abs=1e-3)
+        assert r["budget"]["source_current_max_a"] == pytest.approx(1.983, abs=1e-3)
+        assert any("1.983 A at the 2.7 V source minimum" in w for w in r["warnings"])
+        roomy = synthesize_power_tree(_one_rail(5.0, 0.7), {**src, "i_max_a": 2.0})
+        assert not any("source current" in w for w in roomy["warnings"])
+
+    def test_ambient_changes_the_package_choice(self):
+        src = {"name": "+5V", "v_nom": 5.0}
+        picks = {}
+        for ambient in (None, 25.0, 50.0, 85.0):
+            r = synthesize_power_tree(_one_rail(3.3, 0.1), src, ambient_c=ambient)
+            picks[ambient] = r["regulators"][0]["package"]
+            assert r["policy"]["t_ambient_c"] == (50.0 if ambient is None else ambient)
+        # 0.25 W at 5.25 V in
+        assert picks == {None: "SOT-89", 25.0: "SOT-23-5", 50.0: "SOT-89",
+                         85.0: "SOT-89"}
+        hot = synthesize_power_tree(_one_rail(3.3, 0.1), src, ambient_c=100.0)
+        assert hot["regulators"][0]["package"] == "SOT-223"
+
+    @pytest.mark.parametrize("ambient", [125.0, 200.0, float("nan")])
+    def test_ambient_at_or_past_the_junction_limit_is_refused(self, ambient):
+        with pytest.raises(ValueError, match="ambient_c"):
+            synthesize_power_tree(_one_rail(3.3, 0.1),
+                                  {"name": "+5V", "v_nom": 5.0}, ambient_c=ambient)
+
+    def test_ambient_reaches_the_mcp_tool(self):
+        from kicad_mcp import server
+        r = server.synthesize_power_tree(
+            _one_rail(3.3, 0.1), {"name": "+5V", "v_nom": 5.0}, {"ambient_c": 100})
+        assert r["policy"]["t_ambient_c"] == 100.0
+        assert r["regulators"][0]["package"] == "SOT-223"
+
+
+# ---------------------------------------------------------------------------
 # SR-89 requirement interchange shape (plain dicts; exact contract)
 # ---------------------------------------------------------------------------
 
@@ -419,7 +510,7 @@ class TestRequirementInterchange:
         assert by_field["dropout_v"]["op"] == "<="
         assert by_field["dropout_v"]["value"] == pytest.approx(4.75 - 3.3)
         assert by_field["pd_max"]["value"] == pytest.approx(
-            reg["dissipation_w"], abs=1e-3)
+            reg["dissipation_max_w"], abs=1e-3)
         assert reg["requirement"]["package_ceiling"] == "SOT-223"
 
     def test_switcher_requirement_uses_enum_topology(self):

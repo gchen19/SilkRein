@@ -13,7 +13,7 @@ rail, Iq + I_active, analog-clean flag, split/negative-rail needs) — derive:
    documented, overridable headroom policy; totals surfaced for source and
    thermal sizing.
 3. a **regulator per rail** from an explicit LDO-vs-switcher decision table:
-   real dissipation watts ``(Vin−Vout)·I`` checked against package-realistic
+   real dissipation watts ``(Vin_max−Vout)·I`` checked against package-realistic
    θJA limits, noise-sensitive analog → LDO (LDO-post-switcher when the drop
    is large), an efficiency floor for meaningful currents. Every decision
    carries its rationale and a plain-dict part requirement in the SR-89
@@ -151,6 +151,7 @@ from silkroute.authoring.authoring.power_synth_policy import (
     T_AMBIENT_C,
     T_JUNCTION_MAX_C,
     THERMAL_DERATING,
+    junction_c,
     package_usable_w,
 )
 from silkroute.authoring.authoring.power_synth_rails import (
@@ -186,10 +187,13 @@ from silkroute.authoring.authoring.power_synth_stages import (
     _EXPECTED_KIND_GUESS,
     _LINEAR_KINDS,
     _PART_CLASS,
+    _max_drop,
     _pick_package,
     _pre_window,
     _rail_name_intermediate,
     _requirement,
     _select_stages,
     _stage,
+    stage_thermal,
+    thermal_warning,
 )

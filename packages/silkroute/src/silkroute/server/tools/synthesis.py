@@ -360,17 +360,20 @@ def synthesize_power_tree(
     core/IO). ``source``: the external input —
     ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
     ``options``: ``{"headroom"?, "efficiency_floor"?, "package_ceiling"?,
-    "verify"?}``.
+    "ambient_c"? (default 50), "verify"?}``.
 
     Rails merge only where voltage windows intersect; analog-clean never
     merges with noisy digital; split/negative and reference rails stay
     apart — with the merge/don't-merge rationale recorded per rail. Each
     rail gets a current+power budget (ΣIq + ΣI_active, explicit headroom
     policy, default 30%) and a regulator from an explicit LDO-vs-switcher
-    decision table (real dissipation watts vs package-realistic θJA
-    limits, noise-sensitive analog → LDO or LDO-post-switcher, efficiency
-    floor), each carrying a plain-dict part requirement for regulator
-    triage. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
+    decision table (watts at the source's ``v_max`` vs package-realistic
+    θJA limits, noise-sensitive analog → LDO or LDO-post-switcher,
+    efficiency floor), each carrying a plain-dict part requirement for
+    regulator triage and ``thermal`` (loss, estimated junction
+    temperature). ``ok`` is false when no package can take a linear
+    stage's loss; a switcher's loss is an estimate, not checked, and
+    warned. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
     instead given a passive two-resistor divider descriptor on
     ``rail["bias_network"]`` (ratio-exact legs, RC-corner decoupling cap,
     ``buffer_required`` flag) rather than a regulator; the buffered op-amp
@@ -387,6 +390,7 @@ def synthesize_power_tree(
         headroom=opts.get("headroom"),
         efficiency_floor=opts.get("efficiency_floor"),
         package_ceiling=opts.get("package_ceiling"),
+        ambient_c=opts.get("ambient_c"),
         verify=bool(opts.get("verify", True)),
     )
 

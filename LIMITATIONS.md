@@ -3164,6 +3164,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   headroom for a part not listed as rail-to-rail and 50 mV for one that is, not
   the part's own figure at your load. No DC error target can be stated: offset and
   bias current over 1 % of the signal peak warn and reject nothing.
+- **`synthesize_power_tree` checks heat for linear stages only (#587).** The loss is
+  taken at the source's `v_max` and the source current at `v_min`, for the
+  budgeted load. A linear stage is held to typical θJA figures with a 0.70
+  derating, not to your board or part, and its ground current's own loss is left
+  out. A switcher's loss comes from one assumed efficiency per topology at every
+  load, so it can read half the real one; it is warned about, never checked, and
+  `ok` stays true. The requirements it emits still use field names `triage_parts`
+  does not accept, and carry heat only as a package ceiling (#594).
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 
