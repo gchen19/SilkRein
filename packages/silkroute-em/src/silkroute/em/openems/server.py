@@ -1250,19 +1250,18 @@ def openems_synthesize_ifa(
     closes that.
 
     **Disk (SR-2199).** Solves go in ``sim_dir/<pass>_i<n>`` (SR-2366);
-    ``keep_sim_dirs``: ``"best"`` (default), ``"all"``, ``"none"``. Rows
-    keep ``wall_s``/``engine_s`` after pruning; ``solver_time`` sums them.
+    ``keep_sim_dirs``: ``"best"`` (default), ``"all"``, ``"none"``.
+    ``solver_time`` sums every solve.
 
-    With ``out_pcb`` the tuned copper is a 2-layer board with a real
+    With ``out_pcb`` the copper is a 2-layer board with a real
     ``copperpour not_allowed`` keepout (SR-662), the radiator as footprint
-    ``AE1`` carrying its port (SR-2195, SR-2442), and the whole record beside it
-    as ``<stem>.ifa_result.json`` (``full_record``; else under ``sim_dir``).
-    A board already at ``out_pcb`` is kept with its sidecars as
-    ``<stem>.replaced-<n>.*`` (``replaced_board``): copy it back, don't re-solve.
+    ``AE1`` carrying its port (SR-2195, SR-2442), and the whole record
+    ``<stem>.ifa_result.json`` (``full_record``; else under ``sim_dir``).
+    A board already there is kept with sidecars as
+    ``<stem>.replaced-<n>.*`` (``replaced_board``; no solve to restore).
     The result is the compact view (``board.port``, ``best_pick``,
     ``coverage``, ``match``, ``best.control.checks``, ``lumped_match``,
-    ``solver_time``, ``steps``); sweeps, pattern cuts and step ledgers are
-    in the record; ``detail="full"`` inlines them.
+    ``solver_time``, ``steps``); ``detail="full"`` is all of it.
     With ``tune_tap=True``, ``best`` is the solve that clears
     ``match_target_db`` at f0 (on frequency first, then the deeper match), or
     the deepest |S11| at f0 when none does; ``best_pick.reason`` says which

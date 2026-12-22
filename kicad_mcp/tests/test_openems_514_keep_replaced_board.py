@@ -6,8 +6,10 @@ coverage change from call to call.
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -120,7 +122,7 @@ def test_a_board_that_cannot_be_kept_is_not_replaced(tmp_path, synth, monkeypatc
     before = _snapshot(tmp_path, "wifi5")
 
     def full(*a, **kw):
-        raise OSError("No space left on device")
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
     monkeypatch.setattr("silkroute.em.openems.ifa_keep.shutil.copy2", full)
     r = synth(0.60, 5.0, detail="full")
     assert "No space left" in r["board"]["error"] and "not written" in r["board"]["error"]
