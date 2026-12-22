@@ -100,6 +100,7 @@ def _fmt(value: float) -> str:
 def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
     """``({ref: value_token}, {ref: why_skipped})`` for top-level R/L/C lines.
 
+    The first line is the title, whatever it says.
     Lines inside a ``.subckt`` are not candidates (a model's internals are not
     BOM parts). A ref that appears on more than one device line anywhere is
     skipped: the mutator rewrites one of them, which may not be the one the
@@ -108,7 +109,7 @@ def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
     skipped: dict[str, str] = {}
     seen: dict[str, int] = {}
     depth = 0
-    for raw in netlist.splitlines():
+    for raw in netlist.splitlines()[1:]:
         line = raw.strip()
         if not line or line.startswith(("*", "+")):
             continue

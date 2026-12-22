@@ -911,7 +911,6 @@ def _simulate_netlist(
     from silkroute.analysis.spice_models import (
         _safe_stem,
         build_fidelity_summary,
-        cache_clash,
         instance_line,
         ordered_instance_nodes,
         resolve_vendor_model,
@@ -962,16 +961,13 @@ def _simulate_netlist(
             "artifacts": {},
         }
     compat_mode = needed_modes.pop() if needed_modes else ""
-    if clash := cache_clash(vendor_results):
-        return {"ok": False, "kind": analysis.kind, "errors": [clash],
-                "model_fidelity": model_fidelity,
-                "vendor_models": vendor_results, "artifacts": {}}
 
     # Splice in device models + raw directives (phase 7a-models). ngspice
     # resolves the whole deck before simulating, so appending these ahead of
     # the .control block is sufficient — they don't need to physically precede
     # the device lines that reference them.
-    standin = spice_opamp_standin.StandIns(generic_names, directives, work_dir)
+    standin = spice_opamp_standin.StandIns(
+        generic_names, spice_deck_audit.mark_libraries(directives), work_dir)
     model_lines = standin.include_lines + list(resolve_models(standin.generic_names))
     for r in vendor_results:
         if r["include_line"] not in model_lines:

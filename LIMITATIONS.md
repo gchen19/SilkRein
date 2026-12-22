@@ -1218,9 +1218,11 @@ is brittle, and what to revisit.
   (same pins, `VOFF=0`, gain 1e6, GBW 10 MHz, a clamp that does not vary with
   `.temp`) so `error_terms`' `vos_v` is the only offset. A `directives`
   `.subckt` that redefines one the deck already defines is renamed and the
-  top-level instances are pointed at it (`model_fidelity.overrides`); an
-  instance *inside* another subckt (the KiCad dual's own `X1`) keeps the
-  library definition. A `.model` redefinition cannot be applied that way:
+  top-level instances are pointed at it (`model_fidelity.overrides`), and so are
+  the other subckts pasted into `directives`. An instance *inside* a subckt of
+  the deck or a library (the KiCad dual's own `X1`) keeps the library
+  definition; when only such instances use the name, the override would change
+  nothing and the run fails (#586). A `.model` redefinition cannot be applied that way:
   ngspice ignores it, and the run now fails and names it (#586). So does a
   parameter the stand-in does not have (`SR=`, `GBW=`); it models no slew rate.
   A result with a non-finite value, a node or branch above 1e6 (V / A), or —
@@ -1232,11 +1234,18 @@ is brittle, and what to revisit.
   ngspice has one name space per deck. Two vendor libraries that each bring a
   different top-level `.subckt CORE` (or `.model`, or a global `.param` /
   `.func`) cannot be simulated in one deck: the run fails and names both
-  definitions. Nothing is renamed for you. Simulate the candidates in separate
+  definitions. It fails only when the circuit reaches the name, judged by the
+  words on the lines on the way, so a node that shares the name can cause a
+  refusal that was not needed. A `.param` a library changes after including its
+  defaults, or a deck changes after including the library, is an override and
+  passes; one set *before* the include is replaced by the library's and fails.
+  Files are not rewritten for you; the exception is a library pasted into
+  `directives`, whose subckts keep their own `CORE` beside the deck's. Simulate the candidates in separate
   runs, or sweep them, where each point loads only its own library; a board that
   needs both parts at once needs a library copy with one of the names changed.
   A sweep over an `X` line swaps the name and keeps the nodes, so all candidates
-  must share a port order. Another port count, or the same port names in another
+  must share a port order (an R / L / C line that puts a model name before its
+  value is refused too). Another port count, or the same port names in another
   order, is a failed point; ports with *different* names (`IN+` against `1`)
   cannot be compared and only warn. A candidate with another pinout goes through
   `models=[{ref, nodes, ...}]`, one run each. Q / M / J / E / G lines cannot be

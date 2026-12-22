@@ -414,11 +414,13 @@ def over_temperature(fn, source, *, temperatures_c: list, out_dir=None,
     if len(temperatures_c) > 25:
         _refuse("temperatures_c is capped at 25 points")
     src = Path(source)
-    base = (Path(out_dir) if out_dir else
-            new_run_dir(src.parent / ".spice_tolerance", src.stem))
     rows = []
     for t in temperatures_c:
-        res = fn(source, temperature_c=float(t), out_dir=base / f"t_{t:g}C", **kw)
+        # one folder per temperature directly under .spice_tolerance: a relative
+        # .include was written for the decks two levels below it
+        work = (Path(out_dir) / f"t_{t:g}C" if out_dir else
+                new_run_dir(src.parent / ".spice_tolerance", f"{src.stem}_t_{t:g}C"))
+        res = fn(source, temperature_c=float(t), out_dir=work, **kw)
         rows.append({"temperature_c": float(t), "result": res})
     out: dict[str, Any] = {"ok": all(r["result"].get("ok") for r in rows),
                            "temperatures_c": [float(t) for t in temperatures_c],

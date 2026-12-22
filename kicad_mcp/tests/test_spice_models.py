@@ -337,12 +337,12 @@ def test_splice_instance_replaces_and_appends_only_when_asked():
 
 
 def test_validate_existing_instances():
-    body = "XU1 a b c d e SYN_OPA_CLEAN\nR1 a 0 1k\n"
+    body = "* t\nXU1 a b c d e SYN_OPA_CLEAN\nR1 a 0 1k\n"
     assert sm.validate_existing_instances(
         body, "syn_opa_clean", PORTS, mpn="M") == ["XU1"]
     with pytest.raises(ValueError, match="4 nodes"):
         sm.validate_existing_instances(
-            "XU1 a b c d SYN_OPA_CLEAN\n", "SYN_OPA_CLEAN", PORTS, mpn="M")
+            "* t\nXU1 a b c d SYN_OPA_CLEAN\n", "SYN_OPA_CLEAN", PORTS, mpn="M")
     with pytest.raises(ValueError, match="nothing in"):
         sm.validate_existing_instances("R1 a 0 1k\n", "SYN_OPA_CLEAN",
                                        PORTS, mpn="M")

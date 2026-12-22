@@ -23,7 +23,8 @@ server installs that lookup with :func:`use_supply_lookup`). Fetched
 models are cached on disk keyed by MPN (``~/.local/share/kicad_mcp/
 spice_models/<MPN>/`` — same tier as the footprint/3dmodel caches) with a
 ``provenance.json`` sidecar recording source, origin, SHA-256, and probe
-outcomes.
+outcomes. Each content has a folder of its own there, so a second revision
+never replaces the file an earlier run's deck includes.
 
 **The compat probe.** Many vendor "SPICE" models are PSpice-flavored
 (``VSWITCH`` models, PSpice ``TABLE``/``VALUE`` behavioral forms) or outright
@@ -414,11 +415,12 @@ def fetch_vendor_model(
         if prov and prov.get("file"):
             cached_file = entry_dir / prov["file"]
             # A user-supplied file always wins over a stale cache copy:
-            # only serve the hit when the on-disk source still matches.
+            # only serve the hit when the on-disk source still matches, or the
+            # url is the one the copy came from.
             source_changed = (
-                lib_path is not None
-                and Path(lib_path).is_file()
+                Path(lib_path).is_file()
                 and _sha256_bytes(Path(lib_path).read_bytes()) != prov.get("sha256")
+                if lib_path is not None else url not in (None, prov.get("origin"))
             )
             if cached_file.is_file() and not source_changed:
                 return {
@@ -470,11 +472,14 @@ def fetch_vendor_model(
             }
         origin = resolved_url if note is None else f"{resolved_url} ({note})"
 
-    entry_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "model.lib"
-    dest = entry_dir / safe_name
-    dest.write_bytes(data)
+    # One folder per content: a deck that ran with revision A of a model keeps
+    # including A after revision B is cached under the same MPN (#586).
     sha = _sha256_bytes(data)
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "model.lib"
+    dest = entry_dir / sha[:16] / safe_name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not (dest.is_file() and dest.read_bytes() == data):
+        dest.write_bytes(data)
 
     # Preserve prior probe records when the file content didn't change.
     prior = _load_provenance(prov_path) or {}
@@ -486,7 +491,7 @@ def fetch_vendor_model(
         "manufacturer": manufacturer,
         "source": source,
         "origin": origin,
-        "file": safe_name,
+        "file": f"{dest.parent.name}/{safe_name}",
         "sha256": sha,
         "fetched_at": timestamp,
         "probes": probes,
@@ -828,23 +833,6 @@ def resolve_vendor_model(
     }
 
 
-def cache_clash(results: list[dict]) -> str | None:
-    """An error when two entries of one run landed on the same cache file with
-    different contents: the cache is keyed by ``mpn``, so the second replaced the
-    first and both parts would run with it. ``None`` when there is no such pair."""
-    first: dict[str, dict] = {}
-    for r in results:
-        if r.get("sha256") is None:
-            continue
-        prior = first.setdefault(r["include_line"], r)
-        if prior["sha256"] != r["sha256"]:
-            return (f"two models entries use different files ({prior['origin']}, "
-                    f"{r['origin']}) under the mpn {r['mpn']!r}; models are cached "
-                    f"by mpn, so the second replaced the first. Give each "
-                    f"candidate its own 'mpn' label")
-    return None
-
-
 # --- netlist wiring helpers (used by simulation.simulate) ----------------------
 
 
@@ -935,7 +923,7 @@ def validate_existing_instances(netlist_body: str, subckt: str,
     silent-nonsense case this exists to prevent).
     """
     refs: list[str] = []
-    for line in _joined_lines(netlist_body):
+    for line in _joined_lines(netlist_body)[1:]:       # after the title
         tokens = x_tokens(line)
         slot = model_slot(tokens) if line[:1].upper() == "X" else None
         if slot is not None and tokens[slot].lower() == subckt.lower():

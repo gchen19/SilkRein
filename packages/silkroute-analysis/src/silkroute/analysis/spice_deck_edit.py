@@ -60,11 +60,12 @@ def model_slot(tokens: list[str]) -> int | None:
 
 
 def _levels(lines: list[str]) -> list[int | None]:
-    """Per line, how many ``.subckt`` it lies inside; ``None`` in ``.control``
-    and for a card."""
-    out: list[int | None] = []
+    """Per line, how many ``.subckt`` it lies inside; ``None`` in ``.control``,
+    for a card, and for the first line: ngspice always reads that as the title,
+    even when it says ``R1 R2 divider``."""
+    out: list[int | None] = [None] * bool(lines)
     depth, control = 0, False
-    for raw in lines:
+    for raw in lines[1:]:
         low = raw.strip().lower()
         if low.startswith(".control"):
             control = True
@@ -121,6 +122,26 @@ def find_device(lines: list[str], names: list[str], *,
         if hits:
             return min(hits)[1]
     return None
+
+
+def rename_inner_models(text: str, mapping: dict[str, str]
+                        ) -> tuple[str, dict[str, list[str]]]:
+    """Point the ``X`` lines *inside* the ``.subckt`` bodies of ``text`` (a
+    piece of a deck, no title line) whose model is a key of ``mapping``, lower
+    case, at its value. Returns the text and ``{old name: [refs]}``."""
+    lines = fold_x_lines("\n" + text).split("\n")
+    hit: dict[str, list[str]] = {}
+    for i, level in enumerate(_levels(lines)):
+        if not level or lines[i].lstrip()[0] not in "xX":
+            continue
+        tokens = x_tokens(lines[i])
+        slot = model_slot(tokens)
+        old = tokens[slot].lower() if slot else ""
+        if old in mapping:
+            hit.setdefault(old, []).append(tokens[0])
+            tokens[slot] = mapping[old]
+            lines[i] = " ".join(tokens)
+    return "\n".join(lines[1:]), hit
 
 
 def instance_refs(lines: list[str]) -> list[str]:
@@ -193,11 +214,25 @@ def rewrite_component_value(netlist: str, ref: str, new_value: Any) -> str:
                 f"not a value. R / L / C, V / I, K (coupling), D (model name) and "
                 f"X (subcircuit name) lines can be swept; for anything else run "
                 f"one simulation per variant")
+    if letter in "RLC" and _value_follows(letter, m.group("value"), m.group("rest")):
+        refuse(f"cannot sweep {stripped!r}: {m.group('value')} is a model name and "
+                f"the value comes after it, where ngspice would keep it. Write the "
+                f"value before the model name, or run one simulation per variant")
     token = (str(new_value) if letter in _MODEL_DEVICES
              else component_values.spice_token(new_value)[0])
     lines[at] = (f"{leading}{m.group('ref')} {m.group('n1')} {m.group('n2')} "
                  f"{token}{m.group('rest')}")
     return "\n".join(lines)
+
+
+def _value_follows(letter: str, field: str, rest: str) -> bool:
+    """Is the fourth field of an R / L / C line a model name with the value
+    after it (``R1 a b RM 1k``)? A lone name is a placeholder value (KiCad's
+    default ``R``) or a model that carries the value; replacing either works."""
+    if re.match(rf"[-+.\d{{'\"]|{letter}=", field, re.IGNORECASE):
+        return False
+    return any("=" not in t or t.upper().startswith(f"{letter}=")
+               for t in x_tokens(_INLINE_COMMENT.sub("", rest)))
 
 
 def note_sweep_values(report: dict, ref: str, values: list) -> None:
@@ -251,8 +286,11 @@ def models_for_point(models: list, ref: str, value: Any, values: list) -> list:
 def new_run_dir(parent: Path, stem: str) -> Path:
     """Create and return ``parent/<stem>-NNN``, a folder no other call has.
 
+    The path goes into ngspice commands (``wrdata <path>``), which have no way
+    to quote a space, comma, ``$`` or bracket, so those become ``_`` here.
     ``mkdir`` is the test-and-set, so two processes never share one. Nothing
     deletes the folders: they are what a result's ``artifacts`` point at."""
+    stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", stem) or "run"
     parent.mkdir(parents=True, exist_ok=True)
     taken = [int(m.group(1)) for p in parent.iterdir()
              if (m := re.fullmatch(re.escape(stem) + r"-(\d+)", p.name))]
@@ -305,6 +343,7 @@ __all__ = [
     "pin_includes",
     "point_dir",
     "refuse",
+    "rename_inner_models",
     "rewrite_component_value",
     "same_part",
     "swept_model",
