@@ -161,3 +161,91 @@ def test_three_pin_parts_and_stacked_pins_are_not_movable():
     other = next(x for x in sheet.order if x != r)
     sheet.pins[other] = [*sheet.pins[other], sheet.pins[r][0]]   # a foreign pin on r's
     assert not sheet.movable(r)
+
+
+# --- what holds a part, and the public writer's lock ---------------------------------
+
+
+def _serialize_ship(res, **kw):
+    from kicad_mcp.authoring.sch_gd.serialize import serialize
+    frame: dict = {}
+    text = serialize(res.geometry, res.parts, res.catalog, **golden.SERIALIZE_KW,
+                     **golden.SHIP_RUNGS, omit_invented_titles=True, frame_out=frame,
+                     driven_power_nets=getattr(res, "driven_power_nets", frozenset()), **kw)
+    return text, frame["strip_moves"]
+
+
+def test_the_serializer_reports_each_move_and_never_moves_a_held_part():
+    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    spec, combo = golden.load_spec("opamp_inverter"), _recorded("opamp_inverter")
+    def shipped():
+        return golden.shipped_build(spec, cached_run_once(spec, combo), combo)
+    text, moves = _serialize_ship(shipped())
+    assert set(moves) == {"Cvn"} and moves["Cvn"][0] < 0          # out of U1's left strip
+    held, held_moves = _serialize_ship(shipped(), strip_hold={"Cvn"})
+    assert ("body", "Cvn") not in {(h["kind"], h["of"]) for h in text_intrusions(text)}
+    assert held_moves == {}
+    assert ("body", "Cvn") in {(h["kind"], h["of"]) for h in text_intrusions(held)}
+
+
+def test_an_sch_at_mm_pin_holds_its_part():
+    import dataclasses
+
+    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    spec, combo = golden.load_spec("opamp_inverter"), _recorded("opamp_inverter")
+    res = golden.shipped_build(spec, cached_run_once(spec, combo), combo)
+    res.parts["Cvn"] = dataclasses.replace(res.parts["Cvn"],
+                                           sch_at_mm=tuple(res.parts["Cvn"].at_mm))
+    _text, moves = _serialize_ship(res)
+    assert "Cvn" not in moves
+
+
+def test_a_stretch_to_a_point_is_refused():
+    sheet, _res = _sheet("opamp_inverter")
+    ref = "Rf"
+    q = sheet.pins[ref][0]
+    w = _wired(sheet, q)[0]
+    far = w.b if sbr._near(w.a, q) else w.a
+    s0 = _state(sheet)
+    assert sheet.translate(ref, far[0] - q[0], far[1] - q[1]) is None
+    assert _state(sheet) == s0
+
+
+def _build_twice(tmp_path, move=None):
+    from kicad_mcp.authoring import build_project
+    from tests.test_rebuild_spec_pose_3278 import _move_in_file
+    spec, combo = golden.load_spec("opamp_inverter"), _recorded("opamp_inverter")
+    first = build_project(copy.deepcopy(spec), tmp_path, project_name="p",
+                          sch_gd_levers=combo)
+    sch = tmp_path / "p.kicad_sch"
+    shipped = sch.read_text()
+    if move:
+        _move_in_file(sch, *move)
+    second = build_project(copy.deepcopy(spec), tmp_path, project_name="p",
+                           sch_gd_levers=combo)
+    return first, second, shipped, sch.read_text()
+
+
+def test_the_lock_keeps_the_solved_pose_and_a_rebuild_ships_the_same_sheet(tmp_path):
+    from tests.test_rebuild_spec_pose_3278 import _positions
+    _first, second, shipped, again = _build_twice(tmp_path)
+    lock = json.loads((tmp_path / "p.kicad_mcp.lock.json").read_text())["parts"]["Cvn"]
+    # the lock re-poses Cvn where the build solves it; its hash is where it shipped
+    x, y = lock["at_mm"]
+    assert lock["last_emitted_hash"] != f"{x:.4f}/{y:.4f}/{lock['rotation_deg']:.1f}"
+    assert second["preserved_refs"] == []
+    assert again == shipped
+    assert _positions(tmp_path / "p.kicad_sch")["Cvn"]
+
+
+def test_a_hand_moved_part_is_never_moved_by_the_repair(tmp_path):
+    from tests.test_rebuild_spec_pose_3278 import _positions
+    _first, second, _shipped, _again = _build_twice(tmp_path, ("Cvn", 0.0, -2.54))
+    assert second["preserved_refs"] == ["Cvn"]
+    sch = tmp_path / "p.kicad_sch"
+    before = _positions(sch)["Cvn"]
+    third = __import__("kicad_mcp.authoring", fromlist=["build_project"]).build_project(
+        golden.load_spec("opamp_inverter"), tmp_path, project_name="p",
+        sch_gd_levers=_recorded("opamp_inverter"))
+    assert third["preserved_refs"] == ["Cvn"]
+    assert _positions(sch)["Cvn"] == before

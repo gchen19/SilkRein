@@ -21,6 +21,8 @@ its names, the way :mod:`.strip_caption_repair` corrects a caption.
 * **trigger on the scored defect**, on the ship-frame pool oracle
   (``build_pool_from_geometry(horizontal_fields=True)`` with this serialize's caption
   overrides); a sheet with no part in a strip is byte-identical;
+* **held parts never move**: a part the caller holds (the public writer passes a
+  lock's pins and the author's ``draw`` / ``place`` parts) or that ``sch_at_mm`` pins;
 * **the part moves whole**: its body, the labels and glyphs drawn on its pins (and
   their stubs and flags), its no-connect marks and its caption overrides, by one rigid
   translation — straight OUT of the strip, one grid step at a time up to
@@ -88,10 +90,14 @@ def _pin_at(part, pad, catalog, pin_world_position):
 class _Sheet:
     """The parts, their pins and the movers of one :func:`repair_strip_bodies` call."""
 
-    def __init__(self, parts, catalog, geometry, ann_overrides):
+    def __init__(self, parts, catalog, geometry, ann_overrides, hold=frozenset()):
         from ..sch.geometry import pin_world_position
+        from .pin_seed import position_pins
         self.parts, self.catalog, self.geometry = parts, catalog, geometry
         self.ann_overrides = ann_overrides
+        #: parts nothing here may move: the caller's (a lock's pins, the author's
+        #: ``draw`` / ``place`` entries) and every ``sch_at_mm`` pin (#405)
+        self.hold = frozenset(hold) | frozenset(position_pins(parts))
         self.order = sorted(parts)
         self.pins: dict[str, list] = {}
         for r, p in parts.items():
@@ -108,9 +114,10 @@ class _Sheet:
         return p.symbol or default_symbol_for(p.ref, p.footprint)
 
     def movable(self, ref) -> bool:
-        """A two-pin part whose pins touch no other part's pin and no wire's middle."""
+        """A two-pin part nothing holds, whose pins touch no other part's pin and no
+        wire's middle."""
         pts = self.pins.get(ref) or []
-        if len(pts) != 2:
+        if len(pts) != 2 or ref in self.hold:
             return False
         for r, others in self.pins.items():
             if r != ref and any(_near(a, b) for a in pts for b in others):
@@ -129,7 +136,8 @@ class _Sheet:
         list, or ``None`` (nothing moved). A wire end on a pin moves with it when every
         wire there runs along the move (the wire stretches); otherwise the wires stay
         and one new segment joins the pin's old place to its new one, along the move —
-        never along the part's own pins (``None``: that segment would run down a pin)."""
+        never along the part's own pins, and never a stretch that shrinks a wire to a
+        point (``None`` for either)."""
         g, pins = self.geometry, self.pins[ref]
         along_x = abs(dx) > _AT
         # the part's own pin axis: a joining segment along it would run along a pin
@@ -148,6 +156,11 @@ class _Sheet:
             (x, y), rot = g.part_poses[ref]
             g.part_poses[ref] = ((x + dx, y + dy), rot)
         self._stretch([q for q, st in zip(pins, stretch, strict=True) if st], dx, dy, undo)
+        if any(u[0] == "wire" and _near(u[1].a, u[1].b) for u in undo):
+            self.pins[ref] = pins
+            undo.append(("pins", ref, pins))
+            self.revert(undo)               # a wire stretched to a point: not a move
+            return None
         self._carry(ref, pins, dx, dy, undo)
         self.pins[ref] = [(x + dx, y + dy) for x, y in pins]
         undo.append(("pins", ref, pins))
@@ -305,19 +318,23 @@ def _candidates(side: str) -> list[tuple[float, float]]:
 
 
 def repair_strip_bodies(parts, catalog, geometry, ann_overrides, *,
-                        driven_power_nets=frozenset(), subsys_boxes=None) -> int:
+                        driven_power_nets=frozenset(), subsys_boxes=None,
+                        hold=frozenset()) -> dict:
     """Move the two-pin parts the ship frame draws in an IC's pin-name strip (module
-    docstring). Mutates ``parts``, ``geometry`` and ``ann_overrides`` in place; returns
-    how many parts moved."""
+    docstring), never one in ``hold`` or pinned by ``sch_at_mm``. Mutates ``parts``,
+    ``geometry`` and ``ann_overrides`` in place; returns ``{ref: (dx, dy)}``, each
+    moved part's total move (``{}``: nothing moved), so a caller holding the parts in
+    another frame (the public writer's lock) can carry the moves over."""
     from .strip_caption_repair import _Repair
     rp = _Repair(parts, catalog, geometry, ann_overrides, driven_power_nets,
                  subsys_boxes, ())
     pool, cur_lex, hits = _measure(rp, ann_overrides)
     if not hits:
-        return 0
-    sheet = _Sheet(parts, catalog, geometry, ann_overrides)
+        return {}
+    sheet = _Sheet(parts, catalog, geometry, ann_overrides, hold)
     n_boxes = len(subsys_boxes or {})
-    cur_n, moved, scored = len(hits), 0, 0
+    cur_n, scored = len(hits), 0
+    moved: dict = {}
     done: set = set()
     while scored < MAX_SCORED and len(done) < MAX_TARGETS:
         todo = [t for t in _targets(sheet, pool, hits, n_boxes) if t not in done]
@@ -336,7 +353,8 @@ def repair_strip_bodies(parts, catalog, geometry, ann_overrides, *,
             if (len(hits1) < cur_n and all(a <= b for a, b in zip(lex1, cur_lex, strict=True))
                     and _body_clear(sheet, ref, pool1)):
                 pool, cur_lex, hits, cur_n = pool1, lex1, hits1, len(hits1)
-                moved += 1
+                mx, my = moved.get(ref, (0.0, 0.0))
+                moved[ref] = (mx + dx, my + dy)
                 break
             sheet.revert(undo)
     return moved

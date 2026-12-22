@@ -79,7 +79,7 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     # labels went back to their pins and took their slide stubs with them, the
     # drawing got 2.54 mm narrower and the page centring moved every object on
     # the sheet by (-1.27, 0) (all 37 symbols; was x = 200.66 / 149.86 / 104.14).
-    ("tps59124", "DRVH2", (199.39, 115.57)),
+    # #443: DRVH2's is gone from the sheet the ship-frame part repair re-recorded.
     ("tps59124", "PGOOD1", (148.59, 143.51)),
     ("tps59124", "PGOOD1", (148.59, 146.05)),
     ("tps59124", "TRIP2", (102.87, 110.49)),

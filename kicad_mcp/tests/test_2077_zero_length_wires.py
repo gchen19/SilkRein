@@ -95,15 +95,20 @@ def test_fresh_emit_of_a_former_carrier_has_no_point_wire(fx):
     shipped = gh.emit_fixed(fx, combo)
     # cached_run_once hands out a private copy per call (serialize mutates geometry)
     raw = gh.serialize_shipped(cached_run_once(spec, combo), omit_invented_titles=True)
+    # #443: the part repair moves a part and its wires on the ship frame, so the
+    # drop-only rule below is checked against the build serialized with that rung too
+    moved = gh.serialize_shipped(cached_run_once(spec, combo), omit_invented_titles=True,
+                                 strip_body_repair=True, strip_caption_repair=True)
 
     assert _point_wires(raw) == [], (
         f"{fx}: the un-collapsed frame carries {len(_point_wires(raw))} point "
         f"wire(s) — a SR-2104 source is creating them again")
     assert _point_wires(shipped) == []
+    assert _point_wires(moved) == []
     # SR-3292's trunk pass converts a striking wire net to per-pin labels on the
     # shipped build only, so the ship frame may drop wires but never add one.
-    assert set(_wires(shipped)) <= set(_wires(raw))
-    assert set(_junctions(shipped)) <= set(_junctions(raw))
+    assert set(_wires(shipped)) <= set(_wires(moved))
+    assert set(_junctions(shipped)) <= set(_junctions(moved))
 
 
 def test_scoring_frames_carry_no_point_wire():

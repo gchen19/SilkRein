@@ -26,8 +26,12 @@ def text_intrusions(text: str) -> list[dict]:
 
 def sheet_intrusions(res) -> list[dict]:
     """:func:`strip_intrusions` of ``res``'s SHIPPED sheet (the golden's serialization,
-    on a private copy: the serializer mutates the geometry)."""
+    on a private copy: the serializer mutates the geometry) — without #443's part
+    repair (``strip_body_repair``): the declared-motif re-lay judges where ITS posers
+    stood the parts, and a ship-frame move of them would hide what it is judging."""
     import copy
 
-    from .verification.golden import _serialize
-    return text_intrusions(_serialize(copy.deepcopy(res)))
+    from .verification.golden import SHIP_RUNGS, serialize_shipped
+    rungs = {**SHIP_RUNGS, "strip_body_repair": False}
+    return text_intrusions(serialize_shipped(copy.deepcopy(res), omit_invented_titles=True,
+                                             **rungs))

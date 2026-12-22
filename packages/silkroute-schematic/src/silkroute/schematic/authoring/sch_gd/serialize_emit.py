@@ -231,7 +231,7 @@ class _SerializePass:
                  omit_invented_titles=False, collapse_point_wires=False,
                  turn_stacked_flags=False, turn_flags_off_own_pin=False,
                  subsystem_titles=None, strip_caption_repair=False,
-                 strip_body_repair=False):
+                 strip_body_repair=False, strip_hold=frozenset()):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -246,6 +246,8 @@ class _SerializePass:
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
         self.strip_caption_repair = strip_caption_repair      # #443
         self.strip_body_repair = strip_body_repair            # #443
+        self.strip_hold = frozenset(strip_hold)               # #443: parts it may not move
+        self.strip_moves: dict = {}                           # #443: {ref: (dx, dy)}
         self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
         self.hide_placeholder_pin_numbers = hide_placeholder_pin_numbers
         self._run_pierce_pass, self.pierce_clear = _run_pierce_pass, pierce_clear
@@ -475,9 +477,11 @@ class _SerializePass:
                                           title_bboxes=title_bboxes, **kw)
         captions()
         if self.strip_body_repair:
-            moved = 0
+            moved: dict = {}
             with _suppress(Exception):      # never block emission on the repair pass
-                moved = repair_strip_bodies(parts, catalog, geometry, ann_overrides, **kw)
+                moved = repair_strip_bodies(parts, catalog, geometry, ann_overrides,
+                                            hold=self.strip_hold, **kw)
+            self.strip_moves = dict(moved)
             if moved:
                 captions()
 
@@ -882,6 +886,7 @@ def serialize(
     turn_flags_off_own_pin: bool = False,
     strip_caption_repair: bool = False,
     strip_body_repair: bool = False,
+    strip_hold=frozenset(),
     frame_out: dict | None = None,
     subsystem_titles: dict | None = None,
 ) -> str:
@@ -1058,7 +1063,9 @@ def serialize(
     ``strip_body_repair`` (default OFF, #443): a two-pin part the ship frame draws in
     an IC's pin-name strip is moved out of it whole, with what is drawn on its pins
     (``strip_body_repair.repair_strip_bodies``, score-gated), before the caption repair.
-    Ship-frame-only, like ``strip_caption_repair``.
+    Ship-frame-only, like ``strip_caption_repair``. It never moves a part in
+    ``strip_hold`` (the public writer's lock pins and the author's ``draw`` parts) or
+    one ``sch_at_mm`` pins; ``frame_out["strip_moves"]`` reports ``{ref: (dx, dy)}``.
 
     ``frame_out`` (SR-3453): when a dict is passed, ``frame_out["translation"]``
     is set to the ``(dx, dy)`` the page centring applied (``(0.0, 0.0)`` when it
@@ -1084,12 +1091,14 @@ def serialize(
                         turn_flags_off_own_pin=turn_flags_off_own_pin,
                         subsystem_titles=subsystem_titles,
                         strip_caption_repair=strip_caption_repair,
-                        strip_body_repair=strip_body_repair)
+                        strip_body_repair=strip_body_repair, strip_hold=strip_hold)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation
     p.header()
     p.pre_emit()
+    if frame_out is not None:
+        frame_out["strip_moves"] = dict(p.strip_moves)   # #443
     p.emit_parts()
     p.emit_power()
     p.emit_wires()

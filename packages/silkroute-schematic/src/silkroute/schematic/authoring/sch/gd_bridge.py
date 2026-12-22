@@ -7,6 +7,7 @@ logic edits. ``kicad_mcp.authoring.sch_writer`` re-exports every name here.
 
 from __future__ import annotations
 
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
@@ -445,8 +446,12 @@ def _lock_pins_minus_respec(
                      if prior[r].spec_pose is not None and prior[r].spec_pose != now.get(r))
     if not changed:
         return pinned, None
+    # #443: a pin AT the lock's own pose is not an edit either — a part the ship's
+    # strip repair moved is locked where the build solved it, hashed where it shipped
     hand = {r for r, (at, rot) in pinned.items()
-            if position_hash(at, rot) != prior[r].last_emitted_hash
+            if (position_hash(at, rot) != prior[r].last_emitted_hash
+                and position_hash(at, rot) != position_hash(prior[r].at_mm,
+                                                            prior[r].rotation_deg))
             or (mirrors or {}).get(r, prior[r].mirror) != prior[r].mirror}
     kept = {r: v for r, v in pinned.items() if r in hand and r not in changed}
     report = {"changed": changed,
@@ -457,13 +462,17 @@ def _lock_pins_minus_respec(
     return kept, report
 
 
-def _lock_of(placed, circuit) -> Lock:
+def _lock_of(placed, circuit, solved_at=None) -> Lock:
     """The lock of an emitted placement: each part's pose, and the spec pose it
-    was solved from (SR-3278)."""
+    was solved from (SR-3278). #443: a part the ship's strip repair moved
+    (``solved_at``: ``{ref: where the build solved it}``) is locked where the build
+    put it — that is the pose a rebuild re-poses and reproduces — while its hash is
+    the sheet's, so the next rebuild does not read the repair as a hand edit."""
     spec_poses = spec_pose_keys(circuit.parts)
+    solved_at = solved_at or {}
     return Lock(parts={
         ref: LockEntry(
-            at_mm=placed[ref].at_mm,
+            at_mm=solved_at.get(ref, placed[ref].at_mm),
             rotation_deg=placed[ref].rotation_deg,
             last_emitted_hash=position_hash(
                 placed[ref].at_mm, placed[ref].rotation_deg),
@@ -474,7 +483,8 @@ def _lock_of(placed, circuit) -> Lock:
     })
 
 
-def _refresh_lock(lock_p: Path, placed, circuit, *, preserve_edits: bool) -> bool:
+def _refresh_lock(lock_p: Path, placed, circuit, *, preserve_edits: bool,
+                  solved_at=None) -> bool:
     """Write the lock of the emitted placement; ``True`` when it was written.
 
     SR-3357: ``preserve_edits=False`` creates no lock, but it must not leave an
@@ -485,7 +495,7 @@ def _refresh_lock(lock_p: Path, placed, circuit, *, preserve_edits: bool) -> boo
     top-level fingerprint."""
     if not (preserve_edits or lock_p.is_file()):
         return False
-    save_lock(lock_p, _lock_of(placed, circuit))
+    save_lock(lock_p, _lock_of(placed, circuit, solved_at))
     return True
 
 
@@ -542,6 +552,73 @@ def _ship_writer(ser_to, one_global_nets, circuit):
         yield
     finally:
         SHIP_WRITER.reset(token)
+
+
+def _strip_hold(spec, pins_now, lock_p=None) -> set:
+    """#443: the parts the ship frame's strip repair may not move on this build: every
+    part re-posed somewhere other than where the last build solved it — a hand edit,
+    an ``sch_at_mm`` pin — and every part the author's ``draw`` grammar names (a
+    ``place`` entry, a chain's anchor or member). A part the lock holds at its own
+    solved pose is not held: the repair is a function of the sheet, so on an
+    unchanged neighbourhood it ships the part where it shipped before."""
+    refs = {str(p.get("ref")) for p in (spec or {}).get("parts", ()) if isinstance(p, dict)}
+    prior = load_lock(lock_p).parts if (pins_now and lock_p is not None) else {}
+    held = {r for r, (at, rot) in (pins_now or {}).items()
+            if r not in prior or position_hash(at, rot) != position_hash(
+                prior[r].at_mm, prior[r].rotation_deg)}
+
+    def walk(x) -> None:
+        if isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v)
+        elif isinstance(x, str):
+            held.update(t for t in re.split(r"[^A-Za-z0-9_+-]+", x) if t in refs)
+    walk((spec or {}).get("draw") or ())
+    return held
+
+
+def _carry_strip_moves(res, moves, solved_at: dict) -> None:
+    """#443: the strip repair moved parts on the serializer's centred copy; move them
+    on the build too, so the passes that read the written file with ``res.parts``
+    find each part where the sheet has it, and record in ``solved_at`` where the
+    build had solved each one (the pose the lock keeps, see :func:`_lock_of`)."""
+    from dataclasses import replace as _replace
+    for ref, (dx, dy) in (moves or {}).items():
+        part = res.parts.get(ref)
+        if part is not None:
+            solved_at.setdefault(ref, part.at_mm)
+            res.parts[ref] = _replace(part, at_mm=(part.at_mm[0] + dx, part.at_mm[1] + dy))
+
+
+class _StripShip:
+    """#443: the public writer's side of the ship frame's part repair — the parts a
+    build holds (:func:`_strip_hold`), each serialization's moves, and carrying the
+    shipped sheet's moves onto the build (:func:`_carry_strip_moves`)."""
+
+    def __init__(self, spec, lock_p):
+        self.spec, self.lock_p = spec, lock_p
+        self.hold: set = set()
+        self.frames: dict = {}
+        self.solved: dict = {}
+
+    def holding(self, triple):
+        """``_pins.with_lock``'s ``(yielded, pins, mirrors)``, passed through; the
+        build's holds are read off its pins."""
+        self.hold = _strip_hold(self.spec, triple[1], self.lock_p)
+        return triple
+
+    def frame(self, res) -> dict:
+        """A fresh ``frame_out`` for one serialization of ``res`` (the last one wins)."""
+        self.frames[id(res)] = {}
+        return self.frames[id(res)]
+
+    def carried(self, res):
+        """``res`` with its last serialization's moves carried onto its parts."""
+        _carry_strip_moves(res, self.frames.get(id(res), {}).get("strip_moves"), self.solved)
+        return res
 
 
 def _build_sch_via_sch_gd(
@@ -642,7 +719,8 @@ def _build_sch_via_sch_gd(
                                  or instance_path is not None)
     if _hex_nets:
         _lever_kw["hex_label_nets"] = _hex_nets
-    preserved_refs, lock_yielded, lock_nudged = [], [], []
+    # #443: ``strip`` is the ship's part repair (its holds, moves and the lock's poses)
+    preserved_refs, lock_yielded, lock_nudged, strip = [], [], [], _StripShip(spec_for_gd, lock_p)
     # SR-3275: keep the sheet, or rebuild its recorded combo, when nothing it is a
     # function of has changed (sheet_reuse). Policy ``off`` — every direct caller —
     # reads and writes no record and takes the path below unchanged.
@@ -660,11 +738,12 @@ def _build_sch_via_sch_gd(
     if _reuse.kept_result is not None:
         return _reuse.kept_result
 
+
     def _build(lever_kw):
         nonlocal preserved_refs, lock_yielded, lock_nudged
         r = _reuse.run(spec_for_gd, _budget_kw, lever_kw)
-        lock_yielded, pins_now, mirrors_now = _pins.with_lock(        # #405: + the pins
-            r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors))
+        lock_yielded, pins_now, mirrors_now = strip.holding(_pins.with_lock(  # #405, #443
+            r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors)))
         # Order matters: re-pose the preserved parts BEFORE backfilling cross-sheet
         # labels, so the backfill anchors on each net's FINAL pin tip. The reverse
         # order also works (the re-pose drags a label sitting on a pad tip along with
@@ -684,7 +763,7 @@ def _build_sch_via_sch_gd(
     # value-over-body defect where 90°/270° parts piled vertical value text across the
     # body/wires). Final-emit-only: the scoring serializations leave it OFF so
     # selection / the lethal floor stay byte-identical (no placement reflow).
-    def _ser_to(geometry, parts, catalog, path, net_intent, driven):
+    def _ser_to(geometry, parts, catalog, path, net_intent, driven, frame_out=None):
         serialize_to_file(
             geometry, parts, catalog, path,
             # paper="auto" (SR-279): smallest A-series page holding the content.
@@ -717,8 +796,9 @@ def _build_sch_via_sch_gd(
             # #443: a caption in an IC's pin-name strip is moved to another side
             # of its part; ship-frame-only.
             strip_caption_repair=True,
-            # #443: and a two-pin part standing in one is moved out of it whole.
-            strip_body_repair=True,
+            # #443: and a two-pin part standing in one is moved out of it whole —
+            # never one a lock, an ``sch_at_mm`` pin or the author's ``draw`` holds.
+            strip_body_repair=True, strip_hold=frozenset(strip.hold), frame_out=frame_out,
             # SR-1102/SR-1411: R25 driver/consumers/purpose as hidden symbol properties
             # (computed per sheet from the narrowed spec, so a sub-sheet carries
             # only the endpoints that live on it; the extractor re-unions them).
@@ -763,7 +843,8 @@ def _build_sch_via_sch_gd(
 
     def _ser(res):
         _charged(res, _ser_to, res.geometry, res.parts, res.catalog, out,  # SR-3114
-                 res.net_intent, getattr(res, "driven_power_nets", frozenset()))
+                 res.net_intent, getattr(res, "driven_power_nets", frozenset()),
+                 frame_out=strip.frame(res))                    # #443: carried below
 
     # SR-1866/SR-1944: a posed spec ships outward-justified labels, guarded per label and
     # LETHAL-vetoed against the lever-off build (see ship_outward). Others: unchanged.
@@ -777,7 +858,10 @@ def _build_sch_via_sch_gd(
     # SR-1797: bare net names for ONE global label per net, chosen on the emitted
     # file by the scorer — after the solve, so the layout is the unpromoted one.
     # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
-    _label_reports = _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit)
+    # #443: the shipped sheet has the strip repair's moves; carried onto the build here,
+    # after its last serialization (which starts again from the solved poses).
+    _label_reports = _label_kind_passes(strip.carried(res), out, one_global_nets,
+                                        hierarchical_nets, circuit)
     # SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on
     # the net's copper. A post-pass over the written file, AFTER the promotion
     # above (it widens labels into hex glyphs the flag must clear); a spec without
@@ -793,7 +877,8 @@ def _build_sch_via_sch_gd(
     # next rebuild then sees "matches the lock" and keeps it, instead of reading
     # its own reassertion as a fresh human edit (SR-705).
     placed = res.parts
-    lock_written = _refresh_lock(lock_p, placed, circuit, preserve_edits=preserve_edits)
+    lock_written = _refresh_lock(lock_p, placed, circuit, preserve_edits=preserve_edits,
+                                 solved_at=strip.solved)
 
     return _reuse.finish(out, {
         "ok": True,
