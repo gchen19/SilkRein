@@ -4,15 +4,19 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_checks import (
     _STATUS_ORDER,
     _check_constraint,
     _interval_display,
     _is_interval,
+    set_point,
 )
-from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_directions import (
+    SETTABLE_FIELDS,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -74,6 +78,15 @@ def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
             f"('==' a target, 'range' or 'enum'), or drop it from the ranking")
 
 
+def comparable_value(field: str, con: Constraint | None, fields: dict) -> Any:
+    """The field's value for ranking: an adjustable part's is what it would be
+    set to, so it ranks level with a fixed part at that voltage (#582)."""
+    val = fields.get(field)
+    if con is not None and field in SETTABLE_FIELDS and _is_interval(val):
+        return set_point(con, val)
+    return val
+
+
 def _priority_component(pri: str, req: PartRequirement, candidate: dict,
                         fields: dict) -> float:
     """Lower-is-better scalar for one priority axis. Missing data = worst."""
@@ -89,8 +102,8 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
     if pri == "lifecycle":
         return 0.0 if str(candidate.get("product_status") or "") \
             .strip().lower() == "active" else 1.0
-    val = fields.get(pri)
     con = _constraint_for(req, pri)
+    val = comparable_value(pri, con, fields)
     if isinstance(val, Quantity):
         if con is not None and con.op == ">=":
             return -val.value

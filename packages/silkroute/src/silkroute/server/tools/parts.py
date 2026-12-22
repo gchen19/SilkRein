@@ -478,10 +478,9 @@ def triage_parts(
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
 ) -> dict:
-    """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist.
+    """Triage candidate parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is the requirement-dict interchange shape::
+    ``spec`` is a requirement dict::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
@@ -492,6 +491,7 @@ def triage_parts(
 
     Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list);
     ``supply_voltage_v`` is a span: only ``==`` (runs at) / ``range`` (covers).
+    ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
     An unknown field is refused with ``vocabulary`` (field → ``parameters``
     keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
@@ -500,8 +500,8 @@ def triage_parts(
     quantity (row ``purchase``). Without it price is ONE piece's: read
     ``warnings``. Mixed currencies need ``currency`` {base, rates}.
 
-    ``candidates``: ``find_parts`` listings, offline. Omitted: a keyword
-    search via ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
+    ``candidates``: ``find_parts`` listings, offline. Omitted: a search at
+    ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
 
     ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
     | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |

@@ -30,7 +30,9 @@ Each candidate is compared with the original on three independent axes:
   the candidate; without one, every class field the original publishes becomes
   a requirement in the field's own direction (a rating must be at least the
   original's, a loss at most, a nominal value equal). That derived requirement
-  is conservative: a candidate the board would accept may fail it.
+  is conservative: a candidate the board would accept may fail it. In both
+  cases a fixed regulator and an adjustable one, or two with different
+  references, do not replace each other: the feedback network would change.
 
 The class follows from the axes:
 
@@ -48,6 +50,7 @@ extracted pinout.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -58,8 +61,15 @@ from silkroute.parts.footprints.triage_attributes import (
     extract_fields,
     field_readings,
 )
-from silkroute.parts.footprints.triage_checks import evaluate_candidate
-from silkroute.parts.footprints.triage_directions import AT_LEAST, AT_MOST
+from silkroute.parts.footprints.triage_checks import (
+    _interval_display,
+    evaluate_candidate,
+)
+from silkroute.parts.footprints.triage_directions import (
+    AT_LEAST,
+    AT_MOST,
+    SETTABLE_FIELDS,
+)
 from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_packages import normalize_package
 from silkroute.parts.footprints.triage_units import Quantity
@@ -291,7 +301,7 @@ def _disp(v: Any) -> Any:
         return v.display()
     if isinstance(v, tuple) and len(v) == 2 and all(
             isinstance(x, Quantity) for x in v):
-        return f"{v[0].display()} ~ {v[1].display()}"
+        return _interval_display(v)
     return v
 
 
@@ -327,11 +337,52 @@ def _compare_value(op: str, want: Any, got: Any) -> bool | None:
     return result
 
 
-def _worst_pair(op: str, wants: list[Reading],
+def _compare_output(want: Any, got: Any) -> bool | None:
+    """Would ``got`` give the original's output on the same board (#582)?
+
+    Two fixed parts: the same voltage. Two adjustable ones: the same reference,
+    since the board's divider multiplies it, and a range that goes as high. One
+    of each: no, the feedback network would have to change."""
+    spans = [isinstance(v, tuple) for v in (want, got)]
+    if not any(spans):
+        return _compare_quantity("==", want, got)
+    if not all(spans):
+        return False
+    same_reference = _compare_quantity("==", want[0], got[0])
+    if not same_reference:
+        return same_reference
+    if math.isinf(got[1].value) or math.isinf(want[1].value):
+        return None
+    return got[1].value >= want[1].value * (1 - NOMINAL_TOLERANCE)
+
+
+def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None:
+    """A requirement for a rail is met by a part of the other kind, or with
+    another reference, which this board would set to another voltage. The check
+    that says so, or ``None`` when both are fixed or nothing differs."""
+    of, cf = (field_readings(part_class, x).get("output_voltage", [])
+              for x in (original, candidate))
+    if not of or not cf or not any(isinstance(x.value, tuple) for x in (*of, *cf)):
+        return None
+    ok, want, got = _worst_pair("output_voltage", of, cf)
+    if ok:
+        return None
+    return {"field": "output_voltage", "op": "same setting as the original",
+            "required": f"{want.kind} {_disp(want.value)}",
+            "actual": f"{got.kind} {_disp(got.value)}",
+            "status": "unknown" if ok is None else "fails",
+            "note": "the board's feedback network would set another voltage"
+                    if ok is False else "a maximum output is not published"}
+
+
+def _worst_pair(field: str, wants: list[Reading],
                 gots: list[Reading]) -> tuple[bool | None, Reading, Reading]:
     """The least favourable comparison over every vendor's value on both sides,
     ``False`` before ``None`` before ``True`` (#581)."""
-    pairs = [(_compare_value(op, w.value, g.value), w, g) for w in wants for g in gots]
+    op = _direction(field)
+    pairs = [(_compare_output(w.value, g.value) if field in SETTABLE_FIELDS
+              else _compare_value(op, w.value, g.value), w, g)
+             for w in wants for g in gots]
     return min(pairs, key=lambda p: (False, None, True).index(p[0]))
 
 
@@ -358,7 +409,7 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
                            "actual": None, "status": "unknown",
                            "note": "candidate does not publish this field"})
             continue
-        ok, want, got = _worst_pair(op, of[k], cf[k])
+        ok, want, got = _worst_pair(k, of[k], cf[k])
         notes = _vendors("original", of[k]) + _vendors("candidate", cf[k])
         checks.append({"field": k, "op": op, "required": _disp(want.value),
                        "actual": _disp(got.value),
@@ -374,19 +425,24 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
                {"reason": "the original publishes no comparable field"})}
 
 
-def _requirement_parameters(req: PartRequirement, candidate: dict) -> dict:
+def _requirement_parameters(req: PartRequirement, original: dict,
+                            candidate: dict) -> dict:
     bare = PartRequirement(part_class=req.part_class,
                            constraints=list(req.constraints))
     ev = evaluate_candidate(bare, candidate)
-    return {"status": ev.status if ev.checks else "unknown",
-            "basis": "requirement", "checks": [c.to_dict() for c in ev.checks]}
+    status = ev.status if ev.checks else "unknown"
+    row = _output_row(req.part_class, original, candidate)
+    if row is not None and status != "fails":
+        status = row["status"]
+    return {"status": status, "basis": "requirement",
+            "checks": [c.to_dict() for c in ev.checks] + ([row] if row else [])}
 
 
 def compare_parameters(original: dict, candidate: dict, part_class: str | None,
                        requirement: PartRequirement | None = None,
                        key_parameters: list | None = None) -> dict:
     if requirement is not None and requirement.constraints:
-        return _requirement_parameters(requirement, candidate)
+        return _requirement_parameters(requirement, original, candidate)
     if part_class not in CLASS_ATTRIBUTE_MAPS:
         return {"status": "unknown", "basis": "none",
                 "reason": f"no attribute map for part_class {part_class!r}"}

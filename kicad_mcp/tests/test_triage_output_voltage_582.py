@@ -1,0 +1,157 @@
+"""#582: one ``output_voltage`` constraint accepts every regulator that can produce
+the rail, fixed or adjustable, and says which kind each one is."""
+from __future__ import annotations
+
+import pytest
+from silkroute.parts.footprints.alternates import find_alternates
+from silkroute.parts.footprints.digikey_parametric import build_parameter_filter_requests
+from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
+from silkroute.parts.footprints.triage import Constraint, triage_parts
+
+CLASSES = ("buck", "ldo")
+MODES = ("lexicographic", "weighted", "pareto")
+
+
+def _reg(mpn: str, low: str, high: str | None = None, kind: str | None = None, **extra) -> dict:
+    params = {"Voltage - Output (Min/Fixed)": low, "Voltage - Output (Max)": high or "-",
+              "Output Type": kind or "-"}
+    return {"mpn": mpn, "parameters": params, "quantity_available": 100,
+            "unit_price": 1.0, "currency": "USD", "product_status": "Active", **extra}
+
+
+FIX18 = _reg("FIX18", "1.8V", kind="Fixed")
+FIX12 = _reg("FIX12", "1.2V", kind="Fixed")
+ADJ = _reg("ADJ", "0.6V", "5.5V", "Adjustable")
+PARTS = [FIX18, FIX12, ADJ]
+
+
+def _spec(part_class: str, *cons: tuple, **more) -> dict:
+    return {"part_class": part_class, "constraints": [
+        {"field": f, "op": op, "value": v, "unit": "V"} for f, op, v in cons], **more}
+
+
+def _split(res: dict) -> dict:
+    return {k: sorted(e["candidate"]["mpn"] for e in res[k])
+            for k in ("meets", "marginal", "fails")}
+
+
+def _entry(res: dict, mpn: str) -> dict:
+    return next(e for k in ("meets", "marginal", "fails") for e in res[k]
+                if e["candidate"]["mpn"] == mpn)
+
+
+@pytest.mark.parametrize("part_class", CLASSES)
+@pytest.mark.parametrize("typed", [True, False])
+def test_one_constraint_accepts_fixed_and_adjustable(part_class, typed):
+    parts = PARTS if typed else [
+        {**p, "parameters": {**p["parameters"], "Output Type": "-"}} for p in PARTS]
+    res = triage_parts(_spec(part_class, ("output_voltage", "==", 1.8)), parts)
+    assert _split(res) == {"meets": ["ADJ", "FIX18"], "marginal": [], "fails": ["FIX12"]}
+    adj, fixed = _entry(res, "ADJ"), _entry(res, "FIX18")
+    assert (adj["output"]["kind"], adj["output"]["voltage"]) == ("adjustable", "0.6 V ~ 5.5 V")
+    assert "resistors" in adj["output"]["note"]
+    assert (fixed["output"]["kind"], fixed["output"]["voltage"]) == ("fixed", "1.8 V")
+    assert ("assumed" in fixed["output"].get("note", "")) == (not typed)
+    assert "adjustable, 0.6 V ~ 5.5 V" in adj["evaluation"]["checks"][0]["note"]
+
+
+@pytest.mark.parametrize("op,value,meets", [
+    ("==", 0.6, ["ADJ"]),
+    ("range", [1.7, 1.9], ["ADJ", "FIX18"]),
+    ("range", [5.0, 6.0], ["ADJ"]),                   # can be set inside the window
+    ("==", 12, []),
+])
+@pytest.mark.parametrize("part_class", CLASSES)
+def test_other_rails(part_class, op, value, meets):
+    res = triage_parts(_spec(part_class, ("output_voltage", op, value)), PARTS)
+    assert _split(res)["meets"] == meets
+
+
+def test_a_floor_and_a_ceiling_no_longer_leave_a_fixed_part_marginal():
+    res = triage_parts(_spec("buck", ("output_voltage", "<=", 1.8),
+                             ("output_voltage_max", ">=", 1.8)), PARTS)
+    assert _split(res) == {"meets": ["ADJ", "FIX18"], "marginal": [], "fails": ["FIX12"]}
+
+
+@pytest.mark.parametrize("part_class", CLASSES)
+def test_a_one_sided_constraint_warns_about_parts_fixed_elsewhere(part_class):
+    res = triage_parts(_spec(part_class, ("output_voltage", "<=", 1.8)), PARTS)
+    (warning,) = [w for w in res["warnings"] if "output_voltage" in w]
+    assert "FIX12 (1.2 V)" in warning
+    assert "FIX18" not in warning
+    exact = triage_parts(_spec(part_class, ("output_voltage", "==", 1.8)), PARTS)
+    assert "warnings" not in exact
+
+
+@pytest.mark.parametrize("value,status", [(0.6, "meets"), (1.8, "marginal"), (0.4, "fails")])
+def test_an_adjustable_part_without_a_maximum_is_not_passed(value, status):
+    res = triage_parts(_spec("ldo", ("output_voltage", "==", value)),
+                       [_reg("A", "0.6V", kind="Adjustable")])
+    chk = _entry(res, "A")["evaluation"]["checks"][0]
+    assert chk["status"] == status
+    assert "maximum not published" in chk["actual"]
+
+
+def test_a_negative_rail():
+    res = triage_parts(_spec("ldo", ("output_voltage", "==", -5)),
+                       [_reg("NEG", "-1.2V", "-37V", "Adjustable")])
+    assert _split(res)["meets"] == ["NEG"]
+
+
+@pytest.mark.parametrize("ranking", MODES)
+def test_an_adjustable_part_ranks_level_with_a_fixed_one_at_the_rail(ranking):
+    near = _reg("NEAR", "1.75V", kind="Fixed")
+    res = triage_parts(_spec("buck", ("output_voltage", "==", 1.8),
+                             priorities=["output_voltage", "price"]),
+                       [near, {**FIX18, "unit_price": 2.0}, ADJ], ranking=ranking)
+    assert [r["candidate"]["mpn"] for r in res["ranked"]] == ["ADJ", "FIX18", "NEAR"]
+
+
+def test_vendors_that_differ_on_the_kind_are_judged_on_the_worse():
+    merged = _merge_candidates([{**ADJ, "mpn": "X", "source": "digikey"},
+                                {**FIX12, "mpn": "X", "source": "mouser"}], DEFAULT_SUPPLY_ORDER)
+    res = triage_parts(_spec("buck", ("output_voltage", "==", 1.8)), merged)
+    (row,) = res["fails"]
+    assert row["output"] == {"kind": "fixed", "voltage": "1.2 V"}
+    assert "vendors differ" in row["evaluation"]["checks"][0]["note"]
+
+
+def test_a_datasheet_fixed_voltage_does_not_replace_an_adjustable_range():
+    table = {"format": "kicad_mcp.electrical_characteristics/1", "mpn": "ADJ",
+             "part_class": "ldo", "origin": "test", "reviewed": True, "parameters": [
+                 {"parameter": "VOUT", "quantity": "output_voltage", "typ": 0.6, "unit": "V",
+                  "page": 5}]}
+    res = triage_parts(_spec("ldo", ("output_voltage", "==", 1.8)), [ADJ],
+                       electrical_characteristics=table)
+    assert res["datasheet"]["tables"] == 1, res["datasheet"]
+    assert _split(res)["meets"] == ["ADJ"]
+
+
+def test_the_digikey_filter_keeps_references_below_the_rail():
+    options = [{"parameter_id": 1, "name": "Voltage - Output (Min/Fixed)", "values": [
+        {"id": t, "text": t} for t in ("0.6V", "1.8V", "3.3V")]}]
+    requests, pushed, _ = build_parameter_filter_requests(
+        "buck", [Constraint("output_voltage", "==", 1.8, "V")], options)
+    assert pushed == ["output_voltage"]
+    assert [v["Id"] for v in requests[0]["FilterValues"]] == ["0.6V", "1.8V"]
+
+
+# -- alternates: the board's divider was chosen for the original --------------
+
+@pytest.mark.parametrize("original,candidate,status", [
+    (FIX18, _reg("C", "1.8V", kind="Fixed"), "meets"),
+    (FIX18, ADJ, "fails"),
+    (ADJ, FIX18, "fails"),
+    (ADJ, _reg("C", "0.6V", "6V", "Adjustable"), "meets"),
+    (ADJ, _reg("C", "0.8V", "6V", "Adjustable"), "fails"),     # another reference
+    (ADJ, _reg("C", "0.6V", "3.6V", "Adjustable"), "fails"),
+    (ADJ, _reg("C", "0.6V", kind="Adjustable"), "unknown"),
+])
+def test_an_alternate_must_give_the_same_output_on_the_same_board(original, candidate, status):
+    (row,) = find_alternates(original, [candidate], part_class="buck",
+                             key_parameters=["output_voltage"])["alternates"]
+    assert row["parameters"]["status"] == status
+    # a rail the candidate can produce does not make it a replacement either
+    req = _spec("buck", ("output_voltage", "==", 1.8))
+    (row,) = find_alternates(original, [candidate], requirement=req)["alternates"]
+    assert row["parameters"]["status"] == status

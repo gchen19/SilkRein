@@ -44,7 +44,10 @@ from silkroute.parts.footprints.triage_checks import (
     Check,
     _check_constraint,
 )
-from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_directions import (
+    SETTABLE_FIELDS,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -205,7 +208,7 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     A distributor field's source is ``{"source": "distributor"}``. With no
     matching table both come back unchanged apart from the sources."""
     sources: dict[str, dict] = {f: {"source": "distributor"} for f in fields
-                                if f != "package_raw"}
+                                if f not in ("package_raw", "output_kind")}
     hits = EC.match_tables(_names(candidate), tables)
     if not hits:
         return fields, sources
@@ -213,7 +216,10 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     wanted |= {c.field for c in req.constraints}
     constraints = {c.field: c for c in req.constraints}
     out = dict(fields)
-    for quantity in sorted(wanted & set(EC.QUANTITIES)):
+    # a table's output voltage is a fixed part's; it says nothing of what an
+    # adjustable one can be set to (#582)
+    settable = {f for f in SETTABLE_FIELDS if isinstance(fields.get(f), tuple)}
+    for quantity in sorted((wanted & set(EC.QUANTITIES)) - settable):
         for table, how in hits:
             chosen = _choose(_rows_for(table, quantity), constraints.get(quantity),
                              quantity)

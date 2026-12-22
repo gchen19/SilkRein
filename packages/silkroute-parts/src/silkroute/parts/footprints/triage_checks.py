@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Any, Optional
@@ -16,6 +17,7 @@ from silkroute.parts.footprints.triage_attributes import (
     field_readings,
     least_favourable,
 )
+from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     AvailabilityFloor,
     Constraint,
@@ -138,6 +140,8 @@ def _is_interval(v: Any) -> bool:
 
 def _interval_display(v: tuple) -> str:
     lo, hi = v
+    if math.isinf(hi.value):
+        return f"{lo.display()} and up (maximum not published)"
     return lo.display() if lo.value == hi.value \
         else f"{lo.display()} ~ {hi.display()}"
 
@@ -191,6 +195,49 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
                      f"{_interval_display(actual)}")
 
 
+def set_point(con: Constraint, span: tuple) -> Quantity | None:
+    """The value in an adjustable part's ``span`` that suits ``con`` best (#582).
+
+    It is what the part would be set to, so the checks and the rankings read it
+    as they read a fixed part's one voltage."""
+    lo, hi = span
+    want = {"<=": lo.value, ">=": hi.value}.get(con.op, _target(con))
+    if want is None:
+        return None
+    if math.isinf(want):               # no maximum published: ask for the least that will do
+        least = _to_canonical(con.value, con.unit)
+        want = lo.value if least is None else least.value
+    return Quantity(min(max(want, lo.value), hi.value), lo.unit)
+
+
+def _setting_check(con: Constraint, actual: tuple) -> tuple[str, str]:
+    """Can an adjustable part be set to what ``con`` asks for?"""
+    at = set_point(con, actual)
+    if at is None:
+        return ("marginal", "constraint value is not numeric")
+    status, note = _numeric_check(con, at)
+    span = _interval_display(actual)
+    if status == "meets" and math.isinf(actual[1].value) and at.value > actual[0].value:
+        return ("marginal", f"adjustable, {span}: {at.display()} may be out of reach")
+    if status == "meets":
+        return (status, f"adjustable, {span}: set it with its feedback network")
+    return (status, f"adjustable, {span}: {note}")
+
+
+def describe_output(fields: dict) -> dict | None:
+    """Whether a regulator is fixed or adjustable, and what it can produce."""
+    value, kind = fields.get("output_voltage"), fields.get("output_kind")
+    if value is None:
+        return None
+    if _is_interval(value):
+        return {"kind": "adjustable", "voltage": _interval_display(value),
+                "note": "needs its feedback network, usually two more resistors"}
+    return {"kind": "fixed", "voltage": value.display(),
+            **({"note": "assumed: no output type or maximum is given, and an "
+                        "adjustable part lists its reference voltage here"}
+               if kind == "assumed fixed" else {})}
+
+
 def _check_constraint(con: Constraint, fields: dict) -> Check:
     actual = fields.get(con.field)
     required = con.required_display()
@@ -240,7 +287,8 @@ def _check_constraint(con: Constraint, fields: dict) -> Check:
             return Check(con.field, con.op, required, disp, "marginal",
                          f"unit mismatch (spec {target.unit}, "
                          f"candidate {actual[0].unit})")
-        status, note = _interval_check(con, actual)
+        judge = _setting_check if con.field in SETTABLE_FIELDS else _interval_check
+        status, note = judge(con, actual)
         return Check(con.field, con.op, required, disp, status, note)
     # numeric ops
     if not isinstance(actual, Quantity):

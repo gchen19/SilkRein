@@ -38,6 +38,9 @@ Three layers, all offline-testable:
    (``output_voltage``) needs a constraint to be ranked on (#577). An operating
    span (``supply_voltage_v``) takes only ``==`` / ``range``, and operating
    limits have no marginal band unless ``tolerance`` is given (#578).
+   ``output_voltage == 1.8`` asks whether a regulator can produce 1.8 V: a part
+   fixed there and an adjustable part whose range covers it both meet it, and
+   each entry's ``output`` says which kind it is (#582).
 
 2. **Constraint engine** — evaluates a candidate's extracted fields against
    every constraint and records a per-constraint check. A candidate *fails*
@@ -132,7 +135,9 @@ from silkroute.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
     _numeric_check,
+    describe_output,
     evaluate_candidate,
+    set_point,
     settle_fields,
 )
 from silkroute.parts.footprints.triage_model import (

@@ -24,6 +24,10 @@ AT_MOST = frozenset({
 })
 #: Fields whose value is an operating span ``(lo, hi)``, not one number.
 SPAN_FIELDS = frozenset({"supply_voltage_v"})
+#: Fields that say what a part can be SET to: one number for a fixed part, a
+#: ``(lo, hi)`` span for an adjustable one. A constraint asks whether the part can
+#: produce such a value (#582).
+SETTABLE_FIELDS = frozenset({"output_voltage"})
 #: Operating limits: a part outside one does not work or is damaged, so a
 #: near miss is a failure. Every other field keeps the 10 % marginal band.
 HARD_LIMIT_FIELDS = SPAN_FIELDS | {

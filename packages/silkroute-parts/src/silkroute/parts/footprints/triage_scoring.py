@@ -39,6 +39,7 @@ from silkroute.parts.footprints.triage_packages import package_area
 from silkroute.parts.footprints.triage_ranking import (
     _constraint_for,
     _fmt_axis,
+    comparable_value,
 )
 from silkroute.parts.footprints.triage_units import Quantity
 
@@ -127,8 +128,8 @@ def _numeric_margin(con: Constraint, val: Quantity) -> float | None:
 
 def _field_axis(pri: str, req: PartRequirement, fields: dict) -> dict:
     """Basis/margin for a class field (numeric, interval or text)."""
-    val = fields.get(pri)
     con = _constraint_for(req, pri)
+    val = comparable_value(pri, con, fields)
     if val is None:
         return {"basis": None, "margin": None}
     if isinstance(val, Quantity):

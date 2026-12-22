@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -34,6 +35,9 @@ class AttributeSpec:
     annotates e.g. ``"17µA (x2 Channels)"``) |
     ``quantity_range`` (an ``a ~ b`` range → ``(lo, hi)`` Quantity interval;
     a single value degrades to a zero-width interval) |
+    ``output_setting`` (what a regulator can produce, from its Min/Fixed and Max
+    voltages and its Output Type: one value when fixed, a ``(lo, hi)`` interval
+    when adjustable, #582) |
     ``span_pair`` (exactly two attribute names = the Min/Max halves of an
     interval published as separate parameters) |
     ``sample_rate`` (bare SI count-per-second — ``"200k"``/``"1M"`` → Hz) |
@@ -50,14 +54,20 @@ class AttributeSpec:
     parser: str
 
 
+# A regulator's Min/Fixed voltage is the output of a fixed part and the reference
+# of an adjustable one; these two parameters tell which.
+_OUTPUT_MAX = "Voltage - Output (Max)"
+_OUTPUT_TYPE = "Output Type"
+
 CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
     "ldo": {
         "display": "LDO linear regulator",
         "search_keywords": "LDO linear voltage regulator",
         "fields": (
             AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)", "Voltage - Output"),
-                          "quantity"),
+                          ("Voltage - Output (Min/Fixed)", "Voltage - Output",
+                           _OUTPUT_MAX, _OUTPUT_TYPE),
+                          "output_setting"),
             AttributeSpec("dropout_voltage", ("Voltage Dropout (Max)",),
                           "quantity"),
             AttributeSpec("output_current", ("Current - Output",), "quantity"),
@@ -80,9 +90,10 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
             AttributeSpec("input_voltage_max", ("Voltage - Input (Max)",),
                           "quantity"),
             AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)",), "quantity"),
-            AttributeSpec("output_voltage_max", ("Voltage - Output (Max)",),
-                          "quantity"),
+                          ("Voltage - Output (Min/Fixed)", _OUTPUT_MAX,
+                           _OUTPUT_TYPE),
+                          "output_setting"),
+            AttributeSpec("output_voltage_max", (_OUTPUT_MAX,), "quantity"),
             AttributeSpec("output_current", ("Current - Output",), "quantity"),
             AttributeSpec("switching_frequency", ("Frequency - Switching",),
                           "quantity_max"),
@@ -403,6 +414,7 @@ class Reading:
     value: Any
     raw: str
     source: str | None
+    kind: str | None = None     # of an ``output_setting``: fixed | adjustable | assumed fixed
 
     def to_dict(self) -> dict:
         return {"source": self.source, "value": self.raw}
@@ -437,6 +449,45 @@ def _span_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     return out
 
 
+def _output_setting(low: Quantity, high: Quantity | None,
+                    kind: str) -> tuple[Any, str]:
+    """``(value, kind)`` of a regulator's output (#582).
+
+    An adjustable part with no maximum published gets an infinite one, which no
+    check passes on. With neither a maximum nor an output type the voltage is
+    taken as a fixed one, and ``kind`` says that is assumed."""
+    text = kind.lower()
+    adjustable = "adjust" in text or "program" in text
+    if high is not None and (high.unit != low.unit
+                             or (high.value == low.value and not adjustable)):
+        high = None
+    if "fixed" in text and not adjustable:
+        return low, "fixed"
+    if high is not None:                       # sorted: a negative rail's max is lower
+        lo, hi = sorted((low, high), key=lambda q: q.value)
+        return (lo, hi), "adjustable"
+    if adjustable:
+        return (low, Quantity(math.inf, low.unit)), "adjustable"
+    return low, "assumed fixed"
+
+
+def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's output setting. A vendor that leaves out the maximum or the
+    output type is read with what the others say of it."""
+    names = tuple(a for a in spec.attributes if a not in (_OUTPUT_MAX, _OUTPUT_TYPE))
+    out = []
+    for low in _attribute_readings(AttributeSpec(spec.field, names, "quantity"), candidate):
+        highs, kinds = (
+            [x for x in rows if x[0] == low.source] or rows or [(None, "")]
+            for rows in (_raw_rows(candidate, a) for a in (_OUTPUT_MAX, _OUTPUT_TYPE)))
+        for _, high in highs:
+            for _, kind in kinds:
+                value, how = _output_setting(low.value, parse_quantity(high), kind)
+                raw = " ~ ".join(x for x in (low.raw, high) if x)
+                out.append(Reading(value, f"{raw} {kind}".rstrip(), low.source, how))
+    return out
+
+
 def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     """Each vendor's value: its first attribute, in the spec's order, that parses."""
     out: list[Reading] = []
@@ -455,8 +506,8 @@ def _same_reading(field: str, a: Reading, b: Reading) -> bool:
     pa, pb = (x.value if isinstance(x.value, tuple) else (x.value,) for x in (a, b))
     if all(isinstance(q, Quantity) for q in (*pa, *pb)):
         return len(pa) == len(pb) and all(
-            x.unit == y.unit and abs(x.value - y.value)
-            <= 1e-9 * max(abs(x.value), abs(y.value)) for x, y in zip(pa, pb, strict=True))
+            x.unit == y.unit and math.isclose(x.value, y.value, rel_tol=1e-9)
+            for x, y in zip(pa, pb, strict=True))
     return str(a.value).casefold() == str(b.value).casefold()
 
 
@@ -481,11 +532,18 @@ def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]
     for each class field. One reading unless vendors disagree; the best-ranked
     vendor's comes first. Absent and unparseable values are left out."""
     out: dict[str, list[Reading]] = {}
-    for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]:
-        read = _span_readings if spec.parser == "span_pair" else _attribute_readings
+    specs = CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
+    for spec in specs:
+        read = {"span_pair": _span_readings,
+                "output_setting": _output_readings}.get(spec.parser, _attribute_readings)
         found = _distinct(spec.field, read(spec, candidate))
         if found:
             out[spec.field] = found
+    # a part said to be fixed goes no higher than its one voltage
+    fixed = [x for x in out.get("output_voltage", []) if x.kind == "fixed"]
+    if fixed and "output_voltage_max" not in out and any(
+            spec.field == "output_voltage_max" for spec in specs):
+        out["output_voltage_max"] = fixed
     return out
 
 
@@ -509,12 +567,15 @@ def least_favourable(field: str, readings: list[Reading], op: str | None = None,
 
 def as_fields(chosen: dict[str, Reading]) -> dict:
     """``{field: value}``, with ``package_raw`` keeping the raw string so a size
-    like ``"(3x2)"`` stays available for area ordering."""
+    like ``"(3x2)"`` stays available for area ordering, and ``output_kind`` saying
+    whether a regulator is fixed or adjustable."""
     out: dict[str, Any] = {}
     for field, x in chosen.items():
         out[field] = x.value
         if field == "package":
             out["package_raw"] = x.raw
+        elif field == "output_voltage":
+            out["output_kind"] = x.kind
     return out
 
 

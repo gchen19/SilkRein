@@ -11,6 +11,8 @@ from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
 from silkroute.parts.footprints.triage_checks import (
+    _is_interval,
+    describe_output,
     evaluate_candidate,
     settle_fields,
 )
@@ -19,8 +21,10 @@ from silkroute.parts.footprints.triage_datasheet import (
     datasheet_fields,
     load_tables,
 )
+from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     PartRequirement,
+    _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
@@ -178,6 +182,24 @@ def _one_off_price(survivors: list[dict], currency: str, best: list[str],
         f"{' or '.join(winner)} instead of {' or '.join(best)}"]}
 
 
+def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
+    """Name the fixed parts a one-sided ``output_voltage`` lets through at another
+    voltage: ``<= 1.8`` accepts a fixed 1.2 V part (#582)."""
+    out = []
+    for con in req.constraints:
+        want = _to_canonical(con.value, con.unit) if con.op in ("<=", ">=") else None
+        if con.field not in SETTABLE_FIELDS or want is None:
+            continue
+        other = [f"{e['candidate'].get('mpn') or '?'} ({v.display()})" for e in survivors
+                 if (v := e["fields"].get(con.field)) is not None
+                 and not _is_interval(v) and v.value != want.value]
+        if other:
+            out.append(
+                f"{con.field} {con.required_display()} also accepts parts fixed at another "
+                f"voltage: {', '.join(other)}; use '==' for parts that can produce one")
+    return out
+
+
 def _winners(survivors: list[dict], extras: list[dict],
              ranking_meta: dict | None) -> list[str]:
     """The best part's MPN, or several when a Pareto ranking has no single one:
@@ -232,7 +254,8 @@ def triage_parts(
     Returns ``{"ok", "part_class", "spec", "counts", "meets", "marginal",
     "fails", "ranked", "best", "rationale", ...}``. Partition entries carry
     the candidate plus its full ``evaluation`` (every check, every violated
-    constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
+    constraint) and, for a regulator, ``output`` (fixed or adjustable, and what it
+    can produce); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
     ``mpn_resolver``/``generate_part`` (it is the listing dict itself).
 
@@ -335,6 +358,7 @@ def triage_parts(
         return {"candidate": e["listing"],
                 "evaluation": e["evaluation"].to_dict(),
                 "field_sources": e["field_sources"],
+                **({"output": e["output"]} if e["output"] else {}),
                 **({"purchase": e["purchase"]} if e["purchase"] else {})}
 
     def _order(some: list[dict]) -> tuple:
@@ -353,6 +377,7 @@ def triage_parts(
         price_extras = {"warnings": [problem]}
     elif req.build is None and survivors:
         price_extras = _one_off_price(survivors, currency, winners, _order)
+    warnings = price_extras.pop("warnings", []) + _rail_warnings(req, survivors)
 
     return {
         "ok": True,
@@ -370,6 +395,7 @@ def triage_parts(
         "best": survivors[0]["listing"] if len(winners) == 1 else None,
         "rationale": _rationale(survivors, winners, whys[0] if whys else None),
         **price_extras,
+        **({"warnings": warnings} if warnings else {}),
         **vocabulary_extras(req.part_class, entries),
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
@@ -404,7 +430,8 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
         annotate_checks(evaluation, purchase)
         entries.append({"candidate": cand, "listing": listing,
                         "purchase": purchase, "fields": fields,
-                        "field_sources": field_sources, "evaluation": evaluation})
+                        "field_sources": field_sources, "evaluation": evaluation,
+                        "output": describe_output(fields)})
     return entries
 
 

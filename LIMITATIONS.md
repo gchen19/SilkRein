@@ -3174,6 +3174,15 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   value out of the merge; DigiKey's own listings are kept only if its first,
   unfiltered page held them. DigiKey's lead-time key is unverified against a
   live payload, so an empty `lead_time` may mean the key is named otherwise.
+- **A regulator's `output_voltage` is read from three DigiKey parameters (#582).**
+  With neither a maximum nor an output type the voltage is taken as fixed, and the
+  row's `output` says that is assumed. An adjustable part with no maximum is
+  `marginal` above its reference. Headroom is not checked: the span is what the
+  part can be set to, not what it can hold from your input. A list of several
+  outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
+  `triage_parts` searches by itself, the rail's voltage is one of the keywords,
+  which favours fixed parts: to compare adjustable ones, search for them with
+  `find_parts_all` and pass both lists.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 
