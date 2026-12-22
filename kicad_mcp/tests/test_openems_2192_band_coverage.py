@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from silkroute.server.tool_descriptions import as_sent
 
 import kicad_mcp.openems.ifa as ifa_facade
 import kicad_mcp.openems.server as srv
@@ -416,7 +417,7 @@ def test_both_tool_docstrings_warn_in_the_head_and_did_not_grow():
     was on main (8209 / 4011 chars) — the coverage text paid for itself."""
     for fn, ceiling in ((srv.openems_synthesize_ifa, 8209),
                         (srv.openems_antenna_gate, 4011)):
-        doc = fn.__doc__
+        doc = as_sent(fn.__doc__)        # what the client receives
         late = [i for i, c in enumerate(doc) if c == "⚠" and i >= 2000]
         assert not late, (fn.__name__, late)
         assert len(doc) <= ceiling, (fn.__name__, len(doc))

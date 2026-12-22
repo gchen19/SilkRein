@@ -35,6 +35,10 @@ from silkroute.parts.footprints.triage_scoring import (
     rank_survivors,
     validate_ranking,
 )
+from silkroute.parts.footprints.triage_vocabulary import (
+    unknown_constraint_error,
+    vocabulary_extras,
+)
 
 # =============================================================================
 # Candidate ingestion + keyword derivation
@@ -180,6 +184,10 @@ def triage_parts(
         return {"ok": False,
                 "error": f"unknown part_class {req.part_class!r} "
                          f"(known: {known})"}
+    field_error = unknown_constraint_error(
+        req, with_datasheets=electrical_characteristics is not None)
+    if field_error:
+        return field_error
     class_fields = {s.field for s in
                     CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
     unknown_pri = [p for p in req.priorities
@@ -282,6 +290,7 @@ def triage_parts(
         "ranked": ranked_out,
         "best": best["candidate"] if best else None,
         "rationale": rationale,
+        **vocabulary_extras(req.part_class, entries),
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
         **({"alternates": _alternates(alternates_for, entries, req)}

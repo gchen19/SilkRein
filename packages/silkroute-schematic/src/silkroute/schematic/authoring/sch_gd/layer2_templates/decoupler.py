@@ -118,13 +118,18 @@ class DecouplerPrimitive:
                 skip_refs=frozenset(osc_caps), title_boxes=tuple(title_boxes))
 
         exclude = getattr(ctx, "exclude_decaps", frozenset())
+        # An un-roled GND cap on a filter node is not a bypass cap: decline it.
+        from ..signal_cap import signal_path_caps
+        guessed = [r for r in refs
+                   if parts[r].role is None and _looks_like_decoupler(r, nets)]
+        signal_caps = signal_path_caps(ctx.circuit, ctx.catalog, guessed)
         out: list[Match] = []
         for r in refs:
             if r in exclude:        # Scope E placed this cap against the mirrored pin
                 continue
             p = parts[r]
             is_dec = (p.role == "decoupling"
-                      or (p.role is None and _looks_like_decoupler(r, nets)))
+                      or (p.role is None and r in guessed and r not in signal_caps))
             if not is_dec:
                 continue
             pos = aligned.get(r, (positions[r][0], positions[r][1]))

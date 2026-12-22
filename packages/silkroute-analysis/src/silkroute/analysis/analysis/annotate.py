@@ -10,6 +10,7 @@ import re
 from typing import Optional
 
 from .graph import NetGraph, NetTags, PinTags
+from .regulator_lib import in_regulator_library
 
 # --- net name classification ---
 
@@ -207,7 +208,7 @@ def classify_pin_function(pin_function: Optional[str], pin_type: Optional[str] =
 
 # Regulator output pin names — conservative set to avoid tagging SW/LX
 # switching nodes (which connect to inductors, not to rails).
-_REG_OUTPUT_NAME_RE = re.compile(r"^(V?OUT\d*|VOUT|SYS|CHG)$")
+_REG_OUTPUT_NAME_RE = re.compile(r"^(V?OUT\d*|VOUT|VO|SYS|CHG)$")
 
 # Same regulator value pattern as power_tree.py's REGULATOR_VALUE_PATTERNS,
 # duplicated here to avoid a circular import.
@@ -233,7 +234,7 @@ def _reclassify_regulator_outputs(graph: NetGraph) -> None:
     """
     for ref, comp in graph.components.items():
         value = comp.get("value") or ""
-        if not _REG_VALUE_RE.search(value):
+        if not (_REG_VALUE_RE.search(value) or in_regulator_library(comp)):
             continue
         for net_name, nodes in graph.nets.items():
             for node in nodes:

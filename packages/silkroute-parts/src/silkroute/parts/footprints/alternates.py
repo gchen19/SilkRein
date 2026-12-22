@@ -17,9 +17,14 @@ Each candidate is compared with the original on three independent axes:
   number on a pin map (``pins``: a list of ``{number, name, function}`` — the
   :class:`~silkroute.parts.extraction.models.PinoutExtraction` pin shape — or a
   ``{number: name}`` map). No pin map on either side is ``unknown``, never an
-  assumed match. Names are compared after alias folding (``IN``/``VIN``,
-  ``OUT``/``VOUT``, ``VSS``/``GND``, ``~SHDN``/``SHDN#``...); a known
-  ``function`` class that differs is a difference even when names agree.
+  assumed match. Names are compared by FUNCTION: alias folding
+  (``IN``/``VIN``, ``OUT``/``VOUT``, ``~SHDN``/``SHDN#``...), then one
+  synonym table (:mod:`~silkroute.parts.footprints.pin_functions`) maps
+  ``VSS``/``V-``, ``VIN+``/``IN+``... to one role. A pin whose names differ
+  only in spelling is a match listed in ``pins.names_differ``
+  (informational); two different names the table cannot both place make the
+  pin ``unknown`` (``pins.unknown``), never a match. A known ``function``
+  class that differs is a difference even when names agree.
 * **parameters** — ``meets`` | ``marginal`` | ``unknown`` | ``fails``. With a
   ``requirement`` (a ``triage_parts`` spec) its constraints are evaluated on
   the candidate; without one, every class field the original publishes becomes
@@ -46,6 +51,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from silkroute.parts.footprints.pin_functions import pin_function
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
     extract_fields,
@@ -155,15 +161,32 @@ def _pin_display(p: dict | None) -> str | None:
     return str(name or fn) if (name or fn) else "?"
 
 
-def _pin_differs(a: dict, b: dict) -> bool:
+def _pin_verdict(a: dict, b: dict) -> tuple[str, bool]:
+    """(``match`` | ``differs`` | ``unknown``, names spelled differently).
+
+    An explicit ``function`` on both sides that differs is a difference. The
+    names are compared by FUNCTION (:func:`pin_function`), so ``VSS`` and
+    ``V-`` match with their spelling reported; an identical spelling matches
+    on its own; two different names the table cannot both place are
+    ``unknown``, never a match.
+    """
     ra, rb = pin_role(a.get("name")), pin_role(b.get("name"))
     fa, fb = _norm_function(a.get("function")), _norm_function(b.get("function"))
-    if ra is not None and rb is not None and ra != rb:
-        return True
     if fa is not None and fb is not None and fa != fb:
-        return True
-    # Nothing comparable on one side (no name and no function): not a match.
-    return (ra is None and fa is None) or (rb is None and fb is None)
+        return "differs", ra != rb
+    if (ra is None and fa is None) or (rb is None and fb is None):
+        # Nothing comparable on one side (no name and no function).
+        return "differs", False
+    if ra is None or rb is None:
+        # A side without a name: only two published functions decide.
+        both = fa is not None and fb is not None
+        return ("match" if both else "unknown"), False
+    if ra == rb:
+        return "match", False
+    pa, pb = pin_function(ra), pin_function(rb)
+    if pa is not None and pb is not None:
+        return ("match" if pa == pb else "differs"), True
+    return "unknown", True
 
 
 def _numkey(n: str) -> tuple:
@@ -172,22 +195,38 @@ def _numkey(n: str) -> tuple:
 
 
 def compare_pins(original: dict, candidate: dict) -> dict:
-    """Pin-by-pin comparison → ``{"status", "differences", "pins_compared"}``."""
+    """Pin-by-pin comparison → ``{"status", "differences", "names_differ",
+    "pins_compared"}`` plus ``unknown`` / ``reason`` when a pin is undecided."""
     om, cm = _pin_map(original), _pin_map(candidate)
     if om is None or cm is None:
         missing = [who for who, m in (("original", om), ("candidate", cm))
                    if m is None]
         return {"status": "unknown",
                 "reason": "no pin map for the " + " or ".join(missing)}
-    diffs = []
+    diffs, renamed, unplaced = [], [], []
     for num in sorted(set(om) | set(cm), key=_numkey):
         a, b = om.get(num), cm.get(num)
-        if a is None or b is None or _pin_differs(a, b):
-            diffs.append({"pin": num, "original": _pin_display(a),
-                          "candidate": _pin_display(b)})
-    return {"status": "differs" if diffs else "match",
-            "pins_compared": len(set(om) | set(cm)),
-            "differences": diffs}
+        verdict, names_differ = (("differs", False) if a is None or b is None
+                                 else _pin_verdict(a, b))
+        row = {"pin": num, "original": _pin_display(a),
+               "candidate": _pin_display(b)}
+        if verdict == "differs":
+            diffs.append(row)
+        elif verdict == "unknown":
+            unplaced.append(row)
+        elif names_differ:
+            renamed.append({**row, "function": pin_function(
+                pin_role(a.get("name")))})
+    status = "differs" if diffs else "unknown" if unplaced else "match"
+    out = {"status": status, "pins_compared": len(set(om) | set(cm)),
+           "differences": diffs, "names_differ": renamed}
+    if unplaced:
+        out["unknown"] = unplaced
+        out["reason"] = ("pin function unknown for pin(s) "
+                         + ", ".join(r["pin"] for r in unplaced)
+                         + ": names differ and the pin-function table "
+                         "does not hold both")
+    return out
 
 
 # --- footprint ---------------------------------------------------------------------
