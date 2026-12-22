@@ -463,6 +463,13 @@ re-gated with `rules_only=True` first.
   --trend` marks the run `!infra`: count a suspect FAIL as an infrastructure
   loss and repeat it. A clear flag is not proof of a quiet box: round 9's D
   also passed on a re-run, and its solver speed alone does not flag it.
+  To check for a solve before a run, use `python evals/box_health.py --watch 60`
+  (#516): exit 0 none seen, 1 one is running, 2 unknown. `pgrep openEMS` finds
+  nothing, because the engine runs inside the calling Python process. The check
+  sees a running engine only: a tuning loop shows nothing between two solves,
+  hence `--watch`, and the shared lock is still what keeps two solves apart.
+  `box_load.openems_max` in `meta.json` is the same count: the most solves
+  seen at once, `null` where the box cannot tell.
 - **The client's idle clock.** Claude Code aborts a stdio MCP call after
   1800 s without a response *or a progress notification* (its
   `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`; a per-server `"timeout"` in the MCP
