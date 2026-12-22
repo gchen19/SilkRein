@@ -772,3 +772,11 @@ and [`NOTICE`](NOTICE).
 Upstream projects whose code or algorithms were ported into `kicad_mcp` keep
 their own licenses; they are listed with per-file attribution in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+SilkRoute also imports copyleft libraries that are installed separately:
+KicadModTree (GPL-3.0-or-later, required), easyeda2kicad (AGPL-3.0, the `lcsc`
+extra), openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
+exception, the `solids` extra). Running SilkRoute yourself is unaffected. If you
+**redistribute it together with them**, or **host it for other people with the
+`lcsc` extra**, their terms apply to the combination: see
+[Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).
