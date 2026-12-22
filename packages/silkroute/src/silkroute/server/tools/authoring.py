@@ -10,9 +10,9 @@ from typing import Optional
 
 from silkroute.core.board_load_check import with_board_load
 from silkroute.schematic import schematic_edit
-from silkroute.server.design_record_hooks import indexes_build
 from silkroute.server.build_recording import recorded
 from silkroute.server.build_recording import report as _status_report
+from silkroute.server.design_record_hooks import indexes_build
 from silkroute.server.mcp_app import (
     _build_pcb,
     _build_project,
