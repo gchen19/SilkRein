@@ -599,7 +599,7 @@ def _prop(name: str, value: str, *, layer: str = "F.Fab", at: str = "0 0 0",
 
 def _pad(number: str, r: list, net: str, layers: str, tag: str) -> str:
     x0, y0, x1, y1 = r
-    return (f'\t\t(pad "{number}" smd rect (at {round((x0 + x1) / 2, 4)} '
+    return (f'\t\t(pad {sexpr.quote(number)} smd rect (at {round((x0 + x1) / 2, 4)} '
             f'{round((y0 + y1) / 2, 4)}) (size {round(x1 - x0, 4)} {round(y1 - y0, 4)}) '
             f'(layers {layers}) {net} (zone_connect 2) (uuid "{_u(tag)}"))')
 
