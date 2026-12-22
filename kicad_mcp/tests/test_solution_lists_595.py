@@ -19,7 +19,6 @@ from tests._solutions_595 import (
     module,
     part,
     q,
-    solution,
     spec,
 )
 
@@ -416,7 +415,8 @@ def test_an_error_in_what_is_saved_keeps_what_is_shown(monkeypatch):
 
     def broken(self, candidates, passives, *, withheld):
         if withheld:
-            raise ValueError("no way to save it")
+            msg = "no way to save it"
+            raise ValueError(msg)
         return plain(self, candidates, passives, withheld=withheld)
 
     monkeypatch.setattr(surface._Call, "compare", broken)

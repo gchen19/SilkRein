@@ -612,7 +612,8 @@ def datasheet(tmp_path) -> Path:
 
 
 def no_net(*a, **k):
-    raise AssertionError("no lookup was asked for")
+    msg = "no lookup was asked for"
+    raise AssertionError(msg)
 
 
 def get(datasheet: Path, cache: Path, **k) -> dict:

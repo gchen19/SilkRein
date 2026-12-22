@@ -26,7 +26,7 @@ from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_purchase import currency_plan, offer_currencies
 
 from .bill import Builder
-from .choose import Prefer, Prices, read_passives
+from .choose import Prices, read_passives
 from .inputs import Candidate, External, Spec, read_candidate, refuse, refuse_non_finite
 from .needs import Findings, judge_regulator, needs_of
 from .report import build_model

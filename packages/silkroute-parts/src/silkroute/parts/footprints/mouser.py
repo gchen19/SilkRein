@@ -79,7 +79,6 @@ from silkroute.parts.footprints.mouser_rate import (
 )
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
 from silkroute.parts.footprints.supply_dates import stamp_retrieved
-from silkroute.parts.footprints.triage_purchase import break_price
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
 DEFAULT_BASE_URL = "https://api.mouser.com"
