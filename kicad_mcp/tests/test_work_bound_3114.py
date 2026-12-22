@@ -376,7 +376,8 @@ def test_the_limits_stand_clear_of_the_largest_default_build():
                 "lever_candidates": 36, "lever_work": 255_357,
                 "bus_run": 1,                 # SR-3146: rp2040_min E_opus, no corpus fixture
                 "trunk_destrike": 8,          # SR-3292: MAX_NETS, reached on pcm2902
-                "glyph_clear_for_flip": 2}    # #438: tps546c25
+                "glyph_clear_for_flip": 2,    # #438: tps546c25
+                "flag_body_clear": 2}         # #26: solar_charger_full sheet_p1
     assert set(measured) == set(work_bound.LIMITS) - {"interior_pin_leaders"}
     for name, n in measured.items():
         assert work_bound.LIMITS[name][0] >= 4 * n, name

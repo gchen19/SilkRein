@@ -102,7 +102,7 @@ PACKAGE_RULES: dict[str, str] = {
     "": "core",
     # -- L0 core: KiCad I/O, the spec model, board parsing ------------------
     "sexpr": "core", "cli": "core", "drc*": "core",
-    "rendering": "core", "workspace": "core", "path_policy": "core",
+    "rendering": "core", "workspace": "core", "path_policy": "core", "credentials": "core",
     "zone_*": "core", "copper_geometry": "core", "copper_raster": "core",
     "queries": "core", "ipc": "core", "component_values": "core",
     "schematic": "core", "legacy_schematic": "core", "npth_layers": "core",
