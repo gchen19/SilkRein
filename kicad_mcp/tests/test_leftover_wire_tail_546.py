@@ -177,3 +177,32 @@ def test_without_the_pin_map_nothing_is_taken_back():
     orthogonalize_wires(g)
     dedup_collinear(g)
     assert ((93.98, 146.05), CORNER) in _segs(g)
+
+
+# --- the pick the clean candidate used to open ---------------------------------------
+
+def test_a_rung_that_gains_nothing_shipped_is_declined(monkeypatch):
+    """Tie in every shipped lens declines; a gain in one, another rung or an
+    unmeasurable lens does not."""
+    from silkroute.schematic.authoring.sch_gd import ship_guard
+    from silkroute.schematic.authoring.sch_gd.registry_rescue import _rung_gains_nothing_shipped
+
+    orient = "connection_aware_orient"
+    lex = {name: {"was": (0, 0, 4, 0), "now": (0, 0, 4, 0)}
+           for name in ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex")}
+    for name, table in lex.items():
+        monkeypatch.setattr(ship_guard, name, lambda _spec, combo, table=table: table[combo])
+    assert _rung_gains_nothing_shipped({}, "was", "now", orient)
+    assert not _rung_gains_nothing_shipped({}, "was", "now", "interior_pin_labels")
+    for better in ((0, 0, 3, 9), None):
+        lex["shipped_ink_lex"]["now"] = better
+        assert not _rung_gains_nothing_shipped({}, "was", "now", orient)
+
+
+def test_i2c_pullup_pair_keeps_its_sheet():
+    """The orient rung no longer turns C1 for a sheet that scores the same, so the comb
+    that put C1's value against the SDA wire is judged from the unturned sheet."""
+    from silkroute.schematic.authoring.sch_gd.verification.golden import load_spec
+    combo = run_on_spec(load_spec("i2c_pullup_pair")).lever_selection["combo"]
+    assert "connection_aware_orient" not in combo
+    assert "pin_pose" not in combo
