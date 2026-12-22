@@ -319,6 +319,34 @@ def test_pose_astable_wires_thres_trig_to_the_timing_node():
     assert dis not in endpoints
 
 
+def test_timing_leg_may_not_meet_the_poses_own_disch_tap():
+    """#336: the spine stands one stub out from the pins, past DISCH's tip and
+    across the TAP the pose draws from it. The pool holds no wire the pose drew,
+    so only the ``drawn`` test sees a crossing, or an end that would short."""
+    from types import SimpleNamespace
+
+    from silkroute.schematic.authoring.sch_gd.ir import WireSeg
+    from silkroute.schematic.authoring.sch_gd.layer2_templates import timer_555 as t5
+
+    pins = {"6": (0.0, 0.0), "7": (0.0, 2.54), "2": (0.0, 5.08)}
+    ctx = SimpleNamespace(
+        catalog=SimpleNamespace(pin_numbers=lambda _s: list(pins)),
+        symbol_of=lambda _r: "Timer:NE555", pin_world=lambda _r, p: pins[p])
+    m = {"anchor_ref": "U1", "timing_net": "TIMING", "thr_pad": "6", "tr_pad": "2"}
+    pool = SimpleNamespace(segment_count=lambda *_a, **_k: 0)
+
+    def clear(leg, drawn):
+        return t5.Timer555Primitive._leg_clear(ctx, m, leg, [], pool, drawn)
+
+    spine = [WireSeg(a=(2.54, 0.0), b=(2.54, 5.08), net="TIMING")]
+    tap = WireSeg(a=(0.0, 2.54), b=(10.16, 2.54), net="DISCH")
+    assert clear(spine, [])                                   # the pin tips alone pass it
+    assert not clear(spine, [tap])                            # a crossing
+    assert not clear([WireSeg(a=(2.54, 0.0), b=(2.54, 2.54), net="TIMING")], [tap])  # a short
+    assert clear(spine, [WireSeg(a=(5.08, 0.0), b=(5.08, 9.0), net="DISCH")])        # beside it
+    assert clear(spine, [WireSeg(a=(0.0, 2.54), b=(9.0, 2.54), net="TIMING")])       # its own net
+
+
 def test_pose_astable_leaves_timing_to_layer1_with_a_foreign_pin():
     """#197's ownership test is per net: a part the pose does not place on
     TIMING (a test point here) keeps TIMING Layer 1's — no leg is drawn,
