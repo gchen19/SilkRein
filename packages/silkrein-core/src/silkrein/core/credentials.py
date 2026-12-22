@@ -52,13 +52,18 @@ _command_results: dict[str, tuple[float, str | None, str | None]] = {}
 
 def credentials_dir() -> Path:
     """``$SILKREIN_CREDENTIALS_DIR``, else ``silkrein/credentials`` under the
-    user's config directory (``$XDG_CONFIG_HOME`` or ``~/.config``)."""
+    user's config directory (``$XDG_CONFIG_HOME`` or ``~/.config``).
+
+    A directory from before the rename to SilkRein stays in use, for reading and
+    for storing, until the new one exists: its keys are still found, and a rule
+    that hides it from an agent still covers every key."""
     explicit = os.environ.get(DIR_ENV)
     if explicit:
         return Path(explicit).expanduser()
     xdg = os.environ.get("XDG_CONFIG_HOME")
     base = Path(xdg) if xdg else Path.home() / ".config"
-    return base / "silkrein" / "credentials"
+    new, old = base / "silkrein" / "credentials", base / "silkroute" / "credentials"  # legacy-name
+    return old if old.is_dir() and not new.is_dir() else new
 
 
 def _read(path: Path) -> tuple[str | None, str | None]:

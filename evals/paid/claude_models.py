@@ -20,6 +20,7 @@ MODELS = {
 }
 DEFAULT_TIER = "haiku"
 ENV = "SILKREIN_EVAL_MODEL"
+LEGACY_ENV = "SILKROUTE_EVAL_MODEL"  # legacy-name: its name before the rename
 
 # USD per million tokens: (input, cache write 5-min, cache read, output).
 # First-party API list prices as of 2026-11, the same table AnkusDrive uses.
@@ -47,7 +48,8 @@ class UnknownModelError(ValueError):
 def resolve_model(choice: str | None = None, *, env: str = ENV,
                   default: str = DEFAULT_TIER) -> str:
     """An alias or full ID -> a priced model ID. Explicit > env > default."""
-    raw = choice if choice is not None else os.environ.get(env) or default
+    raw = choice if choice is not None else (
+        os.environ.get(env) or (os.environ.get(LEGACY_ENV) if env == ENV else None) or default)
     raw = raw.strip()
     if not raw:
         raise UnknownModelError(raw)

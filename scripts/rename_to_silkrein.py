@@ -208,8 +208,9 @@ def carry(root: Path, target: str) -> int:
     if not out:
         raise SystemExit("rename_to_silkrein: git merge-tree failed; it needs git 2.40 or newer")
     tree, conflicts = out[0], out[1:]
+    # Open a merge with the landed commit, then put the merged tree in place of its result.
+    git(root, "merge", "--no-ff", "--no-commit", "-s", "ours", landed)
     git(root, "read-tree", "-u", "--reset", tree)
-    git(root, "update-ref", "MERGE_HEAD", landed)
     if conflicts:
         print("rename_to_silkrein: resolve the conflict markers in these files, "
               "then `git add` them and `git commit`:")

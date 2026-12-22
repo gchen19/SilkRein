@@ -109,6 +109,9 @@ jobs:
           cache: pip
           cache-dependency-path: kicad_mcp/pyproject.toml
 
+      - name: The old project name does not come back (#608)
+        run: python scripts/rename_to_silkrein.py --check
+
       - name: Install
         working-directory: kicad_mcp
         run: |

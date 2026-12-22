@@ -47,6 +47,8 @@ The first source that has a value wins:
    systemd. If that file cannot be read the supplier is off and the reason says so.
 3. `NAME_COMMAND`, a command that prints the key. See the next section.
 4. The key directory above. `SILKREIN_CREDENTIALS_DIR` moves it.
+   A directory from before the project was renamed, `~/.config/silkroute/credentials/`, <!-- legacy-name -->
+   stays in use until you rename it to the new path. Rename it in any rule that hides it too.
 
 A key read from a file or a command is not put into the environment, so the programs the
 server starts (KiCad, routers, solvers) do not inherit it.

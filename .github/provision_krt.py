@@ -124,7 +124,7 @@ def _git(*args: str, cwd: Path) -> str | None:
 
 
 def cache_root() -> Path:
-    env = os.environ.get("SILKREIN_KRT_CACHE")
+    env = os.environ.get("SILKREIN_KRT_CACHE") or os.environ.get("SILKROUTE_KRT_CACHE")  # legacy-name
     return Path(env).expanduser() if env else Path.home() / ".cache/silkroute/krt"
 
 
