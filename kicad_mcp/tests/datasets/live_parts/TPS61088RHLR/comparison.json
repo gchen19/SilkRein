@@ -1,0 +1,646 @@
+{
+ "part": "TPS61088",
+ "order_code": "TPS61088RHLR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "VQFN-20_L4.6-W3.6-P0.50-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 29,
+    "numbers": [
+     "",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ],
+    "npth": [],
+    "truth_pad_count": 21,
+    "missing_numbers": [],
+    "extra_numbers": [
+     ""
+    ],
+    "rms_mm": 0.071,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.03,
+      "dw": 0.004,
+      "dh": 0.1
+     },
+     {
+      "number": "2",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "3",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "4",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "5",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "6",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "7",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "8",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "9",
+      "dx": -0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.03,
+      "dw": 0.004,
+      "dh": 0.1
+     },
+     {
+      "number": "11",
+      "dx": 0.0,
+      "dy": 0.03,
+      "dw": 0.004,
+      "dh": 0.1
+     },
+     {
+      "number": "12",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "13",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "14",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "15",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "16",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "17",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "18",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "19",
+      "dx": 0.08,
+      "dy": -0.0,
+      "dw": 0.1,
+      "dh": 0.004
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": -0.03,
+      "dw": 0.004,
+      "dh": 0.1
+     },
+     {
+      "number": "21",
+      "dx": -0.0,
+      "dy": 0.0,
+      "dw": -0.018,
+      "dh": 0.07
+     }
+    ],
+    "max_centre_error_mm": 0.08
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS61088RHLR",
+     "Footprint": "lcsc:VQFN-20_L4.6-W3.6-P0.50-BL",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS61088RHLR",
+     "LCSC Part": "C87357"
+    },
+    "pin_count": 21,
+    "truth_pin_count": 21,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "Texas_VQFN-RHL-20.kicad_mod",
+   "footprint": {
+    "pad_objects": 33,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ],
+    "npth": [],
+    "truth_pad_count": 21,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "11",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "12",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "13",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "14",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "15",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "18",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "19",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": -1.05
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   }
+  },
+  "repo_golden": {
+   "footprint_name": "RHL0020A.kicad_mod",
+   "footprint": {
+    "pad_objects": 21,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ],
+    "npth": [],
+    "truth_pad_count": 21,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.138,
+    "rotation_applied_deg": 180,
+    "mirrored": true,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "11",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "12",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "13",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "14",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "15",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "16",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "17",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "18",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "19",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": -0.15,
+      "dh": -1.85
+     }
+    ],
+    "max_centre_error_mm": 0.15
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C87357",
+ "verdicts": [
+  {
+   "source": "repo_golden",
+   "ok": false,
+   "finding": "Mirrored: fits the datasheet only after reflection. Side columns at x=±1.50 instead of ±1.65, end pads at y=±2.05 instead of ±2.15, thermal pad 1.9 wide instead of 2.05 and without fingers.",
+   "proof": "datasheet_q1 p.33 (land pattern), p.4 (Top View)"
+  },
+  {
+   "source": "lcsc",
+   "ok": true,
+   "finding": "Footprint: numbering and orientation correct. Pad centres differ from RHL0020A by up to 0.08 mm because it follows TI's older pattern 4207830-3/H.",
+   "proof": "ZHCSDP8A p.30"
+  },
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Symbol: names and numbers correct, but all 21 pins are typed 'unspecified', so ERC checks nothing.",
+   "proof": "ZHCSDP8A p.3 (I/O column)"
+  },
+  {
+   "source": "stock",
+   "ok": true,
+   "finding": "Texas_VQFN-RHL-20 matches every lead pad exactly. No stock symbol for this part.",
+   "proof": "datasheet_q1 p.33"
+  }
+ ]
+}
