@@ -312,6 +312,10 @@ re-gated with `rules_only=True` first.
   case: bare 93.9 % (the gate refused it at 93.2 %, worst −9.88 dB), matched
   100 % with −19.14 dB worst on the ring, but a worst gain of 0 because a bare
   port that close to the bar passes somewhere on the ring.
+  Gated once with the match on the board: pass, 100 %, worst −18.70 dB (bare
+  in the same solve: 97.6 %, −9.95 dB, refused). That is 0.44 dB shallower
+  than the ring's worst: Z(f0) moved 3.3 Ω between tuner and gate, more than
+  the ring's 2.5 Ω, so the ring is a scale and not a bound.
   `matched.margin_db` (#114) is how far the predicted worst point sits inside
   the bar (negative: short of it; at f0 without a band). `thin_margin` is
   true when the prediction meets the bar but the same ±2.5 Ω ring takes it
