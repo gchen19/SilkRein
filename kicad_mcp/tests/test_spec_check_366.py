@@ -225,7 +225,10 @@ SEEDED = {
 #: The two rules a hand-written spec cannot seed: ``sheets.auto_split`` needs a sheet
 #: the real-estate planner splits (seeded from a corpus spec below) and
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
-SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast"}
+#: The key, polarity and pinout rules are seeded in ``test_build_checks_spec_rules``.
+SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast", "spec.unknown_key",
+                    "parts.polarity_suspect", "parts.pinout_mismatch",
+                    "parts.strip_without_pin_names"}
 
 
 def test_every_rule_has_a_seeded_defect():

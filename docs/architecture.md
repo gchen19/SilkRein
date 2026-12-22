@@ -2068,6 +2068,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 9. **Scans and grades** (`_scan_and_grade`, `stages.py:939`):
    - The emit-block LETHAL scans (`emit_scans.py`): wire-on-pin, net-merge, visual-short, wire-on-body and other. Each refuses only when its `strict_*` gate is on.
    - Wires across flags, and stacked symbols.
+   - A sheet a scan could not read is noted (`unread_sheets.py`), not counted as clean: `scans_unchecked` lists it, and a `strict_*` gate that is on refuses when the sheet is one this build wrote.
    - **`netlist_partition`:** `emit_scans._scan_netlist_partition` gets kicad-cli's netlist of the root sheet and compares it with the circuit (the logic is in `core/authoring/netlist_partition.py:check_netlist_partition`). It refuses on `merged` or `split` entries under `strict_net_merge`, and never on a schematic reused from disk. `with_net_names` folds in the `renamed` / `auto_names_followed` results.
    - The isolation report proves the spacing rules reached the `.kicad_dru` and `.kicad_pro`.
    - A `ValueError` from this stage is re-raised by `refusal_with_context`, which lists the files left on disk (SR-2570).
@@ -2075,7 +2076,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 11. **Result assembly:**
     - `_single_sheet_result` (157 lines), `_multi_sheet_result` (176) or `_board_only_result`.
     - `_finished` then adds `erc_flag_straps` and `board_load`, KiCad's own load check of the written board (`core.board_load_check`, SR-3512).
-    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, captions, placement, stitching, outline_fit, stackup, antenna, schematic_sync`, plus optional diagnostic blocks that appear only when they fire.
+    - `build_checks.BuildChecks.add` runs last, after every file is written: `schematic_erc` (KiCad's ERC of the delivered root sheet), `spec_check` (the read-only `spec_check.py` on the spec as given, without the motif forecast) and, when a selection measurement did not run, `selection_unmeasured`. Report-only.
+    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, captions, placement, stitching, outline_fit, stackup, antenna, schematic_sync, scans_unchecked, schematic_erc, spec_check`, plus optional diagnostic blocks that appear only when they fire.
 12. **MCP wrapper** (`server/tools/authoring.py:485`, 604 lines including a 435-line docstring):
     - It pre-validates with `parse_spec(strict=False)`, then the library parses again with `strict=True`.
     - It validates `sch_gd_levers` against `known_lever_names()` and builds a `PourStyle` from 8 flat `pour_*` arguments.

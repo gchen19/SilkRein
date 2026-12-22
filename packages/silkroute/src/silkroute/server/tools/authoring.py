@@ -828,24 +828,25 @@ def build_project(
     refusal's ``error`` is ``SchematicBuildError.as_dict()``.
     ``schematic_overrides``: authored poses not kept.
 
-    The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
-    total, items}`` for the "visual short" family (a power glyph / stub / wire over
-    foreign-net geometry, or two different-net wires crossing without a junction —
-    geometry a human reads as a connection ERC never makes). FLAGGED by default;
-    pass ``strict_visual_short=True`` to REFUSE an emit that contains one.
+    ``scans_unchecked`` lists the sheets a scan could not read (``[]``: all read);
+    ``schematic_erc`` ``{checked, errors, warnings, by_type}`` is KiCad's ERC of the
+    delivered schematic; ``spec_check`` ``{checked, counts, findings}`` is ``check_spec``
+    on the spec. They never refuse, but a ``strict_*`` gate refuses an unread sheet.
 
-    The result also includes ``lethal_wire_on_body`` — ``{wire_through_body,
-    wire_on_body, cross, total, items}`` for the "wire rides a component body"
-    family (a wire drawn through / along a FOREIGN component body, or a different-net
-    wire×wire crossing — own-connected-body and same-net cases EXEMPT, net-exact).
-    FLAGGED by default; pass ``strict_wire_on_body=True`` to REFUSE an emit that
-    contains one.
+    ``lethal_visual_short`` — ``{overlay, crossing, total, items}``: a power glyph /
+    stub / wire over foreign-net geometry, or two different-net wires crossing without
+    a junction (a human reads a connection ERC never makes). FLAGGED by default;
+    ``strict_visual_short=True`` REFUSES.
 
-    ``lethal_other`` — ``{total, by_kind, items}`` (SR-2054) — is every other LETHAL
-    the scorer finds on the emitted sheets: a kind none of the four fields above
-    reports, e.g. ``power_glyph_on_label`` (a rail glyph drawn over a foreign net's
-    label) or ``label_over_label``. Report-only; a non-zero total is a defect on
-    the sheet even when the four fields are empty.
+    ``lethal_wire_on_body`` — ``{wire_through_body, wire_on_body, cross, total,
+    items}``: a wire through / along a FOREIGN component body, or a different-net
+    wire×wire crossing (own-connected-body and same-net cases EXEMPT, net-exact).
+    FLAGGED by default; ``strict_wire_on_body=True`` REFUSES.
+
+    ``lethal_other`` — ``{total, by_kind, items}`` (SR-2054) — is every LETHAL kind
+    the four fields above do not report, e.g. ``power_glyph_on_label`` (a rail glyph
+    over a foreign net's label) or ``label_over_label``. Report-only; non-zero is a
+    defect on the sheet.
 
     With ``engine="sch_gd"`` the result also includes ``layer2`` — a diagnostic
     report of which Layer-2 motif recognizers engaged vs. which refs fell back to

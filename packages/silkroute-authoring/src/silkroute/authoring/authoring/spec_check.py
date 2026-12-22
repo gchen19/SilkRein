@@ -1,14 +1,15 @@
 """#366 — a read-only check of a circuit spec before the schematic is generated.
 
-``check_spec(spec)`` reads a spec as a design and says what the build will make of
-it, in seconds, with no KiCad process and no file written: the structure of the
-netlist, the sheets the planner will draw, how each net will be drawn (power symbol,
-global label, hierarchical port or sheet-local), the poses, and which Layer-2 motifs
-would anchor. Every fact it reports is computed by the function the build uses to
-decide it — ``_plan_sheets`` for the sheets, ``_cross_sheet_nets`` /
-``sheet_port_shape`` / ``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the
-net plan, the recognizers' own ``detect`` for the motifs — so the check and the build
-cannot disagree about a decision either of them makes.
+``check_spec(spec)`` reads a spec as a design and says what the build will make of it,
+in seconds, with no KiCad process and no file written: the structure of the netlist, the
+sheets the planner will draw, how each net will be drawn (power symbol, global label,
+hierarchical port or sheet-local), the poses, the keys nothing reads, the LEDs and
+pinouts that look wrong as wired, and which Layer-2 motifs would anchor. Every fact
+about the drawing is computed by the function the build uses to decide it — ``_plan_sheets`` for
+the sheets, ``_cross_sheet_nets`` / ``sheet_port_shape`` /
+``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the net plan, the
+recognizers' own ``detect`` for the motifs — so the check and the build cannot disagree
+about a decision either of them makes.
 
 Each finding is ``{rule, severity, refs, nets, sheet, message}``; ``severity`` is
 ``error`` (the build refuses the spec, or the drawing will be wrong), ``warning``
@@ -32,11 +33,18 @@ import warnings
 from collections import Counter
 
 from silkroute.authoring.authoring.spec_check_motifs import forecast_motifs
+from silkroute.authoring.authoring.spec_check_pinout import pinout_mismatches
+from silkroute.authoring.authoring.spec_check_values import (
+    polarity_suspects,
+    unknown_keys,
+    unnamed_strips,
+)
 
 ROOT = "<root>"
 
 #: Every rule this checker reports, with its severity.
 RULES: dict[str, str] = {
+    "spec.unknown_key": "warning",
     "structure.parse_error": "error",
     "structure.pad_on_two_nets": "error",
     "structure.multi_unit_sheet_conflict": "error",
@@ -54,6 +62,9 @@ RULES: dict[str, str] = {
     "netplan.direction_conflicts_driver": "warning",
     "netplan.hier_no_direction": "warning",
     "netplan.power_name_no_symbol": "warning",
+    "parts.polarity_suspect": "warning",
+    "parts.pinout_mismatch": "warning",
+    "parts.strip_without_pin_names": "info",
     "poses.stacked": "warning",
     "poses.body_overlap": "warning",
     "poses.rotation_not_board": "warning",
@@ -62,6 +73,13 @@ RULES: dict[str, str] = {
     "motif.not_forecast": "info",
     "motif.unclaimed": "info",
 }
+
+
+#: The rules about the drawing alone, which say nothing of a build that draws no sheet.
+SHEET_ONLY_RULES = frozenset(
+    {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
+    | {"structure.multi_unit_sheet_conflict", "parts.strip_without_pin_names",
+       "poses.body_overlap", "poses.symbol_unresolved"})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
@@ -483,15 +501,17 @@ def _motif_findings(forecast: dict) -> list[dict]:
 # --- entry point --------------------------------------------------------------
 
 def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
-               forecast: bool = True) -> dict:
+               forecast: bool = True, schematic: bool = True) -> dict:
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
     Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, net_plan,
     motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
+    ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
     """
     t0 = time.perf_counter()
-    findings: list[dict] = []
+    # Before the parse: a misspelt key is often why the parser refuses the spec.
+    findings = [_finding(**row) for row in unknown_keys(spec)]
     try:
         circuit, spec, lib_symbols = _parse(spec, extra_lib_symbols)
     except (ValueError, TypeError, KeyError) as exc:
@@ -503,11 +523,16 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     findings += _sheet_findings(circuit, planned, hierarchical, info)
     net_plan, net_findings = _net_plan(planned, hierarchical, lib_symbols)
     findings += net_findings + _poses(spec, circuit, lib_symbols)
+    findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
+                                             *pinout_mismatches(circuit),
+                                             *unnamed_strips(spec, circuit))]
     motifs = None
     if forecast:
         part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
         motifs = forecast_motifs(spec, part_sheet)
         findings += _motif_findings(motifs)
+    if not schematic:
+        findings = [f for f in findings if f["rule"] not in SHEET_ONLY_RULES]
     return _result(findings, t0, extra={
         "hierarchical": hierarchical,
         "sheet_plan_error": plan_error,
