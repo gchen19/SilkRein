@@ -247,7 +247,7 @@ is brittle, and what to revisit.
   (`result["stitching"]["reason"]` says why). The default `"grid"` style has no
   edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
   **Neither is a power-cavity fix:** a perimeter GND fence through a VCC plane
-  deletes no VCC/GND cavity mode (#244: f10 −2.7 %). The lever for those modes
+  deletes no VCC/GND cavity mode (#244, #529: f10 about −1 %). The lever for those modes
   is edge decoupling or an RC edge termination. Like pours, the
   vias need a refill to materialise in fab (they're real `(via)` items, so they
   DO reach gerbers without refill, unlike zones — only the *pours* need the
@@ -314,8 +314,9 @@ is brittle, and what to revisit.
   the same ring passing *through* a VCC plane on its 0.9 mm board-rule
   anti-pads (2-layer VCC/GND, and the GND/GND/VCC/GND stack
   `generate_stitching` pours on four layers) **deletes no mode**. f10 stays
-  the fundamental at 0.973× its unfenced control (1.395 vs 1.434 GHz), and
-  f01/f11 move 1.6-2.2 % down. A ring that never touches VCC cannot short
+  the fundamental at 0.986-0.989× its unfenced control, and f01/f11 move
+  0.8-2.5 % down (#529; the 0.973× first reported compared it with a diverging
+  control in another box). A ring that never touches VCC cannot short
   the VCC edge, so the power cavity keeps its open-edge ladder. **A perimeter
   GND fence is not a power-cavity fix** — edge decoupling or an RC edge
   termination is; `build_pcb` emits no perimeter ring, and should not add one
