@@ -424,3 +424,15 @@ def test_an_error_in_what_is_saved_keeps_what_is_shown(monkeypatch):
     r = compare([BUCK], passives=theirs)
     assert (r["ok"], r["error"]) == (False, "no way to save it")
     assert r["live_view"]["solutions"][0]["name"] == "BUCK"
+
+
+def test_a_list_short_of_a_target_nobody_stated_says_so_under_the_headline():
+    small = with_parts({"role": "output_capacitor", "part": mlcc("SMALL", "1µF", "25V", 0.01)},
+                       name="Listed")
+    r = compare([{**BUCK, "name": "Sized"}, small])
+    assert r["verdict"]["best"] == ["Listed"]           # nobody stated a ripple: cheaper wins
+    [said] = r["warnings"]
+    assert said.startswith("Listed: the output capacitors keep 521.3 nF")
+    assert "nobody asked for, would take 6.338 µF" in said
+    assert "521.3 nF" in r["verdict"]["notes"][0]
+    assert compare([{**BUCK, "name": "Sized"}])["warnings"] == []

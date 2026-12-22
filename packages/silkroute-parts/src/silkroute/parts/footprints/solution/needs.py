@@ -25,6 +25,7 @@ class Findings:
     fails: list[str] = field(default_factory=list)      # certain
     open: list[str] = field(default_factory=list)       # not shown
     assumed: list[str] = field(default_factory=list)    # taken because nobody stated it
+    unasked: list[str] = field(default_factory=list)    # short of a target nobody stated
     notes: list[str] = field(default_factory=list)
 
 

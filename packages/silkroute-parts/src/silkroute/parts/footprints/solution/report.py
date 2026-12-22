@@ -223,6 +223,7 @@ def _verdict(ordered: list[Solution], spec: Spec) -> dict:
         state = "marginal"
         head = f"{best.name} ranks first, but nothing here shows that it meets everything asked."
         notes = [*(sentence(t) for t in best.unshown()), *notes]
+    notes = [*(sentence(t) for t in best.findings.unasked), *notes]
     if best.findings.assumed:
         notes.append(sentence(f"The sizing of {best.name} assumes "
                               f"{listed(list(dict.fromkeys(best.findings.assumed)))}"))
@@ -278,7 +279,8 @@ def build_model(ordered: list[Solution], spec: Spec, *, title: str, withheld: bo
         "sources": [f"{s.name} assumes {listed(got)}." for s in ordered
                     if (got := list(dict.fromkeys(s.findings.assumed)))]
         + [f"{s.name}: {n}." for s in ordered for n in s.findings.notes],
-        "warnings": undated(entries), "withheld": withheld,
+        "warnings": [*(f"{s.name}: {n}" for s in ordered for n in s.findings.unasked),
+                     *undated(entries)], "withheld": withheld,
         "solutions": [solution_dict(s, ranks.get(s.name)) for s in ordered]}
 
 

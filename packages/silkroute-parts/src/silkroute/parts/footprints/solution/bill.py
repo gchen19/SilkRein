@@ -467,10 +467,11 @@ class Builder:
             return              # chosen for it
         most = max(needs)
         if not most.stated and not unknown and total < most.farads * (1 - 1e-6):
-            # a target of this tool's own decides nothing
-            self.out.notes.append(
+            # a target of this tool's own decides nothing, and is said where it is seen
+            self.out.unasked.append(
                 f"the {name}s keep {number(total, 'F')} in the circuit, and {most.what}, which "
                 f"nobody asked for, would take {number(most.farads, 'F')}")
+            self.out.notes.append(self.out.unasked[-1])
         held = max((n for n in needs if n.stated), default=None)
         if held is None:
             return

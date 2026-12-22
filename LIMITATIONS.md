@@ -3942,7 +3942,8 @@ heat, no EMI, no layout.
   `feedback_voltage`; the result then says that the divider is not shown to fit.
   Where no `feedback_voltage` is given, the lowest output of the listing stands for it.
 - **What is on a list is held to what is stated**: the datasheet's minimum, and each ripple or
-  load step in `targets`. A ripple target of this tool's own only gives a note. A load step is not
+  load step in `targets`. A ripple target of this tool's own only gives a
+  warning, so such a list can rank first on cost. A load step is not
   worked out for an LDO, nor a ripple for a module whose inductor is not known; asked for,
   it is then "not shown".
 - A listed rectifier diode is held to its rated voltage and mean current, as the listing prints
