@@ -172,13 +172,24 @@ def _wire_over_pin_text(pool) -> tuple[int, int]:
 
 
 def test_the_frames_agree_on_the_sheet_as_built(built, monkeypatch):
-    """Whole sheet: file frame == in-memory frame == incremental scorer. The in-memory
-    frame still holds the zero-length wires that bond the stacked VBUS pins (the
-    serializer collapses them); they sit on the tip, and under the old ruler they
-    were charged in that frame only — a frame split the tip test closes."""
-    new = {f: _wire_over_pin_text(_FRAMES[f](built)) for f in _FRAMES}
-    assert new["file"] == new["memory"] == (0, 0), new
+    """Whole sheet: file frame == in-memory frame == incremental scorer, under either
+    ruler. The old ruler used to split the frames here: the in-memory one held the
+    zero-length wires that bonded the stacked VBUS pins, which the serializer drops.
+    Since #455 one label names the whole stack, so there are no such wires to hold."""
+    for ruler in (True, False):
+        monkeypatch.setattr(wires, "OWN_PIN_TIP_ENDS_CLEAR_OF_NAME", ruler)
+        counts = {f: _wire_over_pin_text(_FRAMES[f](built)) for f in _FRAMES}
+        assert counts["file"] == counts["memory"] == (0, 0), (ruler, counts)
+
+
+@pytest.mark.parametrize("frame", sorted(_FRAMES))
+def test_a_zero_length_wire_on_the_tip_is_not_over_the_name(built, frame, monkeypatch):
+    """The bond wire the case above no longer has, put back by hand: it sits on the
+    tip, and only the old ruler charges it."""
+    pool = _FRAMES[frame](built)
+    text, tip, _out = _pin(pool, "CC1")
+    _probe(pool, tip, tip)
+    assert _charged(pool, text) == (0, 0)
     monkeypatch.setattr(wires, "OWN_PIN_TIP_ENDS_CLEAR_OF_NAME", False)
-    old = {f: _wire_over_pin_text(_FRAMES[f](built)) for f in _FRAMES}
-    assert old["memory"][0] == old["memory"][1] > old["file"][0] == 0, old
+    assert _charged(pool, text) == (1, 1)
 

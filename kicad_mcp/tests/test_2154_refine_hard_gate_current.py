@@ -30,7 +30,7 @@ def _bare_pass(scores):
     r.max_scores, r.n_scores, r.budget_exhausted = None, 0, False
     r.diag = None
     # SR-2166/SR-2125 side-channel (glyph_on_label, label_inside_body), inert here
-    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0)}, (0, 0), 0
+    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0, 0)}, (0, 0, 0), 0
 
     def _score():
         r.n_scores += 1

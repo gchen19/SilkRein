@@ -761,6 +761,15 @@ def _register_wire(node: list, pool: ObstaclePool, *, wire_idx: int) -> None:
 LABEL_BOTTOM_LIFT_MM = 0.87
 
 
+def _flag_shape(node: list) -> str:
+    """The ``(shape …)`` token of a global / hierarchical label node ("" without one)."""
+    shape = _find_atom(node, "shape")
+    if shape is None or len(shape) < 2:
+        return ""
+    tok = shape[1]
+    return tok.value() if hasattr(tok, "value") else str(tok)
+
+
 def _register_label(
     node: list, pool: ObstaclePool, *, label_idx: int, kind: Kind,
 ) -> None:
@@ -829,6 +838,7 @@ def _register_label(
         bbox_at_rotation=table,
         justify=justify,
         lift_mm=lift,
+        flag_shape=_flag_shape(node) if has_hex else "",
     )
     try:
         pool.add(ob)

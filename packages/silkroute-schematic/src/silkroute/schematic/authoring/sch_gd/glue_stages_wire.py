@@ -252,18 +252,22 @@ def _stage_place_power_glyphs(
                          avoid_wires_hard=power_avoid_wires)
 
 
-def _stacked_on_listed_pin(power_pins, ref, xy) -> bool:
+def _stacked_on_listed_pin(listed, ref, xy) -> bool:
     """SR-2753: is ``ref``'s pin tip ``xy`` the tip of a pin of the SAME part already in
-    ``power_pins`` (same net by construction — the list is one net's)?
+    ``listed`` (same net by construction — the list is one net's)?
 
     A symbol may stack several same-net pins on one point (KiCad's USB-C receptacle:
     GND A1/A12/B1/B12). KiCad joins pins that share a point, so one glyph there is the
     whole connection. One glyph PER pin stacked up to four on the tip, and the finish
     passes then moved the copies apart — solar_charger_full drew three of J2's four
     GND glyphs off the far side of the SHIELD pin, their leader straight through its tip.
+
+    #455: labels take the same rule — the receptacle's four VBUS pins printed ``VBUS``
+    four times on one point. SAME part only: two PARTS meeting on a point may still be
+    nudged apart, and each then needs its own label (SR-845).
     """
     return any(r == ref and abs(p[0] - xy[0]) < 1e-6 and abs(p[1] - xy[1]) < 1e-6
-               for r, _pad, p in power_pins)
+               for r, _pad, p in listed)
 
 
 def _stage_net_glyphs(
@@ -290,6 +294,7 @@ def _stage_net_glyphs(
     """Turn each net's render decision into glyphs: per-pin labels for label / port nets, and
     per-pin power rails (``_rail_power_net``) for power nets, skipping the pins the comb planner
     already claimed; records which pins are on a net and which pin each glyph belongs to.
+    Pins one part stacks on one tip share one label / glyph (:func:`_stacked_on_listed_pin`).
 
     Extracted verbatim from ``_run_once`` (SR-1669).
     """
@@ -311,6 +316,7 @@ def _stage_net_glyphs(
         if _is_unconnected_pseudo_net(net):
             continue
         power_pins: list[tuple[str, str, _XY]] = []
+        label_pins: list[tuple[str, str, _XY]] = []
         for r, pad in net.nodes:
             on_net.add((r, pad))
             xy = pin_xy(r, pad)
@@ -321,6 +327,9 @@ def _stage_net_glyphs(
             if (str(r), str(pad)) in _pose_wired:
                 continue                       # SR-1857: on a posed, labelled run
             if render in ("label", "port"):
+                if _stacked_on_listed_pin(label_pins, r, xy):
+                    continue                   # #455: the tip is named already
+                label_pins.append((r, pad, xy))
                 # Orient the label so its text grows AWAY from the owning body
                 # (along the pin's outward axis). A default rot=0 left-justify
                 # label on a left-side pin grows +X straight into the body —

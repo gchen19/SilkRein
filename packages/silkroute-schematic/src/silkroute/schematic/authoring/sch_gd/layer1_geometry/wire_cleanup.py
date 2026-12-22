@@ -43,6 +43,7 @@ from .maze_router import maze_obstacles
 from .pin_retrace import retrace_count
 from .routing import _candidates, _is_clear, _segments_cross_interior, _twinned, _vets_ship_variants
 from .same_ink import uncross_key
+from .wire_tail import retract_tail
 
 _XY = tuple[float, float]
 _BBox = tuple[float, float, float, float]
@@ -1404,6 +1405,8 @@ def orthogonalize_wires(geometry: Geometry, obstacles: Optional[list] = None,
     ``pin_net_at`` (#202, tip rounded to 3 dp → net name) adds the ``foreign_pin``
     term, ranked FIRST: a dogleg whose corner or leg lands on another net's pin tip
     is a short (KiCad bonds the wire to the pin). Without the map the term is 0.
+    With it, a dogleg that runs back over its own net's wire no longer leaves the end
+    it left as a tail (#546, ``wire_tail.retract_tail``).
     """
     obstacles = obstacles or []
 
@@ -1458,5 +1461,9 @@ def orthogonalize_wires(geometry: Geometry, obstacles: Optional[list] = None,
             out.append(WireSeg(a=s[0], b=s[1], net=w.net))
         others.extend((s[0], s[1], w.net) for s in new_segs)
         fixed += 1
+    ends = [(w.net, tuple(e)) for w in geometry.wires if _is_diag(w) for e in (w.a, w.b)]
     geometry.wires[:] = out
+    if pin_net_at:                       # #546: a leg back along its own trunk
+        for net, end in ends:
+            retract_tail(geometry, net, end, pin_net_at, min_wires=2)
     return fixed

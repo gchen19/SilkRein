@@ -1112,6 +1112,8 @@ def _stage_port_labels(
     # can't perturb the routed wires. The downstream horizontalize/ortho/score
     # passes see the boundary labels; horizontalize is a no-op on them (already
     # rot 0/180). Default OFF ⇒ byte-identical.
+    from .layer1_geometry.foreign_pin_touch import live_pin_net_at
+    _live_pins = live_pin_net_at(circuit, pin_xy)
     if port_labels:
         from .layer1_geometry.port_label import (
             annotation_zones_by_ref, detect_port_nets, pin_text_zones_by_pad,
@@ -1140,7 +1142,8 @@ def _stage_port_labels(
             # label_over_pin_text graze that de-selects the lever (opamp OUT).
             pin_text_zones=pin_text_zones_by_pad(parts, catalog),
             annotation_zones=(annotation_zones_by_ref(parts, catalog)
-                              if port_label_annotation_zones else None))
+                              if port_label_annotation_zones else None),
+            live_tips=_live_pins)
         if n_ports and diag is not None:
             diag.record(component="port_label", subject="(sheet)",
                         decision="boundary_ports", rule="external_interface_net",
@@ -1153,7 +1156,6 @@ def _stage_port_labels(
     # blind to. Rewrite any such segment as an orthogonal L-dogleg between the SAME
     # endpoints (router's own candidate set, body-aware) as the LAST wire actor —
     # connectivity-preserving (the elbow is a corner on the same net).
-    from .layer1_geometry.foreign_pin_touch import live_pin_net_at
     from .layer1_geometry.pin_retrace import live_pin_outward_at
     from .layer1_geometry.wire_cleanup import orthogonalize_wires, dedup_collinear
     # SR-1543: net-tagged, so a dogleg may ride its OWN net's stub (a same-net
@@ -1163,7 +1165,7 @@ def _stage_port_labels(
     n_ortho = orthogonalize_wires(geometry, obstacles=list(ref_bboxes.values()),
                                   avoid_segs=_pwr_stub_segs,
                                   pin_outward_at=live_pin_outward_at(circuit, pin_xy, pin_outward),
-                                  pin_net_at=live_pin_net_at(circuit, pin_xy))  # #202
+                                  pin_net_at=_live_pins)  # #202
     if n_ortho:
         dedup_collinear(geometry)        # merge any same-net collinear retrace the dogleg made
         if diag is not None:
