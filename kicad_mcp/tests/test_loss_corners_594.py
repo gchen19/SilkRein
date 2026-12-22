@@ -283,7 +283,8 @@ def test_a_resistance_with_more_gate_drive_than_here_is_certain_to_be_reached():
 
 def test_a_hot_resistance_is_less_in_a_cool_part_but_not_nothing():
     rows = [rds("VGS = 10 V, TJ = 150 C", 100)]
-    near = at("mosfet", {**GATE, "load_current": q(5, "A")}, rows=rows)       # 2.5 W, 150 °C
+    # 2.5 W at 150 °C; at 45 K/W, less the board's 25 %, that alone would be 134 °C of 125
+    near = at("mosfet", {**GATE, "load_current": q(5, "A")}, rows=rows, solver=flat(45))
     assert check(near, "A")["status"] == "marginal"
     # no FET falls below 1 / 2.5 of it at 25 °C
     assert check(at("mosfet", GATE, rows=rows), "A")["status"] == "fails"
