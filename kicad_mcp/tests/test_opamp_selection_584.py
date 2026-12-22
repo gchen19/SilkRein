@@ -242,6 +242,51 @@ def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, mon
                for parts in seen for v in parts)
 
 
+def test_a_retry_does_not_search_the_distributor_again(tmp_path, monkeypatch):
+    from silkroute.parts.footprints import triage_surface
+    searches = []
+
+    class Backend:
+        def available(self):
+            return True, None
+
+        def search_parts(self, keywords, limit):
+            searches.append(keywords)
+            return list(REFERENCE_OPAMPS), {}
+
+    monkeypatch.setattr(triage_surface, "_default_backend_for", lambda source: Backend())
+    seen = _fake_realize(monkeypatch)
+    res = synthesize_design(_req([5.0, -5.0], v_peak=0.6), tmp_path, part_selection="triage")
+    assert res["ok"] and len(res["attempts"]) == 2 and len(searches) == 1
+    assert res["part_selection"]["selections"][0]["mpn"] in seen[1]
+
+
+@pytest.mark.parametrize(("listing", "why"), [
+    ({"product_status": "Obsolete", "quantity_available": 0}, "lifecycle is Obsolete"),
+    ({"product_status": "Obsolete", "quantity_available": 900}, "lifecycle is Obsolete"),
+    ({"product_status": "Active", "quantity_available": 0}, "only 0 in stock")])
+def test_a_part_nobody_can_buy_is_not_picked(listing, why):
+    """The end-of-life listing is the cheapest, and price ranks."""
+    gone = {**TABLE["NE5532"], "unit_price": 0.05, **listing}
+    sold = {**TABLE["LM358"], "unit_price": 0.30, "product_status": "Not For New Designs",
+            "quantity_available": 60_000}
+    _, sel = _pick(_req([12.0]), [gone, sold])
+    assert sel["mpn"] == "LM358"
+    assert sel["refused"][0]["mpn"] == "NE5532" and why in sel["refused"][0]["why"]
+    res, sel = _pick(_req([12.0]), [gone], require_real_parts=True)
+    assert not res["ok"] and why in res["why"]
+
+
+@pytest.mark.parametrize(("v_peak", "mpn", "said"), [
+    (0.72, "LM358", True), (0.2, "LM358", False), (0.72, "MCP6002", False)])
+def test_an_output_near_a_rail_is_named_as_assumed(v_peak, mpn, said):
+    """The LM358 stops about 1.5 V under V+; the check assumes 1 V of headroom."""
+    res, sel = _pick(_req([5.0], v_peak=v_peak), [TABLE[mpn]])
+    assert sel["selected"]
+    assert any("output swing: the output must come within" in w
+               for w in res["warnings"]) is said
+
+
 def test_a_retry_drops_the_first_attempts_warnings(tmp_path, monkeypatch):
     """The order-2 stages take the AD8628, the order-3 ones leave its swing."""
     seen = _fake_realize(monkeypatch)

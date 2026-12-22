@@ -301,7 +301,7 @@ def _select_opamp(request: dict, candidates: list | None,
     names = "; ".join(f"{r['mpn']}: {r['why']}" for r in refused)
     if pick is None:
         why = "; ".join(out["profile"]["unmet"]) or (
-            f"no candidate that meets the requirement passes opamp_check ({names})"
+            f"no candidate that meets the requirement can be used ({names})"
             if refused else _no_pick_reason(tri))
         return _fall_back(sel, why, pipeline, warnings), pool
     row = pick["row"]

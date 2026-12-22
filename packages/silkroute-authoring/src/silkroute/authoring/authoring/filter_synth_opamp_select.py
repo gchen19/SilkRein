@@ -48,6 +48,9 @@ _CM_HEADROOM_V = 1.5
 _OUT_HEADROOM_V = 1.0
 #: Below this headroom the part must be rail-to-rail (V).
 _RR_THRESHOLD_V = 0.3
+#: Below this headroom, whether a classic output gets there depends on the part:
+#: an LM358 stops 1.5 V under V+ (V).
+_OUT_DOUBT_V = 2.0
 _PASSIVE = "no op-amp stage: the filter is passive"
 #: Advisory checks that rule a part out; the others are goals.
 _HARD_ADVISORY = frozenset({"rail_to_rail_input", "cmrr_db", "unity_gain_stable"})
@@ -131,7 +134,7 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
     ``stages`` are the raw (SI-valued) stages ``synthesize_filter`` designs.
     ``supply`` is ``{"vcc", "vee"}`` (V). ``design`` holds the optional targets:
 
-    * ``snr_db`` — output SNR over the filter's noise bandwidth;
+    * ``snr_db`` — output SNR, noise counted up to ten times the corner;
     * ``offset_budget_v`` — DC error allowed at each stage output. Not given,
       1 % of the signal peak is assumed and the offset and bias-current limits
       from it are ``advisory``: a limit nobody stated rejects no part;
@@ -152,12 +155,12 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
         raise ValueError(_PASSIVE)
     sig = _signal_spec(req, kind, supply)
     freq = _analysis_grid(kind, req)
-    h, cum = _cascade_finite(stages, freq, None)
+    _, cum = _cascade_finite(stages, freq, None)
     in_band = freq <= sig["f_max_hz"]
     x = SimpleNamespace(
         stages=stages, active=active, kind=kind, req=req, supply=supply,
         design=design, sig=sig, v_peak=sig["v_peak"], bias=sig["bias_v"],
-        freq=freq, h=h, cum=cum, in_band=in_band,
+        freq=freq, cum=cum, in_band=in_band,
         f_hi=float(freq[in_band].max()) if in_band.any() else sig["f_max_hz"],
         stage_peaks=[float(m.max()) * sig["v_peak"] for m in cum],
         sk=any(st["type"].startswith("sallen_key") for st in active),
@@ -298,8 +301,8 @@ def _noise(x) -> float:
                   for st in x.active)
     snr = x.design.get("snr_db")
     if snr is not None:
-        out = _output_noise(x.stages, x.freq, x.h, x.cum)
-        signal2 = (x.v_peak * out["gain"]) ** 2 / 2 / out["enbw_hz"]
+        out = _output_noise(x.stages, x.kind, x.req)
+        signal2 = (x.v_peak * out["gain"]) ** 2 / 2
         room = signal2 / 10 ** (float(snr) / 10) - out["resistor_v2"]
         if room <= 0:
             best = 10 * math.log10(signal2 / out["resistor_v2"]) if signal2 else -math.inf
@@ -309,8 +312,8 @@ def _noise(x) -> float:
         else:
             en = math.sqrt(room / out["en_gain2"]) * 1e9
             _clause(x.cons, "input_noise_density_nv_sqrthz", "<=", round(en, 3),
-                    "nV/sqrtHz", f"meets {snr:g} dB output SNR over the "
-                    f"{out['enbw_hz']:.4g} Hz noise bandwidth after the resistors' 4kTR")
+                    "nV/sqrtHz", f"meets {snr:g} dB output SNR, noise counted up "
+                    f"to {out['to_hz']:.4g} Hz, after the resistors' 4kTR")
     x.adv.append({"field": "input_noise_density_nv_sqrthz", "op": "<=",
                   "value": round(matched, 2),
                   "why": "noise-matched: no noisier than the smallest stage resistor's "
@@ -538,11 +541,23 @@ def _unpublished(evaluation: dict, model: dict, supply: dict) -> list[str]:
     return out
 
 
+def _unbuyable(candidate: dict) -> str | None:
+    """Why nobody can buy the part, when its listing says so."""
+    from silkroute.parts.footprints.triage import AvailabilityFloor, _check_availability
+
+    floor = AvailabilityFloor(min_stock=1, lifecycle="active_or_nrnd")
+    return "; ".join(c.note for c in _check_availability(floor, candidate)
+                     if c.status == "fails") or None
+
+
 def _judge(row: dict, ranked: dict, request: dict) -> dict:
     """``opamp_check`` on one ranked candidate: ``{"why", "check", "unverified"}``;
     ``why`` is None when the part may be used."""
     from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
 
+    gone = _unbuyable(ranked["candidate"])
+    if gone:
+        return {"why": gone}
     if row["advisory_failed"]:
         return {"why": "fails " + ", ".join(row["advisory_failed"])}
     model = opamp_model(ranked["candidate"], request["supply"])
@@ -562,6 +577,12 @@ def _judge(row: dict, ranked: dict, request: dict) -> dict:
                  "skipped": [*check["skipped"], "input_common_mode"]}
         check["ok"] = all(check[k]["ok"] is not False for k in
                           ("response", "slew", "output_swing", "supply_span"))
+    (lo, hi), supply = check["output_swing"]["range_needed_v"], request["supply"]
+    room = min(supply["vcc"] - hi, lo - supply["vee"])
+    if not model["rail_to_rail_output"] and _OUT_HEADROOM_V <= room < _OUT_DOUBT_V:
+        unverified.append(f"output swing: the output must come within {room:.3g} V of a "
+                          f"rail; {_OUT_HEADROOM_V:g} V is assumed to be enough and the "
+                          "listing gives no figure")
     why = None if check["ok"] else "; ".join(_check_failures(check))
     return {"why": why, "check": check, "unverified": unverified}
 

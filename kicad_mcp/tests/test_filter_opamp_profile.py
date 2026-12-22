@@ -11,6 +11,7 @@ from silkroute.authoring.authoring.filter_synth_opamp import (
     _analysis_grid,
     _cascade_finite,
     _output_noise,
+    _stage_noise,
 )
 from silkroute.authoring.authoring.filter_synth_opamp_select import (
     REFERENCE_OPAMPS,
@@ -147,21 +148,43 @@ def test_resistor_noise_is_referred_to_the_output(req):
     freq = _analysis_grid(req["kind"], req)
     for s in res["stages"]:
         st = {"type": s["type"], "components": s["components_si"]}
-        h, cum = _cascade_finite([st], freq, None)
-        got = _output_noise([st], freq, h, cum)
-        f_ref = freq[np.abs(h).argmax()]
-        assert got["resistor_v2"] == pytest.approx(_nodal_resistor_noise(st, f_ref), rel=0.02)
-        assert got["gain"] == pytest.approx(req["gain"], rel=0.02)
+        got = _stage_noise(st, freq, None)["resistor_v2"]
+        for i in range(0, len(freq), 300):
+            assert got[i] == pytest.approx(_nodal_resistor_noise(st, freq[i]), rel=1e-6)
+        assert _output_noise([st], req["kind"], req)["gain"] == pytest.approx(
+            req["gain"], rel=0.02)
 
 
 def test_a_later_stages_gain_raises_the_earlier_stages_noise():
-    freq = _analysis_grid("lowpass", {"cutoff_hz": 1e3})
+    req = {"cutoff_hz": 1e3}
+    freq = _analysis_grid("lowpass", req)
     st = [{"type": s["type"], "components": s["components_si"]} for s in synthesize_filter(
         {"kind": "lowpass", "cutoff_hz": 1e3, "gain": 10, "family": "butterworth",
          "topology": "mfb", "order": 2})["stages"]]
-    one = _output_noise(st, freq, *_cascade_finite(st, freq, None))
-    two = _output_noise(st * 2, freq, *_cascade_finite(st * 2, freq, None))
-    assert two["resistor_v2"] == pytest.approx(101 * one["resistor_v2"], rel=0.01)
+    own = _stage_noise(st[0], freq, None)["resistor_v2"]
+    after2 = 1 + np.abs(_cascade_finite(st, freq, None)[0]) ** 2      # 101 in the passband
+    band = freq <= 10e3
+    trapz = getattr(np, "trapezoid", None) or np.trapz          # numpy<2
+    assert _output_noise(st * 2, "lowpass", req)["resistor_v2"] == pytest.approx(
+        trapz((own * after2)[band], freq[band]), rel=1e-6)
+
+
+@pytest.mark.parametrize(("topology", "family", "order", "gain", "snr_db"), [
+    # ngspice .noise of the same deck, 0.5 Hz to 50 kHz, op-amp with this en alone
+    ("sallen_key", "butterworth", 2, 1.0, 102.0), ("sallen_key", "butterworth", 4, 1.0, 98.6),
+    ("sallen_key", "butterworth", 8, 1.0, 92.1), ("mfb", "butterworth", 4, 4.0, 80.1),
+    ("mfb", "butterworth", 8, 1.0, 82.1), ("mfb", "chebyshev", 6, 4.0, 54.9)])
+def test_the_snr_agrees_with_a_spice_noise_run(topology, family, order, gain, snr_db):
+    """#584: with a flat noise gain the order-8 Sallen-Key read 12 dB better: a
+    high-Q stage multiplies its op-amp's noise near the corner."""
+    noise = synthesize_filter({
+        "kind": "lowpass", "family": family, "topology": topology, "cutoff_hz": 5e3,
+        "order": order, "gain": gain, "signal": {"v_peak": 1.0 / gain ** (order / 2)},
+        **({"ripple_db": 1} if family == "chebyshev" else {}),
+        "opamp": {"gbw_hz": 50e6, "supply": {"vcc": 15, "vee": -15}, "en_nv_rthz": 20},
+    })["opamp_check"]["noise"]
+    assert noise["snr_db"] == pytest.approx(snr_db, abs=0.3)
+    assert noise["noise_to_hz"] == pytest.approx(50e3, rel=0.01)
 
 
 def test_power_budget_caps_quiescent_current_per_channel():
