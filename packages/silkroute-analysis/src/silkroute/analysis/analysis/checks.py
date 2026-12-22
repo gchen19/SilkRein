@@ -13,6 +13,11 @@ from silkroute.analysis.analysis.connector_protection import (
     _is_connector,
     _protection,
 )
+from silkroute.analysis.analysis.datasheet_domains import (
+    PinDomain,
+    datasheet_domains,
+    unsupplied_candidates,
+)
 from silkroute.analysis.analysis.enable_tree import build_enable_tree
 from silkroute.analysis.analysis.graph import CausalityGraph, NetGraph
 from silkroute.analysis.analysis.supply_domains import (
@@ -116,7 +121,8 @@ def check_floating_control_pins(
 
 # --- algorithm D: voltage mismatch check ---
 
-def check_voltage_mismatch(graph: NetGraph) -> dict:
+def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
+                           pin_limits_dir=None) -> dict:
     """Flag signal nets whose endpoints live on different voltage domains.
 
     Heuristic:
@@ -142,12 +148,19 @@ def check_voltage_mismatch(graph: NetGraph) -> dict:
     each side is single-domain and the check would miss the mismatch.
     With group awareness the series passive doesn't hide the crossing.
 
+    ``pin_limits`` / ``pin_limits_dir`` (#464) are ``kicad_mcp.pin_limits/1``
+    tables, as ``build_pin_voltage_overlay`` takes them. A pin whose entry
+    names its ``io_supply`` is compared by that supply whatever the names say
+    (``basis: "datasheet"`` on the endpoint). ``"none"`` takes the pin out of
+    the comparison as long as the net stays within the pin's rated maximum.
+    The result then also holds ``datasheet_pins`` (the pins decided),
+    ``datasheet_skipped`` and ``datasheet_problems``.
+
     Known limitations (see LIMITATIONS.md):
-      - A part's I/O domain is read from its supply-pin NAMES. A part with
+      - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with
         several I/O banks (VDDIO1 vs VDDIO2), or whose supply pins carry no
         such hint, keeps every supply as a candidate: a real mismatch on one
-        bank is reported as ``undecided``, not as a violation. Per-pin
-        domains are datasheet territory (Phase 12c).
+        bank is reported as ``undecided``, not as a violation.
       - A level shifter is recognised only by its pin names: supplies
         ``VCCA`` + ``VCCB`` with signal pins ``A<n>`` / ``B<n>`` are read
         per side. Any other translator is a part with two candidate
@@ -175,6 +188,9 @@ def check_voltage_mismatch(graph: NetGraph) -> dict:
             kind, by = protection[ref]
             excluded.append({"ref": ref, "kind": kind, "recognised_by": by,
                              "rail": info["rail"]})
+
+    by_table, table_report = datasheet_domains(
+        graph, pin_limits, pin_limits_dir, exclude=protection)
 
     violations: list[dict] = []
     warnings: list[dict] = []
@@ -220,7 +236,7 @@ def check_voltage_mismatch(graph: NetGraph) -> dict:
                 all_nodes.append((m, node))
 
         # Group endpoints by the voltage their pin swings to (#411).
-        domains, worst_gap_v = _endpoint_domains(all_nodes, domain_of)
+        domains, worst_gap_v = _endpoint_domains(all_nodes, domain_of, by_table)
 
         # Report name is the canonical (single-net case: same as the net).
         net_name = canonical
@@ -278,11 +294,41 @@ def check_voltage_mismatch(graph: NetGraph) -> dict:
         "warnings": warnings,
         "undecided": undecided,
         "protection_parts_excluded": excluded,
+        **table_report,
     }
+
+
+def _endpoint_candidates(
+    all_nodes: list[tuple[str, dict]], domain_of: dict[str, dict],
+    by_table: dict[tuple[str, str], PinDomain],
+) -> list[tuple[str, dict, dict[float, str], dict]]:
+    """``(net, node, {voltage_v: rail}, extra)`` per endpoint that takes part
+    in the comparison; ``extra`` goes into the endpoint's record."""
+    ends, unsupplied = [], []
+    for net, node in all_nodes:
+        dom = domain_of.get(node["ref"])
+        named = pin_candidates(dom, _strip_pad_suffix(
+            node.get("pinfunction") or "", str(node["pin"]))) if dom else None
+        sheet = by_table.get((node["ref"], str(node["pin"])))
+        if sheet is None:
+            if named:
+                ends.append((net, node, named, {}))
+        elif sheet.rails:
+            ends.append((net, node, sheet.rails, {"basis": "datasheet"}))
+        else:
+            unsupplied.append((net, node, sheet.v_max, named))
+    others = [cands for _, _, cands, _ in ends]
+    for net, node, v_max, named in unsupplied:
+        cands = unsupplied_candidates(v_max, others, named)
+        if cands:
+            extra = {} if v_max is None else {"basis": "datasheet", "accepts_up_to_v": v_max}
+            ends.append((net, node, cands, extra))
+    return ends
 
 
 def _endpoint_domains(
     all_nodes: list[tuple[str, dict]], domain_of: dict[str, dict],
+    by_table: dict[tuple[str, str], PinDomain],
 ) -> tuple[dict[float, list[dict]], float]:
     """``({voltage: [endpoint]}, worst_gap_v)`` for one logical signal (#411).
 
@@ -290,27 +336,22 @@ def _endpoint_domains(
     smallest; an endpoint with several carries ``supply_candidates_v``.
     ``worst_gap_v`` is the largest spread any other choice could give (0.0
     when every endpoint's domain is known)."""
-    ends = []
-    for member_net, node in all_nodes:
-        dom = domain_of.get(node["ref"])
-        if dom is not None:
-            ends.append((member_net, node,
-                         pin_candidates(dom, node.get("pinfunction") or "")))
+    ends = _endpoint_candidates(all_nodes, domain_of, by_table)
     domains: dict[float, list[dict]] = {}
     if not ends:
         return domains, 0.0
-    pick = tightest_assignment([sorted(c) for _, _, c in ends])
-    for (member_net, node, cands), volts in zip(ends, pick, strict=True):
+    pick = tightest_assignment([sorted(c) for _, _, c, _ in ends])
+    for (member_net, node, cands, extra), volts in zip(ends, pick, strict=True):
         end = {"ref": node["ref"], "pin": node["pin"], "rail": cands[volts],
-               "via_net": member_net}
-        if len(cands) > 1:
+               "via_net": member_net, **extra}
+        if len(cands) > 1 and "accepts_up_to_v" not in extra:
             end["supply_candidates_v"] = sorted(cands)
         domains.setdefault(volts, []).append(end)
     worst = 0.0
-    if any(len(c) > 1 for _, _, c in ends):
+    if any(len(c) > 1 for _, _, c, _ in ends):
         worst = max((max(a) - min(b)
-                     for i, (_, _, a) in enumerate(ends)
-                     for j, (_, _, b) in enumerate(ends) if i != j), default=0.0)
+                     for i, (_, _, a, _) in enumerate(ends)
+                     for j, (_, _, b, _) in enumerate(ends) if i != j), default=0.0)
     return domains, worst
 
 
@@ -334,7 +375,8 @@ def _undecided_record(net: str, signal_class: str | None,
         ),
         "suggested_fix": (
             "Check in the datasheet which supply this pin belongs to. If it is "
-            "the matching one there is nothing to fix."
+            "the matching one there is nothing to fix. A pin_limits table that "
+            "names the pin's io_supply records the answer."
         ),
     }
 

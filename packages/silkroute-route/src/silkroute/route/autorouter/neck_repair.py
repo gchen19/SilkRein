@@ -47,8 +47,9 @@ from pathlib import Path
 from .edge_nudge import _copper_items, input_copper_uuids
 
 _WIDTH = re.compile(r"\(width\s+([-\d.eE+]+)\)")
-#: KiCad writes widths at 0.1 µm; a track this close under the rule is at it.
-_TOL_MM = 1e-4
+#: Half of KiCad's 0.1 µm width step: float noise only. A track one step under the rule
+#: (0.0888 mm on a 0.0889 mm minimum, #456) is a ``track_width`` DRC error.
+_TOL_MM = 5e-5
 #: DRC types that are the necks themselves, or that only a widening can clear.
 _SELF = ("track_width",)
 #: kicad-cli's ``track_width`` text: "... min width 0.3500 mm; actual 0.2624 mm".
