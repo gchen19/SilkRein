@@ -620,14 +620,15 @@ def build_project(
     ``"pin_labels"`` overrides the text per pad. See ``build_pcb``.
 
     ``engine`` selects the schematic emitter: ``"auto"`` (default) and ``"sch_gd"`` are the
-    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it.
-    Rebuilds of one spec are byte-stable. Still run ``render_schematic`` and eyeball
-    it. ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+ .kicad_dru), byte-identical to a full
-    build's; no schematic / lock / engine (``engine`` is ``None``, schematic-side keys
-    absent). The footprint fields and ``unconnected-(…)`` pad nets a full build copies
-    from its schematic are predicted from the spec (SR-1969: ``schematic_sync.source ==
-    "spec"``); ``schematic_sync.not_derived`` + a warning name any part that could not be.
-    A sheet-only refusal (SR-968 multi-unit) becomes a ``warnings`` line (SR-1889).
+    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it. Rebuilds of
+    one spec are byte-stable. Still run ``render_schematic`` and eyeball it.
+    ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+
+    .kicad_dru), byte-identical to a full build's; no schematic / lock / engine (``engine``
+    is ``None``, schematic-side keys absent). The footprint fields and ``unconnected-(…)``
+    pad nets a full build copies from its schematic are predicted from the spec (SR-1969:
+    ``schematic_sync.source == "spec"``); ``schematic_sync.not_derived`` + a warning name
+    any part that could not be. A sheet-only refusal (SR-968 multi-unit) becomes a
+    ``warnings`` line (SR-1889).
 
     ``spec["draw"]`` (epic SR-1203, ``sch_gd`` only) — anchor-relative POSES: the
     spec says how a sub-circuit is drawn (``{"anchor": "U1.6", "chain":
