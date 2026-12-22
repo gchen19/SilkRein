@@ -11,6 +11,9 @@ lever selection, and wrote nothing until the end. A client that stops waiting at
   build_deadline` that ends when what is left of the budget is what the board tail
   needs (:meth:`BudgetScope.search_seconds`); the deadline itself stops the search
   early enough for the sheet that is written;
+* the search leaves the caption pass (``place_captions``) the time it needs for the
+  sheet at hand (:func:`caption_seconds`), so a search that is cut short still ships
+  placed captions; with no time left that pass is skipped;
 * the result carries ``build_budget`` (:func:`stamp`) and a warning when the
   deadline cut the search short or the build ran over.
 
@@ -41,6 +44,13 @@ TARGET_SHARE = 0.95
 TAIL_BOARD_FIRSTS = 3.0
 TAIL_FIXED_SECONDS = 5.0
 
+#: What the caption pass needs, per part and in all. Measured on 67 sheets of 4 to 36
+#: parts with two other jobs on the 4 cores: 0.9-7.4 s, under this line on every one.
+CAPTION_SECONDS_PER_PART = 0.2
+CAPTION_FIXED_SECONDS = 2.0
+#: It never takes more than this share of the budget from the search.
+CAPTION_SHARE = 0.15
+
 #: The clock the budget reads (the deadline reads its own). Tests replace it.
 _clock = time.monotonic
 
@@ -54,22 +64,38 @@ class BudgetScope:
         self.deadline: build_deadline.Deadline | None = None
         self.board_first: str | None = None
         self.board_first_seconds: float | None = None
+        #: seconds kept back from the search for the caption pass
+        self.captions = 0.0
 
     def search_end(self) -> float | None:
-        """Seconds after the build's start by which the schematic stage must be done:
+        """Seconds after the build's start by which the schematic search must be done:
         the target, less the board tail as the board-first write measured it. Without
-        that measurement, :data:`SEARCH_SHARE` of the budget."""
+        that measurement, :data:`SEARCH_SHARE` of the budget. Less, in both cases,
+        what is kept back for the caption pass."""
         if self.seconds is None:
             return None
         if self.board_first_seconds is None:
-            return SEARCH_SHARE * self.seconds
+            return max(0.0, SEARCH_SHARE * self.seconds - self.captions)
         tail = TAIL_BOARD_FIRSTS * self.board_first_seconds + TAIL_FIXED_SECONDS
-        return max(0.0, TARGET_SHARE * self.seconds - tail)
+        return max(0.0, TARGET_SHARE * self.seconds - tail - self.captions)
 
     def search_seconds(self) -> float | None:
         if self.seconds is None:
             return None
         return max(0.0, self.start + self.search_end() - _clock())
+
+    def caption_seconds_left(self) -> float | None:
+        """Seconds the caption pass may still take (``None`` without a budget)."""
+        if self.seconds is None:
+            return None
+        return self.start + self.search_end() + self.captions - _clock()
+
+
+def caption_seconds(seconds: float | None, parts: int) -> float:
+    """What to keep back for the caption pass on a design of ``parts`` parts."""
+    if seconds is None:
+        return 0.0
+    return min(CAPTION_SHARE * seconds, CAPTION_FIXED_SECONDS + CAPTION_SECONDS_PER_PART * parts)
 
 
 def check(seconds) -> float | None:

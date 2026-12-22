@@ -40,6 +40,16 @@ is rewritten by every build, and deleting it changes what the next build does. T
 record is a cache: it must survive ``preserve_edits=False``, and deleting it must cost
 a search and nothing else.
 
+**Placed captions.** ``build_project`` moves the captions of the finished sheet
+(:mod:`.caption_place`), so the file that ships is not the one :meth:`Session.finish`
+recorded. :func:`record_captions` then moves the recorded hash onto the shipped file and
+stores the pass's report beside it, provided the pass read the very file recorded (a sheet
+another pass rewrote in between, e.g. ``package_pin_numbers``, stays unrecorded and is
+rebuilt as ``pinned``, as before). A build that wants no captions placed does not take
+such a sheet for ``kept``; neither does one with another kicad-cli, whose plot the places
+were measured on. :func:`placed_captions` gives the stored report back, so a kept sheet is
+not measured again.
+
 The policy is a context variable so the hierarchy and the single sheet take the same
 path without a new keyword on every layer: ``off`` (the default for a direct
 ``build_sch`` call — no record read or written, nothing changes), ``auto``
@@ -69,18 +79,22 @@ _ENV_IGNORED = ("SILKROUTE_AGENT", "SILKROUTE_NO_NICE", "KICAD_MCP_REFINE_STATS_
                 "KICAD_MCP_CALL_LOG")
 
 _POLICY: ContextVar[str] = ContextVar("sheet_reuse_policy", default="off")
+#: whether the caller places the captions of the sheet it gets
+_CAPTIONS: ContextVar[bool] = ContextVar("sheet_reuse_captions", default=False)
 
 
 @contextlib.contextmanager
-def policy(value: str):
-    """Run the block under ``off`` / ``auto`` / ``search`` (module docstring)."""
+def policy(value: str, *, captions: bool = False):
+    """Run the block under ``off`` / ``auto`` / ``search`` (module docstring).
+    ``captions``: the caller places the captions of the sheet afterwards."""
     if value not in ("off", "auto", "search"):
         msg = f"sheet reuse policy must be 'off', 'auto' or 'search'; got {value!r}"
         raise ValueError(msg)
-    token = _POLICY.set(value)
+    token, wanted = _POLICY.set(value), _CAPTIONS.set(captions)
     try:
         yield
     finally:
+        _CAPTIONS.reset(wanted)
         _POLICY.reset(token)
 
 
@@ -92,6 +106,11 @@ def policy_for(reuse_schematic) -> str:
         msg = f"reuse_schematic must be True, False or 'search'; got {reuse_schematic!r}"
         raise ValueError(msg)
     return "search" if reuse_schematic == "search" else "auto"
+
+
+def policy_of(opts):
+    """:func:`policy` as ``build_project``'s options ask for it."""
+    return policy(policy_for(opts.reuse_schematic), captions=opts.place_captions)
 
 
 def record_path(sch_path: Path | str) -> Path:
@@ -307,6 +326,10 @@ class Session:
             self.why = "the recorded result could not be stored"
         elif sheet_sha(sch_path) != entry.get("sha256"):
             self.why = "the sheet on disk is not the recorded one"
+        elif entry.get("captions") and not _CAPTIONS.get():
+            self.why = "the recorded sheet has its captions placed; this build places none"
+        elif entry.get("captions") and entry["captions"].get("cli") != cli_identity():
+            self.why = "the recorded captions were placed with another kicad-cli"
         elif lock_expected is not None and not lock_expected.is_file():
             self.why = "the lock a preserve_edits build writes is missing"
         else:
@@ -359,6 +382,41 @@ class Session:
         with contextlib.suppress(OSError):    # a cache that cannot be written is no cache
             self.path.write_text(json.dumps(record, indent=1) + "\n")
         return {**result, "schematic_reuse": {"how": how, "reason": reason}}
+
+
+# -- placed captions ----------------------------------------------------------------
+
+def cli_identity() -> list | None:
+    """Which kicad-cli would plot the sheet: path, size and time of the binary."""
+    from silkroute.core.cli import find_kicad_cli
+    try:
+        path = Path(find_kicad_cli()).resolve()
+        stat = path.stat()
+    except (OSError, RuntimeError):
+        return None
+    return [str(path), stat.st_size, stat.st_mtime_ns]
+
+
+def record_captions(sch_path: Path | str, before: str | None, report: dict) -> None:
+    """The caption pass turned the file with hash ``before`` into the one now on disk:
+    make that the recorded sheet. No-op unless ``before`` is the recorded file."""
+    path = record_path(sch_path)
+    record = _load(path)
+    entry = record.get("file") or {}
+    if before is None or entry.get("sha256") != before:
+        return
+    entry.update(sha256=sheet_sha(Path(sch_path)),
+                 captions={"cli": cli_identity(), "report": report})
+    with contextlib.suppress(OSError):
+        path.write_text(json.dumps(record, indent=1) + "\n")
+
+
+def placed_captions(sch_path: Path | str) -> dict | None:
+    """The report of the caption pass the sheet on disk already went through, if any."""
+    entry = _load(record_path(sch_path)).get("file") or {}
+    if not entry.get("captions") or entry.get("sha256") != sheet_sha(Path(sch_path)):
+        return None
+    return dict(entry["captions"]["report"])
 
 
 def pinned_build(spec: dict, combo: dict, selection: dict, lever_kw: dict):

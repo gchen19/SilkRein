@@ -54,6 +54,10 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   Last, each sheet's visible Reference / Value texts, and nothing else, are moved
+   to a free place (`place_captions=True`, the default; `result["captions"]`).
+   `lever_selection` was scored before that. A caption moved by hand is redrawn by
+   the next build, as before.
 2. `kicad-cli sch erc` and `kicad-cli pcb drc` — structured validation.
    Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. DRC violations list should be

@@ -580,12 +580,15 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: a client stops waiting at 120 s; an unbudgeted MCU sheet ran 979 s.
     build_budget_seconds: float | None = 100.0,
+    place_captions: bool = True,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
     ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
     files are written first, and the sheet search stops at 60 % of the budget; then
     ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
+    ``place_captions``: at the end each part's Reference / Value text, and nothing else,
+    moves to a free place beside it; ``captions`` reports it (``unplaced``: no free place).
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -1111,6 +1114,7 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 build_budget_seconds=build_budget_seconds,   # #498: None = no budget
+                place_captions=place_captions,       # True IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
