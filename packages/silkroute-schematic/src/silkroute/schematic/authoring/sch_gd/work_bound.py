@@ -253,6 +253,8 @@ class Sweep:
 
     def __init__(self):
         self.candidates = 0
+        self.failed = 0                       # admitted builds that raised (#498)
+        self.stops: list[dict] = []           # ``search_stops`` rows of this selection
         self.work = 0
         self.hit: list[str] = []
         self.stage_hits: dict[str, int] = {}

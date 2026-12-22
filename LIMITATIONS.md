@@ -2037,6 +2037,22 @@ We adopted the direct-emit path. Much cleaner surface.
   `auto_split.pages` lists every page's `part_count` + `refs` + the authored
   sheet it came `from`, so a small page is visible without a render. Sizing
   the split on sch_gd's own overflow signal is SR-2460.
+- **A build has no default time limit, and `build_status` reports between candidate
+  builds only (#498).** The 15-part STM32G030 board of #498 takes 16–19 min on
+  4 cores; nearly all of it is the lever search. The status tool says where a
+  running build is, but one candidate on a pin-dense sheet can take a minute or more, and
+  nothing is reported inside it (`last_update_seconds_ago`). `counts.limit` is the work
+  bound, not an estimate: most searches end far below it, and there is no time-left
+  figure because none could be trusted. Cancelling the MCP call does not stop the build:
+  it runs on to its end, writes its files, and its status reads `client_cancelled`.
+  A status file from another machine or container cannot be checked for a live process
+  (`process_alive: null`). A build refused while its spec is read leaves no
+  status file: only the server that ran it can answer for it.
+  `lever_selection.stopped_early` names the searches that ended on their own trial limit
+  (lane shifts, combs, fallback checks), a lane search that did not run, and
+  candidates that failed to build. It does not cover the small fixed trial counts
+  inside one build's repair passes (a caption walk, a label re-pose, a trunk de-strike):
+  what those leave is scored like any other defect.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure

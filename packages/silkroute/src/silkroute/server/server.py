@@ -111,6 +111,7 @@ from silkroute.server.tools.analysis import (
 from silkroute.server.tools.authoring import (
     build_pcb,
     build_project,
+    build_status,
     describe_schematic_region,
     export_board_layers_pdf,
     mirror_symbol,

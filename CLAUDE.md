@@ -59,6 +59,14 @@ steps run every time, in order**:
    one append-only file per change. Never edit it by hand: `check_design_records`
    reports drift and stale results, `record_design_change` says why a record
    changed. Format, and how to wire another tool: `design/design_record_index_471.md`.
+   A build has **no default time limit** (#498): a 15-part MCU sheet searches for
+   16–19 min. Ask with the MCP tool **`build_status(out_dir)`** (stage, counts, best
+   so far, files on disk, `dead` when its process is gone; it reads
+   `<name>.kicad_mcp.build_status.json`, also from another process) and wait or
+   stop on what it says. Through the MCP a first build writes `.kicad_pro` +
+   `.kicad_pcb` before the sheet search; a rebuild keeps the old bundle until its
+   own is ready. `build_budget_seconds` sets a limit for a caller who wants one.
+   What the search left untried, and why: `lever_selection.stopped_early`.
 2. `kicad-cli sch erc` and `kicad-cli pcb drc` — structured validation.
    Zero errors is the minimum bar; `isolated_pin_label` warnings on
    external interface pins are expected. DRC violations list should be
