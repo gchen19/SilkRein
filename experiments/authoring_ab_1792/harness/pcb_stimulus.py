@@ -48,7 +48,8 @@ LAYOUTS = {
     "pcb_stack_v2b": lambda name: name != FRONT,         # every copper layer at half scale
 }
 DEFAULT_KIND = "pcb_stack_v1"
-STIMULUS_KIND = os.environ.get("SILKREIN_PCB_STIMULUS_KIND") or DEFAULT_KIND
+_OLD_KIND = os.environ.get("SILKROUTE_PCB_STIMULUS_KIND")  # legacy-name
+STIMULUS_KIND = os.environ.get("SILKREIN_PCB_STIMULUS_KIND") or _OLD_KIND or DEFAULT_KIND
 if STIMULUS_KIND not in LAYOUTS:
     raise SystemExit(f"pcb_stimulus: unknown stimulus kind {STIMULUS_KIND!r}; registered: {sorted(LAYOUTS)}")
 HALF = 0.5

@@ -20,7 +20,8 @@ pytestmark = pytest.mark.skipif(not hasattr(os, "nice"), reason="POSIX niceness 
 
 def _clean_env(**extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GITHUB_ACTIONS", "SILKREIN_NO_NICE", "_GATE_TRAIN_NICED")}
+           if k not in ("GITHUB_ACTIONS", "SILKREIN_NO_NICE", "_GATE_TRAIN_NICED",
+                        "SILKROUTE_NO_NICE")}  # legacy-name
     env.update(extra)
     return env
 

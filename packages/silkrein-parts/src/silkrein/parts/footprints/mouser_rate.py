@@ -189,7 +189,7 @@ def _state_dir() -> Path | None:
 def _file_id(api_key: str) -> str:
     """The state file's name for a key: the same in every process, and slow to
     test a guessed key against. Costs about 0.1 s, once per key and process."""
-    return hashlib.pbkdf2_hmac("sha256", api_key.encode(), b"silkrein mouser rate window",
+    return hashlib.pbkdf2_hmac("sha256", api_key.encode(), b"silkroute mouser rate window",
                                200_000, dklen=16).hex()
 
 

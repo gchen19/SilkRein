@@ -16,7 +16,7 @@ _PROBE = ("import kicad_mcp\n"
 @pytest.mark.parametrize(("value", "expected"),
                          [(None, "True"), ("1", "True"), ("0", "False")])
 def test_skip_prior_default_and_opt_out(value, expected):
-    env = {k: v for k, v in os.environ.items() if k != "SILKREIN_93_SKIP_PRIOR"}
+    env = {k: v for k, v in os.environ.items() if not k.endswith("_93_SKIP_PRIOR")}
     if value is not None:
         env["SILKREIN_93_SKIP_PRIOR"] = value
     out = subprocess.run([sys.executable, "-c", _PROBE], env=env, capture_output=True,

@@ -101,7 +101,8 @@ set -u
 # and stretched the nightly openems-solver job 5h41m -> 6h40m of its 7h limit.
 # Re-exec once under nice 10; CI (GITHUB_ACTIONS) keeps full priority, and
 # SILKREIN_NO_NICE=1 opts out. tests/conftest.py does the same for -n runs.
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ "${SILKREIN_NO_NICE:-0}" != 1 ] \
+NO_NICE=${SILKREIN_NO_NICE:-${SILKROUTE_NO_NICE:-0}}  # legacy-name
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ "$NO_NICE" != 1 ] \
    && [ -z "${_GATE_TRAIN_NICED:-}" ] && command -v nice >/dev/null 2>&1; then
   _GATE_TRAIN_NICED=1 exec nice -n 10 bash "$0" "$@"
 fi

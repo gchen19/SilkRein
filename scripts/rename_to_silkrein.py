@@ -54,8 +54,8 @@ KEEP = re.compile("|".join((
     r"silkroute-claims?\b",
     r"SILKROUTE_(?:AGENT|SESSION_ID|CLAIM_)\w*",
     # machine-wide locks, caches, data and runners
-    r"silkroute-openems\.lock",
-    r"silkroute-layout-ruler-guard-fr\.lock",
+    r"silkroute-[\w-]+\.lock\b",
+    r"silkroute mouser rate window",      # names the shared call-count file
     r"\.cache/silkroute",
     r"\"\.cache\" / \"silkroute\"",
     r"silkroute-(?:eval-data|local|ci|machine)\b",
