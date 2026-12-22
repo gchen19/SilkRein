@@ -243,7 +243,15 @@ re-gated with `rules_only=True` first.
   against the pass right after it, at the same tap (#115). A tap step at the
   new height moves X too; round 9 C read "+8.9 Ω/mm, wrong sign" across one,
   where its step's own pair was −1.2 Ω/mm. `height_law.pass_secant_ohm_per_mm`
-  keeps the old pass-to-pass number as a record. The height only steps while the objective is unmet, so a
+  keeps the old pass-to-pass number as a record. **The first step's −11 Ω/mm
+  prior is used at 2.4–2.5 GHz only (#515).** Outside it no X-driven step is
+  taken: `height_steps` records `slope_from: "none"`, the stop reason names the
+  series element, and `height_hint` suggests no height. On the LTE mid board at
+  1.94 GHz X at the dip *rises* with height, by 4 to 6 Ω/mm
+  (`design/openems_515_dxdh_lte_mid.md`); above 2.5 GHz and
+  below 1.9 GHz nothing has been measured. That sweep also re-solved round 9 C's
+  step, and its −1.2 Ω/mm did not reproduce. The coverage step below is not
+  affected. The height only steps while the objective is unmet, so a
   search that converges first leaves `height_steps` empty and the
   `series_reactance_zeroed_at_the_dip` check is waived on the objective
   (`waived_by`, residual X recorded), not failed (SR-2464). Since SR-2776 it
