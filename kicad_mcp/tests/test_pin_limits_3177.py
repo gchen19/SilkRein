@@ -303,6 +303,44 @@ class TestExtractor:
         with pytest.raises(SystemExit):
             R.main(args)  # no --max-usd
         assert R.main([*args, "--max-usd", "0.01"]) == 2
+        assert R.main([*args, "--max-usd", "nan"]) == 2
+
+    def test_a_cap_that_is_no_number_stops_each_call_too(self, X, tmp_path, monkeypatch):
+        from types import SimpleNamespace
+
+        from kicad_mcp.extraction import pin_limits_run as R
+        monkeypatch.setattr(X, "extract_pin_limits", lambda *a, **k: pytest.fail("called"))
+        jobs = [({"mpn": "A", "cached": False, "pdf": tmp_path / "a.pdf"}, {"usd_worst": 1.0})]
+        assert R._run(jobs, SimpleNamespace(key_file=None, max_usd=float("nan"), model="m",
+                                            max_tokens=1), tmp_path) == 0
+
+    def test_a_request_is_not_repeated_by_the_sdk(self, X):
+        from types import SimpleNamespace
+        sent: list[tuple] = []
+
+        def client(**options):
+            return SimpleNamespace(
+                with_options=client,
+                messages=SimpleNamespace(parse=lambda **kw: sent.append((options, kw))))
+        X._call(client(), model="m")
+        assert sent == [({"max_retries": 0}, {"model": "m"})]
+
+    def test_a_measured_cost_is_at_the_models_own_price(self, blank_pdf, tmp_path, capsys):
+        from kicad_mcp.extraction import bench_cost
+        from kicad_mcp.extraction import pin_limits_run as R
+        used = {"input_tokens": 10_000, "output_tokens": 20_000}
+        for model in bench_cost.PRICES_USD_PER_MTOK:
+            want = bench_cost.usd(model, 10_000, 20_000)
+            assert R.measured_usd(used, model) == pytest.approx(want, abs=1e-4), model
+            # what the cache held costs no more than a fresh token, and is not free
+            held = R.measured_usd({"cache_read_input_tokens": 1_000_000}, model)
+            assert 0 < held <= bench_cost.usd(model, 1_000_000, 0)
+        with pytest.raises(ValueError, match="no price on file"):
+            R.measured_usd(used, "unpriced")
+        with pytest.raises(SystemExit):
+            R.main([str(blank_pdf), "--cache-dir", str(tmp_path), "--dry-run",
+                    "--model", "unpriced"])
+        assert "no price on file for unpriced" in capsys.readouterr().err
 
     def test_labels(self, X):
         from pathlib import Path

@@ -216,6 +216,14 @@ def _pdf(truth: dict, pdfs: Path, fetch: Callable[..., Any]) -> tuple[Path | Non
     return pdf, ""
 
 
+def _score_run(truths: list[dict], out: Path,
+               failed: dict[str, str]) -> tuple[list[dict], list[str]]:
+    """The tables this run wrote. One of an earlier run may lie beside them, under the
+    name of a part that failed now, and is not this run's."""
+    scores, skipped = _score_dir([t for t in truths if t["mpn"] not in failed], out)
+    return scores, [*skipped, *(f"{mpn}: {why}" for mpn, why in failed.items())]
+
+
 def _score_dir(truths: list[dict], directory: Path) -> tuple[list[dict], list[str]]:
     scores, skipped = [], []
     for t in truths:
@@ -228,12 +236,18 @@ def _score_dir(truths: list[dict], directory: Path) -> tuple[list[dict], list[st
 
 
 def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
-             client: Any) -> dict[str, float | None]:
-    """Run the model pass on every job into ``out``; ``{mpn: usd}``, ``None`` for a
-    call that broke off before it told its usage."""
+             client: Any) -> tuple[dict[str, float | None], dict[str, str]]:
+    """Run the model pass on every job into ``out``: ``{mpn: usd}``, ``None`` for a
+    call that broke off before it told its usage, and ``{mpn: why}`` for each part
+    without a table. A table that cannot be written ends the run."""
     from silkroute.parts.extraction.pin_limits_run import measured_usd
     cost: dict[str, float | None] = {}
+    failed: dict[str, str] = {}
+    stopped = False
     for truth, pdf, est in jobs:
+        if stopped:
+            failed[truth["mpn"]] = "not run: the table before it could not be written"
+            continue
         res: dict = {}
 
         def run(path: Path, _res: dict = res, **kw: Any) -> dict:
@@ -245,10 +259,15 @@ def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
         usd = None if res.get("usage_unknown") else measured_usd(res, model)
         cost[truth["mpn"]] = usd
         if table is not None:
-            EC.save_ec(table, out)
+            try:
+                EC.save_ec(table, out)
+            except OSError as e:
+                stopped, error = True, f"extracted, and could not be written: {e}"
+        if error:
+            failed[truth["mpn"]] = error
         shown = f"cost unknown, at most ${est['usd_worst']}" if usd is None else f"${usd:.3f}"
         print(f"  {truth['mpn']}: {error or 'ok'}  {shown}", flush=True)
-    return cost
+    return cost, failed
 
 
 def _print(scores: list[dict], skipped: list[str], usd: dict[str, float | None]) -> None:
@@ -312,10 +331,13 @@ def main(argv: list[str] | None = None, *, fetch: Callable[..., Any] | None = No
         if worst is None or not worst <= a.max_usd:     # so that a NaN is refused
             print(f"REFUSED: worst case {worst} is not within --max-usd {a.max_usd}")
             return 3
+        if problem := tool.cannot_write(a.out):
+            print(f"REFUSED: {problem}")
+            return 3
         import anthropic
         client = anthropic.Anthropic(api_key=a.key_file.expanduser().read_text().strip())
-        usd = _extract(jobs, a.out, a.model, client)
-        scores, more = _score_dir([t for t, *_ in jobs], a.out)
+        usd, failed = _extract(jobs, a.out, a.model, client)
+        scores, more = _score_run([t for t, *_ in jobs], a.out, failed)
         skipped += more
     report = {"model": a.model if usd else None, "usd": usd, "total": total(scores),
               "skipped": skipped, "parts": scores}

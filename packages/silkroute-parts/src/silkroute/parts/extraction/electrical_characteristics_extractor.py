@@ -1,8 +1,7 @@
 """#462 — datasheet PDF → the electrical-characteristics table.
 
-A fifth LLM pass beside :mod:`.pin_limit_extractor`, with the same client
-contract (``client.messages.parse`` with a pydantic ``output_format``,
-streamed when the client can stream) and the same never-raise result shape.
+A fifth LLM pass beside :mod:`.pin_limit_extractor`, with the same never-raise
+result shape. It sends one streamed request and never repeats it (:func:`_call`).
 It sends only the pages that hold the table (:func:`find_ec_pages`).
 
 The result is written as ``kicad_mcp.electrical_characteristics/1`` JSON
@@ -22,6 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 from silkroute.core.pin_limits import find_cached
+from silkroute.parts.datasheets.resolvers import ti_ldo_families
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
@@ -82,7 +82,9 @@ Keep the row's unit as printed ("MHz", "nV/√Hz", "µA", "dB", "mV").
 - conditions: the test conditions that apply to the row, in the datasheet's \
 words, including the table-wide ones in its header ("VS = 5 V, TA = 25 °C") and \
 the temperature range when the row is over temperature. A condition of the \
-row's own replaces the header's for the same symbol.
+row's own replaces the header's for the same symbol. A footnote on a column's \
+header is a condition of that column: under "TYP(1)" with "(1) VS = 5 V", a row \
+that has only a typ was measured at VS = 5 V, whatever the header's range.
 - measured_at: those same conditions as numbers, one entry per condition, with \
 one of these names: {', '.join(f'{k} ({w})' for k, w in EC.CONDITION_WORDS.items())}. \
 min and max are the ends of the range, equal for a single value, null for an open \
@@ -202,7 +204,10 @@ class ECExtraction(BaseModel):
 def _call(client: Any, **kw: Any) -> Any:
     """One streamed request. Not with the SDK's ``output_format``: it parses the text
     before the usage arrives, so an answer cut off at ``max_tokens`` would raise and
-    leave a billed call without its cost."""
+    leave a billed call without its cost. And without the SDK's retries: a request that
+    timed out may have been billed, and two more of it would cost three times the cap."""
+    if hasattr(client, "with_options"):
+        client = client.with_options(max_retries=0)
     with client.messages.stream(**kw) as s:
         return s.get_final_message()
 
@@ -312,6 +317,15 @@ def _measured_at(row: ECRow) -> tuple[dict, list[str]]:
     return out, left
 
 
+def _aliases(printed: str, mpn: str) -> list[str]:
+    """The part number a datasheet prints, as another name of ``mpn``'s table: only one
+    that says more than ``mpn``. A family's name, ``TPS7A20`` for a TPS7A2033, would give
+    this part's output voltage to every other part of the family."""
+    name, part = EC.normalize_mpn(printed), EC.normalize_mpn(mpn)
+    more = name.startswith(part) and name != part and name not in ti_ldo_families(part)
+    return [printed] if more and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", printed) else []
+
+
 def table_from_extraction(res: dict, *, mpn: str,
                           pdf_name: str = "") -> tuple[EC.ECTable, list[str]]:
     """An extraction → an unreviewed :class:`ECTable`, and one line per row
@@ -340,10 +354,8 @@ def table_from_extraction(res: dict, *, mpn: str,
             continue
         kept.append(row)
     printed = ex.part_number.strip()
-    aliases = ([printed] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", printed)
-               and EC.normalize_mpn(printed) != EC.normalize_mpn(mpn) else [])
     table = EC.table_from_dict({
-        "format": EC.EC_FORMAT, "mpn": mpn, "aliases": aliases, "reviewed": False,
+        "format": EC.EC_FORMAT, "mpn": mpn, "aliases": _aliases(printed, mpn), "reviewed": False,
         "origin": "datasheet extraction (LLM)",
         "detail": (f"extracted from {pdf_name or 'a datasheet'}"
                    + (f" pages {sliced}" if sliced else "")

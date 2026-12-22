@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 from silkroute.core import pin_limits as PL
+from silkroute.parts.extraction import bench_cost
 from silkroute.parts.extraction import pin_limit_extractor as X
 from silkroute.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 
@@ -40,14 +41,17 @@ TOKENS_PER_PAGE = 2500
 PROMPT_TOKENS = 1200
 TYPICAL_OUTPUT = 6000
 DEFAULT_CACHE_DIR = Path("~/.cache/silkroute/pin_limits")
-# $/MTok: input, output, cache read, cache write
-PRICES = {
-    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
-    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
-    "claude-fable-5-2": (8.0, 40.0, 0.20, 10.0),
-    "claude-opus-4-8": (5.0, 25.0, 0.50, 6.25),
+# $/MTok for a cached prompt token, by model; the others are in bench_cost. A model not
+# here pays the full input price: too much, never too little.
+CACHE_READ = {
+    "claude-opus-5-5": 0.20,
+    "claude-sonnet-5-5": 0.10,
+    "claude-haiku-5-5": 0.01,
+    "claude-fable-5-2": 0.20,
+    "claude-opus-4-8": 0.50,
 }
+#: Writing a prompt token to the five-minute cache, against the input price.
+CACHE_WRITE_FACTOR = 1.25
 _PKG_SUFFIX = re.compile(r"_[A-Za-z]*\d+[A-Za-z]*$|_(qfn|son|soic|sot|dip|bga|to)\w*$",
                          re.IGNORECASE)
 
@@ -83,6 +87,17 @@ def plan(specs: list[str], corpus: list[Path], cache_dir: Path) -> list[dict]:
     return list(jobs.values())
 
 
+def prices(model: str) -> tuple[float, float, float, float]:
+    """$/MTok: input, output, cache read, cache write. A model with no price on file is
+    an error: the default model's price would say a dearer one is cheap."""
+    known = bench_cost.PRICES_USD_PER_MTOK.get(model)
+    if known is None:
+        msg = f"no price on file for {model}"
+        raise ValueError(msg)
+    p_in, p_out = known
+    return p_in, p_out, CACHE_READ.get(model, p_in), p_in * CACHE_WRITE_FACTOR
+
+
 def estimate(job: dict, model: str, max_tokens: int) -> dict:
     """Pages and dollars for one job; nothing is called."""
     if job["cached"]:
@@ -90,7 +105,7 @@ def estimate(job: dict, model: str, max_tokens: int) -> dict:
     pages = X.find_pin_limit_pages(job["pdf"])
     n = len(pages) if pages is not None else X.FALLBACK_FRONT_PAGES
     tin = n * TOKENS_PER_PAGE + PROMPT_TOKENS
-    p_in, p_out, _, _ = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
+    p_in, p_out, _, _ = prices(model)
     return {"pages": n, "input_tokens": tin,
             "usd_typical": round((tin * p_in + TYPICAL_OUTPUT * p_out) / 1e6, 4),
             "usd_worst": round((tin * p_in + max_tokens * p_out) / 1e6, 4)}
@@ -98,7 +113,7 @@ def estimate(job: dict, model: str, max_tokens: int) -> dict:
 
 def measured_usd(res: dict, model: str) -> float:
     """What one extraction cost, from the usage it reported."""
-    p_in, p_out, p_cr, p_cw = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
+    p_in, p_out, p_cr, p_cw = prices(model)
     return round((res.get("input_tokens", 0) * p_in + res.get("output_tokens", 0) * p_out
                   + res.get("cache_read_input_tokens", 0) * p_cr
                   + res.get("cache_creation_input_tokens", 0) * p_cw) / 1e6, 4)
@@ -138,7 +153,7 @@ def _run(jobs: list[tuple[dict, dict]], a: argparse.Namespace, cache_dir: Path) 
     for job, est in jobs:
         if job["cached"]:
             continue
-        if spent + est["usd_worst"] > a.max_usd:
+        if not spent + est["usd_worst"] <= a.max_usd:       # so that a NaN is refused
             print(f"  {job['mpn']}: SKIPPED, ${spent:.3f} + worst ${est['usd_worst']:.3f} "
                   f"would cross --max-usd {a.max_usd}")
             continue
@@ -181,6 +196,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("pypdf").setLevel(logging.ERROR)  # font warnings drown the plan
     if not a.pdfs and not a.corpus:
         ap.error("name at least one PDF or --corpus directory")
+    if a.model not in bench_cost.PRICES_USD_PER_MTOK:
+        ap.error(f"no price on file for {a.model}, so its cost cannot be told")
     cache_dir = a.cache_dir.expanduser()
     rows = [(j, estimate(j, a.model, a.max_tokens))
             for j in plan(a.pdfs, a.corpus, cache_dir)]
@@ -191,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.max_usd is None:
         ap.error("a live run needs --max-usd (try --dry-run first)")
-    if summary["usd_typical"] > a.max_usd:
+    if not summary["usd_typical"] <= a.max_usd:             # so that a NaN is refused
         print(f"REFUSED: the typical estimate ${summary['usd_typical']:.2f} exceeds "
               f"--max-usd {a.max_usd}", file=sys.stderr)
         return 2

@@ -179,7 +179,10 @@ class PinLimitExtraction(BaseModel):
 
 def _call(client: Any, **kw: Any) -> Any:
     """One structured-output request, streamed when the client can stream
-    (a 32k ``max_tokens`` request is refused unstreamed; SR-2617)."""
+    (a 32k ``max_tokens`` request is refused unstreamed; SR-2617). Without the SDK's
+    retries: a request that timed out may have been billed, and the cap counts one."""
+    if hasattr(client, "with_options"):
+        client = client.with_options(max_retries=0)
     stream = getattr(getattr(client, "messages", None), "stream", None)
     if stream is None:
         return client.messages.parse(**kw)

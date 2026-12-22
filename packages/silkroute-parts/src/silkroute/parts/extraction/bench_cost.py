@@ -214,7 +214,7 @@ def _spend_gate(est: dict, max_usd: float | None) -> int | None:
         print(f"Refusing: --max-usd {max_usd} given but {est['model']} has no "
               "price on file, so the run cannot be checked against it.")
         return 3
-    if est["usd"] > max_usd:
+    if not est["usd"] <= max_usd:           # so that a NaN is refused
         print(f"Refusing: estimate ${est['usd']:.2f} is above --max-usd "
               f"${max_usd:.2f}.")
         return 3

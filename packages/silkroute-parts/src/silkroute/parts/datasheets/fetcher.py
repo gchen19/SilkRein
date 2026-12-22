@@ -15,10 +15,13 @@ to a public address is opened, on every redirect too (:func:`url_problem`).
 """
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import os
+import re
 import shutil
 import socket
+import string
 import tempfile
 import time
 import urllib.error
@@ -26,7 +29,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 # --- constants --------------------------------------------------------------
 
@@ -105,6 +108,11 @@ def _addresses(host: str, scheme: str) -> list[str]:
         return [str(ipaddress.ip_address(host))]
     except ValueError:
         pass
+    if re.fullmatch(r"[0-9a-fx.]+", host):          # 127.1 and 0x7f000001 are addresses too
+        try:
+            return [socket.inet_ntoa(socket.inet_aton(host))]
+        except OSError:
+            pass
     if host == "localhost" or host.endswith(".localhost"):
         return ["127.0.0.1"]
     if urllib.request.getproxies().get(scheme) and not urllib.request.proxy_bypass(host):
@@ -118,15 +126,22 @@ def _addresses(host: str, scheme: str) -> list[str]:
 def url_problem(url: str) -> str | None:
     """Why ``url`` is not opened, or ``None``: ``urllib`` also reads ``file:`` and
     ``ftp:``, and a datasheet is never on this machine or its own network. A name
-    whose address changes between this lookup and the connection is not caught."""
+    whose address changes between this lookup and the connection is not caught.
+
+    ``urllib`` decodes ``%31%32%37.0.0.1`` before it connects and takes ``user@host`` as
+    a name, so a host with either is refused rather than looked up as something else."""
     try:
         parts = urlsplit(url)
-        host = (parts.hostname or "").rstrip(".").lower()
+        # as it is looked up: full-width digits and dots are the plain ones
+        host = (parts.hostname or "").encode("idna").decode("ascii").rstrip(".").lower()
+        _ = parts.port                                  # raises when it is no port
     except ValueError as e:
         return f"not a usable URL: {e}"
     scheme = parts.scheme.lower()
     if scheme not in ("http", "https") or not host:
         return "only http(s) URLs with a host are fetched"
+    if "%" in parts.netloc or "@" in parts.netloc:
+        return "a host with an encoded character or a user name is not fetched"
     for address in _addresses(host, scheme):
         ip = ipaddress.ip_address(address.partition("%")[0])
         ip = getattr(ip, "ipv4_mapped", None) or ip
@@ -135,13 +150,22 @@ def url_problem(url: str) -> str | None:
     return None
 
 
+def _quoted(url: str) -> str:
+    """``url`` with the spaces and other characters a link may not hold encoded, as a
+    browser does: distributors list ``.../tlv 9062.pdf``. The host stays as it is."""
+    parts = urlsplit(url.strip())
+    path, query = (quote(s, safe=string.punctuation) for s in (parts.path, parts.query))
+    return parts._replace(path=path, query=query, fragment="").geturl()
+
+
 class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
     """Every hop answers to :func:`url_problem`, not just the first URL."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         problem = url_problem(newurl)
         if problem:
-            raise RefusedURL(f"redirected to {newurl}: {problem}")
+            msg = f"redirected to {newurl}: {problem}"
+            raise RefusedURL(msg)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -180,7 +204,7 @@ def fetch(
     problem = url_problem(url)
     if problem:
         return FetchResult(ok=False, url=url, error=f"refused: {problem}")
-    return _download(url, out, opener or urllib.request.build_opener(_CheckedRedirects),
+    return _download(_quoted(url), out, opener or urllib.request.build_opener(_CheckedRedirects),
                      timeout_s=timeout_s, max_bytes=max_bytes, min_bytes=min_bytes,
                      max_retries=max_retries)
 
@@ -251,10 +275,10 @@ def _download(url: str, out: Path, opener: urllib.request.OpenerDirector, *,
                 break
         except urllib.error.URLError as e:
             last_err = f"URL error: {e.reason}"
-        except RefusedURL as e:
+        except (RefusedURL, http.client.InvalidURL) as e:   # as wrong the next time
             last_err = f"refused: {e}"
             break
-        except (TimeoutError, ValueError, OSError) as e:
+        except (TimeoutError, ValueError, OSError, http.client.HTTPException) as e:
             last_err = f"{type(e).__name__}: {e}"
         if attempt < max_retries:
             time.sleep(RETRY_BACKOFF_S * (attempt + 1))

@@ -3220,15 +3220,28 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   maximum, so a wanted minimum is `marginal` at best. A tolerance in nH or pF is not
   converted to %, and is unknown to a ranking. A light-load mode is compared by
   meaning, not by its words; where the text does not tell ("PWM/PFM" against a wanted
-  forced PWM), the check is `marginal`. Inductor and MOSFET packages with no size in
+  forced PWM), the check is `marginal`. An output or gate rating with two signs is read
+  by its smaller side: `-10 to +20 mA` is 10 mA, `+6V, -4V` is 4 V. A gate rating that is
+  enough on one side only is `marginal` and names both, since the side a circuit drives
+  is not known. A negative figure alone under MIN (an offset of -5 mV) is an error of that
+  size. Hyphens and spaces are not compared (`Open Drain`, `Open-Drain`). Inductor and MOSFET packages with no size in
   the name or the size parameter are of unknown size.
 - **A supply current counts for the whole package (#591).** `60µA (x4 Channels)` is
   240 µA, and `quiescent_current_per_channel` is the figure for one. Without that mark
   a listing's figure is taken as the package's, which it may not be: the check's note
   and `field_sources[...].basis` say so. A datasheet row given per amplifier for a
-  part whose number of channels is not known is `marginal`. A filter's power budget
+  part whose number of channels is not known is `marginal`. Where vendors give different
+  numbers of channels, the one that makes the current larger counts. A filter's power budget
   counts one whole package per stage, as the emitter places them, so a dual whose
   second half is unused counts in full.
+- **A number in a constraint needs its unit (#591).** `output_current >= 300` is
+  refused, for it may be mA or A; it was read as 300 A. A name that says the unit
+  (`gain_bandwidth_hz`, `supply_voltage_v`) or a quantity with one usual unit (%, dB, °C)
+  needs none. A bare number for `input_noise_density_nv_sqrthz` is in nV/√Hz. For a field
+  no datasheet table has (`power_rating`) the check is `marginal` instead.
+- **A switching frequency given as a range is one the board can set (#591).** `100kHz ~
+  2.2MHz` meets `== 500 kHz`. A listing does not tell a range the board sets from a
+  spread between parts, so a wide tolerance passes the same way.
 - **A loss compared at different conditions is named, not corrected (#591).** With no
   `operating_point`, `rds_on` at a 10 V gate ranks against one at 4.5 V, and an
   efficiency at 5 V in against one at 12 V. `warnings` names the parts at each
@@ -3301,13 +3314,22 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of your own unless its row has `measured_at`. The same holds for a list of values
   (`VS = 1.8 V, 5 V`), and the check says that the condition is in a form that is not
   read. An op-amp's common mode counts from its negative rail, so one given on split
-  supplies is moved by half the supply. A typical passes a check, with a note that
+  supplies is moved by half the supply. A supply given as two rails (`VCC = +15 V, VEE =
+  -15 V`) is not read either: state it rail to rail (`±15 V`, or `measured_at` with 30 V).
+  A typical passes a check, with a note that
   nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
   slew, noise, offset, supply current, an op-amp's output current), whether it comes
   from the listing or the datasheet; elsewhere a value that is only typical (a
-  regulator's accuracy or output current) is `marginal`. A part whose own supply, load
-  or temperature range does not cover the point is named in `warnings` and is not ruled
-  out: state the limit as a constraint for that. The units after a distributor's `@`
+  regulator's accuracy or output current) is `marginal`. So is a typical given at your
+  supply when a guaranteed limit at no stated supply, or at another one, fails; a limit at
+  another frequency or temperature is not held against it. An adjustable regulator's
+  dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
+  state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
+  whose own supply, output voltage, load, gate or temperature rating does not cover the
+  point is named in `warnings` and is not ruled out: state the limit as a constraint for
+  that. The load is held against a MOSFET's drain current and an inductor's saturation and
+  heating current as they are listed, not against a peak. A key that no field of the class
+  depends on is named there too. The units after a distributor's `@`
   are taken at their word: `@ 500mA` is the load (a MOSFET's drain current), and a bare
   voltage is the supply only for an op-amp or a comparator, and the gate voltage for a
   MOSFET. A `range` with only one of its two limits in the table fails when that limit
@@ -3343,7 +3365,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   live payload, so an empty `lead_time` may mean the key is named otherwise.
 - **A regulator's `output_voltage` is read from three DigiKey parameters (#582).**
   With neither a maximum nor an output type the voltage is taken as fixed, and the
-  row's `output` says that is assumed. Where one vendor says fixed and another
+  row's `output` says that is assumed. A datasheet table found by a shorter part number (a
+  family's) does not replace a listed output voltage. Where one vendor says fixed and another
   adjustable, the check names both and a datasheet's `output_voltage` is not read. An adjustable part with no maximum is
   `marginal` above its reference. Headroom is not checked: the span is what the
   part can be set to, not what it can hold from your input. A list of several
@@ -3401,7 +3424,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
 - **The paid model pass has never been run.** There was no API key to run it with.
   Its code is tested on made-up answers only (through the SDK, on a fake transport), and
   its accuracy is unknown. An answer that is cut off or does not parse reports its cost;
-  when the connection breaks, `usd` is null and the error gives the worst case. The
+  when the connection breaks, `usd` is null and the error gives the worst case. A request
+  is sent once: one that times out or meets an overloaded server is not repeated, as it
+  may have been billed. The
   benchmark is ready (`python -m silkroute.parts.extraction.ec_bench`): ten parts,
   146 rows. Its estimate is $1.63 typical and $6.83 at worst; the typical figure
   assumes 6,000 output tokens a part, which is a guess.
@@ -3414,7 +3439,7 @@ electrical-characteristics pages; the calling agent fills in the rows and
   `measured_at` was made from the rows' conditions text and is held to it by a test;
   it was not read from the datasheets again.
 - **The number check finds a number that is not on the page, and nothing else.** On
-  the ten truth tables it raised no false alarm (0 of 1,660 numbers, the structured
+  the ten truth tables it raised no false alarm (0 of 1,650 numbers, the structured
   conditions included). With mistakes put in the rows' values and conditions text on
   purpose it caught 82 % of single wrong digits and 77 to 78 % of
   values ten times too large or small; the rest happened to be printed elsewhere on
@@ -3434,7 +3459,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
   (TLV9062 at 1.8 V, TLV755P at 3.3 V out), by one agent.
 - **A row has one set of conditions for its min, typ and max.** Many tables give limits
   over the full temperature range and typicals at 25 °C. In one row, the typical then
-  counts as given over the whole range; only separate rows keep them apart.
+  counts as given over the whole range; only separate rows keep them apart. The truth of
+  OPA2350, whose TYP column is at 5 V by a footnote, does so in the rows that have a limit
+  too, and says it in its `notes`.
 - **Page finding was right for all ten truth parts, with one sort of waste.** Where a
   datasheet has one table per variant (LM358B: pages 6 to 14), up to ten table pages
   are returned, about 75 kB of text, and nothing says which one is the part's own.
@@ -3461,7 +3488,12 @@ electrical-characteristics pages; the calling agent fills in the rows and
 - **A datasheet URL is refused when it is local.** Only `http(s)` to a public address
   is opened, on every redirect too. Behind a proxy a host name is not looked up here,
   so the proxy decides; a name whose address changes between the check and the
-  connection is not caught.
+  connection is not caught. A host with an encoded character (`%31`) or a user name is
+  refused, whatever it stands for.
+- **A paid table does not answer to its family's name.** The part number the datasheet
+  prints is kept as an alias only when it is longer than the one asked for. Another order
+  code of the same part is therefore extracted, and paid for, again, unless you add the
+  alias to the file. `save_electrical_characteristics` takes the aliases it is given.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 

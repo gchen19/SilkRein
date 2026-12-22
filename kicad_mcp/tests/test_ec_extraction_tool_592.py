@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socketserver
 import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkroute.parts import datasheets
@@ -366,6 +369,83 @@ def test_an_unknown_cost_is_not_zero(world, cache, monkeypatch):
     assert f"up to ${got['estimate']['usd_worst']:g} may have been billed" in got["error"]
 
 
+def test_a_request_that_timed_out_is_not_sent_again(world, cache, monkeypatch):
+    """It may have been billed, and the SDK would send it twice more by itself."""
+    anthropic = pytest.importorskip("anthropic")
+    httpx = sys.modules[anthropic.Timeout.__init__.__module__.split(".")[0]]
+    real, sent = anthropic.Anthropic, []
+
+    def answer(request):
+        sent.append(request)
+        msg = "timeout"
+        raise httpx.ReadTimeout(msg, request=request)
+    # as the tool builds it: with the SDK's own number of retries
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: real(
+        api_key="not-a-key", http_client=httpx.Client(transport=httpx.MockTransport(answer)),
+        **kw))
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    got = get(cache, confirm_spend=True, max_usd=5)
+    assert len(sent) == 1
+    assert got["status"] == "extraction_failed" and got["usd"] is None
+
+
+def test_nothing_is_spent_on_a_table_that_cannot_be_written(world, cache, monkeypatch):
+    calls: list = []
+    monkeypatch.setattr(X, "extract_electrical_characteristics", _model(calls))
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    Path(cache).write_text("a file where the directory should be")
+    got = get(cache, pdf_path=str(world.pdf), confirm_spend=True, max_usd=5)
+    assert calls == [] and got["status"] == "needs_table"
+    assert "nothing can be written" in got["not_spent"]
+
+
+def test_a_paid_table_that_cannot_be_written_is_returned(world, cache, monkeypatch):
+    """The disk fills up while the model answers."""
+    calls: list = []
+    monkeypatch.setattr(X, "extract_electrical_characteristics", _model(calls))
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+
+    def full(*a, **kw):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(EC, "save_ec", full)
+    got = get(cache, confirm_spend=True, max_usd=5)
+    assert got["ok"] is False and got["status"] == "not_written" and len(calls) == 1
+    assert got["usd"] > 0 and "No space left" in got["error"]
+    assert len(got["parameters"]) == len(ROWS) and got["number_check"]["checked"] > 0
+    # the free route says it too
+    assert "No space left" in save(cache, world.pdf)["error"]
+
+
+@pytest.mark.parametrize(("mpn", "printed", "aliases"), [
+    ("TPS7A2033PDBVR", "TPS7A20", []), ("TLV75533PDBVR", "TLV755P", []),
+    ("TLV9062IDR", "TLV9062", []), ("TLV9062", "TLV9062IDR", ["TLV9062IDR"]),
+    ("TLV9062", "TLV9062", []), ("TLV70018DDCR", "TLV70033", [])])
+def test_a_familys_name_is_no_alias(mpn, printed, aliases):
+    read = X.ECExtraction.model_validate({"part_number": printed, "rows": [ROWS[0]]})
+    table, _ = X.table_from_extraction({"extraction": read}, mpn=mpn)
+    assert table.aliases == aliases and printed in table.detail
+
+
+def _outputs(volts, how):
+    """The listed 1.8 V part against a 3.3 V one's table."""
+    rows = [{"quantity": "output_voltage", "parameter": "Output voltage", "typ": 3.3, "unit": "V"}]
+    table = {"format": EC.EC_FORMAT, "mpn": "TPS7A2033PDBVR", "parameters": rows,
+             "aliases": [how]}
+    out = triage_parts({"part_class": "ldo", "constraints": [
+        {"field": "output_voltage", "op": "==", "value": volts, "unit": "V"}]},
+        [{"mpn": "TPS7A2018PDBVR", "parameters": {
+            "Voltage - Output (Min/Fixed)": "1.8V", "Output Type": "Fixed"}}],
+        electrical_characteristics=table)
+    (status,) = [b for b in ("meets", "marginal", "fails") if out[b]]
+    return status
+
+
+def test_a_familys_table_does_not_set_a_parts_output_voltage():
+    assert (_outputs(1.8, "TPS7A20"), _outputs(3.3, "TPS7A20")) == ("meets", "fails")
+    # one that names the part itself does
+    assert _outputs(3.3, "TPS7A2018PDBVR") == "meets"
+
+
 def test_a_refused_request_cost_nothing(world, cache, monkeypatch):
     _sdk(monkeypatch, 529, b'{"type": "error", "error": {"type": "overloaded_error"}}')
     assert get(cache, confirm_spend=True, max_usd=5)["usd"] == 0
@@ -477,7 +557,12 @@ def test_a_footnote_mark_in_the_column_header():
 @pytest.mark.parametrize("url", [
     "file:///etc/hostname", "ftp://example.com/a.pdf", "https:///a.pdf", "a.pdf",
     "http://localhost/a.pdf", "http://127.0.0.1/a.pdf", "http://[::1]/a.pdf",
-    "http://10.0.0.5/a.pdf", "http://169.254.169.254/latest", "http://[::ffff:10.0.0.5]/a.pdf"])
+    "http://10.0.0.5/a.pdf", "http://169.254.169.254/latest", "http://[::ffff:10.0.0.5]/a.pdf",
+    # as urllib decodes them, and as the system's resolver reads them
+    "http://%31%32%37.0.0.1/a.pdf", "http://%6cocalhost/a.pdf", "http://127%2e0.0.1/a.pdf",
+    "http://127.0.0.1%3a80/a.pdf", "http://127.1/a.pdf", "http://2130706433/a.pdf",
+    "http://0x7f000001/a.pdf", "http://\uff11\uff12\uff17\u30020.0.1/a.pdf",
+    "http://user@93.184.216.34/a.pdf", "https://example.com:abc/a.pdf"])
 def test_local_and_non_http_urls_are_refused(url, tmp_path):
     class Opener:
         def open(self, *a, **kw):
@@ -496,9 +581,69 @@ def test_a_name_that_resolves_to_a_private_address_is_refused(monkeypatch):
 def test_a_redirect_answers_to_the_same_rule():
     hop = fetcher._CheckedRedirects()
     req = fetcher.urllib.request.Request("https://93.184.216.34/a.pdf")
-    with pytest.raises(fetcher.RefusedURL):
-        hop.redirect_request(req, None, 302, "Found", {}, "http://127.0.0.1/a.pdf")
+    for to in ("http://127.0.0.1/a.pdf", "http://%31%32%37.0.0.1/a.pdf", "http://x:abc/a.pdf"):
+        with pytest.raises(fetcher.RefusedURL):
+            hop.redirect_request(req, None, 302, "Found", {}, to)
     assert hop.redirect_request(req, None, 302, "Found", {}, "https://93.184.216.34/b.pdf")
+
+
+@pytest.fixture
+def site(monkeypatch):
+    """A web server on this machine that stands for a public one; ``asked`` holds the
+    paths it saw, ``pages`` the raw answers."""
+    seen = SimpleNamespace(asked=[], pages={}, url="")
+
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            path = self.rfile.readline().decode("latin-1").split()[1]
+            while self.rfile.readline().strip():
+                pass
+            seen.asked.append(path)
+            self.wfile.write(seen.pages.get(path, b"HTTP/1.1 404 Not Found\r\n\r\n"))
+
+    monkeypatch.setattr(fetcher, "_addresses", lambda *a: ["93.184.216.34"])
+    monkeypatch.setattr(fetcher, "RETRY_BACKOFF_S", 0)
+    for name in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    with socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler) as server_:
+        threading.Thread(target=server_.serve_forever, daemon=True).start()
+        seen.url = f"http://127.0.0.1:{server_.server_address[1]}"
+        yield seen
+        server_.shutdown()
+
+
+def _pdf_answer(body: bytes) -> bytes:
+    return (b"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nContent-Length: %d\r\n\r\n"
+            % len(body) + body)
+
+
+@pytest.mark.parametrize(("link", "path"), [
+    ("/ds/tlv 9062.pdf", "/ds/tlv%209062.pdf"), ("/\u00b5a7805.pdf", "/%C2%B5a7805.pdf"),
+    ("/a%20b.pdf?x=1&y=a b", "/a%20b.pdf?x=1&y=a%20b")])
+def test_a_link_with_a_space_is_fetched_as_a_browser_does(site, tmp_path, link, path):
+    site.pages[path] = _pdf_answer(b"%PDF-1.4" + b"x" * 4000)
+    got = fetcher.fetch(site.url + link, tmp_path / "a.pdf")
+    assert got.ok, got.error
+    assert site.asked == [path]
+
+
+@pytest.mark.parametrize("answer", [
+    b"garbage\r\n\r\n",                              # BadStatusLine
+    b"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nTransfer-Encoding: chunked"
+    b"\r\n\r\n1000\r\n%PDF"])                       # IncompleteRead
+def test_a_broken_server_does_not_end_the_search(world, cache, site, monkeypatch, answer):
+    """The distributor's link fails in the HTTP client itself; the maker's is tried."""
+    site.pages["/bad.pdf"] = answer
+    world.offers[0]["datasheet_url"] = site.url + "/bad.pdf"
+
+    def fetch(url, out, **kw):
+        return (world.fetch if "ti.com" in url else fetcher.fetch)(url, out, **kw)
+    monkeypatch.setattr(datasheets, "fetch", fetch)
+    for url in _ti_candidates(MPN):
+        world.web[url] = world.pdf.read_bytes()
+    got = get(cache)
+    assert got["status"] == "needs_table" and "ti.com" in got["pdf_source"]
+    assert "/bad.pdf" in site.asked
 
 
 # --- the input voltage row --------------------------------------------------
@@ -552,3 +697,7 @@ def test_the_descriptions_fit_the_cap():
 def test_estimate_counts_pages():
     one, ten = (T.estimate(n, T.DEFAULT_EXTRACTION_MODEL) for n in (1, 10))
     assert ten["usd_worst"] > one["usd_worst"] and ten["input_tokens"] > one["input_tokens"]
+
+
+def test_a_footnote_on_a_columns_header_is_asked_for():
+    assert "footnote on a column's header" in X.SYSTEM_PROMPT.replace("\n", " ")

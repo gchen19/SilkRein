@@ -170,6 +170,13 @@ def test_preflight_runs_auth_only_for_a_real_run(monkeypatch, capsys):
     assert bench_cost.preflight(est, dry_run=False, max_usd=None) is None
 
 
+def test_a_cap_that_is_no_number_is_no_cap(monkeypatch):
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    est = {"usd": 1000.0, "model": "claude-opus-5-5"}
+    assert bench_cost.preflight(est, dry_run=False, max_usd=float("nan")) == 3
+    assert bench_cost.preflight(est, dry_run=False, max_usd=1000.0) is None
+
+
 # --- checkpoint policy -------------------------------------------------------
 
 

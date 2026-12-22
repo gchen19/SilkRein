@@ -12,7 +12,7 @@ model pass would cost. From there a table comes about in one of two ways:
 * **No key.** The calling agent reads the pages, fills in the rows and hands them
   to :func:`save_filled_table`.
 * **Paid.** :func:`get_table` again with ``confirm_spend=True`` and a ``max_usd``
-  that covers the worst case runs
+  that covers the worst case runs, once and only if its table can be written,
   :func:`.electrical_characteristics_extractor.extract_electrical_characteristics`.
 
 Both ways the table is validated, its numbers are looked for on the page each row
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -290,6 +291,18 @@ def _why_not_spend(cost: dict, confirm: bool, max_usd: float | None) -> str | No
     return bench_cost.auth_problem()
 
 
+def cannot_write(directory: Path) -> str | None:
+    """Why no table can be written to ``directory``, which is made if it is missing. To
+    ask before a paid call: its answer would be lost."""
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=directory) as f:
+            f.write(b"x")
+    except OSError as e:
+        return f"nothing can be written to {directory}: {type(e).__name__}: {e.strerror or e}"
+    return None
+
+
 # --- the two calls ----------------------------------------------------------
 
 def _table_result(table: EC.ECTable, path: Path | str, **more: Any) -> dict:
@@ -368,7 +381,7 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
     if left:
         warnings.append(f"table pages {', '.join(map(str, left))} were left out (at most "
                         f"{X.MAX_PAGES} at once): pass pages=[...] for the part's own table")
-    unspent = _why_not_spend(cost, confirm_spend, max_usd)
+    unspent = _why_not_spend(cost, confirm_spend, max_usd) or cannot_write(cache)
     found = {"part_number": part_number, "pdf_path": str(pdf), "pdf_source": source["source"],
              "pdf_pages": len(texts), "pages": chosen, "estimate": cost, "warnings": warnings}
     if unspent is None:
@@ -406,8 +419,14 @@ def _paid(mpn: str, pdf: Path, cache: Path, pages: list[int], model: str,
         return {"ok": False, "status": "extraction_failed", "error": error, "usd": usd}
     table.notes += warnings
     check = check_numbers(table.parameters, pdf)
-    return _table_result(table, _write(table, cache, check), status="extracted", usd=usd,
-                         number_check=check, notes=table.notes)
+    try:
+        path = _write(table, cache, check)
+    except OSError as e:                # paid for: the caller can still save the rows
+        return {"ok": False, "status": "not_written", "usd": usd, "number_check": check,
+                "error": f"the table was extracted and could not be written: {e}",
+                "parameters": table.parameters, "notes": table.notes}
+    return _table_result(table, path, status="extracted", usd=usd, number_check=check,
+                         notes=table.notes)
 
 
 def save_filled_table(part_number: str, parameters: list, cache_dir: Path | str, *,
@@ -443,8 +462,11 @@ def save_filled_table(part_number: str, parameters: list, cache_dir: Path | str,
     wrong = _wrong_datasheet(part_number, X.iter_page_texts(reader))
     table.notes += wrong
     check = check_numbers(table.parameters, pdf)
-    return _table_result(table, _write(table, cache, check), status="saved",
-                         number_check=check, warnings=[
+    try:
+        path = _write(table, cache, check)
+    except OSError as e:
+        return {"ok": False, "error": f"the table could not be written: {e}"}
+    return _table_result(table, path, status="saved", number_check=check, warnings=[
                              *wrong, *table.skipped, *_check_lines(check), *_header_lines(check)])
 
 

@@ -91,8 +91,9 @@ def save_electrical_characteristics(
     The table is ``reviewed: false``: triage uses it and says so per value,
     until a person checks the file and sets ``reviewed`` to true. A held table
     is only replaced with ``overwrite=True``. ``aliases``: other part numbers
-    the table answers to (a longer order code is matched without one). Pass
-    the same directory to ``triage_parts``.
+    the table answers to (a longer order code is matched without one). Not the
+    family of a fixed-voltage part: its other voltages would read this table.
+    Pass the same directory to ``triage_parts``.
     """
     from silkroute.parts.extraction.ec_table_tool import save_filled_table
 

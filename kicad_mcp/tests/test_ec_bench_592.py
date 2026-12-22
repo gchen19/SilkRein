@@ -236,3 +236,53 @@ def test_a_datasheet_revised_since_is_skipped(bench, capsys):
     assert bench.run("--out", bench.dir / "out", "--key-file", bench.dir / "key",
                      "--max-usd", 5) == 0
     assert "not the revision" in capsys.readouterr().out and bench.calls == []
+
+
+def _paid(bench, out):
+    code = bench.run("--out", out, "--key-file", bench.dir / "key", "--max-usd", 5)
+    return code, json.loads((out / "ec_bench_report.json").read_text())
+
+
+def test_a_table_of_an_earlier_run_is_not_scored_as_this_one(bench, monkeypatch, capsys):
+    out = bench.dir / "out"
+    assert _paid(bench, out)[1]["total"]["values"]["right"] == 4
+    monkeypatch.setattr(X, "extract_electrical_characteristics", lambda *a, **kw: {
+        "ok": False, "error": "the model refused", "input_tokens": 9000, "output_tokens": 10})
+    code, report = _paid(bench, out)
+    assert code == 0 and report["parts"] == [] and report["total"] == {}
+    assert report["skipped"] == ["X1: the model refused"] and report["usd"]["X1"] > 0
+
+
+def test_a_run_whose_tables_cannot_be_written_spends_nothing(bench, capsys):
+    (bench.dir / "out").write_text("a file where the directory should be")
+    assert bench.run("--out", bench.dir / "out", "--key-file", bench.dir / "key",
+                     "--max-usd", 5) == 3
+    assert "nothing can be written" in capsys.readouterr().out and bench.calls == []
+
+
+def test_a_table_that_cannot_be_written_ends_the_run_with_its_cost(bench, monkeypatch):
+    second = json.loads(bench.truth.read_text())
+    (bench.truth.parent / f"X2{EC.FILE_SUFFIX}").write_text(json.dumps({**second, "mpn": "X2"}))
+
+    def full(*a, **kw):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(EC, "save_ec", full)
+    _, report = _paid(bench, bench.dir / "out")
+    assert len(bench.calls) == 1 and list(report["usd"]) == ["X1"] and report["usd"]["X1"] > 0
+    first, second = report["skipped"]
+    assert "No space left" in first and second.startswith("X2: not run")
+
+
+def test_the_typical_column_of_the_opa2350_is_at_its_footnotes_supply():
+    """"(1) VS = 5 V", on the header of the TYP column."""
+    truth = next(t for t in B.load_truth() if t["mpn"] == "OPA2350")
+    only_typ = [r for r in truth["parameters"] if r["min"] is None and r["max"] is None]
+    assert len(only_typ) == 5
+    for r in only_typ:
+        assert "VS = 5 V" in r["conditions"], r["parameter"]
+        assert r["measured_at"]["vs"] == {"min": 5, "max": 5, "unit": "V"}
+    at = {"ambient": {"value": 25, "unit": "C"}}
+    for volts, status in ((5, "meets"), (3.3, "marginal")):
+        chk = _judged("OPA2350", {}, "opamp", {**at, "supply": {"value": volts, "unit": "V"}},
+                      "gain_bandwidth_hz", ">=", 10, "MHz")
+        assert chk["status"] == status, chk
