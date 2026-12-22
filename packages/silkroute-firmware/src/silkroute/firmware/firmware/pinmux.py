@@ -525,6 +525,13 @@ _ROW_KEYS = ("pin", "name", "net", "peers", "status", "kind", "required",
              "detail", "reason", "note")
 
 
+def is_gpio(family: str, row: dict, table: PF.PinFunctionTable) -> bool:
+    """A general-purpose pin: by its name on nRF / STM32, else by the table."""
+    if family in ("nrf", "stm32"):
+        return gpio_of(family, row["name"]) is not None
+    return table.functions(row["pin"], row["name"]) is not None
+
+
 def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
     """Check one MCU entry of :func:`pin_map.build_pin_map` against a table."""
     parts = pin_map.get("parts", {})
@@ -538,10 +545,7 @@ def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
         if row["status"] in ("unconnected", "no_connect"):
             skipped["unconnected"] += 1
             continue
-        in_table = table.functions(row["pin"], row["name"]) is not None
-        is_gpio = (gpio_of(family, row["name"]) is not None
-                   if family in ("nrf", "stm32") else in_table)
-        if not is_gpio:
+        if not is_gpio(family, row, table):
             skipped["fixed_function"].append(f"{row['pin']} {row['name']}")
             continue
         rows.append(_check_row(row, mcu, parts, table, vocabulary,

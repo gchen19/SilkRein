@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkroute.core import build_status
+
 from . import build_deadline
 from .registry_frames import (
     _lethal_kinds_cleaner,
@@ -368,6 +370,7 @@ def _try_rescue_rung(spec, chosen, cur, flag, circuit, _ctx):
     from .verification.emit_cache import cached_run_once
     from .verification.legibility_floor import tier_lex
     cand_combo = {**chosen[0], flag: True}
+    build_status.doing(f"legibility rescue: trying {flag}")
     try:
         # SR-2291: the memo the SR-1596 lens reads, so the lens's build of this rung
         # is a copy instead of a second full build.
