@@ -266,6 +266,14 @@ def test_the_part_number_and_voltage_rules():
     assert not same_package("SOIC-8-1EP_3.9X4.9MM", "SOIC-8")
 
 
+@needs_stock
+def test_the_quick_pad_list_is_that_of_the_parsed_pins():
+    index = stock_index()
+    for lib_id in ("Regulator_Linear:MCP1700x-330xxTT", "Amplifier_Operational:LM358",
+                   "Device:Q_NMOS"):                               # LM358 extends LM2904
+        assert index.pads(lib_id) == index.pins(lib_id).keys() != set()
+
+
 # --- the conventions ----------------------------------------------------------------
 
 def test_the_convention_table_speaks_of_known_kinds_roles_and_sides():

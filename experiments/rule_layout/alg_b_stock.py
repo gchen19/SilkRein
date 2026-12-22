@@ -24,9 +24,9 @@ def install():
 
     def stock_match(value, pads, drawn, clash=None):
         key = re.sub(r"[^A-Z0-9]", "", value.upper())[:5]
-        may = []
+        may, stock = [], stock_index()
         for lib in index().get(key, ()):
-            n = stock_index().pins(lib).keys()
+            n = stock.pads(lib)
             if not n or set(pads) <= n and abs(len(n) - len(drawn)) <= 1:
                 may.append(lib)
         enrich._stock_index = lambda: {key: may}

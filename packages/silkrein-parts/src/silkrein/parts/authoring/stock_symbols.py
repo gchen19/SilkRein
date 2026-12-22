@@ -24,6 +24,7 @@ from pathlib import Path
 _TOP_SYMBOL = re.compile(rb'\n(?:\t|  )\(symbol "([^"]+)"')
 _FOOTPRINT = re.compile(rb'\(property\s+"Footprint"\s+"([^"]*)"')
 _EXTENDS = re.compile(r'\(extends\s+"([^"]+)"')
+_NUMBER = re.compile(r'\(number\s+"([^"]*)"')
 _PROPERTY = re.compile(r'\(property\s+"([^"]+)"\s+"((?:[^"\\]|\\.)*)"')
 _VOLTAGE_TAIL = re.compile(r"[-_ ](?:\d+(?:\.\d+)?V?|\d+V\d+)$", re.IGNORECASE)
 _PART_NUMBER = re.compile(r"^(?=.*[A-Z])(?=.*\d)[A-Z0-9][A-Z0-9.+/-]{3,}$")
@@ -81,6 +82,7 @@ class StockIndex:
         self.stamp = stamp
         self._at: dict[str, _Place] = {}
         self._pins: dict[str, dict[str, StockPin]] = {}
+        self._pads: dict[str, frozenset[str]] = {}
         self._props: dict[str, dict[str, str]] = {}
         self._by_head: dict[str, list[str]] = {}
         taken: set[str] = set()
@@ -148,6 +150,14 @@ class StockIndex:
             except Exception:          # somebody else's file: nothing to compare with
                 self._pins[lib_id] = {}
         return self._pins[lib_id]
+
+    def pads(self, lib_id: str) -> frozenset[str]:
+        """The pad numbers of a symbol, without the cost of parsing its pins: for a caller
+        that sifts hundreds of symbols."""
+        if lib_id not in self._pads:
+            chain = self._chain(lib_id)
+            self._pads[lib_id] = frozenset(_NUMBER.findall(chain[-1]) if chain else ())
+        return self._pads[lib_id]
 
     def properties(self, lib_id: str) -> dict[str, str]:
         """The symbol's properties, with its parent's where it has none of its own."""
