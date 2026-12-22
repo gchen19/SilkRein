@@ -378,17 +378,31 @@ def test_an_ic_drawn_as_a_strip_is_noted_once_per_spec():
 
 # --- the corpus ----------------------------------------------------------------------
 
+def _with_pads_swapped(name: str, *refs: str) -> dict:
+    """A reference with pads 1 and 2 of ``refs`` exchanged: the mistake it was first
+    committed with (#366). The specs are corrected, so the tests make it again."""
+    spec, swap = _ref(name), {"1": "2", "2": "1"}
+    for net in spec["nets"]:
+        net["nodes"] = [[r, swap.get(pad, pad) if r in refs else pad] for r, pad in net["nodes"]]
+        if net.get("driver"):
+            r, pad = net["driver"].split("/")
+            net["driver"] = f"{r}/{swap.get(pad, pad) if r in refs else pad}"
+    return spec
+
+
 @pytest.mark.parametrize("name", ["bq25622_charger", "regulator_with_fb_and_indicator",
                                   "mosfet_gate_drive"])
-def test_the_reversed_leds_of_the_references_are_found(name):
-    (hit,) = _hits(_ref(name), "parts.polarity_suspect")
+def test_a_reversed_led_in_a_reference_is_found(name):
+    (hit,) = _hits(_with_pads_swapped(name, "D1"), "parts.polarity_suspect")
     assert hit["refs"] == ["D1"]
+    assert _hits(_ref(name), "parts.polarity_suspect") == []
 
 
 @needs_stock
-def test_the_dual_ldo_reference_is_wired_to_the_wrong_pads():
-    hits = _hits(_ref("dual_ldo_power_tree"), "parts.pinout_mismatch")
+def test_the_dual_ldo_reference_on_the_wrong_pads_is_found():
+    hits = _hits(_with_pads_swapped("dual_ldo_power_tree", "U1", "U2"), "parts.pinout_mismatch")
     assert [h["refs"] for h in hits] == [["U1"], ["U2"]]
+    assert _hits(_ref("dual_ldo_power_tree"), "parts.pinout_mismatch") == []
 
 
 def _rows(path: Path) -> list[tuple]:
@@ -406,13 +420,7 @@ def _rows(path: Path) -> list[tuple]:
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_no_false_alarm_over_the_dataset_specs():
-    """Every hit was read and is a real defect. A new spec that adds one is either wrong
-    or shows a false alarm: look before you list it."""
+    """The five real defects this found are corrected (#366). A new spec that adds a hit is
+    either wrong or shows a false alarm: look before you list it here."""
     assert len(CORPUS) > 200
-    known = {("parts.polarity_suspect", "bq25622_charger", "D1"): 1,
-             ("parts.polarity_suspect", "regulator_with_fb_and_indicator", "D1"): 1,
-             ("parts.polarity_suspect", "mosfet_gate_drive", "D1"): 1}
-    if _stock_installed():
-        known |= {("parts.pinout_mismatch", "dual_ldo_power_tree", r): 1
-                  for r in ("U1", "U2")}
-    assert Counter(row for path in CORPUS for row in _rows(path)) == known
+    assert Counter(row for path in CORPUS for row in _rows(path)) == Counter()
