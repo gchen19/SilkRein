@@ -14,6 +14,7 @@ import warnings as _warnings
 from pathlib import Path
 from typing import Optional
 
+from silkroute.core import build_status
 from silkroute.core.authoring.pcb.spec_model import (
     CircuitSpec,
     NetSpec,
@@ -973,7 +974,8 @@ def build_multi_sheet_project(
     draw_by_sheet, draw_declined = _partition_draw_by_sheet(_draw, part_sheet)
 
     sub_sheet_infos: list[dict] = []
-    for sheet_name in sheet_names:
+    for sheet_no, sheet_name in enumerate(sheet_names, 1):
+        build_status.sheet(sheet_name, sheet_no, len(sheet_names))
         file_uuid = sheet_file_uuid(project_name, sheet_name)
         instance_uuid = sheet_instance_uuid(project_name, sheet_name)
         sub_circuit = _subset_circuit_for_sheet(circuit, sheet_name, part_sheet)

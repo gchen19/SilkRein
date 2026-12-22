@@ -84,6 +84,7 @@ def test_order_is_a_pure_function_of_the_pool(stubs):
 def test_fold_reports_declined_candidates():
     """``_fold(seen=...)`` collects every candidate built, accepted or not."""
     class _L:
+        name = "l"
         rank = 0
 
         @staticmethod
