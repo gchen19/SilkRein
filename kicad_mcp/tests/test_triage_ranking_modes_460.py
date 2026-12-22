@@ -216,6 +216,54 @@ def test_pareto_layer_why_names_the_dominators():
     assert _row(res, "OPA-X")["why_over_next"].startswith("dominates OPA-Y")
 
 
+# M1 and M2 are marginal. Y meets the spec and only M1 dominates it; X meets it
+# and only M1 and M2 do, so X is a layer below Y although Y does not beat it
+_LAYERED = {"M1": ("0.31V", "1µA", "1A"), "M2": ("0.31V", "5µA", "900mA"),
+            "Y": ("0.2V", "2µA", "100mA"), "X": ("0.2V", "6µA", "800mA"),
+            "Z": ("0.2V", "7µA", "700mA")}
+
+
+def _ldos(*mpns, rename=None):
+    return [{"mpn": (rename or {}).get(m, m), "unit_price": 1.0, "currency": "USD",
+             "quantity_available": 100_000, "product_status": "Active",
+             "parameters": dict(zip(("Voltage Dropout (Max)", "Current - Quiescent (Iq)",
+                                     "Current - Output"), _LAYERED[m], strict=True))}
+            for m in mpns]
+
+
+def _pareto_ldos(cands, **spec):
+    return triage_parts(
+        {"part_class": "ldo", "priorities": ["quiescent_current", "output_current"],
+         "constraints": [{"field": "dropout_voltage", "op": "<=", "value": 0.3, "unit": "V"}],
+         **spec}, cands, ranking="pareto",
+        weights={"quiescent_current": 1, "output_current": 1})
+
+
+def test_marginal_parts_do_not_decide_between_parts_that_meet_the_spec():
+    res = _pareto_ldos(_ldos("M1", "M2", "Y", "X", "Z"))
+    assert [(r["candidate"]["mpn"], r["evaluation"]["status"], r["pareto_layer"])
+            for r in res["ranked"]] == [
+        ("Y", "meets", 2), ("X", "meets", 3), ("Z", "meets", 4),
+        ("M1", "marginal", 1), ("M2", "marginal", 2)]
+    # X beats Z, so Z is no choice; nothing that meets the spec beats Y or X
+    assert res["best"] is None
+    assert res["rationale"].startswith("no single best: none of Y, X beats another")
+    # the same choice as without the marginal parts, and the same at quantity
+    assert _pareto_ldos(_ldos("Y", "X", "Z"))["best"] is None
+    assert "best_at_quantity" not in res["price_basis"]
+    # one part that meets the spec is the best, whatever marginal parts beat it
+    assert _pareto_ldos(_ldos("M1", "M2", "X", "Z"))["best"]["mpn"] == "X"
+    # and marginal parts alone are judged among themselves
+    assert _pareto_ldos(_ldos("M1", "M2"))["best"]["mpn"] == "M1"
+
+
+def test_the_pareto_best_does_not_go_by_mpn():
+    """A marginal listing may share its MPN with one that meets the spec."""
+    res = _pareto_ldos(_ldos("M1", "M2", "Y", "X", rename={"M1": "Y"}))
+    assert _row(res, "X")["dominated_by"] == ["M2", "Y"]
+    assert res["best"] is None
+
+
 # -- validation ---------------------------------------------------------------
 
 @pytest.mark.parametrize(("kwargs", "msg"), [

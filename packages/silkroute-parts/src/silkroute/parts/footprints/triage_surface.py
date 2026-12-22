@@ -118,19 +118,20 @@ def _default_backend_for(source: str):
 def _order_survivors(survivors: list[dict], req: PartRequirement,
                      priorities: list[str], ranking: str,
                      weights: dict | None) -> tuple:
-    """``(survivors, whys, row extras, ranking meta)`` for one ``ranking``.
+    """``(survivors, winners, whys, row extras, ranking meta)`` for one ``ranking``.
 
-    The lexicographic path adds no extras or meta.
+    ``winners`` is the best part's MPN, or several when a Pareto ranking has no
+    single one. The lexicographic path adds no extras or meta.
     """
     survivors = sorted(survivors, key=lambda e: _rank_key(e, priorities, req))
     if ranking == "lexicographic":
         whys = [_why_over_next(e, survivors[i + 1], priorities, req)
                 if i + 1 < len(survivors) else "last ranked survivor"
                 for i, e in enumerate(survivors)]
-        return survivors, whys, [{} for _ in survivors], None
+        return survivors, _mpns(survivors[:1]), whys, [{} for _ in survivors], None
     rows, meta = rank_survivors(survivors, req, priorities, ranking, weights)
-    return ([r["entry"] for r in rows], [r["why"] for r in rows],
-            [r["extra"] for r in rows], meta)
+    return ([r["entry"] for r in rows], _mpns([r["entry"] for r in rows if r["top"]]),
+            [r["why"] for r in rows], [r["extra"] for r in rows], meta)
 
 
 def _ranking_problem(req: PartRequirement, ranking: str,
@@ -167,9 +168,8 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
             return {}, problem
         ask = build_floor(ask)
         entries = _evaluate_candidates(ask, candidates, ec_tables, currency)
-        survivors, _, extras, _ = order(
+        _, at[qty], *_ = order(
             [e for e in entries if e["evaluation"].status != "fails"], ask)
-        at[qty] = _winners(survivors, extras)
     return at, None
 
 
@@ -199,17 +199,8 @@ def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
         + "".join(f"; at {q} pieces it is {n}" for n, q in more)]}
 
 
-def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
-    """The best part's MPN, or several when a Pareto ranking has no single one:
-    the parts of the first ranked's status and layer (#577). A marginal part on
-    the front does not contest one that meets the spec."""
-    if not survivors:
-        return []
-    layer = extras[0].get("pareto_layer")
-    level = [e for e, x in zip(survivors, extras, strict=True)
-             if x.get("pareto_layer") == layer and e["evaluation"].status
-             == survivors[0]["evaluation"].status] if layer else survivors[:1]
-    return [str(e["candidate"].get("mpn") or "?") for e in level]
+def _mpns(entries: list[dict]) -> list[str]:
+    return [str(e["candidate"].get("mpn") or "?") for e in entries]
 
 
 def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> str:
@@ -363,14 +354,13 @@ def triage_parts(
     def _order(some: list[dict], by: PartRequirement) -> tuple:
         return _order_survivors(some, by, priorities, ranking, weights)
 
-    survivors, whys, extras, ranking_meta = _order(
+    survivors, winners, whys, extras, ranking_meta = _order(
         partition["meets"] + partition["marginal"], req)
 
     ranked_out = [{**_entry_dict(e), "rank": i, "why_over_next": why, **extra}
                   for i, (e, why, extra) in enumerate(
                       zip(survivors, whys, extras, strict=True), start=1)]
 
-    winners = _winners(survivors, extras)
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}
