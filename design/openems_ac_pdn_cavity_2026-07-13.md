@@ -60,6 +60,17 @@ separate — (2,0) is the weakest-coupled mode (0.50) and lands at 4.46 %, still
 inside the ±5 % bar. **The plane-pair meshing path is validated.** This is now a
 reproducible nightly gate (`test_fdtd_reproduces_cavity_modes`, `-m openems`).
 
+> **Superseded rig (#431, 2026-12-21).** The table above was read off a
+> solve that diverged: under MUR in the 2 mm / 0.5 mm box the engine energy
+> left the excitation peak between timestep 25k and 43k and reached ~10^8 x
+> that peak by 58k (same peaks to the last digit on re-run, with or without
+> FR4 loss). The (2,0) "match" at 2.986 GHz was not resolvable from the
+> (1,1) in a 60k-step window anyway. The gate now solves a closed PEC box,
+> 2 mm above and below, 150k steps (~40 s): stable on every solve, and
+> (1,0) 1.4611 GHz 2.23 %, (0,1) 2.4166 GHz 1.45 %, (1,1) 2.7676 GHz 0.37 %,
+> (2,0) 2.8378 GHz 0.72 %. A taller PEC box (6 mm, 143k cells, ~110 s) moves
+> (1,0) to 1.14 %; a 0.5 mm lower lid to 3.05 %.
+
 ## Result 2 — validity ceiling: **f10 = 1.43 GHz**, and the lumped model is a *bulk* abstraction
 
 Spot `|Z(f)|`, lumped `analyze_ac_pdn` (whole-plane 292 pF, no caps, default 2 nH

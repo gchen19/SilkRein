@@ -270,14 +270,24 @@ def test_fdtd_reproduces_cavity_modes(expected):
     # n_peaks a couple above n_check: the weakly-coupled (2,0) peak can sit below
     # a spurious in-band peak in |Z|, so keep enough peaks that compare_modes'
     # nearest-match still has the true pole to match (the runner uses the same).
-    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
-    # default box so the air box's own spurious modes do not enter the peak
-    # list (on 6/6 mm the (2,0) match fell to a 2.07 GHz air-box peak, 27 %
-    # off). This is the box the gate was recorded on: 2 mm above, 0.5 mm below.
+    # #431: a closed PEC box, not MUR. Under MUR this box diverged on every
+    # solve (the energy left the excitation peak between timestep 25k and 43k
+    # and grew ~10 orders of magnitude by 58k), so the peaks the gate used to
+    # read — (2,0) at 2.986 GHz, 4.46 % off — came off a polluted spectrum.
+    # PEC is stable (tail -3.7..+1.3 dB over 6 solves, never above the
+    # excitation peak) and lossless but for the 50 Ω port, so the run is 150k
+    # steps long (19 ns) to resolve the (1,1)/(2,0) pair 80 MHz apart:
+    # measured (1,1) 0.37 %, (2,0) 0.72 %, (1,0) 2.2 %. |S11| still overshoots
+    # 0 dB (+1.7 dB, energy left in the box at the window's end), which the
+    # resonator grading waives.
+    # The box is kept small (#103: a taller box adds air-box peaks of its own):
+    # 2 mm above, 2 mm below — 0.5 mm below puts the PEC lid close enough to
+    # load the plate edges ((1,0) +3.05 %).
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
                            n_peaks=n_check + 2,
                            search_lo_hz=1.0e9, search_hi_hz=3.1e9,
-                           z_air_above_mm=2.0, z_air_below_mm=0.5)
+                           z_air_above_mm=2.0, z_air_below_mm=2.0,
+                           boundary="PEC", nr_timesteps=150_000)
     assert run["ok"], run.get("error")
     # #257: grade the run first — as a resonator (it is meant to ring).
     assert_run_healthy(run["result"], resonator=True)
