@@ -307,7 +307,8 @@ def _endpoint_candidates(
     ends, unsupplied = [], []
     for net, node in all_nodes:
         dom = domain_of.get(node["ref"])
-        named = pin_candidates(dom, node.get("pinfunction") or "") if dom else None
+        named = pin_candidates(dom, _strip_pad_suffix(
+            node.get("pinfunction") or "", str(node["pin"]))) if dom else None
         sheet = by_table.get((node["ref"], str(node["pin"])))
         if sheet is None:
             if named:
