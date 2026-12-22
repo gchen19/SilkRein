@@ -21,6 +21,8 @@ from kicad_mcp.footprints.lcsc import (
     _SearchHit,
 )
 
+from tests.util.easyeda import in_process
+
 
 # --- pure helpers ----------------------------------------------------------
 
@@ -450,7 +452,6 @@ def test_generate_part_tier1_still_works_with_lcsc_in_path(tmp_path: Path):
 from kicad_mcp.footprints.lcsc import (  # noqa: E402
     _derive_attr, _normalize_generated_footprint, _rewrite_attr,
 )
-from tests.util.easyeda import in_process
 
 _LEGACY_SMD_MOD = """\
 (module easyeda2kicad:BULETM-SMD_ANNA-B112 (layer F.Cu) (tedit 5DC5F6A4)

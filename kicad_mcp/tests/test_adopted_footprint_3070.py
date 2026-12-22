@@ -14,11 +14,11 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.extraction import generate_part
 from kicad_mcp.footprints import FootprintArtifact, LCSCBackend, fetch_footprint
 from kicad_mcp.footprints.mouser import MouserBackend
-
 from tests.util.easyeda import in_process
 
 from .test_generate_part_adopted_legacy_3066 import (

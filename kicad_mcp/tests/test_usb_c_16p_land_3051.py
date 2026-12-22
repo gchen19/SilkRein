@@ -18,15 +18,15 @@ import warnings
 from pathlib import Path
 
 import pytest
+from silkroute.parts.footprints.writer import Pad
+
+from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint
 from kicad_mcp.authoring.pcb_writer import build_pcb
 from kicad_mcp.connectors import generators as C
 from kicad_mcp.footprints import drc_runner, find_pad_overlaps, run_drc, save_to_pretty
 from kicad_mcp.footprints.parse import parse_kicad_mod
 from kicad_mcp.footprints.shared_pads import USB_C_POWER, pad_signals
-from silkroute.parts.footprints.writer import Pad
-
-from kicad_mcp import sexpr
 
 needs_cli = pytest.mark.skipif(
     shutil.which("kicad-cli") is None, reason="kicad-cli not installed")

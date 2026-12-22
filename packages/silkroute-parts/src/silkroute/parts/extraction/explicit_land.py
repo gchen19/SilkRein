@@ -338,18 +338,18 @@ def plan_land(e: FootprintExtraction, fam: str) -> Land:
 
 def _shape(p: Pad) -> tuple[str, str | None]:
     """The drawn shape for a pad, and a note when its outline is not kept."""
-    from silkroute.parts.footprints.writer import Pad as DrawnPad
+    from silkroute.parts.footprints.writer import Pad as Drawn
     if p.drill_mm and p.number in _PIN1:
-        return DrawnPad.SHAPE_RECT, None
+        return Drawn.SHAPE_RECT, None
     shape = p.shape.strip().lower()
-    known = {"rect": DrawnPad.SHAPE_RECT, "roundrect": DrawnPad.SHAPE_ROUNDRECT,
-             "oval": DrawnPad.SHAPE_OVAL}
+    known = {"rect": Drawn.SHAPE_RECT, "roundrect": Drawn.SHAPE_ROUNDRECT,
+             "oval": Drawn.SHAPE_OVAL}
     if shape == "circle":
-        return (DrawnPad.SHAPE_CIRCLE if p.size_mm[0] == p.size_mm[1] else DrawnPad.SHAPE_OVAL), None
+        return (Drawn.SHAPE_CIRCLE if p.size_mm[0] == p.size_mm[1] else Drawn.SHAPE_OVAL), None
     if shape in known:
         return known[shape], None
-    return DrawnPad.SHAPE_RECT, (f"pad {p.number} is {p.shape!r} in the datasheet; it was placed as "
-                               f"a {p.size_mm[0]:g} x {p.size_mm[1]:g} mm rectangle")
+    return Drawn.SHAPE_RECT, (f"pad {p.number} is {p.shape!r} in the datasheet; it was placed as "
+                              f"a {p.size_mm[0]:g} x {p.size_mm[1]:g} mm rectangle")
 
 
 def _wants_windows(p: Pad, pads: list[Pad], extent: Box) -> bool:
@@ -363,7 +363,7 @@ def _wants_windows(p: Pad, pads: list[Pad], extent: Box) -> bool:
 
 def _add_pads(fp: Any, land: Land) -> list[tuple[str, str]]:
     from silkroute.parts.footprints.exposed_pad_paste import add_exposed_pad
-    from silkroute.parts.footprints.writer import Pad as DrawnPad
+    from silkroute.parts.footprints.writer import Pad as Drawn
     e = land.extraction
     notes: list[tuple[str, str]] = []
     extent = pads_extent(e.pads)
@@ -375,10 +375,10 @@ def _add_pads(fp: Any, land: Land) -> list[tuple[str, str]]:
         shape, note = _shape(p)
         if note:
             notes.append(("shape_simplified", note))
-        pad = DrawnPad(
-            number=p.number, type=DrawnPad.TYPE_THT if p.drill_mm else DrawnPad.TYPE_SMT, shape=shape,
+        pad = Drawn(
+            number=p.number, type=Drawn.TYPE_THT if p.drill_mm else Drawn.TYPE_SMT, shape=shape,
             at=list(p.position_mm), size=list(p.size_mm),
-            layers=DrawnPad.LAYERS_THT if p.drill_mm else DrawnPad.LAYERS_SMT,
+            layers=Drawn.LAYERS_THT if p.drill_mm else Drawn.LAYERS_SMT,
             drill=p.drill_mm or None)
         if p.number in signals:
             pad.pinfunction = signals[p.number]
