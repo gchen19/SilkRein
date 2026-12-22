@@ -25,17 +25,19 @@ from dataclasses import dataclass, field, replace
 
 from silkroute.core.pin_limits import match_table, normalize_mpn
 from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.footprints.triage_attributes import field_readings
+from silkroute.parts.footprints.triage_attributes import channel_counts, field_readings
 from silkroute.parts.footprints.triage_board import BoardSolver, PartThermal, read_part_thermal
 from silkroute.parts.footprints.triage_checks import Check, qualifier_conditions
 from silkroute.parts.footprints.triage_conditions import (
     Asked,
     for_class,
+    gaps,
     read_conditions,
 )
 from silkroute.parts.footprints.triage_curves import load_curve_tables, usable_curves
 from silkroute.parts.footprints.triage_datasheet import (
     _JUNCTION,
+    _far,
     evaluate_with_tables,
     listed_as_typical,
 )
@@ -59,6 +61,7 @@ from silkroute.parts.footprints.triage_loss import (
     Lack,
     Loss,
     Value,
+    _corner,
     full_load,
     light_load,
     missing_point,
@@ -70,7 +73,7 @@ from silkroute.parts.footprints.triage_model import (
 )
 from silkroute.parts.footprints.triage_packages import normalize_package, package_size
 from silkroute.parts.footprints.triage_ties import TIE_RULE, group_ties, tied_pairs
-from silkroute.parts.footprints.triage_units import Quantity, tidy
+from silkroute.parts.footprints.triage_units import Quantity, _le, tidy
 
 _NO_SOLVER = ("no board solver was passed to triage_parts (the MCP tool passes one, "
               "silkroute.authoring.authoring.part_thermal)")
@@ -86,72 +89,87 @@ _THETA_JA = ("the datasheet's θJA, measured on a JEDEC board: not this board's 
 
 def _loss_request(req: PartRequirement) -> PartRequirement:
     """A requirement whose fields are read at their worst: the guaranteed maximum of what a
-    part loses, the minimum of an efficiency. The ambient is left out of the operating
-    point: the model follows the temperature itself."""
+    part loses, the minimum of an efficiency. No value is held to the ambient: the model
+    follows the temperature itself."""
     ask = [c for c in req.constraints if c.field == "output_current"]
     for name in (*LOSS_INPUTS, "efficiency_pct"):
-        if name not in ("switching_frequency", "number_of_channels"):
+        if name != "switching_frequency":
             unit = EC.QUANTITIES[name][0]
             ask.append(Constraint(name, "<=", 1e12, unit) if name != "efficiency_pct"
                        else Constraint(name, ">=", 0, unit))
     point = req.operating_point
     if point is not None:
-        point = replace(point, asked={k: v for k, v in point.asked.items() if k != "ambient"})
+        point = replace(point, asked={k: replace(v, followed=k == "ambient")
+                                      for k, v in point.asked.items()})
     return replace(req, constraints=ask, availability=None, package_ceiling=None,
                    operating_point=point)
 
 
-def _held_to(src: dict, part_class: str) -> float | None:
-    """The highest temperature a value is given for, ``None`` when it does not say."""
+def _held_to(src: dict, part_class: str) -> tuple[float | None, float | None]:
+    """The lowest and the highest temperature a value is given for, ``None`` when it does
+    not say."""
     if src["source"] == "distributor":
         given = qualifier_conditions(part_class, src.get("conditions"))
     else:
         row = src["bounds"][0]
         given = for_class(read_conditions(row["conditions"], row.get("measured_at")),
                           part_class)
-    span = given.spans.get("temperature")
-    return None if span is None else span[1]
+    return given.spans.get("temperature") or (None, None)
 
 
-def _values(part_class: str, fields: dict, sources: dict) -> dict[str, Value]:
+def _values(part_class: str, fields: dict, sources: dict,
+            point: dict[str, Asked]) -> dict[str, Value]:
     typical, out = listed_as_typical(part_class), {}
     for name in (*LOSS_INPUTS, "efficiency_pct"):
         v, src = fields.get(name), sources.get(name)
         if not isinstance(v, Quantity) or v.unit != EC.QUANTITIES[name][0]:
             continue
         from_table = src["source"] == "datasheet"
-        at = src.get("operating_point", {})
+        found = (_far(name, src["bounds"], point, part_class) if from_table else gaps(
+            name, qualifier_conditions(part_class, src.get("conditions")), point))
+        from_c, at_c = _held_to(src, part_class)
         basis = (src["bounds"][0] if from_table else src).get("basis") or ""
         if not basis.startswith("taken as"):        # one that was counted is no gap (#591)
             basis = ""
         out[name] = Value(
-            amount=v.value, display=v.display(), at_c=_held_to(src, part_class),
-            guaranteed=(src["guaranteed"] if from_table else name not in typical),
-            gaps=() if at.get("shown", True) else tuple(at.get("why", ())), basis=basis)
+            amount=v.value, display=v.display(), at_c=at_c, from_c=from_c, gaps=found,
+            guaranteed=(src["guaranteed"] if from_table else name not in typical), basis=basis)
     return out
 
 
-def _output(req: PartRequirement, fields: dict) -> float | None:
-    """The voltage the project has the part make, else the one a fixed part has."""
-    asked = req.point().get("output voltage")
-    if asked is not None:       # the lowest, at which a linear part drops most
-        return asked.nominal if asked.nominal is not None else min(asked.span, key=abs)
+def _outputs(req: PartRequirement, fields: dict) -> tuple[float, ...]:
+    """The voltages the project has the part make: both ends of a range, as a boost loses
+    most at the highest and a linear part at the lowest. A part that is said to be fixed
+    makes its own, where that is in the range."""
+    asked, made = req.point().get("output voltage"), fields.get("output_voltage")
+    own = made.value if isinstance(made, Quantity) else None
+    if asked is not None:
+        if own is not None and fields.get("output_kind") == "fixed" \
+                and _le(asked.span[0], own) and _le(own, asked.span[1]):
+            return (own,)
+        return (asked.nominal,) if asked.nominal is not None else tuple(sorted({*asked.span}))
     for con in req.constraints:
         q = _to_canonical(con.value, con.unit) if con.op == "==" else None
         if con.field == "output_voltage" and q is not None and q.unit == "V":
-            return q.value
-    fixed = fields.get("output_voltage")
-    return fixed.value if isinstance(fixed, Quantity) else None
+            return (q.value,)
+    return () if own is None else (own,)
 
 
-def _case(req: PartRequirement, fields: dict, sources: dict, chip: PartThermal,
+def _channels(listing: dict, fields: dict) -> int:
+    """How many amplifiers, FETs or outputs the package holds, the most anybody says."""
+    said = fields.get("number_of_channels")
+    return max([1, *channel_counts(listing),
+                *([int(said.value)] if isinstance(said, Quantity) else [])])
+
+
+def _case(req: PartRequirement, listing: dict, fields: dict, sources: dict, chip: PartThermal,
           ambient: Asked | None) -> Case:
     point = req.point()
     if req.part_class in ("opamp", "comparator") and point.get("load", Asked((0, 0))).implied:
         point.pop("load", None)         # what it can drive is not what it drives
-    return Case(req.part_class, point, _values(req.part_class, fields, sources),
+    return Case(req.part_class, point, _values(req.part_class, fields, sources, point),
                 {k: fields.get(k) for k in ("fet_integrated", "synchronous", "reference_type")},
-                _output(req, fields), chip, ambient)
+                _outputs(req, fields), _channels(listing, fields), chip=chip, ambient=ambient)
 
 
 def _names(listing: dict) -> list[str]:
@@ -266,7 +284,7 @@ class ThermalCheck:
         out.limit, out.limit_from = _limit(self.ask, listing, fields, sources, chip)
         ja = fields.get("theta_ja")
         out.theta_ja = ja.display() if isinstance(ja, Quantity) else None
-        case = _case(self.ask, fields, sources, chip, self.req.point().get("ambient"))
+        case = _case(self.ask, listing, fields, sources, chip, self.req.point().get("ambient"))
         if "load" in case.point and case.point["load"].implied:
             out.notes = (_LOAD_FROM,)
         missing = missing_point(case)
@@ -344,7 +362,8 @@ def _computed(v: Verdict) -> dict[str, Quantity]:
 def _why_open(v: Verdict, *, junction: bool) -> list[str]:
     """What keeps a figure from being shown."""
     return [*(v.unknown if junction or v.loss is None else []),
-            *(v.junction.why if junction else []), *(x.text for x in v.lacks)]
+            *(v.junction.why if junction else []), *(x.text for x in v.lacks),
+            *(v.loss.larger if v.loss else ())]
 
 
 def _set(chk: Check, status: str, note: str, actual: str | None, *,
@@ -377,7 +396,7 @@ def _judge_loss(con: Constraint, chk: Check, v: Verdict) -> None:
     high = v.high_w
     nominal = v.loss.at(v.at_c)[1]
     actual = f"at least {low:.3g} W" if v.loss.unknown else f"{nominal:.3g} W"
-    how = f"{v.loss.method} at {_place(v.loss)}"
+    how = f"{v.loss.method} at {_corner(v.loss)}"
     if low > limit * (1 + abs(con.tolerance)):
         _set(chk, "fails", f"{how}: at least {low:.3g} W", actual)
     elif high is not None and high <= limit:
@@ -387,11 +406,6 @@ def _judge_loss(con: Constraint, chk: Check, v: Verdict) -> None:
         _set(chk, "marginal", "; ".join([how, *(why or [
             f"between {low:.3g} and {high:.3g} W" if high is not None else ""])]), actual,
             elsewhere=bool(near and v.lacks and all(x.elsewhere for x in v.lacks)))
-
-
-def _place(loss: Loss) -> str:
-    at = "" if loss.vin is None else f"{loss.vin:g} V and "
-    return f"{at}{loss.load:g} A"
 
 
 def _band_text(j: Junction) -> str:
@@ -425,7 +439,7 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     why = _why_open(v, junction=True)
     inside = shown is not None and limit is not None and j.high is not None
     if inside:
-        why = [f"the limit is within the board model's band: {temps}"]
+        why = [f"the limit is within the board model's band: {temps}", *v.loss.larger]
         temps = ""
     # it passes at the upper end of the band too, but for a value given elsewhere
     near = (not why or all(x.elsewhere for x in v.lacks)) and v.lacks and limit is not None \
@@ -441,11 +455,12 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
 
 def _loss_dict(loss: Loss, t_c: float) -> dict:
     low, nominal, high = loss.at(t_c)
-    return {"input_v": loss.vin, "load_a": loss.load, "at_c": round(t_c, 1), "method": loss.method,
+    return {"input_v": loss.vin, "output_v": loss.vout, "load_a": loss.load,
+            "at_c": round(t_c, 1), "method": loss.method,
             "watts": None if loss.unknown else round(nominal, 6),
             "low_w": round(low, 6), "high_w": None if high is None else round(high, 6),
             "terms": {t.name: round(t.at(t_c)[1], 6) for t in loss.terms},
-            "lacks": [x.text for x in loss.lacks_at(t_c)], "notes": list(loss.notes)}
+            "lacks": [x.text for x in loss.lacks_at(t_c)], "notes": [*loss.notes, *loss.larger]}
 
 
 def _round(x: float | None) -> float | None:

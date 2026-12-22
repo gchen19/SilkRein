@@ -111,9 +111,10 @@ RULES = (
     Rule("gate drive", ("gate_voltage",), ("vgs",),
          frozenset({"rds_on", "gate_charge"}), frozenset({"rds_on", "gate_charge"}),
          more_covers=frozenset({"gate_charge"}), less_covers=frozenset({"rds_on"})),
+    # An efficiency is the converter's at one switching frequency.
     Rule("frequency", ("frequency",), ("freq",),
-         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"}),
-         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"})),
+         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db", "efficiency_pct"}),
+         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db", "efficiency_pct"})),
     Rule("common mode", ("input_common_mode",), ("vcm",),
          frozenset({"cmrr_db", "input_offset_voltage", "input_bias_current"}),
          frozenset({"cmrr_db"})),
@@ -163,7 +164,7 @@ _SYMBOLS = {
     "VS": "vs", "VDD": "vs", "VCC": "vs", "VSUPPLY": "vs", "VIN": "vin", "VI": "vin",
     "VOUT": "vout", "VO": "vout", "IOUT": "iout", "IO": "iout", "ILOAD": "iout",
     "IL": "iout", "ID": "iout", "VGS": "vgs", "VCM": "vcm", "VIC": "vcm", "F": "freq",
-    "FREQ": "freq",
+    "FREQ": "freq", "FSW": "freq",
     "TA": "temperature", "TJ": "temperature", "TAMB": "temperature"}
 _SAME_SIGN = str.maketrans({
     # en dash, em dash, minus sign, non-breaking hyphen
@@ -427,12 +428,15 @@ def _check_ends(low: Any, high: Any, unit: Any, want: str) -> None:
 class Asked:
     """One thing the project states: its range, or with a tolerance its nominal
     value and the range around it. ``implied`` when a constraint says it instead.
-    ``open`` when the part itself leaves it open, so that a value must say it."""
+    ``open`` when the part itself leaves it open, so that a value must say it.
+    ``followed`` when the caller follows the condition itself: no value is held to it, and
+    rows that differ in nothing else are all kept."""
 
     span: Span
     nominal: float | None = None
     implied: bool = False
     open: bool = False
+    followed: bool = False
 
 
 _KEYS = tuple(k for rule in RULES for k in rule.asked)
@@ -575,6 +579,7 @@ def _rules(quantity: str, point: dict[str, Asked]) -> list[Rule]:
     (the load, from ``output_current >= 300 mA``) counts only for the harder
     direction: a spec without an operating point is otherwise judged as it was."""
     return [r for r in RULES if r.word in point and quantity in r.bears_on
+            and not point[r.word].followed
             and (not point[r.word].implied or quantity in r.more_covers)]
 
 
@@ -641,7 +646,7 @@ def _levels(given: Given, quantity: str, point: dict[str, Asked],
     return out
 
 
-def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
+def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule], aside: set[str]) -> bool:
     """Does value ``a`` say more about the operating point than ``b``?
 
     It does when no condition is worse and one is better. Of two that are level, the
@@ -649,7 +654,9 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
     125 °C), if they differ in nothing else and it gives every bound the other gives.
 
     A dropout without a load never displaces a larger one given at less than the
-    project's: at the project's load the part drops at least that much."""
+    project's: at the project's load the part drops at least that much.
+
+    ``aside`` are the conditions the caller follows itself: a difference in them is none."""
     (ga, bounds_a, levels_a), (gb, bounds_b, levels_b) = a, b
     hides_a_larger = any(levels_b[r.word] == 3 and span_for(r, ga) is None for r in rules) and max(
         bounds_b.values(), default=0) > max(bounds_a.values(), default=0)
@@ -657,7 +664,7 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
         return False
     if any(levels_a[w] < levels_b[w] for w in levels_a):
         return True
-    ruled = {k for r in rules for k in r.given}
+    ruled = aside | {k for r in rules for k in r.given}
     if quantity in _OWN_CURRENT:
         ruled.add("iout")
     if (not bounds_a.keys() >= bounds_b.keys() or ga.unread != gb.unread
@@ -695,5 +702,6 @@ def at_point(quantity: str, items: list, point: dict[str, Asked],
         return items
     seen = [(given, bounds, _levels(given, quantity, point, rules))
             for given, bounds in map(read, items)]
+    aside = {k for r in RULES if r.word in point and point[r.word].followed for k in r.given}
     return [x for x, b in zip(items, seen, strict=True)
-            if not any(_nearer(a, b, quantity, rules) for a in seen if a is not b)]
+            if not any(_nearer(a, b, quantity, rules, aside) for a in seen if a is not b)]

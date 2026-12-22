@@ -14,11 +14,17 @@ and within the part's own, on the ``board`` the caller states. Without a board b
 unknown, so no part *meets* the requirement. A ceiling the caller sets is a size limit of
 their own, and stays.
 
+**The input.** A window that is the nominal voltage give or take one tolerance goes in as
+that, so that an efficiency curve given at 12 V counts for a rail of 12 V ±5 %. Any other
+window goes in as its two ends, and a curve has to be given at both.
+
 **Negative rails.** A negative LDO is of the class ``ldo``, whose input limits are negative
 too: ``input_voltage_max <= -5.5``. An inverting converter is asked for as ``buck_boost``
 with a negative output, since triage has no class of its own for it.
 """
 from __future__ import annotations
+
+import math
 
 from silkroute.authoring.authoring.power_synth_policy import (
     _DEFAULT_AVAILABILITY,
@@ -34,6 +40,8 @@ _PART_CLASS = {
     "inverting": "buck_boost"}
 _LINEAR = frozenset({"ldo", "negative_ldo", "reference"})
 _ACCURACY_PCT = 0.5
+#: A window wider than this about its nominal is a range, for which no one value stands.
+_WIDEST_TOLERANCE_PCT = 10.0
 
 
 def _con(field: str, op: str, value: float | list[float], unit: str) -> dict:
@@ -47,6 +55,17 @@ def _input_limits(window: list[float]) -> tuple[dict, dict]:
     below = far < 0
     return (_con("input_voltage_min", ">=" if below else "<=", near, "V"),
             _con("input_voltage_max", "<=" if below else ">=", far, "V"))
+
+
+def _input_voltage(stage: dict) -> dict:
+    """The input in ``operating_point``'s form: its nominal and tolerance, or its ends."""
+    low, high = sorted(stage["input_window"])
+    nominal = stage["input_v"]
+    below, above = nominal - low, high - nominal
+    pct = round(100 * max(below, above) / abs(nominal), 4)
+    if math.isclose(below, above, abs_tol=1e-4 * abs(nominal)) and pct <= _WIDEST_TOLERANCE_PCT:
+        return {"value": round(nominal, 4), "tolerance_pct": pct, "unit": "V"}
+    return {"min": round(low, 4), "max": round(high, 4), "unit": "V"}
 
 
 def _output(stage: dict, is_final: bool) -> dict:
@@ -100,6 +119,13 @@ def stage_requirement(stage: dict, *, is_final: bool, fam: str, efficiency_floor
                       "read it in the datasheet"})
     constraints += [_con("junction_temperature", "<=", T_JUNCTION_MAX_C, "C"),
                     _con("junction_margin", ">=", 0, "K")]
+    supply = _input_voltage(stage)
+    if kind not in _LINEAR and "value" not in supply:
+        left_out.append({
+            "want": f"the efficiency at the nominal input of {stage['input_v']:g} V",
+            "reason": "the input window is not that voltage within one tolerance of at most "
+                      f"{_WIDEST_TOLERANCE_PCT:g} %, so the loss is judged at the window's two "
+                      "ends: give triage an efficiency curve for each"})
     requirement = {
         "part_class": _PART_CLASS[kind],
         "constraints": constraints,
@@ -108,8 +134,7 @@ def stage_requirement(stage: dict, *, is_final: bool, fam: str, efficiency_floor
         "priorities": _priorities(kind, quiet),
         # where the regulator runs, in triage's own names (#590)
         "operating_point": {
-            "input_voltage": {"min": round(min(window), 4), "max": round(max(window), 4),
-                              "unit": "V"},
+            "input_voltage": supply,
             "output_voltage": {"value": round(stage["output_v"], 4), "unit": "V"},
             "load_current": {"value": round(stage["i_out_a"], 4), "unit": "A"},
             "ambient": {"value": ambient_c, "unit": "C"}},

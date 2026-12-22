@@ -1,7 +1,7 @@
 """#594 — what a part itself turns into heat at the project's operating point.
 
 One loss model per class (:data:`LOSS_CLASSES`), each at the worst corner of the project's
-input and load, and again at its lightest load:
+input, output voltage and load, and again at its lightest load:
 
 * **ldo**, **voltage_reference** (series): ``(VIN - VOUT) x I + VIN x IQ``.
 * **buck**, **boost**, **buck_boost**, **power_module**: from an efficiency curve where one
@@ -15,10 +15,13 @@ input and load, and again at its lightest load:
 
 Every term has three figures. ``nominal`` is the best one there is. ``low`` is what is
 certain: the inductor's or an external FET's share of an efficiency's loss is not the
-part's own, so without the inductor's DCR such a loss has a ``low`` of 0. ``high`` is
-``None`` where nothing bounds it: a typical value, a value given at another condition, a
-term nobody published. A check passes only on ``high`` and fails only on ``low``, so an
-estimate never passes and an over-count never rejects a part.
+part's own, so without the inductor's DCR such a loss has a ``low`` of 0. So has a figure
+given at another condition than the project's, unless the part is known to do better
+there: at less gate drive a FET loses more than it does in the project. A resistance
+given for a hotter part than this one is only certain down to :data:`STEEPEST_RDS_DRIFT`.
+``high`` is ``None`` where nothing bounds it: a typical value, a value given at another
+condition, a term nobody published. A check passes only on ``high`` and fails only on
+``low``, so an estimate never passes and an over-count never rejects a part.
 
 A supply current with such a gap that makes up no more than 5 % of the loss is counted
 double in ``high`` instead: were it twice as large, the loss would still be well inside
@@ -31,10 +34,13 @@ from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
 from silkroute.parts.footprints.triage_board import PartThermal
-from silkroute.parts.footprints.triage_conditions import Asked, span_text
+from silkroute.parts.footprints.triage_conditions import Asked, Gap, span_text
+from silkroute.parts.footprints.triage_curves import Curve
 
 #: Silicon FETs reach about 1.5 times their 25 °C on-resistance at 125 °C.
 ASSUMED_RDS_DRIFT = 0.005
+#: No FET's resistance rises faster: a high-voltage one reaches 2.5 times its own at 150 °C.
+STEEPEST_RDS_DRIFT = 0.012
 _ROOM_C = 25.0
 _SMALL_SHARE = 0.05
 _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator's ground "
@@ -63,8 +69,21 @@ class Value:
     display: str
     at_c: float | None              # the highest temperature it holds at, None: not said
     guaranteed: bool
-    gaps: tuple[str, ...] = ()      # why it is not one at the operating point
+    gaps: dict[str, Gap] = field(default_factory=dict)  # why it is not one at the
+                                    # operating point, by condition
     basis: str = ""                 # a reading of it that the source does not confirm
+    from_c: float | None = None     # the lowest temperature it holds at
+
+    @property
+    def lacking(self) -> list[str]:
+        """Why it may be too small for the operating point."""
+        return [g.text for g in self.gaps.values() if g.level]
+
+    @property
+    def too_large(self) -> list[str]:
+        """Why the part may lose less than it says: it was given where that is certain, or
+        at a condition of which nobody knows which way it counts."""
+        return [g.text for g in self.gaps.values() if g.level in (0, 2)]
 
 
 @dataclass(frozen=True)
@@ -76,12 +95,15 @@ class Term:
     at_c: float = float("inf")      # above this temperature the term grows by ``drift``
     drift: float = 0.0
     hot: str | None = None          # why ``drift`` is a guess, so that ``high`` is unknown
+    from_c: float = float("-inf")   # below this one ``low`` is less by up to ``fall``
+    fall: float = 0.0
 
     def at(self, t_c: float) -> tuple[float, float, float | None]:
         over = max(0.0, t_c - self.at_c)
         grown = 1.0 + max(0.0, self.drift * over)
         unknown = self.high is None or (self.hot is not None and over > 0.5)
-        return (self.low * (1.0 if self.hot else grown), self.nominal * grown,
+        shrunk = 1.0 + self.fall * (self.from_c - t_c) if t_c < self.from_c else 1.0
+        return (self.low * (1.0 if self.hot else grown) / shrunk, self.nominal * grown,
                 None if unknown else self.high * grown)
 
 
@@ -97,6 +119,8 @@ class Loss:
     notes: tuple[str, ...] = ()
     unknown: bool = False           # ``nominal`` is not the part's: its main term is missing,
                                     # or another part's is in it
+    vout: float | None = None       # the output voltage of this corner
+    larger: tuple[str, ...] = ()    # why the part's own loss may be less than ``nominal``
 
     def at(self, t_c: float) -> tuple[float, float, float | None]:
         rows = [t.at(t_c) for t in self.terms]
@@ -123,7 +147,10 @@ class Case:
     point: dict[str, Asked]
     values: dict[str, Value]
     flags: dict[str, object]
-    vout: float | None
+    vouts: tuple[float, ...]        # the ends of the project's output range, or its one
+                                    # voltage; ``vout`` is the one of the corner tried
+    channels: int = 1               # how many outputs, FETs or amplifiers are in the package
+    vout: float | None = None
     chip: PartThermal = field(default_factory=PartThermal)
     ambient: Asked | None = None    # held against an efficiency; the rest follows the
                                     # temperature itself
@@ -138,7 +165,7 @@ class Case:
 # =============================================================================
 
 def _faults(name: str, v: Value) -> list[Lack]:
-    out = [Lack(f"{name} ({v.display}): {g}", elsewhere=True) for g in v.gaps]
+    out = [Lack(f"{name} ({v.display}): {g}", elsewhere=True) for g in v.lacking]
     if not v.guaranteed:
         out.append(Lack(f"{name}: only a typical value is given ({v.display})"))
     if v.basis:
@@ -161,8 +188,17 @@ def _resistance(case: Case, key: str, name: str, amps2: float) -> tuple[Term | N
         f"{name}: {v.display} holds up to {at:g} °C; above that a rise of "
         f"{ASSUMED_RDS_DRIFT:.1%}/K is assumed")
     watts = amps2 * v.amount
-    return Term(name, watts, watts, watts, at,
-                ASSUMED_RDS_DRIFT if stated is None else stated, hot), lacks
+    return Term(name, watts, 0.0 if v.too_large else watts, watts, at,
+                ASSUMED_RDS_DRIFT if stated is None else stated, hot,
+                from_c=at, fall=STEEPEST_RDS_DRIFT if stated is None else stated), lacks
+
+
+def _more_than(case: Case, terms: Iterable[Term], **named: str) -> tuple[str, ...]:
+    """Why the terms that a figure from elsewhere gives may be more than the part loses."""
+    there = {t.name for t in terms}
+    return tuple(f"{name} ({v.display}) may be more than the part's: {g}"
+                 for key, name in named.items() if name in there
+                 and (v := case.values.get(key)) for g in v.too_large)
 
 
 def _standing(case: Case, volts: float | None, others: Iterable[Term],
@@ -180,7 +216,9 @@ def _standing(case: Case, volts: float | None, others: Iterable[Term],
     lacks = _faults("supply current", v)
     hot = None if stated is not None else (
         f"supply current: {v.display} is not given above {at:g} °C")
-    term = Term("supply current", watts, watts, watts, at, stated or 0.0, hot)
+    term = Term("supply current", watts, 0.0 if v.too_large else watts, watts, at,
+                stated or 0.0, hot,     # one given for a hotter part says nothing of this one
+                from_c=float("-inf") if v.from_c is None else v.from_c, fall=float("inf"))
     if watts <= _SMALL_SHARE * (watts + sum(t.nominal for t in others)):
         return [replace(term, high=2 * watts, hot=None)], []
     return [term], lacks
@@ -272,6 +310,19 @@ def _from_total(case: Case, method: str, vin: float, load: float,
         high - outside),), notes=tuple(notes), unknown=external)
 
 
+_OPEN = ("ambient", "frequency")
+
+
+def _held(gaps: dict[str, Gap]) -> tuple[list[str], list[str]]:
+    """``(why an efficiency does not apply, what it leaves open)``. It applies at the
+    input, output and load it is given for. Another ambient leaves its loss without an upper
+    end, as does a switching frequency it does not say; one it gives elsewhere is another
+    converter's."""
+    no = [g.text for word, g in gaps.items()
+          if word not in _OPEN or (word == "frequency" and g.level >= 2)]
+    return no, [g.text for word, g in gaps.items() if word in _OPEN and g.text not in no]
+
+
 def _at(case: Case, vin: float | Asked, load: float) -> dict[str, Asked]:
     """The project's point at one input and load, for comparing a curve with it."""
     return {**case.point, **({"ambient": case.ambient} if case.ambient else {}),
@@ -282,30 +333,39 @@ def _at(case: Case, vin: float | Asked, load: float) -> dict[str, Asked]:
 
 def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[str]]:
     """The loss from the curves given at this input, output and load: of several the worst
-    efficiency. Else why each does not apply."""
+    efficiency, of those that say their switching frequency first where the project states
+    one. Else why each does not apply."""
     asked = case.point["supply"]
     here = asked if asked.nominal == vin else Asked((vin,) * 2)
     found, why = [], []
     for c in case.chip.curves:
         gaps = c.gaps(_at(case, here, load))
-        far = [g.text for word, g in gaps.items() if word != "ambient"]
+        far, left_open = _held(gaps)
         read = c.read(load)
         if far or read.value is None:
             why.append(f"{c.label} does not apply: {'; '.join(far) or read.why}")
         else:
-            found.append((read.value - c.uncertainty, read.value, c, gaps.get("ambient")))
+            found.append((read.value - c.uncertainty, read.value, c, left_open,
+                          "frequency" in gaps))
     if not found:
         return None, why
-    worst, eta, c, ambient = min(found, key=lambda x: (x[0], x[1], x[2].label))
+    worst, eta, c, left_open, _ = min(found, key=lambda x: (x[4], x[0], x[1], x[2].label))
     if worst <= 0:
         return None, [f"{c.label} does not apply: it is as uncertain as it is large"]
     read = "" if c.reviewed else ", not reviewed"
     loss = _from_total(case, "curve", vin, load,
                        (worst, eta, min(eta + c.uncertainty, 100.0)),
-                       (f"efficiency {eta:.4g} % from {c.label}{read}", _TYPICAL))
-    if ambient:
-        loss = replace(loss, lacks=(Lack(f"efficiency curve: {ambient.text}", elsewhere=True),))
-    return loss, why
+                       (f"efficiency {eta:.4g} % from {c.label}{read}", _TYPICAL,
+                        *_frequency_note(case, c)))
+    return replace(loss, lacks=tuple(
+        Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), why
+
+
+def _frequency_note(case: Case, c: Curve) -> list[str]:
+    """At what switching frequency a curve was measured, where the project states none."""
+    span = c.series.given().spans.get("freq")
+    return [] if span is None or "frequency" in case.point else [
+        f"it was measured at {span_text(span, 'Hz')}: state operating_point.frequency"]
 
 
 def _table_loss(case: Case, vin: float, load: float) -> Loss | None:
@@ -316,16 +376,18 @@ def _table_loss(case: Case, vin: float, load: float) -> Loss | None:
                  for w in ("supply", "output voltage", "load"))
     if v is None or not stated or load != case.point["load"].span[1] or not 0 < v.amount < 100:
         return None
-    if v.gaps:
+    far, left_open = _held(v.gaps)
+    if far:
         return None
     loss = _from_total(case, "efficiency", vin, load, (v.amount,) * 3,
                        (f"efficiency {v.display} from the datasheet's table",
                         *(() if v.guaranteed else (_TYPICAL,))))
-    if case.ambient is None or (v.at_c is not None and v.at_c >= case.ambient.span[1]):
-        return loss
-    at = "without an ambient" if v.at_c is None else f"up to {v.at_c:g} °C"
-    return replace(loss, lacks=(Lack(f"efficiency: {v.display} is given {at}, project is "
-                                     f"{span_text(case.ambient.span, '°C')}", elsewhere=True),))
+    if case.ambient is not None and (v.at_c is None or v.at_c < case.ambient.span[1]):
+        at = "without an ambient" if v.at_c is None else f"up to {v.at_c:g} °C"
+        left_open.append(f"{v.display} is given {at}, project is "
+                         f"{span_text(case.ambient.span, '°C')}")
+    return replace(loss, lacks=tuple(
+        Lack(f"efficiency: {text}", elsewhere=True) for text in left_open))
 
 
 def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
@@ -352,22 +414,33 @@ def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
         terms += [term] if term else []
     if four and terms:      # two FETs conduct at any time, which of the four is not said
         least = min(t.nominal for t in terms) if len(terms) == 2 else 0.0
-        terms = [replace(t, low=least) for t in terms]
+        terms = [replace(t, low=min(t.low, least)) for t in terms]
     main = {"boost": "low-side FET"}.get(case.part_class, "high-side FET")
     unknown = all(t.name != main for t in terms)
-    overlap, freq = case.chip.transition_s, case.values.get("switching_frequency")
+    overlap, freq = case.chip.transition_s, _switching(case)
     if overlap is None or freq is None:
         lacks.append(Lack("switching loss: " + " and ".join(
             ([] if overlap else ["no transition_time is given"])
             + ([] if freq else ["no single switching_frequency is given"]))))
     else:
         # half the product of voltage and current, over both edges of each cycle
-        terms.append(_whole("switching loss", swing * amps * overlap * freq.amount))
+        each = swing * amps * overlap
+        terms.append(Term("switching loss", each * freq[1], each * freq[0], each * freq[1]))
     iq, more = _standing(case, abs(vin), terms)
     lacks += [*more, Lack("gate drive, dead time, inductor ripple and the current that "
                           "rises with the loss itself")]
     return Loss("estimate", vin, load, (*terms, *iq), tuple(lacks), unknown=unknown,
-                notes=(_ESTIMATED,))
+                notes=(_ESTIMATED,), larger=_more_than(
+                    case, (*terms, *iq), high_side_rds_on="high-side FET",
+                    low_side_rds_on="low-side FET", quiescent_current="supply current"))
+
+
+def _switching(case: Case) -> tuple[float, float] | None:
+    """The lowest and the highest frequency the part may switch at: the project's, and the
+    one the part is listed with."""
+    own, asked = case.values.get("switching_frequency"), case.span("frequency")
+    known = [*(asked or ()), *([own.amount] if own else [])]
+    return (min(known), max(known)) if known else None
 
 
 def _switcher(case: Case, vin: float, load: float) -> Loss:
@@ -384,18 +457,18 @@ def _mosfet(case: Case, _vin: float | None, load: float) -> Loss:
     notes = ("conduction only: a FET that switches also has switching loss",)
     if "frequency" in case.point:
         lacks.append(Lack("switching loss, which the stated frequency brings"))
-    return Loss("computed", None, load, (term,) if term else (), tuple(lacks), notes,
-                unknown=term is None)
+    terms = (term,) if term else ()
+    return Loss("computed", None, load, terms, tuple(lacks), notes, unknown=term is None,
+                larger=_more_than(case, terms, rds_on="on-resistance"))
 
 
 def _load_switch(case: Case, vin: float, load: float) -> Loss:
     term, lacks = _resistance(case, "on_resistance", "on-resistance", load * load)
-    channels = case.values.get("number_of_channels")
-    if channels and channels.amount > 1:
-        lacks.append(Lack(f"{channels.amount:g} outputs: the load is taken as one output's"))
     iq, more = _standing(case, abs(vin), [term] if term else [])
-    return Loss("computed", vin, load, (*([term] if term else []), *iq), (*lacks, *more),
-                unknown=term is None)
+    terms = (*([term] if term else []), *iq)
+    return Loss("computed", vin, load, terms, (*lacks, *more), unknown=term is None,
+                larger=_more_than(case, terms, on_resistance="on-resistance",
+                                  quiescent_current="supply current"))
 
 
 def _amplifier(case: Case, supply: float, load: float) -> Loss:
@@ -419,7 +492,7 @@ LOSS_CLASSES = frozenset(_MODELS)
 CURVE_CLASSES = frozenset(k for k, model in _MODELS.items() if model is _switcher)
 #: The fields read for a loss.
 LOSS_INPUTS = ("quiescent_current", "high_side_rds_on", "low_side_rds_on", "rds_on",
-               "on_resistance", "switching_frequency", "number_of_channels")
+               "on_resistance", "switching_frequency")
 _AMPLIFIERS = ("opamp", "comparator")
 
 
@@ -435,7 +508,7 @@ def missing_point(case: Case) -> list[str]:
                    else "operating_point.input_voltage")
     if kind not in _AMPLIFIERS and "load" not in case.point:
         out.append("operating_point.load_current")
-    if kind not in (*_AMPLIFIERS, "mosfet", "load_switch") and case.vout is None:
+    if kind not in (*_AMPLIFIERS, "mosfet", "load_switch") and not case.vouts:
         out.append("operating_point.output_voltage")
     return out
 
@@ -453,19 +526,20 @@ def _inputs(case: Case) -> list[float]:
 def _attempt(case: Case, vin: float, load: float) -> Loss | str:
     """The loss at one corner, or why the part cannot work there."""
     try:
-        return _MODELS[case.part_class](case, vin, load)
+        loss = _MODELS[case.part_class](case, vin, load)
     except CannotWork as e:
         return str(e)
+    if case.channels > 1 and load:
+        loss = replace(loss, lacks=(*loss.lacks, Lack(
+            f"{case.channels} channels in one package: the load is taken as one channel's, "
+            f"and the others' loss is not in it")))
+    return replace(loss, vout=case.vout)
 
 
-def _worst(case: Case, loads: list[float], t_c: float) -> Loss:
-    """The input and load at which the part gets hottest: the loss that is not even known
-    first, then the largest."""
+def _tried(case: Case, loads: list[float]) -> tuple[list[Loss], list[str]]:
+    """The losses at one output voltage that count, and why the part cannot do the rest."""
     tried = [_attempt(case, vin, load) for load in loads for vin in _inputs(case)]
     found = [x for x in tried if isinstance(x, Loss)]
-    cannot = [x for x in tried if isinstance(x, str)]
-    if not found:
-        raise CannotWork(cannot[0])
     asked = case.point.get("supply")
     curves = {x.load for x in found if x.method == "curve"}
     if curves:      # below the first load a curve covers the part loses less than there
@@ -473,7 +547,19 @@ def _worst(case: Case, loads: list[float], t_c: float) -> Loss:
         if asked and asked.nominal is not None:
             # the curve of the rail's nominal voltage stands for the rail (as in #590)
             found = [x for x in found if x.method == "curve" or x.load not in curves]
-    worst = max(found, key=lambda x: (x.unknown, x.at(t_c)[1], x.load, x.vin or 0.0))
+    return found, [x for x in tried if isinstance(x, str)]
+
+
+def _worst(case: Case, loads: list[float], t_c: float) -> Loss:
+    """The input, output and load at which the part gets hottest: the loss that is not even
+    known first, then the largest."""
+    tried = [_tried(replace(case, vout=v), loads) for v in case.vouts or (None,)]
+    found = [x for losses, _ in tried for x in losses]
+    cannot = [x for _, texts in tried for x in texts]
+    if not found:
+        raise CannotWork(cannot[0])
+    worst = max(found, key=lambda x: (x.unknown, x.at(t_c)[1], x.load, x.vin or 0.0,
+                                      abs(x.vout or 0.0)))
     shaky = next((x for x in found if x.method == "estimate" and worst.method == "curve"), None)
     if shaky:
         worst = replace(worst, lacks=(*worst.lacks, Lack(
@@ -484,7 +570,8 @@ def _worst(case: Case, loads: list[float], t_c: float) -> Loss:
 
 
 def _corner(x: Loss) -> str:
-    at = "" if x.vin is None else f"{span_text((x.vin, x.vin), 'V')} and "
+    volts = [span_text((v, v), "V") for v in (x.vin, x.vout) if v is not None]
+    at = f"{' to '.join(volts)} and " if volts else ""
     return f"{at}{span_text((x.load, x.load), 'A')}"
 
 

@@ -91,6 +91,12 @@ def test_a_log_axis_is_read_as_drawn():
     assert got["watts"] == pytest.approx(.18 * (1 / .85 - 1), abs=1e-6)
 
 
+def test_a_curve_that_reads_no_loss_at_all_gives_none():
+    got = loss(held(100))
+    assert got["method"] == "estimate"
+    assert any("which gives no loss" in x for x in got["lacks"])
+
+
 def test_an_unreviewed_curve_is_said_to_be_one():
     file = held(90)
     assert "warnings" not in buck(file)

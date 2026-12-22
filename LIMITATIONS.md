@@ -3430,6 +3430,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   is in `not_in_requirement`. An inverting converter is asked for as `buck_boost` with a
   negative output, which also returns non-inverting parts; those fail on the output
   voltage where it is listed. `synthesize_design` passes no board.
+  The source's voltage goes in as its nominal and a tolerance. One that is uneven, or wider
+  than ±10 %, goes in as a range: a switcher's efficiency then has to be known at both
+  ends, and `not_in_requirement` says that the nominal voltage is no longer asked for.
 - **`power_loss`, `junction_temperature` and `junction_margin` are computed before there
   is a layout (#594).** They say which part runs cooler, not what a thermocouple will
   read. The limits:
@@ -3447,7 +3450,11 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     them from. The θJA of a datasheet is shown and never used.
   - *Switchers.* An efficiency curve must be given for your input and output voltage and
     cover your load; there is no interpolation between two curves, and on a rail with a
-    tolerance the curve of its nominal voltage stands for the rail. A curve is of a
+    tolerance the curve of its nominal voltage stands for the rail. An output range is
+    judged at its two ends and needs a curve for each; the voltages between are taken to be
+    no worse. A curve for another switching frequency than yours is not used, and one that
+    does not say its frequency is `marginal` when you state one. When you state none, the
+    curve's own is named in the notes and not held against the part. A curve is of a
     typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
     It includes the inductor and what else was on the test board. State `inductor_dcr`
     to take the copper loss off; core loss stays in, so the part reads too hot, and
@@ -3461,6 +3468,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
     pass. An LDO's ground current at load is not known to triage: the no-load figure is
     used, which is too low for a bipolar part.
+  - *A figure from another condition* neither passes a part nor rejects it, unless the part
+    is known to lose more here than there, as a FET does with less gate drive. A resistance
+    given for a hotter part than yours is taken to be at least what a drift of 1.2 %/K
+    leaves of it: steeper than any FET we know of, but an assumption.
+  - *Several channels.* The load you state is one channel's. The loss of a dual FET, load
+    switch or regulator is that of one channel, and with a load such a part is `marginal`.
+    How many there are is read from the listing; a part that says nothing counts as one.
   - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
     supply times load, the most it can be, and that share never fails a part.
   - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.

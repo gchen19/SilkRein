@@ -224,8 +224,8 @@ def test_a_negative_ldo_is_asked_for_with_negative_limits():
     res = run({**post, "board": BOARD}, [neg], {"N": pad()})
     assert check(res, "N", "input_voltage_max")["status"] == "meets"
     loss = entry(res, "N")["thermal"]["loss"]
-    low = min(post["operating_point"]["input_voltage"].values(), key=lambda v: (
-        v if isinstance(v, float) else 0))
+    supply = post["operating_point"]["input_voltage"]
+    low = supply["value"] * (1 + supply["tolerance_pct"] / 100)
     assert loss["watts"] == pytest.approx((-5 - low) * post["operating_point"][
         "load_current"]["value"] + -low * 50e-6, rel=1e-3)
 
