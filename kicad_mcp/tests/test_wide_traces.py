@@ -10,9 +10,11 @@ TPS61235 boost (real RWL0009A footprint): SW 0.2→0.4 mm, VOUT 0.3→0.6 mm, wi
 """
 from __future__ import annotations
 
+import heapq
+import itertools
 import json
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
 from pathlib import Path
 
@@ -131,8 +133,104 @@ def test_no_recipe_no_wide_classes(tmp_path):
 # --- end-to-end: routed traces are wider + lower-resistance -----------------
 
 
+def _on_segment(p, a, b, tol=0.02):
+    """Is ``p`` within ``tol`` mm of the segment a-b?"""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    len2 = dx * dx + dy * dy
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) if len2 else 0.0
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= tol
+
+
+def _path_squares(tracks, vias, sources, sinks):
+    """Σ length/width (∝ DC resistance) along the least-resistive track path
+    from a ``sources`` point to a ``sinks`` point, ``inf`` when no track path
+    joins them. A branch off the path adds nothing: summing every track of the
+    net read a second, parallel branch as MORE resistance (#510). Points are
+    ``(x, y, layer)``; a via joins its layers at no cost."""
+    points = {(*q, t.layer) for t in tracks for q in (t.start, t.end)}
+    points |= {(*v.at, layer) for v in vias for layer in v.layers}
+    points |= {*sources, *sinks}
+    edges = defaultdict(list)
+
+    def join(a, b, cost):
+        edges[a].append((b, cost))
+        edges[b].append((a, cost))
+
+    for t in tracks:
+        # a tee lands mid-segment, so chain every point that touches the track
+        on = sorted((math.dist(p[:2], t.start), p) for p in points
+                    if p[2] == t.layer and _on_segment(p, t.start, t.end))
+        for (d0, a), (d1, b) in itertools.pairwise(on):
+            join(a, b, (d1 - d0) / t.width_mm)
+    for v in vias:
+        near = [p for p in points if p[2] in v.layers and math.dist(p[:2], v.at) <= 0.02]
+        for p in near[1:]:
+            join(near[0], p, 0.0)
+
+    best = dict.fromkeys(sources, 0.0)
+    heap = [(0.0, p) for p in sources]
+    while heap:
+        cost, p = heapq.heappop(heap)
+        if p in sinks:
+            return cost
+        if cost > best[p]:
+            continue
+        for q, step in edges[p]:
+            if cost + step < best.get(q, math.inf):
+                best[q] = cost + step
+                heapq.heappush(heap, (best[q], q))
+    return math.inf
+
+
+def _track_ends_on(pcb, nid, ref):
+    """Net ``nid``'s track ends that land on a pad of part ``ref``."""
+    out = set()
+    for pad in (q for q in pcb["all_pads"] if q.ref == ref and q.net_id == nid):
+        w, h = pad.size_mm if round(pad.rot_deg / 90) % 2 == 0 else pad.size_mm[::-1]
+        out |= {(*q, t.layer) for t in pcb["tracks"]
+                if t.net_id == nid and t.layer in pad.layers for q in (t.start, t.end)
+                if abs(q[0] - pad.world_at[0]) <= w / 2 and abs(q[1] - pad.world_at[1]) <= h / 2}
+    return out
+
+
+def _unpoured_inner_copper(pcb, nid):
+    """Inner layers where net ``nid`` has a track but no pour of its own: a
+    router's detour, not a drop into a pour the recipe asked for."""
+    poured = {layer for z in pcb["zones"] if z.net_id == nid for layer in z.layers}
+    return {t.layer for t in pcb["tracks"] if t.net_id == nid
+            and t.layer.startswith("In")} - poured
+
+
+def test_path_squares_ignores_a_branch_off_the_path():
+    from types import SimpleNamespace as NS
+
+    def track(a, b, w, layer="F.Cu"):
+        return NS(start=a, end=b, width_mm=w, layer=layer)
+
+    src, dst = {(0.0, 0.0, "F.Cu")}, {(4.0, 0.0, "F.Cu")}
+    trunk = [track((0.0, 0.0), (4.0, 0.0), 0.4)]
+    via = NS(at=(2.0, 1.0), layers=["F.Cu", "In2.Cu"])
+    branch = [track((2.0, 0.0), (2.0, 1.0), 0.4),
+              track((2.0, 1.0), (0.0, 1.0), 0.4, "In2.Cu")]
+    assert _path_squares(trunk, [], src, dst) == pytest.approx(10.0)
+    assert _path_squares(trunk + branch, [via], src, dst) == pytest.approx(10.0)
+    assert _path_squares([track((0.0, 0.0), (4.0, 0.0), 0.2)], [], src, dst
+                         ) == pytest.approx(20.0)
+    assert _path_squares(branch, [via], src, dst) == math.inf
+
+
+def test_unpoured_inner_copper_names_the_detour_layer():
+    from types import SimpleNamespace as NS
+    pcb = {"tracks": [NS(net_id=1, layer="In1.Cu"), NS(net_id=1, layer="In2.Cu"),
+                      NS(net_id=1, layer="F.Cu"), NS(net_id=2, layer="In1.Cu")],
+           "zones": [NS(net_id=1, layers=["In2.Cu"]), NS(net_id=2, layers=["In1.Cu"])]}
+    assert _unpoured_inner_copper(pcb, 1) == {"In1.Cu"}
+    assert _unpoured_inner_copper(pcb, 2) == set()
+
+
 @pytest.mark.freerouting
 def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
+    """Each wide net, from the IC pad to the part it feeds."""
     from kicad_mcp.autorouter.freerouting import FreeroutingJarBackend
     from kicad_mcp.autorouter.orchestrator import autoroute
     from kicad_mcp.analysis.pdn import _parse_pcb
@@ -162,20 +260,21 @@ def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
         assert r.get("ok"), r
         return _parse_pcb(out)
 
-    def net_stats(pcb, net):
-        nid = {v: k for k, v in pcb["net_names"].items()}.get(net)
-        segs = [t for t in pcb["tracks"] if t.net_id == nid]
-        widths = Counter(round(t.width_mm, 3) for t in segs)
-        ohm = sum(math.hypot(t.end[0]-t.start[0], t.end[1]-t.start[1]) / t.width_mm
-                  for t in segs)   # ∝ DC resistance (Σ length/width)
-        return widths, ohm
+    def net_stats(pcb, net, ref):
+        nid = {v: k for k, v in pcb["net_names"].items()}[net]
+        tracks = [t for t in pcb["tracks"] if t.net_id == nid]
+        ohm = _path_squares(tracks, [v for v in pcb["vias"] if v.net_id == nid],
+                            _track_ends_on(pcb, nid, "U1"),
+                            _track_ends_on(pcb, nid, ref))
+        assert _unpoured_inner_copper(pcb, nid) == set(), net
+        return Counter(round(t.width_mm, 3) for t in tracks), ohm
 
     wp, np_ = route("wide", wide), route("narrow", narrow)
-    for net, want_wide in (("SW", 0.4), ("VOUT", 0.6)):
-        ww, wr = net_stats(wp, net)
-        nw, nr = net_stats(np_, net)
+    for net, ref, want_wide in (("SW", "L1", 0.4), ("VOUT", "C3", 0.6)):
+        ww, wr = net_stats(wp, net, ref)
+        nw, nr = net_stats(np_, net, ref)
         # the wide build routes this net predominantly at its wide width...
         assert max(ww, key=ww.get) >= want_wide - 1e-6, (net, ww)
         assert max(ww, key=ww.get) > max(nw, key=nw.get), (net, ww, nw)
-        # ...and at lower DC resistance than the narrow build
-        assert wr < nr, (net, wr, nr)
+        # ...and at lower DC resistance, pad to pad, than the narrow build
+        assert wr < nr < math.inf, (net, wr, nr)
