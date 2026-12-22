@@ -3125,7 +3125,7 @@ clauses shape the code:
 
 - **§4 — no caching / recording / storing of any returned content; no
   "database of business listing information".** Mouser price/stock must NOT be
-  persisted to disk. Enforced two ways:
+  persisted to disk. Enforced three ways:
   - the registry/provenance path is structurally safe — `fetch()` returns
     `ok=False` + empty metadata, so `adopt_artifact` → `write_provenance` never
     run on Mouser data;
@@ -3136,6 +3136,8 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
+  - `compare_parts` takes Mouser's data out before it judges what it saves, and
+    `record_part_selection` works from that file only (#597, "Comparing parts" below).
 - **§6 — call limits ("number of calls assigned to you").** Enforced per API
   key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
   (constructor-overridable to the key's actual quota), counted over every
@@ -3614,6 +3616,55 @@ electrical-characteristics pages; the calling agent fills in the rows and
   has no usable characters needs `pages`.
 - **Every plot is `reviewed: false`** until a person changes the file. The check image
   repeats its colours after ten curves.
+
+
+## Comparing parts and recording the choice (#597)
+
+`compare_parts` judges as `triage_parts` does and adds no opinion of its own; every limit
+of triage above holds here too. What is particular to the page, the files and the record:
+
+- **What is saved has no Mouser data, and is computed without it.** Such data is taken out
+  first and the parts are judged again, so no rank, reason or "values differ" in a file
+  depends on it. A part that only Mouser lists is in no file, not even by name, unless a
+  datasheet table, curves or `part_thermal` of exactly that number were given. The full
+  comparison is `live_view` in the tool's result, for the reader of that result only.
+  - A record typed in by hand that does not say where it is from **cannot be recognised**
+    as Mouser's. Neither can a figure copied into the spec, such as a price limit.
+  - Free text (`title`, `reason`, `decided_by`) is refused when it names Mouser, or has a
+    figure that was left out. A figure in words ("about a third of a dollar") is not caught.
+  - Nothing is written when any text in the files has the word "mouser": this also refuses
+    a datasheet table or a file name with it.
+- **"Not published" is said only of a reviewed datasheet table or a fully reviewed curve
+  file that lacks the value.** Everything else is "unknown". A table that a person marked
+  reviewed and that is not complete makes "not published" wrong.
+- **What would change the order is about one value at a time**, with every other part as it
+  is. For a part that misses limits the page says where it would rank if it just met them;
+  where a limit is a package, a text, a stock or price limit or a computed temperature it
+  says only which one is in the way. A pair of values that would do it together is not looked for.
+- **Curves share axes only at equal stated conditions** (to four digits), and not when they
+  leave out one that decides the quantity, such as an efficiency's input voltage. A
+  temperature that no curve states does not keep them apart; the chart says "temperature
+  not stated". Curves are typical values. At most 8 curves in a chart and 8 charts; what
+  is not drawn is listed.
+- **A retrieval date is the time of the live search.** Records from before #597, recorded
+  cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
+  A distributor's own cache may be older than the date.
+- **Area** is the package outline with leads, from its name; no courtyard and no parts around it.
+  **Height** is there only when a listing gives it.
+- **At most 12 parts.** The table scrolls sideways; it was looked at in Chromium only.
+- **The record is a statement, not evidence.** `decided_by` is stored as the caller gave
+  it; nobody checks that this person or agent decided. The file is not signed. `replaces`
+  names the one record before, not the whole history.
+- **`check_part_selections` compares part numbers only**, without case and punctuation.
+  A different ending counts as changed. A reference that was renumbered shows as missing or
+  as changed. Whether price, stock or the requirement moved since is not checked. Reading a
+  project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
+- **Not yet in the design-record index (#471).** That index is an open pull request. The
+  record has the form it takes (a file beside the project, SHA-256 of its bytes, UTC times,
+  a valid record name `part_selection.<slot>`; `index_entry` in the result has the rest).
+  To connect after it merges: have `record_part_selection` write its index entry, add
+  `part_selection.*` to the index's known records as an intent, and have its staleness check call
+  `check_part_selections`. Until then an index only sees the record if it is named to it.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 

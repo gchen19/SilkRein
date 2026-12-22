@@ -135,14 +135,11 @@ _RAIL_UNDERSHOOT = 0.15
 # Datasheet population (SR-3177)
 # ---------------------------------------------------------------------------
 
-_MPN_PROPERTIES = ("MPN", "mpn", "Manufacturer_Part_Number", "Manufacturer Part Number",
-                   "MFR_PN", "MPN1", "Part Number", "PartNumber")
-
-
 def _part_names(comp: dict) -> list[str]:
     """What a component may be cached under: its MPN fields, then its value."""
+    from silkroute.core.pin_limits import MPN_PROPERTIES
     props = comp.get("properties") or {}
-    names = [comp.get("mpn"), *(props.get(k) for k in _MPN_PROPERTIES), comp.get("value")]
+    names = [comp.get("mpn"), *(props.get(k) for k in MPN_PROPERTIES), comp.get("value")]
     return [str(n) for n in names if n and str(n).strip() not in ("", "~")]
 
 

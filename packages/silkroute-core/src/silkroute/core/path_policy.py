@@ -96,6 +96,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "rules_from",                 # board / .kicad_pro / dir to copy rules from
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
+        "comparison_path",            # record_part_selection: a saved comparison read (#597)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
@@ -114,6 +115,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
         "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
         "curves_dir",  # per-MPN characteristic curves and check images (#593)
+        "records_dir",  # check_part_selections: selection records read (#597)
         "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read

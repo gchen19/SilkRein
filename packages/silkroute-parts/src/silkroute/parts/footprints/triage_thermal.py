@@ -489,7 +489,8 @@ def thermal_check(req: PartRequirement, tables: list, asked: list[str], part_the
     chips = read_part_thermal(part_thermal)
     tabled, problems = ({}, []) if curves is None else load_curve_tables(curves)
     if req.part_class not in LOSS_CLASSES or not (
-            req.board or chips or tabled or COMPUTED_FIELDS.keys() & set(asked)):
+            req.board or chips or (tabled and req.part_class in CURVE_CLASSES)
+            or COMPUTED_FIELDS.keys() & set(asked)):
         return None, problems
     return ThermalCheck(req, tables, chips, solver, tabled), problems
 
