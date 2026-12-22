@@ -70,6 +70,13 @@ os.environ.setdefault("SILKROUTE_FR_PASS_CAPS", "off")
 # exports a real state directory must not have it written to either.
 os.environ["SILKROUTE_MOUSER_RATE_STATE"] = "off"
 
+# #399: a developer's stored supplier keys must not switch live backends on
+# in a test. Tests of the key files point this at their own tmp directory.
+os.environ["SILKROUTE_CREDENTIALS_DIR"] = os.path.join(os.path.dirname(__file__), "_no_credentials")
+for _name in ("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET", "MOUSER_API_KEY", "PCBWAY_API_KEY"):
+    os.environ.pop(f"{_name}_FILE", None)
+    os.environ.pop(f"{_name}_COMMAND", None)
+
 #: Set to any non-empty value to keep the suite's bare ``mkdtemp()`` calls in
 #: the system temp directory — i.e. to reproduce pre-SR-907 behaviour exactly.
 #: This exists so the two candidate causes of the macOS red can be A/B'd on one
@@ -129,6 +136,26 @@ def seeded_footprints(*keys: str):
                 sym_table.pop(k, None)
             else:
                 sym_table[k] = v
+
+
+@contextlib.contextmanager
+def shipped_footprints():
+    """``FOOTPRINT_CATALOG`` as shipped inside the block, and as it was after it.
+
+    Some modules register a vendor footprint and never remove it, so a test whose
+    recorded answer assumes the footprint is absent passed or failed by which
+    modules its xdist worker had run first (#604).
+    """
+    from silkroute.parts.authoring.pcb.footprint_catalog import STATIC_FOOTPRINT_FAMILIES
+
+    from kicad_mcp.authoring import pcb_writer
+
+    added = set(pcb_writer.FOOTPRINT_CATALOG) - STATIC_FOOTPRINT_FAMILIES
+    with seeded_footprints(*added):
+        for key in added:
+            del pcb_writer.FOOTPRINT_CATALOG[key]
+            pcb_writer.DEFAULT_SYMBOL_FOR_FOOTPRINT.pop(key, None)
+        yield
 
 
 @pytest.fixture(autouse=True)

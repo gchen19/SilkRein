@@ -165,39 +165,9 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
     # (1, 0, 2, 7) -> (0, 0, 3, 7); the SOFT is the glyph's stub under the same
     # label's text (``label_over_foreign_wire``). Same recorded combo.
     #
-    # tps546c25: FOUR HARDs on main, THREE here — none reachable by any lever.
-    # Re-measured 2026-09-20 on main@24e4ad27 + SR-1429, selector re-run:
-    # ship lex (0, 4, 13, 14) on main -> (0, 3, 13, 14) here. The three that
-    # remain are wire_through_body (clause 2) and two SR-1552
-    # ``label_on_connector_strip`` (the 'PMB_ADDR' / 'PMB_CLK' labels printed
-    # over the Conn_01x33 strip, 4.65 mm² each) that main's own ruler work
-    # enrolled after this entry was written.
-    #
-    #  1. dense_anchor_cluster — WITHDRAWN by SR-1429. Three 'GND' power glyphs at
-    #     x=165.1, y 129.54 / 142.24 / 147.32: gaps of 12.70 and 5.08 mm between
-    #     anchors, so the glyphs never touch. The old entry argued at length that
-    #     ``power_glyph_column_bus`` declines CORRECTLY here (U1's 2.54 mm pin
-    #     column puts live tips inside both gaps, so a bus would cross four
-    #     foreign pins) — that reasoning was right and is preserved in git, but
-    #     it was defending the emitter against a detector that should not have
-    #     fired. HARD 4 -> 3 on the merged tree; rendered and eyeballed
-    #     2026-09-20 — the three glyphs are visibly separate.
-    #  2. wire_through_body — the trunk (116.84,111.76)->(142.24,111.76) runs
-    #     along L1's TOP BODY EDGE across its span (L1 at (139.7,114.3), body top
-    #     exactly 111.76). The rake kind is not in ``LEGIBILITY_KINDS`` /
-    #     ``RESCUE_KINDS`` at all, so no rescue rung can ever match it; the
-    #     ``derake_body_ride`` machinery exists only for the LETHAL
-    #     ``wire_on_body`` kind the wire-hygiene detector injects.
-    #
-    # Deleting this entry now needs exactly ONE thing: a de-rake rung for the
-    # HARD body-edge rake. (Until SR-1429 it also wanted a glyph decrowd that does
-    # not need pin adjacency; that half is withdrawn with clause 1.)
-    "tps546c25": (
-        "THREE HARDs (SR-1429 withdrew a fourth, the phantom dense_anchor_cluster): "
-        "wire_through_body — the trunk at y=111.76 rides L1's top body edge "
-        "across its span, a kind with NO rescue rung (RESCUE_KINDS covers only "
-        "wire_on_body) — plus two SR-1552 label_on_connector_strip. Ship lex "
-        "(0, 3, 13, 14), re-measured 2026-09-20"),
+    # tps546c25's entry DELETED by #521. It named three HARDs (a wire_through_body on
+    # L1's top edge and two label_on_connector_strip). The sheet now ships none:
+    # (0, 0, 7, 18), the same under main's recorded combo and the one PR #488 records.
     # (flasher_astable's entry DELETED 2026-08-28 — SR-1251's definition of done.
     #  It was added on 2026-08-28 with the combo golden that first made the
     #  fixture measurable at all: (1, 2) — the cross-coupling
@@ -909,7 +879,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # FB, PMB_CLK, PMB_DATA and RT.
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
     "tps546c23": (1, 13),
-    "tps546c25": (9, 23),
+    # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
+    "tps546c25": (7, 18),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two

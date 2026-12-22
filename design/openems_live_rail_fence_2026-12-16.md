@@ -1,5 +1,11 @@
 # Verdict — live-rail via fence: a GND ring through VCC anti-pads (issue #244)
 
+> **Correction, 2026-12-21 (#529).** The controls below were diverging MUR runs,
+> and 1.5x as long in physical time as the fenced runs. Re-solved like for like
+> (see the last section), the main result stands: no mode is deleted. Two
+> readings do not. The f10 shift is about −1.2 %, not −2.7 %, and the fence does
+> **not** halve the peak height: it keeps 93-96 % of it.
+
 Status: **DONE 2026-12-16.** The live-rail follow-on to the grounded via-fence
 study (`openems_via_fence_2026-07-13.md`, SR-91), which this reuses wholesale:
 same 50×30 mm plates, same 0.2 mm FR4 gap under the port, same 38-via ring
@@ -213,3 +219,33 @@ Read it this way:
    (load 10-83 on 24 cores), and wall times varied 2.5× for the same cell count.
    The 180 k runs were serialised behind a shared solve lock on a mostly quiet
    box. Load changes wall time, not the physics.
+
+## Re-solved like for like (2026-12-21, #529)
+
+All five boards in one closed PEC box (2 mm air above and below), with each
+control cut to the physical time of the 180k-step fenced runs (3.45 to 3.48
+excitation lengths). The controls stay at λ/50 and the fences at λ/55; the 2L
+control at λ/55 reads the same f10 and 11.65 Ω.
+
+| mode | 2L control | 2L fenced | shift | 4L control | 4L fenced | shift |
+|---|---:|---:|---:|---:|---:|---:|
+| (1,0) GHz | 1.4377 | 1.4182 | −1.4 % | 1.4104 | 1.3948 | −1.1 % |
+| (0,1) GHz | 2.3893 | 2.3542 | −1.5 % | 2.3503 | 2.3308 | −0.8 % |
+| (1,1) GHz | 2.8651 | 2.7988 | −2.3 % | 2.8183 | 2.7481 | −2.5 % |
+| f10 height Ω | 12.50 | 11.95 | 0.96x | 10.40 | 9.71 | 0.93x |
+
+- **No mode is deleted**, as before.
+- **The shifts are near the limit of the method.** Changing only the box (MUR
+  2/0.5 mm to PEC 2/2 mm) moves the 2L control's f10 by 1.6 %. Read "a percent
+  or two down", not a figure.
+- **The peak height is a run-length reading.** The 2L control's f10 peak reads
+  12.5, 20.5, 76.7 and 818 Ω at 38k, 60k, 150k and 450k steps. The "half the
+  control's height" above compared two different run lengths.
+- **Health.** The fenced runs end at −2.4 and −4.4 dB (2L, 4L), flat tails, no
+  misses. The control windows are 5 s solves with one or two energy samples;
+  run on to 450k steps the same solves end at −21.5 and −12.7 dB.
+
+The recommendation is unchanged. The old control records are replaced in
+`fdtd_live_rail_fence_result.json` (they are in git history); the new fenced
+runs are the `*_180k_pec` entries. Weak peaks move with the box and the run
+length too, which fits their reading as artefacts.

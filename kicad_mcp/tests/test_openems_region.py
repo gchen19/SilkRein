@@ -607,14 +607,21 @@ def test_region_crop_resizes_cavity_to_closed_form():
     # no first-mode nodal line, all three couplings ≥ 0.75)
     port_at = (x0 + lx / 6.0, y0 + ly / 6.0)
 
+    # #284: a closed PEC box, as #431 did for the whole plate. Under MUR this
+    # crop gained energy for as long as it ran (18-fold from the end of the
+    # pulse to step 176k, final 0.0 dB) while its poles stayed accurate, so
+    # the gate passed on a non-physical run. 450k steps because the box is
+    # lossless but for the port: at 150k and 300k f10 and f01 still read as
+    # split pairs.
     run = run_cavity_point(
         PLANE_PAIR, port_at_mm=port_at, region_mm=region,
         f_max_hz=4e9, n_freq=1001, n_peaks=5,
-        search_lo_hz=1.2e9, search_hi_hz=3.3e9)
+        search_lo_hz=1.2e9, search_hi_hz=3.3e9,
+        z_air_above_mm=2.0, z_air_below_mm=2.0,
+        boundary="PEC", nr_timesteps=450_000)
     assert run["ok"], run.get("error")
-    # #257: grade the run before the poles — as a resonator (it is meant to
-    # ring; its +13 dB raw tail is under the 18 dB line, its |S11| is graded
-    # by the gross tripwire below instead of the 0.5 dB passivity ceiling).
+    # #257: grade the run before the poles — as a resonator (its |S11| is
+    # graded by the gross tripwire below, not the 0.5 dB passivity ceiling).
     assert_run_healthy(run["result"], resonator=True)
 
     verdict = compare_modes(run["peak_freqs_hz"], want,
@@ -627,26 +634,20 @@ def test_region_crop_resizes_cavity_to_closed_form():
     parent_f10 = v / 2.0 / (50.0e-3)
     assert all(abs(p - parent_f10) / parent_f10 > 0.05
                for p in run["peak_freqs_hz"]), run["peak_freqs_hz"]
-    # rig health: MUR instability shows up as tens of dB of |S11| gain long
-    # before it smears the poles. On a fully-reflective 1-port (|S11| ≈ 1
-    # everywhere off-resonance) the lumped-port normalization ripples ~±1 dB
-    # around 0 dB (measured +1.1 dB in-band on this healthy run — the same
-    # few-Ω |Z| honesty band simulate_ports documents), so this is a GROSS
-    # tripwire, not the stub-notch 0.5 dB through-line gate.
+    # On a fully-reflective 1-port (|S11| ≈ 1 everywhere off-resonance) the
+    # truncated window ripples |S11| around 0 dB (S11_NOTE), so this is a
+    # GROSS tripwire, not the stub-notch 0.5 dB through-line gate.
     import numpy as np
     s11_db = np.asarray(run["result"]["s_db"]["S11"])
     assert float(s11_db.max()) <= 2.0, \
-        f"S11 gain {s11_db.max():.1f} dB — MUR instability, not physics"
+        f"S11 gain {s11_db.max():.1f} dB — instability, not physics"
     # issue SR-288: the engine-log health signal must parse on a real run and
-    # must not condemn a healthy one — this run just proved itself against
-    # the closed form. Measured: this very cavity rises +13 dB raw
-    # post-excitation (marginal MUR on a resonant structure), so "rising"
-    # is allowed as an indeterminate flag; a False (= discard) verdict here
-    # would be crying wolf.
+    # must not condemn a healthy one.
     health = run["result"]["engine_health"]
     assert health["parsed"], health
     assert health["healthy"] is not False, health
     assert health["excitation_covered"] is True, health
+    assert health["ended_at_peak"] is False, health     # it decayed (#284)
 
 
 @pytest.mark.openems
