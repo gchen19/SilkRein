@@ -368,7 +368,20 @@ is brittle, and what to revisit.
   2s2p board needs a hand-derived sheet-conductance-equivalent scalar (0.42);
   (4) TI states its JESD51 board in a referenced app note rather than the
   table, so `jedec_board` comes back `None` and the tool warns instead of
-  assuming. **The JEDEC cross-check is the only gate in the thermal work that
+  assuming; (5) **a value belongs to the package column it is printed under
+  (#585)**: "N/A", "TBD" and dashes go to `not_given`, footnotes and revision
+  notes are never read, and a package the datasheet does not list — or packages
+  that differ when none is named — gives no composable figure. The package must
+  be spelled as the table spells it: TPS62840 prints only the code `YBG`, so
+  asking for "DSBGA" finds nothing and lists the codes. One package in two pin
+  counts is two packages ("SOIC-8", "SOIC-14"). When two tables give one
+  package different figures (LM317's legacy and new die), the larger is used,
+  low-confidence, and the reason names the other; (6) ADI's
+  one-row-per-package table (`Package Type  θJA  θJC` in the heading) is not
+  read, and the result says no metrics were found; (7) without a bottom value
+  the fallback is still θJC(top), low-confidence: on a wafer-level package that
+  is about 1 K/W and flatters the part, where θJB (20 K/W on TPS62743) is
+  nearer the board path. **The JEDEC cross-check is the only gate in the thermal work that
   scores against a measurement** rather than another model. See
   `design/thermal_617_chip_data_2026-07-26.md`.
 - **Heat enters through the lead frame when there is no exposed pad (issue
@@ -2897,6 +2910,20 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
+  says `ok: true` when every candidate fails; read `selection_ok`, which is
+  true when the best part meets every constraint (a marginal one does not).
+  `record_trace_check` refuses a pass read off the bare `ok` of the tools in
+  `traceability/verdicts.py` (triage, the part and supply
+  searches, the routers, `design_review`, `check_pinmux`), off an `ok` that
+  stands beside a false or null verdict field (`all_within_budget`, `passed`,
+  `drc_clean`, … — `VERDICT_FIELDS` there), and off a result that carries an
+  `error` and no `ok: true`. The report judges a pass off that table
+  in an older trace `inconclusive`; it holds no result to check for the other
+  two. **Not covered:** both lists are kept by hand, so a tool in neither
+  whose result shows its failure under another field name or as a non-empty list,
+  and a true field that answers another question, such as
+  `counts.candidates >= 1`.
 - **`.len()` of a cut list is read from the result's `truncated` block
   (#208).** `verify` cuts its lists to 5 rows by default (#165), and
   other tools do under `max_rows`. `drc.report.violations.len()` on such a

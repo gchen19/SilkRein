@@ -496,7 +496,7 @@ def triage_parts(
     ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
     An unknown field is refused with ``vocabulary`` (field → ``parameters``
-    keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
+    keys). Unread keys: ``unrecognised_parameters``.
 
     ``build`` (+ ``attrition_pct``): price, reel, MOQ, stock at that count
     (row ``purchase``). Without it price is ONE piece's: read ``warnings``.
@@ -511,12 +511,13 @@ def triage_parts(
 
     ``ranking``: ``"lexicographic"`` (priorities in turn), ``"weighted"``
     (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
-    several of one status: ``best`` null). Both add ``ranking``, ``attributes``.
+    several: ``best`` null). Both add ``ranking``, ``attributes``.
 
-    Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
-    (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
-    (a part) adds ``find_alternates``. ``electrical_characteristics_dir``:
-    datasheet tables replace distributor fields (``field_sources``).
+    ``selection_ok`` is the verdict: ``best`` meets every constraint (null:
+    none given). ``ok`` says it ran. Also ``counts``, ``meets``/``marginal``/
+    ``fails``, ``ranked``, ``best``. ``alternates_for`` (a part) adds
+    ``find_alternates``. ``electrical_characteristics_dir``: tables that
+    replace distributor fields.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 

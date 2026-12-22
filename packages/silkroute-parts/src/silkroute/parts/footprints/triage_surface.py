@@ -242,6 +242,16 @@ def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
     return [str(e["candidate"].get("mpn") or "?") for e in level]
 
 
+def _selection_ok(survivors: list[dict], req: PartRequirement) -> bool | None:
+    """Does the best part meet every constraint? A ``marginal`` one is near a limit
+    or lacks a value: not shown. The first one answers for several best parts,
+    which share its status (:func:`_winners`). ``None`` when the spec has no
+    constraint, so nothing was checked."""
+    if survivors and not req.constraints:
+        return None
+    return bool(survivors) and survivors[0]["evaluation"].status == "meets"
+
+
 def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> str:
     if not survivors:
         return "no candidate meets or comes close to the spec"
@@ -277,8 +287,10 @@ def triage_parts(
     shape is identical. ``backend_factory`` overrides source selection (used
     for testing); when given, ``source`` is only recorded in the result meta.
 
-    Returns ``{"ok", "part_class", "spec", "counts", "meets", "marginal",
-    "fails", "ranked", "best", "rationale", ...}``. Partition entries carry
+    Returns ``{"ok", "selection_ok", "part_class", "spec", "counts", "meets",
+    "marginal", "fails", "ranked", "best", "rationale", ...}``. ``ok`` says the
+    triage ran; ``selection_ok`` is the verdict: the best part meets every
+    constraint, ``None`` when the spec has none (#589). Partition entries carry
     the candidate plus its full ``evaluation`` (every check, every violated
     constraint) and, for a regulator, ``output`` (fixed or adjustable, and what it
     can produce); ranked entries add ``rank`` and ``why_over_next``. ``best``
@@ -409,6 +421,7 @@ def triage_parts(
 
     return {
         "ok": True,
+        "selection_ok": _selection_ok(survivors, req),
         "part_class": req.part_class,
         "spec": ask.to_dict(),
         "priorities": priorities,

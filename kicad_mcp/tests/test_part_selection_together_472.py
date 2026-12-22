@@ -195,3 +195,27 @@ def test_a_design_does_not_pick_an_op_amp_one_vendor_rules_out(second, picked):
     cand["parameters"].pop(SPAN_MAX)
     res = synthesize_design(req, part_selection="triage", part_candidates={"opamp": [cand]})
     assert res["part_selection"]["selections"][0]["selected"] is picked
+
+
+# -- the verdict of a triage (#589) ---------------------------------------------
+
+@pytest.mark.parametrize("values,verdict", [(("3A", "2.5A"), True), (("3A", "1.9A"), False),
+                                            (("3A", "500mA"), False)])
+def test_the_verdict_counts_the_worst_vendor_value(values, verdict):
+    res = triage_parts({"part_class": "buck", "constraints": [FLOOR]}, [_amps("P", *values)])
+    assert res["ok"] is True and res["selection_ok"] is verdict
+
+
+def test_the_verdict_is_that_of_the_build():
+    """A part that meets the spec one piece at a time but cannot fill the build."""
+    spec = {"part_class": "buck", "constraints": [FLOOR]}
+    few = [_amps("P", "3A", stock=50)]
+    assert triage_parts(spec, few)["selection_ok"] is True
+    assert triage_parts({**spec, "build": {"boards": 100}}, few)["selection_ok"] is False
+
+
+@pytest.mark.parametrize("ranking", MODES)
+def test_the_verdict_on_a_rail_an_adjustable_part_is_set_to(ranking):
+    spec = {"part_class": "buck", "constraints": RAILS[0]}
+    assert triage_parts(spec, [ADJ], ranking=ranking)["selection_ok"] is True
+    assert triage_parts(spec, [OFF, FAR], ranking=ranking)["selection_ok"] is False
