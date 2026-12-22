@@ -890,7 +890,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
     # #443: (2, 12) -> (2, 11), the strip caption repair.
-    "tps56a37": (2, 11),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
+    "tps56a37": (1, 7),   # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was
