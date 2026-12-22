@@ -1232,22 +1232,23 @@ is brittle, and what to revisit.
   sweep: use `opamp_ideal` or a vendor model above room temperature.
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
   ngspice has one name space per deck. Two vendor libraries that each bring a
-  different top-level `.subckt CORE` (or `.model`, or a global `.param` /
-  `.func`) cannot be simulated in one deck: the run fails and names both
-  definitions. It fails only when the circuit reaches the name, judged by the
-  words on the lines on the way, so a node that shares the name can cause a
-  refusal that was not needed. A `.param` a library changes after including its
-  defaults, or a deck changes after including the library, is an override and
-  passes; one set *before* the include is replaced by the library's and fails.
-  Files are not rewritten for you; the exception is a library pasted into
-  `directives`, whose subckts keep their own `CORE` beside the deck's. Simulate the candidates in separate
-  runs, or sweep them, where each point loads only its own library; a board that
+  different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
+  deck: the run fails and names both definitions. It fails only when the circuit
+  reaches the name, judged by the words on the lines on the way, so a node that
+  shares the name can cause a refusal that was not needed. Global `.param` /
+  `.func` names are shared too, and there the last one wins without a word: that
+  is how a corner file overrides a deck, but two libraries that use one name for
+  different values also run with one value. Files are not rewritten for you; the
+  exception is a library pasted into `directives`, whose subckts keep their own
+  `CORE` beside the deck's. Simulate the candidates in separate runs, or sweep
+  them, where each point loads only the libraries its netlist uses; a board that
   needs both parts at once needs a library copy with one of the names changed.
   A sweep over an `X` line swaps the name and keeps the nodes, so all candidates
   must share a port order (an R / L / C line that puts a model name before its
   value is refused too). Another port count, or the same port names in another
   order, is a failed point; ports with *different* names (`IN+` against `1`)
-  cannot be compared and only warn. A candidate with another pinout goes through
+  cannot be compared and only warn. So does a sweep in which no point defines
+  the model the netlist names: its candidates are compared with each other. A candidate with another pinout goes through
   `models=[{ref, nodes, ...}]`, one run each. Q / M / J / E / G lines cannot be
   swept. A `.lib`'s `.if` branches are not compared with each other. Each call
   without an `out_dir` keeps its files in a new folder

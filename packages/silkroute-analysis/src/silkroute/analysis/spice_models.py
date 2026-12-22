@@ -629,6 +629,25 @@ def _cached_probe(prov_path: Path, key: str) -> Optional[dict]:
     return None
 
 
+def name_only_subckts(models: list) -> list:
+    """``models`` with ``subckt`` filled in on each vendor entry that leaves it
+    out because its library has only one, so a sweep can tell whose it is. An
+    entry whose library cannot be read is left for the run to report."""
+    out = []
+    for entry in models:
+        if isinstance(entry, dict) and not entry.get("subckt"):
+            _validate_entry(entry)
+            got = fetch_vendor_model(
+                entry["mpn"], refresh=bool(entry.get("refresh")),
+                **{k: entry.get(k) for k in ("lib_path", "url", "manufacturer")})
+            found = (list_subckts(Path(got["path"]).read_text(errors="replace"))
+                     if got["ok"] else [])
+            if len(found) == 1:
+                entry = {**entry, "subckt": found[0]["name"]}
+        out.append(entry)
+    return out
+
+
 def _record_probe(prov_path: Path, key: str, probe: dict) -> None:
     prov = _load_provenance(prov_path)
     if prov is None:

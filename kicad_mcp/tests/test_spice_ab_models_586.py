@@ -205,6 +205,62 @@ def test_a_sweep_loads_only_the_point_s_own_vendor_library(tmp_path):
             for p in s["points"]] == ["MPN-OPA", "MPN-OPB"]
 
 
+def _sweep_vendor(tmp_path, values, entries, *, deck="", **kw):
+    """A sweep of ``U1`` in the issue's follower, plus ``deck``, over libraries."""
+    return _sweep(_follower(tmp_path, extra=deck), values, ref="U1", models=entries, **kw)
+
+
+def test_a_part_that_is_not_swept_keeps_its_model(tmp_path):
+    """The usual board: two op-amps of one type, of which one is swept. The point
+    OPB left OPA's library out, and XU2 had no model."""
+    libs = [{"mpn": n, "subckt": n, "lib_path": str(_write(tmp_path / f"{n}.lib", _opamp(n, g)))}
+            for n, g in (("OPA", 1e5), ("OPB", 10))]
+    second = "XU2 OUT O2 VCC 0 O2 OPA\nR2 O2 0 10k\n"
+    s = _sweep_vendor(tmp_path, ["OPA", "OPB"], libs, deck=second)
+    assert s["ok"], s
+    assert [p["result"]["data"]["o2"] for p in s["points"]] == [
+        pytest.approx(OUT_A**2, rel=1e-6), pytest.approx(OUT_B * OUT_A, rel=1e-6)]
+    # the second part sits inside a subckt, wired by its own entry, or in directives
+    inner = ".subckt BUF i o v\nX9 i o v 0 o OPA\n.ends\nXB OUT O2 VCC BUF\nR2 O2 0 10k\n"
+    wired = {**libs[0], "ref": "U2", "nodes": ["OUT", "O2", "VCC", "0", "O2"]}
+    for deck, entries, directives in (
+            (inner, libs, []), ("", libs, [second]),
+            ("XU2 OUT O2 VCC 0 O2 OLD\nR2 O2 0 10k\n", [wired, libs[1]], [])):
+        s = _sweep_vendor(tmp_path, ["OPB"], entries, deck=deck, directives=directives)
+        assert s["ok"], s
+        assert s["points"][0]["result"]["data"]["o2"] == pytest.approx(OUT_B * OUT_A, rel=1e-6)
+
+
+def test_the_model_the_deck_starts_with_may_have_an_entry_too(tmp_path):
+    entries = [_vendor(tmp_path, n, g) for n, g in (("OPA", 1e5), ("OPB", 10), ("OPC", 4))]
+    s = _sweep_vendor(tmp_path, ["OPB", "OPC"], entries)
+    assert s["ok"], s
+    assert _outs(s) == {"OPB": pytest.approx(OUT_B, rel=1e-6), "OPC": pytest.approx(0.8)}
+    # an entry for a model that is neither swept nor used is still an error
+    s = _sweep_vendor(tmp_path, ["OPB"], [entries[1], _vendor(tmp_path, "TYPO", 1)])
+    assert not s["ok"] and "nothing in" in s["failures"][0]["error"]
+
+
+def test_an_entry_may_leave_out_the_name_of_its_only_subckt(tmp_path):
+    entries = [{"mpn": f"M{n}", "lib_path": str(_write(tmp_path / f"{n}.lib", _opamp(n, g)))}
+               for n, g in (("OPA", 1e5), ("OPB", 10))]
+    s = _sweep_vendor(tmp_path, ["OPA", "OPB"], entries)
+    assert s["ok"], s
+    assert _outs(s) == {"OPA": pytest.approx(OUT_A, rel=1e-6),
+                        "OPB": pytest.approx(OUT_B, rel=1e-6)}
+
+
+def test_port_orders_compared_only_with_each_other_are_said(tmp_path):
+    """Both followers run with their inputs swapped: nothing here says what the
+    order on the line is."""
+    libs = "".join(_opamp(n, 1e3, "inn inp vcc vee out") for n in ("OPB", "OPC"))
+    s = _sweep(_follower(tmp_path, extra=libs), ["OPB", "OPC"])
+    [w] = s["warnings"]
+    assert "OPA" in w and "inn" in w and "only with each other" in w
+    s = _sweep(_follower(tmp_path, extra=libs + _opamp("OPA", 1e5)), ["OPB", "OPC"])
+    assert not s["ok"] and s["points"] == []
+
+
 def test_a_vendor_entry_that_rewires_the_swept_part_is_refused(tmp_path):
     """Its own X line would replace the swept one at every point."""
     entry = _vendor(tmp_path, "OPA", 1e5, ref="U1", nodes=["IN", "OUT", "VCC", "0", "OUT"])
@@ -278,29 +334,49 @@ def test_a_helper_defined_inside_each_model_is_no_clash(tmp_path):
     assert (res["data"]["a"], res["data"]["b"]) == (pytest.approx(2.0), pytest.approx(5.0))
 
 
-@pytest.mark.parametrize("a,b,name", [
-    # no log line at all for any of these
-    (".model RM R(R=1k)\nR1 i o RM", ".model RM R(R=3k)\nR1 i o RM", ".model RM"),
-    (".param g0=2\nE1 o 0 i 0 {g0}", ".param g0=5\nE1 o 0 i 0 {g0}", ".param g0"),
-    (".func fx(x) {x*2}\nE1 o 0 i 0 {fx(1)}", ".func fx(x) {x*3}\nE1 o 0 i 0 {fx(1)}",
-     ".func fx"),
-])
 @pytest.mark.parametrize("pasted", [False, True])
-def test_other_shared_names_ngspice_says_nothing_about(tmp_path, a, b, name, pasted):
-    """Pasted into ``directives`` or included: a library either way."""
-    texts = [f"{card}\n.subckt {amp} i o\n{line}\n.ends\n" for amp, (card, line)
-             in (("AMPA", a.split("\n")), ("AMPB", b.split("\n")))]
+def test_a_shared_model_card_is_refused(tmp_path, pasted):
+    """No log line at all. Pasted into ``directives`` or included: the same."""
+    texts = [f".model RM R(R={r})\n.subckt {amp} i o\nR1 i o RM\n.ends\n"
+             for amp, r in (("AMPA", "1k"), ("AMPB", "3k"))]
     libs = texts if pasted else _pair(tmp_path, *texts)
     res = simulate(_two_amps(tmp_path), OP, directives=libs)
-    assert not res["ok"] and name in res["errors"][0]
+    assert not res["ok"] and ".model RM" in res["errors"][0]
 
 
-def test_a_deck_may_override_a_library_parameter(tmp_path):
-    lib = _write(tmp_path / "g.lib", ".param g0=2\n.subckt AMPA i o\nE1 o 0 i 0 {g0}\n.ends\n")
-    res = simulate(_two_amps(tmp_path, "XB IN B AMPA"), OP,
-                   directives=[f".include {lib}", ".param g0=5"])
-    assert res["ok"], res
-    assert res["data"]["a"] == pytest.approx(5.0)
+def test_a_name_defined_twice_in_one_file_is_not_called_two_libraries(tmp_path):
+    lib = _write(tmp_path / "v.lib", ".model DX D(IS=1e-14)\n.model DX D(IS=1e-15)\n")
+    deck = "* d\nI1 0 A 1m\nD1 A 0 {}\n.end\n"
+    res = simulate(_write(tmp_path / "d.cir", deck.format("DX")), OP,
+                   directives=[f".include {lib}"])
+    assert not res["ok"] and "separate runs" not in res["errors"][0]
+    assert "Delete or rename one" in res["errors"][0]
+    # the generic card and the caller's own
+    cir = _write(tmp_path / "g.cir", deck.format("Dgen"))
+    own = [".model Dgen D(IS=1e-9)"]
+    res = simulate(cir, OP, models=["diode"], directives=own)
+    assert not res["ok"] and "`models`" in res["errors"][0]
+    assert simulate(cir, OP, directives=own)["ok"]
+
+
+@pytest.mark.parametrize("a,b,same", [
+    ("D(IS=1e-9 N=1)", "D( IS=1n N=1.0 )", True),
+    ("D(IS=1e-9)", "D IS = 1e-9", True),
+    ("D(BV=100k)", "D(BV=1e5)", True),
+    ("D(IS=1m)", "D(IS=1Meg)", False),
+    ("D(IS={(1+1)*2})", "D(IS={1+(1*2)})", False),
+])
+def test_one_model_card_written_two_ways_is_one_definition(tmp_path, a, b, same):
+    deck = _write(tmp_path / "s.cir", f"* s\nD1 a 0 DZ\n.model DZ {a}\n.model dz {b}\n.end\n")
+    assert (audit.audit_run(deck, "") == []) is same
+
+
+def test_two_helpers_that_differ_only_in_a_node_name_that_starts_with_a_digit(tmp_path):
+    """``1a`` and ``1b`` are nodes, not the number one."""
+    core = ".subckt CORE 1a 1b\nR1 {} 0 1\n.ends\n"
+    deck = _write(tmp_path / "s.cir", "* s\nX1 a b CORE\n"
+                  + core.format("1a") + core.format("1b") + ".end\n")
+    assert audit.audit_run(deck, "")
 
 
 def test_only_the_requested_library_section_is_read(tmp_path):
@@ -393,31 +469,18 @@ def test_a_binned_model_is_reached_by_its_base_name(tmp_path):
     assert "nch.1" in err
 
 
-def test_a_library_may_override_what_it_includes(tmp_path):
-    """The library's own intent; two *other* libraries that clash still are."""
-    _write(tmp_path / "defaults.lib", ".param g0=2\n")
-    amp = ".subckt {} i o\nE1 o 0 i 0 {{g0}}\n.ends\n"
-    lib = _write(tmp_path / "amp.lib",
-                 ".include defaults.lib\n.param g0=5\n" + amp.format("AMPA"))
-    cir = _two_amps(tmp_path, "XB IN B AMPA")
-    res = simulate(cir, OP, directives=[f".include {lib}"])
+@pytest.mark.parametrize("how", ["include", "paste", "deck_last"])
+def test_a_parameter_file_overrides_the_deck(tmp_path, how):
+    """The last ``.param`` wins, which is what a corner file is for."""
+    text = ".param RV=3k\n"
+    lib = _write(tmp_path / "k.lib", text if how != "deck_last" else ".param RV=1k\n")
+    cir = _write(tmp_path / "p.cir", "* p\n.param RV=1k\nV1 IN 0 1\n"
+                 "R1 IN OUT {RV}\nR2 OUT 0 1k\n.end\n")
+    res = simulate(cir, OP, directives={
+        "include": [f".include {lib}"], "paste": [text],
+        "deck_last": [f".include {lib}", text]}[how])
     assert res["ok"], res
-    assert res["data"]["a"] == pytest.approx(5.0)
-    other = _write(tmp_path / "o.lib", ".param g0=7\n")
-    res = simulate(cir, OP, directives=[f".include {lib}", f".include {other}"])
-    assert not res["ok"] and ".param g0" in res["errors"][0]
-
-
-def test_a_deck_parameter_a_library_replaces_is_refused(tmp_path):
-    """The last ``.param`` wins, also over the deck's own."""
-    lib = _write(tmp_path / "g.lib", ".param g0=1k\n")
-    deck = "* p\n.param g0={}\nV1 IN 0 {{g0}}\nR1 IN 0 1k\n.end\n"
-    res = simulate(_write(tmp_path / "p.cir", deck.format("5")), OP,
-                   directives=[f".include {lib}"])
-    assert not res["ok"] and ".param g0" in res["errors"][0]
-    res = simulate(_write(tmp_path / "p.cir", deck.format("1000")), OP,
-                   directives=[f".include {lib}"])
-    assert res["ok"], res
+    assert res["data"]["out"] == pytest.approx(0.25)
 
 
 # --- 3. a ref that matches nothing -------------------------------------------

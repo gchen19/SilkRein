@@ -257,25 +257,32 @@ def same_part(a: str, b: str) -> bool:
     return a in (b, f"X{b}") or b == f"X{a}"
 
 
-def models_for_point(models: list, ref: str, value: Any, values: list) -> list:
+def models_for_point(models: list, ref: str, swept: list, netlist: str) -> list:
     """The ``models`` entries one point of a model sweep runs with.
 
-    A vendor entry for another swept candidate is left out: nothing in this
-    point's netlist instantiates it, and its library may share helper names
-    with this candidate's. An entry with ``nodes`` for the swept part would
-    write its own line over the swept one at every point, so it is refused."""
-    others = {str(v).strip().lower() for v in values} - {str(value).strip().lower()}
+    ``netlist`` is the point's deck, ``directives`` included. An entry for one
+    of the ``swept`` models (the candidates and the one the source names) is
+    left out when no ``X`` line there instantiates it: its library may share
+    helper names with this point's candidate. An entry with
+    ``nodes`` brings a line of its own and stays, but one for the swept part
+    would write that line over the swept one at every point, so it is refused."""
+    lines = fold_x_lines(netlist).split("\n")
+    used = {tokens[slot].lower()
+            for ln, level in zip(lines, _levels(lines), strict=True)
+            if level is not None and ln.lstrip()[0] in "xX"
+            and (slot := model_slot(tokens := x_tokens(ln)))}
+    unused = {str(v).strip().lower() for v in swept} - used
     out = []
     for entry in models:
         if isinstance(entry, dict):
-            if entry.get("nodes") is not None and same_part(
-                    ref, str(entry.get("ref") or "")):
+            if entry.get("nodes") is None:
+                if str(entry.get("subckt") or "").lower() in unused:
+                    continue
+            elif same_part(ref, str(entry.get("ref") or "")):
                 refuse(f"the models entry for {entry.get('mpn')!r} rewires "
-                        f"{entry['ref']} with its own subcircuit, so sweeping the model "
-                        f"of {ref} would simulate that one at every point; drop "
-                        f"'ref' and 'nodes' from the entry and name its 'subckt'")
-            if str(entry.get("subckt") or "").lower() in others:
-                continue
+                       f"{entry['ref']} with its own subcircuit, so sweeping the model "
+                       f"of {ref} would simulate that one at every point; drop "
+                       f"'ref' and 'nodes' from the entry and name its 'subckt'")
         out.append(entry)
     return out
 

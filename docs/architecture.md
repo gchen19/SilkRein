@@ -886,7 +886,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `derating.py` checks voltage, DC bias on ceramics and similar per `PartRatings` (core).
 - `stencil.py` and `connector_protection.py` round out the reliability group.
 
-**f. SPICE** (`simulation.py`, 1,495 lines; `spice_models.py`, 1,005; `spice_tolerance.py`, 930; `spice_deck_guard.py`)
+**f. SPICE** (`simulation.py`, 1,498 lines; `spice_models.py`, 1,024; `spice_tolerance.py`, 930; `spice_deck_guard.py`)
 - `simulate()` first runs `materialize_netlist`, which calls `kicad-cli sch export netlist --format spice` for a `.kicad_sch` source. It then emits a `.control` block and calls `SpiceBackend.run`.
 - `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:94`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
 - `check_deck` refuses `shell`, `source` and similar commands, code loading outside the code roots, and writes outside the write roots, recursively through `.include`s.

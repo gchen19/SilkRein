@@ -8,11 +8,8 @@ nothing about them; each used to come back as ``ok: true``:
   ``.model`` cards likewise, with none. A vendor library that brings its own
   ``CORE`` then runs with another vendor's. Two *equal* definitions (one
   library included twice) are harmless and pass, and so does a name nothing in
-  the circuit reaches. ``.param`` / ``.func`` of one name in two libraries is
-  the same fault, the last one winning; a file that overrides what it includes
-  itself, a deck its library's ``.param``, is left alone. A library pasted into
-  ``directives`` counts as a library: :func:`mark_libraries` marks where it
-  starts and ends in the deck.
+  the circuit reaches. ``.param`` and ``.func`` are not compared: there the
+  last one wins, which is how a corner file overrides a deck.
 * **A ``directives`` override nothing uses**, when the definition it was meant
   to replace is used, inside another ``.subckt``.
 * **A parameter the generic op-amp does not have** (``SR=``, ``GBW=``) on an
@@ -38,50 +35,26 @@ from silkroute.core.component_values import ngspice_reading
 
 _INCLUDES = (".include", ".inc", ".lib")
 _REDEFINED = re.compile(r"redefinition of \.subckt\s+([^\s,]+)", re.IGNORECASE)
-_ASSIGN = re.compile(
-    r"([A-Za-z_]\w*(?:\([^)]*\))?)\s*=\s*(\{[^}]*\}|'[^']*'|\"[^\"]*\"|[^\s,]+)")
-_FUNC = re.compile(r"\.func\s+([A-Za-z_]\w*)\s*(\(.*)", re.IGNORECASE)
-_NUMBER = re.compile(r"[-+]?[\d.]+(?:e[-+]?\d+)?[a-z]*", re.IGNORECASE)
+#: A whole number with its scale factor; ``1a`` or ``5v`` may be a node name.
+_NUMBER = re.compile(r"(?<![\w.])(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?"
+                     r"(?:meg|mil|[tgkmunpf])?(?![\w.])")
 _HEADER_PARAM = re.compile(r"([A-Za-z_]\w*)\s*=")
-_PASTED = re.compile(r"^\* >>> (directives\[\d+\])$|^\* <<< directives\[\d+\]$", re.MULTILINE)
-
-
-def mark_libraries(directives: list[str]) -> list[str]:
-    """``directives`` with a comment line before and after each entry that is a
-    pasted library, i.e. holds whole ``.subckt`` definitions."""
-    out = []
-    for i, text in enumerate(directives):
-        opened, closed = (len(re.findall(rf"^\s*\.{card}\b", text, re.IGNORECASE | re.MULTILINE))
-                          for card in ("subckt", "ends"))
-        body = text.rstrip("\n")
-        out.append(f"* >>> directives[{i}]\n{body}\n* <<< directives[{i}]"
-                   if opened and opened == closed else text)
-    return out
-
-
-@dataclass(frozen=True)
-class Source:
-    """A file, or one library pasted into it."""
-
-    file: Path
-    pasted: str = ""
 
 
 @dataclass(frozen=True)
 class Definition:
-    """One top-level ``.subckt`` / ``.model`` / ``.param`` / ``.func``."""
+    """One top-level ``.subckt`` or ``.model``."""
 
     kind: str
     name: str           # as written
     text: str           # the definition, normalised for comparison
     header: str         # the defining line
-    source: Source
+    file: Path
     line: int
 
     @property
     def where(self) -> str:
-        pasted = f" ({self.source.pasted})" if self.source.pasted else ""
-        return f"{self.source.file}:{self.line}{pasted}"
+        return f"{self.file}:{self.line}"
 
 
 def _logical_lines(text: str) -> Iterator[tuple[int, str]]:
@@ -113,18 +86,6 @@ def _included(operand: str, base: Path) -> Path | None:
     return next((c for c in (base / path, Path.cwd() / path) if c.is_file()), None)
 
 
-def _pasted_at(text: str) -> dict[int, str]:
-    """``{line: name}`` for the lines inside a pasted library."""
-    out: dict[int, str] = {}
-    name = ""
-    for n, raw in enumerate(text.splitlines(), 1):
-        if m := _PASTED.match(raw):
-            name = m.group(1) or ""
-        elif name:
-            out[n] = name
-    return out
-
-
 def _words(text: str) -> set[str]:
     """Every name ``text`` may refer to, lower case: whole fields, and the
     identifiers inside expressions."""
@@ -136,19 +97,7 @@ def _words(text: str) -> set[str]:
 class _Walk:
     found: list[Definition] = field(default_factory=list)
     seen: dict[tuple[Path, str | None], list[Definition]] = field(default_factory=dict)
-    parents: dict[Source, set[Source]] = field(default_factory=dict)
     loose: list[str] = field(default_factory=list)      # the lines that define nothing
-
-    def includes(self, outer: Source, inner: Source) -> bool:
-        """Does ``outer`` include ``inner``, directly or not?"""
-        todo, known = [inner], {inner}
-        while todo:
-            above = self.parents.get(todo.pop(), set()) - known
-            if outer in above:
-                return True
-            known |= above
-            todo += above
-        return False
 
     def used(self) -> set[str]:
         """The names the circuit reaches, through every definition on the way.
@@ -188,14 +137,9 @@ class _Walk:
         nested = branches = 0
         body: list[str] = []
         start = (0, "")
-        pasted = {} if depth else _pasted_at(text)
-        self.parents.setdefault(Source(path), set())
         for n, line in _logical_lines(text):
             if depth == 0 and n == 1:
                 continue                # the title line of a deck
-            source = Source(path, pasted.get(n, ""))
-            if source.pasted:
-                self.parents[source] = {Source(path)}
             card, *rest = line.split()
             card = card.lower()
             if card == ".lib" and sectioned and len(rest) == 1 and not nested:
@@ -217,47 +161,47 @@ class _Walk:
                         self.loose += body
                     elif not nested and _subckt_name(start[1]):
                         self._add(".subckt", _subckt_name(start[1]), "\n".join(body),
-                                  start, source)
+                                  start, path)
             elif card in (".if", ".endif"):
                 branches += 1 if card == ".if" else -1
             elif branches:              # an .if picks one of its branches
                 self.loose.append(line)
             else:
-                self._card(card, rest, (n, line), source, depth)
+                self._card(card, rest, (n, line), path, depth)
 
     def _card(self, card: str, rest: list[str], at: tuple[int, str],
-              source: Source, depth: int) -> None:
+              path: Path, depth: int) -> None:
         line = at[1]
         if card in _INCLUDES and rest:
             m = re.match(r"\S+\s+(\"[^\"]+\"|'[^']+'|\S+)\s*(\S+)?", line)
-            target = _included(m.group(1), source.file.parent)
+            target = _included(m.group(1), path.parent)
             if target is not None:
-                self.parents.setdefault(Source(target.resolve()), set()).add(source)
                 section = (m.group(2) or "").lower() if card == ".lib" else ""
                 self.read(target, section or None, depth + 1)
         elif card == ".model" and rest:
-            self._add(card, rest[0], line, at, source)
-        elif card == ".func" and (m := _FUNC.match(line)):
-            self._add(card, m.group(1), m.group(2), at, source)
-        elif card == ".param":
-            for name, value in _ASSIGN.findall(line.split(None, 1)[-1]):
-                if _NUMBER.fullmatch(value):        # 1k and 1000 are one value
-                    value = str(ngspice_reading(value))
-                self._add(card, name, value, at, source)
+            self._add(card, rest[0], line, at, path)
         else:
             self.loose.append(line)
 
     def _add(self, kind: str, name: str, text: str, at: tuple[int, str],
-             source: Source) -> None:
-        same = re.sub(r"\s*([=(){},])\s*", r"\1", re.sub(r"[^\S\n]+", " ", text)).lower()
-        self.found.append(Definition(kind, name, same, at[1], source, at[0]))
+             path: Path) -> None:
+        self.found.append(Definition(kind, name, _normalized(text), at[1], path, at[0]))
 
 
 def _call_names(d: Definition) -> set[str]:
     """The names a line can call ``d`` by: its own, and ``nch`` for one bin
     ``nch.1`` of a MOS model."""
-    name = d.name.lower().split("(")[0]
+    name = d.name.lower()
     return {name, re.sub(r"\.\d+$", "", name)}
+
+
+def _normalized(text: str) -> str:
+    """``text`` as it is compared: one case, one spacing, a number by its value
+    (``1n`` and ``1e-9``), and a ``.model`` card without the outer brackets of
+    its parameter list, which ngspice does not need."""
+    text = re.sub(r"^(\.model\b[^({]*)\((.*)\)\s*$", r"\1 \2", text.lower())
+    text = _NUMBER.sub(lambda m: f"{ngspice_reading(m.group()):.12g}", text)
+    return re.sub(r" ?([=(){},]) ?", r"\1", re.sub(r"[^\S\n]+", " ", text)).strip()
 
 
 def _subckt_name(subckt_line: str) -> str:
@@ -275,19 +219,6 @@ def definitions(deck: Path | str) -> list[Definition]:
     """Every top-level definition of ``deck`` and the files it includes, in the
     order ngspice reads them."""
     return _walk(deck).found
-
-
-def _clash(walk: _Walk, group: list[Definition]) -> tuple[Definition, Definition] | None:
-    """Two definitions of one name, in reading order, of which ngspice ignores
-    one that matters."""
-    if group[0].kind in (".subckt", ".model"):              # it keeps the first
-        other = next((d for d in group[1:] if d.text != group[0].text), None)
-        return other and (group[0], other)
-    kept = group[-1]                                        # it keeps the last
-    other = next((d for d in group[:-1] if d.text != kept.text
-                  and d.source != kept.source
-                  and not walk.includes(kept.source, d.source)), None)
-    return other and (other, kept)
 
 
 def _unused_overrides(walk: _Walk, used: set[str]) -> list[str]:
@@ -310,24 +241,30 @@ def _unused_overrides(walk: _Walk, used: set[str]) -> list[str]:
     return out
 
 
+def _advice(first: Definition, other: Definition) -> str:
+    if first.file != other.file:
+        return (f"One model would run with the other's internals: simulate the two "
+                f"models in separate runs, or rename {first.name} in a copy of one "
+                f"library")
+    generic = (". A generic model (Dgen, Qnpn, ...) is in the deck because `models` "
+               "asks for it: leave it out there to use your own")
+    return "Delete or rename one of them" + (generic if first.kind == ".model" else "")
+
+
 def _redefinitions(walk: _Walk, log: str) -> list[str]:
     groups: dict[tuple[str, str], list[Definition]] = {}
     for d in walk.found:
         groups.setdefault((d.kind, d.name.lower()), []).append(d)
-    clashes = {key: pair for key, group in groups.items()
-               if (pair := _clash(walk, group))}
+    # ngspice keeps the first; one that differs from it matters
+    clashes = [(group[0], other) for group in groups.values()
+               if (other := next((d for d in group if d.text != group[0].text), None))]
     overrides = any(d.name.lower().endswith(OVERRIDE_SUFFIX) for d in walk.found)
     used = walk.used() if clashes or overrides else set()
     out = _unused_overrides(walk, used) if overrides else []
-    for (kind, _), (first, other) in clashes.items():
-        if _call_names(first) & used:
-            kept = "first" if kind in (".subckt", ".model") else "last"
-            out.append(
-                f"{kind} {first.name} has two different definitions, "
-                f"{first.where} and {other.where}; ngspice keeps the {kept} "
-                f"and ignores the other, so one model would run with the other's "
-                f"internals. Simulate the two models in separate runs, or rename "
-                f"{first.name} in a copy of one library")
+    out += [f"{first.kind} {first.name} has two different definitions, "
+            f"{first.where} and {other.where}; ngspice keeps the first and "
+            f"ignores the other. {_advice(first, other)}"
+            for first, other in clashes if _call_names(first) & used]
     explained = {name for (kind, name), group in groups.items()
                  if kind == ".subckt" and len(group) > 1}
     out += [f"ngspice ignored a second definition of .subckt {name}; which one "
@@ -409,8 +346,10 @@ def check_swapped_ports(points: list[dict], failures: list[dict],
     the order cannot be checked by name.
 
     ``original`` is the ``(model, node count)`` the base netlist had. Its port
-    order is the reference; when no deck defines it, the first point's is."""
+    order is the reference; when no deck defines it, the first point's is, and
+    a warning says so."""
     base, nodes = original
+    notes: list[str] = []
     base_ports: list[str] | None = None
     ran: list[tuple[dict, list[str]]] = []
     for p in [*points, *failures]:
@@ -421,8 +360,11 @@ def check_swapped_ports(points: list[dict], failures: list[dict],
         if (ports := _ports(cir, str(p["value"]))) is not None:
             ran.append((p, ports))
     if base_ports is None and ran:
+        notes.append(f"no point defines {base}, the model the netlist names, so the port "
+                     f"orders were compared only with each other. Check that "
+                     f"{ran[0][1]} is the order of the nodes on the instance line, "
+                     f"or add {base} to the values, with its definition")
         base, base_ports = str(ran[0][0]["value"]), ran[0][1]
-    notes = []
     for p, ports in ran:
         value = str(p["value"])
         fault = _port_fault(value, ports, nodes, base, base_ports)
@@ -439,5 +381,4 @@ def check_swapped_ports(points: list[dict], failures: list[dict],
     return notes
 
 
-__all__ = ["Definition", "audit_run", "check_swapped_ports", "definitions",
-           "mark_libraries"]
+__all__ = ["Definition", "audit_run", "check_swapped_ports", "definitions"]

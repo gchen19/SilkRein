@@ -966,8 +966,7 @@ def _simulate_netlist(
     # resolves the whole deck before simulating, so appending these ahead of
     # the .control block is sufficient — they don't need to physically precede
     # the device lines that reference them.
-    standin = spice_opamp_standin.StandIns(
-        generic_names, spice_deck_audit.mark_libraries(directives), work_dir)
+    standin = spice_opamp_standin.StandIns(generic_names, directives, work_dir)
     model_lines = standin.include_lines + list(resolve_models(standin.generic_names))
     for r in vendor_results:
         if r["include_line"] not in model_lines:
@@ -1255,7 +1254,8 @@ def sweep_parameter(
         if model is None:
             spice_deck_edit.note_sweep_values(value_report, ref, values)
         else:
-            spice_deck_edit.models_for_point(models, ref, values[0], values)
+            from silkroute.analysis.spice_models import name_only_subckts
+            models = name_only_subckts(models)
     else:  # source
         if not any(
             (s.ref if isinstance(s, SpiceSource) else s.get("ref")) == ref
@@ -1272,6 +1272,7 @@ def sweep_parameter(
     points: list[dict] = []
     failures: list[dict] = []
     used_dirs: set[str] = set()
+    point_models = models
     for v in values:
         iter_dir = spice_deck_edit.point_dir(work_root, v, used_dirs)
         # what the netlist carries for this point ("1M" is written 1Meg)
@@ -1283,6 +1284,9 @@ def sweep_parameter(
             mutated = _rewrite_component_value(base_netlist, ref, v)
             iter_cir = iter_dir / "sweep.cir"
             iter_cir.write_text(mutated)
+            if model:
+                point_models = spice_deck_edit.models_for_point(
+                    models, ref, [model[0], *values], "\n".join([mutated, *directives]))
             iter_source: Path | str = iter_cir
             iter_sources = list(sources)
         else:
@@ -1302,8 +1306,7 @@ def sweep_parameter(
             res = simulate(
                 iter_source, analysis,
                 sources=iter_sources, probes=probes,
-                models=(spice_deck_edit.models_for_point(models, ref, v, values)
-                        if model else models),
+                models=point_models,
                 directives=directives,
                 out_dir=iter_dir, backend=backend, timeout_s=timeout_s,
             )
