@@ -169,12 +169,16 @@ LANES: dict[str, Lane] = {
     # The per-PR suite (ci.yml): pyproject's default markers. ~24,500 tests,
     # ~62 test-hours on 4-vCPU hosted runners (2026-12-10). Single tests run
     # up to ~50 min, so whole files cannot be balanced: tests are packed by
-    # measured time and --dist=load spreads them over the job's workers.
+    # measured time and --dist=load spreads them over the job's workers. A
+    # module fixture is therefore built once per worker that gets one of its
+    # tests, up to 27 times: a corpus fixture must build only the case a test
+    # reads (tests/_lazy_cases.py). Doing that for the three costliest files cut
+    # the run from 37 worker-hours to an estimated 27, so 20 jobs became 14 (#306).
     "default": Lane(
         markers=default_markers(),
         needs=("freerouting",),
         deselect=tuple(HOSTED_SLOW),
-        shards=(Shard("default", REMAINDER, parts=20, dist="load", balance=True),),
+        shards=(Shard("default", REMAINDER, parts=14, dist="load", balance=True),),
     ),
     # Nightly: the per-PR tier's tests that take over an hour on a hosted runner.
     "hosted-slow": Lane(
