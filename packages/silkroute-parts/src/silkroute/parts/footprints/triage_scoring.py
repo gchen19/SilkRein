@@ -41,7 +41,7 @@ from silkroute.parts.footprints.triage_ranking import (
     _fmt_axis,
     comparable_value,
 )
-from silkroute.parts.footprints.triage_units import Quantity
+from silkroute.parts.footprints.triage_units import Quantity, tidy
 
 #: The ``ranking`` modes ``triage_parts`` accepts; the first is the default.
 RANKING_MODES = ("lexicographic", "weighted", "pareto")
@@ -221,9 +221,10 @@ def _describe(pri: str, req: PartRequirement, column: list[dict]) -> dict:
 
 
 def _axis(pri: str, req: PartRequirement, entry: dict) -> dict:
-    if pri in _SPECIAL_DIRECTION:
-        return _special_axis(pri, req, entry["candidate"], entry["fields"])
-    return _field_axis(pri, req, entry["fields"])
+    axis = (_special_axis(pri, req, entry["candidate"], entry["fields"])
+            if pri in _SPECIAL_DIRECTION else _field_axis(pri, req, entry["fields"]))
+    return {**axis, **{k: tidy(axis[k]) for k in ("basis", "margin")
+                       if axis[k] is not None}}
 
 
 # -----------------------------------------------------------------------------

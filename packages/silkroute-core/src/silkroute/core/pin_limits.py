@@ -88,8 +88,9 @@ class PinLimitTable:
 # --------------------------------------------------------------------------
 
 def normalize_mpn(mpn: str | None) -> str:
-    """``'tps61235p-q1 '`` → ``'TPS61235PQ1'``: case and punctuation dropped."""
-    return re.sub(r"[^A-Z0-9]", "", (mpn or "").upper())
+    """``'tps61235p-q1 '`` → ``'TPS61235PQ1'``: case and punctuation dropped, but
+    for a decimal point: SMBJ5.0A (5 V) and SMBJ50A (50 V) are two parts (#581)."""
+    return re.sub(r"(?<!\d)\.|\.(?!\d)|[^A-Z0-9.]", "", str(mpn or "").upper())
 
 
 def name_tokens(name: str | None) -> frozenset[str]:

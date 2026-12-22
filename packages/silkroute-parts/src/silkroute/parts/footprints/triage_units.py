@@ -67,6 +67,12 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
 _UNIT_ALIASES = tuple(sorted(_UNIT_ALIASES, key=lambda t: (-len(t[1]), t[1])))
 
 
+def tidy(x: float) -> float:
+    """``x`` without its float rounding: 3300 * 1e-3 is 3.3000000000000003, and
+    a ranking took that for a difference between two 3.3 V parts (#582)."""
+    return float(f"{x:.12g}")
+
+
 @dataclass(frozen=True)
 class Quantity:
     """A parsed physical quantity in its canonical unit.
@@ -123,7 +129,7 @@ def parse_quantity(text: Any) -> Optional[Quantity]:
     if resolved is None:
         return None
     canon, scale = resolved
-    return Quantity(value * scale, canon)
+    return Quantity(tidy(value * scale), canon)
 
 
 def parse_range(text: Any) -> Optional[tuple[Quantity, Quantity]]:

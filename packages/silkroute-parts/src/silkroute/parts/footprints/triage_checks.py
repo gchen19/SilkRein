@@ -35,6 +35,7 @@ from silkroute.parts.footprints.triage_units import (
     Quantity,
     _le,
     _same,
+    tidy,
 )
 
 # =============================================================================
@@ -422,7 +423,7 @@ def _target(con: Constraint) -> float | None:
     """What ``==`` or ``range`` aims at, in the canonical unit."""
     ends = {"==": [con.value], "range": con.value}.get(con.op, [])
     aim = [q.value for v in ends if (q := _to_canonical(v, con.unit)) is not None]
-    return sum(aim) / len(aim) if aim else None
+    return tidy(sum(aim) / len(aim)) if aim else None
 
 
 def settle_fields(req: PartRequirement,
@@ -445,7 +446,10 @@ def settle_fields(req: PartRequirement,
         ranks = [_STATUS_ORDER[_check_constraint(con, {field: x.value}).status]
                  for x in found]
         worst = [x for x, n in zip(found, ranks, strict=True) if n == max(ranks)]
-        chosen[field] = least_favourable(field, worst, con.op, _target(con))
+        chosen[field] = least_favourable(
+            field, worst, con.op, _target(con),
+            lambda v, con=con, settable=field in SETTABLE_FIELDS:
+                set_point(con, v) if settable and _is_interval(v) else v)
     return as_fields(chosen), conflicts
 
 

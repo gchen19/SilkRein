@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -22,6 +23,7 @@ from silkroute.parts.footprints.triage_units import (
     parse_quantity,
     parse_range,
     same_quantity,
+    tidy,
 )
 
 # =============================================================================
@@ -575,23 +577,32 @@ def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]
     return out
 
 
+def _breadth(x: Reading) -> tuple:
+    return ((0, x.value[1].value - x.value[0].value) if isinstance(x.value, tuple)
+            else (1, 0.0))
+
+
 def least_favourable(field: str, readings: list[Reading], op: str | None = None,
-                     target: float | None = None) -> Reading:
+                     target: float | None = None,
+                     level: Callable[[Any], Any] = lambda v: v) -> Reading:
     """The reading to judge a part on when its vendors disagree: the one furthest
-    from what ``op`` (or, without one, the field's better direction) wants."""
+    from what ``op`` (or, without one, the field's better direction) wants.
+
+    ``level`` turns a value into the one it is compared by: an adjustable part's
+    span into what it would be set to. Of readings that are level the narrowest
+    span is taken, before a single value, whichever vendor ranks first."""
     if len(readings) == 1:
         return readings[0]
+    readings = sorted(readings, key=_breadth)
     if field == "package":
         return max(readings, key=lambda x: package_size(x.raw).area or (
             math.inf if contradicts_name(x.raw) else 0.0))
-    if all(isinstance(x.value, tuple) for x in readings):
-        return min(readings, key=lambda x: x.value[1].value - x.value[0].value)
     want = op or {"higher": ">=", "lower": "<="}.get(better_direction(field) or "")
-    badness = (None if not all(isinstance(x.value, Quantity) for x in readings)
-               else (lambda x: abs(x.value.value - target)) if target is not None
-               else {">=": lambda x: -x.value.value,
-                     "<=": lambda x: x.value.value}.get(want))
-    return readings[0] if badness is None else max(readings, key=badness)
+    badness = (None if not all(isinstance(level(x.value), Quantity) for x in readings)
+               else (lambda v: tidy(abs(v - target))) if target is not None
+               else {">=": lambda v: -v, "<=": lambda v: v}.get(want))
+    return (readings[0] if badness is None
+            else max(readings, key=lambda x: badness(level(x.value).value)))
 
 
 def as_fields(chosen: dict[str, Reading]) -> dict:

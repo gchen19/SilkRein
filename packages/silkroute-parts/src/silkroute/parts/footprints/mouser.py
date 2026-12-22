@@ -224,23 +224,6 @@ def _parse_stock(part: dict) -> Optional[int]:
     return _parse_count(avail) if isinstance(avail, str) else None
 
 
-def price_at_quantity(
-    price_breaks: list[tuple[int, float]], qty: int,
-) -> Optional[float]:
-    """Unit price at order quantity ``qty`` from ascending ``(qty, price)`` breaks.
-
-    Mouser tiers are "this unit price applies from this quantity up": pick the
-    highest break whose quantity is ``<= qty``. When ``qty`` is below the
-    smallest break (the part's effective MOQ) we fall back to the smallest
-    break's unit price — you'd order at least the MOQ. Returns ``None`` when
-    there are no breaks or ``qty < 1``.
-
-    MOQ is NOT enforced here; ``triage_purchase.quote_offers`` prices a whole
-    order, minimum included.
-    """
-    return break_price(price_breaks, qty) if qty >= 1 else None
-
-
 # Mouser keyword ``searchOptions`` values (per the OpenAPI spec): one of
 # None | Rohs | InStock | RohsAndInStock. We accept loose user spellings and
 # normalize to the canonical token; an unknown value maps to "" (no filter).
@@ -791,5 +774,4 @@ __all__ = [
     "MouserBackend",
     "MouserPartListing",
     "MouserRateLimitError",
-    "price_at_quantity",
 ]

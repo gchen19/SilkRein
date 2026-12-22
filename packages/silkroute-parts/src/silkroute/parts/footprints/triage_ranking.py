@@ -11,6 +11,7 @@ from silkroute.parts.footprints.triage_checks import (
     _check_constraint,
     _interval_display,
     _is_interval,
+    _target,
     set_point,
 )
 from silkroute.parts.footprints.triage_directions import (
@@ -21,7 +22,6 @@ from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
     _ranking_constraint,
-    _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
@@ -30,6 +30,7 @@ from silkroute.parts.footprints.triage_packages import (
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
+    tidy,
 )
 
 # =============================================================================
@@ -110,10 +111,8 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
         if con is not None and con.op == ">=":
             return -val.value
         if con is not None and con.op in ("==", "range"):
-            target = _to_canonical(
-                con.value if con.op == "=="
-                else (con.value[0] + con.value[1]) / 2.0, con.unit)
-            return abs(val.value - target.value) if target else _WORST
+            target = _target(con)
+            return _WORST if target is None else abs(val.value - target)
         if con is None and better_direction(pri) == "higher":
             return -val.value
         return val.value  # "<=", or unconstrained and lower is better
@@ -129,8 +128,8 @@ def _rank_key(entry: dict, priorities: list[str],
               req: PartRequirement) -> tuple:
     parts: list = [_STATUS_ORDER[entry["evaluation"].status]]
     for p in priorities:
-        parts.append(_priority_component(p, req, entry["candidate"],
-                                         entry["fields"]))
+        parts.append(tidy(_priority_component(p, req, entry["candidate"],
+                                              entry["fields"])))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
 

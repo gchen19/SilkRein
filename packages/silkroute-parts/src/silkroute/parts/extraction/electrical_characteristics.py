@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import Any
 
 from silkroute.core.pin_limits import match_table, normalize_mpn
-from silkroute.parts.footprints.triage_units import Quantity, parse_quantity
+from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
     "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
@@ -105,7 +105,7 @@ def row_quantity(value: float, unit: str) -> Quantity | None:
     Only the unit goes through the parser, which reads no exponent: 0.00005 A
     printed as ``5e-05 A`` was dropped."""
     one = parse_quantity(f"1 {unit or ''}".strip())
-    return None if one is None else Quantity(value * one.value, one.unit)
+    return None if one is None else Quantity(tidy(value * one.value), one.unit)
 
 
 def _number(raw: Any) -> float | str | None:

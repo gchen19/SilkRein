@@ -55,6 +55,7 @@ import math
 import re
 from typing import Any
 
+from silkroute.core.pin_limits import normalize_mpn
 from silkroute.parts.footprints.pin_functions import pin_function
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
@@ -542,10 +543,6 @@ def _reason(cls: str, fp: dict, pins: dict, params: dict,
     return "undecided: " + ", ".join(unknown) + " unknown or marginal"
 
 
-def _key(mpn: Any) -> str:
-    return re.sub(r"[^A-Za-z0-9]", "", str(mpn or "")).upper()
-
-
 def compare_candidate(original: dict, candidate: dict,
                       part_class: str | None = None,
                       requirement: PartRequirement | None = None,
@@ -621,11 +618,11 @@ def find_alternates(original: dict, candidates: list, *,
         known = ", ".join(sorted(CLASS_ATTRIBUTE_MAPS))
         return {"ok": False,
                 "error": f"unknown part_class {pc!r} (known: {known})"}
-    own = _key(original.get("mpn"))
+    own = normalize_mpn(original.get("mpn"))
     rows, skipped = [], []
     for c in candidates or []:
         cand = c if isinstance(c, dict) else c.to_dict()
-        if own and _key(cand.get("mpn")) == own:
+        if own and normalize_mpn(cand.get("mpn")) == own:
             skipped.append(cand.get("mpn"))
             continue
         rows.append(compare_candidate(original, cand, pc, req, key_parameters))

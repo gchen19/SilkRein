@@ -45,7 +45,10 @@ from pathlib import Path
 from typing import Any
 
 from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkroute.parts.footprints.triage_attributes import (
+    CLASS_ATTRIBUTE_MAPS,
+    field_readings,
+)
 from silkroute.parts.footprints.triage_checks import (
     _STATUS_ORDER,
     CandidateEvaluation,
@@ -262,8 +265,10 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     wanted |= {c.field for c in req.constraints}
     out = dict(fields)
     # a table's output voltage is a fixed part's; it says nothing of what an
-    # adjustable one can be set to (#582)
-    settable = {f for f in SETTABLE_FIELDS if isinstance(fields.get(f), tuple)}
+    # adjustable one can be set to (#582), whichever vendor calls it adjustable
+    readings = field_readings(req.part_class, candidate)
+    settable = {f for f in SETTABLE_FIELDS
+                if any(isinstance(x.value, tuple) for x in readings.get(f, []))}
     for quantity in sorted((wanted & set(EC.QUANTITIES)) - settable):
         for table, how in hits:
             rows = _rows_for(table, quantity)

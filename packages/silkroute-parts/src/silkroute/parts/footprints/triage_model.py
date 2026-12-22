@@ -18,6 +18,7 @@ from silkroute.parts.footprints.triage_units import (
     DEFAULT_TOLERANCE,
     Quantity,
     _resolve_unit,
+    tidy,
 )
 
 # =============================================================================
@@ -37,7 +38,7 @@ def _to_canonical(value: Any, unit: Optional[str]) -> Optional[Quantity]:
     if resolved is None:
         return None
     canon, scale = resolved
-    return Quantity(float(value) * scale, canon)
+    return Quantity(tidy(float(value) * scale), canon)
 
 
 def _default_tolerance(field: str) -> float:

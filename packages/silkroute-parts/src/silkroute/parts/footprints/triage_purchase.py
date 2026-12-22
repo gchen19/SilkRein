@@ -32,6 +32,7 @@ through :func:`quote_offers`, :func:`best_quote` and :func:`stock_covers`.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from typing import Any
 
@@ -47,7 +48,7 @@ from silkroute.parts.footprints.triage_model import (
 
 __all__ = [
     "CHECK_QUANTITIES", "annotate_checks", "best_quote", "break_price",
-    "build_floor", "currency_plan", "offer_currencies", "plan_purchase",
+    "build_floor", "currency_plan", "offer_currencies", "offer_tie", "plan_purchase",
     "purchase_view", "quote_offers", "stock_covers", "stock_figures",
 ]
 
@@ -202,6 +203,13 @@ def stock_covers(q: dict) -> bool | None:
     return None if q["stock"] is None else q["stock"] >= q["buy"]
 
 
+def offer_tie(offer: dict) -> tuple:
+    """Orders offers at one price: the smallest minimum order, then the largest
+    stock, then the part number, so that the vendor's row order cannot matter."""
+    return (_candidate_moq(offer) or 0, -(_num(offer.get("quantity_available")) or 0.0),
+            str(offer.get("source_pn") or ""))
+
+
 def best_quote(quotes: list[dict]) -> dict | None:
     """The one offer to buy from: the cheapest order that its stock covers.
     With none, the cheapest whose stock is short, then one whose stock is
@@ -210,7 +218,7 @@ def best_quote(quotes: list[dict]) -> dict | None:
         stocked = (0 if stock_covers(q) else 2 if q["stock"] is None
                    else 1 if q["stock"] > 0 else 3)
         cost = 0.0 if q["unit"] is None else q["unit"] * q["buy"]
-        return (q["unit"] is None, stocked, cost, q["source"])
+        return (q["unit"] is None, stocked, cost, q["source"], offer_tie(q["offer"]))
     return min(quotes, key=key, default=None)
 
 
@@ -228,7 +236,7 @@ def _fill(some: list[dict], want: int) -> tuple[dict, int]:
     all it has: two packagings can hold two stocks, and are not added up."""
     want = min(want, max(q["stock"] for q in some))
     return min(((q, max(want, q["moq"] or 1)) for q in some if q["stock"] >= want),
-               key=lambda f: _unit_at(*f) * f[1])
+               key=lambda f: (_unit_at(*f) * f[1], offer_tie(f[0]["offer"])))
 
 
 def _split(quotes: list[dict], need: int) -> list[tuple[dict, int]] | None:
@@ -324,23 +332,53 @@ def plan_purchase(req: PartRequirement, candidate: dict, currency: str) -> dict:
 # The candidate as triage should see it
 # -----------------------------------------------------------------------------
 
+def _one_off_view(req: PartRequirement, candidate: dict, currency: str) -> dict:
+    """The candidate as one piece of it is bought: from the vendor offer that
+    keeps to the stock floor and the minimum-order cap and, given exchange rates,
+    is cheapest once converted. Otherwise the first, which the merge ranks best,
+    and without rates none in another currency than that one's."""
+    floor = req.availability or AvailabilityFloor()
+    rates = req.currency.rates if req.currency else {}
+    offers = _vendor_offers(candidate)
+    if not rates:
+        offers = [o for o in offers if _currency(o) == _currency(offers[0])]
+
+    def price(o: dict) -> float:
+        at, rate = _num(o.get("unit_price")), rates.get(_currency(o))
+        return math.inf if at is None or rate is None else at * rate
+
+    def key(o: dict) -> tuple:              # 0 within a limit, 1 unknown, 2 outside
+        stock, moq = _num(o.get("quantity_available")), _candidate_moq(o)
+        short = 1 if stock is None else 2 * (stock < max(floor.min_stock, 1))
+        over = (0 if floor.max_moq is None else 1 if moq is None
+                else 2 * (moq > floor.max_moq))
+        inactive = str(o.get("product_status") or "").strip().lower() != "active"
+        return (max(short, over), short, over,
+                *((inactive, price(o), offer_tie(o)) if rates else ()))
+
+    best = min(offers, key=key)
+    if best is not offers[0]:
+        candidate = {**candidate, **{k: best.get(k) for k in (
+            "unit_price", "currency", "price_breaks", "quantity_available",
+            "minimum_order_quantity")}}
+    # with a rate missing the prices stay as listed: price is then left out
+    # of the ranking, with a warning (currency_plan)
+    if _currency(candidate) == currency or math.isinf(price(candidate)):
+        return candidate
+    rate = rates[_currency(candidate)]
+    return {**candidate, "currency": currency, "unit_price": price(candidate),
+            "price_breaks": [{"qty": q, "unit_price": p * rate} for q, p
+                             in _break_rows(candidate.get("price_breaks"))]}
+
+
 def purchase_view(req: PartRequirement, candidate: dict,
                   currency: str) -> tuple[dict, dict | None]:
     """``(view, purchase)``: the candidate with ``unit_price``,
     ``quantity_available`` and the MOQ restated for the build (and in one
-    currency), and the plan behind them. Without a build, only the currency
-    is converted; with neither, the candidate itself comes back."""
+    currency), and the plan behind them. Without a build it is
+    :func:`_one_off_view`'s, and there is no plan."""
     if req.build is None:
-        price = _num(candidate.get("unit_price"))
-        # with a rate missing the prices stay as listed: price is then left out
-        # of the ranking, with a warning (currency_plan)
-        if req.currency is None or price is None or _currency(candidate) == currency \
-                or _currency(candidate) not in req.currency.rates:
-            return candidate, None
-        rate = req.currency.rate(_currency(candidate))
-        return {**candidate, "unit_price": price * rate, "currency": currency,
-                "price_breaks": [{"qty": q, "unit_price": p * rate} for q, p
-                                 in _break_rows(candidate.get("price_breaks"))]}, None
+        return _one_off_view(req, candidate, currency), None
     plan = plan_purchase(req, candidate, currency)
     total = plan["stock_total"]
     if plan["stock_unknown_at"] and (total or 0) < build_floor(req).availability.min_stock:

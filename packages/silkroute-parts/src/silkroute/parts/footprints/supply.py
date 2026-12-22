@@ -40,6 +40,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from silkroute.core.pin_limits import normalize_mpn
 from silkroute.parts.footprints.backends import FootprintQuery
 from silkroute.parts.footprints.supply_backends import (
     SupplyCapabilities,
@@ -54,7 +55,7 @@ from silkroute.parts.footprints.supply_merge import (
     stock_summary,
 )
 from silkroute.parts.footprints.triage_checks import _candidate_moq
-from silkroute.parts.footprints.triage_purchase import _break_rows
+from silkroute.parts.footprints.triage_purchase import _break_rows, offer_tie
 
 __all__ = [
     "SupplyOffer",
@@ -422,26 +423,15 @@ def resolve_supply(
 
 # --- unified cross-vendor keyword search (SR-252) ----------------------------------
 
-import re as _re
-
 # Compact per-vendor offer keys carried on every merged candidate.
 _VENDOR_OFFER_FIELDS = (
-    "source_pn", "unit_price", "currency", "quantity_available",
+    "mpn", "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
     # what a build of N pieces costs at this vendor (#579), and how it arrives
     "price_breaks", "minimum_order_quantity", "packaging", "lead_time",
     # MPNs are matched without the maker, so each offer says whose part it is
     "manufacturer",
 )
-
-
-def _mpn_key(mpn: str) -> str:
-    """Fold an MPN to a dedupe key: alnum-only, upper-cased.
-
-    So ``LM358DR`` / ``lm358-dr`` / ``LM358 DR`` collapse to one candidate
-    when the same part surfaces from more than one distributor.
-    """
-    return _re.sub(r"[^A-Za-z0-9]", "", mpn or "").upper()
 
 
 def _candidate_from_listing(source: str, d: dict) -> dict:
@@ -514,12 +504,21 @@ def _cand_sources(c: dict) -> list:
     return [c["source"]] if c.get("source") else []
 
 
-def _cand_sort_key(c: dict, prefer_order: tuple) -> tuple:
+def _best_first(cands: list, prefer_order: tuple) -> list:
+    """``cands`` sorted by :func:`_cand_sort_key`."""
+    mixed = len({c.get("currency") or "USD" for c in cands
+                 if c.get("unit_price") is not None}) > 1
+    return sorted(cands, key=lambda c: _cand_sort_key(c, prefer_order, mixed))
+
+
+def _cand_sort_key(c: dict, prefer_order: tuple, mixed: bool = False) -> tuple:
     """Best-first ordering for merged candidates (lower sorts first).
 
     in-stock → cross-vendor match quality (more distributors carrying the
     same MPN) → Active lifecycle → has stock/price data at all → lowest unit
-    price → preferred source → MPN (determinism).
+    price → preferred source → MPN, then smallest minimum order, largest stock
+    and vendor part number (determinism). With ``mixed`` currencies there is no
+    rate to compare prices by: the preferred source goes before the price.
     """
     stock = c.get("quantity_available") or 0
     active = str(c.get("product_status") or "").strip().lower() == "active"
@@ -534,9 +533,11 @@ def _cand_sort_key(c: dict, prefer_order: tuple) -> tuple:
         -len(srcs),
         0 if active else 1,
         0 if has_data else 1,
+        *((best_src, c.get("currency") or "USD") if mixed else ()),
         price,
         best_src,
         c.get("mpn") or "",
+        *offer_tie(c),
     )
 
 
@@ -562,12 +563,12 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     cannot hide another vendor's failing value. Every distributor's offer is
     kept under ``vendor_offers`` and the contributing distributors under
     ``sources``. A part that every listing of it calls ``filtered_out`` is left
-    out. The list is returned best-first per :func:`_cand_sort_key`.
+    out. The list is returned best-first per :func:`_best_first`.
     """
     groups: dict = {}
     order: list = []
     for c in raw:
-        key = _mpn_key(c.get("mpn") or "") or f"__nomatch_{id(c)}"
+        key = normalize_mpn(c.get("mpn") or "") or f"__nomatch_{id(c)}"
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -577,7 +578,7 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     for key in order:
         if all(c.get("filtered_out") for c in groups[key]):
             continue
-        group = sorted(groups[key], key=lambda c: _cand_sort_key(c, prefer_order))
+        group = _best_first(groups[key], prefer_order)
         primary = group[0]
         merged = {
             k: primary.get(k) for k in (
@@ -597,8 +598,7 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
         merged["display_only"] = any(c.get("display_only") for c in group)
         merged_list.append(merged)
 
-    merged_list.sort(key=lambda c: _cand_sort_key(c, prefer_order))
-    return merged_list
+    return _best_first(merged_list, prefer_order)
 
 
 # --- search-backend adapters + registry wiring (SR-327) ----------------------------
@@ -721,8 +721,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                 # What DigiKey filtered out still goes to the merge, as evidence
                 # only: a part it gives a failing value for must not come back as
                 # another vendor's listing without that value (#581).
-                kept = {_mpn_key(li.mpn) for li in f_listings}
-                refused = [li for li in listings if _mpn_key(li.mpn) not in kept]
+                kept = {normalize_mpn(li.mpn) for li in f_listings}
+                refused = [li for li in listings if normalize_mpn(li.mpn) not in kept]
                 listings, meta = f_listings, f_meta
                 filtered = "server" if not residual else "partial"
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from silkroute.parts.footprints.triage_purchase import break_price
 
 from kicad_mcp.footprints import (
     FootprintArtifact, FootprintBackend, FootprintQuery,
@@ -20,7 +21,6 @@ from kicad_mcp.footprints.mouser import (
     _normalize_search_options, _parse_manufacturer_list,
     _parse_part_listings, _parse_price, _parse_stock,
     _rank_listings_for_manufacturer, _RateLimiter, _response_errors,
-    price_at_quantity,
 )
 from kicad_mcp.footprints.registry import get_backend, registered_backends
 
@@ -519,12 +519,11 @@ def test_find_parts_mouser_surfaces_rate_limit(monkeypatch):
         ([(1, 0.10), (100, 0.022), (1000, 0.015)], 250, 0.022),  # mid tier
         ([(1, 0.10), (100, 0.022)], 1, 0.10),                    # lowest tier
         ([(10, 0.05), (100, 0.02)], 5, 0.05),                    # below MOQ → smallest
-        ([(1, 0.10)], 0, None),                                  # qty < 1
         ([], 100, None),                                         # no breaks
     ],
 )
-def test_price_at_quantity(breaks, qty, expected):
-    assert price_at_quantity(breaks, qty) == expected
+def test_break_price(breaks, qty, expected):
+    assert break_price(breaks, qty) == expected
 
 
 @pytest.mark.parametrize(
