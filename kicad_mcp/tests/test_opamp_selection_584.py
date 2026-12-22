@@ -354,3 +354,63 @@ def test_a_retry_from_an_rc_first_attempt_uses_the_supplied_candidates(
     assert seen == [[], [sel["mpn"]]]
     assert rest == regulators                  # the power tree's records are kept
     assert bool(rest) is (len(supplies) == 1)
+
+
+# -- the best part at quantity is one that may be used ------------------------------
+
+def _listed(mpn, one, at_1000=None, **extra):
+    breaks = [(1, one), *([(1000, at_1000)] if at_1000 else [])]
+    return {**TABLE[mpn], "unit_price": one, "currency": "USD", "quantity_available": 1_000_000,
+            "product_status": "Active",
+            "price_breaks": [{"qty": q, "unit_price": p} for q, p in breaks], **extra}
+
+
+def _params(mpn, name):
+    return _without(mpn, name)["parameters"]
+
+
+@pytest.mark.parametrize(("supplies", "parts", "pick"), [
+    ([12], [_listed("NE5532", 0.5, 0.05, product_status="Obsolete"),
+            _listed("LM358", 0.4, 0.3)], "LM358"),
+    # passes triage, fails opamp_check
+    ([3.3], [_listed("LM358", 0.5, 0.05, parameters=_params("LM358", "Output Type")),
+             _listed("MCP6002", 0.4, 0.3,
+                     parameters=_params("MCP6002", "Current - Output / Channel"))], "MCP6002"),
+    ([12], [_listed("LM358", 0.3, quantity_available=0), _listed("OPA197", 2.0)], "OPA197"),
+    ([12], [_listed("LM358", 0.3, quantity_available=0)], None)])
+def test_no_warning_recommends_or_names_a_refused_part_at_quantity(supplies, parts, pick):
+    res, sel = _pick(_req(supplies), parts)
+    assert sel.get("mpn") == pick
+    assert "warnings" not in sel
+    assert not any("pieces the best part" in w for w in res["warnings"])
+
+
+def test_a_usable_part_that_is_better_at_quantity_is_still_named():
+    parts = [_listed("NE5532", 0.5, 0.05), _listed("LM358", 0.4, 0.3),
+             _listed("OPA197", 0.45, 0.01, product_status="Obsolete")]
+    res, sel = _pick(_req([12]), parts)
+    want = ("ranked on the price of one piece; at 1000 pieces the best part is NE5532 "
+            "instead of LM358")
+    assert sel["mpn"] == "LM358" and sel["warnings"] == [want]
+    assert f"part_selection (opamp): {want}" in res["warnings"]
+
+
+def test_an_snr_target_says_the_current_noise_is_left_out():
+    req = _req([15, -15], gain_db=0, v_peak=1.0)
+    res, sel = _pick({**req, "snr_db": 110}, [TABLE["NE5532"]])
+    assert sel["selected"] and "current noise" in sel["opamp_check"]["noise"]["note"]
+    assert ["current noise" in u for u in sel["unverified"]] == [True]
+    assert any("NE5532: not verified" in w and "current noise" in w for w in res["warnings"])
+    # no SNR asked: nothing to verify
+    assert "unverified" not in _pick(req, [TABLE["NE5532"]])[1]
+
+
+def test_a_given_current_noise_is_counted_and_carries_no_note():
+    filt = {"kind": "lowpass", "topology": "sallen_key", "order": 2, "cutoff_hz": 1e3,
+            "signal": {"v_peak": 1.0, "f_max_hz": 1e3}}
+    part = {"gbw_hz": 10e6, "en_nv_rthz": 5}
+    without = synthesize_filter({**filt, "opamp": part})["opamp_check"]["noise"]
+    given = synthesize_filter({**filt, "opamp": {**part, "in_pa_rthz": 0.7}})[
+        "opamp_check"]["noise"]
+    assert "note" in without and "note" not in given
+    assert given["snr_db"] < without["snr_db"]

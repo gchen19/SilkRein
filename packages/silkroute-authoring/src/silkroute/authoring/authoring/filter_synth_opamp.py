@@ -26,6 +26,9 @@ from silkroute.authoring.authoring.filter_synth_verify import (
 
 _4KT = 4 * 1.380649e-23 * 300.0  # 4kT at 300 K
 
+_NO_CURRENT_NOISE = ("the op-amp's input current noise is not given and left out: with a "
+                     "bipolar part the real SNR can be about 1 dB lower")
+
 
 def _opamp_open_loop(freq: np.ndarray, gbw_hz: float, aol: float) -> np.ndarray:
     return aol / (1.0 + 1j * freq * aol / gbw_hz)
@@ -440,6 +443,7 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
             "output_noise_vrms": vn_rms,
             "snr_db": round(snr_db, 1) if snr_db is not None else None,
             "ok": None,  # informational — the pass bar is application-specific
+            **({} if "in_pa_rthz" in opamp else {"note": _NO_CURRENT_NOISE}),
         }
     else:
         checks["noise"] = {"ok": None,

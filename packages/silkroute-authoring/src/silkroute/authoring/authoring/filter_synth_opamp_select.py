@@ -33,6 +33,7 @@ from types import SimpleNamespace
 import numpy as np
 from silkroute.authoring.authoring.filter_synth_opamp import (
     _4KT,
+    _NO_CURRENT_NOISE,
     _analysis_grid,
     _cascade_finite,
     _output_noise,
@@ -607,6 +608,9 @@ def _judge(row: dict, ranked: dict, request: dict) -> dict:
         unverified.append(f"output swing: the output must come within {room:.3g} V of a "
                           f"rail; {_OUT_HEADROOM_V:g} V is assumed to be enough and the "
                           "listing gives no figure")
+    if (request.get("design") or {}).get("snr_db") is not None \
+            and check["noise"].get("note") == _NO_CURRENT_NOISE:
+        unverified.append(f"SNR: {_NO_CURRENT_NOISE}")
     why = None if check["ok"] else "; ".join(_check_failures(check))
     return {"why": why, "check": check, "unverified": unverified}
 
@@ -622,23 +626,39 @@ def select_opamp(request: dict, candidates: list | None = None,
     "refused"}``: ``pick`` is ``{"candidate", "row", "check", "unverified"}``
     or None, and ``refused`` names each better-ranked part and what it failed.
     Nothing is picked while the profile has a target no op-amp can meet
-    (``profile["unmet"]``).
+    (``profile["unmet"]``). ``triage``'s ``price_basis``, and its warning that
+    another part is best at quantity, compare only parts that pass here.
     """
     from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
 
     profile = synthesize_filter(dict(request))["opamp_profile"]
-    res = triage_across_currencies(
-        profile["requirement"], lambda req: rank_opamp_candidates(
-            {**profile, "requirement": req}, candidates, pull=True, **triage_kwargs))
+
+    def rank(parts: list | None) -> dict:
+        return triage_across_currencies(
+            profile["requirement"], lambda req: rank_opamp_candidates(
+                {**profile, "requirement": req}, parts, pull=True, **triage_kwargs))
+
+    res = rank(candidates)
     out: dict = {"profile": profile, "triage": res, "pick": None, "refused": []}
-    if profile["unmet"]:
-        return out
-    for row in res.get("ranked_with_advisory") or []:
+    at_quantity = (res.get("price_basis") or {}).get("best_at_quantity")
+    usable: list[dict] = []
+    for row in [] if profile["unmet"] else res.get("ranked_with_advisory") or []:
         ranked = res["ranked"][row["triage_rank"] - 1]
         verdict = _judge(row, ranked, request)
         if verdict["why"] is None:
-            out["pick"] = {"candidate": ranked["candidate"], "row": row,
-                           "check": verdict["check"], "unverified": verdict["unverified"]}
-            break
-        out["refused"].append({"mpn": row["mpn"], "why": verdict["why"]})
+            usable.append(ranked["candidate"])
+            out["pick"] = out["pick"] or {
+                "candidate": ranked["candidate"], "row": row,
+                "check": verdict["check"], "unverified": verdict["unverified"]}
+            if not at_quantity:
+                break
+        elif out["pick"] is None:
+            out["refused"].append({"mpn": row["mpn"], "why": verdict["why"]})
+    if at_quantity:
+        # triage compared every part at quantity; compare those that may be used
+        again = rank(usable)
+        for key in ("warnings", "price_basis"):
+            res.pop(key, None)
+            if again.get(key):
+                res[key] = again[key]
     return out
