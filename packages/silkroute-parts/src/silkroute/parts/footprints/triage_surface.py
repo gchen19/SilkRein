@@ -10,22 +10,27 @@ from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
-    extract_fields,
 )
 from silkroute.parts.footprints.triage_checks import (
+    _is_interval,
+    describe_output,
     evaluate_candidate,
+    settle_fields,
 )
 from silkroute.parts.footprints.triage_datasheet import (
     apply_datasheet_checks,
     datasheet_fields,
     load_tables,
 )
+from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     Build,
     PartRequirement,
+    _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
+    package_size,
 )
 from silkroute.parts.footprints.triage_purchase import (
     CHECK_QUANTITIES,
@@ -45,6 +50,7 @@ from silkroute.parts.footprints.triage_scoring import (
     rank_survivors,
     validate_ranking,
 )
+from silkroute.parts.footprints.triage_units import _same
 from silkroute.parts.footprints.triage_vocabulary import (
     unknown_constraint_error,
     vocabulary_extras,
@@ -199,6 +205,30 @@ def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
         + "".join(f"; at {q} pieces it is {n}" for n, q in more)]}
 
 
+def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
+    """Name the fixed parts a one-sided ``output_voltage`` lets through at another
+    voltage: ``<= 1.8`` accepts a fixed 1.2 V part (#582). A field bounded on both
+    sides, or by a target, says what it wants."""
+    out = []
+    ops: dict[str, set[str]] = {}
+    for con in req.constraints:
+        ops.setdefault(con.field, set()).add(con.op)
+    for con in req.constraints:
+        if len(ops[con.field]) > 1:
+            continue
+        want = _to_canonical(con.value, con.unit) if con.op in ("<=", ">=") else None
+        if con.field not in SETTABLE_FIELDS or want is None:
+            continue
+        other = [f"{e['candidate'].get('mpn') or '?'} ({v.display()})" for e in survivors
+                 if (v := e["fields"].get(con.field)) is not None
+                 and not _is_interval(v) and not _same(v.value, want.value)]
+        if other:
+            out.append(
+                f"{con.field} {con.required_display()} also accepts parts fixed at another "
+                f"voltage: {', '.join(other)}; use '==' for parts that can produce one")
+    return out
+
+
 def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
     """The best part's MPN, or several when a Pareto ranking has no single one:
     the parts of the first ranked's status and layer (#577). A marginal part on
@@ -250,7 +280,8 @@ def triage_parts(
     Returns ``{"ok", "part_class", "spec", "counts", "meets", "marginal",
     "fails", "ranked", "best", "rationale", ...}``. Partition entries carry
     the candidate plus its full ``evaluation`` (every check, every violated
-    constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
+    constraint) and, for a regulator, ``output`` (fixed or adjustable, and what it
+    can produce); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
     ``mpn_resolver``/``generate_part`` (it is the listing dict itself).
 
@@ -354,6 +385,7 @@ def triage_parts(
         return {"candidate": e["listing"],
                 "evaluation": e["evaluation"].to_dict(),
                 "field_sources": e["field_sources"],
+                **({"output": e["output"]} if e["output"] else {}),
                 **({"purchase": e["purchase"]} if e["purchase"] else {})}
 
     def _order(some: list[dict], by: PartRequirement) -> tuple:
@@ -373,6 +405,7 @@ def triage_parts(
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, _order))
+    warnings = price_extras.pop("warnings", []) + _rail_warnings(req, survivors)
 
     return {
         "ok": True,
@@ -390,6 +423,7 @@ def triage_parts(
         "best": survivors[0]["listing"] if len(winners) == 1 else None,
         "rationale": _rationale(survivors, winners, whys[0] if whys else None),
         **price_extras,
+        **({"warnings": warnings} if warnings else {}),
         **vocabulary_extras(req.part_class, entries),
         **({"ranking": ranking_meta} if ranking_meta else {}),
         **({"source": source_meta} if source_meta else {}),
@@ -410,14 +444,22 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
     entries: list[dict] = []
     for listing in candidates:
         cand, purchase = purchase_view(req, listing, currency)
-        fields = extract_fields(req.part_class, cand)
+        fields, conflicts = settle_fields(req, cand)
         fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        conflicts = {f: found for f, found in conflicts.items()
+                     if field_sources[f]["source"] == "distributor"}
+        for f, found in conflicts.items():
+            field_sources[f]["vendors_differ"] = [x.to_dict() for x in found]
+        if "package" in field_sources:
+            size = package_size(fields.get("package_raw") or fields.get("package"))
+            field_sources["package"].update(area_mm2=size.area, area_from=size.source)
         evaluation = apply_datasheet_checks(
-            req, evaluate_candidate(req, cand, fields), fields, field_sources)
+            req, evaluate_candidate(req, cand, fields, conflicts), fields, field_sources)
         annotate_checks(evaluation, purchase)
         entries.append({"candidate": cand, "listing": listing,
                         "purchase": purchase, "fields": fields,
-                        "field_sources": field_sources, "evaluation": evaluation})
+                        "field_sources": field_sources, "evaluation": evaluation,
+                        "output": describe_output(fields)})
     return entries
 
 

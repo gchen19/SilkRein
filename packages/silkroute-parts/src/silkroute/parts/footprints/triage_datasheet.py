@@ -51,17 +51,18 @@ from silkroute.parts.footprints.triage_checks import (
     CandidateEvaluation,
     Check,
     _check_constraint,
-    _le,
-    _same,
+    _target,
 )
-from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_directions import (
+    SETTABLE_FIELDS,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
-    _to_canonical,
+    _ranking_constraint,
 )
-from silkroute.parts.footprints.triage_ranking import _ranking_constraint
-from silkroute.parts.footprints.triage_units import Quantity
+from silkroute.parts.footprints.triage_units import Quantity, _le, _same
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "load_tables"]
 
@@ -137,12 +138,9 @@ def _worst(got: list[_Reading], con: Constraint | None, field: str) -> _Reading:
         better_direction(field))
     if op == ">=":
         return got[0]
-    if op in ("==", "range"):
-        ends = con.value if op == "range" else [con.value]
-        aim = [q.value for q in (_to_canonical(v, con.unit) for v in ends) if q]
-        if aim:
-            mid = sum(aim) / len(aim)
-            return max(got, key=lambda x: abs(x[0].value - mid))
+    aim = None if con is None else _target(con)
+    if aim is not None:
+        return max(got, key=lambda x: abs(x[0].value - aim))
     return got[-1]
 
 
@@ -256,14 +254,17 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     matching table both come back unchanged apart from the sources. A field
     with several constraints also lists what each one read (``by_constraint``)."""
     sources: dict[str, dict] = {f: {"source": "distributor"} for f in fields
-                                if f != "package_raw"}
+                                if f not in ("package_raw", "output_kind")}
     hits = EC.match_tables(_names(candidate), tables)
     if not hits:
         return fields, sources
     wanted = {s.field for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
     wanted |= {c.field for c in req.constraints}
     out = dict(fields)
-    for quantity in sorted(wanted & set(EC.QUANTITIES)):
+    # a table's output voltage is a fixed part's; it says nothing of what an
+    # adjustable one can be set to (#582)
+    settable = {f for f in SETTABLE_FIELDS if isinstance(fields.get(f), tuple)}
+    for quantity in sorted((wanted & set(EC.QUANTITIES)) - settable):
         for table, how in hits:
             rows = _rows_for(table, quantity)
             chosen = _choose(rows, _ranking_constraint(req, quantity), quantity)

@@ -4,23 +4,29 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_checks import (
     _STATUS_ORDER,
     _check_constraint,
     _interval_display,
     _is_interval,
+    set_point,
 )
-from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_directions import (
+    SETTABLE_FIELDS,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
+    _ranking_constraint,
     _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
     package_area,
+    package_size,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
@@ -32,8 +38,6 @@ from silkroute.parts.footprints.triage_units import (
 
 _SPECIAL_PRIORITIES = ("package", "stock", "price", "lifecycle")
 _WORST = float("inf")
-#: Of several constraints on one field, which kind decides the ranking.
-_RANK_OPS = ("==", "range", ">=", "<=", "enum")
 
 
 def _effective_priorities(req: PartRequirement) -> list[str]:
@@ -61,42 +65,6 @@ def _constraint_for(req: PartRequirement, field: str) -> Optional[Constraint]:
     return None
 
 
-def _bound(con: Constraint) -> float:
-    q = _to_canonical(con.value, con.unit)
-    return q.value if q is not None else 0.0
-
-
-def _window(low: Constraint, high: Constraint) -> Constraint | None:
-    """``>= low`` and ``<= high`` as one ``range`` in ``low``'s unit, or
-    ``None`` when the two are not in the same kind of unit."""
-    lo, hi = (_to_canonical(c.value, c.unit) for c in (low, high))
-    one = _to_canonical(1, low.unit)
-    if lo is None or hi is None or one is None or lo.unit != hi.unit:
-        return None
-    return Constraint(low.field, "range", [low.value, hi.value / one.value], low.unit)
-
-
-def _ranking_constraint(req: PartRequirement, field: str) -> Constraint | None:
-    """The constraint ``field`` is ranked by, whatever order the spec lists them.
-
-    One constraint is that one. Of several, a target (``==``, then ``range``)
-    decides; else, with a floor and a ceiling, the one on the field's better
-    side, or the window between them when neither side is better."""
-    cons = sorted((c for c in req.constraints if c.field == field),
-                  key=lambda c: (_RANK_OPS.index(c.op), c.required_display()))
-    if len(cons) < 2 or cons[0].op in ("==", "range", "enum"):
-        return cons[0] if cons else None
-    floors, caps = ([c for c in cons if c.op == op] for op in (">=", "<="))
-    low = max(floors, key=_bound) if floors else None
-    high = min(caps, key=_bound) if caps else None
-    if low is None or high is None:
-        return low or high
-    better = better_direction(field)
-    if better is None:
-        return _window(low, high) or low
-    return low if better == "higher" else high
-
-
 def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
     """Refuse to rank on a field with no better direction and no constraint.
 
@@ -110,6 +78,15 @@ def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
             f"for such a field. Add a constraint that says what is wanted "
             f"('==' or 'range' for a number, '==' or 'enum' for text), or drop "
             f"it from the ranking")
+
+
+def comparable_value(field: str, con: Constraint | None, fields: dict) -> Any:
+    """The field's value for ranking: an adjustable part's is what it would be
+    set to, so it ranks level with a fixed part at that voltage (#582)."""
+    val = fields.get(field)
+    if con is not None and field in SETTABLE_FIELDS and _is_interval(val):
+        return set_point(con, val)
+    return val
 
 
 def _priority_component(pri: str, req: PartRequirement, candidate: dict,
@@ -127,8 +104,8 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
     if pri == "lifecycle":
         return 0.0 if str(candidate.get("product_status") or "") \
             .strip().lower() == "active" else 1.0
-    val = fields.get(pri)
     con = _ranking_constraint(req, pri)
+    val = comparable_value(pri, con, fields)
     if isinstance(val, Quantity):
         if con is not None and con.op == ">=":
             return -val.value
@@ -162,9 +139,9 @@ def _fmt_axis(pri: str, entry: dict) -> str:
     """Human display of one priority axis for one candidate."""
     cand, fields = entry["candidate"], entry["fields"]
     if pri == "package":
-        pkg = normalize_package(fields.get("package_raw")
-                                or fields.get("package")) or "unknown"
-        return pkg
+        raw = fields.get("package_raw") or fields.get("package")
+        name = normalize_package(raw)
+        return f"{name}, {package_size(raw).display()}" if name else "unknown"
     if pri == "stock":
         s = cand.get("quantity_available")
         return f"{int(s)}" if s is not None else "unknown"
@@ -180,6 +157,12 @@ def _fmt_axis(pri: str, entry: dict) -> str:
     if _is_interval(v):
         return _interval_display(v)
     return str(v) if v is not None else "unknown"
+
+
+def _unknown_axis(pri: str, req: PartRequirement, entry: dict) -> bool:
+    """Is this axis unknown for the candidate, so that no order may be claimed?"""
+    return _priority_component(pri, req, entry["candidate"],
+                               entry["fields"]) == _WORST
 
 
 _AXIS_VERB = {"package": "smaller package", "stock": "more stock",
@@ -200,6 +183,10 @@ def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
             axis = axes[i]
             if axis == "mpn":
                 break
+            if _unknown_axis(axis, req, nxt):
+                name = "package size" if axis == "package" else axis
+                return (f"{name} is unknown for {nxt_mpn}, which ranks after "
+                        f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             verb = _AXIS_VERB.get(axis, f"better {axis}")
             return (f"{verb} than {nxt_mpn} "
                     f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")

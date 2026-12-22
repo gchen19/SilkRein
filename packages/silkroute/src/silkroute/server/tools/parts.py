@@ -293,22 +293,21 @@ def find_parts_all(
     Each distributor is queried through the same backend the single-vendor
     tools use (``find_parts`` → DigiKey, ``find_parts_mouser`` → Mouser,
     LCSC's ID resolver). A source with missing credentials or an error becomes
-    a per-source diagnostic in ``sources`` and never sinks the others — one
-    vendor failing never hides the rest (mirrors how ``resolve_supply``
-    degrades).
+    a per-source diagnostic in ``sources`` and never sinks the others.
 
     **LCSC limitation:** our LCSC backend exposes no parametric keyword-search
     endpoint — only a best-match *resolve* to a single LCSC part number. So
     LCSC contributes at most one ID-only candidate (no stock/price/specs), and
-    its ``sources["lcsc"]`` entry is ``{"searched": true, "keyword_search":
-    false, "note": ...}``. No LCSC keyword endpoint is fabricated.
+    ``sources["lcsc"]`` says ``"keyword_search": false``.
 
     Dedup/ranking: candidates are deduped by MPN — the same part from two
     distributors collapses into one candidate carrying every distributor's
-    offer under ``vendor_offers`` and every contributing vendor under
-    ``sources`` — and ranked best-first: in-stock → cross-vendor match quality
-    (more distributors carrying the MPN) → Active lifecycle → has supply data
-    → lowest unit price → preferred source.
+    offer (its own price breaks, MOQ, packaging, lead time) under
+    ``vendor_offers`` and every contributing vendor under ``sources``;
+    ``parameters`` are merged, values that differ are in
+    ``parameter_conflicts`` — and ranked best-first: in-stock → cross-vendor
+    match quality (more distributors carrying the MPN) → Active lifecycle →
+    has supply data → lowest unit price → preferred source.
 
     Each candidate uses ``triage_parts``' candidate shape (``mpn``,
     ``quantity_available``, ``product_status``, ``unit_price``,
@@ -481,10 +480,9 @@ def triage_parts(
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
 ) -> dict:
-    """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist.
+    """Triage candidate parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is the requirement-dict interchange shape::
+    ``spec`` is a requirement dict::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
@@ -495,16 +493,17 @@ def triage_parts(
 
     Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list);
     ``supply_voltage_v`` is a span: only ``==`` (runs at) / ``range`` (covers).
+    ``output_voltage`` ``==``: can produce it; ``output``: fixed or adjustable.
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
     An unknown field is refused with ``vocabulary`` (field → ``parameters``
     keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
 
-    ``build`` (+ ``attrition_pct``): price breaks, reel, MOQ, stock at that
-    quantity (row ``purchase``). Without it price is ONE piece's: read
-    ``warnings``. Mixed currencies need ``currency`` {base, rates}.
+    ``build`` (+ ``attrition_pct``): price, reel, MOQ, stock at that count
+    (row ``purchase``). Without it price is ONE piece's: read ``warnings``.
+    Mixed currencies need ``currency`` {base, rates}.
 
-    ``candidates``: ``find_parts`` listings, offline. Omitted: a keyword
-    search via ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
+    ``candidates``: ``find_parts`` listings, offline. Omitted: a search at
+    ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
 
     ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
     | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
@@ -558,15 +557,16 @@ def find_alternates(
       known facts still allow. A missing pin map is ``unknown``, never a
       match.
 
-    Pins are compared by function: another vendor's spelling of the same pin
-    (``VSS``/``V-``, ``VIN+``/``IN+``) matches and is listed in
-    ``pins.names_differ``; a name the pin-function table cannot place is
-    ``unknown`` (``pins.unknown``).
+    Pins are compared by function: another spelling of a pin
+    (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
+    name the pin-function table cannot place is ``unknown``
+    (``pins.unknown``).
 
     Parameters: with ``requirement`` (a ``triage_parts`` spec) its
-    constraints decide; otherwise each class field the original publishes is
-    required in its own direction (ratings >=, losses <=, nominal values
-    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    constraints decide, but on the same footprint a regulator that needs
+    another feedback network fails; otherwise each class field the original
+    publishes is required in its own direction (ratings >=, losses <=,
+    nominal ==), or only ``key_parameters``. ``part_class`` is a
     ``triage_parts`` class (else ``original["part_class"]``).
 
     Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,

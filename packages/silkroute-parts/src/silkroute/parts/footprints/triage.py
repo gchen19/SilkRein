@@ -38,6 +38,9 @@ Three layers, all offline-testable:
    (``output_voltage``) needs a constraint to be ranked on (#577). An operating
    span (``supply_voltage_v``) takes only ``==`` / ``range``, and operating
    limits have no marginal band unless ``tolerance`` is given (#578).
+   ``output_voltage == 1.8`` asks whether a regulator can produce 1.8 V: a part
+   fixed there and an adjustable part whose range covers it both meet it, and
+   each entry's ``output`` says which kind it is (#582).
 
 2. **Constraint engine** — evaluates a candidate's extracted fields against
    every constraint and records a per-constraint check. A candidate *fails*
@@ -79,6 +82,7 @@ __all__ = [
     "normalize_package",
     "package_area",
     "package_fits",
+    "package_size",
     "Constraint",
     "AvailabilityFloor",
     "PartRequirement",
@@ -111,8 +115,11 @@ from silkroute.parts.footprints.triage_attributes import (
     _SI_MULT,
     CLASS_ATTRIBUTE_MAPS,
     AttributeSpec,
+    Reading,
     _parse_attribute,
     extract_fields,
+    field_readings,
+    least_favourable,
     parse_memory_kb,
 )
 from silkroute.parts.footprints.triage_checks import (
@@ -128,7 +135,10 @@ from silkroute.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
     _numeric_check,
+    describe_output,
     evaluate_candidate,
+    set_point,
+    settle_fields,
 )
 from silkroute.parts.footprints.triage_model import (
     VALID_OPS,
@@ -144,11 +154,15 @@ from silkroute.parts.footprints.triage_packages import (
     _PACKAGE_ALIASES,
     _PACKAGE_AREA,
     _PACKAGE_FAMILIES,
+    _PACKAGE_OUTLINE,
     _PIN_PREFIX_RE,
+    PackageSize,
     _clean_package_token,
     normalize_package,
     package_area,
     package_fits,
+    package_size,
+    packages_agree,
 )
 from silkroute.parts.footprints.triage_ranking import (
     _AXIS_VERB,

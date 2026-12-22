@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -134,3 +135,21 @@ def parse_range(text: Any) -> Optional[tuple[Quantity, Quantity]]:
     if lo is None or hi is None:
         return None
     return (lo, hi)
+
+
+def _same(a: float, b: float) -> bool:
+    """Equal but for float rounding (3300 mV is 3.3000000000000003 V). The
+    slack is relative only: an absolute one accepted 100 pF for 1 nF."""
+    return math.isclose(a, b, rel_tol=1e-9)
+
+
+def _le(a: float, b: float) -> bool:
+    """``a <= b``, forgiving float rounding."""
+    return a <= b or _same(a, b)
+
+
+def same_quantity(a: Quantity | tuple, b: Quantity | tuple) -> bool:
+    """Are two quantities, or two ``(lo, hi)`` spans, the same value and unit?"""
+    pa, pb = (q if isinstance(q, tuple) else (q,) for q in (a, b))
+    return len(pa) == len(pb) and all(
+        x.unit == y.unit and _same(x.value, y.value) for x, y in zip(pa, pb, strict=True))

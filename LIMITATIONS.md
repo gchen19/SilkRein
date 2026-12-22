@@ -3190,6 +3190,41 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A `range` with only one of its two limits in the table fails when that limit is
   outside it. If that limit passes but another row's typical does not (1.5 MHz at
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too.
+- **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
+  compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
+  a leadless part). A courtyard is larger for every package. A name that fixes no
+  size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
+  one: it ranks after the known ones and the reason says "unknown" (`weighted`
+  scores it level with the largest known one, so MPN order can put it before that
+  one). SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
+  (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
+  (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
+  that width. A width or a lead count that is not in the table is unknown.
+  A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
+  the check says so. With no size and no width such a name is read as the usual
+  body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
+- **Listings are merged by part number alone (#581).** `find_parts_all` joins
+  `parameters` over vendors and judges the least favourable where they differ
+  (`parameter_conflicts`), but it does not check that the maker is the same: two
+  makers' parts under one number become one candidate, and each `vendor_offers`
+  row gives its `manufacturer`. Only DigiKey's parameter names are read, so a
+  vendor that names a parameter otherwise contributes no value and no conflict.
+  A parametric source that drops a part itself (a catalog, a plugin) takes its
+  value out of the merge; DigiKey's own listings are kept only if its first,
+  unfiltered page held them. DigiKey's lead-time key is unverified against a
+  live payload, so an empty `lead_time` may mean the key is named otherwise.
+- **A regulator's `output_voltage` is read from three DigiKey parameters (#582).**
+  With neither a maximum nor an output type the voltage is taken as fixed, and the
+  row's `output` says that is assumed. An adjustable part with no maximum is
+  `marginal` above its reference. Headroom is not checked: the span is what the
+  part can be set to, not what it can hold from your input. A list of several
+  outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
+  `triage_parts` searches by itself, the rail's voltage is one of the keywords,
+  which favours fixed parts: to compare adjustable ones, search for them with
+  `find_parts_all` and pass both lists. `find_alternates` with a `requirement`
+  does not compare how high the original's output goes; for a part in another
+  package that needs other feedback resistors it says so in `parameters.note`
+  and does not reject it.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

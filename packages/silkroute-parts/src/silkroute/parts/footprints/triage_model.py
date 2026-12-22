@@ -12,6 +12,7 @@ from typing import Any, Optional
 from silkroute.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
     SPAN_FIELDS,
+    better_direction,
 )
 from silkroute.parts.footprints.triage_units import (
     DEFAULT_TOLERANCE,
@@ -321,3 +322,44 @@ class PartRequirement:
             build=Build.from_dict(d.get("build")),
             currency=Currency.from_dict(d.get("currency")),
         )
+
+
+#: Of several constraints on one field, which kind decides the ranking.
+_RANK_OPS = ("==", "range", ">=", "<=", "enum")
+
+
+def _bound(con: Constraint) -> float:
+    q = _to_canonical(con.value, con.unit)
+    return q.value if q is not None else 0.0
+
+
+def _window(low: Constraint, high: Constraint) -> Constraint | None:
+    """``>= low`` and ``<= high`` as one ``range`` in ``low``'s unit, or
+    ``None`` when the two are not in the same kind of unit."""
+    lo, hi = (_to_canonical(c.value, c.unit) for c in (low, high))
+    one = _to_canonical(1, low.unit)
+    if lo is None or hi is None or one is None or lo.unit != hi.unit:
+        return None
+    return Constraint(low.field, "range", [low.value, hi.value / one.value], low.unit)
+
+
+def _ranking_constraint(req: PartRequirement, field: str) -> Constraint | None:
+    """The constraint ``field`` is ranked by, whatever order the spec lists them,
+    and by which its value is chosen where vendors disagree on it (#581).
+
+    One constraint is that one. Of several, a target (``==``, then ``range``)
+    decides; else, with a floor and a ceiling, the one on the field's better
+    side, or the window between them when neither side is better."""
+    cons = sorted((c for c in req.constraints if c.field == field),
+                  key=lambda c: (_RANK_OPS.index(c.op), c.required_display()))
+    if len(cons) < 2 or cons[0].op in ("==", "range", "enum"):
+        return cons[0] if cons else None
+    floors, caps = ([c for c in cons if c.op == op] for op in (">=", "<="))
+    low = max(floors, key=_bound) if floors else None
+    high = min(caps, key=_bound) if caps else None
+    if low is None or high is None:
+        return low or high
+    better = better_direction(field)
+    if better is None:
+        return _window(low, high) or low
+    return low if better == "higher" else high

@@ -48,7 +48,7 @@ from silkroute.parts.footprints.triage_model import (
 __all__ = [
     "CHECK_QUANTITIES", "annotate_checks", "best_quote", "break_price",
     "build_floor", "currency_plan", "offer_currencies", "plan_purchase",
-    "purchase_view", "quote_offers", "stock_covers",
+    "purchase_view", "quote_offers", "stock_covers", "stock_figures",
 ]
 
 #: Build sizes the one-off ranking is re-run at, to say when its winner changes.
@@ -243,12 +243,15 @@ def _split(quotes: list[dict], need: int) -> list[tuple[dict, int]] | None:
     return chosen if left <= 0 else None
 
 
-def _stock_by_source(quotes: list[dict]) -> dict[str, int]:
-    out: dict[str, int] = {}
-    for q in quotes:
-        if q["stock"] is not None:
-            out[q["source"]] = max(out.get(q["source"], 0), q["stock"])
-    return out
+def stock_figures(held: list[tuple[Any, Any]]) -> dict[str, int | None]:
+    """``(source, stock)`` rows summed over sources, beside the largest one's. Two
+    listings or packagings at one source share its stock, so each counts once."""
+    by: dict[str, int] = {}
+    for source, stock in held:
+        if (qty := _num(stock)) is not None:
+            by[str(source)] = max(by.get(str(source), 0), int(qty))
+    return {"stock_total": sum(by.values()) if by else None,
+            "stock_largest_source": max(by.values()) if by else None}
 
 
 def _choose_orders(quotes: list[dict], need: int, covered: bool) -> list[tuple[dict, int]]:
@@ -289,14 +292,12 @@ def plan_purchase(req: PartRequirement, candidate: dict, currency: str) -> dict:
     covered = sum(max(q["stock"] for q in some)
                   for some in _ships(quotes).values()) >= need
     chosen = _choose_orders(quotes, need, covered)
-    stocks = _stock_by_source(quotes)
     moqs = [q["moq"] for q, _ in chosen if q["moq"] is not None]
     out = {
         "need": need, "currency": currency,
         "one_off_unit_price": _num(candidate.get("unit_price")),
         "one_off_currency": _currency(candidate),
-        "stock_total": sum(stocks.values()) if stocks else None,
-        "stock_largest_source": max(stocks.values()) if stocks else None,
+        **stock_figures([(q["source"], q["stock"]) for q in quotes]),
         "stock_unknown_at": sorted({q["source"] for q in quotes if q["stock"] is None}),
         "price_unknown_at": sorted({q["source"] for q in quotes if q["unit"] is None}),
         "covered": covered,

@@ -12,20 +12,29 @@ from typing import Any, Optional
 from silkroute.parts.footprints.triage_attributes import (
     _FLAG_FALSE,
     _FLAG_TRUE,
-    extract_fields,
+    Reading,
+    as_fields,
+    field_readings,
+    least_favourable,
 )
+from silkroute.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     AvailabilityFloor,
     Constraint,
     PartRequirement,
+    _ranking_constraint,
     _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import (
+    contradicts_name,
     normalize_package,
     package_fits,
+    package_size,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
+    _le,
+    _same,
 )
 
 # =============================================================================
@@ -78,17 +87,6 @@ class CandidateEvaluation:
             "violations": [c.to_dict() for c in self.violations],
             "marginal_reasons": [c.to_dict() for c in self.marginal_reasons],
         }
-
-
-def _same(a: float, b: float) -> bool:
-    """Equal but for float rounding (3300 mV is 3.3000000000000003 V). The
-    slack is relative only: an absolute one accepted 100 pF for 1 nF."""
-    return math.isclose(a, b, rel_tol=1e-9)
-
-
-def _le(a: float, b: float) -> bool:
-    """``a <= b``, forgiving float rounding."""
-    return a <= b or _same(a, b)
 
 
 def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
@@ -146,6 +144,8 @@ def _is_interval(v: Any) -> bool:
 
 def _interval_display(v: tuple) -> str:
     lo, hi = v
+    if math.isinf(hi.value):
+        return f"{lo.display()} and up (maximum not published)"
     return lo.display() if lo.value == hi.value \
         else f"{lo.display()} ~ {hi.display()}"
 
@@ -199,6 +199,49 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
                      f"{_interval_display(actual)}")
 
 
+def set_point(con: Constraint, span: tuple) -> Quantity | None:
+    """The value in an adjustable part's ``span`` that suits ``con`` best (#582).
+
+    It is what the part would be set to, so the checks and the rankings read it
+    as they read a fixed part's one voltage."""
+    lo, hi = span
+    want = {"<=": lo.value, ">=": hi.value}.get(con.op, _target(con))
+    if want is None:
+        return None
+    if math.isinf(want):               # no maximum published: ask for the least that will do
+        least = _to_canonical(con.value, con.unit)
+        want = lo.value if least is None else least.value
+    return Quantity(min(max(want, lo.value), hi.value), lo.unit)
+
+
+def _setting_check(con: Constraint, actual: tuple) -> tuple[str, str]:
+    """Can an adjustable part be set to what ``con`` asks for?"""
+    at = set_point(con, actual)
+    if at is None:
+        return ("marginal", "constraint value is not numeric")
+    status, note = _numeric_check(con, at)
+    span = _interval_display(actual)
+    if status == "meets" and math.isinf(actual[1].value) and at.value > actual[0].value:
+        return ("marginal", f"adjustable, {span}: {at.display()} may be out of reach")
+    if status == "meets":
+        return (status, f"adjustable, {span}: set it with its feedback network")
+    return (status, f"adjustable, {span}: {note}")
+
+
+def describe_output(fields: dict) -> dict | None:
+    """Whether a regulator is fixed or adjustable, and what it can produce."""
+    value, kind = fields.get("output_voltage"), fields.get("output_kind")
+    if value is None:
+        return None
+    if _is_interval(value):
+        return {"kind": "adjustable", "voltage": _interval_display(value),
+                "note": "needs its feedback network, usually two more resistors"}
+    return {"kind": "fixed", "voltage": value.display(),
+            **({"note": "assumed: no output type or maximum is given, and an "
+                        "adjustable part lists its reference voltage here"}
+               if kind == "assumed fixed" else {})}
+
+
 def _check_constraint(con: Constraint, fields: dict) -> Check:
     actual = fields.get(con.field)
     required = con.required_display()
@@ -248,7 +291,8 @@ def _check_constraint(con: Constraint, fields: dict) -> Check:
             return Check(con.field, con.op, required, disp, "marginal",
                          f"unit mismatch (spec {target.unit}, "
                          f"candidate {actual[0].unit})")
-        status, note = _interval_check(con, actual)
+        judge = _setting_check if con.field in SETTABLE_FIELDS else _interval_check
+        status, note = judge(con, actual)
         return Check(con.field, con.op, required, disp, status, note)
     # numeric ops
     if not isinstance(actual, Quantity):
@@ -351,18 +395,106 @@ def _check_availability(floor: AvailabilityFloor, candidate: dict) -> list[Check
     return checks
 
 
+def _package_check(raw: str, ceiling: str, required: str) -> Check:
+    """Is the package no larger than the ceiling? Says which size it had to
+    assume, and which it does not know (#583)."""
+    name, cap = normalize_package(raw) or raw, normalize_package(ceiling) or ceiling
+    if contradicts_name(raw) or (name == cap and package_fits(raw, ceiling) is False):
+        name = raw                  # the name alone would hide what differs
+    if contradicts_name(ceiling):
+        cap = ceiling
+    sizes = [(name, package_size(raw)), (cap, package_size(ceiling))]
+    unknown = list(dict.fromkeys(n for n, size in sizes if size.area is None))
+    if unknown:
+        return Check("package", "<=", required, name, "marginal",
+                     f"package size not comparable: the size of {' and '.join(unknown)} "
+                     f"is unknown (a size in the name is read, e.g. 'DFN-8 (2x2)')")
+    note = "; ".join(f"{n} names no size, {size.area:g} mm² assumed"
+                     for n, size in dict.fromkeys(sizes) if size.source == "typical")
+    if package_fits(raw, ceiling):
+        return Check("package", "<=", required, name, "meets", note)
+    larger = f"{name} is larger than {cap}"
+    return Check("package", "<=", required, name, "fails",
+                 f"{larger}; {note}" if note else larger)
+
+
+def _target(con: Constraint) -> float | None:
+    """What ``==`` or ``range`` aims at, in the canonical unit."""
+    ends = {"==": [con.value], "range": con.value}.get(con.op, [])
+    aim = [q.value for v in ends if (q := _to_canonical(v, con.unit)) is not None]
+    return sum(aim) / len(aim) if aim else None
+
+
+def settle_fields(req: PartRequirement,
+                  candidate: dict) -> tuple[dict, dict[str, list[Reading]]]:
+    """``(fields, conflicts)`` for one candidate (#581).
+
+    A field its vendors disagree on takes the value that does worst against the
+    spec, and ``conflicts`` keeps every vendor's reading for the checks."""
+    chosen: dict[str, Reading] = {}
+    conflicts: dict[str, list[Reading]] = {}
+    for field, found in field_readings(req.part_class, candidate).items():
+        con = _ranking_constraint(req, field)
+        if len(found) == 1:
+            chosen[field] = found[0]
+            continue
+        conflicts[field] = found
+        if con is None:
+            chosen[field] = least_favourable(field, found)
+            continue
+        ranks = [_STATUS_ORDER[_check_constraint(con, {field: x.value}).status]
+                 for x in found]
+        worst = [x for x, n in zip(found, ranks, strict=True) if n == max(ranks)]
+        chosen[field] = least_favourable(field, worst, con.op, _target(con))
+    return as_fields(chosen), conflicts
+
+
+def _differ_note(rows: list[dict]) -> str:
+    return ("vendors differ: " + ", ".join(f"{r['source']} {r['value']}" for r in rows)
+            + "; judged on the least favourable")
+
+
+def _judge(con: Constraint, fields: dict, found: list[Reading]) -> Check:
+    """One constraint, against every vendor's value when they differ: the worst
+    check stands, and its note names them all."""
+    chk = _check_constraint(con, fields)
+    if not found:
+        return chk
+    for x in found:
+        other = _check_constraint(con, {con.field: x.value})
+        if _STATUS_ORDER[other.status] > _STATUS_ORDER[chk.status]:
+            chk = other
+    note = _differ_note([x.to_dict() for x in found])
+    chk.note = f"{chk.note}; {note}" if chk.note else note
+    return chk
+
+
+def _note_status_conflict(checks: list[Check], candidate: dict) -> None:
+    """Name the vendors in the lifecycle check when their statuses differ."""
+    rows = next((c["values"] for c in candidate.get("parameter_conflicts") or []
+                 if isinstance(c, dict) and c.get("parameter") == "product_status"), None)
+    for chk in checks:
+        if rows and chk.field == "lifecycle":
+            note = _differ_note(rows)
+            chk.note = f"{chk.note}; {note}" if chk.note else note
+
+
 def evaluate_candidate(req: PartRequirement, candidate: dict,
-                       fields: Optional[dict] = None) -> CandidateEvaluation:
+                       fields: Optional[dict] = None,
+                       conflicts: dict[str, list[Reading]] | None = None,
+                       ) -> CandidateEvaluation:
     """Evaluate one PartListing-shaped candidate dict against the spec.
 
     Fails iff any check fails; marginal when clean of failures but at least
     one check is marginal (tolerance-band near-miss or missing field).
+    ``fields`` and ``conflicts`` are :func:`settle_fields`' when not given.
     """
     if fields is None:
-        fields = extract_fields(req.part_class, candidate)
+        fields, conflicts = settle_fields(req, candidate)
+    conflicts = conflicts or {}
     checks: list[Check] = []
     for con in req.constraints:
-        checks.append(_check_constraint(con, fields))
+        checks.append(_judge(con, fields, conflicts.get(con.field, [])))
     if req.package_ceiling:
         pkg_raw = fields.get("package_raw") or fields.get("package")
         req_disp = f"<= {normalize_package(req.package_ceiling)}"
@@ -370,19 +502,16 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
             checks.append(Check("package", "<=", req_disp, None, "marginal",
                                 "candidate package unknown"))
         else:
-            fits = package_fits(pkg_raw, req.package_ceiling)
-            disp = normalize_package(pkg_raw) or str(pkg_raw)
-            if fits is None:
-                checks.append(Check("package", "<=", req_disp, disp,
-                                    "marginal", "package size not comparable"))
-            elif fits:
-                checks.append(Check("package", "<=", req_disp, disp, "meets"))
-            else:
-                checks.append(Check("package", "<=", req_disp, disp, "fails",
-                                    f"{disp} is larger than "
-                                    f"{normalize_package(req.package_ceiling)}"))
+            raws = [x.raw for x in conflicts.get("package", [])] or [str(pkg_raw)]
+            chk = max((_package_check(raw, req.package_ceiling, req_disp) for raw in raws),
+                      key=lambda c: _STATUS_ORDER[c.status])
+            if "package" in conflicts:
+                note = _differ_note([x.to_dict() for x in conflicts["package"]])
+                chk.note = f"{chk.note}; {note}" if chk.note else note
+            checks.append(chk)
     if req.availability is not None:
         checks.extend(_check_availability(req.availability, candidate))
+        _note_status_conflict(checks, candidate)
     evaluation = CandidateEvaluation(status="meets", checks=checks)
     evaluation.rejudge()
     return evaluation

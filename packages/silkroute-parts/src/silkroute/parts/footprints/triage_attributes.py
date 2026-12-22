@@ -4,17 +4,24 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_packages import (
+    contradicts_name,
     normalize_package,
+    package_size,
+    package_text,
+    packages_agree,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
     parse_quantity,
     parse_range,
+    same_quantity,
 )
 
 # =============================================================================
@@ -31,6 +38,9 @@ class AttributeSpec:
     annotates e.g. ``"17µA (x2 Channels)"``) |
     ``quantity_range`` (an ``a ~ b`` range → ``(lo, hi)`` Quantity interval;
     a single value degrades to a zero-width interval) |
+    ``output_setting`` (what a regulator can produce, from its Min/Fixed and Max
+    voltages and its Output Type: one value when fixed, a ``(lo, hi)`` interval
+    when adjustable, #582) |
     ``span_pair`` (exactly two attribute names = the Min/Max halves of an
     interval published as separate parameters) |
     ``sample_rate`` (bare SI count-per-second — ``"200k"``/``"1M"`` → Hz) |
@@ -47,14 +57,20 @@ class AttributeSpec:
     parser: str
 
 
+# A regulator's Min/Fixed voltage is the output of a fixed part and the reference
+# of an adjustable one; these two parameters tell which.
+_OUTPUT_MAX = "Voltage - Output (Max)"
+_OUTPUT_TYPE = "Output Type"
+
 CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
     "ldo": {
         "display": "LDO linear regulator",
         "search_keywords": "LDO linear voltage regulator",
         "fields": (
             AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)", "Voltage - Output"),
-                          "quantity"),
+                          ("Voltage - Output (Min/Fixed)", "Voltage - Output",
+                           _OUTPUT_MAX, _OUTPUT_TYPE),
+                          "output_setting"),
             AttributeSpec("dropout_voltage", ("Voltage Dropout (Max)",),
                           "quantity"),
             AttributeSpec("output_current", ("Current - Output",), "quantity"),
@@ -77,9 +93,10 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
             AttributeSpec("input_voltage_max", ("Voltage - Input (Max)",),
                           "quantity"),
             AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)",), "quantity"),
-            AttributeSpec("output_voltage_max", ("Voltage - Output (Max)",),
-                          "quantity"),
+                          ("Voltage - Output (Min/Fixed)", _OUTPUT_MAX,
+                           _OUTPUT_TYPE),
+                          "output_setting"),
+            AttributeSpec("output_voltage_max", (_OUTPUT_MAX,), "quantity"),
             AttributeSpec("output_current", ("Current - Output",), "quantity"),
             AttributeSpec("switching_frequency", ("Frequency - Switching",),
                           "quantity_max"),
@@ -393,40 +410,206 @@ def _parse_attribute(raw: str, parser: str) -> Any:
     raise ValueError(f"unknown attribute parser {parser!r}")
 
 
+@dataclass(frozen=True)
+class Reading:
+    """One vendor's value for a field: parsed, as published, and whose it is."""
+
+    value: Any
+    raw: str
+    source: str | None
+    kind: str | None = None     # of an ``output_setting``: fixed | adjustable | assumed fixed
+
+    def to_dict(self) -> dict:
+        return {"source": self.source, "value": self.raw}
+
+
+def _raw_rows(candidate: dict, attribute: str) -> list[tuple[str | None, str]]:
+    """``(vendor, text)`` for one parameter: every vendor's own where a merged
+    candidate says they differ (#581), else the one value, once per vendor."""
+    raw = (candidate.get("parameters") or {}).get(attribute)
+    conflict = next((c.get("values") for c in candidate.get("parameter_conflicts") or []
+                     if isinstance(c, dict) and c.get("parameter") == attribute), None)
+    if conflict:
+        rows = [(v.get("source"), v.get("value")) for v in conflict]
+    else:
+        vendors = (candidate.get("parameter_sources") or {}).get(attribute)
+        rows = [(v, raw) for v in vendors or [candidate.get("source")]]
+    return [(vendor, str(v)) for vendor, v in rows if v not in (None, "", "-")]
+
+
+def _span_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's own span. The attributes are the (min, max) halves of one
+    published interval; a half that a vendor leaves out is taken from the others,
+    and with no such half the field stays missing (marginal, honest)."""
+    lows, highs = ([(who, raw, q) for who, raw in _raw_rows(candidate, a)
+                    if (q := parse_quantity(raw)) is not None] for a in spec.attributes)
+    whole = {x[0] for x in lows} & {x[0] for x in highs}
+    out = []
+    for lo_from, lo_raw, lo in lows:
+        for hi_from, hi_raw, hi in highs:
+            if lo.unit != hi.unit or (
+                    lo_from != hi_from and lo_from in whole and hi_from in whole):
+                continue
+            who = lo_from if lo_from == hi_from else f"{lo_from} and {hi_from}"
+            out.append(Reading((lo, hi), f"{lo_raw} ~ {hi_raw}", who))
+    return out
+
+
+def _output_setting(low: Quantity, high: Quantity | None,
+                    kind: str) -> tuple[Any, str]:
+    """``(value, kind)`` of a regulator's output (#582).
+
+    An adjustable part with no maximum published gets an infinite one, which no
+    check passes on. With neither a maximum nor an output type the voltage is
+    taken as a fixed one, and ``kind`` says that is assumed."""
+    text = kind.lower()
+    adjustable = "adjust" in text or "program" in text
+    if high is not None and (high.unit != low.unit
+                             or (high.value == low.value and not adjustable)):
+        high = None
+    if "fixed" in text and not adjustable:
+        return low, "fixed"
+    if high is not None:                       # sorted: a negative rail's max is lower
+        lo, hi = sorted((low, high), key=lambda q: q.value)
+        return (lo, hi), "adjustable"
+    if adjustable:
+        return (low, Quantity(math.inf, low.unit)), "adjustable"
+    return low, "assumed fixed"
+
+
+def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's output setting. A vendor that leaves out the maximum or the
+    output type is read with what the others say of it, and they are named."""
+    names = tuple(a for a in spec.attributes if a not in (_OUTPUT_MAX, _OUTPUT_TYPE))
+    out = []
+    for low in _attribute_readings(AttributeSpec(spec.field, names, "quantity"), candidate):
+        highs, kinds = (
+            [x for x in rows if x[0] == low.source] or rows or [(low.source, "")]
+            for rows in (_raw_rows(candidate, a) for a in (_OUTPUT_MAX, _OUTPUT_TYPE)))
+        for high_from, high in highs:
+            for kind_from, kind in kinds:
+                value, how = _output_setting(low.value, parse_quantity(high), kind)
+                said = [(low.source, low.raw), (kind_from, kind)]
+                if isinstance(value, tuple) and high:       # else the maximum is not used
+                    said.insert(1, (high_from, f"~ {high}"))
+                out.append(Reading(
+                    value, " ".join(text for _, text in said if text),
+                    " and ".join(dict.fromkeys(str(who) for who, _ in said if who)) or None,
+                    how))
+    return out
+
+
+def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's value: its first attribute, in the spec's order, that parses."""
+    out: list[Reading] = []
+    for attr in spec.attributes:
+        heard = {x.source for x in out}
+        for vendor, raw in _raw_rows(candidate, attr):
+            parsed = None if vendor in heard else _parse_attribute(raw, spec.parser)
+            if parsed is not None:
+                out.append(Reading(parsed, raw, vendor))
+    return out
+
+
+def _package_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's package, with a body size that only its second package
+    parameter gives (#583)."""
+    out = []
+    for first in _attribute_readings(spec, candidate):
+        texts = [raw for attr in spec.attributes for vendor, raw in _raw_rows(candidate, attr)
+                 if vendor == first.source and raw != first.raw]
+        out.append(Reading(first.value, package_text([first.raw, *texts]), first.source))
+    return out
+
+
+def _same_reading(field: str, a: Reading, b: Reading) -> bool:
+    if field == "package":
+        return packages_agree(a.raw, b.raw)
+    if all(isinstance(x.value, (Quantity, tuple)) for x in (a, b)):
+        return same_quantity(a.value, b.value)
+    return str(a.value).casefold() == str(b.value).casefold()
+
+
+def _distinct(field: str, readings: list[Reading]) -> list[Reading]:
+    """One reading per different value. A package name whose size is unknown (or
+    assumed) is another vendor's spelling, not a disagreement, when a vendor
+    gives a size; but one that contradicts every size given is kept."""
+    if field == "package":
+        tier = {"string": 0, "table": 0, "typical": 1, "unknown": 2}
+        ranked = [(tier[package_size(x.raw).source], x) for x in readings]
+        best = min((t for t, _ in ranked), default=0)
+        sized = [x for t, x in ranked if t == best]
+        readings = [x for t, x in ranked if t == best or (
+            best == 0 and contradicts_name(x.raw)
+            and not any(packages_agree(x.raw, y.raw) for y in sized))]
+    out: list[Reading] = []
+    for x in readings:
+        if not any(_same_reading(field, x, y) for y in out):
+            out.append(x)
+    return out
+
+
+def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]:
+    """``{field: readings}``: the different values the candidate's vendors give
+    for each class field. One reading unless vendors disagree; the best-ranked
+    vendor's comes first. Absent and unparseable values are left out."""
+    out: dict[str, list[Reading]] = {}
+    specs = CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
+    for spec in specs:
+        read = {"span_pair": _span_readings, "package": _package_readings,
+                "output_setting": _output_readings}.get(spec.parser, _attribute_readings)
+        found = _distinct(spec.field, read(spec, candidate))
+        if found:
+            out[spec.field] = found
+    # a part said to be fixed goes no higher than its one voltage
+    fixed = [x for x in out.get("output_voltage", []) if x.kind == "fixed"]
+    if fixed and "output_voltage_max" not in out and any(
+            spec.field == "output_voltage_max" for spec in specs):
+        out["output_voltage_max"] = fixed
+    return out
+
+
+def least_favourable(field: str, readings: list[Reading], op: str | None = None,
+                     target: float | None = None) -> Reading:
+    """The reading to judge a part on when its vendors disagree: the one furthest
+    from what ``op`` (or, without one, the field's better direction) wants."""
+    if len(readings) == 1:
+        return readings[0]
+    if field == "package":
+        return max(readings, key=lambda x: package_size(x.raw).area or (
+            math.inf if contradicts_name(x.raw) else 0.0))
+    if all(isinstance(x.value, tuple) for x in readings):
+        return min(readings, key=lambda x: x.value[1].value - x.value[0].value)
+    want = op or {"higher": ">=", "lower": "<="}.get(better_direction(field) or "")
+    badness = (None if not all(isinstance(x.value, Quantity) for x in readings)
+               else (lambda x: abs(x.value.value - target)) if target is not None
+               else {">=": lambda x: -x.value.value,
+                     "<=": lambda x: x.value.value}.get(want))
+    return readings[0] if badness is None else max(readings, key=badness)
+
+
+def as_fields(chosen: dict[str, Reading]) -> dict:
+    """``{field: value}``, with ``package_raw`` keeping the raw string so a size
+    like ``"(3x2)"`` stays available for area ordering, and ``output_kind`` saying
+    whether a regulator is fixed or adjustable."""
+    out: dict[str, Any] = {}
+    for field, x in chosen.items():
+        out[field] = x.value
+        if field == "package":
+            out["package_raw"] = x.raw
+        elif field == "output_voltage":
+            out["output_kind"] = x.kind
+    return out
+
+
 def extract_fields(part_class: str, candidate: dict) -> dict:
     """Map a candidate's distributor parametrics to canonical fields.
 
     ``candidate`` is a PartListing-shaped dict (``parameters`` is the
     ``ParameterText → ValueText`` map). Fields that are absent or unparseable
     are simply omitted — the engine treats a missing field as *marginal*,
-    never as a pass. ``package_raw`` keeps the raw string so dims like
-    ``"(3x2)"`` stay available for area ordering.
+    never as a pass. Where a merged candidate's vendors disagree the least
+    favourable value is used (:func:`least_favourable`, #581).
     """
-    cmap = CLASS_ATTRIBUTE_MAPS[part_class]
-    params = candidate.get("parameters") or {}
-    out: dict[str, Any] = {}
-    for spec in cmap["fields"]:
-        if spec.parser == "span_pair":
-            # attributes are the (min, max) halves of one published interval;
-            # both must parse or the field stays missing (marginal, honest).
-            lo_raw, hi_raw = (params.get(a) for a in spec.attributes)
-            if lo_raw in (None, "", "-") or hi_raw in (None, "", "-"):
-                continue
-            lo = parse_quantity(str(lo_raw))
-            hi = parse_quantity(str(hi_raw))
-            if lo is None or hi is None or lo.unit != hi.unit:
-                continue
-            out[spec.field] = (lo, hi)
-            continue
-        for attr in spec.attributes:
-            raw = params.get(attr)
-            if raw in (None, "", "-"):
-                continue
-            parsed = _parse_attribute(str(raw), spec.parser)
-            if parsed is None:
-                continue
-            out[spec.field] = parsed
-            if spec.field == "package":
-                out["package_raw"] = str(raw)
-            break
-    return out
+    return as_fields({f: least_favourable(f, found) for f, found in
+                      field_readings(part_class, candidate).items()})

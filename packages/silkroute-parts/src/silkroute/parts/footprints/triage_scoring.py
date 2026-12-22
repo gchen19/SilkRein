@@ -33,12 +33,13 @@ from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
+    _ranking_constraint,
     _to_canonical,
 )
 from silkroute.parts.footprints.triage_packages import package_area
 from silkroute.parts.footprints.triage_ranking import (
     _fmt_axis,
-    _ranking_constraint,
+    comparable_value,
 )
 from silkroute.parts.footprints.triage_units import Quantity
 
@@ -127,8 +128,8 @@ def _numeric_margin(con: Constraint, val: Quantity) -> float | None:
 
 def _field_axis(pri: str, req: PartRequirement, fields: dict) -> dict:
     """Basis/margin for a class field (numeric, interval or text)."""
-    val = fields.get(pri)
     con = _ranking_constraint(req, pri)
+    val = comparable_value(pri, con, fields)
     if val is None:
         return {"basis": None, "margin": None}
     if isinstance(val, Quantity):
@@ -181,7 +182,7 @@ def _special_axis(pri: str, req: PartRequirement, cand: dict,
 
 
 _SPECIAL_DIRECTION = {
-    "package": ("lower", "-(package area mm²); margin vs package_ceiling area"),
+    "package": ("lower", "-(outline mm², with leads); margin vs package_ceiling"),
     "stock": ("higher", "log10(1 + stock); margin vs availability.min_stock"),
     "price": ("lower", "-unit_price; margin vs availability.max_unit_price"),
     "lifecycle": ("higher", "1 if Active else 0"),
@@ -310,6 +311,23 @@ def _status_why(a: dict, b: dict) -> str | None:
     return None
 
 
+def _compared(a: dict, b: dict, attrs: list[str]) -> tuple[list[str], list[str],
+                                                          list[str]]:
+    """``(better, worse, unknown)``: how ``a`` compares with ``b``. An attribute
+    one of them does not state is ``unknown``: the ranking puts it last, but no
+    order may be claimed for it (#583)."""
+    better, worse, unknown = [], [], []
+    for name, x, y in zip(attrs, a["axes"], b["axes"], strict=True):
+        if (x["basis"] is None) != (y["basis"] is None):
+            who = _mpn((a if x["basis"] is None else b)["entry"]) or "?"
+            unknown.append(f"{name} unknown for {who}")
+        elif x["score"] > y["score"]:
+            better.append(name)
+        elif x["score"] < y["score"]:
+            worse.append(name)
+    return better, worse, unknown
+
+
 def _weighted_why(a: dict, b: dict, attrs: list[str], wts: list[float]) -> str:
     nxt = _mpn(b["entry"]) or "?"
     why = _status_why(a, b)
@@ -318,11 +336,13 @@ def _weighted_why(a: dict, b: dict, attrs: list[str], wts: list[float]) -> str:
     if math.isclose(a["score"], b["score"], abs_tol=1e-12):
         return f"ties with {nxt} on score {a['score']:.3f}; MPN order"
     total = sum(wts) or 1.0
-    gains = sorted(((w * (x["score"] - y["score"]) / total, name)
+    gains = sorted(((w * (x["score"] - y["score"]) / total,
+                     f"unknown for {nxt}" if y["basis"] is None else "", name)
                     for name, w, x, y in zip(attrs, wts, a["axes"], b["axes"],
                                              strict=True)
                     if w * (x["score"] - y["score"]) > 0), reverse=True)
-    lead = ", ".join(f"{n} +{g:.3f}" for g, n in gains[:3])
+    lead = ", ".join(f"{n} +{g:.3f}" + (f" ({u})" if u else "")
+                     for g, u, n in gains[:3])
     return (f"score {a['score']:.3f} vs {b['score']:.3f} over {nxt}"
             + (f"; largest gains: {lead}" if lead else ""))
 
@@ -332,19 +352,19 @@ def _pareto_why(a: dict, b: dict, attrs: list[str]) -> str:
     why = _status_why(a, b)
     if why:
         return why
-    better = [n for n, x, y in zip(attrs, a["axes"], b["axes"], strict=True)
-              if x["score"] > y["score"]]
-    worse = [n for n, x, y in zip(attrs, a["axes"], b["axes"], strict=True)
-             if x["score"] < y["score"]]
+    better, worse, unknown = _compared(a, b, attrs)
     if _dominates(a["axes"], b["axes"]):
-        return f"dominates {nxt} (better {', '.join(better)}; no worse elsewhere)"
+        gains = [f"better {', '.join(better)}"] if better else []
+        return f"dominates {nxt} ({'; '.join(gains + unknown)}; no worse elsewhere)"
     if a["layer"] < b["layer"]:
         return (f"Pareto layer {a['layer']} vs {b['layer']} for {nxt} "
                 f"(dominated by {', '.join(b['dominated_by'])})")
-    if not better and not worse:
+    if not better and not worse and not unknown:
         return f"ties with {nxt} on every attribute; MPN order"
-    return (f"trade-off with {nxt} on the same layer (better {', '.join(better)}"
-            f"; worse {', '.join(worse)}); MPN order")
+    sides = [f"{side} {', '.join(names)}"
+             for side, names in (("better", better), ("worse", worse)) if names]
+    return (f"trade-off with {nxt} on the same layer "
+            f"({'; '.join(sides + unknown)}); MPN order")
 
 
 # -----------------------------------------------------------------------------
