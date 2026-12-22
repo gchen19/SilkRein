@@ -623,13 +623,13 @@ Optional extras:
 ## Running the server
 
 ```bash
-kicad-mcp                         # console script (runs silkrein.server.server)
+silkrein                          # console script (runs silkrein.server.server)
 python -m kicad_mcp.server        # or as a module, from either install
 python -m silkrein.server.server # the new name; needs the uv install (see below)
 ```
 
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
-way as any stdio MCP server, pointing at the `kicad-mcp` command. File-emitting
+way as any stdio MCP server, pointing at the `silkrein` command (`kicad-mcp` still works). File-emitting
 and `kicad-cli` tools work without a running KiCad GUI; IPC tools require KiCad's
 PCB editor open with the API enabled and a board loaded (they self-skip cleanly
 otherwise). Sourcing/generation tools that call external vendor APIs no-op

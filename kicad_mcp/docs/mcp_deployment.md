@@ -1,4 +1,4 @@
-# Running the kicad-mcp server — which code does it load? (SR-1795)
+# Running the silkrein server — which code does it load? (SR-1795)
 
 The `silkrein` MCP server is an **editable install**: `kicad_mcp/.venv/bin/kicad-mcp`
 imports the package from the checkout it was installed from, at whatever commit that
@@ -61,7 +61,7 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
   "type": "stdio",
   "command": "uv",
   "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "kicad-mcp",
-           "--locked", "kicad-mcp"]
+           "--locked", "silkrein"]
 }
 ```
 
@@ -77,7 +77,7 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
   checkout's `packages/*/pyproject.toml`); `packages/VERSIONING.md` says how they move.
 * The profiles file is found the same way (`<checkout>/evals/tool_groups.json`). When the
   server moves into the `silkrein` package (SR-3092), it ships the file as package data, and
-  the command becomes `--package silkrein silkrein-mcp`, with `kicad-mcp` kept as an alias
+  the command becomes `--package silkrein silkrein`, with `kicad-mcp` kept as an alias
   until v1.0.
 
 The venv + `PYTHONPATH` recipe above keeps working, and CI still uses `kicad_mcp/.venv`.

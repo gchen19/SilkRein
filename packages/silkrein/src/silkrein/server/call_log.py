@@ -141,7 +141,7 @@ class CallLog:
         except Exception as exc2:  # noqa: BLE001 — disk full, path yanked, ...
             self.dropped += 1
             self.disable(f"{type(exc2).__name__}: {exc2}")
-            print(f"kicad-mcp: {ENV_VAR} disabled after write failure on "
+            print(f"silkrein: {ENV_VAR} disabled after write failure on "
                   f"{self.path}: {exc2}", file=sys.stderr)
 
     def _build(self, tool: str, args: tuple, kwargs: dict,
@@ -198,7 +198,7 @@ def configure(path: "str | Path | None" = None) -> Optional[CallLog]:
     log = CallLog(raw)
     reason = log.probe()
     if reason is not None:
-        print(f"kicad-mcp: {ENV_VAR}={raw!r} is not writable ({reason}) — "
+        print(f"silkrein: {ENV_VAR}={raw!r} is not writable ({reason}) — "
               f"tool-call logging is OFF", file=sys.stderr)
         ACTIVE = None
         return None

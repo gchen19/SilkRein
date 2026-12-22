@@ -328,16 +328,16 @@ def main() -> None:
 
     from silkrein.server import server_provenance
     p = server_provenance.provenance()
-    print(f"kicad-mcp: {p['package_dir']} @ {(p['git_sha'] or '?')[:8]} "
+    print(f"silkrein: {p['package_dir']} @ {(p['git_sha'] or '?')[:8]} "
           f"({p['branch'] or 'detached'}{', dirty' if p['dirty'] else ''}); "
           f"behind origin/main: {p['behind_main']}", file=sys.stderr)
     warn = server_provenance.staleness_warning()
     if warn:
-        print(f"kicad-mcp: WARNING {warn}", file=sys.stderr)
+        print(f"silkrein: WARNING {warn}", file=sys.stderr)
     # SR-2584: which tool surface this process registered.
     from silkrein.server import tool_profiles
     tp = tool_profiles.report(mcp)
-    print(f"kicad-mcp: tool profile {tp['name']!r}: {tp['tool_count']} tools "
+    print(f"silkrein: tool profile {tp['name']!r}: {tp['tool_count']} tools "
           f"({tp['withheld']} withheld; {tool_profiles.ENV} selects)", file=sys.stderr)
     # SR-2257: serve on a private duplicate of fd 1, so an engine that redirects
     # stdout into its log (openEMS, for the length of a solve) cannot swallow

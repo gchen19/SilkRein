@@ -213,7 +213,7 @@ from silkrein.schematic import schematic_inspect, schematic_refine
 from silkrein.server import call_log as _call_log
 from silkrein.server import server_provenance as _provenance
 
-mcp = FastMCP("kicad-mcp")
+mcp = FastMCP("silkrein")
 # Resolved on first use, not here: importing the server must not need KiCad
 # (SR-3332). A tool that does need it answers ``kicad_cli_not_found``.
 _cli = LazyKiCadCli()

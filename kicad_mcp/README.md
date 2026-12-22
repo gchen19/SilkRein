@@ -24,11 +24,11 @@ pip install "kicad-mcp[dev]"           # + pytest / render toolchain
 ## Run
 
 ```bash
-kicad-mcp                   # stdio MCP server (console script)
+silkrein                    # stdio MCP server (console script)
 python -m kicad_mcp.server  # equivalent module form
 ```
 
-Register `kicad-mcp` with your MCP client (Claude Desktop / Claude Code / etc.)
+Register `silkrein` (the old command `kicad-mcp` still works) with your MCP client (Claude Desktop / Claude Code / etc.)
 as any stdio server. File-emitting and `kicad-cli` tools work without a running
 KiCad GUI; IPC tools require KiCad's PCB editor open with the API enabled and
 self-skip cleanly otherwise.

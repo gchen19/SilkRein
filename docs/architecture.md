@@ -2129,8 +2129,8 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
 This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every tool call passes through, the tool definitions (`tools/*.py`, plus openEMS's own registration), the tool profiles, the result summaries, provenance and the release manifest. Each tool body is meant to parse its arguments, call a lower package and shape the result.
 
 #### Entry points
-- `server/server.py:main`. The `kicad-mcp` console script resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
-- `server/mcp_app.py:mcp`, the single `FastMCP("kicad-mcp")` instance.
+- `server/server.py:main`. The `silkrein` console script (and its old name `kicad-mcp`) resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
+- `server/mcp_app.py:mcp`, the single `FastMCP("silkrein")` instance.
 
 #### How it works [verified]
 1. **Import order is load-bearing** (`mcp_app.py`):

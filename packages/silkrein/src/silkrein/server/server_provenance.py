@@ -120,12 +120,12 @@ def staleness_warning() -> str | None:
     p = provenance()
     where = p["branch"] or (f"detached {p['git_sha'][:8]}" if p["git_sha"] else "?")
     if p["head_moved"]:
-        return (f"kicad-mcp server is running code from {p['git_sha'][:8]} but its "
+        return (f"silkrein server is running code from {p['git_sha'][:8]} but its "
                 f"checkout ({p['package_dir']}) is now at {p['current_sha'][:8]} — "
                 f"restart the MCP server to load it")
     behind = p["behind_main"]
     if behind is not None and behind > p["stale_commits_threshold"]:
-        return (f"kicad-mcp server code is {behind} commits behind origin/main "
+        return (f"silkrein server code is {behind} commits behind origin/main "
                 f"({where} @ {p['git_sha'][:8]} in {p['package_dir']}); tool behaviour "
                 f"and docs may not match main — run the server from a checkout that "
                 f"tracks main (docs/mcp_deployment.md)")

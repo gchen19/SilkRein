@@ -7,7 +7,7 @@
 # `uv.lock` pins the whole set; `packages/VERSIONING.md` says how versions move.
 #
 #   uv sync --all-packages --extra dev     # one .venv at the repo root, every member editable
-#   uv run --locked kicad-mcp              # the MCP server (kicad_mcp/docs/mcp_deployment.md)
+#   uv run --locked silkrein               # the MCP server (kicad_mcp/docs/mcp_deployment.md)
 #   uv lock                                # after changing any member's dependencies
 #
 # The kicad_mcp/.venv + `pip install -e ".[dev]"` recipe keeps working; CI still

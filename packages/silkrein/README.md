@@ -32,7 +32,7 @@ Moved by SR-3092 (step 8 of SR-3084). Every module listed above lives in
 `src/silkrein/server/`; its old `kicad_mcp` path is an alias of the moved module,
 importable until v1.0. `kicad_mcp.tools` stays a real package that re-exports the moved
 one, and a name set on it (a monkeypatch) is set on the moved package too. The
-`kicad-mcp` console script (`kicad_mcp.server:main`) and `python -m kicad_mcp.server`
+`silkrein` console script, its old name `kicad-mcp` (both `kicad_mcp.server:main`) and `python -m kicad_mcp.server`
 still start the server; both run `silkrein.server.server`.
 
 The package map, the layer table and the rules for adding code are in
