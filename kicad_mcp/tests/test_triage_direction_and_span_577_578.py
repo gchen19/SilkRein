@@ -13,6 +13,7 @@ from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
 from silkroute.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
+    NEEDS_CONSTRAINT,
     SPAN_FIELDS,
     better_direction,
 )
@@ -155,7 +156,7 @@ def test_direction_table_is_consistent():
     assert not SPAN_FIELDS & (AT_LEAST | AT_MOST)
     # every one-number datasheet quantity has a direction or is a nominal value
     assert {q for q, (_, kind, _) in QUANTITIES.items()
-            if kind == "value" and better_direction(q) is None} == {"output_voltage"}
+            if kind == "value" and better_direction(q) is None} <= NEEDS_CONSTRAINT
 
 
 # -- #578 -----------------------------------------------------------------------
@@ -206,7 +207,7 @@ def test_an_explicit_tolerance_is_still_honoured_and_round_trips():
 
 
 def test_span_fields_are_exactly_the_interval_valued_ones():
-    parsers = {"span_pair", "quantity_range"}
+    parsers = {"span_pair", "quantity_range", "temperature_range"}
     from_classes = {s.field for m in CLASS_ATTRIBUTE_MAPS.values()
                     for s in m["fields"] if s.parser in parsers}
     from_tables = {q for q, (_, kind, _) in QUANTITIES.items() if kind == "interval"}

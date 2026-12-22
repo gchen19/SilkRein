@@ -49,14 +49,16 @@ _LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
 
 
 def _quantity_lines() -> str:
-    return "\n".join(f"- {k}: {d} (unit {u})" for k, (u, _, d) in EC.QUANTITIES.items())
+    how = {"text": "in text", "": "a plain number"}
+    return "\n".join(f"- {k}: {d} ({how.get(kind) or how.get(u) or f'unit {u}'})"
+                     for k, (u, kind, d) in EC.QUANTITIES.items())
 
 
 _CONDITION_WORDS = {
     "vs": "supply voltage, rail to rail: ±2.5 V is 5 V", "vin": "a regulator's input voltage",
     "vout": "output voltage", "iout": "output or load current",
     "vcm": "input common mode, from the negative rail", "freq": "frequency",
-    "temperature": "TA or TJ"}
+    "temperature": "TA or TJ", "vgs": "a MOSFET's gate drive"}
 
 
 SYSTEM_PROMPT = f"""\
@@ -67,9 +69,14 @@ part is chosen, so a value you invent is worse than one you omit.
 WHERE TO LOOK
 - The "Electrical Characteristics" table (also "Electrical Specifications", \
 "DC/AC Characteristics"), including every sub-table for another supply \
-voltage or temperature range. Ignore Absolute Maximum Ratings, Recommended \
-Operating Conditions (except an operating supply range printed in the \
-electrical table itself) and typical-performance graphs.
+voltage or temperature range. Ignore Absolute Maximum Ratings and \
+typical-performance graphs.
+- On the same pages, take the input and output voltage limits and the operating \
+temperature from Recommended Operating Conditions, theta_ja from Thermal \
+Information, and the ratings of a MOSFET, an inductor or an isolated part from its \
+rating table, never from a damage limit of any other part. A row that gives the \
+lowest and the highest input voltage is two rows, input_voltage_min and \
+input_voltage_max.
 
 ONE ROW PER TABLE ROW (per line of numbers)
 - parameter: the row's own words; symbol: its symbol ("GBW", "VOS"), or null.
@@ -88,6 +95,8 @@ end ("VOUT ≥ 1.8 V": min 1.8, max null), in the unit as printed. Leave out a \
 condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 - quantity: one of the keys below when the row measures it, else null. A row \
 measured over the full temperature range is a separate row with the same key.
+- text: for a key marked "in text", the answer in words, with min, typ, max and \
+unit left out; else null.
 {_quantity_lines()}
 - page: the page number of the PDF you were given, counting from 1.
 
@@ -166,6 +175,7 @@ class ECRow(BaseModel):
     conditions: str | None = Field(default=None, description="Test conditions of the row.")
     measured_at: list[ECCondition] = Field(
         default_factory=list, description="The same conditions as numbers.")
+    text: str | None = Field(default=None, description="The answer of a key in text.")
     page: int | None = Field(default=None, description="1-indexed page of the PDF sent.")
 
 

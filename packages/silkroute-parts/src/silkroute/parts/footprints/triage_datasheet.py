@@ -13,10 +13,10 @@ The rules:
   such a value: a distributor's 200 mV ``@ 300mA`` goes before a datasheet's 20 mV
   at 10 mA. Where no source has one, the rules below choose, and a pass is
   ``marginal`` with the reason ("given at 5 V, project is 1.8 V").
-* **Datasheet over distributor.** A table row whose ``quantity`` is one of the
-  candidate class's fields, or a field the spec constrains, replaces the
-  distributor's value. The field's source names the table, page, conditions
-  and bound, and the distributor value it replaced.
+* **Datasheet over distributor.** Every quantity the table has can be constrained
+  and ranked on (#591); one that is also a class field replaces the distributor's value.
+  The field's source names the table, page, conditions and bound, and the distributor
+  value it replaced.
 * **Reviewed over unreviewed.** When several tables match a candidate, a
   field is taken from a reviewed table first. An unreviewed table (an LLM
   extraction nobody has read) is still used, as pin-limit tables are, and
@@ -27,6 +27,11 @@ The rules:
   unconstrained field read ``typ``. Several rows for one quantity (25 °C and
   full temperature range) give the most conservative bound, compared in the
   field's own unit (900 nA against 5 µA), whatever order the table lists them.
+* **A rating is its one figure.** An input limit of 5.5 V is printed under MAX and a
+  breakdown voltage of 30 V under MIN; either is the limit a ``>=`` needs
+  (:data:`_RATINGS`).
+* **A supply current is the part's.** Rows given per amplifier are multiplied by the
+  number of channels (:func:`_supply_rows`).
 * **One constraint, one check.** Two constraints on a field (``>= 15 MHz`` and
   ``<= 50 MHz``) each read the bound they need and are judged on their own; the
   field's ranking value is the one the ranking's constraint reads.
@@ -49,11 +54,14 @@ The rules:
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.footprints.triage_attributes import (
+    _FLAG_FALSE,
+    _FLAG_TRUE,
     CLASS_ATTRIBUTE_MAPS,
     field_readings,
 )
@@ -78,15 +86,19 @@ from silkroute.parts.footprints.triage_conditions import (
     read_conditions,
 )
 from silkroute.parts.footprints.triage_directions import (
+    MAGNITUDE_FIELDS,
+    RAIL_FIELDS,
     SETTABLE_FIELDS,
+    badness,
     better_direction,
+    magnitude,
 )
 from silkroute.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
     _ranking_constraint,
 )
-from silkroute.parts.footprints.triage_units import Quantity, _le, _same
+from silkroute.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
            "load_tables"]
@@ -94,6 +106,27 @@ __all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
 _LIMIT_OPS = {">=": ("min",), "<=": ("max",), "range": ("min", "max")}
 # for each bound, which of two candidate values is the conservative one
 _WORSE = {"min": min, "max": max}
+
+#: Quantities whose one figure is the limit, in whichever column a datasheet prints it:
+#: 5.5 V under MAX is the input voltage the part takes, 30 V under MIN the V(BR)DSS. In
+#: the order to look; a figure under TYP is still a typical.
+_RATINGS = {
+    **dict.fromkeys(("input_voltage_max", "output_voltage_max", "gate_source_voltage_max"),
+                    ("max", "min", "typ")),
+    **dict.fromkeys(("input_voltage_min", "drain_source_voltage", "isolation_voltage",
+                     "saturation_current", "rms_current", "drain_current",
+                     "drain_current_case"), ("min", "max", "typ"))}
+#: Quantities no vendor gives a limit for.
+_ONLY_TYPICAL = frozenset({"efficiency_pct", "theta_ja"})
+#: Listed as maxima by a distributor whose parameter name does not say so: a DCR is
+#: "36mOhm Max".
+_LISTED_MAX = frozenset({"dc_resistance"})
+
+_TOTAL, _PER_CHANNEL = "quiescent_current", "quiescent_current_per_channel"
+_CHANNELS = "number_of_channels"
+_SAYS_PER_CHANNEL = re.compile(
+    r"\b(?:per|each)[\s-]+(?:amplifier|channel|comparator|op[\s-]?amp|amp)\b"
+    r"|/\s?(?:channel|amplifier|comparator|ch|amp)\b", re.IGNORECASE)
 
 #: One bound read from one row: the value in the field's canonical unit, the
 #: bound's name and the row.
@@ -110,9 +143,11 @@ def load_tables(source: Any) -> tuple[list[EC.ECTable], list[str]]:
     for item in items:
         if isinstance(item, EC.ECTable):
             tables.append(item)
+            problems.extend(item.skipped)
         elif isinstance(item, dict):
             try:
                 tables.append(EC.table_from_dict(item))
+                problems.extend(tables[-1].skipped)
             except EC.ECError as e:
                 problems.extend(e.args[1])
         elif isinstance(item, (str, Path)):
@@ -133,10 +168,45 @@ def _given(r: dict) -> Given:
     return read_conditions(r.get("conditions"), r.get("measured_at"))
 
 
-def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked]) -> list[dict]:
+def _supply_rows(table: EC.ECTable, quantity: str, channels: int | None) -> list[dict]:
+    """The rows of an amplifier's supply current, for the whole part or one channel:
+    538 µA per amplifier is 1.08 mA of a dual (#591). ``basis`` says how it was counted,
+    and ``channels_unknown`` that it could not be."""
+    out = []
+    for r in table.parameters:
+        if r.get("quantity") not in (_TOTAL, _PER_CHANNEL):
+            continue
+        per = r["quantity"] == _PER_CHANNEL or bool(
+            _SAYS_PER_CHANNEL.search(f"{r['parameter']} {r.get('conditions') or ''}"))
+        if channels == 1 or per == (quantity == _PER_CHANNEL):
+            said = per or channels == 1
+            out.append(r if said else {
+                **r, "basis": "taken as the whole part's, which the datasheet does not say"})
+        elif channels is None:
+            have = "a channel's" if per else "the whole part's"
+            out.append({**r, "channels_unknown": True,
+                        "basis": f"{have}, and how many channels the part has is not known"})
+        else:
+            scaled = {b: None if r.get(b) is None else
+                      tidy(r[b] * channels if per else r[b] / channels)
+                      for b in ("min", "typ", "max")}
+            out.append({**r, **scaled, "basis": f"{channels} channels, "
+                        + ("given for each" if per else "given for all")})
+    return out
+
+
+def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked],
+              channels: int | None = None, amplifier: bool = False) -> list[dict]:
     """The table's rows for ``quantity`` that say most about the operating point."""
+    rows = (_supply_rows(table, quantity, channels) if amplifier
+            and quantity in (_TOTAL, _PER_CHANNEL)
+            else [r for r in table.parameters if r.get("quantity") == quantity])
+    if quantity in MAGNITUDE_FIELDS:
+        rows = [{**r, **dict(zip(("min", "typ", "max"), magnitude(
+            quantity, *(r.get(b) for b in ("min", "typ", "max"))), strict=True))}
+            for r in rows]
     return at_point(
-        quantity, [r for r in table.parameters if r.get("quantity") == quantity], point,
+        quantity, rows, point,
         lambda r: (_given(r), frozenset(b for b in ("min", "typ", "max")
                                         if r.get(b) is not None)))
 
@@ -149,6 +219,8 @@ def _far(quantity: str, rows: list[dict], point: dict[str, Asked]) -> dict[str, 
         for word, gap in gaps(quantity, _given(r), point).items():
             if word not in out or gap.level > out[word].level:
                 out[word] = gap
+        if r.get("channels_unknown"):
+            out["channels"] = Gap(2, r["basis"])
     return out
 
 
@@ -178,8 +250,9 @@ def _limit(rows: list[dict], bound: str) -> _Reading | None:
 def _worst(got: list[_Reading], con: Constraint | None, field: str) -> _Reading:
     """The least favourable of several readings for ``con`` (or, with no
     constraint, for the field's better direction)."""
-    op = con.op if con is not None else {"higher": ">=", "lower": "<="}.get(
-        better_direction(field))
+    if con is None and better_direction(field):
+        return max(got, key=lambda x: badness(field, x[0].value))
+    op = con.op if con is not None else None
     if op == ">=":
         return got[0]
     aim = None if con is None else _target(con)
@@ -232,12 +305,26 @@ def _doubts(rows: list[dict], con: Constraint, limits: list[_Reading]) -> list[t
     return [(x,) for x in (*limits, *worse)] if worse else []
 
 
+def _rating(rows: list[dict], field: str) -> tuple | None:
+    """:func:`_choose` for a rating: each row's one figure, and the worst of them."""
+    got = []
+    for r in rows:
+        order = _RATINGS[field]
+        if field in RAIL_FIELDS and any((r.get(b) or 0) < 0 for b in order):
+            order = (order[1], order[0], order[2])    # -36 V to -3 V: MIN is the far end
+        got.append(next((g[0] for b in order if (g := _readings([r], b))), None))
+    got = sorted((x for x in got if x), key=lambda x: (-badness(field, x[0].value), _order(x)))
+    return (got[0][0], got[:1], got[0][1] != "typ", []) if got else None
+
+
 def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | None:
     """``(value, readings used, guaranteed, alternatives)``, or ``None`` when no
     row helps. ``alternatives`` holds every reading when they differ and no
     rule makes one of them the limit."""
     if EC.QUANTITIES[field][1] == "interval":
         return _choose_span(rows)
+    if field in _RATINGS:
+        return _rating(rows, field)
     need = _LIMIT_OPS.get(con.op, ()) if con is not None else ()
     limits = [x for b in need if (x := _limit(rows, b)) is not None]
     if con is not None and limits:
@@ -260,7 +347,7 @@ def _reading_dict(x: _Reading) -> dict:
     _, bound, r = x
     return {"bound": bound, "value": r[bound], "unit": r["unit"],
             "parameter": r["parameter"], "conditions": r.get("conditions"),
-            **({"measured_at": r["measured_at"]} if r.get("measured_at") else {}),
+            **{k: r[k] for k in ("measured_at", "basis", "channels_unknown") if r.get(k)},
             "page": r.get("page")}
 
 
@@ -272,12 +359,15 @@ def _pick_dict(chosen: tuple) -> dict:
                if alternatives else {})}
 
 
-def _source(table: EC.ECTable, how: str, chosen: tuple, replaced: Any,
-            own: list[dict], at: dict) -> dict:
+def _whose(table: EC.ECTable, how: str, replaced: Any) -> dict:
     return {"source": "datasheet", "mpn": table.mpn, "match": how,
             "reviewed": table.reviewed, "origin": table.origin, "file": table.file,
-            "replaced": _display(replaced) if replaced is not None else None,
-            **_pick_dict(chosen), **at,
+            "replaced": _display(replaced) if replaced is not None else None}
+
+
+def _source(table: EC.ECTable, how: str, chosen: tuple, replaced: Any,
+            own: list[dict], at: dict) -> dict:
+    return {**_whose(table, how, replaced), **_pick_dict(chosen), **at,
             # several constraints on the field: what each one read, in spec order
             **({"by_constraint": own} if len(own) > 1 else {})}
 
@@ -310,17 +400,18 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     hits = EC.match_tables(_names(candidate), tables)
     if not hits:
         return fields, sources
-    wanted = {s.field for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
-    wanted |= {c.field for c in req.constraints}
     out, sources = dict(fields), dict(sources)
     # a table's output voltage is a fixed part's; it says nothing of what an
     # adjustable one can be set to (#582), whichever vendor calls it adjustable
     readings = field_readings(req.part_class, candidate)
     settable = {f for f in SETTABLE_FIELDS
                 if any(isinstance(x.value, tuple) for x in readings.get(f, []))}
-    for quantity in sorted((wanted & set(EC.QUANTITIES)) - settable):
+    # the channels first: a supply current is counted with them
+    for quantity in sorted(set(EC.QUANTITIES) - settable, key=lambda q: (q != _CHANNELS, q)):
+        n = out.get(_CHANNELS)
         found = [hit for table, how in hits
-                 if (hit := _from_table(req, table, how, quantity, fields.get(quantity)))]
+                 if (hit := _from_table(req, table, how, quantity, fields.get(quantity),
+                                        int(n.value) if n and n.value >= 1 else None))]
         if quantity in fields:
             found.append((fields[quantity], sources[quantity]))
         if found:       # the most trusted that is given at the operating point, or at all
@@ -329,11 +420,29 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     return out, sources
 
 
+def _text_from_table(table: EC.ECTable, how: str, quantity: str,
+                     replaced: Any) -> tuple[Any, dict] | None:
+    """:func:`_from_table` for a quantity in words: all that the rows say, as a
+    distributor lists several (``"PFM, Forced PWM"``)."""
+    rows = sorted((r for r in table.parameters if r.get("quantity") == quantity),
+                  key=lambda r: (r["text"], r.get("page") or 0, r["parameter"]))
+    if not rows:
+        return None
+    text = ", ".join(dict.fromkeys(r["text"] for r in rows))
+    value = {**dict.fromkeys(_FLAG_TRUE, True),
+             **dict.fromkeys(_FLAG_FALSE, False)}.get(text.lower(), text)
+    return value, {**_whose(table, how, replaced), "text": text, "rows": [
+        {k: r.get(k) for k in ("text", "parameter", "conditions", "page")} for r in rows]}
+
+
 def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str,
-                replaced: Any) -> tuple[Any, dict] | None:
+                replaced: Any, channels: int | None = None) -> tuple[Any, dict] | None:
     """``(value, source)`` for one field from one table, if it has a row for it."""
+    if EC.QUANTITIES[quantity][1] == "text":
+        return _text_from_table(table, how, quantity, replaced)
     point = req.point()
-    rows = _rows_for(table, quantity, point)
+    rows = _rows_for(table, quantity, point, channels, any(
+        s.field == _PER_CHANNEL for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]))
     chosen = _choose(rows, _ranking_constraint(req, quantity), quantity)
     if chosen is None:
         return None
@@ -347,6 +456,7 @@ def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str
 def _reading_text(r: dict) -> str:
     return (f"{r['bound']} {r['value']:g} {r['unit']}".strip()
             + (f" at {r['conditions']}" if r.get("conditions") else "")
+            + (f" ({r['basis']})" if r.get("basis") else "")
             + (f" p.{r['page']}" if r.get("page") else ""))
 
 
@@ -378,9 +488,23 @@ def _judge_rows(chk: Check, con: Constraint, rows_differ: list[list[dict]]) -> s
 
 def _listed_as_typical(part_class: str) -> set[str]:
     """The fields whose distributor figure is itself a typical, by its name: a
-    ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)``."""
-    return {s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
-            if not any(p.endswith(("(Max)", "(Min)")) for p in s.attributes)}
+    ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)`` or an ``Rds On (Max) @
+    Id, Vgs``. And the quantities no vendor guarantees."""
+    return _ONLY_TYPICAL | {
+        s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
+        if s.field not in _LISTED_MAX
+        and not any("(Max)" in p or "(Min)" in p for p in s.attributes)}
+
+
+def _judge_text(chk: Check, con: Constraint, src: dict) -> None:
+    """:func:`_judge` for a quantity in words."""
+    said = {t.strip().lower() for t in src["text"].split(",")}
+    if said & _FLAG_TRUE and said & _FLAG_FALSE:
+        chk.status, chk.note = "marginal", f"the datasheet's rows disagree: {src['text']}"
+    who = "reviewed" if src["reviewed"] else "unreviewed extraction"
+    page = next((f" p.{r['page']}" for r in src["rows"] if r["page"]), "")
+    text = f"datasheet {src['mpn']} ({src['text']}{page}; {who})"
+    chk.note = "; ".join(t for t in (chk.note, text) if t)
 
 
 def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None:
@@ -401,8 +525,9 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
         if con.field not in _listed_as_typical(req.part_class) or any(
                 r["bound"] != "typ" for r in bounds):
             chk.status = "marginal"
+        limit = " ".join(["/".join(_LIMIT_OPS.get(con.op, ())), "limit"]).strip()
         notes.append(f"the datasheet gives only a {'/'.join(r['bound'] for r in bounds)} "
-                     f"value here, not a guaranteed {'/'.join(_LIMIT_OPS[con.op])} limit")
+                     f"value here, not a guaranteed {limit}")
     chk.note = "; ".join([*notes, _note(src)])
     hold_to_point(chk, _far(con.field, bounds, req.point()))
 
@@ -419,6 +544,9 @@ def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation
     for con, chk in zip(req.constraints, evaluation.checks, strict=False):
         src = sources.get(con.field)
         if not src or src.get("source") != "datasheet":
+            continue
+        if "text" in src:
+            _judge_text(chk, con, src)
             continue
         i = nth[con.field] = nth.get(con.field, -1) + 1
         _judge(chk, con, {**src, **src["by_constraint"][i], "rows_differ":

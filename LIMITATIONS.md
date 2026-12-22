@@ -3196,12 +3196,46 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
 - **Parametric class coverage is data, not exhaustive.** `triage_parts`'
-  `CLASS_ATTRIBUTE_MAPS` covers `ldo/buck/mlcc/resistor/opamp/adc` (SR-12) plus
-  `mcu/wireless_soc/wifi_module/cellular_module` (SR-331). The wireless classes'
-  DigiKey `ParameterText` names are the well-known stable ones but were **not**
-  re-captured from a live payload — a name that has since drifted lands the
-  constraint `marginal` ("missing field"), never a silent pass. Verify against
-  a live search before trusting a wireless parametric result.
+  `CLASS_ATTRIBUTE_MAPS` (`footprints/triage_classes.py`) covers 18 classes; an
+  unknown `part_class` lists them. Only the `opamp` and `adc` DigiKey
+  `ParameterText` names were captured from a live payload; for the older `ldo`,
+  `buck`, `mlcc` and `resistor` names (SR-12) no capture is recorded. The names of
+  `mcu/wireless_soc/wifi_module/cellular_module` (SR-331), of all of
+  `inductor/boost/buck_boost/power_module/comparator/voltage_reference/load_switch/mosfet`,
+  and of a few fields of the older classes (a buck's quiescent current and
+  temperature range, an op-amp's noise density and input range, #591) are **not
+  checked**, nor are the texts they are expected to hold (`11A (Ta), 52A (Tc)`,
+  `3.7A (Switch)`). `class_vocabulary` lists them as `unverified_fields`. A name
+  that is wrong lands the constraint `marginal` ("missing field"), never a silent
+  pass. Verify against a live search before trusting such a result.
+- **What the new classes' fields do and do not say (#591).** An inductor's
+  `saturation_current` is not comparable between makers that define it at another
+  inductance drop, and that drop is not read. A MOSFET's `drain_current` is the
+  figure at 25 °C ambient as listed, or one without a mark; `drain_current_case` is
+  never used for it. Voltages, currents and charges of a MOSFET are compared by size,
+  so N- and P-channel parts rank together unless `channel_type` is constrained (a
+  warning says so). `Voltage - Input` limits of a negative regulator keep their sign.
+  An `operating_temperature` marked `(TJ)` is the junction's and is judged as it
+  stands, with a note. Inductor and MOSFET packages with no size in the name or the
+  size parameter are of unknown size.
+- **A supply current counts for the whole package (#591).** `60µA (x4 Channels)` is
+  240 µA, and `quiescent_current_per_channel` is the figure for one. Without that mark
+  a listing's figure is taken as the package's, which it may not be: the check's note
+  and `field_sources[...].basis` say so. A datasheet row given per amplifier for a
+  part whose number of channels is not known is `marginal`.
+- **A loss compared at different conditions is named, not corrected (#591).** With no
+  `operating_point`, `rds_on` at a 10 V gate ranks against one at 4.5 V, and an
+  efficiency at 5 V in against one at 12 V. `warnings` names the parts at each
+  condition and the key to state; state it, and a value given elsewhere is `marginal`.
+  The warning reads one value per part, the one that was ranked.
+- **Efficiency, thermal resistance and the like come only from a datasheet table
+  (#591).** `class_vocabulary` lists them as `datasheet_fields`, and a constraint on
+  one without `electrical_characteristics_dir` is refused. Efficiency is mostly
+  printed as a curve, which is not read (#593). A row whose `quantity` is unknown is
+  skipped and named in `datasheet.problems`; any other fault still refuses its table.
+  The extractor sends the pages of the electrical table only, so limits, thermal
+  resistance and temperature ranges printed on another page are missing. Its prompt
+  for the quantities of #591 has not been tried on a model.
 - **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
   one, `price_basis` says so, and the ranking is run again for builds of 10, 100,
   1,000 and 10,000 pieces, with their minimum orders and stock. One piece is taken
@@ -3254,15 +3288,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   `marginal`, and `selection_ok` is false for a part that has nothing better.
   Temperature decides only when you state `ambient`, and ambient and junction
   temperature are read alike: self-heating is not added (#594). Load, gain and other
-  conditions outside supply, input, output, load current, common mode, frequency and
-  temperature are shown, not compared. A condition in words or relative to another
+  conditions outside supply, input, output, load current, common mode, gate voltage, frequency
+  and temperature are shown, not compared. A condition in words or relative to another
   pin (`VIN = VOUT + 0.3 V`, `VCM < (V+) - 1.4 V`) is not read and counts as not
   stated, even in a table of your own unless its row has `measured_at`. A typical
   passes a check, with a note that nothing is guaranteed, where the distributor's
   figure is a typical too (bandwidth, slew, noise, offset, supply current), whether it
   comes from the listing or the datasheet. The units after a distributor's `@` are
-  taken at their word: `@ 500mA` is the load, and a bare voltage is the supply only
-  for an op-amp. A `range` with only one of its two limits in the table fails when that limit is
+  taken at their word: `@ 500mA` is the load (a MOSFET's drain current), and a bare
+  voltage is the supply only for an op-amp or a comparator, and the gate voltage for a
+  MOSFET. A `range` with only one of its two limits in the table fails when that limit is
   outside it. If that limit passes but another row's typical does not (1.5 MHz at
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of
   one MPN, equally reviewed, are read as one table with all their rows, and

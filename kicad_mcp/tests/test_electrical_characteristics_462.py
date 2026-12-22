@@ -78,7 +78,8 @@ class TestSchema:
         (_table([_row(typ="6 V/us")]), "must be a number"),
         (_table([_row(typ=True)]), "must be a number"),
         (_table([_row(min=8, typ=6)]), "min <= typ <= max"),
-        (_table([_row(quantity="slew")]), "is not one of"),
+        (_table([_row(quantity=5)]), "a quantity is a name"),
+        (_table([_row(quantity="shielding")]), "the row has none"),
         (_table([_row(unit="MHz")]), "does not convert"),
         (_table([_row(quantity="supply_voltage_v", unit="V", min=1.8)]), "needs both"),
         (_table([_row(page=0)]), "a page is"),
@@ -278,7 +279,9 @@ class TestTriageMerge:
 
     def test_datasheet_over_distributor(self):
         spec = _spec(("psrr_db", ">=", 70, "dB"), ("quiescent_current", "<=", 1, "mA"))
-        r = triage_parts(spec, [_opamp(**{"Current - Supply": "550µA"})],
+        # the table's current is per amplifier, so the number of them matters (#591)
+        r = triage_parts(spec, [_opamp(**{"Current - Supply": "550µA",
+                                          "Number of Circuits": "1"})],
                          electrical_characteristics=DATA)
         checks, e = _checks(r)
         assert e["evaluation"]["status"] == "meets"

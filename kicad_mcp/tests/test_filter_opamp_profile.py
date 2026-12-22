@@ -190,7 +190,7 @@ def test_the_snr_agrees_with_a_spice_noise_run(topology, family, order, gain, sn
 def test_power_budget_caps_quiescent_current_per_channel():
     p = synthesize_filter({**SK_LP4, "supply": {"vcc": 5, "vee": 0},
                            "design": {"power_budget_w": 0.01}})["opamp_profile"]
-    assert _clauses(p)["quiescent_current"]["value"] == pytest.approx(0.001)
+    assert _clauses(p)["quiescent_current_per_channel"]["value"] == pytest.approx(0.001)
 
 
 def test_ranking_rules_out_lm358_for_the_order_4_10k_filter():

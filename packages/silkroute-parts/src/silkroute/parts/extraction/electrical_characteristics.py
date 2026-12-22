@@ -38,6 +38,7 @@ key             unit the condition
 ``vcm``         V    input common mode, from the negative rail
 ``freq``        Hz   frequency
 ``temperature`` °C   ambient or junction temperature (TA, TJ)
+``vgs``         V    a MOSFET's gate drive; the sign does not matter
 =============== ==== ==========================================================
 
 Each is ``{"min", "max", "unit"}`` in any unit of its kind (``mA``, ``kHz``, ``C``).
@@ -56,10 +57,19 @@ still used, and every value taken from it says so.
 ``quantity`` names what a row measures in triage's own field names (a
 :data:`QUANTITIES` key), so a row can replace a distributor field. A row with
 ``quantity: null`` is kept for the reader and never merged. A row with a known
-``quantity`` must carry a unit that converts to that quantity's unit.
+``quantity`` must carry a unit that converts to that quantity's unit. A row whose
+``quantity`` is no key of :data:`QUANTITIES` is skipped and named in
+:attr:`ECTable.skipped`; the table's other rows are used (#591). Every other fault
+refuses the table.
+
+A quantity of the kind ``text`` (``light_load_mode``, ``channel_type``) has its answer
+in ``text`` instead of min, typ and max. A supply current per amplifier is a
+``quiescent_current_per_channel`` row, or one whose parameter or conditions say "per
+channel"; triage multiplies it by the number of channels.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import math
 from dataclasses import dataclass, field, replace
@@ -68,6 +78,7 @@ from typing import Any
 
 from silkroute.core.pin_limits import match_table, normalize_mpn, write_cached
 from silkroute.parts.footprints.triage_conditions import measured_at_problems
+from silkroute.parts.footprints.triage_directions import MAGNITUDE_FIELDS
 from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
@@ -96,14 +107,74 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "output_current": ("A", "value",
                        "output current: short-circuit or rated output current"),
     "supply_voltage_v": ("V", "interval", "operating supply voltage range (VS, VDD)"),
+    "input_headroom_low": (
+        "V", "value", ("how far the lowest input common-mode voltage is ABOVE the negative "
+                       "rail: 0 for V-, -0.1 for (V-) - 0.1 V")),
+    "input_headroom_high": (
+        "V", "value", ("how far the highest input common-mode voltage is BELOW the positive "
+                       "rail: 1.4 for (V+) - 1.4 V, -0.1 for (V+) + 0.1 V")),
+    "rail_to_rail_input": ("", "text", "yes or no: may the inputs go to both rails"),
+    "output_swing_headroom": (
+        "V", "value", "output voltage swing from a rail, a row for each rail and load"),
+    "number_of_channels": ("", "value", "amplifiers or comparators in the package"),
+    "propagation_delay": ("s", "value", "a comparator's propagation delay"),
+    "hysteresis": ("V", "value", "a comparator's internal hysteresis"),
     # regulators
     "output_voltage": ("V", "value", "output voltage (VOUT) of a fixed-output part"),
     "output_voltage_accuracy": ("%", "value", "output voltage accuracy / tolerance"),
     "dropout_voltage": ("V", "value", "dropout voltage (VDO)"),
+    "output_voltage_max": ("V", "value", "highest voltage an adjustable part can be set to"),
+    "input_voltage_min": ("V", "value", "minimum operating input voltage"),
     "input_voltage_max": ("V", "value", "maximum operating input voltage"),
-    # both
-    "quiescent_current": ("A", "value", "quiescent / supply current (IQ, IS, IDD)"),
+    "switching_frequency": ("Hz", "value", "switching frequency"),
+    "efficiency_pct": ("%", "value", "efficiency, only where a table prints it"),
+    "light_load_mode": (
+        "", "text", ("what a converter does at light load, in the datasheet's words: PFM, "
+                     "power save, forced PWM; both if it can be set")),
+    "high_side_rds_on": ("ohm", "value", "on-resistance of the integrated high-side FET"),
+    "low_side_rds_on": ("ohm", "value", "on-resistance of the integrated low-side FET"),
+    "switch_current_limit": ("A", "value", "a converter's switch (peak or valley) current limit"),
+    "isolation_voltage": ("V", "value", "isolation voltage, input to output"),
+    # references
+    "temperature_drift": ("ppm/degC", "value", "output voltage temperature coefficient"),
+    "low_frequency_noise": ("Vpp", "value", "output noise, 0.1 Hz to 10 Hz, peak to peak"),
+    "reference_type": ("", "text", "Series or Shunt"),
+    # inductors
+    "inductance": ("H", "value", "nominal inductance"),
+    "tolerance": ("%", "value", "tolerance of the nominal value"),
+    "saturation_current": (
+        "A", "value", ("saturation current (Isat); the inductance drop it is defined at goes "
+                       "in conditions")),
+    "rms_current": (
+        "A", "value", ("rated or heating current (Irms), never the saturation current; the "
+                       "temperature rise goes in conditions")),
+    "dc_resistance": ("ohm", "value", "DC resistance (DCR)"),
+    "self_resonant_frequency": ("Hz", "value", "self-resonant frequency (SRF)"),
+    "shielding": ("", "text", "Shielded, Semi-Shielded or Unshielded"),
+    "height": ("mm", "value", "height of the part above the board"),
+    # MOSFETs and load switches
+    "channel_type": ("", "text", "N-Channel or P-Channel"),
+    "drain_source_voltage": ("V", "value", "drain-source voltage rating (VDS, V(BR)DSS)"),
+    "gate_source_voltage_max": ("V", "value", "gate-source voltage rating (VGS)"),
+    "gate_threshold_voltage": ("V", "value", "gate threshold voltage (VGS(th))"),
+    "drain_current": (
+        "A", "value", "continuous drain current at an AMBIENT temperature (TA)"),
+    "drain_current_case": ("A", "value", "continuous drain current at a CASE temperature (TC)"),
+    "rds_on": (
+        "ohm", "value", ("a MOSFET's on-resistance, a row for each gate voltage, which goes "
+                         "in conditions")),
+    "gate_charge": ("C", "value", "total gate charge (Qg); its gate voltage goes in conditions"),
+    "on_resistance": (
+        "ohm", "value", "a load switch's on-resistance, a row for each input voltage"),
+    "current_limit": ("A", "value", "a load switch's current limit"),
+    # any
+    "quiescent_current": (
+        "A", "value", "quiescent / supply current (IQ, IS, IDD) of the whole part"),
+    "quiescent_current_per_channel": (
+        "A", "value", "supply current where the row says per amplifier, channel or comparator"),
     "psrr_db": ("dB", "value", "power-supply rejection ratio (PSRR)"),
+    "operating_temperature": ("degC", "interval", "operating temperature range (TA or TJ)"),
+    "theta_ja": ("degC/W", "value", "junction-to-ambient thermal resistance (RθJA)"),
 }
 
 
@@ -124,6 +195,7 @@ class ECTable:
     reviewed: bool = True
     notes: list[str] = field(default_factory=list)
     file: str | None = None
+    skipped: list[str] = field(default_factory=list)    # rows no reader of QUANTITIES uses
 
 
 def row_quantity(value: float, unit: str) -> Quantity | None:
@@ -145,7 +217,42 @@ def _number(raw: Any) -> float | str | None:
     return float(raw)
 
 
-def _check_row(i: int, row: Any, problems: list[str]) -> dict | None:
+def _unknown_quantity(q: str) -> str:
+    near = difflib.get_close_matches(q, QUANTITIES, n=1)
+    return (f"skipped, {q!r} is not a quantity triage reads"
+            + (f" (did you mean {near[0]!r}?)" if near else ""))
+
+
+def _is_text(quantity: Any) -> bool:
+    """Does a row of this quantity need no number? One this version does not know
+    may be such a row of a newer one."""
+    return isinstance(quantity, str) and QUANTITIES.get(quantity, ("", "text"))[1] == "text"
+
+
+def _check_quantity(out: dict, where: str, problems: list[str],
+                    skipped: list[str]) -> None:
+    """The faults of a row that names a quantity."""
+    q = out["quantity"]
+    if not isinstance(q, str):
+        problems.append(f"{where}.quantity: a quantity is a name, not {q!r}")
+        return
+    if q not in QUANTITIES:
+        skipped.append(f"{where}: {_unknown_quantity(q)}")
+        return
+    canon, kind, _ = QUANTITIES[q]
+    if kind == "text":
+        if not out.get("text"):
+            problems.append(f"{where}: {q} is a text, and the row has none")
+        return
+    probe = row_quantity(1.0, out["unit"])
+    if probe is None or probe.unit != canon:
+        problems.append(f"{where}.unit: {out['unit']!r} does not convert to "
+                        f"{canon or 'a plain number'} for {q}")
+    if kind == "interval" and (out["min"] is None or out["max"] is None):
+        problems.append(f"{where}: {q} is a range and needs both min and max")
+
+
+def _check_row(i: int, row: Any, problems: list[str], skipped: list[str]) -> dict | None:
     where = f"parameters[{i}]"
     if not isinstance(row, dict):
         problems.append(f"{where}: a row is an object, not {row!r}")
@@ -163,26 +270,20 @@ def _check_row(i: int, row: Any, problems: list[str]) -> dict | None:
             problems.append(f"{where}.{b}: {v}")
         out[b] = v if not isinstance(v, str) else None
     given = [out[b] for b in _BOUNDS if out[b] is not None]
-    if len(problems) == bad and not given:
+    if row.get("text") not in (None, ""):
+        out["text"] = str(row["text"]).strip()
+    if len(problems) == bad and not given and not _is_text(out["quantity"]):
         problems.append(f"{where}: no min, typ or max")
-    if given != sorted(given):
+    if given != sorted(given) and not (out["quantity"] in MAGNITUDE_FIELDS
+                                       and given == sorted(given, reverse=True)
+                                       and given[0] <= 0):    # P-channel: -0.4 to -1 V
         problems.append(f"{where}: min <= typ <= max does not hold ({given})")
     unit = row.get("unit")
     if unit is not None and not isinstance(unit, str):
         problems.append(f"{where}.unit: a unit is text, not {unit!r}")
     out["unit"] = (unit or "").strip() if isinstance(unit, str) else ""
-    q = out["quantity"]
-    if q is not None:
-        if q not in QUANTITIES:
-            problems.append(f"{where}.quantity: {q!r} is not one of {sorted(QUANTITIES)}")
-        else:
-            canon, kind, _ = QUANTITIES[q]
-            probe = row_quantity(1.0, out["unit"])
-            if probe is None or probe.unit != canon:
-                problems.append(f"{where}.unit: {out['unit']!r} does not convert to "
-                                f"{canon} for {q}")
-            if kind == "interval" and (out["min"] is None or out["max"] is None):
-                problems.append(f"{where}: {q} is a range and needs both min and max")
+    if out["quantity"] is not None:
+        _check_quantity(out, where, problems, skipped)
     for key in ("symbol", "conditions"):
         v = row.get(key)
         out[key] = str(v).strip() if v not in (None, "") else None
@@ -200,7 +301,7 @@ def _check_row(i: int, row: Any, problems: list[str]) -> dict | None:
 
 def validate_table(data: Any) -> list[str]:
     """Every problem with a ``kicad_mcp.electrical_characteristics/1`` dict,
-    or ``[]`` when it is usable."""
+    or ``[]`` when it is usable. A row that would only be skipped is none."""
     try:
         table_from_dict(data)
     except ECError as e:
@@ -224,7 +325,8 @@ def table_from_dict(data: Any, *, file: str | None = None) -> ECTable:
     if not isinstance(raw, list) or not raw:
         problems.append("the table lists no parameters")
         raw = []
-    rows = [r for i, row in enumerate(raw) if (r := _check_row(i, row, problems))]
+    skipped: list[str] = []
+    rows = [r for i, row in enumerate(raw) if (r := _check_row(i, row, problems, skipped))]
     reviewed = data.get("reviewed", True)
     if not isinstance(reviewed, bool):
         problems.append(f"reviewed is true or false, not {reviewed!r}")
@@ -236,7 +338,8 @@ def table_from_dict(data: Any, *, file: str | None = None) -> ECTable:
         aliases=[str(a) for a in data.get("aliases") or [] if normalize_mpn(str(a))],
         origin=str(data.get("origin") or "user table"),
         detail=str(data.get("detail") or ""), reviewed=reviewed is not False,
-        notes=[str(n) for n in data.get("notes") or []], file=file)
+        notes=[str(n) for n in data.get("notes") or []], file=file,
+        skipped=[f"{name}: {s}" for s in skipped])
 
 
 def ec_json(table: ECTable) -> str:
@@ -273,7 +376,8 @@ def save_ec(table: ECTable, cache_dir: Path | str) -> Path:
 
 def load_ec_dir(source: Path | str) -> tuple[list[ECTable], list[str]]:
     """Every usable table in a directory (``*`` :data:`FILE_SUFFIX`) or one
-    file, and one line per problem. A missing path is one problem."""
+    file, and one line per problem, a skipped row included. A missing path is one
+    problem."""
     p = Path(source)
     files = sorted(p.glob(f"*{FILE_SUFFIX}")) if p.is_dir() else [p] if p.is_file() else []
     if not files:
@@ -285,9 +389,10 @@ def load_ec_dir(source: Path | str) -> tuple[list[ECTable], list[str]]:
 
 def _load_one(path: Path) -> tuple[ECTable | None, list[str]]:
     try:
-        return load_ec_json(path), []
+        table = load_ec_json(path)
     except ECError as e:
         return None, list(e.args[1]) if len(e.args) > 1 else [str(e)]
+    return table, table.skipped
 
 
 def merge_same_part(tables: list[ECTable]) -> tuple[list[ECTable], list[str]]:
@@ -314,7 +419,8 @@ def _as_one(group: list[ECTable]) -> ECTable:
         group[0], parameters=[r for t in group for r in t.parameters],
         aliases=list(dict.fromkeys(a for t in group for a in t.aliases)),
         origin="; ".join(dict.fromkeys(t.origin for t in group)),
-        file="; ".join(t.file for t in group if t.file) or None)
+        file="; ".join(t.file for t in group if t.file) or None,
+        skipped=[s for t in group for s in t.skipped])
 
 
 def match_tables(names: list[str], tables: list[ECTable]) -> list[tuple[ECTable, str]]:

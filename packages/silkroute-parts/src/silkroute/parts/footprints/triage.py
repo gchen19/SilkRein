@@ -40,11 +40,12 @@ Three layers, all offline-testable:
    ``operating_point`` (optional, #590) is where the project runs the part. Its
    keys are ``supply`` (rail to rail) or ``input_voltage`` (a regulator's),
    ``output_voltage``, ``load_current``, ``frequency``, ``input_common_mode``
-   (from the negative rail) and ``ambient``, each one value with an optional
-   ``tolerance_pct``, or a ``min`` and ``max`` that must both be covered. Values
-   given there are read before others; one given only elsewhere is ``marginal``
-   (:mod:`.triage_conditions` has the rules). An ``output_current >= 300 mA``
-   without a stated load still means that a dropout ``@ 10mA`` is not enough.
+   (from the negative rail), ``gate_voltage`` (a MOSFET's, #591) and ``ambient``,
+   each one value with an optional ``tolerance_pct``, or a ``min`` and ``max`` that
+   must both be covered. Values given there are read before others; one given only
+   elsewhere is ``marginal`` (:mod:`.triage_conditions` has the rules). An
+   ``output_current >= 300 mA`` without a stated load still means that a dropout
+   ``@ 10mA`` is not enough.
 
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs
@@ -69,8 +70,11 @@ Three layers, all offline-testable:
    name → canonical field + parser), not code per class. The attribute names
    mirror DigiKey Product Search V4 ``ParameterText`` strings as parsed by
    ``digikey._parse_part_listings`` (the ``opamp``/``adc`` names were captured
-   from live V4 payloads on 2026-07-11 — see ``tests/data/triage/``). Adding
-   a class is a data addition to ``CLASS_ATTRIBUTE_MAPS``.
+   from live V4 payloads on 2026-07-11). Adding a class is a data addition to
+   ``CLASS_ATTRIBUTE_MAPS`` (:mod:`.triage_classes`, which says which names are
+   unverified), and each field gets its better direction in
+   :mod:`.triage_directions`. With datasheet tables, every quantity a table states
+   can be constrained and ranked on too (#591).
 
 Ranking orders survivors (meets before marginal; among the marginal, those whose
 values all pass but are not all given at the operating point first) by the spec's

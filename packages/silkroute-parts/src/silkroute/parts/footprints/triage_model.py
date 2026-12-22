@@ -12,6 +12,8 @@ from typing import Any, Optional
 from silkroute.parts.footprints.triage_conditions import Asked, OperatingPoint
 from silkroute.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
+    MAGNITUDE_FIELDS,
+    RAIL_FIELDS,
     SPAN_FIELDS,
     better_direction,
 )
@@ -59,6 +61,26 @@ def _check_span_op(field: str, op: str) -> None:
         raise ValueError(msg)
 
 
+def _check_sign(field: str, op: str, value: Any) -> None:
+    """Refuse a negative value that would be read the other way round (#591).
+
+    A field compared by size has no sign, and the input limit of a -12 V rail must
+    lie *below* -12 V: ``input_voltage_max >= -12`` is true of a -5 V part."""
+    ends = value if isinstance(value, (list, tuple)) else [value]
+    if not any(isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0 for v in ends):
+        return
+    if field in MAGNITUDE_FIELDS:
+        msg = (f"constraint {field!r} is compared by its size, for a P-channel part too: "
+               f"give the value without its sign")
+        raise ValueError(msg)
+    if field in RAIL_FIELDS and op in (">=", "<="):
+        want = "<=" if better_direction(field) == "higher" else ">="
+        if op != want:
+            msg = (f"constraint {field!r} {op} {value:g}: on a negative rail a limit that "
+                   f"reaches further is lower, so write {want!r}")
+            raise ValueError(msg)
+
+
 @dataclass
 class Constraint:
     """One typed parametric constraint.
@@ -85,6 +107,7 @@ class Constraint:
                 f"(valid: {', '.join(VALID_OPS)})"
             )
         _check_span_op(self.field, self.op)
+        _check_sign(self.field, self.op, self.value)
         if self.op == "range":
             try:
                 lo, hi = self.value
@@ -281,9 +304,8 @@ class PartRequirement:
 
     Interchange shape is documented in the module docstring; ``from_dict`` /
     ``to_dict`` round-trip it. Part classes are data (``CLASS_ATTRIBUTE_MAPS``
-    keys: ldo / buck / mlcc / resistor / opamp / adc); each carries its own
-    canonical fields (gain_bandwidth_hz, bits, sample_rate_hz, ...) — nothing
-    here is LDO-specific.
+    keys); each carries its own canonical fields (gain_bandwidth_hz, bits,
+    sample_rate_hz, ...) — nothing here is LDO-specific.
     """
 
     part_class: str

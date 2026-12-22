@@ -186,7 +186,7 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
         # Among parts that meet every floor, prefer the quieter, then the
         # frugal one: extra GBW past the floor buys this filter nothing.
         "priorities": [f for f in ("input_noise_density_nv_sqrthz",
-                                   "quiescent_current")
+                                   "quiescent_current_per_channel")
                        if any(c["field"] == f for c in x.cons)] + ["price"],
         **_operating_point(x, span),
     }
@@ -353,7 +353,7 @@ def _drive_and_power(x, span: float | None) -> None:
     budget = x.design.get("power_budget_w")
     if budget is not None and span:
         iq = float(budget) / (len(x.active) * span)
-        _clause(x.cons, "quiescent_current", "<=", float(f"{iq:.3g}"), "A",
+        _clause(x.cons, "quiescent_current_per_channel", "<=", float(f"{iq:.3g}"), "A",
                 f"{budget} W over {len(x.active)} channel(s) at {span:g} V")
     x.adv.append({"field": "unity_gain_stable", "op": "==", "value": True,
                   "why": "SK stages are unity followers" if x.sk else

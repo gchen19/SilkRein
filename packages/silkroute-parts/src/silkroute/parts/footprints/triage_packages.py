@@ -59,6 +59,8 @@ _PACKAGE_OUTLINE: dict[str, tuple[float, float]] = {
     "SOIC-16": (9.9, 6.0),
     "TO-252": (6.6, 10.0),       # DPAK, tab and leads included
     "TO-263": (10.2, 15.2),      # D2PAK, tab and leads included
+    "POWERPAK SO-8": (6.15, 5.15),      # power MOSFETs, in an SOIC-8's footprint
+    "POWERPAK 1212-8": (3.3, 3.3),
     # through-hole, standing upright: the body
     "TO-92": (4.8, 3.7),
     "TO-220": (10.2, 4.5),
@@ -92,6 +94,8 @@ _PACKAGE_ALIASES: dict[str, str] = {
     "SC-70-6": "SOT-363",
     "SC-74A": "SOT-23-5",
     "SC-59": "SOT-23",
+    "TO-236AB": "SOT-23",
+    "TO-252AA": "TO-252",
     "DPAK": "TO-252",
     "D2PAK": "TO-263",
 }
@@ -113,8 +117,11 @@ _PACKAGE_FAMILIES: dict[str, str] = {
 
 # "(3x2)", "(2.00mm x 2.00mm)", "(3x3x0.9)", "DFN-8 2x2mm", "WSON-6-1EP_2x2mm".
 # Not "SOT-23-5 x 2": a number that ends a name or a longer number is no size.
-_DIMS_RE = re.compile(r"(?<![A-Za-z\d.\-])(\d+(?:\.\d+)?)\s*(?:mm)?\s*[xX×]\s*"
+# "4.00mm L x 4.00mm W", an inductor's, is one too.
+_DIMS_RE = re.compile(r"(?<![A-Za-z\d.\-])(\d+(?:\.\d+)?)\s*(?:mm)?\s*L?\s*[xX×]\s*"
                       r"(\d+(?:\.\d+)?)(?![\d.])")
+# "1008 (2520 Metric)", "U-DFN2020-6": tenths of a millimetre, for a name with no row.
+_CODED_DIMS_RE = re.compile(r"\((\d\d)(\d\d) Metric\)|DFN(\d\d)(\d\d)(?!\d)", re.IGNORECASE)
 _PIN_PREFIX_RE = re.compile(r"^(\d+)-(X\d(?=[A-Z])[A-Z]+|[A-Z]+)")
 _PIN_SUFFIX_RE = re.compile(r"^(?!T?SOT-)([A-Z]+)-(\d+)-?$")
 _PIN_SOT_RE = re.compile(r"^\d+-T?SOT-?(?!23\b)(\d{2,4})\b")
@@ -149,7 +156,7 @@ _DROP_WORDS = ("THIN", "WIDE", "EXPOSED PAD", "POWERPAD", "EP")
 
 def _clean_package_token(token: str) -> str:
     """Normalize one comma-part of a package string to a canonical name."""
-    t = token.strip().upper().replace("–", "-")
+    t = token.strip().upper().replace("–", "-").replace("®", "")
     t = re.sub(r"\([^)]*\)", " ", t)  # strip parentheticals ("(1608 Metric)", "(DBV)")
     for w in _DROP_WORDS:
         t = re.sub(rf"\b{re.escape(w)}\b", " ", t)
@@ -243,10 +250,12 @@ _UNKNOWN_SIZE = PackageSize(None, "unknown")
 
 def _dims_in(text: str) -> tuple[float, float] | None:
     """The size written in ``text``, in mm, in the order it is written."""
-    m = _DIMS_RE.search(text)
-    if m is None:
+    if m := _DIMS_RE.search(text):
+        a, b = float(m.group(1)), float(m.group(2))
+    elif m := _CODED_DIMS_RE.search(text):
+        a, b = (int(d) / 10 for d in m.groups() if d)
+    else:
         return None
-    a, b = float(m.group(1)), float(m.group(2))
     return (a, b) if 0.2 <= a <= 60 and 0.2 <= b <= 60 else None
 
 

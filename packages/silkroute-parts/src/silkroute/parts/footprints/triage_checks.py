@@ -424,6 +424,8 @@ def _package_check(raw: str, ceiling: str, required: str) -> Check:
     name, cap = normalize_package(raw) or raw, normalize_package(ceiling) or ceiling
     if contradicts_name(raw) or (name == cap and package_fits(raw, ceiling) is False):
         name = raw                  # the name alone would hide what differs
+    if name == "NONSTANDARD":       # an inductor's, with the size beside it (#591)
+        name = raw
     if contradicts_name(ceiling):
         cap = ceiling
     sizes = [(name, package_size(raw)), (cap, package_size(ceiling))]
@@ -448,9 +450,15 @@ def _target(con: Constraint) -> float | None:
     return tidy(sum(aim) / len(aim)) if aim else None
 
 
+def qualifier_conditions(part_class: str, text: str | None) -> Given:
+    """What a distributor's text after ``@`` states for a part of this class."""
+    volts = {"opamp": "vs", "comparator": "vs", "mosfet": "vgs"}.get(part_class)
+    return read_qualifier(text, volts)
+
+
 def reading_conditions(part_class: str, x: Reading) -> Given:
     """The conditions after a distributor value's ``@``."""
-    return read_qualifier(x.qualifier, supply=part_class == "opamp")
+    return qualifier_conditions(part_class, x.qualifier)
 
 
 def settle_fields(req: PartRequirement,
@@ -506,6 +514,7 @@ def listing_sources(req: PartRequirement, fields: dict,
         out[field] = {
             "source": "distributor",
             **({"conditions": x.qualifier} if x.qualifier else {}),
+            **({"basis": x.basis} if x.basis else {}),
             **point_source(field, gaps(field, reading_conditions(req.part_class, x), point),
                            req),
             **({"vendors_differ": [y.to_dict() for y in found]} if len(found) > 1 else {})}
@@ -532,6 +541,9 @@ def _differ_note(rows: list[dict]) -> str:
             + "; judged on the least favourable")
 
 
+_JUNCTION_NOTE = "the range is the junction's: the part's own heating comes on top of the ambient"
+
+
 def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
            point: dict[str, Asked]) -> Check:
     """One constraint, against every vendor's value when they differ: the worst
@@ -545,6 +557,10 @@ def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
         if x.qualifier and all(g.level == 1 for g in far.values()):
             # said here where no gap says it
             chk.note = "; ".join(t for t in (chk.note, f"given at {x.qualifier}") if t)
+        if x.basis:
+            chk.note = "; ".join(t for t in (chk.note, x.basis) if t)
+        if con.field == "operating_temperature" and "TJ" in x.raw.upper():
+            chk.note = "; ".join(t for t in (chk.note, _JUNCTION_NOTE) if t)
         checks.append(chk)
     chk = max(checks, key=lambda c: _STATUS_ORDER[c.status])
     if len(found) > 1:

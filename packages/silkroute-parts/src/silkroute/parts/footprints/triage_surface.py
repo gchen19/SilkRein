@@ -8,7 +8,10 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, Optional
 
-from silkroute.parts.extraction.electrical_characteristics import merge_same_part
+from silkroute.parts.extraction.electrical_characteristics import (
+    QUANTITIES,
+    merge_same_part,
+)
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
@@ -50,9 +53,11 @@ from silkroute.parts.footprints.triage_scoring import (
 )
 from silkroute.parts.footprints.triage_units import _same
 from silkroute.parts.footprints.triage_vocabulary import (
+    known_fields,
     unknown_constraint_error,
     vocabulary_extras,
 )
+from silkroute.parts.footprints.triage_warnings import condition_warnings
 
 # =============================================================================
 # Candidate ingestion + keyword derivation
@@ -138,14 +143,15 @@ def _order_survivors(survivors: list[dict], req: PartRequirement,
             [r["why"] for r in rows], [r["extra"] for r in rows], meta)
 
 
-def _ranking_problem(req: PartRequirement, ranking: str,
-                     weights: dict | None) -> str | None:
+def _ranking_problem(req: PartRequirement, ranking: str, weights: dict | None,
+                     with_datasheets: bool) -> str | None:
     """What is wrong with the priorities, ``ranking`` or ``weights``, if anything."""
-    known = ({s.field for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]}
-             | set(_SPECIAL_PRIORITIES) | {c.field for c in req.constraints})
+    known = known_fields(req.part_class, with_datasheets) | set(_SPECIAL_PRIORITIES)
     unknown_pri = [p for p in req.priorities if p not in known]
     if unknown_pri:
-        return "priorities name unknown fields: " + ", ".join(unknown_pri)
+        listed = [p for p in unknown_pri if p in QUANTITIES]
+        return ("priorities name unknown fields: " + ", ".join(unknown_pri)
+                + (f". Only a datasheet table gives {', '.join(listed)}" if listed else ""))
     return validate_ranking(ranking, weights, known) or undirected_error(
         req, [*req.priorities, *(k for k, w in (weights or {}).items() if w > 0)])
 
@@ -225,6 +231,12 @@ def _rail_warnings(req: PartRequirement, survivors: list[dict]) -> list[str]:
                 f"{con.field} {con.required_display()} also accepts parts fixed at another "
                 f"voltage: {', '.join(other)}; use '==' for parts that can produce one")
     return out
+
+
+def _asked_fields(req: PartRequirement, weights: dict | None) -> list[str]:
+    """The fields the caller constrains or ranks on, each once."""
+    return list(dict.fromkeys([*(c.field for c in req.constraints), *req.priorities,
+                               *(k for k, w in (weights or {}).items() if w > 0)]))
 
 
 def _mpns(entries: list[dict]) -> list[str]:
@@ -325,12 +337,15 @@ def triage_parts(
         known = ", ".join(sorted(CLASS_ATTRIBUTE_MAPS))
         return {"ok": False,
                 "error": f"unknown part_class {req.part_class!r} "
-                         f"(known: {known})"}
+                         f"(known: {known})",
+                "part_classes": {name: cmap["display"]
+                                 for name, cmap in sorted(CLASS_ATTRIBUTE_MAPS.items())}}
     field_error = unknown_constraint_error(
         req, with_datasheets=electrical_characteristics is not None)
     if field_error:
         return field_error
-    ranking_error = _ranking_problem(req, ranking, weights)
+    ranking_error = _ranking_problem(req, ranking, weights,
+                                     electrical_characteristics is not None)
     if ranking_error:
         return {"ok": False, "error": ranking_error}
 
@@ -411,6 +426,7 @@ def triage_parts(
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, _order))
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
+                *condition_warnings(req, survivors, _asked_fields(req, weights)),
                 *ec_merged]
 
     return {

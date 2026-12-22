@@ -15,6 +15,7 @@ from silkroute.parts.footprints.triage_checks import (
 )
 from silkroute.parts.footprints.triage_directions import (
     SETTABLE_FIELDS,
+    badness,
     better_direction,
 )
 from silkroute.parts.footprints.triage_model import (
@@ -113,9 +114,7 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
         if con is not None and con.op in ("==", "range"):
             target = _target(con)
             return _WORST if target is None else abs(difference(val.value, target))
-        if con is None and better_direction(pri) == "higher":
-            return -val.value
-        return val.value  # "<=", or unconstrained and lower is better
+        return badness(pri, val.value) if con is None else val.value
     if val is None:
         return _WORST
     # textual field: satisfied-constraint-first, else stable on the text

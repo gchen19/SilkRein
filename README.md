@@ -357,7 +357,7 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Unified supply** (stock / price / lifecycle / MOQ) | `resolve_supply` | Full — spans **DigiKey + Mouser + LCSC + JLC** in one call, ranked best-first, degrades per-source | optional per source |
 | **JLCPCB assembly catalog** | `download_jlc_parts_snapshot`, `annotate_lcsc_part_numbers` | Full (live-verified) — basic/extended flag, assembly stock, MOQ, price tiers | none (public JLC API) |
 | **Live BOM pricing** | `price_bom_mouser` | Full (display-only) | `MOUSER_API_KEY` |
-| **Spec-driven triage** | `triage_parts` | Full — requirement spec → ranked meets/marginal/fails shortlist (ldo/buck/mlcc/resistor/opamp/adc), offline or auto-candidate | none / DigiKey or Mouser creds |
+| **Spec-driven triage** | `triage_parts` | Full — requirement spec → ranked meets/marginal/fails shortlist (18 part classes: regulators, op-amps, MOSFETs, inductors, MCUs, …), offline or auto-candidate | none / DigiKey or Mouser creds |
 | **Circuit → real MPNs / footprints** | `resolve_circuit_mpns`, `resolve_circuit_footprints` | Full (LLM-backed netlist resolve) | LCSC default (no key) |
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 

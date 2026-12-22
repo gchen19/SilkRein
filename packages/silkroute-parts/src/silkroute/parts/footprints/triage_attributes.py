@@ -1,4 +1,4 @@
-"""3. Per-class attribute maps (data, not code per class) and distributor-field extraction.
+"""3. Distributor-field extraction: what each class field reads (:mod:`triage_classes`).
 
 Split out of :mod:`triage` (SR-1683); re-exported there.
 """
@@ -7,11 +7,22 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import partial
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_classes import (
+    _OUTPUT_MAX,
+    _OUTPUT_TYPE,
+    CLASS_ATTRIBUTE_MAPS,
+    AttributeSpec,
+)
 from silkroute.parts.footprints.triage_conditions import read_qualifier
-from silkroute.parts.footprints.triage_directions import better_direction
+from silkroute.parts.footprints.triage_directions import (
+    MAGNITUDE_FIELDS,
+    badness,
+    better_direction,
+)
 from silkroute.parts.footprints.triage_packages import (
     contradicts_name,
     normalize_package,
@@ -26,285 +37,6 @@ from silkroute.parts.footprints.triage_units import (
     same_quantity,
     tidy,
 )
-
-# =============================================================================
-# 3. Per-class attribute maps — data, not code per class
-# =============================================================================
-
-@dataclass(frozen=True)
-class AttributeSpec:
-    """canonical field ← DigiKey ``ParameterText`` names (checked in order).
-
-    ``parser``: ``quantity`` (single value; an ``@`` qualifier is
-    :attr:`Reading.qualifier`) |
-    ``quantity_max`` (single value, or the max of an ``a ~ b`` range) |
-    ``quantity_paren`` (strips a trailing parenthetical first — DigiKey
-    annotates e.g. ``"17µA (x2 Channels)"``) |
-    ``quantity_range`` (an ``a ~ b`` range → ``(lo, hi)`` Quantity interval;
-    a single value degrades to a zero-width interval) |
-    ``output_setting`` (what a regulator can produce, from its Min/Fixed and Max
-    voltages and its Output Type: one value when fixed, a ``(lo, hi)`` interval
-    when adjustable, #582) |
-    ``span_pair`` (exactly two attribute names = the Min/Max halves of an
-    interval published as separate parameters) |
-    ``sample_rate`` (bare SI count-per-second — ``"200k"``/``"1M"`` → Hz) |
-    ``count_max`` (max of a comma list — ``"4, 8"`` inputs → 8) |
-    ``rail_to_rail`` (Output Type text → does it say rail-to-rail?) |
-    ``interface`` (text with ``²`` normalized so ``I²C`` == ``I2C``) |
-    ``memory_kb`` (flash/RAM size → dimensionless Quantity in KB; handles both
-    ``"256KB"`` / ``"1MB"`` and DigiKey's organization form ``"256K x 8"``) |
-    ``package`` | ``text`` | ``flag`` (Yes/No → bool).
-    """
-
-    field: str
-    attributes: tuple[str, ...]
-    parser: str
-
-
-# A regulator's Min/Fixed voltage is the output of a fixed part and the reference
-# of an adjustable one; these two parameters tell which.
-_OUTPUT_MAX = "Voltage - Output (Max)"
-_OUTPUT_TYPE = "Output Type"
-
-CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
-    "ldo": {
-        "display": "LDO linear regulator",
-        "search_keywords": "LDO linear voltage regulator",
-        "fields": (
-            AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)", "Voltage - Output",
-                           _OUTPUT_MAX, _OUTPUT_TYPE),
-                          "output_setting"),
-            AttributeSpec("dropout_voltage", ("Voltage Dropout (Max)",),
-                          "quantity"),
-            AttributeSpec("output_current", ("Current - Output",), "quantity"),
-            AttributeSpec("input_voltage_max", ("Voltage - Input (Max)",),
-                          "quantity"),
-            AttributeSpec("quiescent_current", ("Current - Quiescent (Iq)",),
-                          "quantity"),
-            AttributeSpec("output_type", ("Output Type",), "text"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    "buck": {
-        "display": "buck (step-down) switching regulator",
-        "search_keywords": "buck switching regulator step-down",
-        "fields": (
-            AttributeSpec("input_voltage_min", ("Voltage - Input (Min)",),
-                          "quantity"),
-            AttributeSpec("input_voltage_max", ("Voltage - Input (Max)",),
-                          "quantity"),
-            AttributeSpec("output_voltage",
-                          ("Voltage - Output (Min/Fixed)", _OUTPUT_MAX,
-                           _OUTPUT_TYPE),
-                          "output_setting"),
-            AttributeSpec("output_voltage_max", (_OUTPUT_MAX,), "quantity"),
-            AttributeSpec("output_current", ("Current - Output",), "quantity"),
-            AttributeSpec("switching_frequency", ("Frequency - Switching",),
-                          "quantity_max"),
-            AttributeSpec("fet_integrated", ("FET - Integrated",), "flag"),
-            AttributeSpec("synchronous", ("Synchronous Rectifier",), "flag"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    "mlcc": {
-        "display": "multilayer ceramic capacitor",
-        "search_keywords": "ceramic capacitor",
-        "fields": (
-            AttributeSpec("capacitance", ("Capacitance",), "quantity"),
-            AttributeSpec("voltage_rating", ("Voltage - Rated",), "quantity"),
-            AttributeSpec("tolerance", ("Tolerance",), "quantity"),
-            AttributeSpec("dielectric", ("Temperature Coefficient",), "text"),
-            AttributeSpec("package",
-                          ("Package / Case", "Supplier Device Package"),
-                          "package"),
-        ),
-    },
-    "resistor": {
-        "display": "fixed resistor",
-        "search_keywords": "chip resistor",
-        "fields": (
-            AttributeSpec("resistance", ("Resistance",), "quantity"),
-            AttributeSpec("tolerance", ("Tolerance",), "quantity"),
-            AttributeSpec("power_rating", ("Power (Watts)",), "quantity"),
-            AttributeSpec("temp_coefficient", ("Temperature Coefficient",),
-                          "text"),
-            AttributeSpec("package",
-                          ("Package / Case", "Supplier Device Package"),
-                          "package"),
-        ),
-    },
-    # Attribute names below were captured from live DigiKey Product Search V4
-    # keyword payloads on 2026-07-11 (fixtures: tests/data/triage/
-    # opamp_digikey_search.json + adc_digikey_search.json) — they are the real
-    # ``ParameterText`` strings, not guesses, except where marked UNVERIFIED.
-    # Canonical field names match what authoring.design_architect emits in
-    # its SR-89 requirement handoff (gain_bandwidth_hz / slew_rate_v_per_us /
-    # input_noise_density_nv_sqrthz / supply_voltage_v / rail_to_rail_output)
-    # so the architect→triage path connects without translation.
-    "opamp": {
-        "display": "operational amplifier",
-        "search_keywords": "rail-to-rail op amp operational amplifier",
-        "fields": (
-            AttributeSpec("gain_bandwidth_hz", ("Gain Bandwidth Product",),
-                          "quantity"),
-            AttributeSpec("slew_rate_v_per_us", ("Slew Rate",), "quantity"),
-            # UNVERIFIED attribute name: DigiKey's op-amp keyword payloads
-            # carried no noise-density parameter at capture time (checked on
-            # general-purpose AND zero-drift precision parts). Kept so the
-            # architect's noise constraint lands *marginal* ("missing this
-            # field") — loud, never a silent pass — and starts extracting the
-            # moment DigiKey ships the parameter under this name.
-            AttributeSpec("input_noise_density_nv_sqrthz", ("Noise Density",),
-                          "quantity"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply Span (Min)",
-                           "Voltage - Supply Span (Max)"),
-                          "span_pair"),
-            AttributeSpec("rail_to_rail_output", ("Output Type",),
-                          "rail_to_rail"),
-            AttributeSpec("output_type", ("Output Type",), "text"),
-            AttributeSpec("quiescent_current", ("Current - Supply",),
-                          "quantity_paren"),
-            AttributeSpec("number_of_channels", ("Number of Circuits",),
-                          "count_max"),
-            AttributeSpec("input_offset_voltage", ("Voltage - Input Offset",),
-                          "quantity"),
-            AttributeSpec("input_bias_current", ("Current - Input Bias",),
-                          "quantity"),
-            AttributeSpec("output_current", ("Current - Output / Channel",),
-                          "quantity"),
-            AttributeSpec("amplifier_type", ("Amplifier Type",), "text"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    "adc": {
-        "display": "analog-to-digital converter",
-        "search_keywords": "analog to digital converter ADC",
-        "fields": (
-            AttributeSpec("bits", ("Number of Bits",), "quantity"),
-            AttributeSpec("sample_rate_hz", ("Sampling Rate (Per Second)",),
-                          "sample_rate"),
-            # "Number of Inputs" is a comma list when differential and
-            # single-ended counts differ ("4, 8") — count_max reports the
-            # single-ended (larger) count.
-            AttributeSpec("number_of_channels", ("Number of Inputs",),
-                          "count_max"),
-            AttributeSpec("interface", ("Data Interface", "Interface"),
-                          "interface"),
-            AttributeSpec("architecture", ("Architecture",), "text"),
-            AttributeSpec("input_type", ("Input Type",), "text"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply, Analog", "Voltage - Supply"),
-                          "quantity_range"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    # ---- digital / wireless silicon (SR-331) -------------------------------
-    # DigiKey ``ParameterText`` names for the "Embedded - Microcontrollers",
-    # "RF" (transceiver/SoC), and RF/Cellular "Module" categories. These are
-    # the well-known, long-stable names (Core Processor / Speed / Program
-    # Memory Size / RAM Size / Connectivity / Frequency / Data Rate / Power -
-    # Output / Sensitivity …) but were NOT re-captured from a live payload for
-    # this slice — treat as UNVERIFIED like the op-amp noise-density field: a
-    # name that doesn't match lands the constraint *marginal* ("candidate is
-    # missing this field"), loud and never a silent pass, and starts extracting
-    # the moment the real name is confirmed. Memory sizes use the ``memory_kb``
-    # parser (dimensionless KB); RF power/sensitivity are dBm and data rate is
-    # bps (units added to _UNIT_ALIASES).
-    "mcu": {
-        "display": "microcontroller",
-        "search_keywords": "microcontroller MCU",
-        "fields": (
-            AttributeSpec("core", ("Core Processor",), "text"),
-            AttributeSpec("core_size", ("Core Size",), "text"),
-            AttributeSpec("speed_hz", ("Speed",), "quantity"),
-            AttributeSpec("flash_kb", ("Program Memory Size",), "memory_kb"),
-            AttributeSpec("ram_kb", ("RAM Size",), "memory_kb"),
-            AttributeSpec("gpio", ("Number of I/O",), "quantity"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply (Vcc/Vdd)", "Voltage - Supply"),
-                          "quantity_range"),
-            AttributeSpec("connectivity", ("Connectivity",), "interface"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    "wireless_soc": {
-        "display": "wireless SoC (BLE / Thread / Zigbee / 802.15.4)",
-        "search_keywords": "wireless SoC Bluetooth BLE 802.15.4 Thread Zigbee",
-        "fields": (
-            AttributeSpec("core", ("Core Processor",), "text"),
-            AttributeSpec("speed_hz", ("Speed",), "quantity"),
-            AttributeSpec("flash_kb", ("Program Memory Size",), "memory_kb"),
-            AttributeSpec("ram_kb", ("RAM Size",), "memory_kb"),
-            AttributeSpec("protocol",
-                          ("Protocol", "Modulation or Protocol",
-                           "RF Family/Standard"),
-                          "interface"),
-            AttributeSpec("frequency_hz", ("Frequency",), "quantity_max"),
-            AttributeSpec("tx_power_dbm", ("Power - Output",), "quantity"),
-            AttributeSpec("rx_sensitivity_dbm", ("Sensitivity",), "quantity"),
-            AttributeSpec("data_rate_bps", ("Data Rate",), "quantity_max"),
-            AttributeSpec("connectivity", ("Connectivity",), "interface"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply (Vcc/Vdd)", "Voltage - Supply"),
-                          "quantity_range"),
-            AttributeSpec("package",
-                          ("Supplier Device Package", "Package / Case"),
-                          "package"),
-        ),
-    },
-    "wifi_module": {
-        "display": "Wi-Fi module",
-        "search_keywords": "WiFi module 802.11 transceiver",
-        "fields": (
-            AttributeSpec("wifi_standard", ("Protocol", "Standard"),
-                          "interface"),
-            AttributeSpec("frequency_hz", ("Frequency",), "quantity_max"),
-            AttributeSpec("data_rate_bps", ("Data Rate",), "quantity_max"),
-            AttributeSpec("host_interface", ("Interface", "Serial Interfaces"),
-                          "interface"),
-            AttributeSpec("antenna", ("Antenna Connector", "Antenna Type"),
-                          "text"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply", "Voltage - Supply (Vcc/Vdd)"),
-                          "quantity_range"),
-            AttributeSpec("package",
-                          ("Package", "Package / Case",
-                           "Supplier Device Package"),
-                          "package"),
-        ),
-    },
-    "cellular_module": {
-        "display": "cellular module (LTE-M / NB-IoT / Cat-1)",
-        "search_keywords": "cellular module LTE NB-IoT Cat-M1 modem",
-        "fields": (
-            AttributeSpec("protocol", ("Protocol", "Cellular Standard"),
-                          "interface"),
-            AttributeSpec("data_rate_bps", ("Data Rate (Max)", "Data Rate"),
-                          "quantity_max"),
-            AttributeSpec("host_interface", ("Interface", "Serial Interfaces"),
-                          "interface"),
-            AttributeSpec("gnss", ("Feature", "GNSS"), "text"),
-            AttributeSpec("antenna", ("Antenna Connector",), "text"),
-            AttributeSpec("supply_voltage_v",
-                          ("Voltage - Supply", "Voltage - Supply (Vcc/Vdd)"),
-                          "quantity_range"),
-            AttributeSpec("package",
-                          ("Package", "Package / Case"), "package"),
-        ),
-    },
-}
 
 _FLAG_TRUE = {"yes", "true", "1", "integrated"}
 _FLAG_FALSE = {"no", "false", "0", "external"}
@@ -352,6 +84,67 @@ def parse_memory_kb(text: Any) -> Optional[Quantity]:
     return None
 
 
+_NUM_MM = r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*"
+# "4 x 4 x 2.1mm", "(15.0mm x 15.0mm x 4.3mm)", "4mm L x 4mm W x 2mm H", not in inches
+_THREE_SIZES = re.compile(
+    rf"(?<![\d.]){_NUM_MM}L?\s*[x\u00d7]\s*{_NUM_MM}W?\s*[x\u00d7]\s*{_NUM_MM}(?![\d.\"″])",
+    re.IGNORECASE)
+_ONE_SIZE = re.compile(r"""(?:[\d.]+\s*["″]\s*)?\(?(\d+(?:\.\d+)?)\s*mm\)?(?:\s*max\.?)?""",
+                       re.IGNORECASE)
+_PER_CHANNEL = re.compile(r"\(\s*x\s*(\d+)\s*Channels?\s*\)", re.IGNORECASE)
+
+
+def _plain(raw: str) -> str:
+    """``"36mOhm Max"`` and ``"5.7A (Ta)"`` without what a distributor adds."""
+    return re.sub(r"\s+(?:max|typ|min)\b\.?", " ", re.sub(r"\([^)]*\)", " ", raw),
+                  flags=re.IGNORECASE).strip()
+
+
+def _height(raw: str) -> Quantity | None:
+    """A part's height in mm: the third size of three, or a size that stands alone."""
+    if m := _THREE_SIZES.search(raw):
+        return Quantity(float(m[3]), "mm")
+    m = _ONE_SIZE.fullmatch(raw.strip())
+    return Quantity(float(m[1]), "mm") if m else None
+
+
+def _marked_current(raw: str, parser: str) -> Quantity | None:
+    """One figure of ``"11A (Ta), 52A (Tc)"`` or ``"3.7A (Switch)"``. A drain current
+    without a mark counts as the ambient one, which it is on small parts."""
+    mark = {"switch_current": "switch", "case_current": "tc", "ambient_current": "ta"}[parser]
+    for part in str(raw).split(","):
+        found = re.search(r"\(([^)]*)\)", part)
+        if found.group(1).strip().lower() == mark if found else parser == "ambient_current":
+            return parse_quantity(_plain(part))
+    return None
+
+
+def _parse_range(raw: str) -> tuple[Quantity, Quantity] | None:
+    """``parse_range``, of a list whose other entries are the same supply split in
+    two (``"2V ~ 36V, ±1V ~ 18V"``). Only split, it is twice as much from rail to rail."""
+    parts = [re.sub(r"\([^)]*\)", " ", p).strip() for p in str(raw).split(",")]
+    whole = [p for p in parts if not p.startswith("±")] or parts
+    rng = parse_range(whole[0]) if len(whole) == 1 else None
+    if rng and whole[0].startswith("±"):
+        return tuple(Quantity(2 * q.value, q.unit) for q in rng)
+    return rng
+
+
+def _parse_ranged(raw: str, parser: str) -> Any:
+    """The parsers that read an ``a ~ b`` range."""
+    rng = _parse_range(raw)
+    if parser == "temperature_range":
+        return rng if rng and rng[0].unit == rng[1].unit == "degC" else None
+    if parser == "range_low":
+        return rng and rng[0]
+    if rng is not None:
+        return rng
+    q = parse_quantity(raw)
+    if parser == "quantity_or_range":
+        return q
+    return (q, q) if q is not None else None        # quantity_range
+
+
 def _parse_attribute(raw: str, parser: str) -> Any:
     """Apply one AttributeSpec parser to a raw ValueText. None = unparseable."""
     if parser == "quantity":
@@ -368,15 +161,16 @@ def _parse_attribute(raw: str, parser: str) -> Any:
             return hi if hi.value >= lo.value else lo
         return None
     if parser == "quantity_paren":
-        # "17µA (x2 Channels)" → parse the 17µA; the parenthetical is a
-        # DigiKey annotation, not part of the value.
-        return parse_quantity(re.sub(r"\([^)]*\)", " ", str(raw)).strip())
-    if parser == "quantity_range":
-        rng = parse_range(raw)
-        if rng is not None:
-            return rng
-        q = parse_quantity(raw)
-        return (q, q) if q is not None else None
+        return parse_quantity(_plain(str(raw)))
+    if parser in ("quantity_range", "quantity_or_range", "range_low", "temperature_range"):
+        return _parse_ranged(raw, parser)
+    if parser in ("switch_current", "ambient_current", "case_current"):
+        return _marked_current(raw, parser)
+    if parser == "smallest_size":
+        sizes = [q for part in str(raw).split(",") if (q := parse_quantity(part.strip()))]
+        return min(sizes, key=lambda q: abs(q.value), default=None)
+    if parser == "height":
+        return _height(str(raw))
     if parser == "sample_rate":
         m = _SAMPLE_RATE_RE.match(str(raw).strip())
         if not m:
@@ -396,6 +190,11 @@ def _parse_attribute(raw: str, parser: str) -> Any:
         if not s:
             return None
         return "rail-to-rail" in s or "rail to rail" in s
+    if parser == "rail_to_rail_input":
+        s = str(raw).strip().lower()
+        said = {**dict.fromkeys(_FLAG_TRUE, True), **dict.fromkeys(_FLAG_FALSE, False)}
+        # one that names only the output says nothing of the input
+        return said.get(s, True if "input" in s or "rrio" in s else None)
     if parser == "interface":
         s = str(raw).replace("²", "2").strip()
         return s or None
@@ -422,6 +221,7 @@ class Reading:
     raw: str
     source: str | None
     kind: str | None = None     # of an ``output_setting``: fixed | adjustable | assumed fixed
+    basis: str | None = None    # of a supply current: for how many channels, and who says so
 
     @property
     def qualifier(self) -> str | None:
@@ -497,7 +297,11 @@ def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     output type is read with what the others say of it, and they are named."""
     names = tuple(a for a in spec.attributes if a not in (_OUTPUT_MAX, _OUTPUT_TYPE))
     out = []
-    for low in _attribute_readings(AttributeSpec(spec.field, names, "quantity"), candidate):
+    for low in _attribute_readings(AttributeSpec(spec.field, names, "quantity_or_range"),
+                                   candidate):
+        if isinstance(low.value, tuple):                # "0.6V ~ 5.5V" in one parameter
+            out.append(replace(low, kind="adjustable"))
+            continue
         highs, kinds = (
             [x for x in rows if x[0] == low.source] or rows or [(low.source, "")]
             for rows in (_raw_rows(candidate, a) for a in (_OUTPUT_MAX, _OUTPUT_TYPE)))
@@ -514,6 +318,37 @@ def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     return out
 
 
+def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's supply current for the whole package, or for one channel (#591).
+
+    ``"60µA (x4 Channels)"`` is a channel's: the package draws 240 µA. A figure without
+    that mark is taken as the package's, and the basis says that nobody says so."""
+    out = []
+    for x in _attribute_readings(replace(spec, parser="quantity_paren"), candidate):
+        marked, count = _PER_CHANNEL.search(x.raw), channel_count(candidate)
+        n = int(marked[1]) if marked else count
+        total = spec.parser == "supply_total"
+        if not n and not total:
+            continue                    # one channel's share of an unknown number
+        scale = (n if total else 1) if marked else (1 if total else 1 / n)
+        basis = (f"{n} channels at {_plain(x.raw)} each" if marked and n > 1 else
+                 "taken as the whole package's, which the listing does not say"
+                 if not marked and n != 1 else None)
+        out.append(replace(x, value=Quantity(tidy(x.value.value * scale), x.value.unit),
+                           basis=basis))
+    return out
+
+
+def channel_count(candidate: dict) -> int | None:
+    """How many amplifiers or comparators the package holds, if a vendor says so."""
+    for key in ("Number of Circuits", "Number of Elements"):
+        for _, raw in _raw_rows(candidate, key):
+            n = _parse_attribute(raw, "count_max")
+            if n is not None and n.value >= 1:
+                return int(n.value)
+    return None
+
+
 def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     """Each vendor's value: its first attribute, in the spec's order, that parses."""
     out: list[Reading] = []
@@ -522,6 +357,8 @@ def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
         for vendor, raw in _raw_rows(candidate, attr):
             parsed = None if vendor in heard else _parse_attribute(raw, spec.parser)
             if parsed is not None:
+                if spec.field in MAGNITUDE_FIELDS and isinstance(parsed, Quantity):
+                    parsed = Quantity(abs(parsed.value), parsed.unit)
                 out.append(Reading(parsed, raw, vendor))
     return out
 
@@ -577,7 +414,9 @@ def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]
     specs = CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
     for spec in specs:
         read = {"span_pair": _span_readings, "package": _package_readings,
-                "output_setting": _output_readings}.get(spec.parser, _attribute_readings)
+                "output_setting": _output_readings, "supply_total": _supply_readings,
+                "supply_per_channel": _supply_readings,
+                }.get(spec.parser, _attribute_readings)
         found = _distinct(spec.field, read(spec, candidate))
         if found:
             out[spec.field] = found
@@ -609,12 +448,16 @@ def least_favourable(field: str, readings: list[Reading], op: str | None = None,
     if field == "package":
         return max(readings, key=lambda x: package_size(x.raw).area or (
             math.inf if contradicts_name(x.raw) else 0.0))
-    want = op or {"higher": ">=", "lower": "<="}.get(better_direction(field) or "")
-    badness = (None if not all(isinstance(level(x.value), Quantity) for x in readings)
-               else (lambda v: tidy(abs(v - target))) if target is not None
-               else {">=": lambda v: -v, "<=": lambda v: v}.get(want))
-    return (readings[0] if badness is None
-            else max(readings, key=lambda x: badness(level(x.value).value)))
+    bad = None
+    if all(isinstance(level(x.value), Quantity) for x in readings):
+        if target is not None:
+            bad = lambda v: tidy(abs(v - target))  # noqa: E731
+        elif op is None and better_direction(field):
+            bad = partial(badness, field)
+        else:
+            bad = {">=": lambda v: -v, "<=": lambda v: v}.get(op)
+    return (readings[0] if bad is None
+            else max(readings, key=lambda x: bad(level(x.value).value)))
 
 
 def as_fields(chosen: dict[str, Reading]) -> dict:

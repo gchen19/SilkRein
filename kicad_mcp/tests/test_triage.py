@@ -890,12 +890,13 @@ def test_opamp_extract_fields_live_fixture():
 
 
 def test_opamp_quantity_paren_strips_digikey_annotation():
-    """'17µA (x2 Channels)' — the parenthetical is an annotation, not a
-    unit; quantity_paren parses the 17µA instead of dropping the field."""
+    """'17µA (x2 Channels)' — the parenthetical is no unit. It says that the 17µA are one
+    channel's, so the dual draws twice that (#591)."""
     cand = next(c for c in _fixture_candidates("opamp")
                 if c["mpn"] == "OPA2333AIDR")
     fields = extract_fields("opamp", cand)
-    assert fields["quiescent_current"].value == pytest.approx(17e-6)
+    assert fields["quiescent_current"].value == pytest.approx(34e-6)
+    assert fields["quiescent_current_per_channel"].value == pytest.approx(17e-6)
     assert fields["number_of_channels"].value == pytest.approx(2.0)
     assert fields["amplifier_type"] == "CMOS, Zero-Drift"
 

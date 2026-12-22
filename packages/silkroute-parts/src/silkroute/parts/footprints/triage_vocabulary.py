@@ -28,19 +28,32 @@ _NEAREST_FLOOR = 0.6
 
 
 def class_vocabulary(part_class: str) -> dict:
-    """``{"part_class", "fields": {field: [parameter keys]}}`` for one class.
+    """``{"part_class", "fields": {field: [parameter keys]}, ...}`` for one class.
 
     The keys are what a candidate's ``parameters`` map must use (DigiKey's
     ``ParameterText`` names); the field names are what a constraint, a
-    priority or a weight names.
+    priority or a weight names. ``datasheet_fields`` are the class's quantities that
+    only a datasheet table gives, and ``unverified_fields`` those whose parameter keys
+    were never compared with a live distributor payload.
     """
     fields: dict[str, list[str]] = {}
     for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]:
         keys = fields.setdefault(spec.field, [])
         keys.extend(a for a in spec.attributes if a not in keys)
+    cmap = CLASS_ATTRIBUTE_MAPS[part_class]
+    unverified = [spec.field for spec in cmap["fields"] if spec.unverified]
     return {"part_class": part_class, "fields": fields,
+            "datasheet_fields": list(cmap.get("datasheet", ())),
+            **({"unverified_fields": unverified} if unverified else {}),
             "note": "constraints name fields; a candidate's parameters use "
                     "the keys listed under each field"}
+
+
+def known_fields(part_class: str, with_datasheets: bool) -> set[str]:
+    """What a constraint or a priority may name: the class's fields, and with
+    datasheet tables every quantity a table can state (#591)."""
+    fields = {spec.field for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]}
+    return fields | set(QUANTITIES) if with_datasheets else fields
 
 
 def unknown_constraint_error(req: PartRequirement,
@@ -51,19 +64,20 @@ def unknown_constraint_error(req: PartRequirement,
     tables (``with_datasheets``) any electrical-characteristics quantity is
     too. ``None`` when every constraint field is known.
     """
-    known = set(class_vocabulary(req.part_class)["fields"])
-    if with_datasheets:
-        known |= set(QUANTITIES)
+    known = known_fields(req.part_class, with_datasheets)
     unknown = [c.field for c in req.constraints if c.field not in known]
     if not unknown:
         return None
     vocab = class_vocabulary(req.part_class)
+    listed = [f for f in unknown if f in QUANTITIES]
     hints = {f: n for f in unknown
              if (n := _nearest_field(f, vocab["fields"])) is not None}
     return {"ok": False,
             "error": f"constraints name fields the {req.part_class} class "
                      f"does not have: {', '.join(unknown)} (fields: "
-                     f"{', '.join(vocab['fields'])})",
+                     f"{', '.join(vocab['fields'])})"
+                     + (f". Only a datasheet table gives {', '.join(listed)}"
+                        if listed else ""),
             "unknown_fields": unknown,
             **({"did_you_mean": hints} if hints else {}),
             "vocabulary": vocab}
@@ -88,7 +102,7 @@ def unrecognised_parameters(part_class: str, candidates: list[dict]) -> list[dic
     rows = []
     for key in sorted(counts):
         row: dict[str, Any] = {"key": key, "candidates": counts[key]}
-        nearest = _nearest_field(key, fields)
+        nearest = _field_for_key(str(key), fields)
         if nearest is not None:
             row["nearest_field"] = nearest
             row["parameter_key"] = fields[nearest][0]
@@ -129,6 +143,17 @@ def _similarity(a: str, b: str) -> float:
     overlap = len(wa & wb) / len(wa | wb) if wa | wb else 0.0
     return max(ratio, overlap,
                difflib.SequenceMatcher(None, na, nb).ratio() if na and nb else 0.0)
+
+
+def _field_for_key(key: str, fields: dict[str, list[str]]) -> str | None:
+    """The field a parameter key belongs to. One that another class reads is that
+    field here too, or none: "Current - Quiescent (Iq)" shares words with "Current -
+    Output" and is no output current (#591)."""
+    elsewhere = {spec.field for cmap in CLASS_ATTRIBUTE_MAPS.values()
+                 for spec in cmap["fields"] if key in spec.attributes}
+    if elsewhere:
+        return next((f for f in fields if f in elsewhere), None)
+    return _nearest_field(key, fields)
 
 
 def _nearest_field(name: str, fields: dict[str, list[str]]) -> str | None:

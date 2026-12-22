@@ -15,10 +15,12 @@ symbol are left unread, and the text is shown as it stands.
 **How it is compared** (:func:`gaps`). A value is *shown* at the operating point
 when its condition includes the whole of the project's range. With a
 ``tolerance_pct`` the project has one value: a condition that includes it, or lies
-within its tolerance, will do. Only one pair has a harder direction that can be
-relied on: a dropout at more current than the project draws is an upper limit for
-its dropout. Everything else must be given where it is used; a bandwidth or a
-current at a lower supply says nothing of a higher one, nor the reverse.
+within its tolerance, will do. Few pairs have a harder direction that can be relied
+on (``more_covers``, ``less_covers``): a dropout or an output swing at more current
+than the project draws, a MOSFET's on-resistance at less gate drive and its gate
+charge at more are upper limits for the project's own. Everything else must be given
+where it is used; a bandwidth or a current at a lower supply says nothing of a higher
+one, nor the reverse.
 """
 from __future__ import annotations
 
@@ -40,7 +42,7 @@ from silkroute.parts.footprints.triage_units import (
 
 #: The conditions a row can state, with the unit each is compared in.
 CONDITION_UNITS = {"vs": "V", "vin": "V", "vout": "V", "iout": "A", "vcm": "V",
-                   "freq": "Hz", "temperature": "degC"}
+                   "freq": "Hz", "temperature": "degC", "vgs": "V"}
 
 Span = tuple[float, float]
 
@@ -52,7 +54,21 @@ Span = tuple[float, float]
 _AMPLIFIER = frozenset({
     "gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
     "input_offset_voltage", "input_bias_current", "input_offset_current", "cmrr_db"})
-_ERRORS = _AMPLIFIER | {"quiescent_current", "psrr_db", "output_voltage_accuracy"}
+_SUPPLY_CURRENT = frozenset({"quiescent_current", "quiescent_current_per_channel"})
+_ERRORS = _AMPLIFIER | _SUPPLY_CURRENT | {"psrr_db", "output_voltage_accuracy"}
+#: What a part loses, for which two figures compare only at one condition (#591). Not a
+#: MOSFET's on-resistance, which has a gate voltage and no supply.
+_SUPPLIED_LOSS = frozenset({
+    "efficiency_pct", "high_side_rds_on", "low_side_rds_on", "on_resistance",
+    "output_swing_headroom"})
+LOSS_FIELDS = _SUPPLIED_LOSS | {"dropout_voltage", "rds_on", "gate_charge"}
+
+_LOADED = frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db",
+                     "efficiency_pct", "output_swing_headroom"})
+# A datasheet tests these at a drain current of its own for each gate voltage.
+_OWN_CURRENT = frozenset({"rds_on", "gate_charge"})
+# Copper and silicon resistance rise with temperature; a gate charge hardly does.
+_HEATED = (LOSS_FIELDS - {"gate_charge"}) | {"dc_resistance", "propagation_delay"}
 
 
 @dataclass(frozen=True)
@@ -61,7 +77,8 @@ class Rule:
 
     ``bears_on``: the fields it is compared for. ``must_state``: those of them that
     are not shown at the operating point when the value does not say. ``more_covers``:
-    the fields where a value at more of it also holds at less."""
+    the fields where a value at more of it also holds at less; ``less_covers``: those
+    where one at less also holds at more."""
 
     word: str
     asked: tuple[str, ...]            # keys of the spec's operating_point
@@ -69,6 +86,7 @@ class Rule:
     bears_on: frozenset[str]
     must_state: frozenset[str]
     more_covers: frozenset[str] = frozenset()
+    less_covers: frozenset[str] = frozenset()
 
 
 RULES = (
@@ -76,15 +94,21 @@ RULES = (
     # dropout, which is measured where the input has fallen to the output. An output
     # current is a rating, given without conditions.
     Rule("supply", ("supply", "input_voltage"), ("vs", "vin"),
-         _ERRORS | {"output_current"}, _ERRORS),
+         _ERRORS | _SUPPLIED_LOSS | {"output_current", "switch_current_limit",
+                                     "propagation_delay"},
+         _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"}),
     # A fixed part has one output voltage, so its listing need not repeat it.
     Rule("output voltage", ("output_voltage",), ("vout",),
-         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}), frozenset()),
+         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db",
+                    "efficiency_pct"}), frozenset({"efficiency_pct"})),
     # Not for a quiescent current: that is the current without a load.
     Rule("load", ("load_current",), ("iout",),
-         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}),
-         frozenset({"dropout_voltage", "output_voltage_accuracy", "psrr_db"}),
-         more_covers=frozenset({"dropout_voltage"})),
+         _LOADED, _LOADED,
+         more_covers=frozenset({"dropout_voltage", "output_swing_headroom"})),
+    # A MOSFET's, without its sign: a P-channel part is driven with -4.5 V.
+    Rule("gate drive", ("gate_voltage",), ("vgs",),
+         frozenset({"rds_on", "gate_charge"}), frozenset({"rds_on", "gate_charge"}),
+         more_covers=frozenset({"gate_charge"}), less_covers=frozenset({"rds_on"})),
     Rule("frequency", ("frequency",), ("freq",),
          frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"}),
          frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db"})),
@@ -93,8 +117,9 @@ RULES = (
          frozenset({"cmrr_db"})),
     # TA and TJ alike: self-heating is not added to the ambient.
     Rule("ambient", ("ambient",), ("temperature",),
-         _ERRORS | {"dropout_voltage", "output_current", "supply_voltage_v"},
-         _ERRORS | {"dropout_voltage"}),
+         _ERRORS | _HEATED | {"output_current", "supply_voltage_v", "saturation_current",
+                              "rms_current", "drain_current", "switch_current_limit"},
+         _ERRORS | _HEATED),
 )
 
 
@@ -102,19 +127,33 @@ RULES = (
 # Reading the conditions of a value
 # =============================================================================
 
+def _unsigned(span: Span) -> Span:
+    """A gate voltage's range as sizes (-4.5 V drives a P-channel part as 4.5 V does
+    an N-channel one); one that crosses zero starts there."""
+    low, high = span
+    if low < 0 < high:              # "VGS <= 8 V" has no lower end
+        return 0.0, max(abs(v) for v in span if math.isfinite(v))
+    return (-high, -low) if high <= 0 else span
+
+
 @dataclass(frozen=True)
 class Given:
     """What a value says of where it was measured: ``{condition: (low, high)}`` and
-    the clauses that were not read."""
+    the clauses that were not read. A gate voltage has no sign."""
 
     spans: dict[str, Span]
     unread: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if "vgs" in self.spans:
+            self.spans["vgs"] = _unsigned(self.spans["vgs"])
 
 
 _SYMBOLS = {
     "VS": "vs", "VDD": "vs", "VCC": "vs", "VSUPPLY": "vs", "VIN": "vin", "VI": "vin",
     "VOUT": "vout", "VO": "vout", "IOUT": "iout", "IO": "iout", "ILOAD": "iout",
-    "IL": "iout", "VCM": "vcm", "VIC": "vcm", "F": "freq", "FREQ": "freq",
+    "IL": "iout", "ID": "iout", "VGS": "vgs", "VCM": "vcm", "VIC": "vcm", "F": "freq",
+    "FREQ": "freq",
     "TA": "temperature", "TJ": "temperature", "TAMB": "temperature"}
 _SAME_SIGN = str.maketrans({
     # en dash, em dash, minus sign, non-breaking hyphen
@@ -229,13 +268,13 @@ def read_conditions(text: str | None, measured_at: dict | None = None) -> Given:
 
 
 @lru_cache(maxsize=4096)
-def read_qualifier(text: str | None, supply: bool = False) -> Given:
+def read_qualifier(text: str | None, volts: str | None = None) -> Given:
     """The conditions a distributor writes after ``@`` (``500mA``, ``10kHz``), told
-    apart by unit. A bare voltage is the supply only where ``supply`` says so (an
-    op-amp's): a regulator's could be its input or its output."""
+    apart by unit. ``volts`` is the condition a bare voltage states: an op-amp's
+    supply, a MOSFET's gate voltage. A regulator's could be its input or its output."""
     if not text:
         return Given({})
-    bare = {"iout", "freq", "temperature"} | ({"vs"} if supply else set())
+    bare = {"iout", "freq", "temperature"} | ({volts} if volts else set())
     whole = _read_text(text)
     spans, unread = dict(whole.spans), []
     for clause in whole.unread:
@@ -329,6 +368,8 @@ def _asked(key: str, d: Any, unit: str) -> Asked:
         msg = f"{what}: {e}"
         raise ValueError(msg) from None
     low, high = (to_unit(v, d["unit"], unit) for v in ends)
+    if key == "gate_voltage":
+        low, high = _unsigned((low, high))
     if not pct:
         return Asked((low, high))
     room = abs(low) * pct / 100
@@ -399,24 +440,29 @@ def _shown(asked: Asked, given: Span) -> bool:
     return n is not None and (_within((n, n), given) or _within(given, asked.span))
 
 
-def _span_for(rule: Rule, given: Given) -> Span | None:
+def span_for(rule: Rule, given: Given) -> Span | None:
     return next((given.spans[k] for k in rule.given if k in given.spans), None)
 
 
 def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
-    unit, span = CONDITION_UNITS[rule.given[0]], _span_for(rule, given)
+    unit, span = CONDITION_UNITS[rule.given[0]], span_for(rule, given)
     project = span_text(asked.span, unit)
     if span is None:
         return (Gap(1, f"{rule.word}: not stated, project is {project}")
                 if quantity in rule.must_state and not asked.implied else None)
     at = span_text(span, unit)
+    # the end that decides, and whether the value is given at or past it
     if quantity in rule.more_covers and _le(asked.span[1], span[1]):
         harder = not _le(span[0], asked.span[1])
         return Gap(0, f"{rule.word}: given at {at}, more than the project's {project}"
                    ) if harder else None
+    if quantity in rule.less_covers and _le(span[0], asked.span[0]):
+        harder = not _le(asked.span[0], span[1])
+        return Gap(0, f"{rule.word}: given at {at}, less than the project's {project}"
+                   ) if harder else None
     if _shown(asked, span):
         return None
-    return Gap(3 if quantity in rule.more_covers else 2,
+    return Gap(3 if quantity in rule.more_covers | rule.less_covers else 2,
                f"{rule.word}: given at {at}, project is {project}")
 
 
@@ -438,7 +484,7 @@ def gaps(quantity: str, given: Given, point: dict[str, Asked]) -> dict[str, Gap]
 def as_point(given: Given) -> dict[str, Asked]:
     """A value's own conditions as an operating point, to hold another value to."""
     return {rule.word: Asked(span) for rule in RULES
-            if (span := _span_for(rule, given)) is not None}
+            if (span := span_for(rule, given)) is not None}
 
 
 def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
@@ -455,22 +501,30 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
     if any(x < y for x, y in levels):
         return True
     ruled = {k for r in rules for k in r.given}
+    if quantity in _OWN_CURRENT:
+        ruled.add("iout")
     if (not bounds_a >= bounds_b or ga.unread != gb.unread
             or any(ga.spans.get(k) != gb.spans.get(k)
                    for k in ga.spans.keys() | gb.spans.keys() if k not in ruled)):
         return False
     closer = False
     for rule in rules:
-        x, y = _span_for(rule, ga), _span_for(rule, gb)
+        x, y = span_for(rule, ga), span_for(rule, gb)
         if x == y:
             continue
         if x is None or y is None or gaps_a.get(rule.word, Gap(0, "")).level:
             return False
         if quantity in rule.more_covers:                  # only the top counts
             x, y = (x[1], x[1]), (-math.inf, y[1])
+            same = _same(x[1], y[1])
+        elif quantity in rule.less_covers:                # only the bottom does
+            x, y = (x[0], x[0]), (y[0], math.inf)
+            same = _same(x[0], y[0])
+        else:
+            same = False
         if not _within(x, y):
             return False
-        closer = closer or quantity not in rule.more_covers or not _same(x[1], y[1])
+        closer = closer or not same
     return closer
 
 

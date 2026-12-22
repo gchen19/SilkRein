@@ -72,6 +72,7 @@ from silkroute.parts.footprints.triage_conditions import as_point, gaps
 from silkroute.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
+    RAIL_FIELDS,
     SETTABLE_FIELDS,
 )
 from silkroute.parts.footprints.triage_model import PartRequirement
@@ -397,14 +398,24 @@ def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None
                     if ok is False else "whether both are adjustable is not published"}
 
 
+def _compare_field(field: str, op: str, want: Any, got: Any) -> bool | None:
+    if field in SETTABLE_FIELDS:
+        return _compare_output(want, got)
+    if field in RAIL_FIELDS and all(isinstance(q, Quantity) for q in (want, got)):
+        if want.value * got.value < 0:
+            return False                # a negative regulator for a positive one
+        # by distance from zero: -40 V reaches as far as -20 V does (#591)
+        want, got = (Quantity(abs(q.value), q.unit) for q in (want, got))
+    return _compare_value(op, want, got)
+
+
 def _worst_pair(part_class: str, field: str, wants: list[Reading],
                 gots: list[Reading]) -> tuple[bool | None, Reading, Reading]:
     """The least favourable comparison over every vendor's value on both sides,
     ``False`` before ``None`` before ``True`` (#581)."""
     op = _direction(field)
     pairs = [(_at_one_point(part_class, field, w, g,
-                            _compare_output(w.value, g.value) if field in SETTABLE_FIELDS
-                            else _compare_value(op, w.value, g.value)), w, g)
+                            _compare_field(field, op, w.value, g.value)), w, g)
              for w in wants for g in gots]
     return min(pairs, key=lambda p: (False, None, True).index(p[0]))
 

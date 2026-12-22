@@ -59,15 +59,17 @@ def test_an_unread_clause_is_kept_and_does_not_hide_the_others():
     assert got.unread == ("(V-) - 0.1V < VCM < (V+) - 1.4V",)
 
 
-@pytest.mark.parametrize(("text", "supply", "spans"), [
-    ("500mA", False, {"iout": (.5, .5)}), ("1 A", False, {"iout": (1, 1)}),
-    ("10kHz", False, {"freq": (1e4, 1e4)}), ("25°C", False, {"temperature": (25, 25)}),
-    ("10mA, 25°C", False, {"iout": (.01, .01), "temperature": (25, 25)}),
-    ("5V", True, {"vs": (5, 5)}), ("5V", False, {}), ("Iout = 50mA", False, {"iout": (.05, .05)}),
-    ("10mA, 20mA", False, {}), ("light load", False, {}), (None, False, {}),
+@pytest.mark.parametrize(("text", "volts", "spans"), [
+    ("500mA", None, {"iout": (.5, .5)}), ("1 A", None, {"iout": (1, 1)}),
+    ("10kHz", None, {"freq": (1e4, 1e4)}), ("25°C", None, {"temperature": (25, 25)}),
+    ("10mA, 25°C", None, {"iout": (.01, .01), "temperature": (25, 25)}),
+    ("5V", "vs", {"vs": (5, 5)}), ("5V", None, {}), ("Iout = 50mA", None, {"iout": (.05, .05)}),
+    ("4.3A, 4.5V", "vgs", {"iout": (4.3, 4.3), "vgs": (4.5, 4.5)}),
+    ("4.3A, -4.5V", "vgs", {"iout": (4.3, 4.3), "vgs": (4.5, 4.5)}),
+    ("10mA, 20mA", None, {}), ("light load", None, {}), (None, None, {}),
 ])
-def test_a_distributor_qualifier_is_told_apart_by_its_unit(text, supply, spans):
-    assert TC.read_qualifier(text, supply).spans == spans
+def test_a_distributor_qualifier_is_told_apart_by_its_unit(text, volts, spans):
+    assert TC.read_qualifier(text, volts).spans == spans
 
 
 def test_the_structure_wins_and_the_text_fills_what_it_leaves_out():

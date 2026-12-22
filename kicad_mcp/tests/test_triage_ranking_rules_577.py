@@ -19,11 +19,13 @@ GBW, VOUT = "gain_bandwidth_hz", "output_voltage"
 NO_DIRECTION = {
     # a nominal value: neither more nor less is better
     "output_voltage", "switching_frequency", "capacitance", "resistance", "frequency_hz",
-    "supply_voltage_v", "core_size",
+    "supply_voltage_v", "core_size", "inductance", "hysteresis", "gate_threshold_voltage",
+    "operating_temperature",
     # text and yes/no
     "amplifier_type", "antenna", "architecture", "connectivity", "core", "dielectric",
-    "fet_integrated", "gnss", "host_interface", "input_type", "interface", "output_type",
-    "package", "protocol", "rail_to_rail_output", "synchronous", "temp_coefficient",
+    "channel_type", "fet_integrated", "gnss", "host_interface", "input_type", "interface",
+    "output_type", "package", "protocol", "rail_to_rail_input", "rail_to_rail_output",
+    "reference_type", "shielding", "synchronous", "temp_coefficient",
     "wifi_standard"}
 
 

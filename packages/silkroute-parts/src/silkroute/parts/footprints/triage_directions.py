@@ -1,10 +1,10 @@
 """Which way is better for each part field, and which fields are spans or hard limits.
 
 One table for every reader (#577): ``triage_parts`` ranks an unconstrained
-field by it, and ``find_alternates`` derives its requirement from it. A field
-in neither set (``output_voltage``, ``switching_frequency``, a text field) has
-no better direction: it can be ranked only against a constraint that names a
-target.
+field by it, and ``find_alternates`` derives its requirement from it. Every class
+field and every datasheet quantity is in exactly one set (#591): more is better, less
+is better, an operating span, or :data:`NEEDS_CONSTRAINT`, where neither is better and
+only a constraint that names a target ranks it.
 """
 from __future__ import annotations
 
@@ -14,16 +14,36 @@ AT_LEAST = frozenset({
     "output_voltage_max", "gain_bandwidth_hz", "slew_rate_v_per_us",
     "number_of_channels", "bits", "sample_rate_hz", "speed_hz", "flash_kb",
     "ram_kb", "gpio", "tx_power_dbm", "data_rate_bps", "cmrr_db", "psrr_db",
+    "efficiency_pct", "switch_current_limit", "isolation_voltage",
+    "saturation_current", "rms_current", "self_resonant_frequency",
+    "drain_source_voltage", "gate_source_voltage_max", "drain_current",
+    "drain_current_case",
 })
 #: Less is better (losses, error terms).
 AT_MOST = frozenset({
-    "dropout_voltage", "quiescent_current", "tolerance", "input_voltage_min",
-    "input_noise_density_nv_sqrthz", "input_offset_voltage",
+    "dropout_voltage", "quiescent_current", "quiescent_current_per_channel", "tolerance",
+    "input_voltage_min", "input_noise_density_nv_sqrthz", "input_offset_voltage",
     "input_bias_current", "input_offset_current", "output_voltage_accuracy",
     "rx_sensitivity_dbm",
+    "input_headroom_low", "input_headroom_high", "output_swing_headroom",
+    "high_side_rds_on", "low_side_rds_on", "on_resistance", "rds_on", "gate_charge",
+    "dc_resistance", "height", "theta_ja", "propagation_delay", "temperature_drift",
+    "low_frequency_noise",
 })
 #: Fields whose value is an operating span ``(lo, hi)``, not one number.
-SPAN_FIELDS = frozenset({"supply_voltage_v"})
+SPAN_FIELDS = frozenset({"supply_voltage_v", "operating_temperature"})
+#: Neither more nor less is better: a nominal value, a protection threshold (a load
+#: switch's current limit), a kind, or a yes/no that only the design can want.
+NEEDS_CONSTRAINT = frozenset({
+    "output_voltage", "switching_frequency", "inductance", "current_limit",
+    "gate_threshold_voltage", "hysteresis", "capacitance", "resistance", "frequency_hz",
+    "output_type", "rail_to_rail_input", "rail_to_rail_output", "light_load_mode",
+    "fet_integrated", "synchronous", "shielding", "channel_type", "reference_type",
+    "dielectric", "temp_coefficient", "amplifier_type", "interface", "architecture",
+    "input_type", "core", "core_size", "connectivity", "protocol", "wifi_standard",
+    "host_interface", "antenna", "gnss",
+    "package",                      # ranked by its area, as a special priority
+})
 #: Fields that say what a part can be SET to: one number for a fixed part, a
 #: ``(lo, hi)`` span for an adjustable one. A constraint asks whether the part can
 #: produce such a value (#582).
@@ -31,7 +51,17 @@ SETTABLE_FIELDS = frozenset({"output_voltage"})
 #: Operating limits: a part outside one does not work or is damaged, so a
 #: near miss is a failure. Every other field keeps the 10 % marginal band.
 HARD_LIMIT_FIELDS = SPAN_FIELDS | {
-    "input_voltage_min", "input_voltage_max", "voltage_rating"}
+    "input_voltage_min", "input_voltage_max", "voltage_rating",
+    "drain_source_voltage", "gate_source_voltage_max", "isolation_voltage"}
+#: Compared by size, without the sign (#591): a P-channel datasheet prints -20 V where
+#: a distributor prints 20 V, and a bias current of -45 nA is 45 nA of error.
+MAGNITUDE_FIELDS = frozenset({
+    "drain_source_voltage", "gate_source_voltage_max", "gate_threshold_voltage",
+    "drain_current", "drain_current_case", "gate_charge", "rds_on",
+    "input_offset_voltage", "input_bias_current", "input_offset_current"})
+#: Rail limits keep their sign: -40 V is the input limit of a negative regulator, and
+#: reaches further than -20 V.
+RAIL_FIELDS = frozenset({"input_voltage_min", "input_voltage_max", "output_voltage_max"})
 
 
 def better_direction(field: str) -> str | None:
@@ -39,3 +69,27 @@ def better_direction(field: str) -> str | None:
     if field in AT_LEAST:
         return "higher"
     return "lower" if field in AT_MOST else None
+
+
+def badness(field: str, value: float) -> float:
+    """``value`` as a number that is lower for a better one, for a field with a better
+    direction and no constraint. A rail limit counts by its distance from zero."""
+    size = abs(value) if field in RAIL_FIELDS else value
+    return -size if better_direction(field) == "higher" else size
+
+
+def magnitude(field: str, low: float | None, typ: float | None,
+              high: float | None) -> tuple[float | None, ...]:
+    """A row's bounds, without the sign where ``field`` is compared by size. A P-channel
+    table prints a gate threshold as MIN -0.4, MAX -1 V, so a column keeps its meaning;
+    -1 to -0.4 V is 0.4 to 1 V too. Bounds on both sides of zero limit the size from
+    above."""
+    given = [v for v in (low, typ, high) if v is not None]
+    if field not in MAGNITUDE_FIELDS or not any(v < 0 for v in given):
+        return low, typ, high
+    size = None if typ is None else abs(typ)
+    if low is None or high is None:
+        return low and abs(low), size, high and abs(high)
+    if low * high < 0:
+        return None, size, max(abs(low), abs(high))
+    return min(abs(low), abs(high)), size, max(abs(low), abs(high))

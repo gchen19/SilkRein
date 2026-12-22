@@ -62,6 +62,14 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     ("dB", "DB", 1.0),
     ("bps", "BPS", 1.0),
     ("bps", "BIT/S", 1.0),
+    # Inductors, MOSFETs, references and thermal data (#591).
+    ("H", "H", 1.0),
+    ("s", "S", 1.0),
+    ("C", "C", 1.0),                # coulomb; a bare "C" is a temperature, see below
+    ("Vpp", "VPP", 1.0),            # peak to peak is no RMS and no level
+    ("Vpp", "VP-P", 1.0),
+    *(("degC/W", f"{t}/W", 1.0) for t in ("°C", "DEGC", "C", "K")),
+    *(("ppm/degC", f"PPM/{t}", 1.0) for t in ("°C", "DEGC", "C", "K")),
 )
 # Longest alias first so "OHMS" wins over "OHM", "HZ" over nothing, etc.
 _UNIT_ALIASES = tuple(sorted(_UNIT_ALIASES, key=lambda t: (-len(t[1]), t[1])))
@@ -77,17 +85,18 @@ def tidy(x: float) -> float:
 class Quantity:
     """A parsed physical quantity in its canonical unit.
 
-    ``unit`` is one of ``V A ohm F Hz W % mm degC V/us V/sqrtHz dBm dB bps`` or
-    ``""`` (dimensionless). ``value`` is already scaled: ``parse_quantity("300mV")``
-    → ``Quantity(0.3, "V")``. Memory sizes parse to a *dimensionless* Quantity
-    whose magnitude is in KB (the field name carries the unit, e.g. ``flash_kb``).
+    ``unit`` is one of ``V A ohm F H C s Hz W % mm degC V/us V/sqrtHz Vpp dBm dB
+    bps degC/W ppm/degC`` or ``""`` (dimensionless). ``value`` is already
+    scaled: ``parse_quantity("300mV")`` → ``Quantity(0.3, "V")``. Memory sizes parse to
+    a *dimensionless* Quantity whose magnitude is in KB (the field name carries the
+    unit, e.g. ``flash_kb``).
     """
 
     value: float
     unit: str
 
     def display(self) -> str:
-        u = {"degC": "°C"}.get(self.unit, self.unit)
+        u = self.unit.replace("degC", "°C")
         return f"{self.value:g} {u}".rstrip()
 
 
@@ -96,6 +105,8 @@ def _resolve_unit(token: str) -> Optional[tuple[str, float]]:
     tok = token.strip()
     if not tok:
         return ("", 1.0)
+    if tok in ("C", "degC"):        # "125 C" is a temperature, "12 nC" a charge
+        return ("degC", 1.0)
     up = tok.upper()
     for canon, alias, extra in _UNIT_ALIASES:
         if up.endswith(alias):
@@ -138,6 +149,8 @@ def parse_range(text: Any) -> Optional[tuple[Quantity, Quantity]]:
         return None
     lo_s, _, hi_s = text.partition("~")
     lo, hi = parse_quantity(lo_s), parse_quantity(hi_s)
+    if lo is not None and hi is not None and not lo.unit:
+        lo = parse_quantity(lo_s + hi_s.strip().lstrip("±+-0123456789. "))   # "0.6 ~ 5.5V"
     if lo is None or hi is None:
         return None
     return (lo, hi)
