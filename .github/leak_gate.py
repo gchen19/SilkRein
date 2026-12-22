@@ -161,6 +161,14 @@ RULES: tuple[Rule, ...] = (
     Rule("github_token",
          re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b"),
          needles=("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_")),
+    # Supplier keys have no prefix of their own, so the name beside one is the
+    # tell: shell, JSON, YAML or Python assignment, or the Mouser URL parameter.
+    # The digit keeps placeholders (``your-secret-here``) out.
+    Rule("supplier_key",
+         re.compile(r"(?:\b(?:DIGIKEY_CLIENT_ID|DIGIKEY_CLIENT_SECRET|MOUSER_API_KEY"
+                    r"|PCBWAY_API_KEY|SNAPEDA_API_KEY)[\"']?\]?[ \t]*[=:,][ \t]*[\"']?"
+                    r"|[?&]apiKey=)(?=[A-Za-z_-]*\d)[A-Za-z0-9_-]{20,}"),
+         needles=("_CLIENT_ID", "_CLIENT_SECRET", "_API_KEY", "apiKey="), redact=True),
     Rule("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), needles=("AKIA",)),
     Rule("private_key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY")),
     Rule("claude_session", re.compile(r"claude\.ai/code/session_[A-Za-z0-9]{10,}")),
