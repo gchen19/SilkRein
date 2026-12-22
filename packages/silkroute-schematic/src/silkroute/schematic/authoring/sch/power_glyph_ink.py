@@ -294,9 +294,13 @@ PILEUP_FLAG_TOUCH_MM = 0.1524
 #: A same-net glyph from another anchor drawn over this fraction of the
 #: smaller glyph's ink. No shipped golden has ANY shared ink between
 #: non-coincident non-flag glyphs (the GND columns at 2.54 mm pitch kiss at a
-#: corner, 0 mm2), so the floor is set by legibility, not by the corpus: a
-#: quarter of a 2.54 mm GND triangle is ~0.4 mm2 of overprinted ink.
-PILEUP_INK_FRACTION = 0.25
+#: corner, 0 mm2), so the floor is set by legibility, not by the corpus.
+#:
+#: #531: it was 0.25, a hair above every way two GND triangles can cross on the
+#: 1.27 mm grid: perpendicular 0.225 (0.41 mm2, the lt3045 re-pick that read as
+#: one star), side by side at 1.27 mm 0.223, base to base 0.208. Below those the
+#: next grid pose is 0.107, one glyph's STEM through the other's triangle.
+PILEUP_INK_FRACTION = 0.20
 
 
 def pileup_verdict(a, b) -> str | None:

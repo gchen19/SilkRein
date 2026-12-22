@@ -1144,7 +1144,7 @@ def _power_symbol_x_power_symbol(a: Obstacle, b: Obstacle, overlap_area: float,
     cosmetic_area_threshold_mm2 = ctx.cosmetic_area_threshold_mm2
     detect_overlay_short = ctx.detect_overlay_short
     # SR-2155: a same-net glyph from ANOTHER anchor drawn onto a PWR_FLAG, or over
-    # a quarter of a glyph's ink, is a pileup, not a doubled marker — priced on
+    # a fifth of a glyph's ink, is a pileup, not a doubled marker — priced on
     # drawn ink, so it is checked before the bbox-area graze demotion.
     pileup = pileup_verdict(a, b) if a.name == b.name else None
     if pileup is not None:

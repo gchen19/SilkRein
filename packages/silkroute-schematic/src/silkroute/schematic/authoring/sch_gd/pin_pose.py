@@ -36,6 +36,8 @@ declines a pin that leaves its part upward or downward).
 """
 from __future__ import annotations
 
+from .search_stops import at_limit
+
 #: A/B switch. ``False``: the selector never searches (a recorded pose still applies).
 #: OFF. Switched on at 593479a10 the search wired four nets on the routine
 #: corpus (i2c_pullup_pair SCL, mcu_decoupling_congestion IO0, tps61088 FSW,
@@ -298,7 +300,7 @@ def _next_pose(ctx, cur_combo, cur_res, poses, base_area, seen, stop, spent):
                 key = encode(cand)
                 if key in seen:
                     continue
-                if spent[0] >= MAX_TRIALS or stop():
+                if at_limit("pin_pose", spent[0], MAX_TRIALS, "poses tried") or stop():
                     return None
                 if per_net.get(net, 0) >= MAX_TRIALS_PER_NET:
                     continue

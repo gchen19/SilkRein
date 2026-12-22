@@ -67,6 +67,10 @@ CASES = [
       "    name: self-hosted smoke"]),
     ("anthropic_key", DOC, J("sk-ant-", "api03-", "A" * 24), ["sk-ant-api03-short"]),
     ("github_token", DOC, J("gh", "p_", "a" * 36), ["ghp_" + "a" * 10, "xghp_" + "a" * 36]),
+    ("supplier_key", DOC, J("export MOUSER_API", "_KEY='", "a1b2c3d4-" * 4, "'"),
+     ["export MOUSER_API_KEY='your-key-here-goes-right-here'", "MOUSER_API_KEY=$(cat key)",
+      'setenv("MOUSER_API_KEY", "test-key-123")', "MOUSER_API_KEY_FILE=/run/secrets/mouser_key",
+      "?apiKey=SECRETKEY123"]),
     ("aws_key", DOC, J("AKIA", "ABCDEFGHIJKLMNOP"), ["AKIA" + "A" * 15, "XAKIA" + "A" * 16]),
     ("private_key", DOC, J("-----BEGIN ", "OPENSSH PRIVATE KEY-----"),
      ["-----BEGIN PUBLIC KEY-----", "-----BEGIN CERTIFICATE-----"]),
@@ -96,6 +100,18 @@ def test_rule_catches_its_case(name, path, hit, misses):
 def test_rule_passes_its_near_misses(name, path, hit, misses):
     for text in misses:
         assert lg.find(text, path, ALL_RULES) == [], text
+
+
+@pytest.mark.parametrize("text", [
+    J('"DIGIKEY_CLIENT', '_SECRET": "', "Ab1" * 8, '"'),
+    J("DIGIKEY_CLIENT", "_ID: ", "Ab1" * 8),
+    J("https://api.mouser.com/api/v1/search/keyword?api", "Key=", "a1b2c3d4-" * 4),
+])
+def test_supplier_key_forms_are_caught_and_not_echoed(text):
+    hits = lg.find(text, DOC, ALL_RULES)
+    assert [h.rule.name for h in hits] == ["supplier_key"]
+    assert "Ab1" not in str(hits[0])
+    assert "a1b2" not in str(hits[0])
 
 
 def test_path_scoped_rules_ignore_other_files():

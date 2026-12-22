@@ -72,18 +72,21 @@ def test_port_site_off_nodal_lines_and_mirrors_plane_pair(expected):
 FENCED_NR_TIMESTEPS = 180_000
 
 #: A fenced peak at or below 1.05 x f01 counts as a surviving open-edge mode if
-#: it reaches this fraction of the open-edge control's f10 peak (#289). Measured
-#: at the gate's settings (λ/55, 180 k): the grounded fence's weak peaks there
-#: reach 0.142x (2.90 ohm at 2.424 GHz); the live-rail fences of #244, where the
-#: ring is *not* a wall and f10 survives, keep f10 at 0.476-0.554x. 0.25 sits
-#: between them (geometric mid 0.26).
+#: it reaches this fraction of the open-edge control's f10 peak (#289). A peak's
+#: height grows with the run on these near-lossless boxes, so the control is cut
+#: to the fenced run's physical time (#529): 12.50 ohm, where the older 60 k
+#: control (1.6x as long, and a diverging MUR run) read 20.44. Measured at the
+#: gate's settings (λ/55, 180 k): the grounded fence's weak peaks there reach
+#: 0.232x (2.90 ohm at 2.424 GHz); the live-rail fences of #244, where the ring
+#: is *not* a wall and f10 survives, keep f10 at 0.778-0.906x. 0.4 sits between
+#: them (geometric mid 0.42): 5.0 ohm, where 0.25 x 20.44 was 5.1.
 #:
 #: Why not a floor relative to the run's own tallest peak (#244's ">= 0.5x"):
 #: on these spectra it cannot tell the two cases apart. The grounded fence's
 #: weak peaks reach 0.50 / 0.58 / 0.68x of its tallest; a surviving f10 reads
 #: 0.69-0.72x of the tallest on the live-rail fences and 0.73x on the open-edge
 #: control itself. No ratio passes the first and fails the second.
-SURVIVOR_FRAC = 0.25
+SURVIVOR_FRAC = 0.4
 
 #: Peak lists of #244's live-rail fenced legs at this gate's settings
 #: (``fdtd_live_rail_fence_result.json``, ``2l_fenced_180k`` /
@@ -103,7 +106,8 @@ def recorded():
 
 
 def _control_f10_ohm(recorded: dict, f10: float) -> float:
-    """The open-edge control's f10 peak height (the recorded λ/50 control)."""
+    """The open-edge control's f10 peak height (the recorded λ/50 control, over
+    the same physical time as the 180 k fenced run, #529)."""
     near = [p for p in recorded["control_open_edge"]["peaks"]
             if abs(p["f_hz"] - f10) <= 0.05 * f10]
     return max(p["z_ohm"] for p in near)
@@ -175,6 +179,20 @@ def test_recorded_180k_run_was_healthy(recorded):
     assert recorded["fenced_nr_timesteps"] < 3 * engine["excite_timesteps"]
 
 
+def test_recorded_control_is_a_sound_run_over_the_fenced_runs_window(recorded):
+    """#529: the height reference comes from a run that lost energy, cut to the
+    same number of excitation lengths as the fenced run it is compared with."""
+    control, fenced = recorded["control_open_edge"], recorded["fenced_180k"]
+    assert control["settings"]["boundary"] == "PEC"
+    assert control["long_run_health"]["cavity_run_misses"] == []
+    assert control["long_run_health"]["ended_at_peak"] is False
+
+    def window(engine):
+        return engine["run_timesteps"] / engine["excite_timesteps"]
+    assert window(control["engine_health"]) == pytest.approx(
+        window(fenced["engine_health"]), rel=0.01)
+
+
 # --- solver tier: the fence deletes the open-edge mode ladder -----------------
 
 @pytest.mark.openems
@@ -202,7 +220,9 @@ def test_via_fence_fdtd_shifts_modes(expected, recorded):
     open-edge control MUR-unstable), search band [1, 3.4] GHz (above the
     capacitive tail, below the near-f_max ABC artifact), lambda_frac=55
     (λ/50's thirds-rule straddles collide on the 0.6/0.3 via — see
-    run_cavity_point), :data:`FENCED_NR_TIMESTEPS`. ~3 min on a quiet box.
+    run_cavity_point), :data:`FENCED_NR_TIMESTEPS`, solved in a closed PEC
+    box since #522 (the study's MUR box diverges past ~270 k steps). ~4 min
+    on a quiet box.
     """
     from kicad_mcp.openems.cavity import run_cavity_point
 
@@ -211,15 +231,23 @@ def test_via_fence_fdtd_shifts_modes(expected, recorded):
     f10 = baseline[0]["f_hz"]
     f01 = baseline[1]["f_hz"]
 
-    # #103: a closed resonator under MUR, meant to ring, kept off the 6 mm
-    # default box so the air box's own spurious modes do not enter the peak
-    # list (on 6/6 mm the lowest peak was a 2.03 GHz one, under 1.05 x f01).
-    # This is the box the study was recorded on: 2 mm above, 0.5 mm below.
+    # #522: a closed PEC box, not MUR. The study's MUR 2 / 0.5 mm box is
+    # bounded over the gate's 180 k steps (energy after the excitation stays
+    # 8 dB under its excitation peak, flat tail) but diverges past ~270 k: at
+    # 3x (540 k) the energy ends 172 dB over that peak, |S11| +52 dB, on both
+    # solves. PEC, 2 mm above and below (#431's box), gives the same six peaks
+    # to the last printed digit at 180 k and stays bounded at 540 k. The weak
+    # peaks below the 2.69 GHz fundamental (1.49 ... 2.43 GHz, 234 MHz apart)
+    # are that mode's window sidelobes: at 540 k they close to 70 MHz apart
+    # and the one tall peak left is 2.746 GHz (8.0 ohm).
+    # #103: the box is kept small so the air box's own spurious modes do not
+    # enter the peak list (on 6/6 mm the lowest peak was a 2.03 GHz one).
     run = run_cavity_point(BOARD, port_at_mm=port_at, f_max_hz=4e9, n_freq=1001,
                            n_peaks=6, lambda_frac=55,
                            nr_timesteps=FENCED_NR_TIMESTEPS,
                            search_lo_hz=1.0e9, search_hi_hz=3.4e9,
-                           z_air_above_mm=2.0, z_air_below_mm=0.5)
+                           z_air_above_mm=2.0, z_air_below_mm=2.0,
+                           boundary="PEC")
     assert run["ok"], run.get("error")
     # Grade the run before reading a number off it (#257): a closed cavity
     # read for its poles, so as a resonator (#289's shim, now #283's helper).

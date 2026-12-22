@@ -190,6 +190,7 @@ it ships with the result instead of being summarized away.
 | **Enhanced ERC** (power/enable/boot/voltage/straps) | `analyze_power_tree`, `analyze_enable_tree`, `check_floating_pins`, `check_voltage_mismatch_tool`, `check_pin_voltage_tolerance_tool`, `check_power_cycles_tool`, `check_strap_conflicts_tool`, `check_connector_protection`, `derive_boot_sequence_tool`, `verify_boot_sequence_tool`, `enhanced_erc_report` |
 | **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF and STM32 (SR-2597: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO` | `export_pin_map` |
 | **Check the pin assignment against what each pin can carry** (SR-2586): per MCU, a net's required function (net name + far-end pin name) vs. the pin's functions — from a vendor file you point at (ST open pin data XML, Zephyr `-pinctrl.dtsi`), the `(alternate …)` lists stock STM32 symbols embed, Nordic's any-pin model, or an opt-in datasheet extraction (SR-2617: benched vs ST data, its "can carry" stays `undetermined` until reviewed); the source is named per MCU. Wrong pin, double-claimed signal and split bus are violations by ref/pin/net; no data = `unchecked`, unreadable = `undetermined`, neither passes | `check_pinmux` |
+| **Suggest MCU pin swaps on the placed board** (#466): for each MCU net whose function `check_pinmux` can verify, the free pins (or pins to exchange with) that carry the same function, scored by the ratsnest crossings and half-perimeter length they save. Read-only: each suggestion is an exact spec edit, and a swap that would break something (pin in use, function not there, shared pad, debug / reset pin, F1 remap) is listed apart with every conflict | `suggest_pin_swaps` |
 | **Requirements traceability** (SR-2591): one JSON trace file (published JSON Schema) linking requirement → check → evidence; a verdict is read from the tool result you pass, evidence files carry SHA-256; coverage both ways plus failed and stale evidence; CSV / HTML / ReqIF 1.2 / JUnit XML / XLSX exports; ReqIF and Doorstop input | `trace_requirements`, `record_trace_check`, `report_requirements_trace` |
 | **Electrical safety** (isolation, derating, spacing) | `check_isolation_topology_tool`, `derive_isolation_rules_tool`, `plan_isolation_layout`, `select_isolation_barrier`, `extract_isolation_ratings`, `check_derating_tool`, `safety_spacing_report` |
 | **Reliability, optional** (SR-2592): MIL-HDBK-217F Notice 2 parts-count failure rate / MTBF with every unrated part named, and an FMEA worksheet skeleton (local effect from the netlist; severity / occurrence / detection left blank). Opt-in, never a gate | `estimate_reliability`, `fmea_skeleton` |
@@ -287,10 +288,10 @@ and boards with more layers get no pour unless asked (limits in
 
 1. **`autoroute` / `cooperative_route`** — `autoroute` routes headlessly and
    returns a DRC delta + routed `.kicad_pcb`. Its `engine=` picks the router:
-   `"freerouting"` (default; the pinned FR 2.5.0 needs Java 25, via `FREEROUTING_JAVA`),
+   `"freerouting"` (default; the pinned FR 2.6.0 needs Java 25, via `FREEROUTING_JAVA`),
    `"krt"` (KiCadRoutingTools natively, held to the board's rules),
    `"krt_then_fr"` (KRT, then Freerouting finishes around the locked copper;
-   needs a 2.3.0+ jar, which the pinned 2.5.0 is), or `"best"`, which runs
+   needs a 2.3.0+ jar, which the pinned 2.6.0 is), or `"best"`, which runs
    several arms on the same board and keeps the winner. A board with zero DRC
    errors beats any board with errors; ties go to the lowest (unconnected, DRC
    errors, vias, track length). No engine wins every board. The verdict is
@@ -604,7 +605,9 @@ Optional extras:
 **Credential-gated, no extra needed** (pure stdlib + network): **Mouser**
 (`MOUSER_API_KEY` → `find_parts_mouser`, `price_bom_mouser`, `resolve_supply`)
 **JLCPCB** (no key → `resolve_supply`, `download_jlc_parts_snapshot`), and
-**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`).
+**PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`). Store keys with
+`python -m kicad_mcp.credentials set <NAME>`, not in a client config or a shell
+startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ### External tools
 
@@ -612,7 +615,7 @@ Optional extras:
 |---|---|---|
 | **KiCad 10 / `kicad-cli`** | ERC, DRC, render, gerber/drill/STEP/PDF/BOM | required (found via `$KICAD_BIN`, PATH, or standard install paths) |
 | **trouting** (optional) | a default `best` arm, external router | `kicad_mcp/.venv/bin/python .github/provision_trouting.py` (pinned commit + KiCad's Python with its deps under `~/.local/opt/trouting/`); its `best` row reads `unavailable` without it. `topola` / `gridless` are found through their env vars and never downloaded |
-| **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.5.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
+| **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.6.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
 | **KiCadRoutingTools** (submodule, optional) | KRT routing engine, cooperative routing, routability diagnostics | [`gchen19/KiCadRoutingTools-silkroute`](https://github.com/gchen19/KiCadRoutingTools-silkroute), a fork of [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT). `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (links deps, copies or builds the rust `grid_router.so`, verifies with a real route); `KICAD_ROUTING_TOOLS_DIR` to co-develop |
 | **ngspice** | SPICE simulation (Phase 7a) | headless batch mode |
 | **openEMS** | FDTD field solver (Phase 7c) | optional Python bindings (`CSXCAD`/`openEMS`) |

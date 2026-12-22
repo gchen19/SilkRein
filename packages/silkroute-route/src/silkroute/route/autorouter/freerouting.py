@@ -20,6 +20,7 @@ returns a clear diagnostic.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -160,13 +161,17 @@ _PLUGIN_JAR_GLOBS = (
 )
 #: SR-2117 — the Freerouting release kicad_mcp routes with. Measured against the
 #: PCM's 2.2.4 on the router bench + the SR-2071/SR-2089 repro board before the
-#: switch (``design/router_bench/2026-10-30-2117-fr250.md``).
+#: switch (``design/router_bench/2026-10-30-2117-fr250.md``). #510: 2.6.0, whose
+#: fanout stage no longer necks tracks below the class width when automatic
+#: neck-down is off (2.5.0 left 0.15 mm ``track_width`` errors under a 0.2 mm
+#: minimum; upstream b51633f0), re-measured against 2.5.0 in
+#: ``design/router_bench/2026-12-21-510-freerouting-2.6.0.md``.
 #: ``.github/provision_freerouting.py`` downloads it from the URL below and
 #: refuses a file whose SHA-256 differs (GitHub's asset digest; the release's
 #: ``-checksums.txt`` covers only the CLI archives, not the jar).
-PINNED_FREEROUTING_VERSION = "2.5.0"
+PINNED_FREEROUTING_VERSION = "2.6.0"
 PINNED_FREEROUTING_SHA256 = (
-    "f6f51bb02245e8e717f9359bd260cc9c5c0b1bc0acc8b7cb2cd5b8ffeb5de3c7")
+    "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729")
 PINNED_FREEROUTING_URL = (
     "https://github.com/freerouting/freerouting/releases/download/"
     f"v{PINNED_FREEROUTING_VERSION}/freerouting-{PINNED_FREEROUTING_VERSION}.jar")
@@ -427,6 +432,20 @@ def board_min_track_um(pcb: Path | str) -> float | None:
         return None
 
 
+#: Freerouting halves a width in DSN units (0.1 um, ``(resolution um 10)``) and
+#: truncates, so only even multiples come back as asked.
+_DSN_WIDTH_STEP_UM = 0.2
+
+
+def neck_width_arg_um(min_um: float) -> float:
+    """The narrowest width at or above ``min_um`` that Freerouting reproduces (#456).
+
+    A 3.5 mil board minimum (88.9 um, ``jlcpcb_hdi_6layer``) is 889 DSN units; asked for
+    88.9, the jar lays 2 x 444 = 88.8 um and KiCad's DRC calls every segment of the
+    retried net a ``track_width`` error. 89.0 um comes back as 89.0."""
+    return round(math.ceil(round(float(min_um) / _DSN_WIDTH_STEP_UM, 6)) * _DSN_WIDTH_STEP_UM, 3)
+
+
 def _jar_version_tuple(version: str) -> tuple[int, ...]:
     """``"2.5.0"`` → ``(2, 5, 0)``; ``()`` for ``"unknown"`` / unparsable."""
     return tuple(int(x) for x in re.findall(r"\d+", version or "")[:3])
@@ -504,14 +523,15 @@ def freerouting_cli_args(version: str, dsn_path: Path, ses_path: Path,
         # neck-down and 24 with none; 0 DRC errors in all three).
         args.append("--router.automatic_neckdown=false")
         if (neck := options.get("neck_width_um")):
-            args.append(f"--router.neck_width_um={float(neck):g}")
+            args.append(f"--router.neck_width_um={neck_width_arg_um(neck):g}")
         args += fanout_via_args(options)
     if (passes := options.get("passes")) is not None:
         args += ([f"--router.autorouter.max_passes={passes}"] if v >= (2, 5)
                  else ["-mp", str(passes)])
-    from .fr_budget import SELF_STOP_MIN_VERSION, job_timeout_arg
+    from .fr_budget import SELF_STOP_MIN_VERSION, job_timeout_arg, optimizer_cap_args
     if (stop := options.get("job_timeout_s")) and v >= SELF_STOP_MIN_VERSION:
         args.append(job_timeout_arg(stop))     # SR-2569: stop + write the SES
+    args += optimizer_cap_args(v, options)     # #510: 2.6+ optimises incomplete boards
     args += [str(extra) for extra in options.get("extra", [])]
     return args
 
