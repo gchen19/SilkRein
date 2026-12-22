@@ -76,7 +76,7 @@ def test_the_structure_wins_and_the_text_fills_what_it_leaves_out():
     got = TC.read_conditions("VS = 5 V, TA = 25 °C",
                              {"vs": {"min": 1800, "max": 5500, "unit": "mV"},
                               "iout": {"min": None, "max": 300, "unit": "mA"}})
-    assert got.spans == {"vs": (1.8, 5.5), "temperature": (25, 25), "iout": (-INF, .3)}
+    assert got.spans == {"vs": (1.8, 5.5), "temperature": (25, 25), "iout": (0, .3)}
 
 
 # -- the file -----------------------------------------------------------------

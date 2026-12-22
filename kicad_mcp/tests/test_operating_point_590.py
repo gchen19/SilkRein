@@ -454,3 +454,188 @@ def test_the_filters_op_amp_profile_states_the_supply():
     # from the negative rail, as a datasheet's VCM range on a single supply is
     assert 0 <= point["input_common_mode"]["min"] < point["input_common_mode"]["max"] <= 5
     assert PartRequirement.from_dict(split["opamp_profile"]["requirement"])
+
+
+# -- a value that names no load, and one that does --------------------------------------
+
+LOAD_500 = {"part_class": "ldo", "constraints": [
+    {"field": "output_current", "op": ">=", "value": 500, "unit": "mA"},
+    {"field": "dropout_voltage", "op": "<=", "value": 150, "unit": "mV"}]}
+AT_300, NO_LOAD = (_row("dropout_voltage", "mV", c, max=v) for c, v in (
+    ("IOUT = 300 mA", 165), ("TJ = 25°C", 90)))
+
+
+def _dropout(spec, cand, *rows):
+    [e] = _entries(triage_parts(
+        spec, [cand], electrical_characteristics=[_table(rows, mpn="X1")])).values()
+    return next(c for c in e["evaluation"]["checks"] if c["field"] == "dropout_voltage")
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_dropout_without_a_load_does_not_hide_a_worse_one_at_less(order):
+    # at 500 mA the part drops at least the 0.2 V it drops at 300 mA
+    said = [("digikey", "0.2V @ 300mA"), ("mouser", "0.1V")][::order]
+    cand = _ldo("X1", said[0][1], parameter_conflicts=[
+        {"parameter": "Voltage Dropout (Max)",
+         "values": [{"source": s, "value": v} for s, v in said]}])
+    chk = _dropout(LOAD_500, cand)
+    assert (chk["status"], chk["actual"]) == ("fails", "0.2 V")
+    assert "vendors differ" in chk["note"]
+
+
+@pytest.mark.parametrize("point", [None, {"load_current": _v(500, "mA")}])
+@pytest.mark.parametrize("rows", [(AT_300, NO_LOAD), (NO_LOAD, AT_300)])
+def test_a_datasheet_row_without_a_load_does_not_hide_a_worse_one(point, rows):
+    spec = {**LOAD_500, **({"operating_point": point} if point else {})}
+    chk = _dropout(spec, _ldo("X1", "0.1V"), *rows)
+    assert (chk["status"], chk["actual"]) == ("marginal", "0.165 V")
+
+
+def test_a_listing_without_a_load_does_not_replace_the_datasheets_row():
+    chk = _dropout(LOAD_500, _ldo("X1", "0.1V"), AT_300)
+    assert (chk["status"], chk["actual"]) == ("marginal", "0.165 V")
+    assert "datasheet X1" in chk["note"] and "given at 0.3 A, project is 0.5 A" in chk["note"]
+
+
+@pytest.mark.parametrize(("limit", "load", "status", "actual"), [
+    (200, .05, "fails", "1.5 V"), (1100, 1, "fails", "1.6 V"), (1800, 5, "meets", "1.75 V")])
+def test_a_sourced_load_counts_by_its_size(limit, load, status, actual):
+    # TI's LM324 (SLOS066): the swing to the positive rail is given at a negative IOUT
+    rows = [_row("output_swing_headroom", "V", f"VS = 5 V to 36 V, TA = 25°C, IOUT = {i}",
+                 typ=typ, max=top) for i, typ, top in (
+        ("-50µA", 1.35, 1.5), ("-1mA", 1.4, 1.6), ("-5mA", 1.5, 1.75),
+        ("50µA", .1, .15), ("1mA", .75, 1))]
+    for i in ("mA", -1):
+        point = {"supply": _v(12, "V"), "load_current": _v(load if i == "mA" else -load, "mA")}
+        chk, _ = _judge(rows, "output_swing_headroom", "<=", limit, "mV", point=point)
+        assert (chk["status"], chk["actual"]) == (status, actual), chk
+
+
+# -- what a condition is not -------------------------------------------------------------
+
+@pytest.mark.parametrize(("text", "spans", "unsure"), [
+    # TI's TLV1117: a difference is neither of its two voltages
+    ("fRIPPLE = 120Hz, VIN - VOUT = 3V, VRIPPLE = 1VPP", {}, set()),
+    ("VIN - VOUT = 0.5 V, f = 500 kHz", {"freq": (5e5, 5e5)}, set()),
+    # a list that goes on without a comma, or with an "and"
+    ("VS = 1.8 V, 3.3 V and 5 V", {}, {"vs"}),
+    ("VIN = 1.8 V, 3.6 V 4.5 V; VOUT = 5 V", {"vout": (5, 5)}, {"vin"}),
+    ("IOUT = 300 mA, VOUT = 3.3 V, 5 V", {"iout": (.3, .3)}, {"vout"}),
+    ("VOUT = 95% x VOUT(NOM), IOUT = 1 A", {"iout": (1, 1)}, set()),
+    ("VCC± = ±15 V, TA = 25°C", {"vs": (30, 30), "temperature": (25, 25)}, set()),
+    ("VCC+ = 5 V", {"vs": (5, 5)}, set()), ("VCC+ = 5 V, VCC- = -5 V", {}, {"vs"}),
+    # the common mode counts from V-, which is known only with the supply
+    ("VS = ±15 V, VCM = 0 V", {"vs": (30, 30), "vcm": (15, 15)}, set()),
+    ("VS = 5 V, VCM = 0 V", {"vs": (5, 5), "vcm": (0, 0)}, set()),
+    ("VS = 5 V (±2.5 V), VCM = 0 V", {"vs": (5, 5)}, set()),
+    ("VS = ±2.5 V to ±15 V, VCM = 0 V", {"vs": (5, 30)}, set()), ("VCM = 0 V", {}, set()),
+])
+def test_what_a_row_does_not_say_is_not_read(text, spans, unsure):
+    got = TC.read_conditions(_ti(text))
+    assert (got.spans, got.unsure) == (spans, unsure)
+
+
+@pytest.mark.parametrize("volts", [3, 3.3])
+def test_the_headroom_of_a_psrr_row_is_not_its_output_voltage(volts):
+    row = _row("psrr_db", "dB", "fRIPPLE = 120Hz, VIN - VOUT = 3V", min=60, typ=75)
+    chk, src = _judge([row], "psrr_db", ">=", 55, "dB", part_class="ldo",
+                      point={"output_voltage": _v(volts, "V")})
+    assert "given at" not in chk["note"] and chk["status"] == "meets"
+    # two rows that do say it, and neither is the project's
+    given = _row("psrr_db", "dB", "VIN - VOUT = 3 V, VOUT = 1.8 V", min=50)
+    chk, _ = _judge([given], "psrr_db", ">=", 45, "dB", part_class="ldo",
+                    point={"output_voltage": _v(volts, "V")})
+    assert chk["status"] == "marginal" and src["operating_point"]["shown"]
+
+
+@pytest.mark.parametrize(("supply", "status"), [(10, "marginal"), (30, "meets")])
+def test_an_amplifiers_signal_is_not_its_supply(supply, status):
+    # TI's uA741 (SLOS094)
+    row = _row("slew_rate_v_per_us", "V/us",
+               "VCC± = ±15 V, TA = 25°C, VI = 10 V, RL = 2 kΩ, CL = 100 pF", typ=.5)
+    chk, _ = _judge([row], "slew_rate_v_per_us", ">=", .3, "V/us",
+                    point={"supply": _v(supply, "V")})
+    assert chk["status"] == status, chk
+
+
+@pytest.mark.parametrize(("volts", "status"), [(5, "marginal"), (12, "meets")])
+def test_a_converters_supply_is_its_input_and_not_its_bias(volts, status):
+    row = _row("efficiency_pct", "%", "VIN = 12 V, VCC = 5 V, VOUT = 1.2 V, IOUT = 10 A", typ=90)
+    chk, _ = _judge([row], "efficiency_pct", ">=", 85, "%", part_class="buck",
+                    point={"input_voltage": _v(volts, "V")})
+    assert chk["status"] == status, chk
+
+
+@pytest.mark.parametrize(("common_mode", "status"), [(0, "marginal"), (15, "meets")])
+def test_a_common_mode_on_split_rails_counts_from_the_negative_one(common_mode, status):
+    # TI's OPA1612 (SBOS450)
+    row = _row("input_bias_current", "nA", "VS = ±15 V, TA = 25°C, VCM = 0 V", typ=60, max=250)
+    chk, _ = _judge([row], "input_bias_current", "<=", 300, "nA", point={
+        "supply": _v(30, "V"), "input_common_mode": _v(common_mode, "V")})
+    assert chk["status"] == status, chk
+
+
+def test_an_output_voltage_that_is_not_read_is_said():
+    row = _row("dropout_voltage", "mV", "IOUT = 300 mA, VOUT = 3.3 V, 5 V", max=100)
+    chk, _ = _judge([row], "dropout_voltage", "<=", 150, "mV", part_class="ldo", point={
+        "output_voltage": _v(1.2, "V"), "load_current": _v(300, "mA")})
+    assert chk["status"] == "marginal"
+    assert "output voltage: given in a form that is not read, project is 1.2 V" in chk["note"]
+
+
+# -- which typicals pass, and a part that cannot run there --------------------------------
+
+@pytest.mark.parametrize("part_class", ["ldo", "buck", "voltage_reference", "load_switch"])
+def test_a_rated_output_current_that_is_only_typical_is_marginal(part_class):
+    name = "Current - Output" + (" (Max)" if part_class == "load_switch" else "")
+    chk, _ = _judge([_row("output_current", "mA", "VIN = 5 V", typ=500)], "output_current",
+                    ">=", 400, "mA", part_class=part_class, listing={name: "500mA"})
+    assert chk["status"] == "marginal" and "only a typ value" in chk["note"]
+
+
+@pytest.mark.parametrize("part_class", ["ldo", "voltage_reference"])
+def test_an_accuracy_that_is_only_typical_is_marginal(part_class):
+    chk, _ = _judge([_row("output_voltage_accuracy", "%", "TA = 25°C", typ=.05)],
+                    "output_voltage_accuracy", "<=", .1, "%", part_class=part_class)
+    assert chk["status"] == "marginal", chk
+
+
+def test_a_part_that_does_not_run_at_the_operating_point_is_named():
+    spec = {"part_class": "ldo", "priorities": ["price"], "constraints": [
+        {"field": "output_voltage", "op": "==", "value": 3.3, "unit": "V"},
+        {"field": "dropout_voltage", "op": "<=", "value": 300, "unit": "mV"}],
+        "operating_point": {"input_voltage": _v(12, "V"), "load_current": _v(300, "mA"),
+                            "output_voltage": _v(3.3, "V")}}
+    parts = [{"mpn": m, "unit_price": p, "parameters": {
+        "Voltage - Output (Min/Fixed)": "3.3V", "Voltage Dropout (Max)": "0.2V @ 300mA",
+        "Voltage - Input (Max)": v, "Current - Output": i}}
+        for m, p, v, i in (("LOWV", .1, "5.5V", "300mA"), ("HIGHV", .2, "24V", "500mA"),
+                           ("WEAK", .3, "24V", "150mA"))]
+    said = [w for w in triage_parts(spec, parts)["warnings"] if "does not cover" in w]
+    assert said == [("LOWV does not cover the operating point: input_voltage_max is 5.5 V, "
+                     "the project's supply is 12 V"),
+                    ("WEAK does not cover the operating point: output_current is 0.15 A, "
+                     "the project's load is 0.3 A")]
+    amps = [{"mpn": m, "parameters": {"Gain Bandwidth Product": "10MHz @ 1.8V",
+                                      "Voltage - Supply Span (Min)": low,
+                                      "Voltage - Supply Span (Max)": "5.5V"}}
+            for m, low in (("A", "2.7V"), ("B", "1.8V"))]
+    res = triage_parts({"part_class": "opamp", "operating_point": AT_1V8, "constraints": [
+        {"field": "gain_bandwidth_hz", "op": ">=", "value": 1, "unit": "MHz"}]}, amps)
+    assert [w for w in res["warnings"] if "does not cover" in w] == [
+        ("A does not cover the operating point: supply_voltage_v is 2.7 V to 5.5 V, "
+         "the project's supply is 1.8 V")]
+
+
+def test_an_alternate_that_is_worse_at_less_load_is_no_alternate():
+    res = find_alternates(_ldo("ORIG", "0.2V @ 300mA"), [_ldo("ALT", "0.3V @ 10mA")],
+                          part_class="ldo")
+    [alt] = res["alternates"]
+    assert alt["class"] == "no" and alt["parameters"]["status"] == "fails"
+
+
+def test_an_operating_point_that_find_alternates_does_not_use_is_said():
+    res = find_alternates(
+        _ldo("ORIG", "0.2V @ 300mA"), [_ldo("ALT", "0.05V @ 10mA")], part_class="ldo",
+        requirement={"part_class": "ldo", "operating_point": {"load_current": _v(10, "mA")}})
+    assert "operating_point is not used" in res["alternates"][0]["parameters"]["note"]

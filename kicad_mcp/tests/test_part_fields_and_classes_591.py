@@ -697,3 +697,223 @@ def test_the_extraction_prompt_asks_for_every_quantity_and_takes_text_rows():
     table, dropped = X.table_from_extraction({"extraction": ex}, mpn="A")
     assert dropped == [] and table.parameters[0]["text"] == "PFM"
     assert table.parameters[1]["measured_at"]["vgs"]["min"] == 4.5
+
+
+# -- ranking on an error, a loss or a rating given by two bounds -------------------------
+
+@pytest.mark.parametrize("ranking", ["lexicographic", "weighted", "pareto"])
+@pytest.mark.parametrize(("cls", "field", "unit", "good", "bad"), [
+    # the size of an error, whichever side is worse; a typical of 0 % says nothing of it
+    ("ldo", "output_voltage_accuracy", "%", {"min": -1, "max": 1}, {"min": -3, "max": 3}),
+    ("ldo", "output_voltage_accuracy", "%", {"min": -1, "typ": 0, "max": 1},
+     {"min": -1.5, "typ": 0, "max": 1.5}),
+    ("inductor", "tolerance", "%", {"min": -20, "max": 20}, {"min": -30, "max": 20}),
+    ("voltage_reference", "temperature_drift", "ppm/°C", {"min": -10, "max": 25},
+     {"min": -60, "max": 10}),
+    # with no typical, the bound that is worse
+    ("buck", "quiescent_current", "µA", {"min": 2, "max": 5}, {"min": 1, "max": 900}),
+    ("comparator", "propagation_delay", "ns", {"min": 20, "max": 50}, {"min": 10, "max": 500}),
+    ("mosfet", "gate_charge", "nC", {"min": 8, "max": 12}, {"min": 5, "max": 60}),
+    # a gate rated -8 to +12 V takes 8 V of either sign
+    ("mosfet", "gate_source_voltage_max", "V", {"min": -16, "max": 16}, {"min": -6, "max": 20}),
+])
+def test_two_bounds_rank_by_the_worse_one(cls, field, unit, good, bad, ranking):
+    tables = [_table(m, {"quantity": field, "parameter": field, "unit": unit, **b})
+              for m, b in (("B-GOOD", good), ("A-BAD", bad))]
+    res = triage_parts({"part_class": cls, "priorities": [field]},
+                       [_part("A-BAD"), _part("B-GOOD")], ranking=ranking,
+                       electrical_characteristics=tables)
+    assert _order(res) == ["B-GOOD", "A-BAD"]
+
+
+def test_the_shipped_tables_rank_an_accuracy_by_its_size():
+    from pathlib import Path
+    res = triage_parts({"part_class": "ldo", "priorities": ["output_voltage_accuracy"]},
+                       [_part("TPS7A20"), _part("TLV755P")],
+                       electrical_characteristics=str(
+                           Path(__file__).parent / "datasets" / "ec_bench_592"))
+    assert _order(res) == ["TLV755P", "TPS7A20"]
+
+
+@pytest.mark.parametrize(("cls", "con", "bounds", "status"), [
+    ("ldo", ("output_voltage_accuracy", "<=", 2, "%"), {"min": -3, "max": 1.5}, "fails"),
+    ("ldo", ("output_voltage_accuracy", "<=", 3, "%"), {"min": -3, "max": 1.5}, "meets"),
+    ("inductor", ("tolerance", "<=", 20, "%"), {"min": -30, "max": 20}, "fails"),
+    ("voltage_reference", ("temperature_drift", "<=", 25, "ppm/°C"),
+     {"min": -60, "max": 10}, "fails"),
+    ("mosfet", ("gate_source_voltage_max", ">=", 10, "V"), {"min": -8, "max": 12}, "fails"),
+    ("mosfet", ("gate_source_voltage_max", ">=", 8, "V"), {"min": -8, "max": 12}, "meets"),
+    # a rated output current stands under MAX as often as under MIN
+    ("buck", ("output_current", ">=", 2, "A"), {"max": 3}, "meets"),
+    ("load_switch", ("output_current", ">=", 2, "A"), {"min": 0, "max": 3}, "meets"),
+    ("buck", ("output_current", ">=", 4, "A"), {"max": 3}, "fails"),
+    # an op-amp's is what a short circuit draws at most
+    ("opamp", ("output_current", ">=", 2, "A"), {"max": 3}, "marginal"),
+])
+def test_two_bounds_pass_only_on_the_worse_one(cls, con, bounds, status):
+    row = {"quantity": con[0], "parameter": con[0], "unit": con[3], **bounds}
+    res = triage_parts(_spec(cls, con), [_part("A")], electrical_characteristics=[
+        _table("A", row)])
+    assert _status(res) == {"A": status}
+
+
+@pytest.mark.parametrize("ranking", ["lexicographic", "weighted", "pareto"])
+@pytest.mark.parametrize(("cls", "field", "key", "percent", "absolute"), [
+    ("inductor", "tolerance", "Tolerance", "±2%", "±0.3nH"),
+    ("mlcc", "tolerance", "Tolerance", "±5%", "±0.5pF"),
+    ("voltage_reference", "output_voltage_accuracy", "Tolerance", "±0.1%", "±50mV")])
+def test_a_tolerance_in_another_unit_is_unknown_to_a_ranking(
+        cls, field, key, percent, absolute, ranking):
+    parts = [_part("A-ABS", **{key: absolute}), _part("B-PCT", **{key: percent})]
+    res = triage_parts({"part_class": cls, "priorities": [field]}, parts, ranking=ranking)
+    assert _order(res) == ["B-PCT", "A-ABS"]
+
+
+@pytest.mark.parametrize(("cls", "field"), [
+    ("ldo", "psrr_db"), ("opamp", "cmrr_db"), ("opamp", "input_noise_density_nv_sqrthz")])
+def test_a_rejection_at_another_frequency_is_named(cls, field):
+    unit = "dB" if field.endswith("db") else "nV/√Hz"
+    tables = [_table(m, _row(field, v, "typ", unit, conditions=f"f = {f}"))
+              for m, v, f in (("A", 46, "100 kHz"), ("B", 40, "1 MHz"))]
+    spec = {"part_class": cls, "priorities": [field]}
+    parts = [_part("A"), _part("B")]
+    [said] = [w for w in triage_parts(spec, parts, electrical_characteristics=tables)[
+        "warnings"] if "different conditions" in w]
+    assert field in said and "frequency 100000 Hz (A), 1e+06 Hz (B)" in said
+    spec["operating_point"] = {"frequency": {"value": 100, "unit": "kHz"}}
+    assert "different conditions" not in str(triage_parts(
+        spec, parts, electrical_characteristics=tables).get("warnings"))
+
+
+def test_negative_and_positive_regulators_in_one_ranking_are_named():
+    parts = [_part(m, **{"Voltage - Input (Max)": v}) for m, v in (("NEG", "-40V"),
+                                                                    ("POS", "36V"))]
+    spec = {"part_class": "ldo", "priorities": ["input_voltage_max"]}
+    assert any("input_voltage_max is negative for NEG" in w
+               for w in triage_parts(spec, parts)["warnings"])
+    assert not any("is negative" in w for w in triage_parts(spec, parts[:1]).get("warnings", []))
+
+
+# -- listings and rows that say something else -------------------------------------------
+
+@pytest.mark.parametrize(("supply", "status", "actual"), [
+    *((f"60µA ({mark})", "fails", "0.00024 A") for mark in (
+        "x4 Channels", "x4", "x4 Amplifiers", "per channel", "Per Amplifier")),
+    ("60µA", "meets", "6e-05 A"), ("60µA (Max)", "meets", "6e-05 A"),
+    ("60µA (half)", "marginal", None)])
+def test_every_way_to_say_per_channel(supply, status, actual):
+    res = triage_parts(_spec("opamp", ("quiescent_current", "<=", 100, "µA")),
+                       [_amp("A", supply, "4")])
+    [e] = [*res["meets"], *res["marginal"], *res["fails"]]
+    assert (e["evaluation"]["status"], e["evaluation"]["checks"][0]["actual"]) == (status, actual)
+
+
+@pytest.mark.parametrize(("cls", "outputs", "status"), [
+    ("ldo", None, "marginal"), ("ldo", "1", "meets"), ("buck", "2", "fails"),
+    ("load_switch", "2", "fails"), ("load_switch", "1", "meets")])
+def test_a_regulators_current_per_channel_is_not_the_whole_parts(cls, outputs, status):
+    row = _row("quiescent_current", 50, "max", "µA", parameter="Quiescent current per channel")
+    part = _part("A", **({"Number of Outputs": outputs} if outputs else {}))
+    res = triage_parts(_spec(cls, ("quiescent_current", "<=", 60, "µA")), [part],
+                       electrical_characteristics=[_table("A", row)])
+    assert _status(res) == {"A": status}
+
+
+@pytest.mark.parametrize("said", [
+    {"parameter": "Operating junction temperature, TJ"}, {"symbol": "TJ"},
+    {"conditions": "TJ"}, {}])
+def test_a_junction_range_from_a_datasheet_is_named(said):
+    row = {**_row("operating_temperature", (-40, 125), "span", "°C"),
+           "parameter": "Operating temperature", **said}
+    res = triage_parts(_spec("buck", ("operating_temperature", "range", [-20, 85], "°C")),
+                       [_part("A")], electrical_characteristics=[_table("A", row)])
+    [e] = res["meets"]
+    assert ("own heating" in e["evaluation"]["checks"][0]["note"]) == bool(said)
+
+
+@pytest.mark.parametrize(("field", "want", "text", "status"), [
+    ("light_load_mode", "PFM", "Power save mode (PFM)", "meets"),
+    ("light_load_mode", "PFM", "PFM/PWM", "meets"),
+    ("light_load_mode", "PFM", "Auto PFM", "meets"),
+    ("light_load_mode", "PFM", "PFM or forced PWM", "meets"),
+    ("light_load_mode", "forced PWM", "PFM or forced PWM", "meets"),
+    ("light_load_mode", "forced PWM", "PFM/PWM", "marginal"),
+    ("light_load_mode", "PFM", "FPWM", "fails"),
+    ("light_load_mode", "forced PWM", "PFM", "fails"),
+    ("light_load_mode", "PFM", "no PFM", "marginal"),
+    ("light_load_mode", "PFM", "PWM", "marginal"),
+    ("shielding", "Shielded", "Semi-Shielded", "fails"),
+    ("shielding", "Shielded", "Magnetically shielded", "marginal"),
+    ("channel_type", "N-Channel", "P-Channel", "fails"),
+    ("reference_type", "Series", "Series, Shunt", "meets"),
+])
+def test_a_text_that_is_only_worded_otherwise_does_not_fail(field, want, text, status):
+    cls = {"light_load_mode": "buck", "shielding": "inductor", "channel_type": "mosfet",
+           "reference_type": "voltage_reference"}[field]
+    res = triage_parts(_spec(cls, (field, "==", want, None)), [_part("A")],
+                       electrical_characteristics=[_table("A", _row(field, text, "text", ""))])
+    assert _status(res) == {"A": status}
+
+
+@pytest.mark.parametrize(("raw", "op", "value", "status"), [
+    ("1V @ 250µA (Min)", "<=", 2, "marginal"), ("1V @ 250µA", "<=", 2, "meets"),
+    ("1V @ 250µA", ">=", .5, "marginal"), ("1V @ 250µA", ">=", 2, "fails")])
+def test_a_listed_gate_threshold_is_a_maximum(raw, op, value, status):
+    res = triage_parts(_spec("mosfet", ("gate_threshold_voltage", op, value, "V")),
+                       [_part("A", **{"Vgs(th) (Max) @ Id": raw})])
+    assert _status(res) == {"A": status}
+
+
+@pytest.mark.parametrize(("cls", "key", "field"), [
+    ("mosfet", "Drive Voltage (Max Rds On, Min Rds On)", None),
+    ("mosfet", "Current - Drain (Idss) @ Vds (Vgs=0)", None),
+    ("voltage_reference", "Noise - 10Hz to 10kHz", None),
+    ("voltage_reference", "Current - Cathode", None),
+    ("ldo", "Current - Supply (Max)", "quiescent_current"),
+    ("ldo", "Output Current", "output_current"), ("ldo", "output_curent", "output_current"),
+    ("load_switch", "Current - Limit", None), ("power_module", "Current - Input", None),
+    ("buck", "Output Configuration", None), ("buck", "Current - Shutdown", None)])
+def test_a_shared_word_alone_is_no_hint(cls, key, field):
+    [row] = triage_parts({"part_class": cls}, [_part("A", **{key: "1"})])[
+        "unrecognised_parameters"]
+    assert row.get("nearest_field") == field
+
+
+@pytest.mark.parametrize(("cls", "name", "hint"), [
+    ("buck", "supply_current", {"supply_current": "quiescent_current"}),
+    ("voltage_reference", "dropout_voltage", None)])
+def test_did_you_mean_names_no_other_quantity(cls, name, hint):
+    err = triage_parts(_spec(cls, (name, "<=", 1, "V")), [])
+    assert not err["ok"] and err.get("did_you_mean") == hint
+
+
+@pytest.mark.parametrize(("text", "value"), [
+    ("Yes", True), ("Input", True), ("Input and Output", True), ("Input, Output", True),
+    ("RRIO", True), ("No", False), ("No Rail-to-Rail Input", None), ("Input to V-", None),
+    ("Rail-to-Rail Output Only, not input", None)])
+def test_only_a_known_text_says_a_rail_to_rail_input(text, value):
+    got = extract_fields("comparator", _part("A", **{"Rail-to-Rail Input": text}))
+    assert got.get("rail_to_rail_input") is value
+
+
+def test_a_split_supply_of_one_value_counts_from_rail_to_rail():
+    for text, volts in (("±5V", 10), ("5V", 5)):
+        got = extract_fields("comparator", _part("A", **{"Voltage - Supply": text}))
+        assert [q.value for q in got["supply_voltage_v"]] == [volts, volts]
+
+
+@pytest.mark.parametrize(("key", "text", "mm"), [
+    ("Size / Dimension", "0.157 x 0.157 x 0.083 inch", None),
+    ("Size / Dimension", '0.236" (6.00mm)', None),
+    ("Size / Dimension", "4.0mm x 4.0mm x 2.1mm", 2.1),
+    ("Height - Seated (Max)", '0.083" (2.10mm)', 2.1)])
+def test_a_height_is_in_mm_and_is_no_diameter(key, text, mm):
+    got = extract_fields("inductor", _part("A", **{key: text})).get("height")
+    assert (got and got.value) == mm
+
+
+@pytest.mark.parametrize(("text", "area"), [
+    ("4040 (1010 Metric)", None), ("4030 (1075 Metric)", None), ("1008 (2520 Metric)", 5.0),
+    ("2824 (7260 Metric)", 43.2)])
+def test_a_metric_code_that_its_inch_code_denies_is_no_size(text, area):
+    assert package_size(text).area == area

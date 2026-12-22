@@ -418,3 +418,15 @@ def test_a_given_current_noise_is_counted_and_carries_no_note():
         "opamp_check"]["noise"]
     assert "note" in without and "note" not in given
     assert given["snr_db"] < without["snr_db"]
+
+
+def test_the_power_budget_holds_for_every_package_placed():
+    """Each stage gets a package of its own: an LM358 draws the current of both its
+    amplifiers, 4.2 mW at 12 V, in a one-stage filter with 3 mW to spend."""
+    req = _req([12], gain_db=0, v_peak=0.3)
+    req["constraints"]["power_budget_w"] = 0.003
+    _, sel = _pick(req, REFERENCE_OPAMPS)
+    assert not sel["selected"], sel
+    req["constraints"]["power_budget_w"] = 0.0043
+    _, sel = _pick(req, REFERENCE_OPAMPS)
+    assert sel.get("mpn") == "LM358"

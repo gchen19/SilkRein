@@ -186,7 +186,7 @@ def opamp_ideal_profile(stages: list, kind: str, req: dict, *,
         # Among parts that meet every floor, prefer the quieter, then the
         # frugal one: extra GBW past the floor buys this filter nothing.
         "priorities": [f for f in ("input_noise_density_nv_sqrthz",
-                                   "quiescent_current_per_channel")
+                                   "quiescent_current")
                        if any(c["field"] == f for c in x.cons)] + ["price"],
         **_operating_point(x, span),
     }
@@ -353,8 +353,10 @@ def _drive_and_power(x, span: float | None) -> None:
     budget = x.design.get("power_budget_w")
     if budget is not None and span:
         iq = float(budget) / (len(x.active) * span)
-        _clause(x.cons, "quiescent_current_per_channel", "<=", float(f"{iq:.3g}"), "A",
-                f"{budget} W over {len(x.active)} channel(s) at {span:g} V")
+        # the whole part's: every stage gets a package of its own, and the unused half
+        # of a dual draws its current too
+        _clause(x.cons, "quiescent_current", "<=", float(f"{iq:.3g}"), "A",
+                f"{budget} W over {len(x.active)} package(s), one per stage, at {span:g} V")
     x.adv.append({"field": "unity_gain_stable", "op": "==", "value": True,
                   "why": "SK stages are unity followers" if x.sk else
                          "MFB noise gain falls toward 1 above the corner"})
@@ -570,8 +572,8 @@ def _elsewhere(ranked: dict, supply: dict) -> list[str]:
     fields = [c["field"] for c in ranked["evaluation"]["marginal_reasons"]
               if not ranked["field_sources"].get(c["field"], {})
               .get("operating_point", {}).get("shown", True)]
-    return [f"{', '.join(fields)}: not given for the {supply['vcc'] - supply['vee']:g} V "
-            "supply"] if fields else []
+    return [(f"{', '.join(fields)}: not given for the {supply['vcc'] - supply['vee']:g} V "
+             "supply")] if fields else []
 
 
 def _unpublished(evaluation: dict, model: dict, supply: dict) -> list[str]:

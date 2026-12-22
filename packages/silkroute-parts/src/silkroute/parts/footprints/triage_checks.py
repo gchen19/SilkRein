@@ -23,6 +23,7 @@ from silkroute.parts.footprints.triage_conditions import (
     Gap,
     Given,
     at_point,
+    for_class,
     gaps,
     read_qualifier,
 )
@@ -40,6 +41,7 @@ from silkroute.parts.footprints.triage_packages import (
     package_fits,
     package_size,
 )
+from silkroute.parts.footprints.triage_text import text_matches
 from silkroute.parts.footprints.triage_units import (
     Quantity,
     _le,
@@ -287,13 +289,13 @@ def _check_constraint(con: Constraint, fields: dict) -> Check:
         elif actual_l in _FLAG_FALSE:
             match = bool(set(allowed_l) & _FLAG_FALSE) or actual_l in allowed_l
         else:
-            # Multi-valued distributor text ("SPI, DSP" interfaces;
-            # "CMOS, Rail-to-Rail" output types): any listed value matching
-            # an allowed value satisfies the constraint.
-            actual_parts = {p.strip() for p in actual_l.split(",") if p.strip()}
-            match = actual_l in allowed_l or bool(actual_parts & set(allowed_l))
+            match = text_matches(con.field, allowed_l, actual_disp)
         if match:
             return Check(con.field, con.op, required, actual_disp, "meets")
+        if match is None:
+            return Check(con.field, con.op, required, actual_disp, "marginal",
+                         f"whether {actual_disp!r} is {' or '.join(map(str, allowed))} "
+                         f"cannot be told from the text")
         return Check(con.field, con.op, required, actual_disp, "fails",
                      f"{actual_disp!r} not in [{', '.join(allowed)}]")
     if con.op == "==" and isinstance(con.value, bool):
@@ -453,7 +455,7 @@ def _target(con: Constraint) -> float | None:
 def qualifier_conditions(part_class: str, text: str | None) -> Given:
     """What a distributor's text after ``@`` states for a part of this class."""
     volts = {"opamp": "vs", "comparator": "vs", "mosfet": "vgs"}.get(part_class)
-    return read_qualifier(text, volts)
+    return for_class(read_qualifier(text, volts), part_class)
 
 
 def reading_conditions(part_class: str, x: Reading) -> Given:
@@ -475,7 +477,8 @@ def settle_fields(req: PartRequirement,
     for field, every in field_readings(req.part_class, candidate).items():
         found = readings[field] = at_point(
             field, every, point,
-            lambda x: (reading_conditions(req.part_class, x), frozenset()))
+            lambda x: (reading_conditions(req.part_class, x),
+                       {"": x.value.value} if isinstance(x.value, Quantity) else {}))
         con = _ranking_constraint(req, field)
         if len(found) == 1:
             chosen[field] = found[0]
@@ -559,6 +562,10 @@ def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
             chk.note = "; ".join(t for t in (chk.note, f"given at {x.qualifier}") if t)
         if x.basis:
             chk.note = "; ".join(t for t in (chk.note, x.basis) if t)
+        if con.field == "gate_threshold_voltage" and con.op in (">=", "range") \
+                and chk.status == "meets":      # "Vgs(th) (Max) @ Id"
+            chk.status = "marginal"
+            chk.note = "; ".join(t for t in (chk.note, "the listing gives only the maximum") if t)
         if con.field == "operating_temperature" and "TJ" in x.raw.upper():
             chk.note = "; ".join(t for t in (chk.note, _JUNCTION_NOTE) if t)
         checks.append(chk)

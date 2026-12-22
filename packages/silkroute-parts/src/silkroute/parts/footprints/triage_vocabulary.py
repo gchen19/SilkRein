@@ -25,6 +25,16 @@ from silkroute.parts.footprints.triage_model import PartRequirement
 
 #: Below this similarity a key gets no ``nearest`` (a guess would mislead).
 _NEAREST_FLOOR = 0.6
+#: Words that many keys share. "Current - Limit" and "Current - Output" have one of them
+#: in common, and nothing else.
+_SHARED_WORDS = frozenset({"current", "voltage", "output", "input", "supply", "max", "min",
+                           "typ", "to"})
+#: Names whose words mislead: the field each is here, or none.
+_KNOWN_NAMES = {
+    "supply_current": "quiescent_current", "Current - Supply (Max)": "quiescent_current",
+    "Drive Voltage (Max Rds On, Min Rds On)": None,  # a gate drive, no resistance
+    "Noise - 10Hz to 10kHz": None,                   # not the noise from 0.1 to 10 Hz
+    "Current - Drain (Idss) @ Vds (Vgs=0)": None}    # a leakage, no rating
 
 
 def class_vocabulary(part_class: str) -> dict:
@@ -70,8 +80,8 @@ def unknown_constraint_error(req: PartRequirement,
         return None
     vocab = class_vocabulary(req.part_class)
     listed = [f for f in unknown if f in QUANTITIES]
-    hints = {f: n for f in unknown
-             if (n := _nearest_field(f, vocab["fields"])) is not None}
+    hints = {f: n for f in unknown if f not in QUANTITIES
+             and (n := _nearest_field(f, vocab["fields"])) is not None}
     return {"ok": False,
             "error": f"constraints name fields the {req.part_class} class "
                      f"does not have: {', '.join(unknown)} (fields: "
@@ -145,6 +155,14 @@ def _similarity(a: str, b: str) -> float:
                difflib.SequenceMatcher(None, na, nb).ratio() if na and nb else 0.0)
 
 
+def _shares_a_word(a: str, b: str) -> bool:
+    """Do two names have more in common than ``Current`` or ``Voltage``? Either a word
+    that says what is meant, a misspelt one included, or all the words of the shorter."""
+    wa, wb = sorted((_words(a), _words(b)), key=len)
+    alike = {w for w in wa if difflib.get_close_matches(w, wb, n=1, cutoff=0.8)}
+    return bool(alike - _SHARED_WORDS) or alike == wa
+
+
 def _field_for_key(key: str, fields: dict[str, list[str]]) -> str | None:
     """The field a parameter key belongs to. One that another class reads is that
     field here too, or none: "Current - Quiescent (Iq)" shares words with "Current -
@@ -158,9 +176,13 @@ def _field_for_key(key: str, fields: dict[str, list[str]]) -> str | None:
 
 def _nearest_field(name: str, fields: dict[str, list[str]]) -> str | None:
     """The field whose name or parameter keys ``name`` is closest to."""
+    if name in _KNOWN_NAMES:
+        field = _KNOWN_NAMES[name]
+        return field if field in fields else None
     best, score = None, _NEAREST_FLOOR
     for field, keys in fields.items():
-        s = max(_similarity(name, t) for t in (field, *keys))
+        s = max((_similarity(name, t) for t in (field, *keys) if _shares_a_word(name, t)),
+                default=0.0)
         if s > score or (s == score and best is None):
             best, score = field, s
     return best

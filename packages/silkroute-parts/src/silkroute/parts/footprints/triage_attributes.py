@@ -40,6 +40,8 @@ from silkroute.parts.footprints.triage_units import (
 
 _FLAG_TRUE = {"yes", "true", "1", "integrated"}
 _FLAG_FALSE = {"no", "false", "0", "external"}
+_BOTH_INPUTS = {"input", "rail-to-rail input", "input and output", "input, output",
+                "input/output", "rrio"}
 
 # "200k" / "1M" / "153.6k" / "2.4MSPS" — DigiKey's Sampling Rate (Per Second)
 # is a bare number with an SI multiplier and no unit text.
@@ -87,11 +89,19 @@ def parse_memory_kb(text: Any) -> Optional[Quantity]:
 _NUM_MM = r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*"
 # "4 x 4 x 2.1mm", "(15.0mm x 15.0mm x 4.3mm)", "4mm L x 4mm W x 2mm H", not in inches
 _THREE_SIZES = re.compile(
-    rf"(?<![\d.]){_NUM_MM}L?\s*[x\u00d7]\s*{_NUM_MM}W?\s*[x\u00d7]\s*{_NUM_MM}(?![\d.\"″])",
+    rf"(?<![\d.]){_NUM_MM}L?\s*[x\u00d7]\s*{_NUM_MM}W?\s*[x\u00d7]\s*{_NUM_MM}"
+    r"(?!\s*(?:[\d.\"″]|in\b|inch))",
     re.IGNORECASE)
 _ONE_SIZE = re.compile(r"""(?:[\d.]+\s*["″]\s*)?\(?(\d+(?:\.\d+)?)\s*mm\)?(?:\s*max\.?)?""",
                        re.IGNORECASE)
-_PER_CHANNEL = re.compile(r"\(\s*x\s*(\d+)\s*Channels?\s*\)", re.IGNORECASE)
+#: What marks a supply current as one channel's: "per amplifier", "/Ch".
+SAYS_PER_CHANNEL = re.compile(
+    r"\b(?:per|each)[\s-]+(?:amplifier|channel|comparator|op[\s-]?amp|amp)\b"
+    r"|/\s?(?:channel|amplifier|comparator|ch|amp)\b", re.IGNORECASE)
+# "(x4 Channels)", "(x4 Amplifiers)", "(x4)"
+_TIMES = re.compile(r"\(\s*x\s*(\d+)\s*(?:(?:channel|amplifier|comparator|circuit)s?)?\s*\)",
+                    re.IGNORECASE)
+_SAYS_BOUND = re.compile(r"\(\s*(?:max|typ|min)\b\.?\s*\)", re.IGNORECASE)
 
 
 def _plain(raw: str) -> str:
@@ -100,11 +110,12 @@ def _plain(raw: str) -> str:
                   flags=re.IGNORECASE).strip()
 
 
-def _height(raw: str) -> Quantity | None:
-    """A part's height in mm: the third size of three, or a size that stands alone."""
+def _height(raw: str, attribute: str) -> Quantity | None:
+    """A part's height in mm: the third size of three, or the one size of a parameter
+    named for the height. Under "Size / Dimension" one size is a length or a diameter."""
     if m := _THREE_SIZES.search(raw):
         return Quantity(float(m[3]), "mm")
-    m = _ONE_SIZE.fullmatch(raw.strip())
+    m = _ONE_SIZE.fullmatch(raw.strip()) if attribute.startswith("Height") else None
     return Quantity(float(m[1]), "mm") if m else None
 
 
@@ -142,7 +153,11 @@ def _parse_ranged(raw: str, parser: str) -> Any:
     q = parse_quantity(raw)
     if parser == "quantity_or_range":
         return q
-    return (q, q) if q is not None else None        # quantity_range
+    if q is None:
+        return None
+    if str(raw).strip().startswith("±"):            # a split supply counts from rail to rail
+        q = Quantity(2 * q.value, q.unit)
+    return q, q                                     # quantity_range
 
 
 def _parse_attribute(raw: str, parser: str) -> Any:
@@ -169,8 +184,6 @@ def _parse_attribute(raw: str, parser: str) -> Any:
     if parser == "smallest_size":
         sizes = [q for part in str(raw).split(",") if (q := parse_quantity(part.strip()))]
         return min(sizes, key=lambda q: abs(q.value), default=None)
-    if parser == "height":
-        return _height(str(raw))
     if parser == "sample_rate":
         m = _SAMPLE_RATE_RE.match(str(raw).strip())
         if not m:
@@ -193,8 +206,8 @@ def _parse_attribute(raw: str, parser: str) -> Any:
     if parser == "rail_to_rail_input":
         s = str(raw).strip().lower()
         said = {**dict.fromkeys(_FLAG_TRUE, True), **dict.fromkeys(_FLAG_FALSE, False)}
-        # one that names only the output says nothing of the input
-        return said.get(s, True if "input" in s or "rrio" in s else None)
+        # only what is known to say yes: "No Rail-to-Rail Input" has the same words
+        return said.get(s, True if s in _BOTH_INPUTS else None)
     if parser == "interface":
         s = str(raw).replace("²", "2").strip()
         return s or None
@@ -321,15 +334,19 @@ def _output_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
 def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     """Each vendor's supply current for the whole package, or for one channel (#591).
 
-    ``"60µA (x4 Channels)"`` is a channel's: the package draws 240 µA. A figure without
-    that mark is taken as the package's, and the basis says that nobody says so."""
+    ``"60µA (x4 Channels)"`` and ``"60µA (per channel)"`` are a channel's: a quad draws
+    240 µA. A figure without such a mark is taken as the package's, and the basis says
+    that nobody says so. One with a remark that is not understood is left out."""
     out = []
     for x in _attribute_readings(replace(spec, parser="quantity_paren"), candidate):
-        marked, count = _PER_CHANNEL.search(x.raw), channel_count(candidate)
-        n = int(marked[1]) if marked else count
+        times = _TIMES.search(x.raw)
+        marked = bool(times or SAYS_PER_CHANNEL.search(x.raw))
+        n = int(times[1]) if times else channel_count(candidate)
         total = spec.parser == "supply_total"
-        if not n and not total:
-            continue                    # one channel's share of an unknown number
+        if not n and total == marked:
+            continue                    # the number of channels decides, and is not known
+        if not marked and "(" in _SAYS_BOUND.sub("", x.raw):
+            continue
         scale = (n if total else 1) if marked else (1 if total else 1 / n)
         basis = (f"{n} channels at {_plain(x.raw)} each" if marked and n > 1 else
                  "taken as the whole package's, which the listing does not say"
@@ -340,8 +357,10 @@ def _supply_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
 
 
 def channel_count(candidate: dict) -> int | None:
-    """How many amplifiers or comparators the package holds, if a vendor says so."""
-    for key in ("Number of Circuits", "Number of Elements"):
+    """How many amplifiers, comparators or regulators the package holds, if a vendor
+    says so."""
+    for key in ("Number of Circuits", "Number of Elements", "Number of Outputs",
+                "Number of Regulators"):
         for _, raw in _raw_rows(candidate, key):
             n = _parse_attribute(raw, "count_max")
             if n is not None and n.value >= 1:
@@ -355,7 +374,11 @@ def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     for attr in spec.attributes:
         heard = {x.source for x in out}
         for vendor, raw in _raw_rows(candidate, attr):
-            parsed = None if vendor in heard else _parse_attribute(raw, spec.parser)
+            # "Vgs(th) (Max) @ Id" with "1V @ 250µA (Min)": the other end
+            other = "(Max)" in attr and "(min)" in raw.lower()
+            parsed = (None if vendor in heard or other else
+                      _height(raw, attr) if spec.parser == "height" else
+                      _parse_attribute(raw, spec.parser))
             if parsed is not None:
                 if spec.field in MAGNITUDE_FIELDS and isinstance(parsed, Quantity):
                     parsed = Quantity(abs(parsed.value), parsed.unit)

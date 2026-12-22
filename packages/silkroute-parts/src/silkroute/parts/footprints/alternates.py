@@ -427,7 +427,8 @@ def _at_one_point(part_class: str, field: str, want: Reading, got: Reading,
     levels = [g.level for g in gaps(
         field, reading_conditions(part_class, got),
         as_point(reading_conditions(part_class, want))).values()]
-    undecided = any(n >= 2 for n in levels) or (ok is False and 0 in levels)
+    # 0.3 V at 10 mA is worse than 0.2 V at 300 mA already: more current adds to it
+    undecided = 2 in levels or (0 in levels if ok is False else 3 in levels)
     return None if undecided else ok
 
 
@@ -510,7 +511,11 @@ def compare_parameters(original: dict, candidate: dict, part_class: str | None,
     if part_class not in CLASS_ATTRIBUTE_MAPS:
         return {"status": "unknown", "basis": "none",
                 "reason": f"no attribute map for part_class {part_class!r}"}
-    return _derived_parameters(part_class, original, candidate, key_parameters)
+    out = _derived_parameters(part_class, original, candidate, key_parameters)
+    if requirement is not None and requirement.operating_point:
+        out["note"] = ("operating_point is not used without constraints: each value is held "
+                       "to the conditions the original's is given at")
+    return out
 
 
 # --- classification -------------------------------------------------------------------

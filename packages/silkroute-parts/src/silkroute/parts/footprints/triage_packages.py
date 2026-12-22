@@ -122,6 +122,8 @@ _DIMS_RE = re.compile(r"(?<![A-Za-z\d.\-])(\d+(?:\.\d+)?)\s*(?:mm)?\s*L?\s*[xX×
                       r"(\d+(?:\.\d+)?)(?![\d.])")
 # "1008 (2520 Metric)", "U-DFN2020-6": tenths of a millimetre, for a name with no row.
 _CODED_DIMS_RE = re.compile(r"\((\d\d)(\d\d) Metric\)|DFN(\d\d)(\d\d)(?!\d)", re.IGNORECASE)
+# "4040 (1010 Metric)" is 10 x 10 mm: the inch code before it, in hundredths, tells.
+_INCH_CODE_RE = re.compile(r"\b(\d\d)(\d\d) ?\(")
 _PIN_PREFIX_RE = re.compile(r"^(\d+)-(X\d(?=[A-Z])[A-Z]+|[A-Z]+)")
 _PIN_SUFFIX_RE = re.compile(r"^(?!T?SOT-)([A-Z]+)-(\d+)-?$")
 _PIN_SOT_RE = re.compile(r"^\d+-T?SOT-?(?!23\b)(\d{2,4})\b")
@@ -254,6 +256,9 @@ def _dims_in(text: str) -> tuple[float, float] | None:
         a, b = float(m.group(1)), float(m.group(2))
     elif m := _CODED_DIMS_RE.search(text):
         a, b = (int(d) / 10 for d in m.groups() if d)
+        inch = _INCH_CODE_RE.match(text) if m[1] else None
+        if inch and not 0.6 < a / (int(inch[1]) * 0.254) < 1.6:
+            return None
     else:
         return None
     return (a, b) if 0.2 <= a <= 60 and 0.2 <= b <= 60 else None

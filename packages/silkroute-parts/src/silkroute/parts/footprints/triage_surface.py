@@ -57,7 +57,7 @@ from silkroute.parts.footprints.triage_vocabulary import (
     unknown_constraint_error,
     vocabulary_extras,
 )
-from silkroute.parts.footprints.triage_warnings import condition_warnings
+from silkroute.parts.footprints.triage_warnings import condition_warnings, range_warnings
 
 # =============================================================================
 # Candidate ingestion + keyword derivation
@@ -193,8 +193,8 @@ def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
                            "on the price at quantity"}
     if problem:
         return {"price_basis": basis, "warnings": [
-            f"ranked on the price of one piece; whether another part is best for a "
-            f"build was not checked: {problem}"]}
+            (f"ranked on the price of one piece; whether another part is best for a "
+             f"build was not checked: {problem}")]}
     changed = {str(qty): winner for qty, winner in at.items()
                if winner and winner != best}
     if not changed:
@@ -426,6 +426,7 @@ def triage_parts(
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, _order))
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
+                *range_warnings(req, survivors),
                 *condition_warnings(req, survivors, _asked_fields(req, weights)),
                 *ec_merged]
 

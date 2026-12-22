@@ -29,8 +29,8 @@ The rules:
   field's own unit (900 nA against 5 µA), whatever order the table lists them.
 * **A rating is its one figure.** An input limit of 5.5 V is printed under MAX and a
   breakdown voltage of 30 V under MIN; either is the limit a ``>=`` needs
-  (:data:`_RATINGS`).
-* **A supply current is the part's.** Rows given per amplifier are multiplied by the
+  (:data:`_RATINGS`). So is a regulator's rated output current.
+* **A supply current is the part's.** Rows given per channel are multiplied by the
   number of channels (:func:`_supply_rows`).
 * **One constraint, one check.** Two constraints on a field (``>= 15 MHz`` and
   ``<= 50 MHz``) each read the bound they need and are judged on their own; the
@@ -63,9 +63,12 @@ from silkroute.parts.footprints.triage_attributes import (
     _FLAG_FALSE,
     _FLAG_TRUE,
     CLASS_ATTRIBUTE_MAPS,
+    SAYS_PER_CHANNEL,
+    channel_count,
     field_readings,
 )
 from silkroute.parts.footprints.triage_checks import (
+    _JUNCTION_NOTE,
     _STATUS_ORDER,
     CandidateEvaluation,
     Check,
@@ -75,6 +78,7 @@ from silkroute.parts.footprints.triage_checks import (
     hold_to_point,
     listing_sources,
     point_source,
+    qualifier_conditions,
     settle_fields,
 )
 from silkroute.parts.footprints.triage_conditions import (
@@ -82,8 +86,10 @@ from silkroute.parts.footprints.triage_conditions import (
     Gap,
     Given,
     at_point,
+    for_class,
     gaps,
     read_conditions,
+    says_load,
 )
 from silkroute.parts.footprints.triage_directions import (
     MAGNITUDE_FIELDS,
@@ -119,15 +125,20 @@ _RATINGS = {
                      "drain_current_case"), ("min", "max", "typ"))}
 #: Quantities no vendor gives a limit for.
 _ONLY_TYPICAL = frozenset({"efficiency_pct", "theta_ja"})
-#: Listed as maxima by a distributor whose parameter name does not say so: a DCR is
-#: "36mOhm Max".
-_LISTED_MAX = frozenset({"dc_resistance"})
+#: Those a distributor lists by their typical value, or by a nominal one. Not a rated
+#: output current, a tolerance or a DCR ("36mOhm Max"), whatever the parameter's name.
+_TYPICAL_BY_NATURE = _ONLY_TYPICAL | {
+    "gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
+    "input_offset_voltage", "input_bias_current", "quiescent_current",
+    "quiescent_current_per_channel", "hysteresis", "switching_frequency",
+    "low_frequency_noise", "inductance", "saturation_current", "rms_current",
+    "self_resonant_frequency", "on_resistance", "number_of_channels"}
+_AMPLIFIERS = ("opamp", "comparator")
 
 _TOTAL, _PER_CHANNEL = "quiescent_current", "quiescent_current_per_channel"
 _CHANNELS = "number_of_channels"
-_SAYS_PER_CHANNEL = re.compile(
-    r"\b(?:per|each)[\s-]+(?:amplifier|channel|comparator|op[\s-]?amp|amp)\b"
-    r"|/\s?(?:channel|amplifier|comparator|ch|amp)\b", re.IGNORECASE)
+
+_JUNCTION = re.compile(r"\bT_?J\b|junction", re.IGNORECASE)
 
 #: One bound read from one row: the value in the field's canonical unit, the
 #: bound's name and the row.
@@ -165,22 +176,24 @@ def _names(candidate: dict) -> list[str]:
             if candidate.get(k)]
 
 
-def _given(r: dict) -> Given:
-    return read_conditions(r.get("conditions"), r.get("measured_at"))
+def _given(r: dict, part_class: str) -> Given:
+    return for_class(read_conditions(r.get("conditions"), r.get("measured_at")), part_class)
 
 
-def _supply_rows(table: EC.ECTable, quantity: str, channels: int | None) -> list[dict]:
-    """The rows of an amplifier's supply current, for the whole part or one channel:
-    538 µA per amplifier is 1.08 mA of a dual (#591). ``basis`` says how it was counted,
-    and ``channels_unknown`` that it could not be."""
+def _supply_rows(table: EC.ECTable, quantity: str, channels: int | None,
+                 part_class: str) -> list[dict]:
+    """The rows of a supply current, for the whole part or one channel: 538 µA per
+    amplifier is 1.08 mA of a dual (#591). ``basis`` says how it was counted, and
+    ``channels_unknown`` that it could not be. An amplifier's row that names neither is
+    taken as the whole part's, and says so; a regulator's is."""
     out = []
     for r in table.parameters:
         if r.get("quantity") not in (_TOTAL, _PER_CHANNEL):
             continue
         per = r["quantity"] == _PER_CHANNEL or bool(
-            _SAYS_PER_CHANNEL.search(f"{r['parameter']} {r.get('conditions') or ''}"))
+            SAYS_PER_CHANNEL.search(f"{r['parameter']} {r.get('conditions') or ''}"))
         if channels == 1 or per == (quantity == _PER_CHANNEL):
-            said = per or channels == 1
+            said = per or channels == 1 or part_class not in _AMPLIFIERS
             out.append(r if said else {
                 **r, "basis": "taken as the whole part's, which the datasheet does not say"})
         elif channels is None:
@@ -196,28 +209,32 @@ def _supply_rows(table: EC.ECTable, quantity: str, channels: int | None) -> list
     return out
 
 
+def _values(r: dict) -> dict[str, float]:
+    """A row's bounds, in the unit triage compares them in."""
+    return {b: q.value for b in ("min", "typ", "max") if r.get(b) is not None
+            and (q := EC.row_quantity(r[b], r["unit"])) is not None}
+
+
 def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked],
-              channels: int | None = None, amplifier: bool = False) -> list[dict]:
+              part_class: str, channels: int | None = None) -> list[dict]:
     """The table's rows for ``quantity`` that say most about the operating point."""
-    rows = (_supply_rows(table, quantity, channels) if amplifier
-            and quantity in (_TOTAL, _PER_CHANNEL)
+    rows = (_supply_rows(table, quantity, channels, part_class)
+            if quantity in (_TOTAL, _PER_CHANNEL)
             else [r for r in table.parameters if r.get("quantity") == quantity])
     if quantity in MAGNITUDE_FIELDS:
         rows = [{**r, **dict(zip(("min", "typ", "max"), magnitude(
             quantity, *(r.get(b) for b in ("min", "typ", "max"))), strict=True))}
             for r in rows]
-    return at_point(
-        quantity, rows, point,
-        lambda r: (_given(r), frozenset(b for b in ("min", "typ", "max")
-                                        if r.get(b) is not None)))
+    return at_point(quantity, rows, point, lambda r: (_given(r, part_class), _values(r)))
 
 
-def _far(quantity: str, rows: list[dict], point: dict[str, Asked]) -> dict[str, Gap]:
+def _far(quantity: str, rows: list[dict], point: dict[str, Asked],
+         part_class: str) -> dict[str, Gap]:
     """Why the rows read are not at the operating point, the worst of them for each
     condition."""
     out: dict[str, Gap] = {}
     for r in rows:
-        for word, gap in gaps(quantity, _given(r), point).items():
+        for word, gap in gaps(quantity, _given(r, part_class), point).items():
             if word not in out or gap.level > out[word].level:
                 out[word] = gap
         if r.get("channels_unknown"):
@@ -310,7 +327,9 @@ def _rating(rows: list[dict], field: str) -> tuple | None:
     """:func:`_choose` for a rating: each row's one figure, and the worst of them."""
     got = []
     for r in rows:
-        order = _RATINGS[field]
+        order = _RATINGS.get(field, ("min", "max", "typ"))
+        if field == "output_current" and not r.get("min"):
+            order = ("max", "typ")      # "0 to 3 A" is a load range: the part gives 3 A
         if field in RAIL_FIELDS and any((r.get(b) or 0) < 0 for b in order):
             order = (order[1], order[0], order[2])    # -36 V to -3 V: MIN is the far end
         got.append(next((g[0] for b in order if (g := _readings([r], b))), None))
@@ -318,13 +337,15 @@ def _rating(rows: list[dict], field: str) -> tuple | None:
     return (got[0][0], got[:1], got[0][1] != "typ", []) if got else None
 
 
-def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | None:
+def _choose(rows: list[dict], con: Constraint | None, field: str,
+            part_class: str) -> tuple | None:
     """``(value, readings used, guaranteed, alternatives)``, or ``None`` when no
     row helps. ``alternatives`` holds every reading when they differ and no
     rule makes one of them the limit."""
     if EC.QUANTITIES[field][1] == "interval":
         return _choose_span(rows)
-    if field in _RATINGS:
+    # an amplifier's output current is no rating: its MAX is what a short circuit draws
+    if field in _RATINGS or (field == "output_current" and part_class not in _AMPLIFIERS):
         return _rating(rows, field)
     need = _LIMIT_OPS.get(con.op, ()) if con is not None else ()
     limits = [x for b in need if (x := _limit(rows, b)) is not None]
@@ -334,8 +355,11 @@ def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | Non
         if failed or len(limits) == len(need):
             return limits[0][0], limits, True, _doubts(rows, con, limits)
     # no limit wanted (``==``, enum, unconstrained), or the limit is missing:
-    # the typical, else whichever bound there is — a limit is then unguaranteed
-    order = ("typ", "max", "min") if need else ("typ", "min", "max")
+    # the typical, else whichever bound there is — a limit is then unguaranteed. With
+    # no constraint that is the bound on the field's worse side
+    order = (("typ", "max", "min") if need or (con is None
+                                               and better_direction(field) == "lower")
+             else ("typ", "min", "max"))
     got = next((g for b in order if (g := _readings(rows, b))), None)
     if got is None:
         return None
@@ -348,7 +372,7 @@ def _reading_dict(x: _Reading) -> dict:
     _, bound, r = x
     return {"bound": bound, "value": r[bound], "unit": r["unit"],
             "parameter": r["parameter"], "conditions": r.get("conditions"),
-            **{k: r[k] for k in ("measured_at", "basis", "channels_unknown") if r.get(k)},
+            **{k: r[k] for k in ("symbol", "measured_at", "basis", "channels_unknown") if r.get(k)},
             "page": r.get("page")}
 
 
@@ -381,8 +405,15 @@ def _display(v: Any) -> str:
     return str(v)
 
 
-def _shown(source: dict) -> bool:
-    return source.get("operating_point", {}).get("shown", True)
+def _shown(req: PartRequirement, field: str, source: dict) -> bool:
+    """Is the value given at the operating point? One that names no load is not taken as
+    given at the load a constraint implies, so it does not go before one that does."""
+    if not source.get("operating_point", {}).get("shown", True):
+        return False
+    given = ([_given(r, req.part_class) for r in source.get("bounds", [])]
+             if source["source"] == "datasheet" else
+             [qualifier_conditions(req.part_class, source.get("conditions"))])
+    return all(says_load(field, g, req.point()) for g in given)
 
 
 def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
@@ -410,14 +441,15 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     # the channels first: a supply current is counted with them
     for quantity in sorted(set(EC.QUANTITIES) - settable, key=lambda q: (q != _CHANNELS, q)):
         n = out.get(_CHANNELS)
+        count = int(n.value) if n and n.value >= 1 else channel_count(candidate)
         found = [hit for table, how in hits
                  if (hit := _from_table(req, table, how, quantity, fields.get(quantity),
-                                        int(n.value) if n and n.value >= 1 else None))]
+                                        count))]
         if quantity in fields:
             found.append((fields[quantity], sources[quantity]))
         if found:       # the most trusted that is given at the operating point, or at all
             out[quantity], sources[quantity] = next(
-                (hit for hit in found if _shown(hit[1])), found[0])
+                (hit for hit in found if _shown(req, quantity, hit[1])), found[0])
     return out, sources
 
 
@@ -442,15 +474,15 @@ def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str
     if EC.QUANTITIES[quantity][1] == "text":
         return _text_from_table(table, how, quantity, replaced)
     point = req.point()
-    rows = _rows_for(table, quantity, point, channels, any(
-        s.field == _PER_CHANNEL for s in CLASS_ATTRIBUTE_MAPS[req.part_class]["fields"]))
-    chosen = _choose(rows, _ranking_constraint(req, quantity), quantity)
+    rows = _rows_for(table, quantity, point, req.part_class, channels)
+    chosen = _choose(rows, _ranking_constraint(req, quantity), quantity, req.part_class)
     if chosen is None:
         return None
     own = [{"required": c.required_display(),
-            **_pick_dict(_choose(rows, c, quantity) or chosen)}
+            **_pick_dict(_choose(rows, c, quantity, req.part_class) or chosen)}
            for c in req.constraints if c.field == quantity]
-    at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point), req)
+    at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point,
+                                     req.part_class), req)
     return chosen[0], _source(table, how, chosen, replaced, own, at)
 
 
@@ -491,9 +523,9 @@ def _listed_as_typical(part_class: str) -> set[str]:
     """The fields whose distributor figure is itself a typical, by its name: a
     ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)`` or an ``Rds On (Max) @
     Id, Vgs``. And the quantities no vendor guarantees."""
+    typical = _TYPICAL_BY_NATURE | ({"output_current"} if part_class == "opamp" else set())
     return _ONLY_TYPICAL | {
-        s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
-        if s.field not in _LISTED_MAX
+        s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"] if s.field in typical
         and not any("(Max)" in p or "(Min)" in p for p in s.attributes)}
 
 
@@ -529,8 +561,12 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
         limit = " ".join(["/".join(_LIMIT_OPS.get(con.op, ())), "limit"]).strip()
         notes.append(f"the datasheet gives only a {'/'.join(r['bound'] for r in bounds)} "
                      f"value here, not a guaranteed {limit}")
+    if con.field == "operating_temperature" and any(
+            _JUNCTION.search(" ".join(str(r.get(k) or "") for k in (
+                "parameter", "symbol", "conditions"))) for r in bounds):
+        notes.append(_JUNCTION_NOTE)
     chk.note = "; ".join([*notes, _note(src)])
-    hold_to_point(chk, _far(con.field, bounds, req.point()))
+    hold_to_point(chk, _far(con.field, bounds, req.point(), req.part_class))
 
 
 def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation,

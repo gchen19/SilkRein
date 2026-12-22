@@ -10,7 +10,8 @@ leaves out the ``conditions`` text (:func:`read_conditions`). The text reader is
 conservative: a clause is read only when all of it is ``symbol = value``,
 ``symbol = low to high`` or an inequality with a unit. ``VIN = VOUT + 0.3 V``,
 ``VCM < (V+) - 1.4 V``, a list of values, or two clauses that differ on one
-symbol are left unread, and the text is shown as it stands.
+symbol are left unread, and the text is shown as it stands. A common mode counts from
+the negative rail, which a row gives only together with its supply.
 
 **How it is compared** (:func:`gaps`). A value is *shown* at the operating point
 when its condition includes the whole of the project's range. With a
@@ -27,7 +28,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
 
@@ -127,9 +128,13 @@ RULES = (
 # Reading the conditions of a value
 # =============================================================================
 
+#: Conditions compared by size: -4.5 V drives a P-channel part as 4.5 V does an
+#: N-channel one, and an output that sources -5 mA is loaded as one that sinks 5 mA.
+_SIZES = ("vgs", "iout")
+
+
 def _unsigned(span: Span) -> Span:
-    """A gate voltage's range as sizes (-4.5 V drives a P-channel part as 4.5 V does
-    an N-channel one); one that crosses zero starts there."""
+    """A gate voltage's or a load's range as sizes; one that crosses zero starts there."""
     low, high = span
     if low < 0 < high:              # "VGS <= 8 V" has no lower end
         return 0.0, max(abs(v) for v in span if math.isfinite(v))
@@ -139,16 +144,17 @@ def _unsigned(span: Span) -> Span:
 @dataclass(frozen=True)
 class Given:
     """What a value says of where it was measured: ``{condition: (low, high)}`` and
-    the clauses that were not read. A gate voltage has no sign. ``strict`` holds the
-    ends the text gives with ``<`` or ``>``, as ``(condition, 0 or 1)``."""
+    the clauses that were not read. A gate voltage and a load have no sign. ``strict``
+    holds the ends the text gives with ``<`` or ``>``, as ``(condition, 0 or 1)``, and
+    ``unsure`` the conditions it gives a value for in a form that is not read."""
 
     spans: dict[str, Span]
     unread: tuple[str, ...] = ()
     strict: frozenset[tuple[str, int]] = frozenset()
+    unsure: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
-        if "vgs" in self.spans:
-            self.spans["vgs"] = _unsigned(self.spans["vgs"])
+        self.spans.update({k: _unsigned(self.spans[k]) for k in _SIZES if k in self.spans})
 
 
 _SYMBOLS = {
@@ -171,12 +177,17 @@ _SPAN = re.compile(rf"(±?)\s*({_NUM})\s*({_UNIT})?\s*(?:to|~|\.\.|-)\s*"
 _CHAIN = re.compile(rf"((?:{_SYM}\s*=\s*)+)(.*)")
 _ONE_SIDED = re.compile(rf"({_SYM})\s*([<>]=?)\s*(.*)")
 _BETWEEN = re.compile(rf"([^<>=]*)(<=?)\s*({_SYM})\s*(<=?)([^<>=]*)")
-# a new clause without a comma: "IOUT = 0 mA TJ = 25°C", "5.5V at TA = 25°C"
-_NEXT = re.compile(rf"(?<![=<>])\s(?:(?:at|for|with|and|when)\s)?(?={_SYM}\s?=)")
+# a new clause without a comma: "IOUT = 0 mA TJ = 25°C", "5.5V at TA = 25°C"; not the
+# second half of "VIN - VOUT = 3 V", which is no output voltage
+_NEXT = re.compile(rf"(?<![=<>+*/\u00d7-])(?<!\sx)\s(?:(?:at|for|with|and|when)\s)?(?={_SYM}\s?=)")
 _LEAD = re.compile(r"^(?:at|for|with|and|when)\s", re.IGNORECASE)
 _NOISE = re.compile(
     r"\(±[^)]*\)|\(\d\)|\(nom\)|\(unless otherwise noted\)"   # "(±2.5 V)", footnotes
     r"|\((?:total )?supply voltage\)|\(V\+\)\s*-\s*\(V-\)\s*=", re.IGNORECASE)
+# "VCC± = ±15 V" is the supply; "VCC+ = 5 V" too, where no VCC- is given beside it
+_BOTH_RAILS = re.compile(r"\b(VCC|VDD|VS)\s?±(?=\s*=)", re.IGNORECASE)
+_TOP_RAIL = re.compile(r"\b(VCC|VDD|VS)\s?\+(?=\s*=)", re.IGNORECASE)
+_LOW_RAIL = re.compile(r"\b(?:VCC|VDD|VS)\s?-|\bVEE\b", re.IGNORECASE)
 
 
 def to_unit(value: float, unit: str, want: str) -> float | None:
@@ -245,14 +256,49 @@ def _strict_ends(text: str) -> set[tuple[str, int]]:
     return {(k, i) for k, i in ends if k and k != "vgs"}
 
 
+# a symbol that a clause sets; the VOUT of "VIN - VOUT = 3 V" is not set to 3 V
+_SETS = re.compile(rf"(?<![A-Za-z_])(?<![+*/\u00d7-])(?<![+*/\u00d7-]\s)(?<!\sx\s)({_SYM})"
+                   rf"[+±-]?\s*[=<>]+\s*(?:±?\s*{_NUM}\s*({_UNIT}))?")
+
+
 def _mentions(text: str, key: str) -> bool:
     """Does an unread clause set ``key`` too (``VOUT = 1.55 V or``)?"""
-    return any(_key(s) == key for s in re.findall(rf"({_SYM})\s*[=<>]", text))
+    return any(_key(s) == key for s, _ in _SETS.findall(text))
+
+
+def _lists(text: str, key: str) -> bool:
+    """Does an unread clause go on with a value of ``key`` (``VS = 5 V, 3.3 V and 1.8 V``)?"""
+    m = _POINT.match(text)
+    return bool(m) and not re.match(r"[/\w]", text[m.end():]) \
+        and to_unit(1.0, m[3], CONDITION_UNITS[key]) is not None
+
+
+def _gives(text: str) -> set[str]:
+    """The conditions an unread clause gives a value for: ``VOUT = 3.3 V or 5 V``, but
+    not ``VOUT = 95% x VOUT(NOM)``."""
+    return {k for s, unit in _SETS.findall(text) if unit and (k := _key(s))
+            and to_unit(1.0, unit, CONDITION_UNITS[k]) is not None}
+
+
+def _from_low_rail(text: str, spans: dict[str, Span], clauses: list[str]) -> Span | None:
+    """The common mode from the negative rail, as a project states it: 0 V on ±15 V is
+    15 V. ``None`` where the row does not say if its supply is split."""
+    vs = spans.get("vs")
+    if vs is None or "(±" in text:
+        return None
+    if not any("±" in c and _mentions(c, "vs") for c in clauses):
+        return spans["vcm"]
+    if not _same(*vs):
+        return None
+    return tuple(tidy(v + vs[0] / 2) for v in spans["vcm"])
 
 
 @lru_cache(maxsize=4096)
 def _read_text(text: str) -> Given:
-    text = _NOISE.sub(" ", text.translate(_SAME_SIGN))
+    whole = _BOTH_RAILS.sub(r"\1", text.translate(_SAME_SIGN))
+    if not _LOW_RAIL.search(whole):
+        whole = _TOP_RAIL.sub(r"\1", whole)
+    text = _NOISE.sub(" ", whole)
     clauses = [_LEAD.sub("", c.strip()) for part in re.split(r"[,;]", text)
                for c in _NEXT.split(re.sub(r"\s+", " ", part).strip()) if c.strip()]
     found: list[tuple[str, Span]] = []
@@ -263,16 +309,21 @@ def _read_text(text: str) -> Given:
         got = _clause(clause)
         if got is None:
             unread.append(clause)
-            if found and _value(clause, found[-1][0]):    # "VS = 5 V, 3.3 V": a list
+            if found and _lists(clause, found[-1][0]):    # "VS = 5 V, 3.3 V": a list
                 dropped.add(found[-1][0])
         else:
             found.extend(got.items())
             strict |= _strict_ends(clause)
     spans = dict(found)
     dropped |= {k for k, span in found if span != spans[k]}
+    unsure = dropped.union(*map(_gives, unread))
     dropped |= {k for k in spans if any(_mentions(c, k) for c in unread)}
-    return Given({k: v for k, v in sorted(spans.items()) if k not in dropped}, tuple(unread),
-                 frozenset(e for e in strict if e[0] not in dropped))
+    spans = {k: v for k, v in sorted(spans.items()) if k not in dropped}
+    if "vcm" in spans:
+        vcm = _from_low_rail(whole, spans, clauses)
+        spans = {k: vcm if k == "vcm" else v for k, v in spans.items() if k != "vcm" or vcm}
+    return Given(spans, tuple(unread), frozenset(e for e in strict if e[0] in spans),
+                 frozenset(unsure))
 
 
 def read_conditions(text: str | None, measured_at: dict | None = None) -> Given:
@@ -283,7 +334,17 @@ def read_conditions(text: str | None, measured_at: dict | None = None) -> Given:
     # {"min": 1.5, "max": 2.5} cannot say "< 2.5 V", so the text says it for the structure
     return Given({**got.spans, **stated}, got.unread, frozenset(
         (k, i) for k, i in got.strict if k not in stated
-        or _same(stated[k][i], got.spans[k][i])))
+        or _same(stated[k][i], got.spans[k][i])), got.unsure - stated.keys())
+
+
+def for_class(given: Given, part_class: str) -> Given:
+    """``given`` with one supply. An amplifier's VI is its signal; any other part runs
+    from its VIN, and a VCC beside that is a bias."""
+    drop = ("vin" if part_class in ("opamp", "comparator") else
+            "vs" if "vin" in given.spans else None)
+    if drop not in given.spans:
+        return given
+    return replace(given, spans={k: v for k, v in given.spans.items() if k != drop})
 
 
 @lru_cache(maxsize=4096)
@@ -387,7 +448,7 @@ def _asked(key: str, d: Any, unit: str) -> Asked:
         msg = f"{what}: {e}"
         raise ValueError(msg) from None
     low, high = (to_unit(v, d["unit"], unit) for v in ends)
-    if key == "gate_voltage":
+    if key in ("gate_voltage", "load_current"):
         low, high = _unsigned((low, high))
     if not pct:
         return Asked((low, high))
@@ -463,12 +524,21 @@ def span_for(rule: Rule, given: Given) -> Span | None:
     return next((given.spans[k] for k in rule.given if k in given.spans), None)
 
 
+def _unread_gap(rule: Rule, quantity: str, asked: Asked, given: Given,
+                project: str) -> Gap | None:
+    """The gap of a value that does not say at what ``rule`` it was given."""
+    unsure = any(k in given.unsure for k in rule.given)
+    if asked.implied or not (unsure or quantity in rule.must_state):
+        return None
+    what = "given in a form that is not read" if unsure else "not stated"
+    return Gap(1, f"{rule.word}: {what}, project is {project}")
+
+
 def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
     unit, span = CONDITION_UNITS[rule.given[0]], span_for(rule, given)
     project = span_text(asked.span, unit)
     if span is None:
-        return (Gap(1, f"{rule.word}: not stated, project is {project}")
-                if quantity in rule.must_state and not asked.implied else None)
+        return _unread_gap(rule, quantity, asked, given, project)
     at = span_text(span, unit)
     # the end that decides, and whether the value is given at or past it
     if quantity in rule.more_covers and _le(asked.span[1], span[1]):
@@ -498,6 +568,13 @@ def gaps(quantity: str, given: Given, point: dict[str, Asked]) -> dict[str, Gap]
     the operating point (or the spec states none)."""
     found = {r.word: _gap(r, quantity, point[r.word], given) for r in _rules(quantity, point)}
     return {word: gap for word, gap in found.items() if gap}
+
+
+def says_load(quantity: str, given: Given, point: dict[str, Asked]) -> bool:
+    """Does the value say at what load, where a constraint implies one? If not it
+    passes as it always did, but no other value gives way to it."""
+    return all(span_for(r, given) is not None for r in _rules(quantity, point)
+               if point[r.word].implied)
 
 
 def header_gaps(quantity: str, given: Given) -> list[str]:
@@ -536,16 +613,21 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
 
     It does when no condition is worse and one is better. Of two that are level, the
     one given closer around the point does (25 °C, for a 25 °C ambient, before -40 to
-    125 °C), if they differ in nothing else and it gives every bound the other gives."""
+    125 °C), if they differ in nothing else and it gives every bound the other gives.
+
+    A dropout without a load never displaces a larger one given at less than the
+    project's: at the project's load the part drops at least that much."""
     (ga, bounds_a, levels_a), (gb, bounds_b, levels_b) = a, b
-    if any(levels_a[w] > levels_b[w] for w in levels_a):
+    hides_a_larger = any(levels_b[r.word] == 3 and span_for(r, ga) is None for r in rules) and max(
+        bounds_b.values(), default=0) > max(bounds_a.values(), default=0)
+    if hides_a_larger or any(levels_a[w] > levels_b[w] for w in levels_a):
         return False
     if any(levels_a[w] < levels_b[w] for w in levels_a):
         return True
     ruled = {k for r in rules for k in r.given}
     if quantity in _OWN_CURRENT:
         ruled.add("iout")
-    if (not bounds_a >= bounds_b or ga.unread != gb.unread
+    if (not bounds_a.keys() >= bounds_b.keys() or ga.unread != gb.unread
             or any(ga.spans.get(k) != gb.spans.get(k)
                    for k in ga.spans.keys() | gb.spans.keys() if k not in ruled)):
         return False
@@ -571,10 +653,10 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
 
 
 def at_point(quantity: str, items: list, point: dict[str, Asked],
-             read: Callable[[Any], tuple[Given, frozenset[str]]]) -> list:
+             read: Callable[[Any], tuple[Given, dict[str, float]]]) -> list:
     """The ``items`` (rows, or vendors' values) that say most about ``point``, in
     their own order; all of them when the point says nothing about ``quantity``.
-    ``read`` gives an item's conditions and the bounds it has."""
+    ``read`` gives an item's conditions and its value for each bound it has."""
     rules = _rules(quantity, point)
     if not rules or len(items) < 2:
         return items

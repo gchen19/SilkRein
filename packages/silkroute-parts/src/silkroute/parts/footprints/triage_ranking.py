@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
 from silkroute.parts.footprints.triage_checks import (
     _check_constraint,
     _interval_display,
@@ -84,8 +85,11 @@ def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
 
 def comparable_value(field: str, con: Constraint | None, fields: dict) -> Any:
     """The field's value for ranking: an adjustable part's is what it would be
-    set to, so it ranks level with a fixed part at that voltage (#582)."""
+    set to, so it ranks level with a fixed part at that voltage (#582). ``None`` in
+    another unit: a tolerance of 0.3 nH is no smaller than one of 2 %."""
     val = fields.get(field)
+    if isinstance(val, Quantity) and val.unit != QUANTITIES.get(field, (val.unit,))[0]:
+        return None
     if con is not None and field in SETTABLE_FIELDS and _is_interval(val):
         return set_point(con, val)
     return val

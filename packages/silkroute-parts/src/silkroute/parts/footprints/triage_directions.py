@@ -55,7 +55,9 @@ HARD_LIMIT_FIELDS = SPAN_FIELDS | {
     "drain_source_voltage", "gate_source_voltage_max", "isolation_voltage"}
 #: Compared by size, without the sign (#591): a P-channel datasheet prints -20 V where
 #: a distributor prints 20 V, and a bias current of -45 nA is 45 nA of error.
+#: An accuracy of -3 to +1.5 % is 3 % off at worst.
 MAGNITUDE_FIELDS = frozenset({
+    "output_voltage_accuracy", "tolerance", "temperature_drift",
     "drain_source_voltage", "gate_source_voltage_max", "gate_threshold_voltage",
     "drain_current", "drain_current_case", "gate_charge", "rds_on",
     "input_offset_voltage", "input_bias_current", "input_offset_current"})
@@ -83,7 +85,10 @@ def magnitude(field: str, low: float | None, typ: float | None,
     """A row's bounds, without the sign where ``field`` is compared by size. A P-channel
     table prints a gate threshold as MIN -0.4, MAX -1 V, so a column keeps its meaning;
     -1 to -0.4 V is 0.4 to 1 V too. Bounds on both sides of zero limit the size from
-    above."""
+    above: at the larger of the two, but a gate rated -8 to +12 V takes only 8 V. A
+    typical error of 0 % says nothing of its size."""
+    if field in MAGNITUDE_FIELDS and typ == 0 and not low is high is None:
+        typ = None
     given = [v for v in (low, typ, high) if v is not None]
     if field not in MAGNITUDE_FIELDS or not any(v < 0 for v in given):
         return low, typ, high
@@ -91,5 +96,6 @@ def magnitude(field: str, low: float | None, typ: float | None,
     if low is None or high is None:
         return low and abs(low), size, high and abs(high)
     if low * high < 0:
-        return None, size, max(abs(low), abs(high))
+        ends = abs(low), abs(high)
+        return None, size, min(ends) if field == "gate_source_voltage_max" else max(ends)
     return min(abs(low), abs(high)), size, max(abs(low), abs(high))
