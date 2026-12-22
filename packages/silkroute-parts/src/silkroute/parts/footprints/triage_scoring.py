@@ -182,8 +182,7 @@ def _special_axis(pri: str, req: PartRequirement, cand: dict,
 
 
 _SPECIAL_DIRECTION = {
-    "package": ("lower", "-(package outline mm², leads included); margin vs "
-                "package_ceiling"),
+    "package": ("lower", "-(outline mm², with leads); margin vs package_ceiling"),
     "stock": ("higher", "log10(1 + stock); margin vs availability.min_stock"),
     "price": ("lower", "-unit_price; margin vs availability.max_unit_price"),
     "lifecycle": ("higher", "1 if Active else 0"),

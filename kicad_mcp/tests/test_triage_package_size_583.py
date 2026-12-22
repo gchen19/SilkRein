@@ -6,6 +6,7 @@ import pytest
 from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
 
 from kicad_mcp.footprints.triage import (
+    extract_fields,
     package_area,
     package_fits,
     package_size,
@@ -22,8 +23,8 @@ def _part(mpn: str, package: str, price: float = 1.0) -> dict:
 @pytest.mark.parametrize("name", [
     "DSBGA-6", "6-DSBGA", "WLCSP", "WLCSP-9", "4-X2SON", "X2SON-4", "6-UDFN",
     "6-UDFN Exposed Pad", "12-VQFN-HR", "16-VQFN-HR", "20-UQFN", "Module",
-    "LQFP-48", "20-SSOP", "SOIC-16 (9x9)", "SOIC-28W_10.3x7.5mm", "SOIC-16 Wide",
-    '16-SOIC (0.295", 7.50mm Width)', "", None,
+    "LQFP-48", "20-SSOP", "SOIC-16 (9x9)", "SOIC-16 Wide",
+    '28-SOIC (0.295", 7.50mm Width)', '8-SOIC (0.240", 6.10mm Width)', "", None,
 ])
 def test_a_name_that_fixes_no_size_is_unknown(name):
     size = package_size(name)
@@ -41,11 +42,13 @@ def test_a_name_that_fixes_no_size_is_unknown(name):
     ("14-VQFN-HR (3x2)", 6.0),
     ("VSON-8-1EP_3x3mm_P0.65mm_EP1.6x2.4mm", 9.0),
     ("48-LQFP (7x7)", 81.0),              # leads reach 1 mm past each side
+    ("44-MQFP (10x10)", 13.2 * 13.2), ("100-PQFP (20x14)", 23.2 * 17.2),    # 1.6 mm
     # a name with several bodies: the stated body decides, and its leads are added
     ("16-SOIC (10.3x7.5)", 10.3 * 10.3), ("SOIC-16 (10.30mm x 7.50mm)", 10.3 * 10.3),
     ("SOIC-16 Wide (10.3x7.5)", 10.3 * 10.3), ("8-SOIC (5.3x5.3)", 5.3 * 7.9),
     ("8-VSSOP (2.3x2)", 2.0 * 3.1), ("28-TSSOP (9.7x4.4)", 9.7 * 6.4),
     ("20-SSOP (7.2x5.3)", 7.2 * 7.8), ("SOT-23-3 (2.9x1.6)", 2.9 * 2.8),
+    ("SOIC-16W_7.5x10.3mm_P1.27mm", 10.3 * 10.3), ("SOIC-8_3.9x4.9mm_P1.27mm", 4.9 * 6.0),
 ])
 def test_a_size_in_the_string_is_read(name, area):
     size = package_size(name)
@@ -64,6 +67,9 @@ def test_a_size_in_the_string_is_read(name, area):
     ("8-SOIC (3.9x4.9)", 4.9, 6.0), ("SOIC-8 (5x4)", 4.9, 6.0),
     ("8-VSSOP (3x3)", 3.0, 4.9), ("SOT-23-5 (2.9x1.6)", 2.9, 2.8),
     ("SOT-223 (6.5x3.5)", 6.5, 7.0),
+    # DigiKey's width decides between the bodies one name stands for
+    ('16-SOIC (0.295", 7.50mm Width)', 10.3, 10.3), ('8-SOIC (0.209", 5.30mm Width)', 5.2, 7.9),
+    ('8-SOIC (0.173", 4.40mm Width)', 5.0, 6.2), ('20-SSOP (0.209", 5.30mm Width)', 7.2, 7.8),
     # or already the outline
     ("MSOP-8 (3x4.9)", 3.0, 4.9), ("TSSOP-8 (3.0x6.4)", 3.0, 6.4),
 ])
@@ -96,34 +102,46 @@ def _digikey(mpn: str, device: str, case: str, **extra) -> dict:
 
 
 @pytest.mark.parametrize("device,case,ceiling,status", [
-    ("16-SOIC", WIDE, "SOIC-16", "marginal"),
+    ("16-SOIC", WIDE, "SOIC-16", "fails"), ("16-SOIC", WIDE, "SOT-23-5", "fails"),
+    ("20-SSOP", '20-SSOP (0.209", 5.30mm Width)', "SOT-223", "fails"),
+    ("20-SSOP", "20-SSOP", "SOT-223", "marginal"),
     ("16-SOIC", NARROW, "SOIC-16", "meets"),
     ("16-SOIC (10.3x7.5)", WIDE, "SOIC-16", "fails"),
-    ("8-VSSOP", '8-VFSOP (0.091", 2.30mm Width)', "SOT-23-5", "marginal"),
+    ("8-VSSOP", '8-VFSOP (0.091", 2.30mm Width)', "SOT-23-5", "meets"),
     ("8-VSSOP", '8-TSSOP, 8-MSOP (0.118", 3.00mm Width)', "MSOP-8", "meets"),
 ])
 def test_the_body_width_in_the_other_digikey_parameter_is_read(device, case, ceiling, status):
     (entry,) = triage_parts({"part_class": "buck", "package_ceiling": ceiling},
                             [_digikey("A", device, case)])[status]
-    if status == "marginal":
+    if (device, case, ceiling) == ("16-SOIC", WIDE, "SOIC-16"):
         assert case in entry["evaluation"]["checks"][0]["note"]
 
 
-def test_no_order_is_claimed_for_a_wide_body_named_like_the_narrow_one():
-    res = triage_parts({"part_class": "buck", "priorities": ["package"]},
-                       [_digikey("WIDE", "16-SOIC", WIDE), _part("QFN", "64-QFN (8x8)")])
-    assert [r["candidate"]["mpn"] for r in res["ranked"]] == ["QFN", "WIDE"]
-    assert "package size is unknown for WIDE" in res["ranked"][0]["why_over_next"]
+def test_a_name_of_unknown_size_is_not_replaced_by_the_other_parameters_name():
+    fields = extract_fields("buck", _digikey("A", "TO-252-3", "TO-252-3, DPAK (2 Leads + Tab)"))
+    assert fields["package_raw"] == "TO-252-3"
+
+
+def test_a_wide_body_is_not_ranked_as_the_narrow_one_it_is_named_like():
+    for wide, why in ((_digikey("WIDE", "16-SOIC", WIDE), "smaller package than WIDE"),
+                      (_part("WIDE", "SOIC-16 Wide"), "package size is unknown for WIDE")):
+        res = triage_parts({"part_class": "buck", "priorities": ["package"]},
+                           [wide, _part("QFN", "64-QFN (8x8)")])
+        assert [r["candidate"]["mpn"] for r in res["ranked"]] == ["QFN", "WIDE"]
+        assert why in res["ranked"][0]["why_over_next"]
 
 
 @pytest.mark.parametrize("flip", [False, True])
-def test_a_vendor_that_states_only_the_name_does_not_hide_another_ones_width(flip):
+@pytest.mark.parametrize("wide,status,source", [
+    (WIDE, "fails", "table"), ("SOIC-16 Wide", "marginal", "unknown")])
+def test_a_vendor_that_states_only_the_name_does_not_hide_another_ones_width(
+        flip, wide, status, source):
     rows = [{**_part("A", "16-SOIC"), "source": "mouser"},
-            _digikey("A", "16-SOIC", WIDE, source="digikey")]
+            _digikey("A", "16-SOIC", wide, source="digikey")]
     (cand,) = _merge_candidates(rows[::-1] if flip else rows, DEFAULT_SUPPLY_ORDER)
     (entry,) = triage_parts({"part_class": "buck", "package_ceiling": "SOIC-16"},
-                            [cand])["marginal"]
-    assert entry["field_sources"]["package"]["area_from"] == "unknown"
+                            [cand])[status]
+    assert entry["field_sources"]["package"]["area_from"] == source
     # and it still fails a ceiling that even the smaller reading is over
     assert triage_parts({"part_class": "buck", "package_ceiling": "SOIC-8"},
                         [cand])["counts"]["fails"] == 1

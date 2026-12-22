@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -123,14 +124,25 @@ _WIDTH_RE = re.compile(r"(\d+(?:\.\d+)?)\s*mm\s+Width", re.IGNORECASE)
 # These names are used for more than one body, so a body size beside the name
 # decides, not the name. First the body width the table's rows are for, then what
 # each body width measures across the leads (JEDEC MO-178, MO-187, MS-012, MS-013,
-# MO-150, MO-153; the 5.3 mm SOIC is EIAJ's).
+# MO-150, MO-153; the 4.4 and 5.3 mm SOIC are EIAJ's), the likelier width first.
 _TABLE_BODY_WIDTH = {"SOT-23": 1.3, "SOT-23-3": 1.3, "SOT-23-5": 1.6, "SOT-23-6": 1.6,
                      "SOT-23-8": 1.6, "SOIC": 3.9, "TSSOP": 4.4, "MSOP": 3.0}
 _LEAD_SPAN: dict[str, dict[float, float]] = {
     "SOT-23": {1.3: 2.4, 1.6: 2.8},
-    "SOIC": {3.9: 6.0, 5.3: 7.9, 7.5: 10.3},
-    "MSOP": {2.3: 3.1, 3.0: 4.9},
-    "TSSOP": {3.0: 4.9, 3.9: 6.0, 4.4: 6.4, 5.3: 7.8, 6.1: 8.1, 7.5: 10.3},  # and SSOP
+    "SOIC": {3.9: 6.0, 4.4: 6.2, 5.3: 7.9, 7.5: 10.3},
+    "MSOP": {3.0: 4.9, 2.3: 3.1},
+    "TSSOP": {4.4: 6.4, 3.0: 4.9, 3.9: 6.0, 5.3: 7.8, 6.1: 8.1, 7.5: 10.3},  # and SSOP
+}
+# Body length at a width other than the table row's, for a string that gives only
+# the width, as DigiKey does ('16-SOIC (0.295", 7.50mm Width)').
+_BODY_LENGTH: dict[str, dict[float, float]] = {
+    "SOIC-8": {4.4: 5.0, 5.3: 5.2, 7.5: 5.85},
+    "SOIC-14": {4.4: 8.7, 5.3: 10.2, 7.5: 9.0},
+    "SOIC-16": {4.4: 10.0, 5.3: 10.2, 7.5: 10.3},
+    "MSOP-8": {2.3: 2.0},
+    "TSSOP-14": {5.3: 6.2},
+    "TSSOP-16": {3.9: 4.9, 5.3: 6.2},
+    "TSSOP-20": {3.9: 8.65, 5.3: 7.2},
 }
 _DROP_WORDS = ("THIN", "WIDE", "EXPOSED PAD", "POWERPAD", "EP")
 
@@ -197,9 +209,9 @@ def normalize_package(text: Any) -> Optional[str]:
     return cleaned[0]
 
 
-# Leads beyond a quad flat pack's body, both sides together (MS-026: 1.0 mm each).
-_QFP_LEADS_MM = 2.0
-_QFP_RE = re.compile(r"QFP")
+# Leads beyond a quad flat pack's body, both sides together: MS-026 for the thin
+# ones, MS-022 for the thick MQFP and PQFP.
+_QFP_LEADS_MM, _THICK_QFP_LEADS_MM = 2.0, 3.2
 # Gull-wing families whose bracketed size, if any, is the body without the leads.
 _GULL_WING_RE = re.compile(r"^(SOT|SOIC|SOP|SO|TSSOP|SSOP|QSOP|MSOP|TSOP|VFSOP|HSOP|TO)\b")
 # Names folded into a family above for matching, but not of its size: an SSOP is
@@ -251,23 +263,26 @@ def _lead_spans(name: str) -> dict[float, float] | None:
     return _LEAD_SPAN.get(_PACKAGE_FAMILIES.get(family, family))
 
 
-def _leaded_size(name: str, text: str, dims: tuple[float, float],
-                 spans: dict[float, float]) -> PackageSize:
-    """The outline of a leaded package whose text states a size.
+def _leaded_size(name: str, text: str, spans: dict[float, float]) -> PackageSize:
+    """The outline of a leaded package whose name stands for several bodies.
 
-    The size is the table row's when it is that row's body or outline. Otherwise
-    it is read as a body, and ``spans`` gives how far the leads go. A size that is
-    neither leaves the package unknown: the name alone would be a guess."""
-    row = _PACKAGE_OUTLINE.get(name)
-    if row and (_near(dims, row) or _near(dims, (row[0], _usual_width(name) or 0.0))):
-        return (PackageSize(_PACKAGE_AREA[name], "table") if _is_usual_width(name, text)
+    A size in the text that is the table row's, as a body or with the leads, is
+    that row. Otherwise the body width it gives, alone or in a size, says how far
+    the leads go. With neither, the name means the usual body, unless it is one of
+    those that do not (``SSOP``)."""
+    row, dims, width = _PACKAGE_OUTLINE.get(name), _dims_in(text), _WIDTH_RE.search(text)
+    if dims:
+        if row and (_near(dims, row) or _near(dims, (row[0], _usual_width(name) or 0.0))):
+            return PackageSize(_PACKAGE_AREA[name], "table")
+        sides = [(across, length) for body, across in spans.items()
+                 for w, length in (dims, dims[::-1]) if abs(w - body) <= 0.05]
+        return (PackageSize(round(math.prod(sides[0]), 3), "string") if sides
                 else _UNKNOWN_SIZE)
-    # a tenth more is another package: 3.1 is one VSSOP's span, 3.0 the MSOP's body
-    off, across, length = min((abs(a - body), across, b) for a, b in (dims, dims[::-1])
-                              for body, across in spans.items())
-    if off > 0.08 or (row is None and abs(length - across) <= 0.2):
-        return _UNKNOWN_SIZE        # the second: body length, or already the outline?
-    return PackageSize(round(length * across, 3), "string")
+    if row and (_is_usual_width(name, text) if width else not _OTHER_SIZE_RE.search(text)):
+        return PackageSize(_PACKAGE_AREA[name], "table")
+    length = _BODY_LENGTH.get(name, {}).get(float(width.group(1))) if width else None
+    return (_UNKNOWN_SIZE if length is None else
+            PackageSize(round(length * spans[float(width.group(1))], 3), "table"))
 
 
 def _area_from_string(text: str, name: str) -> float | None:
@@ -276,8 +291,9 @@ def _area_from_string(text: str, name: str) -> float | None:
     if dims is None:
         return None
     a, b = dims
-    if _QFP_RE.search(name):
-        return (a + _QFP_LEADS_MM) * (b + _QFP_LEADS_MM)
+    if "QFP" in name:
+        leads = _THICK_QFP_LEADS_MM if re.search("[MP]QFP", name) else _QFP_LEADS_MM
+        return (a + leads) * (b + leads)
     if _GULL_WING_RE.match(name):
         return None                 # the body, and how far the leads go is not said
     return a * b
@@ -288,22 +304,21 @@ def package_size(text: Any) -> PackageSize:
 
     For a chip, and a leaded name that stands for one body (``SOT-223``), the table
     wins over a size in the string, which for such a part leaves out the leads.
-    An SOIC, MSOP, TSSOP or SOT-23 comes in several bodies: a size in the string
-    decides (:func:`_leaded_size`). For every other package the string wins.
-    Nothing is guessed: a name that fixes no size (``DSBGA-6``, ``Module``), or
+    An SOIC, MSOP, TSSOP or SOT-23 comes in several bodies: a size or a width in
+    the string decides (:func:`_leaded_size`). For every other package the string
+    wins. Nothing is guessed: a name that fixes no size (``DSBGA-6``, ``Module``), or
     that the text contradicts, is ``unknown``."""
     name = normalize_package(text)
     if name is None:
         return _UNKNOWN_SIZE
-    spans, dims = _lead_spans(name), _dims_in(text)
-    if spans and dims:
-        return _leaded_size(name, text, dims, spans)
-    other = bool(_OTHER_SIZE_RE.search(text)) or not _is_usual_width(name, text)
+    spans, other = _lead_spans(name), _OTHER_SIZE_RE.search(text)
+    if spans:
+        return _leaded_size(name, text, spans)
     if name in _PACKAGE_OUTLINE and not other:
         return PackageSize(_PACKAGE_AREA[name], "table")
     area = _area_from_string(text, name)
     if area is not None:
-        return PackageSize(area, "string")
+        return PackageSize(round(area, 3), "string")
     if name in _TYPICAL_BODY and not other:
         return PackageSize(_PACKAGE_AREA[name], "typical")
     return _UNKNOWN_SIZE
@@ -318,7 +333,7 @@ def package_area(text: Any) -> Optional[float]:
 
 def contradicts_name(text: Any) -> bool:
     """Does the text say that the package is not the usual one its name stands for,
-    without giving its size (``16-SOIC (0.295", 7.50mm Width)``)?"""
+    without giving a size we know (``SOIC-16 Wide``)?"""
     return normalize_package(text) in _PACKAGE_OUTLINE and package_area(text) is None
 
 
@@ -326,12 +341,14 @@ def package_text(texts: list[str]) -> str:
     """One text from what a vendor's package parameters say, the preferred first.
 
     That is the first one, joined with a later one that changes its size: DigiKey
-    gives a wide SOIC as ``16-SOIC`` and its body width only in the other."""
-    first = package_size(texts[0])
-    if first.source in ("table", "typical"):
+    gives a wide SOIC as ``16-SOIC`` and its body width only in the other. One of
+    unknown size keeps its name: ``TO-252-3`` is not renamed by a later ``DPAK``."""
+    first, name = package_size(texts[0]), normalize_package(texts[0])
+    if first.source != "string":
         for more in texts[1:]:
             both = f"{texts[0]}, {more}"
-            if package_size(both) != first:
+            if package_size(both) != first and (
+                    first.area is not None or normalize_package(both) == name):
                 return both
     return texts[0]
 

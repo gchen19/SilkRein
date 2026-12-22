@@ -3160,10 +3160,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
   size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
-  one: it ranks after the known ones and the reason says "unknown". SOIC, MSOP,
-  TSSOP and SOT-23 names cover several bodies: a stated size (`16-SOIC (10.3x7.5)`)
-  is used, with the leads added; a stated width alone (`7.50mm Width`, in either
-  DigiKey package parameter) that is not the usual one makes the size unknown.
+  one: it ranks after the known ones and the reason says "unknown" (`weighted`
+  scores it level with the largest known one, so MPN order can put it before that
+  one). SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
+  (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
+  (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
+  that width. A width or a lead count that is not in the table is unknown.
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. With no size and no width such a name is read as the usual
   body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
