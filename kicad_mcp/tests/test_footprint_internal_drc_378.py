@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import silkroute.core.drc as core_drc
+import silkrein.core.drc as core_drc
 
 from kicad_mcp.authoring.pcb.placement_check import _drc_owner, _internal_ref, check_placement
 

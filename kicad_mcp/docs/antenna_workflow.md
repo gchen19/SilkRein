@@ -439,7 +439,7 @@ re-gated with `rules_only=True` first.
   `python kicad_mcp/ci_solver_job.py` (exit 1 + the reason while the job is
   live; `--wait` blocks until it is gone, SR-2377) before a solve chain, and
   again per solve in a long one. It reads the flock the job's pytest step
-  holds on `/tmp/silkroute-openems-solver-job.lock`, so it needs no network.
+  holds on `/tmp/silkrein-openems-solver-job.lock`, so it needs no network.
   The calibrate/sweep scripts refuse inside the old window and while the job
   is live; `--wait-for-window` waits instead.
 - `sim_dir`: pass a directory you own under your scratchpad — each solve is a

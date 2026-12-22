@@ -17,15 +17,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.authoring.authoring.sch_pins_note import note_schematic_pins, pins_refusal
-from silkroute.core.authoring.sch.pose import schematic_view
-from silkroute.core.sch_build_error import SchematicBuildError
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.lockfile import extract_part_positions
-from silkroute.schematic.authoring.sch import sch_pins
-from silkroute.schematic.authoring.sch_gd import pin_seed
-from silkroute.schematic.authoring.sch_gd.layer2_templates import pin_yield
-from silkroute.schematic.authoring.sch_gd.serialize_frame import (
+from silkrein.authoring.authoring.sch_pins_note import note_schematic_pins, pins_refusal
+from silkrein.core.authoring.sch.pose import schematic_view
+from silkrein.core.sch_build_error import SchematicBuildError
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.lockfile import extract_part_positions
+from silkrein.schematic.authoring.sch import sch_pins
+from silkrein.schematic.authoring.sch_gd import pin_seed
+from silkrein.schematic.authoring.sch_gd.layer2_templates import pin_yield
+from silkrein.schematic.authoring.sch_gd.serialize_frame import (
     PinnedFrame,
     _page_translation,
     _paper_for_pinned,

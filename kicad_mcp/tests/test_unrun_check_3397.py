@@ -15,7 +15,7 @@ from collections import namedtuple
 from types import SimpleNamespace
 
 import pytest
-from silkroute.layout.authoring.recipes import ground_truth_runner as gtr
+from silkrein.layout.authoring.recipes import ground_truth_runner as gtr
 
 _DEFECT = TypeError("unsupported operand type(s) for +: 'int' and 'NoneType'")
 _DATA_ERRORS = {"drill": ValueError("bad excellon"), "layer": ValueError("bad aperture")}
@@ -68,7 +68,7 @@ def _drill(name, hits, fail=False):
 
 @pytest.fixture
 def inspect(monkeypatch, tmp_path):
-    from silkroute.fab import gerber_inspect as gi
+    from silkrein.fab import gerber_inspect as gi
 
     monkeypatch.setattr(gi, "gerbonara_available", lambda: True)
 
@@ -118,7 +118,7 @@ def test_failed_drill_file_marks_total_incomplete(inspect):
 
 
 def test_quote_does_not_price_a_short_drill_total(monkeypatch, tmp_path):
-    from silkroute.fab import gerber_inspect, quoting
+    from silkrein.fab import gerber_inspect, quoting
 
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text('(kicad_pcb (layers (0 "F.Cu" signal) (31 "B.Cu" signal))\n'

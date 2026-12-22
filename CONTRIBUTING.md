@@ -1,4 +1,4 @@
-# Contributing to SilkRoute
+# Contributing to SilkRein
 
 Thanks for your interest. Issues, bug reports and pull requests are welcome,
 from people and from AI coding agents alike. This page covers what you need for
@@ -8,7 +8,7 @@ working guide for agents in this repo.
 
 ## Licence of contributions
 
-SilkRoute is licensed under the [Apache License, Version 2.0](LICENSE).
+SilkRein is licensed under the [Apache License, Version 2.0](LICENSE).
 Contributions are accepted under the same licence: **inbound = outbound**.
 By opening a pull request you agree that your contribution is licensed under
 Apache-2.0, as section 5 of the licence and GitHub's Terms of Service (section
@@ -38,7 +38,7 @@ cd SilkRoute
 Then pick one of the two Python setups.
 
 - **uv** (quickest): `uv sync --all-packages --extra dev` creates one `.venv`
-  at the repo root with every `silkroute-*` package editable.
+  at the repo root with every `silkrein-*` package editable.
 - **pip** (what CI uses):
 
   ```bash
@@ -145,7 +145,7 @@ $PY .github/docstring_ratchet.py
 - **size**: a product function of ≥ 400 lines may not gain a line, and a
   module of ≥ 1,500 lines may gain at most 20 per PR. Put new logic in its own
   function or module and call it.
-- **layer**: the tree is split into `silkroute-*` packages in layers
+- **layer**: the tree is split into `silkrein-*` packages in layers
   (core < parts / analysis / route < schematic / layout / em / firmware / fab
   < authoring < server). No new import may cross the package table;
   `layer_ratchet.py --which <module>` names a module's package.

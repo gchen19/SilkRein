@@ -50,7 +50,7 @@ from pathlib import Path
 
 # SR-2971: Freerouting's pass-cap memo is box-wide history keyed on the DSN — a board
 # routed before runs capped and leaves its finish more time. Comparisons pin it off.
-os.environ["SILKROUTE_FR_PASS_CAPS"] = "off"
+os.environ["SILKREIN_FR_PASS_CAPS"] = "off"
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]

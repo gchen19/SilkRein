@@ -33,8 +33,8 @@ def _bq(tmp_path):
     from kicad_mcp.authoring import build_project
     g = next(g for g in GOLDS if g["name"] == "bq25622")
     spec, _recipe, _bound, lib = _load("bq25622", g["recipe"], g["mod"])
-    lib_dir = HERE.parent / ("../packages/silkroute-layout/src/"
-                             "silkroute/layout/authoring/recipes/library")
+    lib_dir = HERE.parent / ("../packages/silkrein-layout/src/"
+                             "silkrein/layout/authoring/recipes/library")
     rec = json.loads((lib_dir / f"{g['recipe']}.json").read_text())
     rspec, build_kw, _ = _route_plan(spec, rec)
     res = build_project(rspec, tmp_path / "build", project_name="bq25622", place_board=True,

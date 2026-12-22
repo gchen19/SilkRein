@@ -1,6 +1,6 @@
 # Running the kicad-mcp server — which code does it load? (SR-1795)
 
-The `silkroute` MCP server is an **editable install**: `kicad_mcp/.venv/bin/kicad-mcp`
+The `silkrein` MCP server is an **editable install**: `kicad_mcp/.venv/bin/kicad-mcp`
 imports the package from the checkout it was installed from, at whatever commit that
 checkout has checked out **when the server starts**. If agents `git switch` that checkout,
 every session's tools change behaviour on the next server restart. On 2026-10-03 the
@@ -34,7 +34,7 @@ Point the MCP config at that tree, reusing the main venv's interpreter, with
 `PYTHONPATH` selecting the code:
 
 ```json
-"silkroute": {
+"silkrein": {
   "type": "stdio",
   "command": "<home>/SilkRoute/kicad_mcp/.venv/bin/python",
   "args": ["-m", "kicad_mcp.server"],
@@ -53,11 +53,11 @@ Never serve from a checkout agents switch branches in: the primary checkout, or 
 ### The same deployment with uv (SR-3086)
 
 The repo is also a uv workspace (root `pyproject.toml`, one `uv.lock`; epic SR-3084 is
-splitting the code into `silkroute-*` packages under `packages/`). uv can run the server
+splitting the code into `silkrein-*` packages under `packages/`). uv can run the server
 from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 
 ```json
-"silkroute": {
+"silkrein": {
   "type": "stdio",
   "command": "uv",
   "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "kicad-mcp",
@@ -76,8 +76,8 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 * `server_info.release` reports the release version and every package's version (from the
   checkout's `packages/*/pyproject.toml`); `packages/VERSIONING.md` says how they move.
 * The profiles file is found the same way (`<checkout>/evals/tool_groups.json`). When the
-  server moves into the `silkroute` package (SR-3092), it ships the file as package data, and
-  the command becomes `--package silkroute silkroute-mcp`, with `kicad-mcp` kept as an alias
+  server moves into the `silkrein` package (SR-3092), it ships the file as package data, and
+  the command becomes `--package silkrein silkrein-mcp`, with `kicad-mcp` kept as an alias
   until v1.0.
 
 The venv + `PYTHONPATH` recipe above keeps working, and CI still uses `kicad_mcp/.venv`.
@@ -144,7 +144,7 @@ The server sends a short MCP `instructions` text at `initialize`: the order of w
 (build, `verify`, render and look, route, release) and which tool answers which question.
 It is under 250 words and is rendered from the tools the process registered, so a
 sentence naming a tool the active profile withholds is left out. The text is in
-`packages/silkroute/src/silkroute/server/instructions.py`; whether a client shows it to the
+`packages/silkrein/src/silkrein/server/instructions.py`; whether a client shows it to the
 model is the client's choice.
 
 ## Result size: `max_rows` on the tools with long lists (#165)
@@ -179,7 +179,7 @@ the list, never with the length of a list that `truncated` names.
 Neither changes the ERC or DRC result, and an exception in one is reported inside it. They
 add about 1 s (one netlist export plus the scoring) and 1.4 to 3 KB of result text; the capped result on
 the 17-part board above is now 7.3 KB. The code is
-`packages/silkroute/src/silkroute/server/verify_summary.py`.
+`packages/silkrein/src/silkrein/server/verify_summary.py`.
 
 `record_trace_check` does that itself (#208): a field ending in `.len()` that points at a
 list `truncated` names records the count before the cut, for any tool's summary form, and
@@ -187,7 +187,7 @@ the call returns a warning naming the field and the rows the result holds. Where
 count cannot be tied to the list (the marker disagrees with `counts`, the thing cut is
 text, or the marker key is not a path into the result) the check is refused; call the tool
 with `max_rows=0` and record that result. The reader is
-`packages/silkroute-core/src/silkroute/core/result_marker.py`.
+`packages/silkrein-core/src/silkrein/core/result_marker.py`.
 
 | tool | summary form | `full_report` |
 |---|---|---|
@@ -209,7 +209,7 @@ In the summary form of the first five:
   `{"not_written": reason}` where the directory cannot be written.
 
 A warning, a verdict or a count is never cut. The code is
-`packages/silkroute/src/silkroute/server/result_detail.py`; its module docstring is the
+`packages/silkrein/src/silkrein/server/result_detail.py`; its module docstring is the
 contract, and `tests/test_tool_payload_size_165.py` holds each summary under a ceiling in
 bytes. `scripts/measure_tool_payloads.py` measures the five tools on one board, in both forms.
 

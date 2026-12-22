@@ -7,8 +7,8 @@ import json
 import shutil
 from pathlib import Path
 
-from silkroute.route.autorouter import derived_rules as dr
-from silkroute.route.autorouter.derived_rules_stage import (
+from silkrein.route.autorouter import derived_rules as dr
+from silkrein.route.autorouter.derived_rules_stage import (
     not_held_by,
     route_with_derived_rules,
 )
@@ -192,6 +192,6 @@ def test_arms_that_cannot_hold_the_pad_rule_are_named():
 
 
 def test_autoroute_tool_derives_by_default():
-    from silkroute.server.tools.routing import autoroute
+    from silkrein.server.tools.routing import autoroute
     fn = getattr(autoroute, "fn", autoroute)
     assert inspect.signature(fn).parameters["derived_rules"].default is True

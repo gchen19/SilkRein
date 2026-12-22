@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.core.lib_id_policy
-"""Moved to ``silkroute.core.lib_id_policy`` (SR-3087, epic SR-3084).
+# silkrein: alias of silkrein.core.lib_id_policy
+"""Moved to ``silkrein.core.lib_id_policy`` (SR-3087, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.core import lib_id_policy as _impl
+from silkrein.core import lib_id_policy as _impl
 
 sys.modules[__name__] = _impl

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 GITHUB = Path(__file__).resolve().parents[2] / ".github"
-SCH = "packages/silkroute-schematic/src/silkroute/schematic/authoring/"
+SCH = "packages/silkrein-schematic/src/silkrein/schematic/authoring/"
 
 
 def _load(name: str):
@@ -38,8 +38,8 @@ def shards():
 @pytest.mark.parametrize("path", [
     SCH + "sch_gd/trunk_destrike.py",        # broke test_schematic_edit_1537, no import
     SCH + "sch/gd_bridge.py",
-    "packages/silkroute-authoring/src/silkroute/authoring/authoring/project_builder.py",
-    "packages/silkroute-parts/src/silkroute/parts/footprints/data/x.json",
+    "packages/silkrein-authoring/src/silkrein/authoring/authoring/project_builder.py",
+    "packages/silkrein-parts/src/silkrein/parts/footprints/data/x.json",
     "uv.lock", "pyproject.toml", "kicad_mcp/pyproject.toml", "kicad_mcp/tests/conftest.py",
     "references/KiCadRoutingTools", ".github/workflows/ci.yml", ".github/ci_deselect.py",
     ".github/actions/run-shard/action.yml", ".github/provision_freerouting.py",
@@ -49,9 +49,9 @@ def test_these_changes_run_the_full_suite(scope, path):
 
 
 @pytest.mark.parametrize("path", [
-    "packages/silkroute-fab/src/silkroute/fab/fab_bundle.py", "README.md", "evals/grade.py",
+    "packages/silkrein-fab/src/silkrein/fab/fab_bundle.py", "README.md", "evals/grade.py",
     "kicad_mcp/tests/test_panelization.py", ".github/workflows/heavy.yml",
-    "packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library/bq25622.json",
+    "packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library/bq25622.json",
     "kicad_mcp/examples/vendor_plugin/pyproject.toml",
 ])
 def test_these_changes_do_not(scope, path):

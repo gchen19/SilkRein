@@ -6,7 +6,7 @@ offset (``pad_shape_offsets``) and ``pad_offsets.copper_pads(entry)`` gives the
 pads on their copper. The readers below still iterated ``entry["pads"]`` — the
 positions — to build a copper box. SR-3561 listed them from reading the code;
 each one is measured here against the emitted file read through
-``silkroute.core.pad_rect.file_pad_rect`` (``tests/_pad_reader_oracle_3561.py``),
+``silkrein.core.pad_rect.file_pad_rect`` (``tests/_pad_reader_oracle_3561.py``),
 on both sides of the board, at the four quarter turns and at 30°.
 
 Fixed (wrong by the whole offset before, 0 now):
@@ -263,8 +263,8 @@ def test_the_resolvers_entry_is_what_its_emitter_writes(tmp_path, library, monke
     agree, so the entry is left as it is; ``trapezoid_bound`` there would box
     copper the board does not have. (That the emitted land is not the library's
     is the resolver's own approximation, flagged in its warnings.)"""
-    from silkroute.parts.authoring.footprint_resolver import footprint_to_catalog_entry
-    from silkroute.parts.footprints.parse import parse_kicad_mod
+    from silkrein.parts.authoring.footprint_resolver import footprint_to_catalog_entry
+    from silkrein.parts.footprints.parse import parse_kicad_mod
     library(CHIRAL)
     key = "Resolver3561:Chiral"
     entry, _warnings = footprint_to_catalog_entry(

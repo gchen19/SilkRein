@@ -52,6 +52,6 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, Python version, KiCad version (`kicad-cli version`), SilkRoute commit, and Freerouting / KRT / openEMS versions if they are involved.
+      description: OS, Python version, KiCad version (`kicad-cli version`), SilkRein commit, and Freerouting / KRT / openEMS versions if they are involved.
     validations:
       required: true

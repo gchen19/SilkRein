@@ -22,23 +22,23 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.authoring.authoring import schematic_overrides as so
-from silkroute.authoring.authoring.emit_scans import (
+from silkrein.authoring.authoring import schematic_overrides as so
+from silkrein.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _refuse_partition_split,
     _scan_net_merge,
     _scan_netlist_partition,
 )
-from silkroute.authoring.authoring.project_builder_options import (
+from silkrein.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
-from silkroute.authoring.authoring.project_builder_stages import refusal_with_context
-from silkroute.authoring.authoring.sch_refusals import (
+from silkrein.authoring.authoring.project_builder_stages import refusal_with_context
+from silkrein.authoring.authoring.sch_refusals import (
     SchematicEmitRefusal,
     SheetPlanRefusal,
     refusal_result,
 )
-from silkroute.core.sch_build_error import SchematicBuildError
+from silkrein.core.sch_build_error import SchematicBuildError
 
 from kicad_mcp import server
 from kicad_mcp.authoring import build_project
@@ -107,13 +107,13 @@ def test_no_gate_no_error():
 
 
 def test_the_geometric_net_merge_scan_raises_net_merged(tmp_path, monkeypatch):
-    from silkroute.schematic.authoring.sch.boundary_score import ViolationKind
+    from silkrein.schematic.authoring.sch.boundary_score import ViolationKind
     (tmp_path / "p.kicad_sch").write_text("(kicad_sch)")
     hit = SimpleNamespace(kind=ViolationKind.NET_MERGE, description="XL1 and XL2 bonded",
                           location=(1.0, 2.0))
-    monkeypatch.setattr("silkroute.schematic.authoring.sch.boundary_score.score_schematic",
+    monkeypatch.setattr("silkrein.schematic.authoring.sch.boundary_score.score_schematic",
                         lambda path, **kw: SimpleNamespace(lethal=[hit]))
-    monkeypatch.setattr("silkroute.schematic.authoring.sch.offwire_merge."
+    monkeypatch.setattr("silkrein.schematic.authoring.sch.offwire_merge."
                         "_detect_offwire_label_merge", lambda pool: [])
     with pytest.raises(SchematicBuildError, match="1 NET-MERGE short") as info:
         _scan_net_merge(tmp_path, strict_net_merge=True)
@@ -173,7 +173,7 @@ def test_the_multi_unit_sheet_gate_is_sheet_plan_and_still_not_implemented():
 
 
 def test_a_direct_hierarchy_call_with_root_level_parts_is_sheet_plan(tmp_path):
-    from silkroute.schematic.authoring.sch.hierarchy import build_multi_sheet_project
+    from silkrein.schematic.authoring.sch.hierarchy import build_multi_sheet_project
     spec = json.loads((_HAND / "opamp_inverter" / "spec.json").read_text())
     spec["parts"][0]["sheet"] = "amp"
     for part in spec["parts"][1:]:

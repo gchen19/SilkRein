@@ -232,10 +232,10 @@ def build_ds_symbol(trace: dict, table: list[dict], name: str,
 
 
 def render_ds_symbol(sym: DsSymbol, lib_qualified: str | None = None) -> str:
-    """The symbol through the repo's own writer (``silkroute.parts.symbols``),
+    """The symbol through the repo's own writer (``silkrein.parts.symbols``),
     then the stacked duplicate pins marked ``(hide yes)`` (the writer has no
     per-pin hide)."""
-    from silkroute.parts.symbols.generators import (
+    from silkrein.parts.symbols.generators import (
         Symbol,
         default_properties,
         render_symbol,
@@ -259,7 +259,7 @@ def render_ds_symbol(sym: DsSymbol, lib_qualified: str | None = None) -> str:
 def render_ds_library(sym: DsSymbol) -> str:
     """A whole ``.kicad_sym`` library holding the one symbol (the writer's own
     ``render_library``), stacked pins hidden."""
-    from silkroute.parts.symbols.generators import Symbol, render_library
+    from silkrein.parts.symbols.generators import Symbol, render_library
 
     body = render_ds_symbol(sym)
     lib = render_library([Symbol(sym.name, _layout(sym), [])])
@@ -269,7 +269,7 @@ def render_ds_library(sym: DsSymbol) -> str:
 
 
 def _layout(sym: DsSymbol):
-    from silkroute.parts.symbols.layout import LaidOutPin, SymbolLayout
+    from silkrein.parts.symbols.layout import LaidOutPin, SymbolLayout
 
     side_code = {"left": "L", "right": "R", "top": "T", "bottom": "B"}
     return SymbolLayout([LaidOutPin(p.number, p.name, p.etype, side_code[p.side], p.x, p.y,
@@ -442,7 +442,7 @@ def map_parts(template: list[dict], trace: dict, fx_parts: dict, fx_nets: dict) 
 def _rot_pins(rot: int) -> tuple[tuple[float, float], tuple[float, float]]:
     """Screen offsets of pin 1 and pin 2 of Device:C/R/L (lib pins at y=+3.81
     / -3.81) placed at rotation ``rot``."""
-    from silkroute.schematic.authoring.sch.geometry import rotate_2d
+    from silkrein.schematic.authoring.sch.geometry import rotate_2d
 
     p1 = rotate_2d(0.0, -3.81, rot)
     p2 = rotate_2d(0.0, 3.81, rot)

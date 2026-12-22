@@ -25,14 +25,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import distributed_mask
-from silkroute.core.analysis import line_models as lm
-from silkroute.core.analysis.mask_declared import (
+from silkrein.authoring.authoring import distributed_mask
+from silkrein.core.analysis import line_models as lm
+from silkrein.core.analysis.mask_declared import (
     mask_dict,
     mask_of,
     stackup_mask_lines,
 )
-from silkroute.core.analysis.tline import (
+from silkrein.core.analysis.tline import (
     BASIS_BARE,
     BASIS_MASKED,
     SolderMask,
@@ -40,8 +40,8 @@ from silkroute.core.analysis.tline import (
     parse_stackup,
     solve_width_for_z0,
 )
-from silkroute.em.openems import mask_coat
-from silkroute.em.openems.ifa_geometry import (
+from silkrein.em.openems import mask_coat
+from silkrein.em.openems.ifa_geometry import (
     _feed_basis,
     _feed_geometry,
     _feed_width_mm,
@@ -267,8 +267,8 @@ def test_the_ifa_board_declares_the_mask_the_tune_ran_under(tmp_path: Path):
 def test_simulate_ifa_and_the_mcp_tool_take_the_declared_mask():
     import inspect
 
-    from silkroute.em.openems import server
-    from silkroute.em.openems.ifa_sim import simulate_ifa
+    from silkrein.em.openems import server
+    from silkrein.em.openems.ifa_sim import simulate_ifa
     assert inspect.signature(simulate_ifa).parameters["solder_mask"].default is None
     assert inspect.signature(
         server.openems_synthesize_ifa).parameters["solder_mask"].default is None
@@ -296,7 +296,7 @@ def _boards(tmp_path: Path) -> tuple[Path, Path]:
 
 @requires_openems_bindings
 def test_a_board_with_no_declared_mask_exports_what_it_did(tmp_path: Path):
-    from silkroute.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.export import export_to_csxcad
     bare, masked = _boards(tmp_path)
     model = export_to_csxcad(bare)
     assert model.summary["solder_mask"] == {"modelled": False,
@@ -314,7 +314,7 @@ def test_a_board_with_no_declared_mask_exports_what_it_did(tmp_path: Path):
 
 @requires_openems_bindings
 def test_the_export_draws_the_declared_coat_on_both_sides(tmp_path: Path):
-    from silkroute.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.export import export_to_csxcad
     _bare, masked = _boards(tmp_path)
     model = export_to_csxcad(masked)                       # PEC copper: 3-D slabs
     sm = model.summary["solder_mask"]
@@ -348,7 +348,7 @@ def test_the_export_draws_the_declared_coat_on_both_sides(tmp_path: Path):
 def test_sheet_copper_gets_its_coat_in_the_copper_cell(tmp_path: Path):
     """Lossy copper is a zero-thickness sheet on the laminate face (SR-1613), so
     the copper's own cell is empty above it and holds the coat over it."""
-    from silkroute.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.export import export_to_csxcad
     _bare, masked = _boards(tmp_path)
     model = export_to_csxcad(masked, copper_conductivity_s_per_m=5.8e7)
     top = model.summary["solder_mask"]["sides"][0]
@@ -366,8 +366,8 @@ def test_the_mask_adds_no_smaller_z_cell(tmp_path: Path):
     away from the copper, so the smallest z cell — which sets the timestep on
     a board with 35 um foil — is what it was."""
     import numpy as np
-    from silkroute.em.openems.export import export_to_csxcad
-    from silkroute.em.openems.mesh import build_general_mesh
+    from silkrein.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.mesh import build_general_mesh
     _bare, masked = _boards(tmp_path)
     cells = {}
     for key, kw in (("bare", {"solder_mask": None}), ("masked", {})):
@@ -395,7 +395,7 @@ def _with_track_opening(board: Path) -> Path:
 
 @requires_openems_bindings
 def test_a_mask_opening_on_the_board_is_carved_out_of_the_coat(tmp_path: Path):
-    from silkroute.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.export import export_to_csxcad
     _bare, masked = _boards(tmp_path)
     closed = export_to_csxcad(masked)
     assert closed.summary["solder_mask"]["openings_carved"] == {"F.Mask": 0, "B.Mask": 0}
@@ -410,7 +410,7 @@ def test_a_mask_opening_on_the_board_is_carved_out_of_the_coat(tmp_path: Path):
 def test_an_unparsed_mask_material_is_named_by_the_export(tmp_path: Path):
     """SR-3151: the over-laminate string edited away on one side. The coat is
     drawn on the one thickness the readers use, and the export says so."""
-    from silkroute.em.openems.export import export_to_csxcad
+    from silkrein.em.openems.export import export_to_csxcad
     _bare, masked = _boards(tmp_path)
     text = masked.read_text()
     f_line = next(ln for ln in text.splitlines() if '(layer "F.Mask"' in ln)
@@ -433,7 +433,7 @@ def test_the_tuner_rig_carries_the_coat_without_a_smaller_cell(mesher):
     import numpy as np
     from CSXCAD import ContinuousStructure
     from openEMS import openEMS
-    from silkroute.em.openems.ifa_sim import _build_ifa
+    from silkrein.em.openems.ifa_sim import _build_ifa
 
     from .test_openems_ifa import _dims, _layout
     d = _dims()
@@ -464,7 +464,7 @@ def test_the_tuner_rig_carries_the_coat_without_a_smaller_cell(mesher):
 # --- the chip-antenna feed rule ------------------------------------------------------
 
 def _chip_board(tmp_path: Path, *, mask: bool, open_feed: bool = False) -> Path:
-    from silkroute.em.openems.chip_antenna_static import emit_chip_antenna_board
+    from silkrein.em.openems.chip_antenna_static import emit_chip_antenna_board
     b = Path(emit_chip_antenna_board("2450AT18A100", tmp_path / "chip.kicad_pcb")["path"])
     text = b.read_text()
     if mask:
@@ -482,7 +482,7 @@ def _chip_board(tmp_path: Path, *, mask: bool, open_feed: bool = False) -> Path:
 
 
 def _feed_rule(board: Path) -> dict:
-    from silkroute.em.openems.chip_antenna_static import evaluate_chip_antenna
+    from silkrein.em.openems.chip_antenna_static import evaluate_chip_antenna
     return evaluate_chip_antenna(str(board), "2450AT18A100", "AE1")["rules"][
         "chip_feed_impedance"]
 

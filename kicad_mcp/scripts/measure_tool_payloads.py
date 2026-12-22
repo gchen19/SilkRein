@@ -66,7 +66,7 @@ def size(result, workdir: Path | str | None = None) -> int:
 def recorded_route(routing_tools):
     """Swap the Freerouting backend of the ``autoroute`` tool for one that hands
     back the fixture's recorded session file."""
-    from silkroute.route.autorouter.base import AutorouterResult
+    from silkrein.route.autorouter.base import AutorouterResult
 
     ses_text = (FIXTURE / f"{NAME}.recorded.ses").read_text()
 
@@ -117,7 +117,7 @@ def stage_board(workdir: Path) -> Path:
 
 def results(workdir: Path, max_rows: int = MAX_ROWS, build: bool = True) -> dict:
     """``{tool: {"full": result, "summary": result | None}}`` on the fixture."""
-    from silkroute.server.tools import authoring, core, fab, routing, signal_integrity
+    from silkrein.server.tools import authoring, core, fab, routing, signal_integrity
 
     workdir = Path(workdir)
     out: dict = {}
@@ -167,7 +167,7 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", help="print JSON, not a table")
     args = ap.parse_args(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    import kicad_mcp  # noqa: F401  (puts the silkroute packages of this tree on the path)
+    import kicad_mcp  # noqa: F401  (puts the silkrein packages of this tree on the path)
 
     with tempfile.TemporaryDirectory(prefix="payload_165_") as tmp:
         measured = sizes(results(Path(tmp), args.max_rows, build=not args.no_build), tmp)

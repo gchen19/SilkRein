@@ -19,7 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.fab.drill_census import excellon_plating, pcb_hole_census
+from silkrein.fab.drill_census import excellon_plating, pcb_hole_census
 
 from kicad_mcp import gerber_inspect as gi
 

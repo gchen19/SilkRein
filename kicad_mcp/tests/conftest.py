@@ -51,7 +51,7 @@ import pytest
 # SR-3087: importing kicad_mcp puts this checkout's ``packages/*/src`` on sys.path
 # (``kicad_mcp._put_packages_on_path``). The xdist CONTROLLER needs that too,
 # not only the workers: it rebuilds each warning a worker sends by importing
-# the warning class's module, and a class that moved to ``silkroute.core``
+# the warning class's module, and a class that moved to ``silkrein.core``
 # (``BuiltinDesignRulesWarning``) is unimportable there under CI's
 # ``pip install -e kicad_mcp`` venv, which kills the run with INTERNALERROR.
 import kicad_mcp  # noqa: F401
@@ -64,18 +64,18 @@ os.environ.setdefault("KICAD_MCP_STALENESS", "0")
 # SR-2700: the Freerouting pass-cap memo lives in ~/.cache and changes a later
 # run of the same job; a suite that routes a board twice must not read what
 # an earlier test (or the user) learned. Its tests point it at a tmp file.
-os.environ.setdefault("SILKROUTE_FR_PASS_CAPS", "off")
+os.environ.setdefault("SILKREIN_FR_PASS_CAPS", "off")
 # #255: the Mouser call window persists in the user's cache directory. A test's
 # fake calls must never land there. Assigned, not defaulted: a developer who
 # exports a real state directory must not have it written to either.
-os.environ["SILKROUTE_MOUSER_RATE_STATE"] = "off"
+os.environ["SILKREIN_MOUSER_RATE_STATE"] = "off"
 
 #: Set to any non-empty value to keep the suite's bare ``mkdtemp()`` calls in
 #: the system temp directory — i.e. to reproduce pre-SR-907 behaviour exactly.
 #: This exists so the two candidate causes of the macOS red can be A/B'd on one
 #: runner in one job (see ``.github/workflows/mac-tmpdir-probe.yml``); it is not
 #: a knob anyone should need in normal use.
-NO_REDIRECT_ENV = "SILKROUTE_NO_TMPDIR_REDIRECT"
+NO_REDIRECT_ENV = "SILKREIN_NO_TMPDIR_REDIRECT"
 
 #: Sentinel distinguishing "key was absent" from "key was present but falsy"
 #: when snapshotting a dict for :func:`seeded_footprints`.
@@ -136,7 +136,7 @@ def _fresh_mouser_windows():
     """#255: the Mouser limiter counts per key for the life of the process, so
     the suite's many ``api_key="k"`` backends would add up to a real 60 s wait."""
     yield
-    rate = sys.modules.get("silkroute.parts.footprints.mouser_rate")
+    rate = sys.modules.get("silkrein.parts.footprints.mouser_rate")
     if rate is not None:
         rate._WINDOWS.clear()
 
@@ -293,9 +293,9 @@ def _warn_if_solver_job_running(numprocesses, env=os.environ, busy=None) -> str 
 
     Warn, not wait: the job runs 5-7 h, too long to block an interactive run
     (the gate train, which is the long batch, waits instead). Serial runs, CI
-    (``GITHUB_ACTIONS``) and ``SILKROUTE_NO_NICE=1`` are left alone. Returns the
+    (``GITHUB_ACTIONS``) and ``SILKREIN_NO_NICE=1`` are left alone. Returns the
     message written to stderr, or None."""
-    if not numprocesses or env.get("GITHUB_ACTIONS") or env.get("SILKROUTE_NO_NICE") == "1":
+    if not numprocesses or env.get("GITHUB_ACTIONS") or env.get("SILKREIN_NO_NICE") == "1":
         return None
     if busy is None:
         try:

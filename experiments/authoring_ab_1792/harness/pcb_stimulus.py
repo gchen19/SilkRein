@@ -41,14 +41,14 @@ import sys
 # stack and the production stimulus. The others were measured against it on the planted 4-layer
 # pairs and not adopted (SR-2559, RESULTS_STACK_SCALE_2559.md: outer-layer defects named on 12 and 10
 # of 36 ballots against 7, inner-layer ones on 14 and 15 of 18 against 17).
-# $SILKROUTE_PCB_STIMULUS_KIND selects a registered kind for a re-measurement.
+# $SILKREIN_PCB_STIMULUS_KIND selects a registered kind for a re-measurement.
 LAYOUTS = {
     "pcb_stack_v1": lambda name: False,
     "pcb_stack_v2a": lambda name: is_inner(name),        # inner layers at half scale
     "pcb_stack_v2b": lambda name: name != FRONT,         # every copper layer at half scale
 }
 DEFAULT_KIND = "pcb_stack_v1"
-STIMULUS_KIND = os.environ.get("SILKROUTE_PCB_STIMULUS_KIND") or DEFAULT_KIND
+STIMULUS_KIND = os.environ.get("SILKREIN_PCB_STIMULUS_KIND") or DEFAULT_KIND
 if STIMULUS_KIND not in LAYOUTS:
     raise SystemExit(f"pcb_stimulus: unknown stimulus kind {STIMULUS_KIND!r}; registered: {sorted(LAYOUTS)}")
 HALF = 0.5

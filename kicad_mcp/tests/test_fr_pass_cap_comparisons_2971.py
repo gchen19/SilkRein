@@ -186,4 +186,4 @@ def test_every_ab_driver_that_routes_through_the_mcp_tool_pins_the_memo(rel):
     ``passes``), so only the environment can pin the memo — and they compare
     routes (arms, commits, or the same tree twice)."""
     src = (REPO / rel).read_text(encoding="utf-8")
-    assert "SILKROUTE_FR_PASS_CAPS" in src and '"off"' in src, rel
+    assert "SILKREIN_FR_PASS_CAPS" in src and '"off"' in src, rel

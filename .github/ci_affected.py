@@ -250,7 +250,7 @@ def scorer_core(files: list[str] | None = None) -> set[str]:
 def _legacy_path(path: str) -> str:
     """The ``kicad_mcp/kicad_mcp/…`` path of a repo-relative product file.
 
-    A file moved into ``packages/silkroute-*/src/silkroute/<pkg>/`` keeps its
+    A file moved into ``packages/silkrein-*/src/silkrein/<pkg>/`` keeps its
     path below the root (SR-3087, ``product_tree.py``), so the hand lists here
     (``SCORER_CORE``, ``HIERARCHY_CORE``, ``_SCORER_TREE``) keep naming it by
     its legacy path and still match it after the move. Anything else is
@@ -338,13 +338,13 @@ def _module_needles(prod_path: str) -> tuple[list[str], str]:
 
     A file that has moved into a ``packages/`` root (SR-3087) keeps its path
     below the root, and ``kicad_mcp.<that path>`` stays importable as an
-    alias, so its needles are the ``silkroute.<pkg>.…`` name AND the legacy
+    alias, so its needles are the ``silkrein.<pkg>.…`` name AND the legacy
     ``kicad_mcp.…`` one: the suite keeps importing the old names. That holds
     only while the legacy path is gone or an alias of THIS module: a package
     file whose legacy counterpart is still real code (a package's own
     ``__init__.py`` beside ``kicad_mcp/__init__.py``), or an alias of another
-    moved module (``kicad_mcp/server.py`` is ``silkroute.server.server``, not
-    a ``silkroute.core.server``), is a different module, and the legacy name
+    moved module (``kicad_mcp/server.py`` is ``silkrein.server.server``, not
+    a ``silkrein.core.server``), is a different module, and the legacy name
     would select tests that never import it.
     """
     tree = _product_tree()
@@ -637,7 +637,7 @@ def main() -> int:
             if needles:
                 prod_needles.append((needles, ""))
         elif _product_tree().is_product_path(f):
-            # the legacy package or a packages/*/src/silkroute/* root (SR-3087)
+            # the legacy package or a packages/*/src/silkrein/* root (SR-3087)
             prod_needles.append(_module_needles(f))
             # SR-1664: …and the façades that hand this module's code to tests.
             facade_needles.extend(_facade_needles(f))

@@ -73,7 +73,7 @@ CASES = [
     ("claude_session", DOC, J("see claude.ai/code/", "session_", "A" * 20),
      [J("Claude-Session: https://claude.ai/code/", "session_", "A" * 20), "session_abc"]),
     ("private_repo", DOC, J("gchen19/", "SilkRoute/issues"),
-     ["gchen19/SilkRoute-public", "gchen19/KiCadRoutingTools-silkroute", "SilkRoute"]),
+     ["gchen19/SilkRoute-public", "gchen19/KiCadRoutingTools-silkroute", "SilkRein"]),
     ("runner_dir", DOC, J("cd ~/actions-", "runner-buildbox"),
      ["/home/ci/actions-runner/_work", "actions-runner"]),
     ("foreign_issue_ref", DOC, J("see #", "12"),

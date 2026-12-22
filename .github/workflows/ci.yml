@@ -202,7 +202,7 @@ jobs:
     timeout-minutes: 180
     env:
       CI_ONLY_FILES: ${{ needs.plan.outputs.files }}    # empty: the full suite
-      SILKROUTE_NO_NICE: "1"
+      SILKREIN_NO_NICE: "1"
       # Four workers share a 4-vCPU runner: test_perf_baseline timed diff_boards
       # at 2.2 s there against a 2.0 s floor (0.5 s alone). See the test.
       KICAD_MCP_PERF_SLACK: "2"

@@ -633,7 +633,7 @@ tractable items:
   DRC-clean with connectivity preserved. At fat default track/clearance the
   binding constraint is pad fields, not movable copper (extends kit's REFUTED
   finding to the corpus). Merged KRT PR #10; detail in KRT
-  `docs/research/02_push_and_shove.md`. SilkRoute submodule pointer bumped to
+  `docs/research/02_push_and_shove.md`. SilkRein submodule pointer bumped to
   KRT `silkroute` `e012c11`.
 
 The placement-closure work proper (diagnostics-scored placement) remains
@@ -712,8 +712,8 @@ layer wireless knowledge on top. All eight child issues shipped:
   `_LCSCSearchBackend` adapters; `list_supply_backends()` + MCP tool.
   Byte-identical.
 - **SR-328 — third-party vendor plugins · DONE.** `footprints/plugins.py`
-  discovers `silkroute.supply_backends` entry points — opt-in
-  (`SILKROUTE_LOAD_PLUGINS`, default off = hermetic), isolated (a broken plugin
+  discovers `silkrein.supply_backends` entry points — opt-in
+  (`SILKREIN_LOAD_PLUGINS`, default off = hermetic), isolated (a broken plugin
   is skipped). `examples/vendor_plugin/` copy-me skeleton.
 - **SR-329 — parametric filters · DONE.** `find_parts_all(filters=, part_class=)`;
   a backend that pushes filters down is marked `filtered: "server"`, everyone
@@ -729,7 +729,7 @@ layer wireless knowledge on top. All eight child issues shipped:
   (marginal-not-silent).
 - **SR-332 — reference vendor backend · DONE.** `catalog_backend.py`
   `CatalogFileBackend` over a JSON/CSV export — the first `parametric=True`
-  backend (makes SR-329's push-down live); in-tree (env `SILKROUTE_CATALOG_FILE`)
+  backend (makes SR-329's push-down live); in-tree (env `SILKREIN_CATALOG_FILE`)
   + SR-328-plugin wiring. (Chose a generic catalog over a live TI API:
   honest/testable.)
 - **SR-333 — wireless module + dev-kit + RTOS index · DONE.** `data/
@@ -748,7 +748,7 @@ component-intelligence layer.
 
 **Invariants (carried):** every new lever default-off byte-identical; `display_only`
 (ToS) preserved through the registry and honored by every plugin; plugin
-auto-discovery opt-in (`SILKROUTE_LOAD_PLUGINS`, default off) + isolated (a
+auto-discovery opt-in (`SILKREIN_LOAD_PLUGINS`, default off) + isolated (a
 failing plugin is skipped, never sinks the built-ins); no live network in the
 default suite (pinned fixtures + deselected markers, mirroring `freerouting` /
 `openems`); live crawling of vendor/Zephyr sites is explicitly out of scope.

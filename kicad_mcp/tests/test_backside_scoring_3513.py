@@ -32,11 +32,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
-from silkroute.core import sexpr
-from silkroute.core.constraints import Constraint, Constraints
-from silkroute.layout.authoring.pcb.back_side_settle import parts_as_placed, settle_on_back
-from silkroute.layout.authoring.recipes.schema import LayoutRecipe
+from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
+from silkrein.core import sexpr
+from silkrein.core.constraints import Constraint, Constraints
+from silkrein.layout.authoring.pcb.back_side_settle import parts_as_placed, settle_on_back
+from silkrein.layout.authoring.recipes.schema import LayoutRecipe
 
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board

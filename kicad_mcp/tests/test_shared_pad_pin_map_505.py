@@ -21,10 +21,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.firmware.firmware import pin_map_c, pin_map_dts, shared_pads
-from silkroute.firmware.firmware.pin_groups import group_pins
-from silkroute.firmware.firmware.pinmux import check_mcu
-from silkroute.parts.firmware.pin_functions import PinFunctionTable
+from silkrein.firmware.firmware import pin_map_c, pin_map_dts, shared_pads
+from silkrein.firmware.firmware.pin_groups import group_pins
+from silkrein.firmware.firmware.pinmux import check_mcu
+from silkrein.parts.firmware.pin_functions import PinFunctionTable
 
 from kicad_mcp.firmware import pin_map as PM
 from kicad_mcp.firmware.pinmux import check_pinmux
@@ -239,7 +239,7 @@ def test_fixture_pin_map_names_pa11_in_every_format():
 
 
 def test_zephyr_skeleton_without_a_table_writes_no_pad_for_a_shared_pin():
-    from silkroute.firmware.firmware.zephyr import zephyr_skeleton
+    from silkrein.firmware.firmware.zephyr import zephyr_skeleton
     pm = PM.build_pin_map(_netlist({"16": "I2C2_SCL", "17": "I2C2_SDA", "9": "LED2"}))
     sk = zephyr_skeleton(pm["mcus"][0], pm, board="g030")
     assert "<&gpioa 9 FLAGS>" not in sk["dts"] and "<&gpioa 10 FLAGS>" not in sk["dts"]

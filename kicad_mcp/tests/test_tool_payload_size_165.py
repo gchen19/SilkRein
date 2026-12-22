@@ -4,7 +4,7 @@
 and ``build_project`` returned 18-23 KB each on a 17-part board. They now take
 ``max_rows`` (the knob ``report_board_craft`` already had): ``0`` is the
 complete result; ``> 0`` is the summary form of
-``silkroute.server.result_detail``. ``0`` is the default of every tool but
+``silkrein.server.result_detail``. ``0`` is the default of every tool but
 ``verify``, which is capped at ``VERIFY_DEFAULT_ROWS`` unless the caller
 passes ``max_rows=0``.
 
@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from silkroute.server import result_detail as rd
+from silkrein.server import result_detail as rd
 
 from kicad_mcp import server
 
@@ -114,7 +114,7 @@ def test_verify_is_the_only_registered_tool_capped_by_default(registered):
 def verify_seam(monkeypatch):
     """``verify`` with no project to grade and ``summarize_verify`` recorded:
     ``(call, seen)``, where ``call(**args)`` goes through the MCP server."""
-    from silkroute.server.tools import core
+    from silkrein.server.tools import core
     seen: list[int] = []
 
     def record(result, max_rows):
@@ -151,7 +151,7 @@ def test_an_explicit_zero_is_still_the_complete_result(verify_seam):
 
 
 def test_the_python_function_has_the_default_the_schema_declares():
-    from silkroute.server.tools import core
+    from silkrein.server.tools import core
     assert inspect.signature(core.verify).parameters[rd.KNOB].default == rd.VERIFY_DEFAULT_ROWS
 
 
@@ -485,7 +485,7 @@ def test_verify_counts_what_the_complete_report_lists(measured):
 
 
 def test_verify_called_with_no_knob_returns_the_capped_form(measured):
-    from silkroute.server.tools import core
+    from silkrein.server.tools import core
     project = measured["workdir"] / "build" / f"{measure.NAME}.kicad_pro"
     got = core.verify(str(project))
     want = measured["results"]["verify"]["summary"]

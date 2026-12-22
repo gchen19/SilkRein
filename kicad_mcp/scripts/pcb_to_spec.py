@@ -43,7 +43,7 @@ _KRT = _REPO_ROOT / "references" / "KiCadRoutingTools"
 
 # name -> (relative source path under references/KiCadRoutingTools). These six
 # are the KRT bench corpus (fork gchen19/KiCadRoutingTools-silkroute, branch
-# silkroute; upstream drandyhaas/KiCadRoutingTools).
+# silkrein; upstream drandyhaas/KiCadRoutingTools).
 BOARDS: dict[str, str] = {
     "bq25622_planes": "bench/boards/bq25622_planes.kicad_pcb",
     "esp_prog": "bench/boards/esp_prog.kicad_pcb",

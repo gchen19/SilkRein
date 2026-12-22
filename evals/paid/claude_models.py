@@ -4,7 +4,7 @@ Dependency-free on purpose: it imports neither ``anthropic`` nor ``kicad_mcp``,
 so the offline tests, the dry runs and the summary job can import it with no API
 key and no KiCad. Mirrors AnkusDrive's ``orchestration/claude_models.py``.
 
-``SILKROUTE_EVAL_MODEL`` takes a tier alias (``opus`` / ``sonnet`` / ``haiku``)
+``SILKREIN_EVAL_MODEL`` takes a tier alias (``opus`` / ``sonnet`` / ``haiku``)
 or a full model ID. Every paid harness resolves its model through
 :func:`resolve_model`, which refuses an ID with no ``PRICING`` row before any
 spend, so a report can always say what a run billed.
@@ -19,7 +19,7 @@ MODELS = {
     "haiku": "claude-haiku-5-5",
 }
 DEFAULT_TIER = "haiku"
-ENV = "SILKROUTE_EVAL_MODEL"
+ENV = "SILKREIN_EVAL_MODEL"
 
 # USD per million tokens: (input, cache write 5-min, cache read, output).
 # First-party API list prices as of 2026-11, the same table AnkusDrive uses.

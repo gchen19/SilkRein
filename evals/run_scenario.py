@@ -390,7 +390,7 @@ def _private_pass_caps(run_dir: Path) -> dict:
     return {PASS_CAP_ENV: str(run_dir / "fr_pass_caps.json")}
 
 
-PASS_CAP_ENV = "SILKROUTE_FR_PASS_CAPS"
+PASS_CAP_ENV = "SILKREIN_FR_PASS_CAPS"
 
 
 def _freerouting_busy() -> str | None:

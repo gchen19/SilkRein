@@ -1,5 +1,5 @@
 """SR-3275 — keep a drawn sheet, or rebuild its recorded lever combo, when the sheet's
-inputs are unchanged (``silkroute.schematic.authoring.sch.sheet_reuse``).
+inputs are unchanged (``silkrein.schematic.authoring.sch.sheet_reuse``).
 
 The bar is the bytes a full search writes for the same inputs, so every test here
 compares against a second directory built with ``reuse_schematic="search"``, step for
@@ -28,8 +28,8 @@ import warnings
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import sheet_reuse
-from silkroute.schematic.authoring.sch_gd import registry, run_stats, selection
+from silkrein.schematic.authoring.sch import sheet_reuse
+from silkrein.schematic.authoring.sch_gd import registry, run_stats, selection
 
 from kicad_mcp.authoring.project_builder import build_project
 from kicad_mcp.authoring.sch.entry import build_sch
@@ -162,7 +162,7 @@ def test_a_lever_default_forces_a_search(tmp_path, monkeypatch):
 
 
 def test_a_run_once_default_is_in_the_key(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd import glue
+    from silkrein.schematic.authoring.sch_gd import glue
     before = sheet_reuse.run_key(_spec(), {}, {})
     name = next(iter(glue._run_once.__kwdefaults__))
     monkeypatch.setitem(glue._run_once.__kwdefaults__, name, "changed")
@@ -172,14 +172,14 @@ def test_a_run_once_default_is_in_the_key(monkeypatch):
 def test_the_package_version_forces_a_search(tmp_path, monkeypatch):
     out = _settled(tmp_path, preserve_edits=False)
     bumped = {**sheet_reuse.code_fingerprint(),
-              "versions": {"silkroute-schematic": "99.0.0"}}
+              "versions": {"silkrein-schematic": "99.0.0"}}
     monkeypatch.setattr(sheet_reuse, "_CODE", bumped)
     assert _how(_build(_spec(), out, preserve_edits=False)) == "searched"
 
 
 def test_the_source_is_in_the_fingerprint_not_only_the_version():
     code = sheet_reuse.code_fingerprint()
-    assert code["versions"].get("silkroute-schematic")
+    assert code["versions"].get("silkrein-schematic")
     assert len(code["source"]) == 64
 
 
@@ -226,7 +226,7 @@ def test_a_board_only_change_keeps_the_sheet_and_rebuilds_the_board(tmp_path, ch
 def test_nothing_in_the_schematic_package_reads_the_keys_left_out():
     """``board`` and the board pose are the keys left out of the hash. If a read of one
     appears in this package, take it off ``sheet_reuse``'s lists."""
-    root = Path(sheet_reuse.__file__).resolve().parents[2]      # silkroute/schematic
+    root = Path(sheet_reuse.__file__).resolve().parents[2]      # silkrein/schematic
     pattern = re.compile(
         r"""\.board\b|\[["']board["']\]|\.get\(["']board["']|pcb_at_mm|pcb_rotation_deg""")
     hits = [f"{p.relative_to(root)}:{n}" for p in product_files().values()  # SR-3087
