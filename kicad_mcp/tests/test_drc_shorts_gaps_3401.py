@@ -7,7 +7,7 @@ silent:
 * a ``gr_curve`` on copper takes a net and is re-netted like any board graphic:
   silent bare, ``shorting_items`` anchored — now drawn and checked;
 * a CHAIN of no-net copper (graphics, tracks, vias) joining two nets: silent
-  bare, two entries anchored — :mod:`silkroute.core.drc_nonet_chains`;
+  bare, two entries anchored — :mod:`silkrein.core.drc_nonet_chains`;
 * a graphic inside a FOOTPRINT is not re-netted: KiCad reports it against any
   netted copper, pad or no pad. It is read now (placed by the footprint's
   position and rotation; a flipped footprint's items are stored mirrored
@@ -27,11 +27,11 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from silkroute.core import drc_graphic_shorts as gs
-from silkroute.core import drc_nonet_chains as nc
-from silkroute.core import drc_track_shorts as ts
-from silkroute.core import sexpr
-from silkroute.core.copper_raster import bezier_points
+from silkrein.core import drc_graphic_shorts as gs
+from silkrein.core import drc_nonet_chains as nc
+from silkrein.core import drc_track_shorts as ts
+from silkrein.core import sexpr
+from silkrein.core.copper_raster import bezier_points
 
 REPO = Path(__file__).resolve().parent.parent.parent
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
@@ -189,7 +189,7 @@ def test_a_footprint_graphic_joining_two_nets_is_found_and_named(tmp_path, kind)
     v = res["violations"][0]
     assert _descs(v) == [f"{name} [<no net>] of U1 on F.Cu", "Track [A] on F.Cu",
                          "Track [B] on F.Cu"]
-    assert v["silkroute_short"]["nets"] == ["A", "B"] and v["silkroute_note"] == gs.NOTE
+    assert v["silkrein_short"]["nets"] == ["A", "B"] and v["silkrein_note"] == gs.NOTE
     assert res["summary"]["chain"]["shorts"] == 0          # the direct check's, not doubled
 
 
@@ -237,7 +237,7 @@ def test_a_rotated_flipped_footprints_graphic_is_placed_like_kicad_places_it(
     if FAR_END[rot] == side:
         assert [_descs(v) for v in res["violations"]] == [
             ["Polygon [A] of U1 on B.Cu", "Track [B] on B.Cu"]]
-        assert res["violations"][0]["silkroute_short"]["layer"] == "B.Cu"
+        assert res["violations"][0]["silkrein_short"]["layer"] == "B.Cu"
     else:
         assert res["violations"] == []
 
@@ -447,9 +447,9 @@ def test_a_chain_of_no_net_copper_joining_two_nets_is_found_and_named(tmp_path, 
     assert v["type"] == "shorting_items" and v["severity"] == "error"
     assert v["description"] == "Items shorting two nets (nets A and B)"
     assert _descs(v) == items
-    assert v["silkroute_note"] == nc.NOTE and v["silkroute_short"]["nets"] == ["A", "B"]
+    assert v["silkrein_note"] == nc.NOTE and v["silkrein_short"]["nets"] == ["A", "B"]
     links = sum("<no net>" in d for d in items)
-    assert v["silkroute_short"]["chain"]["links"] >= links
+    assert v["silkrein_short"]["chain"]["links"] >= links
     assert all(i["uuid"] for i in v["items"])
     assert res["summary"]["chain"]["shorts"] == 1
     assert res["summary"]["graphic"]["shorts"] == res["summary"]["track"]["shorts"] == 0
@@ -556,7 +556,7 @@ def test_kicad_sees_no_short_where_a_removed_inner_ring_was(tmp_path):
     assert _errors(res.report) == []
     res = run_drc(_project(tmp_path, "kept", _ring(False)), schematic_parity=False)
     assert [v["type"] for v in _errors(res.report)] == ["shorting_items"]
-    assert "silkroute_note" not in _errors(res.report)[0]
+    assert "silkrein_note" not in _errors(res.report)[0]
 
 
 # -- a custom pad's arc ----------------------------------------------------------------
@@ -604,7 +604,7 @@ def test_no_tracked_board_has_a_chain_short():
         res = nc.find_chain_shorts(gs._Board(sexpr.loads(text)))
         with_links += bool(res["links"])
         if res["violations"]:
-            found[str(pcb.relative_to(REPO))] = [v["silkroute_short"] for v in res["violations"]]
+            found[str(pcb.relative_to(REPO))] = [v["silkrein_short"] for v in res["violations"]]
     assert with_links >= 10                     # the IFA boards
     assert found == {}
 
@@ -670,7 +670,7 @@ def test_kicad_is_silent_on_the_bare_board_and_run_drc_reports_it(tmp_path, name
     assert [v["type"] for v in errors] == ["shorting_items"]
     assert _descs(errors[0]) == items
     where = WHERE[name]
-    assert errors[0]["silkroute_note"] == NOTES[where]
+    assert errors[0]["silkrein_note"] == NOTES[where]
     summary = {"graphic": res.graphic_shorts, "chain": res.chain_shorts}[where]
     assert summary["shorts"] == 1 and summary["already_reported"] == 0
     assert res.to_dict()["chain_shorts"]["checked"] is True
@@ -689,7 +689,7 @@ def test_a_short_kicad_names_on_the_anchored_board_is_not_doubled(tmp_path, name
     res = run_drc(_project(tmp_path, name, anchored), schematic_parity=False)
     collisions = [v for v in _errors(res.report)
                   if v["type"] in ("shorting_items", "tracks_crossing", "clearance")]
-    assert collisions and all("silkroute_note" not in v for v in collisions)
+    assert collisions and all("silkrein_note" not in v for v in collisions)
     assert res.graphic_shorts["shorts"] == res.track_shorts["shorts"] == 0
     assert res.chain_shorts["shorts"] == 0
     where = {"graphic": res.graphic_shorts, "chain": res.chain_shorts}[WHERE[name]]
@@ -713,7 +713,7 @@ def test_kicad_reports_a_footprint_graphic_itself_and_nothing_is_added(tmp_path,
     assert all(" of U1 on F.Cu" in " ".join(_descs(v)) for v in _errors(raw))
     res = run_drc(pcb, schematic_parity=False)
     assert len(_errors(res.report)) == 2
-    assert all("silkroute_note" not in v for v in _errors(res.report))
+    assert all("silkrein_note" not in v for v in _errors(res.report))
     assert res.graphic_shorts["shorts"] == 0 and res.graphic_shorts["already_reported"] == 1
     assert res.chain_shorts["shorts"] == 0
 
@@ -782,4 +782,4 @@ def test_kicad_reports_copper_text_itself(tmp_path, case):
     assert all("text" in " ".join(_descs(v)).lower() for v in raw)
     res = run_drc(pcb, schematic_parity=False)
     assert len(_errors(res.report)) == len(raw)
-    assert all("silkroute_note" not in v for v in _errors(res.report))
+    assert all("silkrein_note" not in v for v in _errors(res.report))

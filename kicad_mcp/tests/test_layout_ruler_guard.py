@@ -214,7 +214,8 @@ def _fake_route(monkeypatch, tmp_path, result):
     seen = {}
 
     def autoroute(src, out_pcb, timeout_s):
-        seen.update(env=G.os.environ.get(G.PASS_CAP_ENV), timeout_s=timeout_s)
+        seen.update(env=G.os.environ.get(G.PASS_CAP_ENV), timeout_s=timeout_s,
+                    old_env=G.os.environ.get(G.OLD_PASS_CAP_ENV))
         Path(out_pcb).write_text("(kicad_pcb)", encoding="utf-8")
         return result
     monkeypatch.setattr(G, "_assert_tree", lambda: "tree")
@@ -222,6 +223,7 @@ def _fake_route(monkeypatch, tmp_path, result):
     monkeypatch.setattr(freerouting, "freerouting_busy", lambda: None)
     monkeypatch.setattr(routing, "autoroute", autoroute)
     monkeypatch.setenv(G.PASS_CAP_ENV, "/somewhere/fr_pass_caps.json")
+    monkeypatch.setenv(G.OLD_PASS_CAP_ENV, "/somewhere/fr_pass_caps.json")
     src = tmp_path / "b.kicad_pcb"
     src.write_text("(kicad_pcb)", encoding="utf-8")
     src.with_suffix(".kicad_pro").write_text("{}", encoding="utf-8")
@@ -236,7 +238,7 @@ def test_every_route_runs_without_the_pass_cap_memo(monkeypatch, tmp_path):
     the guard's budget."""
     seen, res = _fake_route(monkeypatch, tmp_path, {"ok": True, "partial": False,
                                                     "budget": {"remaining_s": 0.0}})
-    assert seen == {"env": "off", "timeout_s": 2400.0}
+    assert seen == {"env": "off", "old_env": "off", "timeout_s": 2400.0}
     assert res["fr_pass_caps"] == "off"
     assert res["budget_spent"] and res["partial"]
     _, res = _fake_route(monkeypatch, tmp_path, {"ok": True, "budget": {"remaining_s": 600.0}})

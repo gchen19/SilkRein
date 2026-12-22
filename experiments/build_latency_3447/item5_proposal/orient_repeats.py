@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "build_latency_3260"))
 from replay import _rebind  # noqa: E402
 
-_SCH_GD = "silkroute.schematic.authoring.sch_gd"
+_SCH_GD = "silkrein.schematic.authoring.sch_gd"
 _CALLERS = {
     f"{_SCH_GD}.registry_select": ("select_lever_combo_registry",),
     f"{_SCH_GD}.registry_rescue": ("rescue_levers",),
@@ -59,7 +59,7 @@ class Recorder:
         return wrapper
 
     def prepare(self, fn):
-        from silkroute.schematic.authoring.sch_gd import build_memo
+        from silkrein.schematic.authoring.sch_gd import build_memo
 
         @functools.wraps(fn)
         def wrapper(opts, *a, **k):

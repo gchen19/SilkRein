@@ -13,10 +13,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.analysis import design_records as dr
-from silkroute.server import design_record_hooks as hooks
-from silkroute.server.tools import authoring, core
-from silkroute.server.tools import design_records as tools
+from silkrein.analysis import design_records as dr
+from silkrein.server import design_record_hooks as hooks
+from silkrein.server.tools import authoring, core
+from silkrein.server.tools import design_records as tools
 
 needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
 
@@ -389,7 +389,7 @@ def test_the_summary_build_result_is_pointed_to(tmp_path):
 
 @needs_kicad
 def test_a_routed_copy_is_verified_into_its_origins_index(built):
-    from silkroute.core import schematic
+    from silkrein.core import schematic
     p, _result, _checked = built
     for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
         shutil.copy(p.home / f"demo{suffix}", p.home / f"demo_routed{suffix}")

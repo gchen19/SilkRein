@@ -12,12 +12,12 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd import lead_clear, open_lanes, seat_text
-from silkroute.schematic.authoring.sch_gd import registry_levers as rl
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
-from silkroute.schematic.authoring.sch_gd.verification import golden
-from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd import lead_clear, open_lanes, seat_text
+from silkrein.schematic.authoring.sch_gd import registry_levers as rl
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
+from silkrein.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
 
 # --- seat_text ---------------------------------------------------------------
 

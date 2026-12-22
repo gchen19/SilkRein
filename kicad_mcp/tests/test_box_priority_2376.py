@@ -20,7 +20,8 @@ pytestmark = pytest.mark.skipif(not hasattr(os, "nice"), reason="POSIX niceness 
 
 def _clean_env(**extra: str) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GITHUB_ACTIONS", "SILKROUTE_NO_NICE", "_GATE_TRAIN_NICED")}
+           if k not in ("GITHUB_ACTIONS", "SILKREIN_NO_NICE", "_GATE_TRAIN_NICED",
+                        "SILKROUTE_NO_NICE")}  # legacy-name
     env.update(extra)
     return env
 
@@ -47,6 +48,6 @@ def test_the_gate_train_re_execs_once_under_nice_10(tmp_path):
     assert calls[0].startswith("-n 10 bash ") and calls[0].endswith(" smoke")
 
 
-@pytest.mark.parametrize("env", [{"GITHUB_ACTIONS": "true"}, {"SILKROUTE_NO_NICE": "1"}])
+@pytest.mark.parametrize("env", [{"GITHUB_ACTIONS": "true"}, {"SILKREIN_NO_NICE": "1"}])
 def test_the_gate_train_under_ci_or_opted_out_is_not_niced(tmp_path, env):
     assert _train_dryrun_nice_calls(tmp_path, **env) == []

@@ -34,7 +34,7 @@ Engines (``--engines``, comma-separated):
                 fab-unsafe arm — measured 23 errors with ``failed: 0``).
 * ``ext:<name>`` any router registered with ``register_backend`` (SR-3283):
                 ``ext:topola``, ``ext:gridless``, ``ext:trouting`` and whatever
-                ``$SILKROUTE_ROUTERS`` adds; binaries are found through their
+                ``$SILKREIN_ROUTERS`` adds; binaries are found through their
                 env vars (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` +
                 ``TROUTING_PYTHON``) — see ``autorouter/external.py``.
 * ``trouting_then_fr`` and the other two-stage pipelines of
@@ -92,7 +92,7 @@ from kicad_mcp.cli import KiCadCli  # noqa: E402
 
 import router_bench_corpus as corpus  # noqa: E402
 
-LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 #: SR-1724: boards benched from a COMMITTED, already-routed ``.kicad_pcb`` rather
 #: than a spec + recipe build. The pre-route board is that file with every track,
 #: arc and via stripped (footprints, zones, outline and rules kept), so the bench
@@ -447,9 +447,9 @@ def route_krt_then_fr_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, 
 def route_ext(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, name: str) -> dict:
     """SR-3283: any router registered with ``register_backend`` (the
     ``autorouter.external`` built-ins — topola, gridless, trouting — and
-    ``$SILKROUTE_ROUTERS``), run through its own ``route_pcb``. The grade is
+    ``$SILKREIN_ROUTERS``), run through its own ``route_pcb``. The grade is
     the bench's, like every other arm."""
-    from silkroute.route.autorouter.base import get_backend
+    from silkrein.route.autorouter.base import get_backend
     backend = get_backend(name)
     ok, why = backend.available()
     if not ok:
@@ -474,7 +474,7 @@ def route_hybrid_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
     ``autoroute(engine=<name>)`` runs it — the bench's Freerouting closure for
     an FR stage, the pinned KRT backend for a KRT stage. ``verify=False``: the
     bench grades the final board itself; stage A is graded inside the arm."""
-    from silkroute.route.autorouter import engines
+    from silkrein.route.autorouter import engines
     backend = FreeroutingJarBackend(jar_path=jar) if jar else FreeroutingJarBackend()
     krt = KiCadRoutingToolsBackend()
 
@@ -501,8 +501,8 @@ def route_hybrid_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
 
 
 def engine_table(a) -> dict:
-    from silkroute.route.autorouter.external_arm import registered_engines
-    from silkroute.route.autorouter.hybrid import HYBRIDS
+    from silkrein.route.autorouter.external_arm import registered_engines
+    from silkrein.route.autorouter.hybrid import HYBRIDS
     ext = {f"ext:{n}": (lambda n: lambda pre, routed, ctx: route_ext(
         pre, routed, ctx, a.timeout, name=n))(n) for n in registered_engines()}
     hyb = {n: (lambda n: lambda pre, routed, ctx: route_hybrid_arm(

@@ -14,7 +14,7 @@ for f in sys.argv[1:]:
             rows[(r["board"], r["engine"])] = r
 
 def planes(board, eng):
-    from silkroute.route.autorouter.plane_layers import (
+    from silkrein.route.autorouter.plane_layers import (
         detect_plane_layers,
         plane_layer_report,
     )

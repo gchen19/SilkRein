@@ -4,7 +4,7 @@ KRT's own ``tests/test_937_tool_registry.py`` (the fork's SR-937 anti-deletion
 gate) failed on the pinned fork for months: the four scripts ported into
 ``py_tools`` for v0.22.1 (SR-1609) — ``stitch_planes``, ``plane_escape``,
 ``prune_orphan_stubs``, ``qfp_dogbone_fanout`` — had no declaration. Nothing on
-the SilkRoute side ran that fork test, so the red was invisible here. Fixed on
+the SilkRein side ran that fork test, so the red was invisible here. Fixed on
 the fork branch ``silkroute-0.22.1-2912`` (all four declared actors).
 
 This runs the fork's registry test against the INSTALLED KRT, so a repin to a

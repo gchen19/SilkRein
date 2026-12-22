@@ -253,7 +253,7 @@ def test_k1_budget_yields_the_default_build_cold(monkeypatch):
 
     SR-3277: the budget is seconds now, so "exactly one candidate" is a budget of
     one pin-modelled pass — under the two a search needs, so no pass starts."""
-    from silkroute.schematic.authoring.sch_gd import lever_budget
+    from silkrein.schematic.authoring.sch_gd import lever_budget
     _clear_selection_caches()
     spec = load_spec(_rescue_active_fixture())
     n = len(spec.get("parts", []))

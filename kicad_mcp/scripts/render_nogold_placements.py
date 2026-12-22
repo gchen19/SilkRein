@@ -38,7 +38,7 @@ from kicad_mcp.rendering import render_pcb                          # noqa: E402
 from kicad_mcp.render_dir import category_render_dir                # noqa: E402
 
 CORPUS = PKG / "tests/datasets/hand_authored_references"
-LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 N_SEEDS = 4
 
 # (part, recipe stem, build-module or None for a catalog spec, archetype note)

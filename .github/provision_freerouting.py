@@ -2,7 +2,7 @@
 """Provision the PINNED Freerouting jar on this box — one command (SR-2117).
 
 kicad_mcp routes with the release named by ``PINNED_FREEROUTING_VERSION`` in
-``packages/silkroute-route/src/silkroute/route/autorouter/freerouting.py``. Its resolver prefers that
+``packages/silkrein-route/src/silkrein/route/autorouter/freerouting.py``. Its resolver prefers that
 jar at ``$FREEROUTING_HOME`` (default ``~/.local/opt/freerouting``) over the
 2.2.4 KiCad's PCM ships, so a box that has run this script — and the CI runner,
 whose workflows run it — route with the same bytes.
@@ -47,7 +47,7 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-FREEROUTING_PY = REPO_ROOT / "packages/silkroute-route/src/silkroute/route/autorouter/freerouting.py"
+FREEROUTING_PY = REPO_ROOT / "packages/silkrein-route/src/silkrein/route/autorouter/freerouting.py"
 PIN_NAMES = ("PINNED_FREEROUTING_VERSION", "PINNED_FREEROUTING_SHA256",
              "PINNED_FREEROUTING_URL")
 
@@ -112,7 +112,7 @@ def sha256_of(path: Path) -> str:
 
 
 def download(url: str, dest: Path, timeout_s: float = 120.0) -> None:
-    req = urllib.request.Request(url, headers={"User-Agent": "silkroute-provision"})
+    req = urllib.request.Request(url, headers={"User-Agent": "silkrein-provision"})
     with urllib.request.urlopen(req, timeout=timeout_s) as r, open(dest, "wb") as f:
         while chunk := r.read(1 << 20):
             f.write(chunk)

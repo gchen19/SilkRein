@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-TOOLS_SRC = REPO / "packages" / "silkroute" / "src" / "silkroute" / "server" / "tools"
+TOOLS_SRC = REPO / "packages" / "silkrein" / "src" / "silkrein" / "server" / "tools"
 sys.path.insert(0, str(HERE))
 
 from case_split import SALT, split_of  # noqa: E402
@@ -58,7 +58,7 @@ SCHEMA_OVERHEAD_TOKENS = 400
 LEAK_NGRAM = 5
 
 SYSTEM_PROMPT = """\
-You improve the descriptions of tools on an MCP server (SilkRoute: KiCad
+You improve the descriptions of tools on an MCP server (SilkRein: KiCad
 schematic, PCB, RF, analysis, sourcing and fabrication tools). An eval gives a
 smaller model the server's tools/list and one user request, and grades the FIRST
 tool it calls. You get the requests it routed wrongly, which tools would have

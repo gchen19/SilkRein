@@ -19,7 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import one_hier_port as ohp
+from silkrein.schematic.authoring.sch import one_hier_port as ohp
 
 _DATA = Path(__file__).parent / "data" / "hier_154"
 _SIX = _DATA / "sensor_six_ports.kicad_sch"

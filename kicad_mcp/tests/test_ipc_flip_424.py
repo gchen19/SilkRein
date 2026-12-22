@@ -33,7 +33,7 @@ from kipy.board_types import (
 from kipy.errors import ApiError
 from kipy.geometry import Vector2
 from kipy.proto.common import ApiStatusCode
-from silkroute.core import footprint_flip, footprint_items
+from silkrein.core import footprint_flip, footprint_items
 
 from kicad_mcp import ipc
 
