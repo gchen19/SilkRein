@@ -451,8 +451,11 @@ def make_backend(spec: RouterSpec) -> ExternalDsnBackend | ExternalPcbBackend:
 # --------------------------------------------------------------------------
 
 _VIA_TYPE = re.compile(r"(\(via\b[^\n]*?)\s*\(type\s+(?:fix|protect|route)\)")
-_USE_LAYER = re.compile(r"^\s*\(use_layer\b[^()]*\)\s*\n", re.MULTILINE)
-_ZERO_WIRE = re.compile(r"\(wire\s*\(path\s+\S+\s+0(?:\.0*)?\s[^()]*\)\s*\)")
+_USE_LAYER_SCOPE = r'\(use_layer\b(?:"[^"]*"|[^()"])*\)'
+#: A ``use_layer`` on a line of its own, else one that shares its line (a class
+#: the DSN augment or a routing intent wrote keeps its circuit on one line).
+_USE_LAYER = re.compile(rf"^\s*{_USE_LAYER_SCOPE}\s*\n|\s*{_USE_LAYER_SCOPE}", re.MULTILINE)
+_ZERO_WIRE = re.compile(r'\(wire\s*\(path\s+(?:"[^"]*"|\S+)\s+0(?:\.0*)?\s[^()]*\)\s*\)')
 
 
 def topola_dsn_text(text: str) -> str:
@@ -487,7 +490,8 @@ def topola_command(text: str, *, width: float | None = None,
     The selection is every pin of the DSN's network crossed with every signal
     layer; Topola skips the pairs a pad does not have. ``width`` /
     ``clearance`` default to the DSN's own structure rule (DSN units)."""
-    layers = re.findall(r'\(layer\s+"?([^\s")]+)"?\s*\(type\s+signal\)', text)
+    layers = [t.strip('"') for t in re.findall(
+        r'\(layer\s+("[^"]*"|[^\s")]+)\s*\(type\s+signal\)', text)]
     i = text.find("(network")
     pins = sorted({p.strip('"') for blk in re.findall(r"\(pins\s+([^)]*)\)", text[i:])
                    for p in blk.split()}) if i >= 0 else []
@@ -505,13 +509,15 @@ def topola_command(text: str, *, width: float | None = None,
 
 
 def _topola_prepare(dsn: Path, workdir: Path, options: dict) -> dict:
-    text = topola_dsn_text(dsn.read_text(errors="replace"))
+    original = dsn.read_text(errors="replace")
+    text = topola_dsn_text(original)
     fixed = workdir / f"{dsn.stem}.topola.dsn"
     fixed.write_text(text)
     cmd = workdir / f"{dsn.stem}.topola.cmd"
     cmd.write_text(json.dumps(topola_command(
         text, width=options.get("width"), clearance=options.get("clearance"))))
-    return {"input": str(fixed), "cmd": str(cmd)}
+    return {"input": str(fixed), "cmd": str(cmd),
+            "use_layer_dropped": len(_USE_LAYER.findall(original))}
 
 
 def _topola_finish(ses: Path, stats: dict) -> None:

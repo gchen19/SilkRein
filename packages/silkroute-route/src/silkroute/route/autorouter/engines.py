@@ -658,10 +658,11 @@ def route_krt_then_fr(
         # SR-1824: likewise the plane-layer block — FR's was counted against the
         # KRT-locked board, so re-read it against the caller's.
         if Path(out_pcb).exists():
-            from .plane_layers import detect_plane_layers, plane_layer_report
+            from .plane_layers import detect_plane_layers, plane_layer_report, stages_verdict
             result["plane_layers"] = plane_layer_report(
                 detect_plane_layers(pcb), pcb, Path(out_pcb),
-                allow_routing=bool((krt_options or {}).get("allow_plane_layer_routing")))
+                allow_routing=bool((krt_options or {}).get("allow_plane_layer_routing")),
+                **stages_verdict(k.get("plane_layers"), fr.get("plane_layers")))
             _warn_plane_tracks(result)
         result["pcb_out"] = str(out_pcb)
         return result

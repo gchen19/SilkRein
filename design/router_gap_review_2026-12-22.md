@@ -423,7 +423,7 @@ without the jitter band; record every round so an agent can see what it already 
 
 ## 10. Order of work
 
-1. **Fix the lost arms** (days). Defect 1 is done; then 2, 4, 7, 10 and 12. PRs [#533](https://github.com/gchen19/silkroute-public/pull/533) and
+1. **Fix the lost arms** (days). Defects 1 and 12 are done; then 2, 4, 7 and 10. PRs [#533](https://github.com/gchen19/silkroute-public/pull/533) and
    [#560](https://github.com/gchen19/silkroute-public/pull/560) both improve Freerouting, today's default engine, so re-measure once they land.
    *Done when* Trouting runs on renamed layers.
 2. **A ruler with layers** (days). Add 12 to 15 four-layer PCBench boards and the three BGA fixtures to the bench. Fix defect 6 first, or a
@@ -455,7 +455,7 @@ GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 
 ## 11. Defects found on the way
 
-Defect 1 is fixed ([#611](https://github.com/gchen19/SilkRoute-public/issues/611)); the rest are not. Two are already known: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
+Defects 1 ([#611](https://github.com/gchen19/SilkRoute-public/issues/611)) and 12 ([#616](https://github.com/gchen19/SilkRoute-public/issues/616)) are fixed; the rest are not. Two are already known: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
 defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-public/issues/32). The others are not filed.
 
 | # | defect | where | effect |
@@ -471,7 +471,7 @@ defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-pu
 | 9 | Ampacity and reference-plane checks pass on a net that does not exist | `pdn_ampacity.py`, `pdn_reference_plane.py` | An agent reads a typo as success [new] |
 | 10 | Placer ignores mounting holes, polygon outlines and board side | `placer_legalize.py`, `placer_constraints.py` | Illegal or wasteful placements that score as perfect [new] |
 | 11 | Undeclared MCP arguments are dropped silently | all tools | An agent believes it turned a dial |
-| 12 | The Freerouting path has the same name mismatch as defect 1, but silently: the DSN carries user layer names, so no `use_layer` limit is written | `autorouter/plane_layers.py` `restrict_dsn_plane_layers` | On a board with renamed planes Freerouting may route signals through them, while the result says `restricted: true` [new] |
+| 12 | The Freerouting path has the same name mismatch as defect 1, but silently: the DSN carries user layer names, so no `use_layer` limit is written | `autorouter/plane_layers.py` `restrict_dsn_plane_layers` | On a board with renamed planes Freerouting may route signals through them, while the result says `restricted: true` [new]. Fixed in [#616](https://github.com/gchen19/SilkRoute-public/issues/616) |
 
 ## 12. Limits
 

@@ -97,7 +97,7 @@ class _AutoroutePass:
         self.fanout_options, self.cooperative = fanout_options, cooperative
         self.route_nets = route_nets
         self.allow_plane_layer_routing = allow_plane_layer_routing
-        self.plane_info = None
+        self.plane_info = self.plane_limit = None
         self.fixed_wiring_skipped = []
         self.duplicate_copper_removed = 0
         self.via_sizes_restored = None
@@ -194,7 +194,9 @@ class _AutoroutePass:
         # 1a. SR-2684: fold pcbnew's ``<image>::N`` copies of one footprint (a
         # courtyard outline exports rotation-dependent) back into one image.
         _dsn.fold_split_dsn_images(dsn_path)
-        _intent_dsn.apply_active_intent_dsn(dsn_path)  # #142; no-op outside
+        from .plane_layers import board_layer_names, restrict_dsn_plane_layers
+        names = board_layer_names(pcb)  # #616: the DSN calls a renamed layer by its user name
+        _intent_dsn.apply_active_intent_dsn(dsn_path, names)  # #142; no-op outside
         _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad clearance overrides
         # 1a'. Safety margin on the routing-side clearances: Freerouting's
         # internal rounding can land copper a couple of µm inside KiCad's
@@ -249,6 +251,7 @@ class _AutoroutePass:
                 impedance_widths=si_impedance_widths,
                 board_keepouts=board_keepouts,
                 isolation_rules=isolation_rules,
+                layer_names=names,
             )
         # 1d. SR-1824 / SR-1906 — plane layers are exported ``(type signal)`` (the
         # board's layer table says so even under a full-board pour), and
@@ -258,8 +261,8 @@ class _AutoroutePass:
         # the classes the augment above added are restricted too. No plane
         # layer (or the opt-in) leaves the DSN byte-identical.
         if not self.allow_plane_layer_routing:
-            from .plane_layers import restrict_dsn_plane_layers
-            restrict_dsn_plane_layers(dsn_path, (self.plane_info or {}).get("layers") or [])
+            self.plane_limit = restrict_dsn_plane_layers(
+                dsn_path, (self.plane_info or {}).get("layers") or [], names=names)
         return dsn_path, si_aug
 
     def route(self):
@@ -575,10 +578,11 @@ class _AutoroutePass:
         # SR-1824: which layers were planes, whether routing was kept off them,
         # and the tracks this route added there — on the board that ships
         # (after the cooperative finish, if one was adopted).
-        from .plane_layers import plane_layer_report, plane_layer_warning
+        from .plane_layers import dsn_limit_verdict, plane_layer_report, plane_layer_warning
         result["plane_layers"] = plane_layer_report(
             self.plane_info or {}, pcb, self.pcb_out_tmp,
-            allow_routing=bool(self.allow_plane_layer_routing))
+            allow_routing=bool(self.allow_plane_layer_routing),
+            **dsn_limit_verdict(self.plane_limit, self.br.stats))
         warn = plane_layer_warning(result["plane_layers"])
         if warn:
             result.setdefault("warnings", []).append(warn)

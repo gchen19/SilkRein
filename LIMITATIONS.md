@@ -1709,8 +1709,9 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
-  - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN
-    restriction as Freerouting, and ignores it: 102 signal segments on a
+  - **Topola:** its DSN reader takes no `use_layer`, so the adapter removes
+    the SR-1824 per-class restriction and the result says `restricted: false`
+    (#616; it said `true` before): 102 signal segments on a
     plane layer on max38641 (both reps) and on lmr33630 (one rep of two),
     and 32 on solar_charger.
   - **A user-declared router:** gets the DSN restriction if it speaks DSN
@@ -1718,6 +1719,12 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   KiCad's DRC does not flag a track that splits a pour, because the pour
   refills around it. The adapter's `plane_layers` report is the only count.
+- **A renamed copper layer goes by its user name in the DSN (#616).** pcbnew
+  exports `(4 "In1.Cu" power "GND")` as `(layer GND …)`, so code that compares a
+  layer with DSN text, or writes one into it, translates it with
+  `plane_layers.board_layer_names`. Results speak the canonical names. Two
+  layers with the same user name cannot be told apart in a DSN: the limit is not
+  complete there, and `plane_layers` says `restricted: false` with the reason.
 - **The plane veto, and what it leaves (SR-3323, SR-147).** `selection_key` puts an arm
   with signal tracks on a plane layer into the same veto tier as an arm with
   DRC errors, unless `allow_plane_layer_routing` is set. The census row
