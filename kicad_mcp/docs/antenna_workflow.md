@@ -305,6 +305,17 @@ re-gated with `rules_only=True` first.
   44.5 % (bare 45.0 %); the gate's 0.9 − 4.1j Ω offset at f0, added to the
   tuner sweep, reproduces it. The 2.5 Ω is fitted on seven boards and the
   margin is thin (worst gain −3.5 points on round-6 D, +1.4 on round-5 C).
+  One exception (#513): a match that covers the whole band at the bar on the
+  sweep and at every point of that ring (`robustness.holds_bar`) is kept when
+  the bare port misses the bar as solved (`bare_meets_bar: false`), even with
+  `gain_holds: false`; `detail` then says HOLDS THE BAR. Round-10 E is the
+  case: bare 93.9 % (the gate refused it at 93.2 %, worst −9.88 dB), matched
+  100 % with −19.14 dB worst on the ring, but a worst gain of 0 because a bare
+  port that close to the bar passes somewhere on the ring.
+  Gated once with the match on the board: pass, 100 %, worst −18.70 dB (bare
+  in the same solve: 97.6 %, −9.95 dB, refused). That is 0.44 dB shallower
+  than the ring's worst: Z(f0) moved 3.3 Ω between tuner and gate, more than
+  the ring's 2.5 Ω, so the ring is a scale and not a bound.
   `matched.margin_db` (#114) is how far the predicted worst point sits inside
   the bar (negative: short of it; at f0 without a band). `thin_margin` is
   true when the prediction meets the bar but the same ±2.5 Ω ring takes it
