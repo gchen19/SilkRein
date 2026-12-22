@@ -2038,6 +2038,22 @@ We adopted the direct-emit path. Much cleaner surface.
   `auto_split.pages` lists every page's `part_count` + `refs` + the authored
   sheet it came `from`, so a small page is visible without a render. Sizing
   the split on sch_gd's own overflow signal is SR-2460.
+- **A build has no default time limit, and `build_status` reports between candidate
+  builds only (#498).** The 15-part STM32G030 board of #498 takes 16–19 min on
+  4 cores; nearly all of it is the lever search. The status tool says where a
+  running build is, but one candidate on a pin-dense sheet can take a minute or more, and
+  nothing is reported inside it (`last_update_seconds_ago`). `counts.limit` is the work
+  bound, not an estimate: most searches end far below it, and there is no time-left
+  figure because none could be trusted. Cancelling the MCP call does not stop the build:
+  it runs on to its end, writes its files, and its status reads `client_cancelled`.
+  A status file from another machine or container cannot be checked for a live process
+  (`process_alive: null`). A build refused while its spec is read leaves no
+  status file: only the server that ran it can answer for it.
+  `lever_selection.stopped_early` names the searches that ended on their own trial limit
+  (lane shifts, combs, fallback checks), a lane search that did not run, and
+  candidates that failed to build. It does not cover the small fixed trial counts
+  inside one build's repair passes (a caption walk, a label re-pose, a trunk de-strike):
+  what those leave is scored like any other defect.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure
@@ -2818,7 +2834,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 
 ### Voltage-mismatch check (algorithm D) known caveats
 
-- **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. Per-pin domains from a datasheet are Phase 12c.
+- **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. A `kicad_mcp.pin_limits/1` table passed as `pin_limits` / `pin_limits_dir` settles a pin (#464): `io_supply` names the supply its level follows, or `"none"` for a fixed-threshold input, open-drain output or analog pin, which is then compared only with its rated maximum (recommended, else abs-max). Blind spots: `io_supply` is written by hand (the extractor reads limits, and a `VIN + 0.3 V` limit is not a logic domain, so existing extracted tables decide nothing here); a `"none"` input is not checked for a driver too LOW for its threshold; `verify`'s summary passes no tables.
 - ~~**Pull-up rail drives the logic level for open-drain.**~~ **ADDRESSED** (Phase 12a): `_detect_pulls_and_effective_voltage` records `NetTags.pull_up_rail` / `pull_up_rails` / `effective_voltage_v`; the mismatch check skips any net with an effective logic voltage. Remaining edge case: pull-up drives the level for *members of a logical-signal-group* — since Phase 12a close-out propagates `effective_voltage_v` across series-passive chains, a pull-up on one net in the group covers all members.
 - **Level shifters aren't recognized structurally.** Signals passing through a TXS0108 / discrete MOSFET translator will legitimately span domains on each side, but our check doesn't know the shifter is bridging them. Flagged and intended for human review.
 - **Variable rails (+VSYS, +VDC) have no inferred voltage.** Battery-and-solar-sourced supplies don't have a fixed nominal; rails with such names are simply excluded from the mismatch check. Components powered only from variable rails are skipped.
@@ -4192,6 +4208,34 @@ flow depends on them, neither is a gate.
   and whose rows are not numbered qualifies no page: on the NXP i.MX RT1062
   datasheet (`GPIO_AD_B0_00` pads) the finder falls back to the pinout
   pass's pages, before and after SR-2666.
+
+## Firmware handoff — `suggest_pin_swaps` scores one swap at a time on the ratsnest (#466)
+
+- **It proposes, it does not apply.** A swap is a spec edit; the schematic,
+  the board and the pin map follow from the next build. Gains are measured one
+  by one on the placement as it is, so two suggestions may not add up, and a
+  rebuild that re-places the board can change them: apply one, rebuild, rerun.
+- **No router.** The score is the crossings between the nets' minimum spanning
+  trees, then half-perimeter length (at least 1 mm when no crossing goes).
+  Fewer crossings do not promise a better route: `check_placement` records how
+  weakly the count ranks reasonable placements. Poured nets are not scored.
+- **One net, or two nets trading pins.** Moving a bus whole to another
+  instance (I2C1 to I2C2) is not tried; a net that names its instance would
+  have to be renamed for that anyway. A net whose pin has several matching
+  functions moves only to a pin that carries all of them.
+- **A net that names no function is never moved.** `LED1` could go anywhere,
+  but nothing verifies that, so it is in `not_considered`; an exchange with it
+  is a conflict.
+- **STM32F1: a peripheral with a second wired pin is a conflict** (`f1_remap`).
+  Its AFIO remap moves all of a peripheral's pins, and the symbol's function
+  lists do not say which remap a pad belongs to, so valid whole-group moves on
+  an F1 are not found.
+- **A shared package pin is always a conflict**, even when the function names
+  its pad; so is a pin whose name or functions say debug, reset, boot or
+  crystal, whether or not this design uses that. JTAG-only pins (PA15, PB3,
+  PB4) get a note.
+- **An unreviewed datasheet extraction is not a source**, and there is no
+  `datasheets` parameter: pass the reviewed JSON as `pin_data`.
 
 ## Impedance under solder mask, and which dielectric an inner trace is in (SR-3120)
 

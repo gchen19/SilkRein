@@ -658,6 +658,10 @@ class _BuildOptions:
     # the board and project files are written first, and the schematic search stops
     # between candidate builds at 60 % of it. ``None`` = no budget, nothing changes.
     build_budget_seconds: float | None = None
+    # #498: write the board and project files before the schematic search when the
+    # project has no board on disk yet, so a build that is killed leaves something.
+    # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
+    board_first: bool = False
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))
