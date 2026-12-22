@@ -4192,6 +4192,34 @@ flow depends on them, neither is a gate.
   datasheet (`GPIO_AD_B0_00` pads) the finder falls back to the pinout
   pass's pages, before and after SR-2666.
 
+## Firmware handoff — `suggest_pin_swaps` scores one swap at a time on the ratsnest (#466)
+
+- **It proposes, it does not apply.** A swap is a spec edit; the schematic,
+  the board and the pin map follow from the next build. Gains are measured one
+  by one on the placement as it is, so two suggestions may not add up, and a
+  rebuild that re-places the board can change them: apply one, rebuild, rerun.
+- **No router.** The score is the crossings between the nets' minimum spanning
+  trees, then half-perimeter length (at least 1 mm when no crossing goes).
+  Fewer crossings do not promise a better route: `check_placement` records how
+  weakly the count ranks reasonable placements. Poured nets are not scored.
+- **One net, or two nets trading pins.** Moving a bus whole to another
+  instance (I2C1 to I2C2) is not tried; a net that names its instance would
+  have to be renamed for that anyway. A net whose pin has several matching
+  functions moves only to a pin that carries all of them.
+- **A net that names no function is never moved.** `LED1` could go anywhere,
+  but nothing verifies that, so it is in `not_considered`; an exchange with it
+  is a conflict.
+- **STM32F1: a peripheral with a second wired pin is a conflict** (`f1_remap`).
+  Its AFIO remap moves all of a peripheral's pins, and the symbol's function
+  lists do not say which remap a pad belongs to, so valid whole-group moves on
+  an F1 are not found.
+- **A shared package pin is always a conflict**, even when the function names
+  its pad; so is a pin whose name or functions say debug, reset, boot or
+  crystal, whether or not this design uses that. JTAG-only pins (PA15, PB3,
+  PB4) get a note.
+- **An unreviewed datasheet extraction is not a source**, and there is no
+  `datasheets` parameter: pass the reviewed JSON as `pin_data`.
+
 ## Impedance under solder mask, and which dielectric an inner trace is in (SR-3120)
 
 - **A mask is modelled only where the stackup DECLARES it: a thickness AND an
