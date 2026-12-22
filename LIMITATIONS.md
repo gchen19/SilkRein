@@ -3797,17 +3797,24 @@ of triage above holds here too. What is particular to the page, the files and th
 - **The record is a statement, not evidence.** `decided_by` is stored as the caller gave
   it; nobody checks that this person or agent decided. The file is not signed. `replaces`
   names the one record before, not the whole history.
-- **`check_part_selections` compares part numbers only**, without case and punctuation.
+- **`check_part_selections` compares part numbers only**, without case and punctuation, and
+  reads them from the symbol's part number property. One that stands only in the symbol's Value
+  (all of `solar_charger`) is `unknown`.
   A different ending counts as changed. A part with several units is `changed` when any unit
   carries another number; a unit without one is passed over if another has it. A reference that was renumbered shows as missing or
   as changed. Whether price, stock or the requirement moved since is not checked. Reading a
   project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
-- **Not yet in the design-record index (#471).** The index does not know this record. The
-  record has the form it takes (a file beside the project, SHA-256 of its bytes, UTC times,
-  a valid record name `part_selection.<slot>`; `index_entry` in the result has the rest).
-  To connect them: have `record_part_selection` write its index entry, add
-  `part_selection.*` to the index's known records as an intent, and have its staleness check call
-  `check_part_selections`. Until then an index only sees the record if it is named to it.
+- **In the design-record index (#471) as `part_selection.<slot>`, an intent.** The MCP tool
+  `record_part_selection` writes the entry, and starts the index of a project that has none:
+  on a board this server did not build, `check_design_records` then calls its rule files
+  `not_indexed` until `record_design_change` names them. The library function
+  `record_selection` writes no entry; such a record shows as `not_indexed`.
+- **`check_design_records` runs `check_part_selections` when a selection is recorded**, and
+  so needs `kicad-cli` and an existing schematic for that part. Without them it is not `ok`
+  and says that nothing was compared: a choice recorded before the first build reads so
+  until the build. It judges only the part number, not whether the reasons still hold, and
+  a record kept in another folder is reported as not compared. Of a routed copy that has an
+  index of its own, the records of the project it came from are not looked at.
 
 ## Whole solutions: `compare_solutions`, `height_mm` and `area_mm2` (#595)
 

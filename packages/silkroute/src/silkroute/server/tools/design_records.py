@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from silkroute.analysis import design_records as dr
-from silkroute.server.design_record_hooks import cleared
+from silkroute.server.design_record_hooks import cleared, with_part_selections
 from silkroute.server.mcp_app import mcp
 
 
@@ -28,12 +28,12 @@ def _project(project_path: str) -> dr.Project:
 @mcp.tool()
 def check_design_records(project_path: str) -> dict:
     """Do this project's records agree, and do its last results still hold? Read-only;
-    runs no check.
+    runs no ERC or DRC.
 
     ``<project>.kicad_mcp.records/index/`` holds one entry per record: the spec,
-    constraints, requirements trace, project and custom rules, fab profile, lock, last
-    build, last ERC and DRC. Each says where the record is, its hash, and which tool
-    wrote it when. This compares them with the disk.
+    constraints, requirements trace, project and custom rules, fab profile, lock, part
+    selections, last build, last ERC and DRC. Each says where the record is, its hash, and
+    which tool wrote it when. This compares them with the disk.
 
     * ``drift``: ``modified`` (the record changed without its entry), ``missing`` (an
       entry with no file), ``not_indexed`` (a file with no entry). If the edit was
@@ -48,12 +48,15 @@ def check_design_records(project_path: str) -> dict:
     * ``changes``: ``count``, and ``without_request``: ids a tool wrote that no request
       explains yet.
     * ``problems``: index files that cannot be read.
+    * ``part_selections``: only where a chosen part is recorded: what
+      ``check_part_selections`` says (reads the schematic with kicad-cli).
 
-    ``ok`` = no drift, nothing stale, no problems. It is not a verdict on the design: read
-    each result's ``outcome``. Evidence inside the requirements trace is
+    ``ok`` = no drift, nothing stale, no problems, every chosen part still used. It is not
+    a verdict on the design: read each result's ``outcome``. Evidence inside the requirements trace is
     ``report_requirements_trace``'s to judge.
     """
-    return dr.check(_project(project_path))
+    project = _project(project_path)
+    return with_part_selections(project, dr.check(project))
 
 
 @mcp.tool()
@@ -75,8 +78,9 @@ def record_design_change(
       (``design_records.change``) that this request explains.
     * ``records``: records edited by hand or by a tool that does not keep its entry,
       brought in line with the disk: ``constraints``, ``requirements_trace``,
-      ``project_rules``, ``custom_rules``, ``lock``, ``fab_profile``, ``spec``. Name only
-      what this change edited. A record whose file is gone loses its entry.
+      ``project_rules``, ``custom_rules``, ``lock``, ``fab_profile``, ``spec``,
+      ``part_selection.<slot>``. Name only what this change edited. A record
+      whose file is gone loses its entry.
     * ``record_files``: ``{record: path}`` for a record kept under another name, e.g.
       ``{"spec": "board.spec.json"}``; later builds keep that pointer. A new record name
       is accepted.

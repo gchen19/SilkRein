@@ -1,6 +1,6 @@
 """How the tools that write a record keep its index entry (#471).
 
-``build_project`` and ``verify`` are wired; ``design/design_record_index_471.md`` lists
+``build_project``, ``verify`` and ``record_part_selection`` are wired; ``design/design_record_index_471.md`` lists
 the writers that are not. To wire one, take a ``design_records.snapshot`` before the
 tool writes and call ``design_records.record_run`` with its entries after.
 
@@ -179,3 +179,51 @@ def _drc_outcome(drc) -> dict:
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
             "parity": len(report.get("schematic_parity") or [])}
+
+
+# --- part selections (#597) -------------------------------------------------------
+
+def start_selection(project_path: str) -> tuple[dr.Project, dict] | dict:
+    """The project a selection is recorded for and its records before that, or why its
+    index cannot be used. Give either to :func:`index_selection`."""
+    from silkroute.parts.footprints.compare.selection import project_of
+    try:
+        project = cleared(dr.Project(*project_of(project_path)))
+        return project, dr.snapshot(project)
+    except (OSError, ValueError) as exc:
+        return _not_recorded(exc)
+
+
+def index_selection(started: tuple | dict, result: dict) -> dict:
+    """``result`` of a recorded selection with its index entry written. A choice of a part
+    is intent, so it starts the index of a project that has none."""
+    if not result.get("ok"):
+        return result
+    if isinstance(started, dict):
+        return {**result, KEY: started}
+    project, before = started
+    said = result["index_entry"]
+    try:
+        new = dr.entry(project, said["record"], path=result["path"], sha256=said["sha256"],
+                       written_by="record_part_selection")
+        return {**result, KEY: dr.record_run(project, [new], before, "record_part_selection")}
+    except (OSError, ValueError) as exc:
+        return {**result, KEY: _not_recorded(exc)}
+
+
+def with_part_selections(project: dr.Project, report: dict) -> dict:
+    """``report`` of ``dr.check`` with whether the design still uses the parts that were
+    chosen. Only when a selection is recorded; that part reads the schematic."""
+    rows = {r["record"]: r for r in report.get("records") or ()
+            if r["record"].startswith("part_selection.")}
+    if not rows:
+        return report
+    from silkroute.parts.footprints.compare.selection import check_selections
+    pro = project.home / f"{project.stem}.kicad_pro"
+    got = check_selections(str(pro if pro.is_file() else pro.with_suffix(".kicad_sch")))
+    elsewhere = [f"{name} is kept in {row['path']}, not beside the project, and was not "
+                 f"compared with the design" for name, row in rows.items()
+                 if row["path"] and project.resolve(row["path"]) != project.conventional(name)]
+    if elsewhere:
+        got = {**got, "ok": False, "messages": [*got.get("messages", ()), *elsewhere]}
+    return {**report, "ok": report["ok"] and got["ok"], "part_selections": got}

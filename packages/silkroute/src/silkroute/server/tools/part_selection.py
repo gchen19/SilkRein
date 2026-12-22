@@ -138,13 +138,17 @@ def record_part_selection(
     only first choice. Do not quote Mouser: a text that names it is refused, and so is a
     figure that the saved comparison lacks when that left data out.
 
-    ``index_entry`` has the name, path and SHA-256 for a design-record index.
-    ``check_part_selections`` compares the design with the records.
+    The record is entered in the project's design-record index as ``part_selection.<slot>``
+    (``design_records``); the index is started if there is none. ``check_part_selections``
+    compares the design with the records, and ``check_design_records`` does both.
     """
     from silkroute.parts.footprints.compare.selection import record_selection
+    from silkroute.server.design_record_hooks import index_selection, start_selection
 
-    return record_selection(comparison_path, chosen, project_path=project_path, refs=refs,
-                            decided_by=decided_by, reason=reason, slot=slot, replace=replace)
+    started = start_selection(project_path)
+    return index_selection(started, record_selection(
+        comparison_path, chosen, project_path=project_path, refs=refs, decided_by=decided_by,
+        reason=reason, slot=slot, replace=replace))
 
 
 @mcp.tool()

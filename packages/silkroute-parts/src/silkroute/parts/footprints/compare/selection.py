@@ -55,7 +55,7 @@ def _refuse(msg: str) -> None:
 
 # --- the files --------------------------------------------------------------
 
-def _project(path: str | Path) -> tuple[Path, str]:
+def project_of(path: str | Path) -> tuple[Path, str]:
     """``(folder, project name)``; a routed board's project is the one it was routed from."""
     p = Path(path)
     if p.suffix not in (".kicad_pro", ".kicad_sch"):
@@ -208,7 +208,7 @@ def _record(path: Path, chosen: str, *, project_path: str | Path, refs: Any, dec
     comparison, raw = _load(path, COMPARISON)
     if names_vendor(raw.decode("utf-8", "replace")):
         _refuse(f"{path.name} names Mouser, whose data may not be stored; compare again")
-    folder, stem = _project(project_path)
+    folder, stem = project_of(project_path)
     if not folder.is_dir():
         _refuse("the project's folder does not exist")
     refs, slot = _checked_refs(refs, slot)
@@ -332,7 +332,7 @@ def check_selections(spec_or_project: Any, records_dir: str | Path | None = None
                 _refuse("a spec does not say where the records are: give records_dir")
             folder, stem = Path(records_dir), "*"
         else:
-            folder, stem = _project(spec_or_project)
+            folder, stem = project_of(spec_or_project)
             folder, stem = Path(records_dir) if records_dir else folder, _glob(stem)
         files = sorted(folder.glob(f"{stem}.part_selection.*.json"))
         if not files:
@@ -358,4 +358,4 @@ def check_selections(spec_or_project: Any, records_dir: str | Path | None = None
             "parts": parts, "messages": [*messages, *problems], "warnings": warnings}
 
 
-__all__ = ["SCHEMA", "SelectionError", "check_selections", "record_selection"]
+__all__ = ["SCHEMA", "SelectionError", "check_selections", "project_of", "record_selection"]

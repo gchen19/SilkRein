@@ -27,6 +27,7 @@ The format, field by field, is in ``design/design_record_index_471.md``.
 from __future__ import annotations
 
 import contextlib
+import glob
 import json
 import os
 import re
@@ -50,10 +51,13 @@ RESULT = "result"
 
 class Known(NamedTuple):
     """A record this repository's tools write: its kind, the file it is by convention
-    (``<project><suffix>``; None = no conventional file) and what its hash is of."""
+    (``<project><suffix>``; None = no conventional file) and what its hash is of.
+    ``slots``: the suffix of a record of which there are several, ``<record>.<slot>``,
+    each a file of its own that says it exists by lying there."""
     kind: str
     suffix: str | None
     hash_of: str = "bytes"
+    slots: str | None = None
 
 
 #: ``bytes``: the file. ``canonical_json``: the parsed JSON, so a spec passed as a dict and
@@ -68,12 +72,14 @@ KNOWN: dict[str, Known] = {
     "custom_rules": Known(INTENT, ".kicad_dru"),
     "fab_profile": Known(INTENT, None, "fab_profile"),
     "lock": Known(INTENT, ".kicad_mcp.lock.json"),
+    "part_selection": Known(INTENT, None, slots=".part_selection.{}.json"),     # #597
     "build": Known(RESULT, ".build_result.json"),
     "erc": Known(RESULT, ".erc.json"),
     "drc": Known(RESULT, ".drc.json"),
 }
 _HASHES = frozenset({"bytes", "canonical_json", "grading_settings", "fab_profile"})
 _NAME = re.compile(r"[a-z][a-z0-9_]*(\.[A-Za-z0-9_.-]+)?")
+_SLOT = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def known(record: str) -> Known:
@@ -101,8 +107,23 @@ class Project:
         return self.root / "changes"
 
     def conventional(self, record: str) -> Path | None:
-        suffix = KNOWN[record].suffix if record in KNOWN else None
+        name, _, slot = record.partition(".")
+        what = KNOWN.get(name)
+        if what is None:
+            return None
+        suffix = what.slots and what.slots.format(slot) if slot else what.suffix
         return self.home / f"{self.stem}{suffix}" if suffix else None
+
+    def slotted(self) -> list[str]:
+        """The records with a slot (``part_selection.U3``) whose files lie here."""
+        out = []
+        for name, what in KNOWN.items():
+            if what.slots:
+                start, end = f"{self.stem}{what.slots}".split("{}")
+                slots = (f.name[len(start):-len(end)]
+                         for f in self.home.glob(f"{glob.escape(start)}*{end}"))
+                out += [f"{name}.{slot}" for slot in slots if _SLOT.fullmatch(slot)]
+        return sorted(out)
 
     def stored(self, path: Path | str) -> str:
         """``path`` as an entry stores it: relative to the project directory when under it."""
@@ -308,7 +329,7 @@ def snapshot(project: Project) -> dict[str, dict]:
     entries, _problems = read_index(project)
     return {name: {"indexed": (entries.get(name) or {}).get("sha256"),
                    "on_disk": current_sha256(project, name, entries.get(name))}
-            for name in sorted(set(KNOWN) | set(entries))}
+            for name in sorted({*KNOWN, *entries, *project.slotted()})}
 
 
 def _change_row(new: dict, was: dict | None) -> dict | None:
@@ -385,8 +406,8 @@ def check(project: Project) -> dict:
     entries, problems = read_index(project)
     changes, change_problems = read_changes(project)
     unreadable = {Path(p["file"]).stem for p in problems}
-    loose = [n for n, k in KNOWN.items()
-             if k.kind == INTENT and n not in entries and n not in unreadable
+    loose = [n for n in [*KNOWN, *project.slotted()]
+             if known(n).kind == INTENT and n not in entries and n not in unreadable
              and current_sha256(project, n, None) is not None]
     rows = [_state(project, n, entries.get(n)) for n in [*entries, *loose]]
     stale = [{"record": n, "written_by": e.get("written_by"), "outcome": e.get("outcome"),
@@ -464,8 +485,9 @@ def _plan_reindex(project: Project, record: str, path: Path | None,
         new = entry(project, record, path=path, written_by=tool)
         return {**row, "path": new["path"], "after": new["sha256"]}, new
     if old is None:
+        names = ", ".join(f"{n}.<slot>" if k.slots else n for n, k in KNOWN.items())
         msg = (f"{record!r} is not in the index and no file was found for it; name the "
-               f"file in record_files (known records: {', '.join(KNOWN)})")
+               f"file in record_files (known records: {names})")
         raise ValueError(msg)
     return row, None
 

@@ -81,6 +81,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `custom_rules` | `<project>.kicad_dru` | intent | `build_project`, when it writes one |
 | `fab_profile` | the catalog | intent | `build_project` |
 | `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project` |
+| `part_selection.<slot>` (#597) | `<project>.part_selection.<slot>.json` | intent | `record_part_selection` |
 | `build` | `<project>.build_result.json`, with `max_rows > 0` only | result | `build_project` |
 | `erc`, `drc` | `<board>.erc.json`, `<board>.drc.json` | result | `verify` |
 
@@ -127,11 +128,18 @@ file; the entry then has its hash and no path, and the checker calls it
   that appears later is `added`.
 - **`no_result`**: `build` / `erc` / `drc` never recorded. `ok` says nothing about them.
 - **`problems`**: a file in the index that cannot be read. The others are still checked.
+- **`part_selections`** (#598), only when a selection is recorded: the MCP tool also runs
+  `check_part_selections`, which reads the schematic with kicad-cli and says whether the
+  design still uses each chosen part. `ok` is false when one was changed, is missing,
+  carries no part number, or could not be checked. The library's `design_records.check`
+  does not do this: the packages it is in may not import the sourcing code.
 
 A project with no index is `ok: false, indexed: false`. `verify` starts no index: it is
-often run on boards this server did not build, and its result there is unchanged. `build_project` and
-`record_design_change` do. A routed board with no index of its own uses the index of the
-project its schematic belongs to.
+often run on boards this server did not build, and its result there is unchanged.
+`build_project`, `record_part_selection` and `record_design_change` do. On a board this
+server did not build, the check then lists its rule files as `not_indexed` until somebody
+names them. A routed board with no index of its own uses the index of the project its
+schematic belongs to.
 
 ## Writers not wired
 
