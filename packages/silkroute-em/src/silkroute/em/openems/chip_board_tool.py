@@ -35,8 +35,10 @@ def openems_emit_chip_antenna_board(
     stitching vias. ``board_mm`` = ``[length, width]`` (default 50 × 30).
     ``clearance_mm`` = ``[length, width]`` draws a keepout other than the
     catalog's (the check refuses a smaller one). ``position``: ``"corner"``
-    (bottom-right), ``"edge"`` (bottom edge, centred) or ``"centre"``; the
-    check refuses a location the vendor does not allow.
+    (bottom-right), ``"edge"`` (bottom edge, centred), ``"end"`` (middle of a
+    short side) or ``"centre"``; the check refuses a location the vendor does
+    not allow. ``land.basis`` says where the pads come from: anything but
+    ``vendor_drawing`` is a stand-in to replace before fab.
 
     ``matching=True`` draws the part's own catalog EVB values
     (``matching.evb_values``) as a series–shunt–series tee, reported in
@@ -53,7 +55,8 @@ def openems_emit_chip_antenna_board(
 
     No ``.kicad_pro`` is written: before DRC, call ``ensure_project_file``
     on the board. Returns ``{ok, path, antenna_ref, board_mm, clearance,
-    chip, feed_width_mm, matching_drawn, position, catalog, next}`` or
+    chip, land, feed_width_mm, matching_drawn, position, catalog, warnings,
+    next}`` or
     ``{ok: False, error}``.
     """
     from pathlib import Path
@@ -72,7 +75,7 @@ def openems_emit_chip_antenna_board(
         return {"ok": False, "error": str(exc)}
     gc = e.ground_clearance
     return {"ok": True, **out, "catalog": {
-        "mpn": e.mpn, "clearance_mm": [gc.length_mm, gc.width_mm],
+        "mpn": e.mpn, "clearance_mm": [gc.length_mm, gc.width_mm] if gc else None,
         "mounting": (e.mounting or {}).get("locations"),
         "evb_board_mm": (e.raw.get("evb") or {}).get("board_mm")},
         "next": [f"openems_chip_antenna_check(pcb_path, mpn={e.mpn!r}, antenna_ref='AE1')",

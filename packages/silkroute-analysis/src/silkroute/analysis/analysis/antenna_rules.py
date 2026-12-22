@@ -353,6 +353,23 @@ def _rule_matches_footprint(geo, keepouts, sample_mm, overreach_tol_mm) -> dict:
     }
 
 
+def _feed_connectors(pcb, allow_nets) -> set[str]:
+    """The coax connector soldered straight to the radiator (#612: a dipole's u.FL
+    sits on the feed gap by design): a ``J*`` with a pad on the radiator's net and
+    every other pad there too, or on a net no other part carries. A connector tied
+    to the board's ground is neither, and stays an intruder."""
+    parts: dict = {}
+    for (ref, _n), pad in pcb["pads"].items():
+        parts.setdefault(ref, set()).add(pcb["net_names"].get(pad.net_id) or None)
+    out = set()
+    for ref, nets in parts.items():
+        others = set().union(*(n for r, n in parts.items() if r != ref))
+        rest = nets - set(allow_nets)
+        if ref.startswith("J") and rest != nets and None not in rest and not rest & others:
+            out.add(ref)
+    return out
+
+
 def _rule_clear(doc, pcb, geo, keepouts, antenna_ref, allow_nets) -> dict:
     """Foreign copper physically inside the keepout areas.
 
@@ -395,8 +412,9 @@ def _rule_clear(doc, pcb, geo, keepouts, antenna_ref, allow_nets) -> dict:
                     "net": pcb["net_names"].get(v.net_id, str(v.net_id)),
                     "at": [round(c, 3) for c in v.at]})
                 break
+    feed_parts = _feed_connectors(pcb, allow_nets)
     for (ref, number), pad in pcb["pads"].items():
-        if ref == antenna_ref:
+        if ref == antenna_ref or ref in feed_parts:
             continue                       # the antenna's own feed/short pads
         for _box, k in boxes:
             if any(ly in k.layers for ly in pad.layers) and _point_in_poly(

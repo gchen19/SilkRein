@@ -30,12 +30,13 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from silkroute.authoring.authoring.templates.errors import TemplateError
-from silkroute.authoring.authoring.templates import ne555
+from silkroute.authoring.authoring.templates import ble_soc, ne555
 
 # name -> TemplateFn(params: dict) -> {"template","spec","achieved","notes"}
 TemplateFn = Callable[[dict], dict]
 
 TEMPLATES: dict[str, TemplateFn] = {
+    "ble_soc_antenna": ble_soc.ble_soc_antenna,
     "ne555_astable": ne555.ne555_astable,
     "ne555_monostable": ne555.ne555_monostable,
     "ne555_pwm": ne555.ne555_pwm,
@@ -43,6 +44,8 @@ TEMPLATES: dict[str, TemplateFn] = {
 
 # One-line human summaries surfaced in the tool result / docs.
 TEMPLATE_SUMMARIES: dict[str, str] = {
+    "ble_soc_antenna": "Bluetooth LE SoC (nRF52832) + ANT-pin match + tuning pi + "
+                       "ceramic antenna or U.FL; pose it with plan_rf_frontend",
     "ne555_astable": "555 astable oscillator (freq/duty -> Ra/Rb/C, "
                      "E24/E12 snapped)",
     "ne555_monostable": "555 monostable one-shot (pulse_width -> R/C); "

@@ -344,6 +344,8 @@ def _evb_inputs(e: ChipAntenna) -> tuple:
         msg = f"{e.mpn}: the catalog records no ground_clearance_mm — no EVB geometry"
         raise ValueError(msg)
     bm = (e.evb or {}).get("board_mm") or {}
+    if not isinstance(bm, dict):                     # some entries write [length, width]
+        bm = {"length": max(bm), "width": min(bm)}
     if not bm.get("length") or not bm.get("width"):
         msg = f"{e.mpn}: the catalog records no evb.board_mm — no EVB geometry"
         raise ValueError(msg)

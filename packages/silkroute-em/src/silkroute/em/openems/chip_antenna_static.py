@@ -22,6 +22,7 @@ construction (see :data:`FRAMING`).
 from __future__ import annotations
 
 import math
+import re
 import time
 import uuid as _uuid
 from collections.abc import Callable
@@ -84,7 +85,9 @@ __all__ = [
     "CHIP_RULES",
     "FRAMING",
     "board_geometry_from_pcb",
+    "chip_antenna_keepout_rect",
     "chip_board_facts",
+    "chip_land_mismatch",
     "chip_static_rules",
     "emit_chip_antenna_board",
     "evaluate_chip_antenna",
@@ -110,8 +113,19 @@ CHIP_RULES = (
 )
 #: Below this the drawn clearance is "smaller" (a rounding guard, not a tolerance).
 _CLEARANCE_EPS_MM = 0.01
+#: An area this full of its rectangle counts as the rectangle (rounded corners).
+_SOLID_SHARE = 0.97
 #: A chip whose land sits within this of a board edge is "on" that edge.
 _EDGE_NEAR_MM = 2.5
+#: A clearance ending within this of the outline reaches the board edge.
+_EDGE_TOUCH_MM = 0.5
+#: An ``edge_middle`` part is "in the middle" while its centre is within this
+#: fraction of the edge length from the edge's midpoint (the middle third).
+_EDGE_MIDDLE_FRAC = 1.0 / 6.0
+#: Matching parts further from the FEED pad than this fraction of the guided
+#: wavelength are no longer lumped at the antenna. Rule of thumb, not a vendor's.
+_MATCH_LAMBDA_FRAC = 0.1
+_MATCH_EPS_EFF = 3.3            # outer-layer microstrip on FR4
 #: Feed impedance: inside ±10 % is pass, ±25 % warn, beyond fail.
 _Z0_WARN_PCT = 10.0
 _Z0_FAIL_PCT = 25.0
@@ -197,8 +211,19 @@ def _feed_terminal(entry: ChipAntenna) -> str:
     terms = (entry.feed or {}).get("terminals") or {}
     for num, fn in terms.items():
         if "feed" in str(fn).lower():
-            return str(num)
+            return re.split(r"[^A-Za-z0-9]+", str(num).strip())[0]   # "1 / 7" -> "1"
     return "1"
+
+
+def _evb_board_mm(entry: ChipAntenna) -> tuple[float, float] | None:
+    """The EVB's ``(long, short)`` sides. The catalog writes ``board_mm`` as
+    ``{length, width}`` on some entries and as a ``[length, width]`` pair on others."""
+    bm = (entry.evb or {}).get("board_mm")
+    if isinstance(bm, dict):
+        bm = [bm.get("length"), bm.get("width")]
+    if not bm or len(bm) != 2 or not all(bm):
+        return None
+    return max(float(v) for v in bm), min(float(v) for v in bm)
 
 
 def _two_pad_footprints(pcb: dict, exclude_ref: str) -> dict:
@@ -261,6 +286,8 @@ def _chip_from_pads(pads: dict, feed_num: str, antenna_ref: str, fp_found: bool,
             warnings.append(f"footprint {antenna_ref!r} has {len(pads)} pad(s); the "
                             f"catalog terminal map needs FEED ({feed_num}) and NC")
         return None, pads_bbox
+    if len(nc_pads) > 1:
+        return _multi_pad_chip(feed_pad, nc_pads, pads_bbox, antenna_ref, warnings), pads_bbox
     nc = nc_pads[0]
     dx = feed_pad.world_at[0] - nc.world_at[0]
     dy = feed_pad.world_at[1] - nc.world_at[1]
@@ -273,6 +300,39 @@ def _chip_from_pads(pads: dict, feed_num: str, antenna_ref: str, fp_found: bool,
     if abs(dx) >= abs(dy):
         return {"centre": centre, "axis": "x", "feed_dir": 1 if dx > 0 else -1}, pads_bbox
     return {"centre": centre, "axis": "y", "feed_dir": 1 if dy > 0 else -1}, pads_bbox
+
+
+def _multi_pad_chip(feed_pad, others: list, pads_bbox, antenna_ref: str,
+                    warnings: list) -> dict | None:
+    """The chip pose of a part with more than two pads: the body runs along the
+    longer side of the pad centres' box. The first non-feed pad may sit beside
+    the FEED pad, so the FEED-to-pad vector says nothing about the body."""
+    if min(feed_pad.rot_deg % 90.0, 90.0 - feed_pad.rot_deg % 90.0) > 0.5:
+        warnings.append(f"footprint {antenna_ref!r} is not axis-aligned "
+                        f"(pads at {feed_pad.rot_deg:g} deg) — the rig needs 0/90°")
+        return None
+    xs = [p.world_at[0] for p in (feed_pad, *others)]
+    ys = [p.world_at[1] for p in (feed_pad, *others)]
+    centre = [round((pads_bbox[0] + pads_bbox[2]) / 2.0, 6),
+              round((pads_bbox[1] + pads_bbox[3]) / 2.0, 6)]
+    i = 0 if max(xs) - min(xs) >= max(ys) - min(ys) else 1
+    return {"centre": centre, "axis": "xy"[i],
+            "feed_dir": 1 if feed_pad.world_at[i] >= centre[i] else -1}
+
+
+def chip_land_mismatch(pads_bbox, entry: Any, antenna_ref: str) -> str | None:
+    """Do the footprint's pads fit another part's body? The wrong MPN sizes the
+    wrong clearance, and every rule then passes against it. A land runs from
+    just inside the body's ends to about a millimetre past them."""
+    if not pads_bbox:
+        return None
+    body = resolve_entry(entry).package_mm.length
+    land = max(pads_bbox[2] - pads_bbox[0], pads_bbox[3] - pads_bbox[1])
+    if 0.7 * body <= land <= 1.6 * body + 1.0:
+        return None
+    return (f"land mismatch: the pads of {antenna_ref} span {land:.2f} mm and the body of "
+            f"{resolve_entry(entry).mpn} is {body:g} mm long: check that the MPN is the part "
+            f"on the board")
 
 
 def _copper_area(pcb_path: Path, bbox) -> tuple:
@@ -338,6 +398,8 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
                 gnd_by_layer.setdefault(ly, []).append(zb)
     gnd_vias = sum(1 for v in pcb["vias"]
                    if pcb["net_names"].get(v.net_id) in reference_nets)
+    if (note := chip_land_mismatch(pads_bbox, e, antenna_ref)):
+        warnings.append(note)
     chain = _feed_chain(pcb, feed_net, antenna_ref, reference_nets)
     stack = parse_stackup(pcb_path)
     return {
@@ -352,6 +414,8 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
         "feed_terminal": feed_num, "feed_net": feed_net,
         "chip": chip,
         "clearance": clearance, "clearance_layers": sorted(clearance_layers),
+        "clearance_areas": [{"outline": [list(q) for q in k.outline], "layers": list(k.layers)}
+                            for k in covering],
         "keepouts_covering": len(covering),
         "copper_layers": list(pcb["copper_layers"]),
         "ground_by_layer": gnd_by_layer,
@@ -360,6 +424,7 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
         "chain": chain,
         "tracks": [t for t in pcb["tracks"]
                    if pcb["net_names"].get(t.net_id) in set(chain["nets"])],
+        "track_count": len(pcb["tracks"]),
         "stackup": stack,
         "substrate": board_substrate(pcb_path),
         "loss_tangent": _declared_tan_delta(pcb_path),
@@ -371,6 +436,40 @@ def chip_board_facts(pcb_path: Path | str, antenna_ref: str, entry: Any, *,
 # ---------------------------------------------------------------------------
 # the rules
 # ---------------------------------------------------------------------------
+
+def _thin_layers(facts: dict, e: ChipAntenna, chip: dict) -> dict:
+    """``{layer: "NN %"}`` where the areas drawn on one layer do not hold the
+    catalog rectangle. The bounding box over every area and layer hides an
+    L-shaped area, and one layer's small area behind another's large one."""
+    gc, areas = e.ground_clearance, facts.get("clearance_areas") or []
+    along = 0 if chip["axis"] == "x" else 1
+    out = {}
+    for ly in facts.get("clearance_layers") or []:
+        polys = [a["outline"] for a in areas if ly in a["layers"]]
+        if not polys:
+            continue
+        box = _bbox_of_points([q for poly in polys for q in poly])
+        big = (box[along + 2] - box[along] >= gc.length_mm - _CLEARANCE_EPS_MM
+               and box[3 - along] - box[1 - along] >= gc.width_mm - _CLEARANCE_EPS_MM)
+        if big and _clear_share(polys, box) >= _SOLID_SHARE:
+            continue
+        try:
+            want = chip_antenna_keepout_rect(e, chip["centre"], 90.0 * along,
+                                             facts.get("board_bbox"))
+        except ValueError:
+            want = box
+        share = _clear_share(polys, want)
+        if share < _SOLID_SHARE:
+            out[ly] = f"{100 * share:.0f} %"
+    return out
+
+
+def _clear_share(polys: list, box, n: int = 40) -> float:
+    """The part of ``box`` inside any of ``polys``, on an ``n`` x ``n`` grid."""
+    pts = [(box[0] + (i + 0.5) * (box[2] - box[0]) / n,
+            box[1] + (j + 0.5) * (box[3] - box[1]) / n) for i in range(n) for j in range(n)]
+    return sum(any(_point_in_poly(x, y, p) for p in polys) for x, y in pts) / len(pts)
+
 
 def _rule_clearance(facts: dict, e: ChipAntenna) -> dict:
     gc = e.ground_clearance
@@ -403,6 +502,17 @@ def _rule_clearance(facts: dict, e: ChipAntenna) -> dict:
         reasons.append(f"drawn {along:.2f} x {across:.2f} mm is smaller than the "
                        f"catalog's {gc.length_mm} x {gc.width_mm} mm (short by "
                        f"{short['length']} along the body, {short['width']} across)")
+    pads = facts.get("pads_bbox")
+    if pads and not (drawn[0] - _CLEARANCE_EPS_MM <= pads[0]
+                     and pads[2] <= drawn[2] + _CLEARANCE_EPS_MM
+                     and drawn[1] - _CLEARANCE_EPS_MM <= pads[1]
+                     and pads[3] <= drawn[3] + _CLEARANCE_EPS_MM):
+        reasons.append(f"the antenna's pads {pads} are not all inside the drawn "
+                       f"clearance {drawn}")
+    thin = {} if reasons else _thin_layers(facts, e, chip)
+    if thin:
+        reasons.append(f"the bounding box is large enough and the area is not: only {thin} of "
+                       f"the catalog rectangle is clear on those layers")
     if gc.all_layers and missing_layers:
         reasons.append(f"catalog says the clearance is on ALL layers; the keepout "
                        f"leaves {missing_layers}")
@@ -423,6 +533,60 @@ def _rule_clearance(facts: dict, e: ChipAntenna) -> dict:
     }
 
 
+def _mount_token_status(token: str, where: str, *, on_end: bool, off_middle: float) -> str:
+    """One catalog mounting token against where the antenna sits. ``end`` is a
+    SHORT side of the board; ``edge_middle`` the middle third of any side."""
+    if where == "interior":
+        inside = ("center", "centre", "interior", "anywhere")
+        return "pass" if token in inside else "fail"
+    at_edge = where == "edge"
+    end = "pass" if at_edge else "warn"
+    middle = "pass" if off_middle <= _EDGE_MIDDLE_FRAC else "warn"
+    return {"anywhere": "pass", "edge": "pass",
+            "corner": "fail" if at_edge else "pass",
+            "end": end if on_end else "fail",
+            "edge_middle": middle if at_edge else "fail"}.get(token, "fail")
+
+
+def _mount_note(status: str, where: str, locs: list, side: str | None, *,
+                on_end: bool, off_middle: float) -> str:
+    note = f"antenna sits at a board {where}; vendor allows {locs}"
+    if status == "pass":
+        return note
+    if where == "edge" and "end" in locs and not on_end:
+        note += f" — {side} is a long side, and an 'end' mount is on a short one"
+    elif status == "warn" and where == "edge":
+        note += (f" — its centre is {100 * off_middle:.0f} % of the side away from "
+                 f"the middle, where the vendor's drawing puts it")
+    elif status == "warn":
+        note += " — the vendor's board has it along the end, not in its corner"
+    return note + (" — the ground plane is half the radiator and "
+                   "the vendor characterised it at that location only")
+
+
+def _near_sides(facts: dict, e: ChipAntenna, dist: dict) -> list:
+    """The board sides the antenna is mounted on, nearest first: within
+    ``_EDGE_NEAR_MM``, or as far in as the vendor's own clearance puts it when
+    the drawn clearance runs out to that side (a 9.5 mm column holds the 2 mm
+    body 4 mm from the edge). A column across the whole board reaches two
+    opposite sides and says nothing about either."""
+    near = {s for s, d in dist.items() if d <= _EDGE_NEAR_MM}
+    gc, cl, bb, chip = (e.ground_clearance, facts.get("clearance"),
+                        facts["board_bbox"], facts.get("chip"))
+    if gc is None or cl is None or chip is None:
+        return sorted(near, key=dist.get)
+    for i, ax in enumerate("xy"):
+        lo, hi = cl[i] - bb[i] <= _EDGE_TOUCH_MM, bb[i + 2] - cl[i + 2] <= _EDGE_TOUCH_MM
+        if lo == hi:
+            continue
+        spare = (gc.length_mm - e.package_mm.length if chip["axis"] == ax
+                 else gc.width_mm - e.package_mm.width)
+        side = ("-" if lo else "+") + ax
+        if dist[side] <= spare:
+            near.add(side)
+    return sorted(near, key=dist.get)
+
+
 def _rule_mounting(facts: dict, e: ChipAntenna) -> dict:
     locs = [str(x).lower() for x in ((e.mounting or {}).get("locations") or [])]
     cite = (f"{e.mpn}: recommended mounting {locs or 'unstated'} "
@@ -436,37 +600,46 @@ def _rule_mounting(facts: dict, e: ChipAntenna) -> dict:
                 "note": "board outline or antenna pads not found"}
     dist = {"-x": round(pb[0] - bb[0], 3), "+x": round(bb[2] - pb[2], 3),
             "-y": round(pb[1] - bb[1], 3), "+y": round(bb[3] - pb[3], 3)}
-    near_x = min(dist["-x"], dist["+x"]) <= _EDGE_NEAR_MM
-    near_y = min(dist["-y"], dist["+y"]) <= _EDGE_NEAR_MM
-    where = "corner" if (near_x and near_y) else "edge" if (near_x or near_y) else "interior"
-    allowed = {"corner": any(t in ("corner", "edge") for t in locs),
-               "edge": any("edge" in t for t in locs),
-               "interior": any(t in ("center", "centre", "interior", "anywhere")
-                               for t in locs)}
-    ok = allowed[where]
-    return {"status": "pass" if ok else "fail", "cite": cite,
+    near = _near_sides(facts, e, dist)
+    near_x = any(s[1] == "x" for s in near)
+    near_y = any(s[1] == "y" for s in near)
+    where = "corner" if (near_x and near_y) else "edge" if near else "interior"
+    size = {"x": bb[2] - bb[0], "y": bb[3] - bb[1]}
+    # The -x side runs along y: it is an "end" when y is the shorter dimension.
+    ends = [s for s in near if size["y" if s[1] == "x" else "x"]
+            <= min(size.values()) * 1.02]
+    side = near[0] if near else None
+    off = 0.0
+    if side is not None:
+        i = 1 if side[1] == "x" else 0
+        off = (abs((pb[i] + pb[i + 2]) - (bb[i] + bb[i + 2])) / 2.0
+               / max(size["xy"[i]], 1e-9))
+    got = {t: _mount_token_status(t, where, on_end=bool(ends), off_middle=off)
+           for t in locs}
+    status = min(got.values(), key=("pass", "warn", "fail").index)
+    return {"status": status, "cite": cite,
             "location": where, "edge_distance_mm": dist, "allowed": locs,
-            "near_mm": _EDGE_NEAR_MM,
-            "note": (f"antenna sits at a board {where}; vendor allows {locs}"
-                     + ("" if ok else " — the ground plane is half the radiator and "
-                        "the vendor characterised it at that location only"))}
+            "near_mm": _EDGE_NEAR_MM, "on_short_side": bool(ends),
+            "off_middle_frac": round(off, 3),
+            "note": _mount_note(status, where, locs, side,
+                                on_end=bool(ends), off_middle=off)}
 
 
 def _rule_ground_plane(facts: dict, e: ChipAntenna) -> dict:
-    bm = (e.evb or {}).get("board_mm") or {}
+    evb = _evb_board_mm(e)
+    size = f"{evb[0]:g} x {evb[1]:g} mm" if evb else "size unstated"
     cite = (f"{e.mpn}: EVB {(e.evb or {}).get('part') or ''} "
-            f"{bm.get('length')} x {bm.get('width')} mm — every gain / efficiency "
+            f"{size} — every gain / efficiency "
             f"figure is quoted on that plane")
     bb = facts.get("board_bbox")
-    if not bm.get("length") or bb is None:
+    if evb is None or bb is None:
         return {"status": "skipped", "cite": cite,
                 "note": "no EVB size in the catalog or no board outline"}
     board = sorted([bb[2] - bb[0], bb[3] - bb[1]], reverse=True)
-    evb = sorted([float(bm["length"]), float(bm["width"])], reverse=True)
     ratio = [round(b / v, 3) for b, v in zip(board, evb, strict=True)]
     smaller = any(b < v - _CLEARANCE_EPS_MM for b, v in zip(board, evb, strict=True))
     return {"status": "warn" if smaller else "pass", "cite": cite,
-            "board_mm": [round(v, 3) for v in board], "evb_mm": evb,
+            "board_mm": [round(v, 3) for v in board], "evb_mm": list(evb),
             "ratio": ratio,
             "note": ("board is smaller than the EVB in at least one dimension: "
                      "expect the resonance to move and bandwidth / efficiency to "
@@ -504,6 +677,22 @@ def _feed_under_mask(facts: dict, geo: dict, layer: str, width: float) -> dict:
     return out
 
 
+def _length_outside(t, rect) -> float:
+    """Length of a feed track outside the antenna's clearance. Inside it there
+    is no reference plane, so that stub is not a microstrip to grade."""
+    total = math.hypot(t.end[0] - t.start[0], t.end[1] - t.start[1])
+    if rect is None or total == 0:
+        return total
+    n = 64
+    out = 0
+    for i in range(n):
+        k = (i + 0.5) / n
+        x = t.start[0] + (t.end[0] - t.start[0]) * k
+        y = t.start[1] + (t.end[1] - t.start[1]) * k
+        out += not (rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3])
+    return total * out / n
+
+
 def _rule_feed(facts: dict, e: ChipAntenna) -> dict:
     z_target = float(e.impedance_ohm or 50.0)
     line = (e.feed or {}).get("line") or "50 ohm"
@@ -514,13 +703,22 @@ def _rule_feed(facts: dict, e: ChipAntenna) -> dict:
                          f"nothing drives the antenna")}
     tracks = facts.get("tracks") or []
     if not tracks:
-        return {"status": "fail", "cite": cite, "net": facts["feed_net"],
-                "note": f"no track on net {facts['feed_net']!r} or its matching chain"}
+        # A board nobody has routed yet has no feed to grade; one that is
+        # routed everywhere else has forgotten it.
+        unrouted = facts.get("track_count") == 0
+        return {"status": "unverified" if unrouted else "fail", "cite": cite,
+                "net": facts["feed_net"], "routed": False,
+                "note": ("the board has no tracks yet: route the feed, then check again"
+                         if unrouted else
+                         f"no track on net {facts['feed_net']!r} or its matching chain")}
     by_lw: dict = {}
     for t in tracks:
-        length = math.hypot(t.end[0] - t.start[0], t.end[1] - t.start[1])
         key = (t.layer, round(t.width_mm, 4))
-        by_lw[key] = by_lw.get(key, 0.0) + length
+        by_lw[key] = by_lw.get(key, 0.0) + _length_outside(t, facts.get("clearance"))
+    if not any(by_lw.values()):
+        return {"status": "unverified", "cite": cite, "net": facts["feed_net"],
+                "note": ("every feed track lies inside the antenna's clearance, where "
+                         "there is no plane to read an impedance against")}
     (layer, width), _len = max(by_lw.items(), key=lambda kv: kv[1])
     geo = layer_geometry(facts["stackup"], layer) if facts.get("stackup") else None
     if geo is None or geo["kind"] != "microstrip":
@@ -580,15 +778,90 @@ def _rule_matching(facts: dict, e: ChipAntenna) -> dict:
     topo = (m.topology or "").lower()
     want = 3 if ("tee" in topo or "pi" in topo or "series-shunt-series" in topo) else 1
     n = n_series + n_shunt
-    status = "fail" if n == 0 else "warn" if n < want else "pass"
+    far = _matching_reach(facts, e, [*chain["series"], *chain["shunt"]], want)
+    status = "fail" if n == 0 else "warn" if n < want or far.get("too_far") else "pass"
     return {"status": status, "cite": cite, "found": found,
-            "slots_found": n, "slots_expected": want,
+            "slots_found": n, "slots_expected": want, **far,
             "note": (f"{n_series} series + {n_shunt} shunt two-terminal part(s) on "
                      f"the feed chain; vendor wants {want} slot(s) ({m.topology}). "
                      + ("Nothing to retune with — the EVB values will not be "
                         "the product's" if n == 0 else
                         "leave the full topology populated or stuffed with 0 ohm"
-                        if n < want else "slots present"))}
+                        if n < want else "slots present")
+                     + (f". {far['farthest_ref']} is {far['farthest_mm']} mm from the FEED "
+                        f"pad; past {far['reach_limit_mm']} mm (a tenth of a guided "
+                        f"wavelength, rule of thumb) the network no longer sits at the "
+                        f"antenna" if far.get("too_far") else ""))}
+
+
+def _matching_reach(facts: dict, e: ChipAntenna, parts: list, want: int) -> dict:
+    """How far the ``want`` parts nearest to the FEED pad sit from it, against a
+    tenth of the guided wavelength at the first band's centre. The chain also
+    reaches the radio's own network, whose place is at the radio."""
+    feed = (facts.get("pads") or {}).get(facts.get("feed_terminal"))
+    if not feed or not parts:
+        return {}
+    band = e.bands[0]
+    f_mhz = band.center_mhz or (band.f_low_mhz + band.f_high_mhz) / 2.0
+    limit = _MATCH_LAMBDA_FRAC * 299_792.458 / f_mhz / math.sqrt(_MATCH_EPS_EFF)
+    near = sorted((math.dist(p["at"], feed["at"]), p["ref"]) for p in parts)
+    d, ref = near[min(want, len(near)) - 1]
+    return {"farthest_ref": ref, "farthest_mm": round(d, 2),
+            "reach_limit_mm": round(limit, 1), "too_far": d > limit}
+
+
+def chip_antenna_keepout_rect(entry: Any, at_mm: tuple, rot_deg: float,
+                              board_bbox: tuple | None) -> list:
+    """The catalog clearance as a board rectangle ``[x0, y0, x1, y1]``, mm.
+
+    ``at_mm`` is the centre of the body; ``rot_deg`` the board angle of its
+    LONG axis (0 = along x, 90 = along y; a multiple of 90). The vendor draws
+    the clearance on the board, so a rectangle centred on the chip is slid
+    inward when it would run off ``board_bbox``, and stretched to a side the
+    body lies within 2.5 mm of: a sliver of pour between antenna and board edge
+    is copper the vendor's drawing does not have. It is never smaller than the
+    catalog's ``length_mm`` x ``width_mm``. Raises ``ValueError`` when the
+    catalog records no rectangle, or the board cannot hold it."""
+    e = resolve_entry(entry)
+    gc = e.ground_clearance
+    if gc is None:
+        msg = (f"{e.mpn}: the catalog records no clearance rectangle "
+               f"({e.ground_clearance_note or 'none stated'})")
+        raise ValueError(msg)
+    if not math.isfinite(rot_deg) or abs(rot_deg - 90.0 * round(rot_deg / 90.0)) > 0.5:
+        msg = f"rot_deg must be a multiple of 90, got {rot_deg:g}"
+        raise ValueError(msg)
+    if not all(math.isfinite(float(v)) for v in at_mm) or len(at_mm) != 2:
+        msg = f"at_mm must be two finite numbers of mm, got {list(at_mm)}"
+        raise ValueError(msg)
+    along = round(rot_deg / 90.0) % 2           # index of the body's long axis
+    out = [0.0] * 4
+    for i in (0, 1):
+        need, body = ((gc.length_mm, e.package_mm.length) if i == along
+                      else (gc.width_mm, e.package_mm.width))
+        c = float(at_mm[i])
+        lo, hi = c - need / 2.0, c + need / 2.0
+        if board_bbox is not None:
+            lo, hi = _fit_to_board(e, "xy"[i], (lo, hi), (c - body / 2.0, c + body / 2.0),
+                                   (float(board_bbox[i]), float(board_bbox[i + 2])))
+        out[i], out[i + 2] = lo, hi
+    return [round(v, 4) for v in out]
+
+
+def _fit_to_board(e: ChipAntenna, axis: str, span: tuple, body: tuple, board: tuple) -> tuple:
+    (lo, hi), (b0, b1) = span, board
+    if not b0 <= (lo + hi) / 2.0 <= b1:
+        msg = f"the antenna centre is outside the board in {axis} ({b0:g} to {b1:g} mm)"
+        raise ValueError(msg)
+    if hi - lo > b1 - b0 + _CLEARANCE_EPS_MM:
+        msg = (f"{e.mpn} needs {hi - lo:g} mm of clearance along {axis} and the board is "
+               f"{b1 - b0:g} mm: the vendor's rectangle does not fit. Choose a smaller "
+               f"part, or pass rect_mm to draw less at your own risk")
+        raise ValueError(msg)
+    shift = max(b0 - lo, 0.0) - max(hi - b1, 0.0)
+    lo, hi = max(lo + shift, b0), min(hi + shift, b1)
+    return (b0 if body[0] - b0 <= _EDGE_NEAR_MM else lo,
+            b1 if b1 - body[1] <= _EDGE_NEAR_MM else hi)
 
 
 def chip_static_rules(facts: dict, entry: Any) -> dict:
@@ -954,8 +1227,13 @@ def emit_chip_antenna_board(
     part's own catalog EVB values (``matching.evb_values``, #352); a part whose
     catalog network is not a series-shunt-series tee, or records none, is
     refused with ``matching=True`` rather than drawn with another part's values. ``position`` is
-    ``"corner"`` (bottom-right), ``"edge"`` (bottom edge, centred) or
-    ``"centre"``. Acceptance 2 of SR-2223 is run on this board.
+    ``"corner"`` (bottom-right), ``"edge"`` (bottom edge, centred), ``"end"``
+    (the same with the board's SHORT side at the bottom) or ``"centre"``.
+    Acceptance 2 of SR-2223 is run on this board.
+
+    ``land`` says where the pads come from: the catalog holds no land pattern,
+    so only the 2450AT18 body has a drawn one; any other body gets two end
+    pads sized from its package, with a warning.
 
     Solder mask (SR-3500, :func:`~silkroute.core.authoring.mask_default.choose_mask`):
     ``solder_mask`` (``{thickness_mm, epsilon_r[, over_laminate_mm]}``), else
@@ -972,23 +1250,21 @@ def emit_chip_antenna_board(
     mask_front, mask_back = stackup_mask_lines(choice.mask)
     mask_rows = [r for r in stackup_mask_layers(choice.mask) if "B.Mask" in r]
     e = resolve_entry(entry)
-    gc = e.ground_clearance
-    cl, cw = clearance_mm or (gc.length_mm, gc.width_mm)
+    cl, cw = _emit_clearance(e, clearance_mm)
     L, W = float(board_mm[0]), float(board_mm[1])
+    if position == "end":
+        L, W = min(L, W), max(L, W)
     pkg = e.package_mm
-    if position == "corner":
-        cx, cy = L - cw / 2.0, W - 0.5 - LAND_LEN_MM / 2.0
-        keep = _rect(L - cw, W - cl, L, W)
-    elif position == "edge":
-        cx, cy = L / 2.0, W - 0.5 - LAND_LEN_MM / 2.0
-        keep = _rect(cx - cw / 2.0, W - cl, cx + cw / 2.0, W)
-    else:
-        cx, cy = L / 2.0, W / 2.0
-        keep = _rect(cx - cw / 2.0, cy - cl / 2.0, cx + cw / 2.0, cy + cl / 2.0)
-    cx, cy = round(cx, 4), round(cy, 4)
+    land = _emit_land(e, cl)
+    cx, cy, keep = _emit_pose(position, (L, W), (cl, cw), land["length_mm"])
+    if cl >= W or cw > L:
+        land["warnings"].append(
+            f"the {cl:g} x {cw:g} mm clearance does not fit a {L:g} x {W:g} mm board with "
+            "a plane left to feed against: give a larger board_mm")
     z_target = float(e.impedance_ohm or 50.0)
     w50 = round(_feed_width_mm(z_target, h_mm, eps_r, COPPER_MM, mask=choice.mask), 3)
-    pad_dy = (LAND_LEN_MM - PAD_LEN_MM) / 2.0
+    pad_dy = (land["length_mm"] - PAD_LEN_MM) / 2.0
+    feed_num, other_num = land["feed_pad"], land["other_pad"]
     y_m = round(keep[1] - 1.5, 4)          # matching row, just outside the keepout
 
     def u(tag: str) -> str:
@@ -1019,8 +1295,9 @@ def emit_chip_antenna_board(
                 f'(uuid "{u(f"t-{x0}-{y0}-{x1}-{y1}")}"))')
 
     items = [fp("AE1", f"Antenna:{e.manufacturer.split()[0]}_{e.mpn}", cx, cy, 0, [
-        pad("1", 0, round(-pad_dy, 4), pkg.width, PAD_LEN_MM, "ANT"),
-        pad("2", 0, round(pad_dy, 4), pkg.width, PAD_LEN_MM, None)], e.mpn)]
+        pad(feed_num, 0, round(-pad_dy, 4), pkg.width, PAD_LEN_MM, "ANT"),
+        pad(other_num, 0, round(pad_dy, 4), pkg.width, PAD_LEN_MM,
+            land["other_net"])], e.mpn)]
     feed_y = round(cy - pad_dy, 4)
     if matching:
         items += [
@@ -1073,12 +1350,86 @@ def emit_chip_antenna_board(
     lines.append(")")
     out = Path(out_path)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return choice.label({
+    result = choice.label({
         "path": str(out), "antenna_ref": "AE1", "board_mm": [L, W],
         "clearance": keep, "chip": {"centre": [cx, cy], "axis": "y", "feed_dir": -1},
         "feed_width_mm": w50, "matching": matching, "position": position,
         "matching_drawn": ([{"role": el["role"], "value": el["label"], "mpn": el["mpn"]}
-                            for el in _catalog_tee(e)] if matching else None)})
+                            for el in _catalog_tee(e)] if matching else None),
+        "land": {k: v for k, v in land.items() if k != "warnings"}})
+    if land["warnings"]:
+        result["warnings"] = [*(result.get("warnings") or []), *land["warnings"]]
+    return result
+
+
+def _emit_clearance(e: ChipAntenna, clearance_mm: tuple | None) -> tuple[float, float]:
+    """``(length, width)`` of the keepout to draw; refuses a part with none."""
+    if e.antenna_type != "chip":
+        msg = f"{e.mpn} is a cabled {e.antenna_type} antenna: it is not mounted on the board"
+        raise ValueError(msg)
+    if clearance_mm:
+        cl, cw = (float(v) for v in clearance_mm)
+        if not (cl > 0 and cw > 0):
+            msg = f"clearance_mm must be two positive numbers, got {list(clearance_mm)}"
+            raise ValueError(msg)
+        return cl, cw
+    gc = e.ground_clearance
+    if gc is None:
+        msg = (f"{e.mpn}: the catalog records no clearance rectangle "
+               f"({e.ground_clearance_note or 'none stated'}). Pass clearance_mm = "
+               "[length, width] read off the vendor's drawing")
+        raise ValueError(msg)
+    return gc.length_mm, gc.width_mm
+
+
+def _emit_land(e: ChipAntenna, clearance_len: float) -> dict:
+    """The two end pads to draw. Only the 2450AT18 family's land was read off a
+    vendor drawing; the catalog has no land pattern for any other part."""
+    pkg = e.package_mm
+    feed = _feed_terminal(e)
+    terms = {str(k): str(v) for k, v in ((e.feed or {}).get("terminals") or {}).items()}
+    other = next((n for n in terms if n != feed and n.isalnum()),
+                 "2" if feed != "2" else "1")
+    land = {"length_mm": LAND_LEN_MM, "pad_len_mm": PAD_LEN_MM, "pad_width_mm": pkg.width,
+            "feed_pad": feed, "other_pad": other, "basis": "vendor_drawing",
+            "other_net": "GND" if terms.get(other, "").upper() == "GND" else None,
+            "warnings": []}
+    if (pkg.length, pkg.width) == (3.2, 1.6):
+        if not re.match(r"\d{4}AT18", e.mpn):
+            land["basis"] = "same_body_as_2450AT18"
+            land["warnings"].append(
+                f"land pattern: {e.mpn} has the 2450AT18's 3.2 x 1.6 mm body and is drawn "
+                "on that part's land; the catalog holds no land of its own. Check the pads "
+                "against its datasheet before fab")
+    else:
+        # Never past the clearance: 0.5 mm of it is the margin to the board edge.
+        land["length_mm"] = round(min(pkg.length + LAND_LEN_MM - 3.2, clearance_len - 0.5), 4)
+        land["basis"] = "stand_in_from_body"
+        land["warnings"].append(
+            f"land pattern: STAND-IN. The catalog holds no land for {e.mpn}; two end pads "
+            f"are drawn from its {pkg.length:g} x {pkg.width:g} mm body so the clearance "
+            "and mounting can be graded. Do not fab it: use the vendor's footprint")
+    if len(terms) > 2:
+        land["warnings"].append(f"{e.mpn} has terminals {sorted(terms)}; only "
+                                f"{feed!r} and {other!r} are drawn")
+    if land["other_net"]:
+        land["warnings"].append(f"{e.mpn} terminal {other!r} is GND and is left unrouted: "
+                                "connect it to the plane as the vendor draws it")
+    return land
+
+
+def _emit_pose(position: str, board: tuple, clearance: tuple, land_len: float) -> tuple:
+    """``(cx, cy, keepout rect)`` of the chip, body along y, NC end down."""
+    (L, W), (cl, cw) = board, clearance
+    where = {"corner": (L - cw / 2.0, W - cl / 2.0), "edge": (L / 2.0, W - cl / 2.0),
+             "end": (L / 2.0, W - cl / 2.0), "centre": (L / 2.0, W / 2.0)}
+    if position not in where:
+        msg = f"position must be one of {list(where)}, got {position!r}"
+        raise ValueError(msg)
+    kx, ky = where[position]
+    cy = ky if position == "centre" else W - 0.5 - land_len / 2.0
+    return (round(kx, 4), round(cy, 4),
+            _rect(kx - cw / 2.0, ky - cl / 2.0, kx + cw / 2.0, ky + cl / 2.0))
 
 
 _TEE_LIB = {"L": "Inductor_SMD:L_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric"}

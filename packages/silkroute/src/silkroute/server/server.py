@@ -108,6 +108,17 @@ from silkroute.server.tools.analysis import (
     rank_thermal_via_arrays_tool,
     verify_boot_sequence_tool,
 )
+from silkroute.server.tools.antenna import (
+    antenna_to_touchstone,
+    apply_antenna_match,
+    check_antenna_proximity,
+    check_rf_coexistence,
+    find_match_network,
+    plan_rf_frontend,
+    rf_link_budget,
+    route_rf_chain,
+    tune_antenna_match,
+)
 from silkroute.server.tools.authoring import (
     build_pcb,
     build_project,

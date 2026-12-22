@@ -11,7 +11,8 @@ from __future__ import annotations
 import fnmatch
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Any, Optional
 
 from silkroute.analysis.analysis.pdn import _parse_pcb, zone_copper_polygons
@@ -64,6 +65,8 @@ _PRIO_METAL = 10
 _PRIO_KEEPOUT = 15
 _PRIO_ANTIPAD = 20
 _PRIO_VIA = 30
+#: Chord error of a track arc (mm): well under any mesh cell.
+ARC_CHORD_ERR_MM = 0.01
 # Test-only regression knob (issue SR-301): False reconstructs the SR-288
 # iteration-3 model — track carves that STOP at segment endpoints, which
 # under-carve every bend wedge and rasterization-short the trace to the
@@ -310,11 +313,31 @@ class _ExportInputs:
     masks: dict = field(default_factory=dict)
 
 
+def _straight_tracks(tracks: list) -> list:
+    """Every track arc as the chords of its real path. The parser keeps an arc's
+    two ends as a straight track, which is fair for a DC drop and wrong for a
+    field solve: a curved radiator would be its own chord."""
+    out = []
+    for t in tracks:
+        if getattr(t, "mid", None) is None:
+            out.append(t)
+            continue
+        out.extend(replace(t, start=a, end=b, mid=None)
+                   for a, b in pairwise(t.path(ARC_CHORD_ERR_MM)))
+    return out
+
+
+def _parsed_board(pcb_path) -> dict:
+    """The parsed board with every curved track as chords."""
+    pcb = _parse_pcb(pcb_path)
+    return {**pcb, "tracks": _straight_tracks(pcb["tracks"])}
+
+
 def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
                    warnings: list) -> _ExportInputs:
     """Stage 1 — parse, decide fill vs outline on the WHOLE board, crop to the region, read the
     netclass clearances, build the z-stack and settle the substrate bbox."""
-    pcb = _parse_pcb(pcb_path)
+    pcb = _parsed_board(pcb_path)
     # Decide fill vs outline on the WHOLE board, before the crop: staleness
     # is a property of the file, and a crop that happened to exclude the
     # foreign copper inside a stale fill would otherwise launder it.
@@ -969,6 +992,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
     n_antipads = 0
     n_default_radius = 0
     n_default_clearance = 0
+    barrels: list[tuple] = []
     for v in pcb["vias"]:
         p = b.via_prop_for(v.net_id)   # PEC by policy when copper is lossy (SR-1613)
         if p is None:
@@ -984,6 +1008,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             n_default_radius += 1
         via_radii.append(round(r_pad, 4))
         barrel_radii.append(round(r_barrel, 4))
+        barrels.append((v.at[0], v.at[1], r_barrel))
 
         # Anti-pads first (priority order does the real work: substrate <
         # plane metal < anti-pad dielectric < via metal): carve the clearance
@@ -1017,7 +1042,8 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             n_via_pads += _draw_via_pads(b, pcb, p, v, r_pad)
             _share_disc(b, v.at, r_pad)
         n_vias += 1
-    return {"vias": n_vias, "via_radii": via_radii, "barrel_radii": barrel_radii,
+    return {"vias": n_vias, "barrels": barrels, "via_radii": via_radii,
+            "barrel_radii": barrel_radii,
             "via_pads": n_via_pads, "antipads": n_antipads,
             "default_radius": n_default_radius, "default_clearance": n_default_clearance}
 

@@ -870,6 +870,7 @@ def generate_antenna_keepout(
     antenna_ref: str,
     out_pcb: str | None = None,
     rect_mm: list | None = None,
+    mpn: str | None = None,
     margin_mm: float = 0.0,
     name: str = "ANTENNA_KEEPOUT",
     layers: list | None = None,
@@ -887,10 +888,12 @@ def generate_antenna_keepout(
     and ``antenna_keepout_matches_footprint`` rules (SR-1106).
 
     ``antenna_ref`` is the antenna footprint's designator — **not** a net. A
-    library antenna's radiator is one ``fp_poly`` from feed pad to shorting
-    pad and carries no net, so it cannot be selected by net name (SR-651).
+    library antenna's radiator carries no net (SR-651).
 
-    The rectangle defaults to the union of the footprint's own ``Dwgs.User``
+    A chip antenna (``mpn``, else the footprint's Value / MPN) gets its vendor's
+    clearance; an area already covering it is kept.
+
+    Else the rectangle is the union of the footprint's own ``Dwgs.User``
     recommendation and the radiator's bbox: the vendor outline is what C2
     grades, and the radiator bbox (which includes the feed and shorting pads,
     slightly outside that outline) is what C1 samples, so the union is what
@@ -912,8 +915,7 @@ def generate_antenna_keepout(
     drc`` enforces.
 
     Pour fill inside the new area is dropped (``stale_fills_dropped``) and
-    ``refill`` (default) refills the saved board (``zone_refill``), so DRC
-    agrees either way (SR-3224).
+    ``refill`` (default) refills the saved board (``zone_refill``).
 
     Returns ``{ok, pcb_in, pcb_out, rect_mm, rect_source, layers,
     removed_areas, stale_fills_dropped, zone_refill, dru_path, pro_out, geometry,
@@ -927,7 +929,7 @@ def generate_antenna_keepout(
     """
     return _generate_antenna_keepout(
         pcb_path, antenna_ref=antenna_ref, out_pcb=out_pcb,
-        rect_mm=tuple(rect_mm) if rect_mm else None, margin_mm=margin_mm,
+        rect_mm=tuple(rect_mm) if rect_mm else None, mpn=mpn, margin_mm=margin_mm,
         name=name, layers=layers, replace_existing=replace_existing,
         allow_nets=allow_nets, reference_nets=tuple(reference_nets),
         write_dru=write_dru, overreach_tol_mm=overreach_tol_mm, verify=verify,

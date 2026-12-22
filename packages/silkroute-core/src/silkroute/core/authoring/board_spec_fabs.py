@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from .board_spec_model import StackupLayer
 from .board_spec_profiles import (
     FabProfile,
 )
@@ -172,6 +173,26 @@ _PCBWAY_HDI_FLOORS = dict(
     supports_via_in_pad=True,
     min_component_size_metric="01005",
 )
+
+
+# --- flexible circuits ---------------------------------------------------------
+# https://jlcpcb.com/capabilities/flex-pcb-capabilities (read 2026-12-22), the
+# 18 um (0.5 oz) copper rows, but for track/space: 4 mil is their 35 um figure,
+# kept here for both (3.5 mil at 18 um); regular via 0.30 mm hole in 0.55 mm;
+# 25 um polyimide core, er 3.3; ENIG only. Copper stays 0.3 mm off the
+# outline, coverlay webs under 0.5 mm are removed, and the finished thickness
+# they list (0.12 mm here) includes a 27.5 um coverlay per side, which this
+# stack leaves out: the thickness check sums copper and core alone, so its floor
+# is their thinnest 2-layer build without coverlay, 12 + 25 + 12 um.
+# A single-sided flex is a 2-layer board with nothing on B.Cu: the board model
+# and KiCad both start at two copper layers. Say "1-layer" on the order.
+def _stackup_flex(core_mm: float = 0.025, copper_mm: float = 0.018) -> list[StackupLayer]:
+    return [
+        StackupLayer(name="F.Cu", kind="copper", thickness_mm=copper_mm),
+        StackupLayer(name="dielectric 1", kind="dielectric", thickness_mm=core_mm,
+                     material="Polyimide"),
+        StackupLayer(name="B.Cu", kind="copper", thickness_mm=copper_mm),
+    ]
 
 
 # --- panelization minimums per fab (issue SR-759) -----------------------------
@@ -350,6 +371,32 @@ FAB_PROFILES: dict[str, FabProfile] = {
         controlled_impedance=True,
         default_stackups={4: _stackup_4layer(), 6: _stackup_6layer()},
         **_PCBWAY_HDI_FLOORS,
+    ),
+    # --- flexible circuits ------------------------------------------------------
+    # A process, not a vendor's rigid tier: ``names_a_fab=False`` keeps the
+    # vendor name "jlcpcb" on 2 layers resolving to its FR4 profile.
+    "flex_2layer": FabProfile(
+        key="flex_2layer",
+        display_name=("Flex, 1 or 2 layers (25 um polyimide, 0.5 oz, ENIG; "
+                      "JLCPCB's published flex floors; 1-layer = B.Cu left empty)"),
+        names_a_fab=False,
+        supported_layers=(2,),
+        min_track_width_mm=0.1016,
+        min_clearance_mm=0.1016,
+        min_via_diameter_mm=0.55,
+        min_via_drill_mm=0.30,
+        min_annular_ring_mm=0.125,
+        min_hole_mm=0.30,
+        copper_weight_oz=0.5,
+        controlled_impedance=False,
+        default_track_width_mm=0.20,
+        default_clearance_mm=0.15,
+        default_via_diameter_mm=0.60,
+        default_via_drill_mm=0.30,
+        supported_finishes=("ENIG",),
+        test_methods=("flying_probe",),
+        min_board_thickness_mm=0.049,
+        default_stackups={2: _stackup_flex()},
     ),
 }
 

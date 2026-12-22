@@ -753,6 +753,20 @@ is brittle, and what to revisit.
   i.e. an absorbing boundary resting on the ground plane.
   `openems_antenna_setup_check` refuses all of these pre-solve (pure math), and
   refuses rather than warns because each failure is silent.
+- **Product antenna tools (#612).** Housing, battery, flex, metal frame, two
+  radios, matching from a VNA file, coexistence, the BLE front end. What each
+  covers and its measured error: `design/antenna_product_tools_2026-12-22.md`.
+  ⚠ **No VNA or chamber correlation exists for any of them.** They agree with
+  theory and with a second solver, which is consistency, not accuracy.
+  ⚠ **Coupling from a switcher or clock into an antenna is an input** to
+  `check_rf_coexistence`, not a prediction; without it `coexistence_ok` is
+  `null`, which means unknown.
+  ⚠ Housings are boxes, slabs and cylinders in lossy materials; shifts between
+  cases on one mesh are the result, absolute frequencies are not.
+  ⚠ `openems_frame_antenna` is a concept tool: square corners, a solid chassis,
+  no hand. Its plastics carry the right loss at one frequency only.
+  ⚠ `ble_soc_antenna` part values are marked "verify": the vendor's reference
+  schematic was not reachable when they were entered.
 - **Antenna keepout rules (SR-583 slice C).** `analysis/antenna_rules.py`, enrolled
   into `check_rf_structure_layout` / `check_rf_structure_layout_tool`. These
   **invert** every other RF rule here: A2 demands a continuous reference plane,
