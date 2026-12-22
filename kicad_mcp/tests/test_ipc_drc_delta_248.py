@@ -11,9 +11,9 @@ import shutil
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core import ipc
-from silkroute.core.cli import KiCadCli
-from silkroute.core.drc_delta import match_violations, violation_key
+from silkrein.core import ipc
+from silkrein.core.cli import KiCadCli
+from silkrein.core.drc_delta import match_violations, violation_key
 
 needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
 
@@ -95,7 +95,7 @@ def test_refilled_is_true_only_when_every_side_was():
 
 
 def test_copper_thieving_follows():
-    from silkroute.fab.copper_thieving import drc_delta
+    from silkrein.fab.copper_thieving import drc_delta
 
     d = drc_delta(_rep(_v(["p", "q"], x=1.0)), _rep(_v(["p", "q"], x=1.1)), set())
     assert d["clean"] and d["violations"]["new_count"] == 0
@@ -157,7 +157,7 @@ class FileBoard:
 @pytest.fixture
 def filled(tmp_path):
     """``_board`` with its pour filled, beside a project."""
-    from silkroute.core.drc import run_refill_zones
+    from silkrein.core.drc import run_refill_zones
 
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text(_board())

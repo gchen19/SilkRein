@@ -19,10 +19,10 @@ import re
 import uuid as _uuid
 from types import SimpleNamespace
 
-from silkroute.schematic.authoring.sch import pin_label_strip as pls
-from silkroute.schematic.authoring.sch.boundary_score import ViolationKind, score_schematic
-from silkroute.schematic.authoring.sch.boundary_score_model import Tier
-from silkroute.schematic.authoring.sch.obstacle_pool import make_body_obstacle
+from silkrein.schematic.authoring.sch import pin_label_strip as pls
+from silkrein.schematic.authoring.sch.boundary_score import ViolationKind, score_schematic
+from silkrein.schematic.authoring.sch.boundary_score_model import Tier
+from silkrein.schematic.authoring.sch.obstacle_pool import make_body_obstacle
 
 from kicad_mcp.authoring.sch_gd.verification import golden
 
@@ -93,9 +93,9 @@ def test_the_production_lens_reports_it_and_the_eyeball_frames_do_not(tmp_path):
     selection-stage guards read with SOFT held (``lever_wire_first.shipped_not_worse``),
     so a kind there is a selection input; neither it nor the emission frame
     ``diagnose(..., ink_overlaps=False)`` prices it."""
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose
-    from silkroute.schematic.schematic_inspect import (
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd.verification.corpus_render import diagnose
+    from silkrein.schematic.schematic_inspect import (
         EYEBALL_SCORE_KWARGS,
         score_schematic_report,
     )
@@ -114,14 +114,14 @@ def test_the_production_lens_reports_it_and_the_eyeball_frames_do_not(tmp_path):
 
 
 def test_one_global_label_does_not_read_it():
-    from silkroute.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
+    from silkrein.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
     assert REPORT_ONLY_KWARGS["detect_pin_label_strip"] is False
 
 
 def test_the_selector_frame_prices_it_and_the_emit_frame_does_not(monkeypatch):
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd.scoring import _serialized_lex
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd.scoring import _serialized_lex
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     spec = golden.load_spec("lt3045")
     res = cached_run_once(spec, _recorded("lt3045"))
     circuit = parse_spec(spec, strict=False)
@@ -141,8 +141,8 @@ def _recorded(fixture: str) -> dict:
 
 
 def test_the_ship_repair_takes_r5s_caption_out_of_u1s_strip(tmp_path, monkeypatch):
-    from silkroute.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
-    from silkroute.schematic.schematic_inspect import score_schematic_report
+    from silkrein.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
+    from silkrein.schematic.schematic_inspect import score_schematic_report
     spec, combo = golden.load_spec("lt3045"), _recorded("lt3045")
     # the caption repair alone: the part repair (test_strip_body_repair_443) off
     monkeypatch.setitem(golden.SHIP_RUNGS, "strip_body_repair", False)
@@ -173,8 +173,8 @@ def test_the_repair_is_a_ship_rung_only():
 
 
 def test_the_fan_out_lever_is_registered_last():
-    from silkroute.schematic.authoring.sch_gd import lever_fan_out
-    from silkroute.schematic.authoring.sch_gd.registry import LEVERS
+    from silkrein.schematic.authoring.sch_gd import lever_fan_out
+    from silkrein.schematic.authoring.sch_gd.registry import LEVERS
     lv = next(lv for lv in LEVERS if lv.name == "decap_fan_out")
     assert lv.rank == max(x.rank for x in LEVERS)
     combo = lv.candidates(None, ({"pin_anchor": True},))[0]
@@ -182,14 +182,14 @@ def test_the_fan_out_lever_is_registered_last():
 
 
 def test_the_fan_out_lever_is_not_offered_by_default():
-    from silkroute.schematic.authoring.sch_gd import lever_fan_out as fo
+    from silkrein.schematic.authoring.sch_gd import lever_fan_out as fo
     assert fo.OFFERED is False
     caps = SimpleNamespace(circuit=SimpleNamespace(parts=[SimpleNamespace(ref="C1")]))
     assert not fo.trigger(caps, ({}, "a", 0.0, (0, 0, 5, 3)))
 
 
 def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd import lever_fan_out as fo
+    from silkrein.schematic.authoring.sch_gd import lever_fan_out as fo
     monkeypatch.setattr(fo, "OFFERED", True)
     counts = {"a": 3, "b": 1, "c": 3}
     monkeypatch.setattr(fo, "strip_count", lambda build: counts[build[1]])
@@ -205,7 +205,7 @@ def test_the_fan_out_lever_fires_and_judges_on_the_strip_count(monkeypatch):
     assert not fo.trigger(caps, ({}, "z", 0.0, (0, 0, 0, 0)))
     shipped["q"] = 0       # an intrusion the candidate frame draws and the ship does not
     assert not fo.trigger(caps, ({"k": "q"}, "a", 0.0, (0, 0, 5, 3)))
-    from silkroute.schematic.authoring.sch_gd import ship_guard
+    from silkrein.schematic.authoring.sch_gd import ship_guard
     ink = {"b": (0, 1, 4, 4), "a": (0, 1, 9, 9), "h": (0, 2, 0, 0)}
     monkeypatch.setattr(ship_guard, "shipped_ink_lex",
                         lambda spec, combo: ink.get(combo.get("k")))

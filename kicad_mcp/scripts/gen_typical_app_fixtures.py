@@ -65,7 +65,7 @@ _LEAVES: dict[str, object] = {}
 
 # The extractors' own files; their old kicad_mcp paths are aliases since SR-3092,
 # and an alias loaded by path hands back nothing.
-EXTRACTION = "packages/silkroute-parts/src/silkroute/parts/extraction"
+EXTRACTION = "packages/silkrein-parts/src/silkrein/parts/extraction"
 
 
 def _leaf(rel: str):

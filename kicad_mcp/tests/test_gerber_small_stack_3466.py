@@ -19,7 +19,7 @@ import pytest
 
 gerbonara = pytest.importorskip("gerbonara", reason="needs the 'gerber' extra")
 
-from silkroute.fab import gerber_inspect as gi  # noqa: E402
+from silkrein.fab import gerber_inspect as gi  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR_GERBER = REPO / "solar_charger" / "Gerber"
@@ -33,7 +33,7 @@ def ifa_bundle(tmp_path_factory):
     """An emitted IFA board (writer only, no solve) and its gerbers + drill."""
     if shutil.which("kicad-cli") is None:
         pytest.skip("kicad-cli not installed")
-    from silkroute.core.cli import KiCadCli
+    from silkrein.core.cli import KiCadCli
 
     from tests.test_openems_3396_counterpoise_inset import _emit, _result
 
@@ -141,5 +141,5 @@ def test_a_normal_stack_keeps_gerbonaras_map():
     if not SOLAR_GERBER.is_dir():
         pytest.skip("solar_charger gerbers missing")
     stack = gi._open_stack(SOLAR_GERBER)
-    assert getattr(stack, "silkroute_layer_map", None) is None
+    assert getattr(stack, "silkrein_layer_map", None) is None
     assert gi._layer_map_notes(stack) == []

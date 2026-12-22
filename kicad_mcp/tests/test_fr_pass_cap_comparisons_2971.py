@@ -119,6 +119,7 @@ def _run_scenario():
 def test_an_eval_run_gets_its_own_empty_memo(monkeypatch, tmp_path):
     rs = _run_scenario()
     monkeypatch.delenv(fr_pass_cap.ENV, raising=False)
+    monkeypatch.delenv(rs.OLD_PASS_CAP_ENV, raising=False)
     cfg = json.loads(rs._mcp_config(tmp_path).read_text())
     env = cfg["mcpServers"]["kicad"]["env"]
     assert env[fr_pass_cap.ENV] == str(tmp_path / "fr_pass_caps.json")
@@ -186,4 +187,4 @@ def test_every_ab_driver_that_routes_through_the_mcp_tool_pins_the_memo(rel):
     ``passes``), so only the environment can pin the memo — and they compare
     routes (arms, commits, or the same tree twice)."""
     src = (REPO / rel).read_text(encoding="utf-8")
-    assert "SILKROUTE_FR_PASS_CAPS" in src and '"off"' in src, rel
+    assert "SILKREIN_FR_PASS_CAPS" in src and '"off"' in src, rel

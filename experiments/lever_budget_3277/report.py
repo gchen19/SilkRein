@@ -17,9 +17,9 @@ import os
 import statistics
 import sys
 
-import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
-from silkroute.schematic.authoring.sch_gd.lever_budget import prior_pass_seconds
-from silkroute.schematic.authoring.sch_gd.selection import (
+import kicad_mcp  # noqa: F401 — puts the silkrein packages on the path
+from silkrein.schematic.authoring.sch_gd.lever_budget import prior_pass_seconds
+from silkrein.schematic.authoring.sch_gd.selection import (
     candidate_cost_units,
     estimated_pass_seconds,
 )

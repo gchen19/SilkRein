@@ -1,6 +1,6 @@
 name: Set up the pinned KiCadRoutingTools submodule
 description: >
-  Check out `references/KiCadRoutingTools` at the commit this SilkRoute commit
+  Check out `references/KiCadRoutingTools` at the commit this SilkRein commit
   pins, provision its per-checkout runtime (.venv + grid_router.so), point
   KICAD_ROUTING_TOOLS_DIR at it, and ASSERT that kicad_mcp's own discovery path
   resolves that checkout and no other.

@@ -1,4 +1,4 @@
-# Contributing to SilkRoute
+# Contributing to SilkRein
 
 Thanks for your interest. Issues, bug reports and pull requests are welcome,
 from people and from AI coding agents alike. This page covers what you need for
@@ -8,7 +8,7 @@ working guide for agents in this repo.
 
 ## Licence of contributions
 
-SilkRoute is licensed under the [Apache License, Version 2.0](LICENSE).
+SilkRein is licensed under the [Apache License, Version 2.0](LICENSE).
 Contributions are accepted under the same licence: **inbound = outbound**.
 By opening a pull request you agree that your contribution is licensed under
 Apache-2.0, as section 5 of the licence and GitHub's Terms of Service (section
@@ -38,7 +38,7 @@ cd SilkRoute
 Then pick one of the two Python setups.
 
 - **uv** (quickest): `uv sync --all-packages --extra dev` creates one `.venv`
-  at the repo root with every `silkroute-*` package editable.
+  at the repo root with every `silkrein-*` package editable.
 - **pip** (what CI uses):
 
   ```bash
@@ -107,6 +107,8 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
 - **ruff** (the hard gate): from `kicad_mcp/`,
   `.venv/bin/python -m ruff check --config pyproject.toml kicad_mcp tests ../packages`;
 - **the ratchets** (below);
+- **the project's name**: SilkRein replaced SilkRoute in December 2026, and  <!-- legacy-name -->
+  `python scripts/rename_to_silkrein.py --check` refuses new uses of the old one;
 - **`uv lock --check`**: after changing any dependency, run `uv lock` and
   commit the lock file;
 - **pytest** with the default markers, sharded across jobs. The shards start
@@ -121,6 +123,23 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
 - **a leak scan** for machine-specific identifiers (hostnames, home
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
+
+### A branch from before the rename to SilkRein
+
+Do not merge `main` into it directly: about 1,200 files moved, and git reports
+conflicts that are only the rename. Commit your work, then:
+
+```bash
+git fetch origin
+git show origin/main:scripts/rename_to_silkrein.py > /tmp/rename_to_silkrein.py
+python /tmp/rename_to_silkrein.py --carry origin/main
+git merge origin/main
+```
+
+`--carry` first merges the last `main` before the rename, so a conflict it
+stops on there is an ordinary one. It then leaves one merge commit, and the
+PR's diff shows only your change. The old environment variables, plugin
+entry-point group and key directory still work.
 
 ### The ratchets
 
@@ -145,7 +164,7 @@ $PY .github/docstring_ratchet.py
 - **size**: a product function of ≥ 400 lines may not gain a line, and a
   module of ≥ 1,500 lines may gain at most 20 per PR. Put new logic in its own
   function or module and call it.
-- **layer**: the tree is split into `silkroute-*` packages in layers
+- **layer**: the tree is split into `silkrein-*` packages in layers
   (core < parts / analysis / route < schematic / layout / em / firmware / fab
   < authoring < server). No new import may cross the package table;
   `layer_ratchet.py --which <module>` names a module's package.

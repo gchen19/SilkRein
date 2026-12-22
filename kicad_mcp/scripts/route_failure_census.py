@@ -221,7 +221,7 @@ def probe(work: Path, out: Path, boards: list[str], engines: list[str],
           timeout_s: float) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import router_bench as rb
-    from silkroute.server.tools.routing import route_with_intent
+    from silkrein.server.tools.routing import route_with_intent
 
     cli = rb.KiCadCli()
     out.mkdir(parents=True, exist_ok=True)

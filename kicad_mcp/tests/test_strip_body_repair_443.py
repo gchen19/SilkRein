@@ -18,8 +18,8 @@ import re
 import uuid as _uuid
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import strip_body_repair as sbr
-from silkroute.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
+from silkrein.schematic.authoring.sch_gd import strip_body_repair as sbr
+from silkrein.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
 
 from kicad_mcp.authoring.sch_gd.verification import golden
 
@@ -46,7 +46,7 @@ def _both(fixture, monkeypatch):
 
 
 def _lex(text, spec, lens, tmp_path, name):
-    from silkroute.schematic.schematic_inspect import score_schematic_report
+    from silkrein.schematic.schematic_inspect import score_schematic_report
     p = tmp_path / f"{name}.kicad_sch"
     p.write_text(_numbered(text) if "<UUID>" in text else text)
     rep = score_schematic_report(str(p), spec=spec, lens=lens, resolve_item_names=False,
@@ -83,7 +83,7 @@ def test_the_part_leaves_the_strip_and_no_tier_rises(fixture, ref, tmp_path, mon
 
 @pytest.mark.parametrize("fixture", ["opamp_inverter", "current_source"])
 def test_kicad_reads_the_same_netlist(fixture, tmp_path, monkeypatch):
-    from silkroute.schematic.authoring.sch_gd.verification.netlist import (
+    from silkrein.schematic.authoring.sch_gd.verification.netlist import (
         _run_cli_netlist,
         compare,
         parse_kicad_netlist,
@@ -103,7 +103,7 @@ def test_kicad_reads_the_same_netlist(fixture, tmp_path, monkeypatch):
 
 
 def _sheet(fixture):
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     res = cached_run_once(golden.load_spec(fixture), _recorded(fixture))
     parts = dict(res.parts)
     return sbr._Sheet(parts, res.catalog, res.geometry, {}), res
@@ -176,7 +176,7 @@ def _serialize_ship(res, **kw):
 
 
 def test_the_serializer_reports_each_move_and_never_moves_a_held_part():
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     spec, combo = golden.load_spec("opamp_inverter"), _recorded("opamp_inverter")
     def shipped():
         return golden.shipped_build(spec, cached_run_once(spec, combo), combo)
@@ -191,7 +191,7 @@ def test_the_serializer_reports_each_move_and_never_moves_a_held_part():
 def test_an_sch_at_mm_pin_holds_its_part():
     import dataclasses
 
-    from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+    from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
     spec, combo = golden.load_spec("opamp_inverter"), _recorded("opamp_inverter")
     res = golden.shipped_build(spec, cached_run_once(spec, combo), combo)
     res.parts["Cvn"] = dataclasses.replace(res.parts["Cvn"],

@@ -31,7 +31,7 @@ geometric tolerance (``GEOM_TOL_MM``), not byte for byte, because an FDTD solve
 on another CPU may differ in its last bits; 0.02 mm on a 73 mm arm is a 0.03 %
 shift in resonance, far inside the 1.5 % tuning tolerance and the gate's 5 %.
 
-``SILKROUTE_UPDATE_MEANDER=1`` rewrites the hand-off a stage produces instead
+``SILKREIN_UPDATE_MEANDER=1`` rewrites the hand-off a stage produces instead
 of comparing it (run 1, then 2, then 3).
 
 Sub-GHz solves are ~10–15 min each on a loaded box (1.2 M cells), so this is
@@ -72,7 +72,7 @@ POLISH_BG_MM = 3.0
 
 
 def _updating() -> bool:
-    return os.environ.get("SILKROUTE_UPDATE_MEANDER") == "1"
+    return os.environ.get("SILKREIN_UPDATE_MEANDER") == "1"
 
 
 def _plain(obj, tmp: str = "\0"):

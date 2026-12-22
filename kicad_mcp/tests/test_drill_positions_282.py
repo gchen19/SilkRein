@@ -18,8 +18,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.fab import drill_positions as dp
+from silkrein.core import sexpr
+from silkrein.fab import drill_positions as dp
 
 from kicad_mcp import gerber_inspect as gi
 

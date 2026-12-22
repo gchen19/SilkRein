@@ -21,9 +21,9 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.core.analysis.tline import geometry_mask, layer_geometry
-from silkroute.core.authoring.board_spec_mask import analysis_stack
-from silkroute.core.authoring.diff_pair_held import (
+from silkrein.core.analysis.tline import geometry_mask, layer_geometry
+from silkrein.core.authoring.board_spec_mask import analysis_stack
+from silkrein.core.authoring.diff_pair_held import (
     GAP_GRID_MM,
     GAP_RULE,
     MAX_EVALUATIONS,

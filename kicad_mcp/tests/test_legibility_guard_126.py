@@ -246,7 +246,7 @@ def test_guard_judges_the_post_rescue_combo(monkeypatch):
     spec = load_spec(fx)
     # SR-3382: the recorded combo hangs R2 on its pin and then needs no rescue; the
     # ladder's answer is what this test holds, so the pose search is off here.
-    from silkroute.schematic.authoring.sch_gd import pin_pose
+    from silkrein.schematic.authoring.sch_gd import pin_pose
     monkeypatch.setattr(pin_pose, "ENABLED", False)
     reg._REGISTRY_COMBO_CACHE.clear()
     pick = reg.select_lever_combo_registry(spec, legibility_guard=False)

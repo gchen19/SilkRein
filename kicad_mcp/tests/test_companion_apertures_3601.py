@@ -18,7 +18,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core.pad_rect import iter_file_pad_rects
+from silkrein.core.pad_rect import iter_file_pad_rects
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring.library_footprint import resolve_library_footprint_path

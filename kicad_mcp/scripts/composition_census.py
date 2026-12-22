@@ -34,7 +34,7 @@ import json
 import sys
 from pathlib import Path
 
-import kicad_mcp  # first: it puts the silkroute packages on sys.path
+import kicad_mcp  # first: it puts the silkrein packages on sys.path
 
 TESTS = Path(kicad_mcp.__file__).resolve().parents[1] / "tests"
 HAND = TESTS / "datasets" / "hand_authored_references"
@@ -66,7 +66,7 @@ def stock_groups() -> dict[str, list[Path]]:
 
 
 def _reporter():
-    from silkroute.schematic.authoring.sch import composition_report
+    from silkrein.schematic.authoring.sch import composition_report
     return composition_report
 
 

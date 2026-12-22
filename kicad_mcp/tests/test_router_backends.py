@@ -1,7 +1,7 @@
-"""Standardized router-backend protocol + registry (the SilkRoute "plugin"
+"""Standardized router-backend protocol + registry (the SilkRein "plugin"
 interface).
 
-Every router SilkRoute orchestrates conforms to ``AutorouterBackend``
+Every router SilkRein orchestrates conforms to ``AutorouterBackend``
 (``route_pcb`` = pcb-in/pcb-out + ``capabilities()``). Freerouting additionally
 exposes the low-level DSN entry (``DsnRouterBackend``); KiCadRoutingTools is
 pcb-native and does not. These tests pin conformance, the capability

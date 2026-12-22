@@ -16,10 +16,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.fab import fab_completeness as fc
-from silkroute.server import design_review as dr
-from silkroute.server.tool_descriptions import as_sent
-from silkroute.server.tools import core, fab
+from silkrein.fab import fab_completeness as fc
+from silkrein.server import design_review as dr
+from silkrein.server.tool_descriptions import as_sent
+from silkrein.server.tools import core, fab
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger"
@@ -195,7 +195,7 @@ def test_a_package_with_no_bom_is_not_a_pass(tmp_path):
 # --- through kicad-cli ------------------------------------------------------------------
 
 def _export(pcb: Path, out: Path) -> None:
-    from silkroute.core.cli import KiCadCli
+    from silkrein.core.cli import KiCadCli
     cli = KiCadCli()
     assert cli.export_gerbers(pcb, out / "gerbers").ok
     assert cli.export_drill(pcb, out / "drill").ok

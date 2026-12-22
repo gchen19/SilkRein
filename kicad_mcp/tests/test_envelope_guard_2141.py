@@ -21,7 +21,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 
 _TESTS = Path(__file__).parent
 _CORPUS = _TESTS / "datasets/hand_authored_references"
-_LIB = _TESTS.parent / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+_LIB = _TESTS.parent / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 
 
 def _build(name: str, tmp_path, monkeypatch) -> tuple[dict, dict]:

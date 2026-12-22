@@ -766,7 +766,7 @@ def test_the_tool_is_registered_grouped_and_documented():
     groups = json.loads((REPO / "evals" / "tool_groups.json").read_text())["groups"]
     home = [name for name, g in groups.items() if "check_pinmux" in g["tools"]]
     assert home == [name for name, g in groups.items() if "export_pin_map" in g["tools"]]
-    assert server.check_pinmux.__module__ == "silkroute.server.tools.firmware"
+    assert server.check_pinmux.__module__ == "silkrein.server.tools.firmware"
 
 
 @needs_cli
