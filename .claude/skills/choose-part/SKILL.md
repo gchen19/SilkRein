@@ -49,9 +49,9 @@ that no part exists.
 
 ```python
 # needs the datasheet
-extract_electrical_characteristics("TLV9062IDR", "tables",
+sheet = extract_electrical_characteristics("TLV9062IDR", "tables",
     datasheet_url="https://www.ti.com/lit/ds/symlink/tlv9062.pdf")
-save_electrical_characteristics("TLV9062IDR", "tables", "tables/TLV9062IDR.pdf", [
+saved = save_electrical_characteristics("TLV9062IDR", "tables", sheet["pdf_path"], [
     {"quantity": "gain_bandwidth_hz", "parameter": "Gain bandwidth product", "symbol": "GBP",
      "min": None, "typ": 10, "max": None, "unit": "MHz", "conditions": "VS = 5V, G = +1",
      "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}}, "page": 13}])
