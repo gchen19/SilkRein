@@ -67,7 +67,6 @@ OVER_BUDGET: dict[str, int] = {
     "check_rf_structure_layout_tool": 3548,
     "report_placement_channels": 3350,
     "route_diff_pairs": 3251,
-    "spice_simulate": 3269,
     "cooperative_route": 3213,
     "find_parts_all": 3251,
     "grade_layout_considerations": 3047,

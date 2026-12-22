@@ -82,6 +82,7 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
+_COMPARE = frozenset({"spice_compare_candidates"})
 
 # --- the confined arguments ------------------------------------------------
 RULES: dict[str, tuple[Rule, ...]] = {
@@ -136,6 +137,9 @@ RULES: dict[str, tuple[Rule, ...]] = {
                      Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
+    # a compared part's own library (#596)
+    "candidates": (Rule(PATH, ("*", "model", "lib_path"), _COMPARE),
+                   Rule(URL, ("*", "model", "url"), _COMPARE)),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path
@@ -177,6 +181,7 @@ EXEMPT: dict[str, str] = {
     "schematic": "bool: emit the schematic",
     "use_library_recipes": "bool",
     "with_pdf_only": "bool filter",
+    "step_at_s": "the time of a step in a transient run (number)",
     "zip_bundle": "bool: also zip the fab package",
 }
 
@@ -184,6 +189,10 @@ EXEMPT: dict[str, str] = {
 TOOL_EXEMPT: dict[tuple[str, str], str] = {
     ("triage_parts", "source"): "supply backend enum ('digikey', …)",
     ("synthesize_power_tree", "source"): "dict describing the external input rail",
+    # #596: ``candidates`` holds a library's path on spice_compare_candidates only
+    **{(tool, "candidates"): "part listings or names, as dicts or text; no path among them"
+       for tool in ("compare_parts", "find_alternates", "select_isolation_barrier",
+                    "triage_parts")},
     # #381
     ("plan_placement", "build_project_options"): (
         "dict of build_project keywords; the tool confines the paths among them "
