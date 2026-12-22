@@ -112,7 +112,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
-        "electrical_characteristics_dir",  # triage_parts: per-MPN datasheet tables read (#462)
+        "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
         "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read
@@ -144,6 +144,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "slug_or_part_number", "footprint_stem",
     )},
     "url": _r(URL),
+    "datasheet_url": _r(URL),
     "appimage_path": _r(BINARY),
 }
 

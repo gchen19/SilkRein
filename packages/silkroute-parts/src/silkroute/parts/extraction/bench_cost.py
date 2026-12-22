@@ -31,7 +31,7 @@ from typing import Any
 
 __all__ = [
     "PRICES_USD_PER_MTOK", "PartEstimate", "auth_problem", "estimate_bench",
-    "format_estimate", "load_recorded_tokens", "preflight",
+    "format_estimate", "load_recorded_tokens", "preflight", "usd",
 ]
 
 # Standard (non-batch) $/MTok, (input, output). A model missing here has no
@@ -52,6 +52,13 @@ SYSTEM_PROMPT_TOKENS = 5000
 FALLBACK_OUTPUT_TOKENS = 3000
 OUTPUT_HEADROOM = 1.5
 CHECK_OVERHEAD_TOKENS = 1500
+
+
+def usd(model: str, tokens_in: float, tokens_out: float) -> float | None:
+    """What a call costs with every prompt token at the fresh-input price, or
+    ``None`` for a model with no price here."""
+    price = PRICES_USD_PER_MTOK.get(model)
+    return None if price is None else (tokens_in * price[0] + tokens_out * price[1]) / 1e6
 
 
 @dataclass
@@ -129,7 +136,7 @@ def estimate_bench(
         if price is not None:
             tokens_in = est.prompt_tokens + est.check_prompt_tokens
             tokens_out = est.output_tokens + est.check_output_tokens
-            est.usd = (tokens_in * price[0] + tokens_out * price[1]) / 1e6
+            est.usd = usd(model, tokens_in, tokens_out)
         estimates.append(est)
     total = (sum(e.usd or 0.0 for e in estimates)
              if price is not None else None)

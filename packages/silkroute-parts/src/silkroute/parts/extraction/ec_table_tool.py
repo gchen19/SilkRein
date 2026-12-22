@@ -1,0 +1,351 @@
+"""#592 — one part's number → a cached electrical-characteristics table.
+
+The two calls behind the ``extract_electrical_characteristics`` and
+``save_electrical_characteristics`` MCP tools. ``triage_parts`` reads tables in
+the ``kicad_mcp.electrical_characteristics/1`` format
+(:mod:`.electrical_characteristics`); this module is how an agent gets one.
+
+:func:`get_table` finds the datasheet, picks the pages that hold the table and
+stops there: it returns those pages' text, what a row may hold, and what the
+model pass would cost. From there a table comes about in one of two ways:
+
+* **No key.** The calling agent reads the pages, fills in the rows and hands them
+  to :func:`save_filled_table`.
+* **Paid.** :func:`get_table` again with ``confirm_spend=True`` and a ``max_usd``
+  that covers the worst case runs
+  :func:`.electrical_characteristics_extractor.extract_electrical_characteristics`.
+
+Both ways the table is validated, its numbers are looked for on the page each row
+names (:func:`check_numbers`), and it is written ``reviewed: false``. A table that
+is already there is only replaced when ``overwrite`` says so.
+
+The model pass has not been run against a live key (LIMITATIONS.md, "Datasheet
+tables an agent can make").
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import Any
+
+from silkroute.core.pin_limits import find_cached, normalize_mpn
+from silkroute.parts.extraction import bench_cost
+from silkroute.parts.extraction import electrical_characteristics as EC
+from silkroute.parts.extraction import electrical_characteristics_extractor as X
+from silkroute.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
+
+__all__ = ["check_numbers", "estimate", "get_table", "save_filled_table"]
+
+#: Output of one table with its thinking. A guess (the pin-limit pass uses the same
+#: figure): this pass has no recorded run. Only the worst case gates spending.
+TYPICAL_OUTPUT_TOKENS = 6000
+_NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?|\.\d+")
+_BY_HAND = ("call again with datasheet_url=<a link to the PDF itself>, or download it in a "
+            "browser and pass pdf_path=<the file>")
+
+
+# --- the datasheet ----------------------------------------------------------
+
+def _candidate_urls(mpn: str, manufacturer: str | None,
+                    supply: Callable[..., dict]) -> list[tuple[str, str]]:
+    """``(url, where it came from)``: the distributors' own links first, then the
+    manufacturer's URL patterns. Mouser's data may be shown but not stored, so its
+    link is used here and goes into no file."""
+    from silkroute.parts.datasheets import resolve
+    from silkroute.parts.extraction.generate_part_result import infer_manufacturer
+
+    key = normalize_mpn(mpn)
+    offers = [o for o in supply(mpn, sources=["digikey", "mouser"],
+                                manufacturer=manufacturer).get("offers", [])
+              if normalize_mpn(o.get("mpn")).startswith(key)]
+    offers.sort(key=lambda o: normalize_mpn(o.get("mpn")) != key)     # the exact part first
+    maker = manufacturer or next(
+        (o["manufacturer"] for o in offers if o.get("manufacturer")), None)
+    found = [(o["datasheet_url"], f"{o['source']} listing of {o['mpn']}")
+             for o in offers if o.get("datasheet_url")]
+    maker = maker or infer_manufacturer(mpn)
+    found += [(u, f"URL pattern of {maker}") for u in resolve(mpn, maker or "")]
+    return list({u: (u, why) for u, why in reversed(found)}.values())[::-1]
+
+
+def _find_pdf(mpn: str, cache_dir: Path, *, url: str | None, pdf_path: str | None,
+              manufacturer: str | None, supply: Callable[..., dict],
+              fetch: Callable[..., Any]) -> dict:
+    """``{pdf, source}`` or ``{error}``; a download is kept beside the tables."""
+    if pdf_path:
+        pdf = Path(pdf_path).expanduser()
+        return ({"pdf": pdf, "source": "pdf_path"} if pdf.is_file()
+                else {"error": f"pdf_path: no such file {pdf_path}"})
+    pdf = cache_dir / f"{normalize_mpn(mpn)}.datasheet.pdf"
+    if pdf.is_file() and not url:
+        return {"pdf": pdf, "source": "downloaded earlier"}
+    tried = []
+    for link, why in [(url, "datasheet_url")] if url else _candidate_urls(
+            mpn, manufacturer, supply):
+        got = fetch(link, pdf, overwrite=True)
+        if got.ok:
+            return {"pdf": pdf, "source": f"{link} ({why})", "downloaded": True}
+        tried.append(f"{link} ({why}): {got.error}")
+    if not tried:
+        tried = [("no distributor listing gave a link, and there is no URL pattern for "
+                  f"{manufacturer or 'its manufacturer'}")]
+    return {"error": f"no datasheet PDF for {mpn}: {_BY_HAND}", "tried": tried}
+
+
+def _names_part(mpn: str, texts: list[str]) -> bool:
+    """Does the PDF print the part's family (letters and first digits: ``TLV9062``
+    of ``TLV9062IDR``)? A listing's link can lead to another part's datasheet."""
+    family = re.match(r"[A-Z]*[\d.]*", normalize_mpn(mpn))
+    return bool(family) and any(family.group() in normalize_mpn(t) for t in texts)
+
+
+# --- pages ------------------------------------------------------------------
+
+def _open(pdf: Path | str) -> Any:
+    from pypdf import PdfReader
+    return PdfReader(str(pdf))
+
+
+def _read_pages(pdf: Path | str, numbers: Iterable[int]) -> dict[int, tuple[str, str]]:
+    """``{page from 1: (text with its columns kept, plain text)}``. Only the first
+    shows whether a lone number is a MIN, a TYP or a MAX; it falls back to the
+    second where pypdf's layout mode fails."""
+    reader = _open(pdf)
+    out = {}
+    for n in numbers:
+        plain = X._page_text(reader.pages[n - 1], str)
+        try:
+            text = reader.pages[n - 1].extract_text(extraction_mode="layout") or plain
+        except Exception:
+            text = plain
+        lines = "\n".join(ln.rstrip() for ln in text.splitlines())
+        out[n] = (re.sub(r"\n{3,}", "\n\n", lines), plain)
+    return out
+
+
+def _page_problem(pages: Any, count: int) -> str | None:
+    if (not isinstance(pages, list) or not pages or len(pages) > X.MAX_PAGES
+            or any(isinstance(p, bool) or not isinstance(p, int) or not 1 <= p <= count
+                   for p in pages)):
+        return (f"pages: give 1 to {X.MAX_PAGES} page numbers from 1 to {count}, "
+                f"not {pages!r}")
+    return None
+
+
+def _images(pdf: Path, pages: list[int], cache_dir: Path, key: str) -> dict:
+    from silkroute.parts.extraction.generate import _render_pdf_page_to_png
+    try:
+        return {"page_images": [
+            str(_render_pdf_page_to_png(pdf, p, cache_dir / f"{key}.page-{p}.png"))
+            for p in pages]}
+    except (OSError, RuntimeError) as e:
+        return {"page_images": [], "page_images_error": str(e)}
+
+
+# --- checks and cost --------------------------------------------------------
+
+def _numbers(text: str) -> set[float]:
+    return {float(m.replace(",", "")) for m in _NUMBER.findall(text)}
+
+
+def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
+    """Is each row's min / typ / max, and each number in its conditions, printed on
+    the page the row names? The sign is not compared.
+
+    This finds a number that is not on the page. It does not find a printed number
+    put in the wrong row, column or unit."""
+    texts = _read_pages(pdf, sorted({r["page"] for r in rows if r.get("page")}))
+    printed = {n: _numbers(columns) | _numbers(plain) for n, (columns, plain) in texts.items()}
+    wanted = [(i, r, where, v) for i, r in enumerate(rows) if r.get("page")
+              for where, v in [*((b, abs(r[b])) for b in ("min", "typ", "max")
+                                 if r.get(b) is not None),
+                               *(("conditions", v) for v in
+                                 sorted(_numbers(r.get("conditions") or "")))]]
+    return {"checked": len(wanted),
+            "not_on_page": [{"row": i, "parameter": r["parameter"], "page": r["page"],
+                             "where": where, "value": v}
+                            for i, r, where, v in wanted if v not in printed[r["page"]]],
+            "rows_without_page": [i for i, r in enumerate(rows) if not r.get("page")]}
+
+
+def _check_lines(check: dict) -> list[str]:
+    """What :func:`check_numbers` found, as lines for a reader of the table."""
+    return [(f"{m['parameter']}: {m['where']} {m['value']:g} is not in the text of page "
+             f"{m['page']}") for m in check["not_on_page"]] + (
+        [f"{len(check['rows_without_page'])} rows name no page, so their numbers were "
+         "not looked up"] if check["rows_without_page"] else [])
+
+
+def estimate(n_pages: int, model: str) -> dict:
+    """What the model pass on ``n_pages`` would cost; calls nothing. ``usd_worst``
+    is a full ``max_tokens`` of output on an estimated input."""
+    tokens = bench_cost.SYSTEM_PROMPT_TOKENS + n_pages * bench_cost.TOKENS_PER_PAGE
+    typical, worst = (bench_cost.usd(model, tokens, out)
+                      for out in (TYPICAL_OUTPUT_TOKENS, X.DEFAULT_MAX_TOKENS))
+    return {"model": model, "pages": n_pages, "input_tokens": tokens,
+            "usd_typical": None if typical is None else round(typical, 3),
+            "usd_worst": None if worst is None else round(worst, 3)}
+
+
+def _why_not_spend(cost: dict, confirm: bool, max_usd: float | None) -> str | None:
+    if not confirm or max_usd is None:
+        return "the model pass needs confirm_spend=True and max_usd"
+    if cost["usd_worst"] is None:
+        return f"no price on file for {cost['model']}, so max_usd cannot be held"
+    if max_usd < cost["usd_worst"]:
+        return f"max_usd {max_usd:g} is below the worst case, {cost['usd_worst']:g}"
+    return bench_cost.auth_problem()
+
+
+# --- the two calls ----------------------------------------------------------
+
+def _table_result(table: EC.ECTable, path: Path | str, **more: Any) -> dict:
+    return {"ok": True, **more, "table_path": str(path), "reviewed": table.reviewed,
+            "rows": len(table.parameters),
+            "quantities": sorted({r["quantity"] for r in table.parameters if r["quantity"]}),
+            "next": "triage_parts(..., electrical_characteristics_dir=<the same directory>)"}
+
+
+def _held(mpn: str, cache_dir: Path) -> dict | None:
+    """The table ``triage_parts`` would already use for ``mpn``, or why the file
+    with its name cannot be read."""
+    path = find_cached(EC.cache_path(cache_dir, mpn), mpn)
+    if path is not None:
+        try:
+            return _table_result(EC.load_ec_json(path), path, status="cached", match="exact")
+        except EC.ECError as e:
+            return {"ok": False, "error": (f"the table held for {mpn} cannot be used: {e}. "
+                                           "Correct it, or pass overwrite=True")}
+    hits = EC.match_tables([mpn], EC.load_ec_dir(cache_dir)[0]) if cache_dir.is_dir() else []
+    return (_table_result(hits[0][0], hits[0][0].file, status="cached", match=hits[0][1],
+                          table_mpn=hits[0][0].mpn) if hits else None)
+
+
+def _write(table: EC.ECTable, cache_dir: Path, check: dict) -> Path:
+    """Save ``table`` with what the number check found in its notes. A table held
+    under the name of before #581 goes: two tables of one MPN are read as one."""
+    table.notes += _check_lines(check)
+    old = find_cached(EC.cache_path(cache_dir, table.mpn), table.mpn)
+    path = EC.save_ec(table, cache_dir)
+    if old is not None and old != path:
+        old.unlink()
+    return path
+
+
+def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | None = None,
+              pdf_path: str | None = None, manufacturer: str | None = None,
+              pages: list[int] | None = None, page_images: bool = False,
+              confirm_spend: bool = False, max_usd: float | None = None,
+              overwrite: bool = False, model: str = DEFAULT_EXTRACTION_MODEL,
+              supply: Callable[..., dict] | None = None,
+              fetch: Callable[..., Any] | None = None,
+              extractor: Callable[..., dict] | None = None) -> dict:
+    """The table held for ``part_number``, else its datasheet's pages, the row
+    schema and the cost of the model pass (``status: needs_table``), else (told to
+    spend) the extracted table. ``supply``, ``fetch`` and ``extractor`` replace the
+    distributor lookup, the download and the model call."""
+    from silkroute.parts.datasheets import fetch as _fetch
+    from silkroute.parts.footprints.supply import resolve_supply
+
+    cache = Path(cache_dir).expanduser()
+    key = normalize_mpn(part_number)
+    if not key:
+        return {"ok": False, "error": f"{part_number!r} is not a part number"}
+    held = None if overwrite else _held(part_number, cache)
+    if held is not None:
+        return held
+    source = _find_pdf(part_number, cache, url=datasheet_url, pdf_path=pdf_path,
+                       manufacturer=manufacturer, supply=supply or resolve_supply,
+                       fetch=fetch or _fetch)
+    if "error" in source:
+        return {"ok": False, **source}
+    pdf = source["pdf"]
+    texts = X.page_texts(pdf) or []
+    if not texts and source.get("downloaded"):
+        pdf.unlink()                    # or the next call would take it for the datasheet
+    problem = (f"{source['source']}: not a readable PDF; {_BY_HAND}" if not texts
+               else None if pages is None else _page_problem(pages, len(texts)))
+    if problem:
+        return {"ok": False, "error": problem}
+    chosen = sorted(set(pages)) if pages else [p + 1 for p in X.pick_ec_pages(texts)]
+    cost = estimate(len(chosen), model)
+    warnings = [] if _names_part(part_number, texts) else [
+        f"the PDF does not print {part_number}'s name: check that it is the right datasheet"]
+    unspent = _why_not_spend(cost, confirm_spend, max_usd)
+    found = {"part_number": part_number, "pdf_path": str(pdf), "pdf_source": source["source"],
+             "pdf_pages": len(texts), "pages": chosen, "estimate": cost, "warnings": warnings}
+    if unspent is None:
+        return {**found, **_paid(part_number, pdf, cache, chosen, model,
+                                 extractor or X.extract_electrical_characteristics)}
+    return {"ok": True, "status": "needs_table", "table_path": None, **found,
+            "not_spent": unspent,
+            "page_text": [{"page": n, "text": t}
+                          for n, (t, _) in _read_pages(pdf, chosen).items()],
+            **(_images(pdf, chosen, cache, key) if page_images else {}),
+            "row_schema": EC.row_schema(), "instructions": X.SYSTEM_PROMPT,
+            "next": ("fill in one row per table row and call save_electrical_characteristics "
+                     "with this pdf_path; if these are not the table's pages, call this "
+                     "again with pages=[...]")}
+
+
+def _paid(mpn: str, pdf: Path, cache: Path, pages: list[int], model: str,
+          extractor: Callable[..., dict]) -> dict:
+    """The billed call; its measured cost is in the result even when it fails."""
+    from silkroute.parts.extraction.pin_limits_run import measured_usd
+    seen: dict = {}
+
+    def recording(path: Path, **kw: Any) -> dict:
+        seen.update(extractor(path, pages=[p - 1 for p in pages], model=model, **kw))
+        return seen
+
+    table, error = X.datasheet_characteristics(pdf, mpn=mpn, extractor=recording)
+    usd = measured_usd(seen, model)
+    if table is None:
+        return {"ok": False, "status": "extraction_failed", "error": error, "usd": usd}
+    check = check_numbers(table.parameters, pdf)
+    return _table_result(table, _write(table, cache, check), status="extracted", usd=usd,
+                         number_check=check, notes=table.notes)
+
+
+def save_filled_table(part_number: str, parameters: list, cache_dir: Path | str, *,
+                      pdf_path: str, aliases: list | None = None,
+                      overwrite: bool = False) -> dict:
+    """Validate rows the calling agent read from ``pdf_path``, look their numbers up
+    on the pages they name, and write them as an unreviewed table. Nothing is
+    written when a row does not validate, or over a held table unless
+    ``overwrite``."""
+    cache, pdf = Path(cache_dir).expanduser(), Path(pdf_path).expanduser()
+    try:
+        count, digest = len(_open(pdf).pages), hashlib.sha256(pdf.read_bytes()).hexdigest()
+    except Exception as e:              # pypdf raises many kinds on a bad file
+        return {"ok": False, "error": f"pdf_path is not a readable PDF: {type(e).__name__}: {e}"}
+    try:
+        held = find_cached(EC.cache_path(cache, part_number), part_number)
+        table = EC.table_from_dict({
+            "format": EC.EC_FORMAT, "mpn": part_number, "aliases": aliases or [],
+            "reviewed": False, "origin": "read from the datasheet by the calling agent",
+            "detail": f"from {pdf.name}, sha256 {digest}", "parameters": parameters})
+    except EC.ECError as e:
+        return {"ok": False, "error": "nothing was written: the table does not validate",
+                "problems": list(e.args[1])}
+    beyond = [f"{r['parameter']}: page {r['page']}, but the PDF has {count} pages"
+              for r in table.parameters if (r["page"] or 0) > count]
+    if beyond:
+        return {"ok": False, "error": "nothing was written: no such page", "problems": beyond}
+    if held is not None and not overwrite:
+        return {"ok": False, "table_path": str(held), "error": (
+            f"nothing was written: {_state(held)} table for {part_number} is held already; "
+            "overwrite=True replaces it")}
+    check = check_numbers(table.parameters, pdf)
+    return _table_result(table, _write(table, cache, check), status="saved",
+                         number_check=check, warnings=_check_lines(check))
+
+
+def _state(path: Path) -> str:
+    """``"a reviewed"`` / ``"an unreviewed"`` / ``"an unreadable"``."""
+    try:
+        return "a reviewed" if EC.load_ec_json(path).reviewed else "an unreviewed"
+    except EC.ECError:
+        return "an unreadable"

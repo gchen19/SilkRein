@@ -9,11 +9,16 @@ HTML product-listing page with a 200 status when the requested datasheet
 doesn't exist. A naive 200-check would write those pages to disk as
 ``datasheet.pdf`` and the downstream extractor would fail confusingly.
 We sanity-check the magic bytes + content length before accepting.
+
+The URL may come from a caller or a distributor's listing, so only ``http(s)``
+to a public address is opened, on every redirect too (:func:`url_problem`).
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 import shutil
+import socket
 import tempfile
 import time
 import urllib.error
@@ -21,6 +26,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 # --- constants --------------------------------------------------------------
 
@@ -84,6 +90,61 @@ def _looks_like_pdf(head: bytes) -> bool:
     return b"%PDF" in head[:16]
 
 
+# --- which URLs may be opened ----------------------------------------------
+
+
+class RefusedURL(ValueError):
+    """A URL this module does not open. Not an ``OSError``: trying again
+    cannot help."""
+
+
+def _addresses(host: str, scheme: str) -> list[str]:
+    """The addresses ``host`` stands for. Empty when the name cannot be looked up
+    here, or when a proxy opens the connection and does the lookup itself."""
+    try:
+        return [str(ipaddress.ip_address(host))]
+    except ValueError:
+        pass
+    if host == "localhost" or host.endswith(".localhost"):
+        return ["127.0.0.1"]
+    if urllib.request.getproxies().get(scheme) and not urllib.request.proxy_bypass(host):
+        return []
+    try:
+        return [str(info[4][0]) for info in socket.getaddrinfo(host, None)]
+    except (OSError, UnicodeError):
+        return []
+
+
+def url_problem(url: str) -> str | None:
+    """Why ``url`` is not opened, or ``None``: ``urllib`` also reads ``file:`` and
+    ``ftp:``, and a datasheet is never on this machine or its own network. A name
+    whose address changes between this lookup and the connection is not caught."""
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".").lower()
+    except ValueError as e:
+        return f"not a usable URL: {e}"
+    scheme = parts.scheme.lower()
+    if scheme not in ("http", "https") or not host:
+        return "only http(s) URLs with a host are fetched"
+    for address in _addresses(host, scheme):
+        ip = ipaddress.ip_address(address.partition("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if not ip.is_global or ip.is_multicast:
+            return f"{host} is a private or local address ({ip})"
+    return None
+
+
+class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    """Every hop answers to :func:`url_problem`, not just the first URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        problem = url_problem(newurl)
+        if problem:
+            raise RefusedURL(f"redirected to {newurl}: {problem}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 # --- main API ---------------------------------------------------------------
 
 
@@ -106,6 +167,8 @@ def fetch(
     * Size must land in ``[min_bytes, max_bytes]``.
     * HTTP status must be 2xx.
 
+    A URL that is not ``http(s)`` to a public address is refused.
+
     ``opener`` is a hook for tests — inject a mock urllib opener to serve
     fixed responses without touching the network.
     """
@@ -114,14 +177,24 @@ def fetch(
         return FetchResult(ok=True, url=url, path=str(out),
                            bytes_written=out.stat().st_size)
 
+    problem = url_problem(url)
+    if problem:
+        return FetchResult(ok=False, url=url, error=f"refused: {problem}")
+    return _download(url, out, opener or urllib.request.build_opener(_CheckedRedirects),
+                     timeout_s=timeout_s, max_bytes=max_bytes, min_bytes=min_bytes,
+                     max_retries=max_retries)
+
+
+def _download(url: str, out: Path, opener: urllib.request.OpenerDirector, *,
+              timeout_s: float, max_bytes: int, min_bytes: int,
+              max_retries: int) -> FetchResult:
+    """:func:`fetch` for a URL that may be opened."""
     last_err: Optional[str] = None
     last_status: Optional[int] = None
     for attempt in range(max_retries + 1):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            open_fn = (opener.open if opener is not None
-                       else urllib.request.urlopen)
-            with open_fn(req, timeout=timeout_s) as resp:
+            with opener.open(req, timeout=timeout_s) as resp:
                 last_status = getattr(resp, "status", None) or resp.getcode()
                 content_type = resp.headers.get("Content-Type", "").lower()
                 # Write streaming to a tmp file so we cap at max_bytes.
@@ -178,6 +251,9 @@ def fetch(
                 break
         except urllib.error.URLError as e:
             last_err = f"URL error: {e.reason}"
+        except RefusedURL as e:
+            last_err = f"refused: {e}"
+            break
         except (TimeoutError, ValueError, OSError) as e:
             last_err = f"{type(e).__name__}: {e}"
         if attempt < max_retries:

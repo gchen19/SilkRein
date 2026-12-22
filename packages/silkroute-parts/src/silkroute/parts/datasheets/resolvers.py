@@ -40,6 +40,7 @@ def _ti_candidates(partno: str) -> list[str]:
       ``PW``, ``N``, ``DBV``, ``DGS``).
     * Bare first-block base (``LM358``, ``NE555``, ``SN7400``) — the
       letters-then-digits prefix.
+    * An LDO's family without its two voltage digits (``tlv755p.pdf``).
 
     Dedup while preserving order. The fetcher calls :func:`fetch_first`
     which stops at the first success.
@@ -78,6 +79,12 @@ def _ti_candidates(partno: str) -> list[str]:
     # 5. Strip revision letter off the bare family.
     m = re.match(r"^([A-Z]+\d+)[A-Z]", up)
     if m:
+        add(m.group(1))
+    # 6. Fixed-output LDO: the two digits after the family are its voltage, and one
+    #    datasheet covers them all (TLV75533PDBVR in tlv755p.pdf, TPS7A2033 in tps7a20.pdf).
+    m = re.match(r"^(T(?:PS|LV)7[A-Z]?\d{2})\d{2}(P?)", up)
+    if m:
+        add(m.group(1) + m.group(2))
         add(m.group(1))
     return out
 

@@ -22,6 +22,9 @@ The rules:
   unconstrained field read ``typ``. Several rows for one quantity (25 °C and
   full temperature range) give the most conservative bound, compared in the
   field's own unit (900 nA against 5 µA), whatever order the table lists them.
+* **An input voltage is read at its** ``max``. A datasheet prints one row, 1.45 V
+  to 5.5 V: the 5.5 V is the guaranteed ``input_voltage_max``, and the 1.45 V is
+  no smaller value of it (#592).
 * **One constraint, one check.** Two constraints on a field (``>= 15 MHz`` and
   ``<= 50 MHz``) each read the bound they need and are judged on their own; the
   field's ranking value is the one the ranking's constraint reads.
@@ -109,7 +112,17 @@ def _names(candidate: dict) -> list[str]:
 
 
 def _rows_for(table: EC.ECTable, quantity: str) -> list[dict]:
-    return [r for r in table.parameters if r.get("quantity") == quantity]
+    rows = [r for r in table.parameters if r.get("quantity") == quantity]
+    if quantity == "input_voltage_max":     # its min is the LOWEST input: not this one
+        rows = [r if r["max"] is None else {**r, "min": None, "typ": None} for r in rows]
+    return rows
+
+
+def _need(con: Constraint, rows: list[dict]) -> tuple[str, ...]:
+    """The bounds of ``rows`` that are a guaranteed limit for ``con``."""
+    if con.field == "input_voltage_max" and any(r["max"] is not None for r in rows):
+        return ("max",) if con.op in _LIMIT_OPS else ()
+    return _LIMIT_OPS.get(con.op, ())
 
 
 def _order(x: _Reading) -> tuple:
@@ -126,12 +139,13 @@ def _readings(rows: list[dict], bound: str) -> list[_Reading]:
                    and (q := EC.row_quantity(r[bound], r["unit"])) is not None), key=_order)
 
 
-def _limit(rows: list[dict], bound: str) -> _Reading | None:
-    """The most conservative guaranteed ``min`` or ``max`` across ``rows``."""
+def _limit(rows: list[dict], bound: str, op: str) -> _Reading | None:
+    """The most conservative guaranteed ``min`` or ``max`` across ``rows``: the
+    smallest for ``>=``, whichever bound it is."""
     got = _readings(rows, bound)
     if not got:
         return None
-    worst = _WORSE[bound](x[0].value for x in got)
+    worst = (min if op == ">=" else _WORSE[bound])(x[0].value for x in got)
     return next(x for x in got if x[0].value == worst)
 
 
@@ -180,7 +194,7 @@ def _doubts(rows: list[dict], con: Constraint, limits: list[_Reading]) -> list[t
 
     Returned with the limits, as alternatives; empty when there are none, or
     when a limit fails, which settles the check."""
-    need = _LIMIT_OPS[con.op]
+    need = _need(con, rows)
     passed = max(_verdict(con, x) for x in limits)
     if passed == _STATUS_ORDER["fails"]:
         return []
@@ -198,8 +212,8 @@ def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | Non
     rule makes one of them the limit."""
     if EC.QUANTITIES[field][1] == "interval":
         return _choose_span(rows)
-    need = _LIMIT_OPS.get(con.op, ()) if con is not None else ()
-    limits = [x for b in need if (x := _limit(rows, b)) is not None]
+    need = _need(con, rows) if con is not None else ()
+    limits = [x for b in need if (x := _limit(rows, b, con.op)) is not None]
     if con is not None and limits:
         # a range has two: one that fails settles it, with the other missing or not
         failed = [x for x in limits if _verdict(con, x) == _STATUS_ORDER["fails"]]

@@ -45,7 +45,8 @@ from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, ti
 __all__ = [
     "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
     "cache_path", "ec_json", "load_ec_dir", "load_ec_json", "match_tables",
-    "merge_same_part", "row_quantity", "save_ec", "table_from_dict", "validate_table",
+    "merge_same_part", "row_quantity", "row_schema", "save_ec", "table_from_dict",
+    "validate_table",
 ]
 
 EC_FORMAT = "kicad_mcp.electrical_characteristics/1"
@@ -72,10 +73,23 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "output_voltage": ("V", "value", "output voltage (VOUT) of a fixed-output part"),
     "output_voltage_accuracy": ("%", "value", "output voltage accuracy / tolerance"),
     "dropout_voltage": ("V", "value", "dropout voltage (VDO)"),
-    "input_voltage_max": ("V", "value", "maximum operating input voltage"),
+    "input_voltage_max": ("V", "value", "operating input voltage range (VIN), read at its max"),
     # both
     "quiescent_current": ("A", "value", "quiescent / supply current (IQ, IS, IDD)"),
     "psrr_db": ("dB", "value", "power-supply rejection ratio (PSRR)"),
+}
+
+
+#: What each key of a row holds, for :func:`row_schema`.
+_ROW_KEYS = {
+    "quantity": "a key of quantities when the row measures it, else null",
+    "parameter": "the row's name (required)",
+    "symbol": "its symbol, or null",
+    "min": "number or null, in unit", "typ": "number or null, in unit",
+    "max": "number or null, in unit; at least one of the three, min <= typ <= max",
+    "unit": "the unit as printed; with a quantity it must convert to that quantity's unit",
+    "conditions": "the row's test conditions and the table-wide ones, as text, or null",
+    "page": "the PDF page the row is on, counting from 1",
 }
 
 
@@ -138,7 +152,8 @@ def _check_row(i: int, row: Any, problems: list[str]) -> dict | None:
     if len(problems) == bad and not given:
         problems.append(f"{where}: no min, typ or max")
     if given != sorted(given):
-        problems.append(f"{where}: min <= typ <= max does not hold ({given})")
+        problems.append(f"{where}: min <= typ <= max does not hold ({given})"
+                        + (": give a signed current's magnitude" if max(given) <= 0 else ""))
     unit = row.get("unit")
     if unit is not None and not isinstance(unit, str):
         problems.append(f"{where}.unit: a unit is text, not {unit!r}")
@@ -205,6 +220,17 @@ def table_from_dict(data: Any, *, file: str | None = None) -> ECTable:
         origin=str(data.get("origin") or "user table"),
         detail=str(data.get("detail") or ""), reviewed=reviewed is not False,
         notes=[str(n) for n in data.get("notes") or []], file=file)
+
+
+def row_schema() -> dict:
+    """What one row of ``parameters`` may hold, for a caller that fills in a table
+    itself. The keys are the ones :func:`_check_row` keeps, so a new row key shows
+    up here without being listed twice."""
+    keys = _check_row(0, {"parameter": "x", "typ": 1, "unit": "V"}, []) or {}
+    return {"format": EC_FORMAT,
+            "row": {k: _ROW_KEYS.get(k, "optional") for k in keys},
+            "quantities": {q: {"unit": unit, "kind": kind, "measures": text}
+                           for q, (unit, kind, text) in QUANTITIES.items()}}
 
 
 def ec_json(table: ECTable) -> str:
