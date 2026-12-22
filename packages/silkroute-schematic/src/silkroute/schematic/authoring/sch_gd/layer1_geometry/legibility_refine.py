@@ -222,17 +222,16 @@ class _RefinePass:
                                f"so far are kept"))
         return True
 
-    def _gol_holds(self, gate_ok: bool, gol1: tuple, *, slots: int = 2) -> bool:
+    def _gol_holds(self, gate_ok: bool, gol1: tuple, *, slots: tuple = (0, 1, 2)) -> bool:
         """SR-2166: ``gate_ok`` AND the nudge draws no MORE foreign power glyphs on
         label text than where the descent stands now (the current count, not the
         pass-start one — the SR-2154 lesson). Counts a refusal that this check alone
         made, for the stats probe."""
         if not gate_ok:
             return False
-        # SR-2125: ``gol1`` is (glyph-on-label, label-inside-body); the first
-        # ``slots`` of them may not rise.
-        if any(n1 > n0 for n1, n0 in zip(gol1[:slots], self.cur_gol[:slots],
-                                         strict=True)):
+        # SR-2125 / #559: ``gol1`` is (glyph-on-label, label-inside-body,
+        # label-text-past-its-box); the ``slots`` named may not rise.
+        if any(gol1[i] > self.cur_gol[i] for i in slots):
             self.n_gol_vetoes += 1
             return False
         return True
@@ -300,7 +299,7 @@ class _RefinePass:
     def _score_frame(self) -> tuple:
         """:meth:`_score`, computed: ``(lex, pin_text_soft, cost, hygiene, captions,
         glyph-on-label)`` of the current geometry."""
-        from ...sch.label_body_ink import count_label_inside_body
+        from ...sch.label_body_ink import count_label_inside_body, count_label_text_past_box
         from ...sch.obstacle_pool_from_geometry import build_pool_from_geometry
         from ...sch.pair_classify import count_power_glyph_on_label
         from ...sch.score_cache import frame_signature
@@ -375,7 +374,10 @@ class _RefinePass:
         # SR-2125: and a label's TEXT printed inside a compact body (a cap on the
         # label's own pin axis), which this frame demotes to a free structural
         # COSMETIC — pass 2 slid tps546c23's VOUT into C8 for a SOFT.
-        self._gol["v"] = (count_power_glyph_on_label(pool), count_label_inside_body(pool))
+        # #559: and a part drawn over label text the boxes stop short of, which no
+        # overlap cost can see (C1's plate over U2's VBUS on the #455 spec).
+        self._gol["v"] = (count_power_glyph_on_label(pool), count_label_inside_body(pool),
+                          count_label_text_past_box(pool))
         _result = (sc.lex_tuple(), _pin_text_soft_count(sc), cost.total,
                    _hyg["v"], _capt["v"], self._gol["v"])
         if _sig is not None:
@@ -754,7 +756,7 @@ class _RefinePass:
         _capt = {"v": (0, 0)}
         # SR-2166 side-channel: foreign power glyphs drawn on a label's text in the
         # geometry _score() last measured (the ink kind this frame cannot price).
-        self._gol = {"v": (0, 0)}
+        self._gol = {"v": (0, 0, 0)}
 
         # S5.3 (SR-197): the spec-walking half of derive_critical_attachments is a
         # pure function of the circuit (which never changes during the descent) —
@@ -940,7 +942,11 @@ class _RefinePass:
                     # and flipped ltm4644's selected combo to a sheet with one
                     # more ink HARD and a caption over its own cap (measured
                     # 2026-11-01); the defect it targets is pass 2's label slide.
-                    ), self._gol["v"], slots=1)
+                    # #559: the third slot is gated here: it counts only what the cost
+                    # is blind to, so adp5052 and ltm4644 stay as they are. Two-pin leads
+                    # through a label (``lead_through_label``) are NOT counted: that
+                    # re-lays four goldens and #455 does not need it.
+                    ), self._gol["v"], slots=(0, 2))
                     if gate_ok:
                         cur_soft = soft1
                         cur_cost = cost1
