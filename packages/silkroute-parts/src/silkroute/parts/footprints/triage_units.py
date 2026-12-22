@@ -46,6 +46,8 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     ("W", "W", 1.0),
     ("%", "%", 1.0),
     ("mm", "M", 1000.0),      # meters → mm
+    ("mm2", "MM2", 1.0),      # an area (#595); no prefix goes with it
+    ("mm2", "MM²", 1.0),
     # Slew rate (op-amps). NB: str.upper() maps both the micro sign µ and
     # greek mu μ to the greek capital Μ, hence the second alias spelling.
     ("V/us", "V/US", 1.0),

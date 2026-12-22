@@ -494,9 +494,9 @@ def triage_parts(
          "build": {"boards": 500, "qty_per_board": 2},
          "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
-    Ops: ==, <=, >=, range ([lo, hi]), enum (list); ``unit`` is needed;
+    Ops: ==, <=, >=, range ([lo, hi]), enum (list), with ``unit``;
     ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
-    *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
+    *Marginal*: in the band (10%; 0 for voltage, size) or missing.
     Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
     ``operating_point``: a value given elsewhere is *marginal*. Also supply |
@@ -504,9 +504,9 @@ def triage_parts(
     gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
     ``build`` (+ attrition_pct): price and stock at that count, else ONE.
-    Mixed currencies need ``currency`` {base, rates}.
+    Mixed currencies: ``currency`` {base, rates}.
 
-    ``candidates``: listings; omitted: a search at ``source`` digikey | mouser.
+    ``candidates``: listings, else a search at ``source`` digikey | mouser.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -518,7 +518,8 @@ def triage_parts(
     ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
     ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
 
-    Heat: fields power_loss, junction_temperature, junction_margin (±25%).
+    Size: height_mm, area_mm2.
+    Heat: power_loss, junction_temperature, junction_margin (±25%).
     Spec ``board``: area, layers, outer_copper, inner_copper, vias {count,
     drill}. ``part_thermal`` {mpn: {footprint | exposed_pad, datasheet_pdf,
     package | theta_jc_bottom, junction_max, efficiency}}.

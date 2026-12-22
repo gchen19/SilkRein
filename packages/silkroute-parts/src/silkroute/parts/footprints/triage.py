@@ -57,6 +57,10 @@ Three layers, all offline-testable:
    ``junction_margin`` (:mod:`.triage_thermal`; :mod:`.triage_board` has the shape, and
    that of the ``part_thermal`` argument with what only a part's datasheet says).
 
+   ``height_mm`` and ``area_mm2`` (#595) are fields of every class, in the unit their names
+   say, for a ``<=`` limit and for ranking (:mod:`.triage_size`). A limit has no marginal
+   band, and an unknown size is marginal and ranks last.
+
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs
    can be written in whatever unit is natural. ``priorities`` name canonical

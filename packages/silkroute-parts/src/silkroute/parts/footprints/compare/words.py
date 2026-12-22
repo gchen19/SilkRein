@@ -11,7 +11,7 @@ from typing import Any
 
 from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
 from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
-from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkroute.parts.footprints.triage_units import Quantity, _resolve_unit, tidy
 
 UNKNOWN = "unknown"
@@ -42,7 +42,7 @@ _LABELS = {
     "Minimum order", "lifecycle": "Lifecycle", "package": "Package", "iout": "Load current",
     "vin": "Input voltage", "vs": "Supply voltage", "vout": "Output voltage",
     "vgs": "Gate voltage", "vcm": "Common-mode voltage", "freq": "Frequency",
-    "temperature": "Temperature"}
+    "temperature": "Temperature", "height_mm": "Height", "area_mm2": "Outline area"}
 #: What may not be right is not hidden in a colour: each has a word.
 STATUS = {"meets": "meets", "marginal": "not shown", "fails": "fails"}
 
@@ -131,7 +131,8 @@ def asked(required: str, field: str = "") -> str:
 
 @cache
 def _field_names() -> re.Pattern:
-    names = {*QUANTITIES, *COMPUTED_FIELDS, *_LABELS, "transition_time", "switching_frequency",
+    names = {*QUANTITIES, *COMPUTED_FIELDS, *SIZE_FIELDS, *_LABELS, "transition_time",
+             "switching_frequency",
              *(s.field for m in CLASS_ATTRIBUTE_MAPS.values() for s in m["fields"])}
     long_first = sorted((n for n in names if "_" in n), key=len, reverse=True)
     return re.compile(rf"\b(?:{'|'.join(long_first)})\b")

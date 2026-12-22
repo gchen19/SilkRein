@@ -28,13 +28,21 @@ from silkroute.core.pin_limits import match_table, normalize_mpn
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction.characteristic_curves import CurveTable
 from silkroute.parts.footprints.supply_dates import now_utc
-from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkroute.parts.footprints.triage_vocabulary import class_vocabulary
 
 from .cells import field_cell, tables_of
 from .charts import build_charts
 from .reasons import Case, explain, mpn, open_points
-from .supply_cells import area_cell, heat_rows, height_cell, supply_dates, supply_rows, undated
+from .supply_cells import (
+    area_cell,
+    heat_rows,
+    height_cell,
+    size_cell,
+    supply_dates,
+    supply_rows,
+    undated,
+)
 from .words import asked as as_asked
 from .words import label, listed, sentence, tidy_numbers
 
@@ -96,6 +104,7 @@ def _required_rows(case: Case, tables: list) -> list[dict]:
                              if c.field == field)
         out.append({"group": "Required", "field": field, "label": label(field), "asked": asked,
                     "cells": [heat_rows(e)[field] if field in COMPUTED_FIELDS and "thermal" in e
+                              else size_cell(field, e) if field in SIZE_FIELDS
                               else field_cell(field, e, req.part_class, tables)
                               for e in case.judged.entries]})
     if req.package_ceiling:
@@ -118,7 +127,7 @@ def _other_rows(case: Case, tables: list, done: set[str]) -> tuple[list[dict], l
         *sorted(f for e in entries for f in e["fields"])]))
     rows, silent = [], []
     for field in fields:
-        if field in done or field in _INTERNAL or field in COMPUTED_FIELDS:
+        if field in done or field in _INTERNAL | COMPUTED_FIELDS.keys() | SIZE_FIELDS.keys():
             continue
         cells = [field_cell(field, e, part_class, tables) for e in entries]
         if any(c["state"] == "value" for c in cells):
@@ -152,9 +161,10 @@ def _rows(case: Case, tables: list) -> tuple[list[dict], list[str]]:
             }.get(r["label"], f"≤ {a.max_unit_price:g}" if a.max_unit_price is not None
                   and r["label"].startswith("Price") else None)
     size = [r for r in other if r["group"] == "Size"]
-    size += [{"group": "Size", "field": None, "label": "Area on the board",
-              "cells": [area_cell(e) for e in entries]}]
-    if "height" not in done:
+    if "area_mm2" not in done:
+        size += [{"group": "Size", "field": None, "label": "Area on the board",
+                  "cells": [area_cell(e) for e in entries]}]
+    if not done & {"height", "height_mm"}:
         size = [r for r in size if r["field"] != "height"]
         size.append({"group": "Size", "field": "height", "label": "Height",
                      "cells": [height_cell(e, req.part_class, tables) for e in entries]})

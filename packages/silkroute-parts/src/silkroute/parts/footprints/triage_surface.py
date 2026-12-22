@@ -4,7 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from typing import Any, NamedTuple, Optional
 
@@ -24,7 +24,7 @@ from silkroute.parts.footprints.triage_datasheet import (
     evaluate_with_tables,
     load_tables,
 )
-from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkroute.parts.footprints.triage_model import (
     Build,
     PartRequirement,
@@ -52,6 +52,7 @@ from silkroute.parts.footprints.triage_scoring import (
     rank_survivors,
     validate_ranking,
 )
+from silkroute.parts.footprints.triage_size import add_sizes
 from silkroute.parts.footprints.triage_thermal import (
     ThermalCheck,
     group_ties,
@@ -185,8 +186,8 @@ def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
 
 
 def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: list,
-                     thermal: ThermalCheck | None,
-                     order: Callable[..., tuple]) -> tuple[dict[int, list[str]], str | None]:
+                     thermal: ThermalCheck | None, order: Callable[..., tuple],
+                     asked: list[str]) -> tuple[dict[int, list[str]], str | None]:
     """``({quantity: best part(s)}, problem)`` if ``req`` were for a build of each
     of :data:`CHECK_QUANTITIES`, judged as such a build is: minimum orders, stock
     and price at that quantity. ``[]`` where no part survives; ``problem`` says
@@ -198,7 +199,7 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
         if not usable:
             return {}, problem
         ask = build_floor(ask)
-        entries = _evaluate_candidates(ask, candidates, ec_tables, currency, thermal)
+        entries = _evaluate_candidates(ask, candidates, ec_tables, currency, thermal, asked)
         _, at[qty], *_ = order(
             [e for e in entries if e["evaluation"].status != "fails"], ask)
     return at, None
@@ -439,7 +440,7 @@ def triage_parts(
                                                 board_solver, curves)
     except ValueError as exc:
         return {"ok": False, "error": f"invalid part_thermal: {exc}"}
-    entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal)
+    entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal, asked)
 
     partition: dict[str, list[dict]] = {
         status: [e for e in entries if e["evaluation"].status == status]
@@ -471,7 +472,7 @@ def triage_parts(
         price_extras = {"warnings": [problem]}
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
-            ask, candidates, ec_tables, thermal, _order))
+            ask, candidates, ec_tables, thermal, _order, asked))
     thermal_out, thermal_warnings = thermal_extras(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
@@ -512,7 +513,8 @@ def triage_parts(
 
 def _evaluate_candidates(req: PartRequirement, candidates: list,
                          ec_tables: list, currency: str,
-                         thermal: ThermalCheck | None = None) -> list[dict]:
+                         thermal: ThermalCheck | None = None,
+                         asked: Collection[str] = ()) -> list[dict]:
     """One entry per candidate: its fields (a datasheet table's over the
     distributor's, #462), where each came from, and its evaluation.
 
@@ -530,6 +532,7 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
                         "purchase": purchase, "fields": fields,
                         "field_sources": field_sources, "evaluation": evaluation,
                         "output": describe_output(fields)})
+        add_sizes(req, entries[-1], asked)
         if thermal is not None:
             thermal.judge(index, entries[-1])
     return entries
@@ -539,8 +542,9 @@ def _alternates(original: dict, entries: list[dict],
                 req: PartRequirement) -> dict:
     from silkroute.parts.footprints.alternates import find_alternates
 
-    # a replacement is judged against the original part, not on the board's temperature
-    computed = [c for c in req.constraints if c.field in COMPUTED_FIELDS]
+    # a replacement is judged against the original part's own fields, not on the board's
+    # temperature or on a size limit, which the triage itself has judged
+    computed = [c for c in req.constraints if c.field in {**COMPUTED_FIELDS, **SIZE_FIELDS}]
     out = find_alternates(original, [e["listing"] for e in entries], part_class=req.part_class,
                           requirement=replace(req, constraints=[
                               c for c in req.constraints if c not in computed]))

@@ -31,7 +31,11 @@ AT_MOST = frozenset({
     "dc_resistance", "height", "theta_ja", "propagation_delay", "temperature_drift",
     "low_frequency_noise",
     "power_loss", "junction_temperature",
+    "height_mm", "area_mm2",
 })
+#: A part's size, which every class has (#595), with the unit that each name says.
+#: ``triage_size`` says where they come from.
+SIZE_FIELDS = {"height_mm": "mm", "area_mm2": "mm2"}
 #: What no source gives: computed at the spec's operating point and board (#594), with the
 #: unit of each. ``triage_thermal`` says what they are.
 COMPUTED_FIELDS = {"power_loss": "W", "junction_temperature": "degC", "junction_margin": "degC"}

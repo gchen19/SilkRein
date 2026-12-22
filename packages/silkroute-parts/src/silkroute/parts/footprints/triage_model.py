@@ -20,6 +20,7 @@ from silkroute.parts.footprints.triage_directions import (
     JUNCTION_FIELDS,
     MAGNITUDE_FIELDS,
     RAIL_FIELDS,
+    SIZE_FIELDS,
     SPAN_FIELDS,
     better_direction,
 )
@@ -95,9 +96,26 @@ def _computed_unit(field: str, op: str, value: Any, unit: str | None) -> str:
     return asked
 
 
+def _size_unit(field: str, op: str, value: Any, unit: str | None) -> str:
+    """The unit of a constraint on a size (#595): the one its name says, if none is given."""
+    want = SIZE_FIELDS[field]
+    if op != "<=":
+        msg = f"constraint {field!r} takes only '<=', not {op!r}"
+        raise ValueError(msg)
+    got = _to_canonical(value, unit or want)
+    if got is None or got.unit != want or not 0 < got.value < math.inf:
+        msg = f"constraint {field!r}: {value!r} {unit or ''} is no positive size in {want}"
+        raise ValueError(msg)
+    return unit or want
+
+
+#: Fields without a marginal band: what does not fit by 0.1 mm does not fit.
+_NO_BAND = HARD_LIMIT_FIELDS | JUNCTION_FIELDS | SIZE_FIELDS.keys()
+
+
 def _default_tolerance(field: str) -> float:
     """The marginal band a constraint gets when it states none (#578)."""
-    return 0.0 if field in HARD_LIMIT_FIELDS | JUNCTION_FIELDS else DEFAULT_TOLERANCE
+    return 0.0 if field in _NO_BAND else DEFAULT_TOLERANCE
 
 
 def _check_span_op(field: str, op: str) -> None:
@@ -165,6 +183,8 @@ class Constraint:
                 msg = (f"constraint {self.field!r} takes no tolerance: it is judged with the "
                        f"board model's own band")
                 raise ValueError(msg)
+        if self.field in SIZE_FIELDS:
+            self.unit = _size_unit(self.field, self.op, self.value, self.unit)
         _check_unit(self.field, self.value, self.unit)
         _check_span_op(self.field, self.op)
         _check_sign(self.field, self.op, self.value)

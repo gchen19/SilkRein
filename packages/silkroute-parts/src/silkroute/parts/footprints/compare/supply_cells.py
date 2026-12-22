@@ -6,9 +6,10 @@ import math
 from collections.abc import Callable
 
 from silkroute.parts.footprints.supply_dates import UNDATED, date_of
-from silkroute.parts.footprints.triage_attributes import _height
+from silkroute.parts.footprints.triage_directions import SIZE_FIELDS
 from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_packages import package_size
+from silkroute.parts.footprints.triage_size import Size, height_of, outline_of
 
 from .cells import field_cell, judge_cell, own_vendor, vendor, word_cell
 from .words import UNKNOWN, listed, number, sentence
@@ -139,6 +140,8 @@ def supply_rows(entry: dict, req: PartRequirement) -> dict[str, dict]:
 # --- size -------------------------------------------------------------------
 
 def area_cell(entry: dict) -> dict:
+    if entry["candidate"].get("area_mm2") is not None:
+        return size_cell("area_mm2", entry)
     raw = entry["fields"].get("package_raw") or entry["fields"].get("package")
     size = package_size(raw)
     if size.area is None:
@@ -151,20 +154,41 @@ def area_cell(entry: dict) -> dict:
             **({"assumed": True} if size.source == "typical" else {})}
 
 
+def _sized(size: Size, unit: str, entry: dict) -> dict:
+    """The cell of a height or an outline, however it was found."""
+    if size.value is None:
+        return word_cell(UNKNOWN, size.note)
+    if size.source == "listing":
+        who = f"{vendor(size.vendor or own_vendor(entry['listing']))} listing"
+        kind = "maximum, as listed" if size.at_most else "as listed"
+        note = "; ".join(t for t in size.note.split("; ") if t.startswith("the tallest"))
+    else:
+        kind, note = "maximum" if size.at_most else "typical", size.note
+        who = {"caller": "your record", "datasheet": "datasheet"}.get(size.source, "computed")
+    outline = "outline, with leads" if size.at_most else "the body, leads may stick out"
+    text = f"{size.value:.3g} mm²" if unit == "mm2" else number(size.value, unit)
+    return {"text": text, "state": "value", "number": size.value, "unit": unit, "from": who,
+            **({"at": outline} if unit == "mm2" else {"kind": kind}),
+            "notes": [note] if note else []}
+
+
+def size_cell(field: str, entry: dict) -> dict:
+    """``height_mm`` or ``area_mm2`` (#595), with its verdict."""
+    if field == "height_mm":
+        size = height_of(entry["candidate"], entry["field_sources"].get("height"))
+    else:
+        size = outline_of(entry["candidate"],
+                          entry["fields"].get("package_raw") or entry["fields"].get("package"))
+    cell = judge_cell(_sized(size, SIZE_FIELDS[field], entry), field, entry)
+    cell["notes"] = list(dict.fromkeys(cell["notes"]))
+    return cell
+
+
 def height_cell(entry: dict, part_class: str, tables: list) -> dict:
     """The height triage reads for the class, or the one a listing gives for the package."""
-    if entry["fields"].get("height") is not None:
+    if entry["fields"].get("height") is not None and not entry["candidate"].get("height_mm"):
         return field_cell("height", entry, part_class, tables)
-    params = entry["listing"].get("parameters") or {}
-    for name in ("Height - Seated (Max)", "Height (Max)", "Thickness (Max)", "Height"):
-        # the reader takes "0.043" (1.10mm)" and refuses a size without a unit
-        if name in params and (q := _height(str(params[name]), "Height")):
-            who = next(iter((entry["listing"].get("parameter_sources") or {}).get(name) or ()),
-                       own_vendor(entry["listing"]))
-            return {"text": number(q.value, q.unit), "state": "value", "number": q.value,
-                    "unit": q.unit, "kind": "maximum, as listed" if "(Max)" in name else
-                    "as listed", "from": f"{vendor(who)} listing", "notes": []}
-    return word_cell(UNKNOWN, "no listing given for this part states it")
+    return size_cell("height_mm", entry)
 
 
 # --- heat -------------------------------------------------------------------

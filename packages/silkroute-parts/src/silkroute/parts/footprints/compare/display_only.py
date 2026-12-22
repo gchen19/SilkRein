@@ -27,7 +27,8 @@ _FROM_OFFER = ("mpn", "manufacturer", "unit_price", "currency", "price_breaks",
                "quantity_available", "minimum_order_quantity", "packaging", "packagings",
                "lead_time", "product_status", "product_url", "retrieved_at")
 #: What the caller may have added to a record; no search returns it.
-_CALLERS_OWN = ("footprint", "pins", "pins_source")
+_CALLERS_OWN = ("footprint", "pins", "pins_source", "height_mm", "area_mm2",
+                "courtyard_mm2", "effective_capacitance", "dc_bias_curve")
 
 
 def names_vendor(text: object) -> bool:

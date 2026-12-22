@@ -21,7 +21,7 @@ from typing import Any
 
 from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
 from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
-from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS
+from silkroute.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkroute.parts.footprints.triage_loss import LOSS_CLASSES
 from silkroute.parts.footprints.triage_model import PartRequirement
 
@@ -47,7 +47,8 @@ def class_vocabulary(part_class: str) -> dict:
     priority or a weight names. ``datasheet_fields`` are the class's quantities that
     only a datasheet table gives, ``unverified_fields`` those whose parameter keys were
     never compared with a live distributor payload, and ``computed_fields`` what is worked
-    out from the spec's operating point and board (#594).
+    out from the spec's operating point and board (#594). ``size_fields`` are the two that
+    every class has (#595), with their units.
     """
     fields: dict[str, list[str]] = {}
     for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]:
@@ -59,6 +60,7 @@ def class_vocabulary(part_class: str) -> dict:
             "datasheet_fields": list(cmap.get("datasheet", ())),
             **({"unverified_fields": unverified} if unverified else {}),
             **({"computed_fields": list(COMPUTED_FIELDS)} if part_class in LOSS_CLASSES else {}),
+            "size_fields": dict(SIZE_FIELDS),
             "note": "constraints name fields; a candidate's parameters use "
                     "the keys listed under each field"}
 
@@ -68,6 +70,7 @@ def known_fields(part_class: str, with_datasheets: bool) -> set[str]:
     datasheet tables every quantity a table can state (#591). Loss and junction
     temperature need no source, but a class with a loss model (#594)."""
     fields = {spec.field for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]}
+    fields |= SIZE_FIELDS.keys()
     if part_class in LOSS_CLASSES:
         fields |= COMPUTED_FIELDS.keys()
     return fields | set(QUANTITIES) if with_datasheets else fields
