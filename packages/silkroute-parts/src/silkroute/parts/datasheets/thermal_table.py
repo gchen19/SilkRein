@@ -20,6 +20,9 @@ Three vendor dialects are handled, taken from real datasheets:
       RθJA           Junction-to-ambient thermal resistance      28.7    °C/W
       RθJC(bottom)   Junction-to-case(bottom) thermal resistance  1.6    °C/W
 
+  With several packages there is one value column each, and a value belongs to
+  the package printed above it (:mod:`.thermal_columns`).
+
 * **ADI / Maxim** — prose rows, symbol parenthesised, value glued to the unit,
   with the board condition as a *heading* above the block::
 
@@ -30,6 +33,12 @@ Three vendor dialects are handled, taken from real datasheets:
 
       ΘJA   Thermal resistance junction-ambient
             LQFP100 - 14 × 14 mm / 0.5 mm pitch          42       °C/W
+
+"N/A", "TBD" and dashes mean the datasheet gives no value; they are kept in
+``ThermalData.not_given`` so that "this package has no figure" can be told from
+"this package is not in the datasheet" (#585). A line naming two metrics with
+the numbers in another line (ADI's one-row-per-package table, ``Package Type
+θJA θJC``) is not read.
 
 What composes, and what does not
 --------------------------------
@@ -79,6 +88,9 @@ from silkroute.core.thermal_kinds import (
     THETA_JC_TOP,
 )
 from silkroute.core.thermal_kinds import KIND_LABEL as _KIND_LABEL
+from silkroute.parts.datasheets import thermal_columns as _tc
+from silkroute.parts.datasheets.thermal_columns import PACKAGE_RE as _PACKAGE_RE
+from silkroute.parts.datasheets.thermal_columns import UNIT as _UNIT
 
 # --- text normalization ---------------------------------------------------
 
@@ -87,7 +99,11 @@ def _normalize(text: str) -> str:
 
     theta appears as U+03B8/U+0398 (and occasionally as a bare 'O' in bad
     extractions); psi as U+03C8/U+03A8. Degree signs and non-breaking spaces
-    vary too. Normalizing once keeps the patterns readable."""
+    vary too. Normalizing once keeps the patterns readable.
+
+    A superscript footnote number goes to "(1)" first: NFKC alone would make
+    "28.7¹" read 28.71."""
+    text = re.sub("[⁰¹²³⁴-⁹]+", r"(\g<0>)", text)
     text = unicodedata.normalize("NFKC", text)
     for ch in ("θ", "Θ", "ϑ"):
         text = text.replace(ch, "@TH@")
@@ -99,11 +115,12 @@ def _normalize(text: str) -> str:
 
 # Value + °C/W unit. The unit may be glued to the number (Maxim) or separated
 # by a column of whitespace (TI), and °C/W has several spellings.
-_UNIT = r"(?:°?\s*C\s*/\s*W|K\s*/\s*W|°C/W)"
 _VALUE_UNIT = re.compile(
     r"(?<![\d.])(\d{1,4}(?:\.\d{1,3})?)\s*" + _UNIT, re.IGNORECASE)
-# A bare number in a value column (ST puts the unit once for the whole table).
-_BARE_VALUE = re.compile(r"(?<![\d.\-])(\d{1,4}(?:\.\d{1,3})?)(?![\d.])")
+#: "Changed ... from 94.3°C/W to 92.8°C/W" in a revision history: an old value.
+_REVISION_LINE = re.compile(
+    r"\s*(?:[•●▪-]\s*)?(?:changed|added|deleted|removed|updated|corrected)\b",
+    re.IGNORECASE)
 
 
 def _classify(line: str) -> str | None:
@@ -155,10 +172,11 @@ def _classify(line: str) -> str | None:
 # --- board condition / package context ------------------------------------
 
 _JEDEC_PATTERNS = (
-    (r"jesd\s*51\s*-\s*7", "JESD51-7"),
-    (r"jesd\s*51\s*-\s*3", "JESD51-3"),
-    (r"jesd\s*51\s*-\s*9", "JESD51-9"),
-    (r"jesd\s*51\s*-\s*5", "JESD51-5"),
+    # TI also prints "JEDEC PCB 51-7".
+    (r"(?:jesd|jedec pcb)\s*51\s*-\s*7", "JESD51-7"),
+    (r"(?:jesd|jedec pcb)\s*51\s*-\s*3", "JESD51-3"),
+    (r"(?:jesd|jedec pcb)\s*51\s*-\s*9", "JESD51-9"),
+    (r"(?:jesd|jedec pcb)\s*51\s*-\s*5", "JESD51-5"),
     (r"2\s*s\s*2\s*p", "2s2p"),
     (r"\bfour[\s-]*layer\b", "4-layer"),
     (r"\b4[\s-]*layer\b", "4-layer"),
@@ -167,23 +185,6 @@ _JEDEC_PATTERNS = (
     (r"\bhigh[\s-]*k\b", "high-K"),
     (r"\blow[\s-]*k\b", "low-K"),
 )
-
-# NFKC folds U+00B5 MICRO SIGN to U+03BC GREEK SMALL MU, but either can survive
-# a bad extraction. A mu prefix is common (uDFN, uMAX, uSOIC) and it defeats a
-# plain \b, because Python treats a Greek letter as a word character — so
-# "6 uDFN" would match only the bare "DFN" and let a *distant* package name win
-# the nearest-wins tiebreak. Match the prefix explicitly instead.
-_PACKAGE_RE = re.compile(
-    r"(?<![A-Za-z0-9])"
-    # uMAX / uSOIC only count as packages *with* the mu — bare "MAX" is the
-    # vendor's part-number prefix, not a package.
-    r"([μµ](?:MAX|SOIC)\d{0,3}"
-    r"|[μµ]?(?:"
-    r"[VWU]?[QD]FN(?:-?[A-Z]{1,3})?(?:-?\d{1,3})?"
-    r"|LQFP\d{0,3}|TQFP\d{0,3}|UFQFPN\d{0,3}|UFBGA\d{0,3}|[TVW]?SSOP\d{0,3}"
-    r"|SOIC\d{0,3}|WLCSP\d{0,3}|WLP|BGA\d{0,3}|TO-?\d{2,3}|SOT-?\d{2,3}"
-    r"|DSBGA|[SD]?PAK"
-    r"))(?![A-Za-z0-9])", re.IGNORECASE)
 
 
 def _board_condition(text: str) -> str | None:
@@ -213,11 +214,20 @@ def _packages(text: str) -> list[str]:
 class ThermalEntry:
     """One harvested thermal number, with everything needed to judge it."""
     kind: str
-    value_k_w: float
+    #: None only in ``ThermalData.not_given``.
+    value_k_w: float | None
+    #: Package family ("SOIC"), or the vendor's code when no family is printed.
     package: str | None = None
     jedec_board: str | None = None
     source_line: str = ""
     page: int | None = None
+    #: The vendor's package code ("D", "DGK") and pin count.
+    package_code: str | None = None
+    pins: int | None = None
+    #: The part the table is for, when one datasheet covers several.
+    device: str | None = None
+    #: Measured on the vendor's evaluation board: not a figure for a package.
+    evaluation_board: bool = False
 
     @property
     def label(self) -> str:
@@ -227,14 +237,64 @@ class ThermalEntry:
     def is_composable(self) -> bool:
         return self.kind in COMPOSABLE_ORDER
 
+    @property
+    def variant(self) -> tuple[str | None, str | None, str | None]:
+        """What the figure is for. Two variants never stand in for each other."""
+        return (self.device, self.package_code, self.package)
+
+    @property
+    def variant_label(self) -> str:
+        code, name = self.package_code, self.package
+        if name is None:
+            text = "a package the datasheet does not name"
+        elif code and not name.startswith(code):
+            text = f"{code} ({name})"
+        else:
+            text = name
+        return f"{self.device} {text}" if self.device else text
+
+    def matches_package(self, hint: str) -> bool:
+        """Is this figure for the package ``hint`` names?
+
+        ``hint`` may be the family ("SOT-23"), the code ("DBV"), both
+        ("DBV (SOT-23)"), or the family with a pin count ("SOIC-8",
+        "8-SOIC"). A family that only resembles it ("QFN" for a "VQFN") is
+        another package."""
+        if self.evaluation_board or self.package is None:
+            return False
+        both = re.fullmatch(r"\s*([A-Za-z0-9]+)\s*\((.+)\)\s*", hint)
+        if both and self.package_code:
+            return all(_package_key(h) in self._package_keys() for h in both.groups())
+        return _package_key(hint) in self._package_keys()
+
+    def _package_keys(self) -> set[str]:
+        keys = {_package_key(p) for p in (self.package, self.package_code) if p}
+        if self.pins:
+            keys |= {f"{k}{self.pins}" for k in keys}
+        return keys
+
     def to_dict(self) -> dict:
-        return {
+        out = {
             "kind": self.kind, "label": self.label,
             "value_k_w": self.value_k_w, "package": self.package,
+            "package_code": self.package_code, "pins": self.pins,
+            "device": self.device,
             "jedec_board": self.jedec_board, "page": self.page,
             "is_composable": self.is_composable,
             "source_line": self.source_line.strip()[:200],
         }
+        if self.evaluation_board:
+            out["evaluation_board"] = True
+        return out
+
+
+def _package_key(name: str) -> str:
+    """One spelling per package: "SOT-23" = "SOT23", "8-Pin SOIC" = "SOIC8"."""
+    name = re.sub(r"[μµ]", "U", name).upper()
+    name = re.sub(r"[\s-]*\b(?:PINS?|LEADS?)\b", "", name)
+    key = re.sub(r"[^A-Z0-9]", "", name)
+    m = re.fullmatch(r"(\d+)([A-Z].*)", key)
+    return m.group(2) + m.group(1) if m else key
 
 
 @dataclass
@@ -244,14 +304,46 @@ class ThermalData:
     source: str | None = None
     part: str | None = None
     warnings: list[str] = field(default_factory=list)
+    #: Metrics the table lists as "N/A", "TBD" or a dash.
+    not_given: list[ThermalEntry] = field(default_factory=list)
+    #: The part as the caller named it. Unlike ``part``, never the file's name,
+    #: so it may choose between the tables of several devices.
+    order_code: str | None = None
+    #: The package asked for; the default for every ``package`` argument here.
+    package_hint: str | None = None
+
+    def _for_part(self, entries: list[ThermalEntry]) -> list[ThermalEntry]:
+        """Drop the tables of other devices, when one is for ``order_code``.
+
+        A device name matches an order code that starts with it; the longest
+        wins, so TLV9062SIDGSR is a TLV9062S and not a TLV9062."""
+        part = (self.order_code or "").upper()
+        devices = {e.device for e in [*self.entries, *self.not_given]
+                   if e.device and part.startswith(e.device)}
+        if not devices:
+            return entries
+        mine = max(devices, key=len)
+        return [e for e in entries if e.device == mine]
 
     def of_kind(self, kind: str, package: str | None = None) -> list[ThermalEntry]:
-        out = [e for e in self.entries if e.kind == kind]
+        """The values of one metric. With a package (here or as
+        ``package_hint``) only that package's: ``[]`` when it has none."""
+        out = [e for e in self._for_part(self.entries) if e.kind == kind]
+        package = package or self.package_hint
+        return [e for e in out if e.matches_package(package)] if package else out
+
+    def _variants(self, package: str | None) -> dict[tuple, list[ThermalEntry]]:
+        """Every variant the datasheet covers, with its rows (given or not)."""
+        rows = [e for e in self._for_part([*self.entries, *self.not_given])
+                if not e.evaluation_board]
         if package:
-            pk = package.upper()
-            exact = [e for e in out if e.package and e.package.upper() == pk]
-            if exact:
-                return exact
+            rows = [e for e in rows if e.matches_package(package)]
+        elif any(e.package for e in rows):
+            # A figure quoted in running text names no package; the table does.
+            rows = [e for e in rows if e.package]
+        out: dict[tuple, list[ThermalEntry]] = {}
+        for e in rows:
+            out.setdefault(e.variant, []).append(e)
         return out
 
     def composable_theta_jc(
@@ -264,46 +356,51 @@ class ThermalData:
         ``theta_jc``, then ``theta_jc_top``, then ``theta_jb`` (flagged, since
         its JEDEC fixture contributes resistance of its own).
 
+        Never answers with another package's number: a ``package`` the
+        datasheet does not list gives nothing, and so does a datasheet whose
+        packages differ when no ``package`` is named (#585).
+
         Returns ``{value_k_w, kind, entry, reason, confident}``. ``value_k_w``
         is ``None`` when the datasheet has nothing composable — which is a real
         and common outcome (ST parts routinely publish only theta-JA), not an
         error. Never falls back to theta-JA."""
+        package = package or self.package_hint
         order = COMPOSABLE_ORDER
         if not has_exposed_pad:
             order = (THETA_JC_TOP, THETA_JC, THETA_JB)
-        for kind in order:
-            found = self.of_kind(kind, package)
-            if not found:
-                continue
-            e = min(found, key=lambda x: x.value_k_w)
-            confident = kind in (THETA_JC_BOTTOM, THETA_JC_TOP)
-            reason = f"using {e.label} = {e.value_k_w} K/W"
-            if kind == THETA_JB:
-                reason += (" — fallback: theta-JB's JEDEC ring-cold-plate fixture "
-                           "adds resistance our board model also accounts for, so "
-                           "this over-counts")
-            elif kind == THETA_JC:
-                reason += (" — vendor did not qualify top/bottom; assumed the "
-                           "board-side path")
-            elif kind == THETA_JC_TOP and has_exposed_pad:
-                reason += (" — fallback: no bottom/exposed-pad figure published, "
-                           "and the top path is not the board path")
-                confident = False
-            return {"value_k_w": e.value_k_w, "kind": kind, "entry": e.to_dict(),
-                    "reason": reason, "confident": confident}
+        variants = self._variants(package)
+        if package and not variants:
+            return _nothing(f"the datasheet's thermal data names no package {package!r}; "
+                            f"it has {self._variant_names() or 'no thermal data'}")
+        picks = [(rows[0].variant_label, _pick(rows, order)) for rows in variants.values()]
+        clash = next((why for _, (_, why) in picks if why), None)
+        if clash:
+            return _nothing(clash)
+        if len({(e.kind, e.value_k_w) if e else None for _, (e, _) in picks}) > 1:
+            each = "; ".join(f"{name}: {e.label} {e.value_k_w} K/W" if e else f"{name}: none"
+                             for name, (e, _) in picks)
+            return _nothing("the datasheet gives a different figure for each variant, so "
+                            f"none is chosen; name the package (or the part) — {each}")
+        if picks and picks[0][1][0]:
+            return _verdict(picks[0][1][0], has_exposed_pad)
         ja = self.of_kind(THETA_JA, package)
         reason = "no composable junction-to-case figure in this datasheet"
+        if package:
+            reason += f" for package {package!r}"
         if ja:
             reason += (f" — theta-JA is published ({ja[0].value_k_w} K/W on "
                        f"{ja[0].jedec_board or 'an unstated board'}) but is NOT "
                        "composable: it already contains that JEDEC board's "
                        "spreading and convection")
-        return {"value_k_w": None, "kind": None, "entry": None,
-                "reason": reason, "confident": False}
+        return _nothing(reason)
+
+    def _variant_names(self) -> str:
+        names = [rows[0].variant_label for rows in self._variants(None).values()]
+        return ", ".join(dict.fromkeys(names))
 
     def to_dict(self) -> dict:
         pkgs: list[str] = []
-        for e in self.entries:
+        for e in [*self.entries, *self.not_given]:
             if e.package and e.package not in pkgs:
                 pkgs.append(e.package)
         return {
@@ -311,9 +408,54 @@ class ThermalData:
             "source": self.source,
             "packages": pkgs,
             "entries": [e.to_dict() for e in self.entries],
+            "not_given": [e.to_dict() for e in self.not_given],
             "composable": self.composable_theta_jc(),
             "warnings": self.warnings,
         }
+
+
+def _nothing(reason: str) -> dict:
+    return {"value_k_w": None, "kind": None, "entry": None,
+            "reason": reason, "confident": False}
+
+
+def _pick(rows: list[ThermalEntry], order: tuple[str, ...],
+          ) -> tuple[ThermalEntry | None, str | None]:
+    """``(entry, None)`` for one variant, or ``(None, why)`` when one row holds
+    several values and nothing says which column is meant."""
+    for kind in order:
+        found = [e for e in rows if e.kind == kind and e.value_k_w is not None]
+        if not found:
+            continue
+        best = min(found, key=lambda e: e.value_k_w)
+        same_row = dict.fromkeys(e.value_k_w for e in rows if e.kind == kind
+                                 and e.source_line == best.source_line)
+        if len(same_row) > 1:
+            shown = ", ".join("not given" if v is None else str(v) for v in same_row)
+            return None, (f"{best.label} has several columns in one row ({shown}; K/W) "
+                          "and the headings do not say which package each is for")
+        return best, None
+    return None, None
+
+
+def _verdict(e: ThermalEntry, has_exposed_pad: bool) -> dict:
+    confident = e.kind in (THETA_JC_BOTTOM, THETA_JC_TOP)
+    reason = f"using {e.label} = {e.value_k_w} K/W"
+    if e.package:
+        reason += f" for {e.variant_label}"
+    if e.kind == THETA_JB:
+        reason += (" — fallback: theta-JB's JEDEC ring-cold-plate fixture "
+                   "adds resistance our board model also accounts for, so "
+                   "this over-counts")
+    elif e.kind == THETA_JC:
+        reason += (" — vendor did not qualify top/bottom; assumed the "
+                   "board-side path")
+    elif e.kind == THETA_JC_TOP and has_exposed_pad:
+        reason += (" — fallback: no bottom/exposed-pad figure published, "
+                   "and the top path is not the board path")
+        confident = False
+    return {"value_k_w": e.value_k_w, "kind": e.kind, "entry": e.to_dict(),
+            "reason": reason, "confident": confident}
 
 
 # --- parsing --------------------------------------------------------------
@@ -321,100 +463,180 @@ class ThermalData:
 def parse_thermal_text(text: str, page: int | None = None) -> list[ThermalEntry]:
     """Harvest thermal entries from ``pdftotext -layout`` output.
 
+    One entry per package column. A metric the table gives as "N/A", "TBD" or
+    a dash has no entry; :func:`parse_thermal_rows` returns those too."""
+    return parse_thermal_rows(text, page)[0]
+
+
+def parse_thermal_rows(
+    text: str, page: int | None = None,
+) -> tuple[list[ThermalEntry], list[ThermalEntry]]:
+    """``(values, not given)`` from ``pdftotext -layout`` output.
+
     Works line-wise, carrying a small window of context so a metric can pick up
     the package and JEDEC board stated in a heading above it (the ADI/Maxim
-    shape) or in the surrounding table (the ST shape)."""
-    text = _normalize(text)
-    lines = text.splitlines()
+    shape) or in the surrounding table (the TI and ST shapes)."""
+    lines = _normalize(text).splitlines()
     entries: list[ThermalEntry] = []
-
-    # Table-wide unit declaration (ST prints °C/W once for the whole table).
+    not_given: list[ThermalEntry] = []
     for i, raw in enumerate(lines):
-        kind = _classify(raw)
-        if kind is None:
+        if not _is_row(raw):
             continue
-        # ST prints the symbol once in a column that spans many rows
-        # ("            @TH@JA                          °C/W"). That cell names
-        # a metric but is a *header*, not a data row — without this it steals
-        # the next variant's value and duplicates it under the wrong package.
-        if not any(c.isdigit() for c in raw):
-            stripped = re.sub(_UNIT, "", raw, flags=re.IGNORECASE)
-            stripped = re.sub(r"[@A-Za-z]*(?:TH|PSI)[@A-Za-z]*", "", stripped)
-            if len(stripped.strip()) < 8:
-                continue
-
-        # Board condition always comes from a *heading* above the block
-        # (ADI/Maxim: "Thermal Resistance, Four-Layer Board:").
-        back = "\n".join(lines[max(0, i - 20):i])
-        board = _board_condition(back + "\n" + raw)
-
-        # Value: prefer one carrying the unit on this line, else the same line's
-        # bare number, else the next non-empty line (ST wraps the value below).
-        val = None
-        m = _VALUE_UNIT.search(raw)
-        if m:
-            val = float(m.group(1))
-        else:
-            tail = raw[_last_word_end(raw, kind):]
-            bare = _BARE_VALUE.search(tail)
-            if bare:
-                val = float(bare.group(1))
-            else:
-                for nxt in lines[i + 1:i + 3]:
-                    m2 = _VALUE_UNIT.search(nxt) or _BARE_VALUE.search(nxt)
-                    if m2:
-                        val = float(m2.group(1))
-                        break
-        if val is None or not (0.0 < val < 2000.0):
+        kind = _row_kind(lines, i)
+        found = _row_values(lines, i)
+        if not found:
+            for kind_, value in _values_in_prose(raw):
+                # Running text names its package on the same line or not at all.
+                named = _packages(raw)
+                entries.append(ThermalEntry(
+                    kind=kind_, value_k_w=value, package=named[-1] if named else None,
+                    jedec_board=_board_above(lines, i), source_line=raw, page=page))
             continue
-
-        # Package attribution differs by vendor, so try in order of specificity:
-        #   1. the metric line itself;
-        #   2. the next couple of *non-metric* lines — ST prints the package on
-        #      the row below the value ("Thermal resistance junction-ambient" /
-        #      "42" / "LQFP100 - 14 x 14 mm"), so a backward-only search
-        #      mis-attributes every variant to the first package in the table;
-        #   3. a heading above (TI puts "RWL (VQFN)" in the column header).
-        # The forward window stops at the next metric line so one package block
-        # cannot leak its name onto the previous block's numbers.
-        pkgs = _packages(raw)
-        if not pkgs:
-            for nxt in lines[i + 1:i + 3]:
-                # A blank line ends the row group. Without this the search walks
-                # out of one package block and into the next one's heading
-                # ("6 WLP"), stealing its name for the previous block's numbers.
-                if not nxt.strip() or _classify(nxt) is not None:
-                    break
-                found = _packages(nxt)
-                if found:
-                    pkgs = found
-                    break
-        if not pkgs:
-            # Nearest heading wins. Scan outward line by line rather than
-            # calling _packages on the whole block: that de-duplicates by first
-            # appearance, so an earlier stray mention ("Continuous Power
-            # Dissipation (WLP)") would outrank the actual nearest heading.
-            for prev in reversed(lines[max(0, i - 20):i]):
-                found = _packages(prev)
-                if found:
-                    pkgs = found
-                    break
-        entries.append(ThermalEntry(
-            kind=kind, value_k_w=val, package=(pkgs[-1] if pkgs else None),
-            jedec_board=board, source_line=raw, page=page))
-    return entries
+        for e in _table_entries(lines, i, found):
+            e.kind, e.page = kind, page
+            if e.value_k_w is None:
+                not_given.append(e)
+            elif 0.0 < e.value_k_w < 2000.0:
+                entries.append(e)
+    return entries, not_given
 
 
-def _last_word_end(line: str, kind: str) -> int:
-    """Index just past the metric's description, so the value search does not
-    grab a digit out of the label ('RθJC(bottom)' has no digits, but ST's
-    'LQFP100 - 14 × 14 mm' does)."""
-    low = _normalize(line).lower()
-    for token in ("resistance", "parameter", "ambient", "board", "case", "top"):
-        idx = low.rfind(token)
-        if idx >= 0:
-            return idx + len(token)
-    return 0
+def _is_row(line: str) -> bool:
+    """Does this line name a thermal metric, as a row and not as a heading, a
+    footnote or a revision note?"""
+    if (_classify(line) is None or _tc.FOOTNOTE_LINE.match(line)
+            or _REVISION_LINE.match(line)):
+        return False
+    # ST prints the symbol once in a column that spans many rows
+    # ("            @TH@JA                          °C/W"). That cell names
+    # a metric but is a *header*, not a data row — without this it steals
+    # the next variant's value and duplicates it under the wrong package.
+    if any(c.isdigit() for c in line) or _tc.value_cells(line):
+        return True
+    stripped = re.sub(_UNIT, "", line, flags=re.IGNORECASE)
+    stripped = re.sub(r"[@A-Za-z]*(?:TH|PSI)[@A-Za-z]*", "", stripped)
+    return len(stripped.strip()) >= 8
+
+
+def _row_kind(lines: list[str], i: int) -> str:
+    """The metric of row ``i``. A narrow table wraps "Junction-to-board" and
+    "characterization parameter" onto two lines; without the second the row
+    would pass for a resistance."""
+    raw = lines[i]
+    if "@" not in raw and not re.search(r"resistance|parameter", raw, re.IGNORECASE):
+        rest = []
+        for nxt in lines[i + 1:i + 3]:
+            if not nxt.strip() or _is_row(nxt):
+                break
+            rest.append(nxt)
+        return _classify(" ".join([raw, *rest])) or _classify(raw)
+    return _classify(raw)
+
+
+def _row_values(lines: list[str], i: int) -> list[_tc.Cell]:
+    """Row ``i``'s value cells: on its own line, else on the next line that
+    holds nothing but values (ST wraps the value below the description)."""
+    found = _tc.value_cells(lines[i])
+    if found:
+        return found
+    if _names_two_metrics(lines[i]) or _VALUE_UNIT.search(lines[i]):
+        return []
+    for nxt in lines[i + 1:i + 3]:
+        if _tc.FOOTNOTE_LINE.match(nxt) or _is_row(nxt):
+            break
+        if _tc.is_values_only(nxt):
+            found = _tc.value_cells(nxt)
+            # Several values need a heading to say what they are.
+            return found if len(found) == 1 or _tc.columns_for(lines, i, _is_row) else []
+    return []
+
+
+def _names_two_metrics(line: str) -> bool:
+    symbols = re.findall(r"@(?:TH|PSI)@\s*J\s*[A-Z]", line, re.IGNORECASE)
+    return len({re.sub(r"\s", "", s).upper() for s in symbols}) > 1
+
+
+def _values_in_prose(line: str) -> list[tuple[str, float]]:
+    """Values with a unit in running text, each under the metric named just
+    before it: "θJA = 40°C/W, θJC = 5°C/W"."""
+    out, start = [], 0
+    for m in _VALUE_UNIT.finditer(line):
+        kind = _classify(line[start:m.start()])
+        start = m.end()
+        if kind is not None:
+            out.append((kind, float(m.group(1))))
+    return out
+
+
+def _board_above(lines: list[str], i: int) -> str | None:
+    """Board condition from a *heading* above the block
+    (ADI/Maxim: "Thermal Resistance, Four-Layer Board:")."""
+    return _board_condition("\n".join(lines[max(0, i - 20):i + 1]))
+
+
+def _table_entries(lines: list[str], i: int, found: list[_tc.Cell]) -> list[ThermalEntry]:
+    """One entry per value cell of row ``i``, under the package it stands
+    below. The caller fills in the kind."""
+    raw = lines[i]
+    columns = _tc.columns_for(lines, i, _is_row) or []
+    if not any(c.package or c.statistic for c in columns):
+        # No heading names a package. One value takes the package printed
+        # beside it; several could each be for a different one, and so could
+        # one value under a heading that prints several names.
+        unclear = len(found) > 1 or any(c.mentions_package for c in columns)
+        package = None if unclear else _package_near(lines, i)
+        return [ThermalEntry("", c.value, package=package,
+                             jedec_board=_board_above(lines, i), source_line=raw)
+                for c in found]
+    placed = _tc.place(found, columns)
+    if any(col.statistic for col in columns) and not any(col.package for col in columns):
+        # MIN / TYP / MAX columns: one figure for the part, the worst case.
+        given = [(c, col) for c, col in placed if c.value is not None]
+        placed = given[-1:] or placed[:1]
+        package = _package_near(lines, i)
+        return [ThermalEntry("", c.value, package=package, device=col.device,
+                             jedec_board=_board_above(lines, i), source_line=raw)
+                for c, col in placed]
+    boards = [_board_condition(col.label) for col in columns]
+    shared = None if any(boards) else _board_above(lines, i)
+    return [ThermalEntry("", c.value, package=col.package, package_code=col.package_code,
+                         pins=col.pins, device=col.device,
+                         evaluation_board=col.is_evaluation_board,
+                         jedec_board=_board_condition(col.label) or shared, source_line=raw)
+            for c, col in placed]
+
+
+def _package_near(lines: list[str], i: int) -> str | None:
+    """The package of a row whose table has no package columns.
+
+    It differs by vendor, so try in order of specificity:
+      1. the metric line itself;
+      2. the next couple of *non-metric* lines — ST prints the package on
+         the row below the value ("Thermal resistance junction-ambient" /
+         "42" / "LQFP100 - 14 x 14 mm"), so a backward-only search
+         mis-attributes every variant to the first package in the table;
+      3. a heading above.
+    The forward window stops at the next metric line so one package block
+    cannot leak its name onto the previous block's numbers."""
+    pkgs = _packages(lines[i])
+    if pkgs:
+        return pkgs[-1]
+    for nxt in lines[i + 1:i + 3]:
+        # A blank line ends the row group. Without this the search walks
+        # out of one package block and into the next one's heading
+        # ("6 WLP"), stealing its name for the previous block's numbers.
+        if not nxt.strip() or _classify(nxt) is not None:
+            break
+        if pkgs := _packages(nxt):
+            return pkgs[-1]
+    # Nearest heading wins. Scan outward line by line rather than
+    # calling _packages on the whole block: that de-duplicates by first
+    # appearance, so an earlier stray mention ("Continuous Power
+    # Dissipation (WLP)") would outrank the actual nearest heading.
+    for prev in reversed(lines[max(0, i - 20):i]):
+        if pkgs := _packages(prev):
+            return pkgs[-1]
+    return None
 
 
 def pdf_to_text(pdf_path: Path | str, first_page: int | None = None,
@@ -450,33 +672,32 @@ def extract_thermal_data(
 ) -> ThermalData:
     """Extract every thermal metric from a datasheet PDF.
 
-    ``package_hint`` is used to disambiguate a multi-package datasheet (ST
-    publishes one theta-JA per package variant in a single table); entries are
-    kept regardless, but the hint drives which one
-    :meth:`ThermalData.composable_theta_jc` selects."""
+    ``package_hint`` names the package you have, as its family ("SOT-23") or
+    the vendor's code ("DBV"). Every entry is kept regardless, but
+    :meth:`ThermalData.composable_theta_jc` then answers for that package or
+    not at all. ``part`` does the same for a datasheet that covers several
+    devices."""
     pdf_path = Path(pdf_path)
     if not pdf_path.exists():
         raise FileNotFoundError(f"datasheet not found: {pdf_path}")
-    text = pdf_to_text(pdf_path)
-    entries = parse_thermal_text(text)
+    entries, not_given = parse_thermal_rows(pdf_to_text(pdf_path))
 
     # A table-of-contents line ("7.4 Thermal Information ..... 4") can look like
     # a metric with a page number as its value. Real tables come in groups, so
     # drop lone entries that carry a dotted leader.
     entries = [e for e in entries if "...." not in e.source_line]
 
-    data = ThermalData(entries=entries, source=str(pdf_path),
-                       part=part or pdf_path.stem)
+    data = ThermalData(entries=entries, not_given=not_given, source=str(pdf_path),
+                       part=part or pdf_path.stem, order_code=part,
+                       package_hint=package_hint)
     if not entries:
         data.warnings.append(
             "no thermal metrics found — the datasheet may publish them as an "
             "image, or use an unrecognized layout")
-    if package_hint:
-        pk = package_hint.upper()
-        if not any(e.package and pk in e.package.upper() for e in entries):
-            data.warnings.append(
-                f"package hint {package_hint!r} did not match any harvested "
-                f"entry; composability selection is package-agnostic")
+    if package_hint and not data._variants(package_hint):
+        data.warnings.append(
+            f"package {package_hint!r} is not one the thermal data names "
+            f"({data._variant_names() or 'none'}); no composable value is given for it")
     ja = [e for e in entries if e.kind == THETA_JA and not e.jedec_board]
     if ja:
         data.warnings.append(

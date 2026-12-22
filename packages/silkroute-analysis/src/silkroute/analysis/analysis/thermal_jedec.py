@@ -116,9 +116,14 @@ def jedec_cross_check(
 
     comp = data.composable_theta_jc(package=package, has_exposed_pad=has_exposed_pad)
     ja = data.of_kind(THETA_JA, package)
+    if comp["entry"]:
+        # The theta-JA beside that theta-JC, not another package's (#585).
+        same = ("device", "package_code", "package")
+        ja = [e for e in ja if all(getattr(e, k) == comp["entry"][k] for k in same)]
     if comp["value_k_w"] is None or not ja:
         missing = "theta-JC" if comp["value_k_w"] is None else "theta-JA"
-        return {"ok": False, "reason": f"datasheet has no {missing} to compare",
+        why = f": {comp['reason']}" if comp["value_k_w"] is None else ""
+        return {"ok": False, "reason": f"datasheet has no {missing} to compare{why}",
                 "published_theta_ja": ja[0].value_k_w if ja else None,
                 "theta_jc": comp["value_k_w"]}
 

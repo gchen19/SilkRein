@@ -368,7 +368,17 @@ is brittle, and what to revisit.
   2s2p board needs a hand-derived sheet-conductance-equivalent scalar (0.42);
   (4) TI states its JESD51 board in a referenced app note rather than the
   table, so `jedec_board` comes back `None` and the tool warns instead of
-  assuming. **The JEDEC cross-check is the only gate in the thermal work that
+  assuming; (5) **a value belongs to the package column it is printed under
+  (#585)**: "N/A", "TBD" and dashes go to `not_given`, footnotes and revision
+  notes are never read, and a package the datasheet does not list — or packages
+  that differ when none is named — gives no composable figure. The package must
+  be spelled as the table spells it: TPS62840 prints only the code `YBG`, so
+  asking for "DSBGA" finds nothing and lists the codes; (6) ADI's
+  one-row-per-package table (`Package Type  θJA  θJC` in the heading) is not
+  read, and the result says no metrics were found; (7) without a bottom value
+  the fallback is still θJC(top), low-confidence: on a wafer-level package that
+  is about 1 K/W and flatters the part, where θJB (20 K/W on TPS62743) is
+  nearer the board path. **The JEDEC cross-check is the only gate in the thermal work that
   scores against a measurement** rather than another model. See
   `design/thermal_617_chip_data_2026-07-26.md`.
 - **Heat enters through the lead frame when there is no exposed pad (issue

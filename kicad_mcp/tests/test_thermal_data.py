@@ -349,3 +349,275 @@ def test_datasheet_without_an_extractor_is_reported_not_skipped():
     assert p["theta_jc_k_w"] == 0.0
     assert p["theta_jc_source"]["used"] is False
     assert any("no thermal_extractor" in w for w in r["warnings"])
+
+
+# --- #585: "N/A", footnotes, and one value per package column ---------------
+#
+# Synthetic text in the layout of the TI tables the faults were found on.
+
+FOOTNOTE = "(1)    For more information about thermal metrics, see the application report.\n"
+
+#: One package, bottom side N/A (the TPS62743 layout).
+ONE_PACKAGE = """
+7.4 Thermal Information
+                                                              TPS62743
+                                   (1)
+                  THERMAL METRIC                                YFP           UNIT
+                                                               8 PINS
+ RθJA         Junction-to-ambient thermal resistance            103           °C/W
+ RθJCtop      Junction-to-case (top) thermal resistance          1.0          °C/W
+ RθJB         Junction-to-board thermal resistance               20           °C/W
+ RθJCbot      Junction-to-case (bottom) thermal resistance      N/A           °C/W
+
+""" + FOOTNOTE
+
+#: Two devices, wrapped descriptions, the same family in both (TLV9062).
+TWO_DEVICES = """
+6.4 Thermal Information: TLV9061
+                                                                   TLV9061
+                     THERMAL METRIC(1)                   DBV (SOT-23)      DPW (X2SON)     UNIT
+                                                            5 PINS            5 PINS
+ RθJA          Junction-to-ambient thermal resistance        221.7             467         °C/W
+ RθJC(top)     Junction-to-case (top) thermal resistance     144.7            211.6        °C/W
+ RθJC(bot)     Junction-to-case (bottom) thermal resistance   N/A              125         °C/W
+
+""" + FOOTNOTE + """
+6.6 Thermal Information: TLV9062
+                                                            TLV9062
+             THERMAL METRIC(1)              DGK (VSSOP)    DSG (WSON)    DDF (SOT-23)     UNIT
+                                              8 PINS         8 PINS         8 PINS
+             Junction-to-ambient thermal
+ RθJA                                         201.2           94.4          184.4         °C/W
+             resistance
+             Junction-to-case (top) thermal
+ RθJC(top)                                     85.7          116.5          112.8         °C/W
+             resistance
+             Junction-to-board
+ ψJB                                          121.4           61.7           99.3         °C/W
+             characterization parameter
+             Junction-to-case (bottom)
+ RθJC(bot)                                     N/A            34.4           N/A          °C/W
+             thermal resistance
+
+""" + FOOTNOTE
+
+#: Dashes for "not given" (OPA333).
+DASHES = """
+6.4 Thermal Information: OPA333
+                                                                         OPA333
+                  THERMAL METRIC (1)                       D (SOIC)     DBV (SOT)     UNIT
+                                                            8 PINS       5 PINS
+RθJA       Junction-to-ambient thermal resistance           140.1        220.8        °C/W
+RθJC(top) Junction-to-case (top) thermal resistance          89.8         97.5        °C/W
+RθJC(bot) Junction-to-case (bottom) thermal resistance        —            —          °C/W
+
+""" + FOOTNOTE
+
+#: Bare codes, a spanning board condition, an evaluation-board column (TPS62840).
+CODES_AND_EVM = """
+7.4 Thermal Information
+                                   8 Pins DLC   6 Pins YBG    8 Pins DGR
+                                                                                 DGR EVM
+          THERMAL METRIC (1)        Package      Package       Package                       UNIT
+                                       JEDEC PCB 51-7        JEDEC PCB 51-5   TPS62841-2EVM123
+RθJA       Junction-to-ambient       105.6        133.4          54.4               46.9     °C/W
+RθJC(top) Junction-to-case (top)      75.7         0.4           58.1               N/A      °C/W
+RθJC(bot) Junction-to-case (bottom)   n/a          n/a           11.7               N/A      °C/W
+
+""" + FOOTNOTE
+
+
+def _data(text, part=None, package=None):
+    entries, not_given = TT.parse_thermal_rows(text)
+    return TT.ThermalData(entries=entries, not_given=not_given, order_code=part,
+                          package_hint=package)
+
+
+def _values(text, kind):
+    return {(e.device, e.package_code, e.package): e.value_k_w
+            for e in TT.parse_thermal_text(text) if e.kind == kind}
+
+
+def test_na_is_not_read_as_the_footnote_number():
+    """The issue's snippet: the footnote's "(1)" came back as 1.0 K/W."""
+    assert TT.parse_thermal_text(
+        "THERMAL METRIC   YFP  UNIT\n"
+        " RθJCbot  Junction-to-case (bottom) thermal resistance   N/A   °C/W\n"
+        "(1) For more information about thermal metrics, see the report.\n") == []
+
+
+@pytest.mark.parametrize("word", ["N/A", "n/a", "NA", "TBD", "—", "\N{EN DASH}", "-", "--"])
+def test_every_way_of_saying_not_given(word):
+    entries, not_given = TT.parse_thermal_rows(
+        "        THERMAL METRIC(1)                                  D (SOIC)    UNIT\n"
+        f"RθJC(bot)  Junction-to-case (bottom) thermal resistance     {word}       °C/W\n"
+        + FOOTNOTE)
+    assert entries == []
+    assert [(e.kind, e.package, e.value_k_w) for e in not_given] == [
+        (TT.THETA_JC_BOTTOM, "SOIC", None)]
+
+
+def test_one_package_with_no_bottom_value():
+    d = _data(ONE_PACKAGE, package="YFP")
+    assert d.of_kind(TT.THETA_JC_BOTTOM) == []
+    assert [e.value_k_w for e in d.of_kind(TT.THETA_JA)] == [103.0]
+    comp = d.composable_theta_jc()
+    # 1.0 K/W is this table's real junction-to-case (top) figure: usable only
+    # as the flagged fallback, never as a confident bottom value.
+    assert (comp["kind"], comp["value_k_w"], comp["confident"]) == (TT.THETA_JC_TOP, 1.0, False)
+
+
+def test_every_package_column_keeps_its_own_value():
+    assert _values(TWO_DEVICES, TT.THETA_JA) == {
+        ("TLV9061", "DBV", "SOT-23"): 221.7, ("TLV9061", "DPW", "X2SON"): 467.0,
+        ("TLV9062", "DGK", "VSSOP"): 201.2, ("TLV9062", "DSG", "WSON"): 94.4,
+        ("TLV9062", "DDF", "SOT-23"): 184.4}
+    assert _values(TWO_DEVICES, TT.THETA_JC_BOTTOM) == {
+        ("TLV9061", "DPW", "X2SON"): 125.0, ("TLV9062", "DSG", "WSON"): 34.4}
+    # "Junction-to-board" / "characterization parameter" is wrapped over two
+    # lines: psi-JB, and not a theta-JB resistance as well.
+    assert _values(TWO_DEVICES, TT.THETA_JB) == {}
+    assert set(_values(TWO_DEVICES, TT.PSI_JB).values()) == {121.4, 61.7, 99.3}
+
+
+@pytest.mark.parametrize(("package", "value", "kind"), [
+    ("SOT-23", 112.8, TT.THETA_JC_TOP), ("DDF", 112.8, TT.THETA_JC_TOP),
+    ("VSSOP", 85.7, TT.THETA_JC_TOP), ("WSON-8", 34.4, TT.THETA_JC_BOTTOM),
+    ("8-WSON", 34.4, TT.THETA_JC_BOTTOM), ("DSG (WSON)", 34.4, TT.THETA_JC_BOTTOM)])
+def test_the_part_and_package_choose_the_column(package, value, kind):
+    comp = _data(TWO_DEVICES, "TLV9062IDDFR", package).composable_theta_jc()
+    assert (comp["value_k_w"], comp["kind"]) == (value, kind)
+    assert comp["confident"] is (kind == TT.THETA_JC_BOTTOM)
+
+
+@pytest.mark.parametrize("package", ["SOIC", "QFN", "WSON-6", "DGK (WSON)"])
+def test_a_package_the_table_lacks_gets_nothing(package):
+    d = _data(TWO_DEVICES, "TLV9062", package)
+    comp = d.composable_theta_jc()
+    assert comp["value_k_w"] is None
+    assert package in comp["reason"] and "DSG (WSON)" in comp["reason"]
+    assert d.of_kind(TT.THETA_JA) == []
+
+
+def test_one_family_in_two_devices_is_not_guessed():
+    """SOT-23 is 144.7 K/W on the TLV9061 and 112.8 K/W on the TLV9062."""
+    comp = _data(TWO_DEVICES, package="SOT-23").composable_theta_jc()
+    assert comp["value_k_w"] is None
+    assert "144.7" in comp["reason"] and "112.8" in comp["reason"]
+
+
+def test_packages_that_differ_are_not_guessed_without_a_hint():
+    comp = _data(CODES_AND_EVM).composable_theta_jc()
+    assert comp["value_k_w"] is None
+    assert "DGR: junction-to-case, bottom (exposed pad) 11.7" in comp["reason"]
+
+
+def test_dashes_give_the_top_value_flagged():
+    d = _data(DASHES, "OPA333", "SOIC")
+    assert d.of_kind(TT.THETA_JC_BOTTOM) == []
+    comp = d.composable_theta_jc()
+    assert (comp["kind"], comp["value_k_w"], comp["confident"]) == (TT.THETA_JC_TOP, 89.8, False)
+
+
+def test_bare_codes_and_the_evaluation_board_column():
+    got = {e.package: e for e in TT.parse_thermal_text(CODES_AND_EVM)
+           if e.kind == TT.THETA_JA}
+    assert {k: e.value_k_w for k, e in got.items()} == {
+        "DLC": 105.6, "YBG": 133.4, "DGR": 54.4, "DGR evaluation board": 46.9}
+    assert {k: e.jedec_board for k, e in got.items()} == {
+        "DLC": "JESD51-7", "YBG": "JESD51-7", "DGR": "JESD51-5",
+        "DGR evaluation board": None}
+    d = _data(CODES_AND_EVM, package="DGR")
+    assert [e.value_k_w for e in d.of_kind(TT.THETA_JA)] == [54.4]
+    assert d.composable_theta_jc()["value_k_w"] == 11.7
+    # The table prints "YBG", never "DSBGA": 11.7 belongs to the DGR package.
+    assert _data(CODES_AND_EVM, package="DSBGA").composable_theta_jc()["value_k_w"] is None
+    ybg = _data(CODES_AND_EVM, package="YBG").composable_theta_jc()
+    assert (ybg["value_k_w"], ybg["confident"]) == (0.4, False)
+
+
+def test_columns_nobody_can_name_are_refused():
+    """Two values under no package heading, or under one heading, or one value
+    under two headings: none of them can be given as a package's figure."""
+    row = "RθJC(bot)  Junction-to-case (bottom) thermal resistance   {}   °C/W\n"
+    head = "        THERMAL METRIC                                    {}   UNIT\n"
+    for text in (row.format("1.0      2.0"),
+                 head.format("  D (SOIC)  ") + row.format("1.0      2.0"),
+                 head.format("  D (SOIC)  ") + row.format("N/A      2.0"),
+                 head.format("D (SOIC)  DRB (VSON)") + row.format("      2.0")):
+        for package in ("SOIC", "VSON"):
+            assert _data(text, package=package).composable_theta_jc()["value_k_w"] is None
+    assert _data(row.format("1.0      2.0")).composable_theta_jc()["value_k_w"] is None
+
+
+def test_footnote_digits_and_revision_notes_are_not_values():
+    # ST style: the marker after the description, the note under the table.
+    assert TT.parse_thermal_text(
+        "   Symbol   Parameter                                  Value   Unit\n"
+        "   ΘJA      Thermal resistance junction-ambient (1)            °C/W\n"
+        "1. Measured on a 2s2p board.\n") == []
+    # A superscript marker must not become a decimal of the value.
+    assert [e.value_k_w for e in TT.parse_thermal_text(
+        "RθJA   Junction-to-ambient thermal resistance   28.7¹   °C/W\n")] == [28.7]
+    assert TT.parse_thermal_text(
+        "• Changed D (SOIC) junction-to-ambient thermal resistance from 147.4°C/W "
+        "to 207.9°C/W... 15\n") == []
+
+
+def test_adi_one_row_per_package_table_is_not_misread():
+    """Not a layout this parser reads: nothing, and never θJC as θJA."""
+    assert TT.parse_thermal_text(
+        "Package Type       θJA       θJC     Unit\n"
+        "8-Lead SOIC        120       36      °C/W\n") == []
+
+
+def test_typ_max_columns_give_the_worst_case():
+    text = ("          THERMAL METRIC                             MIN   TYP   MAX   UNIT\n"
+            "RθJC   Junction-to-Case Thermal Resistance (1)       0.6   0.7   0.8   °C/W\n"
+            "RθJA   Junction-to-Ambient Thermal Resistance (1)                 50   °C/W\n")
+    assert [(e.kind, e.value_k_w) for e in TT.parse_thermal_text(text)] == [
+        (TT.THETA_JC, 0.8), (TT.THETA_JA, 50.0)]
+
+
+def test_extract_reports_the_asked_package(tmp_path, monkeypatch):
+    pdf = tmp_path / "TLV9061.pdf"
+    pdf.write_bytes(b"%PDF-")
+    monkeypatch.setattr(TT, "pdf_to_text", lambda *_a, **_k: TWO_DEVICES)
+    out = TT.extract_thermal_data(pdf, part="TLV9062", package_hint="SOT-23").to_dict()
+    assert out["composable"]["value_k_w"] == 112.8       # the tool's own verdict
+    assert {"DBV", "DDF"} <= {e["package_code"] for e in out["not_given"]}
+    # The file's name is no statement about the part.
+    out = TT.extract_thermal_data(pdf, package_hint="SOT-23").to_dict()
+    assert out["part"] == "TLV9061" and out["composable"]["value_k_w"] is None
+    out = TT.extract_thermal_data(pdf, part="TLV9062", package_hint="SOIC").to_dict()
+    assert any("'SOIC'" in w for w in out["warnings"])
+
+
+def test_cross_check_compares_one_package_with_itself():
+    r = TJ.jedec_cross_check(_data(CODES_AND_EVM), pad_size_mm=(1.6, 2.1), package="DGR")
+    assert r["ok"] and r["published_theta_ja_k_w"] == 54.4 and r["theta_jc_k_w"] == 11.7
+    r = TJ.jedec_cross_check(_data(CODES_AND_EVM), pad_size_mm=(1.6, 2.1))
+    assert r["ok"] is False and "name the package" in r["reason"]
+
+
+@pytest.mark.skipif(not SOLAR.exists(), reason="board not present")
+def test_analyze_thermal_takes_the_part_and_package(tmp_path, monkeypatch):
+    from kicad_mcp.analysis.thermal import analyze_thermal
+    pdf = tmp_path / "amp.pdf"
+    pdf.write_bytes(b"%PDF-")
+    monkeypatch.setattr(TT, "pdf_to_text", lambda *_a, **_k: TWO_DEVICES)
+    ask = {"power_w": 0.8, "datasheet_pdf": str(pdf), "package": "SOT-23"}
+    r = analyze_thermal(SOLAR, {"U1": ask}, thermal_extractor=TT.extract_thermal_data)
+    assert r["parts"][0]["theta_jc_k_w"] == 0.0
+    assert any("name the package (or the part)" in w for w in r["warnings"])
+    r = analyze_thermal(SOLAR, {"U1": {**ask, "part": "TLV9062IDDFR"}},
+                        thermal_extractor=TT.extract_thermal_data)
+    assert r["parts"][0]["theta_jc_k_w"] == 112.8
+
+
+def test_ranking_without_theta_jc_says_it_is_the_pad_temperature():
+    from kicad_mcp.server import rank_thermal_via_arrays_tool
+    r = rank_thermal_via_arrays_tool([3.0, 3.0], 1.0, via_counts=[0, 9])
+    assert "thermal-pad temperature, not the junction" in r["note"]
+    r = rank_thermal_via_arrays_tool([3.0, 3.0], 1.0, via_counts=[0, 9], theta_jc_k_w=2.0)
+    assert "note" not in r
