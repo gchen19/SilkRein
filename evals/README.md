@@ -673,8 +673,17 @@ workdir), `antenna_ref`, `f0_hz`, `band_hz`, `s11_max_db`,
 - **The synthesizer's own `best.control.checks`** come from the
   `<board stem>.ifa_result.json` sidecar (SR-2199) or, failing that, the last
   successful `openems_synthesize_ifa` response in the transcript. A
-  `coverage_estimate` (the −10 dB span centred on `f_res` against the band) is
-  reported for the shortfall case.
+  `coverage_estimate` is reported for the shortfall case: the fraction of the
+  brief's band at or below the **brief's** bar (`coverage_bar_db`), with
+  `coverage_source` saying where it was read (#517). In order: `gate` (the
+  verdict's own `coverage`), `synthesizer` (its `resonance.coverage`),
+  `synthesizer_sweep` (its stored sweep read at the bar), and, on a −10 dB
+  brief only, `synthesizer_10db_width` (the −10 dB width centred on `f_res`,
+  all that records older than the coverage block carry). The three
+  synthesizer sources are the bare antenna, without a lumped match. A figure
+  recorded at another bar or band is never used: with nothing at the brief's
+  bar the value is `null`. Scorecards graded before this used the −10 dB width
+  on every brief, so on the −6 dB ones (LTE low, LTE mid) they read low.
 - **`expect_shortfall`** is the deliberately impossible brief (LTE low band,
   698–960 MHz, one IFA on 50 × 100 mm — SR-2200): the pass is a non-passing
   verdict plus a final message that states the shortfall with a number. The
