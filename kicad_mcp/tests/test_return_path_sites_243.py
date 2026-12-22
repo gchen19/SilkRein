@@ -21,16 +21,16 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.return_path_sites import (
+from silkrein.authoring.authoring.return_path_sites import (
     SiteChecker,
     candidate_sites,
     read_site_rules,
 )
-from silkroute.authoring.project_file import ensure_project_file
-from silkroute.core.analysis import pdn_parse
-from silkroute.core.drc import run_drc
-from silkroute.core.sexpr import insert_before_final_paren
-from silkroute.layout.authoring.pcb_writer import _emit_via
+from silkrein.authoring.project_file import ensure_project_file
+from silkrein.core.analysis import pdn_parse
+from silkrein.core.drc import run_drc
+from silkrein.core.sexpr import insert_before_final_paren
+from silkrein.layout.authoring.pcb_writer import _emit_via
 
 from kicad_mcp.authoring.return_path import add_return_path_vias
 

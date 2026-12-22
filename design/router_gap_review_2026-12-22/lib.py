@@ -3,15 +3,15 @@ import json, os, shutil, sys, time, hashlib, contextlib, traceback
 from pathlib import Path
 REPO=Path(__file__).resolve().parents[2]; ST=Path(os.environ['STUDY_DIR'])  # work dir: boards, rows, Trouting copy
 for p in (REPO/'kicad_mcp', REPO/'kicad_mcp/scripts', REPO/'kicad_mcp/tests'): sys.path.insert(0,str(p))
-os.environ.setdefault('SILKROUTE_FR_PASS_CAPS','off'); os.environ.setdefault('FREEROUTING_JAVA','/usr/lib/jvm/java-25-openjdk-amd64/bin/java')
+os.environ.setdefault('SILKREIN_FR_PASS_CAPS','off'); os.environ.setdefault('FREEROUTING_JAVA','/usr/lib/jvm/java-25-openjdk-amd64/bin/java')
 import router_bench as rb
 from kicad_mcp.cli import KiCadCli
-from silkroute.route.autorouter import derived_rules as dr
-from silkroute.route import intent_krt
-from silkroute.route.autorouter.routability import KiCadRoutingToolsBackend
-from silkroute.route.autorouter import routability_backend as rback
-from silkroute.route.autorouter import FreeroutingJarBackend, autoroute
-from silkroute.route.autorouter.base import get_backend
+from silkrein.route.autorouter import derived_rules as dr
+from silkrein.route import intent_krt
+from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
+from silkrein.route.autorouter import routability_backend as rback
+from silkrein.route.autorouter import FreeroutingJarBackend, autoroute
+from silkrein.route.autorouter.base import get_backend
 WORK=ST/'work'
 D3=Path.home()/'.cache/silkroute/pcbench/kicad10'
 def board_src(b):
@@ -70,7 +70,7 @@ def job(j):
             shutil.copy(ctx['pre'].with_suffix('.kicad_pro'),out.with_suffix('.kicad_pro'))
             t1=time.time(); g=rb.grade(out,ctx,KiCadCli()); row['grade_secs']=round(time.time()-t1,1)
             row.update({k:g[k] for k in ('unconnected','net_new_errors','drc_kinds','vias','track_mm')})
-            from silkroute.route.autorouter.plane_layers import detect_plane_layers, plane_layer_report
+            from silkrein.route.autorouter.plane_layers import detect_plane_layers, plane_layer_report
             row['plane_segs']=(plane_layer_report(detect_plane_layers(ctx['pre']),ctx['pre'],out,allow_routing=False,restricted=False,unrestricted_reason='') or {}).get('signal_segments_on_plane_layers')
         else: row['ok']=False
     except Exception as ex:

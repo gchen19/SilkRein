@@ -12,8 +12,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from silkroute.core.constraints import Constraint, Constraints
-from silkroute.layout.authoring.pcb.explicit_pose_hold import (
+from silkrein.core.constraints import Constraint, Constraints
+from silkrein.layout.authoring.pcb.explicit_pose_hold import (
     check_held_poses,
     hold_explicit_poses,
 )

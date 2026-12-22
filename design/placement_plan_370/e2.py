@@ -6,9 +6,9 @@ sys.path.insert(0, str(WT / "kicad_mcp"))
 import kicad_mcp
 assert str(WT) in kicad_mcp.__path__[0]
 from kicad_mcp.tools import authoring
-from silkroute.layout.authoring.pcb.placement_plan import plan_placement, apply_placement_plan
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
+from silkrein.layout.authoring.pcb.placement_plan import plan_placement, apply_placement_plan
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 HERE = Path(__file__).resolve().parent
 KW = {"schematic": False, "generate_pours": True}
 def poses(pcb):

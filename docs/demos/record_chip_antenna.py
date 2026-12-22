@@ -34,7 +34,7 @@ ATTEMPTS = [("trimmed", {"clearance_mm": [3.5, 2.0]}), ("catalog", {})]
 async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     async with Recorder(OUT, work) as r:
         found = await r.call("find_antennas", {"band": "2.4GHz", "antenna_type": "chip",
                                                "verified_only": True, "limit": 5})

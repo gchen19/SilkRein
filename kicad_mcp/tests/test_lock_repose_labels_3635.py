@@ -24,7 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch.lock_wire_square import (
+from silkrein.schematic.authoring.sch.lock_wire_square import (
     labels_on_copper,
     reattach_labels,
     square_dragged_wires,

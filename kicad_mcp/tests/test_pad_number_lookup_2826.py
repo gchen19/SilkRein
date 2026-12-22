@@ -82,8 +82,8 @@ def test_geometry_lookups_take_the_lead_in_both_orders(monkeypatch, order, rot):
 
 def _build(tmp_path, spec, tag):
     lib = json.loads((Path(__file__).parent.parent /
-                      ("../packages/silkroute-layout/src/"
-                       "silkroute/layout/authoring/recipes/library/ams1117.json")).read_text())
+                      ("../packages/silkrein-layout/src/"
+                       "silkrein/layout/authoring/recipes/library/ams1117.json")).read_text())
     res = build_project(spec, tmp_path / tag, project_name="ams1117",
                         place_board=True, layout_recipes=[lib])
     return Path(res["files"]["pcb"])

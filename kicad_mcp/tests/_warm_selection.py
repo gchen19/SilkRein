@@ -56,7 +56,7 @@ def spec_sha(spec: dict) -> str:
 
 
 def workers() -> int:
-    return int(os.environ.get("SILKROUTE_WARM_WORKERS", DEFAULT_WORKERS))
+    return int(os.environ.get("SILKREIN_WARM_WORKERS", DEFAULT_WORKERS))
 
 
 # -- recording ---------------------------------------------------------------
@@ -70,8 +70,8 @@ def _plain(value):
 def recording(fixture: str, spec: dict):
     """List every candidate build and full emit made inside, in order, with the
     seconds each took, and write the record for ``fixture`` on exit."""
-    from silkroute.schematic.authoring.sch_gd import registry_frames as rf
-    from silkroute.schematic.authoring.sch_gd.verification import emit_cache
+    from silkrein.schematic.authoring.sch_gd import registry_frames as rf
+    from silkrein.schematic.authoring.sch_gd.verification import emit_cache
 
     cands: dict[str, dict] = {}
     emits: dict[str, dict] = {}
@@ -129,17 +129,17 @@ def _combo(rec: dict) -> dict:
 
 def _build(task):
     kind, combo, ctx = task
-    from silkroute.schematic.authoring.sch_gd import work_bound
+    from silkrein.schematic.authoring.sch_gd import work_bound
     if kind == "cand":
-        from silkroute.schematic.authoring.sch_gd import registry_frames as rf
+        from silkrein.schematic.authoring.sch_gd import registry_frames as rf
         with work_bound.tally() as spent:
             try:
                 t = rf._build_candidate(_FORKED["spec"], _FORKED["circuit"], combo)
             except Exception:
                 return kind, combo, ctx, None, 0
         return kind, combo, ctx, t, spent[0]
-    from silkroute.parts.authoring.symbol_text import symbol_snapshot
-    from silkroute.schematic.authoring.sch_gd.glue import _run_once
+    from silkrein.parts.authoring.symbol_text import symbol_snapshot
+    from silkrein.schematic.authoring.sch_gd.glue import _run_once
     try:
         with symbol_snapshot():
             res = _run_once(_FORKED["spec"], **combo, **ctx)
@@ -159,10 +159,10 @@ def warm(fixture: str, spec: dict, n_workers: int | None = None) -> dict:
     rec = json.loads(path.read_text())
     out["stale_spec"] = rec.get("spec_sha") != spec_sha(spec)
 
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd import registry_frames as rf
-    from silkroute.schematic.authoring.sch_gd.selection import _spec_key
-    from silkroute.schematic.authoring.sch_gd.verification import emit_cache
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd import registry_frames as rf
+    from silkrein.schematic.authoring.sch_gd.selection import _spec_key
+    from silkrein.schematic.authoring.sch_gd.verification import emit_cache
 
     key = _spec_key(spec)
     tasks = []
@@ -208,7 +208,7 @@ def run(fixture: str, mode: str) -> dict:
     """``select_combo`` then the bare ``run_on_spec`` emit — everything the three
     auto-select tests build — ``cold`` (recording what it built when ``record``)
     or ``warm``. Returns the combo, the canonical emit and the timings."""
-    from silkroute.schematic.authoring.sch_gd.verification import golden as gh
+    from silkrein.schematic.authoring.sch_gd.verification import golden as gh
     spec = gh.load_spec(fixture)
     out: dict = {"fixture": fixture, "mode": mode}
     t0 = time.monotonic()
@@ -236,8 +236,8 @@ if __name__ == "__main__":
 
     import kicad_mcp  # noqa: F401  (puts packages/*/src on sys.path)
     fx, mode, dest = sys.argv[1], sys.argv[2], sys.argv[3]
-    if os.environ.get("SILKROUTE_WARM_DIR"):
-        WARM_DIR = Path(os.environ["SILKROUTE_WARM_DIR"])
+    if os.environ.get("SILKREIN_WARM_DIR"):
+        WARM_DIR = Path(os.environ["SILKREIN_WARM_DIR"])
     r = run(fx, mode)
     Path(dest).write_text(json.dumps(r, indent=1, sort_keys=True, default=str))
     print(json.dumps({k: v for k, v in r.items() if k != "canon"}, default=str))

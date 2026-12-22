@@ -161,7 +161,7 @@ ROUTED_PATHS = ("kicad_mcp/kicad_mcp/autorouter/", "kicad_mcp/kicad_mcp/tools/ro
 
 
 def _legacy_path(rel: str) -> str:
-    """The ``kicad_mcp/kicad_mcp/…`` path of a file moved into a ``silkroute-*``
+    """The ``kicad_mcp/kicad_mcp/…`` path of a file moved into a ``silkrein-*``
     package (SR-3087): it keeps its path below the root, so the prefixes above
     still name it. ``.github/product_tree.py`` owns the mapping."""
     gh = str(Path(__file__).resolve().parents[2] / ".github")
@@ -281,7 +281,8 @@ def w_route(a):
             # and base 2 / head another (rp2040_min: 12 vs 5 unconnected on identical code),
             # and a head that moved a part never matches its base's key. Off, every side runs
             # the same configuration whatever the box routed before.
-            os.environ[PASS_CAP_ENV] = "off"
+            # A base tree from before the rename reads only the old name.
+            os.environ[PASS_CAP_ENV] = os.environ[OLD_PASS_CAP_ENV] = "off"
             t = time.time()
             r = routing.autoroute(str(src), out_pcb=str(dst), timeout_s=a.timeout_s)
             (out / "route_result.json").write_text(json.dumps(r, indent=1, default=str), encoding="utf-8")
@@ -301,7 +302,8 @@ def w_route(a):
     return 0 if res["ok"] else 1
 
 
-PASS_CAP_ENV = "SILKROUTE_FR_PASS_CAPS"
+PASS_CAP_ENV = "SILKREIN_FR_PASS_CAPS"
+OLD_PASS_CAP_ENV = "SILKROUTE_FR_PASS_CAPS"  # legacy-name
 
 
 def _budget_spent(r: dict) -> bool:

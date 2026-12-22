@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import pad_clearance_dsn as pcd
-from silkroute.route.autorouter.freerouting import FreeroutingJarBackend
+from silkrein.route.autorouter import pad_clearance_dsn as pcd
+from silkrein.route.autorouter.freerouting import FreeroutingJarBackend
 
 DSN = '''(pcb x
   (resolution um 10)
@@ -126,9 +126,9 @@ def test_the_switch_turns_it_off(tmp_path, monkeypatch):
     dsn.write_text(DSN)
     pcb.write_text(_board(
         '(pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (clearance 0.21))'))
-    monkeypatch.setenv("SILKROUTE_PAD_CLEARANCE_DSN", "off")
+    monkeypatch.setenv("SILKREIN_PAD_CLEARANCE_DSN", "off")
     assert pcd.apply(dsn, pcb)["off"] and dsn.read_text() == DSN
-    monkeypatch.delenv("SILKROUTE_PAD_CLEARANCE_DSN")
+    monkeypatch.delenv("SILKREIN_PAD_CLEARANCE_DSN")
     assert pcd.apply(dsn, pcb)["pins"] == 1 and "padclr210" in dsn.read_text()
 
 

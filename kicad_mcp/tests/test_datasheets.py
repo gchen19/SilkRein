@@ -434,7 +434,7 @@ def test_fetch_datasheet_url_hint_bypasses_resolver(tmp_path: Path):
     # Patch fetch at the module boundary to inject opener. Cleanest: call
     # fetch() directly with url_hint semantic via fetch_datasheet.
     with mock.patch(
-        "silkroute.parts.datasheets.fetch",
+        "silkrein.parts.datasheets.fetch",
         side_effect=lambda url, out, **kw: fetch(url, out, opener=opener,
                                                   max_retries=0, **{k: v for k, v in kw.items() if k != "opener"}),
     ):

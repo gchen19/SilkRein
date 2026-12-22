@@ -15,7 +15,7 @@ pytest.importorskip("kipy")
 
 from kipy.board_types import ArcTrack, BoardLayer, Net, Track, Via
 from kipy.geometry import Vector2
-from silkroute.core import ipc, queries
+from silkrein.core import ipc, queries
 
 
 def _v(x, y) -> Vector2:

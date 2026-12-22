@@ -27,7 +27,7 @@ from kicad_mcp.scratch_dir import scratch_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "tests/datasets/hand_authored_references"
-LIB = ROOT / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = ROOT / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 
 # The user-placed flexible golds (decaps-close, not datasheet-figure-faithful).
 NON_SWITCHER = ["ams1117", "lm2662", "lmr33630"]

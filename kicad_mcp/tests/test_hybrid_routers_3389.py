@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import engines, external, external_arm, hybrid
+from silkrein.route.autorouter import engines, external, external_arm, hybrid
 
 BOARD = """(kicad_pcb
 \t(version 20241229)

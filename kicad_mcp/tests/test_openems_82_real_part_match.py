@@ -16,20 +16,20 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.em.openems.antenna_gate import (
+from silkrein.em.openems.antenna_gate import (
     _pad_stack,
     _real_part_warning,
     antenna_verdict,
 )
-from silkroute.em.openems.chip_matching import cascade_input_impedance
-from silkroute.em.openems.ifa_lumped_match import (
+from silkrein.em.openems.chip_matching import cascade_input_impedance
+from silkrein.em.openems.ifa_lumped_match import (
     ROBUST_Z_OHM,
     emit_refusal,
     gate_match_view,
     grade_network_on_sweep,
     lumped_match_block,
 )
-from silkroute.em.openems.ifa_real_part import (
+from silkrein.em.openems.ifa_real_part import (
     PARTS_MODELS,
     cascade_real,
     check_parts_model,
@@ -235,8 +235,8 @@ def test_an_unknown_parts_model_is_refused_before_any_solve(monkeypatch):
     """The library entry points check the name before a solve is spent: the
     gate as it builds its report (a ``rules_only`` call is enough to show it),
     ``tune_ifa`` on its first line (the solver here would raise if reached)."""
-    import silkroute.em.openems.ifa_tune as tune_mod
-    from silkroute.em.openems.antenna_gate import antenna_gate
+    import silkrein.em.openems.ifa_tune as tune_mod
+    from silkrein.em.openems.antenna_gate import antenna_gate
     pcb = Path(__file__).parent / "fixtures" / "openems_2442" / "ble_ifa.kicad_pcb"
     assert antenna_gate(pcb, antenna_ref="AE1", f0_hz=2.44e9,
                         rules_only=True)["parts_model"] == "ideal"

@@ -34,8 +34,8 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from silkroute.core.analysis import coplanar_mask as cm
-from silkroute.core.analysis.tline import coplanar_mask_out_of_range, coplanar_reading
+from silkrein.core.analysis import coplanar_mask as cm
+from silkrein.core.analysis.tline import coplanar_mask_out_of_range, coplanar_reading
 
 from kicad_mcp.analysis.ibis_link import line_from_board
 from kicad_mcp.analysis.impedance import (

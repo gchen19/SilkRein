@@ -22,8 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def spec_for(kind: str, name: str):
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     if kind == "golden":
         return parse_spec(golden.load_spec(name), strict=False)
     case, n = name.split("#")
@@ -40,8 +40,8 @@ def sheet_path(root, label, kind, name, rel):
 
 
 def lexes(path: Path, spec) -> dict:
-    from silkroute.schematic.authoring.sch.boundary_score import score_schematic
-    from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose
+    from silkrein.schematic.authoring.sch.boundary_score import score_schematic
+    from silkrein.schematic.authoring.sch_gd.verification.corpus_render import diagnose
     sc = score_schematic(path, spec=spec)
     return {"diag_ink_off": list(diagnose(path, spec, ink_overlaps=False)["lex"]),
             "diag_ink_on": list(diagnose(path, spec, ink_overlaps=True)["lex"]),
@@ -57,7 +57,7 @@ def main() -> None:
     ap.add_argument("--no-render", action="store_true")
     a = ap.parse_args()
     from kicad_mcp.render_dir import category_render_dir
-    from silkroute.core.rendering import render_schematic
+    from silkrein.core.rendering import render_schematic
     base = load(a.root, a.base)
     rows = []
     for lb in a.variants:

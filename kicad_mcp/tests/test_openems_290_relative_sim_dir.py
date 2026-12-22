@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.em.openems import cavity, health, run
-from silkroute.em.openems.workdir import manages_sim_workdir
+from silkrein.em.openems import cavity, health, run
+from silkrein.em.openems.workdir import manages_sim_workdir
 
 #: The binding's message (openEMS.pyx, ``FDTD.Run``), shortened.
 _BINDING_ERROR = "Current working directory is different from `sim_path`."

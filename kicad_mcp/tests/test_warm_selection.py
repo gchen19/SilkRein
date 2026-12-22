@@ -34,8 +34,8 @@ FIXTURES = ("lm2662", "i2c_pullup_pair", "mosfet_gate_drive")
 
 def _run(fx: str, mode: str, warm_dir: Path, tmp: Path) -> dict:
     dest = tmp / f"{fx}.{mode}.{len(list(tmp.iterdir()))}.json"
-    env = {**os.environ, "SILKROUTE_WARM_DIR": str(warm_dir), "PYTHONPATH": str(KMCP),
-           "SILKROUTE_WARM_WORKERS": "2"}
+    env = {**os.environ, "SILKREIN_WARM_DIR": str(warm_dir), "PYTHONPATH": str(KMCP),
+           "SILKREIN_WARM_WORKERS": "2"}
     subprocess.run([sys.executable, "-m", "tests._warm_selection", fx, mode, str(dest)],
                    cwd=KMCP, env=env, check=True, capture_output=True, text=True)
     return json.loads(dest.read_text())

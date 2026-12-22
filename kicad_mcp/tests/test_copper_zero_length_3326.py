@@ -28,7 +28,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.core import sexpr
+from silkrein.core import sexpr
 
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report

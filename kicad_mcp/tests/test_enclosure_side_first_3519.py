@@ -8,7 +8,7 @@ companion seated 2.0 mm from one of those pins ended 5.8 mm from it, with a
 
 The ruling on the issue is option A: when a pass flips a part whose pads the
 flip moves, the cascade runs again with that part on the back from the start
-(``silkroute.layout.authoring.pcb.enclosure_side_first``), so the board is the
+(``silkrein.layout.authoring.pcb.enclosure_side_first``), so the board is the
 one a spec declaring the part on ``B.Cu`` gets. Unflipped boards, and boards
 where only a chip passive flips, take one pass and are unchanged.
 
@@ -23,10 +23,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core.constraints import Constraint, Constraints
-from silkroute.layout.authoring.pcb import enclosure_side_first as esf
-from silkroute.layout.authoring.pcb import placer_cascade
-from silkroute.layout.authoring.pcb.placer_anchor_geom import _relative_anchors
+from silkrein.core.constraints import Constraint, Constraints
+from silkrein.layout.authoring.pcb import enclosure_side_first as esf
+from silkrein.layout.authoring.pcb import placer_cascade
+from silkrein.layout.authoring.pcb.placer_anchor_geom import _relative_anchors
 
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from kicad_mcp.authoring.pcb_writer import parse_spec

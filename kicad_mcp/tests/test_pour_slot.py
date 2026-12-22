@@ -178,7 +178,7 @@ def test_necktie_power_pour_stays_off_the_tie(tmp_path):
     segs = [tuple(map(float, m.groups())) for m in re.finditer(
         r'\(segment\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)', text)]
     assert segs
-    from silkroute.layout.authoring.pcb.necktie_channel import pad_boxes_on_layer
+    from silkrein.layout.authoring.pcb.necktie_channel import pad_boxes_on_layer
     star = pad_boxes_on_layer(parse_spec(_spec(), strict=True), "F.Cu")["C2.2"][1]
     on_power = []
     for x1, y1, x2, y2 in segs:

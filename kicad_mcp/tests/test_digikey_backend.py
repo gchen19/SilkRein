@@ -875,8 +875,8 @@ def test_generate_part_falls_through_to_digikey_when_lcsc_misses(tmp_path):
         },
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
-         patch("silkroute.parts.footprints.DigiKeyBackend", return_value=fake_dk):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
+         patch("silkrein.parts.footprints.DigiKeyBackend", return_value=fake_dk):
         result = generate_part(
             "AD9361BBCZ",
             out_dir=tmp_path / "out",
@@ -902,7 +902,7 @@ def test_generate_part_refuses_tier5_when_disabled(tmp_path):
         ok=False, source="lcsc", reason="no LCSC match",
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "MYSTERY_XYZ_42",
             out_dir=tmp_path / "x",
@@ -931,8 +931,8 @@ def test_generate_part_combined_error_when_all_tiers_fail(tmp_path):
         ok=False, source="digikey", reason="no DigiKey match",
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
-         patch("silkroute.parts.footprints.DigiKeyBackend", return_value=fake_dk):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
+         patch("silkrein.parts.footprints.DigiKeyBackend", return_value=fake_dk):
         result = generate_part(
             "MYSTERY_999",
             out_dir=tmp_path / "x",
@@ -960,8 +960,8 @@ def test_generate_part_skips_digikey_when_lcsc_succeeds(tmp_path):
         raw_metadata={"lcsc_id": "C100"},
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
-         patch("silkroute.parts.footprints.DigiKeyBackend") as mock_dk_cls:
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc), \
+         patch("silkrein.parts.footprints.DigiKeyBackend") as mock_dk_cls:
         result = generate_part(
             "ATMEGA328P-PU",
             out_dir=tmp_path / "out",
@@ -978,8 +978,8 @@ def test_generate_part_tier1_checkpoint_still_wins_with_digikey_in_path(tmp_path
     """A checkpoint hit should NOT fall through to LCSC or DigiKey."""
     from kicad_mcp.extraction import generate_part
 
-    with patch("silkroute.parts.footprints.LCSCBackend") as mock_lcsc_cls, \
-         patch("silkroute.parts.footprints.DigiKeyBackend") as mock_dk_cls:
+    with patch("silkrein.parts.footprints.LCSCBackend") as mock_lcsc_cls, \
+         patch("silkrein.parts.footprints.DigiKeyBackend") as mock_dk_cls:
         result = generate_part(
             "LM358", out_dir=tmp_path / "lm358", allow_fetch=False,
         )
@@ -1005,7 +1005,7 @@ def test_generate_part_digikey_skipped_when_credentials_missing(
         ok=False, source="lcsc", reason="no LCSC match",
     )
 
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "MYSTERY_999",
             out_dir=tmp_path / "x",
