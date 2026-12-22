@@ -312,8 +312,7 @@ def soic(
     # Left column: pin 1 at upper-left, going down.
     fp.extend(pad_row(
         count=n_per_side, first=1,
-        start=[-half_pad_span, -half_row_extent],
-        step=[0, pitch_mm],
+        start=[-half_pad_span, -half_row_extent], step=[0, pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
@@ -321,8 +320,7 @@ def soic(
     # Right column: pin (n/2 + 1) at bottom-right, going up (counter-clockwise).
     fp.extend(pad_row(
         count=n_per_side, first=n_per_side + 1,
-        start=[half_pad_span, half_row_extent],
-        step=[0, -pitch_mm],
+        start=[half_pad_span, half_row_extent], step=[0, -pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
@@ -795,8 +793,7 @@ def dip(
     # Right column pins (N_per_side + 1)..pincount, going up.
     fp.extend(pad_row(
         count=n_per_side, first=n_per_side + 1,
-        start=[half_row_spacing, half_row_extent],
-        step=[0, -pitch_mm],
+        start=[half_row_spacing, half_row_extent], step=[0, -pitch_mm],
         type=Pad.TYPE_THT, shape=Pad.SHAPE_CIRCLE,
         size=[pad_diameter_mm, pad_diameter_mm],
         drill=drill_diameter_mm, layers=Pad.LAYERS_THT,
@@ -878,8 +875,7 @@ def qfn(
     # Left side: pins 1..N, top-to-bottom.
     fp.extend(pad_row(
         count=n_per_side, first=1,
-        start=[-half_pad_span_x, -row_extent_y],
-        step=[0, pitch_mm],
+        start=[-half_pad_span_x, -row_extent_y], step=[0, pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
@@ -887,8 +883,7 @@ def qfn(
     # Bottom side: pins N+1..2N, left-to-right; orientation rotated 90°.
     fp.extend(pad_row(
         count=n_per_side, first=n_per_side + 1,
-        start=[-row_extent_x, half_pad_span_y],
-        step=[pitch_mm, 0],
+        start=[-row_extent_x, half_pad_span_y], step=[pitch_mm, 0],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
@@ -896,8 +891,7 @@ def qfn(
     # Right side: pins 2N+1..3N, bottom-to-top.
     fp.extend(pad_row(
         count=n_per_side, first=2 * n_per_side + 1,
-        start=[half_pad_span_x, row_extent_y],
-        step=[0, -pitch_mm],
+        start=[half_pad_span_x, row_extent_y], step=[0, -pitch_mm],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
@@ -905,8 +899,7 @@ def qfn(
     # Top side: pins 3N+1..4N, right-to-left; rotated 90°.
     fp.extend(pad_row(
         count=n_per_side, first=3 * n_per_side + 1,
-        start=[row_extent_x, -half_pad_span_y],
-        step=[-pitch_mm, 0],
+        start=[row_extent_x, -half_pad_span_y], step=[-pitch_mm, 0],
         type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
