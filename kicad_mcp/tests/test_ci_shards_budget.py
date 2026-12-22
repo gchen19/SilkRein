@@ -166,3 +166,16 @@ def test_the_longest_sweep_has_a_job_of_its_own(cs, monkeypatch):
     assert cs.SOLO_SWEEP in calls[-1][1]
     cs.shard_nodeids(lane, solo)
     assert calls[-1][0] == [cs.SOLO_SWEEP] and cs.SOLO_SWEEP not in calls[-1][1]
+
+
+def test_a_wall_clock_budget_is_measured_with_nothing_beside_it(cs, monkeypatch):
+    # #567: timed beside three other builds, a 100 s budget took 133 s.
+    ignored = []
+    monkeypatch.setattr(cs, "collect",
+                        lambda markers, paths=None, ignores=None, deselects=(): ignored.append(
+                            ignores or []) or [])
+    lane = cs.LANES["slow"]
+    alone, files = (next(s for s in lane.shards if s.name == n) for n in ("wall-clock", "files"))
+    assert alone.files == cs.WALL_CLOCK and alone.plan_workers() == 1 and alone.parts == 1
+    cs.shard_nodeids(lane, files)
+    assert set(cs.WALL_CLOCK) <= set(ignored[-1])

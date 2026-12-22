@@ -184,11 +184,11 @@ def test_stage_is_a_no_op_when_the_board_derives_nothing(tmp_path):
 def test_arms_that_cannot_hold_the_pad_rule_are_named():
     assert not_held_by("krt", None) == [] and not_held_by("trouting", None) == []
     assert not_held_by("trouting_then_krt", None) == []
-    assert [e["arm"] for e in not_held_by("freerouting", None)] == ["freerouting"]
-    assert [e["arm"] for e in not_held_by("trouting_then_fr", None)] == ["trouting_then_fr"]
-    best = {e["arm"] for e in not_held_by("best", None)}
-    assert best == {"freerouting", "krt_then_fr"}
-    assert [e["arm"] for e in not_held_by("best", ["krt", "freerouting"])] == ["freerouting"]
+    # #489: Freerouting is held to it through a pin clearance class in its DSN
+    assert not_held_by("freerouting", None) == [] and not_held_by("trouting_then_fr", None) == []
+    assert not_held_by("best", None) == []
+    assert [e["arm"] for e in not_held_by("gridless_then_fr", None)] == ["gridless_then_fr"]
+    assert [e["arm"] for e in not_held_by("best", ["krt", "topola"])] == ["topola"]
 
 
 def test_autoroute_tool_derives_by_default():

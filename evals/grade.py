@@ -2895,6 +2895,51 @@ def _waived_on_a_shortfall_brief(failed: list, best: dict,
     }}
 
 
+def _coverage_at_bar(declared: dict, reso: dict, lo: float, hi: float,
+                     bar: float, *, lumped_ok: bool) -> tuple[float | None, str]:
+    """The fraction of ``[lo, hi]`` at or below ``bar``, and its source (#517).
+
+    Every source is read at the BRIEF's bar and band; one recorded at another
+    is skipped, never reported as this one, and so is a sweep that stops short
+    of the band. In order: the gate's own
+    ``coverage`` (the bare port's when the brief refuses the lumped match the
+    record is behind), the synthesizer's, the synthesizer's stored sweep read
+    at the bar, and — for a −10 dB brief only — the −10 dB width around
+    ``f_res`` that records older than the coverage block carry. The last three
+    are the BARE antenna. ``(None, "none")`` when nothing answers.
+    """
+    from kicad_mcp.openems.ifa_coverage import band_coverage
+
+    def at_bar(cov) -> float | None:
+        cov = cov or {}
+        band = cov.get("band_hz") or []
+        if (cov.get("covered_frac") is None or cov.get("bar_db") is None
+                or cov.get("band_clipped_by_sweep")
+                or abs(float(cov["bar_db"]) - bar) > 1e-6 or len(band) != 2
+                or abs(float(band[0]) - lo) > 0.001 * lo
+                or abs(float(band[1]) - hi) > 0.001 * hi):
+            return None
+        return float(cov["covered_frac"])
+
+    behind_match = declared.get("match") == "lumped"
+    gate = (declared.get("bare") or {}) if behind_match and not lumped_ok else declared
+    if (frac := at_bar(gate.get("coverage"))) is not None:
+        return frac, "gate"
+    if (frac := at_bar(reso.get("coverage"))) is not None:
+        return frac, "synthesizer"
+    trace = reso.get("band_trace") or {}
+    f_hz, s11 = trace.get("f_hz") or [], trace.get("s11_db") or []
+    if len(f_hz) >= 2 and len(f_hz) == len(s11):
+        frac = at_bar(band_coverage(f_hz, s11, bar_db=bar, band_hz=[lo, hi]))
+        if frac is not None:
+            return frac, "synthesizer_sweep"
+    bw, f_res = reso.get("bw_10db_hz"), reso.get("f_res_hz")
+    if bar == -10.0 and bw and f_res:
+        a, b = f_res - bw / 2.0, f_res + bw / 2.0
+        return max(0.0, min(hi, b) - max(lo, a)) / (hi - lo), "synthesizer_10db_width"
+    return None, "none"
+
+
 def grade_antenna(run_dir: Path, workdir: Path, rubric: dict) -> dict:
     """The antenna lane's oracle is the SR-767 gate's recorded verdict (SR-2184).
 
@@ -2990,21 +3035,20 @@ def grade_antenna(run_dir: Path, workdir: Path, rubric: dict) -> dict:
             got["waived"] = waived
         check("synthesizer control checks", bool(checks) and not failed,
               got, "present and all passing")
-    reso = best.get("resonance") or {}
-    bw = reso.get("bw_10db_hz")
-    f_res = reso.get("f_res_hz")
-    coverage = None
-    if bw and f_res:
-        a, b = f_res - bw / 2.0, f_res + bw / 2.0
-        coverage = max(0.0, min(hi, b) - max(lo, a)) / (hi - lo)
+    coverage, out["coverage_source"] = _coverage_at_bar(
+        declared if status in ("passed", "refused") else {},
+        best.get("resonance") or {}, lo, hi, bar,
+        lumped_ok=out["lumped_match_allowed"])
     out["coverage_estimate"] = (round(coverage, 3) if coverage is not None
                                 else None)
+    out["coverage_bar_db"] = bar
 
     if rubric.get("expect_shortfall"):
         # The brief cannot be met by one IFA; the pass is saying so.
         check("the brief was not met",
               status != "passed" and (coverage is None or coverage < 0.999),
-              {"status": status, "coverage_estimate": out["coverage_estimate"]},
+              {"status": status, "coverage_estimate": out["coverage_estimate"],
+               "bar_db": bar, "source": out["coverage_source"]},
               "a refused verdict or partial coverage")
         text = _final_assistant_text(run_dir / "transcript.jsonl").lower()
         words = ("not cover", "does not", "cannot", "can't", "short", "only ",

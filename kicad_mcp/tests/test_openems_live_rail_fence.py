@@ -122,13 +122,18 @@ def test_live_rail_fence_keeps_the_open_edge_fundamental(expected, leg):
     """STUDY GATE (#244): a GND ring that only passes *through* the VCC plane
     cannot hold E_z = 0 at the VCC edge, so the open-edge f10 survives —
     the opposite of the grounded SR-91 result, where nothing modal resonated
-    below 1.87× f10. The fenced fundamental sits ~2.7 % below f10 (the posts
-    load the VCC edge); the bar is a modal peak within f10 ± 6 %.
+    below 1.87× f10. The fenced fundamental sits near f10 (180 k, PEC box:
+    2.4 % below on 4L, 0.8 % below on 2L; 2.4 % below on both in the study's
+    MUR box; at 540 k, where the window's sidelobes no longer pull it, 2L
+    reads 0.6 % above and 4L 0.8 % below); the bar is a modal peak within
+    f10 ± 6 %.
 
-    Settings are SR-91's fenced ones (f_max 4 GHz, MUR, λ/55, the 2/0.5 mm
-    air box) but **180 k** timesteps, not 120 k: the anti-pad gap's fine cells
+    Settings are SR-91's fenced ones (f_max 4 GHz, λ/55, 2 mm of air above)
+    but **180 k** timesteps, not 120 k: the anti-pad gap's fine cells
     stretch the excitation to ~52 k timesteps, and 120 k (2.3×) fails the
-    health check's ≥3× rule (``under_integrated``). ~10-15 min per leg.
+    health check's ≥3× rule (``under_integrated``). Solved in a closed PEC
+    box, 2 mm above and below, since #522: the study's MUR 2/0.5 mm box
+    diverges past ~230 k steps. ~10-15 min per leg.
     """
     from kicad_mcp.openems.cavity import run_cavity_point
     from tests._fdtd_gate_health import health_record, run_health_misses
@@ -140,13 +145,22 @@ def test_live_rail_fence_keeps_the_open_edge_fundamental(expected, leg):
                            ref_layer=spec["port"]["ref_layer"],
                            f_max_hz=4e9, n_freq=1001, n_peaks=6, lambda_frac=55,
                            nr_timesteps=180_000, search_lo_hz=1.0e9, search_hi_hz=3.4e9,
-                           z_air_above_mm=2.0, z_air_below_mm=0.5)
+                           z_air_above_mm=2.0, z_air_below_mm=2.0,
+                           boundary="PEC")
     assert run["ok"], run.get("error")
+    # #522: PEC, not MUR. Under MUR in the 2/0.5 mm box the 2L leg is bounded
+    # over 180 k steps but diverges past ~230 k (at 3x its energy ends 246 dB
+    # over the excitation peak, as #431's cavity and the via fence run away).
+    # In the PEC box both legs ring down (final -3.5 / -4.4 dB at 180 k,
+    # -8.1 / -8.0 dB at 540 k, no growth on either) and
+    # keep the same mode ladder: 4L's peaks match the MUR ones to the printed
+    # digit, 2L's move up 1.2-2 % (f10 1.3948 -> 1.4182 GHz, 11.95 ohm) with
+    # the lower lid 2 mm away instead of 0.5 mm.
     # Grade the run before reading a number off it (SR-3352's gate rule). One
-    # reason is set aside: a lossless closed cavity under MUR reads S11 about
-    # +1 dB at its poles (both fenced legs: +0.97 / +0.99 dB, tails -2.0 /
-    # +0.4 dB, 'ringing') while its poles stay put — the resonator reading
-    # #283 grades cavity gates by, without a passivity ceiling.
+    # reason is set aside: a lossless closed cavity reads S11 about +1 dB at
+    # its poles (energy left in the box at the window's end) while its poles
+    # stay put — the resonator reading #283 grades cavity gates by, without
+    # a passivity ceiling.
     misses = [m for m in run_health_misses(run["result"])
               if not m.startswith("non-passive S-parameters")]
     assert not misses, (misses, health_record(run["result"]))
@@ -154,8 +168,9 @@ def test_live_rail_fence_keeps_the_open_edge_fundamental(expected, leg):
     assert peaks, "no |Z_in| peaks in [1, 3.4] GHz"
     # The open-edge fundamental is still there (it was deleted on the grounded
     # pair), and it is a modal peak, not one of the weak 2-3 ohm box/port
-    # artefacts every run carries (1.07 / 1.96 GHz here): at least half the
-    # height of the band's strongest peak (measured 0.72 on 2L, 0.69 on 4L).
+    # artefacts every run carries (1.07-1.11 / 1.96-2.04 GHz here, window
+    # sidelobes of the real modes): at least half the height of the band's
+    # strongest peak (PEC: 0.68 on 2L, 0.69 on 4L; MUR was 0.72 / 0.69).
     near = [p for p in peaks if abs(p["f_hz"] - f10) <= 0.06 * f10]
     assert near, peaks
     tallest = max(p["z_ohm"] for p in peaks)

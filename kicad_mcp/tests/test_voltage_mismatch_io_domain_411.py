@@ -102,6 +102,23 @@ def _translator(b_side_rail: str) -> dict:
             "TX_B": ["U3.7 B1 bidirectional", "U2.5 RX input"]}
 
 
+def test_a_translator_is_read_per_side_with_kicad_clis_pad_suffixed_pin_names():
+    """kicad-cli appends a pin's pad number to a name the symbol repeats
+    (``VCCA_1``, ``A1_2``). The side rules matched bare names only, so on a real
+    netlist a translator fell back to two candidate supplies (found on #464)."""
+    nets = _translator("+3V3")
+    renamed = {"U3.1 VCCA power_in": "U3.1 VCCA_1 power_in",
+               "U3.8 VCCB power_in": "U3.8 VCCB_8 power_in",
+               "U3.2 A1 bidirectional": "U3.2 A1_2 bidirectional",
+               "U3.7 B1 bidirectional": "U3.7 B1_7 bidirectional"}
+    nets = {net: [renamed.get(n, n) for n in nodes] for net, nodes in nets.items()}
+    assert sum(n in renamed.values() for nodes in nets.values() for n in nodes) == 4
+    got = _check(nets)
+    assert (got["violation_count"], got["warning_count"], got["undecided_count"]) == (0, 0, 0)
+    wrong = {net: [renamed.get(n, n) for n in nodes] for net, nodes in _translator("+5V").items()}
+    assert [v["net"] for v in _check(wrong)["violations"]] == ["TX_B"]
+
+
 def test_a_vcca_vccb_translator_is_read_per_side():
     got = _check(_translator("+3V3"))
     assert (got["violation_count"], got["warning_count"], got["undecided_count"]) == (0, 0, 0)

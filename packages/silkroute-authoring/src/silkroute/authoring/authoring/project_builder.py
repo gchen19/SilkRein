@@ -54,6 +54,7 @@ from silkroute.authoring.authoring.project_builder_stages import (
 )
 from silkroute.authoring.authoring.sch_pins_note import pins_refusal
 from silkroute.authoring.authoring.schematic_overrides import with_schematic_overrides
+from silkroute.core import build_status
 from silkroute.core.board_load_check import with_board_load
 from silkroute.layout.authoring.pcb_writer import CircuitSpec
 from silkroute.parts.authoring.symbol_text import symbol_snapshot
@@ -177,6 +178,8 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: a wall-clock budget; None (the default) is no budget. See ``build_budget``.
     build_budget_seconds: float | None = None,
+    # #498: a FIRST build writes the board and project files before the schematic search.
+    board_first: bool = False,
 ) -> dict:
     """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
     (``schematic=False``: the project file and the board only, SR-1728).
@@ -236,11 +239,12 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
             lever_budget_warnings, spec_dict_for_gd, kept))
         if early is not None:
             return early
-    # #498: under a budget the board and project files go to disk before the search.
+    # #498: the board and project files go to disk before the search (``board_first``).
     _build_budget.write_board_first(
         scope, _board_only_build, opts, spec, circuit, rules, recipes, iso_topology,
         iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
-    with _build_budget.search_deadline(scope):
+    build_status.enter("schematic")
+    with _build_budget.search_deadline(scope), _build_budget.naming_files_left(scope, rules):
         return _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                          auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
                          hierarchical, authored, split_mode, strict_defaults)
@@ -256,7 +260,7 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         # SR-2460: an authored sheet the planner split ships split only if sch_gd's own
         # drawing of it whole crowds its labels (``authored_split_gate``).
         circuit, auto_split_info = gate_authored_splits(
-            circuit, auto_split_info, authored, mode=split_mode,
+            circuit, auto_split_info, authored, mode=split_mode, records=rules.out,
             emit_whole=lambda c, d: _emit_schematic_multi(opts, c, spec_dict_for_gd, d))
         multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
         sheet_uuid = multi_result["root_uuid"]
@@ -344,7 +348,9 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
     """The board tail (``_emit_board``), then #251's record of what it left: the hashes
     of the board files, and the backups of the hand-edited ones ``kept`` named — run
     here, before the scans, so a refused build records the bundle it left on disk too."""
+    build_status.enter("board")
     board = _emit_board(opts, circuit, rules, *args, **kwargs)
+    build_status.enter("checks")
     settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
                       board.dru_path)
     return board
