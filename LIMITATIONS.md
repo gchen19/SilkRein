@@ -3147,13 +3147,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
   one, `price_basis` says so and `warnings` names the part that a build of 10 / 100
   / 1,000 / 10,000 pieces would pick (its minimum orders and stock included) if it
-  is another. With one, the need is priced as it stands: triage does not look for
-  a cheaper order by buying *up* to the next price break, and a split fills from
-  the cheapest vendor first, one packaging each, rather than searching for the
-  best split. Whether the need can be bought counts every offer: `price` is
-  unknown when only an offer without one can fill it, and the stock check is
-  `marginal` when only an offer with unknown stock could. Exchange rates come from
-  the caller; none is fetched.
+  is another, or says why that was not checked (a vendor offer in a currency without
+  a rate). It says nothing where no part could fill such a build. With one, the need
+  is priced as it stands: triage does not look for a cheaper order by buying *up* to
+  the next price break, and a split fills from the cheapest vendor first, one
+  packaging each, rather than searching for the best split. Whether the need can be
+  bought counts every offer: `price` is unknown when only an offer without one can
+  fill it, and the stock check is `marginal` when only an offer with unknown stock
+  could. Exchange rates come from the caller; none is fetched.
 - **Only DigiKey listings carry several packagings (`packagings`, #579).** A build
   picks among them (cut tape, reel) as offers of one stock; a Digi-Reel fee is not
   counted. Elsewhere a reel is known only as a listing's minimum order. Without a
@@ -3161,10 +3162,11 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of the first packaging DigiKey returns, as they are in `resolve_supply`.
 - **Datasheet rows are not matched to your operating point (#580, #590).** When a
   table gives a typical value or a supply span at several conditions and they
-  disagree, the check is `marginal` and names each row; triage does not pick one.
-  A guaranteed min / max takes the worst row, even one outside your temperature
-  range. If that limit passes but another row's typical does not (1.5 MHz at 1.8 V
-  beside a 10 MHz minimum at 5 V), the check is `marginal` too.
+  disagree, the check is `marginal` and names each row; triage does not pick one. A
+  guaranteed min / max takes the worst row, even one outside your temperature range.
+  A `range` with only one of its two limits in the table fails when that limit is
+  outside it. If that limit passes but another row's typical does not (1.5 MHz at
+  1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

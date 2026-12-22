@@ -42,11 +42,13 @@ from silkroute.parts.footprints.triage_model import (
 )
 
 __all__ = [
-    "annotate_checks", "break_price", "build_floor", "currency_plan",
-    "plan_purchase", "purchase_view", "quantities_to_check",
+    "CHECK_QUANTITIES", "annotate_checks", "break_price", "build_floor",
+    "currency_plan", "plan_purchase", "purchase_view",
 ]
 
-#: Quantities the one-off ranking is re-run at, to say when its winner changes.
+#: Build sizes the one-off ranking is re-run at, to say when its winner changes.
+#: All of them, always: a price break, a minimum order or a short stock can each
+#: move the winner, below the first break too.
 CHECK_QUANTITIES = (10, 100, 1000, 10000)
 
 
@@ -355,15 +357,3 @@ def annotate_checks(evaluation: CandidateEvaluation, plan: dict | None) -> None:
                      f"bought at {plan['unit_price']:g} {plan['currency']}")
             chk.note = f"{chk.note}; {extra}" if chk.note else extra
     evaluation.rejudge()
-
-
-# -----------------------------------------------------------------------------
-# Without a build: when would the answer change?
-# -----------------------------------------------------------------------------
-
-def quantities_to_check(candidates: list[dict]) -> list[int]:
-    """The :data:`CHECK_QUANTITIES` at which some candidate's price has moved."""
-    first = min((q for c in candidates for o in _offers(c)
-                 for q, _ in _break_rows(o.get("price_breaks")) if q > 1),
-                default=None)
-    return [] if first is None else [q for q in CHECK_QUANTITIES if q >= first]

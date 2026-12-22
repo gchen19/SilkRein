@@ -35,7 +35,9 @@ The rules:
 * **A ``typ`` is not a limit.** When a ``>=`` / ``<=`` / ``range`` constraint's
   bound is missing, the value used is the typical (or the other bound), and a
   ``meets`` it earns is reported ``marginal`` — "the datasheet guarantees no
-  limit". A ``fails`` stands.
+  limit". A ``fails`` stands. A ``range`` with one of its two limits missing
+  still fails on the other: a guaranteed 1 MHz minimum is below 3..6 MHz
+  whatever the typical.
 """
 from __future__ import annotations
 
@@ -165,6 +167,11 @@ def _choose_span(rows: list[dict]) -> tuple | None:
     return (lo[0], hi[0]), [lo, hi], True, spans if differ else []
 
 
+def _verdict(con: Constraint, x: _Reading) -> int:
+    """How ``con`` judges one reading, as a ``_STATUS_ORDER`` rank."""
+    return _STATUS_ORDER[_check_constraint(con, {con.field: x[0]}).status]
+
+
 def _doubts(rows: list[dict], con: Constraint, limits: list[_Reading]) -> list[tuple]:
     """The rows a passing guaranteed limit would hide: those that lack the bound
     ``con`` needs and do worse on their typical (or their other bound).
@@ -172,18 +179,14 @@ def _doubts(rows: list[dict], con: Constraint, limits: list[_Reading]) -> list[t
     Returned with the limits, as alternatives; empty when there are none, or
     when a limit fails, which settles the check."""
     need = _LIMIT_OPS[con.op]
-
-    def verdict(x: _Reading) -> int:
-        return _STATUS_ORDER[_check_constraint(con, {con.field: x[0]}).status]
-
-    passed = max(verdict(x) for x in limits)
+    passed = max(_verdict(con, x) for x in limits)
     if passed == _STATUS_ORDER["fails"]:
         return []
     others = [b for b in ("typ", "min", "max") if b not in need]
     lacking = [r for r in rows if not all(_readings([r], b) for b in need)]
     seen = [g[0] for r in lacking
             if (g := next((g for b in others if (g := _readings([r], b))), None))]
-    worse = sorted((x for x in seen if verdict(x) > passed), key=_order)
+    worse = sorted((x for x in seen if _verdict(con, x) > passed), key=_order)
     return [(x,) for x in (*limits, *worse)] if worse else []
 
 
@@ -195,8 +198,11 @@ def _choose(rows: list[dict], con: Constraint | None, field: str) -> tuple | Non
         return _choose_span(rows)
     need = _LIMIT_OPS.get(con.op, ()) if con is not None else ()
     limits = [x for b in need if (x := _limit(rows, b)) is not None]
-    if con is not None and need and len(limits) == len(need):
-        return limits[0][0], limits, True, _doubts(rows, con, limits)
+    if con is not None and limits:
+        # a range has two: one that fails settles it, with the other missing or not
+        failed = [x for x in limits if _verdict(con, x) == _STATUS_ORDER["fails"]]
+        if failed or len(limits) == len(need):
+            return limits[0][0], limits, True, _doubts(rows, con, limits)
     # no limit wanted (``==``, enum, unconstrained), or the limit is missing:
     # the typical, else whichever bound there is — a limit is then unguaranteed
     order = ("typ", "max", "min") if need else ("typ", "min", "max")

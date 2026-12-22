@@ -28,11 +28,11 @@ from silkroute.parts.footprints.triage_packages import (
     normalize_package,
 )
 from silkroute.parts.footprints.triage_purchase import (
+    CHECK_QUANTITIES,
     annotate_checks,
     build_floor,
     currency_plan,
     purchase_view,
-    quantities_to_check,
 )
 from silkroute.parts.footprints.triage_ranking import (
     _SPECIAL_PRIORITIES,
@@ -153,40 +153,50 @@ def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
                 and req.availability.max_unit_price is not None))
 
 
-def _best_for_build(req: PartRequirement, qty: int, candidates: list[dict],
-                    ec_tables: list, order: Callable[..., tuple]) -> list[str]:
-    """The best part(s) if ``req`` were for ``qty`` pieces, judged as such a
-    build is: minimum orders, stock and price at that quantity. ``[]`` when none
-    survives or the offers' currencies cannot be compared."""
-    req = replace(req, build=Build(qty))
-    currency, usable, _ = currency_plan(req, candidates, price_asked=True)
-    if not usable:
-        return []
-    req = build_floor(req)
-    entries = _evaluate_candidates(req, candidates, ec_tables, currency)
-    survivors, _, extras, _ = order(
-        [e for e in entries if e["evaluation"].status != "fails"], req)
-    return _winners(survivors, extras)
+def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: list,
+                     order: Callable[..., tuple]) -> tuple[dict[int, list[str]], str | None]:
+    """``({quantity: best part(s)}, problem)`` if ``req`` were for a build of each
+    of :data:`CHECK_QUANTITIES`, judged as such a build is: minimum orders, stock
+    and price at that quantity. ``[]`` where no part survives; ``problem`` says
+    why nothing could be judged (a vendor offer in a currency without a rate)."""
+    at: dict[int, list[str]] = {}
+    for qty in CHECK_QUANTITIES:
+        ask = replace(req, build=Build(qty))
+        currency, usable, problem = currency_plan(ask, candidates, price_asked=True)
+        if not usable:
+            return {}, problem
+        ask = build_floor(ask)
+        entries = _evaluate_candidates(ask, candidates, ec_tables, currency)
+        survivors, _, extras, _ = order(
+            [e for e in entries if e["evaluation"].status != "fails"], ask)
+        at[qty] = _winners(survivors, extras)
+    return at, None
 
 
-def _one_off_price(currency: str, best: list[str],
-                   at: dict[int, list[str]]) -> dict:
-    """The ``price_basis`` / ``warnings`` of a ranking with no ``build`` (#579).
-
-    ``at`` maps a quantity to the best part(s) of a build of that many."""
+def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
+                   problem: str | None) -> dict:
+    """The ``price_basis`` / ``warnings`` of a ranking with no ``build`` (#579),
+    from what :func:`_best_for_builds` found."""
     basis: dict = {"basis": "one_off", "currency": currency,
                    "note": "unit_price is the price of one piece; give the spec a "
                            "build {boards, qty_per_board, attrition_pct} to rank "
                            "on the price at quantity"}
+    if problem:
+        return {"price_basis": basis, "warnings": [
+            f"ranked on the price of one piece; whether another part is best for a "
+            f"build was not checked: {problem}"]}
     changed = {str(qty): winner for qty, winner in at.items()
                if winner and winner != best}
     if not changed:
         return {"price_basis": basis}
     basis["best_at_quantity"] = changed
-    qty, winner = next(iter(changed.items()))
+    # each new winner once, at the first quantity it wins
+    first = {" or ".join(winner): qty for qty, winner in reversed(changed.items())}
+    (name, qty), *more = sorted(first.items(), key=lambda x: int(x[1]))
     return {"price_basis": basis, "warnings": [
         f"ranked on the price of one piece; at {qty} pieces the best part is "
-        f"{' or '.join(winner)} instead of {' or '.join(best)}"]}
+        f"{name} instead of {' or '.join(best) or 'none'}"
+        + "".join(f"; at {q} pieces it is {n}" for n, q in more)]}
 
 
 def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
@@ -267,7 +277,8 @@ def triage_parts(
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
     stock across vendors) and price and stock are judged at that quantity
     (:mod:`.triage_purchase`). Without one the result carries ``price_basis``
-    and a warning when a build of 10 to 10,000 pieces has another best part.
+    and a warning when a build of 10, 100, 1,000 or 10,000 pieces has another
+    best part, or when that could not be checked.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -359,10 +370,9 @@ def triage_parts(
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}
-    elif req.build is None and survivors:
-        price_extras = _one_off_price(currency, winners, {
-            qty: _best_for_build(ask, qty, candidates, ec_tables, _order)
-            for qty in quantities_to_check([e["listing"] for e in survivors])})
+    elif req.build is None and entries:
+        price_extras = _one_off_price(currency, winners, *_best_for_builds(
+            ask, candidates, ec_tables, _order))
 
     return {
         "ok": True,

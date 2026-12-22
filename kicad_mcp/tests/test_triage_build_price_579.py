@@ -309,7 +309,12 @@ def test_packagings_without_any_price_keep_the_listing_price():
 
 # -- what the one-off warning says a build confirms ------------------------------
 
+REEL_ONLY = [_part("REEL", [(3000, 0.10)], moq=3000), _part("EACH", [(1, 0.20)], moq=1)]
+LOW_STOCK = [_part("LOW", [(1, 0.10)], stock=20), _part("EACH", [(1, 0.20)])]
+
+
 @pytest.mark.parametrize("cands", [
+    REEL_ONLY, LOW_STOCK,
     [{**_part("REEL", [(3000, 0.1)], moq=3000), "unit_price": 0.9},
      _part("EACH", [(1, 0.8), (10, 0.7), (100, 0.5)], moq=1)],
     [A, _part("SHORT", [(1, 0.95), (1000, 0.1)], stock=20)],
@@ -325,6 +330,73 @@ def test_the_one_off_warning_agrees_with_a_build_of_that_many(cands):
             assert at[str(qty)] == [best]
         else:
             assert best in (None, res["best"]["mpn"])
+
+
+def _tops(res):
+    """The best part, or the whole Pareto front when it has no single best."""
+    if res["best"] or not res["ranked"]:
+        return [res["best"]["mpn"]] if res["best"] else []
+    return [r["candidate"]["mpn"] for r in res["ranked"] if r["pareto_layer"] == 1]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_one_off_warning_agrees_with_builds_of_random_lists(mode):
+    """Minimum orders, stock and breaks move the winner at any quantity, also
+    below the first price break and with no break at all."""
+    rng = random.Random(603)
+    changed = 0
+    for _ in range(60):
+        cands = []
+        for mpn in "ABC":
+            ladder = sorted(rng.sample([1, 10, 100, 1000, 3000], rng.randint(1, 3)))
+            price = rng.choice([0.9, 0.7, 0.5, 0.3])
+            cands.append(_part(mpn, [(q, round(price * 0.8 ** i, 4))
+                                     for i, q in enumerate(ladder)],
+                               stock=rng.choice([20, 500, 100_000]), moq=ladder[0]))
+        res = triage_parts(SPEC, cands, ranking=mode)
+        at = res["price_basis"].get("best_at_quantity", {})
+        for qty in (10, 100, 1000, 10000):
+            best = _tops(triage_parts(_build(qty), cands, ranking=mode))
+            want = best if best and best != _tops(res) else None
+            assert at.get(str(qty)) == want, cands
+            changed += want is not None
+    assert changed > 20
+
+
+def test_the_one_off_warning_names_every_part_a_build_would_pick():
+    res = triage_parts(SPEC, REEL_ONLY)
+    assert res["price_basis"]["best_at_quantity"] == {
+        "10": ["EACH"], "100": ["EACH"], "1000": ["EACH"]}
+    assert res["warnings"] == [
+        "ranked on the price of one piece; at 10 pieces the best part is EACH instead of REEL"]
+    res = triage_parts(SPEC, LOW_STOCK)
+    assert res["price_basis"]["best_at_quantity"] == {
+        "100": ["EACH"], "1000": ["EACH"], "10000": ["EACH"]}
+    res = triage_parts(SPEC, [*LOW_STOCK, _part("BULK", [(1, 0.5), (1000, 0.15)])])
+    assert res["warnings"][0].endswith(
+        "at 100 pieces the best part is EACH instead of LOW; at 1000 pieces it is BULK")
+
+
+def test_the_one_off_warning_names_a_part_only_a_build_can_afford():
+    spec = {**SPEC, "availability": {"min_stock": 1, "max_unit_price": 0.5}}
+    res = triage_parts(spec, [A, B])
+    assert res["best"] is None and res["ranked"] == []
+    assert res["warnings"][0].endswith("at 1000 pieces the best part is B instead of none")
+
+
+def test_an_offer_in_another_currency_says_quantity_was_not_checked():
+    usd, eur = ({"source": src, "unit_price": 1.0, "currency": code,
+                 "quantity_available": 99_999, "price_breaks": [{"qty": 1, "unit_price": 1.0}]}
+                for src, code in (("digikey", "USD"), ("mouser", "EUR")))
+    two = {**_part("A", [(1, 1.0)]), "vendor_offers": [usd, eur]}
+    other = _part("B", [(1, 1.1), (1000, 0.2)])
+    res = triage_parts(SPEC, [two, other])
+    assert res["best"]["mpn"] == "A" and "best_at_quantity" not in res["price_basis"]
+    [warning] = res["warnings"]
+    assert "was not checked: prices are in several currencies (EUR, USD)" in warning
+    rates = {"currency": {"base": "USD", "rates": {"EUR": 1.08}}}
+    assert triage_parts({**SPEC, **rates}, [two, other])["price_basis"][
+        "best_at_quantity"] == {"1000": ["B"], "10000": ["B"]}
 
 
 def test_the_one_off_warning_minds_minimum_orders_and_stock():

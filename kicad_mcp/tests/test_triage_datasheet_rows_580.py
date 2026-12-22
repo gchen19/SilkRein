@@ -162,6 +162,21 @@ def test_a_failing_limit_is_not_softened_by_a_good_typical():
     assert _judge(rows, "<=", 1, "uA")[0]["status"] == "fails"
 
 
+@pytest.mark.parametrize(("bounds", "status", "read"), [
+    ({"min": 1, "typ": 4}, "fails", "min 1 MHz"),      # guaranteed only down to 1
+    ({"typ": 4, "max": 9}, "fails", "max 9 MHz"),
+    ({"min": 7}, "fails", "min 7 MHz"),                # never as low as 6
+    ({"min": 3.5, "typ": 4}, "marginal", "typ 4 MHz"),  # passes, but no max
+    ({"min": 3.5, "typ": 7}, "fails", "typ 7 MHz"),
+])
+def test_a_range_fails_on_the_one_limit_there_is(bounds, status, read):
+    rows = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", **bounds)]
+    chk, _ = _judge(rows, "range", [3, 6], "MHz")
+    assert chk["status"] == status and read in chk["note"]
+    # the same window as two constraints
+    assert _judge_all(rows, (">=", 3, "MHz"), ("<=", 6, "MHz"))[1] == status
+
+
 def test_a_value_tiny_in_its_own_unit_is_read():
     rows = [_row("quiescent_current", "nA", "TA = 25 C", max=900),
             _row("quiescent_current", "A", "TA = 125 C", max=0.00005)]
