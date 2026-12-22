@@ -199,6 +199,7 @@ def test_a_paid_run_refuses_without_a_cap_and_a_key_file(bench):
         assert stop.value.code == 2
     assert bench.run(*out, *key, "--max-usd", 0.01) == 3        # below the worst case
     assert bench.run(*out, *key, "--max-usd", 5, "--model", "unpriced") == 3
+    assert bench.run(*out, *key, "--max-usd", "nan") == 3       # above no cap
     assert bench.calls == []
 
 
@@ -217,6 +218,15 @@ def test_a_paid_run_reports_the_score_and_its_cost(bench):
     # the saved tables can be scored again for free
     assert B.main(["--truth", str(bench.dir / "truth"), "--score", str(out)]) == 0
     assert len(bench.calls) == 1
+
+
+def test_an_unknown_cost_is_not_counted_as_zero(bench, monkeypatch, capsys):
+    monkeypatch.setattr(X, "extract_electrical_characteristics", lambda *a, **kw: {
+        "ok": False, "error": "connection lost", "usage_unknown": True})
+    out = bench.dir / "out"
+    assert bench.run("--out", out, "--key-file", bench.dir / "key", "--max-usd", 5) == 0
+    assert json.loads((out / "ec_bench_report.json").read_text())["usd"] == {"X1": None}
+    assert "an unknown cost for X1" in capsys.readouterr().out
 
 
 def test_a_datasheet_revised_since_is_skipped(bench, capsys):

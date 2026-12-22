@@ -228,11 +228,12 @@ def _score_dir(truths: list[dict], directory: Path) -> tuple[list[dict], list[st
 
 
 def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
-             client: Any) -> dict[str, float]:
-    """Run the model pass on every job into ``out``; ``{mpn: usd}``."""
+             client: Any) -> dict[str, float | None]:
+    """Run the model pass on every job into ``out``; ``{mpn: usd}``, ``None`` for a
+    call that broke off before it told its usage."""
     from silkroute.parts.extraction.pin_limits_run import measured_usd
-    cost: dict[str, float] = {}
-    for truth, pdf, _ in jobs:
+    cost: dict[str, float | None] = {}
+    for truth, pdf, est in jobs:
         res: dict = {}
 
         def run(path: Path, _res: dict = res, **kw: Any) -> dict:
@@ -241,14 +242,16 @@ def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
             return _res
 
         table, error = X.datasheet_characteristics(pdf, mpn=truth["mpn"], extractor=run)
-        cost[truth["mpn"]] = measured_usd(res, model)
+        usd = None if res.get("usage_unknown") else measured_usd(res, model)
+        cost[truth["mpn"]] = usd
         if table is not None:
             EC.save_ec(table, out)
-        print(f"  {truth['mpn']}: {error or 'ok'}  ${cost[truth['mpn']]:.3f}", flush=True)
+        shown = f"cost unknown, at most ${est['usd_worst']}" if usd is None else f"${usd:.3f}"
+        print(f"  {truth['mpn']}: {error or 'ok'}  {shown}", flush=True)
     return cost
 
 
-def _print(scores: list[dict], skipped: list[str], usd: dict[str, float]) -> None:
+def _print(scores: list[dict], skipped: list[str], usd: dict[str, float | None]) -> None:
     for s in [*scores, {"mpn": "TOTAL", **total(scores)}] if scores else []:
         r, v, u, c, m = (s[k] for k in ("rows", "values", "units", "conditions", "measured_at"))
         missing, extra = (len(x) if isinstance(x, list) else x
@@ -262,7 +265,9 @@ def _print(scores: list[dict], skipped: list[str], usd: dict[str, float]) -> Non
     for line in skipped:
         print(f"  SKIPPED {line}")
     if usd:
-        print(f"  cost ${sum(usd.values()):.3f}")
+        unknown = [m for m, v in usd.items() if v is None]
+        print(f"  cost ${sum(v or 0 for v in usd.values()):.3f}"
+              + (f", and an unknown cost for {', '.join(unknown)}" if unknown else ""))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -288,7 +293,7 @@ def main(argv: list[str] | None = None, *, fetch: Callable[..., Any] | None = No
     truths = [t for t in load_truth(a.truth) if not a.mpns or t["mpn"] in a.mpns]
     if not truths:
         ap.error("no truth table for these parts")
-    usd: dict[str, float] = {}
+    usd: dict[str, float | None] = {}
     if a.score is not None:
         scores, skipped = _score_dir(truths, a.score)
     else:
@@ -304,7 +309,7 @@ def main(argv: list[str] | None = None, *, fetch: Callable[..., Any] | None = No
         worst = _print_estimate(jobs, skipped)
         if a.dry_run:
             return 0
-        if worst is None or worst > a.max_usd:
+        if worst is None or not worst <= a.max_usd:     # so that a NaN is refused
             print(f"REFUSED: worst case {worst} is not within --max-usd {a.max_usd}")
             return 3
         import anthropic

@@ -16,11 +16,11 @@ from __future__ import annotations
 import base64
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from silkroute.core.pin_limits import find_cached
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction.model_config import (
@@ -108,39 +108,49 @@ def _usable_text(text: str) -> bool:
                 or len(_LEADER.findall(text)) >= 5)
 
 
-def pick_ec_pages(texts: list[str]) -> list[int]:
+def pick_ec_pages(texts: list[str], limit: int = MAX_PAGES) -> list[int]:
     """0-indexed pages to send, from each page's extracted text.
 
     A page with a table heading AND a ``MIN TYP MAX`` column header starts a
     run, and the run goes on while the following pages carry the column
     header (the table spans pages). A contents or revision-history page is
     never picked. No heading anywhere: every column-header page. Neither: the
-    first :data:`FALLBACK_FRONT_PAGES`. At most :data:`MAX_PAGES`."""
+    first :data:`FALLBACK_FRONT_PAGES`. At most ``limit``: :func:`left_out_pages`
+    says what that cuts."""
     cols = [bool(_COLUMNS.search(t)) and _usable_text(t) for t in texts]
     starts = [i for i, t in enumerate(texts) if cols[i] and _HEADING.search(t)]
     chosen: list[int] = []
     for s in starts:
         i = s
-        while i < len(texts) and (i == s or cols[i]) and len(chosen) < MAX_PAGES:
+        while i < len(texts) and (i == s or cols[i]) and len(chosen) < limit:
             if i not in chosen:
                 chosen.append(i)
             i += 1
     if not chosen:
-        chosen = [i for i, c in enumerate(cols) if c][:MAX_PAGES]
+        chosen = [i for i, c in enumerate(cols) if c][:limit]
     if not chosen:
         chosen = list(range(min(len(texts), FALLBACK_FRONT_PAGES)))
     return sorted(chosen)
 
 
+def left_out_pages(texts: list[str]) -> list[int]:
+    """The table pages past :data:`MAX_PAGES`, which :func:`pick_ec_pages` leaves out."""
+    return sorted(set(pick_ec_pages(texts, len(texts))) - set(pick_ec_pages(texts)))
+
+
 def page_texts(pdf_path: Path | str) -> list[str] | None:
     """Each page's text, or ``None`` for an unreadable PDF."""
     from pypdf import PdfReader
-    from silkroute.parts.extraction.pin_function_extractor import _join_letter_spacing
     try:
-        reader = PdfReader(str(pdf_path))
-        return [_page_text(page, _join_letter_spacing) for page in reader.pages]
+        return list(iter_page_texts(PdfReader(str(pdf_path))))
     except Exception:
         return None
+
+
+def iter_page_texts(reader: Any) -> Iterator[str]:
+    """Each page's text, read only as far as it is asked for."""
+    from silkroute.parts.extraction.pin_function_extractor import _join_letter_spacing
+    return (_page_text(page, _join_letter_spacing) for page in reader.pages)
 
 
 def find_ec_pages(pdf_path: Path | str) -> list[int] | None:
@@ -190,23 +200,33 @@ class ECExtraction(BaseModel):
 
 
 def _call(client: Any, **kw: Any) -> Any:
-    """One structured-output request, streamed when the client can stream."""
-    stream = getattr(getattr(client, "messages", None), "stream", None)
-    if stream is None:
-        return client.messages.parse(**kw)
-    with stream(**kw) as s:
+    """One streamed request. Not with the SDK's ``output_format``: it parses the text
+    before the usage arrives, so an answer cut off at ``max_tokens`` would raise and
+    leave a billed call without its cost."""
+    with client.messages.stream(**kw) as s:
         return s.get_final_message()
+
+
+def _parsed(response: Any) -> ECExtraction | None:
+    text = "".join(b.text for b in response.content if b.type == "text")
+    try:
+        return ECExtraction.model_validate_json(text)
+    except ValidationError:
+        return None
 
 
 def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
                    part_number_hint: str | None = None) -> dict:
-    """The keyword arguments of one request, without ``output_format``."""
+    """The keyword arguments of one request."""
+    from anthropic import transform_schema
     prompt = "Extract the electrical-characteristics table from this datasheet."
     if part_number_hint:
         prompt += f"\n\nExtract only this variant: Part: {part_number_hint}."
     return {
         "model": model, "max_tokens": max_tokens,
-        "thinking": {"type": "adaptive"}, "output_config": {"effort": DEFAULT_EXTRACTION_EFFORT},
+        "thinking": {"type": "adaptive"}, "output_config": {
+            "effort": DEFAULT_EXTRACTION_EFFORT,
+            "format": {"type": "json_schema", "schema": transform_schema(ECExtraction)}},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": [
@@ -224,7 +244,8 @@ def extract_electrical_characteristics(
     """Run the extraction on ``pages`` (0-indexed; default
     :func:`find_ec_pages`). Returns ``{ok, extraction | error, usage…}`` and
     never raises on an ordinary failure (no PDF, no SDK or key, refusal,
-    truncation, a response that does not parse, API error)."""
+    truncation, a response that does not parse, API error). ``usage_unknown`` marks a
+    call that failed after it was sent: it may have been billed."""
     pdf_path = Path(pdf_path)
     if not pdf_path.is_file():
         return {"ok": False, "error": f"PDF not found: {pdf_path}"}
@@ -236,27 +257,30 @@ def extract_electrical_characteristics(
         if client is None:
             import anthropic
             client = anthropic.Anthropic()
+        request = request_params(pdf_bytes, model=model, max_tokens=max_tokens,
+                                 part_number_hint=part_number_hint)
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
     started = time.monotonic()
     try:
-        response = _call(client, **request_params(
-            pdf_bytes, model=model, max_tokens=max_tokens,
-            part_number_hint=part_number_hint), output_format=ECExtraction)
+        response = _call(client, **request)
     except Exception as e:
+        # An error status is an answer that bills nothing; a stream cut short has 200.
         return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
+                "usage_unknown": getattr(e, "status_code", 200) < 400,
                 "wall_seconds": round(time.monotonic() - started, 2), "model": model}
     usage = getattr(response, "usage", None)
+    stop = getattr(response, "stop_reason", None)
     out = {"ok": False, "model": model,
+           "usage_unknown": stop is None,       # the stream ended before its last count
            "wall_seconds": round(time.monotonic() - started, 2),
            "input_tokens": getattr(usage, "input_tokens", 0) or 0,
            "output_tokens": getattr(usage, "output_tokens", 0) or 0,
            "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
            "cache_creation_input_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
            "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    stop = getattr(response, "stop_reason", None)
-    parsed = getattr(response, "parsed_output", None)
-    if stop == "refusal" or not isinstance(parsed, ECExtraction):
+    parsed = _parsed(response)
+    if stop == "refusal" or parsed is None:
         return {**out, "error": ("no usable structured output: the model refused, was "
                                  f"cut off or answered off-schema (stop_reason {stop or '?'})")}
     if not parsed.rows:

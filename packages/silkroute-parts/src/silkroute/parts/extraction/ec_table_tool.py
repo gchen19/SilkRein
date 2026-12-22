@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from silkroute.core.pin_limits import find_cached, normalize_mpn
+from silkroute.parts.datasheets.resolvers import splits_a_package, ti_ldo_families
 from silkroute.parts.extraction import bench_cost
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction import electrical_characteristics_extractor as X
@@ -48,6 +49,7 @@ __all__ = ["check_numbers", "estimate", "get_table", "save_filled_table"]
 #: figure): this pass has no recorded run. Only the worst case gates spending.
 TYPICAL_OUTPUT_TOKENS = 6000
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?|\.\d+")
+_NAME = re.compile(r"[A-Z0-9]+(?:[-./][A-Z0-9]+)*")
 _BY_HAND = ("call again with datasheet_url=<a link to the PDF itself>, or download it in a "
             "browser and pass pdf_path=<the file>")
 
@@ -76,6 +78,20 @@ def _candidate_urls(mpn: str, manufacturer: str | None,
     return list({u: (u, why) for u, why in reversed(found)}.values())[::-1]
 
 
+def _download(link: str, pdf: Path, fetch: Callable[..., Any]) -> str | None:
+    """``link`` at ``pdf``, or why not. A file already there is only replaced by one
+    that opens."""
+    new = pdf.with_suffix(".new")
+    got = fetch(link, new, overwrite=True)
+    if not got.ok:
+        return got.error
+    if not X.page_texts(new):
+        new.unlink()
+        return "not a readable PDF"
+    new.replace(pdf)
+    return None
+
+
 def _find_pdf(mpn: str, cache_dir: Path, *, url: str | None, pdf_path: str | None,
               manufacturer: str | None, supply: Callable[..., dict],
               fetch: Callable[..., Any]) -> dict:
@@ -90,21 +106,40 @@ def _find_pdf(mpn: str, cache_dir: Path, *, url: str | None, pdf_path: str | Non
     tried = []
     for link, why in [(url, "datasheet_url")] if url else _candidate_urls(
             mpn, manufacturer, supply):
-        got = fetch(link, pdf, overwrite=True)
-        if got.ok:
-            return {"pdf": pdf, "source": f"{link} ({why})", "downloaded": True}
-        tried.append(f"{link} ({why}): {got.error}")
+        problem = _download(link, pdf, fetch)
+        if problem is None:
+            return {"pdf": pdf, "source": f"{link} ({why})"}
+        tried.append(f"{link} ({why}): {problem}")
     if not tried:
         tried = [("no distributor listing gave a link, and there is no URL pattern for "
                   f"{manufacturer or 'its manufacturer'}")]
     return {"error": f"no datasheet PDF for {mpn}: {_BY_HAND}", "tried": tried}
 
 
-def _names_part(mpn: str, texts: list[str]) -> bool:
-    """Does the PDF print the part's family (letters and first digits: ``TLV9062``
-    of ``TLV9062IDR``)? A listing's link can lead to another part's datasheet."""
-    family = re.match(r"[A-Z]*[\d.]*", normalize_mpn(mpn))
-    return bool(family) and any(family.group() in normalize_mpn(t) for t in texts)
+def _is_name(token: str, part: str, first: str) -> bool:
+    """Is ``token`` the part number ``part``, or its family? A family is what is left
+    without the order suffix: ``TLV9062`` of ``TLV9062IDR``, ``LMV358A`` of
+    ``LMV358AIDR``, ``LP5907MFX`` (``first``) of ``LP5907MFX-3.3``, ``TPS7A20`` of
+    ``TPS7A2033PDBVR``. Not ``STM32`` of ``STM32F407VET6``, and not ``TPS2553D`` of
+    ``TPS2553DBVR``, whose D is its package's."""
+    if token in (part, first) or token in ti_ldo_families(part):
+        return True
+    rest = part[len(token):]
+    kept, cut = (len(re.findall(r"\d", s)) for s in (token, rest))
+    return (part.startswith(token) and not rest[0].isdigit() and kept > 0
+            and (kept >= 3 or cut < 3) and not splits_a_package(token, part))
+
+
+def _wrong_datasheet(mpn: str, texts: Iterable[str]) -> list[str]:
+    """A warning when the PDF prints neither ``mpn`` nor its family as a word of its
+    own: a listing's link can lead to another part's datasheet."""
+    part, first = normalize_mpn(mpn), normalize_mpn(re.split(r"[^\w.]", mpn.strip())[0])
+    first = first if re.search(r"[A-Z]", first) and re.search(r"\d", first) else part
+    for text in texts:
+        words = {w for run in _NAME.findall(text.upper()) for w in (run, *re.split("[-./]", run))}
+        if any(len(w) > 3 and _is_name(w, part, first) for w in map(normalize_mpn, words)):
+            return []
+    return [f"the PDF does not print {mpn}'s name: check that it is the right datasheet"]
 
 
 # --- pages ------------------------------------------------------------------
@@ -201,7 +236,7 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
     ``conditions_not_stated`` the rows without a supply or ambient (:func:`header_gaps`).
 
     This finds a number that is not on the page. It does not find a printed number
-    put in the wrong row, column or unit."""
+    put in the wrong row, column or unit, or with the wrong sign."""
     texts = _read_pages(pdf, sorted({r["page"] for r in rows if r.get("page")}))
     printed = {n: _numbers(columns) | _numbers(plain) for n, (columns, plain) in texts.items()}
     wanted = [(i, r, where, v) for i, r in enumerate(rows) if r.get("page")
@@ -250,7 +285,7 @@ def _why_not_spend(cost: dict, confirm: bool, max_usd: float | None) -> str | No
         return "the model pass needs confirm_spend=True and max_usd"
     if cost["usd_worst"] is None:
         return f"no price on file for {cost['model']}, so max_usd cannot be held"
-    if max_usd < cost["usd_worst"]:
+    if not max_usd >= cost["usd_worst"]:            # so that a NaN is refused
         return f"max_usd {max_usd:g} is below the worst case, {cost['usd_worst']:g}"
     return bench_cost.auth_problem()
 
@@ -322,22 +357,24 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
         return {"ok": False, **source}
     pdf = source["pdf"]
     texts = X.page_texts(pdf) or []
-    if not texts and source.get("downloaded"):
-        pdf.unlink()                    # or the next call would take it for the datasheet
     problem = (f"{source['source']}: not a readable PDF; {_BY_HAND}" if not texts
                else None if pages is None else _page_problem(pages, len(texts)))
     if problem:
         return {"ok": False, "error": problem}
     chosen = sorted(set(pages)) if pages else [p + 1 for p in X.pick_ec_pages(texts)]
     cost = estimate(len(chosen), model)
-    warnings = [] if _names_part(part_number, texts) else [
-        f"the PDF does not print {part_number}'s name: check that it is the right datasheet"]
+    warnings = _wrong_datasheet(part_number, texts)
+    left = [] if pages else [p + 1 for p in X.left_out_pages(texts)]
+    if left:
+        warnings.append(f"table pages {', '.join(map(str, left))} were left out (at most "
+                        f"{X.MAX_PAGES} at once): pass pages=[...] for the part's own table")
     unspent = _why_not_spend(cost, confirm_spend, max_usd)
     found = {"part_number": part_number, "pdf_path": str(pdf), "pdf_source": source["source"],
              "pdf_pages": len(texts), "pages": chosen, "estimate": cost, "warnings": warnings}
     if unspent is None:
         return {**found, **_paid(part_number, pdf, cache, chosen, model,
-                                 extractor or X.extract_electrical_characteristics)}
+                                 extractor or X.extract_electrical_characteristics,
+                                 warnings, cost["usd_worst"])}
     return {"ok": True, "status": "needs_table", "table_path": None, **found,
             "not_spent": unspent,
             "page_text": [{"page": n, "text": t}
@@ -350,8 +387,9 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
 
 
 def _paid(mpn: str, pdf: Path, cache: Path, pages: list[int], model: str,
-          extractor: Callable[..., dict]) -> dict:
-    """The billed call; its measured cost is in the result even when it fails."""
+          extractor: Callable[..., dict], warnings: list[str], worst: float) -> dict:
+    """The billed call; its measured cost is in the result even when it fails, or
+    ``usd: null`` when the call broke off before it told its usage."""
     from silkroute.parts.extraction.pin_limits_run import measured_usd
     seen: dict = {}
 
@@ -361,8 +399,12 @@ def _paid(mpn: str, pdf: Path, cache: Path, pages: list[int], model: str,
 
     table, error = X.datasheet_characteristics(pdf, mpn=mpn, extractor=recording)
     usd = measured_usd(seen, model)
+    if seen.get("usage_unknown"):
+        usd, error = None, (f"{error}. What this call cost is not known: up to ${worst:g} "
+                            "may have been billed")
     if table is None:
         return {"ok": False, "status": "extraction_failed", "error": error, "usd": usd}
+    table.notes += warnings
     check = check_numbers(table.parameters, pdf)
     return _table_result(table, _write(table, cache, check), status="extracted", usd=usd,
                          number_check=check, notes=table.notes)
@@ -377,7 +419,8 @@ def save_filled_table(part_number: str, parameters: list, cache_dir: Path | str,
     ``overwrite``."""
     cache, pdf = Path(cache_dir).expanduser(), Path(pdf_path).expanduser()
     try:
-        count, digest = len(_open(pdf).pages), hashlib.sha256(pdf.read_bytes()).hexdigest()
+        reader, digest = _open(pdf), hashlib.sha256(pdf.read_bytes()).hexdigest()
+        count = len(reader.pages)
     except Exception as e:              # pypdf raises many kinds on a bad file
         return {"ok": False, "error": f"pdf_path is not a readable PDF: {type(e).__name__}: {e}"}
     try:
@@ -397,10 +440,12 @@ def save_filled_table(part_number: str, parameters: list, cache_dir: Path | str,
         return {"ok": False, "table_path": str(held), "error": (
             f"nothing was written: {_state(held)} table for {part_number} is held already; "
             "overwrite=True replaces it")}
+    wrong = _wrong_datasheet(part_number, X.iter_page_texts(reader))
+    table.notes += wrong
     check = check_numbers(table.parameters, pdf)
     return _table_result(table, _write(table, cache, check), status="saved",
                          number_check=check, warnings=[
-                             *table.skipped, *_check_lines(check), *_header_lines(check)])
+                             *wrong, *table.skipped, *_check_lines(check), *_header_lines(check)])
 
 
 def _state(path: Path) -> str:

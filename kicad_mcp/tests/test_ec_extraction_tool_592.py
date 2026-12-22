@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -274,7 +275,8 @@ def test_nothing_is_spent_without_a_confirmation_and_a_cap(world, cache, monkeyp
     worst = get(cache)["estimate"]["usd_worst"]
     assert worst > get(cache)["estimate"]["usd_typical"] > 0
     for kw in ({}, {"max_usd": 100}, {"confirm_spend": True},
-               {"confirm_spend": True, "max_usd": worst / 2}):
+               {"confirm_spend": True, "max_usd": worst / 2},
+               {"confirm_spend": True, "max_usd": float("nan")}):       # above no cap
         got = get(cache, **kw)
         assert got["status"] == "needs_table" and "max_usd" in got["not_spent"]
     monkeypatch.setattr(bench_cost, "auth_problem", lambda: "no Anthropic credential")
@@ -306,6 +308,69 @@ def test_a_failed_paid_pass_still_reports_its_cost(world, cache, monkeypatch):
     assert not list(Path(cache).glob("*" + EC.FILE_SUFFIX))
 
 
+def _answer(text: str, stop: str, tokens: int, *, cut: bool = False) -> bytes:
+    """One streamed answer as the API sends it; ``cut``: the connection breaks off."""
+    events = [
+        {"type": "message_start", "message": {
+            "id": "m", "type": "message", "role": "assistant", "model": "m", "content": [],
+            "stop_reason": None, "stop_sequence": None,
+            "usage": {"input_tokens": 9500, "output_tokens": 1}}},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None},
+         "usage": {"output_tokens": tokens}},
+        {"type": "message_stop"}]
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n"
+                   for e in (events[:3] if cut else events)).encode()
+
+
+def _sdk(monkeypatch, status: int, body: bytes) -> list:
+    """The real SDK on a transport that answers ``body``; the requests it sent."""
+    anthropic = pytest.importorskip("anthropic")
+    httpx = sys.modules[anthropic.Timeout.__init__.__module__.split(".")[0]]   # httpx or httpx2
+    real, sent = anthropic.Anthropic, []
+
+    def answer(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(status, headers={"content-type": "text/event-stream"}, content=body)
+
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: real(
+        api_key="not-a-key", max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(answer))))
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    return sent
+
+
+_ROWS_JSON = json.dumps({"part_number": "EXAMPLEOPA592", "rows": [{**ROWS[0], "page": 1}]})
+
+
+@pytest.mark.parametrize("text, stop, tokens", [
+    (_ROWS_JSON[:80], "max_tokens", 32_000), ('{"rows": "x"}', "end_turn", 3000),
+    ("", "refusal", 10), (_ROWS_JSON, "end_turn", 2000)])
+def test_a_billed_answer_reports_its_cost_whatever_it_says(world, cache, monkeypatch,
+                                                           text, stop, tokens):
+    sent = _sdk(monkeypatch, 200, _answer(text, stop, tokens))
+    got = get(cache, confirm_spend=True, max_usd=5)
+    assert got["ok"] is (text == _ROWS_JSON), got.get("error")
+    assert got["usd"] == pytest.approx(bench_cost.usd(got["estimate"]["model"], 9500, tokens),
+                                       abs=1e-3)
+    (request,) = sent
+    assert request["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_an_unknown_cost_is_not_zero(world, cache, monkeypatch):
+    _sdk(monkeypatch, 200, _answer(_ROWS_JSON[:80], "", 0, cut=True))
+    got = get(cache, confirm_spend=True, max_usd=5)
+    assert got["status"] == "extraction_failed" and got["usd"] is None
+    assert f"up to ${got['estimate']['usd_worst']:g} may have been billed" in got["error"]
+
+
+def test_a_refused_request_cost_nothing(world, cache, monkeypatch):
+    _sdk(monkeypatch, 529, b'{"type": "error", "error": {"type": "overloaded_error"}}')
+    assert get(cache, confirm_spend=True, max_usd=5)["usd"] == 0
+
+
 # --- finding the datasheet --------------------------------------------------
 
 def test_a_dead_distributor_link_falls_back_to_the_makers_pattern(world, cache):
@@ -333,8 +398,61 @@ def test_a_given_url_is_the_only_one_tried(world, cache):
 
 def test_a_file_that_is_not_a_pdf_is_not_kept(world, cache):
     world.web["https://distributor.example/ds.pdf"] = b"%PDF-1.4 cut off"
-    assert "not a readable PDF" in get(cache)["error"]
-    assert not list(Path(cache).glob("*.pdf"))
+    got = get(cache)
+    assert "datasheet_url=" in got["error"] and "not a readable PDF" in got["tried"][0]
+    assert list(Path(cache).iterdir()) == []
+
+
+def test_a_broken_file_does_not_end_the_search(world, cache):
+    world.web = {"https://distributor.example/ds.pdf": b"%PDF-1.4 cut off",
+                 "https://www.ti.com/lit/ds/symlink/exampleopa592.pdf": world.pdf.read_bytes()}
+    got = get(cache)
+    assert got["status"] == "needs_table" and "URL pattern" in got["pdf_source"]
+
+
+def test_a_bad_download_does_not_replace_the_held_datasheet(world, cache):
+    held = Path(get(cache)["pdf_path"])
+    world.web["https://maker.example/cut.pdf"] = b"%PDF-1.4 cut off"
+    assert not get(cache, datasheet_url="https://maker.example/cut.pdf")["ok"]
+    assert held.read_bytes() == world.pdf.read_bytes()
+    assert get(cache)["pdf_source"] == "downloaded earlier"
+
+
+def test_table_pages_past_the_tenth_are_named(world, cache, tmp_path):
+    pdf = make_pdf(tmp_path / "long.pdf", FRONT, *[TABLE] * 13)
+    got = get(cache, pdf_path=str(pdf))
+    assert got["pages"] == [*range(2, 12)]
+    (line,) = got["warnings"]
+    assert "table pages 12, 13, 14 were left out" in line and "pages=[" in line
+    assert get(cache, pdf_path=str(pdf), pages=[14])["warnings"] == []
+
+
+@pytest.mark.parametrize("mpn, printed, right", [
+    ("TPS2553DBVR", "TPS2553D TPS2552D TPS2553DDBVR", False),   # DBV is the package
+    ("TPS2553DBVR", "TPS2553 TPS2553-1", True),
+    ("TPS7A2033PDBVR", "TPS7A47 TPS7A4700", False), ("TPS7A2033PDBVR", "TPS7A20", True),
+    ("LM35DZ", "LM358B LM358", False), ("LM35DZ", "LM35", True),
+    ("1N4148W", "TPS7A47 11N", False), ("2N7002", "TLV9062 2N", False),
+    ("STM32F407VET6", "STM32G431 STM32", False), ("LP5907MFX-3.3/NOPB", "LP5907", True),
+    ("LMV358AIDR", "LMV358A", True), ("SN74LVC1G08DBVR", "SN74LVC1G08", True),
+    ("LM74700QDBVRQ1", "LM74700-Q1", True), ("CSD18540Q5B", "CSD18540Q5B", True)])
+def test_another_parts_datasheet_is_named(world, cache, tmp_path, mpn, printed, right):
+    """By both tools, and the table keeps the line for its reader."""
+    pdf = make_pdf(tmp_path / "other.pdf", [printed], TABLE[1:])
+    args = {"part_number": mpn, "pdf_path": str(pdf), "electrical_characteristics_dir": cache}
+    want = [] if right else [
+        f"the PDF does not print {mpn}'s name: check that it is the right datasheet"]
+    assert call("extract_electrical_characteristics", **args)["warnings"] == want
+    saved = call("save_electrical_characteristics", parameters=ROWS, **args)
+    assert saved["ok"] and saved["warnings"] == want
+    assert EC.load_ec_json(saved["table_path"]).notes == want
+
+
+@pytest.mark.parametrize("mpn, first, last", [
+    ("TPS2553DBVR", "tps2553", "tps2553d"), ("LMV358AIDR", "lmv358a", "lmv358")])
+def test_the_letter_of_a_package_makes_no_other_part(mpn, first, last):
+    slugs = [u.rsplit("/", 1)[1][:-4] for u in _ti_candidates(mpn)]
+    assert slugs.index(first) < slugs.index(last)
 
 
 def test_a_pdf_of_the_callers(world, cache, tmp_path):

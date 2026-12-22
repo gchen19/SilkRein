@@ -13,6 +13,7 @@ import copy
 import json
 import sys
 import types
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -158,14 +159,16 @@ def _extraction(rows=None) -> X.ECExtraction:
 class _Client:
     def __init__(self, parsed, stop="end_turn"):
         self.calls = []
-        self.messages = SimpleNamespace(parse=self._parse)
-        self._resp = SimpleNamespace(parsed_output=parsed, stop_reason=stop,
+        self.messages = SimpleNamespace(stream=self._stream)
+        text = "" if parsed is None else parsed.model_dump_json()
+        self._resp = SimpleNamespace(content=[SimpleNamespace(type="text", text=text)],
+                                     stop_reason=stop,
                                      usage=SimpleNamespace(input_tokens=9000,
                                                            output_tokens=2000))
 
-    def _parse(self, **kw):
+    def _stream(self, **kw):
         self.calls.append(kw)
-        return self._resp
+        return nullcontext(SimpleNamespace(get_final_message=lambda: self._resp))
 
 
 @pytest.fixture
@@ -188,7 +191,8 @@ class TestExtractor:
                                                    part_number_hint="PARTX1")
         assert res["ok"] and res["sliced_pages"] == [4, 5]
         kw = client.calls[0]
-        assert kw["output_format"] is X.ECExtraction
+        schema = kw["output_config"]["format"]["schema"]
+        assert schema["properties"].keys() == X.ECExtraction.model_fields.keys()
         assert "input_noise_density_nv_sqrthz" in kw["system"][0]["text"]
         assert "PARTX1" in kw["messages"][0]["content"][1]["text"]
 

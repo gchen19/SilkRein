@@ -86,7 +86,7 @@ def save_electrical_characteristics(
     written. ``warnings`` name each number that is not in the text of its
     page, a ``measured_at`` that differs from ``conditions``, rows that state
     no supply or temperature, and rows of an unknown ``quantity``. A printed
-    number put in the wrong row, column or unit is not noticed.
+    number put in the wrong row, column or unit, or with the wrong sign, is not noticed.
 
     The table is ``reviewed: false``: triage uses it and says so per value,
     until a person checks the file and sets ``reviewed`` to true. A held table

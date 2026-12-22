@@ -23,6 +23,25 @@ ResolverFn = Callable[[str], Optional[str]]
 
 # --- vendor resolvers --------------------------------------------------------
 
+#: The letters of a TI package code with its reel suffix: DBVR, PWR, RGTR, DR.
+_TI_PACKAGE = re.compile(r"[DKNPRYZ][A-Z]{0,2}[RT]?(?:Q1)?")
+_TI_LDO = re.compile(r"(T(?:PS|LV)7[A-Z]?\d{2})\d{2}(P?)")
+
+
+def splits_a_package(name: str, partno: str) -> bool:
+    """Does ``name`` end inside the package code of ``partno``? TPS2553D of
+    TPS2553DBVR does: that D is not the revision of the other part, TPS2553D."""
+    letters = re.search(r"[A-Z]*$", name).group()
+    return bool(letters) and bool(_TI_PACKAGE.fullmatch(letters + partno[len(name):]))
+
+
+def ti_ldo_families(partno: str) -> list[str]:
+    """A fixed-output TI LDO's families: the two digits after one are the voltage, and
+    one datasheet covers them all (TLV75533PDBVR in tlv755p.pdf, TPS7A2033 in
+    tps7a20.pdf). Empty for any other part."""
+    m = _TI_LDO.match(partno)
+    return list(dict.fromkeys((m.group(1) + m.group(2), m.group(1)))) if m else []
+
 
 def _ti_candidates(partno: str) -> list[str]:
     """Texas Instruments — produce candidate URLs, most-likely first.
@@ -37,7 +56,8 @@ def _ti_candidates(partno: str) -> list[str]:
       free to try first.
     * Strip trailing ``R`` if present (``sn74lvc245apw.pdf``).
     * Strip the final 1–5 uppercase letters (package codes like ``PWR``,
-      ``PW``, ``N``, ``DBV``, ``DGS``).
+      ``PW``, ``N``, ``DBV``, ``DGS``). A slug that keeps the first letter of
+      a package code comes last: ``tps2553d.pdf`` is another part's.
     * Bare first-block base (``LM358``, ``NE555``, ``SN7400``) — the
       letters-then-digits prefix.
     * An LDO's family without its two voltage digits (``tlv755p.pdf``).
@@ -48,13 +68,8 @@ def _ti_candidates(partno: str) -> list[str]:
     up = partno.upper().strip()
     if not up:
         return []
-    out: list[str] = []
-
-    def add(slug: str) -> None:
-        slug = slug.lower()
-        url = f"https://www.ti.com/lit/ds/symlink/{slug}.pdf"
-        if url not in out:
-            out.append(url)
+    slugs: list[str] = []
+    add = slugs.append
 
     # 1. Full part as-is.
     add(up)
@@ -80,13 +95,10 @@ def _ti_candidates(partno: str) -> list[str]:
     m = re.match(r"^([A-Z]+\d+)[A-Z]", up)
     if m:
         add(m.group(1))
-    # 6. Fixed-output LDO: the two digits after the family are its voltage, and one
-    #    datasheet covers them all (TLV75533PDBVR in tlv755p.pdf, TPS7A2033 in tps7a20.pdf).
-    m = re.match(r"^(T(?:PS|LV)7[A-Z]?\d{2})\d{2}(P?)", up)
-    if m:
-        add(m.group(1) + m.group(2))
-        add(m.group(1))
-    return out
+    # 6. Fixed-output LDO.
+    slugs += ti_ldo_families(up)
+    slugs.sort(key=lambda s: splits_a_package(s, up))
+    return [f"https://www.ti.com/lit/ds/symlink/{s.lower()}.pdf" for s in dict.fromkeys(slugs)]
 
 
 def _ti(partno: str) -> Optional[str]:
