@@ -116,6 +116,13 @@ WARM_SWEEPS: tuple[str, ...] = (
     "tests/test_golden_harness.py::test_selection_golden_slow[tps546c25]",
 )
 
+# The hierarchical solar_charger netlist check (#524) runs 198 min on a hosted
+# runner (run 50632103930). Its file sorts last, so xdist started it 170-180 min
+# into the ``sweeps`` job, and the job hit its cap on 3 of 4 nights. It has a job
+# of its own.
+SOLO_SWEEP = ("tests/test_solar_charger_regression.py"
+              "::test_solar_charger_hier_sch_gd_netlist_matches_spec")
+
 # Single tests estimated past BUDGET_MIN on a hosted runner. No split of a lane
 # can fit one, so every hosted lane deselects them; each needs to be made
 # cheaper (or split into tests) before it can run here. Old-box medians over
@@ -196,6 +203,7 @@ LANES: dict[str, Lane] = {
         markers="slow and not freerouting and not bbox and not openems and not sch_gd_heavy",
         deselect=tuple(OVER_CAP),
         shards=(
+            Shard("solo-sweep", (SOLO_SWEEP,), workers="1"),
             Shard("sweeps", ("tests/test_sch_gd_registry.py",
                              "tests/test_netlist_equivalence.py",
                              "tests/test_golden_harness.py",
