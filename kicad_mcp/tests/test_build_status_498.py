@@ -260,14 +260,20 @@ def test_a_build_answers_while_it_runs(tmp_path):
         time.sleep(0.02)
     job.join()
     assert result["ok"] and "build_budget" not in result
-    assert "schematic_search" in seen, sorted(seen)
-    files = seen["schematic_search"]["files_on_disk"]
+    # A stage of the schematic work, seen while it ran. Which one depends on the
+    # process: the lever pick is memoised per spec, so when another test in this
+    # worker has built this spec there is no ``schematic_search`` stage and no
+    # candidate count (hosted CI, shard 12/20), only the rescue and the write.
+    during = [s for s in ("schematic_search", "schematic_rescue") if s in seen]
+    assert during, sorted(seen)
+    files = seen[during[0]]["files_on_disk"]
     assert files["rc.kicad_pcb"]["written_by_this_build"]       # the board came first
     assert files["rc.kicad_pro"]["written_by_this_build"]
     assert "rc.kicad_sch" not in files
     (done,) = authoring.build_status(str(tmp_path / "rc"))["builds"]
     assert done["state"] == "finished" and done["board_first"] == "written"
-    assert done["counts"]["lever_candidates"]["count"] >= 1
+    if "schematic_search" in seen:
+        assert done["counts"]["lever_candidates"]["count"] >= 1
     assert "rc.kicad_sch" in done["files_on_disk"]
 
 
