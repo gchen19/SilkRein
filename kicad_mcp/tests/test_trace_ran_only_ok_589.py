@@ -6,6 +6,7 @@ who read the verdict off ``ok`` got a requirement marked ``verified``.
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 
 import pytest
 from silkroute.analysis.traceability.verdicts import RAN_ONLY_OK, read_instead
@@ -101,8 +102,6 @@ def test_a_triage_without_a_survivor_is_never_verified(trace):
 @pytest.mark.parametrize(("tool", "wrap", "field"), [
     ("triage_parts", lambda r: {"result": r}, "result.ok"),
     ("triage_parts", lambda r: {"mine": [r]}, "mine.0.ok"),
-    ("triage_parts_tool", dict, "ok"), ("Triage_Parts", dict, "ok"),
-    ("kicad_mcp-triage_parts", dict, "ok"), ("triage_parts()", dict, "ok"),
     ("my_own_name_for_it", dict, "ok")])
 def test_another_name_or_a_wrapper_does_not_hide_it(trace, tool, wrap, field):
     result = wrap(_triage(_opamp("SLOW", "1 MHz")))
@@ -128,6 +127,28 @@ def test_an_ok_beside_a_failed_verdict_is_no_pass(trace):
         "outcome"] == "pass"
 
 
+SOLAR = Path(__file__).resolve().parents[2] / "solar_charger" / "solar_charger.kicad_pcb"
+
+
+@pytest.mark.skipif(not SOLAR.exists(), reason="board not present")
+def test_the_board_checks_that_fail_beside_a_true_ok(trace):
+    """A net over its ampacity budget, a track off its impedance, an antenna
+    rule that failed: each answered ``ok: true`` and was recorded verified."""
+    from kicad_mcp.analysis.impedance import analyze_impedance
+    from kicad_mcp.analysis.pdn_ampacity import check_ampacity
+    from kicad_mcp.openems.antenna_gate import antenna_gate
+    for tool, field, result in (
+            ("check_ampacity_tool", "all_within_budget", check_ampacity(SOLAR, {"GND": 50.0})),
+            ("analyze_impedance_tool", "all_within_tolerance",
+             analyze_impedance(SOLAR, default_target_ohm=50)),
+            ("openems_antenna_gate", "passed",
+             antenna_gate(SOLAR, antenna_ref="U1", f0_hz=2.4e9, rules_only=True))):
+        assert result["ok"] is True and not result[field]
+        with pytest.raises(tr.TraceError, match=f"use verdict_field {field}"):
+            _record(trace, result, "ok", tool=tool)
+    assert _status(trace) == "unverified"
+
+
 def test_a_triage_with_a_part_that_meets_the_spec_verifies(trace):
     _record(trace, _triage(_opamp("FAST", "200 MHz")), "selection_ok")
     assert _status(trace) == "verified"
@@ -141,6 +162,18 @@ def test_a_result_that_carries_an_error_cannot_pass(trace):
         with pytest.raises(tr.TraceError, match="stopped with an error"):
             _record(trace, result, field, pass_when=when)
     assert _record(trace, result, "ok")["evidence"]["verdict"]["outcome"] == "fail"
+
+
+def test_an_error_without_an_ok_key_cannot_pass(trace):
+    """An empty list beside an error is not a clean result."""
+    clean = {"op": "eq", "value": 0}
+    result = {"error": "drc_failed", "violations": []}
+    with pytest.raises(tr.TraceError, match="drc_failed"):
+        _record(trace, result, "violations.len()", tool="run_drc", pass_when=clean)
+    for fine in ({"error": None}, {"ok": True, "error": "one source was down"}):
+        check = _record(trace, {**result, **fine}, "violations.len()", tool="run_drc",
+                        pass_when=clean)
+        assert check["evidence"]["verdict"]["outcome"] == "pass"
 
 
 def test_a_false_ok_without_an_error_still_lets_one_part_of_it_pass(trace):

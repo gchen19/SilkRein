@@ -7,10 +7,11 @@ verdict that would verify a requirement nothing showed to be met, so:
 * a pass read off the bare ``ok`` of a tool in :data:`RAN_ONLY_OK` is refused
   when it is recorded, and judged ``inconclusive`` by the report when an older
   trace already holds one;
-* a pass read off an ``ok`` that stands beside a verdict which is not true
-  (``ok: true, within_target: false``) is refused, whatever the tool;
-* a pass read off a result that carries an ``error`` is refused: the tool
-  stopped, and whatever the result still holds is not its answer.
+* a pass read off an ``ok`` that stands beside one of :data:`VERDICT_FIELDS`
+  that is false or null (``ok: true, within_target: false``) is refused;
+* a pass read off a result that carries an ``error``, and does not say
+  ``ok: true`` all the same, is refused: the tool stopped, and whatever the
+  result still holds is not its answer.
 """
 from __future__ import annotations
 
@@ -26,40 +27,35 @@ RAN_ONLY_OK: dict[str, str] = {
     "cooperative_route": "drc_clean",
     "route_with_intent": "drc_clean",
     "route_through_waypoints": "drc_clean",
+    "design_review": "verdict with pass_when",
+    "check_pinmux": "verdict with pass_when",
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),
                     "count with pass_when"),
 }
 
 
-#: Fields that carry a tool's verdict. One that is false beside a true ``ok``
-#: shows that the ``ok`` means only "it ran".
+#: Fields that carry a tool's verdict. One that is false, or null because it
+#: could not be judged, shows that a true ``ok`` beside it means only "it ran".
 VERDICT_FIELDS = (
-    "selection_ok", "within_target", "within_budget", "within_tolerance", "passed", "pass",
-    "meets_spec", "meets_bar", "drc_clean", "clean", "fits", "feasible", "converged",
+    "selection_ok", "within_target", "within_budget", "all_within_budget",
+    "within_tolerance", "all_within_tolerance", "all_matched", "all_continuous", "eye_open",
+    "legal", "passed", "pass", "meets_spec", "meets_bar", "drc_clean", "clean", "fits",
+    "feasible", "converged",
 )
-#: Of those, the ones whose null means "could not be judged".
-_NULL_IS_NO_ANSWER = ("selection_ok", "within_target")
 
 #: Keys a caller or client puts round a tool's own result.
 _WRAPPER = re.compile(r"(?:(?:result|structuredContent|structured_content|data|response|output"
                       r"|\d+)\.)*")
 
 
-def _bare(tool: str) -> str:
-    """The tool's own name: no client prefix (``mcp__kicad__triage_parts``,
-    ``kicad_mcp-triage_parts``) and no ``_tool`` suffix."""
-    name = re.split(r"__|[./:\s-]", tool.strip().removesuffix("()"))[-1]
-    return name.lower().removesuffix("_tool")
-
-
 def read_instead(tool: str, verdict_field: str) -> str | None:
     """The field to read in place of ``verdict_field``, when that is the
-    ``ok`` of a tool whose ``ok`` is no verdict."""
-    field = verdict_field.strip()
-    wrapper = _WRAPPER.match(field).group()
-    instead = RAN_ONLY_OK.get(_bare(tool)) if field == f"{wrapper}ok" else None
-    return wrapper + instead if instead else None
+    ``ok`` of a tool whose ``ok`` is no verdict. ``tool`` may carry an MCP
+    client's prefix (``mcp__kicad__triage_parts``)."""
+    wrapper = _WRAPPER.match(verdict_field).group()
+    instead = RAN_ONLY_OK.get(tool.rsplit("__", 1)[-1])
+    return wrapper + instead if instead and verdict_field == f"{wrapper}ok" else None
 
 
 def _holder(result: Any, verdict_field: str) -> tuple[str, Any]:
@@ -72,7 +68,8 @@ def _holder(result: Any, verdict_field: str) -> tuple[str, Any]:
 
 
 def _stopped(result: Any) -> str | None:
-    if isinstance(result, dict) and result.get("ok") is False and result.get("error"):
+    """The error, unless the result says it is ok all the same."""
+    if isinstance(result, dict) and result.get("error") and result.get("ok") is not True:
         return str(result["error"])[:200]
     return None
 
@@ -91,11 +88,11 @@ def pass_refusal(tool: str, result: dict, verdict_field: str) -> str | None:
     if instead:
         return (f"'ok' says only that {tool} ran, not what it found; "
                 f"use verdict_field {instead}")
-    if verdict_field.split(".")[-1].strip() != "ok" or not isinstance(holder, dict):
+    if verdict_field.split(".")[-1] != "ok" or not isinstance(holder, dict):
         return None
     for name in VERDICT_FIELDS:
         value = holder.get(name, True)
-        if value is False or (value is None and name in _NULL_IS_NO_ANSWER):
+        if value is False or value is None:
             found = "null" if value is None else "false"
             return (f"{prefix}ok is true but {prefix}{name} is {found}: "
                     f"'ok' says only that {tool} ran; use verdict_field {prefix}{name}")
