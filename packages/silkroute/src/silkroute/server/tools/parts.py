@@ -495,11 +495,11 @@ def triage_parts(
     ``supply_voltage_v`` is a span: only ``==`` (runs at) / ``range`` (covers).
     *Marginal*: in the tolerance band (10%; 0 for voltage limits) or missing.
     An unknown field is refused with ``vocabulary`` (field → ``parameters``
-    keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
+    keys). Unread keys: ``unrecognised_parameters``.
 
-    ``build`` (+ ``attrition_pct``): price breaks, MOQ and stock at that
-    quantity (row ``purchase``). Without it price is ONE piece's: read
-    ``warnings``. Mixed currencies need ``currency`` {base, rates}.
+    ``build`` (+ ``attrition_pct``): price, MOQ, stock at that count (row
+    ``purchase``). Without it price is ONE piece's: read ``warnings``. Mixed
+    currencies need ``currency`` {base, rates}.
 
     ``candidates``: ``find_parts`` listings, offline. Omitted: a keyword
     search via ``source`` ``"digikey"`` | ``"mouser"`` (needs credentials).
@@ -512,10 +512,11 @@ def triage_parts(
     (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
     several: ``best`` null). The last two add ``ranking`` and ``attributes``.
 
-    Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
-    (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
-    (a part) adds ``find_alternates``. ``electrical_characteristics_dir``:
-    datasheet tables replace distributor fields (``field_sources``).
+    ``selection_ok`` is the verdict: ``best`` meets every constraint. ``ok``
+    says it ran. Also ``counts``, ``meets``/``marginal``/``fails``,
+    ``ranked``, ``best``, ``rationale``. ``alternates_for`` (a part) adds
+    ``find_alternates``. ``electrical_characteristics_dir``: datasheet
+    tables replace distributor fields.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts
 

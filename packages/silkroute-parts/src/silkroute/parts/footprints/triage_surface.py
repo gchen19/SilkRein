@@ -193,6 +193,14 @@ def _winners(survivors: list[dict], extras: list[dict],
     return [str(e["candidate"].get("mpn") or "?") for e in level]
 
 
+def _selection_ok(survivors: list[dict], winners: list[str]) -> bool:
+    """Does the best part (each of them, when there are several) meet every
+    constraint? A ``marginal`` one is near a limit or lacks a value: not shown."""
+    best = survivors[:1] if len(winners) < 2 else [
+        e for e in survivors if str(e["candidate"].get("mpn") or "?") in winners]
+    return bool(best) and all(e["evaluation"].status == "meets" for e in best)
+
+
 def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> str:
     if not survivors:
         return "no candidate meets or comes close to the spec"
@@ -228,8 +236,10 @@ def triage_parts(
     shape is identical. ``backend_factory`` overrides source selection (used
     for testing); when given, ``source`` is only recorded in the result meta.
 
-    Returns ``{"ok", "part_class", "spec", "counts", "meets", "marginal",
-    "fails", "ranked", "best", "rationale", ...}``. Partition entries carry
+    Returns ``{"ok", "selection_ok", "part_class", "spec", "counts", "meets",
+    "marginal", "fails", "ranked", "best", "rationale", ...}``. ``ok`` says the
+    triage ran; ``selection_ok`` is the verdict: the best part meets every
+    constraint (#589). Partition entries carry
     the candidate plus its full ``evaluation`` (every check, every violated
     constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
@@ -355,6 +365,7 @@ def triage_parts(
 
     return {
         "ok": True,
+        "selection_ok": _selection_ok(survivors, winners),
         "part_class": req.part_class,
         "spec": ask.to_dict(),
         "priorities": priorities,

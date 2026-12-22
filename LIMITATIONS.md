@@ -2907,6 +2907,16 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
+  says `ok: true` when every candidate fails; read `selection_ok`, which is
+  true when the best part meets every constraint (a marginal one does not).
+  `record_trace_check` refuses a pass read off the bare `ok` of the tools in
+  `traceability/verdicts.py` (triage, the part and supply
+  searches, the routers) and off
+  any result that carries an `error`; the report judges such a pass in an older
+  trace `inconclusive`. **Not covered:** a tool missing from that table (it is
+  kept by hand), and a true field that answers another question, such as
+  `counts.candidates >= 1`.
 - **`.len()` of a cut list is read from the result's `truncated` block
   (#208).** `verify` cuts its lists to 5 rows by default (#165), and
   other tools do under `max_rows`. `drc.report.violations.len()` on such a

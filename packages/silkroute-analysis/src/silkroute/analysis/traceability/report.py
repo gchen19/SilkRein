@@ -22,6 +22,7 @@ from pathlib import Path
 from silkroute.analysis.traceability import model
 from silkroute.analysis.traceability.design_inputs import design_problems
 from silkroute.analysis.traceability.suggest import suggest_checks
+from silkroute.analysis.traceability.verdicts import judged_outcome, read_instead
 
 # Worst first. A requirement takes the worst status among its current checks.
 _ORDER = ("failed", "stale", "inconclusive", "unverified", "verified")
@@ -104,7 +105,7 @@ def _check_states(trace: dict, trace_dir: Path, reqs: dict[str, dict],
         problems = list(files)
         for rid in live:
             problems += _revision_problem(check, rid, reqs)
-        outcome = check["evidence"]["verdict"]["outcome"]
+        outcome = judged_outcome(check)
         current = bool(live) if check["requirement_ids"] else "" not in superseded[cid]
         states[cid] = {"state": _state(outcome, problems), "outcome": outcome,
                        "problems": problems, "file_problems": files,
@@ -168,6 +169,10 @@ def _brief(check: dict, **extra) -> dict:
 
 
 def _why_inconclusive(check: dict) -> str:
+    instead = read_instead(check["tool"], check["evidence"]["verdict"]["field"])
+    if instead:
+        return (f"'ok' says only that {check['tool']} ran; "
+                f"record it again with verdict_field {instead}")
     if "pass_when" not in check["evidence"]["verdict"]:
         return "the verdict field is not a boolean and no pass_when criterion was recorded"
     return "pass_when compares numbers and the field held none"

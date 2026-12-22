@@ -37,6 +37,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from silkroute.analysis.traceability.verdicts import pass_refusal
 from silkroute.core import result_marker
 from silkroute.core.fab_artifact import FabArtifact, sha256_file
 
@@ -505,6 +506,16 @@ def _collect_design(trace: dict, trace_path: Path, parameters: dict | None,
     return collect(trace, trace_path, parameters, design_files)
 
 
+def _verdict(tool: str, result: dict, field: str, pass_when: dict | None) -> dict:
+    value = _scalar(read_field(result, field), field)
+    outcome = decide(value, pass_when)
+    refusal = pass_refusal(tool, result, field) if outcome == "pass" else None
+    if refusal:
+        raise TraceError(refusal)
+    criterion = {} if pass_when is None else {"pass_when": pass_when}
+    return {"field": field, "value": value, **criterion, "outcome": outcome}
+
+
 def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
                  verdict_field: str, requirement_ids: Iterable[str] = (),
                  parameters: dict | None = None, pass_when: dict | None = None,
@@ -520,7 +531,8 @@ def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
     ``verdict_field``; ``key_fields`` are more paths into the same dict. With
     ``save_result`` the dict itself is written under :func:`evidence_dir` and
     listed as the first artifact, so the numbers in the trace can be re-read
-    and its hash re-checked later.
+    and its hash re-checked later. A pass the result does not support is
+    refused (:mod:`.verdicts`, #589).
 
     ``design_inputs`` (SR-2644): the design files the check was run against,
     hashed now so the report can say the design changed since. ``"auto"``
@@ -542,12 +554,7 @@ def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
         raise TraceError(msg)
     by_id = {r["id"]: r for r in trace["requirements"]}
     rids = _linkable(by_id, requirement_ids)
-    value = _scalar(read_field(result, verdict_field), verdict_field)
-    outcome = decide(value, pass_when)
-    verdict: dict = {"field": verdict_field, "value": value}
-    if pass_when is not None:
-        verdict["pass_when"] = pass_when
-    verdict["outcome"] = outcome
+    verdict = _verdict(tool, result, verdict_field, pass_when)
     numbers = {path: _scalar(read_field(result, path), path)
                for path in dict.fromkeys(key_fields)}
 
