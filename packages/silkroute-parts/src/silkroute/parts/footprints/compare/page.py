@@ -46,6 +46,11 @@ def inline_json(data: object) -> str:
     return text
 
 
+def _is_solutions(m: dict) -> bool:
+    """Does the page compare whole solutions (#595) and not parts?"""
+    return m.get("about") == "solutions"
+
+
 def _items(texts: list[str], cls: str) -> str:
     return f'<ul class="{cls}">{"".join(f"<li>{esc(t)}</li>" for t in texts)}</ul>' \
         if texts else ""
@@ -82,7 +87,8 @@ def _others(m: dict) -> str:
             f'<div><p class="key">Why not first</p>{why}</div>'
             f'<div>{change}</div></div>')
     return ('<section><h2>Why the others are not first</h2><div class="others">'
-            '<div class="top"><span>Part</span><span>Why not first</span>'
+            f'<div class="top"><span>{"Solution" if _is_solutions(m) else "Part"}</span>'
+            '<span>Why not first</span>'
             f'<span>What would change it</span></div>{"".join(out)}</div></section>')
 
 
@@ -142,12 +148,17 @@ def _table(m: dict) -> str:
                     f'<span>{esc(group)}</span></th></tr>{"".join(lines)}</tbody>')
     silent = (f'<p class="small soft gap">Stated for none of these parts: '
               f'{esc(", ".join(m["not_stated"]))}.</p>') if m["not_stated"] else ""
+    solutions = _is_solutions(m)
     return (
         '<section><h2>Values</h2><p class="small soft legend-words">'
-        '<i>Unknown</i>: no source given here states it. <i>Not published</i>: the reviewed '
-        'datasheet table has no such row. <i>Not shown</i>: the value is near the limit, missing, '
-        'typical or measured elsewhere.</p>'
-        '<div class="scroll" tabindex="0" role="region" aria-label="Values of each part">'
+        '<i>Unknown</i>: no source given here states it. '
+        + ('<i>At least</i>: a part of the sum is unknown, so the real figure is this or more '
+           '(a stock: <i>at most</i>, this or less). '
+           '<i>Not shown</i>: what is unknown may still break the limit.' if solutions else
+           '<i>Not published</i>: the reviewed datasheet table has no such row. <i>Not shown</i>: '
+           'the value is near the limit, missing, typical or measured elsewhere.')
+        + '</p><div class="scroll" tabindex="0" role="region" '
+        f'aria-label="Values of each {"solution" if solutions else "part"}">'
         f'<table class="values"><thead><tr><th scope="col">Parameter</th>'
         f'{"".join(map(_head, parts))}</tr></thead>{"".join(body)}</table></div>{silent}</section>')
 
@@ -216,6 +227,8 @@ def _figure(chart: dict, n: int) -> str:
 
 
 def _curves(m: dict) -> str:
+    if _is_solutions(m):
+        return ""
     if not m["charts"] and not m["not_compared"]:
         return ('<section><h2>Curves</h2><p class="soft">No curves were given for any of these '
                 'parts.</p></section>')
@@ -248,7 +261,8 @@ def _asked(m: dict) -> list[str]:
         room = f" ±{q['tolerance_pct']:g} %" if q.get("tolerance_pct") else ""
         out.append(f"{label(key)}: {span}{room}")
     if b := req.get("build"):
-        out.append(f"Build: {b['boards']:,} boards, {b['qty_per_board']:g} per board"
+        each = "" if _is_solutions(m) else f", {b['qty_per_board']:g} per board"
+        out.append(f"Build: {b['boards']:,} boards{each}"
                    + (f", {b['attrition_pct']:g} % spare" if b["attrition_pct"] else ""))
     by = ", ".join(low(p) for p in m["ranking"]["by"])
     if m["ranking"]["weights"]:
@@ -260,7 +274,9 @@ def _sources(m: dict) -> str:
     dates = [f"{who}: retrieved {', '.join(days)}" for who, days in m["supply_dates"].items()]
     blocks = [("Warnings", m["warnings"]), ("Asked for", _asked(m)),
               ("Prices and stock", dates or ["No distributor data was given."]),
-              ("Datasheets", m["sources"] or ["No datasheet table and no curves were given."])]
+              ("Assumed and read" if _is_solutions(m) else "Datasheets", m["sources"] or [
+                  "Nothing was assumed." if _is_solutions(m) else
+                  "No datasheet table and no curves were given."])]
     return ('<section><h2>What this rests on</h2><div class="cols">' + "".join(
         f'<div><h3>{esc(t)}</h3>{_items(rows, "plain small")}</div>' for t, rows in blocks if rows)
         + '</div></section>')
@@ -276,7 +292,8 @@ def render_page(m: dict) -> str:
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="referrer" content="no-referrer">'
         f'<title>{esc(m["title"])}</title><style>{style}</style></head><body><main>'
-        f'<header><h1>{esc(m["title"])}</h1><p class="meta">{len(m["candidates"])} parts, '
+        f'<header><h1>{esc(m["title"])}</h1><p class="meta">{len(m["candidates"])} '
+        f'{"solutions" if _is_solutions(m) else "parts"}, '
         f'compared {esc(m["created_at"][:10])}</p></header>'
         f'{_answer(m)}{_others(m)}{_table(m)}{_curves(m)}{_sources(m)}</main>'
         f'<script type="application/json" id="chart-data">{inline_json(_chart_data(m))}</script>'

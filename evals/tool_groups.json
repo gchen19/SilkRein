@@ -73,6 +73,7 @@
         "annotate_lcsc_part_numbers",
         "check_part_selections",
         "compare_parts",
+        "compare_solutions",
         "download_jlc_parts_snapshot",
         "extract_characteristic_curves",
         "extract_electrical_characteristics",

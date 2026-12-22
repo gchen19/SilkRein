@@ -12,7 +12,7 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 237, the 19
+     ``_install_structured_errors``). Not every tool: of today's 238, the 19
      openEMS tools and 32 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkroute.server.tools.<domain>``, ``silkroute.em.openems.server``).
@@ -197,6 +197,7 @@ from silkroute.server.tools.mech_3d import (
 from silkroute.server.tools.part_selection import (
     check_part_selections,
     compare_parts,
+    compare_solutions,
     record_part_selection,
 )
 from silkroute.server.tools.parts import (

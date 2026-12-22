@@ -1,6 +1,6 @@
 # How SilkRoute works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 237 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 238 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkroute            MCP server: 237 tools, structured errors, path policy, profiles
+L4  silkroute            MCP server: 238 tools, structured errors, path policy, profiles
       │
 L3  silkroute-authoring  build_project and its stages, design synthesis, review
       │
@@ -750,7 +750,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 23 modules, 8,347 lines)
+**f. Triage** (`footprints/triage*.py`, 24 modules, 8,670 lines)
 
 A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS` (`triage_classes.py`, 18 part classes), keyed on DigiKey V4 `ParameterText`; fields whose names were never compared with a live payload are marked unverified there. With `electrical_characteristics` tables, `triage_datasheet.py` adds every quantity a table states, over the distributor's value, and each can be constrained and ranked on. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. With an `operating_point` in the spec, `triage_conditions.py` reads the conditions of each value (a datasheet row's `measured_at` or its text, a distributor's `@`) and its `RULES` table says whether it holds there; a value given elsewhere is marginal and ranks after one that is not. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields, the fields compared without their sign and the limits with no marginal band; every field is in exactly one direction set. `triage_warnings.py` names values that were compared at different conditions, and parts whose own ranges do not cover the operating point. `triage_text.py` compares fields in words. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. With a `board` in the spec, or a constraint or priority on `power_loss`, `junction_temperature` or `junction_margin`, `triage_thermal.py` computes the three for each candidate: `triage_loss.py` has one loss model per class, `triage_junction.py` settles loss against temperature on the board, `triage_ties.py` groups the parts the model cannot tell apart, `triage_board.py` and `triage_curves.py` read the board, the parts' pads and the efficiency curves. The board solver is that of `rank_thermal_via_arrays`, passed in by `authoring/part_thermal.py` because `silkroute-parts` may not import `silkroute-analysis`. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
 
@@ -759,6 +759,12 @@ A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, 
 - `reasons.py` finds "what would change it" by giving one candidate one other value and calling triage's own `_order_survivors` again. `charts.py` groups digitised curves by quantity, unit kind and stated conditions; `plot_svg.py` draws them.
 - `page.py` escapes every text where it enters the page and allows its own style and script by hash (Content-Security-Policy). `table_csv.py` marks cells a spreadsheet would run as text.
 - `selection.py` writes `<project>.part_selection.<slot>.json` (`kicad_mcp.part_selection/1`) and compares a design's part numbers with it, behind `record_part_selection` and `check_part_selections`.
+
+`footprints/solution/` (#595) puts regulators side by side with everything they need around them, behind `compare_solutions`:
+- `inputs.py` reads the spec and the candidates. `needs.py` holds the regulator to the operating point, and `stage.py` has the currents of a switching stage, each worst case searched over the whole input and output range. `derating.py` says what a ceramic capacitor keeps in the circuit.
+- `bill.py` fills the places around the regulator: from the caller's list, else a saved `extract-circuit` result (`circuit.py`), else sized, with `choose.py` picking the parts. A place is `part`, `wanted` or `unsure`.
+- `totals.py` adds up cost, area, height, count and stock, each with what is unknown of it. `verdict.py` holds them to the limits and puts the solutions in order. `report.py` makes `kicad_mcp.solution_comparison/1`, which #597's page and CSV show.
+- The courtyards come from `authoring/solution_area.py`, because `silkroute-parts` may not import `silkroute-layout`.
 
 **g. Footprint catalog, registry and `parse_spec`**
 - `authoring/pcb/footprint_catalog.py:FOOTPRINT_CATALOG` is a module-global dict of 119 static entries, each `{pads:[(num,(x,y),(w,h))], attr, namespace, …}`. Its pad layouts come from the module's own `_soic_pads`, `_qfn_pads`, `_sot23_pads`, ….
@@ -2004,7 +2010,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 218 decorated tools. `openems.server.register` adds 19 more, for **237 registered tools**. That matches the 237 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 219 decorated tools. `openems.server.register` adds 19 more, for **238 registered tools**. That matches the 238 distinct tools in the 17 groups of `evals/tool_groups.json`.
 
 ---
 

@@ -3702,7 +3702,8 @@ of triage above holds here too. What is particular to the page, the files and th
   cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
   A distributor's own cache may be older than the date.
 - **Area** is the package outline with leads, from its name; no courtyard and no parts around it.
-  **Height** is there only when a listing gives it.
+  **Height** is there only when a listing, a datasheet table or the record gives it. Both can be
+  limited and ranked (`area_mm2`, `height_mm`; next section).
 - **A second comparison of the same `name` replaces the first.** `replaced` and a warning say
   so. A record keeps the SHA-256 of the file it was made from but no copy: if that file is
   replaced, `check_part_selections` warns as long as it lies beside the record, and says
@@ -3722,6 +3723,88 @@ of triage above holds here too. What is particular to the page, the files and th
   To connect them: have `record_part_selection` write its index entry, add
   `part_selection.*` to the index's known records as an intent, and have its staleness check call
   `check_part_selections`. Until then an index only sees the record if it is named to it.
+
+## Whole solutions: `compare_solutions`, `height_mm` and `area_mm2` (#595)
+
+A regulator is compared with the parts it needs around it. The sizing is a first pass that
+makes cost, area and height comparable. **It is no design**: no loop stability, no
+heat, no EMI, no layout.
+
+**`height_mm` and `area_mm2` in `triage_parts`** (every class; `<=` or a priority):
+
+- A height that the source does not call a maximum, and a body whose leads may stick out,
+  can fail a limit and never pass it. Neither limit has a tolerance band.
+- `area_mm2` is the package outline, not the courtyard. A name that fixes no size (`Module`)
+  or only suggests a usual one (`QFN-16`) has no area: marginal under a limit, last in a ranking.
+- An inductor's "Size / Dimension" is taken for its whole outline, though terminals may stick out.
+
+**Totals.** What is unknown is never 0:
+
+- A total with an unknown part in it says "at least" (a stock: "at most"). It can break a
+  limit and not keep one, and ranks after every known total, whatever its figure. An
+  incomplete solution that would in fact be the best is therefore not first; the reason says so.
+- **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
+  board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
+  one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
+  the KiCad libraries installed here; a project's own library is not searched, so give
+  `courtyard_mm2`. Without a footprint, a package whose name fixes its size (`0805`,
+  `SOT-23-6`) takes the built-in one, and any other part counts with its outline, "at least".
+- **Height** is above the board, without solder; parts on the other side are not told apart.
+- **Cost** is for parts only. `cost_per_board` includes the pieces left over from minimum
+  orders, and `of_which_leftover` says how much that is; nothing is taken off for parts that
+  other circuits on the board share. No assembly cost, tax, shipping or reel fee.
+- **"Parts with one distributor"** counts the distributors in the data given: a part found by
+  a DigiKey search alone has one. It says nothing about second sources or manufacturers.
+- **Stock** is that of the listings, for this circuit alone.
+
+**Sizing**, for what neither the caller's list nor the saved circuit gives:
+
+- Ideal switches and continuous conduction, over the whole input and output range at the
+  lowest frequency and full load. Light load, dropout, slope compensation, minimum on-time
+  and duty limits are not looked at. A listing's single frequency is taken for the lowest,
+  though the real one can be 10 to 20 % lower; `assumed` says so. A range of frequencies is
+  not guessed at.
+- **What nobody states is assumed, and named in `assumed`:** 30 % ripple current, output ripple
+  1 % of the output, input ripple 2 % of the lowest input, 85 % efficiency for all but a buck, 20 %
+  tolerance, a loop crossover at a tenth of the frequency (or a quarter of the
+  right-half-plane zero), 10 kΩ below in a divider. An assumption does not make a solution
+  "marginal": read the list.
+- **DC bias loss is assumed unless a curve is given.** For a class II ceramic the share left
+  follows Johnson's equation with 20 % left at the rated voltage, which is this tool's figure
+  and not a maker's. Two real parts of one value, rating and dielectric can differ by more
+  than a factor of two. Give `dc_bias_curve` or `effective_capacitance`. Ageing is not counted.
+- Ripple counts capacitance only: no ESR or ESL, so electrolytic and polymer capacitors are
+  not sized. An ESR range that a regulator needs is not checked.
+- The load step has the loop answer in 1 / (2π crossover). It is an estimate, not a simulation.
+- The saturation current is held to the peak at the lowest inductance, as the listing gives
+  it: makers define it at 10, 20 or 30 % drop, and it falls with heat.
+- A divider goes by a reference against ground. **For a part like the LM317, whose reference
+  is across the upper resistor, the sized divider is wrong**: give both resistors and no
+  `feedback_voltage`; the result then says that the divider is not shown to fit.
+  Where no `feedback_voltage` is given, the lowest output of the listing stands for it.
+- Compensation is never sized. Whether a part needs it, a bootstrap or a bypass capacitor is
+  "not known" unless `not_needed`, `internal`, a value or an application circuit says it, and
+  each such place makes the totals "at least". Other parts a datasheet may ask for (soft
+  start, enable, input filter) are only known from an application circuit.
+- Losses and junction temperatures (#594) are not computed here. For an LDO a note gives the
+  heat at the highest input. Judge the regulator with `triage_parts` and a `board`.
+- One output. Of a part with several, the application circuit is listed and not sized.
+
+**Application circuits** are a language model's reading of a figure, and the maker's example
+for other voltages. A value it marks as depending on the design is sized again for the parts
+above, and otherwise listed as wanted. Roles come from words ("output_bulk"); what is not
+recognised is "other". That the example shows no diode or bootstrap capacitor is taken to mean
+that none is needed. `compare_solutions` does not run the extraction, which needs a key.
+
+**Choosing.** Passives are taken only from the records given, the cheapest that will do for the build,
+and one part number per place: a bulk and a small bypass capacitor side by side are not
+proposed. Inductors above three times the needed inductance are passed over.
+
+**Files.** As for `compare_parts` (above): Mouser's data is in `live_view` only. A part that
+only Mouser lists leaves its place open in the files, so their totals and order can differ from the
+live ones. A solution's `name` is stored as given; it is refused when it has a withheld
+part number, but not when it quotes a price. `record_part_selection` does not take a solution
+comparison.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 
