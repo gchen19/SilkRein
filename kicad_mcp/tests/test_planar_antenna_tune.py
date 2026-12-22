@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.em.openems.planar_antenna import FEED_AT, gap_port_from_board
-from silkroute.em.openems.planar_antenna_tool import openems_synthesize_antenna
-from silkroute.em.openems.planar_antenna_tune import next_length_mm, tune_planar_antenna
+from silkrein.em.openems.planar_antenna import FEED_AT, gap_port_from_board
+from silkrein.em.openems.planar_antenna_tool import openems_synthesize_antenna
+from silkrein.em.openems.planar_antenna_tune import next_length_mm, tune_planar_antenna
 
 from tests._fdtd_gate_health import assert_run_healthy
 
@@ -28,7 +28,7 @@ class Solver:
         self.efficiency, self.calls = efficiency, []
 
     def __call__(self, pcb, ports, *, f0_hz, band_hz=None, bar_db=-10.0, bodies=None, **_kw):
-        from silkroute.core import sexpr
+        from silkrein.core import sexpr
         doc = sexpr.load(pcb)
         ae1 = next(c for c in doc if sexpr.tag_of(c) == "footprint")
         xs = [float(p[1]) for poly in ae1 if sexpr.tag_of(poly) == "fp_poly"
@@ -132,8 +132,8 @@ def test_the_solver_reads_the_port_from_the_file():
 
 @pytest.fixture
 def _stand_in(monkeypatch):
-    from silkroute.em.openems import quick_solve
-    from silkroute.em.openems.backend import OpenEMSBackend
+    from silkrein.em.openems import quick_solve
+    from silkrein.em.openems.backend import OpenEMSBackend
     monkeypatch.setattr(OpenEMSBackend, "available", lambda self: {"available": True})
     solver = Solver(k=1.05)
     monkeypatch.setattr(quick_solve, "solve_case", solver)
@@ -218,13 +218,13 @@ def test_the_docstring_fits_the_tool_list():
 # --- the engine ------------------------------------------------------------------
 
 def _figures(pcb, sub, **knobs):
-    from silkroute.em.openems.planar_antenna import (
+    from silkrein.em.openems.planar_antenna import (
         antenna_layout,
         emit_planar_antenna_board,
         expand_environment,
         solver_substrate,
     )
-    from silkroute.em.openems.quick_solve import solve_case
+    from silkrein.em.openems.quick_solve import solve_case
     env = knobs.pop("environment", None)
     lay = antenna_layout("dipole", F0, sub, **knobs)
     slab, bodies, _ = solver_substrate(sub, expand_environment(env, lay["outline"]),
@@ -238,11 +238,11 @@ def _figures(pcb, sub, **knobs):
 @pytest.mark.openems
 def test_a_strip_dipole_is_the_textbook_one_and_a_wall_slows_it(tmp_path):
     """Half-wave dipole: resonant at 0.46-0.48 wavelengths, 65-80 ohm, 2.15 dBi."""
-    from silkroute.em.openems.backend import OpenEMSBackend
+    from silkrein.em.openems.backend import OpenEMSBackend
     if not OpenEMSBackend().available()["available"]:
         pytest.skip("openEMS not installed")
     import numpy as np
-    from silkroute.em.openems.planar_antenna import resolve_substrate
+    from silkrein.em.openems.planar_antenna import resolve_substrate
     air = resolve_substrate({"base": "flex", "thickness_mm": 0.3, "eps_r": 1.0,
                              "loss_tangent": 0, "coverlay": None})
     lay, got = _figures(tmp_path / "air.kicad_pcb", air)

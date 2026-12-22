@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter.krt_edge import krt_edge_options
+from silkrein.route.autorouter.krt_edge import krt_edge_options
 
 from kicad_mcp.autorouter import engines
 from kicad_mcp.tools import routing as routing_tools

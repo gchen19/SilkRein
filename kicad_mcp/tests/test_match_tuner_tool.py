@@ -9,10 +9,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.analysis.authoring.touchstone import read_touchstone, write_touchstone, z_to_s
-from silkroute.em.openems import match_tuner as mt
-from silkroute.em.openems.antenna_gate import write_zin_sidecar
-from silkroute.em.openems.match_tool import (
+from silkrein.analysis.authoring.touchstone import read_touchstone, write_touchstone, z_to_s
+from silkrein.em.openems import match_tuner as mt
+from silkrein.em.openems.antenna_gate import write_zin_sidecar
+from silkrein.em.openems.match_tool import (
     antenna_to_touchstone,
     apply_antenna_match,
     find_match_network,
@@ -351,7 +351,7 @@ def test_apply_refuses_what_would_break_the_feed_or_a_file(tmp_path):
 def test_a_stale_order_number_and_the_gates_own_fields(tmp_path):
     """An MPN left behind buys the old part; the gate cascades
     ``Antenna_Match_Value_SI`` and would grade the old network."""
-    from silkroute.em.openems.ifa_lumped_match import match_network_from_board
+    from silkrein.em.openems.ifa_lumped_match import match_network_from_board
     props = "".join(f'\t\t(property "{k}" "{v}")\n' for k, v in (
         ("LCSC", "C123"), ("Antenna_Match_Of", "J1"), ("Antenna_Match_Role", "shunt"),
         ("Antenna_Match_Kind", "C"), ("Antenna_Match_Value_SI", "1e-12"),
@@ -373,7 +373,7 @@ def test_a_stale_order_number_and_the_gates_own_fields(tmp_path):
 
 
 def test_every_layout_has_wording_and_the_docstrings_fit():
-    from silkroute.em.openems import match_tool as tool
+    from silkrein.em.openems import match_tool as tool
     slots = {s for group in mt.LAYOUTS.values() for layout in group for s in layout}
     assert slots == set(tool._WHERE)
     for fn in (tune_antenna_match, find_match_network, apply_antenna_match,

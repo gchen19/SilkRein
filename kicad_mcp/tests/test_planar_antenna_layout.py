@@ -8,7 +8,7 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.em.openems.planar_antenna import (
+from silkrein.em.openems.planar_antenna import (
     FEED_AT,
     antenna_layout,
     emit_planar_antenna_board,
@@ -192,8 +192,8 @@ CASES = {
 
 @pytest.mark.parametrize("name", CASES)
 def test_port_and_stackup_round_trip_through_the_file(tmp_path, name):
-    from silkroute.analysis.analysis.impedance import parse_stackup
-    from silkroute.em.openems.ifa_result_view import port_from_board
+    from silkrein.analysis.analysis.impedance import parse_stackup
+    from silkrein.em.openems.ifa_result_view import port_from_board
     structure, sub, knobs = CASES[name]
     lay = antenna_layout(structure, F0, sub, **knobs)
     pcb = tmp_path / "a.kicad_pcb"
@@ -213,7 +213,7 @@ def test_port_and_stackup_round_trip_through_the_file(tmp_path, name):
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli absent")
 @pytest.mark.parametrize("name", CASES)
 def test_kicads_drc_is_clean(tmp_path, name):
-    from silkroute.authoring.project_file import ensure_project_file
+    from silkrein.authoring.project_file import ensure_project_file
     structure, sub, knobs = CASES[name]
     pcb = tmp_path / "a.kicad_pcb"
     emit_planar_antenna_board(antenna_layout(structure, F0, sub, **knobs), sub, pcb)
@@ -228,7 +228,7 @@ def test_kicads_drc_is_clean(tmp_path, name):
 
 @pytest.mark.parametrize("name", ["flex_coax", "monopole_coax", "slot"])
 def test_the_static_antenna_rules_pass(tmp_path, name):
-    from silkroute.em.openems.antenna_gate import antenna_gate
+    from silkrein.em.openems.antenna_gate import antenna_gate
     structure, sub, knobs = CASES[name]
     pcb = tmp_path / "a.kicad_pcb"
     emit_planar_antenna_board(antenna_layout(structure, F0, sub, **knobs), sub, pcb)

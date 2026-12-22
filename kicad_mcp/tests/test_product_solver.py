@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("CSXCAD")
-from silkroute.em.openems import product_tool
+from silkrein.em.openems import product_tool
 
 from tests._fdtd_gate_health import grade_every_run
 

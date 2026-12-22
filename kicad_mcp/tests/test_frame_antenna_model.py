@@ -9,9 +9,9 @@ import copy
 import itertools
 
 import pytest
-from silkroute.em.openems import frame_antenna as fa
-from silkroute.em.openems.bodies import parse_bodies
-from silkroute.em.openems.frame_antenna_tool import openems_frame_antenna
+from silkrein.em.openems import frame_antenna as fa
+from silkrein.em.openems.bodies import parse_bodies
+from silkrein.em.openems.frame_antenna_tool import openems_frame_antenna
 
 BASE = {
     "device": {"length_mm": 150, "width_mm": 72, "thickness_mm": 8},

@@ -23,10 +23,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.firmware.firmware import pin_map_c, pin_map_dts
-from silkroute.firmware.firmware.i2c_known import i2c_address
-from silkroute.firmware.firmware.pin_groups import gpio_coords, group_pins
-from silkroute.firmware.firmware.rp2040_functions import builtin_table
+from silkrein.firmware.firmware import pin_map_c, pin_map_dts
+from silkrein.firmware.firmware.i2c_known import i2c_address
+from silkrein.firmware.firmware.pin_groups import gpio_coords, group_pins
+from silkrein.firmware.firmware.rp2040_functions import builtin_table
 
 from kicad_mcp.firmware import pin_map as PM
 from kicad_mcp.firmware import zephyr as Z
@@ -376,8 +376,8 @@ def test_solar_charger_derived_count_and_what_the_rest_need(tmp_path):
     peripheral pins: 23 plain GPIO nets, 1 chip select (a GPIO in Zephyr,
     ``cs-gpios`` in the overlay) and 2 pins on auto-named nets.
     """
-    from silkroute.firmware.firmware.pinmux import _source_for
-    from silkroute.firmware.firmware.zephyr_derive import derive
+    from silkrein.firmware.firmware.pinmux import _source_for
+    from silkrein.firmware.firmware.zephyr_derive import derive
     pro = _copy_solar(tmp_path)
     sch = pro.with_suffix(".kicad_sch")
     base = PM.load_netlist(sch)

@@ -87,7 +87,7 @@ def test_the_paid_spec_ships_no_lethal_at_c7(tmp_path):
     the same C7 defect on main, so ``{}`` stands in for it. On main this reads
     ``wire_through_body`` + ``wire_on_body`` with the ship guard's ruler, eyeball
     lens ``(1, 8, 7, 16)``; fixed ``{}`` and ``(0, 6, 7, 15)``."""
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
     from kicad_mcp.authoring.sch_gd.ship_lethal_guard import shipped_lethal_kinds
     from kicad_mcp.authoring.sch_gd.verification import golden

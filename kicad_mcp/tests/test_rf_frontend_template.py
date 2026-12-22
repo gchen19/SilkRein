@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.authoring.authoring.templates import (
+from silkrein.authoring.authoring.templates import (
     TEMPLATE_SUMMARIES,
     TEMPLATES,
     TemplateError,

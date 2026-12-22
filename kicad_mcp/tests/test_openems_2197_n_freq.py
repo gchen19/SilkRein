@@ -70,7 +70,7 @@ def test_the_probe_reads_the_pulse_the_engine_cut_not_the_cut():
     """#430: with nr_timesteps shorter than the pulse the engine cuts the
     pulse to the budget and prints the CUT length as the signal length; the
     probe read 30 000 for a 31 593-step pulse and budgeted 3 × 30 000."""
-    from silkroute.em.openems.health import budget_timesteps, parse_excitation_probe
+    from silkrein.em.openems.health import budget_timesteps, parse_excitation_probe
 
     cut = ("Operator::CalcGaussianPulsExcitation: Requested excitation pusle "
            "would be 31593 timesteps or 1.4324e-09 s long. Cutting to max "

@@ -7,8 +7,8 @@ import math
 
 import numpy as np
 import pytest
-from silkroute.analysis.authoring.matching_network import synthesize_matching_network
-from silkroute.analysis.authoring.touchstone import (
+from silkrein.analysis.authoring.matching_network import synthesize_matching_network
+from silkrein.analysis.authoring.touchstone import (
     TouchstoneError,
     format_touchstone,
     parse_touchstone,

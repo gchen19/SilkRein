@@ -19,16 +19,16 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from silkroute.route.autorouter import dsn as dsn_mod
-from silkroute.route.autorouter import external, orchestrator
-from silkroute.route.autorouter import plane_layers as pl
-from silkroute.route.autorouter.dsn_si import (
+from silkrein.route.autorouter import dsn as dsn_mod
+from silkrein.route.autorouter import external, orchestrator
+from silkrein.route.autorouter import plane_layers as pl
+from silkrein.route.autorouter.dsn_si import (
     FixedWire,
     augment_dsn_text,
     rewrite_board_keepouts,
 )
-from silkroute.route.intent import RoutingIntent, intent_from_dict
-from silkroute.route.intent_dsn import compile_intent_dsn, intent_dsn_active, read_intent_dsn
+from silkrein.route.intent import RoutingIntent, intent_from_dict
+from silkrein.route.intent_dsn import compile_intent_dsn, intent_dsn_active, read_intent_dsn
 from test_plane_layers_1824 import PLANES, CapturingBackend, _four_layer
 from test_plane_tap_1906 import DSN as TAP_DSN
 
@@ -289,7 +289,7 @@ def _walled_board(dst: Path) -> Path:
 def test_freerouting_stays_off_a_renamed_plane(tmp_path, allow):
     """The jar reads the quoted ``use_layer`` and obeys it: SIG stays open rather
     than cross a plane, and crosses one when the caller opts in (the control)."""
-    from silkroute.route.autorouter.base import get_backend
+    from silkrein.route.autorouter.base import get_backend
     backend = get_backend("freerouting")
     ok, why = backend.available()
     if not ok:

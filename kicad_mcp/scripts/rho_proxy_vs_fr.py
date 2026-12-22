@@ -380,7 +380,7 @@ def run_board(name: str, out_path: Path, seeds: int) -> int:
 
     stem, module = _resolve_board(name)
     spec, recipe, bound, lib = _load(name, stem, module)
-    rec = json.loads((PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+    rec = json.loads((PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
                       / f"{stem}.json").read_text())
     rspec, build_kw, _strip = _route_plan(spec, rec)
     route_nets = build_kw.get("route_nets")

@@ -1,16 +1,16 @@
-"""kicad_mcp — the legacy package of SilkRoute, shrinking into ``silkroute.*`` (SR-3084)."""
+"""kicad_mcp — the legacy package of SilkRein, shrinking into ``silkrein.*`` (SR-3084)."""
 
 
 def _put_packages_on_path() -> None:
-    """Make the ``silkroute-*`` packages beside this checkout importable (SR-3087).
+    """Make the ``silkrein-*`` packages beside this checkout importable (SR-3087).
 
-    A module moved into ``packages/silkroute-<name>/src/silkroute/<name>/``
+    A module moved into ``packages/silkrein-<name>/src/silkrein/<name>/``
     leaves an alias at its old ``kicad_mcp`` path that imports it from there.
     ``uv sync --all-packages`` installs those packages; the
     ``pip install -e kicad_mcp`` recipe (CI's) does not, and an editable
     install from another checkout would hand back *that* checkout's code. So
     in a source tree the ``packages/*/src`` next to this ``kicad_mcp`` go first
-    on ``sys.path``. Each holds only ``silkroute/``, so nothing else is
+    on ``sys.path``. Each holds only ``silkrein/``, so nothing else is
     shadowed. An installed wheel has no ``packages/`` and is left alone.
     """
     import sys
@@ -19,7 +19,7 @@ def _put_packages_on_path() -> None:
     pkgs = Path(__file__).resolve().parents[2] / "packages"
     if not pkgs.is_dir():
         return
-    srcs = [str(p) for p in sorted(pkgs.glob("*/src")) if (p / "silkroute").is_dir()]
+    srcs = [str(p) for p in sorted(pkgs.glob("*/src")) if (p / "silkrein").is_dir()]
     sys.path[:0] = [s for s in srcs if s not in sys.path]
 
 

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("CSXCAD")
-from silkroute.em.openems import product_tool, quick_solve
+from silkrein.em.openems import product_tool, quick_solve
 
 BOARD = Path(__file__).parent / "fixtures" / "openems_2442" / "ble_ifa.kicad_pcb"
 PORT = {"at": [5.7838, 10.0], "width_mm": 2.949, "axis": "x"}
@@ -92,7 +92,7 @@ def test_a_misread_unit_or_bar_is_refused_before_any_solve(engine, kw, says):
 
 
 def test_a_board_match_changes_the_total_efficiency_it_is_given(engine, monkeypatch):
-    from silkroute.em.openems import ifa_lumped_match
+    from silkrein.em.openems import ifa_lumped_match
     shunt = {"role": "shunt", "kind": "C", "value_si": 2e-12, "label": "2 pF"}
     monkeypatch.setattr(ifa_lumped_match, "match_network_from_board",
                         lambda *a: {"elements": [shunt]})
@@ -197,7 +197,7 @@ def test_bad_antennas_are_refused(ants, says):
 
 def test_a_coarser_cell_gets_the_air_its_absorber_needs():
     """8 background cells of 5 x 1.6 mm are deeper than a quarter wave at 2.44 GHz."""
-    from silkroute.em.openems.quick_solve import QUICK_CELL_MM, quick_recipe
+    from silkrein.em.openems.quick_solve import QUICK_CELL_MM, quick_recipe
     own = quick_recipe(2.44e9)
     assert own["resolution_mm"] == pytest.approx(QUICK_CELL_MM, abs=0.01)
     assert own["z_air_above_mm"] == pytest.approx(30.7, abs=0.1)
@@ -207,9 +207,9 @@ def test_a_coarser_cell_gets_the_air_its_absorber_needs():
 
 @pytest.mark.parametrize("feed", ["ufl", "coax_pads"])
 def test_a_gap_fed_antenna_names_its_port_and_its_own_connector_is_no_intruder(tmp_path, feed):
-    from silkroute.analysis.analysis.antenna_rules import antenna_keepout_report
-    from silkroute.em.openems.ifa_result_view import port_from_board
-    from silkroute.em.openems.planar_antenna_tool import openems_synthesize_antenna
+    from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
+    from silkrein.em.openems.ifa_result_view import port_from_board
+    from silkrein.em.openems.planar_antenna_tool import openems_synthesize_antenna
     pcb = tmp_path / "dipole.kicad_pcb"
     out = openems_synthesize_antenna("dipole", 2.442e9, str(pcb), feed=feed, max_solves=0)
     assert out["ok"], out
@@ -222,7 +222,7 @@ def test_a_gap_fed_antenna_names_its_port_and_its_own_connector_is_no_intruder(t
 def test_a_connector_on_the_boards_ground_is_still_an_intruder():
     from types import SimpleNamespace
 
-    from silkroute.analysis.analysis.antenna_rules import _feed_connectors
+    from silkrein.analysis.analysis.antenna_rules import _feed_connectors
     def pcb(*pads):
         return {"net_names": {1: "ANT", 2: "GND", 3: "ANT_RETURN"},
                 "pads": {(r, str(i)): SimpleNamespace(net_id=n) for i, (r, n) in enumerate(pads)}}
@@ -233,7 +233,7 @@ def test_a_connector_on_the_boards_ground_is_still_an_intruder():
 
 
 def test_the_gate_tool_takes_the_housing_the_docs_tell_callers_to_pass(monkeypatch):
-    from silkroute.em.openems import antenna_gate, server
+    from silkrein.em.openems import antenna_gate, server
     seen = {}
     monkeypatch.setattr(antenna_gate, "antenna_gate",
                         lambda pcb, **kw: seen.update(kw) or {"ok": True})

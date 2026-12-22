@@ -32,12 +32,12 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.analysis.analysis import stencil
-from silkroute.analysis.analysis.stencil_custom import custom_aperture, keep_inside
-from silkroute.core.analysis.mask_openings import read_mask_openings
-from silkroute.core.authoring.board_spec import get_fab_profile
-from silkroute.core.copper_raster import Raster
-from silkroute.core.pad_outline import (
+from silkrein.analysis.analysis import stencil
+from silkrein.analysis.analysis.stencil_custom import custom_aperture, keep_inside
+from silkrein.core.analysis.mask_openings import read_mask_openings
+from silkrein.core.authoring.board_spec import get_fab_profile
+from silkrein.core.copper_raster import Raster
+from silkrein.core.pad_outline import (
     boundary_rings,
     copper_polygons,
     eroded,

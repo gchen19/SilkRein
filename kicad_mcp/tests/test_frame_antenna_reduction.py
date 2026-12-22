@@ -9,8 +9,8 @@ import json
 
 import numpy as np
 import pytest
-from silkroute.em.openems import frame_antenna as fa
-from silkroute.em.openems import frame_antenna_tool as tool
+from silkrein.em.openems import frame_antenna as fa
+from silkrein.em.openems import frame_antenna_tool as tool
 
 F = np.linspace(0.8e9, 2.8e9, 201)
 W = 2 * np.pi * F
@@ -207,7 +207,7 @@ class _Engine(list):
 @pytest.fixture
 def engine(monkeypatch):
     """``simulate_ports`` answering with the series R-L-C two-port above."""
-    from silkroute.em.openems import run_ports
+    from silkrein.em.openems import run_ports
     calls = _Engine()
 
     def fake(pcb, ports, *, driven_port, f_min_hz, f_max_hz, n_freq, **kw):
@@ -325,7 +325,7 @@ def test_a_band_far_from_the_loss_frequency_is_said():
 
 
 def test_failed_run_is_an_error_naming_the_port(engine, monkeypatch):
-    from silkroute.em.openems import run_ports
+    from silkrein.em.openems import run_ports
     monkeypatch.setattr(run_ports, "simulate_ports",
                         lambda *a, **k: {"ok": False, "error": "no engine"})
     out = tool.openems_frame_antenna(**ASK, efficiency=False)

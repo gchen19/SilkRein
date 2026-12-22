@@ -9,7 +9,7 @@ Run from this folder with the package importable:
 PCB-only path: we stub build_sch (only used for a sheet UUID) so we don't need
 KiCad's stock symbol libraries — build_pcb emits from the netlist + footprint
 catalog directly. (Since the package split the stub below no longer takes
-effect: ``build_project`` lives in ``silkroute.authoring`` and calls the real
+effect: ``build_project`` lives in ``silkrein.authoring`` and calls the real
 schematic writer, so the run also emits a real ``bq.kicad_sch`` — SR-3419.)
 """
 from __future__ import annotations

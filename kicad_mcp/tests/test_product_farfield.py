@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from silkroute.em.openems.board_farfield import ecc_from_fields, link_figures, open_farfield
-from silkroute.em.openems.quick_solve import quick_recipe, read_sweep
+from silkrein.em.openems.board_farfield import ecc_from_fields, link_figures, open_farfield
+from silkrein.em.openems.quick_solve import quick_recipe, read_sweep
 
 TH, PH = np.radians(np.linspace(0, 180, 37)), np.radians(np.linspace(0, 360, 73))
 
@@ -49,8 +49,8 @@ def test_a_far_field_outside_the_sweep_is_refused_before_the_run(asked):
 
 def test_the_gate_returns_the_far_field_it_was_asked_for_and_no_housed_verdict(
         monkeypatch, tmp_path):
-    from silkroute.em.openems import antenna_gate as ag
-    from silkroute.em.openems import run as run_mod
+    from silkrein.em.openems import antenna_gate as ag
+    from silkrein.em.openems import run as run_mod
 
     from tests.util.rebind import rebind_everywhere
     pcb = tmp_path / "b.kicad_pcb"
@@ -71,8 +71,8 @@ def test_the_gate_returns_the_far_field_it_was_asked_for_and_no_housed_verdict(
 
 def test_an_arc_shares_the_point_written_beside_it():
     """The ends of a flattened arc come back a last bit off the points in the file."""
-    from silkroute.core import sexpr
-    from silkroute.core.analysis.pdn_graphics import outline_points
+    from silkrein.core import sexpr
+    from silkrein.core.analysis.pdn_graphics import outline_points
     ring = outline_points(sexpr.loads(
         "(pts (xy 0 0) (arc (start 10.1 0.3) (mid 12.23 2.1) (end 10.07 4.13))"
         " (xy 10.07 4.13) (xy 0 4))"))

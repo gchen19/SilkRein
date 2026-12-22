@@ -23,8 +23,8 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import bus_run
-from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose
+from silkrein.schematic.authoring.sch_gd import bus_run
+from silkrein.schematic.authoring.sch_gd.verification.corpus_render import diagnose
 
 from kicad_mcp.authoring.sch.boundary_score import score_schematic
 from kicad_mcp.authoring.sch.emit import emit_label, emit_wire_segment
@@ -85,7 +85,7 @@ def _kinds(path, **kw) -> dict:
 
 
 def _eyeball(path) -> dict:
-    from silkroute.schematic.schematic_inspect import EYEBALL_SCORE_KWARGS
+    from silkrein.schematic.schematic_inspect import EYEBALL_SCORE_KWARGS
     return _kinds(path, **EYEBALL_SCORE_KWARGS)
 
 

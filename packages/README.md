@@ -1,28 +1,28 @@
-# SilkRoute packages
+# SilkRein packages
 
-SilkRoute is one repo and one MCP server, built from eleven Python distributions in
+SilkRein is one repo and one MCP server, built from eleven Python distributions in
 this directory. They form a uv workspace (root `pyproject.toml`, `uv.lock`). Each one
-has its own version. The `silkroute` distribution is the bundle: it is the MCP server,
+has its own version. The `silkrein` distribution is the bundle: it is the MCP server,
 and its version is the release version.
 
 Every package's code has moved here (epic SR-3084); the MCP server runs from
-`silkroute.server`. `kicad_mcp/kicad_mcp/` keeps an alias at each old module path, and
+`silkrein.server`. `kicad_mcp/kicad_mcp/` keeps an alias at each old module path, and
 a re-exporting package at each old package path, until v1.0, so `kicad_mcp.<path>`
 still imports the moved code. One module is held there on purpose (`ci_solver_job`,
-run as a script by file path); `silkroute-core`'s README says why.
+run as a script by file path); `silkrein-core`'s README says why.
 
 ## The layers
 
 ```
-L4  silkroute (the MCP server: the bundle)
+L4  silkrein (the MCP server: the bundle)
       |
-L3  silkroute-authoring
+L3  silkrein-authoring
       |
-L2  silkroute-schematic   silkroute-layout   silkroute-em   silkroute-firmware   silkroute-fab
+L2  silkrein-schematic   silkrein-layout   silkrein-em   silkrein-firmware   silkrein-fab
       |
-L1  silkroute-parts   silkroute-analysis   silkroute-route
+L1  silkrein-parts   silkrein-analysis   silkrein-route
       |
-L0  silkroute-core
+L0  silkrein-core
 ```
 
 A package imports only packages in lower layers, and only along the edges below.
@@ -32,17 +32,17 @@ separately such an import fails at call time.
 
 | Distribution | Import | Layer | Owns | May import |
 |---|---|---|---|---|
-| [`silkroute-core`](silkroute-core/README.md) | `silkroute.core` | L0 | KiCad file I/O, kicad-cli, DRC, IPC, the circuit and board spec model, stackup math, board parsing | nothing |
-| [`silkroute-parts`](silkroute-parts/README.md) | `silkroute.parts` | L1 | footprints, symbols, connectors, 3D models, datasheets, part generation, part resolvers and sourcing | core |
-| [`silkroute-analysis`](silkroute-analysis/README.md) | `silkroute.analysis` | L1 | PDN, impedance, IBIS, SPICE, layout-rule derivation, reliability, thermal, traceability | core |
-| [`silkroute-route`](silkroute-route/README.md) | `silkroute.route` | L1 | the autorouters (Freerouting, KiCadRoutingTools, cooperative) and fanout | core |
-| [`silkroute-schematic`](silkroute-schematic/README.md) | `silkroute.schematic` | L2 | the schematic engine (sch, sch_gd, trace solver) and the schematic edit tools | core, parts |
-| [`silkroute-layout`](silkroute-layout/README.md) | `silkroute.layout` | L2 | board emission, placement, BGA escape, board craft, layout recipes | core, parts, analysis, route |
-| [`silkroute-em`](silkroute-em/README.md) | `silkroute.em` | L2 | openEMS simulation and antenna synthesis | core, parts, analysis |
-| [`silkroute-firmware`](silkroute-firmware/README.md) | `silkroute.firmware` | L2 | firmware handoff: pin maps, pinmux, Zephyr devicetree | core, parts, schematic |
-| [`silkroute-fab`](silkroute-fab/README.md) | `silkroute.fab` | L2 | fab outputs, gerber inspection, fab DRC, copper balance, enclosures, quoting, panels, impedance coupons, isolation-spacing evidence | core, parts, analysis, layout |
-| [`silkroute-authoring`](silkroute-authoring/README.md) | `silkroute.authoring` | L3 | `build_project` and its stages, design synthesis, templates, review | every package below it |
-| [`silkroute`](silkroute/README.md) | `silkroute.server` | L4 | the MCP server: tools, tool profiles, provenance, call log, release manifest | every other package |
+| [`silkrein-core`](silkrein-core/README.md) | `silkrein.core` | L0 | KiCad file I/O, kicad-cli, DRC, IPC, the circuit and board spec model, stackup math, board parsing | nothing |
+| [`silkrein-parts`](silkrein-parts/README.md) | `silkrein.parts` | L1 | footprints, symbols, connectors, 3D models, datasheets, part generation, part resolvers and sourcing | core |
+| [`silkrein-analysis`](silkrein-analysis/README.md) | `silkrein.analysis` | L1 | PDN, impedance, IBIS, SPICE, layout-rule derivation, reliability, thermal, traceability | core |
+| [`silkrein-route`](silkrein-route/README.md) | `silkrein.route` | L1 | the autorouters (Freerouting, KiCadRoutingTools, cooperative) and fanout | core |
+| [`silkrein-schematic`](silkrein-schematic/README.md) | `silkrein.schematic` | L2 | the schematic engine (sch, sch_gd, trace solver) and the schematic edit tools | core, parts |
+| [`silkrein-layout`](silkrein-layout/README.md) | `silkrein.layout` | L2 | board emission, placement, BGA escape, board craft, layout recipes | core, parts, analysis, route |
+| [`silkrein-em`](silkrein-em/README.md) | `silkrein.em` | L2 | openEMS simulation and antenna synthesis | core, parts, analysis |
+| [`silkrein-firmware`](silkrein-firmware/README.md) | `silkrein.firmware` | L2 | firmware handoff: pin maps, pinmux, Zephyr devicetree | core, parts, schematic |
+| [`silkrein-fab`](silkrein-fab/README.md) | `silkrein.fab` | L2 | fab outputs, gerber inspection, fab DRC, copper balance, enclosures, quoting, panels, impedance coupons, isolation-spacing evidence | core, parts, analysis, layout |
+| [`silkrein-authoring`](silkrein-authoring/README.md) | `silkrein.authoring` | L3 | `build_project` and its stages, design synthesis, templates, review | every package below it |
+| [`silkrein`](silkrein/README.md) | `silkrein.server` | L4 | the MCP server: tools, tool profiles, provenance, call log, release manifest | every other package |
 
 The rule itself is code, not this table: `LAYERS`, `ALLOWED` and `PACKAGE_RULES` in
 `.github/layer_ratchet.py`. If the two ever disagree, the script is right and this page
@@ -54,7 +54,7 @@ Each package versions on its own; the bundle moves with all of them. In short:
 
 * **A package version** versions that package's Python API. It bumps only when that
   package changes.
-* **The release version** is the `silkroute` bundle's. It versions what an MCP client
+* **The release version** is the `silkrein` bundle's. It versions what an MCP client
   sees: the tool surface and the exact set of packages behind it. A user of the server
   only ever needs this number; `server_info` reports it with every package's version.
 * **The release bumps whenever any package bumps, by at least as much.** A package's
@@ -62,7 +62,7 @@ Each package versions on its own; the bundle moves with all of them. In short:
   it at least a patch. A removed or renamed tool is a release minor on its own.
 * **The bundle pins every package with `==`**, so one release names one set of
   packages. Packages depend on each other with compatible ranges
-  (`silkroute-core ~= 0.1.0`).
+  (`silkrein-core ~= 0.1.0`).
 * **`kicad-mcp` carries the release version** while it exists.
 * Bumps happen in a release PR, not in feature PRs.
 
@@ -71,9 +71,9 @@ The full rules, with the bump table and what CI checks, are in
 
 ## Where a module lives
 
-* Moved code lives at `packages/silkroute-<name>/src/silkroute/<name>/` and keeps its
+* Moved code lives at `packages/silkrein-<name>/src/silkrein/<name>/` and keeps its
   old path below the package: `kicad_mcp/authoring/ratings.py` became
-  `silkroute/core/authoring/ratings.py`.
+  `silkrein/core/authoring/ratings.py`.
 * The old `kicad_mcp` name stays importable until v1.0. The legacy file becomes a
   one-line alias that hands back the moved module, so both names are the same module
   object and a monkeypatch through either patches both.

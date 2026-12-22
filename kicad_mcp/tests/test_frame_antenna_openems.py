@@ -11,7 +11,7 @@ import json
 
 import numpy as np
 import pytest
-from silkroute.em.openems.frame_antenna_tool import STATES_FILE, openems_frame_antenna
+from silkrein.em.openems.frame_antenna_tool import STATES_FILE, openems_frame_antenna
 
 from tests._fdtd_gate_health import grade_every_run
 from tests.conftest import requires_openems_bindings

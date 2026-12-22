@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.core import footprint_flip, footprint_items
+from silkrein.core import footprint_flip, footprint_items
 
 from kicad_mcp import ipc, queries
 from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute

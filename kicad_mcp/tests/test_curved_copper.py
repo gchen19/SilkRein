@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.core.analysis.pdn_graphics import outline_points, shape_outlines
-from silkroute.core.analysis.pdn_parse import _parse_graphic_polys, _parse_pcb
+from silkrein.core import sexpr
+from silkrein.core.analysis.pdn_graphics import outline_points, shape_outlines
+from silkrein.core.analysis.pdn_parse import _parse_graphic_polys, _parse_pcb
 
 CU = ["F.Cu", "B.Cu"]
 
@@ -73,7 +73,7 @@ def test_the_board_reader_returns_them_in_the_footprints_frame():
 
 
 def test_a_track_arc_is_drawn_along_its_curve(tmp_path):
-    from silkroute.em.openems.export_stages import _straight_tracks
+    from silkrein.em.openems.export_stages import _straight_tracks
     pcb = tmp_path / "a.kicad_pcb"
     pcb.write_text('(kicad_pcb (version 20241229) (layers (0 "F.Cu" signal)) (net 0 "") (net 1 "A")'
                    '(arc (start 0 0) (mid 5 5) (end 10 0) (width 0.5) (layer "F.Cu") (net 1))'

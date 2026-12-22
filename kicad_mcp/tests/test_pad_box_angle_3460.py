@@ -2,7 +2,7 @@
 
 A board file's pad angle is ABSOLUTE and orients the pad's ``(size w h)``
 rectangle by ``R(-A)`` about its centre (SR-3442, measured against KiCad 10's
-DRC; :mod:`silkroute.core.pad_rect` is that reading). The sites below did
+DRC; :mod:`silkrein.core.pad_rect` is that reading). The sites below did
 something else, in three ways:
 
 * took ``(size w h)`` as if every pad were at 0° — width and height exchanged
@@ -26,8 +26,8 @@ import math
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.core.pad_rect import PadRect, file_pad_rect
+from silkrein.core import sexpr
+from silkrein.core.pad_rect import PadRect, file_pad_rect
 
 _AT = (50.0, 40.0)
 #: (F, A): unturned control, the quarter turns, 45°, and a library pad drawn at

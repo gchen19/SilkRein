@@ -21,7 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.authoring.authoring.spec_pose_note import (
+from silkrein.authoring.authoring.spec_pose_note import (
     board_follows,
     merged_lock_yield,
     note_spec_pose_change,

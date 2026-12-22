@@ -43,7 +43,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from silkroute.core.analysis.pdn_parse import pad_rect_of
+from silkrein.core.analysis.pdn_parse import pad_rect_of
 
 import kicad_mcp
 from kicad_mcp import sexpr

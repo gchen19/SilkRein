@@ -20,8 +20,8 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.layout.authoring.pcb import placement_board
-from silkroute.layout.authoring.pcb.placement_check import check_placement
+from silkrein.layout.authoring.pcb import placement_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 
 from kicad_mcp import sexpr
 

@@ -13,7 +13,7 @@ Usage, about two minutes::
     python .github/provision_emerge.py           # install into ~/.local/opt/emerge
     python .github/provision_emerge.py --check   # verify only
 
-``antenna_estimate`` looks there by itself; ``SILKROUTE_EMERGE_PYTHON`` overrides it.
+``antenna_estimate`` looks there by itself; ``SILKREIN_EMERGE_PYTHON`` overrides it.
 Exit codes: 0 = installed and verified, 1 = not.
 """
 from __future__ import annotations

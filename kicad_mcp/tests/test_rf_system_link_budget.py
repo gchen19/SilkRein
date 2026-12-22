@@ -5,7 +5,7 @@ import json
 import math
 
 import pytest
-from silkroute.analysis.analysis.rf_link_budget import (
+from silkrein.analysis.analysis.rf_link_budget import (
     exposure_screen,
     free_space_loss_db,
     rf_link_budget,

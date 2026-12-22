@@ -13,12 +13,12 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.core.analysis.pdn_parse import _parse_pcb
-from silkroute.em.openems.antenna_proximity import (
+from silkrein.core.analysis.pdn_parse import _parse_pcb
+from silkrein.em.openems.antenna_proximity import (
     DEFAULT_LIMITS_MM,
     check_antenna_proximity,
 )
-from silkroute.em.openems.chip_antenna_static import emit_chip_antenna_board
+from silkrein.em.openems.chip_antenna_static import emit_chip_antenna_board
 
 FX = Path(__file__).parent / "fixtures"
 ASSET_TAG = (Path(__file__).resolve().parents[2] / "experiments/asset_tag_ble_2026-07-25"

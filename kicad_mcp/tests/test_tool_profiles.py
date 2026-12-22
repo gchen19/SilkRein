@@ -79,7 +79,7 @@ def _source_registrations() -> set[str]:
                     names.add(node.name)
     from kicad_mcp.openems import server as oe
     names |= {fn.__name__ for fn in oe._TOOLS}
-    from silkroute.server.tools import antenna
+    from silkrein.server.tools import antenna
     names |= {fn.__name__ for fn in antenna._TOOLS}
     return names
 

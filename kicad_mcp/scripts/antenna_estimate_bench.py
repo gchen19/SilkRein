@@ -6,7 +6,7 @@ compared with a fine openEMS solve: the committed antenna-gate verdict or tuner
 record where a fixture has one, a finer-cell run made here (``--reference``)
 where none exists. The rows go to a JSON-lines file; ``--report`` turns it into
 the table of ``design/antenna_estimate_bench_2026-12-22.md`` and into the
-``BENCH`` dict that :mod:`silkroute.em.openems.antenna_estimate` decides with.
+``BENCH`` dict that :mod:`silkrein.em.openems.antenna_estimate` decides with.
 
     antenna_estimate_bench.py run  --rows R.jsonl --cases ble,lte_mid --engine emerge [--mesh fine]
     antenna_estimate_bench.py run  --rows R.jsonl --cases ble --engine openems_quick --cell-mm 0.8
@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from silkroute.em.openems import antenna_estimate as est
+from silkrein.em.openems import antenna_estimate as est
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 HOUSING = [{"name": "case", "shape": "housing", "material": {"eps_r": 3.0, "tan_delta": 0.01},
@@ -149,7 +149,7 @@ def _figures(sweep: dict, req: dict, near_hz: float | None = None, kind: str | N
     board's match on it, and ``bare_hz`` of the antenna itself. With ``kind`` the
     latter is the feature of that kind nearest ``near_hz``: a dip and an Im Z
     crossing of one mode are different frequencies."""
-    from silkroute.em.openems.antenna_gate import antenna_verdict
+    from silkrein.em.openems.antenna_gate import antenna_verdict
     r = est._reading({"efficiency": {}, **sweep}, req["elements"], req, None)
     out = {k: r[k] for k in ("f_dip_hz", "resonance_kind", "s11_at_f0_db", "worst_in_band_db",
                              "covered_frac", "z_at_f0_ohm", "efficiency")}

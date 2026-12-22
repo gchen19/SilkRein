@@ -25,8 +25,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import orchestrator, waypoint_scope
-from silkroute.route.autorouter.waypoint_steer import Waypoint, route_through_waypoints
+from silkrein.route.autorouter import orchestrator, waypoint_scope
+from silkrein.route.autorouter.waypoint_steer import Waypoint, route_through_waypoints
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.autorouter import FreeroutingJarBackend

@@ -3,7 +3,7 @@
 Everything here is hermetic. The field engines are stood in for by a fake worker
 python that answers with a known circuit, so what is graded is this module's
 reading of a sweep and its handling of an engine that is missing, hangs or dies.
-One test at the bottom runs EMerge, where ``SILKROUTE_EMERGE_PYTHON`` names one.
+One test at the bottom runs EMerge, where ``SILKREIN_EMERGE_PYTHON`` names one.
 """
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.core import inflight
-from silkroute.em.openems import antenna_estimate as est
-from silkroute.em.openems.antenna_gate import verdict_path_for
+from silkrein.core import inflight
+from silkrein.em.openems import antenna_estimate as est
+from silkrein.em.openems.antenna_gate import verdict_path_for
 
 C_MM = 299_792_458e3
 F0 = 2.45e9
@@ -350,7 +350,7 @@ def test_the_figures_are_of_the_matched_antenna_and_bare_is_without(tmp_path, mo
     # the fake antenna is 40 (1 + 3j x) at 2.5 GHz; the board's match is a series L
     _fake_python(tmp_path, monkeypatch, "solve")
     henry = 2.0e-9
-    monkeypatch.setattr("silkroute.em.openems.ifa_lumped_match.match_network_from_board",
+    monkeypatch.setattr("silkrein.em.openems.ifa_lumped_match.match_network_from_board",
                         lambda *_a: {"elements": [{"role": "series", "kind": "L",
                                                    "value_si": henry}]})
     r = est.antenna_estimate(str(_IFA), F0, band_hz=BAND)

@@ -19,7 +19,7 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.core.analysis import coplanar_mask as cm
+from silkrein.core.analysis import coplanar_mask as cm
 
 from tests._fd_line_oracle import fd_line
 

@@ -12,16 +12,16 @@ import copy
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.antenna_keepout import generate_antenna_keepout
-from silkroute.authoring.authoring.project_builder_stages import _grade_antennas
-from silkroute.authoring.authoring.rf_antennas_block import rf_spec_problems
-from silkroute.core.analysis.pdn_parse import _parse_pcb
-from silkroute.em.openems.chip_antenna_static import (
+from silkrein.authoring.authoring.antenna_keepout import generate_antenna_keepout
+from silkrein.authoring.authoring.project_builder_stages import _grade_antennas
+from silkrein.authoring.authoring.rf_antennas_block import rf_spec_problems
+from silkrein.core.analysis.pdn_parse import _parse_pcb
+from silkrein.em.openems.chip_antenna_static import (
     chip_antenna_keepout_rect,
     emit_chip_antenna_board,
     evaluate_chip_antenna,
 )
-from silkroute.parts.footprints.antenna_catalog import load_catalog
+from silkrein.parts.footprints.antenna_catalog import load_catalog
 
 AT18 = "2450AT18A0100001E"          # 3.2 x 1.6 mm body, 6.5 x 4 mm clearance, corner
 END_PART = "2450AT43B100E-AEC"      # 7 x 2 mm body, 10 x 4.87 mm clearance, end only

@@ -7,9 +7,9 @@ import math
 
 import numpy as np
 import pytest
-from silkroute.em.openems import chip_matching as cm
-from silkroute.em.openems import match_tuner as mt
-from silkroute.em.openems.ifa_real_part import cascade_real, part_z
+from silkrein.em.openems import chip_matching as cm
+from silkrein.em.openems import match_tuner as mt
+from silkrein.em.openems.ifa_real_part import cascade_real, part_z
 
 IDEAL = mt.Rig(model="ideal")
 REAL = mt.Rig(pad_pf=0.05, via_nh=0.7)

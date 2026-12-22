@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.em.openems.mesh_edges import (
+from silkrein.em.openems.mesh_edges import (
     EDGE_ON_LINE_TOL_MM,
     edges_off_line,
     edges_off_line_report,

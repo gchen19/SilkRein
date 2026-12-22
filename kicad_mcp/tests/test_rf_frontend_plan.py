@@ -11,8 +11,8 @@ import math
 from itertools import pairwise
 
 import pytest
-from silkroute.authoring.authoring.rf_frontend import plan_rf_frontend
-from silkroute.authoring.authoring.templates import synthesize_from_template
+from silkrein.authoring.authoring.rf_frontend import plan_rf_frontend
+from silkrein.authoring.authoring.templates import synthesize_from_template
 
 ALONG, ACROSS = 6.5, 4.0
 
@@ -240,7 +240,7 @@ def test_refusals_name_the_cause(edit, kw, words):
 
 
 def test_a_part_the_vendor_does_not_put_in_a_corner_is_refused():
-    from silkroute.em.openems.chip_antenna import ChipAntenna, load_catalog
+    from silkrein.em.openems.chip_antenna import ChipAntenna, load_catalog
     entry = next(e for e in map(ChipAntenna.from_dict, load_catalog()["entries"])
                  if (e.mounting or {}).get("locations") and e.ground_clearance is not None
                  and "corner" not in [str(x).lower() for x in e.mounting["locations"]])

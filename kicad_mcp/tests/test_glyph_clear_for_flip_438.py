@@ -13,15 +13,15 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch.obstacle_pool import (
+from silkrein.schematic.authoring.sch.obstacle_pool import (
     ObstaclePool,
     make_body_obstacle,
     make_pin_text_obstacle,
     make_power_symbol_obstacle,
     make_wire_obstacle,
 )
-from silkroute.schematic.authoring.sch_gd import glyph_clear_for_flip as gc
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym
+from silkrein.schematic.authoring.sch_gd import glyph_clear_for_flip as gc
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym
 
 _TIP = (100.0, 50.0)                    # a left-side IC pin; outward is -X
 _SYM = (97.46, 50.0)                    # the placer's 2.54 mm stub
@@ -140,9 +140,9 @@ def test_a_candidate_frame_never_runs_the_pass(monkeypatch):
 
 def test_the_selection_reads_candidates_in_the_candidate_frame(monkeypatch):
     """Both of the selection's shipped-sheet readers enter the frame."""
-    from silkroute.parts.authoring.pcb import spec_parse
-    from silkroute.schematic.authoring.sch_gd import open_lanes, ship_guard
-    from silkroute.schematic.authoring.sch_gd.verification import emit_cache, golden
+    from silkrein.parts.authoring.pcb import spec_parse
+    from silkrein.schematic.authoring.sch_gd import open_lanes, ship_guard
+    from silkrein.schematic.authoring.sch_gd.verification import emit_cache, golden
 
     seen = []
 

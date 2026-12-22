@@ -1,4 +1,4 @@
-"""What surrounds a board in the solve (``silkroute.em.openems.bodies``) and the
+"""What surrounds a board in the solve (``silkrein.em.openems.bodies``) and the
 mesh it needs: the spec, the refusals, the walls' mesh lines, the vias' lines."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.em.openems.bodies import (
+from silkrein.em.openems.bodies import (
     MATERIALS,
     add_bodies,
     bodies_digest,
@@ -16,7 +16,7 @@ from silkroute.em.openems.bodies import (
     parse_bodies,
     resolve_material,
 )
-from silkroute.em.openems.mesh import add_outer_lines, pin_vias
+from silkrein.em.openems.mesh import add_outer_lines, pin_vias
 
 BBOX, Z = (0.0, 0.0, 40.0, 20.0), (0.0, 1.6)
 F0 = 2.45e9
@@ -217,8 +217,8 @@ BLE = Path(__file__).parent / "fixtures" / "openems_2442" / "ble_ifa.kicad_pcb"
 def meshed(bodies, **over):
     """The finished mesh of the BLE board with ``bodies``, no engine run."""
     pytest.importorskip("CSXCAD")
-    from silkroute.em.openems import run_ports
-    from silkroute.em.openems.quick_solve import quick_recipe
+    from silkrein.em.openems import run_ports
+    from silkrein.em.openems.quick_solve import quick_recipe
     given = {**quick_recipe(2.44e9), "f_max_hz": 3.5e9, "lambda_frac": 50, "bodies": bodies,
              "mesh_override": None, "mesh_keep": None, "region_mm": None,
              "stitch_crop_nets": None, "signal_layer": "F.Cu", "ref_layer": "B.Cu",
@@ -268,7 +268,7 @@ def test_a_housing_round_a_cropped_board_and_a_bad_number_are_refusals():
 
 
 def test_a_port_across_a_gap_without_its_gap_is_not_a_vertical_one():
-    from silkroute.em.openems.run_ports import _resolve_port
+    from silkrein.em.openems.run_ports import _resolve_port
     port = {"at": [1, 1], "width_mm": 1, "direction": "x"}
     with pytest.raises(ValueError, match="gap_mm"):
         _resolve_port(port, None, "F.Cu", "B.Cu")

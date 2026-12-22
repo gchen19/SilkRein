@@ -12,16 +12,16 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.analysis.analysis.pdn import _parse_pcb
-from silkroute.authoring.authoring.project_builder import build_project
-from silkroute.authoring.authoring.rf_frontend import plan_rf_frontend
-from silkroute.authoring.authoring.rf_frontend_ground import (
+from silkrein.analysis.analysis.pdn import _parse_pcb
+from silkrein.authoring.authoring.project_builder import build_project
+from silkrein.authoring.authoring.rf_frontend import plan_rf_frontend
+from silkrein.authoring.authoring.rf_frontend_ground import (
     _box_gap,
     _outline_gap,
     segment_gap,
 )
-from silkroute.authoring.authoring.rf_frontend_route import _net_field, route_rf_chain
-from silkroute.authoring.authoring.templates import synthesize_from_template
+from silkrein.authoring.authoring.rf_frontend_route import _net_field, route_rf_chain
+from silkrein.authoring.authoring.templates import synthesize_from_template
 
 
 @pytest.fixture(scope="module")

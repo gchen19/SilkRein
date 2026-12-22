@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.core.authoring.board_spec import parse_board_spec
-from silkroute.core.authoring.board_spec_fabs import get_fab_profile
-from silkroute.core.authoring.board_spec_model import StackupLayer, resolve_material
-from silkroute.core.authoring.fab_profile_name import resolve_fab_profile_name
+from silkrein.core.authoring.board_spec import parse_board_spec
+from silkrein.core.authoring.board_spec_fabs import get_fab_profile
+from silkrein.core.authoring.board_spec_model import StackupLayer, resolve_material
+from silkrein.core.authoring.fab_profile_name import resolve_fab_profile_name
 
 
 def test_polyimide_is_filled_from_its_name():

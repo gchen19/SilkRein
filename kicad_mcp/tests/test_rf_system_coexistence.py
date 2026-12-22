@@ -11,14 +11,14 @@ import math
 
 import numpy as np
 import pytest
-from silkroute.analysis.analysis.rf_frequency_plan import (
+from silkrein.analysis.analysis.rf_frequency_plan import (
     BAND_SOURCES,
     PRESETS,
     ktb_dbm,
     preset_names,
     resolve_radio,
 )
-from silkroute.analysis.analysis.rf_system import (
+from silkrein.analysis.analysis.rf_system import (
     check_rf_coexistence,
     desense_db,
     trapezoid_harmonic,

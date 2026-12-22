@@ -8,7 +8,7 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.analysis.authoring.nfc_coil import (
+from silkrein.analysis.authoring.nfc_coil import (
     coil_figures,
     design_nfc_coil,
     emit_coil_board,
@@ -96,7 +96,7 @@ def test_bad_input_is_an_error_that_names_it(kw, word):
     ([50, 30], {"chip_cap_pf": 50}), ([14, 14], {"turns": 8, "trace_mm": 0.2, "gap_mm": 0.2}),
     ([40, 40], {"turns": 1}), ([60, 60], {"turns": 1, "trace_mm": 4})])
 def test_the_emitted_coil_passes_drc_with_nothing_unconnected(tmp_path, outer, kw):
-    from silkroute.authoring.project_file import ensure_project_file
+    from silkrein.authoring.project_file import ensure_project_file
     pcb, rep = tmp_path / "coil.kicad_pcb", tmp_path / "drc.json"
     got = design_nfc_coil(outer, out_pcb=str(pcb), **kw)
     assert got["ok"] and got["board"]["path"] == str(pcb)
