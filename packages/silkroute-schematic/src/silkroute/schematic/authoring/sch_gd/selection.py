@@ -24,7 +24,7 @@ import math
 from silkroute.core import build_status
 from silkroute.parts.authoring.symbol_text import with_generation
 
-from . import build_deadline, search_stops, work_bound
+from . import build_deadline, search_stops, stopped_rescue, work_bound
 from . import open_lanes as _open_lanes
 from .scoring import (
     _honest_lex_area,
@@ -591,6 +591,12 @@ def _rescued(spec, combo, res, diag, kwargs):
         return combo, res
 
 
+def _say_pick(combo, before: dict) -> None:
+    """Tell the build's status record a pick that is no longer ``before``."""
+    if dict(combo or {}) != before:
+        build_status.best(combo, ())
+
+
 @search_stops.reported
 def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
                         lever_budget_seconds=None, hex_label_nets=(),
@@ -661,9 +667,10 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         "max_builds": _budget.passes_left(), "stats": _stats}
     # SR-3114: a selection that ran out of work does not go on to spend the ladder's.
     if (_swept is not None and _swept.hit) or build_deadline.cut_short():   # #498 too
-        _rescue_kw = {"max_builds": 0, "stats": _stats}
+        _rescue_kw = stopped_rescue.rescue_kwargs(_stats)       # #619: a request differs
     _pre_rescue = dict(combo or {})          # SR-2209: an incumbent of the ship guard
-    combo, res = _rescued(spec, combo, res, diag, {**_rescue_kw, **_ctx})
+    combo, res = stopped_rescue.finish(
+        lambda: _rescued(spec, combo, res, diag, {**_rescue_kw, **_ctx}), _stats)
     build_status.enter("schematic_lanes")
     # SR-3166: open a lane before a label, on the combo the ladder leaves.
     combo, res = _open_lanes.after_rescue(spec, combo, res, diag=diag, context=_ctx,
@@ -673,8 +680,7 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
                     rule="serial_gated_honest_area",
                     rationale=f"combo={'+'.join(sorted(combo))} "
                               f"(best of {len(_AUTO_LEVER_CANDIDATES)} candidates)")
-    if dict(combo or {}) != _pre_rescue:      # the ladder or a lane changed the pick
-        build_status.best(combo, ())
+    _say_pick(combo, _pre_rescue)             # the ladder or a lane may have changed it
     build_status.enter("schematic_write")
     res = ship_build(spec, res, diag=diag, **(combo or {}), **_ctx)  # SR-2124
     # SR-2209 item 1: the frame-split guard — the shipped sheet may not carry a
@@ -684,9 +690,12 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
     def _ship_incumbent(c):
         from .glue import _run_once as _build
         return ship_build(spec, _build(spec, **c, **_ctx), **c, **_ctx)
-    combo, res = guard_ship(spec, dict(combo or {}), res,
-                            incumbents=(_pre_rescue, {}),
+    _picked = dict(combo or {})
+    combo, res = guard_ship(spec, _picked, res,
+                            incumbents=stopped_rescue.incumbents(
+                                spec, _pre_rescue, _ctx, _rescued),
                             ship=_ship_incumbent, diag=diag)
+    _say_pick(combo, _picked)                 # the guard may have gone back
     # SR-708: stamp the report here, where the POST-rescue combo is known (the
     # rescue can replace the registry's pick, so reading it earlier would name
     # the wrong combo).
@@ -708,7 +717,6 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         res.lever_selection.update(
             _budget.report(_stats, res.lever_selection["reason"]))
     work_bound.note_sweep(res, _swept)              # SR-3114
-    if build_deadline.cut_short():                  # #498: best so far, on the clock
-        res.lever_selection.update(reason="deadline", deadline=build_deadline.report(
-            build_deadline.active()))
+    # #498, #619: best so far, on the clock or because the caller asked
+    res.lever_selection.update(build_deadline.selection_verdict())
     return res

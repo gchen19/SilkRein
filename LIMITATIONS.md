@@ -2047,6 +2047,15 @@ We adopted the direct-emit path. Much cleaner surface.
   bound, not an estimate: most searches end far below it, and there is no time-left
   figure because none could be trusted. Cancelling the MCP call does not stop the build:
   it runs on to its end, writes its files, and its status reads `client_cancelled`.
+  `stop_build` (#619) does end one early, at its next check between candidate builds.
+  Measured on that board, request to result: 46 s asked at 25 s, 199 s at 240 s, 212 s at
+  480 s, 39 s at 930 s, against 1,247 s unstopped. The sheet graded as the unstopped one
+  each time. `best_so_far` is judged in the search's own frame: the picks it held at 240 s
+  and 480 s short two nets as drawn, so the build refused them and wrote the repaired
+  default sheet instead, which is most of the 200 s.
+  It reaches a build of the same server and one of another process that shares the
+  `out_dir`; a direct library call of `build_project` has no status record and cannot be
+  asked. On a hierarchy the sheets not searched yet ship unselected.
   A status file from another machine or container cannot be checked for a live process
   (`process_alive: null`). A build refused while its spec is read leaves no
   status file: only the server that ran it can answer for it.

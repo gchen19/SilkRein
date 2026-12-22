@@ -63,7 +63,8 @@ steps run every time, in order**:
    16–19 min. Ask with the MCP tool **`build_status(out_dir)`** (stage, counts, best
    so far, files on disk, `dead` when its process is gone; it reads
    `<name>.kicad_mcp.build_status.json`, also from another process) and wait or
-   stop on what it says. Through the MCP a first build writes `.kicad_pro` +
+   stop on what it says: **`stop_build(out_dir)`** (#619) makes the build write the
+   best sheet it has (`stopped_on_request` in its result; refused before a first pick). Through the MCP a first build writes `.kicad_pro` +
    `.kicad_pcb` before the sheet search; a rebuild keeps the old bundle until its
    own is ready. `build_budget_seconds` sets a limit for a caller who wants one.
    What the search left untried, and why: `lever_selection.stopped_early`.

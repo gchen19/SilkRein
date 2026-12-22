@@ -123,6 +123,7 @@ from silkroute.server.tools.authoring import (
     score_schematic,
 )
 from silkroute.server.tools.board_sync import sync_board_to_schematic
+from silkroute.server.tools.build_control import stop_build
 from silkroute.server.tools.connector_protection import check_connector_protection
 from silkroute.server.tools.core import (
     describe_schematic,

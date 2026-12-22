@@ -56,7 +56,7 @@ from dataclasses import replace
 
 from silkroute.core import build_status
 
-from . import search_stops
+from . import build_deadline, search_stops
 
 #: A/B switch. ``False``: the selector never searches (a recorded seed still applies).
 ENABLED = True
@@ -592,7 +592,7 @@ def _keeping_stops(run):
         with search_stops.collecting() as got:
             out = run(spec, circuit, combo, stop)
         memo = _memo_key(spec, combo)
-        if got and memo is not None:
+        if got and memo is not None and not build_deadline.cut_short():     # nor kept
             _SEARCH_STOPS[memo] = list(got.values())
         return out
     return kept
@@ -664,7 +664,8 @@ def rescue(ctx, chosen, *, build, stop, built=None):
     if combo is chosen[0]:
         return chosen
     if not decode(combo.get("open_lanes")) and not combo.get("pin_pose"):
-        _remember(ctx.spec, chosen[0], combo)
+        if not build_deadline.cut_short():       # #619: a search the caller ended early
+            _remember(ctx.spec, chosen[0], combo)
         return chosen
     try:
         pick = build(combo)
@@ -751,7 +752,6 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     the combo that leaves. Not run under a build context (pinned poses, hex label
     nets, wire net names: the search builds context-free) or a metered budget;
     the combo and build come back untouched then."""
-    from . import build_deadline
     from .glue import _run_once
     combo = dict(combo or {})
 
