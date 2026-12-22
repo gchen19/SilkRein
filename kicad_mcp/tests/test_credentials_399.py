@@ -48,7 +48,7 @@ def test_order_env_then_named_file_then_directory(keys, tmp_path, monkeypatch):
 def test_default_directory_is_in_the_user_config(monkeypatch, tmp_path):
     monkeypatch.delenv(C.DIR_ENV, raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
-    assert C.credentials_dir() == tmp_path / "silkroute" / "credentials"
+    assert C.credentials_dir() == tmp_path / "silkrein" / "credentials"
 
 
 def test_key_files_alone_turn_every_backend_on(keys):
@@ -102,7 +102,7 @@ def test_failed_command_is_reported_without_its_text_and_retried_later(keys, tmp
 
 
 @pytest.mark.parametrize(("command", "problem"), [
-    ("silkroute-no-such-program", "could not run"),
+    ("silkrein-no-such-program", "could not run"),
     (_command("pass"), "printed nothing"),
 ])
 def test_command_that_gives_no_key(keys, monkeypatch, command, problem):

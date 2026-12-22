@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from silkroute.parts.footprints.supply import _candidate_from_listing, _merge_candidates
+from silkrein.parts.footprints.supply import _candidate_from_listing, _merge_candidates
 
 TABLES = Path(__file__).parent / "datasets" / "ec_bench_592"
 AMPS = ("LM358B", "OPA2350", "OPA333", "TLV9001", "TLV9062")

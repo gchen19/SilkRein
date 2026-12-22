@@ -12,14 +12,14 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.compare import files as F
-from silkroute.parts.footprints.compare.display_only import (
+from silkrein.parts.footprints.compare import files as F
+from silkrein.parts.footprints.compare.display_only import (
     holds_display_only,
     without_display_only,
 )
-from silkroute.parts.footprints.compare.selection import check_selections, record_selection
-from silkroute.parts.footprints.compare.surface import compare_parts
-from silkroute.parts.footprints.compare.words import digits, number
+from silkrein.parts.footprints.compare.selection import check_selections, record_selection
+from silkrein.parts.footprints.compare.surface import compare_parts
+from silkrein.parts.footprints.compare.words import digits, number
 
 from tests._compare_parts import TABLES, amps, listing, merged, q, spec
 from tests.test_compare_parts_597 import candidate, cell, html, model, run
@@ -291,7 +291,7 @@ def test_a_table_of_a_shorter_part_number_is_named(tmp_path):
 # --- heat and warnings --------------------------------------------------------------
 
 def test_the_page_has_the_loss_the_junction_and_the_warnings(tmp_path):
-    from silkroute.parts.footprints.triage_board import BoardSolver
+    from silkrein.parts.footprints.triage_board import BoardSolver
 
     sp = {"part_class": "ldo", "constraints": [
         {"field": "junction_margin", "op": ">=", "value": 10, "unit": "K"}],
@@ -414,7 +414,7 @@ def test_a_record_whose_comparison_was_replaced_is_reported(tmp_path):
     (("TLV9001", "tlv-9001"), False, None), (("OPA333", "OPA333"), True, "OPA333"),
     (("TLV9001", "TLV9001", "OPA333"), True, "OPA333")])
 def test_every_unit_of_a_part_counts(tmp_path, monkeypatch, units, changed, found):
-    from silkroute.parts.footprints.compare import selection as S
+    from silkrein.parts.footprints.compare import selection as S
 
     path = run(tmp_path, electrical_characteristics=str(TABLES))["files"]["json"]
     project = tmp_path / "amp.kicad_pro"

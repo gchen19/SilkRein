@@ -6,7 +6,7 @@ Trouting (https://github.com/TommyHolt/trouting, MIT) is one of ``autoroute``'s
 module, so it must run under KiCad's Python with numpy, scipy, shapely and
 Pillow added — and KiCad's Linux AppImage Python ships without pip and ignores
 ``PYTHONPATH``. This script lays down everything the ``trouting`` router spec in
-``packages/silkroute-route/src/silkroute/route/autorouter/external.py`` looks for
+``packages/silkrein-route/src/silkrein/route/autorouter/external.py`` looks for
 by default, so no env var is needed afterwards::
 
     $TROUTING_HOME (default ~/.local/opt/trouting)
@@ -53,7 +53,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-EXTERNAL_PY = REPO_ROOT / "packages/silkroute-route/src/silkroute/route/autorouter/external.py"
+EXTERNAL_PY = REPO_ROOT / "packages/silkrein-route/src/silkrein/route/autorouter/external.py"
 PIN_NAMES = ("PINNED_TROUTING_COMMIT", "PINNED_TROUTING_URL", "TROUTING_HOME_DEFAULT")
 DEPS = ("numpy", "scipy", "shapely", "Pillow")
 IMPORTS = "pcbnew, numpy, scipy, shapely, PIL"

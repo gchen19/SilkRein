@@ -8,16 +8,16 @@ import itertools
 import math
 
 import pytest
-from silkroute.authoring.authoring.part_thermal import (
+from silkrein.authoring.authoring.part_thermal import (
     BOARD_SOLVER,
     resolve_part_thermal,
 )
-from silkroute.authoring.authoring.power_synthesis import synthesize_power_tree
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.footprints.triage_board import Board, BoardSolver
-from silkroute.parts.footprints.triage_junction import settle
-from silkroute.parts.footprints.triage_loss import LOSS_CLASSES
-from silkroute.parts.footprints.triage_ties import TIE_RULE
+from silkrein.authoring.authoring.power_synthesis import synthesize_power_tree
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.footprints.triage_board import Board, BoardSolver
+from silkrein.parts.footprints.triage_junction import settle
+from silkrein.parts.footprints.triage_loss import LOSS_CLASSES
+from silkrein.parts.footprints.triage_ties import TIE_RULE
 
 from kicad_mcp.footprints.triage import triage_parts
 
@@ -779,8 +779,8 @@ def test_a_footprint_gives_the_pad(tmp_path):
 
 
 def test_a_datasheet_gives_theta_jc_bottom_and_never_theta_ja(monkeypatch):
-    from silkroute.authoring.authoring import part_thermal as PT
-    from silkroute.parts.datasheets.thermal_table import ThermalData, parse_thermal_text
+    from silkrein.authoring.authoring import part_thermal as PT
+    from silkrein.parts.datasheets.thermal_table import ThermalData, parse_thermal_text
     text = ("  THERMAL METRIC                                       DRV (WSON)   UNIT\n"
             "                                                       6 PINS\n"
             "  RθJA       Junction-to-ambient thermal resistance     65.0       °C/W\n")
@@ -806,7 +806,7 @@ def test_a_file_that_is_not_there_is_an_error_of_the_tool():
 
 def test_the_boards_solver_is_the_repositorys_and_reads_the_whole_board():
     b = Board.from_dict(BOARD)
-    from silkroute.analysis.analysis.thermal import MODEL_NOTE
+    from silkrein.analysis.analysis.thermal import MODEL_NOTE
     assert BOARD_SOLVER.band_pct == MODEL_NOTE["band_pct"]
     base = BOARD_SOLVER.theta(b, (2, 2), 1.0, 50)
     for change in ({"area": q(1000, "mm2")}, {"vias": {"count": 0}}, {"layers": 2},

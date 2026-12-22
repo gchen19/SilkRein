@@ -24,8 +24,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.core import result_marker as marker
-from silkroute.server import result_detail as rd
+from silkrein.core import result_marker as marker
+from silkrein.server import result_detail as rd
 
 from kicad_mcp import traceability as tr
 from kicad_mcp.traceability import model

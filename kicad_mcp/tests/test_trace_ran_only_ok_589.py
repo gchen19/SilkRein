@@ -9,7 +9,7 @@ import inspect
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.traceability.verdicts import RAN_ONLY_OK, read_instead
+from silkrein.analysis.traceability.verdicts import RAN_ONLY_OK, read_instead
 
 from kicad_mcp import traceability as tr
 from kicad_mcp.footprints.triage import triage_parts

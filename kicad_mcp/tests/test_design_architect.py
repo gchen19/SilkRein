@@ -14,7 +14,7 @@ import copy
 import math
 
 import pytest
-from silkroute.parts.footprints.triage_model import PartRequirement
+from silkrein.parts.footprints.triage_model import PartRequirement
 
 from kicad_mcp.authoring.design_architect import (
     ARCHITECTURES,

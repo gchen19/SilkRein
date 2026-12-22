@@ -13,7 +13,7 @@ from __future__ import annotations
 import copy
 
 import pytest
-from silkroute.parts.footprints.triage_model import PartRequirement
+from silkrein.parts.footprints.triage_model import PartRequirement
 
 import math
 

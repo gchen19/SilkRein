@@ -1,6 +1,6 @@
-# Writing a SilkRoute vendor-search plugin
+# Writing a SilkRein vendor-search plugin
 
-SilkRoute's part **search** is pluggable: a distributor, silicon vendor, or you
+SilkRein's part **search** is pluggable: a distributor, silicon vendor, or you
 can add a search source without forking the repo. This guide covers the
 contract, the two ways to wire a backend in, and the conventions that keep a
 plugin well-behaved. The runnable skeleton lives in
@@ -66,17 +66,17 @@ example.
 
 ## Two ways to wire it in
 
-**1. Ship a pip package (entry point).** Declare a `silkroute.supply_backends`
+**1. Ship a pip package (entry point).** Declare a `silkrein.supply_backends`
 entry point whose value resolves to a factory `(backend_factory) ->
 SupplyBackend`:
 
 ```toml
-[project.entry-points."silkroute.supply_backends"]
+[project.entry-points."silkrein.supply_backends"]
 myvendor = "my_vendor_pkg:make_backend"
 ```
 
-`pip install` it into the SilkRoute environment and set
-`SILKROUTE_LOAD_PLUGINS=1`. Discovery is **opt-in** (default off, so CI stays
+`pip install` it into the SilkRein environment and set
+`SILKREIN_LOAD_PLUGINS=1`. Discovery is **opt-in** (default off, so CI stays
 hermetic) and **isolated** (a plugin that fails to import is skipped, never
 sinking the built-ins — see `last_plugin_report()`).
 

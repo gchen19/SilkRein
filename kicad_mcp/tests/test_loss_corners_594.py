@@ -8,12 +8,12 @@ import math
 from dataclasses import replace
 
 import pytest
-from silkroute.authoring.authoring.part_thermal import BOARD_SOLVER
-from silkroute.authoring.authoring.power_synthesis import synthesize_power_tree
-from silkroute.parts.footprints.triage_attributes import channel_counts
-from silkroute.parts.footprints.triage_board import Board, BoardSolver
-from silkroute.parts.footprints.triage_junction import BoardModel, Path, highest_ambient
-from silkroute.parts.footprints.triage_loss import Loss, Term
+from silkrein.authoring.authoring.part_thermal import BOARD_SOLVER
+from silkrein.authoring.authoring.power_synthesis import synthesize_power_tree
+from silkrein.parts.footprints.triage_attributes import channel_counts
+from silkrein.parts.footprints.triage_board import Board, BoardSolver
+from silkrein.parts.footprints.triage_junction import BoardModel, Path, highest_ambient
+from silkrein.parts.footprints.triage_loss import Loss, Term
 
 from kicad_mcp.footprints.triage import triage_parts
 from tests._compare_parts import listing, merged

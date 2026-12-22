@@ -12,9 +12,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction import characteristic_curves as C
-from silkroute.parts.extraction.curve_reader.reader import read_plots
-from silkroute.parts.extraction.curve_reader.surroundings import conditions_of
+from silkrein.parts.extraction import characteristic_curves as C
+from silkrein.parts.extraction.curve_reader.reader import read_plots
+from silkrein.parts.extraction.curve_reader.surroundings import conditions_of
 
 from tests._plot_pdf import (
     BLACK,
@@ -148,7 +148,7 @@ def test_a_range_of_input_voltages_is_not_one_of_them():
 
 def test_one_curve_with_a_bare_temperature_keeps_the_pages_out_of_all():
     """The page's 25 °C was given to the curves whose own label could not be matched."""
-    from silkroute.parts.extraction.curve_reader.surroundings import told_apart_by
+    from silkrein.parts.extraction.curve_reader.surroundings import told_apart_by
     differs = told_apart_by(["-40°C", "125°C"])
     assert "temperature" not in conditions(None, differs=differs)
     assert "temperature" not in conditions("125°C", differs=differs)

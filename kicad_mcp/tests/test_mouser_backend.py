@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from silkroute.parts.footprints.triage_purchase import break_price
+from silkrein.parts.footprints.triage_purchase import break_price
 
 from kicad_mcp.footprints import (
     FootprintArtifact, FootprintBackend, FootprintQuery,

@@ -5,18 +5,18 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.parts.footprints.alternates import find_alternates
-from silkroute.parts.footprints.digikey import PartListing, _parse_part_listings
-from silkroute.parts.footprints.digikey_parametric import parse_filter_options
-from silkroute.parts.footprints.mouser import MouserPartListing
-from silkroute.parts.footprints.supply import (
+from silkrein.parts.footprints.alternates import find_alternates
+from silkrein.parts.footprints.digikey import PartListing, _parse_part_listings
+from silkrein.parts.footprints.digikey_parametric import parse_filter_options
+from silkrein.parts.footprints.mouser import MouserPartListing
+from silkrein.parts.footprints.supply import (
     DEFAULT_SUPPLY_ORDER,
     _DigiKeySearchBackend,
     _merge_candidates,
     find_parts_all,
 )
-from silkroute.parts.footprints.supply_backends import SupplyQuery
-from silkroute.parts.footprints.triage import extract_fields, triage_parts
+from silkrein.parts.footprints.supply_backends import SupplyQuery
+from silkrein.parts.footprints.triage import extract_fields, triage_parts
 
 NEED_3A = {"field": "output_current", "op": ">=", "value": 3, "unit": "A"}
 SPEC = {"part_class": "buck", "constraints": [NEED_3A]}

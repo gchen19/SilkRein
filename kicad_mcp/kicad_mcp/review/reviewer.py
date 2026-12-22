@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.authoring.review.reviewer
-"""Moved to ``silkroute.authoring.review.reviewer`` (SR-3092, epic SR-3084).
+# silkrein: alias of silkrein.authoring.review.reviewer
+"""Moved to ``silkrein.authoring.review.reviewer`` (SR-3092, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
 module itself, so both names are the same module object, and a monkeypatch through
@@ -7,6 +7,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.authoring.review import reviewer as _impl
+from silkrein.authoring.review import reviewer as _impl
 
 sys.modules[__name__] = _impl

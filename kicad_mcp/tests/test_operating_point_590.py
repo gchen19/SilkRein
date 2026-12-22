@@ -7,8 +7,8 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.parts.footprints import triage_conditions as TC
-from silkroute.parts.footprints.alternates import find_alternates
+from silkrein.parts.footprints import triage_conditions as TC
+from silkrein.parts.footprints.alternates import find_alternates
 
 from kicad_mcp.footprints.triage import PartRequirement, triage_parts
 
@@ -403,7 +403,7 @@ def test_the_operating_point_survives_a_round_trip_and_is_left_out_when_absent()
 
 
 def test_every_rule_names_quantities_and_conditions_that_exist():
-    from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
+    from silkrein.parts.extraction.electrical_characteristics import QUANTITIES
 
     for rule in TC.RULES:
         assert rule.bears_on <= set(QUANTITIES), rule.word

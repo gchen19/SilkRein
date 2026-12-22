@@ -7,9 +7,9 @@ import json
 import shutil
 
 import pytest
-from silkroute.parts.extraction import characteristic_curves as C
-from silkroute.parts.extraction import curves_tool
-from silkroute.server import server
+from silkrein.parts.extraction import characteristic_curves as C
+from silkrein.parts.extraction import curves_tool
+from silkrein.server import server
 
 from tests._plot_pdf import (
     BLUE,

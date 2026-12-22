@@ -31,8 +31,8 @@ import time
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import build_budget
-from silkroute.schematic.authoring.sch_gd import build_deadline
+from silkrein.authoring.authoring import build_budget
+from silkrein.schematic.authoring.sch_gd import build_deadline
 
 _TREE = Path(__file__).resolve().parents[1]
 _RC = Path(__file__).parent / "data" / "build_latency_3260" / "rc_filter_masked.json"
@@ -148,8 +148,8 @@ def test_no_budget_leaves_the_result_alone():
 
 @_kicad
 def test_a_spent_budget_ships_the_unselected_sheet_and_says_so(tmp_path):
-    from silkroute.authoring.authoring.project_builder import build_project
-    from silkroute.schematic.authoring.sch_gd import registry_select
+    from silkrein.authoring.authoring.project_builder import build_project
+    from silkrein.schematic.authoring.sch_gd import registry_select
     spec = json.loads(_RC.read_text())["spec"]
     registry_select._REGISTRY_COMBO_CACHE.clear()    # another file may have built this spec
     res = build_project(spec, tmp_path, project_name="rc", build_budget_seconds=1e-6)

@@ -60,7 +60,7 @@ def _load(path: Path):
 
 
 def _plans(make) -> dict:
-    from silkroute.authoring.authoring.distributed_elements import (
+    from silkrein.authoring.authoring.distributed_elements import (
         synthesize_distributed_element,
     )
 
@@ -85,7 +85,7 @@ def _cells_across(lines, lo: float, hi: float) -> list[float]:
 
 def _setup(make, plan: dict, board: Path, ports: list[dict], rig: dict) -> dict:
     """The mesh ``simulate_ports`` will solve, read without solving."""
-    from silkroute.em.openems import run_ports as rp
+    from silkrein.em.openems import run_ports as rp
 
     prep = rp._prepare_sim(
         board, ports, signal_layer="F.Cu", ref_layer="B.Cu", driven_port=0,
@@ -121,10 +121,10 @@ def main() -> None:
     ap.add_argument("--z-air-above", type=float, default=None,
                     help="air over the board, mm (simulate_ports default: 10 h)")
     args = ap.parse_args()
-    from silkroute.authoring.authoring.distributed_elements import (
+    from silkrein.authoring.authoring.distributed_elements import (
         emit_microstrip_board,
     )
-    from silkroute.em.openems.run import simulate_ports
+    from silkrein.em.openems.run import simulate_ports
 
     make, gate = _load(MAKE), _load(GATE)
     f0, core = make.F0_HZ, make.PASS["core_fraction"]

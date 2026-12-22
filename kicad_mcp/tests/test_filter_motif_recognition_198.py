@@ -19,7 +19,7 @@ from tests._lazy_cases import LazyCases
 
 
 def _lib_present() -> bool:
-    from silkroute.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
+    from silkrein.authoring.authoring.filter_synth_emit import GENERIC_OPAMP_SYMBOL
     try:
         SymbolCatalog().ensure(GENERIC_OPAMP_SYMBOL)
     except SymbolNotFound:

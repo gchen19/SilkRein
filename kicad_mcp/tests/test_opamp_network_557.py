@@ -14,12 +14,12 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring import symbol_lib
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog
-from silkroute.schematic.authoring.sch_gd.layer2_templates import opamp_net_graph as graph
-from silkroute.schematic.authoring.sch_gd.layer2_templates import opamp_network as on
-from silkroute.schematic.authoring.sch_gd.layer2_templates.primitive import TemplateContext
+from silkrein.parts.authoring import symbol_lib
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+from silkrein.schematic.authoring.sch_gd.layer2_templates import opamp_net_graph as graph
+from silkrein.schematic.authoring.sch_gd.layer2_templates import opamp_network as on
+from silkrein.schematic.authoring.sch_gd.layer2_templates.primitive import TemplateContext
 
 REVIEW = Path(__file__).resolve().parents[2] / "design" / "motif_gap_review"
 CIRCUITS = ("ac_noninv_single_supply", "howland_current_pump", "precision_rectifier",
@@ -103,7 +103,7 @@ def test_what_is_not_of_this_shape_is_declined(change):
                                      "opamp_difference", "opamp_sallen_key", "opamp_summing",
                                      "opamp_integrator", "opamp_differentiator"])
 def test_a_network_an_op_amp_motif_draws_whole_stays_with_it(fixture):
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     assert _match(golden.load_spec(fixture))[2] == []
 
 
@@ -170,7 +170,7 @@ def test_every_net_is_named_once_and_names_lie_flat(name):
 
 
 def test_a_name_goes_on_a_column_before_a_lead_and_keeps_off_what_is_there():
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.opamp_net_names import Namer
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.opamp_net_names import Namer
     column = ("A", (0.0, 0.0), (0.0, 7.62))
     at, rot, just, legs = Namer([column], [], {}, {}).place("A", 1)
     assert (at[0], rot, just, legs) == (0.0, 0, "left", [])
@@ -208,8 +208,8 @@ def test_faults_sees_a_short_a_crossing_a_body_and_an_open():
 
 @pytest.mark.parametrize("name", CIRCUITS)
 def test_the_shipped_sheet_is_clean_and_wired(name, tmp_path):
-    from silkroute.authoring.authoring.project_builder import build_project
-    from silkroute.schematic.schematic_inspect import score_schematic_report
+    from silkrein.authoring.authoring.project_builder import build_project
+    from silkrein.schematic.schematic_inspect import score_schematic_report
     r = build_project(_spec(name), str(tmp_path), project_name=name, place_board=False)
     assert r["netlist_partition"]["ok"], r["netlist_partition"]
     assert "opamp_network" in {e["template"] for e in r["layer2"]["engaged"]}

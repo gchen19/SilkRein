@@ -28,11 +28,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import net_name_gate
-from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
-from silkroute.core.authoring.netlist_partition import _export_netlist
-from silkroute.core.authoring.sch import net_roles
-from silkroute.core.cli import find_kicad_cli
+from silkrein.authoring.authoring import net_name_gate
+from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+from silkrein.core.authoring.netlist_partition import _export_netlist
+from silkrein.core.authoring.sch import net_roles
+from silkrein.core.cli import find_kicad_cli
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.tools import authoring as authoring_tools
@@ -162,7 +162,7 @@ def test_the_mcp_tool_returns_the_refusal_as_data(tmp_path):
 
 
 def test_the_gate_reads_the_parsed_circuit():
-    from silkroute.layout.authoring import pcb_writer
+    from silkrein.layout.authoring import pcb_writer
     with pytest.raises(net_name_gate.NetNameRefusal):
         net_name_gate.check_schematic_net_names(pcb_writer.parse_spec(_spec("A\nB")))
     clean = pcb_writer.parse_spec(_spec(*CARRIED_NAMES))
@@ -219,7 +219,7 @@ def test_kicad_drops_the_line_break_from_the_net_name_a_label_gives(tmp_path, na
     file KiCad loads and saves back with the label's text intact — and its netlist names
     the net ``kicad_net``. If a later KiCad carries the line break, this goes red and the
     refusal can go."""
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     result = _build(tmp_path, "PLAINNAME")
     sch = Path(result["files"]["sch"])
     text = sch.read_text()

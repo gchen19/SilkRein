@@ -3,15 +3,15 @@ a better direction or no marginal band, and what a build or currency may say."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
-from silkroute.parts.footprints.triage_checks import _interval_check, _numeric_check
-from silkroute.parts.footprints.triage_directions import (
+from silkrein.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkrein.parts.footprints.triage_checks import _interval_check, _numeric_check
+from silkrein.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
     better_direction,
 )
-from silkroute.parts.footprints.triage_model import Build, Constraint
-from silkroute.parts.footprints.triage_ranking import _ranking_constraint
-from silkroute.parts.footprints.triage_units import parse_quantity
+from silkrein.parts.footprints.triage_model import Build, Constraint
+from silkrein.parts.footprints.triage_ranking import _ranking_constraint
+from silkrein.parts.footprints.triage_units import parse_quantity
 
 from kicad_mcp.footprints.triage import PartRequirement, triage_parts
 

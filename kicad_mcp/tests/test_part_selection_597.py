@@ -6,9 +6,9 @@ import json
 import re
 
 import pytest
-from silkroute.parts.footprints.compare import selection as S
-from silkroute.parts.footprints.compare.selection import check_selections, record_selection
-from silkroute.parts.footprints.compare.surface import compare_parts
+from silkrein.parts.footprints.compare import selection as S
+from silkrein.parts.footprints.compare.selection import check_selections, record_selection
+from silkrein.parts.footprints.compare.surface import compare_parts
 
 from tests._compare_parts import AMPS, DAY, TABLES, amps, listing, merged, spec
 
@@ -258,7 +258,7 @@ def test_a_schematic_that_cannot_be_read_is_not_a_pass(saved, tmp_path, monkeypa
 
 
 def test_the_tools_record_and_check(saved, tmp_path):
-    from silkroute.server.tools.part_selection import (
+    from silkrein.server.tools.part_selection import (
         check_part_selections,
         record_part_selection,
     )

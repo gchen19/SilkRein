@@ -5,13 +5,13 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.authoring.authoring.design_orchestrator import synthesize_design
-from silkroute.authoring.authoring.filter_synth_opamp_select import (
+from silkrein.authoring.authoring.design_orchestrator import synthesize_design
+from silkrein.authoring.authoring.filter_synth_opamp_select import (
     REFERENCE_OPAMPS,
     opamp_model,
 )
-from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
-from silkroute.parts.footprints.triage import triage_parts
+from silkrein.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
+from silkrein.parts.footprints.triage import triage_parts
 
 MODES = ("lexicographic", "weighted", "pareto")
 VOUT, VMAX, KIND = ("Voltage - Output (Min/Fixed)", "Voltage - Output (Max)", "Output Type")

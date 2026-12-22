@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb.pose_override import overridden_parts, override_warning
+from silkrein.layout.authoring.pcb.pose_override import overridden_parts, override_warning
 
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec

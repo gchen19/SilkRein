@@ -7,7 +7,7 @@ engine still laid F.Cu channel runs there, about 0.05 mm from the
 neighbouring balls. Its pad guards (SR-123) only checked other components'
 pads, so it counted those runs as escapes. Both engine comparisons (channel
 vs under-pad, and the SR-129 escape-priority retry) compare those counts, so
-the grazing channel result won. SilkRoute's oracle then refused 6 escapes
+the grazing channel result won. SilkRein's oracle then refused 6 escapes
 (D5 G2 G5 H2 J2 J3, ``does_not_fit`` against balls), and the board shipped
 26 of 35 escapes. The same board with C2 1.2 mm to the left ships 33 (SR-3017).
 

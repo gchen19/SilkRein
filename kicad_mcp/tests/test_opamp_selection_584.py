@@ -7,15 +7,15 @@ Candidates are the repo's typical-value reference table and invented listings.
 from __future__ import annotations
 
 import pytest
-from silkroute.authoring.authoring import design_orchestrator as do
-from silkroute.authoring.authoring.design_orchestrator import synthesize_design
-from silkroute.authoring.authoring.filter_synth_opamp_select import (
+from silkrein.authoring.authoring import design_orchestrator as do
+from silkrein.authoring.authoring.design_orchestrator import synthesize_design
+from silkrein.authoring.authoring.filter_synth_opamp_select import (
     REFERENCE_OPAMPS,
     opamp_model,
     opamp_rails,
 )
-from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
-from silkroute.parts.footprints.triage_attributes import extract_fields
+from silkrein.authoring.authoring.filter_synthesis import synthesize_filter
+from silkrein.parts.footprints.triage_attributes import extract_fields
 
 TABLE = {c["mpn"]: c for c in REFERENCE_OPAMPS}
 
@@ -283,7 +283,7 @@ def test_a_retry_judges_the_same_candidates_against_the_new_stages(tmp_path, mon
 
 
 def test_a_retry_does_not_search_the_distributor_again(tmp_path, monkeypatch):
-    from silkroute.parts.footprints import triage_surface
+    from silkrein.parts.footprints import triage_surface
     searches = []
 
     class Backend:

@@ -9,7 +9,7 @@ footprint (the 20 % bandpass of SR-3343 was a shorted filter with zero errors).
 
 Held here:
 
-* :mod:`silkroute.core.drc_graphic_shorts` finds every such contact from the file's
+* :mod:`silkrein.core.drc_graphic_shorts` finds every such contact from the file's
   own nets, naming the two items, the nets, the layer and the place;
 * ``run_drc`` merges what KiCad did not report into its report as
   ``shorting_items`` errors, and does not double a contact KiCad already names
@@ -26,8 +26,8 @@ import warnings
 from pathlib import Path
 
 import pytest
-from silkroute.core import drc_graphic_shorts as gs
-from silkroute.core import sexpr
+from silkrein.core import drc_graphic_shorts as gs
+from silkrein.core import sexpr
 
 REPO = Path(__file__).resolve().parent.parent.parent
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
@@ -187,11 +187,11 @@ def test_every_silent_pair_is_reported_with_items_nets_layer_and_place(tmp_path,
     assert [i["description"] for i in v["items"]] == ["Polygon [A] on F.Cu", other]
     assert v["items"][0]["uuid"] == "00000000-0000-0000-0000-000000000001"
     assert all(i["uuid"] for i in v["items"])
-    short = v["silkroute_short"]
+    short = v["silkrein_short"]
     assert short["layer"] == "F.Cu" and short["nets"] == ["A", "B"]
     assert short["at"]["x"] == pytest.approx(at[0], rel=1e-12, abs=1e-12)
     assert short["at"]["y"] == pytest.approx(at[1], rel=1e-12, abs=1e-12)
-    assert v["silkroute_note"] == gs.NOTE
+    assert v["silkrein_note"] == gs.NOTE
 
 
 def test_a_filled_circle_touching_tangentially_is_a_contact(tmp_path):
@@ -199,7 +199,7 @@ def test_a_filled_circle_touching_tangentially_is_a_contact(tmp_path):
     b = B()
     res = _find(tmp_path, b.board([_a(b), b.circle(2, 10, 9.5, 1.5)]))
     assert len(res["violations"]) == 1
-    assert res["violations"][0]["silkroute_short"]["at"]["y"] == pytest.approx(8.0, rel=1e-12)
+    assert res["violations"][0]["silkrein_short"]["at"]["y"] == pytest.approx(8.0, rel=1e-12)
 
 
 @pytest.mark.parametrize("gap_mm, shorts", [(0.0, 1), (-1e-6, 1), (1e-6, 0), (0.001, 0), (1.0, 0)])
@@ -237,7 +237,7 @@ def test_a_no_net_graphic_is_a_short_only_when_it_joins_two_nets(tmp_path):
     v = two["violations"][0]
     assert [i["description"] for i in v["items"]] == [
         "Polygon [<no net>] on F.Cu", "Polygon [A] on F.Cu", "Polygon [B] on F.Cu"]
-    assert v["silkroute_short"]["nets"] == ["A", "B"]
+    assert v["silkrein_short"]["nets"] == ["A", "B"]
 
 
 def test_net_tie_pads_tie_their_nets(tmp_path):
@@ -313,7 +313,7 @@ def test_no_tracked_board_has_such_a_short():
         assert res["checked"] is True
         with_graphics += bool(res["copper_graphics"])
         if res["violations"]:
-            found[str(pcb.relative_to(REPO))] = [v["silkroute_short"] for v in res["violations"]]
+            found[str(pcb.relative_to(REPO))] = [v["silkrein_short"] for v in res["violations"]]
     assert with_graphics >= 10            # the bandpass, the stub and the IFA boards
     assert found == {}
 
@@ -367,7 +367,7 @@ def test_run_drc_reports_the_short_kicad_misses(tmp_path, name, refill):
     errors = _errors(res.report)
     assert [v["type"] for v in errors] == ["shorting_items"]
     assert [i["description"] for i in errors[0]["items"]] == ["Polygon [A] on F.Cu", other]
-    assert errors[0]["silkroute_note"] == gs.NOTE
+    assert errors[0]["silkrein_note"] == gs.NOTE
     assert res.graphic_shorts["shorts"] == 1 and res.graphic_shorts["already_reported"] == 0
     assert res.to_dict()["graphic_shorts"]["checked"] is True
     # the report FILE carries it too: consumers that re-read the JSON see the error
@@ -387,7 +387,7 @@ def test_a_short_kicad_already_names_is_not_doubled(tmp_path):
                     b.poly(2, 6, 8, 14, 11), b.fp(10, 10, b.smd(2, 0, 0, 0.6, 0.6), ref="JB")])
     res = run_drc(_project(tmp_path, "anchored", text), schematic_parity=False)
     shorting = [v for v in _errors(res.report) if v["type"] == "shorting_items"]
-    assert len(shorting) == 1 and "silkroute_note" not in shorting[0]
+    assert len(shorting) == 1 and "silkrein_note" not in shorting[0]
     assert res.graphic_shorts["shorts"] == 0 and res.graphic_shorts["already_reported"] == 1
 
 
