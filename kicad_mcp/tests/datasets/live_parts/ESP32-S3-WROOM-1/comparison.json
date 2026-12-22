@@ -1,0 +1,832 @@
+{
+ "part": "ESP32-S3-WROOM-1",
+ "order_code": "ESP32-S3-WROOM-1",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "WIRELM-SMD_ESP32-S3-WROOM-1.kicad_mod",
+   "footprint": {
+    "pad_objects": 49,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29",
+     "30",
+     "31",
+     "32",
+     "33",
+     "34",
+     "35",
+     "36",
+     "37",
+     "38",
+     "39",
+     "40",
+     "41"
+    ],
+    "npth": [],
+    "truth_pad_count": 49,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.01,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     -0.001,
+     3.625
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "10",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "11",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "12",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "13",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "14",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "15",
+      "dx": -0.006,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "16",
+      "dx": -0.006,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "17",
+      "dx": -0.006,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "18",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "19",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "20",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "21",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "22",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "23",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "24",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "25",
+      "dx": 0.004,
+      "dy": 0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "26",
+      "dx": 0.004,
+      "dy": -0.015,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "27",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "28",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "29",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "30",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "31",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "32",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "33",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "34",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "35",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "36",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "37",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "38",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "39",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "40",
+      "dx": -0.001,
+      "dy": -0.005,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.016
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "ESP32-S3-WROOM-1",
+     "Footprint": "lcsc:WIRELM-SMD_ESP32-S3-WROOM-1",
+     "Manufacturer": "ESPRESSIF(乐鑫)",
+     "MPN": "ESP32-S3-WROOM-1-N16R8",
+     "LCSC Part": "C2913202"
+    },
+    "pin_count": 41,
+    "truth_pin_count": 41,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "41",
+      "truth": "EPAD",
+      "cad": "GND"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29",
+     "30",
+     "31",
+     "32",
+     "33",
+     "34",
+     "35",
+     "36",
+     "37",
+     "38",
+     "39",
+     "40",
+     "41"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "ESP32-S3-WROOM-1.kicad_mod",
+   "footprint": {
+    "pad_objects": 62,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29",
+     "30",
+     "31",
+     "32",
+     "33",
+     "34",
+     "35",
+     "36",
+     "37",
+     "38",
+     "39",
+     "40",
+     "41"
+    ],
+    "npth": [],
+    "truth_pad_count": 49,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "11",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "12",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "13",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "14",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "15",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "18",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "19",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "22",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "23",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "24",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "25",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "26",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "27",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "28",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "29",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "30",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "31",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "32",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "33",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "34",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "35",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "36",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "37",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "38",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "39",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "40",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "ESP32-S3-WROOM-1",
+    "properties": {
+     "Value": "ESP32-S3-WROOM-1",
+     "Footprint": "RF_Module:ESP32-S3-WROOM-1"
+    },
+    "pin_count": 41,
+    "truth_pin_count": 41,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "13",
+      "truth": "IO19",
+      "cad": "USB_D-"
+     },
+     {
+      "number": "14",
+      "truth": "IO20",
+      "cad": "USB_D+"
+     },
+     {
+      "number": "41",
+      "truth": "EPAD",
+      "cad": "GND"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "40",
+      "name": "GND",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "41",
+      "name": "EPAD",
+      "truth": "power_in",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C2913202",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Pad 41 is nine separate squares, as in the datasheet.",
+   "proof": "p.45"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "41 of 41 pins typed 'unspecified'.",
+   "proof": "p.11-12"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Pad 41 is nine separate squares, as in the datasheet.",
+   "proof": "p.45"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.11-12"
+  }
+ ]
+}

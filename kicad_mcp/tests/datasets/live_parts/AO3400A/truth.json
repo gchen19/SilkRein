@@ -1,0 +1,159 @@
+{
+ "part": "AO3400A",
+ "order_code": "AO3400A",
+ "status": "unknown",
+ "status_page": null,
+ "datasheet": {
+  "title": "AO3400A 30V N-Channel MOSFET",
+  "doc_number": null,
+  "revision": "Rev 3.1: July 2023",
+  "pages": 5
+ },
+ "package": {
+  "code": "SOT23",
+  "drawing_number": null,
+  "name": "SOT23",
+  "pin_count": 3,
+  "order_code_page": 1,
+  "outline_pages": [],
+  "land_pattern_pages": [],
+  "stencil_pages": []
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": null,
+  "note": "No dimensioned outline in this PDF. Only an unnumbered pictorial (p.1) with lead letters: Top View has G and S on the two-lead side and D alone on the opposite side, with a dot on the body beside G.",
+  "dims": []
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 1,
+  "drawing_view": "top (not labelled; same orientation as the outline)",
+  "numbers_printed": false,
+  "pads": [
+   {
+    "number": "1",
+    "x": -0.95,
+    "y": 1.2,
+    "w": 0.8,
+    "h": 0.8,
+    "shape": "rect",
+    "note": "gate; number not printed"
+   },
+   {
+    "number": "2",
+    "x": 0.95,
+    "y": 1.2,
+    "w": 0.8,
+    "h": 0.8,
+    "shape": "rect",
+    "note": "source; number not printed"
+   },
+   {
+    "number": "3",
+    "x": 0,
+    "y": -1.2,
+    "w": 0.8,
+    "h": 0.8,
+    "shape": "rect",
+    "note": "drain; number not printed"
+   }
+  ],
+  "exposed_pad": {
+   "number": null,
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "no exposed pad on this package"
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "no thermal vias drawn"
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "no stencil drawing printed for this package"
+  },
+  "numbering_direction": "n/a",
+  "pin1_corner": "",
+  "derivation": "Row spacing 2.40, half pitch 0.95, pads 0.80 x 0.80 as printed. Lead letters from the datasheet p.1 top view: D alone on one side; with D up, G is left and S right. The numbers 1/2/3 = G/S/D are the usual SOT-23 convention, NOT printed by AOS.",
+  "pdf": "AOS PO-00001 version N"
+ },
+ "height_max": {
+  "value": null,
+  "page": null
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "G",
+   "type": "input",
+   "evidence": "p.1 SOT23 pictorial Top View / Bottom View and MOSFET symbol: G is the gate; lead beside the body dot in Top View",
+   "page": 1,
+   "number_note": "conventional; AOS prints only the letter"
+  },
+  {
+   "number": "2",
+   "name": "S",
+   "type": "passive",
+   "evidence": "p.1 SOT23 pictorial Top View / Bottom View and MOSFET symbol: S is the source; other lead on the two-lead side",
+   "page": 1,
+   "number_note": "conventional; AOS prints only the letter"
+  },
+  {
+   "number": "3",
+   "name": "D",
+   "type": "passive",
+   "evidence": "p.1 SOT23 pictorial Top View / Bottom View and MOSFET symbol: D is the drain; single lead on the opposite side",
+   "page": 1,
+   "number_note": "conventional; AOS prints only the letter"
+  }
+ ],
+ "uncertain": [
+  {
+   "path": "pins[*].number",
+   "reason": "No pin numbers anywhere in the PDF, only letters G, S, D. The dot beside G suggests G is pin 1, and counter-clockwise order in Top View from there is G, S, D, but the datasheet does not state it."
+  },
+  {
+   "path": "outline.dims",
+   "reason": "No package drawing or dimensions in the 5 pages."
+  },
+  {
+   "path": "height_max.value",
+   "reason": "Not printed."
+  },
+  {
+   "path": "package.drawing_number",
+   "reason": "Not printed."
+  },
+  {
+   "path": "land_pattern",
+   "reason": "Not printed."
+  },
+  {
+   "path": "status",
+   "reason": "The datasheet prints no lifecycle status for any order code."
+  },
+  {
+   "path": "order_code",
+   "reason": "No ordering table; the part number is the page title."
+  }
+ ],
+ "keepouts": [],
+ "mounting_holes": [],
+ "exposed_pad_connection": null,
+ "application": null,
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "The datasheet has no drawing, land pattern or pin numbers. Geometry comes from AOS PO-00001 version N; numbers 1/2/3 = G/S/D are the usual convention, not printed by AOS."
+  ]
+ }
+}

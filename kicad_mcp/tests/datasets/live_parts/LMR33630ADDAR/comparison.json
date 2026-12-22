@@ -1,0 +1,303 @@
+{
+ "part": "LMR33630ADDAR",
+ "order_code": "LMR33630ADDAR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-TL-EP.kicad_mod",
+   "footprint": {
+    "pad_objects": 9,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.005,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": -0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": -0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": -0.005,
+      "dw": -0.25,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": -0.45,
+      "dh": -1.4
+     }
+    ],
+    "max_centre_error_mm": 0.005
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "LMR33630ADDAR",
+     "Footprint": "lcsc:ESOP-8_L4.9-W3.9-P1.27-LS6.0-TL-EP",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "LMR33630ADDAR",
+     "LCSC Part": "C841384"
+    },
+    "pin_count": 9,
+    "truth_pin_count": 9,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "9",
+      "truth": "AGND",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 11,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "LMR33630ADDA",
+    "properties": {
+     "Value": "LMR33630ADDA",
+     "Footprint": "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias"
+    },
+    "pin_count": 9,
+    "truth_pin_count": 9,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "PGND",
+      "cad": "GND"
+     },
+     {
+      "number": "9",
+      "truth": "AGND",
+      "cad": "GND"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "7",
+      "name": "BOOT",
+      "truth": "power_in",
+      "cad": "input"
+     },
+     {
+      "number": "8",
+      "name": "SW",
+      "truth": "power_out",
+      "cad": "output"
+     },
+     {
+      "number": "9",
+      "name": "AGND",
+      "truth": "power_in",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C841384",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, pads 0.25 mm shorter, width matches. Exposed pad 2.50 x 3.50 mm against 2.95 x 4.9 mm printed copper. Printed mask opening 2.71 x 3.4 mm.",
+   "proof": "p.58"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "9 of 9 pins typed 'unspecified'.",
+   "proof": "p.5"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Exposed pad 2.95 x 4.90 mm against 2.95 x 4.9 mm printed copper. Printed mask opening 2.71 x 3.4 mm.",
+   "proof": "p.58"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.5"
+  }
+ ]
+}

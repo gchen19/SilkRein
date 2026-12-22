@@ -1,0 +1,614 @@
+{
+ "part": "DRV8825PWPR",
+ "order_code": "DRV8825PWPR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "HTSSOP-28_L9.7-W4.4-P0.65-LS6.4-BL-EP.kicad_mod",
+   "footprint": {
+    "pad_objects": 41,
+    "numbers": [
+     "",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29"
+    ],
+    "npth": [],
+    "truth_pad_count": 29,
+    "missing_numbers": [
+     "EP"
+    ],
+    "extra_numbers": [
+     "",
+     "29"
+    ],
+    "renumbered": {
+     "datasheet": "EP",
+     "cad": "29"
+    },
+    "rms_mm": 0.03,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.001
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "2",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "3",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "4",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "5",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "6",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "7",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "8",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "9",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "10",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "11",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "12",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "13",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "14",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "15",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "16",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "17",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "18",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "19",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "20",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "21",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "22",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "23",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "24",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "25",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "26",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "27",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "28",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "EP",
+      "dx": 0.0,
+      "dy": -0.001,
+      "dw": -0.3,
+      "dh": -4.1
+     }
+    ],
+    "max_centre_error_mm": 0.031
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "DRV8825PWPR",
+     "Footprint": "lcsc:HTSSOP-28_L9.7-W4.4-P0.65-LS6.4-BL-EP",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "DRV8825PWPR",
+     "LCSC Part": "C81582"
+    },
+    "pin_count": 29,
+    "truth_pin_count": 29,
+    "missing": [
+     "EP"
+    ],
+    "extra": [
+     "29"
+    ],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "Texas_PWP0028V_TSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP3.4x9.7mm_Mask2.94x5.62mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 40,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29"
+    ],
+    "npth": [],
+    "truth_pad_count": 29,
+    "missing_numbers": [
+     "EP"
+    ],
+    "extra_numbers": [
+     "29"
+    ],
+    "renumbered": {
+     "datasheet": "EP",
+     "cad": "29"
+    },
+    "rms_mm": 0.037,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "2",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "3",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "4",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "5",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "6",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "7",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "8",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "9",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "10",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "11",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "12",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "13",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "14",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "15",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "16",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "17",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "18",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "19",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "20",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "21",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "22",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "23",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "24",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "25",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "26",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "27",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "28",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": 0.075,
+      "dh": -0.05
+     },
+     {
+      "number": "EP",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.038
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C81582",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.03 mm closer in on average, pads 0.23 mm longer, 0.11 mm narrower. Exposed pad 3.10 x 5.60 mm against 3.4 x 9.7 mm printed copper. Printed mask opening 2.94 x 5.62 mm. Datasheet prints no number for the exposed pad; this source uses 29.",
+   "proof": "p.34"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "28 of 29 pins typed 'unspecified'.",
+   "proof": "p.3-4"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.04 mm closer in on average, pads 0.07 mm longer, 0.05 mm narrower. Exposed pad 3.40 x 9.70 mm against 3.4 x 9.7 mm printed copper. Printed mask opening 2.94 x 5.62 mm. Datasheet prints no number for the exposed pad; this source uses 29.",
+   "proof": "p.34"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": null,
+   "finding": "No stock symbol for this part.",
+   "proof": ""
+  }
+ ]
+}

@@ -1,0 +1,551 @@
+{
+ "part": "TPS7A4700RGWR",
+ "order_code": "TPS7A4700RGWR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "VQFN-20_L5.0-W5.0-P0.65-TL-EP.kicad_mod",
+   "footprint": {
+    "pad_objects": 21,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ],
+    "npth": [],
+    "truth_pad_count": 21,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.142,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "2",
+      "dx": -0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "3",
+      "dx": -0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "4",
+      "dx": -0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "5",
+      "dx": -0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "11",
+      "dx": 0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "12",
+      "dx": 0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "13",
+      "dx": 0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "14",
+      "dx": 0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "15",
+      "dx": 0.145,
+      "dy": 0.0,
+      "dw": 0.337,
+      "dh": 0.054
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": -0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": -0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "18",
+      "dx": 0.0,
+      "dy": -0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "19",
+      "dx": 0.0,
+      "dy": -0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": -0.145,
+      "dw": 0.054,
+      "dh": 0.337
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.145
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS7A4700RGWR",
+     "Footprint": "lcsc:VQFN-20_L5.0-W5.0-P0.65-TL-EP",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS7A4700RGWR",
+     "LCSC Part": "C114839"
+    },
+    "pin_count": 21,
+    "truth_pin_count": 21,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "3",
+      "truth": "SENSE",
+      "cad": "SENSE/FB"
+     },
+     {
+      "number": "21",
+      "truth": "Thermal Pad",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "Texas_RGW0020A_VQFN-20-1EP_5x5mm_P0.65mm_EP3.15x3.15mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 25,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21"
+    ],
+    "npth": [],
+    "truth_pad_count": 21,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.037,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "2",
+      "dx": -0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "3",
+      "dx": -0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "4",
+      "dx": -0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "5",
+      "dx": -0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "11",
+      "dx": 0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "12",
+      "dx": 0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "13",
+      "dx": 0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "14",
+      "dx": 0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "15",
+      "dx": 0.037,
+      "dy": 0.0,
+      "dw": 0.275,
+      "dh": 0.04
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": -0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": -0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "18",
+      "dx": 0.0,
+      "dy": -0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "19",
+      "dx": 0.0,
+      "dy": -0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": -0.037,
+      "dw": 0.04,
+      "dh": 0.275
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.037
+   },
+   "symbol": {
+    "symbol": "TPS7A4701xRGW",
+    "properties": {
+     "Value": "TPS7A4701xRGW",
+     "Footprint": "Package_DFN_QFN:Texas_RGW0020A_VQFN-20-1EP_5x5mm_P0.65mm_EP3.15x3.15mm_ThermalVias"
+    },
+    "pin_count": 17,
+    "truth_pin_count": 21,
+    "missing": [
+     "17",
+     "18",
+     "19",
+     "2"
+    ],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "3",
+      "truth": "SENSE",
+      "cad": "SENSE/FB"
+     },
+     {
+      "number": "4",
+      "truth": "6P4V2",
+      "cad": "6.4V"
+     },
+     {
+      "number": "5",
+      "truth": "6P4V1",
+      "cad": "6.4V"
+     },
+     {
+      "number": "6",
+      "truth": "3P2V",
+      "cad": "3.2V"
+     },
+     {
+      "number": "8",
+      "truth": "1P6V",
+      "cad": "1.6V"
+     },
+     {
+      "number": "9",
+      "truth": "0P8V",
+      "cad": "0.8V"
+     },
+     {
+      "number": "10",
+      "truth": "0P4V",
+      "cad": "0.4V"
+     },
+     {
+      "number": "11",
+      "truth": "0P2V",
+      "cad": "0.2V"
+     },
+     {
+      "number": "12",
+      "truth": "0P1V",
+      "cad": "0.1V"
+     },
+     {
+      "number": "21",
+      "truth": "Thermal Pad",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "16",
+      "name": "IN",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "21",
+      "name": "Thermal Pad",
+      "truth": "power_in",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C114839",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.14 mm further out on average, pads 0.34 mm longer, 0.05 mm wider. Exposed pad 3.15 x 3.15 mm against 3.15 x 3.15 mm printed copper.",
+   "proof": "p.30"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "21 of 21 pins typed 'unspecified'.",
+   "proof": "p.3-4"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.04 mm further out on average, pads 0.28 mm longer, 0.04 mm wider. Exposed pad 3.15 x 3.15 mm against 3.15 x 3.15 mm printed copper.",
+   "proof": "p.30"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "The stock symbol is the TPS7A4701; it leaves out the NC pins 2, 17, 18 and 19.",
+   "proof": "p.3-4"
+  }
+ ]
+}
