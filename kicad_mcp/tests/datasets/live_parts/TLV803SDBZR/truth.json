@@ -1,0 +1,325 @@
+{
+ "part": "TLV803SDBZR",
+ "order_code": "TLV803SDBZR",
+ "status": "active",
+ "status_page": 16,
+ "datasheet": {
+  "title": "TLV8x3 3-Pin Voltage Supervisors with Active-Low, Open-Drain Reset",
+  "doc_number": "SBVS157E",
+  "revision": "Rev. E (revised December 2020)",
+  "pages": 25
+ },
+ "package": {
+  "code": "DBZ",
+  "drawing_number": "DBZ0003A, 4214838/F 08/2024",
+  "name": "SOT-23 - 1.12 mm max height (JEDEC TO-236, except minimum foot length)",
+  "pin_count": 3,
+  "order_code_page": 16,
+  "outline_pages": [
+   22
+  ],
+  "land_pattern_pages": [
+   23
+  ],
+  "stencil_pages": [
+   24
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top (view not labelled; carries PIN 1 INDEX AREA and matches the Top View pin diagram)",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "overall width, lead tip to lead tip",
+    "min": 2.1,
+    "nom": null,
+    "max": 2.64,
+    "page": 22,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "body width",
+    "min": 1.2,
+    "nom": null,
+    "max": 1.4,
+    "page": 22,
+    "note": "excludes mold flash"
+   },
+   {
+    "symbol": "",
+    "meaning": "body length",
+    "min": 2.8,
+    "nom": null,
+    "max": 3.04,
+    "page": 22,
+    "note": "excludes mold flash"
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 1 to pin 2",
+    "min": null,
+    "nom": 1.9,
+    "max": null,
+    "page": 22,
+    "note": "basic"
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 1 to centre line",
+    "min": null,
+    "nom": 0.95,
+    "max": null,
+    "page": 22,
+    "note": "basic"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead width, 3X",
+    "min": 0.3,
+    "nom": null,
+    "max": 0.5,
+    "page": 22,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "height",
+    "min": null,
+    "nom": null,
+    "max": 1.12,
+    "page": 22,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "body thickness",
+    "min": null,
+    "nom": 0.95,
+    "max": null,
+    "page": 22,
+    "note": "(0.95) reference"
+   },
+   {
+    "symbol": "",
+    "meaning": "standoff",
+    "min": 0.01,
+    "nom": null,
+    "max": 0.1,
+    "page": 22,
+    "note": "TYP"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead thickness",
+    "min": 0.08,
+    "nom": null,
+    "max": 0.2,
+    "page": 22,
+    "note": "TYP"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot length",
+    "min": 0.2,
+    "nom": null,
+    "max": 0.6,
+    "page": 22,
+    "note": "TYP"
+   },
+   {
+    "symbol": "",
+    "meaning": "gage plane height",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 22,
+    "note": "basic"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot angle, degrees",
+    "min": 0,
+    "nom": null,
+    "max": 8,
+    "page": 22,
+    "note": "TYP"
+   },
+   {
+    "symbol": "",
+    "meaning": "body draft angle, end view, degrees, 4X",
+    "min": 4,
+    "nom": null,
+    "max": 15,
+    "page": 22,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "body draft angle, side view, degrees, 4X",
+    "min": 0,
+    "nom": null,
+    "max": 15,
+    "page": 22,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "support pin protrusion",
+    "min": null,
+    "nom": 0.125,
+    "max": null,
+    "page": 22,
+    "note": "reference; NOTE 4: may differ or not be present"
+   },
+   {
+    "symbol": "",
+    "meaning": "support pin width",
+    "min": null,
+    "nom": 0.15,
+    "max": null,
+    "page": 22,
+    "note": "reference; NOTE 4"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 23,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -1.05,
+    "y": -0.95,
+    "w": 1.3,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -1.05,
+    "y": 0.95,
+    "w": 1.3,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": 1.05,
+    "y": 0,
+    "w": 1.3,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   }
+  ],
+  "exposed_pad": {
+   "number": null,
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "no exposed pad on this package"
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "no thermal vias drawn"
+  },
+  "solder_mask": {
+   "nsmd_margin_max": 0.07,
+   "smd_overlap_min": 0.07,
+   "note": "non solder mask defined is PREFERRED"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -1.05,
+     "y": -0.95,
+     "w": 1.3,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -1.05,
+     "y": 0.95,
+     "w": 1.3,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 1.05,
+     "y": 0,
+     "w": 1.3,
+     "h": 0.6,
+     "count": 1
+    }
+   ],
+   "coverage_pct": null,
+   "page": 24,
+   "note": "BASED ON 0.125 THICK STENCIL; 3X 1.3 x 0.6, R0.05. coverage_pct derived: every aperture equals its land."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the printed PKG (vertical) and SYMM (horizontal) centre lines. x = ±2.1/2 = ±1.05; y = ±0.95 for pins 1 and 2, 0 for pin 3. Check: 2×0.95 = 1.90 = outline 1.9."
+ },
+ "height_max": {
+  "value": 1.12,
+  "page": 22
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "Ground pin (TLV803 column)",
+   "page": 4
+  },
+  {
+   "number": "2",
+   "name": "RESET",
+   "type": "open_collector",
+   "evidence": "I/O: O; RESET is an open-drain output that is driven to a low impedance state when RESET is asserted",
+   "page": 4,
+   "name_overbar": true
+  },
+  {
+   "number": "3",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "I/O: I; Supply voltage pin",
+   "page": 4
+  }
+ ],
+ "uncertain": [
+  {
+   "path": "pins[VDD].type",
+   "reason": "I/O column prints \"I\"; power_in used because the description is the supply voltage."
+  },
+  {
+   "path": "pins[RESET].type",
+   "reason": "Datasheet says open-drain; the schema has no open_drain value, so open_collector is used."
+  }
+ ],
+ "keepouts": [],
+ "mounting_holes": [],
+ "exposed_pad_connection": null,
+ "application": null,
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

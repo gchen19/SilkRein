@@ -1,0 +1,415 @@
+{
+ "part": "NE555DR",
+ "order_code": "NE555DR",
+ "status": "active",
+ "status_page": 21,
+ "datasheet": {
+  "title": "xx555 Precision Timers",
+  "doc_number": "SLFS022K",
+  "revision": "Rev. K (revised March 2026)",
+  "pages": 39
+ },
+ "package": {
+  "code": "D",
+  "drawing_number": "D0008A, 4214825/C 02/2019",
+  "name": "SOIC - 1.75 mm max height (JEDEC MS-012 variation AA)",
+  "pin_count": 8,
+  "order_code_page": 21,
+  "outline_pages": [
+   28
+  ],
+  "land_pattern_pages": [
+   29
+  ],
+  "stencil_pages": [
+   30
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top (view not labelled; carries PIN 1 ID AREA and matches the Top View pin diagram)",
+  "note": "Controlling dimensions are inches; mm are the bracketed values.",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "overall width, lead tip to lead tip",
+    "min": 5.8,
+    "nom": null,
+    "max": 6.19,
+    "page": 28,
+    "note": "TYP; .228-.244 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "body length",
+    "min": 4.81,
+    "nom": null,
+    "max": 5.0,
+    "page": 28,
+    "note": ".189-.197 in; NOTE 3, excludes mold flash"
+   },
+   {
+    "symbol": "",
+    "meaning": "body width",
+    "min": 3.81,
+    "nom": null,
+    "max": 3.98,
+    "page": 28,
+    "note": ".150-.157 in; NOTE 4, excludes interlead flash"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead pitch, 6X",
+    "min": null,
+    "nom": 1.27,
+    "max": null,
+    "page": 28,
+    "note": "basic; .050 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "first to last lead, 2X",
+    "min": null,
+    "nom": 3.81,
+    "max": null,
+    "page": 28,
+    "note": "basic; .150 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead width, 8X",
+    "min": 0.31,
+    "nom": null,
+    "max": 0.51,
+    "page": 28,
+    "note": ".012-.020 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "height",
+    "min": null,
+    "nom": null,
+    "max": 1.75,
+    "page": 28,
+    "note": ".069 in MAX"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead thickness",
+    "min": 0.13,
+    "nom": null,
+    "max": 0.25,
+    "page": 28,
+    "note": "TYP; .005-.010 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "standoff",
+    "min": 0.11,
+    "nom": null,
+    "max": 0.25,
+    "page": 28,
+    "note": ".004-.010 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot length",
+    "min": 0.41,
+    "nom": null,
+    "max": 1.27,
+    "page": 28,
+    "note": ".016-.050 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead length from body",
+    "min": null,
+    "nom": 1.04,
+    "max": null,
+    "page": 28,
+    "note": "reference; (.041) in"
+   },
+   {
+    "symbol": "",
+    "meaning": "gage plane height",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 28,
+    "note": "basic; .010 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot angle, degrees",
+    "min": 0,
+    "nom": null,
+    "max": 8,
+    "page": 28,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "body draft angle, degrees, 4X (both views)",
+    "min": 0,
+    "nom": null,
+    "max": 15,
+    "page": 28,
+    "note": "reference"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 29,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "numbers_note": "1, 4, 5 and 8 printed; the rest interpolated along each row.",
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": 2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": 2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": 2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": 2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   }
+  ],
+  "exposed_pad": {
+   "number": null,
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "no exposed pad on this package"
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "no thermal vias drawn"
+  },
+  "solder_mask": {
+   "nsmd_margin_max": 0.07,
+   "smd_overlap_min": 0.07,
+   "note": ".0028 in all around; neither option is marked preferred"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    }
+   ],
+   "coverage_pct": null,
+   "page": 30,
+   "note": "BASED ON .005 INCH [0.125 MM] THICK STENCIL; 8X 1.55 x 0.6, R0.05. coverage_pct derived: every aperture equals its land."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the printed SYMM axes. x = ±5.4/2 = ±2.70; y = ±0.635, ±1.905 (pitch 1.27). Checks: row span 3×1.27 = 3.81 = outline 2X 3.81. mm bracket values used; inch values (.213, .050, .061, .024, R.002) are controlling and round to 5.41, 1.27, 1.55, 0.61, 0.05."
+ },
+ "height_max": {
+  "value": 1.75,
+  "page": 28
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "Ground",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "TRIG",
+   "type": "input",
+   "evidence": "Type: Input; Start of timing input",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "OUT",
+   "type": "output",
+   "evidence": "Type: Output; High current timer output signal",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "RESET",
+   "type": "input",
+   "evidence": "Type: Input; Active low reset input forces output and discharge low (printed without an overbar)",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "CONT",
+   "type": "bidirectional",
+   "evidence": "Type: Input/output; Controls comparator thresholds, Outputs 2/3 × VCC, allows bypass capacitor connection",
+   "page": 3
+  },
+  {
+   "number": "6",
+   "name": "THRES",
+   "type": "input",
+   "evidence": "Type: Input; End of timing input",
+   "page": 3
+  },
+  {
+   "number": "7",
+   "name": "DISCH",
+   "type": "open_collector",
+   "evidence": "Type: Output; Open collector output to discharge timing capacitor",
+   "page": 3
+  },
+  {
+   "number": "8",
+   "name": "VCC",
+   "type": "power_in",
+   "evidence": "Input supply voltage, 4.5V to 16V",
+   "page": 3
+  }
+ ],
+ "uncertain": [
+  {
+   "path": "pins[CONT].type",
+   "reason": "Judgement call: bidirectional follows the printed \"Input/output\"; in use it is a reference/bypass node and could be passive."
+  }
+ ],
+ "keepouts": [],
+ "mounting_holes": [],
+ "exposed_pad_connection": null,
+ "application": null,
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

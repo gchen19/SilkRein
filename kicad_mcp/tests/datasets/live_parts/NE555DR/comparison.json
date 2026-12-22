@@ -1,0 +1,275 @@
+{
+ "part": "NE555DR",
+ "order_code": "NE555DR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 8,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.1,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.1,
+      "dy": 0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "2",
+      "dx": 0.1,
+      "dy": 0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "3",
+      "dx": 0.1,
+      "dy": -0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "4",
+      "dx": 0.1,
+      "dy": -0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "5",
+      "dx": -0.1,
+      "dy": -0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "6",
+      "dx": -0.1,
+      "dy": -0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "7",
+      "dx": -0.1,
+      "dy": 0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     },
+     {
+      "number": "8",
+      "dx": -0.1,
+      "dy": 0.005,
+      "dw": 0.25,
+      "dh": -0.012
+     }
+    ],
+    "max_centre_error_mm": 0.1
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "NE555DR",
+     "Footprint": "lcsc:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "NE555DR",
+     "LCSC Part": "C7593"
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "4",
+      "truth": "RESET",
+      "cad": "RST"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 8,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.225,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.225
+   },
+   "symbol": {
+    "symbol": "NE555D",
+    "properties": {
+     "Value": "NE555D",
+     "Footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "4",
+      "truth": "RESET",
+      "cad": "~{RST}"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "5",
+      "name": "CONT",
+      "truth": "bidirectional",
+      "cad": "passive"
+     },
+     {
+      "number": "7",
+      "name": "DISCH",
+      "truth": "open_collector",
+      "cad": "input"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C7593",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.10 mm closer in on average, pads 0.25 mm longer, width matches.",
+   "proof": "p.29"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "8 of 8 pins typed 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.23 mm closer in on average, pads 0.40 mm longer, width matches.",
+   "proof": "p.29"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": false,
+   "finding": "DISCH typed input; the datasheet calls it an open-collector output (p.3).",
+   "proof": "p.3"
+  }
+ ]
+}

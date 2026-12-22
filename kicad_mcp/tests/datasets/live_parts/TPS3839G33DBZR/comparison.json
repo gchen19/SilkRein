@@ -1,0 +1,165 @@
+{
+ "part": "TPS3839G33DBZR",
+ "order_code": "TPS3839G33DBZR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR.kicad_mod",
+   "footprint": {
+    "pad_objects": 3,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.047,
+    "rotation_applied_deg": 180,
+    "mirrored": false,
+    "origin_offset_mm": [
+     -0.017,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.033,
+      "dy": 0.0,
+      "dw": -0.3,
+      "dh": 0.05
+     },
+     {
+      "number": "2",
+      "dx": 0.033,
+      "dy": 0.0,
+      "dw": -0.3,
+      "dh": 0.05
+     },
+     {
+      "number": "3",
+      "dx": -0.067,
+      "dy": 0.0,
+      "dw": -0.3,
+      "dh": 0.05
+     }
+    ],
+    "max_centre_error_mm": 0.067
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS3839G33DBZR",
+     "Footprint": "lcsc:SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS3839G33DBZR",
+     "LCSC Part": "C485802"
+    },
+    "pin_count": 3,
+    "truth_pin_count": 3,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "SOT-23.kicad_mod",
+   "footprint": {
+    "pad_objects": 3,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.106,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     -0.038,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.075,
+      "dy": 0.0,
+      "dw": 0.175,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.075,
+      "dy": 0.0,
+      "dw": 0.175,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": -0.15,
+      "dy": 0.0,
+      "dw": 0.175,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.15
+   },
+   "symbol": {
+    "symbol": "TPS3839DBZ",
+    "properties": {
+     "Value": "TPS3839DBZ",
+     "Footprint": "Package_TO_SOT_SMD:SOT-23"
+    },
+    "pin_count": 3,
+    "truth_pin_count": 3,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C485802",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.04 mm closer in on average, pads 0.30 mm shorter, 0.05 mm wider.",
+   "proof": "p.29"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "3 of 3 pins typed 'unspecified'.",
+   "proof": "p.5"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.10 mm closer in on average, pads 0.17 mm longer, width matches.",
+   "proof": "p.29"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.5"
+  }
+ ]
+}
