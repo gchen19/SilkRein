@@ -23,6 +23,9 @@ steps, each named in ``basis``:
 
 A two-supply translator (``VCCA`` + ``VCCB``) is resolved per pin: a pin
 named ``A<n>`` swings to ``VCCA``, ``B<n>`` to ``VCCB``.
+
+A datasheet table that names a pin's supply overrides all of this for that pin:
+:mod:`.datasheet_domains`.
 """
 from __future__ import annotations
 
