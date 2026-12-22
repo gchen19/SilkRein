@@ -1220,9 +1220,9 @@ def openems_synthesize_ifa(
     tap moves the frequency too. ``tune_height`` (SR-2272, needs ``tune_tap``)
     adds the **X** axis: the arm height is stepped by ``−X/slope`` while the
     series reactance AT THE DIP exceeds ``x_tol_ohm`` (10 Ω), once R is
-    within tolerance or the tap cannot move (SR-2192 measured −11 Ω/mm at
-    2.44 GHz on 1.6 mm FR4). The prior slope gives way to the secant
-    measured on this board from the second height on; each step is capped
+    within tolerance or the tap cannot move. The first step uses a slope
+    measured at 2.4–2.5 GHz (−11 Ω/mm); outside that no X-driven step is
+    taken (#515). The board's own secant follows; each step is capped
     at half the height and clamped to ``height_max_mm`` (default 2× the
     start; pass the packaging's keepout). ``height_steps`` /
     ``height_law`` record it, every ``history`` row names the ``knob`` that

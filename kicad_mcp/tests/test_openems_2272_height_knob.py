@@ -489,7 +489,7 @@ def test_the_height_step_s_arm_carry_is_held_at_the_tap_floor():
     kw = {"trace_width_mm": 0.6}
     steps: list = []
     h, arm, stop = _take_height_step(
-        steps, [(4.0, 30.0)], hctl=hctl, f0_hz=5.5e9, t=0, arm=6.2,
+        steps, [(4.0, 30.0)], hctl=hctl, f0_hz=F0, t=0, arm=6.2,
         feed_frac=0.135, why="X off", tap_stopped=None, kw=kw)
     assert stop is None and h > 4.0
     floor = arm_floor_mm(0.135, 0.6)
@@ -499,7 +499,7 @@ def test_the_height_step_s_arm_carry_is_held_at_the_tap_floor():
     # A long arm's carry is untouched.
     steps2: list = []
     h2, arm2, _ = _take_height_step(
-        steps2, [(4.0, 30.0)], hctl=hctl, f0_hz=5.5e9, t=0, arm=20.0,
+        steps2, [(4.0, 30.0)], hctl=hctl, f0_hz=F0, t=0, arm=20.0,
         feed_frac=0.25, why="X off", tap_stopped=None, kw=kw)
     assert arm2 == pytest.approx(20.0 - (h2 - 4.0))
     assert "arm_floor_clamped" not in steps2[-1]
