@@ -141,12 +141,13 @@ def test_a_curve_in_hundreds_of_strokes_is_one_series(tmp_path):
 @needs_poppler
 @pytest.mark.parametrize("pieces", [False, True])
 def test_two_like_curves_that_cross_are_never_swapped(tmp_path, pieces):
-    """Every stored series follows one of the two all the way."""
+    """Every stored series follows one of the two all the way. The two share a point,
+    where every stroke of one could go on as the other's."""
     def rising(x: float) -> float:
         return 40 + 15 * x
 
     def falling(x: float) -> float:
-        return 80 - 14 * x
+        return 85 - 15 * x
 
     sheet = Sheet()
     chart = Chart(sheet, BOX, linear_load(), percent())
@@ -473,6 +474,15 @@ def test_nothing_is_extrapolated():
     assert C.value_at(plot, s, 2, "A") == C.Reading(90, "%")
 
 
+def test_only_a_hair_past_its_end_a_curve_is_still_read():
+    """0.3 % of the axis, the error of the reading itself; 1 % is outside."""
+    plot, s = stored([(1, 50), (2, 90)])
+    assert C.value_at(plot, s, 2.002, "A").value == 90
+    assert C.value_at(plot, s, 0.998, "A").value == 50
+    assert C.value_at(plot, s, 2.01, "A").value is None
+    assert C.value_at(plot, s, 0.99, "A").value is None
+
+
 def test_a_gap_and_a_step_have_no_value():
     plot, s = stored([(0, 50), (1, 60), (2, 80), (2, 40), (3, 45)], gaps=[(1, 2)])
     assert "not drawn from 1 to 2 A" in C.value_at(plot, s, 1.5, "A").why
@@ -550,12 +560,25 @@ AXIS = table()["plots"][0]["x"]
     ({"series": []}, "at least one series"),
     ({"series": [{"label": None, "points": [[0.01, 50]]}]}, "at least two pairs"),
     ({"series": [{"label": None, "points": [[0.01, 50], [0.1, 180]]}]}, "outside the axes"),
+    ({"series": [{"label": None, "points": [[0.01, 50], [3, 80]]}]}, "outside the axes"),
+    ({"series": [{"label": "a", "points": [[0.01, 50], [0.1, 80]], "matched_by": "colour"}]},
+     "matched_by"),
+    ({"series": [{"label": "a", "points": [[0.01, 50], [0.1, 80]], "gaps": [[0.05, 0.02]]}]},
+     "gaps"),
+    ({"series": [{"label": "a", "points": [[0.01, 50], [0.1, 80]], "gaps": [0.02, 0.05]}]},
+     "gaps"),
     ({"series": [{"points": [[0.01, 50], [0.1, 80]]}]}, "no label"),
     ({"series": [{"label": "a", "points": [[0.01, 50], [0.1, 80]],
                   "measured_at": {"vin": 5}}]}, "measured_at"),
 ])
 def test_a_bad_plot_is_named(change, says):
     assert any(says in p for p in C.validate_curves(table(**change)))
+
+
+def test_two_plots_with_one_id_are_refused():
+    twice = table()
+    twice["plots"] *= 2
+    assert any("the id" in p and "p1-1" in p for p in C.validate_curves(twice))
 
 
 def test_the_validator_takes_the_good_plot_and_no_other_format():
@@ -633,6 +656,44 @@ def test_other_pages_add_to_the_file_and_a_corrected_plot_stays(datasheet, tmp_p
     again = get(datasheet, cache, pages=[2], overwrite=True)
     assert [(p["figure"], p["reviewed"]) for p in again["plots"]] == [
         ("Figure 1", False), ("Figure 3", False)]
+
+
+@needs_poppler
+def test_pages_over_the_limit_are_named(datasheet, tmp_path, monkeypatch):
+    monkeypatch.setattr(curves_tool, "MAX_PAGES", 1)
+    got = get(datasheet, tmp_path / "cache", pages=[2, 3])
+    assert got["pages"] == [2]
+    assert any("pages 3 were not read" in w for w in got["warnings"])
+
+
+@needs_poppler
+def test_new_plots_never_go_into_another_parts_file(datasheet, tmp_path):
+    """EX1234Q's file answers for EX1234, which it names; what is read of EX1234's own
+    datasheet has a file of its own."""
+    cache = tmp_path / "cache"
+    path = Path(get(datasheet, cache)["curves_path"])
+    other = json.loads(path.read_text()) | {"mpn": "EX1234Q", "aliases": ["EX1234"]}
+    path.unlink()
+    held = cache / "EX1234Q.curves.json"
+    held.write_text(json.dumps(other))
+    assert get(datasheet, cache)["curves_path"] == str(held)
+    before = held.read_bytes()
+    got = get(datasheet, cache, pages=[3])
+    assert Path(got["curves_path"]).name == "EX1234.curves.json"
+    assert [p["figure"] for p in got["plots"]] == ["Figure 3"]
+    assert held.read_bytes() == before
+
+
+@needs_poppler
+def test_a_figure_read_the_second_time_leaves_the_list_of_those_not_read(datasheet, tmp_path):
+    cache = tmp_path / "cache"
+    path = Path(get(datasheet, cache)["curves_path"])
+    data = json.loads(path.read_text())
+    data["not_read"].append({"page": 2, "figure": "Figure 1", "title": "", "box": None,
+                             "reason": "an earlier version did not find it"})
+    path.write_text(json.dumps(data))
+    got = get(datasheet, cache, pages=[2], overwrite=True)
+    assert [r["figure"] for r in got["not_read"]] == ["Figure 2"]
 
 
 @needs_poppler

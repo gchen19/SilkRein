@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from silkroute.parts.extraction.curve_reader.far_side import second_x_axis, second_y_axis
 from silkroute.parts.extraction.curve_reader.page import Box, Page, Path2D, Text
 from silkroute.parts.extraction.curve_reader.text import (
     Tick,
     is_glued_number,
-    is_number,
+    one_notation,
     ticks_of,
 )
 
@@ -344,36 +346,33 @@ def _tick_notes(ticks: list[Tick]) -> tuple[str, ...]:
         msg = (f"its tick labels {', '.join(k.text for k in micro)} end in P, which may be a "
                "misread micro sign, and too few others are there to check it against")
         raise AxisError(msg)
-    return (f"tick labels {', '.join(k.text for k in micro)} read as µ (a symbol font's micro "
-            "sign); the axis fits only so",)
+    said = (f"tick labels {', '.join(k.text for k in micro)} read as µ (a symbol font's micro "
+            "sign); the axis fits only so")
+    return (said,)
 
 
-def _nearest_row(ticks: list[Tick], distance: Callable[[Tick], float],
-                 across: Callable[[Tick], float], slack: float) -> list[Tick]:
-    """The labels in the row (or column) closest to the axis."""
-    if not ticks:
-        return []
-    first = min(ticks, key=lambda k: (distance(k), k.text))
-    return [k for k in ticks if abs(across(k) - across(first)) <= slack]
+def _fullest_row(ticks: list[Tick]) -> list[Tick]:
+    """The row with the most labels, of two alike the first. A label of the y axis can
+    stand a hair nearer to the frame than the x axis's own."""
+    rows = [[k for k in ticks if abs(k.y - first.y) <= 1.5] for first in ticks]
+    return max(rows, key=len, default=[])
 
 
 def _labels(frame: Frame, ticks: list[Tick]) -> dict[str, list[Tick]]:
-    """The tick labels on each side of the frame."""
-    def beside(k: Tick) -> bool:
-        return frame.y0 - 4 <= k.y <= frame.y1 + 4
-
+    """The tick labels on the left of the frame, under it and on top."""
     def under(k: Tick) -> bool:
         return frame.x0 - 5 <= k.x <= frame.x1 + 9
 
+    left = [k for k in ticks if frame.y0 - 4 <= k.y <= frame.y1 + 4
+            and -1 <= frame.x0 - k.box[2] <= _REACH]
     return {
-        "left": [k for k in ticks if beside(k) and -1 <= frame.x0 - k.box[2] <= _REACH],
-        "right": [k for k in ticks if beside(k) and -1 <= k.box[0] - frame.x1 <= _REACH],
-        "bottom": _nearest_row(
-            [k for k in ticks if under(k) and -2 <= k.box[1] - frame.y1 <= _REACH],
-            lambda k: k.y, lambda k: k.y, 1.5),
-        "top": _nearest_row(
-            [k for k in ticks if under(k) and -2 <= frame.y0 - k.box[3] <= _REACH],
-            lambda k: -k.y, lambda k: k.y, 1.5)}
+        "left": one_notation(left),
+        "bottom": one_notation(_fullest_row(sorted(
+            (k for k in ticks if under(k) and k not in left
+             and -2 <= k.box[1] - frame.y1 <= _REACH), key=lambda k: k.y))),
+        "top": one_notation(_fullest_row(sorted(
+            (k for k in ticks if under(k) and -2 <= frame.y0 - k.box[3] <= _REACH),
+            key=lambda k: -k.y)))}
 
 
 def _crossing(lines: list[Line], lo: float, hi: float, a: float,
@@ -390,25 +389,6 @@ def _crossing(lines: list[Line], lo: float, hi: float, a: float,
     return [ln.at for ln in found], grid or [ln.at for ln in found]
 
 
-def _alone(ticks: list[Tick], words: list[Text]) -> list[Tick]:
-    """The numbers with no other word beside them. "4.7 µH, 53 mΩ" is a caption."""
-    out = []
-    for k in ticks:
-        room = k.box[3] - k.box[1]
-        if not any(w.upright and w.y0 < k.y < w.y1 and not is_number(w.text)
-                   and (0 <= w.x0 - k.box[2] <= room or 0 <= k.box[0] - w.x1 <= room)
-                   for w in words):
-            out.append(k)
-    return out
-
-
-def _same_axis(ticks: list[Tick], axis: Axis, *, upright: bool) -> bool:
-    """Do the labels of the far side repeat this axis?"""
-    slack = 0.02 * (axis.hi - axis.lo)
-    return all((k.value > 0 or axis.scale == "linear")
-               and abs(axis.position(k.value) - (k.y if upright else k.x)) <= slack for k in ticks)
-
-
 def _named(name: str, make: Callable[[], Axis]) -> Axis:
     try:
         return make()
@@ -417,18 +397,75 @@ def _named(name: str, make: Callable[[], Axis]) -> Axis:
         raise AxisError(msg) from None
 
 
+def _holds_curves(frame: Frame, paths: list[Path2D]) -> bool:
+    """Is something other than ruled lines drawn across the frame? A table has none."""
+    across = 0.0
+    for p in paths:
+        if p.stroke is None or p.closed or _is_paper(p.stroke) or not all(
+                frame.holds(x, y, 1) for x, y in p.points):
+            continue
+        steps = [(abs(b[0] - a[0]), abs(b[1] - a[1])) for a, b in itertools.pairwise(p.points)]
+        sloping = sum(dx for dx, dy in steps if min(dx, dy) > 0.01)
+        if sloping >= 0.1 * sum(dx for dx, _ in steps):
+            across += sum(dx for dx, _ in steps)
+    return across >= 0.4 * frame.width
+
+
+def _too_few(frame: Frame, side: dict[str, list[Tick]], paths: list[Path2D]) -> None:
+    """A frame with numbers along one axis and curves in it is a plot that is not read;
+    without them it is no plot."""
+    counts = {"y": len(side["left"]), "x": len(side["bottom"])}
+    if max(counts.values()) >= 3 and _holds_curves(frame, paths):
+        name = min(counts, key=counts.get)
+        found = side["left" if name == "y" else "bottom"]
+        msg = (f"{name} axis: fewer than two numbers are read along it"
+               + "".join(f" ({k.text})" for k in found))
+        raise AxisError(msg)
+
+
+_FACTOR = re.compile(r"[\u00d7xX*·]\s?10.{0,3}|1[eE][+\-\u2212\u2013]?\d+")
+
+
+def _factor(frame: Frame, words: list[Text], ticks: list[Tick]) -> str | None:
+    """A power of ten at the end of an axis (``×10`` with a raised -3, ``1e-3``), by which
+    every tick label is to be multiplied."""
+    used = {k.box for k in ticks}
+    ends = ((frame.x1 - 30, frame.y1, frame.x1 + 40, frame.y1 + 26),
+            (frame.x0 - 30, frame.y0 - 22, frame.x0 + 40, frame.y0 + 2))
+    return next((w.text for w in words if w.box not in used and _FACTOR.fullmatch(w.text)
+                 and any(a <= w.cx <= c and b <= w.cy <= d for a, b, c, d in ends)), None)
+
+
+def _check_labels(frame: Frame, page: Page, side: dict[str, list[Tick]]) -> None:
+    """:class:`AxisError` for tick labels whose scale is not known for certain."""
+    ticks = side["left"] + side["bottom"]
+    # "10-1" among them: then "101" beside it is a power as well, and no hundred and one
+    glued = [w.text for w in page.words if is_glued_number(w.text) and (
+        (frame.x0 - 9 <= w.cx <= frame.x1 + 9 and any(abs(w.cy - k.y) <= 1.5
+                                                      for k in side["bottom"]))
+        or (frame.y0 - 4 <= w.cy <= frame.y1 + 4 and any(abs(w.x1 - k.box[2]) <= 3
+                                                         for k in side["left"])))]
+    if glued:
+        msg = f"tick labels {', '.join(glued)} are not read: they may be powers of ten"
+        raise AxisError(msg)
+    odd = [k.text for k in ticks if k.unit not in ("", "%")]
+    if odd:
+        msg = f"tick labels with a unit of their own are not read: {', '.join(odd)}"
+        raise AxisError(msg)
+    factor = _factor(frame, page.words, ticks)
+    if factor:
+        msg = f"the factor {factor!r} at the end of an axis is not read"
+        raise AxisError(msg)
+
+
 def calibrate(frame: Frame, page: Page, others: list[Frame]) -> tuple[Axis, Axis] | None:
     """Both axes of ``frame``; ``None`` when it has no numbers along its left and lower
     side and so is no plot; :class:`AxisError` when it is one that cannot be read.
     ``others`` are the frames that are plots too: labels nearer to one of them are its."""
-    ticks = ticks_of(page.words)
-    side = _labels(frame, ticks)
+    side = _labels(frame, ticks_of(page.words))
     if len(side["left"]) < 2 or len(side["bottom"]) < 2:
-        return None
-    glued = [k.text for s in ("left", "bottom") for k in side[s] if is_glued_number(k.text)]
-    if glued:
-        msg = f"tick labels {', '.join(glued)} are not read"
-        raise AxisError(msg)
+        return _too_few(frame, side, page.paths)
+    _check_labels(frame, page, side)
     level, upright = straight_lines(page.paths)
     x = _named("x", lambda: fit_axis(
         side["bottom"], _crossing(upright, frame.x0, frame.x1, frame.y0, frame.y1),
@@ -436,16 +473,8 @@ def calibrate(frame: Frame, page: Page, others: list[Frame]) -> tuple[Axis, Axis
     y = _named("y", lambda: fit_axis(
         side["left"], _crossing(level, frame.y0, frame.y1, frame.x0, frame.x1),
         (frame.y0, frame.y1), upright=True))
-    right = [k for k in _alone(side["right"], page.words)
-             if not any(abs(o.x0 - k.box[2]) < k.box[0] - frame.x1 for o in others)]
-    if len(right) >= 2 and not _same_axis(right, y, upright=True):
-        msg = ("it has a second y axis (" + ", ".join(k.text for k in right)
-               + " on the right), and which curve belongs to which axis is not read")
-        raise AxisError(msg)
-    top = [k for k in _alone(side["top"], page.words)
-           if not any(abs(k.box[1] - o.y1) < frame.y0 - k.box[3] for o in others)]
-    if len(top) >= 2 and not _same_axis(top, x, upright=False):
-        msg = ("it has a second x axis (" + ", ".join(k.text for k in top)
-               + " on top), and which curve belongs to which axis is not read")
-        raise AxisError(msg)
+    for why in (second_y_axis(frame, page.words, others, y),
+                second_x_axis(frame, page.words, others, side["top"], x)):
+        if why:
+            raise AxisError(why)
     return x, y

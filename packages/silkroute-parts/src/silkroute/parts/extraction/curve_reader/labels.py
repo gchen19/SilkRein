@@ -3,7 +3,8 @@
 Three ways, tried in this order, and the way is kept with the curve:
 
 ``legend``
-    A sample stroke beside the text has the colour and the dash of the curve.
+    A sample stroke beside the text has the colour and the dash of the curve. The samples
+    of one legend stand all before or all after their texts.
 ``leader``
     A thin straight line leads from the text to the curve.
 ``position``
@@ -11,7 +12,8 @@ Three ways, tried in this order, and the way is kept with the curve:
     are as many of them as curves, and each has a different curve clearly nearest.
 
 What does not come out one to one stays unmatched and is named: two legend entries
-that look the same, a legend entry without a curve, a curve without a text.
+that look the same, a legend entry without a curve, a curve without a text, a text that
+names what the legend's entries name but has no sample.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from silkroute.parts.extraction.curve_reader.page import Point, Text
 from silkroute.parts.extraction.curve_reader.text import is_number, lines_of
 from silkroute.parts.extraction.curve_reader.trace import DASH, Curve, Strokes, distance, turn
 
-__all__ = ["Matched", "match_labels"]
+__all__ = ["Matched", "match_labels", "names_its_curves"]
 
 
 #: This many small filled shapes are a curve's, not arrow heads.
@@ -80,21 +82,39 @@ def _beside(s: _Swatch, t: Text, *, left: bool) -> bool:
     return -1 <= space <= 1.8 * t.height and abs(s.y - t.cy) <= 0.55 * t.height
 
 
+def _paired(lines: list[Text], swatches: list[_Swatch], *, left: bool) -> list[
+        tuple[Text, _Swatch]]:
+    """Each text with the sample on that side of it, from the top."""
+    own: dict[int, tuple[Text, _Swatch]] = {}
+    for t, s in sorted(((t, s) for t in lines for s in swatches if _beside(s, t, left=left)),
+                       key=lambda p: (abs(p[1].y - p[0].cy), p[0].cy, p[0].x0)):
+        if id(s) not in {id(k[1]) for k in own.values()} and id(t) not in own:
+            own[id(t)] = (t, s)
+    return sorted(own.values(), key=lambda p: (p[0].cy, p[0].x0))
+
+
+def _heads(lines: list[Text], swatches: list[_Swatch],
+           problems: list[str]) -> list[tuple[Text, _Swatch]]:
+    """The texts and their samples, all on one side of them. In a row of samples and texts
+    either side has a sample for most texts; the right one has it for more."""
+    before, after = (_paired(lines, swatches, left=left) for left in (True, False))
+    if len(before) != len(after):
+        return max(before, after, key=len)
+    if [(id(t), id(s)) for t, s in before] == [(id(t), id(s)) for t, s in after]:
+        return before
+    problems.append("the legend's samples stand as well before as after their texts: which "
+                    f"belongs to {', '.join(repr(t.text) for t, _ in before)} is not read")
+    return []
+
+
 def _entries(lines: list[Text], swatches: list[_Swatch],
              problems: list[str]) -> tuple[list[tuple[str, _Swatch]], list[Text]]:
     """``(text, sample)`` for each legend entry, and the lines that are in none. A line
     under an entry, flush with it, goes on with it."""
-    for left in (True, False):
-        pairs = [(t, s) for t in lines for s in swatches if _beside(s, t, left=left)]
-        if pairs:
-            break
-    else:
+    heads = _heads(lines, swatches, problems)
+    if not heads:
         return [], lines
-    own: dict[int, tuple[Text, _Swatch]] = {}
-    for t, s in sorted(pairs, key=lambda p: (abs(p[1].y - p[0].cy), p[0].cy)):
-        if id(s) not in {id(k[1]) for k in own.values()} and id(t) not in own:
-            own[id(t)] = (t, s)
-    heads = sorted(own.values(), key=lambda p: (p[0].cy, p[0].x0))
+    own = {id(t) for t, _ in heads}
     texts = {id(t): t.text for t, _ in heads}
     last = {id(t): t for t, _ in heads}
     rest = []
@@ -178,6 +198,20 @@ def _rejoin(entries: list[tuple[str, _Swatch]], found: Strokes,
 
 _SETS = re.compile(r"([A-Za-z][\w()+-]{0,11}?)\s*(=|≈|<=?|>=?|≤|≥)\s*(\S.*)")
 _AMOUNT = re.compile(r"[+\-\u2013\u2212±]?\s?\d+(?:\.\d+)?\s?([A-Za-zµμ°Ω%/]+)")
+
+
+def _without_sample(rest: list[Text], entries: list[tuple[str, _Swatch]]) -> list[Text]:
+    """The texts that name what the legend's entries name, at another value (``VIN = 12 V``
+    beside ``VIN = 5 V``): entries whose sample was not found, and no condition of the
+    whole plot."""
+    said = [got for text, _ in entries if (got := _names(_last_part(text)))]
+    return [t for t in rest if (got := _names(_last_part(t.text)))
+            and any(got[0] == what for what, _ in said) and got not in said]
+
+
+def _last_part(text: str) -> str:
+    """``PFM, 8 VIN`` → ``8 VIN``."""
+    return text.rpartition(",")[2].strip()
 
 
 def _names(text: str) -> tuple[str, str] | None:
@@ -315,28 +349,41 @@ def _one_to_one(texts: list[Text], free: list[int], curves: list[Curve]) -> list
 
 # --- the call ---------------------------------------------------------------
 
+def _lines(words: list[Text]) -> list[Text]:
+    return [t for t in lines_of((w for w in words if w.upright), gap=0.8)
+            if not is_number(t.text)]
+
+
+def names_its_curves(words: list[Text]) -> bool:
+    """Do the words in a frame name one thing at different values, each at its curve?"""
+    return bool(_groups(_lines(words))[0])
+
+
 def match_labels(found: Strokes, outside: list[Curve], words: list[Text], frame: Frame,
                  beyond: list[Text]) -> Matched:
     """Give the curves of a frame their texts. ``words`` are those in the frame,
     ``beyond`` and ``outside`` the words and strokes around it, for a legend set there."""
-    lines = [t for t in lines_of((w for w in words if w.upright), gap=0.6) if not is_number(t.text)]
+    lines = _lines(words)
     problems: list[str] = []
     entries, rest = _entries(lines, _swatches(found.others), problems)
-    if not entries:
-        entries, _ = _entries([t for t in lines_of((w for w in beyond if w.upright), gap=0.6)
-                               if not is_number(t.text)], _swatches(outside), problems)
+    if not entries and not _groups(lines)[0]:
+        entries, _ = _entries(_lines(beyond), _swatches(outside), problems)
         rest = lines
-    texts, plain = ([], rest) if entries else _groups(lines)
+    lost = _without_sample(rest, entries)
+    texts, plain = ([], [t for t in rest if t not in lost]) if entries else _groups(lines)
     leaders, used = _leaders(texts, found, frame) if texts else ({}, [])
     curves, joined = _rejoin(entries, found, frame) if entries else (
         [c for c in found.curves if c not in used], [])
     used += joined
     curves = sorted(curves, key=lambda c: (c.points[0], c.style, c.points))
     many = found.markers >= _MARKERS
-    out = Matched(curves, [None] * len(curves), [None] * len(curves), len(entries or texts),
+    out = Matched(curves, [None] * len(curves), [None] * len(curves),
+                  len(entries or texts) + len(lost),
                   notes_text=[t.text for t in plain], problems=problems)
     if entries:
         _by_legend(entries, curves, out)
+        out.missing += [t.text for t in lost]
+        out.problems += [f"{t.text!r} stands without a legend sample" for t in lost]
     elif texts:
         _by_side(texts, leaders, out, unread=many)
     if many:

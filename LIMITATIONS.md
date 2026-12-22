@@ -3583,8 +3583,16 @@ electrical-characteristics pages; the calling agent fills in the rows and
   caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
   runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
   page whose drawing is over the size limit. Pictures under 45 points a side are taken
-  for logos and not listed. A plot without a frame line on its left and lower side, or
-  with fewer than two numbers along one of them, is not noticed at all.
+  for logos and not listed. A plot without a frame line on its left and lower side is not
+  seen; its caption is listed if it has "efficiency" or "vs" in it, and otherwise nothing
+  says that it is missing.
+- **Not every way to number an axis is read.** Tick labels with a unit other than %
+  (`200mW`), a factor at the end of an axis (`×10⁻³`), and powers of ten whose exponent
+  is not raised (`10-1`) are refused. When only positive ones are there (`100 101 102`),
+  nothing tells them from the numbers 100, 101 and 102, and they are read as those.
+- **A second axis is found by its numbers or its title on the right**, and an efficiency
+  plot that speaks of a loss is refused for it. One with neither is not found, and its
+  curves are read on the left axis.
 - **Curves drawn as filled shapes are not read** (some TI plots draw each dash as a
   small filled box). The warnings count the shapes, and the labels they belong to are
   `missing`.
@@ -3595,10 +3603,14 @@ electrical-characteristics pages; the calling agent fills in the rows and
   curve, clearly nearer than to the others. Each such match is named in `warnings`;
   the check image shows whether it is right. Labels by letter with a key elsewhere
   (`A: VIN = 2.4V`) are not resolved.
-- **A level curve can be lost in the grid.** One drawn in the grid's own colour, width
-  and dash, exactly on a gridline, looks like it. Its label is then `missing`; without a
-  label nothing says so. Where dashes or strokes of one look meet or cross, the curve
-  is left open there: it comes in pieces, or with a gap.
+- **A legend or caption between two plots can be nobody's.** Where it stands about as near
+  to one as to the other it is taken for neither, and `warnings` says so.
+- **A level curve can be lost in the grid.** A grey or black one, exactly on a gridline and
+  across the whole plot, is taken for the grid; a coloured one is not. A warning names
+  such a line where it differs from the rest of the grid. Where dashes or strokes of one
+  look meet or cross, the curve is left open there: it comes in pieces, or with a gap.
+  Curves drawn dash by dash that run closer together than their dashes are long come in
+  pieces too.
 - **Where a curve has no value.** Outside its ends, in a gap (it left the frame, or a
   label covers it), where it goes straight up or down, and anywhere on a curve that
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
@@ -3607,7 +3619,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
   `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
   `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
   that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
-  for it. A condition stated elsewhere on the page is not found.
+  for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
+  keeps the page's temperature or voltages out. A condition stated elsewhere on the page
+  is not found.
 - **Units in a symbol font are mended by rule.** A tick `10P` is 10 µ where the axis fits
   only so; an axis in `PA`, `qC` or, for a resistance, `mW` is in µA, °C or mΩ. Every
   mend is in `warnings`.

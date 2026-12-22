@@ -135,7 +135,9 @@ def _merged(old: C.CurveTable | None, plots: list[C.Plot], refused: list[dict],
     kept = [] if overwrite else [p.id for p in plots if p.id in held]
     new = {p.id: p for p in plots if p.id not in kept}
     seen = [(p.page, p.box) for p in plots] + [(r["page"], r["box"]) for r in refused]
-    rest = [r for r in old.not_read if (r.get("page"), r.get("box")) not in seen]
+    read = {(p.page, p.figure) for p in plots if p.figure}
+    rest = [r for r in old.not_read if (r.get("page"), r.get("box")) not in seen
+            and (r.get("page"), r.get("figure")) not in read]
     order = sorted((held | new).values(), key=lambda p: (p.page or 0, p.id))
     return order, sorted([*rest, *refused], key=lambda r: r.get("page") or 0), kept
 

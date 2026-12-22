@@ -3,11 +3,13 @@
 :func:`read_plots` finds every frame with numbers along two sides, calibrates it,
 traces the curves in it and gives each its text and conditions. What cannot be read is
 returned in ``refused`` with the reason and where it is: a second y axis, a poor axis
-fit, an axis without a unit, a picture instead of a drawing.
+fit, an axis without a unit, a picture instead of a drawing, and a caption that promises
+a curve for which no plot was found.
 """
 from __future__ import annotations
 
 import itertools
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,14 +21,18 @@ from silkroute.parts.extraction.curve_reader.axes import (
     calibrate,
     find_frames,
 )
+from silkroute.parts.extraction.curve_reader.far_side import names_a_loss, right_title
 from silkroute.parts.extraction.curve_reader.labels import Matched, match_labels
+from silkroute.parts.extraction.curve_reader.outside import around
 from silkroute.parts.extraction.curve_reader.page import Box, Page, Point, Text, read_page
 from silkroute.parts.extraction.curve_reader.surroundings import (
+    FIGURE,
     Caption,
     axis_titles,
     caption_of,
     caption_side,
     conditions_of,
+    figure_lines,
     page_line,
     told_apart_by,
 )
@@ -126,30 +132,23 @@ def _titled(page: Page, r: _Found) -> tuple[
     """The x title's line, both axes' titles and units, and which unit was mended."""
     line, y_title = axis_titles(page, r.frame, *r.axes)
     out, mended = [], []
-    for name, title in (("x", line.text if line else ""), ("y", y_title)):
+    for name, title, axis in (("x", line.text if line else "", r.axes[0]),
+                              ("y", y_title, r.axes[1])):
         got = title_unit(title)
+        percent = any(k.unit == "%" for k in axis.ticks)
+        if percent and title and got is None:
+            got = title, "%"                    # "Efficiency" beside 80%, 90%, 100%
+        elif percent and got and got[1] != "%":
+            msg = f"{name} axis: its title {title!r} and its tick labels in % disagree"
+            raise AxisError(msg)
         if got is None:
             msg = (f"{name} axis: its title {title!r} gives no unit" if title
                    else f"{name} axis: no title with a unit was found")
             raise AxisError(msg)
         out.append(got)
-        if got[1] not in title:
+        if got[1] not in title and not percent:
             mended.append(f"{name} axis: the unit in {title!r} was read as {got[1]}")
     return line, out[0], out[1], mended
-
-
-def _around(page: Page, frame: Frame, frames: list[Frame]) -> tuple[list[Curve], list]:
-    """The short strokes and the words beside a frame, for a legend outside it."""
-    def beside(b: Box) -> bool:
-        x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-        return (frame.x0 <= x <= frame.x1 + 110 and frame.y0 - 30 <= y <= frame.y1 + 45
-                and not any(f.holds(x, y) for f in frames)
-                and not any(f != frame and f.x0 > frame.x1 and x > f.x0 - 40 for f in frames))
-
-    strokes = [Curve(p.points, p.stroke, p.width, p.dash) for p in page.paths
-               if p.stroke and not p.closed and beside(p.box)
-               and p.box[2] - p.box[0] <= 50 and p.box[3] - p.box[1] <= 0.4]
-    return strokes, [w for w in page.words if beside(w.box)]
 
 
 def _legend_of(m: Matched) -> dict:
@@ -178,23 +177,33 @@ def _warnings(m: Matched, found: Strokes, axes: tuple[Axis, Axis]) -> list[str]:
     return out
 
 
-def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str) -> Plot:
+def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str,
+              *, unsure: bool) -> Plot:
     """One calibrated frame as a plot; :class:`AxisError` when it holds no more."""
     x, y = r.axes
     if x.slope < 0 or y.slope > 0:
         msg = f"{'x' if x.slope < 0 else 'y'} axis: it runs backwards, which is not read"
         raise AxisError(msg)
     line, x_title, y_title, mended = _titled(page, r)
+    far = right_title(r.frame, page.words, [f for f in frames if f != r.frame],
+                      axis_titles(page, r.frame, x, y)[1])
+    if far:
+        msg = f"it has a second y axis, titled {far!r} on the right, which is not read"
+        raise AxisError(msg)
     found = strokes_in(page.paths, r.frame, x, y)
     if not found.curves:
         msg = "no curve is drawn as a line in it (filled outlines, or a picture)"
         raise AxisError(msg)
     words = [w for w in page.words if r.frame.holds(w.cx, w.cy)]
-    outside, beyond = _around(page, r.frame, frames)
-    m = match_labels(found, outside, words, r.frame, beyond)
+    beside = around(page, r.frame, frames)
+    m = match_labels(found, beside.strokes, words, r.frame, beside.words)
+    if beside.shared and not m.entries:
+        m.problems.append("a legend stands between this plot and another, and whose it is is "
+                          "not certain: it is not read")
     cap: Caption = caption_for(line)
     ax, ay = _stored(x, *x_title), _stored(y, *y_title)
     texts = [*m.notes_text, *cap.notes, *([cap.title] if cap.title else [])]
+    _check_one_quantity(ay, [*filter(None, m.labels), *m.missing, *texts])
     top = page_line(page, r.frame)
     shown = {q for q in (ax.quantity, ay.quantity) if q}
     differs = told_apart_by([*filter(None, m.labels), *m.missing])
@@ -206,13 +215,46 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
         warnings += [w for w in given.warnings if w not in warnings]
         series.append(Series(label, points, given.text, given.measured_at, gaps, way, c.look))
     if not cap.title:
-        warnings.append("no caption was found")
+        warnings.append("the page's captions stand between its plots, and which belongs to which "
+                        "is not certain: no caption is taken" if unsure else
+                        "no caption was found")
     order = [e for e in m.labels if e]
     series.sort(key=lambda s: (s.label is None, order.index(s.label) if s.label else 0, s.look))
     return Plot(name, page.number, cap.title, ax, ay, series, False, "vector trace",
                 f"Figure {cap.figure}" if cap.figure else None,
                 "; ".join([*m.notes_text, *cap.notes]) or None, _legend_of(m), None,
                 [round(v, 1) for v in r.frame.box], warnings)
+
+
+def _check_one_quantity(y: CurveAxis, texts: list[str]) -> None:
+    """An efficiency axis cannot show a loss in watts: beside one there is another axis,
+    seen or not, and a curve of the loss would be read as an efficiency."""
+    loss = next((t for t in texts if names_a_loss(t)), None)
+    if y.quantity == "efficiency_pct" and loss is not None:
+        msg = (f"it shows an efficiency and a loss ({loss[:80]!r}), which needs a second y axis: "
+               "which curve is which is not read")
+        raise AxisError(msg)
+
+
+# --- the page ---------------------------------------------------------------
+
+_SHOWS_CURVES = re.compile(r"\befficiency\b|\bv(?:ersu)?s\b\.?", re.IGNORECASE)
+
+
+def _without_plot(page: Page, side: str, done: set[str]) -> list[dict]:
+    """The figures whose caption promises curves and for which no plot was found."""
+    out = []
+    for t in figure_lines(page):
+        figure = f"Figure {FIGURE.match(t.text)[1]}"
+        contents = re.search(r"\.{4}|(?:\. ){3}", t.text)
+        if figure in done or contents or not _SHOWS_CURVES.search(t.text):
+            continue
+        why = ("which caption belongs to which plot is not certain on this page"
+               if side == "unsure" else "no plot with numbers along two axes was found for this "
+               "caption")
+        out.append({"page": page.number, "figure": figure, "title": t.text,
+                    "box": [round(v, 1) for v in t.box], "reason": why})
+    return out
 
 
 def _covered(image: Box, frame: Frame) -> float:
@@ -247,7 +289,8 @@ def read_plots(pdf: Path | str, number: int) -> PageReading:
             continue
         try:
             plot = _read_one(page, r, lambda line, f=r.frame: caption_of(
-                page, f, everything, side, line), frames, f"p{number}-{i}")
+                page, f, everything, side, line), frames, f"p{number}-{i}",
+                unsure=side == "unsure")
         except AxisError as e:
             over = any(_covered(p.box, r.frame) > 0.3 for p in pictures)
             refuse(r.frame, "its curves are a raster picture, which is not read" if over
@@ -256,4 +299,7 @@ def read_plots(pdf: Path | str, number: int) -> PageReading:
         out.plots.append(plot)
     for p in alone:
         refuse(p, "a raster picture, which is not read: a person or a model has to")
+    done = {str(f) for f in (*(p.figure for p in out.plots),
+                             *(r["figure"] for r in out.refused))}
+    out.refused += _without_plot(page, side, done)
     return out

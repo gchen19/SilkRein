@@ -5,13 +5,13 @@ import itertools
 import math
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from silkroute.parts.extraction.curve_reader.page import Text
 from silkroute.parts.footprints.triage_units import _resolve_unit
 
-__all__ = ["Tick", "axis_quantity", "is_glued_number", "is_number", "lines_of", "ticks_of",
-           "title_unit"]
+__all__ = ["Tick", "axis_quantity", "is_glued_number", "is_number", "is_tick", "lines_of",
+           "one_notation", "ticks_of", "title_unit"]
 
 #: What a dash can be printed as: hyphen, en and em dash, minus sign, non-breaking hyphen.
 DASHES = "-\u2010\u2011\u2012\u2013\u2014\u2212"
@@ -22,13 +22,16 @@ _PREFIX = {"": 1.0, "f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "�
            "m": 1e-3, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "P": 1e-6}
 _TICK = re.compile(r"([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|[+-]?\.\d+)"
                    r"(?:[eE]([+-]?\d+)|([a-zA-Zµμ]))?")
+#: A comma that can only be a decimal one: ``0,100`` and ``1,5``, but not ``1,000``.
+_DECIMAL_COMMA = re.compile(r"[+-]?(?:0+,\d+|\d+,(?:\d{1,2}|\d{4,}))(?![\d,])")
+_WITH_UNIT = re.compile(r"(.*?\d)([^\d\s.,+-]+)")
 _POWER = re.compile(r"[+-]?\d{1,2}")
 
 
 @dataclass(frozen=True)
 class Tick:
-    """A tick label: its number, where its middle is, and whether its prefix was a
-    ``P`` that was taken for the micro sign."""
+    """A tick label: its number, where its middle is, whether its prefix was a ``P`` that
+    was taken for the micro sign, and the unit printed with it (``10%``, ``0.5 W``)."""
 
     text: str
     value: float
@@ -36,6 +39,7 @@ class Tick:
     y: float
     box: tuple[float, float, float, float]
     misread_micro: bool = False
+    unit: str = ""
 
 
 def _overlap(a: Text, b: Text) -> float:
@@ -73,7 +77,10 @@ def lines_of(words: Iterable[Text], gap: float = 1.0) -> list[Text]:
 
 def _number(text: str) -> tuple[float, bool] | None:
     """``"10k"`` → 10000; ``None`` when the text is not a number and nothing else."""
-    m = _TICK.fullmatch(text.translate(_MINUS))
+    text = text.translate(_MINUS)
+    if _DECIMAL_COMMA.match(text):
+        text = text.replace(",", ".", 1)
+    m = _TICK.fullmatch(text)
     if not m or (m[3] or "") not in _PREFIX:
         return None
     base = float(m[1].replace(",", ""))
@@ -89,9 +96,37 @@ def _is_raised(small: Text, base: Text) -> bool:
             and small.y1 > base.y0)
 
 
+def _with_unit(text: str) -> tuple[str, str]:
+    """``"200mW"`` → ``("200", "mW")``; the unit is empty where none is known."""
+    m = _WITH_UNIT.fullmatch(text)
+    if m and _number(text) is None and _resolve_unit(m[2]):
+        return m[1], m[2]
+    return text, ""
+
+
+def _follower(w: Text, words: list[Text]) -> Text | None:
+    """The word printed right after a number, a space away at most."""
+    near = [o for o in words if o is not w and w.y0 < o.cy < w.y1
+            and -0.5 <= o.x0 - w.x1 <= 0.8 * w.height and not is_number(o.text)]
+    return min(near, key=lambda o: o.x0, default=None)
+
+
+def _spaced(w: Text, words: list[Text]) -> tuple[Text, str] | None:
+    """A number with the prefix or the unit that a space sets off from it (``100 m``,
+    ``0.5 W``). ``None`` when another word follows: the number is part of a text."""
+    after = _follower(w, words)
+    if after is None:
+        return w, ""
+    text = after.text
+    if text in _PREFIX and _number(w.text + text) is not None:
+        return replace(w, text=w.text + text, x1=after.x1), ""
+    return (replace(w, x1=after.x1), text) if _resolve_unit(text) else None
+
+
 def ticks_of(words: Iterable[Text]) -> list[Tick]:
     """Every word that is a number, a power such as 10 with a raised -3 read as one. A
-    raised part that is no whole number leaves its base out as well."""
+    raised part that is no whole number leaves its base out as well, and so does a word
+    after a number that is neither its prefix nor its unit."""
     words = [w for w in words if w.upright]
     raised: dict[int, Text] = {}
     for i, base in enumerate(words):
@@ -103,17 +138,34 @@ def ticks_of(words: Iterable[Text]) -> list[Tick]:
     for i, w in enumerate(words):
         if id(w) in exponents:
             continue
-        power, got = raised.get(i), _number(w.text)
-        box, text = w.box, w.text
+        power = raised.get(i)
         if power is not None:
             exponent = power.text.translate(_MINUS)
-            text, box = f"{w.text}^{exponent}", (w.x0, power.y0, power.x1, w.y1)
+            box = (w.x0, power.y0, power.x1, w.y1)
             mantissa = re.fullmatch(r"(?:([\d.]+)[x\u00d7·])?10", w.text)
-            got = ((float(mantissa[1] or 1) * 10.0 ** int(exponent), False)
-                   if mantissa and _POWER.fullmatch(exponent) else None)
-        if got is not None:
-            out.append(Tick(text, got[0], (box[0] + box[2]) / 2, w.cy, box, got[1]))
+            if mantissa and _POWER.fullmatch(exponent):
+                out.append(Tick(f"{w.text}^{exponent}",
+                                float(mantissa[1] or 1) * 10.0 ** int(exponent),
+                                (box[0] + box[2]) / 2, w.cy, box))
+            continue
+        text, unit = _with_unit(w.text)
+        got = _number(text)
+        whole = (w, unit) if unit or got is None else _spaced(w, words)
+        if got is None or whole is None:
+            continue
+        t, unit = whole
+        got = got if unit else _number(t.text)
+        out.append(Tick(t.text if _with_unit(t.text)[1] or not unit else f"{t.text} {unit}",
+                        got[0], t.cx, t.cy, t.box, got[1], unit))
     return out
+
+
+def one_notation(ticks: list[Tick]) -> list[Tick]:
+    """One axis writes all its commas alike: beside ``0,500`` the label ``1,000`` is 1."""
+    if not any(_DECIMAL_COMMA.match(k.text.translate(_MINUS)) for k in ticks):
+        return ticks
+    plain = [(k, _number(k.text.replace(",", "."))) for k in ticks]
+    return [replace(k, value=got[0]) if "," in k.text and got else k for k, got in plain]
 
 
 # --- axis titles ------------------------------------------------------------
@@ -178,9 +230,14 @@ def axis_quantity(title: str, unit: str) -> str | None:
 
 
 def is_glued_number(text: str) -> bool:
-    """``1000``..``10-3``: could this be 10 to a power whose exponent lost its place?"""
+    """``10-3``: could this be 10 to a power whose exponent lost its place?"""
     return bool(re.fullmatch(rf"10[{DASHES}]\d{{1,2}}", text))
 
 
 def is_number(text: str) -> bool:
     return _number(text) is not None
+
+
+def is_tick(text: str) -> bool:
+    """A number, or one with a percent sign: what stands along an axis."""
+    return is_number(text) or is_number(text.removesuffix("%").strip())

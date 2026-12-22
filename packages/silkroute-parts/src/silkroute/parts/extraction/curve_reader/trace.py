@@ -4,13 +4,15 @@ A curve arrives as one path, as hundreds of two-point strokes, as dashes drawn o
 one, or cut where it leaves the frame. Strokes of one style (colour, width, dash) are
 chained where an end meets a start; a cut is bridged only between two strokes of one
 style that lie one after the other along x, and every bridge is kept as a gap, inside
-which the curve has no value. Where three ends meet, nothing is chained: which way a
-curve goes on would be a guess.
+which the curve has no value. A dash goes on in the nearest one that begins where it
+ended, and in none where two would do or two dashes would go on in the same one. Where
+three ends meet, nothing is chained: which way a curve goes on would be a guess.
 """
 from __future__ import annotations
 
 import itertools
 import math
+from collections import Counter
 from dataclasses import dataclass, field, replace
 
 from silkroute.parts.extraction.curve_reader.axes import (
@@ -27,6 +29,7 @@ __all__ = ["DASH", "Curve", "Strokes", "distance", "strokes_in", "turn"]
 _TOUCH = 0.7                    # points between an end and the start it runs on from
 _MARKER = 8.0                   # a closed outline up to this size is a data marker
 DASH = 12.0                    # the longest dash that is drawn as a stroke of its own
+_SAMPLE = 50.0                  # the longest sample stroke of a legend
 _MANY = 1500                    # more loose strokes of one style than this is no dashed line
 
 
@@ -127,22 +130,41 @@ def inside(points: tuple[Point, ...], box: Box) -> list[tuple[Point, ...]]:
 
 # --- sorting strokes --------------------------------------------------------
 
-def _grid_styles(lines: list[Line], lo: float, hi: float) -> dict[tuple, int]:
+def _grid_styles(lines: list[Line], lo: float, hi: float) -> Counter:
     """How many lines of each style go right across the frame."""
-    out: dict[tuple, int] = {}
-    for ln in lines:
-        if ln.lo <= lo + 1.5 and ln.hi >= hi - 1.5:
-            out[ln.style] = out.get(ln.style, 0) + 1
-    return out
+    return Counter(ln.style for ln in lines if ln.lo <= lo + 1.5 and ln.hi >= hi - 1.5)
 
 
-def _grid_paths(paths: list[Path2D], frame: Frame, x: Axis, y: Axis) -> set[int]:
+def _is_grey(colour: str) -> bool:
+    parts = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    return max(parts) - min(parts) <= 24
+
+
+def _on_top(ln: Line, across: tuple[float, float], way: int,
+            by_path: dict[int, list[Path2D]]) -> set[int]:
+    """The short strokes drawn over a part of a gridline, off both sides of the frame:
+    samples of a legend that stands at the line's height."""
+    ends = {k: (min(p.box[way] for p in by_path[k]), max(p.box[way + 2] for p in by_path[k]))
+            for k in ln.paths}
+    return {k for k, (lo, hi) in ends.items()
+            if lo > across[0] + 1.5 and hi < across[1] - 1.5 and hi - lo <= _SAMPLE
+            and any(a <= lo and hi <= b for j, (a, b) in ends.items() if j != k)}
+
+
+def _grid_paths(paths: list[Path2D], frame: Frame, x: Axis, y: Axis,
+                notes: list[str]) -> set[int]:
     """The paths (by :attr:`Path2D.path`) that are the frame, its grid or its ticks. A
-    straight line in a style of its own is not among them: it may be a flat curve."""
+    straight line in a colour of its own is not among them: it may be a flat curve. A grey
+    or black one of its own on a gridline is taken for the grid, and mentioned."""
     level, upright = straight_lines(paths)
     out: set[int] = set()
-    for lines, across, along, axis in ((upright, (frame.y0, frame.y1), (frame.x0, frame.x1), x),
-                                       (level, (frame.x0, frame.x1), (frame.y0, frame.y1), y)):
+    by_path: dict[int, list[Path2D]] = {}
+    for p in paths:
+        by_path.setdefault(p.path, []).append(p)
+    ways = ((upright, (frame.y0, frame.y1), (frame.x0, frame.x1), x, 1),
+            (level, (frame.x0, frame.x1), (frame.y0, frame.y1), y, 0))
+    everywhere = sum((_grid_styles(lines, *across) for lines, across, *_ in ways), Counter())
+    for lines, across, along, axis, way in ways:
         styles = _grid_styles(lines, *across)
         ticked = [axis.position(k.value) for k in axis.ticks]
         for ln in lines:
@@ -153,9 +175,16 @@ def _grid_paths(paths: list[Path2D], frame: Frame, x: Axis, y: Axis) -> set[int]
             full = ln.lo <= across[0] + 1.5 and ln.hi >= across[1] - 1.5
             # part of a gridline that a label's box cuts; a legend sample touches no edge
             cut = not full and min(abs(e - end) for e in across for end in (ln.lo, ln.hi)) <= 1.5
-            if edge or mark or (ruled and (full or ln.style in styles)) or (
-                    ln.style in styles and (cut or (full and styles[ln.style] >= 3))):
-                out |= ln.paths
+            shared = everywhere[ln.style] >= 3
+            if full and ruled and not (edge or shared or _is_grey(ln.style[0])):
+                continue                        # a level curve that lies on a gridline
+            between = ruled and ln.length > _SAMPLE         # two labels cut the line
+            if edge or mark or (ruled and full) or (ln.style in styles and (
+                    cut or between or (full and styles[ln.style] >= 3))):
+                out |= ln.paths - _on_top(ln, across, way, by_path)
+                if full and ruled and not (edge or shared) and way == 0:
+                    notes.append(f"a level line of {ln.style[0]} on a gridline is taken for the "
+                                 "grid; if it is a curve, it is missing here")
     return out
 
 
@@ -164,8 +193,8 @@ def strokes_in(paths: list[Path2D], frame: Frame, x: Axis, y: Axis) -> Strokes:
     room = (frame.x0 - 0.3, frame.y0 - 0.3, frame.x1 + 0.3, frame.y1 + 0.3)
     near = [p for p in paths if p.box[0] <= room[2] and p.box[2] >= room[0]
             and p.box[1] <= room[3] and p.box[3] >= room[1]]
-    grid = _grid_paths(near, frame, x, y)
     found = Strokes([], [])
+    grid = _grid_paths(near, frame, x, y, found.notes)
     pieces: list[Curve] = []
     seen: set[tuple] = set()
     for i, p in enumerate(near):
@@ -323,34 +352,44 @@ def turn(a: Curve, b: Curve) -> float:
                for h in (_heading(a.points, at_end=True), _heading(b.points, at_end=False)))
 
 
+def _next_dash(short: list[Curve], i: int) -> int | bool | None:
+    """The dash that ``short[i]`` goes on in; ``None`` where there is none, ``False`` where
+    it could be one of two. A dash that only begins where the nearest has ended is the one
+    after it, on the same line."""
+    c = short[i]
+    end = c.points[-1]
+    ahead = sorted((math.dist(end, d.points[0]), j) for j, d in enumerate(short) if j != i
+                   and d.points[0][0] - end[0] >= -0.05
+                   and math.dist(end, d.points[0]) <= DASH and turn(c, d) <= 35)
+    if not ahead:
+        return None
+    first = short[ahead[0][1]]
+    for _, j in ahead[1:]:
+        if short[j].points[0][0] < first.points[-1][0] - 0.05 or turn(first, short[j]) > 35:
+            return False
+    return ahead[0][1]
+
+
 def _dashes(chains: list[Curve], notes: list[str]) -> list[Curve]:
     """Dashes drawn one by one, strung together. Each goes on in the one next dash that
-    lies ahead of it; two that would do leave the line cut there."""
+    lies ahead of it. Where two would do, or where two dashes would go on in the same one,
+    the line is left cut."""
     out: list[Curve] = []
     for group in _by_style(chains):
         short = [c for c in group if math.dist(c.points[0], c.points[-1]) <= DASH]
         if not 4 <= len(short) <= _MANY or any(c.dash for c in group):
             out += group
             continue
-        short.sort(key=lambda c: c.points[0])
+        short.sort(key=lambda c: (c.points[0], c.points[-1]))
         out += [c for c in group if c not in short]
-        follows: dict[int, int] = {}
-        taken: set[int] = set()
-        for i, c in enumerate(short):
-            ahead = sorted((math.dist(c.points[-1], d.points[0]), j)
-                           for j, d in enumerate(short) if j != i
-                           and d.points[0][0] - c.points[-1][0] >= -0.05
-                           and math.dist(c.points[-1], d.points[0]) <= DASH
-                           and turn(c, d) <= 35)
-            if not ahead:
-                continue
-            if len(ahead) > 1 and ahead[1][0] < 1.6 * ahead[0][0]:
-                notes.append(f"dashes of {c.look} run too close together to be told apart")
-            elif ahead[0][1] not in taken:
-                follows[i] = ahead[0][1]
-                taken.add(ahead[0][1])
+        goes_on = {i: _next_dash(short, i) for i in range(len(short))}
+        claimed = Counter(j for j in goes_on.values() if j is not None and j is not False)
+        follows = {i: j for i, j in goes_on.items()
+                   if j is not None and j is not False and claimed[j] == 1}
+        if False in goes_on.values() or any(n > 1 for n in claimed.values()):
+            notes.append(f"dashes of {short[0].look} run too close together to be told apart")
         for i in range(len(short)):
-            if i not in taken:
+            if i not in follows.values():
                 run = _run(short, i, follows)
                 out.append(replace(run, pieces=i in follows))
     notes[:] = list(dict.fromkeys(notes))
