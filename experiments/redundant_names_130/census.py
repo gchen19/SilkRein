@@ -40,7 +40,7 @@ importlib.import_module("kicad_mcp")
 
 
 def main():
-    from silkroute.schematic.authoring.sch.redundant_names import redundant_names_of_sch
+    from silkrein.schematic.authoring.sch.redundant_names import redundant_names_of_sch
 
 
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "out"
@@ -76,12 +76,12 @@ def separate_run_pairs(sch: Path) -> list[dict]:
 
     These are the joins (two runs of one net bonded by name). A detector that grouped
     by proximity alone, without the run, would flag the close ones."""
-    from silkroute.schematic.authoring.sch.connection_points import quantize_point
-    from silkroute.schematic.authoring.sch.obstacle_pool import Kind
-    from silkroute.schematic.authoring.sch.obstacle_pool_parser import (
+    from silkrein.schematic.authoring.sch.connection_points import quantize_point
+    from silkrein.schematic.authoring.sch.obstacle_pool import Kind
+    from silkrein.schematic.authoring.sch.obstacle_pool_parser import (
         build_pool_from_sch,
     )
-    from silkroute.schematic.authoring.sch.redundant_names import (
+    from silkrein.schematic.authoring.sch.redundant_names import (
         _components,
         naming_items,
         run_graph,

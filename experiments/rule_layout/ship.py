@@ -9,8 +9,8 @@ from pathlib import Path
 
 from kit import REPO, _erc, deterministic_uuid, load_spec
 
-from silkroute.core.authoring.project_writer import build_pro
-from silkroute.schematic.authoring.sch_gd.verification import netlist
+from silkrein.core.authoring.project_writer import build_pro
+from silkrein.schematic.authoring.sch_gd.verification import netlist
 
 
 def main(argv):

@@ -31,7 +31,7 @@ import pytest
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.shared.memory import create_connected_server_and_client_session
-from silkroute.server import mcp_app
+from silkrein.server import mcp_app
 
 from kicad_mcp import server
 
@@ -41,7 +41,7 @@ NON_DICT_TOOLS = ("kicad_version", "bom_variants_supported", "router_backends")
 _PROBE = """
 import asyncio, json, shutil
 import kicad_mcp  # puts this checkout's packages on sys.path
-from silkroute.core import cli as _cli_mod
+from silkrein.core import cli as _cli_mod
 
 _real_which = shutil.which
 shutil.which = lambda cmd, *a, **k: (
@@ -52,8 +52,8 @@ _cli_mod._windows_fallback_paths = lambda: []
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.shared.memory import create_connected_server_and_client_session
 from kicad_mcp import server
-from silkroute.fab import manufacturing
-from silkroute.server.tools import routing
+from silkrein.fab import manufacturing
+from silkrein.server.tools import routing
 
 NAMES = ("kicad_version", "bom_variants_supported", "router_backends")
 

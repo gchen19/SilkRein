@@ -10,10 +10,10 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.authoring.authoring import emit_scans
-from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
-from silkroute.authoring.authoring.unread_sheets import noting_unread, unread_warnings
-from silkroute.schematic.authoring.sch_gd import run_stats, scoring, ship_lethal_guard
+from silkrein.authoring.authoring import emit_scans
+from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+from silkrein.authoring.authoring.unread_sheets import noting_unread, unread_warnings
+from silkrein.schematic.authoring.sch_gd import run_stats, scoring, ship_lethal_guard
 
 HEAD = '(kicad_sch (version 20250114) (generator "t")'
 GOOD = f"{HEAD} (wire (pts (xy 10 10) (xy 20 10))))\n"
@@ -109,7 +109,7 @@ def test_a_scan_called_on_its_own_refuses_an_unread_sheet(out):
 
 def test_both_halves_of_the_net_merge_scan_are_noted(out, monkeypatch):
     """The off-wire label half has its own reader, which used to be suppressed."""
-    from silkroute.schematic.authoring.sch import offwire_merge
+    from silkrein.schematic.authoring.sch import offwire_merge
 
     def boom(_pool):
         msg = "no pool"
@@ -134,7 +134,7 @@ def test_one_warning_per_sheet_names_its_scans():
 # --- selection: "did not look" is counted, the answer stays (0, 0) --------------------
 
 def test_a_netlist_kicad_did_not_give_is_counted(monkeypatch, tmp_path):
-    import silkroute.core.authoring.netlist_partition as np_
+    import silkrein.core.authoring.netlist_partition as np_
     monkeypatch.setattr(np_, "check_netlist_partition",
                         lambda _p, _n: {"checked": False, "reason": "no cli"})
     with run_stats.unmeasured() as skipped:

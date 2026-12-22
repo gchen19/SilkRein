@@ -5,7 +5,7 @@ coat (thickness and dielectric constant from the stackup catalogue, never an
 invented figure); with no profile the copper stays bare and every result warns
 that it was; the caller's own mask always wins, an explicit "no mask" included.
 
-One helper (``silkroute.core.authoring.mask_default.choose_mask``) carries the
+One helper (``silkrein.core.authoring.mask_default.choose_mask``) carries the
 rule to every surface that builds its own board: the IFA synthesizer
 (``simulate_ifa`` / ``tune_ifa`` / ``openems_synthesize_ifa``),
 ``synthesize_distributed_element``, ``emit_chip_antenna_board`` and the
@@ -21,11 +21,11 @@ import inspect
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import distributed_mask
-from silkroute.core.analysis.tline import SolderMask, parse_stackup
-from silkroute.core.authoring.board_spec_fabs import FAB_PROFILES
-from silkroute.core.authoring.fab_stackup_catalog import get_stackup
-from silkroute.core.authoring.mask_default import (
+from silkrein.authoring.authoring import distributed_mask
+from silkrein.core.analysis.tline import SolderMask, parse_stackup
+from silkrein.core.authoring.board_spec_fabs import FAB_PROFILES
+from silkrein.core.authoring.fab_stackup_catalog import get_stackup
+from silkrein.core.authoring.mask_default import (
     RESULT_KEY,
     MaskChoice,
     board_bare_warning,
@@ -219,12 +219,12 @@ def test_a_bandpass_under_a_profile_has_its_coupled_sections_solved_under_the_co
 # --- the IFA ---------------------------------------------------------------------
 
 def test_the_tune_carries_one_choice_to_every_solve_and_onto_its_result(monkeypatch):
-    from silkroute.em.openems.ifa import tune_ifa
+    from silkrein.em.openems.ifa import tune_ifa
 
     from tests.test_openems_ifa import _fake_antenna
     seen: list[dict] = []
     _fake_antenna(monkeypatch, r_ref_ohm=500.0, c_mm_hz=6.9e10)
-    import silkroute.em.openems.ifa_tune as tune_mod
+    import silkrein.em.openems.ifa_tune as tune_mod
     inner = tune_mod.simulate_ifa
 
     def spy(**kw):
@@ -248,8 +248,8 @@ def test_the_tune_carries_one_choice_to_every_solve_and_onto_its_result(monkeypa
 
 @requires_openems_bindings
 def test_simulate_ifa_and_the_tools_take_a_fab_profile():
-    from silkroute.em.openems import server
-    from silkroute.em.openems.ifa_sim import simulate_ifa
+    from silkrein.em.openems import server
+    from silkrein.em.openems.ifa_sim import simulate_ifa
     for fn in (simulate_ifa, server.openems_synthesize_ifa, server.openems_emit_coupled_pair):
         params = inspect.signature(fn).parameters
         assert params["fab_profile"].default is None and params["solder_mask"].default is None
@@ -262,7 +262,7 @@ def test_simulate_ifa_and_the_tools_take_a_fab_profile():
 # --- the emitters ------------------------------------------------------------------
 
 def test_the_chip_antenna_board_declares_the_profiles_coat_and_feeds_under_it(tmp_path: Path):
-    from silkroute.em.openems.chip_antenna_static import emit_chip_antenna_board
+    from silkrein.em.openems.chip_antenna_static import emit_chip_antenna_board
     bare = emit_chip_antenna_board("2450AT18A100", tmp_path / "bare.kicad_pcb")
     jlc = emit_chip_antenna_board("2450AT18A100", tmp_path / "jlc.kicad_pcb",
                                   fab_profile="jlcpcb_2layer")
@@ -278,7 +278,7 @@ def test_the_chip_antenna_board_declares_the_profiles_coat_and_feeds_under_it(tm
 
 
 def test_the_chip_antenna_check_warns_on_a_board_that_declares_no_mask(tmp_path: Path):
-    from silkroute.em.openems.chip_antenna_static import (
+    from silkrein.em.openems.chip_antenna_static import (
         emit_chip_antenna_board,
         evaluate_chip_antenna,
     )
@@ -292,8 +292,8 @@ def test_the_chip_antenna_check_warns_on_a_board_that_declares_no_mask(tmp_path:
 
 
 def test_the_coupled_pair_coupon_follows_the_rule(tmp_path: Path):
-    from silkroute.em.openems.server import openems_emit_coupled_pair
-    from silkroute.em.openems.xtalk import emit_coupled_pair_pcb
+    from silkrein.em.openems.server import openems_emit_coupled_pair
+    from silkrein.em.openems.xtalk import emit_coupled_pair_pcb
     plain = emit_coupled_pair_pcb(tmp_path / "plain.kicad_pcb")
     off = emit_coupled_pair_pcb(tmp_path / "off.kicad_pcb", solder_mask=False,
                                 fab_profile="jlcpcb_4layer")
@@ -332,7 +332,7 @@ def test_a_kicad_default_mask_layer_is_named_as_solved_bare(tmp_path: Path):
     """KiCad writes ``F.Mask (thickness 0.01)`` with no ``epsilon_r``: that
     declares no mask (SR-3120), the solve is bare copper, and the warning says
     which layers and why."""
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     half = tmp_path / "half.kicad_pcb"
     half.write_text(_KICAD_DEFAULT.format(eps=""))
     assert half_declared_masks(sexpr.load(half)) == {"F.Mask": 0.01, "B.Mask": 0.01}
@@ -348,8 +348,8 @@ def test_a_kicad_default_mask_layer_is_named_as_solved_bare(tmp_path: Path):
 def test_the_antenna_gate_warns_on_a_board_solved_bare(tmp_path: Path):
     """Both stages of the gate carry the warning: the rules-only report here,
     and the verdict — it is put on the report before either."""
-    from silkroute.em.openems.antenna_gate import antenna_gate
-    from silkroute.em.openems.ifa_geometry import emit_ifa_board
+    from silkrein.em.openems.antenna_gate import antenna_gate
+    from silkrein.em.openems.ifa_geometry import emit_ifa_board
 
     from tests.test_fdtd_solder_mask_3305 import _ifa_result
     bare = emit_ifa_board(_ifa_result(None), tmp_path / "bare.kicad_pcb")

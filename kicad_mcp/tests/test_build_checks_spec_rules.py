@@ -15,11 +15,11 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import spec_check_pinout, spec_check_values
-from silkroute.authoring.authoring.spec_check import RULES, check_spec
-from silkroute.core.authoring.board_spec import BoardSpec
-from silkroute.core.authoring.isolation import IsolationSpec
-from silkroute.core.authoring.pcb import spec_model
+from silkrein.authoring.authoring import spec_check_pinout, spec_check_values
+from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.core.authoring.board_spec import BoardSpec
+from silkrein.core.authoring.isolation import IsolationSpec
+from silkrein.core.authoring.pcb import spec_model
 
 DATASETS = Path(__file__).parent / "datasets"
 REFS = DATASETS / "hand_authored_references"
@@ -251,7 +251,7 @@ def test_the_pins_of_a_symbol_the_spec_carries_are_read(name, pins, found):
 
 
 def test_the_leds_the_rule_knows_have_kicads_pins():
-    from silkroute.parts.authoring.symbol_lib import (
+    from silkrein.parts.authoring.symbol_lib import (
         SymbolNotFound,
         extract_symbol_block,
         parse_pins_from_symbol_block,
@@ -394,7 +394,7 @@ def test_the_dual_ldo_reference_is_wired_to_the_wrong_pads():
 def _rows(path: Path) -> list[tuple]:
     """The new warnings of one spec, from the rules alone (the whole check is a second
     a spec on the large ones)."""
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
     spec = json.loads(path.read_text())
     circuit = parse_spec(spec, strict=False, allow_pad_conflicts=True)
     rows = [*spec_check_values.unknown_keys(spec),

@@ -1,0 +1,329 @@
+"""Length / delay matching measured off a routed board (SR-3299, epic SR-3084).
+
+Moved down from :mod:`silkrein.analysis.analysis.impedance`, which still
+re-exports every name, so the router (:mod:`silkrein.route.autorouter.length_match`)
+can grade its own matching without importing the analysis package. Everything
+here reads the board through core: the parser (:mod:`.pdn_parse`), the stackup
+(:mod:`.board_stackup`) and the line models (:mod:`.tline`).
+
+``analyze_impedance`` shares the routed-geometry helpers below with
+:func:`analyze_length_match`; they live here so both use one copy.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Optional
+
+from .board_stackup import resolve_board_stackup
+from .mask_material import mask_warning_keys, mask_warning_messages
+from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
+from .pdn_parse import _parse_pcb
+from .tline import (
+    BASIS_BARE,
+    BASIS_MASKED,
+    OutsideModelRange,
+    _z0_for,
+    delay_reading,
+    layer_geometry,
+    microstrip_eps_eff,
+    propagation_delay_ps_per_mm,
+)
+
+# Differential polarity tokens, most-specific first (mirrors
+# annotate._POLARITY_SUBS so pair detection matches 12a's).
+_POLARITY_SUBS: list[tuple[str, str]] = [
+    ("D+", "D-"), ("DP", "DM"), ("_DP", "_DM"),
+    ("_P", "_N"), ("TX_P", "TX_N"), ("RX_P", "RX_N"),
+]
+
+
+def _net_geometry(tracks, net_id: int) -> Optional[dict]:
+    """Dominant routed layer + width + total length for a net's tracks."""
+    by_layer: dict[str, float] = {}
+    by_lw: dict[tuple[str, float], float] = {}
+    total = 0.0
+    for tr in tracks:
+        if tr.net_id != net_id or tr.width_mm <= 0:
+            continue
+        length = math.hypot(tr.end[0] - tr.start[0], tr.end[1] - tr.start[1])
+        by_layer[tr.layer] = by_layer.get(tr.layer, 0.0) + length
+        key = (tr.layer, round(tr.width_mm, 4))
+        by_lw[key] = by_lw.get(key, 0.0) + length
+        total += length
+    if not by_layer:
+        return None
+    dom_layer = max(by_layer, key=by_layer.get)
+    widths = {w: L for (ly, w), L in by_lw.items() if ly == dom_layer}
+    return {
+        "dominant_layer": dom_layer,
+        "dominant_width_mm": max(widths, key=widths.get),
+        "total_length_mm": total,
+        "layer_count": len(by_layer),
+    }
+
+
+def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]]:
+    """``(stackup, provenance, warnings)`` the impedance solves run on (SR-2554).
+
+    A board stackup wins. A board without one used to be unresolvable unless
+    the caller passed a height + εr; it now reads the emitter's default stack
+    through :func:`~kicad_mcp.analysis.board_stackup.resolve_board_stackup`,
+    marked ``stackup_source: "assumed_default"`` with a warning. An explicit
+    ``height_mm`` + ``eps_r`` still overrides that assumption
+    (``stackup_source: "argument"``) — never a declared stackup.
+    """
+    stack = resolve_board_stackup(pcb_path)
+    if not stack.assumed:
+        # SR-3151: a mask material that lost its second thickness is said here,
+        # for every reader that solves on this stack
+        return list(stack.layers), stack.provenance(), mask_warning_messages(stack.layers)
+    if height_mm is not None and eps_r is not None:
+        return [], {"stackup_source": "argument"}, []
+    return list(stack.layers), stack.provenance(), [stack.note]
+
+
+def _resolve_geometry(stackup, dom_layer, *, height_mm, eps_r, thickness_mm):
+    """Stackup geometry for ``dom_layer``, or microstrip from explicit
+    overrides when the stackup can't resolve it (e.g. a board with no
+    ``(stackup)`` block). Returns geometry dict or ``None``."""
+    geo = layer_geometry(stackup, dom_layer) if stackup else None
+    if geo is not None:
+        return geo
+    if height_mm is not None and eps_r is not None:
+        return {"kind": "microstrip", "height_mm": height_mm, "eps_r": eps_r,
+                "copper_thickness_mm": thickness_mm or 0.035}
+    return None
+
+
+def _delay_summary(stackup: list) -> dict:
+    """``solder_mask`` and ``delay_basis`` with the sentence that says which
+    delay is the line's (SR-3147), for a report that carries no impedance."""
+    masks = {ly.name: ly.mask.to_dict() for ly in stackup
+             if ly.kind == "copper" and ly.mask is not None}
+    if not masks:
+        return {"solder_mask": None, "delay_basis": BASIS_BARE,
+                "delay_basis_note": (
+                    "the stackup declares no solder mask (a thickness AND an "
+                    "epsilon_r on F.Mask / B.Mask): every delay is bare copper, "
+                    "which reads 1-12 % short of a masked outer-layer line")}
+    return {"solder_mask": masks, **mask_warning_keys(stackup),
+            "delay_basis": BASIS_MASKED,
+            "delay_basis_note": (
+                f"the stackup declares a solder mask on {' and '.join(masks)}: "
+                f"on those layers delay_masked_ps is the line's delay, the "
+                f"figure skew_ps / matched are taken on (skew_bare_ps is the "
+                f"same spread on delay_ps, the bare-copper figure). A leg "
+                f"under a solder-mask opening carries mask_open_length_mm and "
+                f"delay_line_ps — that length at the bare delay, the rest at "
+                f"the masked one — and the skew is taken on it. Inner layers "
+                f"are not affected")}
+
+
+def _delay_keys(geo: dict, width_mm: float, eps_eff: float, length_mm: float,
+                coplanar_gap_mm: float | None = None, open_mm: float = 0.0) -> dict:
+    """The delay keys of one trace beside its bare ``delay_ps`` (SR-3147):
+    ``delay_basis`` on an outer layer and, under a declared mask,
+    ``eps_eff_masked``, ``delay_masked_ps_per_mm`` and ``delay_masked_ps``.
+    ``{}`` on an inner layer.
+
+    ``open_mm`` of the length under a solder-mask opening (SR-3150) adds
+    ``delay_line_ps`` — that length at the bare-copper delay plus the rest at
+    the masked one, a sum over the two sections — and moves ``delay_basis`` to
+    ``"bare_copper"`` (all of it open) or ``"mixed"``. ``delay_masked_ps``
+    stays the whole length under the mask."""
+    reading = delay_reading(geo, width_mm, eps_eff, coplanar_gap_mm)
+    out = {k: reading[k] for k in ("delay_basis",) if k in reading}
+    if "eps_eff_masked" in reading:
+        per_mm = propagation_delay_ps_per_mm(reading["eps_eff_masked"])
+        out.update(eps_eff_masked=round(reading["eps_eff_masked"], 3),
+                   delay_masked_ps_per_mm=round(per_mm, 4),
+                   delay_masked_ps=round(length_mm * per_mm, 2))
+        if open_mm > 0:
+            rest = max(length_mm - open_mm, 0.0)
+            out["delay_basis"] = BASIS_MIXED if rest > 1e-3 else BASIS_BARE
+            out["delay_line_ps"] = round(
+                open_mm * propagation_delay_ps_per_mm(eps_eff) + rest * per_mm, 2)
+    return out
+
+
+def _leg_delay_keys(geo: dict, geom: dict, eps_eff: float, coverage, net_id: int,
+                    coplanar_gap_mm: float | None = None) -> tuple[dict, dict]:
+    """``(the delay keys, the mask-opening keys)`` of one leg: its
+    :func:`_delay_keys`, re-read with the length under a solder-mask opening
+    at the bare delay when the board has one over it (SR-3150)."""
+    width, length = geom["dominant_width_mm"], geom["total_length_mm"]
+    keys = _delay_keys(geo, width, eps_eff, length, coplanar_gap_mm)
+    if coverage is None or "delay_masked_ps" not in keys:
+        return keys, {}
+    cov = coverage.net(net_id)
+    return (_delay_keys(geo, width, eps_eff, length, coplanar_gap_mm, open_length_mm(cov)),
+            section_keys(cov))
+
+
+def _line_delay_ps(row: dict) -> float:
+    """The LINE's delay of a report row: the masked figure where there is one,
+    and the sum over its sections where it runs under a mask opening (SR-3150)."""
+    return row.get("delay_line_ps", row.get("delay_masked_ps", row["delay_ps"]))
+
+
+def _skew_keys(rows: list[dict]) -> dict:
+    """``skew_ps`` across report rows, on each line's own delay (SR-3147); where
+    any of them is under a declared mask, ``delay_basis`` and ``skew_bare_ps``
+    (the spread of the bare-copper ``delay_ps``) ride beside it."""
+    line = [_line_delay_ps(r) for r in rows]
+    out = {"skew_ps": round(max(line) - min(line), 2)}
+    if any("delay_basis" in r for r in rows):
+        masked = any(r.get("delay_basis") in (BASIS_MASKED, BASIS_MIXED) for r in rows)
+        out["delay_basis"] = BASIS_MASKED if masked else BASIS_BARE
+        if masked:
+            bare = [r["delay_ps"] for r in rows]
+            out["skew_bare_ps"] = round(max(bare) - min(bare), 2)
+    return out
+
+
+def _fallback_eps_eff(geo: dict, width_mm: float) -> float:
+    """εeff for the DELAY of a trace whose impedance was refused: the delay
+    form has no such range, and a length match must still be reportable."""
+    if geo["kind"] == "microstrip":
+        return microstrip_eps_eff(width_mm, geo["height_mm"], geo["eps_r"],
+                                  geo["copper_thickness_mm"])
+    return geo["eps_r"]
+
+
+def _find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
+    """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
+    names = set(net_names)
+    paired: set[str] = set()
+    pairs: list[tuple[str, str]] = []
+    for pos, neg in _POLARITY_SUBS:
+        for name in sorted(names):
+            if name in paired or pos not in name:
+                continue
+            partner = name.replace(pos, neg)
+            if partner != name and partner in names and partner not in paired:
+                pairs.append((name, partner))
+                paired.add(name)
+                paired.add(partner)
+    return pairs
+
+
+def analyze_length_match(
+    pcb_path: Path | str,
+    groups: Optional[dict] = None,
+    *,
+    tolerance_mm: Optional[float] = None,
+    tolerance_ps: Optional[float] = None,
+    dielectric_height_mm: Optional[float] = None,
+    dielectric_eps_r: Optional[float] = None,
+    copper_thickness_mm: Optional[float] = None,
+    coplanar_gaps: dict[str, float] | None = None,
+) -> dict:
+    """Length / propagation-delay matching across net groups.
+
+    ``groups`` maps a group name → list of net names (a diff pair, a parallel
+    bus). When omitted, diff pairs are auto-derived from polarity-token names.
+    Each net's routed length is converted to delay via its own layer's εeff, so
+    the reported skew is electrical, not just geometric. A group passes when its
+    length spread ≤ ``tolerance_mm`` (if given) and its time skew ≤
+    ``tolerance_ps`` (if given); with neither, the spread is reported without a
+    verdict.
+
+    ``coplanar_gaps`` (SR-3304) maps a net name to its coplanar slot in mm, as
+    in ``analyze_impedance``: that leg's delay is the grounded-coplanar
+    line's (under the mask, where the stackup declares one) instead of a
+    microstrip's of the same width.
+
+    Returns ``{ok, groups: [...], all_matched, worst, warnings}``.
+    """
+    pcb = _parse_pcb(pcb_path)
+    tracks = pcb["tracks"]
+    net_names = pcb["net_names"]
+    name_to_id = {name: nid for nid, name in net_names.items()}
+    stackup, stack_prov, warnings = _analysis_stackup(
+        pcb_path, dielectric_height_mm, dielectric_eps_r)
+
+    if groups is None:
+        groups = {f"{p}/{n}": [p, n]
+                  for p, n in _find_diff_pairs(list(name_to_id))}
+    elif isinstance(groups, list):
+        groups = {f"group{i}": g for i, g in enumerate(groups)}
+
+    groups_report: list[dict] = []
+    coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
+
+    for group_name, members in groups.items():
+        legs: list[dict] = []
+        for net in members:
+            nid = name_to_id.get(net)
+            if nid is None:
+                warnings.append(f"group {group_name!r}: net {net!r} not in pcb")
+                continue
+            geom = _net_geometry(tracks, nid)
+            if geom is None:
+                warnings.append(f"group {group_name!r}: net {net!r} unrouted")
+                continue
+            geo = _resolve_geometry(
+                stackup, geom["dominant_layer"], height_mm=dielectric_height_mm,
+                eps_r=dielectric_eps_r, thickness_mm=copper_thickness_mm,
+            )
+            masked: dict = {}
+            sect: dict = {}
+            if geo is not None:
+                gap = (coplanar_gaps or {}).get(net) if geo["kind"] == "microstrip" else None
+                try:
+                    _, eps_eff = _z0_for(geo, geom["dominant_width_mm"], gap)
+                except OutsideModelRange:
+                    eps_eff = _fallback_eps_eff(geo, geom["dominant_width_mm"])
+                masked, sect = _leg_delay_keys(geo, geom, eps_eff, coverage, nid, gap)
+            else:
+                eps_eff = dielectric_eps_r or 4.5  # fall back to FR4-ish
+            delay = geom["total_length_mm"] * propagation_delay_ps_per_mm(eps_eff)
+            legs.append({
+                "net": net,
+                "length_mm": round(geom["total_length_mm"], 3),
+                "delay_ps": round(delay, 2),
+                **{k: masked[k] for k in ("delay_basis", "delay_masked_ps",
+                                          "delay_line_ps") if k in masked},
+                **sect,
+            })
+        if len(legs) < 2:
+            continue
+        lengths = [l["length_mm"] for l in legs]
+        spread_mm = round(max(lengths) - min(lengths), 3)
+        skew = _skew_keys(legs)       # on each line's own delay (SR-3147)
+        skew_ps = skew.pop("skew_ps")
+        matched = True
+        if tolerance_mm is not None:
+            matched = matched and spread_mm <= tolerance_mm
+        if tolerance_ps is not None:
+            matched = matched and skew_ps <= tolerance_ps
+        groups_report.append({
+            "group": group_name,
+            "legs": legs,
+            "length_spread_mm": spread_mm,
+            "skew_ps": skew_ps,
+            **skew,
+            "matched": matched if (tolerance_mm is not None
+                                   or tolerance_ps is not None) else None,
+        })
+
+    has_verdict = tolerance_mm is not None or tolerance_ps is not None
+    worst = max(groups_report, key=lambda g: g["skew_ps"], default=None)
+    return {
+        "ok": True,
+        "pcb": str(pcb_path),
+        **_delay_summary(stackup),
+        **({} if coverage is None else {"mask_openings": coverage.summary(list(dict.fromkeys(
+            leg["net"] for g in groups_report for leg in g["legs"]
+            if "mask_coverage" in leg)))}),
+        **stack_prov,
+        "groups": groups_report,
+        "all_matched": (all(g["matched"] for g in groups_report)
+                        if has_verdict and groups_report else None),
+        "worst": {
+            "group": worst["group"], "length_spread_mm": worst["length_spread_mm"],
+            "skew_ps": worst["skew_ps"],
+        } if worst else None,
+        "warnings": warnings,
+    }

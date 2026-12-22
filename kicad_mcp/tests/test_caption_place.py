@@ -21,10 +21,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import caption_ink as ink
-from silkroute.schematic.authoring.sch import caption_place as cp
-from silkroute.schematic.authoring.sch import caption_sheet as cs
-from silkroute.schematic.authoring.sch.caption_candidates import body_dist
+from silkrein.schematic.authoring.sch import caption_ink as ink
+from silkrein.schematic.authoring.sch import caption_place as cp
+from silkrein.schematic.authoring.sch import caption_sheet as cs
+from silkrein.schematic.authoring.sch.caption_candidates import body_dist
 
 _GOLDENS = Path(__file__).parent / "goldens" / "sch_gd_emit"
 _KICAD = shutil.which("kicad-cli")
@@ -95,7 +95,7 @@ def test_only_captions_move_and_none_touches_anything(tmp_path, name):
 
 _CHILD = """
 import sys
-from silkroute.schematic.authoring.sch.caption_place import place_captions
+from silkrein.schematic.authoring.sch.caption_place import place_captions
 rep = place_captions(sys.argv[1:])
 assert rep["applied"], rep
 """
@@ -355,7 +355,7 @@ def sheet(tmp_path):
     ("", "not a complete schematic sheet"),
 ])
 def test_a_sheet_with_nothing_to_place(tmp_path, monkeypatch, text, why):
-    monkeypatch.setattr("silkroute.core.cli.find_kicad_cli", lambda: "/nonexistent/kicad-cli")
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", lambda: "/nonexistent/kicad-cli")
     sch = tmp_path / "s.kicad_sch"
     sch.write_text(text)
     _assert_kept(sch, text.encode(), cp.place_captions([sch]), why)
@@ -364,7 +364,7 @@ def test_a_sheet_with_nothing_to_place(tmp_path, monkeypatch, text, why):
 def test_no_kicad_cli(sheet, monkeypatch):
     def missing():
         raise FileNotFoundError
-    monkeypatch.setattr("silkroute.core.cli.find_kicad_cli", missing)
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", missing)
     _assert_kept(*sheet, cp.place_captions([sheet[0]]), "kicad-cli was not found")
 
 
@@ -373,7 +373,7 @@ def test_a_plot_that_fails(sheet, tmp_path_factory, monkeypatch, script):
     cli = tmp_path_factory.mktemp("bin") / "kicad-cli"
     cli.write_text(f"#!/bin/sh\n{script}\n")
     cli.chmod(0o755)
-    monkeypatch.setattr("silkroute.core.cli.find_kicad_cli", lambda: str(cli))
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", lambda: str(cli))
     _assert_kept(*sheet, cp.place_captions([sheet[0]]), "could not plot")
 
 
@@ -381,7 +381,7 @@ def test_a_plot_that_hangs(sheet, tmp_path_factory, monkeypatch):
     cli = tmp_path_factory.mktemp("bin") / "kicad-cli"
     cli.write_text("#!/bin/sh\nexec sleep 30\n")
     cli.chmod(0o755)
-    monkeypatch.setattr("silkroute.core.cli.find_kicad_cli", lambda: str(cli))
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", lambda: str(cli))
     _assert_kept(*sheet, cp.place_captions([sheet[0]], time_left=lambda: 2.5), "TimeoutExpired")
 
 

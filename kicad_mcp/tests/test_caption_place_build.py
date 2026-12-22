@@ -19,9 +19,9 @@ import warnings
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import build_budget
-from silkroute.schematic.authoring.sch import caption_place, sheet_reuse
-from silkroute.schematic.authoring.sch import caption_sheet as cs
+from silkrein.authoring.authoring import build_budget
+from silkrein.schematic.authoring.sch import caption_place, sheet_reuse
+from silkrein.schematic.authoring.sch import caption_sheet as cs
 
 from kicad_mcp.authoring.project_builder import build_project
 

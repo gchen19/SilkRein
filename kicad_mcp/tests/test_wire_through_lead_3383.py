@@ -25,12 +25,12 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import wire_through_lead as wtl
-from silkroute.schematic.authoring.sch.boundary_score import score_pool, score_schematic
-from silkroute.schematic.authoring.sch.boundary_score_attach import _pin_nets_from_spec
-from silkroute.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
-from silkroute.schematic.authoring.sch_gd import open_lanes as ol
-from silkroute.schematic.schematic_inspect import EYEBALL_SCORE_KWARGS
+from silkrein.schematic.authoring.sch import wire_through_lead as wtl
+from silkrein.schematic.authoring.sch.boundary_score import score_pool, score_schematic
+from silkrein.schematic.authoring.sch.boundary_score_attach import _pin_nets_from_spec
+from silkrein.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
+from silkrein.schematic.authoring.sch_gd import open_lanes as ol
+from silkrein.schematic.schematic_inspect import EYEBALL_SCORE_KWARGS
 
 _PKG = Path(__file__).resolve().parent.parent
 _GOLDENS = _PKG / "tests" / "goldens" / "sch_gd_emit"
@@ -107,9 +107,9 @@ def test_a_diagonal_lead_is_judged_by_the_guard_only():
 def _sheet(seed: str, tmp: Path):
     """``(sheet path, shipped build, circuit, spec)`` of opamp_difference with
     ``open_lanes`` = ``seed`` on its recorded combo."""
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-    from silkroute.schematic.authoring.sch_gd import ship_guard as sg
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch_gd import ship_guard as sg
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     spec = golden.load_spec("opamp_difference")
     combo = {**json.loads(golden._combo_path("opamp_difference").read_text())["combo"],
              "open_lanes": seed}
@@ -120,7 +120,7 @@ def _sheet(seed: str, tmp: Path):
 
 
 def _kinds(sch: Path, spec, *, ink: bool = True) -> list[tuple[str, str]]:
-    from silkroute.schematic.authoring.sch_gd.verification.corpus_render import diagnose
+    from silkrein.schematic.authoring.sch_gd.verification.corpus_render import diagnose
     return [(v["tier"], v["kind"]) for v in diagnose(sch, spec, ink_overlaps=ink)["violations"]]
 
 
@@ -156,8 +156,8 @@ def test_reporter_flag_shape():
     """``score_schematic``'s default follows the OFF switch, the eyeball lens asks
     for it, ``score_pool`` cannot, it is in neither the floor's nor the rescue's
     kind set, and ``one_global_label`` keeps it out of its label pick."""
-    from silkroute.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
-    from silkroute.schematic.authoring.sch_gd.verification.legibility_floor import (
+    from silkrein.schematic.authoring.sch.one_global_label import REPORT_ONLY_KWARGS
+    from silkrein.schematic.authoring.sch_gd.verification.legibility_floor import (
         LEGIBILITY_KINDS,
         RESCUE_KINDS,
     )
@@ -171,7 +171,7 @@ def test_reporter_flag_shape():
 
 
 def test_the_switch_puts_it_in_the_ship_frames(tmp_path, monkeypatch):
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     sch = _real_uuids((_GOLDENS / "max38641.canon.sch").read_text(), tmp_path / "m.kicad_sch")
     spec = golden.load_spec("max38641")
     count = lambda sc: [v.kind.value for v in sc.hard].count(_KIND)  # noqa: E731
@@ -187,7 +187,7 @@ def test_the_switch_puts_it_in_the_ship_frames(tmp_path, monkeypatch):
 
 @pytest.fixture(scope="module")
 def golden_hits(tmp_path_factory):
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     tmp = tmp_path_factory.mktemp("canon")
     out = set()
     for canon in sorted(_GOLDENS.glob("*.canon.sch")):

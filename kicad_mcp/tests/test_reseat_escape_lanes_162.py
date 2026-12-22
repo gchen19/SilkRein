@@ -19,7 +19,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb import placer_function_groups as fg
+from silkrein.layout.authoring.pcb import placer_function_groups as fg
 
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board

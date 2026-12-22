@@ -27,15 +27,15 @@ from pathlib import Path
 
 import enrich
 from enrich import is_ground_net, rail_sign
-from silkroute.core import sexpr
-from silkroute.core.sexpr import tag_of
-from silkroute.schematic.authoring.sch import composition_sheet as CS
-from silkroute.schematic.authoring.sch.body_ink import (
+from silkrein.core import sexpr
+from silkrein.core.sexpr import tag_of
+from silkrein.schematic.authoring.sch import composition_sheet as CS
+from silkrein.schematic.authoring.sch.body_ink import (
     _arc_points,
     rect_touches_ink,
     world_ink_shapes,
 )
-from silkroute.schematic.authoring.sch.obstacle_pool import Kind
+from silkrein.schematic.authoring.sch.obstacle_pool import Kind
 
 RULES = tuple(f"O{i}" for i in range(1, 9))
 SMALL_SHEET_PARTS = 15        # O2: a "small sheet" has at most this many parts

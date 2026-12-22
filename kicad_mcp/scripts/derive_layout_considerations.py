@@ -36,7 +36,7 @@ from kicad_mcp.authoring.recipes.considerations_derive import (  # noqa: E402
     derive_layout_considerations,
 )
 
-LIBRARY = _ROOT.parent / "packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIBRARY = _ROOT.parent / "packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 
 _NOTE_KEY = "_layout_considerations_derived"
 _NOTE = ("Rules tagged \"derived\" are lifted mechanically from this recipe's own "

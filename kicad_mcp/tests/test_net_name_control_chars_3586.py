@@ -19,9 +19,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import net_name_gate
-from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
-from silkroute.core.cli import find_kicad_cli
+from silkrein.authoring.authoring import net_name_gate
+from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+from silkrein.core.cli import find_kicad_cli
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.tools import authoring as authoring_tools
@@ -68,7 +68,7 @@ def _kicad(*args: str) -> subprocess.CompletedProcess:
 # --- the gate on its own -----------------------------------------------------
 
 def _circuit(*names: str):
-    from silkroute.layout.authoring import pcb_writer
+    from silkrein.layout.authoring import pcb_writer
     return pcb_writer.parse_spec(_spec(*names))
 
 
@@ -158,7 +158,7 @@ def test_kicad_carries_the_character_but_its_xml_netlist_cannot_be_read(tmp_path
     loads; KiCad's S-expression netlist names the net with the character in it, and its
     XML netlist is not well-formed. If a later KiCad escapes it (or drops it), this goes
     red and the refusal should be revisited."""
-    from silkroute.core import sexpr
+    from silkrein.core import sexpr
     result = _build(tmp_path, "PLAINNAME")
     sch = Path(result["files"]["sch"])
     text = sch.read_text()

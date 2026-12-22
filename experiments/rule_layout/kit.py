@@ -22,22 +22,22 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "kicad_mcp"))
 
-from silkroute.core import sexpr  # noqa: E402
-from silkroute.core.authoring.sch.net_roles import is_ground_net, is_power_net  # noqa: E402
-from silkroute.parts.authoring.pcb.footprint_registry import default_symbol_for  # noqa: E402
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec  # noqa: E402
-from silkroute.parts.authoring.sch.symbol_catalog import SymbolCatalog  # noqa: E402
-from silkroute.schematic.authoring.sch import emit as E  # noqa: E402
-from silkroute.schematic.authoring.sch.geometry import (  # noqa: E402
+from silkrein.core import sexpr  # noqa: E402
+from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net  # noqa: E402
+from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for  # noqa: E402
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec  # noqa: E402
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog  # noqa: E402
+from silkrein.schematic.authoring.sch import emit as E  # noqa: E402
+from silkrein.schematic.authoring.sch.geometry import (  # noqa: E402
     body_world_bbox,
     pin_outward_unit,
     pin_world_position,
 )
-from silkroute.schematic.authoring.sch.power_symbols import (  # noqa: E402
+from silkrein.schematic.authoring.sch.power_symbols import (  # noqa: E402
     emit_power_symbol,
     power_symbol_for,
 )
-from silkroute.schematic.authoring.sch.uuids import deterministic_uuid  # noqa: E402
+from silkrein.schematic.authoring.sch.uuids import deterministic_uuid  # noqa: E402
 
 G = 1.27
 CORPUS = REPO / "kicad_mcp/tests/datasets/hand_authored_references"
@@ -92,7 +92,7 @@ class Drawing:
 
     def __post_init__(self):
         if self.synth:
-            from silkroute.schematic.authoring.sch_gd.ic_symbol_synth import synthesize_ic_symbols
+            from silkrein.schematic.authoring.sch_gd.ic_symbol_synth import synthesize_ic_symbols
             self.spec = synthesize_ic_symbols(self.spec)
         self.circuit = parse_spec(self.spec, strict=False)
         self.cat = SymbolCatalog(preloaded=self.spec.get("_lib_symbols") or {})
@@ -105,7 +105,7 @@ class Drawing:
                 self.cat = SymbolCatalog(preloaded={**self.cat._preloaded, lib: _golden_symbol(lib)})
                 self.cat.ensure(lib)
             self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0)
-        from silkroute.schematic.authoring.sch_gd._util import _assign_extra_units
+        from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
         _assign_extra_units(self.parts, self.circuit, self.cat)      # op-amp gate + its shared supply unit
         self._supply_units()
         for n in self.spec["nets"]:
@@ -440,8 +440,8 @@ def _erc(sch: Path) -> list:
 
 def verify(d: Drawing, out_dir, name: str, *, render=True, score=True) -> dict:
     """Write, then check with kicad-cli: exact netlist partition against the spec, ERC, repo scorer, PNG."""
-    from silkroute.core.authoring.project_writer import build_pro
-    from silkroute.schematic.authoring.sch_gd.verification import netlist as N
+    from silkrein.core.authoring.project_writer import build_pro
+    from silkrein.schematic.authoring.sch_gd.verification import netlist as N
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     sch = out / f"{name}.kicad_sch"
@@ -471,7 +471,7 @@ def verify(d: Drawing, out_dir, name: str, *, render=True, score=True) -> dict:
          "erc_warnings": sorted({v["type"] for v in erc if v["severity"] == "warning"}),
          "metrics": metrics(d), "sch": str(sch)}
     if score:
-        from silkroute.schematic.schematic_inspect import score_schematic_report
+        from silkrein.schematic.schematic_inspect import score_schematic_report
         rep = score_schematic_report(str(sch), spec=d.spec, lens="eyeball")
         r["repo_lex"] = rep["lex"]
         r["composition"] = rep.get("composition")

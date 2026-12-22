@@ -57,9 +57,9 @@ from kit import (
     snap,
     verify,
 )
-from silkroute.core import sexpr
-from silkroute.parts.authoring.symbol_text import symbol_snapshot
-from silkroute.schematic.authoring.sch_gd.ic_symbol_synth import (
+from silkrein.core import sexpr
+from silkrein.parts.authoring.symbol_text import symbol_snapshot
+from silkrein.schematic.authoring.sch_gd.ic_symbol_synth import (
     classify_pin_net,
 )
 
@@ -352,7 +352,7 @@ class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
     def __init__(self, spec):
-        from silkroute.core.authoring.sch.net_roles import rail_role
+        from silkrein.core.authoring.sch.net_roles import rail_role
         self.source = spec
         spec, self.boxes, self.facts = symbols(spec)
         self.whole = spec["nets"]

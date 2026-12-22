@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.core.queries import diff_boards
+from silkrein.core.queries import diff_boards
 
 TESTS = Path(__file__).parent
 SOLAR = TESTS.parents[1] / "solar_charger" / "solar_charger.kicad_pcb"

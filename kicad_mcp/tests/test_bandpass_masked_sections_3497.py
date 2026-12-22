@@ -21,8 +21,8 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import distributed_mask
-from silkroute.core.analysis import line_models as lm
+from silkrein.authoring.authoring import distributed_mask
+from silkrein.core.analysis import line_models as lm
 
 from kicad_mcp.authoring.distributed_elements import synthesize_distributed_element
 

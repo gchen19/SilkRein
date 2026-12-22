@@ -23,13 +23,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core.analysis.mask_material import (
+from silkrein.core.analysis.mask_material import (
     CODE,
     RESULT_KEY,
     mask_warning_messages,
     mask_warnings,
 )
-from silkroute.core.authoring.board_spec_stackup_check import validate_pcb_against_fab
+from silkrein.core.authoring.board_spec_stackup_check import validate_pcb_against_fab
 
 from kicad_mcp.analysis.impedance import (
     SolderMask,

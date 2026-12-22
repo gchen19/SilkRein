@@ -13,9 +13,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.server import result_detail, tool_profiles
-from silkroute.server import verify_summary as vs
-from silkroute.server.tools import analysis, authoring, core
+from silkrein.server import result_detail, tool_profiles
+from silkrein.server import verify_summary as vs
+from silkrein.server.tools import analysis, authoring, core
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger"
@@ -204,7 +204,7 @@ def test_a_failure_in_an_added_block_hides_neither_erc_nor_drc(bq, monkeypatch):
     def boom(*_a, **_k):
         raise RuntimeError("no_graph")
     monkeypatch.setattr(core, "describe_project", boom)
-    monkeypatch.setattr("silkroute.schematic.schematic_inspect.score_schematic_report", boom)
+    monkeypatch.setattr("silkrein.schematic.schematic_inspect.score_schematic_report", boom)
     got = core.verify(str(bq))
     assert got["bring_up"] == {"status": "failed", "error": "RuntimeError: no_graph"}
     assert got["legibility"]["status"] == "not_assessed"

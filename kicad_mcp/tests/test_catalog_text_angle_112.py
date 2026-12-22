@@ -20,8 +20,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb import sexpr_emit
-from silkroute.layout.authoring.pcb.silk_labels import _ref_text_box
+from silkrein.layout.authoring.pcb import sexpr_emit
+from silkrein.layout.authoring.pcb.silk_labels import _ref_text_box
 
 from kicad_mcp.authoring.pcb_writer import build_pcb
 
@@ -74,7 +74,7 @@ def test_odd_rotations(rot, back, want):
 
 
 def test_a_nudged_reference_keeps_the_angle():
-    from silkroute.core.authoring.pcb.spec_model import PartSpec
+    from silkrein.core.authoring.pcb.spec_model import PartSpec
     part = PartSpec(ref="R1", value="1k", footprint="0603", at_mm=(10.0, 10.0),
                     rotation_deg=90)
     text = sexpr_emit._emit_footprint(part, {}, ref_at=(1.25, -2.0))

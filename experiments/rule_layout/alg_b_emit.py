@@ -15,10 +15,10 @@ from collections import defaultdict
 
 from alg_b_rails import Scene
 from kit import CHAR_W, Drawing, G, _on, is_ground_net
-from silkroute.schematic.authoring.sch import emit as E
-from silkroute.schematic.authoring.sch.geometry import unit_world_offsets
-from silkroute.schematic.authoring.sch.power_symbols import emit_power_symbol
-from silkroute.schematic.authoring.sch.uuids import deterministic_uuid
+from silkrein.schematic.authoring.sch import emit as E
+from silkrein.schematic.authoring.sch.geometry import unit_world_offsets
+from silkrein.schematic.authoring.sch.power_symbols import emit_power_symbol
+from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 PORT = "rule_layout:SOURCE"
 _FONT = "(effects (font (size 1.27 1.27)))"

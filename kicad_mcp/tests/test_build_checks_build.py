@@ -7,9 +7,9 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import build_checks, project_builder
-from silkroute.authoring.authoring.emit_scans import EmitBlockRefusal
-from silkroute.core.cli import CliResult, KiCadCli
+from silkrein.authoring.authoring import build_checks, project_builder
+from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+from silkrein.core.cli import CliResult, KiCadCli
 
 DATASETS = Path(__file__).parent / "datasets"
 STRICT = dict.fromkeys(("strict_wire_on_pin", "strict_net_merge", "strict_visual_short",
@@ -182,7 +182,7 @@ def test_a_real_open_is_an_erc_error(tmp_path):
 # --- the spec check ------------------------------------------------------------------
 
 def test_a_spec_check_that_crashes_or_has_no_dict_is_said(monkeypatch):
-    import silkroute.authoring.authoring.spec_check as sc
+    import silkrein.authoring.authoring.spec_check as sc
 
     def boom(*_a, **_k):
         msg = "no"
@@ -205,7 +205,7 @@ def test_a_board_only_build_has_the_spec_check_and_no_sheet_keys(tmp_path):
 @pytest.mark.parametrize("net", [{"direction": {"zz": "out"}}, {"net_style": "local"}])
 def test_a_board_only_build_says_nothing_of_the_sheets(tmp_path, net):
     """Both nets are errors on a drawn sheet; a build that draws none goes through."""
-    from silkroute.authoring.authoring.spec_check import SHEET_ONLY_RULES
+    from silkrein.authoring.authoring.spec_check import SHEET_ONLY_RULES
     spec = {"parts": [{"ref": f"R{i}", "value": "1k", "footprint": "0603", "sheet": sheet,
                        "at_mm": [40 + 20 * i, 50], "vlaue": "x"}
                       for i, sheet in enumerate("aab", 1)],
@@ -221,7 +221,7 @@ def test_a_board_only_build_says_nothing_of_the_sheets(tmp_path, net):
 
 
 def test_a_circuit_object_has_no_keys_to_check(tmp_path):
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
     circuit = parse_spec(copy.deepcopy(SPEC), strict=False)
     r = project_builder.build_project(circuit, tmp_path, project_name="p", schematic=False)
     assert r["spec_check"]["checked"] is False
