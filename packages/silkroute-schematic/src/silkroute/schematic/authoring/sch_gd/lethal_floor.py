@@ -27,6 +27,8 @@ is over the SR-1663 size ratchet's threshold: features go next door.
 """
 from __future__ import annotations
 
+from .search_stops import at_limit
+
 #: How many EXTRA ship-frame oracle passes the widened arm may buy beyond
 #: SR-1679's two, per selection. A hard integer rather than a clock, for the same
 #: reason the SR-708 search budget is (``selection.py``'s cost-model note): the
@@ -157,7 +159,7 @@ def cleaner_built_alternative(chosen, pool, *, detail_of, family,
         cands.append(t)
     cands.sort(key=lambda t: (family(t), tuple(t[3]), t[2], tuple(sorted(t[0]))))
     for probes, t in enumerate(cands):
-        if probes >= max_probes:
+        if at_limit("lethal_floor", probes, max_probes, "fallback picks checked"):
             break
         alt = detail_of(t[0])
         if alt is None or alt["wob"] > wob_ceiling:

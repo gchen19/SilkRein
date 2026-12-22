@@ -60,7 +60,7 @@
    "value": "0.1uF",
    "footprint": "0402",
    "sch_at_mm": [
-    143.51,
+    153.67,
     90.17
    ],
    "sch_rotation_deg": 0
@@ -120,7 +120,7 @@
    "value": "243k",
    "footprint": "0402",
    "sch_at_mm": [
-    151.13,
+    161.29,
     87.63
    ],
    "sch_rotation_deg": 0

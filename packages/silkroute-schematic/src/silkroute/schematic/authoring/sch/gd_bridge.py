@@ -522,15 +522,19 @@ def _promote_one_global(res, out, one_global_nets, circuit):
 
 
 def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) -> dict:
-    """The two passes that change a label's KIND on the written sheet, in order, as
+    """The passes that rewrite labels on the written sheet, in order, as
     the result keys they report under (each absent when its pass had nothing to do):
     ``one_global_label`` — SR-1797's promotion (:func:`_promote_one_global`) — then
     ``one_hier_port`` — #154, one ``hierarchical_label`` per net of
-    ``hierarchical_nets`` and the net's other labels plain (``one_hier_port``)."""
+    ``hierarchical_nets`` and the net's other labels plain (``one_hier_port``) — and
+    last ``flag_body_clear`` (#26), which moves a flag out of a part body."""
     reports = {"one_global_label": _promote_one_global(res, out, one_global_nets, circuit)}
     if hierarchical_nets:
         from .one_hier_port import one_port_per_net
         reports["one_hier_port"] = one_port_per_net(out, hierarchical_nets)
+    from .flag_body_clear import clear_flags_off_bodies
+    reports["flag_body_clear"] = _charged(res, clear_flags_off_bodies, out, circuit=circuit,
+                                          parts=res.parts, catalog=res.catalog)
     return {k: v for k, v in reports.items() if v is not None}
 
 
@@ -538,7 +542,8 @@ def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) ->
 def _ship_writer(ser_to, one_global_nets, circuit):
     """SR-3292: hand ``sch_gd.trunk_destrike`` the file exactly as this module writes
     it (the serializer, then the one-global-label promotion) for the duration of a
-    build, so its keep rule scores the sheet that ships."""
+    build, so its keep rule scores the sheet that ships — before ``flag_body_clear``
+    (#26), a polish of that sheet which must not steer the keep rule."""
     from ..sch_gd.trunk_destrike import SHIP_WRITER
 
     def ship_file(geometry, parts, catalog, path, net_intent, driven):
@@ -901,7 +906,7 @@ def _build_sch_via_sch_gd(
         "placed_refs": sorted(placed),
         **_pins.result(out, res),           # #405: every pin read back off the file
         "engine": "sch_gd",
-        **_label_reports,                 # one_global_label, one_hier_port (when run)
+        **_label_reports,                 # one_global_label, one_hier_port, flag_body_clear
         # SR-3146: parallel runs drawn as a KiCad bus — present only when one was.
         **({"bus_runs": [{"label": b.label, "nets": list(b.nets)}
                          for b in res.geometry.buses]}
