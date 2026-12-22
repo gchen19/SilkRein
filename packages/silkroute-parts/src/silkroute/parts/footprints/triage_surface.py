@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from silkroute.parts.extraction.electrical_characteristics import (
     QUANTITIES,
@@ -130,6 +130,18 @@ def _default_backend_for(source: str):
 # =============================================================================
 # The MCP-facing surface
 # =============================================================================
+
+class Judged(NamedTuple):
+    """What a triage judged, for a caller that shows more of it than the result does."""
+
+    req: PartRequirement
+    entries: list[dict]         # every candidate, as :func:`_evaluate_candidates` made it
+    survivors: list[dict]       # those that do not fail, best first
+    winners: list[str]
+    priorities: list[str]
+    currency: str
+    warnings: list[str]
+
 
 def _order_survivors(survivors: list[dict], req: PartRequirement,
                      priorities: list[str], ranking: str,
@@ -272,6 +284,32 @@ def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> st
     return head if len(survivors) < 2 else f"{head}; {why}"
 
 
+def _pull_candidates(req: PartRequirement, src: str,
+                     backend_factory: Callable[[], Any] | None,
+                     limit: int) -> tuple[list | None, dict]:
+    """``(listings, source meta)`` of a distributor search derived from the spec, or
+    ``(None, structured error)``."""
+    keywords = derive_search_keywords(req)
+    try:
+        backend = (backend_factory() if backend_factory is not None
+                   else _default_backend_for(src))
+    except Exception as exc:  # noqa: BLE001 — init failure is a diagnostic
+        return None, {"ok": False, "error": f"{src} backend init failed: {exc}",
+                      "query": keywords}
+    avail, reason = backend.available()
+    if not avail:
+        return None, {"ok": False,
+                      "error": f"no candidates given and {src} is unavailable: {reason}",
+                      "query": keywords,
+                      "hint": "pass candidates=[...] (PartListing dicts) to triage offline"}
+    listings, meta = backend.search_parts(keywords, limit=limit)
+    if meta.get("error"):
+        return None, {"ok": False, "error": f"{src} search failed: {meta['error']}",
+                      "query": keywords}
+    return listings, {"query": keywords, "source": src,
+                      **{k: meta[k] for k in ("total", "returned") if k in meta}}
+
+
 def triage_parts(
     spec: Any,
     candidates: Optional[list] = None,
@@ -285,6 +323,8 @@ def triage_parts(
     electrical_characteristics: Any = None,
     part_thermal: dict | None = None,
     board_solver: BoardSolver | None = None,
+    curves: Any = None,
+    inspect: Callable[[Judged], None] | None = None,
 ) -> dict:
     """Triage candidates against a requirement spec → explainable partition.
 
@@ -334,6 +374,11 @@ def triage_parts(
     ``part_thermal`` gives, by MPN, what no listing does: the exposed pad, θJC(bottom), the
     junction limit, efficiency curves (:mod:`.triage_board`). ``board_solver`` is the board
     model; this package cannot import one, so without it the temperature stays unknown.
+    ``curves`` is a directory or file of digitised plots (``kicad_mcp.curves/1``, #593): a
+    converter's loss is read off its efficiency curve at the operating point.
+
+    ``inspect`` is called with what was judged (:class:`Judged`): the result leaves out the
+    values of the fields that no constraint names, and ``compare_parts`` (#597) shows them.
 
     A ``build`` in the spec (#579) prices every candidate for that many boards:
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
@@ -375,32 +420,9 @@ def triage_parts(
 
     source_meta: dict = {}
     if candidates is None:
-        keywords = derive_search_keywords(req)
-        source_meta["query"] = keywords
-        source_meta["source"] = src
-        try:
-            backend = (backend_factory() if backend_factory is not None
-                       else _default_backend_for(src))
-        except Exception as exc:  # noqa: BLE001 — init failure is a diagnostic
-            return {"ok": False,
-                    "error": f"{src} backend init failed: {exc}",
-                    "query": keywords}
-        avail, reason = backend.available()
-        if not avail:
-            return {"ok": False,
-                    "error": f"no candidates given and {src} is "
-                             f"unavailable: {reason}",
-                    "query": keywords,
-                    "hint": "pass candidates=[...] (PartListing dicts) to "
-                            "triage offline"}
-        listings, meta = backend.search_parts(keywords, limit=limit)
-        if meta.get("error"):
-            return {"ok": False,
-                    "error": f"{src} search failed: {meta['error']}",
-                    "query": keywords}
-        source_meta.update({k: meta[k] for k in ("total", "returned")
-                            if k in meta})
-        candidates = listings
+        candidates, source_meta = _pull_candidates(req, src, backend_factory, limit)
+        if candidates is None:
+            return source_meta
 
     ec_tables, ec_problems = (load_tables(electrical_characteristics)
                               if electrical_characteristics is not None else ([], []))
@@ -413,7 +435,8 @@ def triage_parts(
     ask, req = req, build_floor(req)
     asked = _asked_fields(req, weights)
     try:
-        thermal = thermal_check(req, ec_tables, asked, part_thermal, board_solver)
+        thermal, curve_problems = thermal_check(req, ec_tables, asked, part_thermal,
+                                                board_solver, curves)
     except ValueError as exc:
         return {"ok": False, "error": f"invalid part_thermal: {exc}"}
     entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal)
@@ -453,7 +476,10 @@ def triage_parts(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
                 *range_warnings(req, survivors),
-                *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings]
+                *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
+                *curve_problems]
+    if inspect is not None:
+        inspect(Judged(req, entries, survivors, winners, priorities, currency, warnings))
 
     return {
         "ok": True,

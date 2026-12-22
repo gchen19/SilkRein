@@ -3256,8 +3256,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Efficiency, thermal resistance and the like come only from a datasheet table
   (#591).** `class_vocabulary` lists them as `datasheet_fields`, and a constraint on
   one without `electrical_characteristics_dir` is refused. Efficiency is mostly
-  printed as a curve; `extract_characteristic_curves` reads those (#593), but triage
-  does not use them yet. A row whose `quantity` is unknown is
+  printed as a curve; `extract_characteristic_curves` reads those (#593), and triage takes
+  only a converter's loss from them: a constraint on `efficiency_pct` still needs a
+  table's row. A row whose `quantity` is unknown is
   skipped and named in `datasheet.problems`; any other fault still refuses its table.
   The extractor sends the pages of the electrical table only, so limits, thermal
   resistance and temperature ranges printed on another page are missing. Its prompt
@@ -3558,9 +3559,15 @@ electrical-characteristics pages; the calling agent fills in the rows and
 `extract_characteristic_curves` reads plots that are drawn as lines into numbers
 (`kicad_mcp.curves/1`), without a model. `value_at` reads a value off a stored curve.
 
-- **Nothing uses the curves yet.** Triage, the loss of a regulator (#594) and the
-  comparison page (#597) do not read them. Curves are typical values: they never show
-  that a limit is met.
+- **Triage reads one kind of curve**: a converter's efficiency against load, from the
+  directory given as `curves_dir`, for its loss and junction temperature (#594).
+  `compare_parts` (#597) draws the others and takes no value from them. A curve that
+  states no input or no output voltage, or whose label is not known, gives no loss and is
+  named in `warnings`; so is every curve used that nobody has reviewed. A curve read off a
+  plot is taken as up to 0.7 points of efficiency wrong, one read by a person or a model as
+  1.0: the first is the largest error found on four plots, the second a round number. The
+  curve is of a typical part, and the loss from it is one too: it can pass a temperature
+  limit, with the board model's band on top, and no spread between parts is added.
 - **Accuracy was checked on four plots.** On plots drawn from known data the error
   stays under 0.5 points of efficiency, log axes and dashed curves included. On one
   efficiency plot each of ADP2114, MCP16301, TPS62130 and LT3470, 65 points read by hand

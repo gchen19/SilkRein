@@ -289,11 +289,11 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
     for c in case.chip.curves:
         gaps = c.gaps(_at(case, here, load))
         far = [g.text for word, g in gaps.items() if word != "ambient"]
-        eta = c.at(load)
-        if far or not eta:
-            why.append(f"{c.label} does not apply: {'; '.join(far) or 'no efficiency there'}")
+        read = c.read(load)
+        if far or read.value is None:
+            why.append(f"{c.label} does not apply: {'; '.join(far) or read.why}")
         else:
-            found.append((eta - c.uncertainty, eta, c, gaps.get("ambient")))
+            found.append((read.value - c.uncertainty, read.value, c, gaps.get("ambient")))
     if not found:
         return None, why
     worst, eta, c, ambient = min(found, key=lambda x: (x[0], x[1], x[2].label))
@@ -414,8 +414,9 @@ _MODELS: dict[str, _Model] = {
     **dict.fromkeys(("buck", "boost", "buck_boost", "power_module"), _switcher),
     "mosfet": _mosfet, "load_switch": _load_switch,
     "opamp": _amplifier, "comparator": _amplifier}
-#: The classes whose loss is modelled.
+#: The classes whose loss is modelled, and those where an efficiency curve gives it.
 LOSS_CLASSES = frozenset(_MODELS)
+CURVE_CLASSES = frozenset(k for k, model in _MODELS.items() if model is _switcher)
 #: The fields read for a loss.
 LOSS_INPUTS = ("quiescent_current", "high_side_rds_on", "low_side_rds_on", "rds_on",
                "on_resistance", "switching_frequency", "number_of_channels")

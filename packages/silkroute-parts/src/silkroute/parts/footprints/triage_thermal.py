@@ -23,7 +23,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
-from silkroute.core.pin_limits import normalize_mpn
+from silkroute.core.pin_limits import match_table, normalize_mpn
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.footprints.triage_attributes import field_readings
 from silkroute.parts.footprints.triage_board import BoardSolver, PartThermal, read_part_thermal
@@ -33,6 +33,7 @@ from silkroute.parts.footprints.triage_conditions import (
     for_class,
     read_conditions,
 )
+from silkroute.parts.footprints.triage_curves import load_curve_tables, usable_curves
 from silkroute.parts.footprints.triage_datasheet import (
     _JUNCTION,
     evaluate_with_tables,
@@ -50,6 +51,7 @@ from silkroute.parts.footprints.triage_junction import (
     solve,
 )
 from silkroute.parts.footprints.triage_loss import (
+    CURVE_CLASSES,
     LOSS_CLASSES,
     LOSS_INPUTS,
     CannotWork,
@@ -233,8 +235,10 @@ class ThermalCheck:
     many build quantities it is ranked for."""
 
     def __init__(self, req: PartRequirement, tables: list, part_thermal: dict,
-                 solver: BoardSolver | None) -> None:
+                 solver: BoardSolver | None, curves: dict | None = None) -> None:
         self.tables, self.chips, self.solver = tables, part_thermal, solver
+        self.curves = curves or {}
+        self.curves_used: dict[str, dict] = {}
         self.ask, self.req = _loss_request(req), req
         self._done: dict[int, tuple[Verdict, dict]] = {}
         ambient = req.point().get("ambient")
@@ -242,10 +246,22 @@ class ThermalCheck:
         self.model = (BoardModel(req.board, solver, self.ambient_c)
                       if req.board and solver and self.ambient_c is not None else None)
 
+    def _chip(self, listing: dict) -> PartThermal:
+        """What is known of the part, its digitised efficiency curves among it (#593)."""
+        names = _names(listing)
+        chip = next((self.chips[n][1] for n in names if n in self.chips), PartThermal())
+        hit = match_table(names, self.curves)
+        if hit is None or self.req.part_class not in CURVE_CLASSES:
+            return chip
+        found, refused = usable_curves(hit[0])
+        self.curves_used[str(listing.get("mpn") or "?")] = {
+            "used": [c.label for c in found], "not_used": refused,
+            "unreviewed": [c.label for c in found if not c.reviewed]}
+        return replace(chip, curves=(*chip.curves, *found))
+
     def _verdict(self, listing: dict) -> Verdict:
         fields, sources, _ = evaluate_with_tables(self.ask, listing, self.tables)
-        chip = next((self.chips[n][1] for n in _names(listing) if n in self.chips),
-                    PartThermal())
+        chip = self._chip(listing)
         out = Verdict(ambient_c=self.ambient_c)
         out.limit, out.limit_from = _limit(self.ask, listing, fields, sources, chip)
         ja = fields.get("theta_ja")
@@ -306,7 +322,8 @@ class ThermalCheck:
                       "ambient_c": self.ambient_c,
                       "assumed": list(self.req.board.assumed) if self.req.board else []},
             "ties": {f: tied_pairs(survivors, f) for f in fields},
-            "tie_rule": TIE_RULE}
+            "tie_rule": TIE_RULE,
+            **({"curves": dict(sorted(self.curves_used.items()))} if self.curves_used else {})}
 
 
 def _computed(v: Verdict) -> dict[str, Quantity]:
@@ -465,14 +482,16 @@ def _report(v: Verdict, model: BoardModel | None) -> dict:
 # =============================================================================
 
 def thermal_check(req: PartRequirement, tables: list, asked: list[str], part_thermal: object,
-                  solver: BoardSolver | None) -> ThermalCheck | None:
-    """The check for one spec, ``None`` when nothing asks for it. Raises ``ValueError`` for
-    a faulty ``part_thermal``."""
+                  solver: BoardSolver | None, curves: object = None,
+                  ) -> tuple[ThermalCheck | None, list[str]]:
+    """``(the check for one spec, problems with its curve files)``; no check when nothing
+    asks for it. Raises ``ValueError`` for a faulty ``part_thermal``."""
     chips = read_part_thermal(part_thermal)
+    tabled, problems = ({}, []) if curves is None else load_curve_tables(curves)
     if req.part_class not in LOSS_CLASSES or not (
-            req.board or chips or COMPUTED_FIELDS.keys() & set(asked)):
-        return None
-    return ThermalCheck(req, tables, chips, solver)
+            req.board or chips or tabled or COMPUTED_FIELDS.keys() & set(asked)):
+        return None, problems
+    return ThermalCheck(req, tables, chips, solver, tabled), problems
 
 
 def thermal_extras(check: ThermalCheck | None, req: PartRequirement, survivors: list[dict],
@@ -485,7 +504,16 @@ def thermal_extras(check: ThermalCheck | None, req: PartRequirement, survivors: 
     stray = [name for key, (name, _) in sorted(check.chips.items()) if key not in have]
     warnings = [f"part_thermal names {', '.join(stray)}, which is no candidate's MPN"] \
         if stray else []
-    return {"thermal": check.summary(survivors, asked)}, warnings
+    return {"thermal": check.summary(survivors, asked)}, [
+        *warnings, *_curve_warnings(check.curves_used)]
+
+
+def _curve_warnings(used: dict[str, dict]) -> list[str]:
+    """The efficiency curves a part has and no loss can come from, and the unreviewed ones."""
+    return [f"{mpn}: {text}" for mpn, got in sorted(used.items()) for text in (
+        *(f"efficiency curve not used: {why}" for why in got["not_used"]),
+        *([f"efficiency curves read from a plot and not reviewed: {'; '.join(got['unreviewed'])}"]
+          if got["unreviewed"] else []))]
 
 
 __all__ = ["ThermalCheck", "Verdict", "group_ties", "thermal_check", "thermal_extras"]

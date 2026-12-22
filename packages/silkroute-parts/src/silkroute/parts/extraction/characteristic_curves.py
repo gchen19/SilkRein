@@ -251,7 +251,7 @@ def value_at(plot: Plot, series: Series, x: float, unit: str) -> Reading:
                            f"{here[0]:g} to {here[-1]:g} {plot.y.unit}")
         return Reading(here[0], plot.y.unit)
     i = next(i for i, p in enumerate(points) if p[0] > x)
-    return Reading(float(f"{_between(plot, points[i - 1], points[i], x):.6g}"), plot.y.unit)
+    return Reading(float(f"{_between(plot, points[i - 1], points[i], x):.10g}"), plot.y.unit)
 
 
 def given_at(plot: Plot, series: Series, x: float, unit: str) -> Given:

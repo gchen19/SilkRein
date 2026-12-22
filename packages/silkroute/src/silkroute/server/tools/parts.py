@@ -480,6 +480,7 @@ def triage_parts(
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
     part_thermal: dict | None = None,
+    curves_dir: str | None = None,
 ) -> dict:
     """Triage parts against a spec → meets/marginal/fails + ranking.
 
@@ -515,7 +516,7 @@ def triage_parts(
 
     ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
     ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
-    ``electrical_characteristics_dir``: datasheet tables.
+    ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
 
     Heat: fields power_loss, junction_temperature, junction_margin (±25%).
     Spec ``board``: area, layers, outer_copper, inner_copper, vias {count,
@@ -533,7 +534,8 @@ def triage_parts(
                          ranking=ranking, weights=weights,
                          alternates_for=alternates_for,
                          electrical_characteristics=electrical_characteristics_dir,
-                         part_thermal=part_thermal, board_solver=BOARD_SOLVER)
+                         part_thermal=part_thermal, board_solver=BOARD_SOLVER,
+                         curves=curves_dir)
 
 
 @mcp.tool()
