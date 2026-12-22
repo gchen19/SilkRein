@@ -34,6 +34,7 @@
       "tools": [
         "build_pcb",
         "build_project",
+        "build_status",
         "check_spec",
         "decide_architecture",
         "describe_circuit",

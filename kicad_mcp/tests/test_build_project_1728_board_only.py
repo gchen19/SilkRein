@@ -77,7 +77,8 @@ def test_board_only_writes_the_project_file_and_the_board_and_nothing_else(tmp_p
 def test_the_mcp_tool_forwards_it(tmp_path):
     r = _mcp_build_project(SPEC, str(tmp_path), project_name="p", schematic=False)
     assert r["schematic"] is False and r["files"]["sch"] is None
-    assert _files(tmp_path) == _BOARD_ONLY_FILES
+    # the MCP tool also records what the build was doing (#498)
+    assert _files(tmp_path) == sorted([*_BOARD_ONLY_FILES, "p.kicad_mcp.build_status.json"])
 
 
 # --- the equivalence: the board side of a full build, byte for byte --------------------------
