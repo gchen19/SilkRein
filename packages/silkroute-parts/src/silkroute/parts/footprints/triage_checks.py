@@ -11,7 +11,10 @@ from typing import Any, Optional
 from silkroute.parts.footprints.triage_attributes import (
     _FLAG_FALSE,
     _FLAG_TRUE,
-    extract_fields,
+    Reading,
+    as_fields,
+    field_readings,
+    least_favourable,
 )
 from silkroute.parts.footprints.triage_model import (
     AvailabilityFloor,
@@ -359,18 +362,83 @@ def _package_check(raw: str, ceiling: str, required: str) -> Check:
                  f"{larger}; {note}" if note else larger)
 
 
+def _target(con: Constraint) -> float | None:
+    """What ``==`` or ``range`` aims at, in the canonical unit."""
+    ends = {"==": [con.value], "range": con.value}.get(con.op, [])
+    aim = [q.value for v in ends if (q := _to_canonical(v, con.unit)) is not None]
+    return sum(aim) / len(aim) if aim else None
+
+
+def settle_fields(req: PartRequirement,
+                  candidate: dict) -> tuple[dict, dict[str, list[Reading]]]:
+    """``(fields, conflicts)`` for one candidate (#581).
+
+    A field its vendors disagree on takes the value that does worst against the
+    spec, and ``conflicts`` keeps every vendor's reading for the checks."""
+    chosen: dict[str, Reading] = {}
+    conflicts: dict[str, list[Reading]] = {}
+    for field, found in field_readings(req.part_class, candidate).items():
+        con = next((c for c in req.constraints if c.field == field), None)
+        if len(found) == 1:
+            chosen[field] = found[0]
+            continue
+        conflicts[field] = found
+        if con is None:
+            chosen[field] = least_favourable(field, found)
+            continue
+        ranks = [_STATUS_ORDER[_check_constraint(con, {field: x.value}).status]
+                 for x in found]
+        worst = [x for x, n in zip(found, ranks, strict=True) if n == max(ranks)]
+        chosen[field] = least_favourable(field, worst, con.op, _target(con))
+    return as_fields(chosen), conflicts
+
+
+def _differ_note(rows: list[dict]) -> str:
+    return ("vendors differ: " + ", ".join(f"{r['source']} {r['value']}" for r in rows)
+            + "; judged on the least favourable")
+
+
+def _judge(con: Constraint, fields: dict, found: list[Reading]) -> Check:
+    """One constraint, against every vendor's value when they differ: the worst
+    check stands, and its note names them all."""
+    chk = _check_constraint(con, fields)
+    if not found:
+        return chk
+    for x in found:
+        other = _check_constraint(con, {con.field: x.value})
+        if _STATUS_ORDER[other.status] > _STATUS_ORDER[chk.status]:
+            chk = other
+    note = _differ_note([x.to_dict() for x in found])
+    chk.note = f"{chk.note}; {note}" if chk.note else note
+    return chk
+
+
+def _note_status_conflict(checks: list[Check], candidate: dict) -> None:
+    """Name the vendors in the lifecycle check when their statuses differ."""
+    rows = next((c["values"] for c in candidate.get("parameter_conflicts") or []
+                 if isinstance(c, dict) and c.get("parameter") == "product_status"), None)
+    for chk in checks:
+        if rows and chk.field == "lifecycle":
+            note = _differ_note(rows)
+            chk.note = f"{chk.note}; {note}" if chk.note else note
+
+
 def evaluate_candidate(req: PartRequirement, candidate: dict,
-                       fields: Optional[dict] = None) -> CandidateEvaluation:
+                       fields: Optional[dict] = None,
+                       conflicts: dict[str, list[Reading]] | None = None,
+                       ) -> CandidateEvaluation:
     """Evaluate one PartListing-shaped candidate dict against the spec.
 
     Fails iff any check fails; marginal when clean of failures but at least
     one check is marginal (tolerance-band near-miss or missing field).
+    ``fields`` and ``conflicts`` are :func:`settle_fields`' when not given.
     """
     if fields is None:
-        fields = extract_fields(req.part_class, candidate)
+        fields, conflicts = settle_fields(req, candidate)
+    conflicts = conflicts or {}
     checks: list[Check] = []
     for con in req.constraints:
-        checks.append(_check_constraint(con, fields))
+        checks.append(_judge(con, fields, conflicts.get(con.field, [])))
     if req.package_ceiling:
         pkg_raw = fields.get("package_raw") or fields.get("package")
         req_disp = f"<= {normalize_package(req.package_ceiling)}"
@@ -378,9 +446,14 @@ def evaluate_candidate(req: PartRequirement, candidate: dict,
             checks.append(Check("package", "<=", req_disp, None, "marginal",
                                 "candidate package unknown"))
         else:
-            checks.append(_package_check(str(pkg_raw), req.package_ceiling, req_disp))
+            chk = _package_check(str(pkg_raw), req.package_ceiling, req_disp)
+            if "package" in conflicts:
+                note = _differ_note([x.to_dict() for x in conflicts["package"]])
+                chk.note = f"{chk.note}; {note}" if chk.note else note
+            checks.append(chk)
     if req.availability is not None:
         checks.extend(_check_availability(req.availability, candidate))
+        _note_status_conflict(checks, candidate)
     evaluation = CandidateEvaluation(status="meets", checks=checks)
     evaluation.rejudge()
     return evaluation

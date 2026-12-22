@@ -745,7 +745,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 **e. Supply resolution** (`footprints/supply.py`, 1,101 lines; `supply_backends.py`; `supply_cassette.py`)
 - `resolve_supply(query, sources=DEFAULT_SUPPLY_ORDER=("digikey","mouser","lcsc"))` normalises each distributor's listings into `SupplyOffer`. It ranks them with `_offer_sort_key` and returns `{ok, best, rationale, offers, sources}`.
 - Errors degrade to a per-source diagnostic. `for_persistence=True` drops Mouser, which is display-only under its ToS. `jlc_catalog=True` adds a `jlc_assembly` block (`jlc_catalog.py`: live endpoint, TTL cache and snapshot fallback).
-- `find_parts_all` merges candidates across backends and applies parametric filters.
+- `find_parts_all` merges candidates across backends and applies parametric filters. `supply_merge.py` takes each parameter from whichever vendor states it and lists the values that differ; triage judges the least favourable.
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 

@@ -42,7 +42,7 @@ import time
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -200,6 +200,8 @@ class PartListing:
     rohs_status: str = ""
     reach_status: str = ""
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    packaging: str = ""   # of the variation priced here ("Cut Tape (CT)")
+    lead_time: str = ""   # the maker's, "20 weeks"
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
@@ -231,6 +233,8 @@ class PartListing:
             "rohs_status": self.rohs_status,
             "reach_status": self.reach_status,
             "parameters": self.parameters,
+            "packaging": self.packaging,
+            "lead_time": self.lead_time,
         }
         return d
 
@@ -240,6 +244,15 @@ def _as_float(v) -> Optional[float]:
         return float(v)
     except (TypeError, ValueError):
         return None
+
+
+def _lead_time(weeks: Any) -> str:
+    """``ManufacturerLeadWeeks`` (``"20"``) as text; empty when not given.
+
+    The key has not been checked against a captured payload: if DigiKey names it
+    otherwise the lead time stays empty."""
+    text = str(weeks or "").strip()
+    return f"{text} weeks" if text.isdigit() else text
 
 
 def _pick_variation(product: dict) -> dict:
@@ -349,6 +362,9 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             rohs_status=str(rohs or ""),
             reach_status=str(reach or ""),
             parameters=params,
+            packaging=str((var.get("PackageType") or {}).get("Name") or "")
+            if isinstance(var.get("PackageType"), dict) else "",
+            lead_time=_lead_time(p.get("ManufacturerLeadWeeks")),
         ))
     return out
 

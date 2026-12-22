@@ -8,8 +8,11 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from silkroute.parts.footprints.triage_directions import better_direction
 from silkroute.parts.footprints.triage_packages import (
     normalize_package,
+    package_size,
+    packages_agree,
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
@@ -393,40 +396,136 @@ def _parse_attribute(raw: str, parser: str) -> Any:
     raise ValueError(f"unknown attribute parser {parser!r}")
 
 
+@dataclass(frozen=True)
+class Reading:
+    """One vendor's value for a field: parsed, as published, and whose it is."""
+
+    value: Any
+    raw: str
+    source: str | None
+
+    def to_dict(self) -> dict:
+        return {"source": self.source, "value": self.raw}
+
+
+def _raw_rows(candidate: dict, attribute: str) -> list[tuple[str | None, str]]:
+    """``(vendor, text)`` for one parameter: every vendor's own where a merged
+    candidate says they differ (#581), else the one value, once per vendor."""
+    raw = (candidate.get("parameters") or {}).get(attribute)
+    conflict = next((c.get("values") for c in candidate.get("parameter_conflicts") or []
+                     if isinstance(c, dict) and c.get("parameter") == attribute), None)
+    if conflict:
+        rows = [(v.get("source"), v.get("value")) for v in conflict]
+    else:
+        vendors = (candidate.get("parameter_sources") or {}).get(attribute)
+        rows = [(v, raw) for v in vendors or [candidate.get("source")]]
+    return [(vendor, str(v)) for vendor, v in rows if v not in (None, "", "-")]
+
+
+def _span_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    # attributes are the (min, max) halves of one published interval; both must
+    # parse or the field stays missing (marginal, honest).
+    lows, highs = (_raw_rows(candidate, a) for a in spec.attributes)
+    out = []
+    for lo_from, lo_raw in lows:
+        for hi_from, hi_raw in highs:
+            lo, hi = parse_quantity(lo_raw), parse_quantity(hi_raw)
+            if lo is None or hi is None or lo.unit != hi.unit:
+                continue
+            who = lo_from if lo_from == hi_from else f"{lo_from} and {hi_from}"
+            out.append(Reading((lo, hi), f"{lo_raw} ~ {hi_raw}", who))
+    return out
+
+
+def _attribute_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
+    """Each vendor's value: its first attribute, in the spec's order, that parses."""
+    out: list[Reading] = []
+    for attr in spec.attributes:
+        heard = {x.source for x in out}
+        for vendor, raw in _raw_rows(candidate, attr):
+            parsed = None if vendor in heard else _parse_attribute(raw, spec.parser)
+            if parsed is not None:
+                out.append(Reading(parsed, raw, vendor))
+    return out
+
+
+def _same_reading(field: str, a: Reading, b: Reading) -> bool:
+    if field == "package":
+        return packages_agree(a.raw, b.raw)
+    pa, pb = (x.value if isinstance(x.value, tuple) else (x.value,) for x in (a, b))
+    if all(isinstance(q, Quantity) for q in (*pa, *pb)):
+        return len(pa) == len(pb) and all(
+            x.unit == y.unit and abs(x.value - y.value)
+            <= 1e-9 * max(abs(x.value), abs(y.value)) for x, y in zip(pa, pb, strict=True))
+    return str(a.value).casefold() == str(b.value).casefold()
+
+
+def _distinct(field: str, readings: list[Reading]) -> list[Reading]:
+    """One reading per different value. A package name whose size is unknown (or
+    assumed) is another vendor's spelling, not a disagreement, when a vendor
+    gives a size."""
+    if field == "package":
+        tier = {"string": 0, "table": 0, "typical": 1, "unknown": 2}
+        ranked = [(tier[package_size(x.raw).source], x) for x in readings]
+        best = min((t for t, _ in ranked), default=0)
+        readings = [x for t, x in ranked if t == best]
+    out: list[Reading] = []
+    for x in readings:
+        if not any(_same_reading(field, x, y) for y in out):
+            out.append(x)
+    return out
+
+
+def field_readings(part_class: str, candidate: dict) -> dict[str, list[Reading]]:
+    """``{field: readings}``: the different values the candidate's vendors give
+    for each class field. One reading unless vendors disagree; the best-ranked
+    vendor's comes first. Absent and unparseable values are left out."""
+    out: dict[str, list[Reading]] = {}
+    for spec in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]:
+        read = _span_readings if spec.parser == "span_pair" else _attribute_readings
+        found = _distinct(spec.field, read(spec, candidate))
+        if found:
+            out[spec.field] = found
+    return out
+
+
+def least_favourable(field: str, readings: list[Reading], op: str | None = None,
+                     target: float | None = None) -> Reading:
+    """The reading to judge a part on when its vendors disagree: the one furthest
+    from what ``op`` (or, without one, the field's better direction) wants."""
+    if len(readings) == 1:
+        return readings[0]
+    if field == "package":
+        return max(readings, key=lambda x: package_size(x.raw).area or 0.0)
+    if all(isinstance(x.value, tuple) for x in readings):
+        return min(readings, key=lambda x: x.value[1].value - x.value[0].value)
+    want = op or {"higher": ">=", "lower": "<="}.get(better_direction(field) or "")
+    badness = (None if not all(isinstance(x.value, Quantity) for x in readings)
+               else (lambda x: abs(x.value.value - target)) if target is not None
+               else {">=": lambda x: -x.value.value,
+                     "<=": lambda x: x.value.value}.get(want))
+    return readings[0] if badness is None else max(readings, key=badness)
+
+
+def as_fields(chosen: dict[str, Reading]) -> dict:
+    """``{field: value}``, with ``package_raw`` keeping the raw string so a size
+    like ``"(3x2)"`` stays available for area ordering."""
+    out: dict[str, Any] = {}
+    for field, x in chosen.items():
+        out[field] = x.value
+        if field == "package":
+            out["package_raw"] = x.raw
+    return out
+
+
 def extract_fields(part_class: str, candidate: dict) -> dict:
     """Map a candidate's distributor parametrics to canonical fields.
 
     ``candidate`` is a PartListing-shaped dict (``parameters`` is the
     ``ParameterText → ValueText`` map). Fields that are absent or unparseable
     are simply omitted — the engine treats a missing field as *marginal*,
-    never as a pass. ``package_raw`` keeps the raw string so dims like
-    ``"(3x2)"`` stay available for area ordering.
+    never as a pass. Where a merged candidate's vendors disagree the least
+    favourable value is used (:func:`least_favourable`, #581).
     """
-    cmap = CLASS_ATTRIBUTE_MAPS[part_class]
-    params = candidate.get("parameters") or {}
-    out: dict[str, Any] = {}
-    for spec in cmap["fields"]:
-        if spec.parser == "span_pair":
-            # attributes are the (min, max) halves of one published interval;
-            # both must parse or the field stays missing (marginal, honest).
-            lo_raw, hi_raw = (params.get(a) for a in spec.attributes)
-            if lo_raw in (None, "", "-") or hi_raw in (None, "", "-"):
-                continue
-            lo = parse_quantity(str(lo_raw))
-            hi = parse_quantity(str(hi_raw))
-            if lo is None or hi is None or lo.unit != hi.unit:
-                continue
-            out[spec.field] = (lo, hi)
-            continue
-        for attr in spec.attributes:
-            raw = params.get(attr)
-            if raw in (None, "", "-"):
-                continue
-            parsed = _parse_attribute(str(raw), spec.parser)
-            if parsed is None:
-                continue
-            out[spec.field] = parsed
-            if spec.field == "package":
-                out["package_raw"] = str(raw)
-            break
-    return out
+    return as_fields({f: least_favourable(f, found) for f, found in
+                      field_readings(part_class, candidate).items()})

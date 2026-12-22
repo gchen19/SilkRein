@@ -54,7 +54,9 @@ from typing import Any
 from silkroute.parts.footprints.pin_functions import pin_function
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
+    Reading,
     extract_fields,
+    field_readings,
 )
 from silkroute.parts.footprints.triage_checks import evaluate_candidate
 from silkroute.parts.footprints.triage_directions import AT_LEAST, AT_MOST
@@ -325,10 +327,23 @@ def _compare_value(op: str, want: Any, got: Any) -> bool | None:
     return result
 
 
+def _worst_pair(op: str, wants: list[Reading],
+                gots: list[Reading]) -> tuple[bool | None, Reading, Reading]:
+    """The least favourable comparison over every vendor's value on both sides,
+    ``False`` before ``None`` before ``True`` (#581)."""
+    pairs = [(_compare_value(op, w.value, g.value), w, g) for w in wants for g in gots]
+    return min(pairs, key=lambda p: (False, None, True).index(p[0]))
+
+
+def _vendors(which: str, found: list[Reading]) -> list[str]:
+    return [f"vendors differ on the {which}: "
+            + ", ".join(f"{x.source} {x.raw}" for x in found)] if len(found) > 1 else []
+
+
 def _derived_parameters(part_class: str, original: dict, candidate: dict,
                         key_parameters: list | None) -> dict:
-    of = extract_fields(part_class, original)
-    cf = extract_fields(part_class, candidate)
+    of = field_readings(part_class, original)
+    cf = field_readings(part_class, candidate)
     keys = [s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
             if s.field != "package"]
     if key_parameters:
@@ -338,16 +353,18 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
         if k not in of:
             continue
         op = _direction(k)
-        row = {"field": k, "op": op, "required": _disp(of[k]),
-               "actual": _disp(cf.get(k))}
         if k not in cf:
-            row["status"] = "unknown"
-            row["note"] = "candidate does not publish this field"
-        else:
-            ok = _compare_value(op, of[k], cf[k])
-            row["status"] = ("unknown" if ok is None
-                             else "meets" if ok else "fails")
-        checks.append(row)
+            checks.append({"field": k, "op": op, "required": _disp(of[k][0].value),
+                           "actual": None, "status": "unknown",
+                           "note": "candidate does not publish this field"})
+            continue
+        ok, want, got = _worst_pair(op, of[k], cf[k])
+        notes = _vendors("original", of[k]) + _vendors("candidate", cf[k])
+        checks.append({"field": k, "op": op, "required": _disp(want.value),
+                       "actual": _disp(got.value),
+                       "status": ("unknown" if ok is None
+                                  else "meets" if ok else "fails"),
+                       **({"note": "; ".join(notes)} if notes else {})})
     statuses = {c["status"] for c in checks}
     status = ("fails" if "fails" in statuses else
               "unknown" if "unknown" in statuses or not checks else "meets")

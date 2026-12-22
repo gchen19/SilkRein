@@ -112,8 +112,11 @@ from silkroute.parts.footprints.triage_attributes import (
     _SI_MULT,
     CLASS_ATTRIBUTE_MAPS,
     AttributeSpec,
+    Reading,
     _parse_attribute,
     extract_fields,
+    field_readings,
+    least_favourable,
     parse_memory_kb,
 )
 from silkroute.parts.footprints.triage_checks import (
@@ -130,6 +133,7 @@ from silkroute.parts.footprints.triage_checks import (
     _is_interval,
     _numeric_check,
     evaluate_candidate,
+    settle_fields,
 )
 from silkroute.parts.footprints.triage_model import (
     VALID_OPS,
@@ -153,6 +157,7 @@ from silkroute.parts.footprints.triage_packages import (
     package_area,
     package_fits,
     package_size,
+    packages_agree,
 )
 from silkroute.parts.footprints.triage_ranking import (
     _AXIS_VERB,

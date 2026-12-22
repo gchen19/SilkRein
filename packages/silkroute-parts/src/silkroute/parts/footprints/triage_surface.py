@@ -9,10 +9,10 @@ from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
-    extract_fields,
 )
 from silkroute.parts.footprints.triage_checks import (
     evaluate_candidate,
+    settle_fields,
 )
 from silkroute.parts.footprints.triage_datasheet import (
     apply_datasheet_checks,
@@ -390,13 +390,17 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
     entries: list[dict] = []
     for listing in candidates:
         cand, purchase = purchase_view(req, listing, currency)
-        fields = extract_fields(req.part_class, cand)
+        fields, conflicts = settle_fields(req, cand)
         fields, field_sources = datasheet_fields(req, cand, fields, ec_tables)
+        conflicts = {f: found for f, found in conflicts.items()
+                     if field_sources[f]["source"] == "distributor"}
+        for f, found in conflicts.items():
+            field_sources[f]["vendors_differ"] = [x.to_dict() for x in found]
         if "package" in field_sources:
             size = package_size(fields.get("package_raw") or fields.get("package"))
             field_sources["package"].update(area_mm2=size.area, area_from=size.source)
         evaluation = apply_datasheet_checks(
-            req, evaluate_candidate(req, cand, fields), fields, field_sources)
+            req, evaluate_candidate(req, cand, fields, conflicts), fields, field_sources)
         annotate_checks(evaluation, purchase)
         entries.append({"candidate": cand, "listing": listing,
                         "purchase": purchase, "fields": fields,

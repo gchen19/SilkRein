@@ -115,6 +115,7 @@ _PACKAGE_FAMILIES: dict[str, str] = {
 _DIMS_RE = re.compile(r"(?<![A-Za-z\d.\-])(\d+(?:\.\d+)?)\s*(?:mm)?\s*[xX×]\s*"
                       r"(\d+(?:\.\d+)?)(?![\d.])")
 _PIN_PREFIX_RE = re.compile(r"^(\d+)-(X\d(?=[A-Z])[A-Z]+|[A-Z]+)")
+_PIN_SUFFIX_RE = re.compile(r"^(?!T?SOT-)([A-Z]+)-(\d+)-?$")
 _PIN_SOT_RE = re.compile(r"^\d+-T?SOT-?(?!23\b)(\d{2,4})\b")
 _CHIP_RE = re.compile(r"^(01005|0201|0402|0603|0805|1206|1210|1806|1812|2010|2220|2512)\b")
 # "(0.295", 7.50mm Width)": the body width, and the width each family's table
@@ -144,6 +145,9 @@ def _clean_package_token(token: str) -> str:
         pins, fam = m.group(1), m.group(2)
         fam = _PACKAGE_FAMILIES.get(fam, fam)
         t = f"{fam}-{pins}"
+    m = _PIN_SUFFIX_RE.match(t)
+    if m:  # "WQFN-12-EP" → QFN-12, as the prefix spelling gives
+        t = f"{_PACKAGE_FAMILIES.get(m.group(1), m.group(1))}-{m.group(2)}"
     return _PACKAGE_ALIASES.get(t, t)
 
 
@@ -259,3 +263,13 @@ def package_fits(candidate: Any, ceiling: Any) -> Optional[bool]:
     if ca is None or xa is None:
         return None
     return ca <= xa * 1.001
+
+
+def packages_agree(a: Any, b: Any) -> bool:
+    """Can two vendors' package strings mean one package? The names must match
+    once normalized, and so must the sizes when both strings fix one."""
+    if normalize_package(a) != normalize_package(b):
+        return False
+    sizes = [x for x in (package_size(a), package_size(b))
+             if x.source in ("string", "table")]
+    return len(sizes) < 2 or abs(sizes[0].area - sizes[1].area) <= 0.1 * sizes[0].area

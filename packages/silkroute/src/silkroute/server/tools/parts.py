@@ -291,22 +291,21 @@ def find_parts_all(
     Each distributor is queried through the same backend the single-vendor
     tools use (``find_parts`` → DigiKey, ``find_parts_mouser`` → Mouser,
     LCSC's ID resolver). A source with missing credentials or an error becomes
-    a per-source diagnostic in ``sources`` and never sinks the others — one
-    vendor failing never hides the rest (mirrors how ``resolve_supply``
-    degrades).
+    a per-source diagnostic in ``sources`` and never sinks the others.
 
     **LCSC limitation:** our LCSC backend exposes no parametric keyword-search
     endpoint — only a best-match *resolve* to a single LCSC part number. So
     LCSC contributes at most one ID-only candidate (no stock/price/specs), and
-    its ``sources["lcsc"]`` entry is ``{"searched": true, "keyword_search":
-    false, "note": ...}``. No LCSC keyword endpoint is fabricated.
+    ``sources["lcsc"]`` says ``"keyword_search": false``.
 
     Dedup/ranking: candidates are deduped by MPN — the same part from two
     distributors collapses into one candidate carrying every distributor's
-    offer under ``vendor_offers`` and every contributing vendor under
-    ``sources`` — and ranked best-first: in-stock → cross-vendor match quality
-    (more distributors carrying the MPN) → Active lifecycle → has supply data
-    → lowest unit price → preferred source.
+    offer (its own price breaks, MOQ, packaging, lead time) under
+    ``vendor_offers`` and every contributing vendor under ``sources``;
+    ``parameters`` are merged, values that differ are in
+    ``parameter_conflicts`` — and ranked best-first: in-stock → cross-vendor
+    match quality (more distributors carrying the MPN) → Active lifecycle →
+    has supply data → lowest unit price → preferred source.
 
     Each candidate uses ``triage_parts``' candidate shape (``mpn``,
     ``quantity_available``, ``product_status``, ``unit_price``,

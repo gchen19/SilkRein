@@ -3164,6 +3164,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. A name used for two bodies is read as the usual one: an
   8-pin VSSOP given without its size counts as the 3 mm wide one, not the 2.3 mm.
+- **Listings are merged by part number alone (#581).** `find_parts_all` joins
+  `parameters` over vendors and judges the least favourable where they differ
+  (`parameter_conflicts`), but it does not check that the maker is the same: two
+  makers' parts under one number become one candidate, and each `vendor_offers`
+  row gives its `manufacturer`. Only DigiKey's parameter names are read, so a
+  vendor that names a parameter otherwise contributes no value and no conflict.
+  A parametric source that drops a part itself (a catalog, a plugin) takes its
+  value out of the merge; DigiKey's own listings are kept only if its first,
+  unfiltered page held them. DigiKey's lead-time key is unverified against a
+  live payload, so an empty `lead_time` may mean the key is named otherwise.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

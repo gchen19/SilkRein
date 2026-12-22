@@ -48,6 +48,11 @@ from silkroute.parts.footprints.supply_backends import (
     register_supply_backend,
     registered_supply_backends,
 )
+from silkroute.parts.footprints.supply_merge import (
+    merge_facts,
+    merge_parameters,
+    stock_summary,
+)
 
 __all__ = [
     "SupplyOffer",
@@ -418,8 +423,10 @@ import re as _re
 _VENDOR_OFFER_FIELDS = (
     "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
-    # what a build of N pieces costs at this vendor (#579)
-    "price_breaks", "minimum_order_quantity",
+    # what a build of N pieces costs at this vendor (#579), and how it arrives
+    "price_breaks", "minimum_order_quantity", "packaging", "lead_time",
+    # MPNs are matched without the maker, so each offer says whose part it is
+    "manufacturer",
 )
 
 
@@ -450,6 +457,8 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "price_breaks": list(d.get("price_breaks") or []),
         "quantity_available": d.get("quantity_available"),
         "minimum_order_quantity": d.get("minimum_order_quantity"),
+        "packaging": d.get("packaging") or (d.get("parameters") or {}).get("Packaging"),
+        "lead_time": d.get("lead_time") or None,
         "product_status": d.get("product_status"),
         "datasheet_url": d.get("datasheet_url"),
         "product_url": d.get("product_url"),
@@ -538,11 +547,13 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     """Dedupe raw per-vendor candidates by MPN, merging their offers.
 
     Same-MPN hits across vendors collapse into one candidate whose
-    top-level (triage-consumable) fields come from the best-ranked vendor
-    listing in the group — so the parametrics stay internally coherent —
-    while every distributor's offer is preserved under ``vendor_offers`` and
-    the contributing distributors under ``sources``. The list is returned
-    best-first per :func:`_cand_sort_key`.
+    top-level price, stock and MOQ are the best-ranked vendor listing's. The
+    facts about the part — ``parameters``, lifecycle, maker, datasheet — come
+    from whichever listing states them, with ``parameter_sources`` and
+    ``parameter_conflicts`` (:mod:`.supply_merge`, #581), so a sparse listing
+    cannot hide another vendor's failing value. Every distributor's offer is
+    kept under ``vendor_offers`` and the contributing distributors under
+    ``sources``. The list is returned best-first per :func:`_cand_sort_key`.
     """
     groups: dict = {}
     order: list = []
@@ -562,9 +573,12 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
                 "mpn", "manufacturer", "description", "unit_price", "currency",
                 "price_breaks", "quantity_available", "minimum_order_quantity",
                 "product_status", "datasheet_url", "product_url", "category",
-                "rohs_status", "parameters",
+                "rohs_status",
             )
         }
+        merged.update(merge_facts(group))
+        merged.update(merge_parameters(group))
+        merged.update(stock_summary(group))
         merged["sources"] = sorted({c["source"] for c in group})
         merged["vendor_offers"] = [_vendor_offer(c) for c in group]
         # ToS-safe: if any contributing offer is display-only (Mouser), the
@@ -641,7 +655,9 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
     filters is byte-identical to the base keyword adapter. Because
     ``find_parts_all`` re-applies every constraint client-side over the merged
     candidates, a partial push-down is always finished client-side (no silent
-    drop); the push-down is a server-side *narrowing*, not the authority.
+    drop); the push-down is a server-side *narrowing*, not the authority. The
+    first call's listings that the filter removed are returned too, for that
+    pass to refuse by name.
     """
 
     def __init__(self, underlying: Any):
@@ -680,6 +696,7 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
         )
 
         filtered = "client"
+        refused: list = []
         if requests:
             # 2. Filtered keyword call with the resolved ParameterFilterRequests.
             f_listings, f_meta = self._be.search_parts(
@@ -690,6 +707,11 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                 # Filtered call failed — keep discovery listings, client pass.
                 f_meta = {}
             else:
+                # What DigiKey filtered out still goes to the merge: a part it
+                # gives a failing value for must not come back as another
+                # vendor's listing without that value (#581).
+                kept = {_mpn_key(li.mpn) for li in f_listings}
+                refused = [li for li in listings if _mpn_key(li.mpn) not in kept]
                 listings, meta = f_listings, f_meta
                 filtered = "server" if not residual else "partial"
 
@@ -698,7 +720,7 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                "parametric_pushdown": {"pushed": pushed, "residual": residual}}
         if meta.get("rate_limited"):
             out["rate_limited"] = True
-        return _cands(listings), out
+        return _cands([*listings, *refused]), out
 
 
 class _LCSCSearchBackend:
@@ -877,7 +899,10 @@ def find_parts_all(
     unit price → preferred source. Each candidate's top-level fields
     (``mpn``, ``quantity_available``, ``product_status``, ``unit_price``,
     ``price_breaks``, ``parameters`` …) use ``triage_parts``' candidate shape,
-    so the intended pipeline is ``find_parts_all → triage_parts``.
+    so the intended pipeline is ``find_parts_all → triage_parts``. Values two
+    vendors disagree on are listed in ``parameter_conflicts``, and the filters
+    judge the least favourable; ``stock_total`` and ``stock_largest_source``
+    stand beside the best-ranked vendor's ``quantity_available``.
 
     **Parametric filters (SR-329):** pass ``filters`` (a list of triage
     ``Constraint``/dicts) with ``part_class`` (the triage class whose fields
