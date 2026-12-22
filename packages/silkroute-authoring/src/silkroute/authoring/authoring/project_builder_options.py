@@ -823,6 +823,10 @@ def _sheet_only_gate_warnings(opts: _BuildOptions, circuit) -> list[str]:
     from silkroute.authoring.authoring.net_name_gate import schematic_net_name_warning
     names = schematic_net_name_warning(circuit)         # SR-3554
     warnings = [f"{_SHEET_ONLY_PREFIX}{names}"] if names else []
+    from silkroute.authoring.authoring.no_connect_gate import no_connect_pin_warning
+    nc_pins = no_connect_pin_warning(opts, circuit)     # #620
+    if nc_pins:
+        warnings.append(f"{_SHEET_ONLY_PREFIX}{nc_pins}")
     try:
         check_multi_unit_emission(circuit, opts.extra_lib_symbols, opts.engine)
     except MultiUnitEmissionError as exc:
@@ -869,6 +873,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         check_schematic_net_names(circuit)
         from silkroute.authoring.authoring.multi_unit_gate import check_multi_unit_emission
         check_multi_unit_emission(circuit, extra_lib_symbols, opts.engine)
+        from silkroute.authoring.authoring.no_connect_gate import check_no_connect_pins
+        check_no_connect_pins(opts, circuit, extra_lib_symbols)     # #620
 
     # SR-749 / SR-750 — electrical-safety isolation. Runs on EVERY build (it is
     # inert on a spec with no domain tags) and BEFORE any file is written, so

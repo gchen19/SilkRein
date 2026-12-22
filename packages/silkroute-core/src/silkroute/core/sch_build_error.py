@@ -24,6 +24,8 @@ __all__ = ["CODES", "SchematicBuildError", "override_row"]
 #: code -> one-line meaning. Add a code here before raising it.
 CODES: dict[str, str] = {
     "net_split": "the emitted schematic opens a spec net",
+    "no_connect_pin": "a spec net is on a pin its symbol types no_connect, "
+                      "which KiCad never joins to a net",
     "net_merged": "the emitted schematic shorts two spec nets",
     "pose_invalid": "an authored schematic pose is not a usable value",
     "pose_conflict": "two pinned symbols overlap",
