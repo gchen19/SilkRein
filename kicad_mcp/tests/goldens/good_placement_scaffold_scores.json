@@ -263,19 +263,20 @@
   "lt8640s": {
    "production": [
     0,
-    3,
+    4,
     13,
     45
    ],
    "eyeball": [
     1,
-    17,
+    18,
     24,
     39
    ],
    "junctions_on_sheet": 0,
    "kinds": {
-    "hard:label_over_annotation": 3
+    "hard:label_over_annotation": 3,
+    "hard:lead_through_label": 1
    }
   },
   "ltm4644": {
@@ -649,19 +650,20 @@
   "tps59124": {
    "production": [
     20,
-    9,
+    12,
     42,
     95
    ],
    "eyeball": [
     20,
-    32,
+    35,
     80,
     76
    ],
    "junctions_on_sheet": 0,
    "kinds": {
     "hard:label_over_annotation": 4,
+    "hard:lead_through_label": 3,
     "hard:wire_through_body": 5,
     "lethal:inter_net_wire_overlap": 1,
     "lethal:label_over_label": 3,
@@ -710,13 +712,13 @@
   "tps65263": {
    "production": [
     9,
-    17,
+    19,
     34,
     108
    ],
    "eyeball": [
     14,
-    59,
+    61,
     69,
     84
    ],
@@ -726,6 +728,7 @@
     "hard:label_inside_body": 1,
     "hard:label_over_annotation": 8,
     "hard:label_over_label": 3,
+    "hard:lead_through_label": 2,
     "hard:wire_through_body": 3,
     "lethal:inter_net_wire_overlap": 2,
     "lethal:label_over_label": 1,

@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from .obstacle_pool import Kind
+
 _Rect = tuple[float, float, float, float]
 
 #: The stroke font's grid: units per font height.
@@ -28,6 +30,12 @@ _UNITS = 21.0
 LABEL_FONT_MM = 1.27
 #: KiCad starts a label's text this far from its anchor, at any font size.
 _ANCHOR_GAP_MM = 0.1
+#: How far a flag reaches past the ADVANCE of its text, by ``(shape …)``: a global label's
+#: outline. A hierarchical label's text starts beside its 1.27 mm port mark and runs
+#: 1.55 mm past its advance whatever the shape.
+_FLAG_PAST_TEXT_MM = {"input": 2.44, "output": 2.44, "bidirectional": 3.56,
+                      "tri_state": 3.56, "passive": 1.33}
+_HIER_PAST_TEXT_MM = 1.55
 #: ``char: (advance, first stroke, last stroke)`` in grid units.
 _GLYPHS: dict[str, tuple[int, int, int]] = {
     ' ': (16, 0, 0), '!': (10, 4, 6), '"': (16, 4, 12), '#': (21, 2, 19), '$': (20, 4, 16),
@@ -88,14 +96,20 @@ def ink_span(name: str, font_mm: float = LABEL_FONT_MM) -> tuple[float, float, f
 
 
 def label_ink_zone(lab) -> _Rect:
-    """The plain label's text zone with its reading-axis edges where KiCad's strokes are;
-    the perpendicular edges are the pool box's."""
+    """The label's text zone with its reading-axis edges where KiCad's strokes are; the
+    perpendicular edges are the pool box's. A global / hierarchical label's runs from its
+    anchor to the far end of the flag it draws."""
     x0, y0, x1, y1 = lab.bbox
     lo, hi, adv = ink_span(lab.name)
-    if lab.justify == "right":              # the text ENDS at the anchor
-        lo, hi = lo - adv - _ANCHOR_GAP_MM, hi - adv - _ANCHOR_GAP_MM
+    if lab.kind is Kind.LABEL:
+        if lab.justify == "right":          # the text ENDS at the anchor
+            lo, hi = lo - adv - _ANCHOR_GAP_MM, hi - adv - _ANCHOR_GAP_MM
+        else:
+            lo, hi = lo + _ANCHOR_GAP_MM, hi + _ANCHOR_GAP_MM
     else:
-        lo, hi = lo + _ANCHOR_GAP_MM, hi + _ANCHOR_GAP_MM
+        reach = adv + (_HIER_PAST_TEXT_MM if lab.kind is Kind.HIER_LABEL
+                       else _FLAG_PAST_TEXT_MM.get(lab.flag_shape, 1.33))
+        lo, hi = (-reach, 0.0) if lab.justify == "right" else (0.0, reach)
     ax, ay = lab.anchor
     if lab.rotation_deg % 180 == 0:
         return (ax + lo, y0, ax + hi, y1)
