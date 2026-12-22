@@ -512,7 +512,7 @@ def write_step(geom: BodyGeometry, out_path: Path | str) -> Path:   # noqa: ARG0
 
     Real parametric STEP solids exist for the box family via a CAD kernel:
     :func:`kicad_mcp.threed.solids.generate_step_solid` (requires the
-    ``[solids]`` optional extra, ``pip install kicad-mcp[solids]``). This
+    ``[solids]`` optional extra, ``pip install -e './kicad_mcp[solids]'``). This
     function stays an honest stub because it takes an already-triangulated
     :class:`BodyGeometry`, and a hand-rolled mesh→AP214 BREP conversion is
     exactly the half-correct-STEP trap the module docstring warns about.

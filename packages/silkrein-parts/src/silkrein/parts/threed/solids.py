@@ -8,7 +8,7 @@ box-family half of that gap: the same spec-derived parameters
 through an in-process OpenCASCADE kernel and exported as AP214 STEP.
 
 Kernel choice (per the SR-93 scoping decision): an **in-process binding behind
-the optional ``[solids]`` extra** (``pip install kicad-mcp[solids]``), NOT
+the optional ``[solids]`` extra** (``pip install -e './kicad_mcp[solids]'``), NOT
 the DriftPin MCP — an MCP server can't be a pytest dependency, and the V2
 determinism/validation contract must be enforceable in CI. The family →
 primitive mapping is written once against a thin :class:`SolidBackend` seam
@@ -83,7 +83,7 @@ _STEP_EPOCH_TIMESTAMP = "1970-01-01T00:00:00"
 
 _INSTALL_HINT = (
     "No CAD kernel available for STEP solid generation. Install the "
-    "optional extra: pip install 'kicad-mcp[solids]' (brings build123d, "
+    "optional extra: pip install -e './kicad_mcp[solids]' (brings build123d, "
     "which wraps the OCP OpenCASCADE wheels — a large download). The .wrl "
     "parametric path (threed.generate) works without it."
 )

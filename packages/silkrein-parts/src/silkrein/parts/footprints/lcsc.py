@@ -186,7 +186,7 @@ class LCSCBackend:
             return (
                 False,
                 "easyeda2kicad not installed; run "
-                "`pip install easyeda2kicad` or `pip install kicad-mcp[lcsc]`",
+                "`pip install easyeda2kicad` or `pip install -e './kicad_mcp[lcsc]'`",
             )
         return (True, f"easyeda2kicad available (use_cache={self._use_cache})")
 

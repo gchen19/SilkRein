@@ -502,7 +502,7 @@ def _make_client() -> Any:
     except ImportError as e:  # pragma: no cover — extras-not-installed
         raise RuntimeError(
             "anthropic SDK not installed. Install the [extract] extra: "
-            "`pip install -e .[extract]`."
+            "`pip install -e './kicad_mcp[extract]'`."
         ) from e
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise RuntimeError(

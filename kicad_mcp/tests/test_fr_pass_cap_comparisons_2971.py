@@ -119,6 +119,7 @@ def _run_scenario():
 def test_an_eval_run_gets_its_own_empty_memo(monkeypatch, tmp_path):
     rs = _run_scenario()
     monkeypatch.delenv(fr_pass_cap.ENV, raising=False)
+    monkeypatch.delenv(rs.OLD_PASS_CAP_ENV, raising=False)
     cfg = json.loads(rs._mcp_config(tmp_path).read_text())
     env = cfg["mcpServers"]["kicad"]["env"]
     assert env[fr_pass_cap.ENV] == str(tmp_path / "fr_pass_caps.json")

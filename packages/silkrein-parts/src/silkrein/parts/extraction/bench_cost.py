@@ -168,7 +168,7 @@ def auth_problem() -> str | None:
     try:
         import anthropic
     except ImportError:
-        return "the anthropic SDK is not installed (pip install kicad-mcp[extract])"
+        return "the anthropic SDK is not installed (pip install -e './kicad_mcp[extract]')"
     try:
         client = anthropic.Anthropic()
     except Exception as e:  # a broken explicit profile raises here

@@ -7,9 +7,8 @@ name = "silkrein-example-vendor"
 version = "0.1.0"
 description = "Example SilkRein vendor-search plugin (issue SR-328)"
 requires-python = ">=3.11"
-# Depends on the host it plugs into; not pinned here since you install it into
-# the same environment as SilkRein.
-# dependencies = ["kicad-mcp"]
+# Depends on the host it plugs into; not listed here since you install it into
+# the same environment as SilkRein. (``kicad-mcp`` on PyPI is another project.)
 
 # THIS is the seam: the entry-point group SilkRein discovers. The value is
 # "<module>:<factory>" and the key ("examplevendor") is the backend name that

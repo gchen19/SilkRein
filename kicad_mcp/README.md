@@ -13,12 +13,16 @@ schematics, placed and autorouted boards, and a manufacturer-ready fab package.
 
 ## Install
 
+Install from a checkout. The `kicad-mcp` package on PyPI is a different project.
+
 ```bash
-pip install kicad-mcp                  # core
-pip install "kicad-mcp[ipc]"           # + live-board IPC mutation/query
-pip install "kicad-mcp[extract]"       # + datasheet -> footprint/symbol/circuit
-pip install "kicad-mcp[lcsc]"          # + LCSC/EasyEDA part catalog
-pip install "kicad-mcp[dev]"           # + pytest / render toolchain
+git clone https://github.com/gchen19/SilkRoute-public.git
+cd SilkRoute-public
+pip install -e ./kicad_mcp               # core
+pip install -e "./kicad_mcp[ipc]"        # + live-board IPC mutation/query
+pip install -e "./kicad_mcp[extract]"    # + datasheet -> footprint/symbol/circuit
+pip install -e "./kicad_mcp[lcsc]"       # + LCSC/EasyEDA part catalog
+pip install -e "./kicad_mcp[dev]"        # + pytest / render toolchain
 ```
 
 ## Run
