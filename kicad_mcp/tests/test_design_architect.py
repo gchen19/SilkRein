@@ -610,12 +610,31 @@ def test_opamp_requirement_derives_gbw_slew_noise_and_supply():
     expected_nv = (1.0 / math.sqrt(2)) / (10 ** (80 / 20)) / math.sqrt(10e3) * 1e9
     assert noise["value"] == pytest.approx(expected_nv)
 
-    # supply window + rail-to-rail need from constraints.supplies_v
+    # supply span (VCC - VEE) + rail-to-rail need from constraints.supplies_v
     supply = _constraint(opamp, "supply_voltage_v")
-    assert supply["op"] == "range" and supply["value"] == [-5.0, 5.0]
+    assert supply["op"] == "range" and supply["value"] == [10.0, 10.0]
     rro = _constraint(opamp, "rail_to_rail_output")
     # peak output = 1 V * 10 = 10 V >> 5 V rail -> rail-to-rail demanded
     assert rro["value"] is True
+
+
+@pytest.mark.parametrize(("supplies", "v_peak", "needed"), [
+    ([5.0], 0.7, False),        # 1.1..3.9 V around 2.5 V: a classic output does
+    ([3.3], 0.7, True),         # 0.25..3.05 V around 1.65 V: it does not
+    ([5.0, -5.0], 0.7, False),
+    ([5.0, -5.0], 2.2, True),   # 4.4 V of 5 V
+])
+def test_opamp_requirement_never_asks_for_no_rail_to_rail(supplies, v_peak, needed):
+    """#584: the clause is there only when it is required, and the swing is
+    judged around the bias point, not against the whole rail."""
+    res = decide_architecture({
+        "bode_mask": _lp(1e3, 10e3, 40), "gain_db": 20 * math.log10(2),
+        "signal": {"v_peak": v_peak, "f_max_hz": 1e3},
+        "constraints": {"supplies_v": supplies}})
+    clauses = [c for c in res["handoff"]["part_requirements"][0]["constraints"]
+               if c["field"] == "rail_to_rail_output"]
+    assert clauses == ([{"field": "rail_to_rail_output", "op": "==",
+                         "value": True, "unit": None}] if needed else [])
 
 
 def test_opamp_requirement_omits_noise_when_no_snr():

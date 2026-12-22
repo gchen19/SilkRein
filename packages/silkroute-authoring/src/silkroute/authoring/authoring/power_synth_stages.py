@@ -20,6 +20,7 @@ from silkroute.authoring.authoring.power_synth_policy import (
     T_AMBIENT_C,
     T_JUNCTION_MAX_C,
     THERMAL_DERATING,
+    junction_c,
     package_usable_w,
 )
 from silkroute.authoring.authoring.power_synth_spec import (
@@ -51,7 +52,8 @@ _EXPECTED_KIND_GUESS = {
 }
 
 
-def _pick_package(p_w: float, ceiling: Optional[str]) -> tuple[Optional[str], list[str]]:
+def _pick_package(p_w: float, ceiling: Optional[str],
+                  ambient_c: float = T_AMBIENT_C) -> tuple[Optional[str], list[str]]:
     """Smallest package whose derated θJA limit covers ``p_w`` watts.
 
     Returns ``(package or None, notes)``; notes record the actual numbers so
@@ -59,12 +61,12 @@ def _pick_package(p_w: float, ceiling: Optional[str]) -> tuple[Optional[str], li
     """
     notes: list[str] = []
     for name, theta in PACKAGE_THERMAL_TABLE:
-        usable = package_usable_w(theta)
+        usable = package_usable_w(theta, ambient_c)
         if p_w <= usable + 1e-12:
             notes.append(
                 f"dissipation {p_w:.3f} W fits {name} "
                 f"(θJA {theta:.0f} °C/W → derated limit {usable:.3f} W at "
-                f"Tj≤{T_JUNCTION_MAX_C:.0f} °C, Ta {T_AMBIENT_C:.0f} °C, "
+                f"Tj≤{T_JUNCTION_MAX_C:.0f} °C, Ta {ambient_c:.0f} °C, "
                 f"derating {THERMAL_DERATING})")
             return name, notes
         notes.append(
@@ -76,21 +78,76 @@ def _pick_package(p_w: float, ceiling: Optional[str]) -> tuple[Optional[str], li
     return None, notes
 
 
+def _max_drop(input_window: list[float], output_v: float) -> float:
+    """The voltage a linear stage drops at the far end of its input window: its
+    worst-case loss is this times the load current (#587)."""
+    return max(abs(v) for v in input_window) - abs(output_v)
+
+
+def stage_thermal(stage: dict, ceiling: str | None,
+                  ambient_c: float = T_AMBIENT_C) -> dict:
+    """The heat verdict for one stage at its worst-case loss.
+
+    ``ok`` is None (``checked`` False) for a switcher: its loss is a constant
+    efficiency, not a figure for a part, and the package table lists linear
+    regulators. For a linear stage nothing fits, the junction temperature is
+    the one the largest allowed package would reach.
+    """
+    out = {"checked": stage["kind"] in _LINEAR_KINDS, "ok": None,
+           "loss_w": stage["dissipation_max_w"], "ambient_c": ambient_c,
+           "package": None, "theta_ja_c_per_w": None, "t_junction_c": None,
+           "t_junction_max_c": T_JUNCTION_MAX_C}
+    if not out["checked"]:
+        return out
+    out["ok"] = stage["package"] is not None
+    package = stage["package"] or ceiling or PACKAGE_THERMAL_TABLE[-1][0]
+    theta = dict(PACKAGE_THERMAL_TABLE)[package]
+    out.update(package=package, theta_ja_c_per_w=theta,
+               t_junction_c=round(junction_c(stage["dissipation_max_w"], theta, ambient_c), 1))
+    return out
+
+
+def thermal_warning(stage: dict) -> str | None:
+    """What the user must know about this stage's heat, if anything."""
+    t = stage["thermal"]
+    who = f"{stage['ref']} ({stage['kind']}, {stage['input_rail']} to {stage['output_rail']})"
+    if not t["checked"]:
+        largest = package_usable_w(PACKAGE_THERMAL_TABLE[-1][1], t["ambient_c"])
+        return (f"{who}: a loss of about {t['loss_w']:.2f} W, from an assumed "
+                f"{stage['efficiency']:.0%} efficiency, was not checked against a "
+                "package — check it with the part's own efficiency curve"
+                + (f"; it is more than the largest package in the table can shed "
+                   f"({largest:.2f} W)" if t["loss_w"] > largest else ""))
+    if t["ok"]:
+        return None
+    return (f"{who}: no allowed package can take {t['loss_w']:.2f} W at "
+            f"{t['ambient_c']:g} °C ambient; {t['package']} would reach about "
+            f"{t['t_junction_c']:.0f} °C against {t['t_junction_max_c']:.0f} °C")
+
+
 def _stage(kind: str, *, value: str, input_rail: str, input_v: float,
            input_window: list[float], output_rail: str, output_v: float,
            output_window: list[float], i_out: float, rationale: list[str],
            package: Optional[str] = None) -> dict:
-    """Build one regulator stage record with honest current/power chaining."""
+    """Build one regulator stage record with honest current/power chaining.
+
+    ``i_in_a`` / ``dissipation_w`` are at the nominal input; ``i_in_max_a`` /
+    ``dissipation_max_w`` at the worst end of ``input_window``: the high end for
+    a linear stage's loss, the low end for a switcher's input current.
+    """
     if kind in _LINEAR_KINDS:
         i_in = i_out + LDO_GROUND_CURRENT_A
+        i_in_max = i_in
         dissipation = (abs(input_v) - abs(output_v)) * i_out
+        dissipation_max = _max_drop(input_window, output_v) * i_out
         efficiency = round(abs(output_v) / abs(input_v), 4)
     else:
         eff = SWITCHER_EFFICIENCY[kind]
         p_out = abs(output_v) * i_out
         p_in = p_out / eff
         i_in = p_in / abs(input_v)
-        dissipation = p_in - p_out
+        i_in_max = p_in / min(abs(v) for v in input_window)
+        dissipation = dissipation_max = p_in - p_out
         efficiency = eff
     return {
         "kind": kind,
@@ -103,7 +160,9 @@ def _stage(kind: str, *, value: str, input_rail: str, input_v: float,
         "output_window": [round(min(output_window), 6), round(max(output_window), 6)],
         "i_out_a": round(i_out, 6),
         "i_in_a": round(i_in, 6),
+        "i_in_max_a": round(i_in_max, 6),
         "dissipation_w": round(dissipation, 6),
+        "dissipation_max_w": round(dissipation_max, 6),
         "efficiency": efficiency,
         "package": package,
         "rationale": rationale,
@@ -118,12 +177,13 @@ def _pre_window(v: float) -> list[float]:
 
 def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
                    package_ceiling: Optional[str],
-                   used_names: set[str]) -> list[dict]:
+                   used_names: set[str],
+                   ambient_c: float = T_AMBIENT_C) -> list[dict]:
     """The LDO-vs-switcher decision table for one derived rail.
 
     Returns the regulator chain source → rail (0 stages for direct rails,
     2 for LDO-post-switcher). Every row evaluated leaves its numbers in the
-    stage rationale.
+    stage rationale. Heat is judged at the high end of each input window (#587).
     """
     if rail["direct"]:
         return []
@@ -138,13 +198,13 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
     # Row 0 — reference rails: series voltage reference, dissipation checked
     # like a linear device.
     if fam == "reference":
-        p = (src["v_nom"] - vt) * i_out
-        pkg, notes = _pick_package(p, package_ceiling)
+        p = _max_drop(src_window, vt) * i_out
+        pkg, notes = _pick_package(p, package_ceiling, ambient_c)
         rationale = [
             "reference rail → series voltage reference (accuracy "
             "semantics; general-purpose regulators are not references)",
-            f"series dissipation ({src['v_nom']:.2f}−{vt:.2f}) V × "
-            f"{i_out:.4f} A = {p:.3f} W",
+            f"series dissipation at the input maximum "
+            f"({src['v_max']:.2f}−{vt:.2f}) V × {i_out:.4f} A = {p:.3f} W",
             *notes,
         ]
         return [_stage(
@@ -160,8 +220,9 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
         if rail["analog_clean"]:
             v_pre = vt - POST_LDO_INPUT_MARGIN_V
             pre_name = _rail_name_intermediate(v_pre, used_names)
-            ldo_p = POST_LDO_INPUT_MARGIN_V * i_out
-            pkg, notes = _pick_package(ldo_p, package_ceiling)
+            drop = _max_drop(_pre_window(v_pre), vt)
+            ldo_p = drop * i_out
+            pkg, notes = _pick_package(ldo_p, package_ceiling, ambient_c)
             post = _stage(
                 "negative_ldo", value=f"LDO-NEG_{token}",
                 input_rail=pre_name, input_v=v_pre,
@@ -171,7 +232,7 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
                 rationale=[
                     "analog-clean negative rail: inverting switchers carry "
                     "ripple → linear post-regulation required",
-                    f"post-LDO dissipation {POST_LDO_INPUT_MARGIN_V:.2f} V × "
+                    f"post-LDO dissipation {drop:.2f} V × "
                     f"{i_out:.4f} A = {ldo_p:.3f} W",
                     *notes,
                 ], package=pkg)
@@ -204,8 +265,9 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
     def _with_post_ldo(pre_kind: str, why: list[str]) -> list[dict]:
         v_pre = vt + POST_LDO_INPUT_MARGIN_V
         pre_name = _rail_name_intermediate(v_pre, used_names)
-        ldo_p = POST_LDO_INPUT_MARGIN_V * i_out
-        pkg, notes = _pick_package(ldo_p, package_ceiling)
+        drop = _max_drop(_pre_window(v_pre), vt)
+        ldo_p = drop * i_out
+        pkg, notes = _pick_package(ldo_p, package_ceiling, ambient_c)
         post = _stage(
             "ldo", value=f"LDO_{token}{'_A' if fam == 'analog' else ''}",
             input_rail=pre_name, input_v=v_pre,
@@ -213,7 +275,7 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
             output_v=vt, output_window=rail_window, i_out=i_out,
             rationale=[
                 *why,
-                f"post-LDO dissipation {POST_LDO_INPUT_MARGIN_V:.2f} V × "
+                f"post-LDO dissipation {drop:.2f} V × "
                 f"{i_out:.4f} A = {ldo_p:.3f} W",
                 *notes,
             ], package=pkg)
@@ -269,15 +331,15 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
             output_window=rail_window, i_out=i_out, rationale=why)]
 
     # Row 4 — LDO candidate: compute the actual watts and the efficiency.
-    p_ldo = (src["v_nom"] - vt) * i_out
+    p_ldo = _max_drop(src_window, vt) * i_out
     eta_ldo = vt / src["v_nom"]
-    pkg, thermal_notes = _pick_package(p_ldo, package_ceiling)
+    pkg, thermal_notes = _pick_package(p_ldo, package_ceiling, ambient_c)
     thermal_ok = pkg is not None
     eff_waived = i_out < EFFICIENCY_CURRENT_THRESHOLD_A
     eff_ok = eta_ldo >= efficiency_floor or eff_waived
     facts = [
-        f"LDO dissipation ({src['v_nom']:.2f}−{vt:.2f}) V × {i_out:.4f} A "
-        f"= {p_ldo:.3f} W",
+        f"LDO dissipation at the input maximum ({src['v_max']:.2f}−{vt:.2f}) V "
+        f"× {i_out:.4f} A = {p_ldo:.3f} W",
         *thermal_notes,
         f"LDO efficiency Vout/Vin = {eta_ldo:.2f} vs floor "
         f"{efficiency_floor:.2f}"
@@ -301,11 +363,16 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
     fail = ("dissipation exceeds every allowed package" if not thermal_ok
             else "efficiency below floor at meaningful current")
     if rail["analog_clean"]:
-        return _with_post_ldo("buck", [
+        # A buck cannot make the pre-rail from an input at or below it (#587).
+        need = vt + POST_LDO_INPUT_MARGIN_V + LDO_DROPOUT_V
+        kind = "buck" if src["v_min"] >= need else "buck_boost"
+        return _with_post_ldo(kind, [
             *facts,
             f"single LDO rejected: {fail}",
             "analog-clean rail still requires a linear final stage → "
-            "LDO-post-switcher (buck pre-regulator takes the drop)",
+            f"LDO-post-switcher ({kind.replace('_', '-')} pre-regulator takes the "
+            f"drop: source minimum {src['v_min']:.2f} V vs the {need:.2f} V a buck "
+            "needs)",
         ])
     return [_stage(
         "buck", value=f"BUCK_{token}",
@@ -384,7 +451,7 @@ def _requirement(stage: dict, *, is_final: bool, fam: str,
             "value": round(dropout_budget, 4), "unit": "V"})
         constraints.append({
             "field": "pd_max", "op": ">=",
-            "value": round(stage["dissipation_w"], 4), "unit": "W"})
+            "value": round(stage["dissipation_max_w"], 4), "unit": "W"})
     else:
         constraints.append({
             "field": "topology", "op": "enum", "value": [kind], "unit": None})

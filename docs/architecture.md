@@ -2009,7 +2009,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
 - `authoring/authoring/__init__.py`: a re-export surface only (148 lines). Its header says it used to be the 2228-line implementation.
-- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 811) and `design_architect.py:decide_architecture` (line 1035).
+- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 934) and `design_architect.py:decide_architecture` (line 1048).
 - `filter_synthesis.py:synthesize_filter`, `power_synthesis.py:synthesize_power_tree`, `distributed_elements.py:synthesize_distributed_element` (line 1143), `digital_path.py:size_digital_filter_path`.
 - `templates/__init__.py:synthesize_from_template` / `list_templates`.
 - `circuit_to_spec.py:circuit_to_spec` (line 410) and `sch_gd/pcb_to_spec.py`.
@@ -2081,9 +2081,9 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
 #### Design synthesis [verified from module headers and signatures]
 - **`decide_architecture`** checks the requirements (a Bode mask, gain, supply and so on). `derive_features` computes the transition ratio, order, Q and regime. It then walks an ordered, data-driven `DECISION_RULES` table and picks passive, active, rf, digital or infeasible, with an audit trail of every rule.
-- **`synthesize_design`** (signature at `design_orchestrator.py:811`; the module is 966 lines) runs this chain:
+- **`synthesize_design`** (signature at `design_orchestrator.py:934`; the module is 1096 lines) runs this chain:
 
-  `decide_architecture → (triage_parts) → synthesize_filter → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
+  `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 
   If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 12 enumerated outcomes. With `out_dir=None` it stops at the spec.
 - **Filter synthesis** handles the butterworth, chebyshev and bessel families over passive_lc, sallen_key, mfb and rc topologies. The math is closed-form or numpy, values are snapped to the E-series, and an analytic check runs on the snapped values. The work is split across `filter_synth_{prototype,ladder,biquad,opamp,design,emit,verify}.py`.
@@ -2113,7 +2113,7 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
    - `project_builder_stages.py` is 1472 lines, 28 under the module gate.
    - `distributed_elements.py` is 1498 lines.
    - `_single_sheet_result` and `_multi_sheet_result` build the result dict twice in parallel ("key for key as it always was"). Merging them into one builder would remove about 150 lines and a source of drift. SR-1715 was exactly such a drift: the antenna grade existed on only one of the two paths.
-   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (231).
+   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (228).
 3. **Double work [inference].**
    - The spec is parsed twice per MCP call (strict=False, then strict=True).
    - When an outline is requested, `outline_error_first` runs `board_outline_verdict` on a deep copy using the same `build_pcb` keywords, so placement probably runs twice on every build with an outline.

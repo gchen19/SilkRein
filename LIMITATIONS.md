@@ -3225,6 +3225,31 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   does not compare how high the original's output goes; for a part in another
   package that needs other feedback resistors it says so in `parameters.note`
   and does not reject it.
+- **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
+  pass the filter's own `opamp_check` with the numbers its listing publishes.
+  A figure the listing leaves out (a supply limit, slew, noise) is named in the
+  selection's `unverified` and in `warnings`, and the part is still picked; a
+  supply minimum is enforced without its maximum. Distributors publish no
+  rail-to-rail *input*, CMRR or unity-gain stability: an input range that decides
+  the check is named the same way, the other two are not. An unstated
+  `signal.v_peak` is taken as 1 V, less where the output would come within 0.1 V
+  of a rail, and warns; state it, because it decides the output swing, slew and
+  noise. The output swing uses 1 V of headroom for a part not listed as
+  rail-to-rail and 50 mV for one that is, not the part's own figure at your load.
+  The SNR is a first-order estimate at the output: noise past the filter's noise
+  bandwidth is left out, so it can read a few dB high. No part is picked when the
+  filter's resistors alone miss a stated `snr_db`; the impedances are not
+  rescaled. No DC error target can be stated: offset and bias current are only
+  compared with 1 % of the signal peak, in the selection's `advisory`.
+- **`synthesize_power_tree` checks heat for linear stages only (#587).** The loss is
+  taken at the source's `v_max` and the source current at `v_min`, for the
+  budgeted load. A linear stage is held to typical θJA figures with a 0.70
+  derating, not to your board or part, and its ground current's own loss is left
+  out. A switcher's loss comes from one assumed efficiency per topology at every
+  load, so it can read half the real one; it is warned about, never checked, and
+  `ok` stays true. The requirements it emits still use field names `triage_parts`
+  does not accept, and carry heat as `pd_max` (the worst-case loss) and a package
+  ceiling, not as a junction temperature at your ambient (#594).
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

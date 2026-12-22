@@ -4,8 +4,14 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
-from silkroute.authoring.authoring.filter_synth_opamp import _4KT
+from silkroute.authoring.authoring.filter_synth_opamp import (
+    _4KT,
+    _analysis_grid,
+    _cascade_finite,
+    _output_noise,
+)
 from silkroute.authoring.authoring.filter_synth_opamp_select import (
     REFERENCE_OPAMPS,
     _dc_input_resistance,
@@ -84,6 +90,20 @@ def test_bias_current_budget_uses_the_stage_resistors():
     assert _clauses(p)["input_offset_voltage"]["value"] == pytest.approx(0.005)
 
 
+def test_an_unstated_dc_budget_rejects_no_part():
+    """#584: the 1 % default is an assumption, so its limits are goals."""
+    p = synthesize_filter({**SK_LP4, "cutoff_hz": 1000.0, "order": 2,
+                           "supply": {"vcc": 5, "vee": 0},
+                           "signal": {"v_peak": 0.5}})["opamp_profile"]
+    assert not {"input_offset_voltage", "input_bias_current"} & set(_clauses(p))
+    assert "goal" in _adv(p)["input_offset_voltage"]["why"]
+    row = next(r for r in rank_opamp_candidates(p)["ranked_with_advisory"]
+               if r["mpn"] == "MCP6002")
+    offset = next(c for c in row["advisory"] if c["field"] == "input_offset_voltage")
+    assert offset["actual"] == pytest.approx(4.5e-3) and not offset["ok"]
+    assert row["advisory_failed"] == []
+
+
 def test_snr_target_sets_a_noise_floor_and_matched_noise_is_advisory():
     p = synthesize_filter({**SK_LP4, "signal": {"v_peak": 1.0},
                            "design": {"snr_db": 100}})["opamp_profile"]
@@ -98,7 +118,50 @@ def test_unreachable_snr_is_reported_not_faked():
     p = synthesize_filter({**SK_LP4, "signal": {"v_peak": 0.001},
                            "design": {"snr_db": 140}})["opamp_profile"]
     assert "input_noise_density_nv_sqrthz" not in _clauses(p)
-    assert any("resistors alone" in n for n in p["notes"])
+    assert any("resistors alone" in n for n in p["unmet"])
+    assert p["unmet"] == [n for n in p["notes"] if "no op-amp fixes this" in n]
+
+
+def _nodal_resistor_noise(st, f):
+    """Output noise (V^2/Hz) of an MFB stage's resistors, ideal op-amp."""
+    c, s = st["components"], 2j * math.pi * f
+    if st["type"] == "mfb_lp":            # rows: KCL at the summing node, at -IN
+        a = [[1 / c["R1"] + 1 / c["R2"] + 1 / c["R3"] + s * c["C1"], -1 / c["R2"]],
+             [-1 / c["R3"], -s * c["C2"]]]
+        drive = {"R1": [1, 0], "R2": [1, 0], "R3": [1, -1]}
+    else:
+        a = [[1 / c["R1"] + 1 / c["R3"] + s * (c["C1"] + c["C2"]), -s * c["C2"]],
+             [-s * c["C1"], -1 / c["R2"]]]
+        drive = {"R1": [1, 0], "R2": [0, 1], "R3": [1, 0]}
+    return sum(_4KT / c[r] * abs(np.linalg.solve(np.array(a), np.array(i))[1]) ** 2
+               for r, i in drive.items())
+
+
+@pytest.mark.parametrize("req", [
+    {"kind": "lowpass", "cutoff_hz": 1e3, "gain": 1},
+    {"kind": "lowpass", "cutoff_hz": 1e3, "gain": 10},
+    {"kind": "bandpass", "center_hz": 1e4, "bandwidth_hz": 2e3, "gain": 2}])
+def test_resistor_noise_is_referred_to_the_output(req):
+    """#584: it used to be 4kT x the sum of the resistors, whatever the gain."""
+    res = synthesize_filter({**req, "family": "butterworth", "topology": "mfb", "order": 2})
+    freq = _analysis_grid(req["kind"], req)
+    for s in res["stages"]:
+        st = {"type": s["type"], "components": s["components_si"]}
+        h, cum = _cascade_finite([st], freq, None)
+        got = _output_noise([st], freq, h, cum)
+        f_ref = freq[np.abs(h).argmax()]
+        assert got["resistor_v2"] == pytest.approx(_nodal_resistor_noise(st, f_ref), rel=0.02)
+        assert got["gain"] == pytest.approx(req["gain"], rel=0.02)
+
+
+def test_a_later_stages_gain_raises_the_earlier_stages_noise():
+    freq = _analysis_grid("lowpass", {"cutoff_hz": 1e3})
+    st = [{"type": s["type"], "components": s["components_si"]} for s in synthesize_filter(
+        {"kind": "lowpass", "cutoff_hz": 1e3, "gain": 10, "family": "butterworth",
+         "topology": "mfb", "order": 2})["stages"]]
+    one = _output_noise(st, freq, *_cascade_finite(st, freq, None))
+    two = _output_noise(st * 2, freq, *_cascade_finite(st * 2, freq, None))
+    assert two["resistor_v2"] == pytest.approx(101 * one["resistor_v2"], rel=0.01)
 
 
 def test_power_budget_caps_quiescent_current_per_channel():

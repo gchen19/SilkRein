@@ -5,6 +5,11 @@ from __future__ import annotations
 import itertools
 
 import pytest
+from silkroute.authoring.authoring.design_orchestrator import synthesize_design
+from silkroute.authoring.authoring.filter_synth_opamp_select import (
+    REFERENCE_OPAMPS,
+    opamp_model,
+)
 from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
 from silkroute.parts.footprints.triage import triage_parts
 
@@ -156,3 +161,37 @@ def test_a_datasheet_value_settles_what_the_vendors_disagree_on():
         "P", {"quantity": "output_current", "min": 3, "unit": "A"}))
     (chk,) = res["meets"][0]["evaluation"]["checks"]
     assert "vendors differ" not in chk["note"] and "datasheet" in chk["note"]
+
+
+# -- an op-amp two vendors describe differently ---------------------------------
+
+SPAN_MIN, SPAN_MAX = "Voltage - Supply Span (Min)", "Voltage - Supply Span (Max)"
+
+
+def _opamp(**second) -> dict:
+    """AD8628 at DigiKey, merged with a Mouser listing that says ``second``."""
+    part = next(p for p in REFERENCE_OPAMPS if p["mpn"] == "AD8628")
+    return _merged(_listing("AD8628", dict(part["parameters"])),
+                   _listing("AD8628", {**part["parameters"], **second}, source="mouser"))
+
+
+@pytest.mark.parametrize("second,key,want", [
+    ({}, "supply_min_v", 2.7), ({SPAN_MIN: "4.5 V"}, "supply_min_v", 4.5),
+    ({SPAN_MIN: "1.8 V"}, "supply_min_v", 2.7), ({SPAN_MAX: "3 V"}, "supply_max_v", 3.0),
+    ({"Slew Rate": "0.1V/us"}, "slew_v_per_us", 0.1),
+    ({"Output Type": "Push-Pull"}, "rail_to_rail_output", False)])
+def test_the_filter_check_uses_the_least_favourable_op_amp_figure(second, key, want):
+    assert opamp_model(_opamp(**second), {"vcc": 3.3, "vee": 0.0})[key] == pytest.approx(want)
+
+
+@pytest.mark.parametrize("second,picked", [({}, True), ({SPAN_MIN: "4.5 V"}, False)])
+def test_a_design_does_not_pick_an_op_amp_one_vendor_rules_out(second, picked):
+    req = {"bode_mask": {"kind": "lowpass", "cutoff_hz": 1e3, "stopband_hz": 10e3,
+                         "stopband_atten_db": 40},
+           "gain_db": 6, "signal": {"v_peak": 0.7, "f_max_hz": 1e3},
+           "constraints": {"supplies_v": [3.3]}}
+    cand = _opamp(**second)
+    # one vendor leaves the maximum out, so triage alone has no span to judge
+    cand["parameters"].pop(SPAN_MAX)
+    res = synthesize_design(req, part_selection="triage", part_candidates={"opamp": [cand]})
+    assert res["part_selection"]["selections"][0]["selected"] is picked

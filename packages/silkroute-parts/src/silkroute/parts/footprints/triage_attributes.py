@@ -437,6 +437,12 @@ def _raw_rows(candidate: dict, attribute: str) -> list[tuple[str | None, str]]:
     return [(vendor, str(v)) for vendor, v in rows if v not in (None, "", "-")]
 
 
+def stated_quantities(candidate: dict, attribute: str) -> list[Quantity]:
+    """Every vendor's figure for one distributor parameter that is a quantity."""
+    return [q for _, raw in _raw_rows(candidate, attribute)
+            if (q := parse_quantity(raw)) is not None]
+
+
 def _span_readings(spec: AttributeSpec, candidate: dict) -> list[Reading]:
     """Each vendor's own span. The attributes are the (min, max) halves of one
     published interval; a half that a vendor leaves out is taken from the others,

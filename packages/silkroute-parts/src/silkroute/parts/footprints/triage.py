@@ -121,6 +121,7 @@ from silkroute.parts.footprints.triage_attributes import (
     field_readings,
     least_favourable,
     parse_memory_kb,
+    stated_quantities,
 )
 from silkroute.parts.footprints.triage_checks import (
     _LIFECYCLE_FAIL,
