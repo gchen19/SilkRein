@@ -139,10 +139,12 @@ def _unsigned(span: Span) -> Span:
 @dataclass(frozen=True)
 class Given:
     """What a value says of where it was measured: ``{condition: (low, high)}`` and
-    the clauses that were not read. A gate voltage has no sign."""
+    the clauses that were not read. A gate voltage has no sign. ``strict`` holds the
+    ends the text gives with ``<`` or ``>``, as ``(condition, 0 or 1)``."""
 
     spans: dict[str, Span]
     unread: tuple[str, ...] = ()
+    strict: frozenset[tuple[str, int]] = frozenset()
 
     def __post_init__(self) -> None:
         if "vgs" in self.spans:
@@ -167,8 +169,8 @@ _POINT = re.compile(rf"(±?)\s*({_NUM})\s*({_UNIT})(?:\s*±\s*(\d+(?:\.\d+)?)\s*
 _SPAN = re.compile(rf"(±?)\s*({_NUM})\s*({_UNIT})?\s*(?:to|~|\.\.|-)\s*"
                    rf"(±?)\s*({_NUM})\s*({_UNIT})")
 _CHAIN = re.compile(rf"((?:{_SYM}\s*=\s*)+)(.*)")
-_ONE_SIDED = re.compile(rf"({_SYM})\s*([<>])=?\s*(.*)")
-_BETWEEN = re.compile(rf"([^<>=]*)<=?\s*({_SYM})\s*<=?([^<>=]*)")
+_ONE_SIDED = re.compile(rf"({_SYM})\s*([<>]=?)\s*(.*)")
+_BETWEEN = re.compile(rf"([^<>=]*)(<=?)\s*({_SYM})\s*(<=?)([^<>=]*)")
 # a new clause without a comma: "IOUT = 0 mA TJ = 25°C", "5.5V at TA = 25°C"
 _NEXT = re.compile(rf"(?<![=<>])\s(?:(?:at|for|with|and|when)\s)?(?={_SYM}\s?=)")
 _LEAD = re.compile(r"^(?:at|for|with|and|when)\s", re.IGNORECASE)
@@ -221,15 +223,26 @@ def _clause(text: str) -> dict[str, Span] | None:
         got = {k: _value(m[2], k) for k in keys}
         return got if got and None not in got.values() else None
     if m := _BETWEEN.fullmatch(text):                     # "1.5 V <= VOUT < 2.5 V"
-        key = _key(m[2])
-        ends = [_value(end, key) for end in (m[1], m[3])] if key else [None]
+        key = _key(m[3])
+        ends = [_value(end, key) for end in (m[1], m[5])] if key else [None]
         return None if None in ends else {key: (ends[0][0], ends[1][1])}
     m = _ONE_SIDED.fullmatch(text)                        # "VOUT >= 1.8 V"
     key = _key(m[1]) if m else None
     limit = _value(m[3], key) if key else None
     if limit is None:
         return None
-    return {key: (limit[0], math.inf) if m[2] == ">" else (-math.inf, limit[1])}
+    return {key: (limit[0], math.inf) if m[2][0] == ">" else (-math.inf, limit[1])}
+
+
+def _strict_ends(text: str) -> set[tuple[str, int]]:
+    """The ends a clause that was read leaves out: ``VOUT < 2.5 V``. Not for a gate
+    voltage, whose ends change places with its sign."""
+    if m := _BETWEEN.fullmatch(text):
+        ends = {(_key(m[3]), i) for i, op in enumerate((m[2], m[4])) if op == "<"}
+    else:
+        m = _ONE_SIDED.fullmatch(text)
+        ends = {(_key(m[1]), int(m[2] == "<"))} if m and len(m[2]) == 1 else set()
+    return {(k, i) for k, i in ends if k and k != "vgs"}
 
 
 def _mentions(text: str, key: str) -> bool:
@@ -245,6 +258,7 @@ def _read_text(text: str) -> Given:
     found: list[tuple[str, Span]] = []
     unread = []
     dropped = set()
+    strict = set()
     for clause in clauses:
         got = _clause(clause)
         if got is None:
@@ -253,10 +267,12 @@ def _read_text(text: str) -> Given:
                 dropped.add(found[-1][0])
         else:
             found.extend(got.items())
+            strict |= _strict_ends(clause)
     spans = dict(found)
     dropped |= {k for k, span in found if span != spans[k]}
     dropped |= {k for k in spans if any(_mentions(c, k) for c in unread)}
-    return Given({k: v for k, v in sorted(spans.items()) if k not in dropped}, tuple(unread))
+    return Given({k: v for k, v in sorted(spans.items()) if k not in dropped}, tuple(unread),
+                 frozenset(e for e in strict if e[0] not in dropped))
 
 
 def read_conditions(text: str | None, measured_at: dict | None = None) -> Given:
@@ -264,7 +280,10 @@ def read_conditions(text: str | None, measured_at: dict | None = None) -> Given:
     ``text`` each condition the structure leaves out."""
     got = _read_text(text) if text else Given({})
     stated = {k: _limits(v, CONDITION_UNITS[k]) for k, v in (measured_at or {}).items()}
-    return Given({**got.spans, **stated}, got.unread)
+    # {"min": 1.5, "max": 2.5} cannot say "< 2.5 V", so the text says it for the structure
+    return Given({**got.spans, **stated}, got.unread, frozenset(
+        (k, i) for k, i in got.strict if k not in stated
+        or _same(stated[k][i], got.spans[k][i])))
 
 
 @lru_cache(maxsize=4096)
@@ -481,10 +500,35 @@ def gaps(quantity: str, given: Given, point: dict[str, Asked]) -> dict[str, Gap]
     return {word: gap for word, gap in found.items() if gap}
 
 
+def header_gaps(quantity: str, given: Given) -> list[str]:
+    """Which of supply and ambient a value of ``quantity`` needs and does not state, not
+    even in words ("VIN = VOUT + 0.3 V"). A datasheet gives these two in the table's
+    header, where the reader of one row overlooks them."""
+    return [r.word for r in RULES if r.word in ("supply", "ambient")
+            and quantity in r.must_state and span_for(r, given) is None
+            and not any(_mentions(c, k) for c in given.unread for k in r.given)]
+
+
 def as_point(given: Given) -> dict[str, Asked]:
     """A value's own conditions as an operating point, to hold another value to."""
     return {rule.word: Asked(span) for rule in RULES
             if (span := span_for(rule, given)) is not None}
+
+
+def _levels(given: Given, quantity: str, point: dict[str, Asked],
+            rules: list[Rule]) -> dict[str, float]:
+    """:attr:`Gap.level` by :attr:`Rule.word`, 0 without a gap. Of two ranges that meet at
+    the project's value (``VOUT < 2.5 V``, ``2.5 V <= VOUT``) the one that leaves it out
+    is a little further away."""
+    found = gaps(quantity, given, point)
+    out: dict[str, float] = {}
+    for rule in rules:
+        asked, key = point[rule.word], next((k for k in rule.given if k in given.spans), None)
+        ends = asked.span if asked.nominal is None else (asked.nominal,) * 2
+        left_out = any(k == key and _same(given.spans[k][i], ends[i]) for k, i in given.strict)
+        gap = found.get(rule.word)
+        out[rule.word] = gap.level if gap else 0.5 if left_out else 0
+    return out
 
 
 def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
@@ -493,12 +537,10 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
     It does when no condition is worse and one is better. Of two that are level, the
     one given closer around the point does (25 °C, for a 25 °C ambient, before -40 to
     125 °C), if they differ in nothing else and it gives every bound the other gives."""
-    (ga, bounds_a, gaps_a), (gb, bounds_b, gaps_b) = a, b
-    levels = [(gaps_a[r.word].level if r.word in gaps_a else 0,
-               gaps_b[r.word].level if r.word in gaps_b else 0) for r in rules]
-    if any(x > y for x, y in levels):
+    (ga, bounds_a, levels_a), (gb, bounds_b, levels_b) = a, b
+    if any(levels_a[w] > levels_b[w] for w in levels_a):
         return False
-    if any(x < y for x, y in levels):
+    if any(levels_a[w] < levels_b[w] for w in levels_a):
         return True
     ruled = {k for r in rules for k in r.given}
     if quantity in _OWN_CURRENT:
@@ -512,7 +554,7 @@ def _nearer(a: tuple, b: tuple, quantity: str, rules: list[Rule]) -> bool:
         x, y = span_for(rule, ga), span_for(rule, gb)
         if x == y:
             continue
-        if x is None or y is None or gaps_a.get(rule.word, Gap(0, "")).level:
+        if x is None or y is None or levels_a[rule.word] >= 1:
             return False
         if quantity in rule.more_covers:                  # only the top counts
             x, y = (x[1], x[1]), (-math.inf, y[1])
@@ -536,7 +578,7 @@ def at_point(quantity: str, items: list, point: dict[str, Asked],
     rules = _rules(quantity, point)
     if not rules or len(items) < 2:
         return items
-    seen = [(given, bounds, gaps(quantity, given, point))
+    seen = [(given, bounds, _levels(given, quantity, point, rules))
             for given, bounds in map(read, items)]
     return [x for x, b in zip(items, seen, strict=True)
             if not any(_nearer(a, b, quantity, rules) for a in seen if a is not b)]

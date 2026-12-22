@@ -12,8 +12,8 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 219, the 18
-     openEMS tools and 27 added since the split (``server_info``,
+     ``_install_structured_errors``). Not every tool: of today's 229, the 19
+     openEMS tools and 28 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkroute.server.tools.<domain>``, ``silkroute.em.openems.server``).
 """
@@ -129,6 +129,10 @@ from silkroute.server.tools.core import (
     export,
     kicad_version,
     verify,
+)
+from silkroute.server.tools.electrical_characteristics import (
+    extract_electrical_characteristics,
+    save_electrical_characteristics,
 )
 from silkroute.server.tools.fab import (
     bom_variants_supported,

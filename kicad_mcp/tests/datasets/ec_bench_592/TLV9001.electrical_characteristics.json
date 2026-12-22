@@ -1,0 +1,35 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TLV9001",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tlv9001.pdf",
+    "revision": "SBOS833R, November 2021",
+    "sha256": "bb90a8a3d633c4f3bedb0e19044f31feea7bf56d85039bff15f1449c195364bd",
+    "pages": [
+      17,
+      18
+    ]
+  },
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": 0.4, "max": 1.6, "unit": "mV", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": null, "max": 2, "unit": "mV", "conditions": "VS = 5 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 17},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": 80, "typ": 105, "max": null, "unit": "dB", "conditions": "VS = 1.8 V to 5.5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 1.8, "max": 5.5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": null, "typ": 86, "max": null, "unit": "dB", "conditions": "VS = 1.8 V, (V-) - 0.1 V < VCM < (V+) - 1.4 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 1.8, "max": 1.8, "unit": "V"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 17},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": null, "typ": 95, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, (V-) - 0.1 V < VCM < (V+) - 1.4 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5.5, "max": 5.5, "unit": "V"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 17},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 63, "typ": 77, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, (V-) - 0.1 V < VCM < (V+) + 0.1 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5.5, "max": 5.5, "unit": "V"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 17},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": null, "typ": 68, "max": null, "unit": "dB", "conditions": "VS = 1.8 V, (V-) - 0.1 V < VCM < (V+) + 0.1 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 1.8, "max": 1.8, "unit": "V"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 17},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 5, "max": null, "unit": "pA", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": 2, "max": null, "unit": "pA", "conditions": "VS = 1.8 V to 5.5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 1.8, "max": 5.5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 30, "max": null, "unit": "nV/√Hz", "conditions": "f = 1 kHz, VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "freq": {"min": 1, "max": 1, "unit": "kHz"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 27, "max": null, "unit": "nV/√Hz", "conditions": "f = 10 kHz, VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "freq": {"min": 10, "max": 10, "unit": "kHz"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth", "symbol": "GBW", "min": null, "typ": 1, "max": null, "unit": "MHz", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR", "min": null, "typ": 2, "max": null, "unit": "V/µs", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5, "max": 5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 40, "max": null, "unit": "mA", "conditions": "VS = 5.5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5.5, "max": 5.5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 17},
+    {"quantity": "supply_voltage_v", "parameter": "Supply range", "symbol": "VS", "min": 1.8, "typ": null, "max": 5.5, "unit": "V", "conditions": "TA = 25 C, RL = 10 kOhm", "measured_at": {"temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 18},
+    {"quantity": "quiescent_current_per_channel", "parameter": "Quiescent current per amplifier", "symbol": "IQ", "min": null, "typ": 60, "max": 77, "unit": "µA", "conditions": "IO = 0 mA, VS = 5.5 V, TA = 25 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5.5, "max": 5.5, "unit": "V"}, "iout": {"min": 0, "max": 0, "unit": "mA"}, "temperature": {"min": 25, "max": 25, "unit": "C"}}, "page": 18},
+    {"quantity": "quiescent_current_per_channel", "parameter": "Quiescent current per amplifier", "symbol": "IQ", "min": null, "typ": null, "max": 85, "unit": "µA", "conditions": "IO = 0 mA, VS = 5.5 V, TA = -40 C to 125 C, RL = 10 kOhm", "measured_at": {"vs": {"min": 5.5, "max": 5.5, "unit": "V"}, "iout": {"min": 0, "max": 0, "unit": "mA"}, "temperature": {"min": -40, "max": 125, "unit": "C"}}, "page": 18}
+  ],
+  "either_way": []
+}

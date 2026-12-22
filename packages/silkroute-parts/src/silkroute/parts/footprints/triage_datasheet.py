@@ -111,8 +111,9 @@ _WORSE = {"min": min, "max": max}
 #: 5.5 V under MAX is the input voltage the part takes, 30 V under MIN the V(BR)DSS. In
 #: the order to look; a figure under TYP is still a typical.
 _RATINGS = {
-    **dict.fromkeys(("input_voltage_max", "output_voltage_max", "gate_source_voltage_max"),
-                    ("max", "min", "typ")),
+    **dict.fromkeys(("input_voltage_max", "output_voltage_max", "gate_source_voltage_max",
+                     # the lowest common mode, (V-) - 0.1 V, is under MIN
+                     "input_headroom_low", "input_headroom_high"), ("max", "min", "typ")),
     **dict.fromkeys(("input_voltage_min", "drain_source_voltage", "isolation_voltage",
                      "saturation_current", "rms_current", "drain_current",
                      "drain_current_case"), ("min", "max", "typ"))}

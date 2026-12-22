@@ -3379,6 +3379,68 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 
+## Datasheet tables an agent can make (#592)
+
+`extract_electrical_characteristics` finds a part's datasheet and its
+electrical-characteristics pages; the calling agent fills in the rows and
+`save_electrical_characteristics` checks and stores them for `triage_parts`.
+
+- **The paid model pass has never been run.** There was no API key to run it with.
+  Its code is tested with a fake client only, and its accuracy is unknown. The
+  benchmark is ready (`python -m silkroute.parts.extraction.ec_bench`): ten parts,
+  146 rows. Its estimate is $1.63 typical and $6.83 at worst; the typical figure
+  assumes 6,000 output tokens a part, which is a guess.
+- **The benchmark's truth was checked by an agent, not by a person.** Each value was
+  read from the rendered page and again from the page text. The files say so and are
+  `reviewed: false`. All ten datasheets are from one maker (TI), so a score says
+  nothing about another maker's table layout. Only rows that measure one of the
+  quantities in `ec_bench.SCOPE` are in them: most of #591's (an amplifier's input
+  range and output swing, on-resistance, switching frequency) are not scored. Their
+  `measured_at` was made from the rows' conditions text and is held to it by a test;
+  it was not read from the datasheets again.
+- **The number check finds a number that is not on the page, and nothing else.** On
+  the ten truth tables it raised no false alarm (0 of 1,660 numbers, the structured
+  conditions included). With mistakes put in the rows' values and conditions text on
+  purpose it caught 82 % of single wrong digits and 77 to 78 % of
+  values ten times too large or small; the rest happened to be printed elsewhere on
+  the page. It cannot see a value copied from another row (0 % caught), a typical
+  put in the `max` column, or a wrong unit. A page that is a scan has no text, so
+  every number on it is listed. A `measured_at` that differs from the row's own
+  conditions text is listed as well, where that text is plain enough to read.
+- **The keyless route was tried on five datasheets** (TLV9062, OPA333, OPA2350,
+  TPS62840, TLV755P), from part number to a `triage_parts` verdict. Every value the
+  agent filled in was right (84 of 84), but the same agent had read those pages
+  before, so this shows the path works, not how often a fresh reader errs. It left
+  the table-wide conditions ("at TA = 25 C, RL = 10 kOhm") out of its rows: half the
+  numbers in the truth's conditions were missing. Saving now names the rows that state
+  no supply or no temperature; any other condition left out is not noticed. The route
+  was tried again with structured conditions and an operating point on two of the parts
+  (TLV9062 at 1.8 V, TLV755P at 3.3 V out), by one agent.
+- **A row has one set of conditions for its min, typ and max.** Many tables give limits
+  over the full temperature range and typicals at 25 °C. In one row, the typical then
+  counts as given over the whole range; only separate rows keep them apart.
+- **Page finding was right for all ten truth parts, with one sort of waste.** Where a
+  datasheet has one table per variant (LM358B: pages 6 to 14), every table is
+  returned, about 75 kB of text, and nothing says which one is the part's own. Pass
+  `pages` to narrow it. When no page has both a table heading and a MIN TYP MAX
+  header, the first ten pages come back.
+- **Some rows cannot become a triage field.** CMRR or PSRR in µV/V does not convert
+  to dB, nor accuracy in mV to %: leave `quantity` null. A signed current (-10 / -35
+  nA) must be written as its magnitude. A misprinted unit (`nV/√/Hz`) has to be put
+  right by hand.
+- **No URL pattern for MPS, Renesas, ROHM, Richtek or Torex.** Their sites could not
+  be reached to check one, and none was guessed. For these a distributor link,
+  `datasheet_url` or `pdf_path` is needed. ADI's site refused the download when it
+  was tried, though it has a pattern.
+- **The distributors' datasheet links are read under unchecked names.** DigiKey's
+  `DatasheetUrl` and Mouser's `DataSheetUrl` are the documented fields; no live
+  response was available to confirm them. A link can also lead to another part's
+  datasheet: `warnings` says so when the PDF never prints the part's family name.
+- **A datasheet URL is refused when it is local.** Only `http(s)` to a public address
+  is opened, on every redirect too. Behind a proxy a host name is not looked up here,
+  so the proxy decides; a name whose address changes between the check and the
+  connection is not caught.
+
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 
 `footprints/data/wireless_modules.json` + `wireless_index.py` map a wireless

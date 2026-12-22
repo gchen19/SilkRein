@@ -1,6 +1,6 @@
 # How SilkRoute works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 219 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 229 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkroute            MCP server: 219 tools, structured errors, path policy, profiles
+L4  silkroute            MCP server: 229 tools, structured errors, path policy, profiles
       │
 L3  silkroute-authoring  build_project and its stages, design synthesis, review
       │
@@ -729,7 +729,11 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 
 **d. Datasheets and LLM extraction**
 - `datasheets/resolvers.py:resolve` has per-vendor URL candidate functions. A manufacturer substring is matched against `MANUFACTURER_RESOLVERS` (`resolvers.py:453`): TI, ST, onsemi, NXP, Diodes, Xilinx/AMD, Microchip/Atmel, ADI/Linear, Infineon, Espressif, SiLabs and Nordic.
-- `datasheets/fetcher.py` downloads with these limits: 30 s timeout, 2 retries, 40 MB cap, and a PDF magic-byte check.
+- `datasheets/fetcher.py` downloads with these limits: 30 s timeout, 2 retries, 40 MB cap, and a PDF magic-byte check. It opens only `http(s)` URLs to a public address, on every redirect too (`url_problem`, #592).
+- `extraction/ec_table_tool.py` (#592) takes one part to the electrical-characteristics table `triage_parts` reads, behind the `extract_electrical_characteristics` and `save_electrical_characteristics` tools:
+  - `get_table` returns the table held, or fetches the datasheet (distributor link, then URL pattern) and returns its table pages' text, `electrical_characteristics.row_schema()` and a cost estimate. It runs the paid model pass only with `confirm_spend`, a `max_usd` at or above the worst case, and a credential.
+  - `save_filled_table` validates rows the calling agent filled in, looks each number up on its page, the structured conditions' too (`check_numbers`), names the rows that leave out the table header's supply or temperature, and writes the table unreviewed. A held table needs `overwrite=True`.
+  - `extraction/ec_bench.py` scores tables against ten hand-checked ones in `kicad_mcp/tests/datasets/ec_bench_592`.
 - Extraction (`extraction/extractor.py`, `pinout_extractor.py`, `circuit_extractor.py`, `pin_function_extractor.py`, `pin_limit_extractor.py`):
   - it calls `anthropic.Anthropic().messages.parse()` with Pydantic schemas (`extraction/models.py`: `FootprintExtraction`, `PinoutExtraction`, `CircuitExtraction`, …);
   - it narrows the PDF first with `page_finder.py` and `pdf_slicer.py`;
@@ -742,7 +746,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 16 modules, 5,828 lines)
+**f. Triage** (`footprints/triage*.py`, 16 modules, 5,871 lines)
 
 A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS` (`triage_classes.py`, 18 part classes), keyed on DigiKey V4 `ParameterText`; fields whose names were never compared with a live payload are marked unverified there. With `electrical_characteristics` tables, `triage_datasheet.py` adds every quantity a table states, over the distributor's value, and each can be constrained and ranked on. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. With an `operating_point` in the spec, `triage_conditions.py` reads the conditions of each value (a datasheet row's `measured_at` or its text, a distributor's `@`) and its `RULES` table says whether it holds there; a value given elsewhere is marginal and ranks after one that is not. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields, the fields compared without their sign and the limits with no marginal band; every field is in exactly one direction set. `triage_warnings.py` names losses that were compared at different conditions. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
 
@@ -1990,7 +1994,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 201 decorated tools. `openems.server.register` adds 18 more, for **219 registered tools**. That matches the 219 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 210 decorated tools. `openems.server.register` adds 19 more, for **229 registered tools**. That matches the 229 distinct tools in the 17 groups of `evals/tool_groups.json`.
 
 ---
 
@@ -2143,7 +2147,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - `_deliver` stamps `server_staleness` (`server_provenance`, SR-1795). For tools whose declared return type is not a dict, it raises `StructuredToolError` with the dict as JSON (SR-3342).
    - The decorator returns the **unwrapped** function, so direct Python callers and the tests get the raw behaviour, including exceptions.
    - `KICAD_MCP_OFFLOAD=0` switches to an inline sync path. Coroutine tools get an async variant.
-3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkroute.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 18 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
+3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkroute.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 19 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
 4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, or from `KICAD_MCP_TOOL_GROUPS`. There are 6 profiles over 17 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
 5. **Payload sizing** (`result_detail.py`): the `max_rows` knob. `0` returns the full result; `>0` cuts lists, adds `counts`, `omitted` and `truncated`, and writes `full_report` JSON beside the output. It has summarisers for verify, autoroute, power rails, stackup and build, plus two dedupes. Five tool modules use it. `verify_summary.py` (#402) adds the fixed-size `bring_up` and `legibility` blocks to `verify`: five analysis checks on one net graph, and the `score_schematic` eyeball counts over every sheet.
 6. **`server_info`** (`tools/core.py:31`) reports provenance (git SHA, branch, dirty, behind/ahead of main, `head_moved`), the kicad-cli version, staleness, `tool_profile` and `release_manifest.manifest()`. The manifest reads the versions from `packages/*/pyproject.toml` in a checkout, or from `importlib.metadata` when installed.
@@ -2153,20 +2157,20 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - `_mirror_package` makes a monkeypatch of a legacy package name also patch the moved package.
    - 897 of the 928 `.py` files under `kicad_mcp/kicad_mcp/` are one-line aliases (`# silkroute: alias of …`, then `sys.modules[__name__] = _impl`). The rest are re-exporting `__init__`s and `ci_solver_job.py`, which is kept on purpose.
 
-#### Tool count: 219 [verified]
+#### Tool count: 229 [verified]
 | module | tools | module | tools |
 |---|---|---|---|
-| tools/parts.py | 23 | tools/core.py | 6 |
-| tools/signal_integrity.py | 19 | tools/spice.py | 5 |
-| em/openems/server.py (register) | 18 | tools/quoting.py | 5 |
-| tools/fab.py | 18 | tools/query.py | 5 |
-| tools/analysis.py | 17 | tools/schematic_circuit.py | 4 |
-| tools/routing.py | 16 | tools/traceability.py | 3 |
-| tools/ipc.py | 15 | tools/runtime.py | 3 |
-| tools/placement.py | 14 | tools/reliability, recipes, firmware | 2 each |
-| tools/authoring.py | 12 | schematic_import, schematic_diff, connector_protection, board_sync | 1 each |
-| tools/footprints.py | 10 | tools/synthesis.py | 9 |
-| tools/mech_3d.py | 8 | **total** | **219** |
+| tools/parts.py | 24 | tools/mech_3d.py | 8 |
+| tools/signal_integrity.py | 19 | tools/core.py | 7 |
+| em/openems/server.py (register) | 19 | tools/query.py | 7 |
+| tools/fab.py | 18 | tools/spice.py | 5 |
+| tools/analysis.py | 17 | tools/quoting.py | 5 |
+| tools/routing.py | 17 | tools/schematic_circuit.py | 4 |
+| tools/ipc.py | 15 | tools/traceability.py | 3 |
+| tools/placement.py | 14 | tools/runtime.py | 3 |
+| tools/authoring.py | 11 | tools/reliability, recipes, firmware, placement_plan, electrical_characteristics | 2 each |
+| tools/footprints.py | 10 | schematic_import, schematic_diff, connector_protection, board_sync | 1 each |
+| tools/synthesis.py | 9 | **total** | **229** |
 
 #### Interfaces
 The server imports every package: layout 54 import lines, parts 49, analysis 29, authoring 27, core 24, route 24, fab 20, schematic 7, em 2, firmware 2. It also has 67 imports of its own `silkroute.server` modules. There are no layer crossings, because L4 may import anything.
@@ -2175,9 +2179,9 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 1. **Stale counts in the docs [verified].**
    - The `tool_profiles` docstring says "~190 tools".
    - The `mcp_app` and `server.py` headers say "139 tool bodies".
-   - PHASES.md:167 calls openEMS a "6-tool MCP sub-server"; it registers 18 tools.
-   - The `server.py` docstring says it re-exports "every tool function by name", but 27 tools are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
-2. **Tool definitions live in two packages [verified].** 18 tools are defined in L2 `silkroute-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkroute README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
+   - PHASES.md:167 calls openEMS a "6-tool MCP sub-server"; it registers 19 tools.
+   - The `server.py` docstring says it re-exports "every tool function by name", but 28 tools outside openEMS are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
+2. **Tool definitions live in two packages [verified].** 19 tools are defined in L2 `silkroute-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkroute README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
 3. **A wide import hub [verified].** `mcp_app.py` imports roughly 60 helpers from lower packages eagerly, under underscore names, and `server.py` re-exports them. Tool modules depend on `mcp_app` private names rather than on the packages directly, so any rename ripples through. Startup imports every package [inference: this matters for cold-start time; not measured].
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
@@ -2191,7 +2195,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-parameters, crosstalk calibration, return-path studies and the far field. On top of that it does antenna synthesis and gating (IFA, chip antennas) that produces fab-checkable verdicts. The heavy bindings (`CSXCAD`, `openEMS`) are imported lazily, and `OpenEMSBackend.available()` gates every tool.
 
 #### Entry points
-- `openems/server.py:register` and its 18 tool functions. These cover:
+- `openems/server.py:register` and its 19 tool functions. These cover:
   - `openems_status`, `export_summary`, `plan_region_mesh`, `check_connectivity`
   - `simulate_microstrip`, `simulate`, `simulate_net`, `rf_net_sparams`, `simulate_diff_pair`
   - `emit_coupled_pair` / `emit_coupled_stripline`, `measure_crosstalk`, `fit_crosstalk_model`
@@ -2405,7 +2409,7 @@ ship as separate wheels:
       `_generate_switcher_keepout_zones` (395), `generate_part` (373).
     - Three files sitting at exactly 1,499 suggests the cap is being met by
       trimming, not by splitting. Split them along real seams before the next
-      feature lands in them. The cheapest start: move the 18 openEMS tool bodies
+      feature lands in them. The cheapest start: move the 19 openEMS tool bodies
       into `server/tools/openems.py`, which clears the only offender and keeps
       `em` a library. The ratchet does not measure classes (`_CascadePass` 819
       lines, `_RelAnchorPass` 574).
@@ -2479,7 +2483,7 @@ ship as separate wheels:
 ### 7.5 Docs debt (cheap, do alongside)
 
 - Tool counts in code headers: "139" (`mcp_app.py`, `server.py`), "~190"
-  (`tool_profiles`), and "6-tool" for openEMS in `PHASES.md`. The live count is 219.
+  (`tool_profiles`), and "6-tool" for openEMS in `PHASES.md`. The live count is 229.
 - The `server.py` re-export list misses 27 tools.
 - `autorouter/krt_deps.py:28` names a personal checkout path in a comment.
 - The route package README does not mention external routers, hybrids or

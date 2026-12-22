@@ -171,6 +171,26 @@ def test_the_tps7a20_dropout_is_read_for_the_projects_output_voltage():
         assert (chk["actual"], chk["status"]) == (limit, "meets")
 
 
+@pytest.mark.parametrize("structured", [False, True])
+def test_bands_that_meet_at_the_projects_value_are_told_apart(structured):
+    """2.5 V is in "2.5 V ≤ VOUT" and not in "VOUT < 2.5 V", whose 200 mV was read. A
+    structure cannot say "below", so its row's text decides for it too."""
+    def rows(*bands):
+        return [_row("dropout_voltage", "mV", f"IOUT = 300 mA, {low} V {a} VOUT {b} {high} V",
+                     max=limit, **({"measured_at": {"vout": _span(low, high, "V")}}
+                                   if structured else {}))
+                for low, a, b, high, limit in bands]
+    for bands, limit in (
+            ([(1.5, "≤", "<", 2.5, 200), (2.5, "≤", "<", 5.5, 140)], "0.14 V"),
+            ([(1.5, "<", "≤", 2.5, 200), (2.5, "<", "≤", 5.5, 140)], "0.2 V"),
+            ([(1.5, "≤", "≤", 2.5, 200), (2.5, "≤", "≤", 5.5, 140)], "0.2 V")):
+        for tolerance in ({}, {"tolerance_pct": 2}):
+            chk, _ = _every_order(rows(*bands), "dropout_voltage", "<=", 700, "mV",
+                                  part_class="ldo", point={
+                "output_voltage": _v(2.5, "V", **tolerance), "load_current": _v(300, "mA")})
+            assert chk["actual"] == limit
+
+
 # -- temperature: decided only by a stated ambient (#462) -------------------------
 
 def test_without_an_ambient_the_temperature_rows_are_judged_as_before():

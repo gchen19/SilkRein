@@ -30,7 +30,7 @@ from silkroute.parts.extraction.model_config import (
 from silkroute.parts.footprints.triage_conditions import measured_at_problems
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
-           "find_ec_pages", "pick_ec_pages"]
+           "find_ec_pages", "page_texts", "pick_ec_pages"]
 
 DEFAULT_MODEL = DEFAULT_EXTRACTION_MODEL
 DEFAULT_MAX_TOKENS = 32000
@@ -39,9 +39,11 @@ FALLBACK_FRONT_PAGES = 10
 
 _HEADING = re.compile(r"electrical\s*characteristics|electrical\s*specifications"
                       r"|dc\s*characteristics|ac\s*characteristics", re.IGNORECASE)
-# the column header every vendor prints over the table
-_COLUMNS = re.compile(r"\bmin\.?\s+typ\.?\s+max\b|\bmin\s*/\s*typ\s*/\s*max\b"
-                      r"|\btyp\.?\s+max\.?\s+unit", re.IGNORECASE)
+# the column header every vendor prints over the table, a footnote mark allowed:
+# "MIN TYP(1) MAX" (OPA2350) was no header, and its ten front pages were sent
+_NOTE = r"(?:\s*\(\d+\))?"
+_COLUMNS = re.compile(rf"\bmin\.?{_NOTE}\s+typ\.?{_NOTE}\s+max\b|\bmin\s*/\s*typ\s*/\s*max\b"
+                      rf"|\btyp\.?{_NOTE}\s+max\.?{_NOTE}\s+unit", re.IGNORECASE)
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
@@ -52,13 +54,6 @@ def _quantity_lines() -> str:
     how = {"text": "in text", "": "a plain number"}
     return "\n".join(f"- {k}: {d} ({how.get(kind) or how.get(u) or f'unit {u}'})"
                      for k, (u, kind, d) in EC.QUANTITIES.items())
-
-
-_CONDITION_WORDS = {
-    "vs": "supply voltage, rail to rail: ±2.5 V is 5 V", "vin": "a regulator's input voltage",
-    "vout": "output voltage", "iout": "output or load current",
-    "vcm": "input common mode, from the negative rail", "freq": "frequency",
-    "temperature": "TA or TJ", "vgs": "a MOSFET's gate drive"}
 
 
 SYSTEM_PROMPT = f"""\
@@ -82,19 +77,20 @@ ONE ROW PER TABLE ROW (per line of numbers)
 - parameter: the row's own words; symbol: its symbol ("GBW", "VOS"), or null.
 - min, typ, max: the numbers in those columns, in the row's unit. A missing \
 cell is null; never fill one from another column. A "±1.5" max is 1.5 with \
-the magnitude meant. Keep the row's unit as printed ("MHz", "nV/√Hz", "µA", \
-"dB", "mV").
+the magnitude meant, and so is a signed current: -10 typ, -35 max is 10 and 35. \
+Keep the row's unit as printed ("MHz", "nV/√Hz", "µA", "dB", "mV").
 - conditions: the test conditions that apply to the row, in the datasheet's \
 words, including the table-wide ones in its header ("VS = 5 V, TA = 25 °C") and \
 the temperature range when the row is over temperature. A condition of the \
 row's own replaces the header's for the same symbol.
 - measured_at: those same conditions as numbers, one entry per condition, with \
-one of these names: {', '.join(f'{k} ({w})' for k, w in _CONDITION_WORDS.items())}. \
+one of these names: {', '.join(f'{k} ({w})' for k, w in EC.CONDITION_WORDS.items())}. \
 min and max are the ends of the range, equal for a single value, null for an open \
 end ("VOUT ≥ 1.8 V": min 1.8, max null), in the unit as printed. Leave out a \
 condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 - quantity: one of the keys below when the row measures it, else null. A row \
-measured over the full temperature range is a separate row with the same key.
+measured over the full temperature range is a separate row with the same key. A \
+CMRR or PSRR printed in µV/V is null: only dB converts.
 - text: for a key marked "in text", the answer in words, with min, typ, max and \
 unit left out; else null.
 {_quantity_lines()}
@@ -136,16 +132,21 @@ def pick_ec_pages(texts: list[str]) -> list[int]:
     return sorted(chosen)
 
 
-def find_ec_pages(pdf_path: Path | str) -> list[int] | None:
-    """:func:`pick_ec_pages` on a PDF, or ``None`` for an unreadable one."""
+def page_texts(pdf_path: Path | str) -> list[str] | None:
+    """Each page's text, or ``None`` for an unreadable PDF."""
     from pypdf import PdfReader
     from silkroute.parts.extraction.pin_function_extractor import _join_letter_spacing
     try:
         reader = PdfReader(str(pdf_path))
-        texts = [_page_text(page, _join_letter_spacing) for page in reader.pages]
+        return [_page_text(page, _join_letter_spacing) for page in reader.pages]
     except Exception:
         return None
-    return pick_ec_pages(texts)
+
+
+def find_ec_pages(pdf_path: Path | str) -> list[int] | None:
+    """:func:`pick_ec_pages` on a PDF, or ``None`` for an unreadable one."""
+    texts = page_texts(pdf_path)
+    return None if texts is None else pick_ec_pages(texts)
 
 
 def _page_text(page: Any, join: Callable[[str], str]) -> str:
@@ -218,8 +219,10 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
 
 def extract_electrical_characteristics(
         pdf_path: Path | str, *, client: Any = None, model: str = DEFAULT_MODEL,
-        max_tokens: int = DEFAULT_MAX_TOKENS, part_number_hint: str | None = None) -> dict:
-    """Run the extraction. Returns ``{ok, extraction | error, usage…}`` and
+        max_tokens: int = DEFAULT_MAX_TOKENS, part_number_hint: str | None = None,
+        pages: list[int] | None = None) -> dict:
+    """Run the extraction on ``pages`` (0-indexed; default
+    :func:`find_ec_pages`). Returns ``{ok, extraction | error, usage…}`` and
     never raises on an ordinary failure (no PDF, no SDK or key, refusal,
     truncation, a response that does not parse, API error)."""
     pdf_path = Path(pdf_path)
@@ -227,7 +230,7 @@ def extract_electrical_characteristics(
         return {"ok": False, "error": f"PDF not found: {pdf_path}"}
     try:
         from silkroute.parts.extraction.pdf_slicer import slice_datasheet, slice_to_pages
-        pages = find_ec_pages(pdf_path)
+        pages = find_ec_pages(pdf_path) if pages is None else pages
         pdf_bytes = (slice_to_pages(pdf_path, pages) if pages is not None
                      else slice_datasheet(pdf_path))
         if client is None:
@@ -248,6 +251,8 @@ def extract_electrical_characteristics(
            "wall_seconds": round(time.monotonic() - started, 2),
            "input_tokens": getattr(usage, "input_tokens", 0) or 0,
            "output_tokens": getattr(usage, "output_tokens", 0) or 0,
+           "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
+           "cache_creation_input_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
            "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
     stop = getattr(response, "stop_reason", None)
     parsed = getattr(response, "parsed_output", None)

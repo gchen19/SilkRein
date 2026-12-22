@@ -77,14 +77,15 @@ from pathlib import Path
 from typing import Any
 
 from silkroute.core.pin_limits import match_table, normalize_mpn, write_cached
-from silkroute.parts.footprints.triage_conditions import measured_at_problems
+from silkroute.parts.footprints.triage_conditions import CONDITION_UNITS, measured_at_problems
 from silkroute.parts.footprints.triage_directions import MAGNITUDE_FIELDS
 from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
-    "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
+    "CONDITION_WORDS", "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
     "cache_path", "ec_json", "load_ec_dir", "load_ec_json", "match_tables",
-    "merge_same_part", "row_quantity", "save_ec", "table_from_dict", "validate_table",
+    "merge_same_part", "row_quantity", "row_schema", "save_ec", "table_from_dict",
+    "validate_table",
 ]
 
 EC_FORMAT = "kicad_mcp.electrical_characteristics/1"
@@ -104,8 +105,9 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "input_bias_current": ("A", "value", "input bias current (IB), its magnitude"),
     "input_offset_current": ("A", "value", "input offset current (IOS), its magnitude"),
     "cmrr_db": ("dB", "value", "common-mode rejection ratio (CMRR)"),
-    "output_current": ("A", "value",
-                       "output current: short-circuit or rated output current"),
+    "output_current": (
+        "A", "value", ("an amplifier's short-circuit or rated output current; a regulator's "
+                       "rated output current, never its current limit")),
     "supply_voltage_v": ("V", "interval", "operating supply voltage range (VS, VDD)"),
     "input_headroom_low": (
         "V", "value", ("how far the lowest input common-mode voltage is ABOVE the negative "
@@ -175,6 +177,29 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "psrr_db": ("dB", "value", "power-supply rejection ratio (PSRR)"),
     "operating_temperature": ("degC", "interval", "operating temperature range (TA or TJ)"),
     "theta_ja": ("degC/W", "value", "junction-to-ambient thermal resistance (RθJA)"),
+}
+
+
+#: What each condition of ``measured_at`` is, for whoever fills one in.
+CONDITION_WORDS = {
+    "vs": "supply voltage, rail to rail: ±2.5 V is 5 V", "vin": "a regulator's input voltage",
+    "vout": "output voltage", "iout": "output or load current",
+    "vcm": "input common mode, from the negative rail", "freq": "frequency",
+    "temperature": "TA or TJ", "vgs": "a MOSFET's gate drive"}
+
+#: What each key of a row holds, for :func:`row_schema`.
+_ROW_KEYS = {
+    "quantity": "a key of quantities when the row measures it, else null",
+    "parameter": "the row's name (required)",
+    "symbol": "its symbol, or null",
+    "min": "number or null, in unit", "typ": "number or null, in unit",
+    "max": "number or null, in unit; at least one of the three, min <= typ <= max",
+    "unit": "the unit as printed; with a quantity it must convert to that quantity's unit",
+    "conditions": "the row's test conditions and the table-wide ones, as text, or null",
+    "measured_at": ('optional, those conditions as numbers: {"vs": {"min": 5, "max": 5, '
+                    '"unit": "V"}, ...}, keyed by conditions; an open end is null'),
+    "text": "the answer in words for a quantity of the kind text, without min, typ, max",
+    "page": "the PDF page the row is on, counting from 1",
 }
 
 
@@ -277,7 +302,8 @@ def _check_row(i: int, row: Any, problems: list[str], skipped: list[str]) -> dic
     if given != sorted(given) and not (out["quantity"] in MAGNITUDE_FIELDS
                                        and given == sorted(given, reverse=True)
                                        and given[0] <= 0):    # P-channel: -0.4 to -1 V
-        problems.append(f"{where}: min <= typ <= max does not hold ({given})")
+        problems.append(f"{where}: min <= typ <= max does not hold ({given})"
+                        + (": give a signed current's magnitude" if max(given) <= 0 else ""))
     unit = row.get("unit")
     if unit is not None and not isinstance(unit, str):
         problems.append(f"{where}.unit: a unit is text, not {unit!r}")
@@ -340,6 +366,16 @@ def table_from_dict(data: Any, *, file: str | None = None) -> ECTable:
         detail=str(data.get("detail") or ""), reviewed=reviewed is not False,
         notes=[str(n) for n in data.get("notes") or []], file=file,
         skipped=[f"{name}: {s}" for s in skipped])
+
+
+def row_schema() -> dict:
+    """What one row of ``parameters`` may hold, for a caller that fills in a table
+    itself. What each quantity measures is in the extractor's prompt, which goes with it."""
+    return {"format": EC_FORMAT, "row": dict(_ROW_KEYS),
+            "conditions": {k: {"unit": CONDITION_UNITS[k], "is": words}
+                           for k, words in CONDITION_WORDS.items()},
+            "quantities": {q: {"unit": unit, "kind": kind}
+                           for q, (unit, kind, _) in QUANTITIES.items()}}
 
 
 def ec_json(table: ECTable) -> str:
