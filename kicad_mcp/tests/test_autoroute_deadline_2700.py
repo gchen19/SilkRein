@@ -407,6 +407,23 @@ def _build(tmp_path, name):
     return tmp_path / "b" / f"{name}.kicad_pcb"
 
 
+def _route_record(result, wall) -> str:
+    """What a route did, for a failure message (#525: a bare ``KeyError`` hid it)."""
+    from kicad_mcp.autorouter.fr_budget import passes_from_log
+    log = (result.get("backend_result") or {}).get("log") or ""
+    keep = {k: result.get(k) for k in ("ok", "reason", "timed_out", "partial", "unconnected_after")}
+    return (f"no pass_cap after {wall:.0f} s: {keep}\npasses: {passes_from_log(log)}\n"
+            f"log head: {log[:3000]}\nlog tail: {log[-3000:]}")
+
+
+def test_a_route_record_names_its_passes():
+    line = ("Auto-routing pass #1 on board 'x' was completed in 47.28 seconds with score "
+            "775.31 (18 unrouted and 12 violations)")
+    said = _route_record({"ok": True, "backend_result": {"log": line}}, 820.4)
+    assert "after 820 s" in said and "'score': 775.31" in said and line in said
+    assert "passes: []" in _route_record({"ok": False}, 1.0)
+
+
 @pytest.mark.freerouting
 @pytest.mark.slow
 def test_bga100_second_route_stops_at_the_learned_pass(tmp_path, monkeypatch):
@@ -428,6 +445,8 @@ def test_bga100_second_route_stops_at_the_learned_pass(tmp_path, monkeypatch):
         walls.append(time.monotonic() - t)
     first, second = results
     assert first["ok"] and second["ok"]
+    assert "pass_cap" in first, _route_record(first, walls[0])
+    assert "pass_cap" in second, _route_record(second, walls[1])
     assert first["pass_cap"]["learned"]["cap"] >= 1
     assert second["pass_cap"]["applied"] == first["pass_cap"]["learned"]["cap"]
     assert second["pass_cap"]["reproduced"] is True
