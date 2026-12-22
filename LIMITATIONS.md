@@ -3044,9 +3044,12 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
   batched ≤10 MPNs/call (Mouser allows a `|`-joined list), so a known set costs
   `ceil(N/10)` calls.
 - **`price_bom_mouser`** — live BOM sourcing rollup
-  (`authoring/mouser_sourcing.py`): per-line unit+extended cost at `build_qty`,
-  total, not-found / out-of-stock flags, lead times, alternates. Batches via the
-  exact lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
+  (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
+  over, their cost, stock, lead time and alternates; a total; not-found /
+  out-of-stock / unpriced flags. One MPN is one order, from the cheapest listing
+  whose stock covers it, minimum order included (#588). Prices in several
+  currencies are not added up without `currency` rates. Batches via the exact
+  lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
   package** (§4).
 - **`generate_part_from_mouser`** — datasheet bridge: validate the MPN on Mouser
   (confirm it's buyable, read verified manufacturer + datasheet URL + package),
@@ -3151,6 +3154,23 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   price break, and a split fills from the cheapest vendor first rather than
   searching for the best split. Reel sizes are known only as a listing's minimum
   order. Exchange rates come from the caller; none is fetched.
+- **`price_bom_mouser` and `estimate_pcba_cost` price orders by the same rules (#588)**,
+  so the same limits hold: no buying up to the next break, and no *order
+  multiple*: a reel-only part needed at 3,500 with a 3,000 minimum is priced as
+  3,500 pieces, not two reels. Neither splits a line over several listings; it is
+  flagged short instead. `estimate_pcba_cost` sees a hand-filled BOM line's stock
+  only if the line gives `stock`.
+- **DigiKey packagings come from `ProductVariations` (#588).** The listing quotes
+  the smallest minimum order, the others are in `packagings`. The per-packaging
+  stock (`QuantityAvailableforPackageType`), the packaging name and the Digi-Reel
+  fee are read under the names the V4 API is understood to use, and neither those
+  names nor the order of the variations was checked against a live response;
+  without them the product's stock is used for each packaging. The
+  Digi-Reel fee only breaks a tie with cut tape and is not added to any cost.
+- **A Mouser price such as `1,234` can be read two ways (#588).** The other prices
+  of the listing decide, then its currency: comma decimal for EUR and similar,
+  dot for the rest. A listing whose only price is like that, in a locale that
+  writes its currency the other way (euro prices in English), is misread.
 - **Datasheet rows are not matched to your operating point (#580, #590).** When a
   table gives a typical value or a supply span at several conditions and they
   disagree, the check is `marginal` and names each row; triage does not pick one.

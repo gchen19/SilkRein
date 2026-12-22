@@ -1,0 +1,318 @@
+"""#588 — a BOM is priced as the order that would be placed: minimum order,
+the listing whose stock covers the build, every packaging, one currency."""
+from __future__ import annotations
+
+import pytest
+
+from kicad_mcp.authoring.mouser_sourcing import price_bom_mouser
+from kicad_mcp.footprints.digikey import _parse_part_listings
+from kicad_mcp.footprints.mouser import MouserPartListing, _parse_price
+from kicad_mcp.footprints.mouser import _parse_part_listings as parse_mouser
+from kicad_mcp.footprints.supply import find_parts_all, resolve_supply
+from kicad_mcp.footprints.triage import triage_parts
+from kicad_mcp.quoting import QuoteSpec
+from kicad_mcp.quoting.pcba import estimate_pcba_cost
+
+
+def _mouser(mpn, breaks, stock, *, moq=None, currency="USD", pn=None):
+    return MouserPartListing(
+        mpn=mpn, mouser_pn=pn or f"x-{mpn}", manufacturer="ACME", description="",
+        unit_price=breaks[0][1] if breaks else None, price_breaks=breaks,
+        quantity_available=stock, minimum_order_quantity=moq, currency=currency)
+
+
+def _price(listings, lines, build_qty, **kw):
+    return price_bom_mouser(lines, search_fn=lambda _m, **_kw: (listings, {"calls": 1}),
+                            build_qty=build_qty, **kw)
+
+
+# -- 1. minimum order -----------------------------------------------------------
+
+def test_a_reel_only_part_is_charged_its_minimum_order():
+    rep = _price([_mouser("R", [(3000, 0.40)], 9000, moq=3000)],
+                 [{"mpn": "R", "qty": 2}], 500)
+    d = rep.to_dict()
+    assert d["total_cost"] == 1200.0 and d["ok"] is True
+    [ln] = d["lines"]
+    assert (ln["total_qty"], ln["moq"], ln["buy_qty"], ln["stock"]) == (1000, 3000, 3000, 9000)
+    assert (ln["leftover_qty"], ln["leftover_cost"], ln["extended_price"]) == (2000, 800.0, 1200.0)
+
+
+def test_stock_below_the_minimum_order_is_a_shortage():
+    rep = _price([_mouser("R", [(3000, 0.40)], 2000, moq=3000)], [{"mpn": "R"}], 1000)
+    assert rep.out_of_stock == ["R"] and rep.lines[0].in_stock_sufficient is False
+
+
+def test_an_mpn_on_two_lines_is_one_order():
+    lines = [{"mpn": "R", "ref": "R1"}, {"mpn": "r", "ref": "R2", "qty": 2}]
+    rep = _price([_mouser("R", [(1, 1.0), (3000, 0.40)], 9000, moq=3000)], lines, 500)
+    assert rep.total_cost == 1200.0                  # one reel, not two
+    assert [(ln.total_qty, ln.buy_qty, ln.leftover_qty) for ln in rep.lines] == [
+        (500, 500, 0), (1000, 2500, 1500)]
+    # and the stock has to cover both lines together
+    rep = _price([_mouser("R", [(1, 1.0)], 1200)], lines, 500)
+    assert rep.out_of_stock == ["R", "r"]
+
+
+# -- 2. which listing -----------------------------------------------------------
+
+def test_the_listing_is_chosen_at_the_build_quantity_with_stock():
+    few = _mouser("M", [(1, 0.90)], 10, pn="few")
+    many = _mouser("M", [(1, 1.10), (1000, 0.50)], 9000, pn="many")
+    for listings in ([few, many], [many, few]):
+        rep = _price(listings, [{"mpn": "M"}], 1000)
+        assert (rep.lines[0].mouser_pn, rep.total_cost, rep.out_of_stock) == ("many", 500.0, [])
+    assert _price([few, many], [{"mpn": "M"}], 5).lines[0].mouser_pn == "few"
+
+
+def test_a_reel_is_not_bought_when_cut_tape_costs_less_in_all():
+    reel = _mouser("M", [(3000, 0.10)], 9000, moq=3000, pn="reel")
+    cut = _mouser("M", [(1, 0.50)], 9000, moq=1, pn="cut")
+    assert _price([reel, cut], [{"mpn": "M"}], 100).lines[0].mouser_pn == "cut"
+    assert _price([reel, cut], [{"mpn": "M"}], 1000).lines[0].mouser_pn == "reel"
+
+
+def test_when_none_covers_the_build_one_with_stock_is_reported():
+    rep = _price([_mouser("M", [(1, 0.10)], 0, pn="empty"),
+                  _mouser("M", [(1, 0.20)], 700, pn="some")], [{"mpn": "M"}], 1000)
+    assert (rep.lines[0].stock, rep.out_of_stock) == (700, ["M"])
+
+
+def test_a_line_without_a_price_is_named_and_not_ok():
+    rep = _price([_mouser("Q", [], 5000), _mouser("A", [(1, 1.0)], 5000)],
+                 [{"mpn": "Q"}, {"mpn": "A"}], 10)
+    assert (rep.unpriced, rep.total_cost, rep.ok) == (["Q"], 10.0, False)
+
+
+# -- 3. currencies --------------------------------------------------------------
+
+USD = _mouser("U", [(1, 0.50)], 9000)
+JPY = _mouser("J", [(1, 50.0)], 9000, currency="JPY")
+BOTH = [{"mpn": "U"}, {"mpn": "J"}]
+
+
+def test_two_currencies_are_not_added_without_a_rate():
+    d = _price([USD, JPY], BOTH, 1000).to_dict()
+    assert (d["total_cost"], d["currency"], d["ok"]) == (None, None, False)
+    assert d["totals_by_currency"] == {"USD": 500.0, "JPY": 50000.0}
+    assert '"JPY": <USD per JPY>' in d["errors"][0]
+
+
+def test_a_rate_gives_one_total():
+    rep = _price([USD, JPY], BOTH, 1000, currency={"base": "USD", "rates": {"JPY": 0.01}})
+    assert (rep.total_cost, rep.currency, rep.ok) == (1000.0, "USD", True)
+    assert [ln.currency for ln in rep.lines] == ["USD", "USD"]
+    # a rate that is missing leaves that line out, by name
+    rep = _price([USD, JPY], BOTH, 1000, currency={"base": "USD", "rates": {"EUR": 1.1}})
+    assert (rep.total_cost, rep.unpriced, rep.ok) == (500.0, ["J"], False)
+    assert "no exchange rate for JPY" in rep.errors[0]
+
+
+def test_listings_of_one_mpn_in_two_currencies_are_not_compared():
+    pair = [_mouser("J", [(1, 0.5)], 9000, pn="usd"), JPY]
+    rep = _price(pair, [{"mpn": "J"}], 10)
+    assert rep.unpriced == ["J"] and "J: listings are priced in JPY, USD" in rep.errors[0]
+    rep = _price(pair, [{"mpn": "J"}], 10, currency={"base": "USD", "rates": {"JPY": 0.001}})
+    assert rep.total_cost == 0.5
+
+
+# -- 4. prices by locale --------------------------------------------------------
+
+@pytest.mark.parametrize("raw,expected", [
+    ("1.234,56 €", 1234.56), ("$1,234", 1234.0), ("$1,234.56", 1234.56),
+    ("0,012 €", 0.012), ("$0.012", 0.012), ("1,234 €", 1.234), ("1.234 €", 1234.0),
+    ("1 234,56 zł", 1234.56), ("1\u202f234,56 €", 1234.56), ("CHF 1'234.50", 1234.5),
+    ("$1,234,567", 1234567.0), ("1.234.567 Ft", 1234567.0), ("¥1,234", 1234.0),
+    ("Rs. 1,234.50", 1234.5), ("€1,234.56", 1234.56), ("1.234", 1.234),
+])
+def test_a_price_is_read_in_its_own_locale(raw, expected):
+    assert _parse_price(raw) == expected
+
+
+def _parsed(prices, currency, **part):
+    raw = {"SearchResults": {"Parts": [{
+        "ManufacturerPartNumber": "X", "PriceBreaks": [
+            {"Quantity": q, "Price": p, "Currency": currency} for q, p in prices], **part}]}}
+    return parse_mouser(raw)[0]
+
+
+def test_the_other_prices_of_a_listing_settle_an_ambiguous_one():
+    # euro prices written the English way, against the currency's default
+    assert _parsed([(1, "€1,234"), (10, "€980.50")], "EUR").price_breaks == [
+        (1, 1234.0), (10, 980.5)]
+    # with nothing else to go by, the currency decides
+    assert _parsed([(1, "1,234")], "USD").price_breaks == [(1, 1234.0)]
+    assert _parsed([(1, "1,234")], "EUR").price_breaks == [(1, 1.234)]
+
+
+@pytest.mark.parametrize("text,count", [("2,500", 2500), ("2.500", 2500), ("1", 1),
+                                        ("N/A", None), ("", None), (3000, 3000)])
+def test_minimum_order_and_stock_are_read_in_any_locale(text, count):
+    assert _parsed([(1, "$1.00")], "USD", Min=text).minimum_order_quantity == count
+    if isinstance(text, str):
+        got = _parsed([(1, "$1.00")], "USD", Availability=f"{text} In Stock")
+        assert got.quantity_available == count
+
+
+# -- 5. estimate_pcba_cost ------------------------------------------------------
+
+SPEC = {"board_width_mm": 50.0, "board_height_mm": 40.0, "area_mm2": 2000.0, "layers": 2}
+
+
+def _pcba(bom, qty=10, **kw):
+    kw.setdefault("quantities", [qty])
+    return estimate_pcba_cost(QuoteSpec(quantity=qty, **SPEC), bom=bom,
+                              board_backend="analytical", **kw)
+
+
+def _jlc(moq, stock, price=0.01, qty_from=1):
+    part = {"library_type": "basic", "assembly_stock": stock, "assembly_moq": moq,
+            "price_tiers": [{"qty_from": qty_from, "qty_to": 999, "unit_price": price},
+                            {"qty_from": 1000, "qty_to": None, "unit_price": price / 2}]}
+    return lambda _code: {"ok": True, "found": True, "part": part}
+
+
+JLC_LINE = [{"lcsc": "C1", "mpn": "P1", "qty_per_board": 1}]
+
+
+def test_a_jlc_line_is_charged_its_minimum_order_at_that_quantitys_price():
+    comp = _pcba(JLC_LINE, jlc_lookup=_jlc(1000, 5000))["components"]
+    [ln] = comp["lines"]
+    assert (ln["needed"], ln["buy_qty"], ln["moq"], ln["stock"]) == (10, 1000, 1000, 5000)
+    assert (ln["unit_price"], ln["cost_per_board"]) == (0.005, 0.5)
+    assert (ln["leftover_qty"], ln["leftover_cost"]) == (990, 4.95)
+    assert ln["stock_covers_order"] is True and comp["short_stock"] == []
+
+
+def test_a_jlc_line_whose_stock_is_short_says_so():
+    res = _pcba(JLC_LINE, 100, jlc_lookup=_jlc(1, 60))
+    assert res["components"]["short_stock"] == ["C1"]
+    assert any("stock does not cover" in w for w in res["warnings"])
+
+
+def _offer(source, price, stock, *, moq=1, mpn="P1", **kw):
+    return {"source": source, "mpn": mpn, "unit_price": price, "currency": "USD",
+            "price_breaks": [{"qty": moq, "unit_price": price}], "moq": moq,
+            "stock": stock, **kw}
+
+
+def _resolver(*offers):
+    return lambda _q: {"ok": True, "best": offers[0], "offers": list(offers)}
+
+
+def test_a_short_jlc_line_is_bought_from_a_source_that_covers_it():
+    line = _pcba(JLC_LINE, 100, jlc_lookup=_jlc(1, 60),
+                 supply_resolver=_resolver(_offer("digikey", 0.03, 5000)))["components"]["lines"][0]
+    assert (line["source"], line["stock"], line["cost_per_board"]) == ("digikey", 5000, 0.03)
+    # nobody covers it: the first source stays, flagged
+    comp = _pcba(JLC_LINE, 100, jlc_lookup=_jlc(1, 60),
+                 supply_resolver=_resolver(_offer("digikey", 0.03, 50)))["components"]
+    assert comp["lines"][0]["source"] == "jlc_catalog" and comp["short_stock"] == ["C1"]
+
+
+def test_the_resolver_path_chooses_by_order_cost_and_stock():
+    offers = (_offer("mouser", 0.10, 9000, moq=3000, display_only=True),
+              _offer("digikey", 0.50, 9000), _offer("digikey", 0.01, 9000, mpn="OTHER"))
+    bom = [{"mpn": "P1", "qty_per_board": 1}]
+    res = _pcba(bom, 100, supply_resolver=_resolver(*offers), quantities=[100, 1000])
+    [ln] = res["components"]["lines"]
+    assert (ln["source"], ln["buy_qty"], ln["display_only"]) == ("digikey", 100, False)
+    # the curve does buy the Mouser reel at 1,000, so the rollup is tainted
+    assert res["components"]["curve"] == {100: 0.5, 1000: 0.3}
+    assert res["display_only"] is True
+
+
+def test_the_resolver_path_sees_every_digikey_packaging():
+    packs = [{"packaging": "Cut Tape", "unit_price": 0.5, "minimum_order_quantity": 1,
+              "price_breaks": [{"qty": 1, "unit_price": 0.5}], "quantity_available": 9000},
+             {"packaging": "Reel", "unit_price": 0.1, "minimum_order_quantity": 3000,
+              "price_breaks": [{"qty": 3000, "unit_price": 0.1}], "quantity_available": 9000}]
+    run = [_pcba([{"mpn": "P1", "qty_per_board": 1}], n, supply_resolver=_resolver(
+        _offer("digikey", 0.5, 9000, packagings=packs)))["components"]["lines"][0]
+        for n in (100, 2000)]
+    assert [(ln["buy_qty"], ln["cost_per_board"]) for ln in run] == [(100, 0.5), (3000, 0.15)]
+
+
+def test_a_foreign_price_counts_only_with_a_rate():
+    bom = [{"mpn": "E1", "qty_per_board": 1, "unit_price": 2.0, "currency": "EUR"},
+           {"mpn": "U1", "qty_per_board": 1, "unit_price": 1.0}]
+    res = _pcba(bom)
+    assert (res["components"]["unit_cost"], res["components"]["missing"]) == (1.0, ["E1"])
+    assert any("priced in EUR were left out" in w for w in res["warnings"])
+    res = _pcba(bom, currency={"base": "USD", "rates": {"EUR": 1.1}})
+    assert res["components"]["unit_cost"] == pytest.approx(3.2)
+    assert res["components"]["missing"] == []
+    with pytest.raises(ValueError, match="must be USD"):
+        _pcba(bom, currency={"base": "EUR"})
+
+
+def test_a_hand_filled_line_is_charged_its_minimum_order():
+    [ln] = _pcba([{"mpn": "H", "qty_per_board": 1, "unit_price": 0.2, "moq": 100,
+                   "stock": 40}])["components"]["lines"]
+    assert (ln["buy_qty"], ln["cost_per_board"], ln["stock_covers_order"]) == (100, 2.0, False)
+
+
+# -- 6. DigiKey packagings ------------------------------------------------------
+
+def _variation(pn, kind, breaks, moq, **kw):
+    return {"DigiKeyProductNumber": pn, "PackageType": {"Id": 1, "Name": kind},
+            "MinimumOrderQuantity": moq,
+            "StandardPricing": [{"BreakQuantity": q, "UnitPrice": p} for q, p in breaks], **kw}
+
+
+REEL = _variation("Z-2-ND", "Tape & Reel (TR)", [(3000, 0.10)], 3000,
+                  QuantityAvailableforPackageType=6000)
+CUT = _variation("Z-1-ND", "Cut Tape (CT)", [(1, 0.50), (100, 0.30)], 1)
+DIGIREEL = _variation("Z-6-ND", "Digi-Reel", [(1, 0.50), (100, 0.30)], 1, DigiReelFee=7)
+
+
+def _digikey(*variations):
+    return _parse_part_listings({"Products": [{
+        "ManufacturerProductNumber": "Z", "UnitPrice": 0.50, "QuantityAvailable": 7000,
+        "ProductStatus": {"Status": "Active"}, "ProductVariations": list(variations)}]})[0]
+
+
+@pytest.mark.parametrize("order", [(REEL, CUT, DIGIREEL), (DIGIREEL, CUT, REEL),
+                                   (CUT, REEL, DIGIREEL)])
+def test_the_listing_quotes_cut_tape_and_keeps_every_packaging(order):
+    li = _digikey(*order)
+    assert (li.digikey_pn, li.minimum_order_quantity) == ("Z-1-ND", 1)
+    assert li.price_breaks == [(1, 0.50), (100, 0.30)]
+    assert [(p["source_pn"], p["packaging"], p["minimum_order_quantity"],
+             p["quantity_available"]) for p in li.to_dict()["packagings"]] == [
+        ("Z-1-ND", "Cut Tape (CT)", 1, 7000), ("Z-6-ND", "Digi-Reel", 1, 7000),
+        ("Z-2-ND", "Tape & Reel (TR)", 3000, 6000)]
+
+
+class _FakeDigiKey:
+    def available(self):
+        return True, "ok"
+
+    def search_parts(self, _q, *, limit=10, manufacturer=None, **_kw):
+        return [_digikey(REEL, CUT, DIGIREEL)], {"total": 1}
+
+
+def test_triage_buys_the_packaging_that_suits_the_build():
+    found = find_parts_all("Z", sources=["digikey"],
+                           backend_factory=lambda _n: _FakeDigiKey())["candidates"]
+    assert len(found) == 1                           # still one part, one offer
+    for cands in (found, [_digikey(REEL, CUT).to_dict()]):
+        for boards, pn, buy in ((100, "Z-1-ND", 100), (2000, "Z-2-ND", 3000)):
+            res = triage_parts({"part_class": "buck", "priorities": ["price"],
+                                "build": {"boards": boards}}, cands)
+            [order] = res["ranked"][0]["purchase"]["orders"]
+            assert (order["source_pn"], order["qty"]) == (pn, buy)
+
+
+def test_resolve_supply_reports_packagings_and_the_listings_own_minimum():
+    offer = resolve_supply("Z", sources=["digikey"],
+                           backend_factory=lambda _n: _FakeDigiKey())["best"]
+    assert offer["moq"] == 1 and len(offer["packagings"]) == 3
+
+    class _Mouser(_FakeDigiKey):
+        def search_parts(self, _q, **_kw):
+            return [_mouser("R", [(1, 0.40)], 9000, moq=3000)], {}
+
+    offer = resolve_supply("R", sources=["mouser"],
+                           backend_factory=lambda _n: _Mouser())["best"]
+    assert offer["moq"] == 3000 and "packagings" not in offer

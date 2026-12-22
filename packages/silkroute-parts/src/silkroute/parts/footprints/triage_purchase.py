@@ -11,6 +11,8 @@ knowing about builds.
 
 Rules:
 
+* **Offers** are taken per packaging: a DigiKey listing sells cut tape and a
+  reel under one part number, each with its own minimum order and breaks (#588).
 * **Price** is money spent divided by pieces *needed*, so a minimum order the
   build cannot use counts against the part.
 * **Stock** is summed over distributors, one figure per distributor (two
@@ -36,8 +38,9 @@ from silkroute.parts.footprints.triage_model import (
 )
 
 __all__ = [
-    "annotate_checks", "at_quantity", "break_price", "build_floor",
-    "currency_plan", "plan_purchase", "purchase_view",
+    "annotate_checks", "at_quantity", "best_quote", "break_price", "build_floor",
+    "currency_plan", "offer_currencies", "plan_purchase", "purchase_view",
+    "quote_offers",
 ]
 
 #: Quantities the one-off ranking is re-run at, to say when its winner changes.
@@ -78,23 +81,36 @@ def _currency(offer: dict) -> str:
     return str(offer.get("currency") or "USD").strip().upper()
 
 
+def _packagings(offer: dict) -> list[dict]:
+    """``offer`` once per priced packaging it lists (cut tape, reel, ...), each
+    with that packaging's price breaks, minimum order and stock (#588)."""
+    return [{**offer, **p} for p in offer.get("packagings") or []
+            if isinstance(p, dict) and _is_priced(p)] or [offer]
+
+
 def _offers(candidate: dict) -> list[dict]:
-    """The vendor offers to buy from; a plain listing is its own one offer."""
+    """The vendor offers to buy from, one per packaging; a plain listing is its
+    own one offer."""
     offers = [dict(o) for o in candidate.get("vendor_offers") or []
               if isinstance(o, dict) and not o.get("id_only")]
     if not offers:
-        return [candidate]
+        return _packagings(candidate)
     if not any("price_breaks" in o for o in offers):
         # a merged record from before offers carried their own breaks: the
         # top-level figures are the first offer's
         for k in ("price_breaks", "minimum_order_quantity"):
             offers[0].setdefault(k, candidate.get(k))
-    return offers
+    return [p for o in offers for p in _packagings(o)]
 
 
 def _is_priced(offer: dict) -> bool:
     return _num(offer.get("unit_price")) is not None or bool(
         _break_rows(offer.get("price_breaks")))
+
+
+def offer_currencies(listings: list[dict]) -> set[str]:
+    """The currencies the listings' offers are priced in."""
+    return {_currency(o) for c in listings for o in _offers(c) if _is_priced(o)}
 
 
 def currency_plan(req: PartRequirement, candidates: list[dict],
@@ -103,8 +119,8 @@ def currency_plan(req: PartRequirement, candidates: list[dict],
 
     ``problem`` with ``usable`` False is an error when price was asked for (a
     priority, a weight, a cap or a build) and a warning otherwise."""
-    codes = {_currency(o) for c in candidates
-             for o in (_offers(c) if req.build else [c]) if _is_priced(o)}
+    codes = (offer_currencies(candidates) if req.build else
+             {_currency(c) for c in candidates if _is_priced(c)})
     if req.currency is not None:
         missing = sorted(codes - set(req.currency.rates))
         if missing:
@@ -136,11 +152,40 @@ def _quote(offer: dict, need: int, rate: Any) -> dict:
             "stock": None if stock is None else int(stock)}
 
 
+def quote_offers(listings: list[dict], need: int, rate: Any) -> list[dict]:
+    """Every offer of the listings priced for ``need`` pieces: ``buy`` is the
+    pieces to order (the minimum order when that is more), ``unit`` the price at
+    that quantity in the base currency of ``rate`` (code -> factor), ``stock``
+    and ``moq`` the offer's own, ``offer`` the listing itself."""
+    return [_quote(o, need, rate) for c in listings for o in _offers(c)]
+
+
+def _covers(q: dict) -> bool:
+    return q["stock"] is not None and q["stock"] >= q["buy"]
+
+
+def best_quote(quotes: list[dict]) -> dict | None:
+    """The one offer to buy from: the cheapest order that its stock covers.
+    With none, the cheapest whose stock is unknown or short, then the cheapest
+    with no stock; an offer without a price comes last."""
+    def key(q: dict) -> tuple:
+        stocked = 0 if _covers(q) else 2 if q["stock"] == 0 else 1
+        cost = 0.0 if q["unit"] is None else q["unit"] * q["buy"]
+        return (q["unit"] is None, stocked, cost, str(q["source"]))
+    return min(quotes, key=key, default=None)
+
+
+def _order(q: dict, qty: int, unit: float) -> dict:
+    """One order line; the packaging is named where the offer has one."""
+    named = {k: q["offer"][k] for k in ("packaging", "source_pn")
+             if q["offer"].get("packaging") and q["offer"].get(k)}
+    return {"source": q["source"], **named, "qty": qty, "unit_price": unit}
+
+
 def _line(q: dict, qty: int, rate: Any) -> dict:
     unit = break_price(q["offer"].get("price_breaks"), qty,
                        _num(q["offer"].get("unit_price")))
-    return {"source": q["source"], "qty": qty,
-            "unit_price": unit * rate(_currency(q["offer"]))}
+    return _order(q, qty, unit * rate(_currency(q["offer"])))
 
 
 def _split(quotes: list[dict], need: int, rate: Any) -> list[dict] | None:
@@ -174,18 +219,17 @@ def plan_purchase(req: PartRequirement, candidate: dict, currency: str) -> dict:
     else the cheapest offer regardless of stock (``covered`` False)."""
     need = req.build.need
     rate = req.currency.rate if req.currency else (lambda _code: 1.0)
-    quotes = [_quote(o, need, rate) for o in _offers(candidate)]
+    quotes = quote_offers([candidate], need, rate)
     cap = req.availability.max_moq if req.availability else None
     if cap is not None:
         quotes = [q for q in quotes if (q["moq"] or 0) <= cap] or quotes
     priced = sorted((q for q in quotes if q["unit"] is not None),
                     key=lambda q: (q["unit"] * q["buy"], str(q["source"])))
-    single = next((q for q in priced
-                   if q["stock"] is not None and q["stock"] >= q["buy"]), None)
+    single = next((q for q in priced if _covers(q)), None)
     lines = None if single else _split(quotes, need, rate)
     pick = single or (priced[0] if priced and lines is None else None)
     if pick is not None:
-        lines = [{"source": pick["source"], "qty": pick["buy"], "unit_price": pick["unit"]}]
+        lines = [_order(pick, pick["buy"], pick["unit"])]
     stocks = _stock_by_source(quotes)
     out = {
         "need": need, "currency": currency,

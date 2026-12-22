@@ -15,12 +15,16 @@ Three sections, each separately flagged estimated-vs-live:
   per-joint placement rate, and the per-unique-extended-part feeder fee
   (``EXTENDED_FEEDER_FEE_USD``, via the injectable ``jlc_lookup`` and
   ``summarize_jlc_lookups``). Always an estimate.
-* ``components`` — per-BOM-line pricing with priority: explicit line
-  prices → JLC assembly-catalog ``price_tiers`` (persistable) → an
-  injectable ``supply_resolver`` (``resolve_supply``-shaped). MOQ is
-  honored (you pay for ``max(needed, moq)``), price breaks picked at the
-  build volume, and any ``display_only`` (Mouser ToS) price taints the
-  whole result's ``display_only`` flag rather than being silently mixed in.
+* ``components`` — per-BOM-line pricing with priority: explicit line prices
+  → JLC assembly-catalog ``price_tiers`` (persistable) → an injectable
+  ``supply_resolver`` (``resolve_supply``-shaped). A source whose stock is
+  short of the order gives way to the next one that covers it. On every path
+  MOQ is honored (you pay for ``max(needed, moq)``) and the price break is
+  the ordered quantity's; each line reports what is left over and whether
+  the stock covers the order. The board and assembly are priced in USD, so a
+  price in another currency counts only with an exchange rate. Any
+  ``display_only`` (Mouser ToS) price taints the whole result's
+  ``display_only`` flag rather than being silently mixed in.
 
 DNP parts are excluded from both the component spend and the
 placement/feeder counts, and reported.
@@ -30,10 +34,15 @@ whatever callables the caller injects (the MCP layer wires the real ones).
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Iterator, Optional
 
 from silkroute.fab.quoting import QuoteSpec, quote_with_backend
-from silkroute.parts.footprints.triage_purchase import break_price
+from silkroute.parts.footprints.triage_model import Currency
+from silkroute.parts.footprints.triage_purchase import (
+    best_quote,
+    offer_currencies,
+    quote_offers,
+)
 
 __all__ = ["estimate_pcba_cost", "bom_lines_from_circuit",
            "_ASSEMBLY_MODEL"]
@@ -117,75 +126,128 @@ def bom_lines_from_circuit(circuit: dict) -> tuple[list[dict], list[str]]:
     return list(lines.values()), sorted(dnp_refs)
 
 
-def _tier_price(tiers: list, qty: int) -> Optional[float]:
-    """Unit price from JLC ``price_tiers`` rows for a buy of ``qty``."""
-    best = None
-    for row in tiers or []:
-        try:
-            lo = int(row.get("qty_from") or 0)
-            hi = row.get("qty_to")
-            price = float(row["unit_price"])
-        except (TypeError, KeyError, ValueError):
-            continue
-        if qty >= lo and (hi is None or qty <= int(hi)):
-            return price
-        if best is None or lo <= qty:
-            best = price                 # closest tier below, as fallback
-    return best
+def _jlc_listing(part: dict) -> dict:
+    """A JLC catalog part as the listing ``quote_offers`` prices."""
+    return {
+        "source": "jlc_catalog", "currency": "USD",
+        "price_breaks": [{"qty": t.get("qty_from") or 0,
+                          "unit_price": t.get("unit_price")}
+                         for t in part.get("price_tiers") or []
+                         if isinstance(t, dict)],
+        "minimum_order_quantity": part.get("assembly_moq"),
+        "quantity_available": part.get("assembly_stock"),
+    }
 
 
-def _price_line(line: dict, build_qty: int,
-                jlc_parts: dict[str, dict],
-                supply_resolver: Optional[Callable[[str], dict]],
-                supply_cache: dict[str, dict]) -> dict:
-    """Price one BOM line for ``build_qty`` boards. Returns the line dict
-    extended with unit/buy economics + provenance."""
-    needed = line["qty_per_board"] * build_qty
-    out = dict(line)
-    out.update({
-        "needed": needed, "buy_qty": needed, "moq": None,
-        "unit_price": None, "currency": "USD",
-        "cost_per_board": None, "source": None, "display_only": False,
-    })
+def _supply_listings(res: Any, mpn: str | None) -> list[dict]:
+    """The offers of a ``resolve_supply`` result for the part to buy: those of
+    ``mpn``, else of the MPN the resolver ranked best. A keyword search returns
+    other parts too, and those are not alternatives to choose from here."""
+    from silkroute.parts.footprints.supply import _mpn_key
 
+    best = res.get("best") if isinstance(res, dict) else None
+    if not isinstance(best, dict):
+        return []
+    offers = [o for o in res.get("offers") or [] if isinstance(o, dict)] or [best]
+    for wanted in (_mpn_key(mpn or ""), _mpn_key(best.get("mpn") or "")):
+        same = [o for o in offers if wanted and _mpn_key(o.get("mpn") or "") == wanted]
+        if same:
+            offers = same
+            break
+    else:
+        offers = [best]
+    return [{**o, "quantity_available": o.get("stock"),
+             "minimum_order_quantity": o.get("moq")} for o in offers]
+
+
+def _line_sources(line: dict, jlc_parts: dict[str, dict],
+                  supply_resolver: Callable[[str], dict] | None,
+                  supply_cache: dict[str, dict]) -> Iterator[list[dict]]:
+    """The listings of each price source of a BOM line, in priority order."""
     # 1) explicit price on the line (offline/hand-filled BOMs).
     if line.get("unit_price") is not None or line.get("price_breaks"):
-        unit = break_price(line.get("price_breaks") or [], needed,
-                            line.get("unit_price"))
-        out["unit_price"] = unit
-        out["source"] = "bom_line"
+        yield [{"source": "bom_line", "currency": line.get("currency"),
+                "unit_price": line.get("unit_price"),
+                "price_breaks": line.get("price_breaks"),
+                "minimum_order_quantity": line.get("moq"),
+                "quantity_available": line.get("stock")}]
     # 2) JLC assembly catalog tiers (persistable).
     elif line.get("lcsc") and line["lcsc"] in jlc_parts:
-        part = jlc_parts[line["lcsc"]]
-        unit = _tier_price(part.get("price_tiers") or [], needed)
-        if unit is not None:
-            out["unit_price"] = unit
-            out["source"] = "jlc_catalog"
+        yield [_jlc_listing(jlc_parts[line["lcsc"]])]
     # 3) distributor lookup (resolve_supply-shaped).
-    if out["unit_price"] is None and supply_resolver is not None:
-        query = line.get("mpn") or line.get("value")
-        if query:
-            if query not in supply_cache:
-                try:
-                    supply_cache[query] = supply_resolver(query) or {}
-                except Exception as exc:  # noqa: BLE001 — degrade per line
-                    supply_cache[query] = {"ok": False, "error": str(exc)}
-            res = supply_cache[query]
-            best = res.get("best") if isinstance(res, dict) else None
-            if isinstance(best, dict) and best.get("unit_price") is not None:
-                moq = best.get("moq")
-                buy = max(needed, int(moq)) if moq else needed
-                out["moq"] = moq
-                out["buy_qty"] = buy
-                out["unit_price"] = break_price(
-                    best.get("price_breaks") or [], buy, best["unit_price"])
-                out["currency"] = best.get("currency") or "USD"
-                out["source"] = best.get("source")
-                out["display_only"] = bool(best.get("display_only"))
+    query = line.get("mpn") or line.get("value")
+    if supply_resolver is not None and query:
+        if query not in supply_cache:
+            try:
+                supply_cache[query] = supply_resolver(query) or {}
+            except Exception as exc:  # noqa: BLE001 — degrade per line
+                supply_cache[query] = {"ok": False, "error": str(exc)}
+        yield _supply_listings(supply_cache[query], line.get("mpn"))
 
-    if out["unit_price"] is not None:
-        out["cost_per_board"] = round(
-            out["unit_price"] * out["buy_qty"] / build_qty, 6)
+
+def _is_short(quote: dict) -> bool:
+    return quote["stock"] is not None and quote["stock"] < quote["buy"]
+
+
+def _price_line(line: dict, build_qty: int, sources: Iterable[list[dict]],
+                currency: Currency) -> dict:
+    """Price one BOM line for ``build_qty`` boards from the first of its
+    ``sources`` that can ship the order, else the first with a price. Returns
+    the line dict extended with unit/buy economics + provenance."""
+    needed = line["qty_per_board"] * build_qty
+    quote, no_rate = None, set()
+    for listings in sources:
+        missing = offer_currencies(listings) - set(currency.rates)
+        no_rate |= missing
+        # an offer in a currency without a rate is not priced at all
+        usable = [o for o in listings if not offer_currencies([o]) & missing]
+        found = best_quote(quote_offers(usable, needed, currency.rate))
+        if found is None or found["unit"] is None:
+            continue
+        if quote is None or not _is_short(found):
+            quote = found
+        if not _is_short(found):
+            break
+    out = {
+        **line, "needed": needed, "buy_qty": needed, "moq": None, "stock": None,
+        "stock_covers_order": None, "unit_price": None,
+        "currency": currency.base, "cost_per_board": None, "leftover_qty": None,
+        "leftover_cost": None, "source": None, "display_only": False,
+        "no_rate_for": sorted(no_rate),
+    }
+    if quote is not None:
+        unit, buy = quote["unit"], quote["buy"]
+        out.update({
+            "buy_qty": buy, "moq": quote["moq"], "stock": quote["stock"],
+            "stock_covers_order": (None if quote["stock"] is None
+                                   else not _is_short(quote)),
+            "unit_price": unit,
+            "cost_per_board": round(unit * buy / build_qty, 6),
+            "leftover_qty": buy - needed,
+            "leftover_cost": round(unit * (buy - needed), 6),
+            "source": quote["source"],
+            "display_only": bool(quote["offer"].get("display_only")),
+        })
+    return out
+
+
+def _component_warnings(lines: list[dict], missing: list, short: list) -> list[str]:
+    """What the component total leaves out or cannot buy, in words."""
+    out = []
+    if missing:
+        out.append(
+            f"{len(missing)} BOM line(s) have no price source and are "
+            f"NOT in the component total: {missing[:10]}")
+    codes = sorted({c for p in lines for c in p["no_rate_for"]})
+    if codes:
+        out.append(
+            f"offers priced in {', '.join(codes)} were left out: no exchange "
+            f'rate. Pass currency={{"base": "USD", "rates": '
+            f'{{"{codes[0]}": <USD per {codes[0]}>}}}}')
+    if short:
+        out.append(
+            f"stock does not cover the order for {len(short)} BOM line(s); "
+            f"their price is not one you can buy at today: {short[:10]}")
     return out
 
 
@@ -199,23 +261,35 @@ def estimate_pcba_cost(
     quantities: Optional[list[int]] = None,
     jlc_lookup: Optional[Callable[[str], dict]] = None,
     supply_resolver: Optional[Callable[[str], dict]] = None,
+    currency: dict | None = None,
 ) -> dict:
     """Per-unit PCBA cost at ``quote_spec.quantity`` + a volume curve.
 
     Exactly one of ``circuit`` (spec dict with ``parts``) or ``bom``
     (pre-aggregated lines: ``{mpn|lcsc|value, qty_per_board, refs?, dnp?,
-    unit_price?, price_breaks?}``) supplies the components.
+    unit_price?, price_breaks?, currency?, moq?, stock?}``) supplies the
+    components.
 
     ``jlc_lookup`` (``JlcCatalog().lookup``-shaped) enables JLC price
     tiers + basic/extended feeder-fee counting; ``supply_resolver``
     (``resolve_supply``-shaped) prices lines the catalog can't. Both are
     optional — with neither, unpriced lines land in ``components.missing``
     and the totals say so instead of guessing.
+
+    ``currency`` (``{"base": "USD", "rates": {"EUR": <USD per EUR>}}``, as in a
+    ``triage_parts`` spec) converts prices in other currencies. The base must
+    be USD, which the board and assembly are priced in; an offer in a currency
+    without a rate is left out, with a warning.
     """
     from dataclasses import replace
 
     if (circuit is None) == (bom is None):
         raise ValueError("pass exactly one of circuit= or bom=")
+
+    rates = Currency.from_dict(currency or {"base": "USD"})
+    if rates.base != "USD":
+        msg = f"currency.base must be USD, not {rates.base}: the board is priced in USD"
+        raise ValueError(msg)
 
     warnings: list[str] = []
     if circuit is not None:
@@ -275,23 +349,27 @@ def estimate_pcba_cost(
     supply_cache: dict[str, dict] = {}
 
     def _components_at(build_qty: int) -> tuple[list[dict], float, list]:
-        priced = [_price_line(l, build_qty, jlc_parts, supply_resolver,
-                              supply_cache) for l in lines]
+        priced = [_price_line(l, build_qty,
+                              _line_sources(l, jlc_parts, supply_resolver,
+                                            supply_cache), rates)
+                  for l in lines]
         total = sum(p["cost_per_board"] for p in priced
                     if p["cost_per_board"] is not None)
         missing = [p["key"] for p in priced if p["unit_price"] is None]
         return priced, round(total, 4), missing
 
     comp_lines, comp_unit, comp_missing = _components_at(qty)
-    comp_curve = {q: _components_at(q)[1] for q in curve_qtys}
-    display_only = any(p["display_only"] for p in comp_lines)
-    if comp_missing:
-        warnings.append(
-            f"{len(comp_missing)} BOM line(s) have no price source and are "
-            f"NOT in the component total: {comp_missing[:10]}")
+    comp_short = [p["key"] for p in comp_lines
+                  if p["stock_covers_order"] is False]
+    curve_lines = {q: _components_at(q) for q in curve_qtys}
+    comp_curve = {q: total for q, (_, total, _) in curve_lines.items()}
+    # the offer bought from can differ along the curve, so every point counts
+    display_only = any(p["display_only"]
+                       for priced, _, _ in curve_lines.values() for p in priced)
+    warnings.extend(_component_warnings(comp_lines, comp_missing, comp_short))
     if display_only:
         warnings.append(
-            "component total includes display-only (Mouser ToS) prices — "
+            "component costs include display-only (Mouser ToS) prices — "
             "do not persist this rollup into specs/BOMs/fab packages")
 
     # --- assembly -------------------------------------------------------------
@@ -369,6 +447,7 @@ def estimate_pcba_cost(
             "unit_cost": comp_unit,
             "lines": comp_lines,
             "missing": comp_missing,
+            "short_stock": comp_short,
             "dnp_refs": dnp_refs,
             "curve": comp_curve,
         },

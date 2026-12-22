@@ -78,7 +78,7 @@ class SupplyOffer:
     currency: Optional[str] = None
     price_breaks: list = field(default_factory=list)  # [{"qty", "unit_price"}]
     stock: Optional[int] = None
-    moq: Optional[int] = None        # smallest price-break quantity
+    moq: int | None = None        # the listing's, else its smallest break
     lifecycle: Optional[str] = None
     lead_time: Optional[str] = None
     rohs: Optional[str] = None
@@ -87,6 +87,9 @@ class SupplyOffer:
     parameters: dict = field(default_factory=dict)
     display_only: bool = False       # ToS: must not be persisted into outputs
     attribution: Optional[str] = None
+    # One row per packaging the source sells the part in (DigiKey: cut tape,
+    # reel, ...), each with its own price breaks, MOQ and stock (#588).
+    packagings: list = field(default_factory=list)
     # JLC assembly-catalog block (opt-in enrichment; persistable):
     # {"library_type": "basic"|"extended"|None, "preferred": bool,
     #  "assembly_stock": int|None, "assembly_moq": int|None,
@@ -114,6 +117,7 @@ class SupplyOffer:
             "parameters": dict(self.parameters),
             "display_only": self.display_only,
             **({"attribution": self.attribution} if self.attribution else {}),
+            **({"packagings": list(self.packagings)} if self.packagings else {}),
             **({"jlc_assembly": dict(self.jlc_assembly)}
                if self.jlc_assembly is not None else {}),
         }
@@ -132,6 +136,12 @@ def _breaks(raw) -> tuple[list, Optional[int]]:
     return rows, (rows[0]["qty"] if rows else None)
 
 
+def _moq(listing: Any, smallest_break: int | None) -> int | None:
+    """The listing's own minimum order, else its smallest price break."""
+    own = getattr(listing, "minimum_order_quantity", None)
+    return own or smallest_break
+
+
 def _offer_from_digikey(listing: Any) -> SupplyOffer:
     breaks, moq = _breaks(getattr(listing, "price_breaks", None))
     return SupplyOffer(
@@ -144,13 +154,14 @@ def _offer_from_digikey(listing: Any) -> SupplyOffer:
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
         price_breaks=breaks,
-        moq=moq,
+        moq=_moq(listing, moq),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         rohs=getattr(listing, "rohs_status", None),
         datasheet_url=getattr(listing, "datasheet_url", None),
         product_url=getattr(listing, "product_url", None),
         parameters=dict(getattr(listing, "parameters", None) or {}),
+        packagings=list(getattr(listing, "packagings", None) or []),
     )
 
 
@@ -165,7 +176,7 @@ def _offer_from_mouser(listing: Any) -> SupplyOffer:
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
         price_breaks=breaks,
-        moq=moq,
+        moq=_moq(listing, moq),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         lead_time=getattr(listing, "lead_time", None),
@@ -419,7 +430,7 @@ _VENDOR_OFFER_FIELDS = (
     "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
     # what a build of N pieces costs at this vendor (#579)
-    "price_breaks", "minimum_order_quantity",
+    "price_breaks", "minimum_order_quantity", "packagings",
 )
 
 
@@ -450,6 +461,7 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "price_breaks": list(d.get("price_breaks") or []),
         "quantity_available": d.get("quantity_available"),
         "minimum_order_quantity": d.get("minimum_order_quantity"),
+        "packagings": list(d.get("packagings") or []),
         "product_status": d.get("product_status"),
         "datasheet_url": d.get("datasheet_url"),
         "product_url": d.get("product_url"),

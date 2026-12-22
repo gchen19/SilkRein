@@ -200,12 +200,18 @@ class PartListing:
     rohs_status: str = ""
     reach_status: str = ""
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    #: One row per packaging DigiKey sells the part in, smallest minimum order
+    #: first: ``source_pn``, ``packaging``, ``unit_price`` (at its first break),
+    #: ``price_breaks``, ``quantity_available``, ``minimum_order_quantity``.
+    packagings: list[dict] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
             self.price_breaks = []
         if self.parameters is None:
             self.parameters = {}
+        if self.packagings is None:
+            self.packagings = []
 
     def to_dict(self) -> dict:
         """JSON-friendly form for MCP tool output."""
@@ -231,6 +237,7 @@ class PartListing:
             "rohs_status": self.rohs_status,
             "reach_status": self.reach_status,
             "parameters": self.parameters,
+            "packagings": self.packagings,
         }
         return d
 
@@ -242,19 +249,49 @@ def _as_float(v) -> Optional[float]:
         return None
 
 
-def _pick_variation(product: dict) -> dict:
-    """Choose the ProductVariation we quote pricing/DK-PN from.
+def _as_int(v) -> int | None:
+    return int(v) if isinstance(v, (int, float)) else None
 
-    Prefer the first variation that carries a DigiKeyProductNumber; fall back
-    to the first variation, then to an empty dict. (Cut-tape vs reel vs tube
-    each get their own variation; first-with-a-PN is the stable default and
-    matches `_parse_search_response`'s DK-PN selection.)
+
+def _parse_packagings(product: dict) -> list[dict]:
+    """Every packaging of a product (cut tape, reel, tube, ...), the smallest
+    minimum order first (#588).
+
+    DigiKey sells one MPN under several part numbers, each with its own price
+    breaks and minimum order. The first row is what the listing quotes, so a
+    reel DigiKey happens to list first does not hide the cut tape. A Digi-Reel
+    has the cut tape's breaks plus a fee, so the fee decides between equals.
+    Stock is the packaging's own figure where the response has one, else the
+    product's. Variations without a DigiKey part number are used only when no
+    other has one.
     """
-    variations = product.get("ProductVariations") or []
+    variations = [v for v in product.get("ProductVariations") or []
+                  if isinstance(v, dict)]
+    variations = [v for v in variations
+                  if v.get("DigiKeyProductNumber")] or variations
+    keyed = []
     for v in variations:
-        if isinstance(v, dict) and v.get("DigiKeyProductNumber"):
-            return v
-    return variations[0] if variations and isinstance(variations[0], dict) else {}
+        breaks = sorted(
+            (int(sp["BreakQuantity"]), _as_float(sp.get("UnitPrice")))
+            for sp in v.get("StandardPricing") or []
+            if isinstance(sp, dict) and sp.get("BreakQuantity") is not None
+            and _as_float(sp.get("UnitPrice")) is not None)
+        moq = _as_int(v.get("MinimumOrderQuantity"))
+        stock = _as_int(v.get("QuantityAvailableforPackageType"))
+        kind = v.get("PackageType")
+        smallest = moq or (breaks[0][0] if breaks else 1)
+        keyed.append(((smallest, _as_float(v.get("DigiReelFee")) or 0.0), {
+            "source_pn": str(v.get("DigiKeyProductNumber") or ""),
+            "packaging": str((kind.get("Name") if isinstance(kind, dict)
+                              else kind) or ""),
+            "unit_price": breaks[0][1] if breaks else None,
+            "price_breaks": [{"qty": q, "unit_price": p} for q, p in breaks],
+            "quantity_available": (
+                stock if stock is not None
+                else _as_int(product.get("QuantityAvailable"))),
+            "minimum_order_quantity": moq,
+        }))
+    return [row for _, row in sorted(keyed, key=lambda kr: kr[0])]
 
 
 def _parse_part_listings(raw: dict) -> list[PartListing]:
@@ -270,11 +307,12 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
     for p in raw.get("Products") or []:
         if not isinstance(p, dict):
             continue
-        var = _pick_variation(p)
+        packagings = _parse_packagings(p)
+        quoted = packagings[0] if packagings else {}
         dk_pn = (
             p.get("DigiKeyProductNumber")
             or p.get("DigiKeyPartNumber")
-            or var.get("DigiKeyProductNumber") or ""
+            or quoted.get("source_pn") or ""
         )
         mpn = (
             p.get("ManufacturerProductNumber")
@@ -300,16 +338,6 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
         rohs = cls.get("RohsStatus", "") if isinstance(cls, dict) else ""
         reach = cls.get("ReachStatus", "") if isinstance(cls, dict) else ""
 
-        breaks: list[tuple[int, float]] = []
-        for sp in (var.get("StandardPricing") or []):
-            if not isinstance(sp, dict):
-                continue
-            bq = sp.get("BreakQuantity")
-            up = _as_float(sp.get("UnitPrice"))
-            if bq is not None and up is not None:
-                breaks.append((int(bq), up))
-        breaks.sort(key=lambda t: t[0])
-
         params: dict[str, str] = {}
         for prm in (p.get("Parameters") or []):
             if isinstance(prm, dict):
@@ -328,18 +356,13 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             description=str(short),
             detailed_description=str(detailed),
             unit_price=_as_float(p.get("UnitPrice")),
-            price_breaks=breaks,
-            quantity_available=(
-                int(p["QuantityAvailable"])
-                if isinstance(p.get("QuantityAvailable"), (int, float)) else None
-            ),
-            # MOQ of the variation we quote pricing from (cut tape vs reel
-            # each carry their own; this matches the quoted StandardPricing).
-            minimum_order_quantity=(
-                int(var["MinimumOrderQuantity"])
-                if isinstance(var.get("MinimumOrderQuantity"), (int, float))
-                else None
-            ),
+            # Breaks and MOQ of the quoted packaging (cut tape and reel each
+            # carry their own); the others are in ``packagings``.
+            price_breaks=[(b["qty"], b["unit_price"])
+                          for b in quoted.get("price_breaks") or []],
+            quantity_available=_as_int(p.get("QuantityAvailable")),
+            minimum_order_quantity=quoted.get("minimum_order_quantity"),
+            packagings=packagings,
             product_status=str(status_str or ""),
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),
