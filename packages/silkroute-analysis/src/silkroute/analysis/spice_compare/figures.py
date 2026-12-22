@@ -25,8 +25,10 @@ DEFINITIONS = {
         "highest minus lowest output sample of one switching period (one burst with its pause "
         "when pulses come in bursts), the mean over the whole periods in the second half of a "
         "load phase; refused when the output still drifts there. whole_window_v is highest "
-        "minus lowest over all of them: more than the ripple when periods differ, which in a "
-        "model is also the few ns by which a time step misses a switching instant"),
+        "minus lowest over all of them, nearly twice as much where time steps "
+        "miss a switching instant by a few ns. Where it is more than twice as much, the "
+        "periods do differ, the output has that ripple, and it is the figure; per_period_v is "
+        "the mean then"),
     "switching_frequency_hz": (
         "pulses per second over the same whole periods, counted from the voltage across the "
         "inductor. When pulses come in bursts, burst_hz is the rate of bursts and in_burst_hz "
@@ -38,6 +40,8 @@ DEFINITIONS = {
 }
 #: More stored energy than this share of the input is no steady state.
 MOST_STORED = 0.25
+#: The whole window's ripple against one period's from which on the periods are not alike.
+UNEVEN = 2.0
 
 
 def figure(value: float, unit: str, window: tuple[float, float] | None = None, **more) -> dict:
@@ -100,11 +104,14 @@ def slower(a: dict, b: dict, names: tuple[str, str]) -> dict:
 def ripple(at: Steady) -> dict:
     if not at.ok:
         return missing("V", at.reason)
-    more = {"cycles": at.cycles.count, "whole_window_v": float(f"{at.ripple:.6g}")}
-    if at.ripple > 2 * at.cycle_ripple:
-        more["note"] = ("the periods differ from each other by more than the ripple of one; see "
-                        "whole_window_v")
-    return figure(at.cycle_ripple, "V", (at.start, at.end), **more)
+    value, more = at.cycle_ripple, {"cycles": at.cycles.count,
+                                    "whole_window_v": float(f"{at.ripple:.6g}")}
+    if at.ripple > UNEVEN * at.cycle_ripple:
+        value = at.ripple
+        more |= {"per_period_v": float(f"{at.cycle_ripple:.6g}"), "note": (
+            f"over all periods, because they differ, as when pulses are left out here and "
+            f"there; one period has {at.cycle_ripple * 1e3:.3g} mV on average")}
+    return figure(value, "V", (at.start, at.end), **more)
 
 
 def switching_frequency(at: Steady, nominal_hz: float | None = None) -> dict:

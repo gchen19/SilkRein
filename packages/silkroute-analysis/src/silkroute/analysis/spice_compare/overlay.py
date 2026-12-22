@@ -154,6 +154,8 @@ def _cell(metric: dict) -> str:
     notes = [_FIDELITY[metric["fidelity"]]]
     if metric["assumed"]:
         notes.append("assumed: " + ", ".join(metric["assumed"]))
+    if metric.get("note"):
+        notes.append(metric["note"])
     return (f"<td>{escape(quantity(metric['value'], metric['unit']))}"
             f"<small>{escape('; '.join(notes))}</small></td>")
 

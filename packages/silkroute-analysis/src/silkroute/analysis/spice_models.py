@@ -409,6 +409,9 @@ def fetch_vendor_model(
     cache = Path(cache_dir) if cache_dir else DEFAULT_MODEL_CACHE
     entry_dir = cache / _safe_stem(mpn)
     prov_path = entry_dir / "provenance.json"
+    if lib_path is not None and not Path(lib_path).is_file():
+        # before the cache: another file may have been kept for this part number (#596)
+        raise ValueError(f"lib_path {lib_path} does not exist")
 
     if not refresh:
         prov = _load_provenance(prov_path)
@@ -418,8 +421,7 @@ def fetch_vendor_model(
             # only serve the hit when the on-disk source still matches, or the
             # url is the one the copy came from.
             source_changed = (
-                Path(lib_path).is_file()
-                and _sha256_bytes(Path(lib_path).read_bytes()) != prov.get("sha256")
+                _sha256_bytes(Path(lib_path).read_bytes()) != prov.get("sha256")
                 if lib_path is not None else url not in (None, prov.get("origin"))
             )
             if cached_file.is_file() and not source_changed:
@@ -437,8 +439,6 @@ def fetch_vendor_model(
     # --- resolve the source ---
     if lib_path is not None:
         src = Path(lib_path)
-        if not src.is_file():
-            raise ValueError(f"lib_path {src} does not exist")
         data = src.read_bytes()
         source, origin, filename = "file", str(src), src.name
     else:

@@ -74,6 +74,19 @@ def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Stead
     return found
 
 
+def on_assumptions(found: Failed, suspects: list[str], p: Values) -> Failed:
+    """A part is not said to fail because of a number that this tool made up."""
+    loop = [k for k in ("crossover_hz", "loop_zero_hz") if k in p.assumed]
+    if found.status != "no_regulation" or not suspects:
+        if found.status == "no_regulation" and loop:
+            found.reasons.append(f"its loop is an assumed one ({', '.join(loop)})")
+        return found
+    said = ", ".join(f"{k} {p.assumed[k]['value']:g} {p.assumed[k]['unit']}" for k in suspects)
+    return Failed("not_known", [*found.reasons, (
+        f"that hangs on what was assumed and not given for this part: {said}. Whether the part "
+        f"regulates here is not known without it")])
+
+
 def _startup(bench: Bench, t, out, times: Times, before: Steady) -> dict:
     target = bench.values["vout_v"]
     band = bench.values["regulation_band_pct"] / 100 * target
@@ -94,12 +107,18 @@ def converter_metrics(bench: Bench, times: Times, w: dict[str, np.ndarray],
         stored = stored + 0.5 * v["l_h"] * w["il"] ** 2
     p_in, p_out = v["vin_v"] * w["iin"], out * w["iload"]
     none = fig.missing("V", "an LDO does not switch")
+    back = fig.settling(t, out, times.back, times.end, after, band)
+    level = mean(t, out, (times.back + times.end) / 2, times.end)
+    if abs(level - v["vout_v"]) > v["regulation_band_pct"] / 100 * v["vout_v"]:
+        # it may be flat there: the level it ends at is not the one it belongs at
+        back = fig.missing("s", f"does not come back: the output is at {level:.4g} V on average "
+                                f"after the load falls, not {v['vout_v']:g} V +/-"
+                                f"{v['regulation_band_pct']:g} %", settled=False)
     out_metrics = {
         "droop_v": fig.droop(t, out, before, times.step, times.back),
         "overshoot_v": fig.overshoot(t, out, before, times.back, times.end),
         "settling_s": fig.slower(fig.settling(t, out, times.step, times.back, high, band),
-                                 fig.settling(t, out, times.back, times.end, after, band),
-                                 ("load rise", "load fall")),
+                                 back, ("load rise", "load fall")),
         "ripple_low_load_v": none if edges is None else fig.ripple(before),
         "ripple_high_load_v": none if edges is None else fig.ripple(high),
         "switching_frequency_low_load_hz": {**none, "unit": "Hz"} if edges is None else
@@ -219,5 +238,5 @@ def with_fidelity(metrics: dict, parts: tuple[Values | None, Values]) -> tuple[d
 
 
 __all__ = ["DATASHEET", "FIDELITY", "GENERIC", "VENDOR", "Failed", "converter_metrics",
-           "current_limits", "metric_units", "opamp_metrics", "pass_limit", "waves_of",
-           "with_fidelity"]
+           "current_limits", "metric_units", "on_assumptions", "opamp_metrics", "pass_limit",
+           "waves_of", "with_fidelity"]

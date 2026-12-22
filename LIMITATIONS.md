@@ -1399,7 +1399,14 @@ is brittle, and what to revisit.
     that carries a slower wave, gives the rate of the crossings. `ripple_v` is the
     mean over the periods, so one odd period moves it little; `whole_window_v`
     beside it does not average.
-  - `.meas` results are read from ngspice's log by their printed form.
+  - With `step_at_s`, a level, a settling time and an overshoot are given only when
+    what is still to come at the end of the run is small against the band (a tenth of
+    it). It is worked out from the last three tenths after the step as if the output
+    came to rest like one exponential; a run of about eight time constants passes at a
+    band of 1 %, one of four never does. A slow tail that begins after the end of the
+    run, or one slower than the run by far and smaller than that, is not seen.
+  - `.meas` results are read from ngspice's log by their printed form. Those that gave
+    no value are in `measured_failed` and in a warning; ngspice's reason is in the log.
 - **A run that ngspice gives up is a failure (#596).** "Timestep too small"
   goes to stderr with exit code 0 and a file that ends early; such a run used
   to come back as a finished one. `spice_monte_carlo`, `spice_worst_case` and
@@ -1414,6 +1421,14 @@ is brittle, and what to revisit.
   ripple within 5 %, pulse-skipping frequency within 3 %, efficiency from
   conduction loss within 0.3 points, an LDO load step within 2 % and an op-amp
   overshoot within 3 % of their closed forms.
+- **Outside what the part can do.** An LDO whose given dropout, scaled as a resistance to
+  the high load, is more than the bench leaves between input and output has the status
+  `outside_limits` and is not run. A part whose output misses its level because of a
+  number the tool assumed (a dropout, a current limit, a switch resistance, a shortest
+  on- or off-time) has the status `not_known`, and the reason names the number: it did
+  not fail. Which of several assumed numbers it was is not worked out. An output that
+  does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
+  when nothing discharges the capacitor, has no settling time.
 - **The converter is one textbook circuit**: fixed-frequency peak-current-mode
   control with a PI loop, an ideal comparator and resistive switches. A part
   with constant on-time control (given by `on_time_s`), voltage mode,
@@ -1429,8 +1444,10 @@ is brittle, and what to revisit.
 - **Fidelity is about the numbers, not the topology.** `from_datasheet` says
   that no number the figure hangs on was assumed by the tool. That a number
   came from the datasheet, and at which condition, is the caller's word
-  (`source`); nothing checks it. What each figure is said to hang on is a
-  fixed table, not a sensitivity analysis. Numbers the bench assumed
+  (`source`); nothing checks it. What each figure is said to hang on is a table with a
+  few conditions, not a sensitivity analysis of your bench. It was set by halving and
+  doubling each assumed number on ten benches, and leaves out what moved a figure by less
+  than the scatter from the place of the pulses, up to 4 %. Numbers the bench assumed
   (`bench.…`) are named and do not make a figure generic, because they are the
   same for every part.
 - **Not modelled:** dead time and body diodes, switching and gate loss unless
@@ -1449,16 +1466,27 @@ is brittle, and what to revisit.
   very low load the pulses are far apart: with fewer than three in the window
   the low-load figures are left out with a reason, and `settle_s`, `high_s`
   and `recover_s` make the run longer.
+- **Ripple is the mean of one period, unless the periods differ.** When all of them together
+  span more than twice that, as when a part leaves out pulses because of its shortest
+  on-time, the span is the figure and is what is ranked; `per_period_v` and a note give the
+  mean. Between one and two times the difference is taken for the solver's: its time steps
+  miss a switching instant by a few ns. A real unevenness of that size is only in
+  `whole_window_v`.
 - **An op-amp is two poles, a slew limit and clamps.** Checked against the
   limits given: supply span, input common mode (at the non-inverting input),
   output swing and output current. A limit that was not given is in
   `not_checked` and in a warning, and is not a pass. Input bias current,
   noise, CMRR, PSRR, crossover distortion, input-stage phase reversal and
   output impedance over frequency are not modelled; output swing does not
-  depend on the load.
+  depend on the load. `common_mode_from_vcc_v` and `common_mode_from_vee_v` count upwards
+  from the rail, so "VCC - 1.5 V" is -1.5. A value more than 0.5 V beyond its rail is
+  refused as a sign the wrong way round; leave the limit out for inputs that do go
+  further above VCC.
 - **A vendor model** must be definitions only: a file with `.include`, `.lib`,
   `.control`, a backquote, a `file=` or a part outside a `.subckt` is refused,
-  so an encrypted model or one split over files does not run. The parts around
+  so an encrypted model or one split over files does not run. A `lib_path` that is not a
+  file fails the row, even if a library for that part number was kept from an earlier
+  call; `library` in the row has the origin and the SHA-256 of the file that ran. The parts around
   it (feedback divider, bootstrap capacitor, compensation) must be given in
   `model.parts`. `EN` is tied to the input by the bench. Its supply ramps from
   zero, and its figures are read after half of `settle_s` (1 ms unless given):
@@ -1467,7 +1495,8 @@ is brittle, and what to revisit.
 - **Efficiency** takes out the change of the energy in the output capacitor and
   the inductor. Energy held inside a vendor model is not known; a result above
   1 by more than 0.2 % is refused, and one within that reads as 1.
-- **Order.** Rows are ranked within one fidelity, figures within 2 % tie, and
+- **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
+  the output voltage, or 1 ns) tie, and
   generic figures are not ranked at all. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 

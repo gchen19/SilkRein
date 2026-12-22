@@ -111,15 +111,15 @@ def spice_compare_candidates(
     peak_current_limit_a, light_load_peak_a, quiescent_current_a, switching_charge_c,
     crossover_hz, soft_start_s, vin_min_v, vin_max_v, load_max_a``; ldo: ``dropout_v,
     dropout_current_a, output_current_limit_a``; opamp: ``gbw_hz, slew_v_per_s,
-    phase_margin_deg, supply_min_v, common_mode_from_vcc_v, output_high_from_vcc_v,
-    output_current_limit_a``. ``mode``: pulse_skipping | forced_pwm. A vendor model
-    instead: ``model={lib_path | url, subckt, nodes: {port: net}, parts}``, nets VIN SW
-    OUT EN GND | INP INN VCC VEE OUT.
+    phase_margin_deg, supply_min_v, common_mode_from_vcc_v, output_high_from_vcc_v
+    (-1.5 = VCC - 1.5 V), output_current_limit_a``. ``mode``: pulse_skipping |
+    forced_pwm. A vendor model instead: ``model={lib_path | url, subckt, nodes: {port:
+    net}, parts}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT.
 
     A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
     each with its ``fidelity`` (vendor | from_datasheet | generic) and the assumed
     numbers it hangs on. ``ranking`` never crosses fidelities. ``status`` other than ok
-    (no_regulation, outside_limits, timeout, …) has reasons and no figures. ``out_dir``
+    (no_regulation, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
     gets decks, full waveforms and ``overlay.html``.
     """
     return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)

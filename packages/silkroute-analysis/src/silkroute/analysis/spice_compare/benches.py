@@ -79,7 +79,8 @@ class Bench:
 
     def numbers(self) -> dict:
         """The bench as the model writers read it."""
-        return {**self.values.values, "kind": self.kind, "startup": self.startup}
+        return {**self.values.values, "kind": self.kind, "startup": self.startup,
+                "inverting": self.inverting}
 
     def describe(self) -> dict:
         out = {"kind": self.kind, **self.values.given}

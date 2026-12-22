@@ -119,27 +119,28 @@ def read_model(raw: dict, nets: tuple[str, ...], where: str) -> dict:
             "floating": sorted(n for n in set(ends) - known if n.startswith("NC"))}
 
 
-def admit(mpn: str, model: dict) -> tuple[dict | None, str | None]:
-    """``(models entry for the simulator, None)``, or ``(None, why not)``."""
+def admit(mpn: str, model: dict) -> tuple[dict | None, str | None, dict]:
+    """``(models entry for the simulator, None, which file it is)``, or ``(None, why not,
+    {})``."""
     if model["lib_path"] is None and not str(model["url"]).lower().startswith(
             ("http://", "https://")):
-        return None, "model.url must be an http or https address"
+        return None, "model.url must be an http or https address", {}
     try:
         got = fetch_vendor_model(mpn, lib_path=model["lib_path"], url=model["url"],
                                  manufacturer=model["manufacturer"])
     except (OSError, ValueError, SpiceDeckRefused) as exc:
-        return None, str(exc)
+        return None, str(exc), {}
     if not got["ok"]:
-        return None, got["error"]
+        return None, got["error"], {}
     with open(got["path"], encoding="utf-8", errors="replace") as f:
         faults = library_faults(f.read())
     if faults:
-        return None, "the library is not only a library: " + "; ".join(faults)
+        return None, "the library is not only a library: " + "; ".join(faults), {}
     entry = {"mpn": mpn, "lib_path": got["path"], "ref": "U1", "add": True,
              "nodes": dict(model["nodes"]), "manufacturer": model["manufacturer"]}
     if model["subckt"]:
         entry["subckt"] = model["subckt"]
-    return entry, None
+    return entry, None, {"origin": got["origin"], "sha256": got["sha256"]}
 
 
 __all__ = ["admit", "library_faults", "read_model"]

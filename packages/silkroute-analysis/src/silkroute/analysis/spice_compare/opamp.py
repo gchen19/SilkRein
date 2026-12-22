@@ -15,14 +15,17 @@ import numpy as np
 from .request import Param, Values, refuse
 
 OPAMP = "opamp"
+#: V beyond a rail that an input range may be said to reach. More is a sign the wrong way round.
+_BEYOND = 0.5
+_STEP = ("overshoot_v", "settling_s", "slew_rate_v_per_s")
 
 PARAMS: tuple[Param, ...] = (
     Param("gbw_hz", lambda _b: 1e6, "a common value, not this part's",
-          ("overshoot_v", "settling_s")),
+          _STEP),
     Param("slew_v_per_s", lambda _b: None, "no slew limit in the model",
-          ("settling_s", "overshoot_v", "slew_rate_v_per_s")),
+          _STEP),
     Param("phase_margin_deg", lambda _b: 60.0, "a common value, not this part's",
-          ("overshoot_v", "settling_s"), high=89.0),
+          _STEP, high=89.0),
     Param("open_loop_gain_db", lambda _b: 100.0, "a common value, not this part's",
           ("gain_error_v",)),
     Param("input_offset_v", lambda _b: 0.0, "no offset", ("gain_error_v",), low=-math.inf),
@@ -34,8 +37,12 @@ PARAMS: tuple[Param, ...] = (
     Param("supply_current_a", lambda _b: None, "not known, so not reported", or_equal=True),
     Param("supply_min_v", limit=True),
     Param("supply_max_v", limit=True),
-    Param("common_mode_from_vee_v", limit=True, low=-math.inf),
-    Param("common_mode_from_vcc_v", limit=True, low=-math.inf),
+    Param("common_mode_from_vee_v", limit=True, low=-_BEYOND, or_equal=True, hint=(
+        "It counts from VEE upwards: 1.5 means that the inputs work from VEE + 1.5 V, -0.1 "
+        "from VEE - 0.1 V")),
+    Param("common_mode_from_vcc_v", limit=True, low=-math.inf, high=_BEYOND, hint=(
+        "It counts from VCC upwards: -1.5 means that the inputs work up to VCC - 1.5 V, 0.1 "
+        "up to VCC + 0.1 V. Leave it out for inputs that may go far above VCC")),
 )
 LIMITS = ("supply_min_v", "supply_max_v", "common_mode_from_vee_v", "common_mode_from_vcc_v",
           "output_low_from_vee_v", "output_high_from_vcc_v", "output_current_limit_a")
@@ -48,7 +55,13 @@ def check(p: Values, bench: dict) -> None:
     if lo is not None and hi is not None and lo > hi:
         refuse(f"{p.where}: supply_min_v is above supply_max_v")
     if bench["load_f"] > 0 and "output_resistance_ohm" in p.assumed:
-        p.assumed["output_resistance_ohm"]["decides"] = ["overshoot_v", "settling_s"]
+        p.assumed["output_resistance_ohm"]["decides"] = list(_STEP)
+    swing = bench["gain"] * (bench["input_high_v"] - bench["input_low_v"])
+    fastest = swing * 2 * math.pi * p["gbw_hz"] / (bench["gain"] + bench["inverting"])
+    if p["slew_v_per_s"] is not None and p["slew_v_per_s"] < 0.2 * fastest:
+        # the slew limit alone sets the rate: the step asks for five times as much
+        for a in p.assumed.values():
+            a["decides"] = [k for k in a["decides"] if k != "slew_rate_v_per_s"]
 
 
 def supply_violations(p: Values, bench: dict) -> list[str]:

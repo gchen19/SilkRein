@@ -194,6 +194,9 @@ TOOL_EXEMPT: dict[tuple[str, str], str] = {
     **{(tool, "candidates"): "part listings or names, as dicts or text; no path among them"
        for tool in ("compare_parts", "find_alternates", "select_isolation_barrier",
                     "triage_parts")},
+    ("compare_solutions", "candidates"): (
+        "regulators with the parts around them, as dicts; a circuit in one is its data, and "
+        "the files are named in application_circuits"),
     # #381
     ("plan_placement", "build_project_options"): (
         "dict of build_project keywords; the tool confines the paths among them "

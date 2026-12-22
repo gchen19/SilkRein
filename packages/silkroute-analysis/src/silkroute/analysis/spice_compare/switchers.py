@@ -55,43 +55,46 @@ def _crossover(b: dict) -> float:
     return min(top, zero / 5)
 
 
-_DYNAMIC = ("droop_v", "overshoot_v", "settling_s")
+_DYNAMIC = ("droop_v", "overshoot_v", "settling_s", "startup_overshoot_v")
 _LIGHT = ("ripple_low_load_v", "switching_frequency_low_load_hz", "efficiency_low_load")
+_HIGH = ("ripple_high_load_v", "switching_frequency_high_load_hz")
+_EFFICIENCY = ("efficiency_low_load", "efficiency_high_load")
 
 PARAMS: tuple[Param, ...] = (
     Param("switching_frequency_hz", lambda _b: 1e6, "a common value, not this part's", (
-        *_DYNAMIC, "ripple_low_load_v", "ripple_high_load_v",
-        "switching_frequency_low_load_hz", "switching_frequency_high_load_hz")),
+        *_DYNAMIC, *_HIGH, *_LIGHT, "efficiency_high_load")),
     Param("min_on_time_s", lambda b: min(50e-9, 0.05 / b["switching_frequency_hz"]),
           "short enough to matter little", or_equal=True),
     Param("min_off_time_s", lambda b: min(50e-9, 0.05 / b["switching_frequency_hz"]),
           "short enough to matter little", or_equal=True),
     Param("rds_on_high_ohm", lambda _b: 0.1, "a common value, not this part's",
-          ("efficiency_low_load", "efficiency_high_load"), or_equal=True),
+          (*_DYNAMIC, *_EFFICIENCY), or_equal=True),
     Param("rds_on_low_ohm", lambda _b: 0.1, "a common value, not this part's",
-          ("efficiency_low_load", "efficiency_high_load"), or_equal=True),
+          (*_DYNAMIC, *_EFFICIENCY), or_equal=True),
     Param("peak_current_limit_a", lambda b: 1.5 * (_inductor_a(b) + _ripple_a(b)),
           "1.5 times what the high load takes: whether the part can carry it is not checked"),
     Param("negative_current_limit_a", lambda b: 0.5 * b["peak_current_limit_a"],
           "half the peak limit; forced PWM only"),
     Param("light_load_peak_a", lambda b: min(_ripple_a(b), 0.5 * b["peak_current_limit_a"]),
           "the ripple current at the edge of continuous conduction; pulse skipping only",
-          _LIGHT),
+          (*_DYNAMIC, *_LIGHT)),
     Param("quiescent_current_a", lambda _b: 20e-6, "a common value, not this part's",
           ("efficiency_low_load",), or_equal=True),
     Param("switching_charge_c", lambda _b: 0.0, "none: gate-drive and switching losses are "
           "left out, so the efficiency is better than the part's",
-          ("efficiency_low_load", "efficiency_high_load"), or_equal=True),
+          _EFFICIENCY, or_equal=True),
     Param("crossover_hz", _crossover, "a tenth of the switching frequency, for the output "
           "capacitor of this bench (boost: at most a fifth of the right-half-plane zero)",
           _DYNAMIC),
     Param("loop_zero_hz", lambda b: b["crossover_hz"] / 10, "a tenth of crossover_hz",
-          ("settling_s",)),
+          _DYNAMIC),
     Param("slope_compensation_a_per_s", _slope, "three quarters of the inductor's down slope",
-          or_equal=True),
+          _DYNAMIC, or_equal=True),
     Param("soft_start_s", lambda _b: 0.5e-3, "a common value, not this part's",
           ("startup_time_s", "startup_overshoot_v")),
 )
+#: What an assumed mode decides.
+OF_MODE = (*_DYNAMIC, *_LIGHT)
 #: Given instead of the frequency by a constant-on-time part.
 ON_TIME = Param("on_time_s")
 
@@ -146,8 +149,32 @@ def check(p: Values, bench: dict) -> None:
     on = duty(bench["kind"], bench["vin_v"], bench["vout_v"]) * period
     for key, room in (("min_on_time_s", on), ("min_off_time_s", period - on)):
         if key in p.assumed and p[key] > 0.8 * room:
-            p.assumed[key]["decides"] = ["ripple_high_load_v",
-                                         "switching_frequency_high_load_hz", *_DYNAMIC]
+            p.assumed[key]["decides"] = [*_HIGH, *_LIGHT, "efficiency_high_load", *_DYNAMIC]
+    # twice as high, the assumed pulse would reach the peak at the high load as well
+    if "light_load_peak_a" in p.assumed and p["light_load_peak_a"] > 0.5 * (
+            _inductor_a(bench) + _ripple_a({**bench, **p.values}) / 2):
+        p.assumed["light_load_peak_a"]["decides"] += [*_HIGH, "efficiency_high_load"]
+
+
+def suspects(p: Values, bench: dict, waves: dict) -> list[str]:
+    """Which assumed numbers can be why the output is not where it belongs; none where a
+    number that was given is reason enough."""
+    limit, amps = p["peak_current_limit_a"], _inductor_a(bench)
+    if "peak_current_limit_a" in p.given and limit < amps:
+        return []
+    high, low = (p[k] + bench["l_dcr_ohm"] for k in ("rds_on_high_ohm", "rds_on_low_ohm"))
+    # the share of the period that the main switch needs, with the drops of the resistances
+    vin, vout = bench["vin_v"], bench["vout_v"]
+    if bench["kind"] == BUCK:
+        share = (vout + low * amps) / max(vin + (low - high) * amps, 1e-9)
+    else:
+        share = 1 - (vin - low * amps) / (vout + (high - low) * amps)
+    period = 1 / p["switching_frequency_hz"]
+    dropped = share > 0.98 * (1 - p["min_off_time_s"] / period)
+    hits = {"peak_current_limit_a": float(waves["il"].max()) >= 0.98 * limit,
+            "rds_on_high_ohm": dropped, "rds_on_low_ohm": dropped, "min_off_time_s": dropped,
+            "min_on_time_s": share * period < p["min_on_time_s"]}
+    return [k for k, hit in hits.items() if hit and k in p.assumed]
 
 
 def pulse_period(p: Values, bench: dict, load_a: float) -> float:
@@ -233,4 +260,5 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
 
 
 __all__ = ["BOOST", "BUCK", "MODES", "ON_TIME", "PARAMS", "UNCHECKED", "check", "duty",
-           "for_mode", "from_on_time", "loop_gains", "pulse_period", "subckt"]
+           "for_mode", "from_on_time", "loop_gains", "pulse_period", "subckt",
+           "suspects"]

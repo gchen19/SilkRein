@@ -60,6 +60,7 @@ class Param:
     high: float = math.inf
     limit: bool = False
     required: bool = False
+    hint: str = ""              # said when a value is out of range
 
 
 @dataclass
@@ -90,8 +91,9 @@ def _in_range(p: Param, value: float, where: str) -> float:
     if value < p.low or (value == p.low and not p.or_equal) or value > p.high:
         low = "at least" if p.or_equal else "above"
         top = "" if p.high == math.inf else f" and at most {p.high:g}"
-        refuse(f"{where}: {p.key} is {value:g} {unit_of(p.key)}; it must be {low} "
-               f"{p.low:g}{top}")
+        bottom = "" if p.low == -math.inf else f"{low} {p.low:g}"
+        refuse(f"{where}: {p.key} is {value:g} {unit_of(p.key)}; it must be "
+               + (bottom + top).removeprefix(" and ") + (f". {p.hint}" if p.hint else ""))
     return value
 
 

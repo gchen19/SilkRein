@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -41,6 +41,7 @@ class Candidate:
     mode: str | None
     model: dict | None
     notes: list[str]
+    library: dict | None = None     # which file of the vendor's ran: its origin and SHA-256
 
     @property
     def numbers(self) -> Values | None:
@@ -58,7 +59,7 @@ def _vendor_values(bench: Bench, raw: dict, where: str, source: str | None) -> V
     """A vendor part takes limits only: a number for a model that does not run would do
     nothing."""
     kind = "opamp" if bench.kind == opamp.OPAMP else "converter"
-    allowed = tuple(Param(p.key, limit=True, low=p.low, or_equal=p.or_equal, high=p.high)
+    allowed = tuple(replace(p, default=None, why="", decides=(), limit=True)
                     for p in _LIMITS[kind])
     extra = sorted(set(raw) - {p.key for p in allowed})
     if extra:
@@ -104,10 +105,7 @@ def _read_mode(bench: Bench, raw: dict, values: Values, where: str) -> str | Non
     if mode is None:
         mode = "pulse_skipping"
         values.assumed["mode"] = {"value": mode, "unit": "", "why": "most small converters "
-                                  "skip pulses at light load", "decides": [
-                                      "ripple_low_load_v", "efficiency_low_load",
-                                      "switching_frequency_low_load_hz", "overshoot_v",
-                                      "settling_s"]}
+                                  "skip pulses at light load", "decides": list(switchers.OF_MODE)}
     switchers.for_mode(values, mode)
     return mode
 
@@ -135,6 +133,9 @@ def read_candidate(bench: Bench, raw: dict, n: int) -> Candidate:
     else:
         values = _behavioural(bench, given, name, source, notes)
     mode = _read_mode(bench, raw, values, name)
+    has = rows.metric_units(bench)
+    for a in values.assumed.values():
+        a["decides"] = [k for k in a["decides"] if k in has]
     unsourced = sorted(k for v in (values, ratings) for k in v.given if k not in v.sources)
     if unsourced:
         notes.append(f"{name}: no source is given for {', '.join(unsourced)}")
@@ -145,7 +146,8 @@ def _outside_ratings(bench: Bench, c: Candidate) -> list[str]:
     if bench.kind == opamp.OPAMP:
         return opamp.supply_violations(c.values, bench.numbers())
     v, r = bench.values, c.ratings
-    out = []
+    out = linear.violations(c.numbers, bench.numbers()) \
+        if bench.kind == linear.LDO and c.numbers else []
     if r["vin_min_v"] is not None and v["vin_v"] < r["vin_min_v"]:
         out.append(f"input of {v['vin_v']:g} V is below the minimum of {r['vin_min_v']:g} V")
     if r["vin_max_v"] is not None and v["vin_v"] > r["vin_max_v"]:
@@ -177,7 +179,7 @@ def _simulate(bench: Bench, c: Candidate, times: Times, folder: Path, *,
     """The finished run, or :class:`rows.Failed`."""
     models = []
     if c.model:
-        entry, why = vendor.admit(c.mpn, c.model)
+        entry, why, c.library = vendor.admit(c.mpn, c.model)
         if entry is None:
             raise rows.Failed("model_failed", [why])
         models.append(entry)
@@ -214,7 +216,16 @@ def _measure(bench: Bench, c: Candidate, times: Times, result: dict) -> tuple[di
         return rows.opamp_metrics(bench, times, w, c.numbers), w
     nominal = c.numbers["switching_frequency_hz"] if c.numbers and bench.kind != linear.LDO \
         else None
-    metrics = rows.converter_metrics(bench, times, w, nominal)
+    try:
+        metrics = rows.converter_metrics(bench, times, w, nominal)
+    except rows.Failed as exc:
+        if c.numbers is None:
+            raise
+        model = linear if bench.kind == linear.LDO else switchers
+        some = model.suspects(c.numbers, bench.numbers(), w)
+        # what decided it is not called unchecked as well
+        c.values.not_checked = [k for k in c.values.not_checked if k not in some]
+        raise rows.on_assumptions(exc, some, c.numbers) from exc
     if c.numbers is not None:
         c.notes += [f"{c.name}: {n}" for n in (
             rows.pass_limit(c.numbers, bench, w, metrics) if bench.kind == linear.LDO
@@ -239,6 +250,8 @@ def _run(bench: Bench, c: Candidate, times: Times, folder: Path, *, timeout_s: f
     sources = {**c.values.sources, **c.ratings.sources}
     row["parameters"] = {k: {"value": v, **({"source": sources[k]} if k in sources else {})}
                          for k, v in sorted({**c.values.given, **c.ratings.given}.items())}
+    if c.library:
+        row["library"] = c.library
     row["assumed"] = c.values.listed()
     row["not_checked"] = sorted({*c.values.not_checked, *c.ratings.not_checked})
     row["times_s"] = {"step_up": times.step, "step_down": times.back, "end": times.end}
@@ -259,6 +272,8 @@ def _warnings(bench: Bench, cands: list[Candidate], out_rows: list[dict]) -> lis
             hint = (". A longer settle_s, high_s or recover_s, or a higher load_low_a, gives "
                     "the periods" if any("are needed" in g for g in gone) else "")
             notes.append(f"{r['name']}: no value for " + "; ".join(gone) + hint)
+        notes += [f"{r['name']}: {k}: {m['note']}" for k, m in (r["metrics"] or {}).items()
+                  if k.startswith("ripple") and m.get("note")]
         if r["not_checked"]:
             notes.append(f"{r['name']}: not checked, because no limit was given: "
                          + ", ".join(r["not_checked"]))
@@ -267,6 +282,13 @@ def _warnings(bench: Bench, cands: list[Candidate], out_rows: list[dict]) -> lis
         notes.append(f"the rows are of different fidelity ({', '.join(kinds)}); compare "
                      "figures within one fidelity only")
     return notes
+
+
+def _level_v(bench: Bench) -> float:
+    """The size of the voltages on the bench's output."""
+    if bench.kind == opamp.OPAMP:
+        return bench.values["vcc_v"] - bench.values["vee_v"]
+    return bench.values["vout_v"]
 
 
 def _with_curves(result: dict, waves: dict[str, dict | None]) -> dict:
@@ -334,7 +356,7 @@ def compare_candidates(bench: dict, candidates: list, *, out_dir: str | Path,
         "bench": b.describe(),
         "ngspice": found["version"],
         "rows": out_rows,
-        "ranking": ranking.rank(out_rows),
+        "ranking": ranking.rank(out_rows, _level_v(b)),
         "fidelity": {k: v for k, v in rows.FIDELITY.items()
                      if any(m["fidelity"] == k for r in out_rows
                             for m in (r["metrics"] or {}).values())},

@@ -11,7 +11,7 @@ import math
 from .request import Param, Values, refuse
 
 LDO = "ldo"
-_DYNAMIC = ("droop_v", "overshoot_v", "settling_s")
+_DYNAMIC = ("droop_v", "overshoot_v", "settling_s", "startup_overshoot_v")
 
 PARAMS: tuple[Param, ...] = (
     Param("dropout_v", lambda _b: 0.2, "a common value, not this part's", or_equal=False),
@@ -23,7 +23,7 @@ PARAMS: tuple[Param, ...] = (
           ("efficiency_low_load",), or_equal=True),
     Param("crossover_hz", lambda _b: 100e3, "a common value, not this part's", _DYNAMIC),
     Param("loop_zero_hz", lambda b: b["crossover_hz"] / 10, "a tenth of crossover_hz",
-          ("settling_s",)),
+          _DYNAMIC),
     Param("soft_start_s", lambda _b: 0.5e-3, "a common value, not this part's",
           ("startup_time_s", "startup_overshoot_v")),
 )
@@ -38,10 +38,39 @@ def check(p: Values, bench: dict) -> None:
     if ("dropout_v" in p.given) != ("dropout_current_a" in p.given):
         refuse(f"{p.where}: a dropout is a voltage at a current; give dropout_v and "
                "dropout_current_a together")
-    room = bench["vin_v"] - bench["vout_v"]
-    drop = p["dropout_v"] / p["dropout_current_a"] * bench["load_high_a"]
+    room, drop = headroom(p, bench)
     if "dropout_v" in p.assumed and room < 2 * drop:
-        p.assumed["dropout_v"]["decides"] = list(_DYNAMIC)
+        p.assumed["dropout_v"]["decides"] = [*_DYNAMIC, "efficiency_high_load"]
+
+
+def headroom(p: Values, bench: dict) -> tuple[float, float]:
+    """``(what the bench leaves between input and output, what the part takes at the high
+    load)`` in V. A dropout given at another current is scaled as a resistance."""
+    return (bench["vin_v"] - bench["vout_v"],
+            p["dropout_v"] / p["dropout_current_a"] * bench["load_high_a"])
+
+
+def violations(p: Values, bench: dict) -> list[str]:
+    """What the bench asks beyond a limit that was given. Known before a run."""
+    room, drop = headroom(p, bench)
+    if "dropout_v" not in p.given or room >= drop * (1 - 1e-9):
+        return []
+    return [f"in dropout at the high load: {bench['vin_v']:g} V in leaves {room * 1e3:.4g} mV "
+            f"above the output, and the part takes {drop * 1e3:.4g} mV at "
+            f"{bench['load_high_a']:g} A (dropout_v {p['dropout_v']:g} V at "
+            f"{p['dropout_current_a']:g} A)"]
+
+
+def suspects(p: Values, bench: dict, waves: dict) -> list[str]:
+    """Which assumed numbers can be why the output is not where it belongs; none where a
+    number that was given is reason enough."""
+    limit, most = p["output_current_limit_a"], bench["load_high_a"]
+    if "output_current_limit_a" in p.given and limit < most:
+        return []
+    room, drop = headroom(p, bench)
+    met = float(waves["iin"].max()) - p["quiescent_current_a"] >= 0.98 * limit
+    return [k for k, hit in (("dropout_v", room < drop), ("output_current_limit_a", met))
+            if hit and k in p.assumed]
 
 
 def loop_gains(p: Values, bench: dict) -> tuple[float, float]:
@@ -73,4 +102,5 @@ def subckt(name: str, p: Values, bench: dict) -> list[str]:
     ]
 
 
-__all__ = ["LDO", "PARAMS", "UNCHECKED", "check", "loop_gains", "subckt"]
+__all__ = ["LDO", "PARAMS", "UNCHECKED", "check", "headroom", "loop_gains",
+           "subckt", "suspects", "violations"]

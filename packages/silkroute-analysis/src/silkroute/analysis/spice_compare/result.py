@@ -8,6 +8,7 @@ file ngspice wrote has all points. The keys of the curves do not change (``time_
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -26,18 +27,26 @@ _NAMES = {"tran": "time", "ac": "frequency", "dc": "sweep", "noise": "frequency"
 _MEASURED = re.compile(
     r"^\s*([A-Za-z_]\w*)\s*=\s*([-+]?\d[\d.]*(?:[eE][-+]?\d+)?)"
     r"(\s+(?:at|from|to|targ|trig|with)=.*)?\s*$")
+_FAILED = re.compile(
+    r"^\s*(?:([A-Za-z_]\w*)\s*=\s*failed\s*$"
+    r"|\.?meas(?:ure)?\s+(?:tran|ac|dc|sp|noise|op)\s+(\S+)\s.*failed\s*!?\s*$)",
+    re.IGNORECASE)
 _HEADING = re.compile(r"Measurements for ", re.IGNORECASE)
+_MOVES = "the output still moves at the end of the run"
 TRAN_DEFINITIONS = {
     "min / max": "lowest and highest sample of the run, and when",
     "mean / rms": "over time, not over samples, for the whole run",
     "ripple_v": ("highest minus lowest sample of one period, the mean over the whole periods "
-                 "in the last half of the run; no value when that half is not steady"),
+                 "in the last half of the run, or over all of them where that is more than "
+                 "twice as much; no value when that half is not steady"),
     "frequency_hz": "periods per second there, counted at the middle level",
     "after_step": ("with step_at_s. level_before is the mean of the tenth of the run before the "
                    "step, level_after that of the last tenth. overshoot is the highest sample "
                    "above the higher level, undershoot the lowest below the lower one. settling "
                    "is the time until the output stays within settle_band_pct of the change "
-                   "(of the level, when the change is under 1 % of it) around level_after"),
+                   "(of the level, when the change is under 1 % of it) around level_after. All "
+                   "but level_before are left out when the last three tenths of the run show "
+                   "more than a tenth of the band still to come"),
 }
 
 
@@ -60,6 +69,13 @@ def measured(log: str) -> dict[str, float]:
     return out
 
 
+def measured_failed(log: str) -> list[str]:
+    """The names of the ``.meas`` that gave no value, as ngspice says it: ``name = failed`` in
+    its output, ``.meas tran name ... failed!`` in its errors."""
+    found = [m[1] or m[2] for line in log.splitlines() if (m := _FAILED.match(line))]
+    return sorted(set(found))
+
+
 def _periodic(t: np.ndarray, y: np.ndarray) -> dict:
     """Ripple and frequency of the last half of a run."""
     half = (t[0] + t[-1]) / 2
@@ -76,6 +92,22 @@ def _periodic(t: np.ndarray, y: np.ndarray) -> dict:
                              if k not in ("note", "pulses_skipped")}}
 
 
+def _to_come(t: np.ndarray, y: np.ndarray, step: float, end: float, ripple: float) -> float:
+    """How far the output has still to go at the end of a run, in V.
+
+    From the means of the last three tenths after the step: what an exponential that moves by
+    ``a`` and then by ``b`` still does is b²/(a - b). The movement of the last tenth alone says
+    little: a run of two time constants hardly moves there, and has 14 % of the way to go."""
+    marks = [end - k * 0.1 * (end - step) for k in (3, 2, 1, 0)]
+    m = [mean(t, y, a, b) for a, b in pairwise(marks)]
+    a, b = abs(m[1] - m[0]), abs(m[2] - m[1])
+    # periods cut by the ends of a tenth move its mean a little; what goes back and forth ends
+    # between the two
+    if b <= 0.05 * ripple or (m[1] - m[0]) * (m[2] - m[1]) <= 0:
+        return b
+    return b * b / (a - b) if b < 0.99 * a else 100 * b
+
+
 def _after_step(t: np.ndarray, y: np.ndarray, step: float, band_pct: float) -> dict:
     end = float(t[-1])
     level = mean(t, y, max(float(t[0]), step - 0.1 * (end - float(t[0]))), step)
@@ -84,15 +116,15 @@ def _after_step(t: np.ndarray, y: np.ndarray, step: float, band_pct: float) -> d
     change = abs(final - level)
     band = band_pct / 100 * (change if change > 0.01 * abs(level) else abs(level))
     _, tail = crop(t, y, last, end)
-    middle = (last + end) / 2
-    drift = abs(mean(t, y, last, middle) - mean(t, y, middle, end))
-    moving = drift > max(band, 0.05 * float(np.ptp(tail)))
-    at = Steady(last, end, mean=None if moving else final, ripple=float(np.ptp(tail)),
-                reason="the output still moves at the end of the run" if moving else None)
+    ripple = float(np.ptp(tail))
+    moving = _to_come(t, y, step, end, ripple) > max(0.1 * band, 0.05 * ripple)
+    at = Steady(last, end, mean=None if moving else final, ripple=ripple,
+                reason=_MOVES if moving else None)
     _, after = crop(t, y, step, end)
     over = max(float(after.max()) - max(final, level), 0.0)
     under = max(min(final, level) - float(after.min()), 0.0)
-    return {"level_before_v": float(f"{level:.6g}"), "level_after_v": float(f"{final:.6g}"),
+    return {"level_before_v": float(f"{level:.6g}"),
+            "level_after_v": None if moving else float(f"{final:.6g}"),
             "settling": fig.settling(t, y, step, end, at, band),
             "overshoot_v": fig.missing("V", at.reason) if moving else fig.figure(over, "V"),
             "undershoot_v": fig.missing("V", at.reason) if moving else fig.figure(under, "V")}
@@ -175,6 +207,17 @@ def _ended_early(x: list, stop_s: float | None) -> list[str]:
     return [f"the run ended at {x[-1]:.6g} s, before stop_s ({stop_s:g} s)"]
 
 
+def _warn(out: dict, *more: str) -> None:
+    if more:
+        out["warnings"] = [*(out.get("warnings") or []), *more]
+
+
+def _still_moving(metrics: dict) -> list[str]:
+    return [f"{probe}: {_MOVES}; a longer run gives the level, the settling time and the overshoot"
+            for probe, m in metrics.items()
+            if _MOVES in str((m.get("after_step") or {}).get("settling", {}).get("reason"))]
+
+
 def summarize(result: dict, *, full_data: bool = False, step_at_s: float | None = None,
               settle_band_pct: float = 1.0, stop_s: float | None = None,
               most_bytes: int = SHORT_BYTES) -> dict:
@@ -198,13 +241,16 @@ def summarize(result: dict, *, full_data: bool = False, step_at_s: float | None 
     if kind == "tran":
         out["metric_definitions"] = {k: v for k, v in TRAN_DEFINITIONS.items()
                                      if k != "after_step" or step_at_s is not None}
-        if early := _ended_early(x, stop_s):
-            out["warnings"] = [*(out.get("warnings") or []), *early]
+        _warn(out, *_ended_early(x, stop_s), *_still_moving(out["metrics"]))
     log = (result.get("artifacts") or {}).get("log")
     if log and Path(log).is_file():
-        found = measured(Path(log).read_text(errors="replace"))
+        said = Path(log).read_text(errors="replace")
+        found, failed = measured(said), measured_failed(said)
         if found:
             out["measured"] = found
+        if failed:
+            out["measured_failed"] = failed
+            _warn(out, f"ngspice found no value for .meas {', '.join(failed)}; the log says why")
     whole = {**out, axis: x, "data": result["data"],
              "curves": {"reduced": False, "points": len(x)}}
     size = curves.json_size(whole)
@@ -214,7 +260,7 @@ def summarize(result: dict, *, full_data: bool = False, step_at_s: float | None 
     if full_data:
         why = (f"full_data would be {size / 1e6:.1f} MB, above the cap of "
                f"{FULL_BYTES / 1e6:g} MB: the curves are shortened; every point is in {where}")
-        out["warnings"] = [*(out.get("warnings") or []), why]
+        _warn(out, why)
         most_bytes = FULL_BYTES
     out = _fit(out, kind, x, flat, most_bytes)
     out["curves"]["every_point_in"] = where
@@ -235,4 +281,5 @@ def summarize_sweep(result: dict, *, full_data: bool = False) -> dict:
     return {**result, "points": done, **({"metric_definitions": defined} if defined else {})}
 
 
-__all__ = ["FULL_BYTES", "SHORT_BYTES", "measured", "summarize", "summarize_sweep"]
+__all__ = ["FULL_BYTES", "SHORT_BYTES", "measured", "measured_failed", "summarize",
+           "summarize_sweep"]

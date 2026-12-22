@@ -18,16 +18,19 @@ LESS_IS_BETTER = {
 #: Figures closer than this are a tie: time steps and the step's place in the clock cycle
 #: move them that much.
 TIE = 0.02
+#: Nor do figures differ that the solver cannot tell apart: a share of the bench's output
+#: level, and a time.
+SAME_OF_LEVEL, SAME_S = 1e-5, 1e-9
 NOTE = ("Ranked within one fidelity only. Figures of different fidelity are not comparable: "
         "the models differ as well as the parts. Generic figures are not ranked.")
 
 
-def _order(entries: list[tuple[str, float]], *, less: bool) -> list[dict]:
+def _order(entries: list[tuple[str, float]], *, less: bool, same: float) -> list[dict]:
     entries = sorted(entries, key=lambda e: (e[1] if less else -e[1], e[0]))
     out: list[dict] = []
     lead = None
     for i, (name, value) in enumerate(entries, 1):
-        if lead is None or abs(value - lead) > TIE * max(abs(lead), abs(value)):
+        if lead is None or abs(value - lead) > max(TIE * max(abs(lead), abs(value)), same):
             lead, rank = value, i
         out.append({"rank": rank, "name": name, "value": value})
     for row in out:
@@ -36,8 +39,9 @@ def _order(entries: list[tuple[str, float]], *, less: bool) -> list[dict]:
     return out
 
 
-def rank(rows: list[dict]) -> dict:
-    """``{"note", "by_metric": {metric: [group]}}`` over the rows that have figures."""
+def rank(rows: list[dict], level_v: float = 0.0) -> dict:
+    """``{"note", "by_metric": {metric: [group]}}`` over the rows that have figures.
+    ``level_v`` is the bench's output voltage, for the least difference that counts."""
     by_metric: dict[str, list[dict]] = {}
     for metric, less in LESS_IS_BETTER.items():
         groups = []
@@ -56,7 +60,8 @@ def rank(rows: list[dict]) -> dict:
                 if len(valued) == 1:
                     group["alone"] = valued[0][0]       # nothing to be ahead of
                 else:
-                    group["order"] = _order(valued, less=less)
+                    group["order"] = _order(valued, less=less, same={
+                        "_v": SAME_OF_LEVEL * level_v, "_s": SAME_S}.get(metric[-2:], 0.0))
                 without = sorted(n for n, m in held if m["value"] is None)
                 if without:
                     group["without_a_figure"] = without
