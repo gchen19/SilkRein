@@ -67,8 +67,8 @@ from kicad_mcp.authoring.recipes import placement_suite as ps
 
 sys.path.insert(0, str(Path(__file__).parent))
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
-LIB = Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                      "silkroute/layout/authoring/recipes/library")
+LIB = Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                      "silkrein/layout/authoring/recipes/library")
 _AT = re.compile(r"\(at (-?[\d.]+) (-?[\d.]+)(?: (-?[\d.]+))?\)")
 
 # name → (recipe stem, registering test module or None, expected consideration types).

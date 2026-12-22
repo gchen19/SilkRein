@@ -27,7 +27,7 @@ PKG_DIR = str(Path(__file__).resolve().parents[1])
 _HIDE = """
 import shutil
 import kicad_mcp  # puts this checkout's packages on sys.path
-from silkroute.core import cli as _cli_mod
+from silkrein.core import cli as _cli_mod
 
 _real_which = shutil.which
 shutil.which = lambda cmd, *a, **k: (

@@ -172,11 +172,11 @@ def test_unmapped_scratch_trees_still_select_nothing(sel, monkeypatch):
 # --- properties that must not regress ---------------------------------------
 
 def test_ordinary_module_still_maps(sel, monkeypatch):
-    # sch_writer's code lives in silkroute-schematic (SR-3090), and the legacy
+    # sch_writer's code lives in silkrein-schematic (SR-3090), and the legacy
     # ``authoring`` package that re-exports ``build_sch`` is a shim of
-    # silkroute-authoring's since SR-3092: a change to the code is a change there.
+    # silkrein-authoring's since SR-3092: a change to the code is a change there.
     got = _select(sel, monkeypatch, [
-        "packages/silkroute-schematic/src/silkroute/schematic/authoring/sch_writer.py"])
+        "packages/silkrein-schematic/src/silkrein/schematic/authoring/sch_writer.py"])
     assert "tests/test_trace_solver_emit.py" in got
 
 

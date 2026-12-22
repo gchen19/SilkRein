@@ -415,12 +415,13 @@ def _private_pass_caps(run_dir: Path) -> dict:
     cap an earlier run on this box learned for the same seeded board — two
     arms of an A/B route alike — while the agent's own re-routes inside the run
     still learn. An operator's or a scenario's explicit choice is kept."""
-    if PASS_CAP_ENV in os.environ:
+    if PASS_CAP_ENV in os.environ or OLD_PASS_CAP_ENV in os.environ:
         return {}
     return {PASS_CAP_ENV: str(run_dir / "fr_pass_caps.json")}
 
 
-PASS_CAP_ENV = "SILKROUTE_FR_PASS_CAPS"
+PASS_CAP_ENV = "SILKREIN_FR_PASS_CAPS"
+OLD_PASS_CAP_ENV = "SILKROUTE_FR_PASS_CAPS"  # legacy-name
 
 
 def _freerouting_busy() -> str | None:

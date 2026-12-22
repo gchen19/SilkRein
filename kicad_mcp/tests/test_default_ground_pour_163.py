@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import ground_pour_default as gpd
+from silkrein.authoring.authoring import ground_pour_default as gpd
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.board_spec import parse_board_spec
@@ -234,7 +234,7 @@ def test_unset_pour_thermal_is_solid_on_a_two_layer_ground_pour():
     """``resolve`` leaves a plain bool behind: solid on a 2-layer board's ground
     pour (default, or asked for since #324), spokes otherwise, and a stated
     ``pour_thermal`` wins either way."""
-    from silkroute.authoring.authoring.project_builder_options import _BuildOptions
+    from silkrein.authoring.authoring.project_builder_options import _BuildOptions
 
     def thermal(spec, **kw):
         opts = _BuildOptions(**kw)

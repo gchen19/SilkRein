@@ -12,8 +12,8 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 import pytest
-import silkroute.analysis.analysis.pdn_solver as ps
-from silkroute.core.analysis.pdn_constants import _MAX_MESH_NODES
+import silkrein.analysis.analysis.pdn_solver as ps
+from silkrein.core.analysis.pdn_constants import _MAX_MESH_NODES
 
 from kicad_mcp.analysis import analyze_pdn
 from kicad_mcp.analysis.pdn import (

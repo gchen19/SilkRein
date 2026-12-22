@@ -48,7 +48,7 @@ def clean_text(fx: str) -> str:
 
 def spec_of(fx: str):
     from kicad_mcp.authoring.sch_gd.verification import golden as gh
-    from silkroute.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
     return parse_spec(gh.load_spec(fx), strict=False)
 
 

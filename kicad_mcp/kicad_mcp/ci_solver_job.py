@@ -42,8 +42,15 @@ RUNNER_MARK = "actions-runner"
 _PGREP_PATTERN = r"pytest.* -m openems"
 
 
+def _setting(name: str) -> str | None:
+    """``SILKREIN_<name>``, or its old name: run by path, nothing here loads
+    ``silkrein.core``, which copies the old names over."""
+    new = os.environ.get(f"SILKREIN_{name}")
+    return new if new is not None else os.environ.get(f"SILKROUTE_{name}")  # legacy-name
+
+
 def _lock_path() -> str:
-    return os.environ.get("SILKROUTE_SOLVER_JOB_LOCK") or SOLVER_JOB_LOCK
+    return _setting("SOLVER_JOB_LOCK") or SOLVER_JOB_LOCK
 
 
 def lock_holder(path: str | None = None) -> str | None:
@@ -115,13 +122,13 @@ def runner_openems_processes(pgrep_out: str | None = None, cwd_of=_cwd) -> list[
 def solver_job_busy() -> str:
     """Why the nightly ``openems-solver`` job looks live ('' when it is not).
 
-    ``SILKROUTE_SOLVER_JOB_PROBE_PROCS=0`` drops the process scan (tests do,
+    ``SILKREIN_SOLVER_JOB_PROBE_PROCS=0`` drops the process scan (tests do,
     so a real nightly on the box cannot leak into them)."""
     reasons = []
     holder = lock_holder()
     if holder is not None:
         reasons.append(f"{_lock_path()} held: {holder}")
-    if os.environ.get("SILKROUTE_SOLVER_JOB_PROBE_PROCS", "1") != "0":
+    if _setting("SOLVER_JOB_PROBE_PROCS") != "0":
         reasons += [f"runner process {p}" for p in runner_openems_processes()]
     return "\n".join(reasons)
 

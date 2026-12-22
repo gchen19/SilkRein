@@ -199,8 +199,8 @@ def test_the_cavity_point_asks_for_a_ringing_solve(monkeypatch):
     refusal; every other ``simulate_ports`` caller keeps the default."""
     import inspect
 
-    import silkroute.em.openems.run as run_facade
-    from silkroute.em.openems.cavity import run_cavity_point
+    import silkrein.em.openems.run as run_facade
+    from silkrein.em.openems.cavity import run_cavity_point
 
     seen = {}
 
@@ -211,7 +211,7 @@ def test_the_cavity_point_asks_for_a_ringing_solve(monkeypatch):
     monkeypatch.setattr(run_facade, "simulate_ports", fake)
     run_cavity_point("x.kicad_pcb", port_at_mm=(1.0, 1.0))
     assert seen["refuse_never_decayed"] is False
-    from silkroute.em.openems.run_ports import simulate_ports
+    from silkrein.em.openems.run_ports import simulate_ports
     for fn in (health.run_engine_logged, simulate_ports):
         assert inspect.signature(fn).parameters["refuse_never_decayed"].default is True
 
@@ -367,9 +367,9 @@ def test_refusal_of_keeps_the_code_and_nothing_else():
 def test_the_cavity_and_crosstalk_wrappers_keep_the_refusal_code(monkeypatch):
     """``run_cavity_point`` / ``run_calibration_point`` turn a failed solve
     into their own ``{ok: False, error}``; the structured code rides along."""
-    import silkroute.em.openems.run as run_facade
-    from silkroute.em.openems.cavity import run_cavity_point
-    from silkroute.em.openems.xtalk import run_calibration_point
+    import silkrein.em.openems.run as run_facade
+    from silkrein.em.openems.cavity import run_cavity_point
+    from silkrein.em.openems.xtalk import run_calibration_point
 
     monkeypatch.setattr(run_facade, "simulate_ports", lambda *a, **k: _refusal())
     monkeypatch.setattr(run_facade, "simulate_coupled_lines",
@@ -384,8 +384,8 @@ def test_the_cavity_and_crosstalk_wrappers_keep_the_refusal_code(monkeypatch):
 
 @pytest.mark.parametrize("tune_tap", [False, True])
 def test_the_ifa_tune_stops_on_a_refused_solve_and_says_so(monkeypatch, tune_tap):
-    import silkroute.em.openems.ifa_tune as tune_mod
-    from silkroute.em.openems.ifa import tune_ifa
+    import silkrein.em.openems.ifa_tune as tune_mod
+    from silkrein.em.openems.ifa import tune_ifa
 
     calls = []
 
@@ -406,8 +406,8 @@ def test_simulate_ifa_refuses_with_its_mask_basis(monkeypatch, tmp_path):
     """SR-3558 wrapped ``simulate_ifa``'s return in ``mask_choice.label``; a
     refused run never reaches that return, so the refusal is labelled where
     it is raised — the bare-by-default warning is not lost with the numbers."""
-    from silkroute.core.authoring.mask_default import RESULT_KEY
-    from silkroute.em.openems.ifa_sim import simulate_ifa
+    from silkrein.core.authoring.mask_default import RESULT_KEY
+    from silkrein.em.openems.ifa_sim import simulate_ifa
 
     def never_decays(fdtd, sim_path, **kw):
         raise EnergyNeverDecayed(never_decayed_refusal(

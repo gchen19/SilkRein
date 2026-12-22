@@ -8,8 +8,8 @@ import uuid as uuidlib
 from itertools import pairwise
 from pathlib import Path
 
-from silkroute.schematic.authoring.sch import redundant_names as RN
-from silkroute.schematic.authoring.sch.obstacle_pool import (
+from silkrein.schematic.authoring.sch import redundant_names as RN
+from silkrein.schematic.authoring.sch.obstacle_pool import (
     Kind,
     Obstacle,
     ObstaclePool,
@@ -21,7 +21,7 @@ from silkroute.schematic.authoring.sch.obstacle_pool import (
 
 REPO = Path(__file__).resolve().parents[2]
 GOLDENS = REPO / "kicad_mcp/tests/goldens/sch_gd_emit"
-SELF = "silkroute/schematic/authoring/sch/redundant_names.py"
+SELF = "silkrein/schematic/authoring/sch/redundant_names.py"
 _uid = itertools.count()
 
 
@@ -204,4 +204,4 @@ def test_nothing_in_the_product_reads_the_detector():
         ["git", "grep", "--untracked", "-l", "redundant_names", "--",
          "packages", "kicad_mcp/kicad_mcp"],
         cwd=REPO, capture_output=True, text=True, check=False).stdout.split()
-    assert out == [f"packages/silkroute-schematic/src/{SELF}"]
+    assert out == [f"packages/silkrein-schematic/src/{SELF}"]

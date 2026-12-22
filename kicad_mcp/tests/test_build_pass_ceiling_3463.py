@@ -70,7 +70,7 @@ _CHILD = r"""
 import hashlib, importlib, json, os, pkgutil, sys
 import kicad_mcp  # puts this checkout's packages/*/src on sys.path (SR-3087)
 from kicad_mcp.tools import authoring
-_SCH_GD = "silkroute.schematic.authoring.sch_gd"
+_SCH_GD = "silkrein.schematic.authoring.sch_gd"
 pkg = importlib.import_module(_SCH_GD)
 for info in pkgutil.walk_packages(pkg.__path__, _SCH_GD + "."):
     if ".verification" in info.name or ".tests" in info.name:
@@ -90,7 +90,7 @@ def counted(*a, **k):
 rebound = 0
 for mod in list(sys.modules.values()):
     name = getattr(mod, "__name__", "") or ""
-    if name.startswith(("kicad_mcp", "silkroute")):
+    if name.startswith(("kicad_mcp", "silkrein")):
         for attr, val in list(vars(mod).items()):
             if val is orig:
                 setattr(mod, attr, counted)

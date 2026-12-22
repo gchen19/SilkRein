@@ -10,7 +10,7 @@ under ``tests/datasets/hand_authored_references/<name>/`` that has a hand-placed
   2. measures the GOOD board's poses into a ``GoldPlacement`` (``derive_gold``),
   3. writes ``derived_reference.json`` (the frozen gold the suite ranks against),
   4. (``--intent``) distils the per-slot direction IntentRef into
-     ``silkroute/layout/authoring/recipes/library/intent/<name>.json`` so a recipe can
+     ``silkrein/layout/authoring/recipes/library/intent/<name>.json`` so a recipe can
      name it via ``intent_ref``.
 
 Companion to ``design/hand_authored_pcb_golds_guide_2026-06-21.md`` (read that
@@ -21,7 +21,7 @@ Usage (from the ``kicad_mcp/`` dir, with the venv python):
         [--register-module test_<name>_genuine]
 
   <name>    fixture dir under tests/datasets/hand_authored_references/
-  <recipe>  library recipe key (silkroute/layout/authoring/recipes/library/<recipe>.json)
+  <recipe>  library recipe key (silkrein/layout/authoring/recipes/library/<recipe>.json)
   --intent  also distil + write the IntentRef json
   --register-module  import this tests/ module and call ._register() first
                      (needed only for parts whose footprint/symbol is vendored,
@@ -41,7 +41,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 CORPUS = REPO / "tests/datasets/hand_authored_references"
-INTENT_LIB = REPO / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library/intent"
+INTENT_LIB = REPO / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library/intent"
 
 
 def main() -> int:

@@ -7,7 +7,7 @@ reaches past it (0.25 mm on a UDFN-4 corner pad), so the guard kept a via whose
 ring KiCad's DRC puts 0.017 mm from the pad, and the audit could not see a via
 drilled through the drawn copper.
 
-Both now iterate :mod:`silkroute.core.pad_copper`: the real copper — anchor ∪
+Both now iterate :mod:`silkrein.core.pad_copper`: the real copper — anchor ∪
 each primitive, in the pad's own frame — not a bounding box, so a refusal off a
 custom pad still names a real violation.
 
@@ -144,8 +144,8 @@ def _via(x: float, y: float, net_id: int = 1) -> str:
 
 def _copper(text: str) -> dict:
     """``{reference: PadCopper}`` of a one-pad-per-footprint board text."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_copper import iter_file_pad_copper
+    from silkrein.core import sexpr
+    from silkrein.core.pad_copper import iter_file_pad_copper
     out = {}
     for fp, _pad, copper in iter_file_pad_copper(sexpr.loads(text)):
         ref = next(str(c[2]).strip('"') for c in fp
@@ -194,9 +194,9 @@ def test_the_anchor_rectangle_alone_overstates_the_gap():
 def test_a_pad_that_is_not_custom_reads_exactly_as_its_rectangle(shape, extra):
     """rect / roundrect / oval / circle: the same object's ``PadRect`` answers,
     bit for bit — nothing moved for them."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_copper import iter_file_pad_copper
-    from silkroute.core.pad_rect import iter_file_pad_rects
+    from silkrein.core import sexpr
+    from silkrein.core.pad_copper import iter_file_pad_copper
+    from silkrein.core.pad_rect import iter_file_pad_rects
     fps = []
     for i, (side, frot, pad_angle) in enumerate(_CASES):
         fat = f"{20 + 10 * i} 20" + (f" {frot:g}" if frot else "")
@@ -452,8 +452,8 @@ def test_pad_guard_on_the_udfn4_corner_pads_as_build_pcb_writes_them(tmp_path, k
     0.002 to 0.16 mm from a corner pad's drawn copper was KEPT at the 0.1 mm
     clearance (the anchor rectangle read 0.11 to 0.31 mm) and is now refused,
     with DRC's gap."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_copper import iter_file_pad_copper
+    from silkrein.core import sexpr
+    from silkrein.core.pad_copper import iter_file_pad_copper
 
     from kicad_mcp.authoring.pcb.board_emit import build_pcb
     from kicad_mcp.authoring.pcb.spec_parse import parse_spec

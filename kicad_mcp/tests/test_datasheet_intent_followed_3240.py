@@ -19,7 +19,7 @@ import copy
 from pathlib import Path
 
 import pytest
-from silkroute.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
+from silkrein.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
 
 from kicad_mcp.analysis.pdn import trace_min_width_mm
 from kicad_mcp.authoring.pcb_writer import parse_spec

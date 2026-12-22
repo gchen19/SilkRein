@@ -18,16 +18,16 @@ import types
 from pathlib import Path
 
 import pytest
-from silkroute.route import intent_dsn as idsn
-from silkroute.route.intent import RoutingIntent, intent_from_dict, validate_intent
-from silkroute.route.intent_dsn import (
+from silkrein.route import intent_dsn as idsn
+from silkrein.route.intent import RoutingIntent, intent_from_dict, validate_intent
+from silkrein.route.intent_dsn import (
     apply_active_intent_dsn,
     compile_intent_dsn,
     intent_dsn_active,
     read_intent_dsn,
 )
-from silkroute.route.intent_kicad_pro import compile_intent_kicad_pro, read_intent_kicad_pro
-from silkroute.route.intent_krt import (
+from silkrein.route.intent_kicad_pro import compile_intent_kicad_pro, read_intent_kicad_pro
+from silkrein.route.intent_krt import (
     KrtRegion,
     add_intent_source,
     cell_cost,
@@ -35,7 +35,7 @@ from silkroute.route.intent_krt import (
     krt_intent_from_dict,
     rasterize,
 )
-from silkroute.route.intent_route import engine_arms, route_with_intent
+from silkrein.route.intent_route import engine_arms, route_with_intent
 
 HERE = Path(__file__).resolve().parent
 DSN = (HERE / "datasets/dsn_si_reference/real_kicad_export.dsn").read_text()
@@ -479,8 +479,8 @@ def test_dsn_hook_is_inert_outside_and_reset_after(tmp_path):
 
 def test_orchestrator_export_applies_the_active_intent(tmp_path, monkeypatch):
     """The hook sits in the real export step: patch only the pcbnew export."""
-    from silkroute.route.autorouter import dsn as _dsn
-    from silkroute.route.autorouter import orchestrator
+    from silkrein.route.autorouter import dsn as _dsn
+    from silkrein.route.autorouter import orchestrator
 
     def fake_export(pcb, out):
         Path(out).write_text(DSN)
@@ -502,7 +502,7 @@ def test_orchestrator_export_applies_the_active_intent(tmp_path, monkeypatch):
 # --- the MCP tool's error path -------------------------------------------------
 
 def test_tool_invalid_intent_returns_errors_and_routes_nothing(tmp_path, monkeypatch):
-    from silkroute.server.tools import routing
+    from silkrein.server.tools import routing
 
     def boom(*a, **k):
         pytest.fail("routed on an invalid intent")
@@ -520,7 +520,7 @@ def test_tool_invalid_intent_returns_errors_and_routes_nothing(tmp_path, monkeyp
 
 
 def test_tool_valid_intent_reaches_autoroute(tmp_path, monkeypatch):
-    from silkroute.server.tools import routing
+    from silkrein.server.tools import routing
     calls: list = []
     monkeypatch.setattr(routing, "autoroute", _fake_route(calls, tmp_path))
     res = routing.route_with_intent(str(_board(tmp_path)), json.dumps(FULL),

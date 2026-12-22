@@ -26,7 +26,7 @@ def test_the_tool_hands_the_boards_corridors_and_rules_to_the_steer(
     pcb = _keepout_project(tmp_path)
     iso_sentinel = [object()]
     monkeypatch.setattr(
-        "silkroute.route.autorouter.isolation_dsn.isolation_rules_from_project",
+        "silkrein.route.autorouter.isolation_dsn.isolation_rules_from_project",
         lambda p: iso_sentinel)
     seen: dict = {}
 
@@ -34,7 +34,7 @@ def test_the_tool_hands_the_boards_corridors_and_rules_to_the_steer(
         seen.update(kw)
         return {"ok": True, "pcb_out": None}
     monkeypatch.setattr(
-        "silkroute.route.autorouter.waypoint_steer.route_through_waypoints", fake_steer)
+        "silkrein.route.autorouter.waypoint_steer.route_through_waypoints", fake_steer)
 
     res = routing_tools.route_through_waypoints(str(pcb), WAYPOINT)
 
@@ -53,7 +53,7 @@ def test_the_tool_refuses_a_board_whose_nets_cannot_be_read(tmp_path, monkeypatc
     def boom(*a, **k):
         pytest.fail("the router was launched for a board that was refused")
     monkeypatch.setattr(
-        "silkroute.route.autorouter.waypoint_steer.route_through_waypoints", boom)
+        "silkrein.route.autorouter.waypoint_steer.route_through_waypoints", boom)
 
     res = routing_tools.route_through_waypoints(str(pcb), WAYPOINT)
 
@@ -66,21 +66,21 @@ def test_the_tool_refuses_a_board_whose_nets_cannot_be_read(tmp_path, monkeypatc
 def test_the_steer_forwards_the_constraints_to_the_orchestrator(tmp_path, monkeypatch):
     """The library entry point, below the tool: what a caller passes is what
     ``orchestrator.autoroute`` receives (and its isolation verdict comes back)."""
-    from silkroute.route.autorouter import waypoint_steer
+    from silkrein.route.autorouter import waypoint_steer
 
     pcb = _keepout_project(tmp_path)
 
     class FakeCli:
         def drc(self, *a, **k):
             return {"violations": [], "unconnected_items": []}
-    monkeypatch.setattr("silkroute.core.cli.KiCadCli", FakeCli)
+    monkeypatch.setattr("silkrein.core.cli.KiCadCli", FakeCli)
     seen: dict = {}
 
     def fake_autoroute(pcb_in, backend, **kw):
         seen.update(kw)
         return {"ok": False, "stage": "isolation_gate", "reason": "stub",
                 "isolation": {"routed_gate": {"violations": ["x"]}}}
-    monkeypatch.setattr("silkroute.route.autorouter.orchestrator.autoroute", fake_autoroute)
+    monkeypatch.setattr("silkrein.route.autorouter.orchestrator.autoroute", fake_autoroute)
     iso, kos, imp = [object()], [{"name": "K"}], [object()]
 
     res = waypoint_steer.route_through_waypoints(

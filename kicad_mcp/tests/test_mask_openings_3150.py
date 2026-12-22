@@ -23,8 +23,8 @@ import shutil
 import subprocess
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.core.analysis.mask_openings import (
+from silkrein.core import sexpr
+from silkrein.core.analysis.mask_openings import (
     TOL_MM,
     read_mask_openings,
     track_open_lengths,
@@ -588,7 +588,7 @@ def test_the_openings_are_the_apertures_of_kicads_own_mask_gerber(tmp_path):
     the zone fill. Then the same for the open length along each of the four tracks."""
     pytest.importorskip("gerbonara")
     np = pytest.importorskip("numpy")
-    from silkroute.core.copper_raster import Raster
+    from silkrein.core.copper_raster import Raster
 
     pcb = _write(tmp_path, "oracle", _ORACLE_ITEMS, clearance=0.05)
     out = tmp_path / "g"
@@ -660,7 +660,7 @@ def test_a_roundrect_aperture_follows_the_plotting_kicad():
     the corner recomputed from the grown size (0.25 * 1.3 = 0.325 mm); 10.0.4 on
     offsets the pad (0.25 + 0.15 = 0.40 mm). The outer box is 2.3 x 1.3 in both.
     Measured from each release's own F.Mask aperture (``%ADD…RoundRect``)."""
-    from silkroute.core.copper_geometry import plot_rules_for
+    from silkrein.core.copper_geometry import plot_rules_for
 
     doc = sexpr.loads(
         '(kicad_pcb (footprint "x:y" (layer "F.Cu") (at 0 0) (solder_mask_margin 0.15)'

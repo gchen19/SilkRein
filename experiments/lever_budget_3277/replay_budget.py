@@ -45,7 +45,7 @@ def _rebind(orig, new) -> int:
     n = 0
     for mod in list(sys.modules.values()):
         name = getattr(mod, "__name__", "") or ""
-        if not name.startswith(("kicad_mcp", "silkroute")):
+        if not name.startswith(("kicad_mcp", "silkrein")):
             continue
         for attr, val in list(vars(mod).items()):
             if val is orig:
@@ -83,7 +83,7 @@ class Recorder:
 def install(rec: Recorder) -> str:
     import kicad_mcp
     from kicad_mcp.tools import authoring  # noqa: F401 — loads the authoring graph
-    from silkroute.schematic.authoring.sch_gd import glue, registry, selection  # noqa: F401
+    from silkrein.schematic.authoring.sch_gd import glue, registry, selection  # noqa: F401
     _rebind(selection._build_candidate, rec.wrap("candidate", selection._build_candidate))
     _rebind(glue._run_once, rec.wrap("pass", glue._run_once))
     return kicad_mcp.__path__[0]

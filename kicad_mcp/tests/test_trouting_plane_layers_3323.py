@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import engines, external
+from silkrein.route.autorouter import engines, external
 
 BOARD_4L = """(kicad_pcb
 \t(version 20241229)

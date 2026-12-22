@@ -32,17 +32,17 @@ _COLOUR_CTX = re.compile(r"(?i)(?:colou?r|fill|stroke|background)[\w-]*\s*[:=]\s
 
 #: ``(path under packages/, issue number) -> why the reference stays``.
 LEDGER: dict[tuple[str, int], str] = {
-    ("silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/ic_symbol_synth.py", 1637):
+    ("silkrein-schematic/src/silkrein/schematic/authoring/sch_gd/ic_symbol_synth.py", 1637):
         "the Description property of a synthesised symbol is written into the "
         ".kicad_sch; changing it moves schematic-writer output, which needs the "
         "gate train (SR-3578 leaves it for a sch_gd PR)",
-    ("silkroute-route/src/silkroute/route/autorouter/routability_finalize.py", 562):
+    ("silkrein-route/src/silkrein/route/autorouter/routability_finalize.py", 562):
         "matches KiCadRoutingTools' own log line 'Plane finalize (#562)' — an "
         "upstream KRT reference the export keeps",
-    ("silkroute-route/src/silkroute/route/autorouter/routability_summary.py", 562):
+    ("silkrein-route/src/silkrein/route/autorouter/routability_summary.py", 562):
         "matches KiCadRoutingTools' own log line 'Plane finalize (#562)' — an "
         "upstream KRT reference the export keeps",
-    ("silkroute-schematic/src/silkroute/schematic/authoring/sch_gd/registry_rescue.py", 2026):
+    ("silkrein-schematic/src/silkrein/schematic/authoring/sch_gd/registry_rescue.py", 2026):
         "GUARD_HANDOFF_TAG namespaces a sch_gd rescue-cache key; it is never "
         "printed, and renaming it is a schematic-lane change",
 }

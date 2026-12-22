@@ -2,7 +2,7 @@
 
     python kicad_mcp/scripts/check_spec.py SPEC.json [MORE.json ...]
 
-Prints ``silkroute.authoring.authoring.spec_check.check_spec`` 's result as JSON (a
+Prints ``silkrein.authoring.authoring.spec_check.check_spec`` 's result as JSON (a
 list for several files) and exits 1 when any spec has an ``error`` finding. Read-only:
 no KiCad process, no file written.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import kicad_mcp  # noqa: E402, F401
-from silkroute.authoring.authoring.spec_check import main  # noqa: E402
+from silkrein.authoring.authoring.spec_check import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main())
