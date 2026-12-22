@@ -17,17 +17,17 @@ resolution-markers = [
 [manifest]
 members = [
     "kicad-mcp",
-    "silkroute",
-    "silkroute-analysis",
-    "silkroute-authoring",
-    "silkroute-core",
-    "silkroute-em",
-    "silkroute-fab",
-    "silkroute-firmware",
-    "silkroute-layout",
-    "silkroute-parts",
-    "silkroute-route",
-    "silkroute-schematic",
+    "silkrein",
+    "silkrein-analysis",
+    "silkrein-authoring",
+    "silkrein-core",
+    "silkrein-em",
+    "silkrein-fab",
+    "silkrein-firmware",
+    "silkrein-layout",
+    "silkrein-parts",
+    "silkrein-route",
+    "silkrein-schematic",
 ]
 
 [[package]]
@@ -4155,193 +4155,193 @@ wheels = [
 ]
 
 [[package]]
-name = "silkroute"
+name = "silkrein"
 version = "0.1.0"
-source = { editable = "packages/silkroute" }
+source = { editable = "packages/silkrein" }
 dependencies = [
-    { name = "silkroute-analysis" },
-    { name = "silkroute-authoring" },
-    { name = "silkroute-core" },
-    { name = "silkroute-em" },
-    { name = "silkroute-fab" },
-    { name = "silkroute-firmware" },
-    { name = "silkroute-layout" },
-    { name = "silkroute-parts" },
-    { name = "silkroute-route" },
-    { name = "silkroute-schematic" },
+    { name = "silkrein-analysis" },
+    { name = "silkrein-authoring" },
+    { name = "silkrein-core" },
+    { name = "silkrein-em" },
+    { name = "silkrein-fab" },
+    { name = "silkrein-firmware" },
+    { name = "silkrein-layout" },
+    { name = "silkrein-parts" },
+    { name = "silkrein-route" },
+    { name = "silkrein-schematic" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-analysis", editable = "packages/silkroute-analysis" },
-    { name = "silkroute-authoring", editable = "packages/silkroute-authoring" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-em", editable = "packages/silkroute-em" },
-    { name = "silkroute-fab", editable = "packages/silkroute-fab" },
-    { name = "silkroute-firmware", editable = "packages/silkroute-firmware" },
-    { name = "silkroute-layout", editable = "packages/silkroute-layout" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
-    { name = "silkroute-route", editable = "packages/silkroute-route" },
-    { name = "silkroute-schematic", editable = "packages/silkroute-schematic" },
+    { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
+    { name = "silkrein-authoring", editable = "packages/silkrein-authoring" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-em", editable = "packages/silkrein-em" },
+    { name = "silkrein-fab", editable = "packages/silkrein-fab" },
+    { name = "silkrein-firmware", editable = "packages/silkrein-firmware" },
+    { name = "silkrein-layout", editable = "packages/silkrein-layout" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
+    { name = "silkrein-route", editable = "packages/silkrein-route" },
+    { name = "silkrein-schematic", editable = "packages/silkrein-schematic" },
 ]
 
 [[package]]
-name = "silkroute-analysis"
+name = "silkrein-analysis"
 version = "0.1.0"
-source = { editable = "packages/silkroute-analysis" }
+source = { editable = "packages/silkrein-analysis" }
 dependencies = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "silkroute-core" },
+    { name = "silkrein-core" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "scipy", specifier = ">=1.10" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
 ]
 
 [[package]]
-name = "silkroute-authoring"
+name = "silkrein-authoring"
 version = "0.1.0"
-source = { editable = "packages/silkroute-authoring" }
+source = { editable = "packages/silkrein-authoring" }
 dependencies = [
-    { name = "silkroute-analysis" },
-    { name = "silkroute-core" },
-    { name = "silkroute-em" },
-    { name = "silkroute-fab" },
-    { name = "silkroute-firmware" },
-    { name = "silkroute-layout" },
-    { name = "silkroute-parts" },
-    { name = "silkroute-route" },
-    { name = "silkroute-schematic" },
+    { name = "silkrein-analysis" },
+    { name = "silkrein-core" },
+    { name = "silkrein-em" },
+    { name = "silkrein-fab" },
+    { name = "silkrein-firmware" },
+    { name = "silkrein-layout" },
+    { name = "silkrein-parts" },
+    { name = "silkrein-route" },
+    { name = "silkrein-schematic" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-analysis", editable = "packages/silkroute-analysis" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-em", editable = "packages/silkroute-em" },
-    { name = "silkroute-fab", editable = "packages/silkroute-fab" },
-    { name = "silkroute-firmware", editable = "packages/silkroute-firmware" },
-    { name = "silkroute-layout", editable = "packages/silkroute-layout" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
-    { name = "silkroute-route", editable = "packages/silkroute-route" },
-    { name = "silkroute-schematic", editable = "packages/silkroute-schematic" },
+    { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-em", editable = "packages/silkrein-em" },
+    { name = "silkrein-fab", editable = "packages/silkrein-fab" },
+    { name = "silkrein-firmware", editable = "packages/silkrein-firmware" },
+    { name = "silkrein-layout", editable = "packages/silkrein-layout" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
+    { name = "silkrein-route", editable = "packages/silkrein-route" },
+    { name = "silkrein-schematic", editable = "packages/silkrein-schematic" },
 ]
 
 [[package]]
-name = "silkroute-core"
+name = "silkrein-core"
 version = "0.1.0"
-source = { editable = "packages/silkroute-core" }
+source = { editable = "packages/silkrein-core" }
 
 [[package]]
-name = "silkroute-em"
+name = "silkrein-em"
 version = "0.1.0"
-source = { editable = "packages/silkroute-em" }
+source = { editable = "packages/silkrein-em" }
 dependencies = [
-    { name = "silkroute-analysis" },
-    { name = "silkroute-core" },
-    { name = "silkroute-parts" },
+    { name = "silkrein-analysis" },
+    { name = "silkrein-core" },
+    { name = "silkrein-parts" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-analysis", editable = "packages/silkroute-analysis" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
+    { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
 ]
 
 [[package]]
-name = "silkroute-fab"
+name = "silkrein-fab"
 version = "0.1.0"
-source = { editable = "packages/silkroute-fab" }
+source = { editable = "packages/silkrein-fab" }
 dependencies = [
-    { name = "silkroute-analysis" },
-    { name = "silkroute-core" },
-    { name = "silkroute-layout" },
-    { name = "silkroute-parts" },
+    { name = "silkrein-analysis" },
+    { name = "silkrein-core" },
+    { name = "silkrein-layout" },
+    { name = "silkrein-parts" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-analysis", editable = "packages/silkroute-analysis" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-layout", editable = "packages/silkroute-layout" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
+    { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-layout", editable = "packages/silkrein-layout" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
 ]
 
 [[package]]
-name = "silkroute-firmware"
+name = "silkrein-firmware"
 version = "0.1.0"
-source = { editable = "packages/silkroute-firmware" }
+source = { editable = "packages/silkrein-firmware" }
 dependencies = [
-    { name = "silkroute-core" },
-    { name = "silkroute-parts" },
-    { name = "silkroute-schematic" },
+    { name = "silkrein-core" },
+    { name = "silkrein-parts" },
+    { name = "silkrein-schematic" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
-    { name = "silkroute-schematic", editable = "packages/silkroute-schematic" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
+    { name = "silkrein-schematic", editable = "packages/silkrein-schematic" },
 ]
 
 [[package]]
-name = "silkroute-layout"
+name = "silkrein-layout"
 version = "0.1.0"
-source = { editable = "packages/silkroute-layout" }
+source = { editable = "packages/silkrein-layout" }
 dependencies = [
-    { name = "silkroute-analysis" },
-    { name = "silkroute-core" },
-    { name = "silkroute-parts" },
-    { name = "silkroute-route" },
+    { name = "silkrein-analysis" },
+    { name = "silkrein-core" },
+    { name = "silkrein-parts" },
+    { name = "silkrein-route" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-analysis", editable = "packages/silkroute-analysis" },
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
-    { name = "silkroute-route", editable = "packages/silkroute-route" },
+    { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
+    { name = "silkrein-route", editable = "packages/silkrein-route" },
 ]
 
 [[package]]
-name = "silkroute-parts"
+name = "silkrein-parts"
 version = "0.1.0"
-source = { editable = "packages/silkroute-parts" }
+source = { editable = "packages/silkrein-parts" }
 dependencies = [
-    { name = "silkroute-core" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "silkroute-core", editable = "packages/silkroute-core" }]
-
-[[package]]
-name = "silkroute-route"
-version = "0.1.0"
-source = { editable = "packages/silkroute-route" }
-dependencies = [
-    { name = "silkroute-core" },
+    { name = "silkrein-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "silkroute-core", editable = "packages/silkroute-core" }]
+requires-dist = [{ name = "silkrein-core", editable = "packages/silkrein-core" }]
 
 [[package]]
-name = "silkroute-schematic"
+name = "silkrein-route"
 version = "0.1.0"
-source = { editable = "packages/silkroute-schematic" }
+source = { editable = "packages/silkrein-route" }
 dependencies = [
-    { name = "silkroute-core" },
-    { name = "silkroute-parts" },
+    { name = "silkrein-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "silkrein-core", editable = "packages/silkrein-core" }]
+
+[[package]]
+name = "silkrein-schematic"
+version = "0.1.0"
+source = { editable = "packages/silkrein-schematic" }
+dependencies = [
+    { name = "silkrein-core" },
+    { name = "silkrein-parts" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "silkroute-core", editable = "packages/silkroute-core" },
-    { name = "silkroute-parts", editable = "packages/silkroute-parts" },
+    { name = "silkrein-core", editable = "packages/silkrein-core" },
+    { name = "silkrein-parts", editable = "packages/silkrein-parts" },
 ]
 
 [[package]]

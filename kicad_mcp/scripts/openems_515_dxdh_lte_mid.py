@@ -73,7 +73,7 @@ def in_window(now: _dt.datetime, need_min: float) -> bool:
 def mesh_kw(rig: str, cell: float | None) -> dict:
     from kicad_mcp.openems.ifa_tune import verdict_mesh_for
 
-    from silkroute.em.openems.ifa_geometry import lambda0_mm
+    from silkrein.em.openems.ifa_geometry import lambda0_mm
     if rig == "coarse":
         return {"res_fine_mm": cell} if cell else {}
     m = verdict_mesh_for(F0)

@@ -19,15 +19,15 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.fab import fab_bom_vendor as bv
-from silkroute.fab import manufacturing
+from silkrein.fab import fab_bom_vendor as bv
+from silkrein.fab import manufacturing
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "bom_variants_470"
 SCH = FIX / "bom_variants.kicad_sch"
 
 
 def _cli():
-    from silkroute.core.cli import KiCadCli
+    from silkrein.core.cli import KiCadCli
     try:
         return KiCadCli()
     except Exception as exc:

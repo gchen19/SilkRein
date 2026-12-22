@@ -1,6 +1,6 @@
 """SR-3585 / SR-3599 — one reader for a quoted KiCad string, the inverse of the writer.
 
-Since SR-3518 the shared writer ``silkroute.core.sexpr.quote`` writes a line feed as
+Since SR-3518 the shared writer ``silkrein.core.sexpr.quote`` writes a line feed as
 ``\\n`` and a carriage return as ``\\r``. Five hand-written readers undid only
 ``\\\\`` and ``\\"`` (``re.sub(r"\\\\(.)", r"\\1", s)``), so a board net written
 ``"A\\nB"`` came back as ``AnB`` — in ``netlist_partition``'s name comparison it
@@ -19,7 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core import sexpr
+from silkrein.core import sexpr
 
 # ``_build`` is the repo's own board writer (``build_project``, schematic=False).
 from tests.test_sexpr_string_writer_3518 import NASTY, NASTY_QUOTED, _build
@@ -84,9 +84,9 @@ def test_nasty_as_kicad_writes_it_reads_back_whole():
 
 
 def _readers():
-    from silkroute.authoring.authoring import spec_schematic_identity
-    from silkroute.layout.authoring.pcb import schematic_parity_sync
-    from silkroute.schematic.authoring.sch import (
+    from silkrein.authoring.authoring import spec_schematic_identity
+    from silkrein.layout.authoring.pcb import schematic_parity_sync
+    from silkrein.schematic.authoring.sch import (
         annotation_parse,
         one_global_label,
         promoted_glyph_repromote,
@@ -146,7 +146,7 @@ def test_the_guard_sees_the_shapes_it_names():
 @pytest.mark.parametrize("net", [NASTY, "A\nB", "A\rB", 'A\nB"C\\D'],
                          ids=["nasty", "lf", "cr", "lf-quote-backslash"])
 def test_read_board_pad_nets_reads_the_name_the_board_holds(tmp_path, net):
-    from silkroute.layout.authoring.pcb.schematic_parity_sync import read_board_pad_nets
+    from silkrein.layout.authoring.pcb.schematic_parity_sync import read_board_pad_nets
 
     result = _build(tmp_path, net=net)
     text = Path(result["files"]["pcb"]).read_text()
@@ -158,7 +158,7 @@ def test_read_board_pad_nets_reads_the_name_the_board_holds(tmp_path, net):
 
 
 def test_route_block_net_name_reads_an_escaped_name():
-    from silkroute.route.autorouter.tools import _block_net_name
+    from silkrein.route.autorouter.tools import _block_net_name
 
     net = 'A\nB"C\\D'
     block = f'(segment (start 0 0) (end 1 0) (width 0.2) (layer "F.Cu") (net {sexpr.quote(net)}))'
@@ -168,7 +168,7 @@ def test_route_block_net_name_reads_an_escaped_name():
 def test_restub_compares_the_unescaped_label_name():
     # promoted_glyph_restub._stuck reads label text inline; it goes through the
     # shared reader too (asserted on the source: the function needs a scorer).
-    from silkroute.schematic.authoring.sch import promoted_glyph_restub
+    from silkrein.schematic.authoring.sch import promoted_glyph_restub
     src = Path(promoted_glyph_restub.__file__).read_text()
     assert "sexpr.unescape(m[1]) in nets" in src
 

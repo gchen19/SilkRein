@@ -60,21 +60,21 @@ def _plain(rec: dict, key: str = "checked") -> None:
 
 
 def _detached():
-    from silkroute.core.drc import DetachedBoardError
+    from silkrein.core.drc import DetachedBoardError
     return DetachedBoardError("no .kicad_pro beside it")
 
 
 def _no_cli():
-    from silkroute.core.cli import KiCadCliNotFoundError
+    from silkrein.core.cli import KiCadCliNotFoundError
     return KiCadCliNotFoundError("kicad-cli not found")
 
 
 # --- the helper --------------------------------------------------------------
 
 def test_unrun_marks_only_the_unexpected(caplog):
-    from silkroute.core.unrun_check import check_error_warning, unrun
+    from silkrein.core.unrun_check import check_error_warning, unrun
 
-    with caplog.at_level(logging.WARNING, logger="silkroute.core.unrun_check"):
+    with caplog.at_level(logging.WARNING, logger="silkrein.core.unrun_check"):
         quiet = unrun(FileNotFoundError("nope"), expected=(OSError,))
     assert quiet == {"checked": False, "reason": "FileNotFoundError: nope"}
     assert check_error_warning(quiet, "x") is None
@@ -83,7 +83,7 @@ def test_unrun_marks_only_the_unexpected(caplog):
     try:
         _boom()
     except TypeError as exc:
-        with caplog.at_level(logging.WARNING, logger="silkroute.core.unrun_check"):
+        with caplog.at_level(logging.WARNING, logger="silkrein.core.unrun_check"):
             loud = unrun(exc, expected=(OSError,), what="the thing", key="ran",
                          verdict="unchecked")
     _marked(loud, "ran")
@@ -96,7 +96,7 @@ def test_unrun_marks_only_the_unexpected(caplog):
 
 
 def test_unrun_keeps_the_reason_a_site_words_itself():
-    from silkroute.core.unrun_check import unrun
+    from silkrein.core.unrun_check import unrun
 
     rec = unrun(ValueError("x" * 500), reason="could not read L1 — " + "y" * 500, limit=40)
     assert rec["reason"] == ("could not read L1 — " + "y" * 500)[:40]
@@ -106,7 +106,7 @@ def test_unrun_keeps_the_reason_a_site_words_itself():
 # --- core: refill fill delta, fill transplant -----------------------------------
 
 def test_fill_delta_site(monkeypatch, tmp_path):
-    from silkroute.core import drc, zone_fill_diff
+    from silkrein.core import drc, zone_fill_diff
 
     _plain(drc._fill_delta({}, tmp_path / "missing.kicad_pcb"))
     _plain(drc._fill_delta(drc._read_fills(tmp_path / "missing.kicad_pcb"), tmp_path / "x"))
@@ -120,7 +120,7 @@ def test_fill_delta_site(monkeypatch, tmp_path):
 
 
 def test_fill_transplant_site(monkeypatch, tmp_path):
-    from silkroute.core import zone_fill_transplant as zft
+    from silkrein.core import zone_fill_transplant as zft
 
     _plain(zft.transplant_unchanged_fills(tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"))
     for name in ("a.kicad_pcb", "b.kicad_pcb"):
@@ -132,8 +132,8 @@ def test_fill_transplant_site(monkeypatch, tmp_path):
 # --- the DRC-backed checks -------------------------------------------------------
 
 def test_impedance_coupon_drc_site(monkeypatch, tmp_path):
-    from silkroute.core import drc
-    from silkroute.fab.authoring import impedance_coupon as ic
+    from silkrein.core import drc
+    from silkrein.fab.authoring import impedance_coupon as ic
 
     monkeypatch.setattr(drc, "run_drc", _raiser(_detached()))
     _plain(ic._drc(tmp_path / "c.kicad_pcb", None))
@@ -144,8 +144,8 @@ def test_impedance_coupon_drc_site(monkeypatch, tmp_path):
 
 
 def test_fab_drc_site(monkeypatch, tmp_path):
-    from silkroute.core import drc
-    from silkroute.fab import fab_drc
+    from silkrein.core import drc
+    from silkrein.fab import fab_drc
 
     pcb, report = tmp_path / "b.kicad_pcb", tmp_path / "drc.json"
     monkeypatch.setattr(drc, "run_drc", _raiser(_detached()))
@@ -164,8 +164,8 @@ def test_fab_drc_site(monkeypatch, tmp_path):
 
 
 def test_check_placement_drc_site(monkeypatch, tmp_path):
-    from silkroute.core import drc
-    from silkroute.layout.authoring.pcb import placement_check as pc
+    from silkrein.core import drc
+    from silkrein.layout.authoring.pcb import placement_check as pc
 
     board = SimpleNamespace(path=tmp_path / "b.kicad_pcb")
     monkeypatch.setattr(drc, "run_drc", _raiser(_detached()))
@@ -179,7 +179,7 @@ def test_check_placement_drc_site(monkeypatch, tmp_path):
 
 
 def test_bga_escape_note_site(monkeypatch, tmp_path):
-    from silkroute.layout.authoring.pcb import bga_escape, bga_escape_build
+    from silkrein.layout.authoring.pcb import bga_escape, bga_escape_build
 
     monkeypatch.setattr(bga_escape, "report_bga_escape",
                         _raiser(FileNotFoundError("no board")))
@@ -198,9 +198,9 @@ def test_bga_escape_note_site(monkeypatch, tmp_path):
 # --- refills ---------------------------------------------------------------------
 
 def test_antenna_keepout_refill_site(monkeypatch, tmp_path):
-    from silkroute.authoring.authoring import antenna_keepout as ak
-    from silkroute.core import cli
-    from silkroute.route.autorouter import _verify
+    from silkrein.authoring.authoring import antenna_keepout as ak
+    from silkrein.core import cli
+    from silkrein.route.autorouter import _verify
 
     monkeypatch.setattr(_verify, "_has_copper_pour", lambda _p: True)
     monkeypatch.setattr(cli, "KiCadCli", _raiser(_no_cli()))
@@ -217,8 +217,8 @@ def test_antenna_keepout_refill_site(monkeypatch, tmp_path):
 
 
 def test_copper_balance_refill_site(monkeypatch, tmp_path):
-    from silkroute.core import drc
-    from silkroute.fab import copper_balance as cb
+    from silkrein.core import drc
+    from silkrein.fab import copper_balance as cb
 
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text("(kicad_pcb)\n")
@@ -236,7 +236,7 @@ def test_copper_balance_refill_site(monkeypatch, tmp_path):
 
 
 def test_copper_balance_cross_check_sites(monkeypatch, tmp_path):
-    from silkroute.fab import copper_balance as cb
+    from silkrein.fab import copper_balance as cb
 
     m = {"pct": {}, "unclipped": {}, "kind_sum": {}, "curved": {}}
     monkeypatch.setattr(cb, "_gerber_cross_check", _raiser(FileNotFoundError("kicad-cli")))
@@ -260,8 +260,8 @@ def test_copper_balance_cross_check_sites(monkeypatch, tmp_path):
 def test_copper_balance_gerber_layer_sites(monkeypatch, tmp_path):
     pytest.importorskip("gerbonara")
     np = pytest.importorskip("numpy")
-    from silkroute.core import zone_refill
-    from silkroute.fab import copper_balance as cb
+    from silkrein.core import zone_refill
+    from silkrein.fab import copper_balance as cb
 
     cli = SimpleNamespace(export_gerbers=lambda *_a, **_k: SimpleNamespace(ok=True, stderr=""))
     monkeypatch.setattr(zone_refill, "copper_gerbers",
@@ -296,8 +296,8 @@ def test_copper_balance_gerber_layer_sites(monkeypatch, tmp_path):
 
 
 def test_fab_package_zone_refill_site(monkeypatch, tmp_path):
-    from silkroute.core import zone_refill
-    from silkroute.fab import gerber_inspect, manufacturing
+    from silkrein.core import zone_refill
+    from silkrein.fab import gerber_inspect, manufacturing
 
     monkeypatch.setattr(gerber_inspect, "gerbonara_available", lambda: True)
     pkg = SimpleNamespace(warnings=[], zone_refill=None)
@@ -322,7 +322,7 @@ _UNRUN_VERDICTS = {"unchecked"}
 
 #: Broad handlers still building an un-run record by hand: ``"file::function"``.
 #: Empty since SR-3354 converted the two availability probes. Do not add to this —
-#: route a new one through ``silkroute.core.unrun_check.unrun``.
+#: route a new one through ``silkrein.core.unrun_check.unrun``.
 LEDGER: set[str] = set()
 
 
@@ -395,6 +395,6 @@ def test_no_new_hand_built_unrun_record():
     assert not new, (
         "a broad `except Exception` builds a 'did not run' record by hand, so a "
         "TypeError in the check reads as 'not checked' (SR-3328). Build it with "
-        f"silkroute.core.unrun_check.unrun(exc, expected=…): {new}")
+        f"silkrein.core.unrun_check.unrun(exc, expected=…): {new}")
     gone = sorted(LEDGER - found)
     assert not gone, f"converted (or moved): drop from LEDGER: {gone}"

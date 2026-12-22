@@ -64,8 +64,8 @@ def _sans_lanes(combo: dict) -> dict:
 def _no_pin_pose():
     """SR-3382: with its pull-up hung on the pin the carrier needs no rescue. The
     pose search is switched off here so the ladder still has its rung to add."""
-    from silkroute.schematic.authoring.sch_gd import open_lanes, pin_pose
-    from silkroute.schematic.authoring.sch_gd.registry_select import _REGISTRY_COMBO_CACHE
+    from silkrein.schematic.authoring.sch_gd import open_lanes, pin_pose
+    from silkrein.schematic.authoring.sch_gd.registry_select import _REGISTRY_COMBO_CACHE
     mp = pytest.MonkeyPatch()
     mp.setattr(pin_pose, "ENABLED", False)
     memos = (open_lanes._AFTER_RESCUE, _REGISTRY_COMBO_CACHE, RR._RESCUE_COMBO_CACHE)

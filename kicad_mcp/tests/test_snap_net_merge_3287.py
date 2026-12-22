@@ -6,8 +6,8 @@ the raw frame could land on one grid line and ship a LETHAL ``inter_net_wire_ove
 """
 from __future__ import annotations
 
-from silkroute.schematic.authoring.sch_gd.ir import WireSeg
-from silkroute.schematic.authoring.sch_gd.serialize_grid import _snap_endpoint
+from silkrein.schematic.authoring.sch_gd.ir import WireSeg
+from silkrein.schematic.authoring.sch_gd.serialize_grid import _snap_endpoint
 
 
 def _collinear(s, t, eps: float = 0.05) -> bool:
@@ -45,7 +45,7 @@ def test_the_plain_snap_merges_the_sc16is752_jogs():
 def test_the_snap_never_lays_one_nets_run_on_anothers():
     """The off-grid run takes the grid line on its other side, every end of that net at
     that raw coordinate moves with it, and a sheet the snap merges nothing on is as was."""
-    from silkroute.schematic.authoring.sch_gd.serialize_grid import snap_wire_ends
+    from silkrein.schematic.authoring.sch_gd.serialize_grid import snap_wire_ends
 
     plain = [(_snap_endpoint(w.a, _TIPS), _snap_endpoint(w.b, _TIPS)) for w in _WIRES]
     ends = snap_wire_ends(_WIRES, _TIPS)
@@ -62,7 +62,7 @@ def test_both_emit_call_sites_use_the_net_aware_snap():
     """The written wires and the SR-2179 flag-attach segments both go through it."""
     import inspect
 
-    from silkroute.schematic.authoring.sch_gd import serialize_emit
+    from silkrein.schematic.authoring.sch_gd import serialize_emit
 
     src = inspect.getsource(serialize_emit)
     assert src.count("snap_wire_ends(geometry.wires") == 2

@@ -22,7 +22,7 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.analysis import spice_error_terms as et
+from silkrein.analysis import spice_error_terms as et
 
 from kicad_mcp import spice_tolerance as st
 from kicad_mcp.simulation import SpiceBackend

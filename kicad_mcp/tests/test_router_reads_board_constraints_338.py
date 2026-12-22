@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from silkroute.route.autorouter import board_constraints, orchestrator
+from silkrein.route.autorouter import board_constraints, orchestrator
 
 from tests.test_reader_net_dialects_1931 import _keepout_project
 
@@ -64,7 +64,7 @@ def test_isolation_rules_are_read_when_the_caller_passes_none(tmp_path, monkeypa
     pcb = _keepout_project(tmp_path)
     rule = object()
     monkeypatch.setattr(
-        "silkroute.route.autorouter.isolation_dsn.isolation_rules_from_project",
+        "silkrein.route.autorouter.isolation_dsn.isolation_rules_from_project",
         lambda p: [rule])
     seen = _capture_pass(monkeypatch)
 
@@ -99,12 +99,12 @@ def test_fill_from_board_reads_only_the_missing_sets(tmp_path):
 
 
 def test_the_moved_readers_are_the_same_objects_through_the_old_paths():
-    from silkroute.analysis.analysis import (
+    from silkrein.analysis.analysis import (
         layout_rules,
         layout_rules_impedance,
         layout_rules_keepout,
     )
-    from silkroute.core import board_route_rules as core
+    from silkrein.core import board_route_rules as core
     for mod in (layout_rules, layout_rules_impedance):
         assert mod.ImpedanceWidthRule is core.ImpedanceWidthRule
         assert mod.impedance_rules_from_dru is core.impedance_rules_from_dru

@@ -1,7 +1,7 @@
 """#107 — the tools that hand a written board back ask KiCad to load it.
 
 The board load check (SR-3512: one ``kicad-cli pcb export pos``, remembered per
-file content) moved from ``silkroute-authoring`` to ``silkroute-core`` so the
+file content) moved from ``silkrein-authoring`` to ``silkrein-core`` so the
 fab and layout packages can use it. Three more call sites now carry its verdict
 as ``board_load``:
 
@@ -22,8 +22,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.core import board_load_check
-from silkroute.core.cli import find_kicad_cli
+from silkrein.core import board_load_check
+from silkrein.core.cli import find_kicad_cli
 
 from tests.test_impedance_coupon_2631 import _source
 
@@ -85,19 +85,19 @@ def _toy_project(tmp_path: Path, name: str) -> Path:
 
 def test_the_check_lives_in_core_and_the_old_name_still_resolves():
     impl = Path(board_load_check.__file__).resolve()
-    assert impl.parts[-4:] == ("src", "silkroute", "core", "board_load_check.py")
-    assert "silkroute-core" in impl.parts
-    old = importlib.import_module("silkroute.authoring.authoring.board_load_check")
+    assert impl.parts[-4:] == ("src", "silkrein", "core", "board_load_check.py")
+    assert "silkrein-core" in impl.parts
+    old = importlib.import_module("silkrein.authoring.authoring.board_load_check")
     assert old is board_load_check            # one module: a monkeypatch reaches both
-    from silkroute.authoring.authoring.board_load_check import with_board_load
+    from silkrein.authoring.authoring.board_load_check import with_board_load
     assert with_board_load is board_load_check.with_board_load
 
 
 def test_the_callers_use_the_core_module():
     """build_project, build_pcb and panelize_board kept their check: they call the
     very same function from its new home."""
-    from silkroute.authoring.authoring import project_builder
-    from silkroute.server.tools import authoring as authoring_tools
+    from silkrein.authoring.authoring import project_builder
+    from silkrein.server.tools import authoring as authoring_tools
     assert project_builder.with_board_load is board_load_check.with_board_load
     assert authoring_tools.with_board_load is board_load_check.with_board_load
 
@@ -120,7 +120,7 @@ def test_fab_package_panel_carries_board_load(tmp_path):
 
 @needs_kicad
 def test_fab_package_refused_panel_is_ok_false_and_an_error(tmp_path, monkeypatch):
-    from silkroute.fab.authoring import panelize as panelize_mod
+    from silkrein.fab.authoring import panelize as panelize_mod
 
     from kicad_mcp.manufacturing import export_fab_package
     real = panelize_mod.panelize
@@ -163,7 +163,7 @@ def test_impedance_coupon_carries_board_load(tmp_path):
 
 @needs_kicad
 def test_refused_impedance_coupon_is_ok_false(tmp_path, monkeypatch):
-    from silkroute.fab.authoring import impedance_coupon as ic
+    from silkrein.fab.authoring import impedance_coupon as ic
     real = ic.render_coupon
 
     def _poisoned(*a, **kw):

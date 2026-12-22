@@ -23,7 +23,7 @@ each source file by its path inside the project directory plus its SHA-256.
 
     python build_corpus.py --src-root <dir of KiCad projects> [--try-board]
 
-``--src-root`` falls back to ``$SILKROUTE_KICAD_DEMOS``. A project whose
+``--src-root`` falls back to ``$SILKREIN_KICAD_DEMOS``. A project whose
 licence is not known to allow redistribution (``LICENCES`` below) gets a
 results row and NO ``spec.json``. Run from ``kicad_mcp/`` with its venv.
 """
@@ -43,15 +43,15 @@ from pathlib import Path
 
 from kicad_mcp.authoring.sch_extractor import extract_multi_sheet_spec
 from kicad_mcp.legacy_schematic import is_legacy_schematic
-from silkroute.core.authoring.netlist_partition import export_netlist
-from silkroute.schematic.authoring.sch_to_spec import (
+from silkrein.core.authoring.netlist_partition import export_netlist
+from silkrein.schematic.authoring.sch_to_spec import (
     netlist_check,
     sheet_tree,
     spec_from_netlist,
 )
 
 HERE = Path(__file__).resolve().parent
-SRC_ENV = "SILKROUTE_KICAD_DEMOS"
+SRC_ENV = "SILKREIN_KICAD_DEMOS"
 UPSTREAM = "https://gitlab.com/kicad/code/kicad (demos/)"
 #: What of a project directory kicad-cli needs to read the schematic.
 SCH_FILES = (".kicad_sch", ".kicad_pro", ".kicad_sym")

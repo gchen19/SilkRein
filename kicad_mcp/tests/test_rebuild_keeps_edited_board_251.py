@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.board_keep import (
+from silkrein.authoring.authoring.board_keep import (
     BoardEditedError,
     guard_edited_board,
     record_path,

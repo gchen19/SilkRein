@@ -34,8 +34,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 GRID = 0.5
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
-LIB = Path(__file__).parent.parent / ("../packages/silkroute-layout/src/"
-                                      "silkroute/layout/authoring/recipes/library")
+LIB = Path(__file__).parent.parent / ("../packages/silkrein-layout/src/"
+                                      "silkrein/layout/authoring/recipes/library")
 
 
 def _parts(*footprints):

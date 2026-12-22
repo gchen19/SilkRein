@@ -50,9 +50,9 @@ def stack(monkeypatch, kind, n_layers, size=SIZE):
 
 def test_the_production_kind_is_registered_and_the_env_var_selects_one(monkeypatch):
     assert stim.DEFAULT_KIND in stim.LAYOUTS
-    monkeypatch.setenv("SILKROUTE_PCB_STIMULUS_KIND", "pcb_stack_v2b")
+    monkeypatch.setenv("SILKREIN_PCB_STIMULUS_KIND", "pcb_stack_v2b")
     assert load_module("pcb_stimulus").STIMULUS_KIND == "pcb_stack_v2b"
-    monkeypatch.setenv("SILKROUTE_PCB_STIMULUS_KIND", "pcb_stack_v9")
+    monkeypatch.setenv("SILKREIN_PCB_STIMULUS_KIND", "pcb_stack_v9")
     with pytest.raises(SystemExit, match="unknown stimulus kind"):
         load_module("pcb_stimulus")
 

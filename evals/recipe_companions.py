@@ -40,7 +40,7 @@ def _values(pcb: Path) -> dict[str, str]:
 
 def _pin_map_fits(recipe, pads: dict, is_ground) -> str | None:
     """Why the IC's pads do not fit ``recipe.pin_map``, or ``None``."""
-    from silkroute.layout.authoring.recipes.schema import GROUND_ROLE_ALIASES
+    from silkrein.layout.authoring.recipes.schema import GROUND_ROLE_ALIASES
 
     decoupled = {c.net_role for c in recipe.companions if c.role == "decouple"}
     for role, pin in recipe.pin_map.items():
@@ -58,9 +58,9 @@ def measure(pcb: Path) -> dict:
     """Per recipe-matched IC: each decoupled net, the capacitors to ground on
     it, and how many the recipe lists."""
     import kicad_mcp  # noqa: F401, I001 — first: puts packages/*/src on sys.path (SR-3087)
-    from silkroute.layout.authoring.pcb.board_craft import _is_cap, _is_ground, _numbered
-    from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-    from silkroute.layout.authoring.recipes.schema import select_library_recipes
+    from silkrein.layout.authoring.pcb.board_craft import _is_cap, _is_ground, _numbered
+    from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+    from silkrein.layout.authoring.recipes.schema import select_library_recipes
 
     parts = read_placed_board(pcb).parts
     values = _values(pcb)

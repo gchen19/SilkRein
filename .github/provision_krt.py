@@ -41,7 +41,7 @@ Usage (run with the kicad_mcp venv so step 4 can import kicad_mcp)::
     kicad_mcp/.venv/bin/python .github/provision_krt.py --repo-root /path/to/tree
     kicad_mcp/.venv/bin/python .github/provision_krt.py --no-route-check
 
-Cache root: ``$SILKROUTE_KRT_CACHE`` or ``~/.cache/silkroute/krt``.
+Cache root: ``$SILKREIN_KRT_CACHE`` or ``~/.cache/silkroute/krt``.
 
 Exit codes: 0 = provisioned and verified; 1 = failed (the reason is printed);
 2 = refused to touch a submodule that holds work or is in use.
@@ -124,7 +124,7 @@ def _git(*args: str, cwd: Path) -> str | None:
 
 
 def cache_root() -> Path:
-    env = os.environ.get("SILKROUTE_KRT_CACHE")
+    env = os.environ.get("SILKREIN_KRT_CACHE") or os.environ.get("SILKROUTE_KRT_CACHE")  # legacy-name
     return Path(env).expanduser() if env else Path.home() / ".cache/silkroute/krt"
 
 
@@ -152,7 +152,7 @@ def gitlink_sha(repo_root: Path) -> str:
     out = _git("ls-files", "-s", "--", SUBMODULE_REL, cwd=repo_root)
     if not out or not out.startswith("160000 "):
         raise ProvisionError(f"{repo_root} has no gitlink at {SUBMODULE_REL} — "
-                             "not a SilkRoute checkout that pins KRT")
+                             "not a SilkRein checkout that pins KRT")
     return out.split()[1]
 
 
@@ -449,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo-root", default=None,
-                    help="SilkRoute checkout to provision (default: this script's tree)")
+                    help="SilkRein checkout to provision (default: this script's tree)")
     ap.add_argument("--no-route-check", action="store_true",
                     help="skip the real route on the fixture board")
     args = ap.parse_args(argv)

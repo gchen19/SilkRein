@@ -18,7 +18,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import lock_rake_reroute as lrr
+from silkrein.schematic.authoring.sch import lock_rake_reroute as lrr
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.sch_gd.verification import golden as gh

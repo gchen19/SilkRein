@@ -196,10 +196,10 @@ def _select(sel, monkeypatch, changed: list[str]) -> set[str]:
     return set("".join(out).split())
 
 
-# Where the placer lives. SR-3091 moved it into silkroute-layout; the legacy
+# Where the placer lives. SR-3091 moved it into silkrein-layout; the legacy
 # files are aliases now, and an alias diff selects only the tests that name it.
-_PCB = ("packages/silkroute-layout/src/silkroute/layout/authoring/pcb/"
-        if (_PROJECT_DIR.parent / "packages/silkroute-layout/src/silkroute/layout"
+_PCB = ("packages/silkrein-layout/src/silkrein/layout/authoring/pcb/"
+        if (_PROJECT_DIR.parent / "packages/silkrein-layout/src/silkrein/layout"
             "/authoring/pcb/board_placer.py").exists()
         else "kicad_mcp/kicad_mcp/authoring/pcb/")
 
