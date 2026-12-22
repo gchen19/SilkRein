@@ -199,10 +199,10 @@ def test_budget_hit_reads_the_cli_subtype():
 def test_run_scenario_cli_passes_the_flag_to_run(monkeypatch):
     got = {}
     monkeypatch.setattr(rs, "run", lambda *a, **kw: got.update(kw) or 0)
-    monkeypatch.setattr(sys, "argv", ["run_scenario.py", "x.json",
+    monkeypatch.setattr(sys, "argv", ["run_scenario.py", "x.json", "--model", "m",
                                       "--max-budget-usd", "4.2"])
     assert rs.main() == 0 and got["max_budget_usd"] == 4.2
-    monkeypatch.setattr(sys, "argv", ["run_scenario.py", "x.json"])
+    monkeypatch.setattr(sys, "argv", ["run_scenario.py", "x.json", "--model", "m"])
     rs.main()
     assert got["max_budget_usd"] is None
 

@@ -11,6 +11,7 @@ also what makes a diff there select this file in ``ci_affected``.
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -75,6 +76,24 @@ def test_has_rust_core_accepts_either_build_layout(tmp_path):
     (nested / "rust_router").mkdir(parents=True)
     (nested / "rust_router" / "grid_router.so").write_bytes(b"")
     assert _has_rust_core(nested)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows build and venv layout")
+def test_windows_krt_layout_is_found(tmp_path, monkeypatch):
+    monkeypatch.delenv("KICAD_ROUTING_TOOLS_PYTHON", raising=False)
+    (tmp_path / "rust_router").mkdir()
+    (tmp_path / "rust_router" / "grid_router.pyd").write_bytes(b"")
+    assert _has_rust_core(tmp_path)
+    venv_py = tmp_path / ".venv" / "Scripts" / "python.exe"
+    venv_py.parent.mkdir(parents=True)
+    venv_py.write_bytes(b"")
+    assert _find_krt_python(tmp_path) == str(venv_py)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a .pyd is not loadable here")
+def test_a_windows_core_does_not_count_elsewhere(tmp_path):
+    (tmp_path / "grid_router.pyd").write_bytes(b"")
+    assert not _has_rust_core(tmp_path)
 
 
 def test_resolve_script_prefers_the_real_name_in_any_layout_over_an_alias(tmp_path):

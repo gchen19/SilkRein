@@ -101,6 +101,16 @@ def test_scorer_core_is_a_superset_of_the_hand_list(sel):
         assert _SCH + f"{m}.py" in core
 
 
+def test_scorer_core_finds_its_sibling_scripts_by_itself(sel, monkeypatch):
+    """It must not lean on another test having imported ``product_tree`` first: which
+    tests share a worker is up to xdist, so that passed or failed by the draw."""
+    for name in ("product_tree", "ci_import_graph"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setattr(sys, "path", [p for p in sys.path
+                                      if Path(p or ".").resolve() != _GITHUB.resolve()])
+    assert sel.scorer_core() > set(sel.SCORER_CORE)
+
+
 def test_scorer_core_stays_inside_the_scorer_tree(sel):
     """Confinement is what keeps this from being FULL: unconfined, the closure
     is ~225 modules (and 621 — the whole package — through the __init__ hubs)."""

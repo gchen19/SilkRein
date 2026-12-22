@@ -375,6 +375,9 @@ class Geometry:
     # that part's ``at_mm`` (so it survives the page centring): no other part's caption
     # may land there. Empty ⇒ unchanged.
     reserved_rooms: tuple = ()
+    # #557: the same for the drawings whose texts and glyphs the sheet's frame has to take
+    # in (``opamp_network`` plans its own); the title strip is lifted over them.
+    framed_rooms: tuple = ()
     # SR-1857: the pins of a net a pose drew PART of and ended on a ``label`` —
     # connected by the posed run, which carries the net's label. The per-pin
     # label stage skips them; the pins the chain did not reach are labelled.

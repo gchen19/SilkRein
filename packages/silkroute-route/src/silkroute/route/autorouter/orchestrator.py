@@ -16,6 +16,7 @@ from silkroute.core.drc import board_design_rules, stage_design_rules
 from .. import intent_dsn as _intent_dsn  # module ref: it imports us
 from . import deadline as _dl
 from . import dsn as _dsn
+from . import pad_clearance_dsn as _pad_clearance_dsn
 from . import pour_confirm_stage as _pcs
 from .base import AutorouterResult, DsnRouterBackend
 from .board_constraints import reads_board_constraints
@@ -194,6 +195,7 @@ class _AutoroutePass:
         # courtyard outline exports rotation-dependent) back into one image.
         _dsn.fold_split_dsn_images(dsn_path)
         _intent_dsn.apply_active_intent_dsn(dsn_path)  # #142; no-op outside
+        _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad clearance overrides
         # 1a'. Safety margin on the routing-side clearances: Freerouting's
         # internal rounding can land copper a couple of µm inside KiCad's
         # netclass clearance (TPS25810: 0.1476 mm vs 0.15 mm rule → 4

@@ -40,6 +40,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from silkroute.core.credentials import credential, missing_reason
 from silkroute.fab.quoting import FabQuote, FabQuoteError, QuoteSpec
 
 __all__ = ["PcbwayQuoteBackend"]
@@ -289,7 +290,7 @@ class PcbwayQuoteBackend:
         retries: int = 3,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._api_key = api_key or os.environ.get(_ENV_KEY) or None
+        self._api_key = api_key or credential(_ENV_KEY)
         self._cache_dir = Path(cache_dir) if cache_dir else _cache_root()
         self._ttl_s = ttl_hours * 3600.0
         self._transport = transport
@@ -300,7 +301,7 @@ class PcbwayQuoteBackend:
         if not self._api_key:
             return False, (
                 f"{_ENV_KEY} not set (PCBWay partner API key — apply via "
-                f"pcbway.com/api_cooperation.html)")
+                f"pcbway.com/api_cooperation.html): {missing_reason(_ENV_KEY)}")
         return True, "api key configured"
 
     # -- cache ---------------------------------------------------------------

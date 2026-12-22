@@ -971,7 +971,7 @@ def test_run_refuses_to_start_without_the_server_interpreter(
         {"id": "t", "prompt": "build it", "allowed_tools": ["mcp__kicad"]}))
     monkeypatch.setattr(run_scenario, "VENV_PY", tmp_path / "absent" / "python")
 
-    rc = run_scenario.run(scenario, None, tmp_path / "runs", None, None)
+    rc = run_scenario.run(scenario, "stub-model", tmp_path / "runs", None, None)
     assert rc == 2
     # Nothing was created, so nothing can be mistaken for a measurement.
     assert not (tmp_path / "runs").exists()
@@ -1017,7 +1017,7 @@ def _run_with_stub_agent(tmp_path: Path, monkeypatch, init_tools: list[str]):
 
     cmds: list[list[str]] = []
     _stub_agent_run(monkeypatch, run_scenario, init_tools, cmds)
-    rc = run_scenario.run(scenario, None, tmp_path / "runs", None, None)
+    rc = run_scenario.run(scenario, "stub-model", tmp_path / "runs", None, None)
     meta = json.loads(next((tmp_path / "runs").rglob("meta.json")).read_text())
     return rc, cmds, meta
 
@@ -1321,7 +1321,7 @@ def test_two_turn_run_resumes_the_session(tmp_path: Path, monkeypatch):
     spath = tmp_path / "s.json"
     spath.write_text(json.dumps(scenario))
 
-    rc = run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    rc = run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
     assert rc == 1  # artifacts layer fails: the stub emits no KiCad files
 
     run_dir = next((tmp_path / "runs" / "twoturn").iterdir())
@@ -1357,7 +1357,7 @@ def test_single_turn_scenarios_are_unaffected(tmp_path: Path, monkeypatch):
 
     spath = tmp_path / "s.json"
     spath.write_text(json.dumps({"id": "one", "prompt": "do it", "rubric": {}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     calls = [json.loads(l) for l in argv_log.read_text().splitlines()]
     assert len(calls) == 1 and "--resume" not in calls[0]
@@ -1380,7 +1380,7 @@ def test_dialogue_scenario_mounts_the_harness_server(tmp_path: Path,
     spath.write_text(json.dumps({
         "id": "elicit", "prompt": "ask me things", "rubric": {},
         "dialogue": {"layers": "2", "fallback": "your call"}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     calls = [json.loads(l) for l in argv_log.read_text().splitlines()]
     tools = calls[0][calls[0].index("--allowedTools") + 1]
@@ -1577,7 +1577,7 @@ def test_multi_turn_run_snapshots_each_turn(tmp_path: Path, monkeypatch):
     spath.write_text(json.dumps({
         "id": "respin", "timeout_s": 60,
         "turns": [{"prompt": "one"}, {"prompt": "two"}], "rubric": {}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     run_dir = next((tmp_path / "runs" / "respin").iterdir())
     meta = json.loads((run_dir / "meta.json").read_text())
@@ -1593,7 +1593,7 @@ def test_single_turn_runs_write_no_snapshots(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(run_scenario, "_resolved_server_path", lambda p: "x")
     spath = tmp_path / "s.json"
     spath.write_text(json.dumps({"id": "one", "prompt": "do it", "rubric": {}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     run_dir = next((tmp_path / "runs" / "one").iterdir())
     assert not (run_dir / "snapshots").exists()
@@ -1662,13 +1662,13 @@ def test_two_runs_in_the_same_second_both_complete(tmp_path: Path, monkeypatch):
 
     spath = tmp_path / "s.json"
     spath.write_text(json.dumps({"id": "one", "prompt": "do it", "rubric": {}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     run_dirs = sorted((tmp_path / "runs" / "one").iterdir())
     assert len(run_dirs) == 2, run_dirs
     for d in run_dirs:
-        assert d.name.startswith("20260101_000000Z_default_")
+        assert d.name.startswith("20260101_000000Z_stub-model_")
         assert (d / "workdir").is_dir()
         assert json.loads((d / "meta.json").read_text())["scenario"] == "one"
 
@@ -2449,7 +2449,7 @@ def test_scenario_env_is_exported_and_recorded(tmp_path: Path, monkeypatch):
     spath.write_text(json.dumps({
         "id": "envy", "prompt": "go", "rubric": {},
         "env": {"KICAD_FOOTPRINT_DIR": "{workdir}/lib"}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     meta = json.loads(
         (next((tmp_path / "runs" / "envy").iterdir()) / "meta.json").read_text())
@@ -2466,7 +2466,7 @@ def test_scenarios_without_env_record_none(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(run_scenario, "_resolved_server_path", lambda p: "x")
     spath = tmp_path / "s.json"
     spath.write_text(json.dumps({"id": "noenv", "prompt": "go", "rubric": {}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
     meta = json.loads(
         (next((tmp_path / "runs" / "noenv").iterdir()) / "meta.json").read_text())
     assert meta["env"] is None
@@ -4034,7 +4034,7 @@ def test_driver_exports_the_cassette_and_records_it(tmp_path: Path, monkeypatch)
     spath.write_text(json.dumps({
         "id": "sourced", "prompt": "do it", "rubric": {},
         "cassette": {"dir": "cassettes/ne555"}}))
-    run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
 
     run_dir = next((tmp_path / "runs" / "sourced").iterdir())
     meta = json.loads((run_dir / "meta.json").read_text())
@@ -4277,7 +4277,7 @@ def test_driver_refuses_to_launch_on_an_unknown_key(tmp_path: Path,
         "id": "typo", "prompt": "do it",
         "rubric": {"legibility": {"max_lethals": 0}}}))
 
-    rc = run_scenario.run(spath, None, tmp_path / "runs", None, None)
+    rc = run_scenario.run(spath, "stub-model", tmp_path / "runs", None, None)
     assert rc == 2                                  # infra error, not a grade
     assert not argv_log.exists()                    # the agent never launched
     assert "max_lethals" in capsys.readouterr().err
