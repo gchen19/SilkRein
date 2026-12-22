@@ -51,5 +51,5 @@
     { "type": "path_short", "nets": ["VLOW", "VHIGH"], "derived": "wide_nets" },
     { "type": "plane", "net": "PGND", "derived": "pours" }
   ],
-  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (SR-1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
 }

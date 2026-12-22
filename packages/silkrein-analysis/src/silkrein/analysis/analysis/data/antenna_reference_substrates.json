@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "Issue #745 -- the substrate each antenna footprint was drawn for.",
+    "Issue SR-745 -- the substrate each antenna footprint was drawn for.",
     "",
     "Keyed by KiCad `Lib:Footprint` id. Values follow the property convention in",
     "`kicad_mcp/analysis/antenna_substrate.py` (SUBSTRATE_KEYS), so an entry here",

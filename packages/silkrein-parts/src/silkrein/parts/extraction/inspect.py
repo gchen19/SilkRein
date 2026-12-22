@@ -652,7 +652,7 @@ h1 {{ margin-top: 0; }}
   border: 1px solid #ccc; background: #fff;
 }}
 .missing {{
-  color: #888; font-style: italic; padding: 1rem;
+  color:#888; font-style: italic; padding: 1rem;
   border: 1px dashed #ccc; text-align: center;
 }}
 .meta {{

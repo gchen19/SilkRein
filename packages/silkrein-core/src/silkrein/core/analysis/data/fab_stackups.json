@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fab stackups as the fabs publish them (#2553). Every entry cites a source in 'sources' with its retrieval date. A value the fab does not publish is null; where the board emitter needs one anyway it sits under 'assumed' with its basis and is reported as assumed. Do not add an entry without a source.",
+  "description": "Fab stackups as the fabs publish them (SR-2553). Every entry cites a source in 'sources' with its retrieval date. A value the fab does not publish is null; where the board emitter needs one anyway it sits under 'assumed' with its basis and is reported as assumed. Do not add an entry without a source.",
   "sources": {
     "jlcpcb_impedance": {
       "url": "https://jlcpcb.com/impedance",

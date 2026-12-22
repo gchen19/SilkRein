@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "provenance": "Surrogate parameters fitted on the vendor EVB geometry by kicad_mcp.openems.chip_antenna.calibrate_chip_surrogate (#2223); every entry records the rig, the assumptions and what the fit reached. Not datasheet numbers.",
+ "provenance": "Surrogate parameters fitted on the vendor EVB geometry by kicad_mcp.openems.chip_antenna.calibrate_chip_surrogate (SR-2223); every entry records the rig, the assumptions and what the fit reached. Not datasheet numbers.",
  "entries": {
   "johanson-2450at18a0100001e": {
    "mpn": "2450AT18A0100001E",
@@ -2373,7 +2373,7 @@
     "ground plane = board minus one corner square of the clearance length (datasheet p.3 raster: 13.5 + 6.5 = 20 mm)",
     "chip NC end 0.5 mm from the board edge; land 4.2 mm with 0.8 mm pads (datasheet p.3)",
     "ground vias modelled as PEC walls along the plane edges (datasheet: 'highly recommended')",
-    "matching network: ideal lumped elements at the port when the solve's `matching` block says applied (#2251); not in the field solution"
+    "matching network: ideal lumped elements at the port when the solve's `matching` block says applied (SR-2251); not in the field solution"
    ],
    "rig": {
     "rig_version": "2270-v1",
@@ -2535,8 +2535,8 @@
      "full": false
     },
     "copper_requested": "ConductingSheet",
-    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 29 primitives, #1613)",
-    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, #1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (#1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
+    "copper": "partial ConductingSheet (engine fell back to PEC on 1 of 29 primitives, SR-1613)",
+    "conductor_caveat": "conductor = openEMS 2-D ConductingSheet on every copper layer (strip and ground both lossy; vias PEC by policy, SR-1613). On the 40 mm 50-ohm coupon this export path (lumped ports, export mesh) read 0.70 / 0.88 / 0.73 / 0.61x the Wheeler/Hammerstad-Jensen strip+ground loss at 1 / 2 / 5 / 10 GHz, while the simulate_microstrip rig with a lossy ground read ~1.0x (SR-1762) - so conductor loss here may be UNDER-stated ~1.1-1.6x (cause not isolated). The sheet is also not mesh-converged (singular edge current; ~4 % more loss per joint y/z halving on the coupon), and its behaviour at gate-scale meshes is unmeasured.",
     "chip_block": {
      "eps_r": 33.846,
      "tan_delta": 0.0,

@@ -1217,7 +1217,7 @@ _HTML_TEMPLATE = """<!doctype html>
     border: 1px solid #ccc; padding: 4px 10px; text-align: left;
   }}
   table.dims th {{ background: #eee; }}
-  .notes {{ margin-top: 12px; font-size: 12px; color: #666;
+  .notes {{ margin-top: 12px; font-size: 12px; color:#666;
            border-left: 3px solid #ddd; padding: 4px 10px; }}
 </style>
 </head>

@@ -1,9 +1,9 @@
 {
-  "_loop_orient_trial": "#1511 — +11.6 % enclosed hot-loop area (8.1074->7.1649 mm2) and -2.1 % perimeter, side agreement UNCHANGED, placement-bound 0->0. This is #1404's own fixture: the C2 180-degree flip no seed-time rule can find.",
+  "_loop_orient_trial": "SR-1511 — +11.6 % enclosed hot-loop area (8.1074->7.1649 mm2) and -2.1 % perimeter, side agreement UNCHANGED, placement-bound 0->0. This is SR-1404's own fixture: the C2 180-degree flip no seed-time rule can find.",
   "loop_orient_trial": true,
   "_status": "DRAFT 2026-06-16 — provenance + recipe + spec + cleaned LCSC footprint + scaffold. NO gold board yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md §6.",
   "_comment": "TPS56A37 — 4.5-28V input, 10A synchronous BUCK converter in a TI HotRod (flip-chip-on-leadframe) VQFN-HR-10. First HotRod part + first plain high-current buck in the corpus. The HotRod twist: there is NO single central thermal pad — the 'thermal pad' is EXPOSED POWER PINS (SW=6, PGND=9 are oversized exposed lands that double as the thermal/current path). The critical loop in a buck is the INPUT loop (Cin -> HS FET -> LS FET -> PGND), so hot_loop = VIN/PGND (NOT VOUT/PGND like the boost parts). Provenance: SLVSHC9 datasheet, Pin Functions Table 4-1 (p3) + Layout §7.4.1 (p20) + Fig 7-18 (p21) + land pattern/paste (p27-28).",
-  "_rank_wrap_note": "#1372 — this recipe's side_hint row overflows the courtyard corners; radial rank-wrapping packs it far tighter than the default edge relax. Opt-in, MEASURED: see design/rank_wrap_per_recipe_2026-09-04.md.",
+  "_rank_wrap_note": "SR-1372 — this recipe's side_hint row overflows the courtyard corners; radial rank-wrapping packs it far tighter than the default edge relax. Opt-in, MEASURED: see design/rank_wrap_per_recipe_2026-09-04.md.",
   "rank_wrap_overflow": true,
   "name": "TPS56A37 synchronous buck (HotRod)",
   "part_match": { "value_regex": "TPS56A37" },
@@ -64,5 +64,5 @@
     { "type": "path_short", "nets": ["VIN", "VOUT"], "derived": "wide_nets" },
     { "type": "plane", "net": "PGND", "derived": "pours" }
   ],
-  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (#1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
+  "_layout_considerations_derived": "Rules tagged \"derived\" are lifted mechanically from this recipe's own hot_loop / companions / keepout / wide_nets / pours metadata by scripts/derive_layout_considerations.py (SR-1014) — they carry NO datasheet citation and are NOT evidence of a validated hand layout. Replace one with a transcribed rule (a quoted numbered §-cite, no \"derived\" key) as the datasheet text is read; the script never overwrites a transcribed rule."
 }
