@@ -105,8 +105,11 @@ From there:
    (#446, on by default):** the route runs on a staged copy whose pads keep
    other nets out of their solder-mask opening and whose class vias meet the
    board's minimum ring; `result["derived_rules"]` says what was derived and
-   `not_held` which arms cannot hold it (Freerouting: no per-pad clearance in
-   a DSN). Record: `design/router_bench/2026-12-20-446-derived-rules.md`.
+   `not_held` which arms cannot hold it. Freerouting gets a pad's clearance
+   override as a pin clearance class in its DSN (#489, `pad_clearance_dsn.py`;
+   `SILKROUTE_PAD_CLEARANCE_DSN=off` is the A/B switch). Records:
+   `design/router_bench/2026-12-20-446-derived-rules.md`,
+   `design/router_bench/2026-12-21-489-fr-pad-clearance.md`.
    **`engine=`**
    (SR-1451) picks the router: `"freerouting"` (default), `"krt"`
    (KiCadRoutingTools natively, held to the board's rules), `"krt_then_fr"`
