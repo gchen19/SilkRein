@@ -29,15 +29,22 @@ module writes today. Regenerate them, from ``kicad_mcp/``, with::
 """
 from __future__ import annotations
 
+import contextlib
 import shutil
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
+
+import pytest
 
 import kicad_mcp  # noqa: F401  (puts packages/ on sys.path before silkroute imports)
 
 DATASET = Path(__file__).parent / "datasets" / "phase17_tps61235"
 FOOTPRINT_FILE = DATASET / "footprints.pretty" / "RWL0009A.kicad_mod"
 SYMBOL_FILE = DATASET / "TPS61235PRWLR.kicad_sym"
+
+#: The clause the symbol writer spells out and KiCad does not.
+DEFAULT_PIN_NAMES = "\t\t(pin_names\n\t\t\t(offset 0.508)\n\t\t)\n"
 
 #: SLVSCK4A section 6, "Pin Functions": (number, name, KiCad electrical
 #: type). The datasheet's PWR class (PGND, SW, VOUT) and AGND are power pins;
@@ -72,7 +79,7 @@ class AssetError(RuntimeError):
 
     def __init__(self, step: str, why: object) -> None:
         what = {"footprint": "RWL0009A was not upgraded to the current format",
-                "symbol": "TPS61235PRWLR symbol has the wrong pin length"}[step]
+                "symbol": "TPS61235PRWLR symbol does not read as the writer writes it"}[step]
         super().__init__(f"{what}: {why}")
 
 
@@ -99,6 +106,22 @@ def symbol():
     return Symbol(name="TPS61235PRWLR", layout=layout, properties=props)
 
 
+@contextlib.contextmanager
+def symbol_findable() -> Iterator[None]:
+    """Resolve ``TPS61235PRWLR:TPS61235PRWLR`` from this repository for the block.
+
+    A spec that cites the symbol by library id finds it only where something
+    copied it into ``~/.local/share/kicad_mcp/symbols``: CI's environment step
+    does, a clean machine has no such copy (#621). This puts the dataset folder
+    ahead of the other symbol roots, so the committed file is the one read."""
+    from silkroute.parts.authoring import symbol_lib
+
+    roots = symbol_lib._fixed_stock_library_roots
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(symbol_lib, "_fixed_stock_library_roots", lambda: [DATASET, *roots()])
+        yield
+
+
 def generate(out_dir: Path) -> tuple[Path, Path]:
     """Write ``footprints.pretty/RWL0009A.kicad_mod`` and
     ``TPS61235PRWLR.kicad_sym`` under ``out_dir``; return both paths."""
@@ -119,7 +142,13 @@ def generate(out_dir: Path) -> tuple[Path, Path]:
     old = f"(length {PIN_LENGTH:g})"
     if text.count(old) != len(PIN_TABLE):
         raise AssetError("symbol", f"{text.count(old)} pins of {old}")
-    sym_path.write_text(text.replace(old, f"(length {PIN_LENGTH_MM:g})"), encoding="utf-8")
+    text = text.replace(old, f"(length {PIN_LENGTH_MM:g})")
+    # KiCad leaves a pin-name offset out of the file when it is the default.
+    # Written that way here too, the symbol is the same text before and after
+    # ``kicad-cli sym upgrade`` (#621: CI provisions the upgraded copy).
+    if text.count(DEFAULT_PIN_NAMES) != 1:
+        raise AssetError("symbol", "no default pin-name offset to leave out")
+    sym_path.write_text(text.replace(DEFAULT_PIN_NAMES, ""), encoding="utf-8")
     return fp_path, sym_path
 
 

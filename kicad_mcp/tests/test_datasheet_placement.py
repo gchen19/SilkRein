@@ -8,18 +8,27 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import bind_recipe, library_recipe
 from kicad_mcp.authoring.recipes.datasheet_placement import (
     DatasheetRef, DatasheetSlot, grade_datasheet_placement, get_ref,
     datasheet_anchor_offsets, _angle_from_ic, _wrap180)
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_tps61235_2layer as t2   # noqa: E402
 
 
 # --- pure-function units (hermetic) ----------------------------------------
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def test_angle_convention_y_up():

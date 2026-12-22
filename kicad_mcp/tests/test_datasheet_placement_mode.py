@@ -20,15 +20,24 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp import server
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.recipes import library_recipe
+from tests.conftest import seeded_footprints
 
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
 LIBRARY = (Path(__file__).parents[1]
            / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library")
 
 _MODES = {"intent_ref", "datasheet_ref", "side_hint"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _spec(name: str) -> dict:

@@ -22,13 +22,22 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import library_recipe
 from kicad_mcp.authoring.recipes.compiler import compile_recipes
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))   # the corpus registrar modules
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RVC0020A"):
+        yield
 
 
 def _ams1117():

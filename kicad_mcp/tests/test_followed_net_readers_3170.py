@@ -28,6 +28,7 @@ from silkroute.layout.authoring.pcb import board_net_names as bnn
 from silkroute.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
 
 from kicad_mcp.authoring.pcb_writer import parse_spec
+from tests.conftest import seeded_footprints
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 
@@ -36,6 +37,12 @@ needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-
 SW = ("Net-(U1-Pad2)", "Net-(U1-SW)")
 VOUT = ("Net-(U1-Pad9)", "Net-(U1-VOUT)")
 CC = ("Net-(R1-Pad1)", "Net-(R1-Pin_1)")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _renamed(spec: dict, pairs, plain=("SW", "VOUT", "CC")) -> dict:

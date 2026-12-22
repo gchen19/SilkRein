@@ -36,7 +36,7 @@ from kicad_mcp.authoring.recipes import (
 )
 from kicad_mcp.authoring.recipes.grader import SIDE_OCTANTS, _side_octant
 from kicad_mcp.authoring.recipes.schema import RecipeSchemaError
-from tests.conftest import require_krt
+from tests.conftest import require_krt, seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_bq25622_genuine as bq             # noqa: E402
@@ -51,6 +51,12 @@ GOLDEN_BQ = {"C1": "N", "C2": "N", "C3": "NW", "C6": "W", "C4": "E", "C5": "E",
 GOLDEN_T6 = {"C1": "W", "C2": "E", "C3": "E", "C4": "E", "L1": "N",
              "C5": "S", "R1": "S"}
 GOLDEN_T25 = {"C1": "W", "C2": "W", "C3": "E", "R1": "S", "R2": "N"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A", "RVC0020A", "WQFN-HR18__RYK_TEX"):
+        yield
 
 
 def _build(mod, recipe, out_dir, placer=None):

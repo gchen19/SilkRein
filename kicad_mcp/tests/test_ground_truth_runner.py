@@ -23,6 +23,7 @@ from kicad_mcp.authoring.recipes.ground_truth_runner import (
     parse_pcb,
     resolve_net,
 )
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_bq25622_genuine as bq
@@ -34,6 +35,12 @@ _needs_rubric = pytest.mark.skipif(
 
 
 # --- fast unit tests: the load-bearing format-duality parser ---------------
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
+
 
 def test_net_resolver_handles_both_forms():
     netof = _net_resolver('(net 11 "GND")')

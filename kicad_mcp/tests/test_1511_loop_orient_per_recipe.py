@@ -25,6 +25,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.authoring import pcb_writer
 from kicad_mcp.authoring.footprint_resolver import footprint_to_catalog_entry
 from kicad_mcp.authoring.pcb.board_placer import (
@@ -37,6 +39,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import library_recipe
 from kicad_mcp.authoring.recipes.compiler import compile_recipes
 from kicad_mcp.footprints.parse import parse_kicad_mod
+from tests.conftest import seeded_footprints
 
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
 # tps56a37 opts IN (SR-1404's own fixture); tps25810 deliberately does NOT — it is
@@ -49,6 +52,12 @@ _IN, _OUT = "tps56a37", "tps25810"
 # UnregisteredFootprintError, which is a HARNESS gap and not a product defect.
 _EXTRA_LANDS = tuple(sorted(
     (Path(__file__).parent / "datasets").glob("phase17_*/footprints.pretty")))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("VQFN-HR-10_TPS56A37", "RVC0020A", "WQFN-HR18__RYK_TEX", "RWL0009A"):
+        yield
 
 
 def _register(name):

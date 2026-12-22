@@ -64,6 +64,7 @@ from kicad_mcp.authoring.recipes import (bind_recipe, library_recipe,
                                          score_layout_considerations)
 from kicad_mcp.authoring.recipes.place_best import place_best_by_rules
 from kicad_mcp.authoring.recipes import placement_suite as ps
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 CORPUS = Path(__file__).parent / "datasets/hand_authored_references"
@@ -99,19 +100,26 @@ _NAMES = [g["name"] for g in GOLDS]
 _cache: dict = {}
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A", "RVC0020A", "WQFN-HR18__RYK_TEX"):
+        yield
+
+
 def _cfg(name):
     return next(g for g in GOLDS if g["name"] == name)
 
 
 def _ctx(name):
-    if name in _cache:
-        return _cache[name]
     g = _cfg(name)
     lib_symbols = None
     if g["mod"]:
+        # Before the cache: the module that filled it has put the catalog back (#621).
         mod = __import__(g["mod"])
         mod._register()
         lib_symbols = getattr(mod, "LIB_SYMBOLS", None)
+    if name in _cache:
+        return _cache[name]
     spec = json.loads((CORPUS / name / "spec.json").read_text())
     recipe = library_recipe(g["recipe"])
     bound = bind_recipe(parse_spec(spec, strict=True), recipe)[0]
