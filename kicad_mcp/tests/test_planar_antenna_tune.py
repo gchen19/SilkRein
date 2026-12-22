@@ -10,6 +10,8 @@ from silkroute.em.openems.planar_antenna import FEED_AT, gap_port_from_board
 from silkroute.em.openems.planar_antenna_tool import openems_synthesize_antenna
 from silkroute.em.openems.planar_antenna_tune import next_length_mm, tune_planar_antenna
 
+from tests._fdtd_gate_health import assert_run_healthy
+
 F0 = 2.45e9
 C = 299_792_458e3
 WALL = [{"shape": "wall", "material": "abs", "thickness_mm": 1.5, "side": "bottom"}]
@@ -244,6 +246,7 @@ def test_a_strip_dipole_is_the_textbook_one_and_a_wall_slows_it(tmp_path):
     air = resolve_substrate({"base": "flex", "thickness_mm": 0.3, "eps_r": 1.0,
                              "loss_tangent": 0, "coverlay": None})
     lay, got = _figures(tmp_path / "air.kicad_pcb", air)
+    assert_run_healthy(got["sim"])
     z = got["sim"]["z_in_freq_ohm"]
     f, x = np.array(z["freq_hz"]), np.array(z["im"])
     i = int(np.flatnonzero((x[:-1] < 0) & (x[1:] >= 0))[0])
@@ -255,4 +258,5 @@ def test_a_strip_dipole_is_the_textbook_one_and_a_wall_slows_it(tmp_path):
 
     _, wall = _figures(tmp_path / "wall.kicad_pcb", resolve_substrate("flex"),
                        environment=WALL, length_mm=lay["length_mm"])
+    assert_run_healthy(wall["sim"])
     assert 0.80 < wall["f_dip_hz"] / got["f_dip_hz"] < 0.95

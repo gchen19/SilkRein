@@ -275,6 +275,8 @@ HEALTH_CALLS = frozenset({"run_health_misses", "assert_run_healthy"})
 
 #: ``file::test`` → why this ``openems``-marked test grades no spectrum.
 EXEMPT = {
+    "test_antenna_estimate.py::test_emerge_finds_a_strip_dipole_where_theory_has_it":
+        "solved by EMerge, a frequency-domain FEM engine: there is no FDTD run to grade",
     "test_openems_diagnose.py::test_solar_shipped_model_passes_gate":
         "setup-only (PEC dump of the operator, no timestepping): no run, no "
         "energy trace, no spectrum",

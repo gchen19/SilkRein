@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from silkroute.em.openems.frame_antenna_tool import STATES_FILE, openems_frame_antenna
 
-from tests._fdtd_gate_health import run_health_misses
+from tests._fdtd_gate_health import grade_every_run
 from tests.conftest import requires_openems_bindings
 
 LAMBDA_4 = 299792458e3 / 4                     # mm Hz
@@ -27,21 +27,6 @@ ASK = {
 IDEAL = {"r_on_ohm": 0.0, "c_off_pf": 0.0, "q_l": 1e5, "q_c": 1e5}
 
 
-@pytest.fixture
-def healthy_runs(monkeypatch):
-    """Grade every engine run the tool makes before its answer is read."""
-    from silkroute.em.openems import run_ports
-    real, seen = run_ports.simulate_ports, []
-
-    def graded(*a, **k):
-        out = real(*a, **k)
-        assert not run_health_misses(out), run_health_misses(out)
-        seen.append(out["mesh"]["estimated_cells"])
-        return out
-    monkeypatch.setattr(run_ports, "simulate_ports", graded)
-    return seen
-
-
 def _gamma(out: dict, state: str) -> tuple[np.ndarray, np.ndarray]:
     with open(out["files"]["z_of_every_state"], encoding="utf-8") as fh:
         z = json.load(fh)[state]
@@ -51,7 +36,8 @@ def _gamma(out: dict, state: str) -> tuple[np.ndarray, np.ndarray]:
 
 @pytest.mark.openems
 @requires_openems_bindings
-def test_shorted_tuner_port_is_the_strap_drawn_in_metal(healthy_runs, tmp_path):
+def test_shorted_tuner_port_is_the_strap_drawn_in_metal(tmp_path, monkeypatch):
+    runs = grade_every_run(monkeypatch)
     strap = {"side": "bottom", "at_mm": 9.5}
     port = openems_frame_antenna(**ASK, out_dir=str(tmp_path / "port"), tuners=[
         {**strap, "width_mm": 2, "states": ["short"], "switch": IDEAL}])
@@ -59,7 +45,7 @@ def test_shorted_tuner_port_is_the_strap_drawn_in_metal(healthy_runs, tmp_path):
                                   grounds=[{**strap, "width_mm": 2}])
     assert port["ok"] and drawn["ok"], (port, drawn)
     assert STATES_FILE in port["files"]["z_of_every_state"]
-    assert len(healthy_runs) == 3 and port["quality"]["reciprocity_error"] < 0.03
+    assert len(runs) == 3 and port["quality"]["reciprocity_error"] < 0.03
     f, g_port = _gamma(port, "t1=short")
     _f, g_drawn = _gamma(drawn, "as drawn")
     dip = [f[int(np.argmin(np.abs(g)))] for g in (g_port, g_drawn)]
