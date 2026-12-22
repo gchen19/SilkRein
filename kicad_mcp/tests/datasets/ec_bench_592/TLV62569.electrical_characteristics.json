@@ -1,0 +1,24 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TLV62569",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tlv62569.pdf",
+    "revision": "SLVSDG1C, October 2017",
+    "sha256": "09b7433e90311c1814d60cae392ea1f18cd93f4a355d7d6c10ca41187af9f93f",
+    "pages": [
+      4,
+      5
+    ]
+  },
+  "parameters": [
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 35, "max": null, "unit": "µA", "conditions": "not switching, VIN = 5 V, TJ = 25 C", "page": 4}
+  ],
+  "either_way": [
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIM", "min": 3, "typ": null, "max": null, "unit": "A", "conditions": "high-side switch limit, DBV and PDDC packages, VIN = 5 V, TJ = 25 C", "page": 5},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIM", "min": 2.5, "typ": null, "max": null, "unit": "A", "conditions": "high-side switch limit, DRL packages, VIN = 5 V, TJ = 25 C", "page": 5},
+    {"quantity": "input_voltage_max", "parameter": "Input voltage", "symbol": "VIN", "min": 2.5, "typ": null, "max": 5.5, "unit": "V", "conditions": "recommended operating conditions", "page": 4},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IOUT", "min": 0, "typ": null, "max": 2, "unit": "A", "conditions": "recommended operating conditions", "page": 4}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TLV9062",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tlv9062.pdf",
+    "revision": "SBOS839N, July 2026",
+    "sha256": "886beb416b9396aeda7b289a677503edd80c3d566795d460e68df46f0251bda7",
+    "pages": [
+      13,
+      14
+    ]
+  },
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": 0.3, "max": 1.6, "unit": "mV", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": null, "max": 2, "unit": "mV", "conditions": "VS = 5 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 80, "typ": 103, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, (V-) - 0.1 V < VCM < (V+) - 1.4 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 57, "typ": 87, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, VCM = -0.1 V to 5.6 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": null, "typ": 88, "max": null, "unit": "dB", "conditions": "VS = 1.8 V, (V-) - 0.1 V < VCM < (V+) - 1.4 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": null, "typ": 81, "max": null, "unit": "dB", "conditions": "VS = 1.8 V, VCM = -0.1 V to 1.9 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 0.5, "max": null, "unit": "pA", "conditions": "VS = 1.8 V to 5.5 V, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": 0.05, "max": null, "unit": "pA", "conditions": "VS = 1.8 V to 5.5 V, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 10, "max": null, "unit": "nV/√Hz", "conditions": "VS = 5 V, f = 10 kHz, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 16, "max": null, "unit": "nV/√Hz", "conditions": "VS = 5 V, f = 1 kHz, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth", "symbol": "GBW", "min": null, "typ": 10, "max": null, "unit": "MHz", "conditions": "VS = 5 V, G = 1, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR", "min": null, "typ": 6.5, "max": null, "unit": "V/µs", "conditions": "VS = 5 V, G = 1, TA = 25 C, RL = 10 kOhm", "page": 13},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 50, "max": null, "unit": "mA", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "page": 14},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 538, "max": 750, "unit": "µA", "conditions": "VS = 5.5 V, IO = 0 mA, TA = 25 C, RL = 10 kOhm", "page": 14},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": null, "max": 800, "unit": "µA", "conditions": "VS = 5.5 V, IO = 0 mA, TA = -40 C to 125 C, RL = 10 kOhm", "page": 14}
+  ],
+  "either_way": []
+}

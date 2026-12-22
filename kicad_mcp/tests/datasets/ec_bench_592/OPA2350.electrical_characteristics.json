@@ -1,0 +1,33 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "OPA2350",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/opa2350.pdf",
+    "revision": "SBOS099D, December 2015",
+    "sha256": "ce3fb4d00bc415c2dc71dfc26bc9d060096ca1629d09634b5234135f82809023",
+    "pages": [
+      6,
+      7
+    ]
+  },
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": 150, "max": 500, "unit": "µV", "conditions": "VS = 5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": null, "max": 1, "unit": "mV", "conditions": "VS = 2.7 V to 5.5 V, TA = -40 C to 85 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 0.5, "max": 10, "unit": "pA", "conditions": "VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": 0.5, "max": 10, "unit": "pA", "conditions": "VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 7, "max": null, "unit": "nV/√Hz", "conditions": "f = 10 kHz, VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 66, "typ": 84, "max": null, "unit": "dB", "conditions": "VS = 2.7 V, -0.1 V < VCM < 2.8 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 74, "typ": 90, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, -0.1 V < VCM < 5.6 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 74, "typ": null, "max": null, "unit": "dB", "conditions": "VS = 5.5 V, -0.1 V < VCM < 5.6 V, TA = -40 C to 85 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth", "symbol": "GBW", "min": null, "typ": 38, "max": null, "unit": "MHz", "conditions": "G = 1, CL = 100 pF, VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR", "min": null, "typ": 22, "max": null, "unit": "V/µs", "conditions": "G = 1, CL = 100 pF, VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IOUT", "min": null, "typ": 40, "max": null, "unit": "mA", "conditions": "VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 80, "max": null, "unit": "mA", "conditions": "VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 6},
+    {"quantity": "supply_voltage_v", "parameter": "Supply range", "symbol": "VS", "min": 2.7, "typ": null, "max": 5.5, "unit": "V", "conditions": "TA = -40 C to 85 C, RL = 1 kOhm", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 5.2, "max": 7.5, "unit": "mA", "conditions": "IO = 0, VS = 2.7 V to 5.5 V, TA = 25 C, RL = 1 kOhm", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": null, "max": 8.5, "unit": "mA", "conditions": "IO = 0, VS = 2.7 V to 5.5 V, TA = -40 C to 85 C, RL = 1 kOhm", "page": 7}
+  ],
+  "either_way": []
+}

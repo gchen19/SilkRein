@@ -1,0 +1,28 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "OPA333",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/opa333.pdf",
+    "revision": "SBOS351E, December 2015",
+    "sha256": "cd5571f3446fd2e784d2e88d4a646bf021a529a48bdf8147eb281f34cca5b5e3",
+    "pages": [
+      7
+    ]
+  },
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": 2, "max": 10, "unit": "µV", "conditions": "VS = 5 V, TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 70, "max": 200, "unit": "pA", "conditions": "TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 150, "max": null, "unit": "pA", "conditions": "TA = -40 C to 125 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": 140, "max": 400, "unit": "pA", "conditions": "TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "cmrr_db", "parameter": "Common-mode rejection", "symbol": "CMRR", "min": 106, "typ": 130, "max": null, "unit": "dB", "conditions": "(V-) - 0.1 V < VCM < (V+) + 0.1 V, TA = -40 C to 125 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth", "symbol": "GBW", "min": null, "typ": 350, "max": null, "unit": "kHz", "conditions": "CL = 100 pF, TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR", "min": null, "typ": 0.16, "max": null, "unit": "V/µs", "conditions": "G = 1, TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 5, "max": null, "unit": "mA", "conditions": "TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "supply_voltage_v", "parameter": "Supply range", "symbol": "VS", "min": 1.8, "typ": null, "max": 5.5, "unit": "V", "conditions": "TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 17, "max": 25, "unit": "µA", "conditions": "IO = 0 A, TA = 25 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": null, "max": 28, "unit": "µA", "conditions": "IO = 0 A, TA = -40 C to 125 C, RL = 10 kOhm", "page": 7}
+  ],
+  "either_way": []
+}

@@ -1,0 +1,36 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "LM358B",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/lm358b.pdf",
+    "revision": "SLOS068AB, October 2024",
+    "sha256": "35a32f4218f302b7b0005085644b7ff2678b1230a46cd367a2c10cf7992f3627",
+    "pages": [
+      6,
+      7
+    ]
+  },
+  "parameters": [
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": 0.3, "max": 3, "unit": "mV", "conditions": "VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_offset_voltage", "parameter": "Input offset voltage", "symbol": "VOS", "min": null, "typ": null, "max": 4, "unit": "mV", "conditions": "VS = 5 V to 36 V, TA = -40 C to 85 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": 10, "max": 35, "unit": "nA", "conditions": "VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_bias_current", "parameter": "Input bias current", "symbol": "IB", "min": null, "typ": null, "max": 50, "unit": "nA", "conditions": "VS = 5 V to 36 V, TA = -40 C to 85 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": 0.5, "max": 4, "unit": "nA", "conditions": "VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_offset_current", "parameter": "Input offset current", "symbol": "IOS", "min": null, "typ": null, "max": 5, "unit": "nA", "conditions": "VS = 5 V to 36 V, TA = -40 C to 85 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "input_noise_density_nv_sqrthz", "parameter": "Voltage noise density", "symbol": "en", "min": null, "typ": 40, "max": null, "unit": "nV/√Hz", "conditions": "f = 1 kHz, VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "gain_bandwidth_hz", "parameter": "Gain-bandwidth", "symbol": "GBW", "min": null, "typ": 1.2, "max": null, "unit": "MHz", "conditions": "VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "slew_rate_v_per_us", "parameter": "Slew rate", "symbol": "SR", "min": null, "typ": 0.5, "max": null, "unit": "V/µs", "conditions": "G = 1, VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IO", "min": 20, "typ": 30, "max": null, "unit": "mA", "conditions": "source, VS = 15 V, VO = V-, VID = 1 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IO", "min": 10, "typ": null, "max": null, "unit": "mA", "conditions": "source, VS = 15 V, VO = V-, VID = 1 V, TA = -40 C to 85 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IO", "min": 10, "typ": 20, "max": null, "unit": "mA", "conditions": "sink, VS = 15 V, VO = V+, VID = -1 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IO", "min": 5, "typ": null, "max": null, "unit": "mA", "conditions": "sink, VS = 15 V, VO = V+, VID = -1 V, TA = -40 C to 85 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 40, "max": 60, "unit": "mA", "conditions": "VS = 20 V, V+ = 10 V, V- = -10 V, VO = 0 V, TA = 25 C, RL = 10 kOhm", "page": 6},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 300, "max": 460, "unit": "µA", "conditions": "VS = 5 V, IO = 0 A, TA = -40 C to 85 C, RL = 10 kOhm", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": null, "max": 800, "unit": "µA", "conditions": "VS = 36 V, IO = 0 A, TA = -40 C to 85 C, RL = 10 kOhm", "page": 7}
+  ],
+  "either_way": [
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "IO", "min": 60, "typ": 100, "max": null, "unit": "µA", "conditions": "VID = -1 V, VO = (V-) + 200 mV, VS = 5 V to 36 V, TA = 25 C, RL = 10 kOhm", "page": 6}
+  ]
+}

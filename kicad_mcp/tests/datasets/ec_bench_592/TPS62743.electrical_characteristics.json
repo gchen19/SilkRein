@@ -1,0 +1,25 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TPS62743",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tps62743.pdf",
+    "revision": "SLVSCQ0B, March 2021",
+    "sha256": "61ff394a5c496d84454aa4c87883c1085cd737b4656d8e4e7b4ffa938caedd48",
+    "pages": [
+      5,
+      6
+    ]
+  },
+  "parameters": [
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 360, "max": 1800, "unit": "nA", "conditions": "IOUT = 0 µA, VOUT = 1.8 V, not switching, VIN = 3.6 V, TA = -40 C to 85 C", "page": 5},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ", "min": null, "typ": 460, "max": null, "unit": "nA", "conditions": "IOUT = 0 mA, VOUT = 1.8 V, switching, VIN = 3.6 V, TA = 25 C", "page": 5},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -2.5, "typ": 0, "max": 2.5, "unit": "%", "conditions": "IOUT = 10 mA, VOUT = 1.8 V, VIN = 3.6 V, TA = -40 C to 85 C", "page": 6},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -2, "typ": 0, "max": 2, "unit": "%", "conditions": "IOUT = 100 mA, VOUT = 1.8 V, VIN = 3.6 V, TA = -40 C to 85 C", "page": 6}
+  ],
+  "either_way": [
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIMF", "min": 480, "typ": 600, "max": 720, "unit": "mA", "conditions": "high-side switch limit, 3 V <= VIN <= 5.5 V, TA = -40 C to 85 C", "page": 5},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIMF", "min": null, "typ": 600, "max": null, "unit": "mA", "conditions": "low-side switch limit, VIN = 3.6 V, TA = 25 C", "page": 5}
+  ]
+}

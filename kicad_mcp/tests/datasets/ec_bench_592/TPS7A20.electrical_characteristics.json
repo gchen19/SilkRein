@@ -1,0 +1,49 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TPS7A20",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a20.pdf",
+    "revision": "SBVS338H, July 2024",
+    "sha256": "c01cf6ec61df34b6f42d989b25dd16a5aa8c0d080a528a900bdaa1a062158554",
+    "pages": [
+      6,
+      7
+    ]
+  },
+  "parameters": [
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -1.5, "typ": null, "max": 1.5, "unit": "%", "conditions": "VIN = VOUT(NOM) + 0.3 V to 6 V, IOUT = 1 mA to 300 mA, VOUT >= 1.85 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -1.5, "typ": null, "max": 1.5, "unit": "%", "conditions": "VIN = VOUT(NOM) + 0.3 V to 6 V, IOUT = 1 mA to 300 mA, VOUT >= 2.8 V, DBV package, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IGND", "min": null, "typ": 6.5, "max": 8.5, "unit": "µA", "conditions": "VEN = VIN = 6 V, IOUT = 0 mA, TJ = 25 C, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IGND", "min": null, "typ": null, "max": 10, "unit": "µA", "conditions": "VEN = VIN = 6 V, IOUT = 0 mA, TJ = -40 C to 85 C, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IGND", "min": null, "typ": null, "max": 15, "unit": "µA", "conditions": "VEN = VIN = 6 V, IOUT = 0 mA, TJ = -40 C to 125 C, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 690, "unit": "mV", "conditions": "IOUT = 300 mA, 0.8 V <= VOUT < 1 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 490, "unit": "mV", "conditions": "IOUT = 300 mA, 1 V <= VOUT < 1.2 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 355, "unit": "mV", "conditions": "IOUT = 300 mA, 1.2 V <= VOUT < 1.5 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 200, "unit": "mV", "conditions": "IOUT = 300 mA, 1.5 V <= VOUT < 2.5 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 205, "unit": "mV", "conditions": "IOUT = 300 mA, 1.5 V <= VOUT < 2.5 V, DBV package, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 140, "unit": "mV", "conditions": "IOUT = 300 mA, 2.5 V <= VOUT < 5.5 V, DQN YCJ YCK packages, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "dropout_voltage", "parameter": "Dropout", "symbol": "VDO", "min": null, "typ": null, "max": 145, "unit": "mV", "conditions": "IOUT = 300 mA, 2.5 V <= VOUT < 5.5 V, DBV package, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 95, "max": null, "unit": "dB", "conditions": "f = 100 Hz, IOUT = 20 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 95, "max": null, "unit": "dB", "conditions": "f = 1 kHz, IOUT = 20 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 75, "max": null, "unit": "dB", "conditions": "f = 10 kHz, IOUT = 20 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 75, "max": null, "unit": "dB", "conditions": "f = 100 kHz, IOUT = 20 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 45, "max": null, "unit": "dB", "conditions": "f = 1 MHz, IOUT = 20 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 65, "max": null, "unit": "dB", "conditions": "f = 100 Hz, IOUT = 300 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 92, "max": null, "unit": "dB", "conditions": "f = 1 kHz, IOUT = 300 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 75, "max": null, "unit": "dB", "conditions": "f = 10 kHz, IOUT = 300 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 60, "max": null, "unit": "dB", "conditions": "f = 100 kHz, IOUT = 300 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "psrr_db", "parameter": "Supply rejection", "symbol": "PSRR", "min": null, "typ": 40, "max": null, "unit": "dB", "conditions": "f = 1 MHz, IOUT = 300 mA, VIN = VOUT + 1 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7}
+  ],
+  "either_way": [
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IGND", "min": null, "typ": 2000, "max": null, "unit": "µA", "conditions": "VEN = VIN = 6 V, IOUT = 300 mA, TJ = 25 C, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IGND(DO)", "min": null, "typ": 6.5, "max": 15, "unit": "µA", "conditions": "dropout, VIN <= VOUT(NOM), IOUT = 0 mA, TJ = -40 C to 125 C, CIN = 1 µF, COUT = 1 µF", "page": 6},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ICL", "min": 360, "typ": 520, "max": 770, "unit": "mA", "conditions": "current limit, VOUT < 1.5 V, YCJ YCK packages, VIN = VOUT(NOM) + 0.5 V, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ICL", "min": 360, "typ": 520, "max": 730, "unit": "mA", "conditions": "current limit, VOUT < 1.5 V, DQN package, VIN = VOUT(NOM) + 0.5 V, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ICL", "min": 360, "typ": 520, "max": 730, "unit": "mA", "conditions": "current limit, VOUT < 1.5 V, DBV package, VIN = VOUT(NOM) + 0.5 V, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ICL", "min": 360, "typ": 520, "max": 770, "unit": "mA", "conditions": "current limit, VOUT >= 1.5 V, YCJ YCK packages, VIN = VOUT(NOM) + 0.3 V, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ICL", "min": 360, "typ": 520, "max": 730, "unit": "mA", "conditions": "current limit, VOUT >= 1.5 V, DQN package, VIN = VOUT(NOM) + 0.3 V, TJ = -40 C to 125 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ISC", "min": null, "typ": 160, "max": null, "unit": "mA", "conditions": "VOUT = 0 V, TJ = 25 C, VEN = 1 V, CIN = 1 µF, COUT = 1 µF", "page": 7}
+  ]
+}

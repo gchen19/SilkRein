@@ -1,0 +1,35 @@
+{
+  "format": "kicad_mcp.electrical_characteristics/1",
+  "mpn": "TPS62840",
+  "reviewed": false,
+  "origin": "read twice by an agent (rendered page, then page text); no person has checked it",
+  "source": {
+    "url": "https://www.ti.com/lit/ds/symlink/tps62840.pdf",
+    "revision": "SLVSEC6D, March 2020",
+    "sha256": "b715ae80beb8f08b5c4a417537c5f52e01ad0a52f3791c240146b72fec5f3214",
+    "pages": [
+      7,
+      8
+    ]
+  },
+  "parameters": [
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VIN", "min": null, "typ": 36, "max": 100, "unit": "nA", "conditions": "VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.55 V or 1.8 V, not switching, TJ = 25 C, DLC package", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VIN", "min": null, "typ": 36, "max": 360, "unit": "nA", "conditions": "VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.55 V or 1.8 V, not switching, TJ = -40 C to 85 C", "page": 7},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -1.5, "typ": 0, "max": 1.5, "unit": "%", "conditions": "PWM mode, IOUT = 0 mA, VOUT >= 1.8 V, VIN = 3.6 V, TJ = -40 C to 125 C", "page": 8},
+    {"quantity": "output_voltage_accuracy", "parameter": "Output accuracy", "symbol": "VOUT", "min": -2, "typ": 0, "max": 2, "unit": "%", "conditions": "PWM mode, IOUT = 0 mA, VOUT <= 1.55 V, VIN = 3.6 V, TJ = -40 C to 125 C", "page": 8}
+  ],
+  "either_way": [
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_NO_LOAD", "min": null, "typ": 60, "max": null, "unit": "nA", "conditions": "no load, switching, VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.8 V, TJ = 25 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_NO_LOAD", "min": null, "typ": 80, "max": null, "unit": "nA", "conditions": "no load, switching, VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.2 V, TJ = 25 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_NO_LOAD", "min": null, "typ": 3, "max": null, "unit": "mA", "conditions": "no load, PWM mode, VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.8 V, TJ = 25 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VOS", "min": null, "typ": 56, "max": 120, "unit": "nA", "conditions": "into VOS, VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.55 V or 1.8 V, TJ = 25 C, DLC package", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VOS", "min": null, "typ": 56, "max": 170, "unit": "nA", "conditions": "into VOS, VIN = 3.6 V, IOUT = 0 µA, VOUT = 1.55 V or 1.8 V, TJ = -40 C to 85 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VOS", "min": null, "typ": 70, "max": null, "unit": "nA", "conditions": "into VOS, VIN = 3.6 V, VOUT = 3.3 V, TJ = 25 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VOS", "min": null, "typ": 5, "max": null, "unit": "nA", "conditions": "into VOS, VIN = 3.6 V, VOUT < 1.5 V, TJ = 25 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VOS", "min": null, "typ": 5, "max": 100, "unit": "nA", "conditions": "into VOS, STOP high, VIN = 3.6 V, 3 V < VOUT < 3.3 V, TJ = -40 C to 85 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_100%_MODE", "min": null, "typ": 120, "max": null, "unit": "nA", "conditions": "100 % mode, VIN = VOUT = 3.3 V, TJ = -40 C to 85 C", "page": 7},
+    {"quantity": "quiescent_current", "parameter": "Quiescent current", "symbol": "IQ_VIN_STOP", "min": null, "typ": 70, "max": 175, "unit": "µA", "conditions": "STOP high, VIN = 3.6 V, VOUT = 1.8 V, TJ = -40 C to 85 C", "page": 7},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIMF", "min": 1.0, "typ": 1.2, "max": 1.4, "unit": "A", "conditions": "high-side switch limit, VIN = 3.6 V, TJ = -40 C to 125 C", "page": 8},
+    {"quantity": "output_current", "parameter": "Output current", "symbol": "ILIMF", "min": null, "typ": 1.0, "max": null, "unit": "A", "conditions": "low-side switch limit, VIN = 3.6 V, TJ = 25 C", "page": 8}
+  ]
+}
