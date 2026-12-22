@@ -7,7 +7,7 @@ anchor canon's connectivity, the regex readers (hot-loop stubs, ground-truth
 runner) and the footprint-file thermal reader. Plus a non-custom one: the
 thermal via-under-pad test built a trapezoid's box from the file's size.
 
-The oracle is :mod:`silkroute.core.pad_copper` (SR-3462, DRC-measured) reading
+The oracle is :mod:`silkrein.core.pad_copper` (SR-3462, DRC-measured) reading
 the same emitted board, and where a number is asked for, a value worked out by
 hand (#183's comb footprint) or an independent raster of the oracle's shapes
 (VQFN-HR-10). #183's comb and the bundled VQFN-HR-10, library and catalog
@@ -20,19 +20,19 @@ import math
 
 import numpy as np
 import pytest
-from silkroute.analysis.analysis import stencil, thermal_geometry
-from silkroute.analysis.analysis.thermal import vias_under_pad
-from silkroute.core import drc_anchor_canon as canon
-from silkroute.core.analysis.mask_openings import read_mask_openings
-from silkroute.core.analysis.pdn_parse import _Pad, _Via, pad_rect_of
-from silkroute.core.authoring.board_spec import get_fab_profile
-from silkroute.core.copper_geometry import trapezoid_corners
-from silkroute.core.copper_raster import Raster
-from silkroute.core.pad_copper import PadCopper, copper_box, iter_file_pad_copper
-from silkroute.core.pad_rect import PadRect, parse_at
-from silkroute.layout.authoring.pcb.dft import read_probe_geometry
-from silkroute.layout.authoring.recipes import ground_truth_runner as gtr
-from silkroute.layout.authoring.recipes import hot_loop_stubs
+from silkrein.analysis.analysis import stencil, thermal_geometry
+from silkrein.analysis.analysis.thermal import vias_under_pad
+from silkrein.core import drc_anchor_canon as canon
+from silkrein.core.analysis.mask_openings import read_mask_openings
+from silkrein.core.analysis.pdn_parse import _Pad, _Via, pad_rect_of
+from silkrein.core.authoring.board_spec import get_fab_profile
+from silkrein.core.copper_geometry import trapezoid_corners
+from silkrein.core.copper_raster import Raster
+from silkrein.core.pad_copper import PadCopper, copper_box, iter_file_pad_copper
+from silkrein.core.pad_rect import PadRect, parse_at
+from silkrein.layout.authoring.pcb.dft import read_probe_geometry
+from silkrein.layout.authoring.recipes import ground_truth_runner as gtr
+from silkrein.layout.authoring.recipes import hot_loop_stubs
 
 from kicad_mcp import sexpr
 from tests import test_board_pad_readers_custom_310 as _t310
@@ -76,7 +76,7 @@ def _custom(board) -> dict[str, tuple[list, PadCopper]]:
 
 def _raster(cu: PadCopper, grow: float = 0.0, px: float = 0.001) -> float:
     """The oracle's copper (anchor ∪ primitives) grown by ``grow``, rasterised
-    — an area that does not go through :mod:`silkroute.core.pad_outline`."""
+    — an area that does not go through :mod:`silkrein.core.pad_outline`."""
     x0, y0, x1, y1 = copper_box(cu).aabb()
     pad = grow + 0.01
     r = Raster(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, px)
@@ -271,8 +271,8 @@ def test_footprint_thermal_reader_reads_the_copper(footprints, tmp_path, path):
     """``thermal_geometry._iter_pads`` on a ``.kicad_mod``: a custom pad's box
     is the box round its copper and its area is the copper's (rasterised), not
     the anchor's ``w · h``."""
-    from silkroute.core.pad_copper import file_pad_copper
-    from silkroute.core.pad_rect import file_pad_rect, pad_shape_offset
+    from silkrein.core.pad_copper import file_pad_copper
+    from silkrein.core.pad_rect import file_pad_rect, pad_shape_offset
 
     def pad_node_copper(fp_at, pad):
         size = sexpr.first(pad, "size")

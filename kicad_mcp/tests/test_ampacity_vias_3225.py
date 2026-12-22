@@ -167,7 +167,7 @@ def test_the_mcp_tool_checks_vias_and_says_so():
     """The tool forwards include_vias / via_plating_um and its description (what
     the agent reads to pick and trust it) says vias are checked. Read from the
     source: the tools module needs the MCP runtime to import."""
-    src = (REPO_ROOT / "packages" / "silkroute" / "src" / "silkroute" / "server" / "tools"
+    src = (REPO_ROOT / "packages" / "silkrein" / "src" / "silkrein" / "server" / "tools"
            / "signal_integrity.py").read_text()
     fn = next(n for n in ast.parse(src).body
               if isinstance(n, ast.FunctionDef) and n.name == "check_ampacity_tool")

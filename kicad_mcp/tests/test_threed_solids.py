@@ -44,7 +44,7 @@ from kicad_mcp.threed.solids import (
 
 requires_solids = pytest.mark.skipif(
     not solids_available(),
-    reason="[solids] extra not installed (pip install 'kicad-mcp[solids]')",
+    reason="[solids] extra not installed (pip install -e './kicad_mcp[solids]')",
 )
 
 TOL = 1e-4
@@ -374,7 +374,7 @@ def test_degrade_in_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert solids_available() is False
     with pytest.raises(SolidsUnavailable) as exc:
         get_solid_backend()
-    assert "kicad-mcp[solids]" in str(exc.value)
+    assert "./kicad_mcp[solids]" in str(exc.value)
 
     # The .wrl path never touches the kernel.
     r = generate_body(PACKAGES["SOIC-8"], tmp_path / "soic8.wrl")

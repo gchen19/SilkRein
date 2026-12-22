@@ -13,7 +13,7 @@ This module rebuilds those boards for OUR toolchain, not theirs:
 * the **boards themselves are never committed**. Each keeps its upstream license,
   so they are fetched at bench time: PCBench is cloned, pinned to
   :data:`PCBENCH_COMMIT`, into a cache outside the repo
-  (``$SILKROUTE_PCBENCH_CACHE``, default ``~/.cache/silkroute/pcbench``);
+  (``$SILKREIN_PCBENCH_CACHE``, default ``~/.cache/silkroute/pcbench``);
 * **conversion** is KiCad 10's own: the KiCad 5 ``processed.kicad_pcb`` is loaded
   with KiCad's ``pcbnew`` module and saved. That migrates the legacy ``(setup)`` /
   ``(net_class)`` rules into a real ``.kicad_pro`` beside the board, so DRC grades
@@ -68,7 +68,8 @@ if not pcbnew.SaveBoard(sys.argv[2], board):
 
 
 def cache_root() -> Path:
-    env = os.environ.get("SILKROUTE_PCBENCH_CACHE")
+    env = (os.environ.get("SILKREIN_PCBENCH_CACHE")
+           or os.environ.get("SILKROUTE_PCBENCH_CACHE"))  # legacy-name
     return Path(env) if env else Path.home() / ".cache" / "silkroute" / "pcbench"
 
 

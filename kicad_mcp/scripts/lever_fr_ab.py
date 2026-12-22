@@ -62,7 +62,7 @@ from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute  # noqa: E402
 from kicad_mcp.cli import KiCadCli                                 # noqa: E402
 
 CORPUS = PKG / "tests/datasets/hand_authored_references"
-LIB = PKG / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 
 LEVERS = ("infer_decouples", "thermal_via_field", "split_cap_roles_by_value")
 

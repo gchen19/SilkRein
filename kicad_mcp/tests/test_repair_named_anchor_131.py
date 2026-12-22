@@ -25,9 +25,9 @@ from __future__ import annotations
 
 import copy
 
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import repair_route
-from silkroute.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
-from silkroute.schematic.authoring.sch_gd.verification.netlist import (
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import repair_route
+from silkrein.schematic.authoring.sch_gd.verification.emit_cache import cached_run_once
+from silkrein.schematic.authoring.sch_gd.verification.netlist import (
     compare,
     emitted_netlist_inprocess,
     spec_netlist,
@@ -46,7 +46,7 @@ def test_the_sr319_fixture_draws_one_3v3_net():
 
 def test_the_pi_caps_stay_on_the_bead_pins():
     """C2 / C3 hang off FB1's two pins, where ferrite_bead_pi seated them."""
-    from silkroute.schematic.authoring.sch.geometry import pin_world_position
+    from silkrein.schematic.authoring.sch.geometry import pin_world_position
     run = cached_run_once(copy.deepcopy(_SPEC), {})
     parts = {p.ref: p for p in run.parts} if isinstance(run.parts, list) else run.parts
     cat = run.catalog
@@ -101,8 +101,8 @@ def test_the_repair_joins_two_floating_pins_to_the_rail_glyph():
     U1.5 to C2.1 alone)."""
     from types import SimpleNamespace as NS
 
-    from silkroute.schematic.authoring.sch_gd.ir import Geometry, PowerSym
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry.routing import (
+    from silkrein.schematic.authoring.sch_gd.ir import Geometry, PowerSym
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry.routing import (
         _repair_floating_pins,
     )
     xy = {("FB1", "1"): (100.33, 100.33), ("U1", "5"): (130.81, 80.01),

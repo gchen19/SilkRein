@@ -5,7 +5,7 @@ count sits in the same block. A vendor name now resolves to the vendor's
 profile for the board's layer count when exactly one profile serves it, the
 result says which, and none / several / no layer count is refused with the
 candidates listed. Every surface resolves through one function
-(:mod:`silkroute.core.authoring.fab_profile_name`), so the tools cannot
+(:mod:`silkrein.core.authoring.fab_profile_name`), so the tools cannot
 disagree about what ``"jlcpcb"`` names.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.core.authoring.fab_profile_name import (
+from silkrein.core.authoring.fab_profile_name import (
     board_copper_layers,
     resolve_fab_profile_name,
     vendor_names,
@@ -134,8 +134,8 @@ def test_validate_against_fab_spec_and_board_file_agree(tmp_path: Path):
 
 
 def test_ensure_project_file_and_dft_resolve_for_the_board(tmp_path: Path):
-    from silkroute.authoring.project_file import ensure_project_file
-    from silkroute.layout.authoring.pcb.dft import dft_coverage
+    from silkrein.authoring.project_file import ensure_project_file
+    from silkrein.layout.authoring.pcb.dft import dft_coverage
 
     pcb = tmp_path / "b4.kicad_pcb"
     build_pcb(parse_spec(_spec(4, fab_profile="jlcpcb_4layer")), pcb)
@@ -154,8 +154,8 @@ def test_ensure_project_file_and_dft_resolve_for_the_board(tmp_path: Path):
 
 
 def test_quote_feasibility_reads_the_quoted_layer_count():
-    from silkroute.fab.quoting import QuoteSpec
-    from silkroute.fab.quoting.delta import _check_feasibility
+    from silkrein.fab.quoting import QuoteSpec
+    from silkrein.fab.quoting.delta import _check_feasibility
 
     two = QuoteSpec(quantity=5, board_width_mm=40, board_height_mm=30, area_mm2=1200)
     four = QuoteSpec(quantity=5, board_width_mm=40, board_height_mm=30, area_mm2=1200,
@@ -167,7 +167,7 @@ def test_quote_feasibility_reads_the_quoted_layer_count():
 
 
 def test_bga_escape_table_and_recommend_stackup_take_the_name():
-    from silkroute.layout.authoring.pcb.bga_escape import escape_table
+    from silkrein.layout.authoring.pcb.bga_escape import escape_table
 
     assert escape_table([(0.8, 0.4)], ["pcbway"])["ok"] is not False
     refused = escape_table([(0.8, 0.4)], ["jlcpcb"])

@@ -42,7 +42,7 @@ def _board(tmp_path: Path) -> Path:
 
 
 def _outline_bbox(pcb: Path) -> tuple:
-    from silkroute.core.copper_geometry import read_board_copper
+    from silkrein.core.copper_geometry import read_board_copper
     pts = [p for loop in read_board_copper(pcb).outline_loops for p in loop]
     xs, ys = zip(*pts, strict=True)
     return (min(xs), min(ys), max(xs), max(ys))

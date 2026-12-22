@@ -64,7 +64,7 @@ async def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     renders = OUT / "renders"
     renders.mkdir(parents=True)
-    work = Path(tempfile.mkdtemp(prefix="silkroute-demo-"))
+    work = Path(tempfile.mkdtemp(prefix="silkrein-demo-"))
     async with Recorder(OUT, work) as r:
         for label, keepouts, extra in BOARDS:
             proj = work / label

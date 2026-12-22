@@ -1,6 +1,6 @@
 """#93 (after SR-3463) — one routine emit-golden fixture under PRODUCTION selection, in a fresh process.
 
-    SILKROUTE_93_SKIP_PRIOR=0|1 PYTHONPATH=<tree>/kicad_mcp <venv>/python golden_one.py FIX OUTDIR
+    SILKREIN_93_SKIP_PRIOR=0|1 PYTHONPATH=<tree>/kicad_mcp <venv>/python golden_one.py FIX OUTDIR
 
 ``golden.select_combo`` (registry pick, #102 ladder, ``open_lanes.after_rescue``, ship
 guard: what a bare ``run_on_spec`` ships) then ``golden.emit_shipped``. Writes
@@ -23,7 +23,7 @@ import harness
 def main() -> None:
     fix, outdir = sys.argv[1], sys.argv[2]
     harness.install()
-    from silkroute.schematic.authoring.sch_gd.verification import golden
+    from silkrein.schematic.authoring.sch_gd.verification import golden
     os.makedirs(os.path.join(outdir, "sch"), exist_ok=True)
     c0, w0 = harness.cpu(), time.perf_counter()
     row = {"fixture": fix, "variant": harness.variant()}

@@ -26,7 +26,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.layout.authoring.pcb import placer_function_groups as fg
+from silkrein.layout.authoring.pcb import placer_function_groups as fg
 
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
@@ -155,7 +155,7 @@ def test_grouping_does_not_move_with_the_hash_seed(tmp_path):
     code = (
         "import json, sys, kicad_mcp\n"
         "from kicad_mcp.authoring.pcb_writer import parse_spec\n"
-        "from silkroute.layout.authoring.pcb.placer_function_groups import assign_groups\n"
+        "from silkrein.layout.authoring.pcb.placer_function_groups import assign_groups\n"
         "c = parse_spec(json.load(open(sys.argv[1])))\n"
         "print(json.dumps(assign_groups([p for p in c.parts if p.role != 'connector'], c.nets)[0],"
         " sort_keys=True))\n")
@@ -234,7 +234,7 @@ def test_a_cap_with_no_legal_pose_says_what_is_in_the_way(placements):
 
 
 def test_build_project_reports_it_and_the_board_is_legal(tmp_path):
-    from silkroute.layout.authoring.pcb.placement_check import check_placement
+    from silkrein.layout.authoring.pcb.placement_check import check_placement
 
     from kicad_mcp.authoring import build_project
     spec = _spec({"group_by": "function", "reseat_decouplers": True})

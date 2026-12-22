@@ -14,7 +14,7 @@ every pad was read with width and height exchanged:
 * ``recipes.hot_loop_stubs._ic_pad_geometry`` — pin-stub / inner-link pad boxes;
 * ``recipes.ground_truth_runner.pad_world_poly`` — the E-rubric's pad polygons.
 
-All five now go through :mod:`silkroute.core.pad_rect`.
+All five now go through :mod:`silkrein.core.pad_rect`.
 
 The oracle is KiCad 10's own DRC: with a 2.5 mm clearance rule it reports the
 ``actual`` copper gap from each of eight vias round a 0.6 x 1.6 mm pad.
@@ -108,7 +108,7 @@ def _via(x: float, y: float, net_id: int = 1) -> str:
 
 
 def _rect(key):
-    from silkroute.core.pad_rect import file_pad_rect
+    from silkrein.core.pad_rect import file_pad_rect
     _side, frot, pad_angle, _shape, at = key
     return file_pad_rect((at[0], at[1], frot), (*_PAD_AT, pad_angle), _PAD_SIZE)
 
@@ -128,7 +128,7 @@ def test_the_rectangle_reading_matches_kicads_measured_gap(key):
 def test_adding_the_footprint_rotation_again_does_not_match(key):
     """The reading this issue removes — ``F + A`` — is wrong wherever ``F`` is
     not a half turn, by up to 0.5 mm on this pad."""
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.pad_rect import PadRect
     rect = _rect(key)
     doubled = PadRect(rect.cx, rect.cy, rect.w, rect.h, key[1] + key[2])
     worst = max(abs(doubled.distance(vx, vy) - VIA_MM / 2 - actual)
@@ -150,7 +150,7 @@ def test_a_rounded_pad_is_bounded_by_its_rectangle(key):
 def test_within_reach_is_the_true_distance_at_any_angle():
     """The guard's rule: refused exactly when the ring would be within the
     clearance of the rectangle — on a face AND off a corner, turned or not."""
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.pad_rect import PadRect
     for angle in (0, 17, 30, 45, 90, 123.4, 270):
         rect = PadRect(10.0, 20.0, 0.6, 1.6, angle)
         for i in range(72):
@@ -168,7 +168,7 @@ def test_off_a_corner_the_distance_is_to_the_corner():
     """A via diagonal to a pad corner: 0.4 mm out on each axis is 0.566 mm from
     the corner — 0.266 mm of gap for a 0.6 mm ring. The square-cornered grown
     box (the rule before SR-3442) refused it at 0.2 mm clearance."""
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.pad_rect import PadRect
     rect = PadRect(0.0, 0.0, 0.8, 1.0, 0.0)
     assert rect.distance(0.8, 0.9) - 0.3 == pytest.approx(0.2657, abs=1e-4)
     assert not rect.within_reach(0.8, 0.9, 0.3 + 0.2)
@@ -177,7 +177,7 @@ def test_off_a_corner_the_distance_is_to_the_corner():
 
 
 def test_quarter_turns_are_exact_and_the_box_is_the_true_bounding_box():
-    from silkroute.core.pad_rect import PadRect
+    from silkrein.core.pad_rect import PadRect
     assert PadRect(0, 0, 0.6, 1.6, 0).aabb_half() == (0.3, 0.8)
     assert PadRect(0, 0, 0.6, 1.6, 90).aabb_half() == (0.8, 0.3)
     assert PadRect(0, 0, 0.6, 1.6, 180).aabb_half() == (0.3, 0.8)
@@ -195,8 +195,8 @@ def test_quarter_turns_are_exact_and_the_box_is_the_true_bounding_box():
 def test_the_helper_agrees_with_kicad_drc(tmp_path):
     """Live re-measurement: the whole probe, through KiCad's DRC, against the
     product reader. Skips without kicad-cli."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_rect import iter_file_pad_rects
+    from silkrein.core import sexpr
+    from silkrein.core.pad_rect import iter_file_pad_rects
 
     from kicad_mcp.cli import find_kicad_cli
     try:
@@ -497,8 +497,8 @@ def test_file_reading_matches_the_emitters_own_boxes_at_every_quarter_turn(
     the SR-3419 inline guard — the one reading the issue found right). Checked
     for a chip part and an SOIC at 0 / 90 / 180 / 270, front and back, and the
     wide-net conflict rule and the file filter must then agree on a via."""
-    from silkroute.core import sexpr
-    from silkroute.core.pad_rect import iter_file_pad_rects
+    from silkrein.core import sexpr
+    from silkrein.core.pad_rect import iter_file_pad_rects
 
     from kicad_mcp.authoring.pcb.board_emit import build_pcb
     from kicad_mcp.authoring.pcb.spec_parse import parse_spec
