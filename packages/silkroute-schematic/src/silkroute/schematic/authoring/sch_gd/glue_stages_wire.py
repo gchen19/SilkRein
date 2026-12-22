@@ -444,6 +444,8 @@ def _stage_route_wire_nets(
     if template_annotation_hints:     # SR-3000: so is a reserved group's room, by every net
         flag_keepouts |= keepout_boxes(_l2_engaged, parts, template_annotation_hints)
         geometry.reserved_rooms = reserved_rooms(_l2_engaged, parts)
+        geometry.framed_rooms = reserved_rooms(
+            [e for e in _l2_engaged if e.get("template") == "opamp_network"], parts)
     geometry.flag_keepouts = flag_keepouts
     routed_hops, _pre_hop_wires, _hop_wires_end = _stage_route_hops(
         opts,

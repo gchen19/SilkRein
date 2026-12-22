@@ -258,3 +258,28 @@ def turn_cost(entry: dict) -> float:
     if reported is not None:
         return float(reported)
     return float((entry.get("cost_estimate") or {}).get("usd") or 0.0)
+
+
+def reported_models(events: list[dict]) -> dict[str, list[str]]:
+    """The models the CLI says a run used, each list in first-seen order (#518).
+
+    ``session`` is the ``init`` event's model, one per distinct value over the
+    turns: what the requested name resolved to. ``answered`` is what the
+    assistant messages carry, and ``billed`` the ``result`` events'
+    ``modelUsage`` keys, which also name a side model the CLI used on its own.
+    """
+    session: dict[str, None] = {}
+    answered: dict[str, None] = {}
+    billed: dict[str, None] = {}
+    for ev in events:
+        kind = ev.get("type")
+        if kind == "system" and ev.get("subtype") == "init":
+            session[ev.get("model")] = None
+        elif kind == "assistant":
+            answered[(ev.get("message") or {}).get("model")] = None
+        elif kind == "result":
+            billed.update(dict.fromkeys(ev.get("modelUsage") or {}))
+    # The CLI labels its own notices "<synthetic>"; no model wrote those.
+    return {name: [m for m in seen if m and m != "<synthetic>"]
+            for name, seen in (("session", session), ("answered", answered),
+                               ("billed", billed))}

@@ -34,6 +34,8 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
+from . import search_stops
+
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
 #: already weighs (SR-126 policy A).
@@ -426,6 +428,23 @@ def probe_rescue(spec, combo, *, metered=False):
     return out, res
 
 
+def _fallback_walk(cands, steps, chosen):
+    """The closures the fallback probes, in order: the end closures up to the probe
+    limit, then the fold's own accepted ``steps`` from its end (#428)."""
+    tried = {tuple(sorted(t[0].items())) for t in cands[:MAX_FALLBACK_PROBES]}
+    back = []
+    for t in reversed(list(steps)):
+        k = tuple(sorted(t[0].items()))
+        if t[0] and k not in tried and t[0] != chosen[0]:
+            tried.add(k)
+            back.append(t)
+    for i, t in enumerate(cands):
+        if search_stops.at_limit("ship_guard", i, MAX_FALLBACK_PROBES, "fallback picks checked"):
+            break
+        yield t
+    yield from back[:MAX_STEP_PROBES]
+
+
 def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
                      steps=()):
     """The build to select once :func:`guard_fires` has refused ``chosen``.
@@ -490,17 +509,12 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         seen.add(k)
         cands.append(t)
     cands.sort(key=lambda t: (family(t), tuple(t[3]), t[2], tuple(sorted(t[0]))))
-    probes = cands[:MAX_FALLBACK_PROBES]
-    tried = {tuple(sorted(t[0].items())) for t in probes}
-    back = []
-    for t in reversed(list(steps)):
-        k = tuple(sorted(t[0].items()))
-        if t[0] and k not in tried and t[0] != chosen[0]:
-            tried.add(k)
-            back.append(t)
-    for t in [*probes, *back[:MAX_STEP_PROBES]]:
+    for t in _fallback_walk(cands, steps, chosen):
         probed = probe_rescue(spec, t[0], metered=metered)
         if probed is None:
+            search_stops.note("ship_guard", "probe_over_its_build_allowance",
+                              limit=fallback_probe_builds(spec), unit="candidate builds",
+                              detail="+".join(sorted(t[0])))
             # Its ladder outgrew the probe allowance: unmeasured, so it can
             # never be selected (see fallback_probe_builds).
             continue

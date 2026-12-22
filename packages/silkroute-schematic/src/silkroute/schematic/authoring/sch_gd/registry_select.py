@@ -7,9 +7,10 @@ from __future__ import annotations
 import functools
 from typing import Optional
 
+from silkroute.core import build_status
 from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
-from . import build_deadline, work_bound
+from . import build_deadline, search_stops, work_bound
 from . import fold_reoffer as _fold_reoffer
 from . import lead_clear as _lead_clear
 from . import lever_wire_first as _wire_first
@@ -36,8 +37,13 @@ from .registry_levers import (
 from .selection import _AUTO_LEVER_CANDIDATES, _pick_best_lever_run, _spec_key
 
 
+def _best(build) -> None:
+    """#498: tell the build's status record the pick so far."""
+    build_status.best(build[0], build[3], cost=build[2])
+
+
 def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
-          accepted=None):
+          accepted=None, top=False):
     """The rank-ordered lever fold from one seed build → its final chosen.
 
     ``budget`` (SR-708 slice 3) truncates the walk. ``ordered`` is always
@@ -48,7 +54,8 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
 
     ``seen`` (SR-2035), when given, collects EVERY candidate the walk built —
     accepted or declined — so the absolute-floor rescue can weigh the ones a
-    lever's guard turned away (see ``_cleanest_fold_candidate``).
+    lever's guard turned away (see ``_cleanest_fold_candidate``). ``top``: this fold's
+    pick is the selection's own, not a rescue seed's.
 
     ``accepted``, when given, collects each closure the walk ACCEPTED, in order:
     the steps the fold took, which the guard's fallback may walk back (see
@@ -65,6 +72,7 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
         if not lever.trigger(ctx, chosen):
             continue
         took = False
+        build_status.doing(f"offering lever {lever.name}")
         for cand_combo in lever.candidates(ctx, chosen):
             try:
                 cand = _budgeted_build(spec, circuit, cand_combo, key, budget)
@@ -78,6 +86,8 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
                 ledger.accepted()
                 if accepted is not None:
                     accepted.append(cand)
+                if top:
+                    _best(chosen)
         if not took:
             ledger.declined(lever)
     # SR-3365: a lever declined against a pick a later lever then changed is judged
@@ -186,8 +196,12 @@ def _work_bounded(select):
     @functools.wraps(select)
     def bounded(spec, levers=None, legibility_guard=True, max_candidates=None, stats=None,
                 budget=None):
-        with work_bound.sweeping() as sweep:
+        with work_bound.sweeping() as sweep, search_stops.collecting() as stops:
             combo = select(spec, levers, legibility_guard, max_candidates, stats, budget)
+            if sweep.failed:
+                search_stops.note("lever_search", "candidate_failed_to_build",
+                                  count=sweep.failed, unit="candidate builds")
+        sweep.stops = list(stops.values())
         key = _spec_key(spec)
         if sweep.candidates and key is not None and levers is None:
             _SWEEP_REPORTS[(key, max_candidates if budget is None else budget.key)] = sweep
@@ -306,12 +320,14 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
             _REGISTRY_COMBO_CACHE[key] = {}
         return _finish({})
     cheap_best = _pick_best_lever_run(runs)
+    _best(cheap_best)
 
     ordered = sorted(levers if explicit else LEVERS, key=lambda lv: lv.rank)
     fold_seen: list = []                     # SR-2035 — every fold candidate built
     fold_steps: list = []                    # the steps the first fold took
     chosen = _fold(ctx, spec, circuit, key, cheap_best, ordered, budget,
-                   seen=fold_seen, accepted=fold_steps)
+                   seen=fold_seen, accepted=fold_steps, top=True)
+    _best(chosen)
 
     # SR-1692: every closure this selection BUILT, in build order — the alternative
     # set the ship-frame LETHAL floor falls back over. Collected here rather than
@@ -328,6 +344,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     fam = _family(ctx, chosen)
     if any(fam) and not (budget is not None and budget.exhausted) and not _swept_out():
         seeds = []
+        build_status.doing("re-folding from other seeds: the pick carries a defect")
         chosen_sum = fam[2]
         for t in runs:                       # (a) family-cleaner base candidates
             if t[0] != cheap_best[0] and _family(ctx, t)[2] < chosen_sum:
@@ -404,6 +421,8 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # ship-frame floor: the rescue above is unchanged, and the floors below
     # still have the last word on whatever this takes. See ``lever_wire_first``.
     weighed: list = []
+    _best(chosen)
+    build_status.doing("looking for a pick that keeps its wires")
     chosen = _wire_first.rescue(
         ctx, chosen, runs=runs, cheap_best=cheap_best, pool=fold_seen, built=built,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
@@ -415,6 +434,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # something: shift the two-pin part in the way by whole lanes and build
     # again, keeping a shift only under the wire-first guards. The floors
     # below have the last word on what it takes. See ``open_lanes``.
+    _best(chosen)
     chosen = _open_lanes.rescue(
         ctx, chosen, built=built,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
@@ -429,6 +449,8 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
         stop=lambda: (budget is not None and budget.exhausted) or _swept_out())
 
+    _best(chosen)
+    build_status.doing("checking the pick on the sheet it ships")
     # SR-1634 arm 2 (default OFF): the wire re-rank runs BEFORE every whole-pick
     # ship-frame floor below (SR-997 shorts, SR-1596 lethal, SR-126 guard), so those
     # floors still have the last word on whatever it picks.
@@ -512,6 +534,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
             family=lambda t: _family(ctx, t),
             metered=budget is not None or _swept_out(), steps=fold_steps)
 
+    _best(chosen)
     combo = chosen[0]
     if use_memo and key is not None and not build_deadline.cut_short():   # #498
         _REGISTRY_COMBO_CACHE[key] = combo
