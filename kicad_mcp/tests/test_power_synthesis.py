@@ -299,6 +299,15 @@ class TestDecisionTable:
         assert post["dissipation_w"] == pytest.approx(1.0 * 0.15 * 1.3)
         assert r["intermediate_rails"][0]["name"] == "+6V_PRE"
 
+    @pytest.mark.parametrize(("v_min", "kind"), [(4.0, "buck_boost"), (4.6, "buck")])
+    def test_pre_stage_is_a_buck_only_above_its_own_output(self, v_min, kind):
+        # #587: heat at 14 V rules the LDO out; a buck cannot make 4.3 V from 4.0 V.
+        r = synthesize_power_tree(_one_rail(3.3, 0.3, role="analog"),
+                                  {"v_nom": 5.0, "v_min": v_min, "v_max": 14.0})
+        pre, post = r["regulators"]
+        assert (pre["kind"], post["kind"]) == (kind, "ldo")
+        assert pre["output_v"] == pytest.approx(4.3)
+
     def test_boost_when_target_above_source(self):
         r = synthesize_power_tree(_one_rail(5.0, 0.1),
                                   {"name": "+3V3", "v_nom": 3.3})

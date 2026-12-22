@@ -3175,7 +3175,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   out. A switcher's loss comes from one assumed efficiency per topology at every
   load, so it can read half the real one; it is warned about, never checked, and
   `ok` stays true. The requirements it emits still use field names `triage_parts`
-  does not accept, and carry heat only as a package ceiling (#594).
+  does not accept, and carry heat as `pd_max` (the worst-case loss) and a package
+  ceiling, not as a junction temperature at your ambient (#594).
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
 

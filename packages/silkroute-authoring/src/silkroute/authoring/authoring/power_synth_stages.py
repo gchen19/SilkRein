@@ -363,11 +363,16 @@ def _select_stages(rail: dict, src: dict, *, efficiency_floor: float,
     fail = ("dissipation exceeds every allowed package" if not thermal_ok
             else "efficiency below floor at meaningful current")
     if rail["analog_clean"]:
-        return _with_post_ldo("buck", [
+        # A buck cannot make the pre-rail from an input at or below it (#587).
+        need = vt + POST_LDO_INPUT_MARGIN_V + LDO_DROPOUT_V
+        kind = "buck" if src["v_min"] >= need else "buck_boost"
+        return _with_post_ldo(kind, [
             *facts,
             f"single LDO rejected: {fail}",
             "analog-clean rail still requires a linear final stage → "
-            "LDO-post-switcher (buck pre-regulator takes the drop)",
+            f"LDO-post-switcher ({kind.replace('_', '-')} pre-regulator takes the "
+            f"drop: source minimum {src['v_min']:.2f} V vs the {need:.2f} V a buck "
+            "needs)",
         ])
     return [_stage(
         "buck", value=f"BUCK_{token}",
