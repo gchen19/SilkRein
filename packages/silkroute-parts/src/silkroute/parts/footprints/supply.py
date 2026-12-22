@@ -459,6 +459,7 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "source": source,
         "source_pn": d.get("digikey_pn") or d.get("mouser_pn"),
         "display_only": source == "mouser",
+        **({"packagings": d["packagings"]} if d.get("packagings") else {}),
     }
 
 
@@ -529,6 +530,8 @@ def _vendor_offer(c: dict) -> dict:
     offer = {"source": c.get("source")}
     for k in _VENDOR_OFFER_FIELDS:
         offer[k] = c.get(k)
+    if c.get("packagings"):             # cut tape / reel: one stock, #579
+        offer["packagings"] = c["packagings"]
     if c.get("id_only"):
         offer["id_only"] = True
     return offer

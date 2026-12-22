@@ -200,8 +200,14 @@ class PartListing:
     rohs_status: str = ""
     reach_status: str = ""
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    #: Every packaging of a part sold in several (cut tape, reel), with its own
+    #: breaks and minimum order; they share ``quantity_available`` (#579). Empty
+    #: for a part with one: the fields above are that one's.
+    packagings: list[dict] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
+        if self.packagings is None:
+            self.packagings = []
         if self.price_breaks is None:
             self.price_breaks = []
         if self.parameters is None:
@@ -231,6 +237,7 @@ class PartListing:
             "rohs_status": self.rohs_status,
             "reach_status": self.reach_status,
             "parameters": self.parameters,
+            **({"packagings": self.packagings} if self.packagings else {}),
         }
         return d
 
@@ -255,6 +262,41 @@ def _pick_variation(product: dict) -> dict:
         if isinstance(v, dict) and v.get("DigiKeyProductNumber"):
             return v
     return variations[0] if variations and isinstance(variations[0], dict) else {}
+
+
+def _variation_breaks(var: dict) -> list[tuple[int, float]]:
+    """A ProductVariation's ``StandardPricing`` as sorted ``(qty, price)``."""
+    breaks: list[tuple[int, float]] = []
+    for sp in (var.get("StandardPricing") or []):
+        if not isinstance(sp, dict):
+            continue
+        bq = sp.get("BreakQuantity")
+        up = _as_float(sp.get("UnitPrice"))
+        if bq is not None and up is not None:
+            breaks.append((int(bq), up))
+    return sorted(breaks, key=lambda t: t[0])
+
+
+def _variation_moq(var: dict) -> int | None:
+    moq = var.get("MinimumOrderQuantity")
+    return int(moq) if isinstance(moq, (int, float)) else None
+
+
+def _parse_packagings(product: dict) -> list[dict]:
+    """Every ProductVariation as an offer; ``[]`` when there is only one."""
+    variations = [v for v in product.get("ProductVariations") or [] if isinstance(v, dict)]
+    if len(variations) < 2:
+        return []
+    out = []
+    for v in variations:
+        kind = v.get("PackageType")
+        out.append({
+            "packaging": str((kind.get("Name") if isinstance(kind, dict) else kind) or ""),
+            "digikey_pn": str(v.get("DigiKeyProductNumber") or ""),
+            "minimum_order_quantity": _variation_moq(v),
+            "price_breaks": [{"qty": q, "unit_price": p} for q, p in _variation_breaks(v)],
+        })
+    return out
 
 
 def _parse_part_listings(raw: dict) -> list[PartListing]:
@@ -300,16 +342,6 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
         rohs = cls.get("RohsStatus", "") if isinstance(cls, dict) else ""
         reach = cls.get("ReachStatus", "") if isinstance(cls, dict) else ""
 
-        breaks: list[tuple[int, float]] = []
-        for sp in (var.get("StandardPricing") or []):
-            if not isinstance(sp, dict):
-                continue
-            bq = sp.get("BreakQuantity")
-            up = _as_float(sp.get("UnitPrice"))
-            if bq is not None and up is not None:
-                breaks.append((int(bq), up))
-        breaks.sort(key=lambda t: t[0])
-
         params: dict[str, str] = {}
         for prm in (p.get("Parameters") or []):
             if isinstance(prm, dict):
@@ -328,18 +360,15 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             description=str(short),
             detailed_description=str(detailed),
             unit_price=_as_float(p.get("UnitPrice")),
-            price_breaks=breaks,
+            price_breaks=_variation_breaks(var),
             quantity_available=(
                 int(p["QuantityAvailable"])
                 if isinstance(p.get("QuantityAvailable"), (int, float)) else None
             ),
             # MOQ of the variation we quote pricing from (cut tape vs reel
             # each carry their own; this matches the quoted StandardPricing).
-            minimum_order_quantity=(
-                int(var["MinimumOrderQuantity"])
-                if isinstance(var.get("MinimumOrderQuantity"), (int, float))
-                else None
-            ),
+            minimum_order_quantity=_variation_moq(var),
+            packagings=_parse_packagings(p),
             product_status=str(status_str or ""),
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),

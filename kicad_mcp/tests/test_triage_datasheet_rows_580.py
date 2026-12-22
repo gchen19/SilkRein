@@ -5,8 +5,9 @@ from __future__ import annotations
 import itertools
 
 import pytest
+from silkroute.parts.extraction import electrical_characteristics as EC
 
-from kicad_mcp.footprints.triage import triage_parts
+from kicad_mcp.footprints.triage import Quantity, triage_parts
 
 
 def _row(quantity, unit, cond, **bounds):
@@ -94,3 +95,96 @@ def test_an_unconstrained_quantity_reports_the_worse_row_for_ranking():
 def test_every_datasheet_note_names_its_condition():
     chk, _ = _judge([_row("cmrr_db", "dB", "VS = 5.5 V", min=80)], ">=", 70, "dB")
     assert chk["status"] == "meets" and "min 80 dB at VS = 5.5 V p.5" in chk["note"]
+
+
+# -- several constraints on one field, and rows without the bound ---------------
+
+def _judge_all(rows, *cons):
+    """``({"op value": check}, overall status)`` for several constraints on one field."""
+    field = rows[0]["quantity"]
+    table = {"format": "kicad_mcp.electrical_characteristics/1", "mpn": "EXAMPLE1",
+             "reviewed": True, "parameters": list(rows)}
+    res = triage_parts({"part_class": "opamp", "constraints": [
+        {"field": field, "op": op, "value": v, "unit": u} for op, v, u in cons]},
+        [{"mpn": "EXAMPLE1", "parameters": {}}], electrical_characteristics=[table])
+    ev = next(e for k in ("meets", "marginal", "fails") for e in res[k])
+    return ({f"{c[0]} {c[1]}": chk for c, chk in
+             zip(cons, ev["evaluation"]["checks"], strict=True)},
+            ev["evaluation"]["status"], ev["field_sources"][field])
+
+
+ONE = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", min=1, typ=12, max=20)]
+
+
+@pytest.mark.parametrize(("rows", "cons", "want"), [
+    (SPAN, [("==", 0.9, "V"), ("==", 5, "V")], ["fails", "meets"]),
+    (SPAN, [("==", 1.8, "V"), ("==", 5, "V")], ["marginal", "meets"]),
+    (GBW, [(">=", 20, "MHz"), ("<=", 50, "MHz")], ["fails", "marginal"]),
+    # each reads the bound it needs: the min against 15, the max against 50
+    (ONE, [(">=", 15, "MHz"), ("<=", 50, "MHz")], ["fails", "meets"]),
+])
+def test_each_constraint_on_a_field_gets_its_own_verdict(rows, cons, want):
+    alone = [_judge(rows, *c)[0] for c in cons]
+    assert [c["status"] for c in alone] == want
+    for order in (1, -1):
+        got, status, src = _judge_all(rows, *cons[::order])
+        assert list(got.values()) == alone[::order]
+        assert status == max(want, key=["meets", "marginal", "fails"].index)
+        assert [b["required"].split()[0] for b in src["by_constraint"]] == [
+            c[0] for c in cons[::order]]
+
+
+@pytest.mark.parametrize(("rows", "op", "value", "unit"), [
+    ([_row("gain_bandwidth_hz", "MHz", "VS = 5 V", min=10, typ=12),
+      _row("gain_bandwidth_hz", "MHz", "VS = 1.8 V", typ=1.5)], ">=", 3, "MHz"),
+    ([_row("quiescent_current", "nA", "TA = 25 C", max=900),
+      _row("quiescent_current", "uA", "TA = 125 C", typ=5)], "<=", 1, "uA"),
+    ([_row("gain_bandwidth_hz", "MHz", "VS = 5 V", min=10, max=20),
+      _row("gain_bandwidth_hz", "MHz", "VS = 1.8 V", typ=1.5)], "range", [5, 50], "MHz"),
+])
+def test_a_limit_does_not_hide_a_row_whose_typical_misses(rows, op, value, unit):
+    for perm in itertools.permutations(rows):
+        chk, src = _judge(perm, op, value, unit)
+        assert chk["status"] == "marginal"
+        for r in rows:
+            assert r["conditions"] in chk["note"]
+        assert len(src["rows_differ"]) > 1
+    # the limit alone, or beside a typical that passes, is a clean pass
+    assert _judge(rows[:1], op, value, unit)[0]["status"] == "meets"
+    fine = {**rows[1], "typ": rows[0]["max"] or rows[0]["typ"], "unit": rows[0]["unit"]}
+    chk, src = _judge([rows[0], fine], op, value, unit)
+    assert chk["status"] == "meets" and "rows_differ" not in src
+
+
+def test_a_failing_limit_is_not_softened_by_a_good_typical():
+    rows = [_row("quiescent_current", "uA", "TA = 125 C", max=5),
+            _row("quiescent_current", "nA", "TA = 25 C", typ=500)]
+    assert _judge(rows, "<=", 1, "uA")[0]["status"] == "fails"
+
+
+def test_a_value_tiny_in_its_own_unit_is_read():
+    rows = [_row("quiescent_current", "nA", "TA = 25 C", max=900),
+            _row("quiescent_current", "A", "TA = 125 C", max=0.00005)]
+    chk, _ = _judge(rows, "<=", 1, "uA")
+    assert (chk["status"], chk["actual"]) == ("fails", "5e-05 A")
+    assert EC.row_quantity(0.00005, "V") == Quantity(0.00005, "V")
+    assert EC.row_quantity(2e12, "Hz") == Quantity(2e12, "Hz")
+    assert EC.row_quantity(1, "furlongs") is None
+
+
+def test_a_span_in_mv_covers_the_same_range_in_volts():
+    rows = [_row("supply_voltage_v", "mV", None, min=2300, max=5000)]
+    assert _judge(rows, "range", [2.3, 5], "V")[0]["status"] == "meets"
+    rows.append(_row("supply_voltage_v", "V", None, min=2.3, max=5))
+    assert "rows_differ" not in _judge(rows, "range", [2.3, 5], "V")[1]
+
+
+@pytest.mark.parametrize(("quantity", "unit", "op", "value", "bounds"), [
+    ("quiescent_current", "nA", "<=", 1000, {"max": 900}),
+    ("quiescent_current", "nA", "==", 900, {"typ": 900}),
+    ("supply_voltage_v", "V", "==", 3.3, {"min": 1.8, "max": 5.5}),
+])
+def test_tied_rows_cite_the_same_page_in_any_order(quantity, unit, op, value, bounds):
+    rows = [{**_row(quantity, unit, "TA = 25 C", **bounds), "page": p} for p in (9, 5, 12)]
+    seen = [_judge(p, op, value, unit) for p in itertools.permutations(rows)]
+    assert all(s == seen[0] for s in seen)

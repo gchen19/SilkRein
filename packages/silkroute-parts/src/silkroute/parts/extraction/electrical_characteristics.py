@@ -100,8 +100,12 @@ class ECTable:
 
 def row_quantity(value: float, unit: str) -> Quantity | None:
     """``(10, "MHz")`` → ``Quantity(1e7, "Hz")``; ``(80, "dB")`` →
-    ``Quantity(80, "dB")``; a unit triage cannot read → ``None``."""
-    return parse_quantity(f"{value:.12g} {unit or ''}".strip())
+    ``Quantity(80, "dB")``; a unit triage cannot read → ``None``.
+
+    Only the unit goes through the parser, which reads no exponent: 0.00005 A
+    printed as ``5e-05 A`` was dropped."""
+    one = parse_quantity(f"1 {unit or ''}".strip())
+    return None if one is None else Quantity(value * one.value, one.unit)
 
 
 def _number(raw: Any) -> float | str | None:

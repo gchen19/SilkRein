@@ -18,7 +18,12 @@ from silkroute.parts.footprints.triage_directions import (
 )
 
 from kicad_mcp.footprints.supply import find_parts_all
-from kicad_mcp.footprints.triage import Constraint, triage_parts
+from kicad_mcp.footprints.triage import (
+    Constraint,
+    Quantity,
+    _check_constraint,
+    triage_parts,
+)
 
 MODES = ("lexicographic", "weighted", "pareto")
 
@@ -79,6 +84,67 @@ def test_a_pareto_front_of_one_part_is_the_best():
     res = triage_parts({"part_class": "opamp", "priorities": ["quiescent_current"]},
                        cands, ranking="pareto")
     assert res["ranking"]["pareto_front"] == ["B"] and res["best"]["mpn"] == "B"
+
+
+def _reg(mpn, price, current, stock=1000):
+    return {**_part(mpn, **({"Current - Output": current} if current else {})),
+            "unit_price": price, "quantity_available": stock}
+
+
+@pytest.mark.parametrize("rivals", [
+    [_reg("NEAR1", 0.5, "0.95 A", 500)],                                # shares the front
+    [_reg("NEAR1", 1.0, "0.95 A", 2000), _reg("NEAR2", 0.5, "0.94 A")],   # is the front
+    [_reg("NODATA1", 1.0, None, 2000), _reg("NODATA2", 0.5, None)],
+])
+def test_a_marginal_part_does_not_contest_the_one_that_meets(rivals):
+    spec = {"part_class": "buck", "priorities": ["price"], "constraints": [
+        {"field": "output_current", "op": ">=", "value": 1, "unit": "A"}]}
+    res = triage_parts(spec, [_reg("GOOD", 2.0, "2 A"), *rivals], ranking="pareto")
+    assert res["counts"]["meets"] == 1
+    assert res["best"]["mpn"] == "GOOD" and res["rationale"].startswith("GOOD: meets")
+
+
+def test_parts_that_meet_and_share_the_front_have_no_single_best():
+    spec = {"part_class": "buck", "priorities": ["price", "output_current"], "constraints": [
+        {"field": "output_current", "op": ">=", "value": 1, "unit": "A"}]}
+    res = triage_parts(spec, [_reg("A", 1.0, "2 A"), _reg("B", 2.0, "3 A"),
+                              _reg("NEAR", 0.1, "0.95 A")], ranking="pareto")
+    assert res["best"] is None
+    assert "none of A, B beats another" in res["rationale"]
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(("field", "key", "bounds", "unit", "best", "other"), [
+    ("gain_bandwidth_hz", "Gain Bandwidth Product", (1, 50), "MHz", "20MHz", "2MHz"),
+    ("quiescent_current", "Current - Supply", (0.001, 5), "mA", "10µA", "1mA"),
+])
+def test_a_floor_and_a_ceiling_rank_the_same_in_either_order(
+        mode, field, key, bounds, unit, best, other):
+    cons = [{"field": field, "op": op, "value": v, "unit": unit}
+            for op, v in zip((">=", "<="), bounds, strict=True)]
+    cands = [_part("A-OTHER", **{key: other}), _part("Z-BEST", **{key: best})]
+    for order in (cons, cons[::-1]):
+        res = triage_parts({"part_class": "opamp", "priorities": [field],
+                            "constraints": order}, cands, ranking=mode)
+        assert res["counts"]["meets"] == 2
+        assert res["best"]["mpn"] == "Z-BEST"
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_a_directionless_field_ranks_by_the_window_its_two_bounds_make(mode):
+    cons = [{"field": "output_voltage", "op": ">=", "value": 3000, "unit": "mV"},
+            {"field": "output_voltage", "op": "<=", "value": 3.6, "unit": "V"}]
+    key = "Voltage - Output (Min/Fixed)"
+    cands = [_part("A", **{key: "3V"}), _part("B", **{key: "3.3V"}), _part("C", **{key: "3.6V"})]
+    for order in (cons, cons[::-1]):
+        res = triage_parts({"part_class": "ldo", "priorities": ["output_voltage"],
+                            "constraints": order}, cands, ranking=mode)
+        assert res["best"]["mpn"] == "B"
+
+
+def test_the_refusal_suggests_an_op_that_can_match_the_field():
+    err = triage_parts({"part_class": "ldo", "priorities": ["output_voltage"]}, [])["error"]
+    assert "'==' or 'range' for a number" in err and "'enum' for text" in err
 
 
 def test_direction_table_is_consistent():
@@ -142,3 +208,36 @@ def test_span_fields_are_exactly_the_interval_valued_ones():
                     for s in m["fields"] if s.parser in parsers}
     from_tables = {q for q, (_, kind, _) in QUANTITIES.items() if kind == "interval"}
     assert from_classes | from_tables == SPAN_FIELDS
+
+
+# -- float rounding -------------------------------------------------------------
+
+@pytest.mark.parametrize("con", [
+    {"op": "==", "value": 3300}, {"op": "range", "value": [1000, 3300]},
+])
+def test_a_rail_in_mv_meets_a_span_that_ends_on_it(con):
+    # 3300 mV is 3.3000000000000003 V, and a hard limit has no marginal band
+    spec = {"part_class": "opamp", "constraints": [
+        {"field": "supply_voltage_v", "unit": "mV", **con}]}
+    assert _mpns(triage_parts(spec, [_amp("X", "1 V", "3.3 V")])["meets"]) == ["X"]
+    assert _mpns(triage_parts(spec, [_amp("X", "1 V", "3.299 V")])["fails"]) == ["X"]
+
+
+@pytest.mark.parametrize(("op", "value"), [(">=", 3300), ("range", [3300, 9000])])
+def test_a_rating_equal_to_a_limit_in_mv_meets_it(op, value):
+    con = Constraint("input_voltage_max", op, value, "mV")
+    assert _check_constraint(con, {"input_voltage_max": Quantity(3.3, "V")}).status == "meets"
+    assert _check_constraint(con, {"input_voltage_max": Quantity(3.29, "V")}).status == "fails"
+    cap = Constraint("input_voltage_min", "<=", 3.3, "V")
+    at = Quantity(3300 * 1e-3, "V")
+    assert at.value > 3.3 and _check_constraint(cap, {"input_voltage_min": at}).status == "meets"
+
+
+@pytest.mark.parametrize(("op", "value", "unit", "actual"), [
+    ("==", 1, "nF", Quantity(100e-12, "F")),
+    ("<=", 1, "nA", Quantity(1.2e-9, "A")),
+    ("range", [1, 2], "nF", Quantity(100e-12, "F")),
+])
+def test_the_rounding_slack_is_relative_so_small_values_still_differ(op, value, unit, actual):
+    con = Constraint("x", op, value, unit)
+    assert _check_constraint(con, {"x": actual}).status == "fails"

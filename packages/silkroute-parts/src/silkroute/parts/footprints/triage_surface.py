@@ -5,6 +5,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, Optional
 
 from silkroute.parts.footprints.triage_attributes import (
@@ -20,6 +21,7 @@ from silkroute.parts.footprints.triage_datasheet import (
     load_tables,
 )
 from silkroute.parts.footprints.triage_model import (
+    Build,
     PartRequirement,
 )
 from silkroute.parts.footprints.triage_packages import (
@@ -27,7 +29,6 @@ from silkroute.parts.footprints.triage_packages import (
 )
 from silkroute.parts.footprints.triage_purchase import (
     annotate_checks,
-    at_quantity,
     build_floor,
     currency_plan,
     purchase_view,
@@ -152,22 +153,33 @@ def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
                 and req.availability.max_unit_price is not None))
 
 
-def _one_off_price(survivors: list[dict], currency: str, best: list[str],
-                   order: Callable[[list[dict]], tuple]) -> dict:
+def _best_for_build(req: PartRequirement, qty: int, candidates: list[dict],
+                    ec_tables: list, order: Callable[..., tuple]) -> list[str]:
+    """The best part(s) if ``req`` were for ``qty`` pieces, judged as such a
+    build is: minimum orders, stock and price at that quantity. ``[]`` when none
+    survives or the offers' currencies cannot be compared."""
+    req = replace(req, build=Build(qty))
+    currency, usable, _ = currency_plan(req, candidates, price_asked=True)
+    if not usable:
+        return []
+    req = build_floor(req)
+    entries = _evaluate_candidates(req, candidates, ec_tables, currency)
+    survivors, _, extras, _ = order(
+        [e for e in entries if e["evaluation"].status != "fails"], req)
+    return _winners(survivors, extras)
+
+
+def _one_off_price(currency: str, best: list[str],
+                   at: dict[int, list[str]]) -> dict:
     """The ``price_basis`` / ``warnings`` of a ranking with no ``build`` (#579).
 
-    ``order`` ranks a list of survivors, as :func:`_order_survivors` does."""
+    ``at`` maps a quantity to the best part(s) of a build of that many."""
     basis: dict = {"basis": "one_off", "currency": currency,
                    "note": "unit_price is the price of one piece; give the spec a "
                            "build {boards, qty_per_board, attrition_pct} to rank "
                            "on the price at quantity"}
-    changed = {}
-    for qty in quantities_to_check([e["candidate"] for e in survivors]):
-        ordered, _, extras, meta = order(
-            [{**e, "candidate": at_quantity(e["candidate"], qty)} for e in survivors])
-        winner = _winners(ordered, extras, meta)
-        if winner != best:
-            changed[str(qty)] = winner
+    changed = {str(qty): winner for qty, winner in at.items()
+               if winner and winner != best}
     if not changed:
         return {"price_basis": basis}
     basis["best_at_quantity"] = changed
@@ -177,15 +189,12 @@ def _one_off_price(survivors: list[dict], currency: str, best: list[str],
         f"{' or '.join(winner)} instead of {' or '.join(best)}"]}
 
 
-def _winners(survivors: list[dict], extras: list[dict],
-             ranking_meta: dict | None) -> list[str]:
+def _winners(survivors: list[dict], extras: list[dict]) -> list[str]:
     """The best part's MPN, or several when a Pareto ranking has no single one:
-    the whole front, else the parts level with the first ranked."""
+    the parts of the first ranked's status and layer (#577). A marginal part on
+    the front does not contest one that meets the spec."""
     if not survivors:
         return []
-    front = (ranking_meta or {}).get("pareto_front") or []
-    if len(front) > 1:
-        return sorted(front)
     layer = extras[0].get("pareto_layer")
     level = [e for e, x in zip(survivors, extras, strict=True)
              if x.get("pareto_layer") == layer and e["evaluation"].status
@@ -258,7 +267,7 @@ def triage_parts(
     each ranked row gains ``purchase`` (need, orders, cost per board, leftover,
     stock across vendors) and price and stock are judged at that quantity
     (:mod:`.triage_purchase`). Without one the result carries ``price_basis``
-    and a warning when the best part changes at a higher quantity.
+    and a warning when a build of 10 to 10,000 pieces has another best part.
     """
     try:
         req = spec if isinstance(spec, PartRequirement) \
@@ -336,22 +345,24 @@ def triage_parts(
                 "field_sources": e["field_sources"],
                 **({"purchase": e["purchase"]} if e["purchase"] else {})}
 
-    def _order(some: list[dict]) -> tuple:
-        return _order_survivors(some, req, priorities, ranking, weights)
+    def _order(some: list[dict], by: PartRequirement) -> tuple:
+        return _order_survivors(some, by, priorities, ranking, weights)
 
     survivors, whys, extras, ranking_meta = _order(
-        partition["meets"] + partition["marginal"])
+        partition["meets"] + partition["marginal"], req)
 
     ranked_out = [{**_entry_dict(e), "rank": i, "why_over_next": why, **extra}
                   for i, (e, why, extra) in enumerate(
                       zip(survivors, whys, extras, strict=True), start=1)]
 
-    winners = _winners(survivors, extras, ranking_meta)
+    winners = _winners(survivors, extras)
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}
     elif req.build is None and survivors:
-        price_extras = _one_off_price(survivors, currency, winners, _order)
+        price_extras = _one_off_price(currency, winners, {
+            qty: _best_for_build(ask, qty, candidates, ec_tables, _order)
+            for qty in quantities_to_check([e["listing"] for e in survivors])})
 
     return {
         "ok": True,

@@ -32,6 +32,8 @@ from silkroute.parts.footprints.triage_units import (
 
 _SPECIAL_PRIORITIES = ("package", "stock", "price", "lifecycle")
 _WORST = float("inf")
+#: Of several constraints on one field, which kind decides the ranking.
+_RANK_OPS = ("==", "range", ">=", "<=", "enum")
 
 
 def _effective_priorities(req: PartRequirement) -> list[str]:
@@ -59,6 +61,42 @@ def _constraint_for(req: PartRequirement, field: str) -> Optional[Constraint]:
     return None
 
 
+def _bound(con: Constraint) -> float:
+    q = _to_canonical(con.value, con.unit)
+    return q.value if q is not None else 0.0
+
+
+def _window(low: Constraint, high: Constraint) -> Constraint | None:
+    """``>= low`` and ``<= high`` as one ``range`` in ``low``'s unit, or
+    ``None`` when the two are not in the same kind of unit."""
+    lo, hi = (_to_canonical(c.value, c.unit) for c in (low, high))
+    one = _to_canonical(1, low.unit)
+    if lo is None or hi is None or one is None or lo.unit != hi.unit:
+        return None
+    return Constraint(low.field, "range", [low.value, hi.value / one.value], low.unit)
+
+
+def _ranking_constraint(req: PartRequirement, field: str) -> Constraint | None:
+    """The constraint ``field`` is ranked by, whatever order the spec lists them.
+
+    One constraint is that one. Of several, a target (``==``, then ``range``)
+    decides; else, with a floor and a ceiling, the one on the field's better
+    side, or the window between them when neither side is better."""
+    cons = sorted((c for c in req.constraints if c.field == field),
+                  key=lambda c: (_RANK_OPS.index(c.op), c.required_display()))
+    if len(cons) < 2 or cons[0].op in ("==", "range", "enum"):
+        return cons[0] if cons else None
+    floors, caps = ([c for c in cons if c.op == op] for op in (">=", "<="))
+    low = max(floors, key=_bound) if floors else None
+    high = min(caps, key=_bound) if caps else None
+    if low is None or high is None:
+        return low or high
+    better = better_direction(field)
+    if better is None:
+        return _window(low, high) or low
+    return low if better == "higher" else high
+
+
 def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
     """Refuse to rank on a field with no better direction and no constraint.
 
@@ -70,7 +108,8 @@ def undirected_error(req: PartRequirement, names: list[str]) -> str | None:
         return None
     return (f"cannot rank on {', '.join(bad)}: neither more nor less is better "
             f"for such a field. Add a constraint that says what is wanted "
-            f"('==' a target, 'range' or 'enum'), or drop it from the ranking")
+            f"('==' or 'range' for a number, '==' or 'enum' for text), or drop "
+            f"it from the ranking")
 
 
 def _priority_component(pri: str, req: PartRequirement, candidate: dict,
@@ -89,7 +128,7 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
         return 0.0 if str(candidate.get("product_status") or "") \
             .strip().lower() == "active" else 1.0
     val = fields.get(pri)
-    con = _constraint_for(req, pri)
+    con = _ranking_constraint(req, pri)
     if isinstance(val, Quantity):
         if con is not None and con.op == ">=":
             return -val.value

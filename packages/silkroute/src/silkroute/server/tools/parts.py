@@ -200,8 +200,8 @@ def find_parts(
     Returns a dict with ``ok``, ``count``, ``total`` (DigiKey's full match
     count), ``listings`` (each: mpn, digikey_pn, manufacturer, description,
     unit_price, price_breaks, quantity_available, product_status,
-    datasheet_url, product_url, category, rohs_status, parameters), and on
-    failure ``error`` + ``reason``.
+    datasheet_url, product_url, category, rohs_status, parameters; and
+    packagings, when sold in several), and on failure ``error`` + ``reason``.
     """
     from silkroute.parts.footprints.digikey import DigiKeyBackend
 
@@ -497,7 +497,7 @@ def triage_parts(
     An unknown field is refused with ``vocabulary`` (field → ``parameters``
     keys; ``candidates=[]`` too). Unread keys: ``unrecognised_parameters``.
 
-    ``build`` (+ ``attrition_pct``): price breaks, MOQ and stock at that
+    ``build`` (+ ``attrition_pct``): price breaks, reel, MOQ, stock at that
     quantity (row ``purchase``). Without it price is ONE piece's: read
     ``warnings``. Mixed currencies need ``currency`` {base, rates}.
 
@@ -510,7 +510,7 @@ def triage_parts(
 
     ``ranking``: ``"lexicographic"`` (priorities in turn), ``"weighted"``
     (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
-    several: ``best`` null). The last two add ``ranking`` and ``attributes``.
+    several of one status: ``best`` null). Both add ``ranking``, ``attributes``.
 
     Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
     (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``

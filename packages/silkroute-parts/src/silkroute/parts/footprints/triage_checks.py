@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Any, Optional
@@ -79,6 +80,17 @@ class CandidateEvaluation:
         }
 
 
+def _same(a: float, b: float) -> bool:
+    """Equal but for float rounding (3300 mV is 3.3000000000000003 V). The
+    slack is relative only: an absolute one accepted 100 pF for 1 nF."""
+    return math.isclose(a, b, rel_tol=1e-9)
+
+
+def _le(a: float, b: float) -> bool:
+    """``a <= b``, forgiving float rounding."""
+    return a <= b or _same(a, b)
+
+
 def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
     """Evaluate a numeric op → (status, note). Units must already agree."""
     tol = abs(con.tolerance)
@@ -88,7 +100,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
         if lo_q is None or hi_q is None:
             return ("marginal", "range bounds are not numeric")
         lo, hi = lo_q.value, hi_q.value
-        if lo <= actual.value <= hi:
+        if _le(lo, actual.value) and _le(actual.value, hi):
             return ("meets", "")
         band = tol * max(abs(lo), abs(hi))
         if (lo - band) <= actual.value <= (hi + band):
@@ -102,7 +114,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
     band = tol * abs(t)
     a = actual.value
     if con.op == "<=":
-        if a <= t:
+        if _le(a, t):
             return ("meets", "")
         if a <= t + band:
             return ("marginal", f"exceeds limit by {(a - t):g} "
@@ -110,7 +122,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
         return ("fails", f"exceeds limit ({actual.display()} > "
                          f"{target_q.display()})")
     if con.op == ">=":
-        if a >= t:
+        if _le(t, a):
             return ("meets", "")
         if a >= t - band:
             return ("marginal", f"short of floor by {(t - a):g} "
@@ -118,7 +130,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
         return ("fails", f"below floor ({actual.display()} < "
                          f"{target_q.display()})")
     # "=="
-    if abs(a - t) <= 1e-9 * max(1.0, abs(t)):
+    if _same(a, t):
         return ("meets", "")
     if abs(a - t) <= band:
         return ("marginal", f"off target by {abs(a - t):g} "
@@ -159,7 +171,7 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
         if lo_q is None or hi_q is None:
             return ("marginal", "range bounds are not numeric")
         lo, hi = lo_q.value, hi_q.value
-        if alo <= lo and ahi >= hi:
+        if _le(alo, lo) and _le(hi, ahi):
             return ("meets", "")
         band = tol * max(abs(lo), abs(hi))
         if alo <= lo + band and ahi >= hi - band:
@@ -177,7 +189,7 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
         return ("marginal", f"{con.op} tests one end of the span "
                             f"{_interval_display(actual)}; use == or range")
     # "=="
-    if alo <= t <= ahi:
+    if _le(alo, t) and _le(t, ahi):
         return ("meets", "")
     if (alo - band) <= t <= (ahi + band):
         return ("marginal", f"{target_q.display()} just outside span "
@@ -317,7 +329,7 @@ def _check_availability(floor: AvailabilityFloor, candidate: dict) -> list[Check
         if not isinstance(price, (int, float)) or isinstance(price, bool):
             checks.append(Check("price", "<=", req, None, "marginal",
                                 "unit price unknown"))
-        elif float(price) <= floor.max_unit_price:
+        elif _le(float(price), floor.max_unit_price):
             checks.append(Check("price", "<=", req, f"{float(price):g}",
                                 "meets"))
         else:

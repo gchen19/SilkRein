@@ -260,7 +260,8 @@ class Currency:
     def from_dict(cls, d: dict | None) -> Currency | None:
         if d is None:
             return None
-        if not isinstance(d, dict) or not d.get("base"):
+        if (not isinstance(d, dict) or not d.get("base")
+                or not isinstance(d.get("rates") or {}, dict)):
             msg = 'currency must be {"base": "USD", "rates": {"EUR": ...}}'
             raise ValueError(msg)
         _refuse_unknown_keys(d, "currency", ("base", "rates"))

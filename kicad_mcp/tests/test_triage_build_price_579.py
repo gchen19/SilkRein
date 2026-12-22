@@ -2,9 +2,12 @@
 currencies are never compared without a rate."""
 from __future__ import annotations
 
+import random
+
 import pytest
 
-from kicad_mcp.footprints.supply import _merge_candidates
+from kicad_mcp.footprints.digikey import _parse_part_listings
+from kicad_mcp.footprints.supply import _candidate_from_listing, _merge_candidates
 from kicad_mcp.footprints.triage import triage_parts
 from kicad_mcp.footprints.triage_model import Build
 
@@ -160,6 +163,179 @@ def test_merged_search_results_carry_each_vendors_breaks():
     assert (buy["orders"][0]["source"], buy["unit_price"]) == ("mouser", 0.3)
 
 
+def _merged(*offers):
+    """One merged candidate from ``(source, breaks, stock, moq)`` rows; no
+    breaks is an offer without a price."""
+    return _merge_candidates([
+        {**_part("S", breaks or [(1, None)], stock=stock, moq=moq), "source": source,
+         **({} if breaks else {"price_breaks": []})}
+        for source, breaks, stock, moq in offers], ("digikey", "mouser"))
+
+
+def _stock(cands, spec=SPEC, boards=1000):
+    """``(status, note, purchase)`` of the one candidate's stock check."""
+    res = triage_parts(_build(boards, spec), cands)
+    [row] = res["meets"] + res["marginal"] + res["fails"]
+    chk = _checks(row)["stock"]
+    return chk["status"], chk["note"], row["purchase"]
+
+
+def test_an_unpriced_vendor_with_the_stock_covers_the_need():
+    status, note, buy = _stock(_merged(("digikey", [(1, 0.5)], 600, 1), ("mouser", [], 5000, 1)))
+    assert status == "meets" and "no price at mouser" in note
+    # nobody quotes a price for an order that can be filled
+    assert (buy["covered"], buy["orders"], buy["unit_price_needed"]) == (True, [], None)
+    capped = {**SPEC, "availability": {"min_stock": 1, "max_unit_price": 1}}
+    res = triage_parts(_build(1000, capped), _merged(
+        ("digikey", [(1, 0.5)], 600, 1), ("mouser", [], 5000, 1)))
+    assert _checks(res["marginal"][0])["price"]["note"] == "unit price unknown"
+
+
+def test_minimum_orders_are_judged_with_no_price_at_all():
+    status, note, buy = _stock(_merged(("digikey", [], 2000, 3000)))
+    assert status == "fails" and "minimum orders" in note and not buy["covered"]
+
+
+def test_unknown_stock_is_marginal_when_the_known_stock_cannot_ship():
+    status, note, buy = _stock(_merged(("digikey", [(3000, 0.5)], 2000, 3000),
+                                       ("mouser", [(1, 0.6)], None, 1)))
+    assert status == "marginal" and "stock unknown at mouser" in note
+    assert [o["source"] for o in buy["orders"]] == ["mouser"]
+
+
+def test_unknown_stock_is_marginal_against_a_floor_above_the_need():
+    spec = {**SPEC, "availability": {"min_stock": 5000}}
+    offers = [("digikey", [(1, 0.5)], 1500, 1), ("mouser", [(1, 0.6)], None, 1)]
+    assert _stock(_merged(*offers), spec)[:2] == ("marginal", "stock unknown")
+    assert _stock(_merged(offers[0]), spec)[0] == "fails"
+
+
+def test_one_vendor_listed_twice_fills_from_the_row_with_the_stock():
+    status, _, buy = _stock(_merged(("mouser", [(1, 0.4)], 100, 1), ("mouser", [(1, 0.5)], 700, 1),
+                                    ("digikey", [(1, 0.6)], 400, 1)))
+    assert status == "meets"
+    assert [(o["source"], o["qty"]) for o in buy["orders"]] == [("mouser", 700), ("digikey", 300)]
+
+
+def test_coverage_matches_an_exact_count_for_every_mix_of_offers():
+    rng = random.Random(579)
+    for _ in range(1500):
+        offers = [(rng.choice("abc"), rng.choice([[], [(1, 0.1)], [(1, 0.4)]]),
+                   rng.choice([None, 0, 100, 400, 600, 700, 1100, 2000]),
+                   rng.choice([1, 100, 500, 700, 1500, 3000]))
+                  for _ in range(rng.randint(1, 4))]
+        ships = {}
+        for src, _, stock, moq in offers:
+            if stock is not None and stock >= moq:
+                ships[src] = max(ships.get(src, 0), stock)
+        want = ("meets" if sum(ships.values()) >= 1000 else
+                "marginal" if any(o[2] is None for o in offers) else "fails")
+        assert _stock(_merged(*offers))[0] == want, offers
+
+
+def test_a_failed_floor_keeps_its_reason_beside_the_split():
+    status, note, _ = _stock([_two_vendors(600, 700)], {
+        **SPEC, "availability": {"min_stock": 5000}})
+    assert status == "fails"
+    assert note.startswith("only 1300 in stock; split order: 600 from digikey")
+
+
+@pytest.mark.parametrize(("cand", "source"), [
+    (_part("D", [(1, 1.0)], digikey_pn="D-ND"), "digikey"),
+    (_part("M", [(1, 1.0)], mouser_pn="595-M"), "mouser"),
+    (_part("P", [(1, 1.0)], source="catalog"), "catalog"),
+    (_part("Q", [(1, 1.0)], sources=["lcsc"]), "lcsc"),
+    (_part("X", [(1, 1.0)]), "unknown"),
+])
+def test_every_offer_names_who_sells_it(cand, source):
+    assert _stock([cand])[2]["orders"][0]["source"] == source
+    assert _stock([{**cand, "quantity_available": None}])[2]["stock_unknown_at"] == [source]
+
+
+# -- DigiKey packagings ---------------------------------------------------------
+
+REEL = {"DigiKeyProductNumber": "DK-2-ND", "PackageType": {"Name": "Tape & Reel (TR)"},
+        "MinimumOrderQuantity": 3000,
+        "StandardPricing": [{"BreakQuantity": 3000, "UnitPrice": 0.3}]}
+CUT = {"DigiKeyProductNumber": "DK-1-ND", "PackageType": {"Name": "Cut Tape (CT)"},
+       "MinimumOrderQuantity": 1, "StandardPricing": [
+           {"BreakQuantity": 100, "UnitPrice": 0.5}, {"BreakQuantity": 1, "UnitPrice": 0.9}]}
+
+
+def _digikey(*variations, stock=50_000):
+    return _parse_part_listings({"Products": [{
+        "ManufacturerProductNumber": "DK", "UnitPrice": 0.9, "QuantityAvailable": stock,
+        "ProductStatus": {"Status": "Active"}, "ProductVariations": list(variations)}]})[0]
+
+
+@pytest.mark.parametrize("variations", [(REEL, CUT), (CUT, REEL)])
+@pytest.mark.parametrize("merged", [False, True])
+@pytest.mark.parametrize(("boards", "packaging", "price"), [
+    (100, "Cut Tape (CT)", 0.5), (2500, "Tape & Reel (TR)", 0.36),
+    (6000, "Tape & Reel (TR)", 0.3)])
+def test_a_build_buys_the_cheapest_packaging(variations, merged, boards, packaging, price):
+    cand = _digikey(*variations).to_dict()
+    if merged:
+        [cand] = _merge_candidates([_candidate_from_listing("digikey", cand)], ("digikey",))
+    row = triage_parts(_build(boards), [cand, _part("OTHER", [(1, 1.5)])])["ranked"][0]
+    assert row["candidate"]["mpn"] == "DK"
+    assert [(o["source"], o["packaging"]) for o in row["purchase"]["orders"]] == [
+        ("digikey", packaging)]
+    assert row["purchase"]["unit_price_needed"] == price
+
+
+def test_packagings_share_one_stock_and_leave_the_quoted_fields_alone():
+    listing = _digikey(REEL, CUT, stock=600)
+    assert (listing.digikey_pn, listing.minimum_order_quantity, listing.price_breaks) == (
+        "DK-2-ND", 3000, [(3000, 0.3)])
+    assert [p["minimum_order_quantity"] for p in listing.to_dict()["packagings"]] == [3000, 1]
+    status, note, buy = _stock([listing])
+    assert (status, note, buy["stock_total"]) == ("fails", "only 600 in stock", 600)
+    # one packaging is the listing itself, as before
+    assert "packagings" not in _digikey(CUT).to_dict()
+
+
+def test_a_moq_cap_picks_the_packaging_under_it():
+    spec = {**SPEC, "availability": {"min_stock": 1, "max_moq": 10}}
+    row = triage_parts(_build(6000, spec), [_digikey(REEL, CUT)])["meets"][0]
+    assert _checks(row)["moq"]["actual"] == "1"
+    assert row["purchase"]["unit_price"] == 0.5
+
+
+def test_packagings_without_any_price_keep_the_listing_price():
+    bare = [{k: v for k, v in x.items() if k != "StandardPricing"} for x in (REEL, CUT)]
+    assert _stock([_digikey(*bare)])[2]["unit_price"] == 0.9
+
+
+# -- what the one-off warning says a build confirms ------------------------------
+
+@pytest.mark.parametrize("cands", [
+    [{**_part("REEL", [(3000, 0.1)], moq=3000), "unit_price": 0.9},
+     _part("EACH", [(1, 0.8), (10, 0.7), (100, 0.5)], moq=1)],
+    [A, _part("SHORT", [(1, 0.95), (1000, 0.1)], stock=20)],
+    [_digikey(REEL, CUT).to_dict(), _part("OTHER", [(1, 0.85), (10, 0.6)])],
+    [_two_vendors(600, 700), _part("OTHER", [(1, 0.95), (10, 0.9)])],
+])
+def test_the_one_off_warning_agrees_with_a_build_of_that_many(cands):
+    res = triage_parts(SPEC, cands)
+    at = res["price_basis"].get("best_at_quantity", {})
+    for qty in (10, 100, 1000, 10000):
+        best = (triage_parts(_build(qty), cands)["best"] or {}).get("mpn")
+        if str(qty) in at:
+            assert at[str(qty)] == [best]
+        else:
+            assert best in (None, res["best"]["mpn"])
+
+
+def test_the_one_off_warning_minds_minimum_orders_and_stock():
+    reel = {**_part("REEL", [(3000, 0.1)], moq=3000), "unit_price": 0.9}
+    each = _part("EACH", [(1, 0.8), (10, 0.7), (100, 0.5)], moq=1)
+    res = triage_parts(SPEC, [reel, each])
+    assert res["price_basis"]["best_at_quantity"] == {"1000": ["REEL"], "10000": ["REEL"]}
+    res = triage_parts(SPEC, [A, _part("SHORT", [(1, 0.95), (1000, 0.1)], stock=20)])
+    assert "warnings" not in res
+
+
 # -- currency -------------------------------------------------------------------
 
 EUR = _part("E", [(1, 0.95)], currency="EUR")
@@ -189,6 +365,15 @@ def test_a_rate_makes_them_comparable():
     assert res["ok"] is False and "no exchange rate for JPY" in res["error"]
 
 
+@pytest.mark.parametrize("rates", [{}, {"GBP": 1.3}])
+def test_a_missing_rate_is_a_warning_when_price_was_not_asked_for(rates):
+    spec = {"part_class": "buck", "currency": {"base": "USD", "rates": rates}}
+    res = triage_parts(spec, [EUR, USD])
+    assert res["ok"] and "price" not in res["priorities"]
+    assert res["warnings"] == [
+        "no exchange rate for EUR: add it to the spec's currency.rates (USD per 1 unit)"]
+
+
 # -- validation -----------------------------------------------------------------
 
 @pytest.mark.parametrize("bad", [
@@ -196,6 +381,7 @@ def test_a_rate_makes_them_comparable():
     {"build": {"boards": 5, "atrition_pct": 2}}, {"build": {"boards": 5, "attrition_pct": -1}},
     {"currency": {"rates": {"EUR": 1}}}, {"currency": {"base": "USD", "rates": {"EUR": 0}}},
     {"currency": {"base": "USD", "rates": {"USD": 2}}},
+    {"currency": {"base": "USD", "rates": ["EUR"]}}, {"currency": {"base": "USD", "rates": "EUR"}},
 ])
 def test_a_bad_build_or_currency_is_a_structured_error(bad):
     res = triage_parts({**SPEC, **bad}, [A])
