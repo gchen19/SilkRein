@@ -57,6 +57,9 @@ PASS_RE = re.compile(
 _SELF_STOP_RE = re.compile(
     r"finished with state:\s*TIMED_OUT|(?:Auto-routing|optimi[sz]\w*) stage completed with timeout",
     re.IGNORECASE)
+#: #510: 2.6.0's state line when only ``router.optimizer.timeout`` ended a stage.
+_OPTIMIZER_CAPPED_RE = re.compile(
+    r"finished with state:\s*COMPLETED \(optimi[sz]er stage timed out\)", re.IGNORECASE)
 
 
 def self_stop_s(timeout_s: float, version: tuple[int, ...]) -> int | None:
@@ -71,11 +74,52 @@ def self_stop_s(timeout_s: float, version: tuple[int, ...]) -> int | None:
     return stop if stop >= 1 else None
 
 
-def job_timeout_arg(seconds: int) -> str:
-    """``--router.job_timeout=HH:MM:SS`` — Freerouting's timespan format."""
+def _timespan(seconds: int) -> str:
     h, rem = divmod(int(seconds), 3600)
     m, s = divmod(rem, 60)
-    return f"--router.job_timeout={h:02d}:{m:02d}:{s:02d}"
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def job_timeout_arg(seconds: int) -> str:
+    """``--router.job_timeout=HH:MM:SS`` — Freerouting's timespan format."""
+    return f"--router.job_timeout={_timespan(seconds)}"
+
+
+#: #510 — Freerouting 2.6.0 runs its optimiser (the clean-up stage) on a board
+#: the autorouter left incomplete; 2.5.0 skipped it there. On the bga100 DSN,
+#: capped at one autorouter pass (19 unrouted), 2.5.0 ended in 63 s and 2.6.0's
+#: first optimiser pass alone took 783 s, so a pass-capped run (the SR-2700
+#: memo) was no shorter than an uncapped one. A run with a pass cap or a
+#: deadline therefore caps the optimiser's time (``router.optimizer.timeout``):
+#: OPTIMIZER_SHARE of the job timeout, clamped to [MIN, MAX] seconds; MAX when
+#: only the passes are capped. On a finished board 2.6.0's optimiser took
+#: 15 s (afe4ch, rs485_node), inside the floor. When the cap ends the stage
+#: Freerouting restores its best board and logs ``COMPLETED (optimizer stage
+#: timed out)``: the job finished, it is not a self-stop.
+OPTIMIZER_CAP_MIN_VERSION = (2, 6)
+OPTIMIZER_SHARE = 0.1
+OPTIMIZER_MIN_S = 30
+OPTIMIZER_MAX_S = 120
+
+
+def optimizer_cap_s(options: dict) -> int | None:
+    """Seconds for ``router.optimizer.timeout``, or ``None`` for the jar's
+    default (no cap). ``options["optimizer_timeout_s"]`` wins; 0 / False
+    switches the cap off."""
+    explicit = options.get("optimizer_timeout_s")
+    if explicit is not None:
+        return int(explicit) if explicit else None
+    if stop := options.get("job_timeout_s"):
+        return int(min(max(OPTIMIZER_SHARE * stop, OPTIMIZER_MIN_S), OPTIMIZER_MAX_S))
+    return OPTIMIZER_MAX_S if options.get("passes") is not None else None
+
+
+def optimizer_cap_args(version: tuple[int, ...], options: dict) -> list[str]:
+    """``--router.optimizer.timeout=HH:MM:SS`` for a 2.6+ jar on a capped run."""
+    if tuple(version[:2]) < OPTIMIZER_CAP_MIN_VERSION:
+        return []
+    cap = optimizer_cap_s(options)
+    return [] if cap is None else [f"--router.optimizer.timeout={_timespan(cap)}"]
 
 
 def passes_from_log(log: str) -> list[dict[str, Any]]:
@@ -106,7 +150,7 @@ def self_stopped(log: str, stop_s: int | None) -> bool:
     stage completed with timeout`` and then ``COMPLETED``. Both exit 0, so the
     exit code says nothing; a fanout-stage timeout (the job carries on) does
     not count."""
-    if stop_s is None:
+    if stop_s is None or _OPTIMIZER_CAPPED_RE.search(log or ""):   # #510
         return False
     return bool(_SELF_STOP_RE.search(log or ""))
 

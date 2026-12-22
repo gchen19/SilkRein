@@ -46,6 +46,7 @@ from typing import Optional
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from silkroute.core.credentials import credential, missing_reason
 from silkroute.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
 from silkroute.parts.footprints.supply_cassette import cassette_available, supply_cassette
 from silkroute.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
@@ -703,8 +704,8 @@ class DigiKeyBackend:
         locale_language: str = "en",
         locale_currency: str = "USD",
     ):
-        self._client_id = client_id or os.getenv("DIGIKEY_CLIENT_ID")
-        self._client_secret = client_secret or os.getenv("DIGIKEY_CLIENT_SECRET")
+        self._client_id = client_id or credential("DIGIKEY_CLIENT_ID")
+        self._client_secret = client_secret or credential("DIGIKEY_CLIENT_SECRET")
         self._token_cache_path = Path(token_cache_path) if token_cache_path else DEFAULT_TOKEN_CACHE
         self._base_url = base_url.rstrip("/")
         self._locale_site = locale_site
@@ -723,9 +724,7 @@ class DigiKeyBackend:
         if not self._client_id or not self._client_secret:
             return (
                 False,
-                "set DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET env vars "
-                "(or pass client_id=/client_secret= to DigiKeyBackend); "
-                "see design/_archive/phase_10b_digikey_kickoff.md for portal setup",
+                missing_reason("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET"),
             )
         return (True, f"DigiKey backend ({self._base_url})")
 

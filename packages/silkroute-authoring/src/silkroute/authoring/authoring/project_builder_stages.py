@@ -1333,7 +1333,7 @@ def _single_sheet_result(opts: _BuildOptions, *, circuit, out: Path, sheet_uuid,
     # SR-324: engine='sch_gd' only — surface the Layer-2 motif engagement report
     # (which motifs engaged vs. which refs fell back to the generic router).
     # Diagnostic-only: absent elsewhere, so existing consumers see no new key.
-    for _key in ("layer2", "one_global_label", "bus_runs", "schematic_pins"):  # #405
+    for _key in ("layer2", "one_global_label", "flag_body_clear", "bus_runs", "schematic_pins"):
         if _key in sch_result:
             result[_key] = sch_result[_key]
     # SR-708: engine='sch_gd' only — surface the lever-selection verdict. Same

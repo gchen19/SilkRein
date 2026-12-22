@@ -476,7 +476,7 @@ most of them docstring) [V]
 - `ok` means only "a board was produced". The verdict is `drc_clean` (SR-1903).
 
 **Freerouting backend** (`freerouting.py`, 735 lines) [V]
-- `_find_jar` takes the provisioned jar first (2.5.0 in `~/.local/opt/freerouting`),
+- `_find_jar` takes the provisioned jar first (2.6.0 in `~/.local/opt/freerouting`),
   then `FREEROUTING_JAR`, then KiCad PCM.
 - `_find_java` picks a JVM that meets `_min_java_major` (Java 25 for 2.2+).
 - `route()`:

@@ -102,7 +102,7 @@ def test_bga100_api_job_routes_the_cli_jobs_board(tmp_path):
     )
     be = FreeroutingJarBackend()
     ok, why = be.available()
-    if not ok or be.version != "2.5.0":
+    if not ok or be.version not in ("2.5.0", "2.6.0"):
         pytest.skip(why or f"measured on 2.5.0, not {be.version}")
     name = "bga100_stm32f103"
     spec = json.loads((Path(__file__).parent / "datasets" / "bga_2549"
