@@ -1219,7 +1219,7 @@ is brittle, and what to revisit.
   (not part-accurate), the author supplies the `Sim.Pins` node-order map
   (unvalidated against the subckt), and `PartSpec.spice` does **not**
   round-trip through `extract_spec`.
-- ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
+- ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite), a subcircuit's model name (#586, below) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
 - **The generic op-amp stand-in (#496).** A part with no vendor model runs as
   KiCad's `kicad_builtin_opamp`: input offset **10 mV**, open-loop gain 20 k,
   GBW 400 kHz, 10 ohm out, output clamped to its supply pins by `N=0.01`
@@ -1231,14 +1231,42 @@ is brittle, and what to revisit.
   (same pins, `VOFF=0`, gain 1e6, GBW 10 MHz, a clamp that does not vary with
   `.temp`) so `error_terms`' `vos_v` is the only offset. A `directives`
   `.subckt` that redefines one the deck already defines is renamed and the
-  top-level instances are pointed at it (`model_fidelity.overrides`); an
-  instance *inside* another subckt (the KiCad dual's own `X1`) keeps the
-  library definition, and a `.model` redefinition is still ignored by ngspice.
+  top-level instances are pointed at it (`model_fidelity.overrides`), and so are
+  the other subckts pasted into `directives`. An instance *inside* a subckt of
+  the deck or a library (the KiCad dual's own `X1`) keeps the library
+  definition; when only such instances use the name, the override would change
+  nothing and the run fails (#586). A `.model` redefinition cannot be applied that way:
+  ngspice ignores it, and the run now fails and names it (#586). So does a
+  parameter the stand-in does not have (`SR=`, `GBW=`); it models no slew rate.
   A result with a non-finite value, a node or branch above 1e6 (V / A), or —
   `op` only — a KiCad stand-in clamp current above 10 mA is `ok: False` with
   the values under `nonphysical`. `dc` / `tran` series are held only to the
   1e6 bound, so a KiCad stand-in warmed to 29-31 C can still return a wrong
   sweep: use `opamp_ideal` or a vendor model above room temperature.
+- **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
+  ngspice has one name space per deck. Two vendor libraries that each bring a
+  different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
+  deck: the run fails and names both definitions. It fails only when the circuit
+  reaches the name, judged by the words on the lines on the way, so a node that
+  shares the name can cause a refusal that was not needed. Global `.param` /
+  `.func` names are shared too, and there the last one wins without a word: that
+  is how a corner file overrides a deck, but two libraries that use one name for
+  different values also run with one value. Files are not rewritten for you; the
+  exception is a library pasted into `directives`, whose subckts keep their own
+  `CORE` beside the deck's. Simulate the candidates in separate runs, or sweep
+  them, where each point loads only the libraries its netlist uses; a board that
+  needs both parts at once needs a library copy with one of the names changed.
+  A sweep over an `X` line swaps the name and keeps the nodes, so all candidates
+  must share a port order (an R / L / C line that puts a model name before its
+  value is refused too). Another port count, or the same port names in another
+  order, is a failed point; ports with *different* names (`IN+` against `1`)
+  cannot be compared and only warn. So does a sweep in which no point defines
+  the model the netlist names: its candidates are compared with each other. A candidate with another pinout goes through
+  `models=[{ref, nodes, ...}]`, one run each. Q / M / J / E / G lines cannot be
+  swept. A `.lib`'s `.if` branches are not compared with each other. Each call
+  without an `out_dir` keeps its files in a new folder
+  (`.spice_tmp/<source>-NNN`, likewise `.spice_sweep` and `.spice_tolerance`)
+  and nothing deletes them: a 5000-run Monte Carlo leaves 5000 decks per call.
 - **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587,
   #467) — what it does not cover.** (1) *What varies*: top-level R / L / C
   device lines with a plain numeric value, and — since #467, only when

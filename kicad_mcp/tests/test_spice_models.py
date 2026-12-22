@@ -323,22 +323,26 @@ def test_ordered_nodes_list_arity_checked():
         sm.ordered_instance_nodes(["a", "b", "c"], PORTS, context="t")
 
 
-def test_splice_instance_replaces_or_appends():
+def test_splice_instance_replaces_and_appends_only_when_asked():
     body = "R1 a b 1k\nXU1 x y OLDMODEL\n"
     out = sm.splice_instance(body, "U1", "XU1 p q NEWMODEL")
     assert "OLDMODEL" not in out
     assert "XU1 p q NEWMODEL" in out
-    out2 = sm.splice_instance("R1 a b 1k\n", "U2", "XU2 p q M")
+    # This used to append without being asked, which left a candidate with a
+    # mistyped ref in parallel with the part it was to replace (#586).
+    with pytest.raises(ValueError, match="'U2' matches no part"):
+        sm.splice_instance("R1 a b 1k\n", "U2", "XU2 p q M")
+    out2 = sm.splice_instance("R1 a b 1k\n", "U2", "XU2 p q M", add=True)
     assert out2.endswith("XU2 p q M\n")
 
 
 def test_validate_existing_instances():
-    body = "XU1 a b c d e SYN_OPA_CLEAN\nR1 a 0 1k\n"
+    body = "* t\nXU1 a b c d e SYN_OPA_CLEAN\nR1 a 0 1k\n"
     assert sm.validate_existing_instances(
         body, "syn_opa_clean", PORTS, mpn="M") == ["XU1"]
     with pytest.raises(ValueError, match="4 nodes"):
         sm.validate_existing_instances(
-            "XU1 a b c d SYN_OPA_CLEAN\n", "SYN_OPA_CLEAN", PORTS, mpn="M")
+            "* t\nXU1 a b c d SYN_OPA_CLEAN\n", "SYN_OPA_CLEAN", PORTS, mpn="M")
     with pytest.raises(ValueError, match="nothing in"):
         sm.validate_existing_instances("R1 a 0 1k\n", "SYN_OPA_CLEAN",
                                        PORTS, mpn="M")
@@ -500,7 +504,7 @@ def test_acceptance_vendor_gbw_differs_from_generic(tmp_path):
         _inverting_amp_cir(tmp_path, "vendor.cir"),
         AC,
         models=[{"mpn": "SYN-OPA", "lib_path": str(lib),
-                 "subckt": "SYN_OPA_CLEAN", "ref": "U1",
+                 "subckt": "SYN_OPA_CLEAN", "ref": "U1", "add": True,
                  "nodes": VENDOR_NODES}],
         probes=["VOUT"],
         out_dir=tmp_path / "vendor_run",
@@ -544,7 +548,7 @@ def test_simulate_pspice_model_end_to_end(tmp_path):
     res = simulate(
         _inverting_amp_cir(tmp_path),
         AC,
-        models=[{"mpn": "SYN-PS", "lib_path": str(lib), "ref": "U1",
+        models=[{"mpn": "SYN-PS", "lib_path": str(lib), "ref": "U1", "add": True,
                  "nodes": VENDOR_NODES}],
         probes=["VOUT"],
         out_dir=tmp_path / "run",
@@ -565,7 +569,7 @@ def test_simulate_broken_model_fails_honestly(tmp_path):
     res = simulate(
         _inverting_amp_cir(tmp_path),
         {"kind": "op"},
-        models=[{"mpn": "BAD-1", "lib_path": str(lib), "ref": "U1",
+        models=[{"mpn": "BAD-1", "lib_path": str(lib), "ref": "U1", "add": True,
                  "nodes": {"INP": "0", "INN": "NINV", "OUT": "VOUT"}}],
         out_dir=tmp_path / "run",
     )
@@ -587,7 +591,7 @@ def test_simulate_fallback_to_generic_is_recorded(tmp_path):
         _inverting_amp_cir(tmp_path),
         AC,
         models=[{
-            "mpn": "BAD-2", "lib_path": str(lib), "ref": "U1",
+            "mpn": "BAD-2", "lib_path": str(lib), "ref": "U1", "add": True,
             "nodes": {"INP": "0", "INN": "NINV", "OUT": "VOUT"},
             "fallback": {
                 "model": "opamp",
@@ -651,7 +655,7 @@ def test_simulate_bad_port_mapping_is_loud(tmp_path):
         simulate(
             _inverting_amp_cir(tmp_path),
             {"kind": "op"},
-            models=[{"mpn": "SYN-OPA", "lib_path": str(lib), "ref": "U1",
+            models=[{"mpn": "SYN-OPA", "lib_path": str(lib), "ref": "U1", "add": True,
                      "nodes": {"IN+": "0", "INN": "NINV", "OUT": "VOUT",
                                "VCC": "VCC", "VEE": "VEE"}}],
             out_dir=tmp_path / "run",
@@ -675,7 +679,7 @@ def test_simulate_mixed_fidelity(tmp_path):
     res = simulate(
         cir, {"kind": "op"},
         models=["diode",
-                {"mpn": "SYN-OPA", "lib_path": str(lib), "ref": "U1",
+                {"mpn": "SYN-OPA", "lib_path": str(lib), "ref": "U1", "add": True,
                  "nodes": {"INP": "0", "INN": "NINV", "OUT": "VOUT",
                            "VCC": "0", "VEE": "0"}}],
         out_dir=tmp_path / "run",

@@ -688,10 +688,10 @@ MCP server, mostly through `packages/silkroute/src/silkroute/server/mcp_app.py:1
 - `footprints/generators.py:{twopad,soic,qfn,dip,bga}`, `footprints/library.py:save_to_pretty`, `footprints/mount_agreement.py:check_mount_agreement`.
 - `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:960-1018`, `tools/runtime.py:31`).
 - `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:224`).
-- `footprints/triage_surface.py:triage_parts` (`tools/parts.py:514`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
+- `footprints/triage_surface.py:triage_parts` (`tools/parts.py:522`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
 - `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:866,914`).
 - `connectors/build.py:generate_connector`, `datasheets/isolation_table.py:extract_isolation_ratings`, `footprints/isolation_parts.py:select_barrier_parts`, `footprints/{wireless_index,antenna_catalog,jlc_catalog}`.
-- `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:285`), `library_server` (`tools/runtime.py:58`).
+- `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:297`), `library_server` (`tools/runtime.py:58`).
 
 Other packages:
 - schematic: `authoring/pcb/footprint_registry.py` (38 files), `authoring/sch/symbol_catalog.py` (20), `authoring/pcb/spec_parse.py` (19), `authoring/symbol_lib.py` (9).
@@ -707,7 +707,7 @@ Other packages:
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
   - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it searches and ranks by manufacturer, then post-normalises the generated footprint's `attr`.
-  - `digikey.py` (1,100 lines) handles OAuth client-credentials and the media lookup.
+  - `digikey.py` (1,140 lines) handles OAuth client-credentials and the media lookup.
   - `ultralibrarian.py` adopts a local `ul_bundle` offline, or else delegates to DigiKey.
   - `kicad_builtin.py` indexes the installed KiCad symbol libraries. The index is cached on a library mtime stamp. It matches the MPN, including wildcard symbol names, and adopts the symbol's default footprint.
 - `snapeda.py` is retired (SR-251): `ENABLED = False` and it is never registered.
@@ -742,14 +742,14 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
   - it narrows the PDF first with `page_finder.py` and `pdf_slicer.py`;
   - model and effort come from `model_config.py` (`claude-opus-5-5`, effort `high`, both overridable by env).
 
-**e. Supply resolution** (`footprints/supply.py`, 1,101 lines; `supply_backends.py`; `supply_cassette.py`)
+**e. Supply resolution** (`footprints/supply.py`, 1,140 lines; `supply_backends.py`; `supply_cassette.py`)
 - `resolve_supply(query, sources=DEFAULT_SUPPLY_ORDER=("digikey","mouser","lcsc"))` normalises each distributor's listings into `SupplyOffer`. It ranks them with `_offer_sort_key` and returns `{ok, best, rationale, offers, sources}`.
 - Errors degrade to a per-source diagnostic. `for_persistence=True` drops Mouser, which is display-only under its ToS. `jlc_catalog=True` adds a `jlc_assembly` block (`jlc_catalog.py`: live endpoint, TTL cache and snapshot fallback).
 - `find_parts_all` merges candidates across backends and applies parametric filters. `supply_merge.py` takes each parameter from whichever vendor states it and lists the values that differ; triage judges the least favourable.
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKROUTE_LOAD_PLUGINS`), and `SILKROUTE_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 13 modules, 3,593 lines)
+**f. Triage** (`footprints/triage*.py`, 13 modules, 4,295 lines)
 
 A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields and the limits with no marginal band. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
 
@@ -779,7 +779,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 - `FootprintQuery` / `FootprintArtifact` / `FootprintBackend` (`backends.py`) and `FetchResult` (`registry.py:128`).
 - `GeneratePartResult` (`generate_part_result.py:191`).
 - The Pydantic extraction models (`extraction/models.py`).
-- `SupplyOffer` (`supply.py:68`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
+- `SupplyOffer` (`supply.py:75`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
 - `PartRequirement` and `Constraint` (`triage_model.py`). Note that `silkroute.core.constraints.Constraint` is a different class with the same name.
 - `FOOTPRINT_CATALOG` entry dicts, and `CircuitSpec` / `PartSpec` (from core).
 - `BodyGeometry` and `FootprintSpec` (threed).
@@ -886,14 +886,15 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `derating.py` checks voltage, DC bias on ceramics and similar per `PartRatings` (core).
 - `stencil.py` and `connector_protection.py` round out the reliability group.
 
-**f. SPICE** (`simulation.py`, 1,493 lines; `spice_models.py`, 965; `spice_tolerance.py`, 870; `spice_deck_guard.py`)
+**f. SPICE** (`simulation.py`, 1,498 lines; `spice_models.py`, 1,024; `spice_tolerance.py`, 930; `spice_deck_guard.py`)
 - `simulate()` first runs `materialize_netlist`, which calls `kicad-cli sch export netlist --format spice` for a `.kicad_sch` source. It then emits a `.control` block and calls `SpiceBackend.run`.
 - `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:94`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
 - `check_deck` refuses `shell`, `source` and similar commands, code loading outside the code roots, and writes outside the write roots, recursively through `.include`s.
 - `spice_models` resolves vendor models in this order: lib_path, then URL, then a URL scraped from supply offers. The `resolve_supply` function is **passed in** from `tools/spice.py:11`, because analysis cannot import parts.
+- `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 
-**g. Traceability** (`traceability/`, 12 modules)
+**g. Traceability** (`traceability/`, 13 modules)
 - One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
 - `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:250`.
@@ -2009,7 +2010,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
 - `authoring/authoring/__init__.py`: a re-export surface only (148 lines). Its header says it used to be the 2228-line implementation.
-- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 934) and `design_architect.py:decide_architecture` (line 1048).
+- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 928) and `design_architect.py:decide_architecture` (line 1048).
 - `filter_synthesis.py:synthesize_filter`, `power_synthesis.py:synthesize_power_tree`, `distributed_elements.py:synthesize_distributed_element` (line 1143), `digital_path.py:size_digital_filter_path`.
 - `templates/__init__.py:synthesize_from_template` / `list_templates`.
 - `circuit_to_spec.py:circuit_to_spec` (line 410) and `sch_gd/pcb_to_spec.py`.
@@ -2081,7 +2082,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
 #### Design synthesis [verified from module headers and signatures]
 - **`decide_architecture`** checks the requirements (a Bode mask, gain, supply and so on). `derive_features` computes the transition ratio, order, Q and regime. It then walks an ordered, data-driven `DECISION_RULES` table and picks passive, active, rf, digital or infeasible, with an audit trail of every rule.
-- **`synthesize_design`** (signature at `design_orchestrator.py:934`; the module is 1096 lines) runs this chain:
+- **`synthesize_design`** (signature at `design_orchestrator.py:928`; the module is 1090 lines) runs this chain:
 
   `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 

@@ -10,7 +10,8 @@ without hand-authored ``.include`` lines:
         "mpn": "OPA340",
         "lib_path": "/path/opa340.lib",     # or "url": "https://..."
         "subckt": "OPA340",                 # optional when the lib has one
-        "ref": "U1",                        # X-device to wire (emitted/replaced)
+        "ref": "U1",                        # the part to wire: its line is replaced
+        # "add": True,                      # no such part yet: append one
         "nodes": {"IN+": "VINP", "IN-": "FB", "VCC": "VCC",
                   "VEE": "0", "OUT": "VOUT"},
     }])
@@ -22,7 +23,8 @@ server installs that lookup with :func:`use_supply_lookup`). Fetched
 models are cached on disk keyed by MPN (``~/.local/share/kicad_mcp/
 spice_models/<MPN>/`` — same tier as the footprint/3dmodel caches) with a
 ``provenance.json`` sidecar recording source, origin, SHA-256, and probe
-outcomes.
+outcomes. Each content has a folder of its own there, so a second revision
+never replaces the file an earlier run's deck includes.
 
 **The compat probe.** Many vendor "SPICE" models are PSpice-flavored
 (``VSWITCH`` models, PSpice ``TABLE``/``VALUE`` behavioral forms) or outright
@@ -61,6 +63,14 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.request import Request, urlopen
 
+from silkroute.analysis.spice_deck_edit import (
+    find_device,
+    instance_refs,
+    model_slot,
+    refuse,
+    same_part,
+    x_tokens,
+)
 from silkroute.analysis.spice_deck_guard import SpiceDeckRefused
 
 __all__ = [
@@ -405,11 +415,12 @@ def fetch_vendor_model(
         if prov and prov.get("file"):
             cached_file = entry_dir / prov["file"]
             # A user-supplied file always wins over a stale cache copy:
-            # only serve the hit when the on-disk source still matches.
+            # only serve the hit when the on-disk source still matches, or the
+            # url is the one the copy came from.
             source_changed = (
-                lib_path is not None
-                and Path(lib_path).is_file()
+                Path(lib_path).is_file()
                 and _sha256_bytes(Path(lib_path).read_bytes()) != prov.get("sha256")
+                if lib_path is not None else url not in (None, prov.get("origin"))
             )
             if cached_file.is_file() and not source_changed:
                 return {
@@ -461,11 +472,14 @@ def fetch_vendor_model(
             }
         origin = resolved_url if note is None else f"{resolved_url} ({note})"
 
-    entry_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "model.lib"
-    dest = entry_dir / safe_name
-    dest.write_bytes(data)
+    # One folder per content: a deck that ran with revision A of a model keeps
+    # including A after revision B is cached under the same MPN (#586).
     sha = _sha256_bytes(data)
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "model.lib"
+    dest = entry_dir / sha[:16] / safe_name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not (dest.is_file() and dest.read_bytes() == data):
+        dest.write_bytes(data)
 
     # Preserve prior probe records when the file content didn't change.
     prior = _load_provenance(prov_path) or {}
@@ -477,7 +491,7 @@ def fetch_vendor_model(
         "manufacturer": manufacturer,
         "source": source,
         "origin": origin,
-        "file": safe_name,
+        "file": f"{dest.parent.name}/{safe_name}",
         "sha256": sha,
         "fetched_at": timestamp,
         "probes": probes,
@@ -615,6 +629,25 @@ def _cached_probe(prov_path: Path, key: str) -> Optional[dict]:
     return None
 
 
+def name_only_subckts(models: list) -> list:
+    """``models`` with ``subckt`` filled in on each vendor entry that leaves it
+    out because its library has only one, so a sweep can tell whose it is. An
+    entry whose library cannot be read is left for the run to report."""
+    out = []
+    for entry in models:
+        if isinstance(entry, dict) and not entry.get("subckt"):
+            _validate_entry(entry)
+            got = fetch_vendor_model(
+                entry["mpn"], refresh=bool(entry.get("refresh")),
+                **{k: entry.get(k) for k in ("lib_path", "url", "manufacturer")})
+            found = (list_subckts(Path(got["path"]).read_text(errors="replace"))
+                     if got["ok"] else [])
+            if len(found) == 1:
+                entry = {**entry, "subckt": found[0]["name"]}
+        out.append(entry)
+    return out
+
+
 def _record_probe(prov_path: Path, key: str, probe: dict) -> None:
     prov = _load_provenance(prov_path)
     if prov is None:
@@ -627,7 +660,7 @@ def _record_probe(prov_path: Path, key: str, probe: dict) -> None:
 
 _ALLOWED_ENTRY_KEYS = {
     "mpn", "lib_path", "url", "manufacturer", "subckt", "ref", "nodes",
-    "fallback", "refresh", "compat_modes",
+    "fallback", "refresh", "compat_modes", "add",
 }
 
 
@@ -642,6 +675,8 @@ def _validate_entry(entry: dict) -> None:
         raise ValueError("vendor-model entry requires 'mpn'")
     if entry.get("nodes") is not None and not entry.get("ref"):
         raise ValueError("vendor-model entry with 'nodes' requires 'ref'")
+    if entry.get("add") and entry.get("nodes") is None:
+        refuse("vendor-model entry with 'add' requires 'ref' and 'nodes'")
     fb = entry.get("fallback")
     if fb is not None:
         if not isinstance(fb, dict) or not fb.get("model"):
@@ -862,37 +897,56 @@ def instance_line(ref: str, nodes: list[str], subckt: str) -> str:
     return f"{xref} {' '.join(nodes)} {subckt}"
 
 
-def splice_instance(netlist_body: str, ref: str, line: str) -> str:
-    """Replace an existing ``X<ref>`` device line or append a new one."""
-    xref = (ref if ref.upper().startswith("X") else f"X{ref}").upper()
-    out: list[str] = []
-    replaced = False
-    for existing in netlist_body.splitlines():
-        first = existing.split(None, 1)[0].upper() if existing.split() else ""
-        if not replaced and first == xref:
-            out.append(line)
-            replaced = True
-        else:
-            out.append(existing)
-    if not replaced:
-        out.append(line)
-    return "\n".join(out) + "\n"
+def splice_instance(netlist_body: str, ref: str, line: str, *,
+                    add: bool = False) -> str:
+    """Put ``line`` in place of the netlist's line for ``ref``.
+
+    ``U1`` finds ``XU1``, or the line called ``U1`` itself: KiCad writes a part
+    that has no model as ``U1 __U1``. Raises ``ValueError`` when there is no such
+    line: appending the candidate would leave it in parallel with the part it
+    was meant to replace (#586). ``add=True`` says the netlist has no such part
+    and one is to be appended; it raises when there is one."""
+    lines = netlist_body.splitlines()
+    xref = ref if ref.upper().startswith("X") else f"X{ref}"
+    at = find_device(lines, [xref, ref], top_only=True)
+    if at is None and not add:
+        refuse(
+            f"ref {ref!r} matches no part in the netlist (subcircuit instances "
+            f"there: {', '.join(instance_refs(lines)) or 'none'}). Name the part this model "
+            f"replaces, or pass 'add': true in the models entry to add a new "
+            f"instance beside the existing parts"
+        )
+    if at is not None and add:
+        refuse(
+            f"'add' is set but the netlist already has {lines[at].split()[0]}; "
+            f"drop 'add' to replace it, or give the new instance another ref"
+        )
+    if at is None:
+        lines.append(line)
+    else:
+        end = at + 1
+        while end < len(lines) and lines[end].lstrip().startswith("+"):
+            end += 1                # the old line's continuation goes with it
+        lines[at:end] = [line]
+    return "\n".join(lines) + "\n"
 
 
 def validate_existing_instances(netlist_body: str, subckt: str,
-                                ports: list[str], *, mpn: str) -> list[str]:
-    """For entries without ``ref``/``nodes``: the netlist itself must already
-    instantiate the subckt, with matching arity. Returns the matching refs;
+                                ports: list[str], *, mpn: str,
+                                ref: str | None = None) -> list[str]:
+    """For entries without ``nodes``: the netlist itself must already
+    instantiate the subckt, with matching arity, on ``ref`` when the entry
+    names one. Returns the matching refs;
     raises error-loud otherwise (a resolved-but-unused model, or an X line
     whose node count disagrees with the vendor port list, is exactly the
     silent-nonsense case this exists to prevent).
     """
     refs: list[str] = []
-    for line in _joined_lines(netlist_body):
-        tokens = line.split()
-        if len(tokens) >= 2 and tokens[0].upper().startswith("X") \
-                and tokens[-1].lower() == subckt.lower():
-            n_nodes = len(tokens) - 2
+    for line in _joined_lines(netlist_body)[1:]:       # after the title
+        tokens = x_tokens(line)
+        slot = model_slot(tokens) if line[:1].upper() == "X" else None
+        if slot is not None and tokens[slot].lower() == subckt.lower():
+            n_nodes = slot - 1
             if n_nodes != len(ports):
                 raise ValueError(
                     f"{tokens[0]} instantiates {subckt} with {n_nodes} nodes "
@@ -906,6 +960,11 @@ def validate_existing_instances(netlist_body: str, subckt: str,
             f"vendor model {subckt!r} for {mpn!r} resolved but nothing in "
             f"the netlist instantiates it — pass ref+nodes in the model "
             f"entry, or add an X line referencing {subckt}"
+        )
+    if ref and not any(same_part(ref, r) for r in refs):
+        refuse(
+            f"the models entry for {mpn!r} names ref {ref!r}, but {subckt} is "
+            f"instantiated by {', '.join(refs)}; correct the ref or drop it"
         )
     return refs
 

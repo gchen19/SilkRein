@@ -20,7 +20,6 @@ expected V out under 1V stimulus") close in one tool call.
   total-harmonic-distortion %) are supported (issue SR-97). No PSS / harmonic-
   balance analyses. Scoped to ``op``, ``ac``, ``tran`` (± ``fourier``),
   ``dc`` sweeps, and ``noise``.
-* No parameter sweeps. Run the tool in a loop on the agent side.
 """
 from __future__ import annotations
 
@@ -35,7 +34,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from silkroute.analysis import spice_deck_guard, spice_netlist_parts, spice_opamp_standin
+from silkroute.analysis import (
+    spice_deck_audit,
+    spice_deck_edit,
+    spice_deck_guard,
+    spice_netlist_parts,
+    spice_opamp_standin,
+)
 from silkroute.core import component_values
 from silkroute.core.schematic import origin_schematic
 
@@ -775,14 +780,24 @@ def simulate(
       "nodes": {port: net, …}, "fallback": {…}}``. The model is
       fetched/cached by MPN, dry-run through the ngspice compat probe
       (PSpice-flavored models get ``ngbehavior=psa`` etc. applied to the
-      real run), and its ``X`` line is emitted from the declared,
-      validated port mapping. A probe failure without a declared
+      real run), and its ``X`` line, emitted from the declared,
+      validated port mapping, replaces the netlist's line for ``ref``. A
+      ``ref`` the netlist does not have is an error unless the entry says
+      ``"add": True`` (#586). A probe failure without a declared
       ``fallback`` returns ``ok=False`` with the ngspice diagnostic —
       broken vendor models never run silently.
 
     ``directives`` is a raw escape hatch — any extra SPICE lines/blocks
     (``.include /path/vendor.lib``, a full ``.subckt … .ends``, a custom
     ``.model``) spliced verbatim ahead of the control block.
+
+    ``out_dir`` holds the deck, log and data (``artifacts``). Left out, each
+    call gets a new folder ``.spice_tmp/<source stem>-NNN`` beside the source,
+    so two runs never share files; pass a different one per run yourself.
+
+    A deck ngspice ran while ignoring part of it comes back ``ok: False``: two
+    different definitions of one ``.subckt`` / ``.model``, or a parameter the
+    generic op-amp does not have (:mod:`spice_deck_audit`).
 
     Returns ``{ok, kind, data, ..., artifacts, log}``. Every result carries
     ``model_fidelity`` (``overall: generic|vendor|mixed`` + per-device
@@ -819,15 +834,32 @@ def simulate(
     _validate_analysis(analysis)
 
     source_path = Path(source)
-    work_dir = Path(out_dir) if out_dir else source_path.parent / ".spice_tmp"
-    work_dir.mkdir(parents=True, exist_ok=True)
-    netlist_text, value_report = materialize_netlist(source_path, work_dir)
+    work_dir, netlist_text, value_report, directives = _open_run(
+        source_path, out_dir, ".spice_tmp", directives)
     return _with_value_report(spice_opamp_standin.finish(
         _simulate_netlist(
             netlist_text, analysis, work_dir, sources=sources, probes=probes,
             models=models, directives=directives, backend=backend,
             timeout_s=timeout_s)),
         value_report)
+
+
+def _open_run(source: Path, out_dir: Path | str | None, default: str,
+              directives, point: str = "") -> tuple[Path, str, dict, list[str]]:
+    """``(run folder, netlist, value report, directives)`` of one call.
+
+    With no ``out_dir`` the folder is new: ``<default>/<source stem>-NNN``.
+    Relative includes were written against ``<default>`` (plus the ``point``
+    folder of a sweep), one level up, and are pinned to the files they name."""
+    if out_dir:
+        work_dir = Path(out_dir)
+        work_dir.mkdir(parents=True, exist_ok=True)
+        return (work_dir, *materialize_netlist(source, work_dir), list(directives))
+    base = source.parent / default
+    work_dir = spice_deck_edit.new_run_dir(base, source.stem)
+    text, report = materialize_netlist(source, work_dir)
+    return (work_dir, spice_deck_edit.pin_includes(text, base / point), report,
+            [spice_deck_edit.pin_includes(d, base / point) for d in directives])
 
 
 def _simulate_netlist(
@@ -861,7 +893,8 @@ def _simulate_netlist(
     # Rewrite `/NET` → `NET` so `vdb(…)` / `vp(…)` don't hit ngspice's
     # expression-parser "treat `/` as division" behavior. Strip the trailing
     # `.end` directive (we'll add back after sources + control block).
-    netlist_clean = _strip_slash_net_prefixes(netlist_text)
+    netlist_clean = spice_deck_edit.fold_x_lines(
+        _strip_slash_net_prefixes(netlist_text))
     body = _END_DIRECTIVE.sub("", netlist_clean).rstrip() + "\n"
 
     backend = backend or SpiceBackend()
@@ -943,7 +976,7 @@ def _simulate_netlist(
 
     # Wire vendor instances: emit/replace the X line from the declared port
     # mapping, or validate that the netlist already instantiates the subckt.
-    for r in vendor_results:
+    for entry, r in zip(vendor_entries, vendor_results, strict=True):
         if r.get("nodes") is not None:
             ordered = ordered_instance_nodes(
                 r["nodes"], r["ports"],
@@ -952,10 +985,11 @@ def _simulate_netlist(
             ordered = [_normalize_probe(n, known_nets) for n in ordered]
             body = splice_instance(
                 body, r["ref"], instance_line(r["ref"], ordered, r["subckt"]),
+                add=bool(entry.get("add")),
             )
         else:
             validate_existing_instances(body, r["subckt"], r["ports"],
-                                        mpn=r["mpn"])
+                                        mpn=r["mpn"], ref=r.get("ref"))
 
     body = standin.rewrite(body, model_fidelity)   # stand-ins, overrides
     # Inject test sources.
@@ -999,13 +1033,20 @@ def _simulate_netlist(
         artifacts["compat_mode"] = compat_mode
 
     # ngspice returns 0 even on convergence failures sometimes — look at
-    # stdout for "Error:" markers too.
-    if run["returncode"] != 0 or _scan_log_errors(run["stdout"]):
+    # stdout for "Error:" markers too. A run that did finish may still have
+    # ignored part of the deck (#586): the audit says what.
+    failed = run["returncode"] != 0 or bool(_scan_log_errors(run["stdout"]))
+    ignored = spice_deck_audit.audit_run(
+        full_cir_path, run["stdout"] + "\n" + run["stderr"])
+    if failed or ignored:
+        report = spice_netlist_parts.failure_report(
+            full_cir, run, log_path, _scan_log_errors)
         return {
             "ok": False,
             "kind": analysis.kind,
             "returncode": run["returncode"],
-            **spice_netlist_parts.failure_report(full_cir, run, log_path, _scan_log_errors),
+            "errors": ignored + (report["errors"] if failed else []),
+            "log_tail": report["log_tail"],
             "model_fidelity": model_fidelity,
             "artifacts": artifacts,
         }
@@ -1136,53 +1177,8 @@ def _scan_log_errors(stdout: str) -> list[str]:
 
 # --- parameter sweeps (phase 7a close-out) ----------------------------------
 
-# Matches a SPICE device line: ``{ref} {node1} {node2} {value} [...rest]``.
-# Applies to R/L/C, voltage/current sources, and 3+-terminal devices (we only
-# rewrite the 4th field, which is the "value" column for passives / DC-only
-# sources — other fields pass through untouched).
-_COMPONENT_LINE = component_values.DEVICE_LINE
-
-
-def _rewrite_component_value(netlist: str, ref: str, new_value: Any) -> str:
-    """Replace a component's value field in a SPICE netlist.
-
-    ``new_value`` follows the schematic convention and is written as
-    unambiguous SPICE (``"1M"`` → ``1Meg``, ``"4k7"`` → ``4.7k``, SR-2615); a
-    string that is not a readable magnitude is written verbatim.
-
-    Finds the first line whose first whitespace-delimited token matches
-    ``ref`` (case-insensitive) and substitutes the fourth field. Raises
-    ``ValueError`` when the ref isn't present so a typoed sweep fails fast
-    instead of silently running the base netlist N times.
-
-    Preserves leading whitespace, the original ref casing, node names, and
-    any trailing fields on the line (spice PULSE / SIN params, etc.). Does
-    not touch directive lines (``.``-prefixed) or comments (``*``).
-    """
-    new_value = component_values.spice_token(new_value)[0]
-    target = ref.upper()
-    out_lines: list[str] = []
-    replaced = False
-    for line in netlist.splitlines():
-        stripped = line.lstrip()
-        if not replaced and stripped and not stripped.startswith((".", "*")):
-            m = _COMPONENT_LINE.match(stripped)
-            if m and m.group("ref").upper() == target:
-                leading = line[: len(line) - len(stripped)]
-                line = (
-                    f"{leading}{m.group('ref')} {m.group('n1')} "
-                    f"{m.group('n2')} {new_value}{m.group('rest')}"
-                )
-                replaced = True
-        out_lines.append(line)
-    if not replaced:
-        raise ValueError(f"component {ref!r} not found in netlist")
-    return "\n".join(out_lines) + ("\n" if netlist.endswith("\n") else "")
-
-
-def _slug(value: Any) -> str:
-    """Filesystem-safe slug for a sweep value, used as a per-iteration dir name."""
-    return re.sub(r"\W+", "_", str(value)).strip("_") or "v"
+# The one netlist mutator; ``spice_tolerance`` uses it too.
+_rewrite_component_value = spice_deck_edit.rewrite_component_value
 
 
 def sweep_parameter(
@@ -1204,11 +1200,16 @@ def sweep_parameter(
 
     * ``parameter = {"kind": "component", "ref": "R1",
       "values": ["1k", "10k", "100k"]}`` — rewrites the ``R1`` value in the
-      SPICE netlist between iterations. Works for any device whose value
-      sits in the fourth whitespace-delimited field (R / L / C; DC-only
-      voltage/current sources via their ``{ref} n+ n- {value}`` one-liner
-      form; note that ``sources`` injected via :class:`SpiceSource` are
-      *not* in the base netlist — use ``kind="source"`` for those).
+      SPICE netlist between iterations. Works for R / L / C, for DC-only
+      voltage/current sources in their ``{ref} n+ n- {value}`` one-liner
+      form (``sources`` injected via :class:`SpiceSource` are *not* in the
+      base netlist — use ``kind="source"`` for those), and for the model name
+      of a D line or of an ``X`` line: ``{"ref": "U1", "values": ["OPA",
+      "OPB"]}`` swaps the subcircuit and keeps the nodes, so the candidates
+      must share a port order; a point whose ports do not fit the line is a
+      failure (#586). Any other device is refused. Define the candidates
+      with ``directives``, or with vendor ``models`` entries that name their
+      ``subckt`` and no ``nodes``: each point loads only its own.
 
     * ``parameter = {"kind": "source", "ref": "V1", "field": "dc_v",
       "values": [0.5, 1.0, 2.0]}`` — varies an injected source's field
@@ -1224,7 +1225,8 @@ def sweep_parameter(
     Equivalent to ngspice's ``.step`` directive, but implemented at the
     Python layer so :func:`simulate`'s return shape is reused verbatim.
     That lets the caller plot or compare points with the same code that
-    consumes a single :func:`simulate` call.
+    consumes a single :func:`simulate` call. Each point has a folder of its
+    own, under a new ``.spice_sweep/<source stem>-NNN`` per call or ``out_dir``.
     """
     kind = parameter.get("kind")
     if kind not in ("component", "source"):
@@ -1240,16 +1242,20 @@ def sweep_parameter(
 
     # Materialize a base .cir once regardless of input type (kicad_sch / .cir).
     source_path = Path(source)
-    work_root = Path(out_dir) if out_dir else source_path.parent / ".spice_sweep"
-    work_root.mkdir(parents=True, exist_ok=True)
-
-    base_netlist, value_report = materialize_netlist(source_path, work_root)
-    if kind == "component":
-        _note_sweep_values(value_report, ref, values)
+    work_root, base_netlist, value_report, directives = _open_run(
+        source_path, out_dir, ".spice_sweep", directives, point="v")
 
     # Early validation — raise once, not N times.
+    model = None        # (name, node count) when the sweep swaps a model
     if kind == "component":
-        _rewrite_component_value(base_netlist, ref, values[0])  # raises if missing
+        for v in values:
+            _rewrite_component_value(base_netlist, ref, v)  # raises if missing
+        model = spice_deck_edit.swept_model(base_netlist, ref)
+        if model is None:
+            spice_deck_edit.note_sweep_values(value_report, ref, values)
+        else:
+            from silkroute.analysis.spice_models import name_only_subckts
+            models = name_only_subckts(models)
     else:  # source
         if not any(
             (s.ref if isinstance(s, SpiceSource) else s.get("ref")) == ref
@@ -1265,17 +1271,22 @@ def sweep_parameter(
 
     points: list[dict] = []
     failures: list[dict] = []
+    used_dirs: set[str] = set()
+    point_models = models
     for v in values:
-        iter_dir = work_root / f"v_{_slug(v)}"
-        iter_dir.mkdir(parents=True, exist_ok=True)
+        iter_dir = spice_deck_edit.point_dir(work_root, v, used_dirs)
         # what the netlist carries for this point ("1M" is written 1Meg)
-        written = ({"netlist_value": component_values.spice_token(v)[0]}
+        written = ({"netlist_value": str(v) if model
+                    else component_values.spice_token(v)[0]}
                    if kind == "component" else {})
 
         if kind == "component":
             mutated = _rewrite_component_value(base_netlist, ref, v)
             iter_cir = iter_dir / "sweep.cir"
             iter_cir.write_text(mutated)
+            if model:
+                point_models = spice_deck_edit.models_for_point(
+                    models, ref, [model[0], *values], "\n".join([mutated, *directives]))
             iter_source: Path | str = iter_cir
             iter_sources = list(sources)
         else:
@@ -1295,7 +1306,8 @@ def sweep_parameter(
             res = simulate(
                 iter_source, analysis,
                 sources=iter_sources, probes=probes,
-                models=models, directives=directives,
+                models=point_models,
+                directives=directives,
                 out_dir=iter_dir, backend=backend, timeout_s=timeout_s,
             )
         except spice_deck_guard.SpiceDeckRefused:
@@ -1309,28 +1321,15 @@ def sweep_parameter(
             continue
         points.append({"value": v, **written, "result": res})
 
+    notes = (spice_deck_audit.check_swapped_ports(points, failures, model)
+             if model else [])
     return _with_value_report({
         "ok": not failures,
         "parameter": parameter,
         "points": points,
         "failures": failures,
+        **({"warnings": notes} if notes else {}),
     }, value_report)
-
-
-def _note_sweep_values(report: dict, ref: str, values: list) -> None:
-    """Record, in the sweep's value report, how each swept value was written
-    to the netlist: a respelling that changed its meaning, or a string that
-    could not be read and went through verbatim."""
-    for v in values:
-        token, cv = component_values.spice_token(v)
-        if cv is None:
-            if isinstance(v, str):
-                report["unparsed"].append({"ref": ref, "value": v, "sweep": True})
-        elif component_values.reading_differs(v, cv.value):
-            report["normalized"].append(
-                {"ref": ref, "from": v, "to": token, "value": cv.value,
-                 "ngspice_alone": component_values.ngspice_reading(v),
-                 "by": "kicad_mcp", "sweep": True})
 
 
 # --- transmission-line reflection / ringing (Phase 7b) ---------------------
