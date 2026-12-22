@@ -72,18 +72,21 @@ def test_port_site_off_nodal_lines_and_mirrors_plane_pair(expected):
 FENCED_NR_TIMESTEPS = 180_000
 
 #: A fenced peak at or below 1.05 x f01 counts as a surviving open-edge mode if
-#: it reaches this fraction of the open-edge control's f10 peak (#289). Measured
-#: at the gate's settings (λ/55, 180 k): the grounded fence's weak peaks there
-#: reach 0.142x (2.90 ohm at 2.424 GHz); the live-rail fences of #244, where the
-#: ring is *not* a wall and f10 survives, keep f10 at 0.476-0.554x. 0.25 sits
-#: between them (geometric mid 0.26).
+#: it reaches this fraction of the open-edge control's f10 peak (#289). A peak's
+#: height grows with the run on these near-lossless boxes, so the control is cut
+#: to the fenced run's physical time (#529): 12.50 ohm, where the older 60 k
+#: control (1.6x as long, and a diverging MUR run) read 20.44. Measured at the
+#: gate's settings (λ/55, 180 k): the grounded fence's weak peaks there reach
+#: 0.232x (2.90 ohm at 2.424 GHz); the live-rail fences of #244, where the ring
+#: is *not* a wall and f10 survives, keep f10 at 0.778-0.906x. 0.4 sits between
+#: them (geometric mid 0.42): 5.0 ohm, where 0.25 x 20.44 was 5.1.
 #:
 #: Why not a floor relative to the run's own tallest peak (#244's ">= 0.5x"):
 #: on these spectra it cannot tell the two cases apart. The grounded fence's
 #: weak peaks reach 0.50 / 0.58 / 0.68x of its tallest; a surviving f10 reads
 #: 0.69-0.72x of the tallest on the live-rail fences and 0.73x on the open-edge
 #: control itself. No ratio passes the first and fails the second.
-SURVIVOR_FRAC = 0.25
+SURVIVOR_FRAC = 0.4
 
 #: Peak lists of #244's live-rail fenced legs at this gate's settings
 #: (``fdtd_live_rail_fence_result.json``, ``2l_fenced_180k`` /
@@ -103,7 +106,8 @@ def recorded():
 
 
 def _control_f10_ohm(recorded: dict, f10: float) -> float:
-    """The open-edge control's f10 peak height (the recorded λ/50 control)."""
+    """The open-edge control's f10 peak height (the recorded λ/50 control, over
+    the same physical time as the 180 k fenced run, #529)."""
     near = [p for p in recorded["control_open_edge"]["peaks"]
             if abs(p["f_hz"] - f10) <= 0.05 * f10]
     return max(p["z_ohm"] for p in near)
@@ -173,6 +177,20 @@ def test_recorded_180k_run_was_healthy(recorded):
     assert engine["run_timesteps"] >= 3 * engine["excite_timesteps"]
     assert recorded["fenced_180k"]["cavity_run_misses"] == []
     assert recorded["fenced_nr_timesteps"] < 3 * engine["excite_timesteps"]
+
+
+def test_recorded_control_is_a_sound_run_over_the_fenced_runs_window(recorded):
+    """#529: the height reference comes from a run that lost energy, cut to the
+    same number of excitation lengths as the fenced run it is compared with."""
+    control, fenced = recorded["control_open_edge"], recorded["fenced_180k"]
+    assert control["settings"]["boundary"] == "PEC"
+    assert control["long_run_health"]["cavity_run_misses"] == []
+    assert control["long_run_health"]["ended_at_peak"] is False
+
+    def window(engine):
+        return engine["run_timesteps"] / engine["excite_timesteps"]
+    assert window(control["engine_health"]) == pytest.approx(
+        window(fenced["engine_health"]), rel=0.01)
 
 
 # --- solver tier: the fence deletes the open-edge mode ladder -----------------
