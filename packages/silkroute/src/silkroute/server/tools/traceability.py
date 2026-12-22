@@ -163,8 +163,8 @@ def record_trace_check(
     design_files: list[str] | None = None,
 ) -> dict:
     """SR-2591 — record a check you ALREADY RAN as evidence against requirements
-    in a trace. Runs nothing. ``tool`` is the MCP tool's name, ``parameters``
-    its arguments, ``result`` the dict it returned, whole.
+    in a trace. ``tool`` is the MCP tool's name, ``parameters`` its arguments,
+    ``result`` the dict it returned, whole.
 
     **You cannot assert a verdict.** The verdict is ``result`` at
     ``verdict_field`` — a dotted path (``drc.unconnected_count``; a number
@@ -179,7 +179,8 @@ def record_trace_check(
 
     ``ok`` often means only "it ran": for ``triage_parts`` read
     ``selection_ok``, for ``autoroute`` ``drc_clean``. A pass read off such an
-    ``ok``, or off a result with an ``error``, is refused (#589).
+    ``ok``, an ``ok`` beside a false ``within_target`` / ``passed`` / …, or a
+    result with an ``error`` is refused (#589).
 
     **Evidence is files with SHA-256.** With ``save_result`` (default) the
     result is written to ``<trace>.evidence/<check id>_<tool>.json``.
@@ -190,8 +191,8 @@ def record_trace_check(
     dir), else paths in ``parameters``, else the trace's project; a later edit
     (sub-sheets and rules too) stales the check (``design_changed``).
 
-    ``requirement_ids`` may be empty (reported as tied to none). The same tool
-    with the same parameters supersedes its earlier record; both stay.
+    ``requirement_ids`` may be empty. The same tool with the same parameters
+    supersedes its earlier record; both stay.
 
     Returns ``{ok, check_id, outcome, verdict, key_numbers, artifacts,
     design_files, requirement_ids, tool_registered, warnings}``. ``ok`` = the

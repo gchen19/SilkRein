@@ -193,9 +193,13 @@ def _winners(survivors: list[dict], extras: list[dict],
     return [str(e["candidate"].get("mpn") or "?") for e in level]
 
 
-def _selection_ok(survivors: list[dict], winners: list[str]) -> bool:
+def _selection_ok(survivors: list[dict], winners: list[str],
+                  req: PartRequirement) -> bool | None:
     """Does the best part (each of them, when there are several) meet every
-    constraint? A ``marginal`` one is near a limit or lacks a value: not shown."""
+    constraint? A ``marginal`` one is near a limit or lacks a value: not shown.
+    ``None`` when the spec has no constraint, so nothing was checked."""
+    if survivors and not req.constraints:
+        return None
     best = survivors[:1] if len(winners) < 2 else [
         e for e in survivors if str(e["candidate"].get("mpn") or "?") in winners]
     return bool(best) and all(e["evaluation"].status == "meets" for e in best)
@@ -239,7 +243,7 @@ def triage_parts(
     Returns ``{"ok", "selection_ok", "part_class", "spec", "counts", "meets",
     "marginal", "fails", "ranked", "best", "rationale", ...}``. ``ok`` says the
     triage ran; ``selection_ok`` is the verdict: the best part meets every
-    constraint (#589). Partition entries carry
+    constraint, ``None`` when the spec has none (#589). Partition entries carry
     the candidate plus its full ``evaluation`` (every check, every violated
     constraint); ranked entries add ``rank`` and ``why_over_next``. ``best``
     is the top-ranked survivor — directly consumable by
@@ -365,7 +369,7 @@ def triage_parts(
 
     return {
         "ok": True,
-        "selection_ok": _selection_ok(survivors, winners),
+        "selection_ok": _selection_ok(survivors, winners, req),
         "part_class": req.part_class,
         "spec": ask.to_dict(),
         "priorities": priorities,

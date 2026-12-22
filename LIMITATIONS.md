@@ -2915,10 +2915,13 @@ linking requirement → check → evidence. What it cannot do:
   true when the best part meets every constraint (a marginal one does not).
   `record_trace_check` refuses a pass read off the bare `ok` of the tools in
   `traceability/verdicts.py` (triage, the part and supply
-  searches, the routers) and off
-  any result that carries an `error`; the report judges such a pass in an older
-  trace `inconclusive`. **Not covered:** a tool missing from that table (it is
-  kept by hand), and a true field that answers another question, such as
+  searches, the routers), off an `ok` that stands beside a false verdict
+  (`within_target`, `passed`, `drc_clean`, … — `VERDICT_FIELDS` there), and off
+  any result that carries an `error`. The report judges a pass off that table
+  in an older trace `inconclusive`; it holds no result to check for the other
+  two. **Not covered:** a tool missing from the table (it is kept by hand)
+  whose result shows its failure in some other way, such as a non-empty list,
+  and a true field that answers another question, such as
   `counts.candidates >= 1`.
 - **`.len()` of a cut list is read from the result's `truncated` block
   (#208).** `verify` cuts its lists to 5 rows by default (#165), and

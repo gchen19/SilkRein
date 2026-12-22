@@ -512,10 +512,10 @@ def triage_parts(
     (``weights`` {field: w}, default equal) or ``"pareto"`` (non-dominated;
     several: ``best`` null). The last two add ``ranking`` and ``attributes``.
 
-    ``selection_ok`` is the verdict: ``best`` meets every constraint. ``ok``
-    says it ran. Also ``counts``, ``meets``/``marginal``/``fails``,
-    ``ranked``, ``best``, ``rationale``. ``alternates_for`` (a part) adds
-    ``find_alternates``. ``electrical_characteristics_dir``: datasheet
+    ``selection_ok`` is the verdict: ``best`` meets every constraint (null:
+    none given). ``ok`` says it ran. Also ``counts``, ``meets``/``marginal``/
+    ``fails``, ``ranked``, ``best``. ``alternates_for`` (a part) adds
+    ``find_alternates``. ``electrical_characteristics_dir``: its
     tables replace distributor fields.
     """
     from silkroute.parts.footprints.triage import triage_parts as _triage_parts

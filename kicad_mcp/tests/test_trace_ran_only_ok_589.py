@@ -62,6 +62,16 @@ def test_selection_ok_is_the_best_part_meeting_everything(candidates, expected):
     assert result["selection_ok"] is expected
 
 
+def test_selection_ok_is_undecided_without_constraints(trace):
+    spec = {"part_class": "opamp", "constraints": []}
+    result = triage_parts(spec, [_opamp("ANY", "1 MHz")])
+    assert result["ok"] is True and result["selection_ok"] is None
+    assert triage_parts(spec, [])["selection_ok"] is False      # and no part at all
+    assert _record(trace, result, "selection_ok")["evidence"]["verdict"][
+        "outcome"] == "inconclusive"
+    assert _status(trace) == "inconclusive"
+
+
 def test_selection_ok_with_several_best_parts():
     """Pareto can name no single best: each one it offers must meet the spec."""
     spec = {**SPEC, "priorities": ["gain_bandwidth_hz", "price"]}
@@ -86,6 +96,36 @@ def test_a_triage_without_a_survivor_is_never_verified(trace):
     check = _record(trace, result, "selection_ok")
     assert check["evidence"]["verdict"]["outcome"] == "fail"
     assert _status(trace) == "failed" and tr.evaluate(*trace)["ok"] is False
+
+
+@pytest.mark.parametrize(("tool", "wrap", "field"), [
+    ("triage_parts", lambda r: {"result": r}, "result.ok"),
+    ("triage_parts", lambda r: {"mine": [r]}, "mine.0.ok"),
+    ("triage_parts_tool", dict, "ok"), ("Triage_Parts", dict, "ok"),
+    ("kicad_mcp-triage_parts", dict, "ok"), ("triage_parts()", dict, "ok"),
+    ("my_own_name_for_it", dict, "ok")])
+def test_another_name_or_a_wrapper_does_not_hide_it(trace, tool, wrap, field):
+    result = wrap(_triage(_opamp("SLOW", "1 MHz")))
+    with pytest.raises(tr.TraceError, match=field.replace("ok", "selection_ok")):
+        _record(trace, result, field, tool=tool)
+    assert _status(trace) == "unverified"
+
+
+def test_an_ok_beside_a_failed_verdict_is_no_pass(trace):
+    """analyze_ac_pdn_tool: ``ok: true`` for a rail that misses its target."""
+    from kicad_mcp.analysis.ac_pdn import analyze_pdn_impedance
+    result = analyze_pdn_impedance(caps=[{"c": 1e-7, "esr": 0.02, "esl": 5e-10}],
+                                   v_ripple_v=0.001, i_transient_a=10.0)
+    assert result["ok"] is True and result["within_target"] is False
+    with pytest.raises(tr.TraceError, match="use verdict_field within_target"):
+        _record(trace, result, "ok", tool="analyze_ac_pdn_tool")
+    # not judged at all is no pass either; a verdict that holds is
+    with pytest.raises(tr.TraceError, match="within_target is null"):
+        _record(trace, {**result, "within_target": None}, "ok", tool="analyze_ac_pdn_tool")
+    # a false field elsewhere in the result says nothing about this ok
+    good = {**result, "within_target": True, "rows": {"passed": False}}
+    assert _record(trace, good, "ok", tool="analyze_ac_pdn_tool")["evidence"]["verdict"][
+        "outcome"] == "pass"
 
 
 def test_a_triage_with_a_part_that_meets_the_spec_verifies(trace):
@@ -147,6 +187,7 @@ def test_the_docstrings_name_the_field():
         assert "selection_ok" in inspect.getdoc(getattr(server, name))
     assert read_instead("triage_parts", "ok") == "selection_ok"
     assert read_instead("triage_parts", "counts.meets") is None
+    assert read_instead("autoroute", "refill.ok") is None       # another step's own ok
 
 
 def test_mcp_seam(trace):
