@@ -131,7 +131,6 @@ _COMMA_DECIMAL_CURRENCIES = frozenset({
     "EUR", "PLN", "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BGN", "BRL",
     "TRY", "RUB", "UAH", "IDR", "VND", "ARS", "CLP", "COP",
 })
-_COMMA_DECIMAL_SYMBOLS = ("€", "zł", "kr", "Kč", "Ft", "lei", "R$", "₺", "₽")
 
 
 def _price_digits(s) -> str:
@@ -157,23 +156,21 @@ def _decimal_mark(digits: str) -> str | None:
     return None
 
 
-def _parse_price(s, decimal: str | None = None) -> float | None:
+def _parse_price(s, decimal: str = ".") -> float | None:
     """Parse a Mouser price *string* (``"$1.23"``, ``"1.234,56 €"``) to a float.
 
     Mouser returns ``PriceBreaks[].Price`` as a localized, currency-symboled
     string — unlike DigiKey's bare floats. The decimal mark is the one the
     number shows by itself; for ``"1,234"``, which could be either, it is
-    ``decimal`` (what the caller knows of the listing's locale), else the comma
-    for a currency written that way and the dot for the rest. Returns ``None``
-    when no number can be recovered.
+    ``decimal`` (what the caller knows of the listing's locale). Returns
+    ``None`` when no number can be recovered.
     """
     if isinstance(s, (int, float)):
         return float(s)
     digits = _price_digits(s)
     if not digits:
         return None
-    mark = _decimal_mark(digits) or decimal or (
-        "," if any(c in s for c in _COMMA_DECIMAL_SYMBOLS) else ".")
+    mark = _decimal_mark(digits) or decimal
     try:
         return float(digits.replace("." if mark == "," else ",", "")
                      .replace(mark, "."))
@@ -191,14 +188,15 @@ def _parse_breaks(rows) -> tuple[list[tuple[int, float]], str]:
              if isinstance(pb.get("Currency"), str) and pb["Currency"]]
     mark = next(filter(None, (_decimal_mark(_price_digits(pb.get("Price")))
                               for pb in rows)), None)
-    if mark is None and codes:
-        mark = "," if codes[-1].strip().upper() in _COMMA_DECIMAL_CURRENCIES else "."
+    currency = codes[-1] if codes else "USD"
+    if mark is None:
+        mark = "," if currency.strip().upper() in _COMMA_DECIMAL_CURRENCIES else "."
     breaks = []
     for pb in rows:
         qty, price = pb.get("Quantity"), _parse_price(pb.get("Price"), mark)
         if isinstance(qty, (int, float)) and price is not None:
             breaks.append((int(qty), price))
-    return sorted(breaks, key=lambda t: t[0]), codes[-1] if codes else "USD"
+    return sorted(breaks, key=lambda t: t[0]), currency
 
 
 def _parse_count(v) -> int | None:

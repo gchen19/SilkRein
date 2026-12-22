@@ -3160,9 +3160,10 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   3,500 pieces, not two reels. Neither splits a line over several listings; it is
   flagged short instead. `estimate_pcba_cost` sees a hand-filled BOM line's stock
   only if the line gives `stock`. It takes BOM lines for one order when they share
-  an LCSC number, an MPN, or (with neither) value and footprint; one MPN under two
+  an LCSC number, an MPN (in any case; `LM358-DR` and `LM358DR` count as two parts,
+  as `SMBJ5.0A` and `SMBJ50A` are), or (with neither) value and footprint; one MPN under two
   LCSC numbers, or at two stated prices, is two orders. A line priced as another
-  part, because the distributor search had no offer for its MPN, has `other_part`
+  part, because the distributor search had no priced offer for its MPN, has `other_part`
   set and is named in a warning; a line with only a value is priced as the best
   keyword match, named in `priced_mpn` alone.
 - **DigiKey packagings come from `ProductVariations` (#588).** The listing quotes

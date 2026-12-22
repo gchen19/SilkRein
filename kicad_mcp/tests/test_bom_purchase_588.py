@@ -78,6 +78,11 @@ def test_when_none_covers_the_build_one_with_stock_is_reported():
     assert (rep.lines[0].stock, rep.out_of_stock) == (700, ["M"])
 
 
+def test_a_minimum_order_of_zero_is_not_given():
+    rep = _price([_mouser("R", [(3000, 0.10)], 9000, moq=0)], [{"mpn": "R"}], 100)
+    assert (rep.lines[0].moq, rep.lines[0].buy_qty, rep.total_cost) == (3000, 3000, 300.0)
+
+
 def test_a_known_shortage_is_reported_before_an_unknown_stock():
     unknown = _mouser("M", [(1, 0.10)], None, pn="unknown")
     rep = _price([unknown, _mouser("M", [(1, 0.20)], 90, pn="short")], [{"mpn": "M"}], 100)
@@ -136,7 +141,7 @@ def test_only_the_listing_without_a_rate_is_left_out():
 
 @pytest.mark.parametrize("raw,expected", [
     ("1.234,56 €", 1234.56), ("$1,234", 1234.0), ("$1,234.56", 1234.56),
-    ("0,012 €", 0.012), ("$0.012", 0.012), ("1,234 €", 1.234), ("1.234 €", 1234.0),
+    ("0,012 €", 0.012), ("$0.012", 0.012),
     ("1 234,56 zł", 1234.56), ("1\u202f234,56 €", 1234.56), ("CHF 1'234.50", 1234.5),
     ("$1,234,567", 1234567.0), ("1.234.567 Ft", 1234567.0), ("¥1,234", 1234.0),
     ("$.05", 0.05), (",05 €", 0.05), ("$.125", 0.125), ("Rs.50", 50.0),
@@ -159,7 +164,8 @@ def test_the_other_prices_of_a_listing_settle_an_ambiguous_one():
         (1, 1234.0), (10, 980.5)]
     # with nothing else to go by, the currency decides
     assert _parsed([(1, "1,234")], "USD").price_breaks == [(1, 1234.0)]
-    assert _parsed([(1, "1,234")], "EUR").price_breaks == [(1, 1.234)]
+    assert _parsed([(1, "1,234 €")], "EUR").price_breaks == [(1, 1.234)]
+    assert _parsed([(1, "1.234 €")], "EUR").price_breaks == [(1, 1234.0)]
 
 
 @pytest.mark.parametrize("text,count", [("2,500", 2500), ("2.500", 2500), ("1", 1),
@@ -270,6 +276,45 @@ def test_a_foreign_price_is_not_replaced_by_another_part():
     assert (comp["unit_cost"], comp["missing"]) == (0, ["P1"])
 
 
+def test_a_short_stated_price_gives_way_to_the_jlc_catalog():
+    bom = [{**JLC_LINE[0], "unit_price": 0.1, "stock": 5}]
+    comp = _pcba(bom, 100, jlc_lookup=_jlc(1, 9000, price=0.2))["components"]
+    assert (comp["lines"][0]["source"], comp["unit_cost"], comp["short_stock"]) == (
+        "jlc_catalog", 0.2, [])
+    comp = _pcba(bom, 100, jlc_lookup=_jlc(1, 60, price=0.2))["components"]
+    assert (comp["lines"][0]["source"], comp["short_stock"]) == ("bom_line", ["C1"])
+
+
+def test_mpns_that_differ_in_the_decimal_point_are_two_parts():
+    offers = [_offer("digikey", 0.2, 5000, mpn="SMBJ5.0A"),
+              _offer("digikey", 0.5, 5000, mpn="SMBJ50A")]
+    bom = [{"mpn": "SMBJ5.0A", "qty_per_board": 1}, {"mpn": "SMBJ50A", "qty_per_board": 1}]
+    for lines in (bom, bom[1:]):
+        got = _pcba(lines, 100, supply_resolver=_resolver(*offers))["components"]["lines"]
+        assert [(ln["priced_mpn"], ln["unit_price"], ln["other_part"]) for ln in got] == [
+            ("SMBJ5.0A", 0.2, False), ("SMBJ50A", 0.5, False)][-len(lines):]
+
+
+def test_an_lcsc_id_without_a_price_does_not_hide_the_priced_offer():
+    class _Lcsc:
+        def available(self):
+            return True, "ok"
+
+        def resolve_lcsc_id(self, _q):
+            return "C7950", {"matched_name": "Z"}
+
+    def resolver(query):
+        return resolve_supply(query, sources=["digikey", "lcsc"], backend_factory=lambda n:
+                              _FakeDigiKey() if n == "digikey" else _Lcsc())
+
+    assert {o["mpn"] for o in resolver("Z-BASE")["offers"]} == {"Z", "Z-BASE"}
+    comp = _pcba([{"mpn": "Z-BASE", "qty_per_board": 1}], 100,
+                 supply_resolver=resolver)["components"]
+    [ln] = comp["lines"]
+    assert (comp["missing"], ln["priced_mpn"], ln["unit_price"], ln["other_part"]) == (
+        [], "Z", 0.3, True)
+
+
 def test_the_jlc_parts_own_mpn_finds_it_elsewhere():
     part = {**_jlc(1, 60)("C1")["part"], "mpn": "P1"}
     asked = []
@@ -303,7 +348,7 @@ def test_an_unpriced_line_priced_as_another_part_says_so():
 
 
 @pytest.mark.parametrize("bom", [
-    [{"lcsc": "C1"}] * 3, [{"lcsc": "C1", "mpn": "P1"}, {"mpn": "p-1"}, {"lcsc": "C1"}],
+    [{"lcsc": "C1"}] * 3, [{"lcsc": "C1", "mpn": "P1"}, {"mpn": "p1 "}, {"lcsc": "C1"}],
     [{"mpn": "P1"}, {"lcsc": "C1"}, {"lcsc": "C1", "mpn": "P1"}]])
 def test_a_part_on_several_lines_is_one_order(bom):
     bom = [{**ln, "qty_per_board": 1} for ln in bom]
@@ -336,6 +381,9 @@ def test_different_parts_and_prices_stay_separate_orders():
                 {"value": "1k", "footprint": "0603", **priced}) == [1000, 1000]
     assert buys({"value": "1k", **priced}, {"value": "1k", **priced}) == [100, 900]
     assert buys({**priced}, {**priced}) == [1000, 1000]     # nothing says they are one part
+    # one price, however it is written
+    assert buys({"mpn": "A", **priced, "unit_price": 1},
+                {"mpn": "A", **priced, "unit_price": 1.0}) == [100, 900]
     # a line that leaves the price to another line of the same part joins it
     assert buys({"mpn": "A", **priced}, {"mpn": "A"}) == [100, 900]
 

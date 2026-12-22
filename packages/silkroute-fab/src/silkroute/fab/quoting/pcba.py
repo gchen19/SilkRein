@@ -129,12 +129,18 @@ def bom_lines_from_circuit(circuit: dict) -> tuple[list[dict], list[str]]:
     return list(lines.values()), sorted(dnp_refs)
 
 
-def _stated_price(line: dict) -> str | None:
+def _part_key(number: Any) -> str:
+    """An MPN or LCSC number to compare by: any case. Punctuation counts, as
+    SMBJ5.0A and SMBJ50A are two parts."""
+    return str(number or "").strip().upper()
+
+
+def _stated_price(line: dict) -> tuple | None:
     """The price a BOM line states itself, as a comparable key."""
     if line.get("unit_price") is None and not line.get("price_breaks"):
         return None
-    return repr((line.get("unit_price"), line.get("price_breaks"),
-                 str(line.get("currency") or "USD").strip().upper()))
+    return (line.get("unit_price"), tuple(_break_rows(line.get("price_breaks"))),
+            str(line.get("currency") or "USD").strip().upper())
 
 
 def _orders(lines: list[dict]) -> list[list[int]]:
@@ -143,14 +149,12 @@ def _orders(lines: list[dict]) -> list[list[int]]:
     Lines for one part are one order: the same LCSC number, the same MPN, or,
     with neither, the same value and footprint. Two different LCSC numbers, or
     two different stated prices, stay two orders."""
-    from silkroute.parts.footprints.supply import _mpn_key
-
     orders: list[dict] = []
     for i, line in enumerate(lines):
         price = _stated_price(line)
-        lcsc = str(line.get("lcsc") or "").strip().upper()
-        ids = {row for row in (("lcsc", lcsc),
-                               ("mpn", _mpn_key(str(line.get("mpn") or "")))) if row[1]}
+        lcsc = _part_key(line.get("lcsc"))
+        ids = {row for row in (("lcsc", lcsc), ("mpn", _part_key(line.get("mpn"))))
+               if row[1]}
         if not ids:
             ids = {("value", str(line["value"]), str(line.get("footprint")), price)
                    if line.get("value") else ("line", i)}
@@ -201,23 +205,21 @@ def _jlc_listing(part: dict) -> dict:
 
 
 def _supply_listings(res: Any, mpn: str | None, exact: bool) -> list[dict]:
-    """The offers of a ``resolve_supply`` result for the part to buy: those of
-    ``mpn``. A keyword search returns other parts too. Only when nothing has
+    """The priced offers of a ``resolve_supply`` result for the part to buy: those
+    of ``mpn``. A keyword search returns other parts too. Only when nothing has
     identified the part yet (not ``exact``) is the one the resolver ranked best
-    taken instead, its offers marked ``other_part``."""
-    from silkroute.parts.footprints.supply import _mpn_key
-
-    best = res.get("best") if isinstance(res, dict) else None
-    if not isinstance(best, dict):
-        return []
-    offers = [o for o in res.get("offers") or [] if isinstance(o, dict)] or [best]
+    taken instead, its offers marked ``other_part``. An offer without a price
+    (LCSC gives only an ID, under the MPN asked for) does not count."""
+    res = res if isinstance(res, dict) else {}
+    offers = [o for o in res.get("offers") or [res.get("best")]
+              if isinstance(o, dict) and offer_currencies([o])]
 
     def of(wanted: str) -> list[dict]:
-        return [o for o in offers if wanted and _mpn_key(o.get("mpn") or "") == wanted]
+        return [o for o in offers if wanted and _part_key(o.get("mpn")) == wanted]
 
-    same, other = of(_mpn_key(mpn or "")), False
-    if not same and not exact:
-        same, other = of(_mpn_key(best.get("mpn") or "")) or [best], True
+    same, other = of(_part_key(mpn)), False
+    if offers and not same and not exact:
+        same, other = of(_part_key(offers[0].get("mpn"))) or offers[:1], True
     return [{**o, "quantity_available": o.get("stock"),
              "minimum_order_quantity": o.get("moq"),
              "other_part": other} for o in same]
@@ -239,7 +241,7 @@ def _order_sources(members: list[dict], jlc_parts: dict[str, dict],
     if stated:
         yield [_stated_listing(stated, mpn)]
     # 2) JLC assembly catalog tiers (persistable).
-    elif jlc is not None:
+    if jlc is not None:
         yield [_jlc_listing(jlc)]
     # 3) distributor lookup (resolve_supply-shaped). A value is a keyword, not
     # a part: it is searched only when nothing else says what the part is.
@@ -346,7 +348,7 @@ def _component_warnings(lines: list[dict], missing: list, short: list) -> list[s
     other = [f"{p['key']} (as {p['priced_mpn']})" for p in lines if p["other_part"]]
     if other:
         out.append(
-            f"no offer for the part itself: {len(other)} BOM line(s) are priced "
+            f"no priced offer for the part itself: {len(other)} BOM line(s) are priced "
             f"as another part the search returned: {other[:10]}")
     if short:
         out.append(
