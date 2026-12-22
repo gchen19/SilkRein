@@ -4,9 +4,10 @@
 in seconds, with no KiCad process and no file written: the structure of the netlist, the
 sheets the planner will draw, how each net will be drawn (power symbol, global label,
 hierarchical port or sheet-local), the poses, the keys nothing reads, the LEDs and
-pinouts that look wrong as wired, and which Layer-2 motifs would anchor. Every fact
-about the drawing is computed by the function the build uses to decide it — ``_plan_sheets`` for
-the sheets, ``_cross_sheet_nets`` / ``sheet_port_shape`` /
+pinouts that look wrong as wired, the symbols that do not express their part, and which
+Layer-2 motifs would anchor. Every fact about the drawing is computed by the function the
+build uses to decide it — ``_plan_sheets`` for the sheets, ``_cross_sheet_nets`` /
+``sheet_port_shape`` /
 ``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the net plan, the
 recognizers' own ``detect`` for the motifs — so the check and the build cannot disagree
 about a decision either of them makes.
@@ -37,8 +38,9 @@ from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
 from silkrein.authoring.authoring.spec_check_values import (
     polarity_suspects,
     unknown_keys,
-    unnamed_strips,
 )
+from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
+from silkrein.schematic.authoring.part_identity import identify_parts
 
 ROOT = "<root>"
 
@@ -64,7 +66,7 @@ RULES: dict[str, str] = {
     "netplan.power_name_no_symbol": "warning",
     "parts.polarity_suspect": "warning",
     "parts.pinout_mismatch": "warning",
-    "parts.strip_without_pin_names": "info",
+    **SYMBOL_RULES,
     "poses.stacked": "warning",
     "poses.body_overlap": "warning",
     "poses.rotation_not_board": "warning",
@@ -78,8 +80,8 @@ RULES: dict[str, str] = {
 #: The rules about the drawing alone, which say nothing of a build that draws no sheet.
 SHEET_ONLY_RULES = frozenset(
     {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
-    | {"structure.multi_unit_sheet_conflict", "parts.strip_without_pin_names",
-       "poses.body_overlap", "poses.symbol_unresolved"})
+    | {"structure.multi_unit_sheet_conflict", "poses.body_overlap", "poses.symbol_unresolved",
+       *SYMBOL_RULES})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
@@ -524,8 +526,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     net_plan, net_findings = _net_plan(planned, hierarchical, lib_symbols)
     findings += net_findings + _poses(spec, circuit, lib_symbols)
     findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
-                                             *pinout_mismatches(circuit),
-                                             *unnamed_strips(spec, circuit))]
+                                             *_symbol_rows(circuit, spec))]
     motifs = None
     if forecast:
         part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
@@ -543,6 +544,15 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         "parts": len({p.ref for p in circuit.parts}),
         "nets": len(circuit.nets),
     })
+
+
+def _symbol_rows(circuit, spec: dict) -> list[dict]:
+    """The parts whose pads or symbol are wrong for what they are, one row per part: a strip
+    whose pads disagree with the stock pinout is not also told that it is a strip."""
+    crossed = pinout_mismatches(circuit)
+    told = {ref for row in crossed for ref in row["refs"]}
+    return crossed + [v.row() for v in identify_parts(spec).violations
+                      if told.isdisjoint(v.refs)]
 
 
 def _parse(spec: dict, extra_lib_symbols: dict | None):

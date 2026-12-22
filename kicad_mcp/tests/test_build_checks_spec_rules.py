@@ -20,12 +20,13 @@ from silkrein.authoring.authoring.spec_check import RULES, check_spec
 from silkrein.core.authoring.board_spec import BoardSpec
 from silkrein.core.authoring.isolation import IsolationSpec
 from silkrein.core.authoring.pcb import spec_model
+from silkrein.parts.authoring import stock_symbols
 
 DATASETS = Path(__file__).parent / "datasets"
 REFS = DATASETS / "hand_authored_references"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
 NEW_RULES = {"spec.unknown_key": "warning", "parts.polarity_suspect": "warning",
-             "parts.pinout_mismatch": "warning", "parts.strip_without_pin_names": "info"}
+             "parts.pinout_mismatch": "warning"}
 
 
 def _ref(name: str) -> dict:
@@ -274,8 +275,7 @@ def test_a_resistor_that_shares_its_net_is_not_walked():
 # --- parts.pinout_mismatch ----------------------------------------------------------
 
 def _stock_installed() -> bool:
-    return any("MCP1700x-330xxTT" in lib_id for lib_id in
-               spec_check_pinout._stock(spec_check_pinout._roots()).packages)
+    return "Regulator_Linear:MCP1700x-330xxTT" in stock_symbols.stock_index()
 
 
 needs_stock = pytest.mark.skipif(not _stock_installed(),
@@ -303,6 +303,7 @@ def test_a_strip_wired_against_the_stock_pinout_is_found():
     (hit,) = _hits(_ldo(CROSSED), "parts.pinout_mismatch")
     assert hit["refs"] == ["U1"] and "1=GND, 2=VO, 3=VI" in hit["message"]
     assert "MCP1700x-330xxTT" in hit["message"]           # the 3.3 V variant, not the first
+    assert '"symbol"' not in hit["message"]               # named, never offered as a swap
 
 
 @needs_stock
@@ -318,7 +319,7 @@ def test_the_pinout_rule_is_silent_without_proof(pads, part):
 
 
 def test_no_symbol_library_means_no_pinout_finding(monkeypatch):
-    monkeypatch.setattr(spec_check_pinout, "_roots", list)
+    monkeypatch.setattr(stock_symbols, "stock_roots", list)
     assert _hits(_ldo(CROSSED), "parts.pinout_mismatch") == []
 
 
@@ -358,22 +359,9 @@ def test_a_library_that_cannot_be_read_costs_no_finding(monkeypatch, tmp_path, t
 def test_a_library_indented_with_spaces_is_read(monkeypatch, tmp_path):
     (tmp_path / "Mine.kicad_sym").write_text(_LDO_LIB.format(package="x:SOT-23"))
     monkeypatch.setenv("KICAD_SYMBOL_DIR", str(tmp_path))
-    monkeypatch.setattr(spec_check_pinout, "_roots", lambda: [tmp_path])
+    monkeypatch.setattr(stock_symbols, "stock_roots", lambda: [tmp_path])
     (hit,) = _hits(_ldo(CROSSED), "parts.pinout_mismatch")
     assert "Mine:MCP1700-3302E" in hit["message"]
-
-
-# --- parts.strip_without_pin_names --------------------------------------------------
-
-def test_an_ic_drawn_as_a_strip_is_noted_once_per_spec():
-    spec = _ldo(RIGHT)
-    (hit,) = _hits(spec, "parts.strip_without_pin_names")
-    assert hit["refs"] == ["U1"] and hit["severity"] == "info"       # and not J1
-    spec["parts"][0]["pin_labels"] = {"1": "GND"}                    # board silk only
-    assert _hits(spec, "parts.strip_without_pin_names")
-    assert _hits({**spec, "synth_ic_symbols": True}, "parts.strip_without_pin_names") == []
-    named = _ldo(RIGHT, symbol="Regulator_Linear:MCP1700x-330xxTT")
-    assert _hits(named, "parts.strip_without_pin_names") == []
 
 
 # --- the corpus ----------------------------------------------------------------------

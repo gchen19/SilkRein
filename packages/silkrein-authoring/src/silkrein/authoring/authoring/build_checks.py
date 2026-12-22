@@ -29,7 +29,8 @@ from silkrein.authoring.authoring.unread_sheets import unread_warnings
 #: The warning rules of ``spec_check`` that also go into ``result["warnings"]`` (every
 #: ``error`` finding does): each names a key, a pin or a part that is wrong as written.
 LOUD_RULES = frozenset({"spec.unknown_key", "parts.polarity_suspect",
-                        "parts.pinout_mismatch"})
+                        "parts.pinout_mismatch", "parts.symbol_wrong_polarity",
+                        "parts.chip_as_connector"})
 
 
 def with_unread_sheets(result: dict, unread: list[dict]) -> dict:
