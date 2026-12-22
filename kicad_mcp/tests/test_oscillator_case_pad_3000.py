@@ -22,6 +22,7 @@ from kicad_mcp.authoring.sch_gd.verification import golden
 _HERE = Path(__file__).resolve().parent
 UFBGA81 = _HERE / "datasets" / "bga_2549" / "ufbga81_stm32u073_hdi.spec.json"
 BGA100 = _HERE / "datasets" / "bga_2549" / "bga100_stm32f103.spec.json"
+BGA216 = _HERE / "datasets" / "bga_2549" / "bga216_stm32f429_sdram.spec.json"
 RP2040 = _HERE / "fixtures" / "placement_1899" / "rp2040_min.json"
 
 
@@ -169,13 +170,28 @@ def test_rc_lowpass_leaves_the_damping_resistor_alone(monkeypatch):
 
 
 @needs_stock
-@pytest.mark.parametrize("path", [UFBGA81, BGA100], ids=["ufbga81", "bga100"])
-def test_vdda_filter_yields_to_a_drawn_oscillator(monkeypatch, path):
+def test_vdda_filter_yields_to_a_drawn_oscillator(monkeypatch):
     """Its cap columns drop past the whole pin column, through the oscillator."""
-    seen = _layer2(monkeypatch, path)
+    seen = _layer2(monkeypatch, UFBGA81)
     wires, handled = seen["result"][0], seen["result"][5]
     assert any(w.net in _OSC_NETS for w in wires)
     assert "VDDA" not in handled and not any(w.net == "VDDA" for w in wires)
+
+
+@needs_stock
+@pytest.mark.parametrize("path, pin", [(BGA100, "VDDA"), (BGA216, "VDDA")],
+                         ids=["bga100", "bga216"])
+def test_vdda_filter_is_drawn_at_its_pin_beside_the_oscillator(monkeypatch, path, pin):
+    """#55: a boot strap's resistor stood in front of the pin, so the filter fell back
+    to the long column and was withdrawn. It now registers before ``boot_strap`` and
+    reserves its room; both groups are drawn and no VDDA wire drops past the bound."""
+    from silkroute.schematic.authoring.sch_gd.layer2_templates import vdda_supply_filter as v
+    seen = _layer2(monkeypatch, path)
+    wires, handled = seen["result"][0], seen["result"][5]
+    assert any(w.net in _OSC_NETS for w in wires)
+    ys = [p[1] for w in wires if w.net == pin for p in (w.a, w.b)]
+    assert pin in handled and ys
+    assert max(ys) - min(ys) <= v._MAX_DROP
 
 
 @needs_stock

@@ -50,14 +50,20 @@ and the first offset that crosses no foreign pin, stub, body or drawn wire
 is taken. A drop within ``_MAX_DROP`` keeps the pose above unchanged, so
 the short-column carriers are byte-identical.
 
-No such offset inside ``_MAX_RUN`` ⇒ the long column is KEPT, not declined.
-That is the three BGA fixtures today: the generic placer seats a connector
-or a resistor 10–20 mm in front of the analog pin before any motif runs
-(ufbga81 J4, bga100 R6, bga216 R5), so no pose at the pin is clear. Measured,
-declining there trades the columns' LETHAL crossings for generic-placement
-residue (ufbga81 eyeball HARD 10 → 15) and sends VDDA by label; it needs the
-placement to leave the filter a pocket, which a pose cannot do. Until then
-those sheets emit exactly what they did.
+A LOOSE PART IN THE WAY STEPS OFF (#55). When no offset is clear only because
+the generic placer seated a resistor or an inductor in front of the analog pin
+(bga100 R6, bga216 R5, both boot straps), the search runs again without the loose two-pin parts, and
+the pose asks for its room (``LocalLayout.reserved``, SR-3000): the place stage
+then moves them off it, and ``boot_strap``, which registers after this motif for
+that reason, stands its resistors clear of it. A part a motif has placed, a capacitor (the decap spread
+moves those by its own rule) and anything with more pins still block. Neither
+search offers a pose inside a box another motif reserved, which would only be
+withdrawn.
+
+No such offset either ⇒ the long column is KEPT, not declined (a connector in the
+way: ufbga81 J4). Measured, declining there trades the columns' LETHAL
+crossings for generic-placement residue (ufbga81 eyeball HARD 10 → 15) and
+sends VDDA by label.
 """
 from __future__ import annotations
 
@@ -68,6 +74,7 @@ from ..ir import LocalLayout, PinRef, WireSeg
 from . import pose_corridor
 from .por_rc import _C_SYMS, _OTHER_PASSIVE_SYMS, _R_SYMS, _SW_SYMS, _is_gnd
 from .primitive import Match, Primitive, TemplateContext, register
+from .reserved import enters_reserved
 
 _GRID_MM = 1.27
 
@@ -282,7 +289,13 @@ class VddaSupplyFilterPrimitive:
             pass
 
         col = m.get("column_index", 0)
-        plan = _bounded_plan(m, ctx, (nx, ny), ox) if c_drop > _MAX_DROP else None
+        plan, reserved = None, ()
+        if c_drop > _MAX_DROP:
+            plan = _bounded_plan(m, ctx, (nx, ny), ox)
+            loose = _loose_parts(m, ctx) if plan is None else frozenset()
+            if loose:
+                plan = _bounded_plan(m, ctx, (nx, ny), ox, loose=loose)
+                reserved = () if plan is None else (_room(plan, ctx),)
         if plan is None:
             # the pin-column-clearing pose; the SR-393 zigzag between sibling
             # anchors rides on the drop
@@ -295,6 +308,7 @@ class VddaSupplyFilterPrimitive:
             placed_parts=placed,
             wires=wires,
             handled_nets=frozenset({m["net"]}),
+            reserved=reserved,
         )
 
 
@@ -361,25 +375,59 @@ def _orient(part, center, role_pad, target, rotations, ctx: TemplateContext):
     return best
 
 
-def _bounded_plan(m: dict, ctx: TemplateContext, node: tuple, ox: float):
+def _loose_parts(m: dict, ctx: TemplateContext) -> frozenset:
+    """The two-pin parts the place stage moves off a reserved box (#55): not the
+    filter's own, not one a motif has placed, not a capacitor."""
+    own = {c["ref"] for c in m["caps"]} | ({m["z"]["ref"]} if m.get("z") else set())
+    out = set()
+    for ref in ctx.part_at:
+        sym = ctx.symbol_of(ref)
+        if ref in own or ref in ctx.placed_so_far or not sym or sym in _C_SYMS:
+            continue
+        try:
+            if len(ctx.catalog.pin_numbers(sym)) <= 2:
+                out.add(ref)
+        except Exception:
+            continue
+    return frozenset(out)
+
+
+def _room(plan: tuple, ctx: TemplateContext) -> tuple:
+    """The box ``plan`` draws in, with a caption line's room round it."""
+    from ...sch.geometry import body_world_bbox
+    placed, wires = plan
+    xs = [p[0] for w in wires for p in (w.a, w.b)]
+    ys = [p[1] for w in wires for p in (w.a, w.b)]
+    for ref, (centre, rot) in placed.items():
+        bb = body_world_bbox(dataclasses.replace(ctx.part_at[ref], at_mm=centre, rotation_deg=rot),
+                             ctx.symbol_of(ref), ctx.catalog)
+        xs += [bb[0], bb[2]]
+        ys += [bb[1], bb[3]]
+    return (min(xs) - _GRID_MM, min(ys) - _GRID_MM, max(xs) + _GRID_MM, max(ys) + _GRID_MM)
+
+
+def _bounded_plan(m: dict, ctx: TemplateContext, node: tuple, ox: float,
+                  loose: frozenset = frozenset()):
     """SR-3045: the short-drop pose chosen against the occupancy pool, or None.
 
     Tried nearest the pin first: the run offset grows by ``_OFFSET_STEP`` until
     the series element's analog pin would pass ``_MAX_RUN``. The first offset
     whose caps, series element and wires touch nothing foreign is taken; None
-    when there is none, and the caller keeps the long column."""
+    when there is none, and the caller keeps the long column. ``loose`` parts
+    are not in the pool (#55)."""
     members = {c["ref"] for c in m["caps"]}
     if m.get("z"):
         members.add(m["z"]["ref"])
     own_pin = (m["anchor_ref"], m["anchor_pad"])
-    pool = _pool(ctx, members, own_pin)
+    pool = _pool(ctx, members | loose, own_pin)
     a0 = _COL_PITCH
     last = _MAX_RUN - _COL_PITCH * len(m["caps"])
     while a0 <= last + 1e-6:
         plan = _plan(m, ctx, node, ox, a0, _SHORT_DROP)
         if plan is None:
             return None
-        if _is_clear(plan, pool, ctx, m["net"], own_pin):
+        if (_is_clear(plan, pool, ctx, m["net"], own_pin)
+                and not enters_reserved(LocalLayout(placed_parts=plan[0], wires=plan[1]), ctx)):
             return plan
         a0 += _OFFSET_STEP
     return None

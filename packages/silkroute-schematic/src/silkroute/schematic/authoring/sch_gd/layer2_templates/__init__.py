@@ -85,10 +85,13 @@ from . import opamp_sallen_key as _opamp_sallen_key  # noqa: F401  (motif-librar
 # Registered after the decoupler, whose claim on an MFB low-pass's shunt C it
 # retracts by re-posing that part.
 from . import opamp_mfb as _opamp_mfb  # (#198) registers on import
+# vdda_supply_filter registers before por_rc and boot_strap (#55): on a tall MCU it
+# reserves the room of its short pose, and boot_strap stands clear of a reserved box.
+# After them, their resistors already stood in front of the analog pin.
+from . import vdda_supply_filter as _vdda_supply_filter  # noqa: F401  (SR-388 MCU family)
 from . import por_rc as _por_rc  # noqa: F401  (motif-library sprint)
 from . import boot_strap as _boot_strap  # noqa: F401  (SR-387 MCU family)
 from . import mcu_internal_regulator as _mcu_internal_regulator  # noqa: F401  (SR-393 MCU family)
-from . import vdda_supply_filter as _vdda_supply_filter  # noqa: F401  (SR-388 MCU family)
 from . import led_indicator as _led_indicator  # noqa: F401  (SR-390 MCU family)
 from . import mosfet_low_side_switch as _mosfet_low_side_switch  # noqa: F401  (motif-library sprint)
 from . import level_shifter as _level_shifter  # noqa: F401  (motif-library sprint)

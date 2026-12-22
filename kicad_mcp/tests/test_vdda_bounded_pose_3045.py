@@ -207,6 +207,44 @@ def test_no_clear_offset_keeps_the_long_column():
     assert loc.handled_nets == frozenset({"VREF+"})
 
 
+def _walled(symbol: str):
+    """The sheet of the test above with ``symbol`` as the body across the run."""
+    spec = _spec()
+    for i in range(2, _N_BELOW + 2):
+        spec["nets"].append({"name": f"S{i}", "nodes": [["U1", str(i)]]})
+    nx, ny = _ctx(spec).pin_world("U1", "1")
+    for k in range(3):
+        spec["parts"].append(_part(f"R{k + 1}", symbol, (nx - 17.78 - 7.62 * k, ny), "10k"))
+        spec["nets"].append({"name": f"O{k}", "nodes": [[f"R{k + 1}", "1"]]})
+    return spec
+
+
+def test_loose_resistors_in_the_way_step_off_a_reserved_room():
+    """#55: only loose two-pin parts are in the way: the short pose is drawn over
+    where they stand and asks for its room, which moves them."""
+    m, ctx, loc = _emit(_walled("Device:R"))
+    assert vsf._bounded_plan(m.meta, ctx, tuple(map(vsf._snap, ctx.pin_world("U1", "1"))),
+                             -1.0) is None
+    assert _offsets(m, ctx, loc)["C1"][1] == vsf._SHORT_DROP
+    (room,) = loc.reserved
+    for (x, y), _rot in loc.placed_parts.values():
+        assert room[0] < x < room[2] and room[1] < y < room[3]
+
+
+def test_a_part_another_motif_placed_and_a_capacitor_still_block():
+    spec = _walled("Device:R")
+    ctx = _ctx(spec)
+    ctx.placed_so_far.update({f"R{k}": (ctx.part_at[f"R{k}"].at_mm, 0.0) for k in (1, 2, 3)})
+    for s, c in ((spec, ctx), (_walled("Device:C"), None)):
+        m, c, loc = _emit(s, c)
+        assert not loc.reserved and _offsets(m, c, loc)["C1"][1] > vsf._MAX_DROP
+
+
+def test_a_pose_with_nothing_in_the_way_reserves_nothing():
+    _m, _ctx_, loc = _emit(_spec())
+    assert loc.placed_parts and loc.reserved == ()
+
+
 @pytest.mark.parametrize("fx,drop", [("vdda_bead_filter", 17.78),
                                      ("vdda_0r_filter", 17.78),
                                      ("vref_caps", 15.24)])
