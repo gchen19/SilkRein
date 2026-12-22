@@ -16,7 +16,10 @@ tokens at :data:`TOKENS_PER_PAGE` a page, output at :data:`TYPICAL_OUTPUT`
 Message Batches price (half) — and calls nothing. A live run refuses to start
 when the typical estimate exceeds ``--max-usd``, and skips any part whose
 worst case would take the running spend past it. Each call's measured cost
-is appended to ``<cache-dir>/ledger.json``. The key is read from
+is appended to ``<cache-dir>/ledger.json``. A call that broke off before it told
+its usage may have been billed: its ``usd`` is null there, ``usd_at_most`` is its
+worst case, which counts against ``--max-usd``, and ``unknown_usd_at_most`` is the
+sum of these, which ``total_usd`` leaves out. The key is read from
 ``--key-file`` per process (never exported or printed) or, without it, the
 SDK's own credential lookup.
 """
@@ -166,15 +169,19 @@ def _run(jobs: list[tuple[dict, dict]], a: argparse.Namespace, cache_dir: Path) 
             return res
         table, err = X.datasheet_limits(job["pdf"], mpn=job["mpn"], cache_dir=cache_dir,
                                         extractor=recording)
-        usd = measured_usd(seen, a.model)
+        cost = {"usd": measured_usd(seen, a.model)}
+        total, usd, shown = "total_usd", cost["usd"], f"${cost['usd']:.3f}"
+        if seen.get("usage_unknown"):
+            total, usd = "unknown_usd_at_most", est["usd_worst"]
+            cost, shown = {"usd": None, "usd_at_most": usd}, f"cost unknown, at most ${usd:.3f}"
         spent += usd
-        ledger["total_usd"] = round(ledger["total_usd"] + usd, 4)
-        ledger["calls"].append({"mpn": job["mpn"], "pdf": job["pdf"].name, "usd": usd,
+        ledger[total] = round(ledger.get(total, 0.0) + usd, 4)
+        ledger["calls"].append({"mpn": job["mpn"], "pdf": job["pdf"].name, **cost,
                                 "model": a.model, "ok": table is not None, "error": err})
         ledger_p.write_text(json.dumps(ledger, indent=2) + "\n")
         failures += table is None
         print(f"  {job['mpn']}: {'ok, ' + str(len(table.pins)) + ' pins' if table else err} "
-              f"${usd:.3f}; run total ${spent:.3f}", flush=True)
+              f"{shown}; run total ${spent:.3f}", flush=True)
     return 1 if failures else 0
 
 

@@ -1,5 +1,5 @@
 """SR-3177 — datasheet pin-voltage limits: the file format, the extraction pass
-(fake client only), the overlay hook and a seeded over-voltage fault.
+(the SDK on a fake transport), the overlay hook and a seeded over-voltage fault.
 
 Hermetic: no network, no API key, no KiCad. The overlay tests need the
 analysis package's own dependencies and skip without them.
@@ -13,6 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from kicad_mcp import pin_limits as PL
+from tests import _fake_anthropic
+from tests._fake_anthropic import streamed
 
 
 def _table(**pins) -> PL.PinLimitTable:
@@ -180,28 +182,6 @@ def blank_pdf(tmp_path):
     return p
 
 
-class _FakeClient:
-    """``client.messages.parse`` only; records the request."""
-
-    def __init__(self, result=None, raises=None):
-        self.calls: list[dict] = []
-        self._result, self._raises = result, raises
-        self.messages = self
-
-    def parse(self, **kw):
-        self.calls.append(kw)
-        if self._raises is not None:
-            raise self._raises
-        return self._result
-
-
-def _response(parsed, stop="end_turn"):
-    return SimpleNamespace(parsed_output=parsed, stop_reason=stop,
-                           usage=SimpleNamespace(input_tokens=9000, output_tokens=3000,
-                                                 cache_read_input_tokens=0,
-                                                 cache_creation_input_tokens=0))
-
-
 def _extraction(X, page=2):
     return X.PinLimitExtraction(part_number="SENSORX100", rows=[
         X.LimitRow(table="absolute_maximum", parameter="EN, SDA, SCL", page=page,
@@ -217,14 +197,17 @@ def _extraction(X, page=2):
 
 
 class TestExtractor:
-    def test_request_follows_the_opus_5_5_contract(self, X, blank_pdf):
-        client = _FakeClient(_response(_extraction(X)))
-        res = X.extract_pin_limits(blank_pdf, client=client, part_number_hint="SENSORX100")
+    def test_request_follows_the_opus_5_5_contract(self, X, blank_pdf, monkeypatch):
+        sent = _fake_anthropic.install(
+            monkeypatch, streamed(_extraction(X).model_dump_json(), "end_turn", 3000))
+        res = X.extract_pin_limits(blank_pdf, part_number_hint="SENSORX100")
         assert res["ok"], res
-        kw = client.calls[0]
+        assert res["extraction"] == _extraction(X)
+        (kw,) = sent
         assert kw["model"] == "claude-opus-5-5"
-        assert kw["output_format"] is X.PinLimitExtraction
-        assert kw["output_config"] == {"effort": "high"}
+        assert kw["output_config"]["effort"] == "high"
+        assert kw["output_config"]["format"]["type"] == "json_schema"
+        assert "rows" in kw["output_config"]["format"]["schema"]["properties"]
         assert kw["thinking"] == {"type": "adaptive"}
         assert kw["system"][0]["cache_control"] == {"type": "ephemeral"}
         for banned in ("temperature", "top_p", "tool_choice", "budget_tokens"):
@@ -233,22 +216,22 @@ class TestExtractor:
         assert "SENSORX100" in kw["messages"][0]["content"][1]["text"]
         assert res["sliced_pages"] == [1, 2, 3]  # no heading found: the front pages
 
-    @pytest.mark.parametrize("client_kw, needle", [
-        ({"result": _response(None, stop="max_tokens")}, "max_tokens"),
-        ({"result": _response(None, stop="refusal")}, "refusal"),
-        ({"result": _response({"rows": "not a model"})}, "off-schema"),
-        ({"raises": ValueError("1 validation error for PinLimitExtraction")},
-         "ValueError"),
-    ])
-    def test_malformed_responses_never_raise(self, X, blank_pdf, client_kw, needle):
-        res = X.extract_pin_limits(blank_pdf, client=_FakeClient(**client_kw))
-        assert res["ok"] is False
-        assert needle in res["error"]
+    @pytest.mark.parametrize("text, stop, needle", [
+        ('{"part_number": "SEN', "max_tokens", "max_tokens"), ("", "refusal", "refusal"),
+        ('{"rows": "not a model"}', "end_turn", "off-schema")])
+    def test_a_billed_answer_without_a_table_keeps_its_usage(self, X, blank_pdf, monkeypatch,
+                                                             text, stop, needle):
+        _fake_anthropic.install(monkeypatch, streamed(text, stop, 700))
+        res = X.extract_pin_limits(blank_pdf)
+        assert res["ok"] is False and needle in res["error"]
+        assert (res["input_tokens"], res["output_tokens"]) == (9500, 700)
+        assert res["usage_unknown"] is False
 
-    def test_an_extraction_with_no_limits_is_an_error(self, X, blank_pdf):
+    def test_an_extraction_with_no_limits_is_an_error(self, X, blank_pdf, monkeypatch):
         empty = X.PinLimitExtraction(part_number="X", rows=[
             X.LimitRow(table="absolute_maximum", parameter="ESD", pins=[])])
-        res = X.extract_pin_limits(blank_pdf, client=_FakeClient(_response(empty)))
+        _fake_anthropic.install(monkeypatch, streamed(empty.model_dump_json(), "end_turn", 9))
+        res = X.extract_pin_limits(blank_pdf)
         assert res["ok"] is False and "no voltage limit" in res["error"]
 
     def test_missing_pdf(self, X, tmp_path):
@@ -306,24 +289,55 @@ class TestExtractor:
         assert R.main([*args, "--max-usd", "nan"]) == 2
 
     def test_a_cap_that_is_no_number_stops_each_call_too(self, X, tmp_path, monkeypatch):
-        from types import SimpleNamespace
-
         from kicad_mcp.extraction import pin_limits_run as R
         monkeypatch.setattr(X, "extract_pin_limits", lambda *a, **k: pytest.fail("called"))
         jobs = [({"mpn": "A", "cached": False, "pdf": tmp_path / "a.pdf"}, {"usd_worst": 1.0})]
         assert R._run(jobs, SimpleNamespace(key_file=None, max_usd=float("nan"), model="m",
                                             max_tokens=1), tmp_path) == 0
 
-    def test_a_request_is_not_repeated_by_the_sdk(self, X):
-        from types import SimpleNamespace
-        sent: list[tuple] = []
+    @staticmethod
+    def _three_parts(tmp_path, monkeypatch, body, status=200):
+        """A live run over three parts under a cap that holds one worst case (and the
+        ledger it leaves): ``(requests sent, ledger, worst case of one part)``."""
+        from pypdf import PdfWriter
 
-        def client(**options):
-            return SimpleNamespace(
-                with_options=client,
-                messages=SimpleNamespace(parse=lambda **kw: sent.append((options, kw))))
-        X._call(client(), model="m")
-        assert sent == [({"max_retries": 0}, {"model": "m"})]
+        from kicad_mcp.extraction import pin_limits_run as R
+        args = []
+        for n in range(3):
+            w = PdfWriter()
+            w.add_blank_page(width=600 + n, height=792)
+            w.write(tmp_path / f"p{n}.pdf")
+            args.append(f"{tmp_path / f'p{n}.pdf'}:PART{n}")
+        sent = _fake_anthropic.install(monkeypatch, body, status)
+        cache = tmp_path / "cache"
+        worst = R.estimate({"cached": False, "pdf": tmp_path / "p0.pdf"},
+                           R.X.DEFAULT_MODEL, R.X.DEFAULT_MAX_TOKENS)["usd_worst"]
+        assert R.main([*args, "--max-usd", str(1.2 * worst), "--cache-dir", str(cache)]) == 1
+        return len(sent), json.loads((cache / "ledger.json").read_text()), worst
+
+    def test_an_answer_that_is_cut_off_counts_against_the_cap(self, X, tmp_path, monkeypatch):
+        from kicad_mcp.extraction import bench_cost
+        sent, ledger, _ = self._three_parts(tmp_path, monkeypatch, streamed(
+            '{"part_number": "P', "max_tokens", X.DEFAULT_MAX_TOKENS))
+        assert sent == 1                # the SDK's retries included
+        assert ledger["total_usd"] == ledger["calls"][0]["usd"] == pytest.approx(
+            bench_cost.usd(X.DEFAULT_MODEL, 9500, X.DEFAULT_MAX_TOKENS), abs=1e-3)
+
+    @pytest.mark.parametrize("body", [None, streamed('{"part_number": "P', "", 0, cut=True)])
+    def test_a_call_of_unknown_cost_counts_at_its_worst(self, X, tmp_path, monkeypatch, body,
+                                                       capsys):
+        sent, ledger, worst = self._three_parts(tmp_path, monkeypatch, body)
+        assert sent == 1
+        (call,) = ledger["calls"]
+        assert call["usd"] is None and call["usd_at_most"] == worst
+        assert ledger["total_usd"] == 0 and ledger["unknown_usd_at_most"] == worst
+        assert "cost unknown, at most $" in capsys.readouterr().out
+
+    def test_a_refused_request_costs_nothing(self, X, tmp_path, monkeypatch):
+        sent, ledger, _ = self._three_parts(
+            tmp_path, monkeypatch, b'{"type": "error", "error": {"type": "overloaded_error"}}', 529)
+        assert sent == 3 and ledger["total_usd"] == 0
+        assert "unknown_usd_at_most" not in ledger
 
     def test_a_measured_cost_is_at_the_models_own_price(self, blank_pdf, tmp_path, capsys):
         from kicad_mcp.extraction import bench_cost

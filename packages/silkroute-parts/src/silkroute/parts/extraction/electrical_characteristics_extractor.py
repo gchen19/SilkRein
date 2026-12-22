@@ -1,7 +1,7 @@
 """#462 — datasheet PDF → the electrical-characteristics table.
 
 A fifth LLM pass beside :mod:`.pin_limit_extractor`, with the same never-raise
-result shape. It sends one streamed request and never repeats it (:func:`_call`).
+result shape. It sends one streamed request and never repeats it (:mod:`.billed_request`).
 It sends only the pages that hold the table (:func:`find_ec_pages`).
 
 The result is written as ``kicad_mcp.electrical_characteristics/1`` JSON
@@ -14,15 +14,15 @@ from __future__ import annotations
 
 import base64
 import re
-import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 from silkroute.core.pin_limits import find_cached
 from silkroute.parts.datasheets.resolvers import ti_ldo_families
 from silkroute.parts.extraction import electrical_characteristics as EC
+from silkroute.parts.extraction.billed_request import ask, output_format
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
@@ -201,29 +201,9 @@ class ECExtraction(BaseModel):
     notes: str | None = Field(default=None, description="Ambiguities, unreadable cells.")
 
 
-def _call(client: Any, **kw: Any) -> Any:
-    """One streamed request. Not with the SDK's ``output_format``: it parses the text
-    before the usage arrives, so an answer cut off at ``max_tokens`` would raise and
-    leave a billed call without its cost. And without the SDK's retries: a request that
-    timed out may have been billed, and two more of it would cost three times the cap."""
-    if hasattr(client, "with_options"):
-        client = client.with_options(max_retries=0)
-    with client.messages.stream(**kw) as s:
-        return s.get_final_message()
-
-
-def _parsed(response: Any) -> ECExtraction | None:
-    text = "".join(b.text for b in response.content if b.type == "text")
-    try:
-        return ECExtraction.model_validate_json(text)
-    except ValidationError:
-        return None
-
-
 def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
                    part_number_hint: str | None = None) -> dict:
     """The keyword arguments of one request."""
-    from anthropic import transform_schema
     prompt = "Extract the electrical-characteristics table from this datasheet."
     if part_number_hint:
         prompt += f"\n\nExtract only this variant: Part: {part_number_hint}."
@@ -231,7 +211,7 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
         "model": model, "max_tokens": max_tokens,
         "thinking": {"type": "adaptive"}, "output_config": {
             "effort": DEFAULT_EXTRACTION_EFFORT,
-            "format": {"type": "json_schema", "schema": transform_schema(ECExtraction)}},
+            "format": output_format(ECExtraction)},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": [
@@ -266,28 +246,10 @@ def extract_electrical_characteristics(
                                  part_number_hint=part_number_hint)
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    started = time.monotonic()
-    try:
-        response = _call(client, **request)
-    except Exception as e:
-        # An error status is an answer that bills nothing; a stream cut short has 200.
-        return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
-                "usage_unknown": getattr(e, "status_code", 200) < 400,
-                "wall_seconds": round(time.monotonic() - started, 2), "model": model}
-    usage = getattr(response, "usage", None)
-    stop = getattr(response, "stop_reason", None)
-    out = {"ok": False, "model": model,
-           "usage_unknown": stop is None,       # the stream ended before its last count
-           "wall_seconds": round(time.monotonic() - started, 2),
-           "input_tokens": getattr(usage, "input_tokens", 0) or 0,
-           "output_tokens": getattr(usage, "output_tokens", 0) or 0,
-           "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
-           "cache_creation_input_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
-           "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    parsed = _parsed(response)
-    if stop == "refusal" or parsed is None:
-        return {**out, "error": ("no usable structured output: the model refused, was "
-                                 f"cut off or answered off-schema (stop_reason {stop or '?'})")}
+    out, parsed = ask(client, request, ECExtraction)
+    out["sliced_pages"] = [p + 1 for p in pages] if pages is not None else None
+    if parsed is None:
+        return out
     if not parsed.rows:
         return {**out, "error": "the extraction gives no row; these pages hold no table "
                                 "the model could read"}

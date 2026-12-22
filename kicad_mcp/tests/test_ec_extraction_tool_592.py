@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import json
 import socketserver
-import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,6 +26,8 @@ from silkroute.parts.footprints.triage import triage_parts
 from silkroute.parts.footprints.triage_conditions import CONDITION_UNITS
 from silkroute.server import server
 
+from tests import _fake_anthropic
+from tests._fake_anthropic import streamed
 from tests._text_pdf import make_pdf
 
 MPN = "EXAMPLEOPA592IDBVR"
@@ -311,38 +312,9 @@ def test_a_failed_paid_pass_still_reports_its_cost(world, cache, monkeypatch):
     assert not list(Path(cache).glob("*" + EC.FILE_SUFFIX))
 
 
-def _answer(text: str, stop: str, tokens: int, *, cut: bool = False) -> bytes:
-    """One streamed answer as the API sends it; ``cut``: the connection breaks off."""
-    events = [
-        {"type": "message_start", "message": {
-            "id": "m", "type": "message", "role": "assistant", "model": "m", "content": [],
-            "stop_reason": None, "stop_sequence": None,
-            "usage": {"input_tokens": 9500, "output_tokens": 1}}},
-        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
-        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}},
-        {"type": "content_block_stop", "index": 0},
-        {"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None},
-         "usage": {"output_tokens": tokens}},
-        {"type": "message_stop"}]
-    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n"
-                   for e in (events[:3] if cut else events)).encode()
-
-
-def _sdk(monkeypatch, status: int, body: bytes) -> list:
-    """The real SDK on a transport that answers ``body``; the requests it sent."""
-    anthropic = pytest.importorskip("anthropic")
-    httpx = sys.modules[anthropic.Timeout.__init__.__module__.split(".")[0]]   # httpx or httpx2
-    real, sent = anthropic.Anthropic, []
-
-    def answer(request):
-        sent.append(json.loads(request.content))
-        return httpx.Response(status, headers={"content-type": "text/event-stream"}, content=body)
-
-    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: real(
-        api_key="not-a-key", max_retries=0,
-        http_client=httpx.Client(transport=httpx.MockTransport(answer))))
+def _sdk(monkeypatch, body: bytes | None, status: int = 200) -> list:
     monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
-    return sent
+    return _fake_anthropic.install(monkeypatch, body, status)
 
 
 _ROWS_JSON = json.dumps({"part_number": "EXAMPLEOPA592", "rows": [{**ROWS[0], "page": 1}]})
@@ -353,7 +325,7 @@ _ROWS_JSON = json.dumps({"part_number": "EXAMPLEOPA592", "rows": [{**ROWS[0], "p
     ("", "refusal", 10), (_ROWS_JSON, "end_turn", 2000)])
 def test_a_billed_answer_reports_its_cost_whatever_it_says(world, cache, monkeypatch,
                                                            text, stop, tokens):
-    sent = _sdk(monkeypatch, 200, _answer(text, stop, tokens))
+    sent = _sdk(monkeypatch, streamed(text, stop, tokens))
     got = get(cache, confirm_spend=True, max_usd=5)
     assert got["ok"] is (text == _ROWS_JSON), got.get("error")
     assert got["usd"] == pytest.approx(bench_cost.usd(got["estimate"]["model"], 9500, tokens),
@@ -363,7 +335,7 @@ def test_a_billed_answer_reports_its_cost_whatever_it_says(world, cache, monkeyp
 
 
 def test_an_unknown_cost_is_not_zero(world, cache, monkeypatch):
-    _sdk(monkeypatch, 200, _answer(_ROWS_JSON[:80], "", 0, cut=True))
+    _sdk(monkeypatch, streamed(_ROWS_JSON[:80], "", 0, cut=True))
     got = get(cache, confirm_spend=True, max_usd=5)
     assert got["status"] == "extraction_failed" and got["usd"] is None
     assert f"up to ${got['estimate']['usd_worst']:g} may have been billed" in got["error"]
@@ -371,19 +343,7 @@ def test_an_unknown_cost_is_not_zero(world, cache, monkeypatch):
 
 def test_a_request_that_timed_out_is_not_sent_again(world, cache, monkeypatch):
     """It may have been billed, and the SDK would send it twice more by itself."""
-    anthropic = pytest.importorskip("anthropic")
-    httpx = sys.modules[anthropic.Timeout.__init__.__module__.split(".")[0]]
-    real, sent = anthropic.Anthropic, []
-
-    def answer(request):
-        sent.append(request)
-        msg = "timeout"
-        raise httpx.ReadTimeout(msg, request=request)
-    # as the tool builds it: with the SDK's own number of retries
-    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: real(
-        api_key="not-a-key", http_client=httpx.Client(transport=httpx.MockTransport(answer)),
-        **kw))
-    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    sent = _sdk(monkeypatch, None)
     got = get(cache, confirm_spend=True, max_usd=5)
     assert len(sent) == 1
     assert got["status"] == "extraction_failed" and got["usd"] is None
@@ -447,8 +407,20 @@ def test_a_familys_table_does_not_set_a_parts_output_voltage():
 
 
 def test_a_refused_request_cost_nothing(world, cache, monkeypatch):
-    _sdk(monkeypatch, 529, b'{"type": "error", "error": {"type": "overloaded_error"}}')
+    sent = _sdk(monkeypatch, b'{"type": "error", "error": {"type": "overloaded_error"}}', 529)
     assert get(cache, confirm_spend=True, max_usd=5)["usd"] == 0
+    assert len(sent) == 1
+
+
+def test_a_request_that_was_never_sent_cost_nothing(world, cache, monkeypatch):
+    """The SDK looks for a credential when it sends, and raises then."""
+    anthropic = pytest.importorskip("anthropic")
+    client = anthropic.Anthropic(api_key="not-a-key")
+    client.api_key = None
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: client)
+    monkeypatch.setattr(bench_cost, "auth_problem", lambda: None)
+    got = get(cache, confirm_spend=True, max_usd=5)
+    assert got["usd"] == 0 and "authentication" in got["error"]
 
 
 # --- finding the datasheet --------------------------------------------------
