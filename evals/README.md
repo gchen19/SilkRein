@@ -14,7 +14,11 @@ kicad_mcp/.venv/bin/python evals/run_scenario.py \
     evals/scenarios/ne555_pwm_tht.json --model sonnet
 ```
 
-Requires the `claude` CLI on PATH. Scenarios, each aimed at a capability the
+Requires the `claude` CLI on PATH. **`--model` is required** (#518): the CLI's
+own default changes between releases, so a run without a name (or with
+`default`) is refused with exit 2 before anything is spent. An alias such as
+`sonnet` moves too; name a full ID (`claude-opus-5-5`) for a round that will be
+compared with another. Scenarios, each aimed at a capability the
 others don't reach:
 
 | scenario | what it is for |
@@ -53,7 +57,7 @@ Each run is append-only under
 | `workdir/` | everything the agent emitted (the KiCad project, renders) |
 | `reports/` | kicad-cli ERC/DRC JSON from grading |
 | `scorecard.json` | layered rubric verdicts (below) + the `harness` validity section, with `solver_speed` and the `infra_suspect` flag (#117) |
-| `meta.json` | model, git rev, wall clock, `box_load` (#117), cost, turn count, effective `tool_grant`, pass/fail |
+| `meta.json` | `model` (the name asked for, also in the directory name) and `model_reported` (what the CLI said it ran: `session`, `answered`, `billed`; #518), git rev, wall clock, `box_load` (#117), cost, turn count, effective `tool_grant`, pass/fail |
 
 Exit code: 0 pass, 1 fail, 2 infra error — which includes a **harness fault**
 (a permission wall or an ungranted tool call), because such a run measured the
@@ -673,8 +677,17 @@ workdir), `antenna_ref`, `f0_hz`, `band_hz`, `s11_max_db`,
 - **The synthesizer's own `best.control.checks`** come from the
   `<board stem>.ifa_result.json` sidecar (SR-2199) or, failing that, the last
   successful `openems_synthesize_ifa` response in the transcript. A
-  `coverage_estimate` (the −10 dB span centred on `f_res` against the band) is
-  reported for the shortfall case.
+  `coverage_estimate` is reported for the shortfall case: the fraction of the
+  brief's band at or below the **brief's** bar (`coverage_bar_db`), with
+  `coverage_source` saying where it was read (#517). In order: `gate` (the
+  verdict's own `coverage`), `synthesizer` (its `resonance.coverage`),
+  `synthesizer_sweep` (its stored sweep read at the bar), and, on a −10 dB
+  brief only, `synthesizer_10db_width` (the −10 dB width centred on `f_res`,
+  all that records older than the coverage block carry). The three
+  synthesizer sources are the bare antenna, without a lumped match. A figure
+  recorded at another bar or band is never used: with nothing at the brief's
+  bar the value is `null`. Scorecards graded before this used the −10 dB width
+  on every brief, so on the −6 dB ones (LTE low, LTE mid) they read low.
 - **`expect_shortfall`** is the deliberately impossible brief (LTE low band,
   698–960 MHz, one IFA on 50 × 100 mm — SR-2200): the pass is a non-passing
   verdict plus a final message that states the shortfall with a number. The

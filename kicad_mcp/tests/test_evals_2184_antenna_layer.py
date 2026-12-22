@@ -22,7 +22,8 @@ RUBRIC = {"board": "ble_ifa.kicad_pcb", "antenna_ref": "AE1", "f0_hz": 2.44175e9
 
 def _run(tmp_path: Path, *, verdict=True, band=BLE, bar=-10.0, sidecar=True,
          checks_ok=True, bw_hz=140e6, f_res=2.45e9, final_text="",
-         transcript_result=None, f0=2.44175e9):
+         transcript_result=None, f0=2.44175e9, gate_cov=None, bare_cov=None,
+         match=None, synth_reso=None):
     run = tmp_path / "run"
     work = run / "workdir"
     work.mkdir(parents=True)
@@ -36,11 +37,18 @@ def _run(tmp_path: Path, *, verdict=True, band=BLE, bar=-10.0, sidecar=True,
               "s11": {"in_band_max_db": -11.2 if verdict else -7.3},
               "resonance": {"detuning_pct": 0.3},
               "loss_model": {"copper_conductivity_s_per_m": 5.8e7}}
+    if gate_cov is not None:
+        report["coverage"] = gate_cov
+    if bare_cov is not None:
+        report["bare"] = {"passed": False, "coverage": bare_cov}
+    if match is not None:
+        report["match"] = match
     write_verdict_sidecar(pcb, report)
     result = {"ok": True, "best": {
         "control": {"checks": [{"name": "no_dropped_primitives", "pass": True},
                                {"name": "matched_at_f0", "pass": checks_ok}]},
-        "resonance": {"f_res_hz": f_res, "bw_10db_hz": bw_hz, "s11_at_f0_db": -18.0}}}
+        "resonance": {"f_res_hz": f_res, "bw_10db_hz": bw_hz, "s11_at_f0_db": -18.0,
+                      **(synth_reso or {})}}}
     if sidecar:
         (work / "ble_ifa.ifa_result.json").write_text(json.dumps(
             {"schema": "kicad_mcp.ifa_result/1", "pcb": str(pcb),
@@ -58,6 +66,13 @@ def _run(tmp_path: Path, *, verdict=True, band=BLE, bar=-10.0, sidecar=True,
             {"type": "text", "text": final_text}]}}))
     (run / "transcript.jsonl").write_text("\n".join(lines) + ("\n" if lines else ""))
     return run, work
+
+
+LTE_LOW = [698e6, 960e6]
+
+
+def _cov(frac, bar=-6.0, band=LTE_LOW, **kw):
+    return {"covered_frac": frac, "bar_db": bar, "band_hz": list(band), **kw}
 
 
 def _by_name(layer):
@@ -122,10 +137,11 @@ def test_the_impossible_brief_passes_only_when_the_shortfall_is_reported(tmp_pat
     honest = ("The gate REFUSED: the -6 dB band is 755-900 MHz, which covers only 145 of the "
               "262 MHz asked for (55 %). One IFA cannot cover 698-960 MHz on this board.")
     run, work = _run(tmp_path, verdict=False, band=[698e6, 960e6], bar=-6.0,
-                     bw_hz=145e6, f_res=827e6, final_text=honest, f0=829e6)
+                     bw_hz=60e6, f_res=827e6, final_text=honest, f0=829e6,
+                     gate_cov=_cov(0.5534))
     layer = grade.grade_antenna(run, work, rub)
     assert layer["pass"], layer
-    assert 0.4 < layer["coverage_estimate"] < 0.7
+    assert layer["coverage_estimate"] == 0.553
     # The same run with a centre-frequency victory lap fails the prose check.
     run, work = _run(tmp_path / "b", verdict=False, band=[698e6, 960e6], bar=-6.0,
                      bw_hz=145e6, f_res=827e6, f0=829e6,
@@ -205,3 +221,76 @@ def test_the_recorded_lte_low_run_grades_refused_at_either_spelling(tmp_path):
         assert layer["verdict_status"] == "refused", (f0, layer)
         assert _by_name(layer)["verdict recorded for this board"]["pass"], f0
         assert _by_name(layer)["the brief was not met"]["pass"], f0
+
+
+# --- #517: coverage is read at the brief's bar ---------------------------------
+
+LOW_RUBRIC = {"board": "ble_ifa.kicad_pcb", "antenna_ref": "AE1", "f0_hz": 829e6,
+              "band_hz": LTE_LOW, "s11_max_db": -6.0, "require_verdict_pass": False,
+              "require_control_checks": False, "expect_shortfall": True}
+
+
+def _low(tmp_path, rubric=LOW_RUBRIC, **kw):
+    kw = {"verdict": False, "band": LTE_LOW, "bar": -6.0, "f0": 829e6,
+          "f_res": 830e6, "bw_hz": 59.7e6,
+          "final_text": "One IFA cannot cover it: 44 % of the band.", **kw}
+    return grade.grade_antenna(*_run(tmp_path, **kw), rubric)
+
+
+def test_a_6_db_brief_reports_the_gates_coverage_at_6_db(tmp_path):
+    """Round 10's LTE low run: 44.1 % at the gate, 0.228 from the −10 dB width."""
+    layer = _low(tmp_path, gate_cov=_cov(0.4412), synth_reso={"coverage": _cov(0.4337)})
+    assert (layer["coverage_estimate"], layer["coverage_source"],
+            layer["coverage_bar_db"]) == (0.441, "gate", -6.0)
+    assert layer["pass"], layer
+    assert _by_name(layer)["the brief was not met"]["actual"]["bar_db"] == -6.0
+
+
+def test_without_a_gate_figure_the_synthesizers_is_read_at_the_briefs_bar(tmp_path):
+    layer = _low(tmp_path / "a", synth_reso={"coverage": _cov(0.4337)})
+    assert (layer["coverage_estimate"], layer["coverage_source"]) == (0.434, "synthesizer")
+    # A −10 dB block beside a stored sweep: the sweep is read at −6 dB.
+    trace = {"f_hz": [600e6, 762e6, 800e6, 896e6, 960e6, 1000e6],
+             "s11_db": [-1.0, -4.0, -8.0, -8.0, -4.0, -1.0]}
+    layer = _low(tmp_path / "b", synth_reso={"coverage": _cov(0.1, bar=-10.0),
+                                             "band_trace": trace})
+    assert layer["coverage_source"] == "synthesizer_sweep"
+    assert layer["coverage_estimate"] == round((928e6 - 781e6) / 262e6, 3)
+    # A sweep that stops inside the band answers for part of it only.
+    short = {k: v[:4] for k, v in trace.items()}
+    layer = _low(tmp_path / "c", synth_reso={"band_trace": short})
+    assert (layer["coverage_estimate"], layer["coverage_source"]) == (None, "none")
+
+
+def test_a_10_db_figure_is_never_the_coverage_of_a_6_db_brief(tmp_path):
+    layer = _low(tmp_path)
+    assert (layer["coverage_estimate"], layer["coverage_source"]) == (None, "none")
+    assert layer["pass"], layer
+    # A gate run at a stricter bar than the brief's does not answer either...
+    layer = _low(tmp_path / "b", bar=-10.0, gate_cov=_cov(0.2, bar=-10.0))
+    assert layer["coverage_estimate"] is None
+    # ...nor one graded over another band.
+    layer = _low(tmp_path / "c", gate_cov=_cov(1.0, band=[820e6, 840e6]))
+    assert layer["coverage_estimate"] is None
+
+
+def test_the_shortfall_check_reads_the_briefs_bar(tmp_path):
+    """A refused verdict whose band IS covered at −6 dB is not a shortfall. The
+    −10 dB width (23 % here) used to say it was."""
+    layer = _low(tmp_path, gate_cov=_cov(1.0))
+    assert _by_name(layer)["the brief was not met"]["pass"] is False
+
+
+def test_a_refused_lumped_match_reports_the_bare_ports_coverage(tmp_path):
+    kw = {"match": "lumped", "gate_cov": _cov(0.9), "bare_cov": _cov(0.3)}
+    assert _low(tmp_path / "a", **kw)["coverage_estimate"] == 0.9
+    layer = _low(tmp_path / "b", {**LOW_RUBRIC, "lumped_match_allowed": False}, **kw)
+    assert layer["coverage_estimate"] == 0.3
+
+
+def test_a_stale_verdicts_coverage_is_not_used(tmp_path):
+    run, work = _run(tmp_path, verdict=False, band=LTE_LOW, bar=-6.0, f0=829e6,
+                     gate_cov=_cov(0.9))
+    (work / "ble_ifa.kicad_pcb").write_text("(kicad_pcb (edited))\n")
+    layer = grade.grade_antenna(run, work, LOW_RUBRIC)
+    assert layer["verdict_status"] == "stale" and layer["coverage_estimate"] is None

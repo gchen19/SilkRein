@@ -159,6 +159,8 @@ def read_run(run_root: Path) -> dict:
     if budget_hit:
         verdict = "infra"
     return {"verdict": verdict, "layers": layers, "run_dir": str(metas[-1].parent),
+            # #518: what the CLI ran; the panel's own `model` may be an alias.
+            "model_reported": (meta.get("model_reported") or {}).get("session"),
             # SR-3257: the board-quality columns, recorded; no verdict reads them.
             "layout": layout_cells(card.get("layout")),
             "budget_hit": budget_hit,
