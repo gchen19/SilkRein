@@ -106,7 +106,7 @@ solids = ["build123d>=0.11"]
 # from the /media endpoint. Requires DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET
 # env vars (see design/phase_10b_digikey_kickoff.md for portal setup). The
 # extra has no third-party deps and exists only as a documentation hook so
-# `pip install kicad-mcp[digikey]` is a discoverable "I want this enabled"
+# `pip install -e './kicad_mcp[digikey]'` is a discoverable "I want this enabled"
 # signal.
 digikey = []
 # Phase 4c-text-3: embedding-based subsystem inference (Pattern B in
