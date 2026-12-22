@@ -1206,6 +1206,25 @@ is brittle, and what to revisit.
   (unvalidated against the subckt), and `PartSpec.spice` does **not**
   round-trip through `extract_spec`.
 - ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
+- **The generic op-amp stand-in (#496).** A part with no vendor model runs as
+  KiCad's `kicad_builtin_opamp`: input offset **10 mV**, open-loop gain 20 k,
+  GBW 400 kHz, 10 ohm out, output clamped to its supply pins by `N=0.01`
+  diodes whose saturation current overflows from about 29 C (at `.temp 70` the
+  clamp carried 9.9e236 A and the output read half the supply). Every result
+  now lists each top-level generic instance under `model_fidelity.stand_ins`
+  with what it assumes, and warns. `models=["opamp_ideal"]` rebinds every
+  top-level `kicad_builtin_opamp` / `_dual` / `_quad` to `silkroute_ideal_opamp`
+  (same pins, `VOFF=0`, gain 1e6, GBW 10 MHz, a clamp that does not vary with
+  `.temp`) so `error_terms`' `vos_v` is the only offset. A `directives`
+  `.subckt` that redefines one the deck already defines is renamed and the
+  top-level instances are pointed at it (`model_fidelity.overrides`); an
+  instance *inside* another subckt (the KiCad dual's own `X1`) keeps the
+  library definition, and a `.model` redefinition is still ignored by ngspice.
+  A result with a non-finite value, a node or branch above 1e6 (V / A), or —
+  `op` only — a KiCad stand-in clamp current above 10 mA is `ok: False` with
+  the values under `nonphysical`. `dc` / `tran` series are held only to the
+  1e6 bound, so a KiCad stand-in warmed to 29-31 C can still return a wrong
+  sweep: use `opamp_ideal` or a vendor model above room temperature.
 - **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587,
   #467) — what it does not cover.** (1) *What varies*: top-level R / L / C
   device lines with a plain numeric value, and — since #467, only when

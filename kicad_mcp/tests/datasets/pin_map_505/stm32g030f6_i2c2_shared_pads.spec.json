@@ -1,0 +1,23 @@
+{
+  "_comment": "#505 fixture: stock STM32G030F6Px (TSSOP-20), whose pins 16 and 17 are shared pads named PA9/PA11 and PA10/PA12. I2C2 (on PA11/PA12, per the symbol's ST-derived alternates) wired to pins 16/17 with pull-ups and a connector; USART2 on PA2/PA3 to a header (direction not readable); an LED on PA5.",
+  "parts": [
+    {"ref": "U1", "value": "STM32G030F6P6", "symbol": "MCU_ST_STM32G0:STM32G030F6Px", "footprint": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"},
+    {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0402_1005Metric"},
+    {"ref": "R1", "value": "4.7k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "R2", "value": "4.7k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "R3", "value": "470", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0402_1005Metric"},
+    {"ref": "D1", "value": "LED", "symbol": "Device:LED", "footprint": "LED_SMD:LED_0603_1608Metric"},
+    {"ref": "J1", "value": "Conn_01x04", "symbol": "Connector_Generic:Conn_01x04", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"},
+    {"ref": "J2", "value": "Conn_01x03", "symbol": "Connector_Generic:Conn_01x03", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"}
+  ],
+  "nets": [
+    {"name": "+3V3", "nodes": [["U1", "4"], ["C1", "1"], ["R1", "2"], ["R2", "2"], ["J1", "1"]]},
+    {"name": "GND", "nodes": [["U1", "5"], ["C1", "2"], ["D1", "1"], ["J1", "4"], ["J2", "3"]]},
+    {"name": "I2C2_SCL", "nodes": [["U1", "16"], ["R1", "1"], ["J1", "2"]]},
+    {"name": "I2C2_SDA", "nodes": [["U1", "17"], ["R2", "1"], ["J1", "3"]]},
+    {"name": "USART2_TX", "nodes": [["U1", "9"], ["J2", "1"]]},
+    {"name": "USART2_RX", "nodes": [["U1", "10"], ["J2", "2"]]},
+    {"name": "LED1", "nodes": [["U1", "12"], ["R3", "1"]]},
+    {"name": "LED1_A", "nodes": [["R3", "2"], ["D1", "2"]]}
+  ]
+}

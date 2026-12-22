@@ -12,13 +12,16 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
 * ``findings`` — it ran and found ``findings`` things; ``worst`` has up to 3;
 * ``not_assessed`` — it could not run here; ``reason`` says what it needs.
   **Never a pass**: a row that did not run is listed, not left out;
+* ``partly_assessed`` — it found nothing, but some of its sub-checks could not
+  run; ``assessed`` / ``not_assessed`` name them and ``reason`` counts them.
+  Never a pass either;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
 
 The table stays small (#165): counts and the worst rows, never a full report.
 ``tool`` names the tool with the full result. The verdict of each row is the
 called check's own — nothing here re-grades it — and ``verdict`` is ``findings``
-when any row has one, ``incomplete`` when none does but a row did not run, and
-``pass`` only when every row ran clean.
+when any row has one, ``incomplete`` when none does but a row did not run or ran
+only in part, and ``pass`` only when every row ran clean.
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ from pathlib import Path
 from silkroute.server import verify_summary as vs
 
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
+PARTLY = vs.PARTLY
 WORST_ROWS = vs.WORST_ROWS
 _TEXT = 160
 
@@ -142,6 +146,23 @@ def _bring_up(r: Review) -> dict:
     out = _row(n, worst, assessed=got["assessed"])
     if got["not_assessed"]:
         out["not_assessed"] = got["not_assessed"]
+    if not n:
+        out.update(_partly(checks, got.get("failed", [])))
+    return out
+
+
+def _partly(checks: dict[str, dict], failed: list[str]) -> dict:
+    """The ``partly_assessed`` fields of a bring-up row that found nothing but
+    whose sub-checks did not all run in full; ``{}`` when every one did."""
+    short = [k for k, c in checks.items() if c["status"] != vs.NO_FINDINGS]
+    if not short:
+        return {}
+    out = {"status": PARTLY, "fully_assessed": len(checks) - len(short),
+           "of": len(checks),
+           "reason": f"{len(short)} of {len(checks)} sub-checks not fully assessed: "
+                     + ", ".join(short)}
+    if failed:
+        out["failed"] = failed
     return out
 
 
@@ -336,12 +357,15 @@ def run(review: Review) -> dict:
             got = {"status": FAILED, "error": vs._error(exc)}
         checks[name] = {**got, **vs._tool(tool)}
     by = {s: [n for n, c in checks.items() if c["status"] == s]
-          for s in (FINDINGS, PASS, NOT_ASSESSED, FAILED)}
+          for s in (FINDINGS, PASS, PARTLY, NOT_ASSESSED, FAILED)}
     verdict = (FINDINGS if by[FINDINGS]
-               else "incomplete" if by[NOT_ASSESSED] or by[FAILED] else PASS)
+               else "incomplete" if by[NOT_ASSESSED] or by[FAILED] or by[PARTLY]
+               else PASS)
     out = {"ok": True, "verdict": verdict, "with_findings": by[FINDINGS],
            "passed": by[PASS],
            "not_assessed": {n: checks[n].get("reason") for n in by[NOT_ASSESSED]}}
+    if by[PARTLY]:
+        out["partly_assessed"] = {n: checks[n].get("reason") for n in by[PARTLY]}
     if by[FAILED]:
         out["failed"] = by[FAILED]
     return {**out, "checks": checks}

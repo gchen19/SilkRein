@@ -460,12 +460,11 @@ def _stackup_listing(p: FabProfile, *, rows: bool = True) -> dict:
             "names_a_fab": p.names_a_fab}
 
 
-def get_fab_profile(key: Optional[str]) -> FabProfile:
-    """Resolve a profile key; ``None`` → the generic default. Unknown → error."""
-    if key is None:
-        return FAB_PROFILES[_DEFAULT_PROFILE_KEY]
-    if key not in FAB_PROFILES:
-        raise ValueError(
-            f"fab_profile {key!r} not known (accepted: {sorted(FAB_PROFILES)})"
-        )
-    return FAB_PROFILES[key]
+def get_fab_profile(key: Optional[str], *, layers: int | None = None) -> FabProfile:
+    """Resolve a profile key; ``None`` → the generic default. Unknown → error.
+
+    A fab's own name (``"jlcpcb"``) resolves to its profile for ``layers``
+    (:mod:`.fab_profile_name`, the one resolver every tool shares).
+    """
+    from .fab_profile_name import resolve_fab_profile_name
+    return FAB_PROFILES[resolve_fab_profile_name(key, layers).key]

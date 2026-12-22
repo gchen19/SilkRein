@@ -38,6 +38,7 @@ from typing import Optional
 from ...sch.geometry import body_world_bbox, pin_outward_unit, pin_world_position
 from .._util import _is_ground, _lib_id
 from ..ir import LocalLayout, PinRef, PowerSym, WireSeg
+from ..signal_cap import net_has_sheet_driver
 from .opamp_buffer import _gate_roles, _supply_pads
 from .primitive import Match, Primitive, TemplateContext, register
 
@@ -135,6 +136,10 @@ class OpampNoninvertingPrimitive:
                 continue
 
             supply = _supply_pads(ctx.catalog, lib_id)
+            # An on-sheet driver (an RC filter's R) means +IN is no interface input:
+            # Layer 1 draws the net, and no PWR_FLAG stands in for a driver.
+            in_driven = net_has_sheet_driver(nodes_of.get(inp_net, []), ctx.part_at,
+                                             ctx.catalog, skip=((ref, inp_pad),))
             out.append(Match(
                 primitive_name=self.name,
                 anchor=PinRef(ref, out_pad),
@@ -142,6 +147,7 @@ class OpampNoninvertingPrimitive:
                 meta={
                     "out_pad": out_pad, "inn_pad": inn_pad, "inp_pad": inp_pad,
                     "out_net": out_net, "inn_net": inn_net, "in_net": inp_net,
+                    "in_driven": in_driven,
                     "rf_ref": rf_ref, "rf_inn_pad": rf_inn_pad, "rf_out_pad": rf_out_pad,
                     "rg_ref": rg_ref, "rg_inn_pad": rg_inn_pad, "rg_gnd_pad": rg_gnd_pad,
                     "vpos_pad": supply.get("vpos"), "vneg_pad": supply.get("vneg"),
@@ -251,7 +257,7 @@ class OpampNoninvertingPrimitive:
             power_symbols.append(PowerSym(at=tip, net=net, outward=ow,
                                           lib="power:PWR_FLAG"))
         inp_tip = pw(m["inp_pad"])
-        in_net = m.get("in_net")
+        in_net = None if m.get("in_driven") else m.get("in_net")
         if inp_tip is not None and in_net:
             try:
                 ow = pin_outward_unit(gate, m["inp_pad"], catalog)

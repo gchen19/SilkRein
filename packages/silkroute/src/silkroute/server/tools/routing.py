@@ -1175,7 +1175,7 @@ def autoroute(
         result = route_with_engine(
             pcb_path, engine, out_pcb=target, fr_route=_fr_route,
             route_nets=route_nets, timeout_s=timeout_s, verify=verify,
-            fr_version=backend.version,
+            fr_version=backend.version, board_edge_clearance_mm=board_edge_clearance_mm,
             allow_plane_layer_routing=allow_plane_layer_routing, confirm_pour=confirm,
             best_arms=tuple(best_arms) if best_arms else DEFAULT_BEST_ARMS)
         if engine in ("krt", "krt_guarded", "best") or (
@@ -1303,7 +1303,7 @@ def route_through_waypoints(
     route_other_nets: bool = False,
 ) -> dict:
     """Steer Freerouting to route nets **through chosen points** with removable
-    waypoint testpads (Phase 19, Track A2).
+    waypoint testpads.
 
     Freerouting ignores guidance *copper* but **routes to pads**: a tiny pad is
     dropped on each net at its waypoint, the nets are routed, and the testpads

@@ -44,6 +44,7 @@ from pathlib import Path
 
 from silkroute.core import escape_plan
 from silkroute.core.authoring.board_spec_fabs import FAB_PROFILES
+from silkroute.core.authoring.fab_profile_name import resolved_key
 
 # The cap-box test is core's since SR-3089 (fanout shares it); re-exported here.
 from silkroute.core.escape_plan import CAP_BOX_TOL, in_cap_box  # noqa: F401
@@ -261,11 +262,10 @@ def escape_table(cases, profiles=None) -> dict:
     class the build emits on that profile; ``floors`` — the profile's own
     minimums, the via raised to ``drill + 2 x annular``), with ``dogbone``,
     ``via_in_pad`` and ``channel`` verdicts and their arithmetic."""
-    keys = list(profiles) if profiles else list(FAB_PROFILES)
-    unknown = [k for k in keys if k not in FAB_PROFILES]
-    if unknown:
-        return {"ok": False,
-                "reason": f"fab_profile {unknown} not known (accepted: {sorted(FAB_PROFILES)})"}
+    try:     # #499: one resolver for keys and fab names
+        keys = [resolved_key(k) for k in profiles] if profiles else list(FAB_PROFILES)
+    except ValueError as exc:
+        return {"ok": False, "reason": str(exc)}
     rows = []
     for case in cases:
         pitch, pad = float(case[0]), float(case[1])
@@ -862,9 +862,10 @@ def report_bga_escape(pcb_path, *, fab_profile: str | None = None, spec: dict | 
     if not fab_profile and isinstance(spec, dict):
         fab_profile = (spec.get("board") or {}).get("fab_profile")
         source = "spec" if fab_profile else source
-    if fab_profile and fab_profile not in FAB_PROFILES:
-        return {"ok": False, "pcb": str(pcb_path), "reason":
-                f"fab_profile {fab_profile!r} not known (accepted: {sorted(FAB_PROFILES)})"}
+    try:     # #499: a fab's name resolves for the board file's layer count
+        fab_profile = resolved_key(fab_profile or None, pcb=pcb_path)
+    except ValueError as exc:
+        return {"ok": False, "pcb": str(pcb_path), "reason": str(exc)}
     try:
         board = board if board is not None else read_placed_board(pcb_path)
     except BoardUnreadable as exc:

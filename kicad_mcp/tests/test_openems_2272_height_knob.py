@@ -23,6 +23,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
+from silkroute.server.tool_descriptions import as_sent
 
 import kicad_mcp.openems.ifa as ifa_facade
 import kicad_mcp.openems.server as srv
@@ -561,7 +562,7 @@ def test_the_tool_forwards_the_height_knobs_only_when_set(recorded_tune):
 
 
 def test_the_tool_docstring_names_the_knob_inside_the_ratchet():
-    doc = srv.openems_synthesize_ifa.__doc__
+    doc = as_sent(srv.openems_synthesize_ifa.__doc__)   # what the client receives
     assert "SR-2272" in doc and "tune_height" in doc and "height_max_mm" in doc
     assert "series_reactance_zeroed_at_the_dip" in doc
     assert len(doc) <= 8209          # the SR-2192 ceiling, unchanged

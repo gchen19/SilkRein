@@ -18,13 +18,17 @@ skeleton decides it, and by the same code:
 * a net that names no peripheral is a plain ``gpio`` line.
 
 Port and pin number come from the symbol's pin NAME (:func:`gpio_coords`);
-a family whose spelling is not read gets none, and the row says so.
+a family whose spelling is not read gets none, and the row says so. A pin
+bonded to several pads (``PA9/PA11``) gets the pad of the function it was
+derived to, or none and a ``pad_todo`` naming every candidate (#505,
+:mod:`shared_pads`).
 """
 from __future__ import annotations
 
 import re
 
 from silkroute.firmware.firmware import zephyr as Z
+from silkroute.firmware.firmware.shared_pads import coords
 
 __all__ = ["gpio_coords", "group_pins", "leaf", "net_stem", "pin_groups"]
 
@@ -112,7 +116,7 @@ def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
             kind = row.get("kind") or Z._KIND.get(word) or "other"
             out[row["pin"]] = {"peripheral": row["peripheral"], "kind": kind,
                                "signal": row["signal"], "basis": row["basis"],
-                               "how": "derived"}
+                               "how": "derived", "pad": _pad(mcu["family"], row["gpio"])}
         for row in d["todo"]:
             out.setdefault(row["pin"], {"todo": row["reason"]})
         return out
@@ -125,8 +129,27 @@ def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
             out[row["pin"]] = {
                 "peripheral": f"{sig['word'].lower()}{sig['instance']}",
                 "kind": sig["kind"], "signal": sig["signal"], "how": "derived",
-                "basis": f"{row.get('basis')}; check_pinmux resolved {row['resolved']}"}
+                "basis": f"{row.get('basis')}; check_pinmux resolved {row['resolved']}",
+                "pad": coords(mcu["family"], row["name"], row["resolved"])[0]}
     return out
+
+
+def _pad(family: str, gpio: tuple[str, int] | None) -> str | None:
+    """The pad a derived Zephyr row settled on, spelled as in a pin name."""
+    if gpio is None:
+        return None
+    return f"P{gpio[0]}.{gpio[1]:02d}" if family == "nrf" else f"P{gpio[0].upper()}{gpio[1]}"
+
+
+def _row_gpio(family: str, name: str, hit: dict) -> tuple[dict | None, str | None]:
+    """``(gpio_coords, pad_todo)`` for one pin: a shared pin is written only
+    at the pad its derived function names (#505)."""
+    pad, unshared = coords(family, name)
+    if unshared and hit.get("pad"):
+        pad, unshared = hit["pad"], None
+    if unshared:
+        return None, unshared
+    return gpio_coords(family, pad if pad and pad != name else name), None
 
 
 _SIG_TOKENS = frozenset({
@@ -190,10 +213,11 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
         if not _is_named(row["net"]):
             unnamed.append({"pin": row["pin"], "name": row["name"], "net": row["net"]})
             continue
-        base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
-                "leaf": leaf(row["net"]), "peers": row["peers"],
-                "gpio": gpio_coords(mcu["family"], row["name"])}
         hit = derived.get(row["pin"], {})
+        gpio, pad_todo = _row_gpio(mcu["family"], row["name"], hit)
+        base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
+                "leaf": leaf(row["net"]), "peers": row["peers"], "gpio": gpio,
+                **({"pad_todo": pad_todo} if pad_todo else {})}
         sig = Z.net_signal(row["net"])
         if "peripheral" in hit:
             key = hit["peripheral"]

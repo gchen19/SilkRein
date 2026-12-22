@@ -166,7 +166,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     """Is this design ready to send out, and what has nobody checked? (#468)
 
     One table over every review check, each row ``pass`` / ``findings`` /
-    ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
+    ``partly_assessed`` / ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
     ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
     legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
     access (``dft_coverage``); orientation marks; reference-plane crossings,
@@ -178,9 +178,10 @@ def design_review(project_path: str, fab_profile: str | None = None,
     layer the board uses has a gerber, drill hits match the holes, the
     pick-and-place and BOM agree on parts and DNP.
 
-    ``not_assessed`` is never a pass: ``reason`` says what the check needs.
-    ``verdict``: ``findings`` when any row has one, else ``incomplete`` when
-    a row did not run, else ``pass``. Each row's verdict is its check's own.
+    ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
+    says what the check needs or what did not run. ``verdict``: ``findings``
+    when any row has one, else ``incomplete`` when a row did not run in full,
+    else ``pass``. Each row's verdict is its check's own.
     ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
     """
     from silkroute.server import design_review as dr

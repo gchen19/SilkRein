@@ -752,7 +752,8 @@ def fab_drawing(cli: KiCadCli, pcb: Path | str, out_dir: Path | str, *,
     if fab_profile is not None:
         from silkroute.core.authoring.board_spec import get_fab_profile
         try:
-            profile = get_fab_profile(fab_profile)
+            from silkroute.core.authoring.fab_profile_name import board_copper_layers
+            profile = get_fab_profile(fab_profile, layers=board_copper_layers(pcb))
         except ValueError as exc:
             result["warnings"].append(f"{exc}; drawn without fabricator floors")
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_drawings_") as tmp:

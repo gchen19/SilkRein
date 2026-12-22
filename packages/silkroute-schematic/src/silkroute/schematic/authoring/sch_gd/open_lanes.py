@@ -707,9 +707,13 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     the combo that leaves. Not run under a build context (pinned poses, hex label
     nets, wire net names: the search builds context-free) or a metered budget;
     the combo and build come back untouched then."""
+    from . import build_deadline
     from .glue import _run_once
     combo = dict(combo or {})
-    if context or metered:
+
+    def stop():                                  # #498: between builds, never inside one
+        return build_deadline.stop("open_lanes")
+    if context or metered or stop():
         return combo, res
     from silkroute.parts.authoring.pcb.spec_parse import parse_spec
 
@@ -719,13 +723,14 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
         memo = _memo_key(spec, combo)
         out = _AFTER_RESCUE.get(memo) if memo is not None else None
         if out is None:
-            out = search(spec, parse_spec(spec, strict=False), combo)
-            _remember(spec, combo, out)
+            out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
+            if not build_deadline.cut_short():   # #498: a cut-short search is not kept
+                _remember(spec, combo, out)
     elif TARGET_LADDER_NETS and untargeted(spec, combo):
         # SR-3383 item 4: a rung the ladder added after the selector's search
         # converts a net that search never targeted; search again from here so
         # its ``lane_open`` record is true of every net it carries.
-        out = search(spec, parse_spec(spec, strict=False), combo)
+        out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
     # SR-3535: the last word — a slide pass that reverted whole over the salvage cap.
     out = slide_salvage.last_word(spec, dict(out))
     if out == combo:

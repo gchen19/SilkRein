@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from . import build_deadline
 from .registry_frames import (
     _lethal_kinds_cleaner,
     _netlist_preserved,
@@ -661,7 +662,9 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
         # has ``connection_aware_orient`` runs the orient gate too and is priced
         # that way: on tps546c25 each such rung measured 12-31 min, not 20 s.
         _cost = candidate_cost_units(_n_parts, {**chosen[0], flag: True})
-        if metered and builds_used + _cost > max_builds:
+        # #498: past the build deadline every rung is skipped the same way, unmeasured.
+        if ((metered and builds_used + _cost > max_builds)
+                or build_deadline.stop("legibility_rescue")):
             # SR-817: skip the rung that would exceed the allowance (a cheaper
             # rung further down may still fit — SR-816); whatever was skipped is
             # unmeasured, so report truncation.
@@ -692,7 +695,7 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
     # unbudgeted caller (the registry's own memo rule). The early return
     # above stays cached even when metered — a tier-clean/unmeasurable result
     # is complete, the ladder never ran.
-    if key is not None and not (metered and truncated):
+    if key is not None and not truncated:     # #498: unmetered truncation is the deadline
         _RESCUE_COMBO_CACHE[key] = chosen[0]
     if diag is not None and chosen[0] != combo:
         # Rebuild the engaged combo under the caller's diag so the recorded

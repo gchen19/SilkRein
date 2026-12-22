@@ -29,7 +29,11 @@ from pathlib import Path
 
 from silkroute.firmware.firmware.pin_groups import leaf
 
-__all__ = ["c_header", "c_ident", "compile_check"]
+__all__ = ["SYNTAX_ONLY", "c_header", "c_ident", "compile_check"]
+
+#: What a passing compile check shows — and what it does not (#505).
+SYNTAX_ONLY = ("syntax only: the text compiles; it does not check that any port, "
+               "pin or peripheral is right for the part")
 
 _GROUP_TITLES = {"derived": ("settled by the pin's function table / net name, as the "
                              "Zephyr skeleton"),
@@ -70,18 +74,23 @@ def _block(prefix: str, row: dict, family: str, used: set) -> tuple[list[str], d
     pkg = row["pin"]
     defines.append((f"{name}_PKG_PIN", str(int(pkg)) if pkg.isdigit() else f'"{pkg}"'))
     sig = f" {row['signal'].upper()}" if row.get("signal") else ""
+    todo = row.get("todo") if row["how"] == "named" else None
+    pad_todo = row.get("pad_todo")
+    if pad_todo and pad_todo in (todo or ""):
+        pad_todo = None              # the TODO above already says it
     lines = [f"/* {_com(row['leaf'])}: package pin {_com(pkg)} ({_com(row['name'])}){sig}"
              + ("" if row["net"] == row["leaf"] else f"; net {_com(row['net'])}"),
              f" * {_com(row['basis'])}"
-             + (f"\n * not derived: {_com(row['todo'])}" if row.get("todo")
-                and row["how"] == "named" else "")
-             + ("" if g is not None else
-                "\n * the pin name carries no port/pin this tool reads") + " */"]
+             + (f"\n * not derived: {_com(todo)}" if todo else "")
+             + ("" if g is not None or row.get("pad_todo") else
+                "\n * the pin name carries no port/pin this tool reads")
+             + (f"\n * {_com(pad_todo)}" if pad_todo else "") + " */"]
     width = max(len(n) for n, _ in defines)
     lines += [f"#define {n.ljust(width)} {v}" for n, v in defines]
     return lines, {"net": row["net"], "pin": pkg, "name": row["name"],
                    "macro": name, "how": row["how"],
-                   "defines": [n for n, _ in defines]}
+                   "defines": [n for n, _ in defines],
+                   **({"todo": row["pad_todo"]} if row.get("pad_todo") else {})}
 
 
 def c_header(stem: str, groups: list[dict]) -> tuple[str, list[dict]]:
@@ -159,5 +168,6 @@ def compile_check(header: str, name: str = "pin_map.h") -> dict:
              "-Wno-unused-variable", str(tu)],
             stdin=subprocess.DEVNULL,
             capture_output=True, text=True, timeout=60, check=False)
-    return {"ran": True, "ok": res.returncode == 0, "compiler": Path(cc).name,
+    return {"ran": True, "ok": res.returncode == 0, "proves": SYNTAX_ONLY,
+            "compiler": Path(cc).name,
             "macros": len(macros), "stderr": res.stderr.strip()[-2000:]}

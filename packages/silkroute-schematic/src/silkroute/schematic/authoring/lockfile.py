@@ -19,6 +19,9 @@ its current per-symbol position against the lock's ``last_emitted_hash``:
 Power symbols, PWR_FLAGs, wires, and labels are all derived from part
 positions and re-compute each run; only parts (and their rotations) are
 locked. Moving a part carries its dependent plumbing along automatically.
+So a hand edit of a label, glyph or wire (or a ``refine_region`` pass) does not
+survive a rebuild that emits the sheet; ``drawn_edits`` records what each sheet
+shipped with (``drawn_items`` on this lock) and the next build names what it redrew.
 """
 from __future__ import annotations
 
