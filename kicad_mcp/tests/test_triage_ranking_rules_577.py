@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import pytest
 from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkroute.parts.footprints.triage_checks import _interval_check, _numeric_check
 from silkroute.parts.footprints.triage_directions import (
     HARD_LIMIT_FIELDS,
     better_direction,
 )
-from silkroute.parts.footprints.triage_model import Build
+from silkroute.parts.footprints.triage_model import Build, Constraint
 from silkroute.parts.footprints.triage_ranking import _ranking_constraint
+from silkroute.parts.footprints.triage_units import parse_quantity
 
 from kicad_mcp.footprints.triage import PartRequirement, triage_parts
 
@@ -111,3 +113,53 @@ def test_an_unknown_priority_and_an_unused_weight():
     # a weight of 0 ranks on nothing, so it needs no direction
     assert triage_parts({"part_class": "ldo"}, [], ranking="weighted",
                         weights={VOUT: 0, "price": 1})["ok"]
+
+
+# -- the edge of the marginal band ------------------------------------------------
+
+LIMITS = (1, 3, 5, 7, 10, 15, 20, 36, 40, 50, 60, 70, 80, 100, 150, 200, 300, 330, 500,
+          600, 700, 800, 1500, 3000, 3300, 5000)
+
+
+@pytest.mark.parametrize("limit", LIMITS)
+def test_a_value_exactly_ten_percent_off_is_marginal(limit):
+    """0.33 against 0.3 failed and 0.22 against 0.2 did not: float rounding."""
+    def verdict(op, value, actual):
+        return _numeric_check(Constraint("f", op, value, "mV"), parse_quantity(actual))[0]
+
+    over, under = f"{limit * 1.1:.6g}mV", f"{limit * 0.9:.6g}mV"
+    assert verdict("<=", limit, over) == verdict(">=", limit, under) == "marginal"
+    assert verdict("==", limit, over) == verdict("==", limit, under) == "marginal"
+    assert verdict("range", [limit * 0.5, limit], over) == "marginal"
+    assert verdict("<=", limit, f"{limit * 1.101:.6g}mV") == "fails"
+    assert verdict(">=", limit, f"{limit * 0.899:.6g}mV") == "fails"
+
+    def span(op, value, lo, hi):
+        ends = tuple(parse_quantity(f"{x:.6g}mV") for x in (lo, hi))
+        return _interval_check(Constraint("f", op, value, "mV"), ends)[0]
+
+    # ==: 10 % of the target; range: 10 % of its larger end
+    assert span("==", limit, limit * 1.1, limit * 2) == "marginal"
+    assert span("==", limit, limit * 0.5, limit * 0.9) == "marginal"
+    assert span("range", [limit * 0.5, limit], limit * 0.6, limit * 2) == "marginal"
+    assert span("range", [limit * 0.5, limit], limit * 0.4, limit * 0.9) == "marginal"
+    assert span("==", limit, limit * 1.101, limit * 2) == "fails"
+
+
+# -- equally far from the target --------------------------------------------------
+
+@pytest.mark.parametrize("ranking", ["lexicographic", "weighted", "pareto"])
+@pytest.mark.parametrize(("target", "off"), [
+    (3.3, 0.0001), (1.8, 0.001), (1.2, 0.00001), (5, 0.0001), (12, 0.01), (0.6, 0.001)])
+def test_parts_equally_far_from_the_target_are_ranked_on_price(target, off, ranking):
+    def part(mpn, volts, price):
+        return {"mpn": mpn, "unit_price": price, "quantity_available": 1,
+                "product_status": "Active", "parameters": {
+                    "Output Type": "Fixed", "Voltage - Output (Min/Fixed)": f"{volts:.6g}V"}}
+    for con in ({"op": "==", "value": target}, {"op": "range", "value": [target - 1, target + 1]}):
+        spec = {"part_class": "buck", "priorities": ["output_voltage", "price"], "constraints": [
+            {"field": "output_voltage", "unit": "V", **con}]}
+        for sign in (1, -1):
+            res = triage_parts(spec, [part("Z", target + sign * off, 0.1),
+                                      part("A", target - sign * off, 5)], ranking=ranking)
+            assert res["best"]["mpn"] == "Z", (con, sign, res["rationale"])

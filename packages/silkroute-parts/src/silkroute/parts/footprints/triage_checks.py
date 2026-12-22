@@ -91,7 +91,9 @@ class CandidateEvaluation:
 
 
 def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
-    """Evaluate a numeric op → (status, note). Units must already agree."""
+    """Evaluate a numeric op → (status, note). Units must already agree.
+
+    The marginal band includes its edge: 330 mV is 10 % over 300 mV."""
     tol = abs(con.tolerance)
     if con.op == "range":
         lo_q = _to_canonical(con.value[0], con.unit)
@@ -102,7 +104,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
         if _le(lo, actual.value) and _le(actual.value, hi):
             return ("meets", "")
         band = tol * max(abs(lo), abs(hi))
-        if (lo - band) <= actual.value <= (hi + band):
+        if _le(max(lo - actual.value, actual.value - hi), band):
             return ("marginal", f"outside {lo:g}..{hi:g} but within "
                                 f"{tol:.0%} band")
         return ("fails", f"outside {lo:g}..{hi:g}")
@@ -115,7 +117,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
     if con.op == "<=":
         if _le(a, t):
             return ("meets", "")
-        if a <= t + band:
+        if _le(a - t, band):
             return ("marginal", f"exceeds limit by {(a - t):g} "
                                 f"(within {tol:.0%} band)")
         return ("fails", f"exceeds limit ({actual.display()} > "
@@ -123,7 +125,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
     if con.op == ">=":
         if _le(t, a):
             return ("meets", "")
-        if a >= t - band:
+        if _le(t - a, band):
             return ("marginal", f"short of floor by {(t - a):g} "
                                 f"(within {tol:.0%} band)")
         return ("fails", f"below floor ({actual.display()} < "
@@ -131,7 +133,7 @@ def _numeric_check(con: Constraint, actual: Quantity) -> tuple[str, str]:
     # "=="
     if _same(a, t):
         return ("meets", "")
-    if abs(a - t) <= band:
+    if _le(abs(a - t), band):
         return ("marginal", f"off target by {abs(a - t):g} "
                             f"(within {tol:.0%} band)")
     return ("fails", f"{actual.display()} != {target_q.display()}")
@@ -175,7 +177,7 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
         if _le(alo, lo) and _le(hi, ahi):
             return ("meets", "")
         band = tol * max(abs(lo), abs(hi))
-        if alo <= lo + band and ahi >= hi - band:
+        if _le(max(alo - lo, hi - ahi), band):
             return ("marginal", f"span {_interval_display(actual)} does not "
                                 f"quite cover {lo:g}..{hi:g} (within "
                                 f"{tol:.0%} band)")
@@ -192,7 +194,7 @@ def _interval_check(con: Constraint, actual: tuple) -> tuple[str, str]:
     # "=="
     if _le(alo, t) and _le(t, ahi):
         return ("meets", "")
-    if (alo - band) <= t <= (ahi + band):
+    if _le(max(alo - t, t - ahi), band):
         return ("marginal", f"{target_q.display()} just outside span "
                             f"{_interval_display(actual)} (within "
                             f"{tol:.0%} band)")

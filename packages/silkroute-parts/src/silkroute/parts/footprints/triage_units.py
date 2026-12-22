@@ -154,6 +154,16 @@ def _le(a: float, b: float) -> bool:
     return a <= b or _same(a, b)
 
 
+def difference(a: float, b: float) -> float:
+    """``a - b`` without float rounding. That is as large as ``a`` and ``b`` make
+    it, so it can show in a small difference: 3.3001 and 3.2999 are equally far
+    from 3.3, and one of them ranked before price (#582)."""
+    size = max(abs(a), abs(b))
+    if not size or math.isinf(size):
+        return a - b
+    return round(a - b, 11 - math.floor(math.log10(size)))
+
+
 def same_quantity(a: Quantity | tuple, b: Quantity | tuple) -> bool:
     """Are two quantities, or two ``(lo, hi)`` spans, the same value and unit?"""
     pa, pb = (q if isinstance(q, tuple) else (q,) for q in (a, b))

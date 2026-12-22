@@ -290,3 +290,27 @@ def test_no_candidates_have_no_price_basis():
 def test_one_survivor_is_not_compared_with_anything():
     [few, _] = _mixed()
     assert triage_parts(SPEC, [few])["rationale"] == "FEW: meets"
+
+
+# -- one piece from an offer in a currency without a rate -------------------------
+
+@pytest.mark.parametrize(("code", "price"), [("GBP", 1.9), ("JPY", 150)])
+def test_the_offer_one_piece_is_bought_from_needs_a_rate(code, price):
+    """The stocked offer was judged and ranked at its raw figure: 1.9 GBP beat
+    2 USD, and 150 JPY exceeded a 5 USD cap."""
+    a = _cand(_offer("digikey", 1.0, 5), {**_offer("mouser", price, 10000), "currency": code},
+              mpn="A")
+    b = _cand(_offer("digikey", 2.0, 100000), mpn="B")
+    spec = {"part_class": "buck", "currency": {"base": "USD", "rates": {"EUR": 1.08}}}
+    for ask in ({"priorities": ["price"], "availability": {"min_stock": 100}},
+                {"availability": {"min_stock": 100, "max_unit_price": 5}}):
+        res = triage_parts({**spec, **ask}, [a, b])
+        assert res["reason"] == "currencies_not_comparable" and code in res["error"]
+    # price not asked for: left out of the ranking, and said
+    res = triage_parts({**spec, "availability": {"min_stock": 100}}, [a, b])
+    assert "price" not in res["priorities"] and code in res["warnings"][0]
+    assert not any(c["field"] == "price" for e in res["ranked"]
+                   for c in e["evaluation"]["checks"])
+    # with the USD offer in stock, the other one is not needed
+    res = triage_parts({**spec, "priorities": ["price"], "availability": {"min_stock": 5}}, [a, b])
+    assert res["ok"] and res["best"]["mpn"] == "A" and "price" in res["priorities"]

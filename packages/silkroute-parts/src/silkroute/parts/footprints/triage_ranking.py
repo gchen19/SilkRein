@@ -30,6 +30,7 @@ from silkroute.parts.footprints.triage_packages import (
 )
 from silkroute.parts.footprints.triage_units import (
     Quantity,
+    difference,
     tidy,
 )
 
@@ -112,7 +113,7 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
             return -val.value
         if con is not None and con.op in ("==", "range"):
             target = _target(con)
-            return _WORST if target is None else abs(val.value - target)
+            return _WORST if target is None else abs(difference(val.value, target))
         if con is None and better_direction(pri) == "higher":
             return -val.value
         return val.value  # "<=", or unconstrained and lower is better

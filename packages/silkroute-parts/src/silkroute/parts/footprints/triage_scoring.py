@@ -41,7 +41,7 @@ from silkroute.parts.footprints.triage_ranking import (
     _fmt_axis,
     comparable_value,
 )
-from silkroute.parts.footprints.triage_units import Quantity, tidy
+from silkroute.parts.footprints.triage_units import Quantity, difference, tidy
 
 #: The ``ranking`` modes ``triage_parts`` accepts; the first is the default.
 RANKING_MODES = ("lexicographic", "weighted", "pareto")
@@ -115,15 +115,16 @@ def _numeric_margin(con: Constraint, val: Quantity) -> float | None:
         hi = _to_canonical(con.value[1], con.unit)
         if lo is None or hi is None or _unit_clash(lo.unit, val.unit):
             return None
-        span = hi.value - lo.value
-        inside = min(val.value - lo.value, hi.value - val.value)
+        span = difference(hi.value, lo.value)
+        inside = min(difference(val.value, lo.value), difference(hi.value, val.value))
         return inside / span if span else inside
     target = _to_canonical(con.value, con.unit)
     if target is None or _unit_clash(target.unit, val.unit):
         return None
     t, v = target.value, val.value
-    return {">=": _rel(v - t, t), "<=": _rel(t - v, t),
-            "==": -_rel(abs(v - t), t)}.get(con.op)
+    off = difference(v, t)
+    return {">=": _rel(off, t), "<=": _rel(-off, t),
+            "==": -_rel(abs(off), t)}.get(con.op)
 
 
 def _field_axis(pri: str, req: PartRequirement, fields: dict) -> dict:

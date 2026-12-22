@@ -146,12 +146,14 @@ def offer_currencies(listings: list[dict]) -> set[str]:
 
 def currency_plan(req: PartRequirement, candidates: list[dict],
                   price_asked: bool) -> tuple[str, bool, str | None]:
-    """``(currency, price usable, problem)`` for the whole candidate list.
+    """``(currency, price usable, problem)`` for the whole candidate list. A
+    build can buy from every offer; one piece comes from :func:`_one_off_offer`.
 
     ``problem`` with ``usable`` False is an error when price was asked for (a
     priority, a weight, a cap or a build) and a warning otherwise."""
     codes = (offer_currencies(candidates) if req.build else
-             {_currency(c) for c in candidates if _is_priced(c)})
+             {_currency(o) for c in candidates
+              if _is_priced(o := _one_off_offer(req, c))})
     if req.currency is not None:
         missing = sorted(codes - set(req.currency.rates))
         if missing:
@@ -332,11 +334,12 @@ def plan_purchase(req: PartRequirement, candidate: dict, currency: str) -> dict:
 # The candidate as triage should see it
 # -----------------------------------------------------------------------------
 
-def _one_off_view(req: PartRequirement, candidate: dict, currency: str) -> dict:
+def _one_off_offer(req: PartRequirement, candidate: dict) -> dict:
     """The candidate as one piece of it is bought: from the vendor offer that
     keeps to the stock floor and the minimum-order cap and, given exchange rates,
     is cheapest once converted. Otherwise the first, which the merge ranks best,
-    and without rates none in another currency than that one's."""
+    and without rates none in another currency than that one's. The price stays
+    in the offer's own currency."""
     floor = req.availability or AvailabilityFloor()
     rates = req.currency.rates if req.currency else {}
     offers = _vendor_offers(candidate)
@@ -357,16 +360,23 @@ def _one_off_view(req: PartRequirement, candidate: dict, currency: str) -> dict:
                 *((inactive, price(o), offer_tie(o)) if rates else ()))
 
     best = min(offers, key=key)
-    if best is not offers[0]:
-        candidate = {**candidate, **{k: best.get(k) for k in (
-            "unit_price", "currency", "price_breaks", "quantity_available",
-            "minimum_order_quantity")}}
-    # with a rate missing the prices stay as listed: price is then left out
-    # of the ranking, with a warning (currency_plan)
-    if _currency(candidate) == currency or math.isinf(price(candidate)):
+    if best is offers[0]:
         return candidate
-    rate = rates[_currency(candidate)]
-    return {**candidate, "currency": currency, "unit_price": price(candidate),
+    return {**candidate, **{k: best.get(k) for k in (
+        "unit_price", "currency", "price_breaks", "quantity_available",
+        "minimum_order_quantity")}}
+
+
+def _one_off_view(req: PartRequirement, candidate: dict, currency: str) -> dict:
+    """:func:`_one_off_offer` with its price in ``currency``."""
+    candidate = _one_off_offer(req, candidate)
+    at, rate = _num(candidate.get("unit_price")), (
+        req.currency.rates if req.currency else {}).get(_currency(candidate))
+    # with a rate missing the prices stay as listed: price is then refused or
+    # left out of the ranking, with a warning (currency_plan)
+    if _currency(candidate) == currency or at is None or rate is None:
+        return candidate
+    return {**candidate, "currency": currency, "unit_price": at * rate,
             "price_breaks": [{"qty": q, "unit_price": p * rate} for q, p
                              in _break_rows(candidate.get("price_breaks"))]}
 
