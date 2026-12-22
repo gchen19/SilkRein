@@ -283,7 +283,8 @@
         "rotate_symbol",
         "route_feedback",
         "sync_board_to_schematic",
-        "score_schematic"
+        "score_schematic",
+        "suggest_pin_swaps"
       ]
     },
     "mech_3d": {
