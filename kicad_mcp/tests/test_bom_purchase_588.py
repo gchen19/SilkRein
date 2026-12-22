@@ -78,6 +78,15 @@ def test_when_none_covers_the_build_one_with_stock_is_reported():
     assert (rep.lines[0].stock, rep.out_of_stock) == (700, ["M"])
 
 
+def test_a_known_shortage_is_reported_before_an_unknown_stock():
+    unknown = _mouser("M", [(1, 0.10)], None, pn="unknown")
+    rep = _price([unknown, _mouser("M", [(1, 0.20)], 90, pn="short")], [{"mpn": "M"}], 100)
+    assert (rep.lines[0].mouser_pn, rep.out_of_stock, rep.ok) == ("short", ["M"], False)
+    # an unknown stock still beats an empty one
+    rep = _price([_mouser("M", [(1, 0.05)], 0, pn="empty"), unknown], [{"mpn": "M"}], 100)
+    assert rep.lines[0].mouser_pn == "unknown"
+
+
 def test_a_line_without_a_price_is_named_and_not_ok():
     rep = _price([_mouser("Q", [], 5000), _mouser("A", [(1, 1.0)], 5000)],
                  [{"mpn": "Q"}, {"mpn": "A"}], 10)
@@ -116,6 +125,13 @@ def test_listings_of_one_mpn_in_two_currencies_are_not_compared():
     assert rep.total_cost == 0.5
 
 
+def test_only_the_listing_without_a_rate_is_left_out():
+    pair = [_mouser("J", [(1, 0.5)], 9000, pn="usd"), JPY]
+    rep = _price(pair, [{"mpn": "J"}], 10, currency={"base": "USD", "rates": {"EUR": 1.1}})
+    assert (rep.total_cost, rep.unpriced, rep.lines[0].mouser_pn) == (5.0, [], "usd")
+    assert "no exchange rate for JPY" in rep.errors[0]      # still said
+
+
 # -- 4. prices by locale --------------------------------------------------------
 
 @pytest.mark.parametrize("raw,expected", [
@@ -123,6 +139,7 @@ def test_listings_of_one_mpn_in_two_currencies_are_not_compared():
     ("0,012 €", 0.012), ("$0.012", 0.012), ("1,234 €", 1.234), ("1.234 €", 1234.0),
     ("1 234,56 zł", 1234.56), ("1\u202f234,56 €", 1234.56), ("CHF 1'234.50", 1234.5),
     ("$1,234,567", 1234567.0), ("1.234.567 Ft", 1234567.0), ("¥1,234", 1234.0),
+    ("$.05", 0.05), (",05 €", 0.05), ("$.125", 0.125), ("Rs.50", 50.0),
     ("Rs. 1,234.50", 1234.5), ("€1,234.56", 1234.56), ("1.234", 1.234),
 ])
 def test_a_price_is_read_in_its_own_locale(raw, expected):
@@ -233,6 +250,105 @@ def test_the_resolver_path_sees_every_digikey_packaging():
     assert [(ln["buy_qty"], ln["cost_per_board"]) for ln in run] == [(100, 0.5), (3000, 0.15)]
 
 
+OTHER = _offer("digikey", 0.01, 9999, mpn="OTHER")
+
+
+@pytest.mark.parametrize("line", [
+    JLC_LINE[0], {"lcsc": "C1", "value": "10uF"},
+    {"mpn": "P1", "unit_price": 2.0, "stock": 10}, {"value": "10uF", "unit_price": 2.0,
+                                                    "stock": 10}])
+def test_a_short_line_is_not_priced_as_another_part(line):
+    comp = _pcba([{**line, "qty_per_board": 1}], 100, jlc_lookup=_jlc(1, 60, price=2.0),
+                 supply_resolver=_resolver(OTHER))["components"]
+    assert comp["lines"][0]["source"] in ("jlc_catalog", "bom_line")
+    assert (comp["unit_cost"], len(comp["short_stock"])) == (2.0, 1)
+
+
+def test_a_foreign_price_is_not_replaced_by_another_part():
+    bom = [{"mpn": "P1", "qty_per_board": 1, "unit_price": 2.0, "currency": "EUR"}]
+    comp = _pcba(bom, supply_resolver=_resolver(OTHER))["components"]
+    assert (comp["unit_cost"], comp["missing"]) == (0, ["P1"])
+
+
+def test_the_jlc_parts_own_mpn_finds_it_elsewhere():
+    part = {**_jlc(1, 60)("C1")["part"], "mpn": "P1"}
+    asked = []
+
+    def resolver(query):
+        asked.append(query)
+        return _resolver(OTHER, _offer("digikey", 0.03, 5000))(query)
+
+    [ln] = _pcba([{"lcsc": "C1", "value": "10uF", "qty_per_board": 1}], 100,
+                 jlc_lookup=lambda _c: {"ok": True, "found": True, "part": part},
+                 supply_resolver=resolver)["components"]["lines"]
+    assert (asked, ln["priced_mpn"], ln["unit_price"]) == (["P1"], "P1", 0.03)
+
+
+def test_an_unknown_stock_does_not_hide_a_known_shortage():
+    comp = _pcba(JLC_LINE, 100, jlc_lookup=_jlc(1, 60),
+                 supply_resolver=_resolver(_offer("digikey", 0.03, None)))["components"]
+    assert (comp["lines"][0]["source"], comp["short_stock"]) == ("jlc_catalog", ["C1"])
+
+
+def test_an_unpriced_line_priced_as_another_part_says_so():
+    res = _pcba([{"mpn": "P1", "qty_per_board": 1}], supply_resolver=_resolver(OTHER))
+    [ln] = res["components"]["lines"]
+    assert (ln["mpn"], ln["priced_mpn"], ln["other_part"]) == ("P1", "OTHER", True)
+    assert any("P1 (as OTHER)" in w for w in res["warnings"])
+    # a line with only a value never named a part: the match is just reported
+    res = _pcba([{"value": "10uF", "qty_per_board": 1}], supply_resolver=_resolver(OTHER))
+    [ln] = res["components"]["lines"]
+    assert (ln["priced_mpn"], ln["other_part"]) == ("OTHER", False)
+    assert not any("OTHER" in w for w in res["warnings"])
+
+
+@pytest.mark.parametrize("bom", [
+    [{"lcsc": "C1"}] * 3, [{"lcsc": "C1", "mpn": "P1"}, {"mpn": "p-1"}, {"lcsc": "C1"}],
+    [{"mpn": "P1"}, {"lcsc": "C1"}, {"lcsc": "C1", "mpn": "P1"}]])
+def test_a_part_on_several_lines_is_one_order(bom):
+    bom = [{**ln, "qty_per_board": 1} for ln in bom]
+    comp = _pcba(bom, 100, jlc_lookup=_jlc(3000, 3500, qty_from=1, price=0.02))["components"]
+    assert comp["unit_cost"] == 0.3                         # one 3000-piece order
+    assert [(ln["needed"], ln["buy_qty"], ln["leftover_qty"]) for ln in comp["lines"]] == [
+        (100, 100, 0), (100, 100, 0), (100, 2800, 2700)]
+    assert comp["lines"][2]["leftover_cost"] == 27.0
+    # and its stock has to cover all of them
+    comp = _pcba(bom, 100, jlc_lookup=_jlc(1, 150))["components"]
+    assert len(comp["short_stock"]) == 3
+
+
+def test_a_repeated_mpn_shares_the_resolvers_stock():
+    bom = [{"mpn": "P1", "qty_per_board": 1} for _ in range(3)]
+    comp = _pcba(bom, 100, supply_resolver=_resolver(
+        _offer("digikey", 0.01, 150)))["components"]
+    assert comp["short_stock"] == ["P1"] * 3
+
+
+def test_different_parts_and_prices_stay_separate_orders():
+    def buys(*lines):
+        return [ln["buy_qty"] for ln in _pcba(
+            [{"qty_per_board": 1, **ln} for ln in lines], 100)["components"]["lines"]]
+
+    priced = {"unit_price": 0.1, "moq": 1000}
+    assert buys({"mpn": "A", **priced}, {"mpn": "B", **priced}) == [1000, 1000]
+    assert buys({"mpn": "A", **priced}, {"mpn": "A", **priced, "unit_price": 0.2}) == [1000, 1000]
+    assert buys({"value": "1k", "footprint": "0402", **priced},
+                {"value": "1k", "footprint": "0603", **priced}) == [1000, 1000]
+    assert buys({"value": "1k", **priced}, {"value": "1k", **priced}) == [100, 900]
+    assert buys({**priced}, {**priced}) == [1000, 1000]     # nothing says they are one part
+    # a line that leaves the price to another line of the same part joins it
+    assert buys({"mpn": "A", **priced}, {"mpn": "A"}) == [100, 900]
+
+
+def test_a_stated_one_off_price_holds_below_the_first_volume_break():
+    line = {"mpn": "H", "qty_per_board": 1, "unit_price": 0.5,
+            "price_breaks": [{"qty": 1000, "unit_price": 0.3}]}
+    run = [_pcba([{**line, **kw}], n)["components"]["lines"][0]
+           for n, kw in ((100, {}), (2000, {}), (100, {"moq": 200}))]
+    assert [(ln["buy_qty"], ln["cost_per_board"]) for ln in run] == [
+        (100, 0.5), (2000, 0.3), (200, 1.0)]
+
+
 def test_a_foreign_price_counts_only_with_a_rate():
     bom = [{"mpn": "E1", "qty_per_board": 1, "unit_price": 2.0, "currency": "EUR"},
            {"mpn": "U1", "qty_per_board": 1, "unit_price": 1.0}]
@@ -282,6 +398,16 @@ def test_the_listing_quotes_cut_tape_and_keeps_every_packaging(order):
              p["quantity_available"]) for p in li.to_dict()["packagings"]] == [
         ("Z-1-ND", "Cut Tape (CT)", 1, 7000), ("Z-6-ND", "Digi-Reel", 1, 7000),
         ("Z-2-ND", "Tape & Reel (TR)", 3000, 6000)]
+
+
+@pytest.mark.parametrize("moq", [0, 1])
+def test_a_packaging_without_a_price_does_not_hide_the_priced_reel(moq):
+    li = _digikey(_variation("CT", "Cut Tape (CT)", [], moq), REEL)
+    assert (li.digikey_pn, li.minimum_order_quantity, li.price_breaks) == (
+        "Z-2-ND", 3000, [(3000, 0.10)])
+    assert [p["source_pn"] for p in li.packagings] == ["Z-2-ND", "CT"]
+    res = triage_parts({"part_class": "buck", "availability": {"max_moq": 10}}, [li.to_dict()])
+    assert res["counts"]["fails"] == 1
 
 
 class _FakeDigiKey:

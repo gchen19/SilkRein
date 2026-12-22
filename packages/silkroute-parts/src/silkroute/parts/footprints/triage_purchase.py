@@ -166,10 +166,11 @@ def _covers(q: dict) -> bool:
 
 def best_quote(quotes: list[dict]) -> dict | None:
     """The one offer to buy from: the cheapest order that its stock covers.
-    With none, the cheapest whose stock is unknown or short, then the cheapest
-    with no stock; an offer without a price comes last."""
+    With none, the cheapest whose stock is short, then one whose stock is
+    unknown, then one with no stock; an offer without a price comes last."""
     def key(q: dict) -> tuple:
-        stocked = 0 if _covers(q) else 2 if q["stock"] == 0 else 1
+        stocked = (0 if _covers(q) else 2 if q["stock"] is None
+                   else 1 if q["stock"] > 0 else 3)
         cost = 0.0 if q["unit"] is None else q["unit"] * q["buy"]
         return (q["unit"] is None, stocked, cost, str(q["source"]))
     return min(quotes, key=key, default=None)

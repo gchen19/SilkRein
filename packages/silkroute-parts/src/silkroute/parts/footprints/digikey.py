@@ -201,8 +201,9 @@ class PartListing:
     reach_status: str = ""
     parameters: dict[str, str] = None  # type: ignore[assignment]
     #: One row per packaging DigiKey sells the part in, smallest minimum order
-    #: first: ``source_pn``, ``packaging``, ``unit_price`` (at its first break),
-    #: ``price_breaks``, ``quantity_available``, ``minimum_order_quantity``.
+    #: first and unpriced ones last: ``source_pn``, ``packaging``, ``unit_price``
+    #: (at its first break), ``price_breaks``, ``quantity_available``,
+    #: ``minimum_order_quantity``.
     packagings: list[dict] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
@@ -255,7 +256,7 @@ def _as_int(v) -> int | None:
 
 def _parse_packagings(product: dict) -> list[dict]:
     """Every packaging of a product (cut tape, reel, tube, ...), the smallest
-    minimum order first (#588).
+    minimum order first and any without a price last (#588).
 
     DigiKey sells one MPN under several part numbers, each with its own price
     breaks and minimum order. The first row is what the listing quotes, so a
@@ -280,7 +281,7 @@ def _parse_packagings(product: dict) -> list[dict]:
         stock = _as_int(v.get("QuantityAvailableforPackageType"))
         kind = v.get("PackageType")
         smallest = moq or (breaks[0][0] if breaks else 1)
-        keyed.append(((smallest, _as_float(v.get("DigiReelFee")) or 0.0), {
+        keyed.append(((not breaks, smallest, _as_float(v.get("DigiReelFee")) or 0.0), {
             "source_pn": str(v.get("DigiKeyProductNumber") or ""),
             "packaging": str((kind.get("Name") if isinstance(kind, dict)
                               else kind) or ""),

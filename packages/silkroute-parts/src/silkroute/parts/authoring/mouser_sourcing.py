@@ -71,8 +71,10 @@ def _order_for(listings: list, need: int,
     """``(quote, problem)``: the listing to order ``need`` pieces from.
 
     The quote is :func:`triage_purchase.quote_offers`' row with the Mouser
-    listing under ``offer["listing"]``. When the listings cannot be compared
-    for want of an exchange rate, it carries no price and ``problem`` says so."""
+    listing under ``offer["listing"]``. ``problem`` names a missing exchange
+    rate: with ``currency`` given, the listings without a rate are left out;
+    with none, listings in several currencies cannot be compared. If that leaves
+    no price, the quote carries none."""
     offers = [{"listing": c,
                "unit_price": getattr(c, "unit_price", None),
                "price_breaks": getattr(c, "price_breaks", None) or [],
@@ -89,9 +91,13 @@ def _order_for(listings: list, need: int,
     elif currency is None and len(codes) > 1:
         problem = (f"listings are priced in {', '.join(sorted(codes))}; "
                    f"{_rates_hint(codes)}")
-    if problem:
+    usable = [o for o in offers if currency is not None
+              and offer_currencies([o]) and offer_currencies([o]) <= set(currency.rates)]
+    if problem and usable:
+        offers = usable
+    elif problem:
         offers = [{**o, "unit_price": None, "price_breaks": []} for o in offers]
-    rate = currency.rate if currency and not problem else (lambda _code: 1.0)
+    rate = currency.rate if currency else (lambda _code: 1.0)
     return best_quote(quote_offers(offers, need, rate)), problem
 
 
@@ -280,7 +286,8 @@ def price_bom_mouser(
 
     ``currency`` (``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``, as in a
     ``triage_parts`` spec) converts every price to the base; an ill-formed one
-    raises ``ValueError``. Without it, amounts in different currencies are
+    raises ``ValueError``. A listing in a currency without a rate is left out and
+    named in ``errors``. Without ``currency``, amounts in different currencies are
     reported apart (``totals_by_currency``) and there is no ``total_cost``.
 
     Returns a :class:`BomSourcingReport`. Never raises on a lookup failure —

@@ -135,8 +135,9 @@ _COMMA_DECIMAL_SYMBOLS = ("€", "zł", "kr", "Kč", "Ft", "lei", "R$", "₺", "
 
 
 def _price_digits(s) -> str:
-    """The number in a price string, without currency, spaces and apostrophes."""
-    m = re.search(r"\d[\d.,\s'\u2019]*", s) if isinstance(s, str) else None
+    """The number in a price string, without currency, spaces and apostrophes.
+    A leading mark ("$.05") belongs to it, the dot of "Rs.50" does not."""
+    m = re.search(r"(?:(?<![\w.,])[.,])?\d[\d.,\s'\u2019]*", s) if isinstance(s, str) else None
     return re.sub(r"[\s'\u2019]", "", m.group()).rstrip(".,") if m else ""
 
 
@@ -151,8 +152,8 @@ def _decimal_mark(digits: str) -> str | None:
     if len(marks) > 1:
         return "," if marks[0] == "." else "."    # "1,234,567"
     whole, _, tail = digits.partition(marks[0])
-    if len(tail) != 3 or len(whole) > 3 or whole == "0":
-        return marks[0]                           # "1,23", "0,012"
+    if len(tail) != 3 or len(whole) > 3 or whole in ("", "0"):
+        return marks[0]                           # "1,23", "0,012", ".012"
     return None
 
 

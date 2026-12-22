@@ -198,10 +198,11 @@ def estimate_pcba_cost(
     ``display_only``, do not persist it). Unpriced lines land in
     ``components.missing`` rather than being guessed.
 
-    Every line is charged its minimum order and reports ``needed``,
-    ``buy_qty``, ``stock``, ``leftover_qty`` and ``leftover_cost``; lines whose
-    stock is short are in ``components.short_stock``. A non-USD price counts
-    only with a rate: ``currency={"base": "USD", "rates": {"EUR": 1.08}}``.
+    Lines for one part are one order, charged its minimum; each reports
+    ``needed``, ``buy_qty``, ``stock``, ``leftover_qty`` (on the last of them),
+    ``leftover_cost`` and ``priced_mpn``. Lines short of stock are in
+    ``components.short_stock``. A non-USD price counts only with a rate:
+    ``currency={"base": "USD", "rates": {"EUR": 1.08}}``.
 
     Returns per-unit ``board_fab`` / ``assembly`` / ``components`` sections
     (each flagged ``estimated`` or live), ``total_unit_cost`` at

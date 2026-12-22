@@ -3159,7 +3159,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   multiple*: a reel-only part needed at 3,500 with a 3,000 minimum is priced as
   3,500 pieces, not two reels. Neither splits a line over several listings; it is
   flagged short instead. `estimate_pcba_cost` sees a hand-filled BOM line's stock
-  only if the line gives `stock`.
+  only if the line gives `stock`. It takes BOM lines for one order when they share
+  an LCSC number, an MPN, or (with neither) value and footprint; one MPN under two
+  LCSC numbers, or at two stated prices, is two orders. A line priced as another
+  part, because the distributor search had no offer for its MPN, has `other_part`
+  set and is named in a warning; a line with only a value is priced as the best
+  keyword match, named in `priced_mpn` alone.
 - **DigiKey packagings come from `ProductVariations` (#588).** The listing quotes
   the smallest minimum order, the others are in `packagings`. The per-packaging
   stock (`QuantityAvailableforPackageType`), the packaging name and the Digi-Reel
