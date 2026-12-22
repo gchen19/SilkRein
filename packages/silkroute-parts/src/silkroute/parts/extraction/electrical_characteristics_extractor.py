@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
+from silkroute.core.pin_limits import find_cached
 from silkroute.parts.extraction import electrical_characteristics as EC
 from silkroute.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
@@ -278,9 +279,10 @@ def datasheet_characteristics(pdf_path: Path | str, *, mpn: str,
     model call (a hand-corrected one included); a fresh extraction is written
     there. ``extractor`` replaces :func:`extract_electrical_characteristics`."""
     cached = EC.cache_path(cache_dir, mpn) if cache_dir is not None else None
-    if cached is not None and cached.is_file():
+    held = find_cached(cached, mpn) if cached is not None else None
+    if held is not None:
         try:
-            return EC.load_ec_json(cached), None
+            return EC.load_ec_json(held), None
         except EC.ECError as e:
             return None, f"cached table unusable: {e}"
     res = (extractor or extract_electrical_characteristics)(Path(pdf_path),

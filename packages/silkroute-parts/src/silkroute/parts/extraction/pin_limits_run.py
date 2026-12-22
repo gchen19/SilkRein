@@ -77,8 +77,9 @@ def plan(specs: list[str], corpus: list[Path], cache_dir: Path) -> list[dict]:
             jobs[digest]["also"].append(str(pdf))
             continue
         label = mpn or label_for(pdf)
+        held = PL.find_cached(PL.cache_path(cache_dir, label), label)
         jobs[digest] = {"pdf": pdf, "mpn": label, "sha256": digest, "also": [],
-                        "cached": PL.cache_path(cache_dir, label).is_file()}
+                        "cached": held is not None}
     return list(jobs.values())
 
 

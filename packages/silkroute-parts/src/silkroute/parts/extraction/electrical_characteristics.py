@@ -35,17 +35,17 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from silkroute.core.pin_limits import match_table, normalize_mpn
+from silkroute.core.pin_limits import match_table, normalize_mpn, write_cached
 from silkroute.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
     "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
     "cache_path", "ec_json", "load_ec_dir", "load_ec_json", "match_tables",
-    "row_quantity", "save_ec", "table_from_dict", "validate_table",
+    "merge_same_part", "row_quantity", "save_ec", "table_from_dict", "validate_table",
 ]
 
 EC_FORMAT = "kicad_mcp.electrical_characteristics/1"
@@ -236,10 +236,7 @@ def cache_path(cache_dir: Path | str, mpn: str) -> Path:
 
 def save_ec(table: ECTable, cache_dir: Path | str) -> Path:
     """Write ``table`` to its cache file; returns the path."""
-    path = cache_path(cache_dir, table.mpn)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(ec_json(table), encoding="utf-8")
-    return path
+    return write_cached(cache_path(cache_dir, table.mpn), table.mpn, ec_json(table))
 
 
 def load_ec_dir(source: Path | str) -> tuple[list[ECTable], list[str]]:
@@ -259,6 +256,33 @@ def _load_one(path: Path) -> tuple[ECTable | None, list[str]]:
         return load_ec_json(path), []
     except ECError as e:
         return None, list(e.args[1]) if len(e.args) > 1 else [str(e)]
+
+
+def merge_same_part(tables: list[ECTable]) -> tuple[list[ECTable], list[str]]:
+    """Tables of one MPN, equally reviewed, as one with all their rows, and a line
+    naming each group: the last in the list used to win, unsaid. Rows that then
+    disagree are judged like those of one table. Sorted by MPN, so that the
+    list's order cannot matter."""
+    groups: dict[tuple, list[ECTable]] = {}
+    for t in tables:
+        group = groups.setdefault((normalize_mpn(t.mpn), not t.reviewed), [])
+        if t not in group:              # one file may be given twice
+            group.append(t)
+    notes = [f"{len(group)} datasheet tables for {min(t.mpn for t in group)} were "
+             "read as one: " + ", ".join(sorted(t.file or t.origin for t in group))
+             for _, group in sorted(groups.items(), key=lambda g: g[0]) if len(group) > 1]
+    return [_as_one(groups[key]) for key in sorted(groups)], notes
+
+
+def _as_one(group: list[ECTable]) -> ECTable:
+    if len(group) == 1:
+        return group[0]
+    group = sorted(group, key=lambda t: (t.file or "", ec_json(t)))
+    return replace(
+        group[0], parameters=[r for t in group for r in t.parameters],
+        aliases=list(dict.fromkeys(a for t in group for a in t.aliases)),
+        origin="; ".join(dict.fromkeys(t.origin for t in group)),
+        file="; ".join(t.file for t in group if t.file) or None)
 
 
 def match_tables(names: list[str], tables: list[ECTable]) -> list[tuple[ECTable, str]]:

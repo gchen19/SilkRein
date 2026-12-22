@@ -47,9 +47,10 @@ from typing import Any
 
 __all__ = [
     "FILE_SUFFIX", "LIMITS_FORMAT", "PinLimitError", "PinLimitTable",
-    "cache_path", "is_ground_name", "limits_json", "load_cache_dir",
-    "load_limits_json", "match_table", "name_tokens", "normalize_mpn",
-    "resolve_bound", "save_limits", "table_from_rows",
+    "cache_path", "find_cached", "is_ground_name", "limits_json",
+    "load_cache_dir", "load_limits_json", "match_table", "name_tokens",
+    "normalize_mpn", "resolve_bound", "save_limits", "table_from_rows",
+    "write_cached",
 ]
 
 LIMITS_FORMAT = "kicad_mcp.pin_limits/1"
@@ -229,12 +230,45 @@ def cache_path(cache_dir: Path | str, mpn: str) -> Path:
     return Path(cache_dir) / f"{key}{FILE_SUFFIX}"
 
 
+def _names_in(path: Path) -> list[str]:
+    """The normalised MPN and aliases a cached table answers to; empty when the
+    file cannot be read or names none."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        names = [data.get("mpn"), *(data.get("aliases") or [])]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return []
+    return [key for n in names if (key := normalize_mpn(n))]
+
+
+def find_cached(path: Path, mpn: str) -> Path | None:
+    """The file that holds ``mpn``'s table: ``path`` (a cache path of any table
+    format), or the same without the decimal point, as files were named before
+    #581. A table of another part is passed over: LT1763-5.0 and LT1763-50 once
+    shared a name. A file that cannot be read is returned, for its loader to say
+    why, so that nothing is extracted again over it."""
+    key = normalize_mpn(mpn)
+    older = path.with_name(key.replace(".", "") + path.name[len(key):])
+    return next((f for f in dict.fromkeys((path, older)) if f.is_file()
+                 and key in (_names_in(f) or [key])), None)
+
+
+def write_cached(path: Path, mpn: str, text: str) -> Path:
+    """Write ``mpn``'s table to ``path``. Another part's table there is first
+    moved to that part's own name: it may be a corrected one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key, held = normalize_mpn(mpn), _names_in(path)
+    if held and key not in held:
+        own = path.with_name(held[0] + path.name[len(key):])
+        if not own.exists():
+            path.rename(own)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
 def save_limits(table: PinLimitTable, cache_dir: Path | str) -> Path:
     """Write ``table`` to its cache file; returns the path."""
-    path = cache_path(cache_dir, table.mpn)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(limits_json(table), encoding="utf-8")
-    return path
+    return write_cached(cache_path(cache_dir, table.mpn), table.mpn, limits_json(table))
 
 
 def load_cache_dir(cache_dir: Path | str) -> tuple[dict[str, PinLimitTable], list[str]]:
@@ -260,15 +294,17 @@ def match_table(candidates: list[str], tables: dict[str, PinLimitTable]
     """The table for a part known by ``candidates`` (its MPN field, value, …),
     and how it matched: ``'exact'`` on the MPN or an alias, else ``'prefix'``
     when a key of at least six characters starts the candidate (a base part
-    number cached for an orderable one). The longest prefix wins."""
+    number cached for an orderable one). The longest prefix wins, and a table's
+    own MPN over another table's alias."""
     names = [n for n in (normalize_mpn(c) for c in candidates) if n]
     if not names:
         return None
     index: dict[str, PinLimitTable] = {}
-    for key, t in tables.items():
-        for k in [key, normalize_mpn(t.mpn), *(normalize_mpn(a) for a in t.aliases)]:
-            if k:
-                index.setdefault(k, t)
+    own = [(k, t) for key, t in tables.items() for k in (key, normalize_mpn(t.mpn))]
+    aliases = [(normalize_mpn(a), t) for t in tables.values() for a in t.aliases]
+    for k, t in own + aliases:
+        if k:
+            index.setdefault(k, t)
     for n in names:
         if n in index:
             return index[n], "exact"

@@ -281,9 +281,10 @@ def datasheet_limits(pdf_path: Path | str, *, mpn: str, cache_dir: Path | str | 
     there. ``extractor`` replaces :func:`extract_pin_limits` (tests, the CLI's
     usage recorder). Page numbers in the table are the original PDF's."""
     cached = PL.cache_path(cache_dir, mpn) if cache_dir is not None else None
-    if cached is not None and cached.is_file():
+    held = PL.find_cached(cached, mpn) if cached is not None else None
+    if held is not None:
         try:
-            return PL.load_limits_json(cached), None
+            return PL.load_limits_json(held), None
         except PL.PinLimitError as e:
             return None, f"cached table unusable: {e}"
     res = (extractor or extract_pin_limits)(Path(pdf_path), part_number_hint=mpn,

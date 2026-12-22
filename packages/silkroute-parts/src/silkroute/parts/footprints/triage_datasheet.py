@@ -15,7 +15,8 @@ The rules:
 * **Reviewed over unreviewed.** When several tables match a candidate, a
   field is taken from a reviewed table first. An unreviewed table (an LLM
   extraction nobody has read) is still used, as pin-limit tables are, and
-  every value from it says ``reviewed: false``.
+  every value from it says ``reviewed: false``. Two tables of one MPN that are
+  equally reviewed are read as one table, with a warning.
 * **The bound a constraint needs.** ``>=`` reads the row's ``min``, ``<=`` its
   ``max``, ``range`` both (the worse check wins); ``==``, ``enum`` and an
   unconstrained field read ``typ``. Several rows for one quantity (25 °C and

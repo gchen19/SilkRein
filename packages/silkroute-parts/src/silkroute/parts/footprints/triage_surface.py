@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, Optional
 
+from silkroute.parts.extraction.electrical_characteristics import merge_same_part
 from silkroute.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
@@ -373,6 +374,7 @@ def triage_parts(
 
     ec_tables, ec_problems = (load_tables(electrical_characteristics)
                               if electrical_characteristics is not None else ([], []))
+    ec_tables, ec_merged = merge_same_part(ec_tables)
     candidates = [_candidate_to_dict(c) for c in candidates]
     currency, price_usable, problem = currency_plan(
         req, candidates, _price_asked(req, weights))
@@ -411,7 +413,8 @@ def triage_parts(
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, _order))
-    warnings = price_extras.pop("warnings", []) + _rail_warnings(req, survivors)
+    warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
+                *ec_merged]
 
     return {
         "ok": True,

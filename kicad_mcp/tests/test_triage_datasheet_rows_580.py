@@ -298,3 +298,43 @@ def test_the_note_and_source_say_only_what_the_table_has():
 def test_typical_rows_that_say_the_same_do_not_differ():
     rows = [_row("gain_bandwidth_hz", "MHz", c, typ=5) for c in ("VS = 5 V", "VS = 3 V")]
     assert "rows_differ" not in _judge(rows, ">=", 3, "MHz")[1]
+
+
+# -- two tables of one MPN --------------------------------------------------------
+
+def _table(mpn, typ, reviewed=True, **extra):
+    return {"format": "kicad_mcp.electrical_characteristics/1", "mpn": mpn, "reviewed": reviewed,
+            "parameters": [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", typ=typ)], **extra}
+
+
+def _with_tables(tables):
+    return triage_parts({"part_class": "opamp", "constraints": [
+        {"field": "gain_bandwidth_hz", "op": ">=", "value": 5, "unit": "MHz"}]},
+        [{"mpn": "A-1", "parameters": {}}], electrical_characteristics=tables)
+
+
+def test_two_tables_of_one_mpn_are_read_as_one_and_named():
+    """The last table in the list won, unsaid: marginal one way, fails the other."""
+    tables = [_table("A-1", 1, origin="one"), _table("a1", 10, origin="two")]
+    seen = [_with_tables(p) for p in (tables, tables[::-1])]
+    assert seen[0]["marginal"] == seen[1]["marginal"] and len(seen[0]["marginal"]) == 1
+    chk = seen[0]["marginal"][0]["evaluation"]["checks"][0]
+    assert "rows disagree" in chk["note"]
+    for res in seen:
+        assert res["warnings"] == ["2 datasheet tables for A-1 were read as one: one, two"]
+
+
+def test_the_same_table_twice_is_one_and_a_reviewed_one_still_goes_first():
+    assert "warnings" not in _with_tables([_table("A-1", 10)] * 2)
+    tables = [_table("A-1", 1, reviewed=False), _table("A-1", 10)]
+    for p in (tables, tables[::-1]):
+        res = _with_tables(p)
+        [e] = res["marginal"]
+        assert "warnings" not in res and e["field_sources"]["gain_bandwidth_hz"]["reviewed"]
+
+
+def test_a_tables_own_mpn_goes_before_anothers_alias():
+    tables = [_table("B-2", 1, aliases=["A-1"]), _table("A-1", 10)]
+    for p in (tables, tables[::-1]):
+        [e] = _with_tables(p)["marginal"]
+        assert e["field_sources"]["gain_bandwidth_hz"]["mpn"] == "A-1"
