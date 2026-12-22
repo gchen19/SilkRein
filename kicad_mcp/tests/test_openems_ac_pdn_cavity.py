@@ -369,7 +369,7 @@ def test_parity_readout_reads_the_engine_records(tmp_path, expected):
 
     u, i_t = _ringing_records(_MEASURED)
     for name, x in [("port_it_1", i_t)] + [(f"port_ut_{k + 1}", v) for k, v in enumerate(u)]:
-        rows = "\n".join(f"{t:.12e}\t{v:.12e}" for t, v in zip(_T, x))
+        rows = "\n".join(f"{t:.12e}\t{v:.12e}" for t, v in zip(_T, x, strict=True))
         (tmp_path / name).write_text("% time-domain probe\n% t/s\tvalue\n" + rows + "\n")
     out = _parity_readout(tmp_path, np.linspace(1e8, 4e9, 1001),
                           points=[(0.0, 0.0)] * 4, sigma_t=3.0, n_peaks=3,
