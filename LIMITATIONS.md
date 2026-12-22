@@ -3909,6 +3909,13 @@ heat, no EMI, no layout.
   is across the upper resistor, the sized divider is wrong**: give both resistors and no
   `feedback_voltage`; the result then says that the divider is not shown to fit.
   Where no `feedback_voltage` is given, the lowest output of the listing stands for it.
+- **What is on a list is held to what is stated**: the datasheet's minimum, and each ripple or
+  load step in `targets`. A ripple target of this tool's own only gives a note. A load step is not
+  worked out for an LDO, nor a ripple for a module whose inductor is not known; asked for,
+  it is then "not shown".
+- A listed rectifier diode is held to its rated voltage and mean current, as the listing prints
+  them: no margin, no heat, no surge, no recovery. "3A (Per Diode)" is not read. Of several diodes, or
+  one beside a synchronous switch, only the voltage is checked.
 - Compensation is never sized. Whether a part needs it, a bootstrap or a bypass capacitor is
   "not known" unless `not_needed`, `internal`, a value or an application circuit says it, and
   each such place makes the totals "at least". Other parts a datasheet may ask for (soft
@@ -3919,18 +3926,26 @@ heat, no EMI, no layout.
 
 **Application circuits** are a language model's reading of a figure, and the maker's example
 for other voltages. A value it marks as depending on the design is sized again for the parts
-above, and otherwise listed as wanted. Roles come from words ("output_bulk"); what is not
-recognised is "other". That the example shows no diode or bootstrap capacitor is taken to mean
-that none is needed. `compare_solutions` does not run the extraction, which needs a key.
+above, and otherwise listed as wanted. A capacitor sized again is sized for the whole need: small
+ones of fixed value beside it are not taken off. Roles come from words ("output_bulk"); what is not
+recognised is "other", as is a divider that does not say it is the feedback's
+("resistor_divider_top"): a feedback divider may then be added a second time. That the example
+shows no diode or bootstrap capacitor is taken to mean that none is needed; that it shows no
+feedback divider makes one "not known", unless `feedback_voltage` is given. `compare_solutions` does not run the extraction, which needs a key.
 
 **Choosing.** Passives are taken only from the records given, the cheapest that will do for the build,
 and one part number per place: a bulk and a small bypass capacitor side by side are not
-proposed. Inductors above three times the needed inductance are passed over.
+proposed. Inductors above three times the needed inductance are passed over. Where that choice
+breaks a limit, the parts are chosen again with that limit's figure first. Mixes of two such
+choices are not looked for: two limits that only a mix would keep are "not shown". For cost, a
+price break that one part in several places would reach is not searched for, so a cost limit
+that such a pooled order alone would keep can be reported as broken.
 
 **Files.** As for `compare_parts` (above): Mouser's data is in `live_view` only. A part that
 only Mouser lists leaves its place open in the files, so their totals and order can differ from the
-live ones. A solution's `name` is stored as given; it is refused when it has a withheld
-part number, but not when it quotes a price. `record_part_selection` does not take a solution
+live ones. A solution's `name`, and the `value`, `ref` and `footprint` of an external part, are
+stored as given; one that has a withheld part number is refused, or dropped with the part it
+belongs to, but one that quotes a price is not. `record_part_selection` does not take a solution
 comparison.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)

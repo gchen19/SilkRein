@@ -3,7 +3,8 @@
 ``passives`` is ``{"inductor": [records], "mlcc": [records], "resistor": [records]}``. For
 each place the cheapest record that does the job is taken: first of those that keep to the
 height limit, then of those in stock for the build, at the price of the whole order with its
-leftovers. Nothing depends on the order the records are in.
+leftovers. Where that breaks a limit, :mod:`.settle` has the parts chosen again by the
+limit's own figure (:class:`Prefer`). Nothing depends on the order the records are in.
 """
 from __future__ import annotations
 
@@ -11,12 +12,13 @@ import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
+from silkroute.core.pin_limits import normalize_mpn
 from silkroute.parts.footprints.triage_attributes import extract_fields
 from silkroute.parts.footprints.triage_model import Build, PartRequirement
 from silkroute.parts.footprints.triage_purchase import plan_purchase
-from silkroute.parts.footprints.triage_size import height_of, outline_of
+from silkroute.parts.footprints.triage_size import height_of
 from silkroute.parts.footprints.triage_units import Quantity, _same
 
 from .derating import Effective, effective
@@ -48,11 +50,30 @@ def number_of(fields: dict, name: str, unit: str) -> float | None:
     return q.value if isinstance(q, Quantity) and q.unit == unit else None
 
 
-class Prices:
-    """What pieces of a part cost for the build."""
+class Prefer(NamedTuple):
+    """What a choice goes by before anything else, where a limit takes it: one of the
+    metrics. ``unknown_first`` puts a part whose figure is not known before the others: if
+    even that breaks the limit, no choice keeps it."""
 
-    def __init__(self, spec: Spec, currency: str) -> None:
-        self.spec, self.currency = spec, currency
+    metric: str
+    unknown_first: bool = False
+
+
+class Prices:
+    """What pieces of a part cost for the build, and which part to take of several.
+
+    ``area`` gives a part's area in mm² as the totals count it. ``taken`` has the pieces a
+    board already takes of each part number: one stock serves all the places it is in."""
+
+    def __init__(self, spec: Spec, currency: str,
+                 area: Callable[[dict], float | None] = lambda _part: None,
+                 prefer: Prefer | None = None) -> None:
+        self.spec, self.currency, self.area, self.prefer = spec, currency, area, prefer
+        self.taken: dict[str, int] = {}
+
+    def take(self, part: dict, per_board: int) -> None:
+        key = _number_key(part)
+        self.taken[key] = self.taken.get(key, 0) + per_board
 
     def plan(self, part: dict, per_board: int) -> dict:
         b = self.spec.build
@@ -62,8 +83,30 @@ class Prices:
 
     def cost_key(self, part: dict, per_board: int) -> tuple:
         plan = self.plan(part, per_board)
-        cost = plan["cost_per_board"]
-        return not plan["covered"], cost is None, cost or 0.0
+        cost, more = plan["cost_per_board"], self.taken.get(_number_key(part), 0)
+        covered = plan["covered"] and (not more or self.plan(part, per_board + more)["covered"])
+        return not covered, cost is None, cost or 0.0
+
+    def limit_key(self, part: dict, per_board: int) -> tuple:
+        """The figure that the limit in ``prefer`` is on; a height is looked at in any case."""
+        if self.prefer is None or self.prefer.metric == "height_mm":
+            return ()
+        metric = self.prefer.metric
+        if metric == "area_mm2":
+            each = self.area(part)
+            value = None if each is None else each * per_board
+        elif metric == "part_count":
+            value = per_board
+        elif metric == "cost_per_board":
+            value = self.plan(part, per_board)["cost_per_board"]
+        else:
+            stock = self.plan(part, per_board)["stock_total"]
+            value = None if stock is None else -stock / per_board
+        return ((value is None) != self.prefer.unknown_first, value or 0.0)
+
+
+def _number_key(part: dict) -> str:
+    return normalize_mpn(str(part["mpn"])) or str(part["mpn"])
 
 
 def _size_key(part: dict, limit: float | None) -> int:
@@ -83,18 +126,14 @@ def _cheapest(some: list[tuple[tuple, dict, int, Any]], prices: Prices, limit: f
     def key(x: tuple[tuple, dict, int, Any]) -> tuple:
         first, part, n, _ = x
         high = _size_key(part, limit)
-        area = outline_of(part, _package(part)).value
+        area = prices.area(part)
         status = str(part.get("product_status") or "").strip().lower()
-        return (high == 2, first, high, status not in ("", "active"), *prices.cost_key(part, n),
+        return (high == 2, prices.limit_key(part, n), first, high,
+                status not in ("", "active"), *prices.cost_key(part, n),
                 math.inf if area is None else area * n, str(part["mpn"]),
                 json.dumps(part, sort_keys=True, default=str))
     best = min(some, key=key, default=None)
     return None if best is None else best[1:]
-
-
-def _package(part: dict) -> str | None:
-    fields = extract_fields("mlcc", part)
-    return fields.get("package_raw") or fields.get("package")
 
 
 # --- the inductor -----------------------------------------------------------
@@ -232,5 +271,5 @@ def e96(ohms: float) -> float:
     return float(f"{min(near, key=lambda v: (abs(math.log(v / ohms)), v)):.6g}")
 
 
-__all__ = ["CLASSES", "Coil", "Prices", "choose_capacitors", "choose_inductor", "choose_value",
-           "coil", "e96", "fits_need", "fits_value", "number_of", "read_passives"]
+__all__ = ["CLASSES", "Coil", "Prefer", "Prices", "choose_capacitors", "choose_inductor",
+           "choose_value", "coil", "e96", "fits_need", "fits_value", "number_of", "read_passives"]

@@ -14,7 +14,7 @@ from silkroute.parts.footprints.triage_attributes import extract_fields
 from silkroute.parts.footprints.triage_units import Quantity
 
 from .choose import number_of
-from .inputs import ASSUMED, KINDS, SWITCHERS, Candidate, Spec
+from .inputs import ASSUMED, KINDS, SWITCHERS, Candidate, Span, Spec
 from .stage import Stage, cannot, stage_of
 
 
@@ -41,20 +41,24 @@ class Needs:
     frequency_from: str = ""
 
 
+def _hertz(span: Span) -> str:
+    return number(span[0], "Hz") + ("" if span[0] == span[1] else f" to {number(span[1], 'Hz')}")
+
+
 def _frequency(c: Candidate, spec: Spec, fields: dict, out: Findings,
                ) -> tuple[float | None, str]:
     """``(the lowest switching frequency, where it is from)``."""
-    if c.frequency:
-        return c.frequency[0], "as given for this part"
     listed = fields.get("switching_frequency")
     span = (listed.value, listed.value) if isinstance(listed, Quantity) and listed.unit == "Hz" \
         else (listed[0].value, listed[1].value) if isinstance(listed, tuple) else None
+    has, how = (c.frequency, "given") if c.frequency else (span, "listed")
+    if spec.frequency and has and not (
+            has[0] <= spec.frequency[1] and spec.frequency[0] <= has[1]):
+        out.open.append(f"it is {how} at {_hertz(has)}, and the operating point asks for "
+                        f"{_hertz(spec.frequency)}")
+    if c.frequency:
+        return c.frequency[0], "as given for this part"
     if spec.frequency:
-        if span and not (span[0] <= spec.frequency[1] and spec.frequency[0] <= span[1]):
-            where = number(span[0], "Hz") + (
-                "" if span[0] == span[1] else f" to {number(span[1], 'Hz')}")
-            out.open.append(f"it is listed at {where}, and the operating point asks for "
-                            f"{number(spec.frequency[0], 'Hz')}")
         return spec.frequency[0], "the operating point's"
     if span is None:
         return None, "its switching frequency is not known"

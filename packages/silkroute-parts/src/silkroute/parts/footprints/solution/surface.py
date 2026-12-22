@@ -15,6 +15,7 @@ from silkroute.parts.footprints.compare.surface import (
     _NAME,
     CompareError,
     _one_each,
+    _plain,
     _refuse_quotes,
     _write,
     text_rows,
@@ -22,14 +23,15 @@ from silkroute.parts.footprints.compare.surface import (
 from silkroute.parts.footprints.compare.words import listed
 from silkroute.parts.footprints.mouser import ATTRIBUTION
 from silkroute.parts.footprints.triage_model import PartRequirement
-from silkroute.parts.footprints.triage_purchase import currency_plan
+from silkroute.parts.footprints.triage_purchase import currency_plan, offer_currencies
 
 from .bill import Builder
-from .choose import Prices, read_passives
-from .inputs import Candidate, Spec, read_candidate, refuse, refuse_non_finite
+from .choose import Prefer, Prices, read_passives
+from .inputs import Candidate, External, Spec, read_candidate, refuse, refuse_non_finite
 from .needs import Findings, judge_regulator, needs_of
 from .report import build_model
-from .totals import CourtyardOf, total_up
+from .settle import settle
+from .totals import CourtyardOf, area_of, total_up
 from .verdict import Solution, check_limits, in_order
 
 MAX_SOLUTIONS = 8
@@ -87,8 +89,7 @@ class _Call:
             part = without_display_only(c.part)
             if part is None:
                 continue
-            externals = tuple(replace(e, part=e.part and without_display_only(e.part))
-                              for e in c.externals)
+            externals = tuple(map(_without_display_only, c.externals))
             out.append(replace(c, part=part, externals=externals))
         return out, {k: [r for x in some if (r := without_display_only(x))]
                      for k, some in self.passives.items()}
@@ -106,11 +107,22 @@ class _Call:
         if not usable:
             return {"ok": False, "error": problem, "reason": "currencies_not_comparable"}
         asked = (self.spec.stated.get("limits") or {}).get("cost_per_board")
-        if asked and str(asked["currency"]).strip().upper() != currency:
-            refuse(f"limits.cost_per_board is in {asked['currency']}, and the prices are in "
-                   f"{currency}: give the spec a currency with rates")
-        solutions = [self._solve(c, passives, Prices(self.spec, currency), currency)
-                     for c in candidates]
+        code = str(asked["currency"]).strip().upper() if asked else currency
+        if code != currency:
+            if offer_currencies(records):
+                refuse(f"limits.cost_per_board is in {code}, and the prices are in {currency}: "
+                       f"give the spec a currency with rates")
+            currency = code         # nothing is priced: no price is in another one
+        areas: dict[int, float | None] = {}
+
+        def area(part: dict) -> float | None:
+            if id(part) not in areas:
+                areas[id(part)] = area_of(part, {}, self.courtyard)[0]
+            return areas[id(part)]
+
+        solutions = [settle(lambda prefer, c=c: self._solve(
+            c, passives, Prices(self.spec, currency, area, prefer), currency),
+            self.spec.priorities) for c in candidates]
         return build_model(in_order(solutions, self.spec.priorities), self.spec,
                            title=self.title, withheld=withheld)
 
@@ -129,6 +141,18 @@ class _Call:
                        and status.lower() != "active"]
         return Solution(c, lines, totals, needs, found, builder.coil,
                         check_limits(self.spec, totals, currency), currency)
+
+
+def _without_display_only(e: External) -> External:
+    """A part of the caller's list without what may not be stored. With the part goes its
+    number, wherever the entry repeats it, as a value in a schematic often does."""
+    part = e.part and without_display_only(e.part)
+    if part or not e.part:
+        return replace(e, part=part)
+    number = _plain(e.part["mpn"])
+    value, ref = (None if t and number in _plain(t) else t for t in (e.value, e.ref))
+    return replace(e, part=None, value=value, ref=ref, given={
+        k: v for k, v in e.given.items() if k != "footprint" or number not in _plain(v)})
 
 
 def _circuit(raw: Any, name: str) -> Any:
@@ -168,11 +192,18 @@ def _refuse_held_back(call: _Call, records: list[dict], saved: dict, name: str,
     kept = [*saved["candidates"], *({"mpn": x["mpn"]} for s in saved["solutions"]
                                     for x in s["parts"] if x["mpn"])]
     _refuse_quotes(title, name, records, {**saved, "candidates": kept})
-    # a solution's name is the caller's own text, and stands in the files
-    held = [str(r["mpn"]) for r in records if without_display_only(r) is None]
-    for c in call.candidates:
-        if c.name != c.part["mpn"]:
-            _refuse_quotes(None, c.name, [{"mpn": m} for m in held], {"candidates": kept})
+    # the caller's own texts stand in the files
+    there = {_plain(x["mpn"]) for x in kept}
+    held = {_plain(m): m for r in records if without_display_only(r) is None
+            and _plain(m := str(r["mpn"])) not in there}
+    for c in call.cleaned()[0]:
+        texts = [("name", c.name)] if c.name != c.part["mpn"] else []
+        for e in c.externals:
+            texts += [("value", e.value), ("ref", e.ref), ("footprint", e.given.get("footprint"))]
+        for what, text in texts:
+            if said := sorted(m for key, m in held.items() if key and key in _plain(text or "")):
+                refuse(f"nothing was written: a {what} has {listed(said)}, which only a vendor "
+                       f"lists whose data may not be stored")
 
 
 def _result(call: _Call, out_dir: str | Path | None, name: str, title: str | None) -> dict:
@@ -191,13 +222,16 @@ def _result(call: _Call, out_dir: str | Path | None, name: str, title: str | Non
             "note": ("this block has distributor data that may be shown but not stored: do not "
                      "write it to a file, a spec or a record"), **_summary(live)}
         candidates, passives = call.cleaned()
-        saved = call.compare(candidates, passives, withheld=True) if candidates else None
+        try:
+            saved = call.compare(candidates, passives, withheld=True) if candidates else None
+        except ValueError as exc:           # what can be shown is still there
+            saved = {"ok": False, "error": str(exc)}
         if saved is None:
             why = ("nothing was written: every regulator is known only from a distributor whose "
                    "data may not be stored")
             return {**out, "warnings": [why]}
         if saved.get("ok") is False:
-            return saved
+            return {**out, **saved}
     out.update(_summary(saved))
     if out_dir is None:
         return {**out, "rows": text_rows(saved)}

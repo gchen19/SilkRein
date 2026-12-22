@@ -30,10 +30,16 @@ _WORDS: tuple[tuple[str, str, str], ...] = (
     ("capacitor", r"(^|_)(c|p?v)?in(put)?(\d|_|$)", "input_capacitor"),
     ("capacitor", r"(^|_)[cv]?out(put)?(\d|_|$)", "output_capacitor"),
     ("capacitor", r"vcc|vdd|vreg|vina|bypass", "bypass"),
-    ("resistor", r"(feedback|fb|divider).*(top|upper|high)|^r_?fbt", "feedback_top"),
-    ("resistor", r"(feedback|fb|divider).*(bot|lower|low)|^r_?fbb", "feedback_bottom"),
+    # a divider is the feedback's only where the role says so: a part has one for its enable
+    # pin, its input lockout or a battery's voltage too
+    ("resistor", r"(feedback|fb|(^|_)v?out(put)?_(v(oltage)?_)?divider).*(top|upper|high)|^r_?fbt",
+     "feedback_top"),
+    ("resistor", r"(feedback|fb|(^|_)v?out(put)?_(v(oltage)?_)?divider).*(bot|lower|low)|^r_?fbb",
+     "feedback_bottom"),
     ("diode", r"catch|rectif|freewheel|boost", "diode"),
-    ("inductor", r"(?!.*(filter|ferrite|bead)).*", "inductor"))
+    # a buck's own inductor is its "output filter" too; any other filter is beside the stage
+    ("inductor", r"^(?!.*(ferrite|bead|common_mode|(^|_)emi(_|$)|(^|_)in(put)?_.*filter"
+                 r"|(?<!output_)(?<!lc_)filter))", "inductor"))
 
 
 @dataclass(frozen=True)

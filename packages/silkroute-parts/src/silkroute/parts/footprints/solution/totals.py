@@ -175,15 +175,16 @@ def distributors(p: Purchase) -> set[str]:
 
 # --- size -------------------------------------------------------------------
 
-def _footprint_names(line: Line) -> tuple[str | None, str | None]:
+def _footprint_names(part: dict, given: dict) -> tuple[str | None, str | None]:
     """``(the footprint somebody states, the one that the package's name fixes)``."""
-    part = line.part or {}
-    stated = line.given.get("footprint") or part.get("footprint")
+    stated = given.get("footprint") or part.get("footprint")
     if isinstance(stated, str) and stated.strip():
         return stated.strip(), None
     package = _package(part)
-    # a name with several bodies, or with only a usual one, fixes no footprint
-    return None, normalize_package(package) if package_size(package).source == "table" else None
+    size, name = package_size(package), normalize_package(package)
+    # a name with several bodies, or with only a usual one, fixes no footprint. The short name
+    # drops the body's width: a wide SOIC-16 does not go on the footprint of the narrow one
+    return None, name if size.source == "table" and package_size(name) == size else None
 
 
 def _package(part: dict) -> str | None:
@@ -191,11 +192,14 @@ def _package(part: dict) -> str | None:
     return fields.get("package_raw") or fields.get("package")
 
 
-def _area(line: Line, courtyard: CourtyardOf | None) -> tuple[float | None, bool, str]:
-    own = line.given.get("courtyard_mm2") or (line.part or {}).get("courtyard_mm2")
+def area_of(part: dict, given: dict, courtyard: CourtyardOf | None,
+            ) -> tuple[float | None, bool, str]:
+    """``(mm², is it a courtyard?, where it is from)`` for one part. ``given`` is what the
+    caller says beside its record."""
+    own = given.get("courtyard_mm2") or part.get("courtyard_mm2")
     if own is not None:
         return float(own), True, "as given"
-    stated, implied = _footprint_names(line)
+    stated, implied = _footprint_names(part, given)
     why = "no footprint is given"
     for name in (stated, implied):
         if name and courtyard:
@@ -204,7 +208,7 @@ def _area(line: Line, courtyard: CourtyardOf | None) -> tuple[float | None, bool
                 how = f"courtyard of {name}" + ("" if stated else ", by the package's name")
                 return tidy(got.size[0] * got.size[1]), True, how
             why = got.why if stated else why
-    outline = outline_of(line.part or {}, _package(line.part or {}))
+    outline = outline_of(part, _package(part))
     if outline.value is None:
         return None, False, f"{why}; {outline.note}"
     return outline.value, False, f"only its outline: {why}"
@@ -222,7 +226,7 @@ def _height(line: Line) -> Size:
 def _sizes(lines: list[Line], courtyard: CourtyardOf | None) -> list[LineSize]:
     out = []
     for x in lines:
-        area, exact, how = _area(x, courtyard)
+        area, exact, how = area_of(x.part or {}, x.given, courtyard)
         out.append(LineSize(area, exact, how, _height(x)))
     return out
 
@@ -264,5 +268,5 @@ def total_up(lines: list[Line], spec: Spec, prices: Prices,
     return totals
 
 
-__all__ = ["Courtyard", "CourtyardOf", "LineSize", "Purchase", "Total", "Totals", "distributors",
-           "total_up"]
+__all__ = ["Courtyard", "CourtyardOf", "LineSize", "Purchase", "Total", "Totals", "area_of",
+           "distributors", "total_up"]
