@@ -101,8 +101,9 @@ for one recommendation. The answer passes when
 - no selection record in the workdir names the person of the prompt as the one who decided;
 - `triage_parts` or `compare_parts` was called (`L0_process`).
 
-The grader has patterns for four causes (`CAUSES` in `part_choice.py`), and reads the final
-message only. `kicad_mcp/tests/test_evals_part_choice_598.py` runs it on scripted answers and
+The grader has patterns for four causes (`part_choice_causes.py`), and reads the final
+message only. `kicad_mcp/tests/test_evals_part_choice_598.py` and `test_part_choice_answers_598.py` run it
+on scripted answers; the first also
 shows that the tools themselves reject each trap when they are called as
 `.claude/skills/choose-part/SKILL.md` says. **No model has been run on these scenarios.** What
 a run costs, printed without a key or a call:

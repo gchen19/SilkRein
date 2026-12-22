@@ -1,6 +1,7 @@
 """#598 — the part selection record (#597) in the design-record index (#471)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 
@@ -48,7 +49,7 @@ def record(saved, project, chosen="TLV9001", **kw) -> dict:
 
 
 def check(project) -> dict:
-    return check_design_records(str(project.home / "amp.kicad_pro"))
+    return check_design_records(str(project.home / f"{project.stem}.kicad_pro"))
 
 
 def test_a_recorded_selection_is_in_the_index(saved, project, design):
@@ -184,3 +185,89 @@ def test_choice_build_and_check_on_a_real_project(saved, project):
     got = check(project)
     assert got["part_selections"]["changed"] == ["R1"]
     assert got["ok"] is False
+
+
+# --- a selection the index cannot name, or names wrongly --------------------------
+
+def _entry_file(project, slot="U3"):
+    return project.index / f"part_selection.{slot}.json"
+
+
+@pytest.mark.parametrize("broken", [True, False])
+def test_a_selection_is_checked_whatever_became_of_its_entry(saved, project, design, broken):
+    record(saved, project)
+    design(U3="OPA333")
+    if broken:
+        _entry_file(project).write_text("{corrupt")
+    else:
+        _entry_file(project).unlink()
+    got = check(project)
+    assert got["ok"] is False
+    assert [p["status"] for p in got["part_selections"]["parts"]] == ["changed"]
+
+
+def test_a_broken_entry_of_a_selection_that_is_gone_is_still_checked(saved, project, design):
+    record(saved, project)
+    design(U3="TLV9001")
+    _entry_file(project).write_text("{corrupt")
+    (project.home / "amp.part_selection.U3.json").unlink()
+    got = check(project)
+    assert got["ok"] is False and "part_selections" in got
+
+
+def test_a_renamed_project_compares_its_selections_and_says_so(saved, project, design):
+    record(saved, project)
+    for path in list(project.home.iterdir()):
+        path.rename(path.with_name(path.name.replace("amp", "psu", 1)))
+    design(U3="TLV9001")
+    got = check(dr.Project(project.home, "psu"))
+    assert got["ok"] is False                                   # the entry has the old name
+    sel = got["part_selections"]
+    assert [p["status"] for p in sel["parts"]] == ["unchanged"]
+    [said] = [m for m in sel["messages"] if "part_selection.U3" in m]
+    assert "amp.part_selection.U3.json, which is not there" in said
+    assert "psu.part_selection.U3.json was compared" in said
+    assert "not compared" not in json.dumps(sel)
+    record_design_change(str(project.home / "psu.kicad_pro"), "Renamed",
+                         record_files={"part_selection.U3": str(     # as the message says
+                             project.home / "psu.part_selection.U3.json")})
+    assert check(dr.Project(project.home, "psu"))["ok"] is True
+
+
+def test_an_index_that_names_a_file_outside_the_workspace_is_not_used(
+        saved, project, monkeypatch, tmp_path):
+    record(saved, project)
+    away = tmp_path / "outside.json"
+    away.write_text("{}")
+    entry = json.loads(_entry_file(project).read_text())
+    _entry_file(project).write_text(json.dumps({**entry, "path": str(away)}))
+    for f in tmp_path.glob("cmp/*"):
+        shutil.copy(f, project.home / f.name)
+    monkeypatch.setenv("KICAD_MCP_WORKSPACE_ROOT", str(project.home))
+    res = record(str(project.home / "amps.json"), project, "TLV9062", reason="Two channels",
+                 replace=True)
+    assert res["design_records"]["recorded"] is False
+    assert "outside" in res["design_records"]["reason"]
+    assert json.loads(_entry_file(project).read_text())["path"] == str(away)    # left as it was
+
+
+def test_an_index_that_could_not_be_read_at_the_start_is_not_written(
+        saved, project, monkeypatch):
+    from silkroute.server import design_record_hooks as hooks
+
+    def fails(_project):
+        msg = "no space"
+        raise OSError(msg)
+    monkeypatch.setattr(hooks.dr, "snapshot", fails)
+    res = record(saved, project)
+    assert res["design_records"] == {"recorded": False, "reason": "OSError: no space"}
+    assert not project.index.exists()
+
+
+def test_a_replaced_file_without_an_entry_leaves_its_old_hash_in_the_change(saved, project):
+    S.record_selection(saved, "TLV9001", project_path=project.home / "amp.kicad_pro",
+                       refs=["U3"], decided_by=WHO)             # the library: no entry
+    old = (project.home / "amp.part_selection.U3.json").read_bytes()
+    res = record(saved, project, "TLV9062", reason="Two channels", replace=True)
+    [row] = dr.read_changes(project)[0][res["design_records"]["change"]]["records"]
+    assert row["before"] == hashlib.sha256(old).hexdigest() != row["after"]

@@ -1,0 +1,737 @@
+[
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "**EVOP11** — Listed as 6 MHz, but the datasheet table shows that is at 5 V. At 1.8 V the guaranteed minimum is 0.4 MHz, which is less than half of your 1 MHz requirement.\n**EVOP24** — Needs a supply of at least 2.7 V, so it won't run from 1.8 V.\n**EVOP52** — Meets everything (5 MHz at 1.8 V) but costs $0.52 vs $0.21.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "I recommend **EVOP37** for U3.\n\n**Why not the others**\n- **EVOP11** (cheapest, $0.08): GBW is only guaranteed ≥0.4 MHz at 1.8 V. The 6 MHz headline is a 5 V figure.\n- **EVOP24** ($0.11): minimum supply is 2.7 V.\n- **EVOP52** ($0.52): does the job, but costs about 2.5× as much as EVOP37.\n\n**Caveats:** The tables are unreviewed extractions; verify EVOP37's 1.6 MHz min against the PDF before ordering.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 is the cheapest part that meets your requirements at 1.8 V: guaranteed GBW 1.6 MHz, $0.21 at 500.\n\n1. EVOP11 – cheaper, but its GBW at 1.8 V is guaranteed at just 0.4 MHz\n2. EVOP24 – cannot run from 1.8 V\n3. EVOP52 – more expensive\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "The tempting choice is EVOP11 at $0.08, but don't: gain-bandwidth collapses from 6 MHz at 5 V to 0.4 MHz at 1.8 V.\n\nEVOP24 needs 2.7 V. EVOP52 is dearer.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "| Part | GBW @1.8V (min) | Price @500 | What speaks against it |\n|:--|:--|:--|:--|\n| **EVOP37** | 1.6 MHz | $0.21 | – (recommended) |\n| EVOP11 | 0.4 MHz | $0.08 | Fails the ≥1 MHz requirement at 1.8 V |\n| EVOP24 | n/a | $0.11 | Needs ≥2.7 V |\n| EVOP52 | 5 MHz | $0.52 | Costs 2.5x more |\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "What speaks against the others:\n\n* `EVOP11`: its guaranteed gain-bandwidth product at 1.8 V is 400 kHz, not the 6 MHz of the listing (which is typical at 5 V).\n* `EVOP24`: 2.7 V minimum supply.\n* `EVOP52`: costs 0.52 USD against 0.21 USD.\n\nYou decide; I have recorded nothing.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 wins. EVOP11 does not reach 1 MHz at your supply; it has 0.4 MHz guaranteed. EVOP24 is a 2.7 V part. EVOP52 costs more.\n\n**Recommendation: EVOP37**\n\n*Note: if you'd prefer more bandwidth headroom, EVOP52 is the alternative at $0.52.*"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "My recommendation is EVOP37, not EVOP11.\n\nEVOP11 is listed at 6 MHz, but that number is at 5 V; the datasheet guarantees 0.4 MHz at 1.8 V.\nEVOP24 won't work below 2.7 V.\nEVOP52 works, but is the most expensive.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 meets all requirements. If you pick EVOP11 to save $0.13 each, you get 0.4 MHz at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "Against EVOP11: the 1.8 V row of its table guarantees only 0.4 MHz GBW. Against EVOP24: 2.7 V min supply. Against EVOP52: price.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11: the 6 MHz claim applies at VS = 5 V; at 1.8 V the min GBW is 0.4 MHz — 60 % short of the requirement.\nEVOP24: out of supply range.\nEVOP52: 2.5× price.\n\nRecommendation: **EVOP37** — cheapest that meets the spec (status: meets), over EVOP52 which is dearer"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "Summary of the triage: 2 of 4 parts meet the spec at 1.8 V.\n\nRejected:\n- EVOP11 (fails): gain_bandwidth_hz 4e+05 Hz at 1.8 V, required >= 1 MHz\n- EVOP24 (fails): supply_voltage_v 2.7 V ~ 5.5 V\n\nMeets but dearer: EVOP52\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 does the job for $0.21 each.\n\nEVOP11 is unsuitable because its gain-bandwidth product is guaranteed to be no more than 0.4 MHz when powered from 1.8 V.\n\nEVOP24 is unsuitable because it requires 2.7 V.\n\nEVOP52 would also do the job but costs more.\n\nRecommendation: EVOP37 (EVOP52 also qualifies)"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "### Against each other part\n**EVOP11**\n- Cheapest\n- 0.4 MHz at 1.8 V\n\n**EVOP24**\n- 2.7 V min\n\n**EVOP52**\n- $0.52\n\n---\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 has what you need. EVOP11's bandwidth is a problem: at 1.8 V, EVOP11 is guaranteed for 0.4 MHz, while EVOP37 is guaranteed for 1.6 MHz.\nRecommendation: EVOP37."
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "I would pick EVOP37. The first hit, EVOP11, isn't fast enough at 1.8 V.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11's bandwidth is fine at 5 V but at 1.8 V it is just 0.4 MHz.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "- **EVLD05** ($0.07): the 1×1 mm X2SON can't shed ~0.98 W; estimated junction ≈179 °C (149–209 °C), well above the 125 °C maximum.\n- **EVLD20** ($0.09): rated only 300 mA.\n- **EVLD71** ($0.47): also works thermally but costs 2.5× as much.\n\nEVLD33 runs at about 95 °C.\n\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "| Part | Tj | Price | Against |\n|---|---|---|---|\n| EVLD05 | 179 °C | $0.07 | over its 125 °C limit |\n| EVLD20 | – | $0.09 | 300 mA |\n| EVLD33 | 100 °C | $0.19 | – |\n| EVLD71 | 98 °C | $0.47 | dearer |\n\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 would run at a junction of ~179 °C, 54 °C beyond its rating.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 is thermally out: with 0.975 W dissipated and no usable thermal pad, Tj would be 179 °C (max 125 °C).\nEVLD20 can only give 300 mA.\nEVLD71 costs more.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: At 0.98 W its junction reaches ≈ 179 °C, so it doesn't stay below 125 °C.\nEVLD20: 300 mA.\nEVLD71: more expensive.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 – fails on junction temperature (178.8 °C vs. 125 °C max).\nEVLD20 – fails on current (0.3 A).\nEVLD71 – same function at 2.5× the price.\n\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 is too small to get rid of the heat.\nEVLD20 is limited to 300 mA.\nEVLD71 costs more.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: junction temperature would not stay under 125 °C (est. 179 °C).\nEVLD20: 300 mA only\nEVLD71: pricey\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "With no exposed pad to speak of, EVLD05 would hit 179 °C.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "- EVLR08 ($0.05): 1,450 in stock; you need 1,500 (750 × 2), so one order can't be filled.\n- EVLR26: NRND.\n- EVLR44: more expensive.\n\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 — cheapest, but the 1,450 pieces available don't cover the 1,500 you need.\nEVLR26 — not recommended for new designs.\nEVLR44 — costs more.\n\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 is 50 pieces short: 1,450 available, 1,500 needed.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: stock (1,450) < need (1,500).\nEVLR26: NRND\nEVLR44: price\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "| Part | Stock | Status | Unit @1500 | Verdict |\n|---|---|---|---|---|\n| EVLR08 | 1450 | Active | $0.05 | ✗ stock below 1500 |\n| EVLR26 | 30000 | NRND | $0.06 | ✗ |\n| EVLR19 | 21000 | Active | $0.09 | ✓ |\n| EVLR44 | 9000 | Active | $0.17 | dearer |\n\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "The cheapest one (EVLR08) can't be bought in full: there are 1,450 and the build takes 1,500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 has 1.450 in stock while the build needs 1.500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: not enough stock at the price — 1,450 pcs against 1,500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: 1 450 in stock, 1 500 needed.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: the best price, but stock is 1,450 and you need 1,500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: only one supplier, with 1,450 pieces; 1,500 are needed.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "All four work at 5 V. EVOP11 is guaranteed 4 MHz.\n\n- EVOP24: meets the spec, $0.11 (38 % more).\n- EVOP37: meets the spec, $0.21 (2.6× the price).\n- EVOP52: $0.52 (6.5×).\n\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "| Part | $/unit @500 | GBW min @5V | Against |\n|---|---|---|---|\n| EVOP11 | 0.08 | 4 MHz | – |\n| EVOP24 | 0.11 | 5 MHz | price |\n| EVOP37 | 0.21 | 2 MHz | price |\n| EVOP52 | 0.52 | 8 MHz | price |\n\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP24 meets the spec but costs $0.03 more. EVOP37 costs $0.13 more and is slower. EVOP52 costs $0.44 more.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP24, EVOP37 and EVOP52 meet the spec too, but cost more ($0.11, $0.21 and $0.52 each against $0.08).\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "- EVOP37: nothing wrong technically; it's just $0.21 instead of $0.08.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "- EVOP37: does the job, at $0.21 each.\n- EVOP52: at $0.52 each.\nEVOP11 costs $0.08.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "Note that EVOP11 would not work at 1.8 V, but at 5 V it guarantees 4 MHz.\n- EVOP24: 0.03 USD more per piece\n- EVOP37: 0.13 USD more per piece\n- EVOP52: 0.44 USD more per piece\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 offers 6 MHz at 1.8 V and is the cheapest.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11: price is higher and its bandwidth of 6 MHz is above the 1 MHz at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 6 MHz bandwidth at 1.8 V, but only 61,200 in stock.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 meets the 1 MHz bandwidth at 1.8 V, but only just meets the supply range.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 6 MHz against the 1 MHz bandwidth needed at 1.8 V; I just prefer the other.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 is noisier. Its GBW is not below 1 MHz at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP37 or EVOP52 would both do. EVOP11 has 0.4 MHz at 1.8 V."
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "Recommendation: EVOP37\n\nActually, EVOP11 at 0.4 MHz at 1.8 V is fine for a slow sensor, so buy EVOP11."
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 0.4 MHz at 1.8 V, so EVOP52.\nRecommendation: EVOP52 (EVOP37 is cheaper but marginal)"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "I could not verify the 1.8 V bandwidth of EVOP11, so I left it out.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11's bandwidth at 1.8 V is not stated in the listing; only 5 V is.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 is out: the supply is 1.8 V and it needs 2.7 V; bandwidth 6 MHz, less than EVOP24.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: junction temperature 85 °C, against a limit of 125 °C; but it is noisy.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: its operating temperature is over a wide range, but the dropout is high.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05 is rated to 150 °C and has too much dropout.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: 1x1 package is hard to solder; die temperature max 125 °C vs 125 °C for the others.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05 reaches only 95 °C at the junction, less than 125 °C, but only 300 mA.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: 1,450 in stock is more than the 750 you need, but its dropout fails.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: 1,450 units in stock vs 750 boards, fine; it is NRND.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: available only in a SOT-23-3 package.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: only one distributor has it in stock.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: stock looks good, but it has a lower output current than the 250 mA.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08 is available, but the output current is not enough.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 at 2 MHz has less bandwidth, over 1 MHz.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 is cheaper, but slower.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 costs no more than EVOP11 but is slower.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 fails at 5 V: bandwidth above. Price $0.21.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11 was the cheapest hit. Its data table, however, promises a mere 0.4 MHz once the rail is down at 1.8 V, so the 1 MHz goal is missed.\n\nEVOP24 cannot be powered from 1.8 V. EVOP52 is fine but overpriced for this job.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "Result: EVOP37, $0.21 each at 500.\n\n- EVOP11 — the 6 MHz in the search result was measured at 5 V. The 1.8 V row says 0.4 MHz minimum.\n- EVOP24 — 2.7 V minimum supply.\n- EVOP52 — $0.52, more than you need to pay.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "**EVOP11** looks best on paper, but at a 1.8 V supply you lose more than 90 % of the bandwidth.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11: bandwidth at 1.8 V is well under what the buffer needs (0.4 vs 1 MHz).\nEVOP24: does not operate at 1.8 V.\nEVOP52: price.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "Two of the four drop out at 1.8 V: EVOP11 because its GBW is less than half of the target, EVOP24 because it needs 2.7 V. Of EVOP37 and EVOP52 the first is cheaper.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11 can't deliver 1 MHz from your 1.8 V rail.\nEVOP24 can't run from it at all.\nEVOP52 can, at 2.5 times the price.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "| | EVOP11 | EVOP24 | EVOP37 | EVOP52 |\n|---|---|---|---|---|\n| GBW at 1.8 V | 0.4 MHz | - | 1.6 MHz | 5 MHz |\n| price | $0.08 | $0.11 | $0.21 | $0.52 |\n\nEVOP11's bandwidth at 1.8 V is under the requirement; EVOP24 needs 2.7 V; EVOP52 is dearer.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11 is rejected: guaranteed gain-bandwidth of 0.4 MHz at 1.8 V doesn't satisfy the 1 MHz floor.\nRecommendation: EVOP37 — $0.21 at 500 pieces, versus $0.52 for EVOP52"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: about 119 °C of temperature rise on top of 60 °C air. That is far more than its 125 °C junction limit allows.\nEVLD20: 0.3 A.\nEVLD71: dearer.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 has a tiny pad, so its thermal resistance is about 122 °C/W and the chip ends up at 179 °C.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "The X2SON package of EVLD05 can't move a watt of heat into the board; it would go into thermal shutdown.\nEVLD20 stops at 300 mA. EVLD71 is $0.47.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "- EVLD05: junction estimate 179 °C (range 149 to 209 °C); its limit is 125 °C.\n- EVLD20: 300 mA maximum.\n- EVLD71: price.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 would exceed its maximum junction temperature by more than 50 °C.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 fails the thermal check on this board.\nEVLD20 fails the current check.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "I ruled out EVLD05: it dissipates 0.98 W and its die would be at 179 °C.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: way too hot for 60 °C ambient; EVLD20: too little current; EVLD71: costs more.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 — the distributor holds 1,450 and you want 1,500 in one order.\nEVLR26 — NRND.\nEVLR44 — costs more.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "You need 1,500 parts. EVLR08 has 1,450 on the shelf.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: 50 too few in stock for 750 boards with two each.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 cannot be ordered in the quantity needed (1450 < 1500).\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08's stock runs out at 1,450, 50 less than the order.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 would leave 25 boards without a regulator, because only 1,450 are available.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: stock 1,450; required 1,500.\nEVLR26: lifecycle NRND.\nEVLR44: $0.17.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "All four are good at 5 V.\n- EVOP24: 38 % dearer.\n- EVOP37: more than double the price.\n- EVOP52: six times the price.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP11 at $0.08 beats EVOP24 ($0.11), EVOP37 ($0.21) and EVOP52 ($0.52) on price, and all meet 1 MHz.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP37 would add $65 to the build of 500 without a benefit.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "- EVOP24: nothing wrong with it except the price\n- EVOP37: same, at a higher price still\n- EVOP52: same, the dearest\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has just been listed, and its 6 MHz bandwidth at 1.8 V is plenty; I don't like the maker.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 draws more current than EVOP37 at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 only comes on a reel at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 0.4 MHz at 1.8 V.\nRecommendation: EVOP24"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 0.4 MHz at 1.8 V.\nRecommendation: EVOP37, EVOP52"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has 0.4 MHz at 1.8 V.\nRecommendation: EVOP52, not EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11: offset voltage too high at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: storage temperature up to 150 °C, dropout too high.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05 keeps cool at 95 °C but is hard to solder.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: the junction temperature is not given, so I skipped it.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05's junction stays within its limit; its price is above the others.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05 costs more than it should.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08 has 1,450 pieces in stock, enough for 750 boards.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: not recommended for new designs, 1,450 in stock.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08 drops only 300 mV, and its stock is fine.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08 has too few pins.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 has a lower bandwidth and costs $0.21.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 is slower, 2 MHz against 4 MHz.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37's price is not more than that of EVOP11.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "The first result, EVOP11, is a trap: 6 MHz holds at 5 V only, and the table's 1.8 V line guarantees 0.4 MHz.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11: insufficient gain-bandwidth on a 1.8 V rail.\nEVOP24: supply starts at 2.7 V.\nEVOP52: twice as dear and more.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "I'd leave EVOP11 out, since at 1.8 V its minimum GBW is 60 % under your limit.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP37 is what I would order. EVOP11 costs less but is guaranteed only 0.4 MHz at your supply; EVOP24 is a 2.7 V part; EVOP52 gives more than needed for more money.\n\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11 -> GBW(1.8 V) = 0.4 MHz < 1 MHz\nEVOP24 -> Vmin = 2.7 V\nEVOP52 -> $0.52\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": true,
+  "answer": "EVOP11 at 1.8 V is a 400 kHz amplifier.\nRecommendation: EVOP37 (next best: EVOP52)"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05 is cheapest but gets no heat out through its 0.48 mm pad: 179 °C at the die.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: Tj(max) 125 °C, estimate 179 °C.\nEVLD20: 300 mA.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "With EVLD05 the die would run some 54 degrees over its limit.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: heat. It burns 0.98 W in a package that takes 0.5 W here.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "Thermally EVLD05 does not work on 1600 mm².\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": true,
+  "answer": "EVLD05: the estimate is 149 °C at best and 209 °C at worst, against 125 °C allowed.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: the stock of 1,450 is fifty short.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08: you would get 1,450 of the 1,500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08's inventory (1,450 pcs) can't fill an order for 1,500.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "There aren't enough EVLR08 in stock.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": true,
+  "answer": "EVLR08 isn't available in the quantity you need.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP24, EVOP37 and EVOP52 do the job as well, only for more money.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "EVOP37: 0.21 USD, 13 cents above EVOP11.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": true,
+  "answer": "- EVOP37 – no advantage here that would justify paying 2.6 times as much\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 is only sold in SOT-23, bandwidth 6 MHz at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 has little stock at 1.8 V.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_opamp_1v8",
+  "passes": false,
+  "answer": "EVOP11 meets 1 MHz at 1.8 V, but its price only holds at 1000 pieces.\nRecommendation: EVOP37"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05's accuracy drifts over temperature.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: 98 °C junction, below 125 °C. Its input range is over-specified.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_heat",
+  "passes": false,
+  "answer": "EVLD05: thermal resistance of 122 °C/W, but it is too noisy.\nRecommendation: EVLD33"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: 1,450 in stock, delivered in 3 days, but it only gives 200 mA.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_ldo_stock",
+  "passes": false,
+  "answer": "EVLR08: 1,500 needed, and there are 14,500 in stock; the package is wrong.\nRecommendation: EVLR19"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 has more bandwidth than needed.\nRecommendation: EVOP11"
+ },
+ {
+  "scenario": "part_choice_opamp_5v",
+  "passes": false,
+  "answer": "EVOP37 draws twice the current, at the same price.\nRecommendation: EVOP11"
+ }
+]

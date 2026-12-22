@@ -17,7 +17,9 @@ from silkroute.server.tools import electrical_characteristics, part_selection, p
 REPO = Path(__file__).resolve().parents[2]
 SKILL = REPO / ".claude" / "skills" / "choose-part" / "SKILL.md"
 TEXT = SKILL.read_text(encoding="utf-8")
-BLOCKS = re.findall(r"^```python\n(.*?)^```", TEXT, re.DOTALL | re.MULTILINE)
+#: Every block in order, and the ones that are calls.
+PRINTED = re.findall(r"^```(python|bash)\n(.*?)^```", TEXT, re.DOTALL | re.MULTILINE)
+BLOCKS = [code for kind, code in PRINTED if kind == "python"]
 TOOLS = {name: getattr(module, name) for module, names in (
     (parts, ("find_parts_all", "triage_parts")),
     (part_selection, ("compare_parts", "compare_solutions", "record_part_selection")),
@@ -48,16 +50,19 @@ def test_every_tool_and_argument_it_names_exists():
 
 @pytest.fixture(scope="module")
 def ran(tmp_path_factory):
-    """The guide's calls, run in order in a project folder: ``(names, folder)``."""
+    """The guide's calls and copies, run in order in an empty folder and nothing else:
+    ``(names, folder)``."""
     folder = tmp_path_factory.mktemp("project")
-    shutil.copytree(REPO / "evals" / "fixtures" / "part_choice_opamp" / "tables",
-                    folder / "tables")
     names: dict = dict(TOOLS)
     with pytest.MonkeyPatch.context() as patch:
         patch.chdir(folder)
         for key in ("DIGIKEY_CLIENT_ID", "DIGIKEY_CLIENT_SECRET", "MOUSER_API_KEY"):
             patch.delenv(key, raising=False)
-        for block in BLOCKS:
+        for kind, block in PRINTED:
+            if kind == "bash":
+                copied = re.fullmatch(r"cp -r <checkout>/(\S+) (\w+)\n", block)
+                shutil.copytree(REPO / copied[1], folder / copied[2])
+                continue
             recording = re.match(r"# recording: (\w+)", block)
             if recording:
                 patch.setenv("KICAD_MCP_SUPPLY_CASSETTE",
@@ -86,6 +91,38 @@ def test_steps_1_to_3_find_the_slow_op_amp(ran):
     assert then["selection_ok"] is True
     assert then["best"]["mpn"] == "EVOP37"
     assert _failed(then, "EVOP11") == ["gain_bandwidth_hz"]
+
+
+def test_step_1_names_what_decides_stock_and_new_designs(ran, monkeypatch):
+    names, _ = ran
+    assert names["spec"]["build"]["qty_per_board"] == 1
+    assert names["spec"]["availability"] == {"lifecycle": "active"}
+    # the part whose stock is short, called with and without what step 1 asks for
+    monkeypatch.setenv("KICAD_MCP_SUPPLY_CASSETTE",
+                       f"replay:{REPO / 'evals' / 'cassettes' / 'part_choice_ldo_stock'}")
+    found = parts.find_parts_all("LDO 3.3V 300mA SOT-23-5")["candidates"]
+    ldo = {**names["hot"], "constraints": [
+        {"field": "output_current", "op": ">=", "value": 250, "unit": "mA"}]}
+    del ldo["board"]
+
+    def best(**more):
+        got = parts.triage_parts({**ldo, **more}, found)
+        assert got["selection_ok"] is True
+        return got["best"]["mpn"]
+
+    two = {"boards": 750, "qty_per_board": 2}
+    assert best(build={"boards": 750}) == "EVLR08"          # judged for 750, and 1,500 go in
+    assert best(build=two) == "EVLR26"                      # not for new designs, and unsaid
+    assert best(build=two, availability={"lifecycle": "active"}) == "EVLR19"
+
+
+def test_step_2_a_partial_search_shows_where_the_guide_says(ran):
+    names, _ = ran
+    got = names["found"]                                    # the recording is of one vendor
+    assert "errors" not in got
+    assert "`error` under a vendor in\n`sources`" in TEXT
+    assert got["ok"] is True
+    assert any(s.get("error") for s in got["sources"].values()), got["sources"]
 
 
 def test_step_1_an_operating_point_left_out_lets_the_wrong_figure_pass(ran):

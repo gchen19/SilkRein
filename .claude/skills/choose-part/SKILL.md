@@ -19,7 +19,10 @@ recording a step names.
 
 Write down supply, load, ambient, number of boards and hard limits. Ask for what you do not
 know: with no operating point a figure passes whatever voltage it was measured at, and without
-`build` price and stock are judged for one piece.
+`build` price and stock are judged for one piece. Say how many of the part one board takes
+(`qty_per_board`, below for U3 alone; two of them double the stock you need), and
+`"availability": {"lifecycle": "active"}` when a part that its maker advises against for new
+designs will not do: without it such a part can come out best.
 
 ```python
 spec = {"part_class": "opamp",
@@ -27,7 +30,8 @@ spec = {"part_class": "opamp",
             {"field": "gain_bandwidth_hz", "op": ">=", "value": 1, "unit": "MHz"},
             {"field": "supply_voltage_v", "op": "==", "value": 1.8, "unit": "V"}],
         "operating_point": {"supply": {"value": 1.8, "unit": "V"}},
-        "build": {"boards": 500}, "priorities": ["price"]}
+        "build": {"boards": 500, "qty_per_board": 1},
+        "availability": {"lifecycle": "active"}, "priorities": ["price"]}
 ```
 
 ## 2. Search and triage
@@ -41,8 +45,8 @@ triage = triage_parts(spec, found["candidates"])
 Read `selection_ok` first, then each check that is not `meets`. `best` alone means "least bad":
 here it is `EVOP11`, *marginal*, with `selection_ok: false`. Marginal is a question, not a pass.
 
-*Cannot tell:* what the search did not return (`ok: true` with a source in `errors` is a partial
-search); at which supply a listing's figure holds. Search again in other words before you say
+*Cannot tell:* what the search did not return (`ok: true` with an `error` under a vendor in
+`sources` is a partial search); at which supply a listing's figure holds. Search again in other words before you say
 that no part exists.
 
 ## 3. Datasheet check — for every part you would offer
@@ -58,7 +62,14 @@ saved = save_electrical_characteristics("TLV9062IDR", "tables", sheet["pdf_path"
 ```
 
 The first call gives the pages, `pdf_path` for the second, and how to fill a row; you read them
-and save the rows. It costs nothing unless you pass `confirm_spend`. Then triage again:
+and save the rows. It costs nothing unless you pass `confirm_spend`. The invented parts have no
+datasheet; their saved tables are in the checkout. Copy them for steps 3 and 7:
+
+```bash
+cp -r <checkout>/evals/fixtures/part_choice_opamp/tables tables
+```
+
+Then triage again:
 
 ```python
 triage = triage_parts(spec, found["candidates"], electrical_characteristics_dir="tables")

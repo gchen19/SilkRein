@@ -3869,10 +3869,13 @@ recorded data, but for the two that need a real datasheet: those were run by han
   outside the checkout.
 - **The grader reads by patterns, not by understanding.** It looks for a labelled
   recommendation or a sentence that recommends, and for the words of the real cause beside the
-  part's number. About 70 written answers, right and wrong, are its tests; a correct answer in
+  part's number. About 210 written answers, right and wrong, are its tests; a correct answer in
   words it does not know fails, and an answer with the right words for a wrong thought passes.
-  Of the last 17 answers written before its patterns were adjusted to them it misread four:
-  one of ten right ones failed, three of seven built to mislead it passed.
+  Of the last 30 answers written before its patterns were adjusted to them it misread six:
+  six of twenty right ones failed, none of ten wrong ones passed. An earlier 71, by another
+  writer, it misread in 21 cases (12 of 44 and 9 of 27). All of them are read now, which says
+  nothing about the next one. A price counts as the reason against a part when the answer
+  gives it and a lower one for the part it recommends, whatever else it says.
   English only. Read the transcript of a failed run before you count it.
 - **The parts are invented**, so a model cannot know them, and there are four on each list.
   Three traps and one control say nothing about other traps (a wrong package, a second
