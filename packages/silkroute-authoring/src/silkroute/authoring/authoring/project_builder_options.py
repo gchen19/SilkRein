@@ -658,6 +658,12 @@ class _BuildOptions:
     # the board and project files are written first, and the schematic search stops
     # between candidate builds at 60 % of it. ``None`` = no budget, nothing changes.
     build_budget_seconds: float | None = None
+    # The last step on every sheet the build draws: move the visible Reference / Value
+    # texts of its parts, and nothing else, to a tidy free place measured on KiCad's own
+    # plot (``sch/caption_place``). Reported under ``captions``; a sheet the pass cannot
+    # do keeps its bytes. ``False`` ships the sheet as it was laid out. A schematic kept
+    # by ``reuse_schematic=True`` is the user's file and is never touched.
+    place_captions: bool = True
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))

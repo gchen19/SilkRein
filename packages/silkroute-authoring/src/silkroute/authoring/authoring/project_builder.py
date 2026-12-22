@@ -21,6 +21,7 @@ from silkroute.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkroute.authoring.authoring.caption_stage import settle_captions, with_captions
 from silkroute.authoring.authoring.drawn_edits_report import reports_drawn_edits
 from silkroute.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkroute.authoring.authoring.ground_pour_default import with_default_pour_spec
@@ -177,6 +178,8 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: a wall-clock budget; None (the default) is no budget. See ``build_budget``.
     build_budget_seconds: float | None = None,
+    # Move the finished sheet's Reference / Value texts to a tidy free place.
+    place_captions: bool = True,
 ) -> dict:
     """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
     (``schematic=False``: the project file and the board only, SR-1728).
@@ -240,13 +243,15 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     _build_budget.write_board_first(
         scope, _board_only_build, opts, spec, circuit, rules, recipes, iso_topology,
         iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
+    if opts.place_captions:
+        scope.captions = _build_budget.caption_seconds(scope.seconds, len(circuit.parts))
     with _build_budget.search_deadline(scope):
-        return _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+        return _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                          auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
                          hierarchical, authored, split_mode, strict_defaults)
 
 
-def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
               auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
               hierarchical, authored, split_mode, strict_defaults) -> dict:
     """The schematic (one sheet or a hierarchy), the ONE board tail, the scans and the
@@ -261,9 +266,9 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
         sheet_uuid = multi_result["root_uuid"]
         sub_sheets = [(sub["instance_uuid"], sub["name"]) for sub in multi_result["sub_sheets"]]
-        pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
-            [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])],
-            circuit)
+        sheets = [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])]
+        pkg_pins, partition_circ = _renumber_package_pins(sheets, circuit)        # SR-2282
+        captions = settle_captions(opts, sheets, scope.caption_seconds_left)
         board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid,
                                  sub_sheets)
         try:
@@ -279,12 +284,12 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
         return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-            board, _with_package_pins(pkg_pins, _multi_sheet_result(
+            board, _with_package_pins(pkg_pins, with_captions(captions, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
             auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-            objective_warnings=recipes.objective_warnings, antenna=antenna))))
+            objective_warnings=recipes.objective_warnings, antenna=antenna)))))
 
     sch_result, reuse = _emit_schematic_single(
         opts, circuit, spec, spec_dict_for_gd, rules.sch_path)
@@ -294,6 +299,8 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         [sch_result["path"]], circuit, reused=reused)
     if pkg_pins:     # build_sch's own partition read the sheet before the renumber
         sch_result = {**sch_result, "netlist_partition": None}
+    captions = settle_captions(opts, [sch_result["path"]], scope.caption_seconds_left,
+                               reused=reused)
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
         lethal, iso_report = _scan_and_grade(
@@ -308,12 +315,12 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
     return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-        board, _with_package_pins(pkg_pins, _single_sheet_result(
+        board, _with_package_pins(pkg_pins, with_captions(captions, _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
         auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-        objective_warnings=recipes.objective_warnings, antenna=antenna))))
+        objective_warnings=recipes.objective_warnings, antenna=antenna)))))
 
 
 def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,

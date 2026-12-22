@@ -565,10 +565,11 @@ def test_sch_reference_and_value_clear_body(tmp_path: Path):
     Stacked same-side layout: both offsets on the body's right edge with
     ≥ PROP_CLEARANCE past the edge and ≥ PROP_SEPARATION between the anchor
     Ys (which at 5.08 mm comfortably distinguishes two 1.27-mm-tall texts
-    at screen-fit render DPI).
+    at screen-fit render DPI). These are the emitter's own offsets, before the
+    caption pass moves the texts (``test_caption_place.py``).
     """
     from kicad_mcp.authoring import build_project
-    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d")
+    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d", place_captions=False)
     sch_text = Path(res["files"]["sch"]).read_text()
 
     import re

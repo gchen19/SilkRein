@@ -580,12 +580,15 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: a client stops waiting at 120 s; an unbudgeted MCU sheet ran 979 s.
     build_budget_seconds: float | None = 100.0,
+    place_captions: bool = True,
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
     ``build_budget_seconds`` (default 100, ``None`` = no limit): the board and project
     files are written first, and the sheet search stops at 60 % of the budget; then
     ``build_budget.search_cut_short`` and a warning say the sheet is the best so far.
+    ``place_captions``: last, each part's Reference / Value text moves to a free place;
+    ``captions`` reports it.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -617,15 +620,15 @@ def build_project(
     ``"pin_labels"`` overrides the text per pad. See ``build_pcb``.
 
     ``engine`` selects the schematic emitter: ``"auto"`` (default) and ``"sch_gd"`` are the
-    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it; the
-    .pro/.pcb sides do not depend on it. Rebuilds of one spec are byte-stable. Still run
-    ``render_schematic`` and eyeball the result. ``schematic=False`` (SR-1728) builds the
-    BOARD ONLY — .kicad_pro + .kicad_pcb (+ .kicad_dru), byte-identical to a full
-    build's; no schematic / lock / engine (``engine`` is ``None``, schematic-side keys
-    absent). The footprint fields and ``unconnected-(…)`` pad nets a full build copies
-    from its schematic are predicted from the spec (SR-1969: ``schematic_sync.source ==
-    "spec"``); ``schematic_sync.not_derived`` + a warning name any part that could not be.
-    A sheet-only refusal (SR-968 multi-unit) becomes a ``warnings`` line (SR-1889).
+    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it. Rebuilds of
+    one spec are byte-stable. Still run ``render_schematic`` and eyeball it.
+    ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+
+    .kicad_dru), byte-identical to a full build's; no schematic / lock / engine (``engine``
+    is ``None``, schematic-side keys absent). The footprint fields and ``unconnected-(…)``
+    pad nets a full build copies from its schematic are predicted from the spec (SR-1969:
+    ``schematic_sync.source == "spec"``); ``schematic_sync.not_derived`` + a warning name
+    any part that could not be. A sheet-only refusal (SR-968 multi-unit) becomes a
+    ``warnings`` line (SR-1889).
 
     ``spec["draw"]`` (epic SR-1203, ``sch_gd`` only) — anchor-relative POSES: the
     spec says how a sub-circuit is drawn (``{"anchor": "U1.6", "chain":
@@ -739,7 +742,7 @@ def build_project(
     render — a pinned lever is a hypothesis, not a guarantee.
 
     ``strict_footprints`` (SR-791 / SR-1440, default ``True``) governs BOTH sides.
-    ``True`` refuses a spec naming a footprint absent from the footprint
+    ``True`` refuses a spec naming a footprint absent from the
     catalog with ``UnregisteredFootprintError`` — naming every offending
     ``(ref, footprint)`` and how to register a land pattern — before anything
     is written, **schematic included**. ``False`` keeps the schematic exactly
@@ -763,7 +766,7 @@ def build_project(
     emitted ``.kicad_sch`` and visually verify the layout. ERC-clean does not
     imply legible — the rendered PNG is the only way to catch upside-down
     dividers, wires crossing symbol bodies, or overlapping labels. Iterate on
-    the spec or the placer until the rendered schematic passes sniff check.
+    the spec until the picture reads well.
     Pair the render with ``score_schematic(sch, spec, lens="eyeball")`` (SR-1439):
     that lens prices what the render shows (the default lens is the selector's
     frame and reads a different, non-comparable number); a pinned
@@ -1111,6 +1114,7 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 build_budget_seconds=build_budget_seconds,   # #498: None = no budget
+                place_captions=place_captions,       # True IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data

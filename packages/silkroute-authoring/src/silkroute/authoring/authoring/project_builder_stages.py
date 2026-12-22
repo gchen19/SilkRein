@@ -528,7 +528,7 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
     bare_sheet_local_net_names = opts.bare_sheet_local_net_names
     lever_budget_seconds = opts.lever_budget_seconds
     sch_gd_levers = opts.sch_gd_levers
-    with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):       # SR-3275
+    with sheet_reuse.policy_of(opts):                                            # SR-3275
         multi_result = build_multi_sheet_project(
             circuit, out,
             project_name=project_name,
@@ -633,7 +633,7 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
         # ORIGINAL dict spec (run_on_spec re-places from it; the partition / sheet-
         # planning passes above are single-sheet no-ops here). The .pro / .pcb sides
         # below are unchanged. stock_library_root must be None (preloaded-only).
-        with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):   # SR-3275
+        with sheet_reuse.policy_of(opts):                                        # SR-3275
             sch_result = build_sch(
                 spec_dict_for_gd, sch_path,
                 engine="sch_gd",
