@@ -223,7 +223,7 @@ def run_cavity_point(
     verbose: int = 0,
     z_air_above_mm: float | None = None,
     z_air_below_mm: float | None = None,
-    boundary: str = "MUR",
+    boundary: str = "PEC",
     mirror_plate_mm: Sequence[float] | None = None,
     sigma_t: float = DEFAULT_SIGMA_T,
     probe_ohm: float = 1e6,
@@ -254,7 +254,16 @@ def run_cavity_point(
     resonator read for its peaks may want a smaller box: the taller MUR air box
     adds spurious in-band peaks of its own (#103).
 
-    ``boundary`` passes to ``simulate_ports`` (default ``"MUR"``). The bare
+    The default box is a closed ``"PEC"`` one since #522, and ``"MUR"`` is
+    opt-in. Every cavity gate was measured diverging under MUR in the small
+    2 / 0.5 mm box: the bare pair within its own window, and the grounded
+    and live-rail via fences past ~230-270 k steps, bounded over their 180 k
+    windows only by margin (at 3x the energy runs 170 dB over its excitation
+    peak). In a PEC box 2 mm above and below, each reads the same mode
+    ladder in its window (within 2 %) and rings down, and both fences stay
+    bounded at 3x.
+
+    ``boundary`` passes to ``simulate_ports``. The bare
     50 x 30 mm plane pair diverges under MUR in that small box (#431: the
     engine energy left the excitation peak between timestep 25k and 43k and
     grew ~10 orders of magnitude by 58k, with or without laminate loss), so
@@ -434,8 +443,12 @@ def run_spreading_point(
     ``width/4``) with a ``z0_ohm`` reference. The box is **closed PEC**: under
     MUR the bare pair's energy diverged after the pulse on every run (#242),
     and a quasi-static inductance below f10 needs nothing to radiate. A 1 Ω
-    reference loads the pair enough that the run decays (−58 dB in ~250 k
-    steps). Solver — do **not** call from the default test tier.
+    reference loads the pair enough that the run decays. It must decay to the
+    ``end_criteria`` of −70 dB: openEMS checks the energy at wall-clock
+    intervals, and a run stopped near −50 dB still rings, so the inductance at
+    100 MHz moved with the machine's speed (#555: 341.7-360.6 pH at 16 mm for
+    stops above −45 dB, 351.4 pH once settled). Solver — do **not** call from
+    the default test tier.
 
     Returns ``{ok, l_loop_h, c_plane_f, freq_hz, r_equiv_mm, engine_health,
     sim_path}`` or ``{ok: False, error}``.
@@ -450,7 +463,7 @@ def run_spreading_point(
         pcb_path, ports, signal_layer=signal_layer, ref_layer=ref_layer,
         driven_port=0, f_max_hz=f_max_hz, f_min_hz=f_min_hz, n_freq=n_freq,
         boundary="PEC", resolution_mm=resolution_mm, nr_timesteps=nr_timesteps,
-        end_criteria=1e-5, z_air_above_mm=2.0, z_air_below_mm=0.5,
+        end_criteria=1e-7, z_air_above_mm=2.0, z_air_below_mm=0.5,
         refuse_never_decayed=False, sim_dir=sim_dir)
     if not result.get("ok"):
         from .workdir import refusal_of

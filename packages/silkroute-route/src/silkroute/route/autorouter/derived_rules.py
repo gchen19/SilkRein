@@ -28,8 +28,9 @@ overrides back out of the routed board (pads are matched by uuid), and the
 staged project is never copied over the original. A pad with no uuid is left
 alone and counted in ``pads_without_uuid``.
 
-KRT and Trouting read the pad override natively. A DSN carries no per-pad
-clearance, so the Freerouting arm does not see it; the caller reports that.
+KRT and Trouting read the pad override natively. pcbnew's DSN export drops it,
+so :mod:`pad_clearance_dsn` writes it back as a pin clearance class (#489). A
+router known to do neither is named in the result's ``not_held``.
 """
 from __future__ import annotations
 
