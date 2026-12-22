@@ -18,7 +18,7 @@ rule, as fixed in the brief before any result was seen:
 from __future__ import annotations
 
 import pytest
-from silkroute.core.authoring.board_spec_mask import mask_declaration, resolve_mask
+from silkrein.core.authoring.board_spec_mask import mask_declaration, resolve_mask
 
 from kicad_mcp.analysis import line_models as lm
 from kicad_mcp.analysis.impedance import (

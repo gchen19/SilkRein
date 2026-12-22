@@ -7,9 +7,9 @@ import kicad_mcp
 assert str(WT) in kicad_mcp.__path__[0]
 import max38641_build as m
 from kicad_mcp.authoring import build_project
-from silkroute.authoring.authoring.placement_plan_project import plan_project_placement
-from silkroute.layout.authoring.pcb.placement_board import read_placed_board
-from silkroute.layout.authoring.pcb.placement_plan import apply_placement_plan, plan_placement
+from silkrein.authoring.authoring.placement_plan_project import plan_project_placement
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_plan import apply_placement_plan, plan_placement
 HERE = Path(__file__).resolve().parent
 KW = {"place_board": True, "use_library_recipes": True, "schematic": False}
 def poses(pcb):

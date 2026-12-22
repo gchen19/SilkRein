@@ -7,8 +7,8 @@ pinout; TI writes ``V-`` / ``IN+`` / ``IN-`` where Microchip writes ``VSS`` /
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.alternates import compare_pins, find_alternates
-from silkroute.parts.footprints.pin_functions import (
+from silkrein.parts.footprints.alternates import compare_pins, find_alternates
+from silkrein.parts.footprints.pin_functions import (
     PIN_FUNCTION_SYNONYMS,
     pin_function,
 )

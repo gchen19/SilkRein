@@ -1,0 +1,538 @@
+"""Second-source / drop-in alternates: classify candidates against a chosen part (#461).
+
+The question an out-of-stock or single-source part raises is "what can replace
+this without a board change?". :func:`find_alternates` answers it offline, from
+candidate *records* — fetching candidates stays in the distributor backends
+(``triage_parts`` / ``find_parts_all`` / ``resolve_supply``).
+
+Each candidate is compared with the original on three independent axes:
+
+* **footprint** — ``same`` | ``different`` | ``unknown``. A KiCad footprint id
+  on both records (``footprint``) is compared exactly; otherwise the
+  normalized package name (``package``, else the distributor's package
+  parameter) and, where both strings carry them, the body dims ``(3x3)``.
+  Package-name equality is evidence by name, not a land-pattern diff; the
+  ``basis`` says which was used.
+* **pins** — ``match`` | ``differs`` | ``unknown``, compared pin number by pin
+  number on a pin map (``pins``: a list of ``{number, name, function}`` — the
+  :class:`~silkrein.parts.extraction.models.PinoutExtraction` pin shape — or a
+  ``{number: name}`` map). No pin map on either side is ``unknown``, never an
+  assumed match. Names are compared by FUNCTION: alias folding
+  (``IN``/``VIN``, ``OUT``/``VOUT``, ``~SHDN``/``SHDN#``...), then one
+  synonym table (:mod:`~silkrein.parts.footprints.pin_functions`) maps
+  ``VSS``/``V-``, ``VIN+``/``IN+``... to one role. A pin whose names differ
+  only in spelling is a match listed in ``pins.names_differ``
+  (informational); two different names the table cannot both place make the
+  pin ``unknown`` (``pins.unknown``), never a match. A known ``function``
+  class that differs is a difference even when names agree.
+* **parameters** — ``meets`` | ``marginal`` | ``unknown`` | ``fails``. With a
+  ``requirement`` (a ``triage_parts`` spec) its constraints are evaluated on
+  the candidate; without one, every class field the original publishes becomes
+  a requirement in the field's own direction (a rating must be at least the
+  original's, a loss at most, a nominal value equal). That derived requirement
+  is conservative: a candidate the board would accept may fail it.
+
+The class follows from the axes:
+
+* ``drop_in`` — same footprint, every pin matches, parameters meet;
+* ``footprint_compatible`` — same footprint, a pin differs (named in
+  ``pins.differences``), parameters do not fail;
+* ``functional`` — another footprint, same class, parameters meet;
+* ``no`` — a parameter fails or the part class differs (``reason``).
+
+When a deciding fact is missing the class is ``unknown`` and ``possible``
+lists the classes the known facts still allow — e.g. same package with no pin
+map → ``["drop_in", "footprint_compatible"]``. ``provenance`` names where each
+fact came from: the record itself, a distributor's parameters, or an
+extracted pinout.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from silkrein.parts.footprints.pin_functions import pin_function
+from silkrein.parts.footprints.triage_attributes import (
+    CLASS_ATTRIBUTE_MAPS,
+    extract_fields,
+)
+from silkrein.parts.footprints.triage_checks import evaluate_candidate
+from silkrein.parts.footprints.triage_directions import AT_LEAST, AT_MOST
+from silkrein.parts.footprints.triage_model import PartRequirement
+from silkrein.parts.footprints.triage_packages import normalize_package
+from silkrein.parts.footprints.triage_units import Quantity
+
+CLASSES = ("drop_in", "footprint_compatible", "functional", "no")
+
+#: Relative band inside which two nominal values count as equal.
+NOMINAL_TOLERANCE = 0.005
+
+# --- pin-name folding ------------------------------------------------------------
+
+_PIN_ALIASES: dict[str, str] = {
+    "IN": "VIN", "VI": "VIN", "VIN": "VIN",
+    "OUT": "VOUT", "VO": "VOUT", "VOUT": "VOUT",
+    "GND": "GND", "VSS": "GND", "0V": "GND",
+    "VCC": "V+", "VDD": "V+", "VS": "V+", "VS+": "V+", "V+": "V+",
+    "VEE": "V-", "VS-": "V-", "V-": "V-",
+    "EN": "EN", "CE": "EN", "ON": "EN",
+    "ADJ": "FB", "FB": "FB",
+    "NC": "NC", "DNC": "NC", "N.C.": "NC", "N/C": "NC",
+    "BYP": "BYP", "NR": "BYP", "NR/SS": "BYP",
+    "EP": "EP", "PAD": "EP", "EPAD": "EP", "THERMALPAD": "EP",
+}
+_ACTIVE_LOW_RES = (
+    re.compile(r"^~\{(.+)\}$"), re.compile(r"^~(.+)$"), re.compile(r"^/(.+)$"),
+    re.compile(r"^!(.+)$"), re.compile(r"^(.+)#$"),
+)
+
+
+def pin_role(name: Any) -> str | None:
+    """Fold a pin name to a comparable role: ``"V_IN"`` → ``VIN``, ``"SHDN#"`` →
+    ``~SHDN``, ``"nRESET"`` → ``~RESET``. ``None`` for an empty name."""
+    if name is None:
+        return None
+    raw = str(name).strip()
+    if not raw:
+        return None
+    low = False
+    if re.match(r"^n[A-Z]", raw):
+        raw, low = raw[1:], True
+    s = raw.upper().replace(" ", "")
+    for rx in _ACTIVE_LOW_RES:
+        m = rx.match(s)
+        if m:
+            s, low = m.group(1), True
+            break
+    # "-" stays: IN- and IN+ are different pins.
+    s = s.replace("_", "")
+    s = _PIN_ALIASES.get(s, s)
+    return f"~{s}" if low else s
+
+
+def _norm_function(fn: Any) -> str | None:
+    s = str(fn or "").strip().lower()
+    return None if s in ("", "unclassified", "unknown") else s
+
+
+def _pin_map(record: dict) -> dict[str, dict] | None:
+    """``{pin_number: {"name", "function"}}`` from a record, or None."""
+    pins = record.get("pins")
+    if pins is None and isinstance(record.get("pinout"), dict):
+        pins = record["pinout"].get("pins")
+    if not pins:
+        return None
+    out: dict[str, dict] = {}
+    if isinstance(pins, dict):
+        for num, val in pins.items():
+            if isinstance(val, dict):
+                out[str(num)] = {"name": val.get("name"),
+                                 "function": val.get("function")}
+            else:
+                out[str(num)] = {"name": val, "function": None}
+        return out
+    for p in pins:
+        if isinstance(p, dict) and p.get("number") is not None:
+            out[str(p["number"])] = {"name": p.get("name"),
+                                     "function": p.get("function")}
+    return out or None
+
+
+def _pin_display(p: dict | None) -> str | None:
+    if p is None:
+        return None
+    name, fn = p.get("name"), _norm_function(p.get("function"))
+    if name and fn:
+        return f"{name} ({fn})"
+    return str(name or fn) if (name or fn) else "?"
+
+
+def _pin_verdict(a: dict, b: dict) -> tuple[str, bool]:
+    """(``match`` | ``differs`` | ``unknown``, names spelled differently).
+
+    An explicit ``function`` on both sides that differs is a difference. The
+    names are compared by FUNCTION (:func:`pin_function`), so ``VSS`` and
+    ``V-`` match with their spelling reported; an identical spelling matches
+    on its own; two different names the table cannot both place are
+    ``unknown``, never a match.
+    """
+    ra, rb = pin_role(a.get("name")), pin_role(b.get("name"))
+    fa, fb = _norm_function(a.get("function")), _norm_function(b.get("function"))
+    if fa is not None and fb is not None and fa != fb:
+        return "differs", ra != rb
+    if (ra is None and fa is None) or (rb is None and fb is None):
+        # Nothing comparable on one side (no name and no function).
+        return "differs", False
+    if ra is None or rb is None:
+        # A side without a name: only two published functions decide.
+        both = fa is not None and fb is not None
+        return ("match" if both else "unknown"), False
+    if ra == rb:
+        return "match", False
+    pa, pb = pin_function(ra), pin_function(rb)
+    if pa is not None and pb is not None:
+        return ("match" if pa == pb else "differs"), True
+    return "unknown", True
+
+
+def _numkey(n: str) -> tuple:
+    return tuple((0, int(t)) if t.isdigit() else (1, t)
+                 for t in re.findall(r"\d+|\D+", n))
+
+
+def compare_pins(original: dict, candidate: dict) -> dict:
+    """Pin-by-pin comparison → ``{"status", "differences", "names_differ",
+    "pins_compared"}`` plus ``unknown`` / ``reason`` when a pin is undecided."""
+    om, cm = _pin_map(original), _pin_map(candidate)
+    if om is None or cm is None:
+        missing = [who for who, m in (("original", om), ("candidate", cm))
+                   if m is None]
+        return {"status": "unknown",
+                "reason": "no pin map for the " + " or ".join(missing)}
+    diffs, renamed, unplaced = [], [], []
+    for num in sorted(set(om) | set(cm), key=_numkey):
+        a, b = om.get(num), cm.get(num)
+        verdict, names_differ = (("differs", False) if a is None or b is None
+                                 else _pin_verdict(a, b))
+        row = {"pin": num, "original": _pin_display(a),
+               "candidate": _pin_display(b)}
+        if verdict == "differs":
+            diffs.append(row)
+        elif verdict == "unknown":
+            unplaced.append(row)
+        elif names_differ:
+            renamed.append({**row, "function": pin_function(
+                pin_role(a.get("name")))})
+    status = "differs" if diffs else "unknown" if unplaced else "match"
+    out = {"status": status, "pins_compared": len(set(om) | set(cm)),
+           "differences": diffs, "names_differ": renamed}
+    if unplaced:
+        out["unknown"] = unplaced
+        out["reason"] = ("pin function unknown for pin(s) "
+                         + ", ".join(r["pin"] for r in unplaced)
+                         + ": names differ and the pin-function table "
+                         "does not hold both")
+    return out
+
+
+# --- footprint ---------------------------------------------------------------------
+
+_DIMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*[xX\u00d7]\s*(\d+(?:\.\d+)?)")
+
+
+def _package_of(record: dict, part_class: str | None) -> tuple[Any, str]:
+    """(raw package string, source) for a record."""
+    if record.get("package"):
+        return record["package"], "record"
+    if part_class in CLASS_ATTRIBUTE_MAPS:
+        f = extract_fields(part_class, record)
+        if f.get("package_raw"):
+            return f["package_raw"], _distributor(record)
+    params = record.get("parameters") or {}
+    for key in ("Supplier Device Package", "Package / Case", "Package/Case"):
+        if params.get(key):
+            return params[key], _distributor(record)
+    return None, "none"
+
+
+def _dims(raw: Any) -> tuple[float, float] | None:
+    m = _DIMS_RE.search(str(raw or ""))
+    if not m:
+        return None
+    a, b = float(m.group(1)), float(m.group(2))
+    return (min(a, b), max(a, b))
+
+
+def compare_footprint(original: dict, candidate: dict,
+                      part_class: str | None = None) -> dict:
+    """``{"status": same|different|unknown, "basis", "original", "candidate"}``."""
+    fo, fc = original.get("footprint"), candidate.get("footprint")
+    if fo and fc:
+        same = str(fo).strip() == str(fc).strip()
+        return {"status": "same" if same else "different",
+                "basis": "kicad_footprint", "original": fo, "candidate": fc}
+    ro, so = _package_of(original, part_class)
+    rc, sc = _package_of(candidate, part_class)
+    no, nc = normalize_package(ro), normalize_package(rc)
+    out = {"original": no or ro, "candidate": nc or rc,
+           "sources": {"original": so, "candidate": sc}}
+    if not no or not nc:
+        return {"status": "unknown", "basis": "package_name",
+                "reason": "package unknown for the "
+                + " and ".join(w for w, n in (("original", no),
+                                              ("candidate", nc)) if not n),
+                **out}
+    if no != nc:
+        return {"status": "different", "basis": "package_name", **out}
+    do, dc = _dims(ro), _dims(rc)
+    if do and dc and any(abs(x - y) > 0.05 for x, y in zip(do, dc, strict=True)):
+        return {"status": "different", "basis": "package_dims",
+                "reason": f"body {do[0]:g}x{do[1]:g} vs {dc[0]:g}x{dc[1]:g} mm",
+                **out}
+    return {"status": "same",
+            "basis": "package_dims" if do and dc else "package_name", **out}
+
+
+# --- parameters ----------------------------------------------------------------------
+
+
+def _direction(field: str) -> str:
+    if field in AT_LEAST:
+        return ">="
+    if field in AT_MOST:
+        return "<="
+    return "=="
+
+
+def _disp(v: Any) -> Any:
+    if isinstance(v, Quantity):
+        return v.display()
+    if isinstance(v, tuple) and len(v) == 2 and all(
+            isinstance(x, Quantity) for x in v):
+        return f"{v[0].display()} ~ {v[1].display()}"
+    return v
+
+
+def _compare_interval(want: tuple, got: tuple) -> bool | None:
+    """An interval (supply range): the candidate's must cover the original's."""
+    if want[0].unit != got[0].unit:
+        return None
+    return got[0].value <= want[0].value and got[1].value >= want[1].value
+
+
+def _compare_quantity(op: str, want: Quantity, got: Quantity) -> bool | None:
+    if want.unit != got.unit:
+        return None
+    if op == ">=":
+        return got.value >= want.value
+    if op == "<=":
+        return got.value <= want.value
+    scale = max(abs(want.value), abs(got.value)) or 1.0
+    return abs(got.value - want.value) / scale <= NOMINAL_TOLERANCE
+
+
+def _compare_value(op: str, want: Any, got: Any) -> bool | None:
+    """True/False on a decidable comparison, None when not comparable."""
+    result = None
+    if isinstance(want, tuple) and isinstance(got, tuple):
+        result = _compare_interval(want, got)
+    elif isinstance(want, Quantity) and isinstance(got, Quantity):
+        result = _compare_quantity(op, want, got)
+    elif isinstance(want, bool) or isinstance(got, bool):
+        result = want == got if type(want) is type(got) else None
+    elif isinstance(want, str) and isinstance(got, str):
+        result = want.strip().lower() == got.strip().lower()
+    return result
+
+
+def _derived_parameters(part_class: str, original: dict, candidate: dict,
+                        key_parameters: list | None) -> dict:
+    of = extract_fields(part_class, original)
+    cf = extract_fields(part_class, candidate)
+    keys = [s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
+            if s.field != "package"]
+    if key_parameters:
+        keys = [k for k in keys if k in set(key_parameters)]
+    checks = []
+    for k in keys:
+        if k not in of:
+            continue
+        op = _direction(k)
+        row = {"field": k, "op": op, "required": _disp(of[k]),
+               "actual": _disp(cf.get(k))}
+        if k not in cf:
+            row["status"] = "unknown"
+            row["note"] = "candidate does not publish this field"
+        else:
+            ok = _compare_value(op, of[k], cf[k])
+            row["status"] = ("unknown" if ok is None
+                             else "meets" if ok else "fails")
+        checks.append(row)
+    statuses = {c["status"] for c in checks}
+    status = ("fails" if "fails" in statuses else
+              "unknown" if "unknown" in statuses or not checks else "meets")
+    return {"status": status, "basis": "derived_from_original",
+            "checks": checks,
+            **({} if checks else
+               {"reason": "the original publishes no comparable field"})}
+
+
+def _requirement_parameters(req: PartRequirement, candidate: dict) -> dict:
+    bare = PartRequirement(part_class=req.part_class,
+                           constraints=list(req.constraints))
+    ev = evaluate_candidate(bare, candidate)
+    return {"status": ev.status if ev.checks else "unknown",
+            "basis": "requirement", "checks": [c.to_dict() for c in ev.checks]}
+
+
+def compare_parameters(original: dict, candidate: dict, part_class: str | None,
+                       requirement: PartRequirement | None = None,
+                       key_parameters: list | None = None) -> dict:
+    if requirement is not None and requirement.constraints:
+        return _requirement_parameters(requirement, candidate)
+    if part_class not in CLASS_ATTRIBUTE_MAPS:
+        return {"status": "unknown", "basis": "none",
+                "reason": f"no attribute map for part_class {part_class!r}"}
+    return _derived_parameters(part_class, original, candidate, key_parameters)
+
+
+# --- classification -------------------------------------------------------------------
+
+
+def _distributor(record: dict) -> str:
+    src = record.get("source")
+    return f"distributor:{src}" if src else "distributor"
+
+
+def _pins_source(record: dict) -> str | None:
+    if _pin_map(record) is None:
+        return None
+    return str(record.get("pins_source") or "extracted_pinout")
+
+
+def classify(footprint: str, pins: str, params: str, same_class: bool | None
+             ) -> tuple[str, list[str]]:
+    """(class, possible) from the three axis statuses + class agreement."""
+    if same_class is False or params == "fails":
+        return "no", ["no"]
+    possible = {"drop_in", "footprint_compatible", "functional"}
+    if footprint == "same":
+        possible.discard("functional")
+    elif footprint == "different":
+        possible -= {"drop_in", "footprint_compatible"}
+    if pins == "match":
+        possible.discard("footprint_compatible")
+    elif pins == "differs":
+        possible.discard("drop_in")
+    if params != "meets":
+        # footprint_compatible only needs "does not fail"; the others need meets.
+        possible.add("no")
+    if same_class is None:
+        possible.add("no")
+    ordered = [c for c in CLASSES if c in possible]
+    return (ordered[0] if len(ordered) == 1 else "unknown"), ordered
+
+
+def _reason(cls: str, fp: dict, pins: dict, params: dict,
+            same_class: bool | None) -> str:
+    if same_class is False:
+        return "part class differs"
+    if params["status"] == "fails":
+        bad = [c["field"] for c in params.get("checks", [])
+               if c.get("status") == "fails"]
+        return "parameter fails: " + ", ".join(bad)
+    if cls == "drop_in":
+        return "same footprint, every pin matches, parameters meet"
+    if cls == "footprint_compatible":
+        return "same footprint; pin(s) differ: " + ", ".join(
+            d["pin"] for d in pins.get("differences", []))
+    if cls == "functional":
+        return f"another package ({fp.get('candidate')}), parameters meet"
+    unknown = [n for n, s in (("footprint", fp["status"]),
+                              ("pin map", pins["status"]),
+                              ("parameters", params["status"]))
+               if s in ("unknown", "marginal")]
+    return "undecided: " + ", ".join(unknown) + " unknown or marginal"
+
+
+def _key(mpn: Any) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", str(mpn or "")).upper()
+
+
+def compare_candidate(original: dict, candidate: dict,
+                      part_class: str | None = None,
+                      requirement: PartRequirement | None = None,
+                      key_parameters: list | None = None) -> dict:
+    """Classify one candidate record against the original (see module doc)."""
+    cand_class = candidate.get("part_class")
+    same_class = (None if not (part_class and cand_class)
+                  else str(cand_class).lower() == part_class)
+    if same_class is None and part_class:
+        same_class = True  # the caller vouches for the candidate list's class
+    fp = compare_footprint(original, candidate, part_class)
+    pins = (compare_pins(original, candidate) if fp["status"] != "different"
+            else {"status": "not_compared",
+                  "reason": "footprints differ; pins are not compared"})
+    params = compare_parameters(original, candidate, part_class,
+                                requirement, key_parameters)
+    cls, possible = classify(fp["status"], pins["status"], params["status"],
+                             same_class)
+    return {
+        "mpn": candidate.get("mpn"),
+        "manufacturer": candidate.get("manufacturer"),
+        "class": cls,
+        "possible": possible,
+        "reason": _reason(cls, fp, pins, params, same_class),
+        "footprint": fp,
+        "pins": pins,
+        "parameters": params,
+        "stock": candidate.get("quantity_available"),
+        "provenance": {
+            "footprint": (fp.get("sources") or
+                          {"original": "record", "candidate": "record"}),
+            "pins": {"original": _pins_source(original),
+                     "candidate": _pins_source(candidate)},
+            "parameters": {"original": _distributor(original),
+                           "candidate": _distributor(candidate)}
+            if params.get("basis") == "derived_from_original"
+            else {"candidate": _distributor(candidate)},
+        },
+    }
+
+
+def find_alternates(original: dict, candidates: list, *,
+                    part_class: str | None = None,
+                    requirement: Any = None,
+                    key_parameters: list | None = None) -> dict:
+    """Classify each candidate record as a replacement for ``original``.
+
+    ``original`` and ``candidates`` are PartListing-shaped dicts (``mpn``,
+    ``parameters``, ``source``...) optionally carrying ``footprint`` (a KiCad
+    footprint id), ``package``, ``pins`` and ``pins_source``. ``part_class``
+    (a ``triage_parts`` class; else ``original["part_class"]``) selects the
+    attribute map; ``requirement`` (a ``triage_parts`` spec dict or
+    :class:`PartRequirement`) replaces the derived parameter comparison;
+    ``key_parameters`` limits the derived comparison to those fields.
+
+    Returns ``{"ok", "original", "counts", "alternates", "skipped_self"}``,
+    alternates ordered drop_in → footprint_compatible → functional →
+    unknown → no, in-stock first within a class.
+    """
+    if not isinstance(original, dict):
+        return {"ok": False, "error": "original must be a part record dict"}
+    req = None
+    if requirement is not None:
+        try:
+            req = (requirement if isinstance(requirement, PartRequirement)
+                   else PartRequirement.from_dict(requirement))
+        except ValueError as exc:
+            return {"ok": False, "error": f"invalid requirement: {exc}"}
+    pc = (part_class or (req.part_class if req else None)
+          or original.get("part_class"))
+    pc = str(pc).lower().strip() if pc else None
+    if pc is not None and pc not in CLASS_ATTRIBUTE_MAPS:
+        known = ", ".join(sorted(CLASS_ATTRIBUTE_MAPS))
+        return {"ok": False,
+                "error": f"unknown part_class {pc!r} (known: {known})"}
+    own = _key(original.get("mpn"))
+    rows, skipped = [], []
+    for c in candidates or []:
+        cand = c if isinstance(c, dict) else c.to_dict()
+        if own and _key(cand.get("mpn")) == own:
+            skipped.append(cand.get("mpn"))
+            continue
+        rows.append(compare_candidate(original, cand, pc, req, key_parameters))
+    order = {c: i for i, c in enumerate(
+        ("drop_in", "footprint_compatible", "functional", "unknown", "no"))}
+    rows.sort(key=lambda r: (order[r["class"]], not (r["stock"] or 0) > 0))
+    counts = dict.fromkeys(order, 0)
+    for r in rows:
+        counts[r["class"]] += 1
+    return {
+        "ok": True,
+        "original": {"mpn": original.get("mpn"), "part_class": pc,
+                     "stock": original.get("quantity_available")},
+        "counts": counts,
+        "alternates": rows,
+        "skipped_self": skipped,
+    }

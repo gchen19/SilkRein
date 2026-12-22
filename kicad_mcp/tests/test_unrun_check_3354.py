@@ -44,7 +44,7 @@ def _err(rec: dict) -> dict:
 # --- the helper --------------------------------------------------------------
 
 def test_mark_keeps_the_sites_own_shape():
-    from silkroute.core.unrun_check import mark
+    from silkrein.core.unrun_check import mark
 
     rec = {"error": "FileNotFoundError: nope"}
     assert mark(rec, FileNotFoundError("nope"), expected=(OSError,), what="x") == []
@@ -66,9 +66,9 @@ def test_the_ledger_is_empty():
 # --- A: the availability probes ---------------------------------------------------
 
 def test_routability_axis_import_site(monkeypatch, tmp_path):
-    from silkroute.layout.authoring.recipes import grader
+    from silkrein.layout.authoring.recipes import grader
 
-    name = "silkroute.route.autorouter.routability"
+    name = "silkrein.route.autorouter.routability"
     monkeypatch.setitem(sys.modules, name, None)          # "not installed"
     axis = grader._grade_routability_axis(tmp_path / "b.kicad_pcb")
     assert axis.available is False and axis.reason.startswith("import: ")
@@ -87,7 +87,7 @@ def test_routability_axis_import_site(monkeypatch, tmp_path):
 
 
 def test_router_backend_menu_site(monkeypatch):
-    from silkroute.route.autorouter import base
+    from silkrein.route.autorouter import base
 
     monkeypatch.setattr(base, "_REGISTRY", {
         "absent": _raiser(ImportError("No module named 'nope'")),
@@ -104,7 +104,7 @@ def test_router_backend_menu_site(monkeypatch):
 # --- B: DRC-backed reports -----------------------------------------------------------
 
 def test_delete_tracks_verify_site(monkeypatch, tmp_path):
-    from silkroute.route.autorouter import _verify, tools
+    from silkrein.route.autorouter import _verify, tools
 
     monkeypatch.setattr(tools, "KiCadCli", lambda: None)
     monkeypatch.setattr(_verify, "drc_before_after", _raiser(_detached()))
@@ -131,7 +131,7 @@ def _batch(ipc, tmp_path, drc_before):
 
 
 def test_ipc_end_batch_site(monkeypatch, tmp_path):
-    from silkroute.core import ipc
+    from silkrein.core import ipc
 
     before = {"violations": [{"type": "clearance", "description": "d"}],
               "unconnected_items": []}
@@ -167,7 +167,7 @@ def test_ipc_end_batch_site(monkeypatch, tmp_path):
 
 
 def test_ipc_delta_refuses_an_error_snapshot():
-    from silkroute.core import ipc
+    from silkrein.core import ipc
 
     report = {"violations": [{"type": "clearance"}], "unconnected_items": []}
     assert ipc._delta_or_unrun(report, report) == ipc._drc_delta(report, report)
@@ -180,7 +180,7 @@ def test_ipc_delta_refuses_an_error_snapshot():
 
 
 def test_spacing_evidence_report_mode_site(monkeypatch, tmp_path):
-    from silkroute.fab.authoring import spacing_evidence as se
+    from silkrein.fab.authoring import spacing_evidence as se
 
     monkeypatch.setattr(se, "creepage_capability", lambda *_a: True)
     monkeypatch.setattr(se, "probe_dru", lambda *_a, **_k: ("", {}))
@@ -202,8 +202,8 @@ def test_spacing_evidence_report_mode_site(monkeypatch, tmp_path):
 
 
 def test_fab_package_evidence_sites(monkeypatch, tmp_path):
-    from silkroute.fab import manufacturing
-    from silkroute.fab.authoring import spacing_evidence as se
+    from silkrein.fab import manufacturing
+    from silkrein.fab.authoring import spacing_evidence as se
 
     pcb = tmp_path / "b.kicad_pcb"
     pkg = SimpleNamespace(errors=[], warnings=[])
@@ -227,8 +227,8 @@ def test_fab_package_evidence_sites(monkeypatch, tmp_path):
 
 
 def test_impedance_coupon_refill_site(monkeypatch, tmp_path):
-    from silkroute.core import drc
-    from silkroute.fab.authoring import impedance_coupon as ic
+    from silkrein.core import drc
+    from silkrein.fab.authoring import impedance_coupon as ic
 
     from tests.test_impedance_coupon_2631 import _source
 
@@ -256,9 +256,9 @@ def test_impedance_coupon_refill_site(monkeypatch, tmp_path):
 
 
 def test_fab_stackup_sites(monkeypatch, tmp_path):
-    from silkroute.core.authoring.fab_stackup_catalog import CatalogError
-    from silkroute.fab import fab_stackup as fs
-    from silkroute.fab.authoring import impedance_coupon as ic
+    from silkrein.core.authoring.fab_stackup_catalog import CatalogError
+    from silkrein.fab import fab_stackup as fs
+    from silkrein.fab.authoring import impedance_coupon as ic
 
     pcb = tmp_path / "b.kicad_pcb"
 
@@ -291,7 +291,7 @@ def test_fab_stackup_sites(monkeypatch, tmp_path):
 
 
 def test_fab_drawings_site(monkeypatch, tmp_path):
-    from silkroute.fab import fab_drawings as fd
+    from silkrein.fab import fab_drawings as fd
 
     def add(exc_fn):
         pkg = SimpleNamespace(errors=[], warnings=[], drawings=None)
@@ -307,8 +307,8 @@ def test_fab_drawings_site(monkeypatch, tmp_path):
 
 
 def test_generated_footprint_check_sites(monkeypatch, tmp_path):
-    from silkroute.parts import footprints
-    from silkroute.parts.extraction import generate
+    from silkrein.parts import footprints
+    from silkrein.parts.extraction import generate
 
     from tests.test_sod_generator import _bna_extraction
 
@@ -334,7 +334,7 @@ def test_generated_footprint_check_sites(monkeypatch, tmp_path):
 # --- B: schematic / authoring ------------------------------------------------------------
 
 def test_describe_schematic_region_site(monkeypatch, tmp_path):
-    from silkroute.schematic import schematic_inspect as si
+    from silkrein.schematic import schematic_inspect as si
 
     sch = tmp_path / "s.kicad_sch"
     sch.write_text("(kicad_sch)\n")
@@ -352,7 +352,7 @@ def test_describe_schematic_region_site(monkeypatch, tmp_path):
 
 
 def test_authored_split_probe_site(monkeypatch):
-    from silkroute.authoring.authoring import authored_split_gate as asg
+    from silkrein.authoring.authoring import authored_split_gate as asg
 
     monkeypatch.setattr(asg, "with_sheets_whole", lambda circuit, *_a: circuit)
     info = {"applied": True, "split_report": {"mcu": ["mcu_1", "mcu_2"]}, "warnings": []}
@@ -374,8 +374,8 @@ def test_authored_split_probe_site(monkeypatch):
 
 
 def test_stackup_decision_impedance_table_site(monkeypatch, tmp_path):
-    from silkroute.authoring.authoring import layer_count_note
-    from silkroute.authoring.authoring import stackup_decision as sd
+    from silkrein.authoring.authoring import layer_count_note
+    from silkrein.authoring.authoring import stackup_decision as sd
 
     monkeypatch.setattr(layer_count_note, "note_unset_layers", lambda *_a: None)
     monkeypatch.setattr(sd, "decide", lambda _b: {"source": "spec", "basis": "x"})
@@ -399,7 +399,7 @@ def test_stackup_decision_impedance_table_site(monkeypatch, tmp_path):
 # --- B: layout ---------------------------------------------------------------------------
 
 def test_stacked_placer_site():
-    from silkroute.layout.authoring.pcb import stacked_guard as sg
+    from silkrein.layout.authoring.pcb import stacked_guard as sg
 
     def place(fn):
         info: dict = {"stacked_refs": ["R1", "R2"]}
@@ -421,8 +421,8 @@ def test_stacked_placer_site():
 
 
 def test_check_placement_spec_site(monkeypatch):
-    from silkroute.layout.authoring import pcb_writer
-    from silkroute.layout.authoring.pcb import placement_check as pc
+    from silkrein.layout.authoring import pcb_writer
+    from silkrein.layout.authoring.pcb import placement_check as pc
 
     board = SimpleNamespace(outline=(0.0, 0.0, 10.0, 10.0), outline_polygon=None, parts={})
     out = pc._outline(board, {"neither": "parts nor nets"})     # parse_spec's own ValueError
@@ -438,8 +438,8 @@ def test_check_placement_spec_site(monkeypatch):
 # --- B: the kicad-cli shim KRT grades through ---------------------------------------------
 
 def test_drc_shim_sites(monkeypatch, tmp_path, capsys):
-    from silkroute.core import drc_canon_shim as shim
-    from silkroute.core import npth_layers
+    from silkrein.core import drc_canon_shim as shim
+    from silkrein.core import npth_layers
 
     monkeypatch.setattr(npth_layers, "normalize", _raiser(FileNotFoundError("b.kicad_pcb")))
     assert shim._normalize_npth(tmp_path / "b.kicad_pcb") == []
@@ -480,9 +480,9 @@ def test_drc_shim_sites(monkeypatch, tmp_path, capsys):
 
 
 @pytest.mark.parametrize("module", [
-    "silkroute.core.ipc", "silkroute.core.drc_canon_shim",
-    "silkroute.route.autorouter.base", "silkroute.route.autorouter.tools",
-    "silkroute.layout.authoring.recipes.grader",
+    "silkrein.core.ipc", "silkrein.core.drc_canon_shim",
+    "silkrein.route.autorouter.base", "silkrein.route.autorouter.tools",
+    "silkrein.layout.authoring.recipes.grader",
 ])
 def test_converted_modules_import(module):
     __import__(module)
@@ -491,8 +491,8 @@ def test_converted_modules_import(module):
 # --- found by the SR-3354 census, not in the issue's tables --------------------------------
 
 def test_footprint_backend_menu_site(monkeypatch):
-    from silkroute.parts.footprints import registry
-    from silkroute.server.tools import footprints as tool
+    from silkrein.parts.footprints import registry
+    from silkrein.server.tools import footprints as tool
 
     fn = getattr(tool.list_footprint_backends, "fn", tool.list_footprint_backends)
     monkeypatch.setattr(tool, "_registered_backends", lambda: ["absent", "broken", "fine"])
@@ -511,9 +511,9 @@ def test_footprint_backend_menu_site(monkeypatch):
 
 
 def test_build_warning_probe_sites(monkeypatch):
-    from silkroute.authoring.authoring import build_warnings as bw
-    from silkroute.parts.authoring import symbol_resolver
-    from silkroute.parts.footprints import availability
+    from silkrein.authoring.authoring import build_warnings as bw
+    from silkrein.parts.authoring import symbol_resolver
+    from silkrein.parts.footprints import availability
 
     circuit = SimpleNamespace(parts=[SimpleNamespace(ref="R1", footprint="R_0603",
                                                      symbol="Device:R", properties={})])

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Layer ratchet (SR-3085, step 1 of SR-3084): no new import across the package table.
 
-SR-3084 splits ``kicad_mcp`` into eleven ``silkroute-*`` packages in five layers.
+SR-3084 splits ``kicad_mcp`` into eleven ``silkrein-*`` packages in five layers.
 Before any file moves, this script writes the split down as two tables and
 checks the code against them:
 
@@ -58,6 +58,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import product_tree
 from ci_import_graph import ImportGraph
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -244,17 +245,18 @@ PACKAGE_RULES: dict[str, str] = {
     "call_log": "server", "stdio_guard": "server", "release_manifest": "server",
 }
 
-# Code that has moved lives in ``packages/silkroute-<name>/src/silkroute/<name>``
-# and is imported as ``silkroute.<name>`` (``product_tree.py``). Such a module's
+# Code that has moved lives in ``packages/silkrein-<name>/src/silkrein/<name>``
+# and is imported as ``silkrein.<name>`` (``product_tree.py``). Such a module's
 # package is its directory's, whatever PACKAGE_RULES says; the rules map only
 # what is still in the legacy package.
-NAMESPACE = "silkroute"
+NAMESPACE = product_tree.NAMESPACE
+NAMESPACES = product_tree.NAMESPACES           # + the name the merge base may use
 
 Edge = tuple[str, str]                        # (from module, to module)
 
 
 def _rel(mod: str) -> str:
-    """``mod`` below ``kicad_mcp``; a moved (``silkroute.…``) module is whole."""
+    """``mod`` below ``kicad_mcp``; a moved (``silkrein.…``) module is whole."""
     if mod == ROOT:
         return ""
     if mod.startswith(ROOT + "."):
@@ -263,8 +265,8 @@ def _rel(mod: str) -> str:
 
 
 def is_moved(mod: str) -> bool:
-    """True for a module that lives in a ``packages/`` root (``silkroute.…``)."""
-    return mod.startswith(NAMESPACE + ".")
+    """True for a module that lives in a ``packages/`` root (``silkrein.…``)."""
+    return mod.startswith(tuple(ns + "." for ns in NAMESPACES))
 
 
 def _rule_matches(rule: str, rel: str) -> bool:
@@ -276,7 +278,7 @@ def _rule_matches(rule: str, rel: str) -> bool:
 def package_of(mod: str, rules: dict[str, str] | None = None) -> str | None:
     """The package ``mod`` belongs to, or None.
 
-    ``silkroute.<name>.…`` belongs to ``<name>`` (its directory decides); a
+    ``silkrein.<name>.…`` belongs to ``<name>`` (its directory decides); a
     ``kicad_mcp.…`` module is looked up in the rules.
     """
     if is_moved(mod):
@@ -306,7 +308,7 @@ class Measurement:
     """Every crossing edge of one tree, under the tables in this file.
 
     ``pkg_dir`` is the tree's legacy package (``<repo>/kicad_mcp/kicad_mcp``).
-    The tree's ``packages/*/src/silkroute/*`` roots are measured with it, found
+    The tree's ``packages/*/src/silkrein/*`` roots are measured with it, found
     by ``product_tree``, so a module that moves out of the legacy package stays
     in the measurement (SR-3087): a gate that read only the legacy dir would stop
     seeing moved code and still pass.
@@ -323,7 +325,7 @@ class Measurement:
         self.crossings: dict[tuple[str, str], dict[Edge, tuple[int, bool]]] = defaultdict(dict)
         # Moved code importing the legacy package: {edge: (lineno, lazy)}. Not
         # a crossing, a dead end: ``kicad_mcp`` is not a dependency any
-        # ``silkroute-*`` package may declare, so these are refused outright.
+        # ``silkrein-*`` package may declare, so these are refused outright.
         self.legacy_imports: dict[Edge, tuple[int, bool]] = {}
         self.edges_total = 0
         mods = self.graph.modules()

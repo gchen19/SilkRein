@@ -1,4 +1,4 @@
-"""#366 — the read-only spec checker (``silkroute.authoring.authoring.spec_check``).
+"""#366 — the read-only spec checker (``silkrein.authoring.authoring.spec_check``).
 
 * every corpus spec is checked without raising (the hand-authored references in the
   default tier; every git-tracked spec JSON under ``slow``), wall time printed;
@@ -18,8 +18,8 @@ import time
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import spec_check_motifs
-from silkroute.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.authoring.authoring import spec_check_motifs
+from silkrein.authoring.authoring.spec_check import RULES, check_spec
 
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
@@ -271,8 +271,8 @@ class _PlacementPicky:
     name = "placement_picky"
 
     def detect(self, ctx):
-        from silkroute.schematic.authoring.sch_gd.ir import PinRef
-        from silkroute.schematic.authoring.sch_gd.layer2_templates import Match
+        from silkrein.schematic.authoring.sch_gd.ir import PinRef
+        from silkrein.schematic.authoring.sch_gd.layer2_templates import Match
         part = ctx.part_at.get("R1")
         if part is None or part.at_mm[0] > 300:
             return []
@@ -283,14 +283,14 @@ class _NetlistOnly(_PlacementPicky):
     name = "netlist_only"
 
     def detect(self, ctx):
-        from silkroute.schematic.authoring.sch_gd.ir import PinRef
-        from silkroute.schematic.authoring.sch_gd.layer2_templates import Match
+        from silkrein.schematic.authoring.sch_gd.ir import PinRef
+        from silkrein.schematic.authoring.sch_gd.layer2_templates import Match
         return [Match(primitive_name=self.name, anchor=PinRef("R1", "1"), member_refs=("R1",))]
 
 
 @pytest.mark.parametrize(("prim", "expect"), [(_PlacementPicky(), True), (_NetlistOnly(), False)])
 def test_seeded_not_forecast(monkeypatch, prim, expect):
-    from silkroute.schematic.authoring.sch_gd import layer2_templates
+    from silkrein.schematic.authoring.sch_gd import layer2_templates
     monkeypatch.setattr(layer2_templates, "iter_primitives", lambda: (prim,))
     res = check_spec(_flat())
     row = res["motif_forecast"]["<root>"]

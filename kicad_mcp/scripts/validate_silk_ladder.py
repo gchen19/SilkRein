@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from kicad_mcp.scratch_dir import scratch_dir  # noqa: E402
 
 CORPUS = ROOT / "tests/datasets/hand_authored_references"
-LIB = ROOT / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = ROOT / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 ROUTED_BQ = (REPO / "renders/router_comparison-2026-06-20/k1_boards/"
                     "bq25622.fanout_FR.kicad_pcb")
 

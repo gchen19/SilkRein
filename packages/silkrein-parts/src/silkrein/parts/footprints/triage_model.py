@@ -1,0 +1,323 @@
+"""1c. Requirement model: ``Constraint``, ``AvailabilityFloor``, ``PartRequirement``.
+
+Split out of :mod:`triage` (SR-1683); re-exported there.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from dataclasses import field as dc_field
+from typing import Any, Optional
+
+from silkrein.parts.footprints.triage_directions import (
+    HARD_LIMIT_FIELDS,
+    SPAN_FIELDS,
+)
+from silkrein.parts.footprints.triage_units import (
+    DEFAULT_TOLERANCE,
+    Quantity,
+    _resolve_unit,
+)
+
+# =============================================================================
+# 1c. Requirement model
+# =============================================================================
+
+VALID_OPS = ("==", "<=", ">=", "range", "enum")
+
+
+def _to_canonical(value: Any, unit: Optional[str]) -> Optional[Quantity]:
+    """Convert a spec-side ``(value, unit)`` pair to a canonical Quantity."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not unit:
+        return Quantity(float(value), "")
+    resolved = _resolve_unit(str(unit))
+    if resolved is None:
+        return None
+    canon, scale = resolved
+    return Quantity(float(value) * scale, canon)
+
+
+def _default_tolerance(field: str) -> float:
+    """The marginal band a constraint gets when it states none (#578)."""
+    return 0.0 if field in HARD_LIMIT_FIELDS else DEFAULT_TOLERANCE
+
+
+def _check_span_op(field: str, op: str) -> None:
+    """Refuse a one-sided op on a span: ``supply_voltage_v >= 1.8`` was true
+    of a 10..36 V part, because the span's top reaches 1.8 (#578)."""
+    if field in SPAN_FIELDS and op in (">=", "<="):
+        msg = (f"constraint {field!r} is an operating span, and {op!r} does not "
+               f"say whether the part runs at that voltage: use '==' (the span "
+               f"includes the value) or 'range' (the span covers [lo, hi], e.g. "
+               f"the rail with its tolerance)")
+        raise ValueError(msg)
+
+
+@dataclass
+class Constraint:
+    """One typed parametric constraint.
+
+    ``value`` stays in the spec's own unit; :meth:`canonical` converts. For
+    ``range`` the value is ``[lo, hi]``; for ``enum`` a list of allowed
+    strings. ``tolerance`` is the relative marginal band for numeric ops;
+    unset, it is 10 %, or 0 for an operating limit (``HARD_LIMIT_FIELDS``).
+    A span field (``SPAN_FIELDS``) takes only ``==`` and ``range``.
+    """
+
+    field: str
+    op: str
+    value: Any
+    unit: Optional[str] = None
+    tolerance: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.tolerance is None:
+            self.tolerance = _default_tolerance(self.field)
+        if self.op not in VALID_OPS:
+            raise ValueError(
+                f"constraint {self.field!r}: unknown op {self.op!r} "
+                f"(valid: {', '.join(VALID_OPS)})"
+            )
+        _check_span_op(self.field, self.op)
+        if self.op == "range":
+            try:
+                lo, hi = self.value
+            except (TypeError, ValueError):
+                raise ValueError(
+                    f"constraint {self.field!r}: range value must be [lo, hi], "
+                    f"got {self.value!r}"
+                ) from None
+            self.value = [lo, hi]
+        if self.op == "enum":
+            if not isinstance(self.value, (list, tuple)) or not self.value:
+                raise ValueError(
+                    f"constraint {self.field!r}: enum value must be a non-empty "
+                    f"list, got {self.value!r}"
+                )
+            self.value = [str(v) for v in self.value]
+
+    # -- interchange ---------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        d = {"field": self.field, "op": self.op, "value": self.value,
+             "unit": self.unit}
+        if self.tolerance != _default_tolerance(self.field):
+            d["tolerance"] = self.tolerance
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Constraint":
+        if not isinstance(d, dict):
+            raise ValueError(f"constraint must be a dict, got {type(d).__name__}")
+        missing = [k for k in ("field", "op", "value") if k not in d]
+        if missing:
+            raise ValueError(f"constraint missing key(s): {', '.join(missing)}")
+        return cls(
+            field=str(d["field"]),
+            op=str(d["op"]),
+            value=d["value"],
+            unit=d.get("unit"),
+            tolerance=(None if d.get("tolerance") is None
+                       else float(d["tolerance"])),
+        )
+
+    # -- display -------------------------------------------------------------
+
+    def required_display(self) -> str:
+        if self.op == "range":
+            lo, hi = self.value
+            u = self.unit or ""
+            return f"{lo}..{hi} {u}".rstrip()
+        if self.op == "enum":
+            return " | ".join(self.value)
+        u = self.unit or ""
+        return f"{self.op} {self.value} {u}".rstrip()
+
+
+@dataclass
+class AvailabilityFloor:
+    """Minimum sourcing bar: stock on hand + lifecycle + optional price cap.
+
+    ``lifecycle`` is one of:
+      * ``"active"`` — only Active meets; NRND/unknown are marginal;
+        Obsolete-class statuses fail.
+      * ``"active_or_nrnd"`` — Active *and* NRND both meet (NRND is
+        explicitly acceptable here); unknown is marginal; Obsolete-class
+        statuses still fail.
+      * ``"any"`` — skip the lifecycle check.
+
+    ``max_unit_price`` (when set) caps the candidate's ``unit_price``: over
+    the cap fails with a ``price`` violation; a candidate with no price is
+    marginal (missing data never silently passes).
+
+    ``max_moq`` (when set) caps the candidate's minimum order quantity: a
+    part you must buy 3000 of fails a ``max_moq: 10`` floor with a ``moq``
+    violation. The candidate's MOQ is its ``minimum_order_quantity`` field
+    (both distributor backends populate it from the live payload); when that
+    is absent the smallest price-break quantity stands in (the ``supply.py``
+    convention); when neither exists the check is marginal.
+    """
+
+    min_stock: int = 1
+    lifecycle: str = "active"
+    max_unit_price: Optional[float] = None
+    max_moq: Optional[int] = None
+
+    def to_dict(self) -> dict:
+        d = {"min_stock": self.min_stock, "lifecycle": self.lifecycle}
+        if self.max_unit_price is not None:
+            d["max_unit_price"] = self.max_unit_price
+        if self.max_moq is not None:
+            d["max_moq"] = self.max_moq
+        return d
+
+    @classmethod
+    def from_dict(cls, d: Optional[dict]) -> Optional["AvailabilityFloor"]:
+        if d is None:
+            return None
+        if not isinstance(d, dict):
+            raise ValueError("availability must be a dict or null")
+        mp = d.get("max_unit_price")
+        mq = d.get("max_moq")
+        return cls(
+            min_stock=int(d.get("min_stock", 1)),
+            lifecycle=str(d.get("lifecycle", "active")).lower(),
+            max_unit_price=(float(mp) if mp is not None else None),
+            max_moq=(int(mq) if mq is not None else None),
+        )
+
+
+def _refuse_unknown_keys(d: dict, what: str, known: tuple[str, ...]) -> None:
+    unknown = sorted(str(k) for k in d if k not in known)
+    if unknown:
+        msg = f"{what} has unknown key(s) {', '.join(unknown)} (known: {', '.join(known)})"
+        raise ValueError(msg)
+
+
+def _positive(value: Any, what: str, *, zero_ok: bool = False) -> float:
+    ok = (isinstance(value, (int, float)) and not isinstance(value, bool)
+          and math.isfinite(value) and (value > 0 or (zero_ok and value == 0)))
+    if not ok:
+        msg = f"{what} must be a number {'>= 0' if zero_ok else '> 0'}, got {value!r}"
+        raise ValueError(msg)
+    return float(value)
+
+
+@dataclass
+class Build:
+    """The production run the part is bought for (#579): price breaks, minimum
+    orders and stock are judged at :attr:`need` pieces, not at one."""
+
+    boards: int
+    qty_per_board: float = 1
+    attrition_pct: float = 0.0
+
+    @property
+    def need(self) -> int:
+        """Pieces to have in hand, attrition included."""
+        pieces = self.boards * self.qty_per_board * (100.0 + self.attrition_pct) / 100.0
+        return math.ceil(round(pieces, 6))
+
+    def to_dict(self) -> dict:
+        return {"boards": self.boards, "qty_per_board": self.qty_per_board,
+                "attrition_pct": self.attrition_pct}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> Build | None:
+        if d is None:
+            return None
+        if not isinstance(d, dict) or "boards" not in d:
+            msg = "build must be {boards, qty_per_board, attrition_pct}"
+            raise ValueError(msg)
+        _refuse_unknown_keys(d, "build", ("boards", "qty_per_board", "attrition_pct"))
+        boards = _positive(d["boards"], "build.boards")
+        if boards != int(boards):
+            msg = f"build.boards must be a whole number, got {d['boards']!r}"
+            raise ValueError(msg)
+        return cls(boards=int(boards),
+                   qty_per_board=_positive(d.get("qty_per_board", 1), "build.qty_per_board"),
+                   attrition_pct=_positive(d.get("attrition_pct", 0), "build.attrition_pct",
+                                           zero_ok=True))
+
+
+@dataclass
+class Currency:
+    """The currency prices are compared in, and what one unit of each other
+    currency is worth in it (``{"base": "USD", "rates": {"EUR": 1.08}}``)."""
+
+    base: str
+    rates: dict[str, float] = dc_field(default_factory=dict)
+
+    def rate(self, code: str) -> float:
+        return self.rates[code]
+
+    def to_dict(self) -> dict:
+        return {"base": self.base, "rates": dict(self.rates)}
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> Currency | None:
+        if d is None:
+            return None
+        if (not isinstance(d, dict) or not d.get("base")
+                or not isinstance(d.get("rates") or {}, dict)):
+            msg = 'currency must be {"base": "USD", "rates": {"EUR": ...}}'
+            raise ValueError(msg)
+        _refuse_unknown_keys(d, "currency", ("base", "rates"))
+        base = str(d["base"]).strip().upper()
+        rates = {str(k).strip().upper(): _positive(v, f"currency.rates.{k}")
+                 for k, v in (d.get("rates") or {}).items()}
+        if rates.get(base, 1.0) != 1.0:
+            msg = f"currency.rates.{base} must be 1: {base} is the base"
+            raise ValueError(msg)
+        return cls(base=base, rates={**rates, base: 1.0})
+
+
+@dataclass
+class PartRequirement:
+    """A structured part spec: class + constraints + package/availability floors.
+
+    Interchange shape is documented in the module docstring; ``from_dict`` /
+    ``to_dict`` round-trip it. Part classes are data (``CLASS_ATTRIBUTE_MAPS``
+    keys: ldo / buck / mlcc / resistor / opamp / adc); each carries its own
+    canonical fields (gain_bandwidth_hz, bits, sample_rate_hz, ...) — nothing
+    here is LDO-specific.
+    """
+
+    part_class: str
+    constraints: list[Constraint] = dc_field(default_factory=list)
+    package_ceiling: Optional[str] = None
+    availability: Optional[AvailabilityFloor] = None
+    priorities: list[str] = dc_field(default_factory=list)
+    build: Build | None = None
+    currency: Currency | None = None
+
+    def to_dict(self) -> dict:
+        return {
+            "part_class": self.part_class,
+            "constraints": [c.to_dict() for c in self.constraints],
+            "package_ceiling": self.package_ceiling,
+            "availability": (self.availability.to_dict()
+                             if self.availability else None),
+            "priorities": list(self.priorities),
+            **({"build": self.build.to_dict()} if self.build else {}),
+            **({"currency": self.currency.to_dict()} if self.currency else {}),
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "PartRequirement":
+        if not isinstance(d, dict):
+            raise ValueError(f"spec must be a dict, got {type(d).__name__}")
+        if not d.get("part_class"):
+            raise ValueError("spec missing 'part_class'")
+        return cls(
+            part_class=str(d["part_class"]).lower().strip(),
+            constraints=[Constraint.from_dict(c)
+                         for c in (d.get("constraints") or [])],
+            package_ceiling=d.get("package_ceiling"),
+            availability=AvailabilityFloor.from_dict(d.get("availability")),
+            priorities=[str(p) for p in (d.get("priorities") or [])],
+            build=Build.from_dict(d.get("build")),
+            currency=Currency.from_dict(d.get("currency")),
+        )

@@ -213,7 +213,7 @@ front view — 0) next to `pcb_track_visibility` and exits on a non-zero `back_p
   scale 12/36 outer and 14/18 inner, every copper layer at half scale 10/36 and 15/18, one panel
   verdict moved in nine, and Sonnet's order consistency fell 8 → 3 and 5 of 9 (it describes a
   plane defect drawn small and calls it a TIE). They stay registered in `pcb_stimulus.LAYOUTS`
-  (`SILKROUTE_PCB_STIMULUS_KIND`) for a re-measurement; the stimulus is still `pcb_stack_v1`.
+  (`SILKREIN_PCB_STIMULUS_KIND`) for a re-measurement; the stimulus is still `pcb_stack_v1`.
 - **`--tiles` is what resolves a 4-layer pair, and it is not in the gate yet.** With `--tiles`
   (overview + full-resolution crops) the 13 stack-judged planted pairs were re-judged with
   identical controls (SR-2803, rule pre-registered, passed). On the 4-layer board the three judges

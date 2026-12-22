@@ -2,7 +2,7 @@
 
 A test that sweeps the product package as TEXT (``rglob("*.py")`` for a call
 shape, a ledger of who may name a symbol) used to walk ``kicad_mcp/kicad_mcp``.
-SR-3084 moves code into ``packages/silkroute-*/src/silkroute/*`` and leaves an
+SR-3084 moves code into ``packages/silkrein-*/src/silkrein/*`` and leaves an
 alias at the old path, so a sweep of the old directory would read the alias,
 find nothing, and pass. These helpers ask ``.github/product_tree.py``, the one
 answer every gate uses; ``tests/test_product_tree_3087.py`` fails a new sweep that

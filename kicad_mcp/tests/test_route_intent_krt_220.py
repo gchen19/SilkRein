@@ -1,6 +1,6 @@
 """#220: the krt arm consumes a routing intent's soft costs, net order and via cost.
 
-``route_with_intent`` turns :func:`silkroute.route.intent_krt.intent_krt_active`
+``route_with_intent`` turns :func:`silkrein.route.intent_krt.intent_krt_active`
 on for a krt arm; every KRT ``route.py`` run in that context gets
 ``--soft-costs <file>`` (corridors / soft keep-outs), ``--ordering original``
 with the ordered nets listed first (and KRT's direct-first pass off), and
@@ -13,12 +13,12 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.route import intent_krt as ik
-from silkroute.route.autorouter import routability_backend
-from silkroute.route.autorouter.krt_run import KrtRun
-from silkroute.route.autorouter.routability import KiCadRoutingToolsBackend
-from silkroute.route.intent import validate_intent
-from silkroute.route.intent_route import route_with_intent
+from silkrein.route import intent_krt as ik
+from silkrein.route.autorouter import routability_backend
+from silkrein.route.autorouter.krt_run import KrtRun
+from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
+from silkrein.route.intent import validate_intent
+from silkrein.route.intent_route import route_with_intent
 
 INTENT = {
     "corridors": [{"name": "lane", "layer": "B.Cu", "nets": ["SDA", "SCL"], "cost": 0.5,

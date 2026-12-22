@@ -22,9 +22,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.schematic import schematic_refine as SR
-from silkroute.schematic.authoring import drawn_edits as DE
-from silkroute.schematic.authoring.lockfile import lock_path_for
+from silkrein.schematic import schematic_refine as SR
+from silkrein.schematic.authoring import drawn_edits as DE
+from silkrein.schematic.authoring.lockfile import lock_path_for
 
 from kicad_mcp.authoring import build_project
 

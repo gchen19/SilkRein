@@ -12,8 +12,8 @@ timer_555_pwm at ``{}``). The pass now counts on the drawn line.
 from __future__ import annotations
 
 import pytest
-from silkroute.schematic.authoring.sch_gd.ir import Geometry, WireSeg
-from silkroute.schematic.authoring.sch_gd.layer1_geometry.wire_cleanup import (
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, WireSeg
+from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_cleanup import (
     resolve_wire_crossings,
 )
 
@@ -24,7 +24,7 @@ _E = 1e-3
 def _count_on_the_drawn_line(monkeypatch):
     """The count ships ON since SR-3535 (see ``same_ink.COUNT_ON_DRAWN_LINE``);
     pinned here so these tests hold what it does when ON whatever ships."""
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
     monkeypatch.setattr(same_ink, "COUNT_ON_DRAWN_LINE", True)
 
 
@@ -74,7 +74,7 @@ def _sheet(riser_half: float):
 
 
 def test_ink_key_drops_only_pass_through_vertices():
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry.same_ink import ink_key
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry.same_ink import ink_key
     assert ink_key([(0, 0), (5, 0), (10, 0)]) == ((0, 0), (10, 0))
     assert ink_key([(0, 0), (0, 5), (0, 5), (0, 10), (3, 10)]) == ((0, 0), (0, 10), (3, 10))
     # a corner and a retrace are drawn ink, not pass-throughs

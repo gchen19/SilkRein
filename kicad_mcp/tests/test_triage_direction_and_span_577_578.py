@@ -8,9 +8,9 @@ bandwidth ranked the slowest op-amp first. Before #578 ``supply_voltage_v >=
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.extraction.electrical_characteristics import QUANTITIES
-from silkroute.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
-from silkroute.parts.footprints.triage_directions import (
+from silkrein.parts.extraction.electrical_characteristics import QUANTITIES
+from silkrein.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkrein.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
     SPAN_FIELDS,

@@ -182,7 +182,7 @@ class Sheet:
     """The clean sheet's geometry: wires with their nets, connection points, and the obstacle pool."""
 
     def __init__(self, text: str):
-        from silkroute.schematic.authoring.sch.obstacle_pool_parser import (
+        from silkrein.schematic.authoring.sch.obstacle_pool_parser import (
             build_pool_from_sch,
         )
         self.text = text

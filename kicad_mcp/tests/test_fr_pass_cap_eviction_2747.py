@@ -31,7 +31,7 @@ def _entry(cap=1, score=742.72, **extra):
 def memo(tmp_path, monkeypatch):
     path = tmp_path / "caps" / "memo.json"
     monkeypatch.setenv(fpc.ENV, str(path))
-    monkeypatch.delenv("SILKROUTE_FR_PASS_CAPS_MAX", raising=False)
+    monkeypatch.delenv("SILKREIN_FR_PASS_CAPS_MAX", raising=False)
     return path
 
 
@@ -135,7 +135,7 @@ def _writer(tmp: str, n: int, start) -> None:
 
 
 def test_concurrent_writers_do_not_lose_each_others_entries(tmp_path, memo, monkeypatch):
-    monkeypatch.setenv("SILKROUTE_FR_PASS_CAPS_MAX", "1000")
+    monkeypatch.setenv("SILKREIN_FR_PASS_CAPS_MAX", "1000")
     pytest.importorskip("fcntl")
     ctx = mp.get_context("fork")
     start = ctx.Event()

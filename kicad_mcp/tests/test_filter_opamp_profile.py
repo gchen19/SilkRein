@@ -5,14 +5,14 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.authoring.authoring.filter_synth_opamp import _4KT
-from silkroute.authoring.authoring.filter_synth_opamp_select import (
+from silkrein.authoring.authoring.filter_synth_opamp import _4KT
+from silkrein.authoring.authoring.filter_synth_opamp_select import (
     REFERENCE_OPAMPS,
     _dc_input_resistance,
     opamp_ideal_profile,
     rank_opamp_candidates,
 )
-from silkroute.authoring.authoring.filter_synthesis import synthesize_filter
+from silkrein.authoring.authoring.filter_synthesis import synthesize_filter
 
 SK_LP4 = {"cutoff_hz": 10000.0, "family": "butterworth", "kind": "lowpass",
           "order": 4, "topology": "sallen_key"}
@@ -167,6 +167,6 @@ def test_a_front_part_that_fails_an_advisory_check_hides_no_rival():
 
 
 def test_profile_requirement_is_valid_triage_input():
-    from silkroute.parts.footprints.triage import triage_parts
+    from silkrein.parts.footprints.triage import triage_parts
     p = synthesize_filter(dict(SK_LP4))["opamp_profile"]
     assert triage_parts(p["requirement"], list(REFERENCE_OPAMPS))["ok"]

@@ -352,7 +352,7 @@ def test_bootcap_escape_clip_frees_tps546c23_corridor(tmp_path: Path):
     import copy
     import json
 
-    import silkroute.layout.authoring.recipes as _recipes  # the library moved with it (SR-3091)
+    import silkrein.layout.authoring.recipes as _recipes  # the library moved with it (SR-3091)
 
     from kicad_mcp import sexpr
     from kicad_mcp.analysis.pdn import _parse_pads

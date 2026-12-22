@@ -9,9 +9,9 @@ through nine of U1's labels and every one was COSMETIC in every frame.
 from __future__ import annotations
 
 import pytest
-from silkroute.schematic.authoring.sch import wire_through_text as wtt
-from silkroute.schematic.authoring.sch.boundary_score import Tier, ViolationKind, score_pool
-from silkroute.schematic.authoring.sch.obstacle_pool import (
+from silkrein.schematic.authoring.sch import wire_through_text as wtt
+from silkrein.schematic.authoring.sch.boundary_score import Tier, ViolationKind, score_pool
+from silkrein.schematic.authoring.sch.obstacle_pool import (
     Kind,
     Obstacle,
     ObstaclePool,

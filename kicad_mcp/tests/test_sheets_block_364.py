@@ -23,10 +23,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring.project_builder_options import _BuildOptions
-from silkroute.authoring.authoring.project_builder_stages import _plan_sheets
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch import sheet_reuse
+from silkrein.authoring.authoring.project_builder_options import _BuildOptions
+from silkrein.authoring.authoring.project_builder_stages import _plan_sheets
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch import sheet_reuse
 
 import kicad_mcp.authoring.authored_split_gate as gate
 from kicad_mcp.authoring import build_project
@@ -232,7 +232,7 @@ def test_sheet_value_wins_over_project_auto_split(monkeypatch):
 
 @needs_cli
 def test_schematic_to_spec_round_trip_keeps_the_order(tmp_path):
-    from silkroute.schematic.authoring.sch_to_spec import sch_to_spec
+    from silkrein.schematic.authoring.sch_to_spec import sch_to_spec
     spec = {**_rail(), "sheets": [{"name": "sheet_bb", "title": "Driver B", "paper": "A3"},
                                   {"name": "sheet_cc"}, {"name": "sheet_aa"}]}
     assert build_project(spec, tmp_path / "a", project_name="p")["ok"]
@@ -255,7 +255,7 @@ def test_schematic_to_spec_round_trip_keeps_the_order(tmp_path):
 def test_reuse_key_sees_the_block():
     """The sub-sheet spec carries its narrowed block, and the run key hashes it: a
     changed title or paper is a different key, so a stale drawing is not kept."""
-    from silkroute.schematic.authoring.sch.hierarchy import _subset_spec_dict_for_sheet
+    from silkrein.schematic.authoring.sch.hierarchy import _subset_spec_dict_for_sheet
     spec = {**_rail(), "sheets": [{"name": "sheet_aa", "title": "A"},
                                   {"name": "sheet_bb"}, {"name": "sheet_cc"}]}
     part_sheet = {p["ref"]: p["sheet"] for p in spec["parts"]}
@@ -272,7 +272,7 @@ def test_reuse_key_sees_the_block():
 
 
 def test_split_pages_carry_the_title_with_a_page_suffix():
-    from silkroute.schematic.authoring.sch.sheets_block import narrow_sheets_block
+    from silkrein.schematic.authoring.sch.sheets_block import narrow_sheets_block
     spec = {"parts": [{"ref": "R1", "sheet": "x"}, {"ref": "R2", "sheet": "x"}],
             "sheets": [{"name": "x", "title": "Power"}]}
     part_sheet = {"R1": "x_p1", "R2": "x_p2"}

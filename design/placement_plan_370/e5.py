@@ -5,7 +5,7 @@ from pathlib import Path
 WT = Path(__file__).resolve().parents[2] 
 sys.path.insert(0, str(WT / "kicad_mcp"))
 import kicad_mcp
-import silkroute.layout.authoring.pcb.placement_check as pc
+import silkrein.layout.authoring.pcb.placement_check as pc
 pc._MAX_ROWS = 10**6
 files = subprocess.run(["git", "ls-files", "*.kicad_pcb"], cwd=WT, capture_output=True, text=True).stdout.split()
 rows = []

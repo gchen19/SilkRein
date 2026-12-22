@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 import pytest
-from silkroute.route.autorouter import base, engines, external, external_arm
+from silkrein.route.autorouter import base, engines, external, external_arm
 
 BOARD = """(kicad_pcb
 \t(version 20241229)

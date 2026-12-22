@@ -236,7 +236,7 @@ def test_cavity_point_solves_a_closed_pec_box_by_default(monkeypatch):
     opt-in. The solver is stubbed — this pins the default, not a solve."""
     import inspect
 
-    from silkroute.em.openems import run as run_facade
+    from silkrein.em.openems import run as run_facade
 
     from kicad_mcp.openems.cavity import run_cavity_point
 
@@ -291,7 +291,7 @@ def test_nearest_peak_matching_does_not_pin_the_pair(expected):
 
 
 def test_mode_parity_and_mirror_points():
-    from silkroute.em.openems.cavity_parity import mirror_points, mode_parity
+    from silkrein.em.openems.cavity_parity import mirror_points, mode_parity
 
     assert [mode_parity(m, n) for m, n in ((1, 0), (0, 1), (1, 1), (2, 0))] == \
         ["-+", "+-", "--", "++"]
@@ -312,7 +312,7 @@ def _ringing_records(mode_f_hz: dict, at=(50 / 6, 5.0)):
     of a LOSSLESS plane pair cut off while it still rings: a Gaussian current
     pulse into modes ``{(m, n): f_hz}``, each an undamped resonator weighted by
     its shape at the port and at the point."""
-    from silkroute.em.openems.cavity_parity import mirror_points
+    from silkrein.em.openems.cavity_parity import mirror_points
 
     t0, tau, fc = 1.0e-9, 0.15e-9, 2.2e9
     i_t = np.exp(-(((_T - t0) / tau) ** 2)) * np.cos(2 * np.pi * fc * (_T - t0))
@@ -335,7 +335,7 @@ _MEASURED = {(1, 0): 1.461e9, (0, 1): 2.415e9, (1, 1): 2.839e9, (2, 0): 2.902e9}
 
 
 def _class_peaks(mode_f_hz, *, sigma_t):
-    from silkroute.em.openems.cavity_parity import (
+    from silkrein.em.openems.cavity_parity import (
         damped_spectrum,
         parity_class_peaks,
         parity_class_spectra,
@@ -373,7 +373,7 @@ def test_damping_removes_the_truncation_sidelobes():
 def test_parity_classes_name_the_close_pair(expected):
     """Each class holds only its own parity: the (1,1) and (2,0), 63 MHz
     apart, land in different classes, and the assignment passes."""
-    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+    from silkrein.em.openems.cavity_parity import assign_modes_by_parity
 
     cp = _class_peaks(_MEASURED, sigma_t=3.0)
     for (m, n), f0 in _MEASURED.items():
@@ -389,8 +389,8 @@ def test_parity_classes_name_the_close_pair(expected):
 def test_parity_readout_reads_the_engine_records(tmp_path, expected):
     """``run_cavity_point``'s reader on records in the engine's file format
     (``%`` header, ``t value`` rows): port 1's current, ports 1-4's voltage."""
-    from silkroute.em.openems.cavity import _parity_readout
-    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+    from silkrein.em.openems.cavity import _parity_readout
+    from silkrein.em.openems.cavity_parity import assign_modes_by_parity
 
     u, i_t = _ringing_records(_MEASURED)
     for name, x in [("port_it_1", i_t)] + [(f"port_ut_{k + 1}", v) for k, v in enumerate(u)]:
@@ -414,7 +414,7 @@ def _peaks(**by_class):
 def test_assign_modes_fails_when_the_pair_is_swapped(expected):
     """(1,1) measured where the (2,0) belongs and the reverse: each is within
     5 % of its own closed form, but the order is wrong, so the gate fails."""
-    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+    from silkrein.em.openems.cavity_parity import assign_modes_by_parity
 
     modes = expected["known_answer"]["cavity_modes"]
     good = _peaks(**{"-+": [(1.461, 50)], "+-": [(2.415, 50)],
@@ -431,7 +431,7 @@ def test_assign_modes_fails_on_an_unpredicted_rival(expected):
     """An unpredicted peak of the (1,1)'s parity as strong as half the mode
     makes the class ambiguous: the gate fails, whichever peak is nearer. A
     weak sidelobe (a tenth) does not."""
-    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+    from silkrein.em.openems.cavity_parity import assign_modes_by_parity
 
     modes = expected["known_answer"]["cavity_modes"]
     base = {"-+": [(1.461, 50)], "+-": [(2.415, 50)], "++": [(2.902, 16)]}
@@ -448,7 +448,7 @@ def test_assign_modes_never_borrows_a_peak_of_another_parity(expected):
     """A peak right on the (1,1)'s closed form but of the (1,0)'s parity does
     not stand in for an empty (1,1) class, and the (1,0) still takes its own
     strongest peak."""
-    from silkroute.em.openems.cavity_parity import assign_modes_by_parity
+    from silkrein.em.openems.cavity_parity import assign_modes_by_parity
 
     modes = expected["known_answer"]["cavity_modes"]
     cp = _peaks(**{"-+": [(1.461, 50), (2.778, 5)], "+-": [(2.415, 50)],
