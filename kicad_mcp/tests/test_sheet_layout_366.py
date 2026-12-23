@@ -475,7 +475,7 @@ def test_a_failed_caption_pass_ships_the_sheet_and_is_tried_again(tmp_path, monk
      lambda _p: {"checked": True, "errors": 1, "errors_by_type": {"seeded": 1}}, "seeded"),
     (rule_sheet_stage, "schematic_erc", lambda _p: {"checked": False, "reason": "seeded"},
      "seeded"),
-    (rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")], "text over text x1"),
+    (rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")] * 3, "text over text x3"),
     (rule_sheet_stage, "_seconds", lambda _s: 0.0, "no time left"),
     (rule_bridge, "write_lock", _raises, "RuntimeError: seeded"),
 ])
@@ -487,6 +487,14 @@ def test_a_sheet_that_fails_a_check_is_the_search_engines(
     assert (block["drawn_by"], r["engine"], r["ok"]) == ("search", "sch_gd", True)
     assert reason in block["reason"]
     assert _sheet(tmp_path) == _sheet(searched[1])
+
+
+def test_one_touching_text_is_a_warning_and_no_reason_to_change_the_engine(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")])
+    r = _build(_divider(), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    assert "the sheet has text over text x1" in r["warnings"]
 
 
 def test_the_clock_declines_and_never_stops_the_build(searched, tmp_path, monkeypatch):

@@ -106,6 +106,9 @@ def several_sheets(opts, count: int) -> dict:
 
 
 def with_sheet_layout(result: dict, block: dict) -> dict:
-    """``result`` with the ``sheet_layout`` block."""
+    """``result`` with the ``sheet_layout`` block; the warnings in it join those of the build."""
+    said = block.pop("warnings", None)
+    if said:
+        result["warnings"] = [*(result.get("warnings") or []), *said]
     result["sheet_layout"] = block
     return result
