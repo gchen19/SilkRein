@@ -2931,9 +2931,12 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   clean result from all of them says nothing about passing an emissions test.
 - **What is defensible, with its expected error:** `design/emissions_estimate_469.md`. In short:
   buck input ripple into a LISN up to harmonic 7 may be shown as a number (-4 to +6 dB on 14
-  published harmonics of two boards). Loop area, hot-loop overshoot and plane-split crossings may
-  only rank two layouts. Cable common mode, switching-node common mode and any radiated level in
-  dBuV/m are not attempted, because the cable and the enclosure are not in a board file.
+  published harmonics of two boards, both at a duty cycle of 0.11 and at no other). The formula
+  reads zero where harmonic number times duty is whole, such as harmonic 2 of a 2:1 buck, and a
+  real converter does not, so only the highest value over a range of duty may be shown. Loop area,
+  hot-loop overshoot and plane-split crossings may only rank two layouts. Cable common mode,
+  switching-node common mode and any radiated level in dBuV/m are not attempted, because the cable
+  and the enclosure are not in a board file.
 - **`find_reference_plane_crossings` severity does not rank a dense board.** On `solar_charger` it
   calls 435 of 450 crossings `high`.
 

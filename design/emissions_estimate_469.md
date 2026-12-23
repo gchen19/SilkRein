@@ -13,8 +13,8 @@ Everything else is not attempted.**
 
 | candidate | verdict | expected error |
 |---|---|---|
-| Buck input ripple into a LISN (conducted, differential mode), harmonics 1 to 7 | **absolute number**, shown as "filter attenuation needed" | -4 to +6 dB on 14 measured harmonics of 2 boards [calc]; treat as +-10 dB until our own board is measured |
-| The same, above harmonic 7 or about 5 MHz | not attempted | 17 to 19 dB too low at harmonics 10 to 12 of one of those boards [calc] |
+| Buck input ripple into a LISN (conducted, differential mode), harmonics 1 to 7 | **absolute number**, shown as "filter attenuation needed" | -4 to +6 dB on 14 measured harmonics of 2 boards, **both at one duty cycle, 0.11** [calc]; treat as +-10 dB until our own board is measured, and never use the formula bare near one of its nulls (4.1) |
+| The same, above harmonic 7 or about 5 MHz | not attempted | 17 to 26 dB too low at harmonics 9 to 12 of one of those boards, and more than 4 dB too high at harmonic 8 [calc] |
 | Field radiated by a loop | **relative ranking** of two layouts of one circuit | order right on 3 placements of 1 board; the size of the change 5 to 8 dB too large [calc] |
 | Hot-loop ringing | **relative ranking** of the overshoot; no frequency, no level | order right, size within 2 dB on 3 placements of 1 board [calc]; the frequency can be off by 2.5 times |
 | Clock over a plane split | **relative ranking**: a list of nets, no dB | unknown; an area model gives +1 to +4 dB where papers report 20 dB and more |
@@ -105,10 +105,29 @@ upper end of the band. It knows nothing of the cable.
 TI prints the conducted scan of two unfiltered evaluation boards (figures 8 and 11). Read off
 the figures and compared [calc], formula minus measured in dB:
 
-| harmonic | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| LMZ23605, 800 kHz | -2.1 | +0.5 | +5.7 | -4.3 | -4.1 | -1.1 | +0.7 | | | |
-| LMZ14202, 370 kHz | +0.1 | -3.9 | -0.2 | -0.4 | +1.0 | +2.3 | +4.5 | -16.9 | -18.6 | -17.3 |
+| harmonic | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| LMZ23605, 800 kHz | -2.1 | +0.5 | +5.7 | -4.3 | -4.1 | -1.1 | +0.7 | | | | | |
+| LMZ14202, 370 kHz | +0.1 | -3.9 | -0.2 | -0.4 | +1.0 | +2.3 | +4.5 | over +4 | -25.7 | -16.9 | -18.6 | -17.3 |
+
+The first board was read to harmonic 7 only. The second shows no peak at harmonic 8: the formula
+says 47.2 dBuV and the trace stays under 43. It shows one of 49.5 dBuV at harmonic 9, where the
+formula says 23.8.
+
+**The formula has nulls, and a real converter does not sit on them.** `|sin(n*pi*D)|` is zero where
+`n*D` is a whole number. Losses raise the duty above VOUT/VIN and move the null. Both boards convert
+30 V to 3.3 V, so D is 0.11, the first null is at harmonic 9, and **harmonics 1 to 7 never met one: the
+-4 to +6 dB was checked at one duty cycle only.** The second board shows the shift itself. Its null is
+at harmonic 8, which is a duty of 0.125, 1.14 times VOUT/VIN. Other ratios meet a null early [calc]:
+
+- 2:1 buck, 2 A, 500 kHz, 20 uF: harmonic 2 is zero at D = 0.50, 50.1 dBuV at 0.51, 56.1 at 0.52. The
+  class B average limit there is 46. The bare formula says "no emission" for a board 10 dB over the line.
+- 5 V to 3.3 V: 8 % more duty moves harmonic 3 by 16.5 dB.
+
+So an estimator must take **the highest value over a range of duty**, from VOUT/VIN to 1.15 times
+it, widened by any input-voltage range. On the 14 harmonics above this moves the error only from
+-4.3 .. +5.7 to -4.1 .. +6.4 dB; for the 2:1 buck it gives 67 dBuV instead of nothing [calc]. The
+1.15 rests on one board and on [general] buck efficiency.
 
 **The agreement is partly luck.** The formula leaves out the LISN split and the peak-to-RMS step,
 together -9 dB. It also uses the printed capacitance, and a class-II ceramic at 30 V may lose half
@@ -118,6 +137,7 @@ worse.
 A 3D field solver with SPICE, on another converter, reported under 5 dB to 3 MHz and under 12 dB to
 400 MHz [search: Riener et al., Electronics 2022]. A closed form cannot claim more than that.
 
+- **Checked at D = 0.11 only.** No board near D = 0.5 has been compared.
 - From the files: `C_in` and its voltage rating. From the spec: VIN, VOUT, load, switching frequency.
 - Not available: bias loss, unless the part's curve is given; the filter's own parasitics.
 - Can it mislead? Yes, if read as the whole conducted result. It has no common mode and no ringing,
@@ -133,8 +153,8 @@ reads 1 dB high at a perimeter of 0.95 wavelengths; a real loop's current stops 
 before that, so keep to a tenth of a wavelength [general]. The geometry is not the problem. These are:
 
 - **Which current.** TI's example (12 mm2, 2 A, 10 ns, 3 m) puts the whole 1.05 A at 35 MHz: 42.6
-  dBuV/m, over class B. The 35th harmonic of the same waveform is 23 mA: 9.6 dBuV/m. Two reasonable
-  readings of one loop differ by **33 dB**.
+  dBuV/m, over class B. The 35th harmonic of the same waveform is 19 mA: 7.9 dBuV/m (its envelope is
+  23 mA: 9.6 dBuV/m). Two reasonable readings of one loop differ by **33 to 35 dB**.
 - **What a plane does.** For a 3 x 4 mm loop 0.25 mm above a plane at 200 MHz, ideal image theory
   gives -60 dB and TI's perimeter model -4.7 dB. TI's board improved by 4 dB when two planes were
   added.
@@ -168,8 +188,10 @@ Missouri S&T thesis on buck layout], so the input can be improved, at the cost o
 ### 4.4 A clock over a plane split: a list, no dB
 
 Worked case [calc]: 50 MHz, 3.3 V, 1 ns, 100 mm of trace 0.2 mm above its plane. Not knowing the load
-moves the fundamental current by 11.5 dB. Treated as a loop with its image, harmonic 5 comes out at 42
-to 45 dBuV/m at 3 m, against 47: too close to call with errors of this size.
+moves the fundamental current by 11.5 dB. Treated as a loop with its image, harmonic 3 comes out at
+36 to 38 dBuV/m at 3 m, against 40: too close to call with errors of this size. That loop is 0.2 m
+round, 0.10 wavelengths at 150 MHz, so harmonic 3 is the last one inside the rule of 4.2. Harmonic 5
+would read 41 to 44 against 47, but at 0.17 wavelengths it is outside the rule and is no evidence.
 
 Now cut a slot with a 10 mm detour. Extra loop area adds 1.0 dB for a 0.5 mm slot, 3.5 dB for 2 mm.
 Published studies report about 20 dB and more [search: "Effects of gapped groundplanes and guard
@@ -195,8 +217,16 @@ The current that meets class B [calc]:
 | at resonance, free space | 5.0 uA | 5.3 uA |
 | at resonance, full ground reflection | 2.5 uA | 2.6 uA |
 
-This is worth printing as **a budget for a current clamp on the bench**. It is a property of the limit,
-not of the board. Predicting the current is another matter:
+**The budget is too lenient for a longer cable.** `60 * I / r` is for a half-wave wire. A longer
+cable radiates more for the same largest current. With a 0.1 m board and a cable of 0.5, 1, 1.5 and
+2 m, the solved field exceeds the formula by at most 0.1, 2.2, 3.7 and 4.8 dB between 30 and 300 MHz
+[calc]. So for 2 m of cable the free-space 5.0 uA becomes 3.3 uA below 230 MHz, and the 11.2 uA that
+goes with the 47 dBuV/m limit above 230 MHz becomes 6.4 uA. Halve both for a full ground reflection.
+Cables over 2 m were not solved. The current is the largest anywhere on the cable; a clamp at one
+place can read less.
+
+With that correction it is worth printing as **a budget for a current clamp on the bench**. It is a
+property of the limit, not of the board. Predicting the current is another matter:
 
 - **A tiny source is enough.** A 0.1 m board driving its cable with 0.68 mV reaches class B at 3 m, at
   210 MHz [calc, thin-wire moment method]. A 10 mA return current makes that across 52 pH of plane.
@@ -214,7 +244,7 @@ now: with a budget of 0.68 mV it would probably flag nearly every board. Look ag
 
 ### 4.6 Common mode from the switching node: not attempted
 
-`V = 25 ohm * 2*pi*f * C_stray * V_n`. For 12 V at 1 MHz, harmonic 5 is 18.6, 38.6 or 58.6 dBuV with
+`V = 25 ohm * 2*pi*f * C_stray * V_n`. For 12 V at 1 MHz, harmonic 5 is 17.8, 37.8 or 57.8 dBuV with
 0.01, 0.1 or 1 pF [calc]; the class B average limit there is 46. A 100 mm2 node has 0.018 pF to a
 wall 50 mm away, 0.18 pF at 5 mm, and less over a ground plane. The wall is the enclosure, and it is
 not in the file. TI doubled the node's length on a board with planes and saw less than 1 dB of change
@@ -242,9 +272,9 @@ layouts from this repository. Change one thing each time and keep the parts from
 **Record** one CSV row per point: board, set-up, repeat, quantity, frequency, detector, bandwidth,
 level, ambient level. Commit it with the KiCad projects.
 
-**What it would change.** 4.1 loses its +-10 dB when three boards from two vendors stay within 6 dB. A
-ranking is confirmed when its sign is right for every pair whose measured difference beats the teardown
-spread. 4.4 may get a number only when A against C is measured with the cable attached.
+**What it would change.** 4.1 loses its +-10 dB when three boards from two vendors stay within 6 dB.
+A ranking is confirmed when its sign is right for every pair whose measured difference beats the
+teardown spread. 4.4 may get a number only when A against C is measured with the cable attached.
 
 ## 6. First child issue
 
@@ -252,16 +282,20 @@ spread. 4.4 may get a number only when A against C is measured with the cable at
 it is the only absolute figure with public measurements to test against, and it answers a question a
 designer has at schematic time.
 
-Input: VIN, VOUT, load, switching frequency, the input capacitors, class A or B, detector. Output: one
-row per harmonic with level, limit and attenuation needed, plus a `not_covered` list (common mode,
-ringing, all radiated).
+Input: VIN (a range), VOUT, load, switching frequency, the input capacitors, class A or B, detector.
+Output: one row per harmonic with level (the highest over the duty range of 4.1), limit and
+attenuation needed, plus a `not_covered` list (common mode, ringing, all radiated).
 
 Acceptance test:
 
-1. Harmonics 1 to 7 of both TI boards come out within 6 dB of the readings in `calc.py`.
+1. Harmonics 1 to 7 of both TI boards come out within 7 dB of the readings in `calc.py`.
 2. Harmonic 8 and above, and anything over 6 MHz, are returned as `not_estimated`, with no level.
 3. No result, for any input, contains a pass. A level under the limit by less than 10 dB reads
    `undecided`; further under reads `not_shown_to_fail`.
+   **A null is not a pass:** 5 V to 2.5 V, 2 A, 500 kHz, 20 uF must return harmonic 2 at 56 dBuV or
+   more and an attenuation of 10 dB or more against class B average, never `not_shown_to_fail`. 5 V
+   to 3.3 V does the same for harmonic 3 at 59 dBuV or more. The result says the error figure was
+   checked at D = 0.11 only.
 4. A missing load, frequency or capacitance gives `unknown` and names the input.
 5. A capacitor given with its bias curve changes the reported *range*, not silently the level (4.1).
 6. A DC-fed board says that the limit is a target, not a rule for that port.

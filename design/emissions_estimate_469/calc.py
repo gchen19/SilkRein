@@ -46,14 +46,19 @@ AREA_ROWS = [(6, 8.3, 2.5), (12, 7.8, 4.2), (18, 6.7, 6.1)]
 #: filter. ``read`` is dBuV per harmonic, read off figures 8 and 11 by pixel
 #: position (25.2 px per dB, so about +-0.3 dB); 82.47 is a printed marker. The
 #: harmonic number is the peak's place in the comb: figure 11's axis reads 5 to 8 %
-#: above n * 370 kHz. Peaks 8 and 9 of LMZ14202 sit near the formula's null at D = 0.11.
+#: above n * 370 kHz. Figure 11 has no peak at harmonic 8: ``floor`` is the highest the
+#: trace reaches there. Figure 8 was read to harmonic 7 only.
 DM_BOARDS = {
     "LMZ23605": {"i": 3.0, "vin": 30.0, "vout": 3.3, "c": 20e-6, "fs": 800e3,
                  "read": {1: 78.3, 2: 69.1, 3: 59.5, 4: 65.6, 5: 61.6, 6: 54.4, 7: 47.5}},
     "LMZ14202": {"i": 1.6, "vin": 30.0, "vout": 3.3, "c": 11e-6, "fs": 370e3,
                  "read": {1: 82.47, 2: 80.0, 3: 71.8, 4: 68.2, 5: 62.9, 6: 57.4, 7: 50.1,
-                          10: 58.7, 11: 64.7, 12: 64.7}},
+                          9: 49.5, 10: 58.7, 11: 64.7, 12: 64.7},
+                 "floor": {8: 43.0}},
 }
+#: Losses and the dead time raise a buck's duty above VOUT/VIN. The range the note asks
+#: an estimator to cover: VOUT/VIN to this many times it.
+DUTY_SPAN = 1.15
 
 
 def db(x: float) -> float:
@@ -78,6 +83,13 @@ def short_wire_field(f: float, length: float, i: float, r: float) -> float:
 def resonant_wire_field(i: float, r: float) -> float:
     """Half-wave wire, ``i`` its largest current: ``eta/(2*pi) * I / r``, about 60*I/r."""
     return ETA0 / (2 * math.pi) * i / r
+
+
+def ripple(i: float, fs: float, c: float, duty: float, n: int, span: float = 1.0) -> float:
+    """Volts of input-ripple harmonic ``n``: ``I*|sin(n*pi*D)|/(pi^2*n^2*fs*C)``, the highest
+    over duties from ``duty`` to ``span`` times it."""
+    s = max(abs(math.sin(n * math.pi * d)) for d in np.linspace(duty, span * duty, 401))
+    return i * s / (math.pi ** 2 * n * n * fs * c)
 
 
 def limits(out) -> None:
@@ -118,14 +130,15 @@ def loop(out) -> None:
     out(f"  recipe A, the whole rms current {i_all:.2f} A at 35 MHz: {e_all * 1e6:.0f} uV/m "
         f"= {dbu(e_all):.1f} dBuV/m")
     from silkrein.analysis.analysis.rf_system import trapezoid_harmonic
-    _, pk = trapezoid_harmonic(2.0, duty, 10e-9, 1e6, 35)
-    i_h = pk / math.sqrt(2)
-    e_h = 2 * loop_field(f, area, i_h, r)
-    out(f"  recipe B, harmonic 35 of a 1 MHz trapezoid ({i_h * 1e3:.1f} mA rms): "
-        f"{dbu(e_h):.1f} dBuV/m; A - B = {dbu(e_all) - dbu(e_h):.1f} dB")
+    for what, pk in zip(("itself", "envelope"), trapezoid_harmonic(2.0, duty, 10e-9, 1e6, 35),
+                        strict=True):
+        i_h = pk / math.sqrt(2)
+        e_h = 2 * loop_field(f, area, i_h, r)
+        out(f"  recipe B, harmonic 35 of a 1 MHz trapezoid, {what} ({i_h * 1e3:.1f} mA rms): "
+            f"{dbu(e_h):.1f} dBuV/m; A - B = {dbu(e_all) - dbu(e_h):.1f} dB")
     best = max((dbu(2 * loop_field(n * 1e6, area, trapezoid_harmonic(
         2.0, duty, 2e-9, 1e6, n)[1] / math.sqrt(2), r)), n) for n in range(30, 1001))
-    out(f"  same loop with 2 ns edges, highest harmonic from 30 MHz to 1 GHz: "
+    out(f"  same loop with 2 ns edges, highest of the envelope from 30 MHz to 1 GHz: "
         f"{best[0]:.1f} dBuV/m at {best[1]} MHz, no ringing")
 
     out("TI SNVA638A section 6.3, measured against 20*log10(area):")
@@ -231,23 +244,53 @@ def cable(out) -> None:
     bound = [dbu(resonant_wire_field(x[3], 3.0)) - dbu(x[0]) for r in rows.values() for x in r]
     out(f"  60*I/r with I the largest current on the wire, minus the solved field: "
         f"{min(bound):+.1f} to {max(bound):+.1f} dB")
+    for name, band, limit in (("30 to 230 MHz", freqs < 230e6, 40),
+                              ("230 to 300 MHz", freqs >= 230e6, 47)):
+        low = [min(b for b, ok in zip((dbu(resonant_wire_field(x[3], 3.0)) - dbu(x[0])
+                                       for x in rows[c]), band, strict=True) if ok)
+               for c in lengths]
+        flat = 10 ** (limit / 20) * 1e-6 / resonant_wire_field(1.0, 3.0) * 1e6
+        out(f"  {name}: lowest of that by cable length " + ", ".join(
+            f"{c:g} m {b:+.1f}" for c, b in zip(lengths, low, strict=True))
+            + f" dB; the free-space budget at 3 m falls from {flat:.1f} to "
+            f"{flat * 10 ** (min(low) / 20):.1f} uA")
 
 
 def dm_conducted(out) -> None:
     out("\n## 4 conducted, differential mode: I*sin(n*pi*D)/(pi^2*n^2*fs*C), dBuV peak")
-    errors = []
+    errors, spans, beyond = [], [], []
     for name, b in DM_BOARDS.items():
         duty = b["vout"] / b["vin"]
         for n, read in b["read"].items():
-            v = b["i"] * abs(math.sin(n * math.pi * duty)) / (
-                math.pi ** 2 * n * n * b["fs"] * b["c"])
+            v = ripple(b["i"], b["fs"], b["c"], duty, n)
             err = dbu(v) - read
             if n <= 7:
                 errors.append(err)
+                spans.append(dbu(ripple(b["i"], b["fs"], b["c"], duty, n, DUTY_SPAN)) - read)
+            else:
+                beyond.append(err)
             out(f"  {name} harmonic {n} ({n * b['fs'] / 1e6:.2f} MHz): formula {dbu(v):.1f}, "
                 f"measured {read:.1f}, error {err:+.1f} dB")
+        for n, floor in b.get("floor", {}).items():
+            v = dbu(ripple(b["i"], b["fs"], b["c"], duty, n))
+            out(f"  {name} harmonic {n} ({n * b['fs'] / 1e6:.2f} MHz): formula {v:.1f}, no peak "
+                f"above the trace's {floor:.0f}, error more than {v - floor:+.0f} dB")
     out(f"harmonics 1-7, {len(errors)} points: {min(errors):+.1f} to {max(errors):+.1f} dB, "
         f"mean {np.mean(errors):+.1f}, rms {math.sqrt(np.mean(np.square(errors))):.1f}")
+    out(f"harmonics 9-12, {len(beyond)} points: {min(beyond):+.1f} to {max(beyond):+.1f} dB")
+    out(f"both boards have D = {3.3 / 30:.2f}; the scan's own null is at harmonic 8, which is "
+        f"D = {1 / 8:.3f}, {30 / 3.3 / 8:.2f} times VOUT/VIN")
+    out(f"highest over D to {DUTY_SPAN} D, harmonics 1-7: {min(spans):+.1f} to {max(spans):+.1f} dB")
+    case = {"i": 2.0, "fs": 500e3, "c": 20e-6}
+    out("nulls: 2 A, 500 kHz, 20 uF, class B average limit at 1 MHz 46 dBuV")
+    out("  harmonic 2: " + ", ".join(
+        f"D = {d:.2f} {dbu(ripple(**case, duty=d, n=2)):.1f}" if d != 0.5 else "D = 0.50 none"
+        for d in (0.5, 0.51, 0.52, 0.55))
+        + f"; highest over D = 0.50 to {0.5 * DUTY_SPAN:.3f}: "
+        f"{dbu(ripple(**case, duty=0.5, n=2, span=DUTY_SPAN)):.1f} dBuV")
+    lo, hi = (dbu(ripple(**case, duty=3.3 / 5 * k, n=3)) for k in (1.0, 1.08))
+    out(f"  5 V to 3.3 V, harmonic 3: {lo:.1f} dBuV, and {hi:.1f} with 8 % more duty "
+        f"({hi - lo:+.1f} dB)")
     out(f"left out of that formula: LISN split and peak to rms {db(0.5 / math.sqrt(2)):.1f} dB; "
         f"half the capacitance lost to DC bias {db(2):+.1f} dB, two thirds lost {db(3):+.1f} dB")
 
@@ -262,7 +305,7 @@ def cm_conducted(out) -> None:
         f"{c_wall[5] * 1e12:.3f} pF at 5 mm (parallel plate), {c_disc * 1e12:.2f} pF alone in "
         "space (disc), less over a ground plane")
     for c in (0.01e-12, 0.1e-12, 1e-12):
-        _, pk = trapezoid_harmonic(12.0, 0.275, 10e-9, 1e6, 5)
+        pk = trapezoid_harmonic(12.0, 0.275, 10e-9, 1e6, 5)[0]
         v = 25 * 2 * math.pi * 5e6 * c * pk / math.sqrt(2)
         out(f"  12 V, 1 MHz, harmonic 5, C = {c * 1e12:g} pF: {dbu(v):.1f} dBuV "
             "(class B average limit at 5 MHz: 46)")
@@ -286,7 +329,7 @@ def clock(out) -> None:
     from silkrein.analysis.analysis.rf_system import trapezoid_harmonic
     f0, z0, c_line, c_in = 50e6, 50.0, 12e-12, 5e-12
     for n in (1, 3, 5):
-        pk = trapezoid_harmonic(3.3, 0.5, 1e-9, f0, n)[1]
+        pk = trapezoid_harmonic(3.3, 0.5, 1e-9, f0, n)[0]
         v, f = pk / math.sqrt(2), n * f0
         i_cap = v * 2 * math.pi * f * (c_line + c_in)
         i_line = v / z0
@@ -294,7 +337,8 @@ def clock(out) -> None:
         lo, hi = (dbu(2 * loop_field(f, area, i, 3.0)) for i in sorted((i_cap, i_line)))
         out(f"  harmonic {n}: current {min(i_cap, i_line) * 1e3:.1f} to "
             f"{max(i_cap, i_line) * 1e3:.1f} mA by load alone ({hi - lo:.1f} dB); trace-and-image "
-            f"loop {lo:.0f} to {hi:.0f} dBuV/m at 3 m")
+            f"loop {lo:.0f} to {hi:.0f} dBuV/m at 3 m; perimeter "
+            f"{2 * (100e-3 + 0.4e-3) * f / C0:.2f} wavelengths")
     d = 10.0
     for w in (0.5, 2.0):
         out(f"  a {w} mm slot with a {d:g} mm detour adds {w * d:.0f} mm2 to the {2 * 0.2 * 100:.0f} "
