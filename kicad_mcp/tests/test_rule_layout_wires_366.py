@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections
 import functools
+import itertools
 import json
 import time
 from pathlib import Path
@@ -18,6 +19,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import (
     draw,
     entry,
+    hold,
     layout,
     search,
     sheet_text,
@@ -31,7 +33,7 @@ from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, piec
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.emission import _hang_drivers
 from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _touching
-from silkrein.schematic.authoring.rule_layout.grid import segment_in_box
+from silkrein.schematic.authoring.rule_layout.grid import on_segment, segment_in_box
 from silkrein.schematic.authoring.rule_layout.header_names import join_facing
 from silkrein.schematic.authoring.rule_layout.layout import _outer
 from silkrein.schematic.authoring.rule_layout.model import Model
@@ -751,6 +753,79 @@ def test_a_supply_pin_keeps_its_net_in_one_piece(ground):
     assert result.drawing is not None, result.report.declined
     assert not netcheck(result.drawing)
     assert not any(n.endswith("\u200b") for n, *_ in result.drawing.powers)
+
+
+# --- a part on a bus that is moved by hand -----------------------------------------------------
+
+
+def _shuffled():
+    """Two headers joined by fourteen nets in mixed order: a bus of unlike names."""
+    order = [6, 11, 0, 9, 4, 13, 2, 7, 12, 1, 10, 5, 3, 8]
+    nets = {w: f"J1.{i + 3} J2.{order[i] + 3}" for i, w in enumerate(WORDS[:14])}
+    return {"parts": [_header("J1", 16), _header("J2", 16)],
+            "nets": _nets({"GND": "J1.1 J2.1", "+5V": "J1.2 J2.2", **nets})}
+
+
+def _three_rows():
+    """Three headers of two rows on one bus."""
+    pins = [f"{{}}.{i}" for i in range(3, 17)]
+    nets = {w: " ".join(p.format(r) for r in ("J1", "J2", "J3"))
+            for w, p in zip(WORDS, pins, strict=False)}
+    heads = [_part(r, r, "Connector_Generic:Conn_02x08_Odd_Even", "x") for r in ("J1", "J2", "J3")]
+    return {"parts": heads, "nets": _nets({"GND": "J1.1 J2.1 J3.1", "+3V3": "J1.2 J2.2 J3.2",
+                                           **nets})}
+
+
+@functools.cache
+def _with_bus(spec):
+    result = draw(spec(), max_seconds=600)
+    assert len(result.drawing.buses) == 1
+    return result
+
+
+def _moved(d, ref, dx=0.0, dy=0.0, turn=0, mirror=None):
+    p = d.parts[ref]
+    at = p.at_mm[0] + dx, p.at_mm[1] + dy
+    return hold(d, {ref: (at, (p.rotation_deg + turn) % 360, mirror or p.mirror)})
+
+
+@pytest.mark.parametrize("spec", [_shuffled, _three_rows])
+@pytest.mark.parametrize("move", [(5.08, 2.54), (-5.08, -7.62), (1.27, 0), (0, -76.2),
+                                  (76.2, 38.1), (0, 0, 180), (0, 0, 90)])
+def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
+    """Every pin leads to the bus again, a row of pins with no room for that has names, and nothing
+    else has moved."""
+    result = _with_bus(spec)
+    d = result.drawing
+    before = metrics(d)["counts"]
+    for ref in d.parts:
+        out = _moved(d, ref, *move)
+        assert not netcheck(out)
+        others = [r for r in d.parts if r != ref]
+        assert [out.parts[r] for r in others] == [d.parts[r] for r in others]
+        if metrics(out)["counts"].get("body_overlap"):
+            continue
+        assert len(out.buses) == 1
+        assert next(r for r in result.check(out).rules if r.id == "O7").met is True
+        no_room = 7 if spec is _three_rows and (ref, move) == ("J2", (0, 0, 90)) else 0
+        assert len(out.bus_entries) == len(d.bus_entries) - no_room
+        feet = [(x + dx, y + dy) for (x, y), (dx, dy) in out.bus_entries]
+        line = list(itertools.pairwise(out.buses[0][1]))
+        assert all(any(on_segment(p, *s) for s in line) for p in feet)
+        worse = {k for k, n in metrics(out)["counts"].items() if n > before.get(k, 0)}
+        assert not worse & {"bus_through_body", "wire_through_body", "wire_on_foreign_pin"}
+
+
+def test_the_bus_goes_where_a_moved_part_leaves_it_no_room():
+    """Two headers so close that no wire to a bus fits between them: names join them, and no
+    stump of the bus is left."""
+    d = _with_bus(_shuffled).drawing
+    gap = min(q.at[0] for q in d.pins("J1")) - max(q.at[0] for q in d.pins("J2"))
+    ref, way = ("J1", -1) if gap > 0 else ("J2", 1)
+    near = way * (abs(gap) - 6.35)
+    out = _moved(d, ref, round(near / 1.27) * 1.27, 1.27)
+    assert not netcheck(out)
+    assert bool(out.buses) == bool(out.bus_entries)
 
 
 # --- a stop while a further search runs ---------------------------------------------------------

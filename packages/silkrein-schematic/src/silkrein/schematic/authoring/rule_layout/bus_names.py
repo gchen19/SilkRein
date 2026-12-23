@@ -13,9 +13,11 @@ FAR = 14  # grid steps a tail may be long
 
 
 def name_buses(d):
-    """Put the name of each bus where nothing else is: over a level stroke, over an end, along an
-    upright stroke, or at the end of a tail that lengthens the bus."""
-    for i, (members, points, *_at) in enumerate(d.buses):
+    """Put the name of each bus that has none yet where nothing else is: over a level stroke, over
+    an end, along an upright stroke, or at the end of a tail that lengthens the bus."""
+    for i, (members, points, named, _side) in enumerate(d.buses):
+        if named:
+            continue
         strokes = [tuple(sorted(s)) for s in itertools.pairwise(points)]
         text, sc = d.bus_name(members), Scene(d)
         spots = _spots(strokes, len(text) * CHAR_W)
