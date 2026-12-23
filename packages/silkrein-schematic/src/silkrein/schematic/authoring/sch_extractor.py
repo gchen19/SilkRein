@@ -883,7 +883,6 @@ def extract_spec(sch_path: Path | str) -> dict:
     """
     sch_path = Path(sch_path)
     tree = sexpr.load(sch_path)
-    raw = sch_path.read_text()
     lib_block = sexpr.first(tree, "lib_symbols")
     # SR-1785: pins of the body style the instances draw, not every style's.
     lib_pins = (_parse_lib_symbol_pins(lib_symbols_body_style(lib_block))
