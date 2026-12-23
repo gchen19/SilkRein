@@ -132,7 +132,8 @@ def unknown_ranking_error(req: PartRequirement, weights: Any, with_datasheets: b
 
 #: What else people call the things that every part is ranked on.
 _RANKED_NAMES = {
-    "price": r"(?:unit|piece|total|lowest|low|min|best)?_?(?:price|cost)s?(?:_(?:per|at|each|usd|eur)\w*)?",
+    "price": (r"(?:unit|piece|total|lowest|low|min|best)?_?(?:price|cost)s?"
+              r"(?:_(?:per|at|each|usd|eur)\w*)?"),
     "stock": r"(?:in_?)?stock(?:_\w+)?|availability|inventory|quantity_available",
     "package": r"package_\w+|case(?:_size)?|footprint",
     "lifecycle": r"life_?cycle(?:_\w+)?|(?:part|product)_status|status"}
