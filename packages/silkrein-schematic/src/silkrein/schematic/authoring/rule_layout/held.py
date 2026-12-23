@@ -21,6 +21,7 @@ from silkrein.core.authoring.sch.net_roles import is_ground_net
 from .connectivity import netcheck
 from .counts import solid_body
 from .grid import G, boxes_overlap, on_segment, point, segment_in_box
+from .net_names import name_wire, unnamed
 from .sheet import Drawing
 
 _STEPS = {(1, 0): "right", (-1, 0): "left", (0, -1): "up", (0, 1): "down"}
@@ -40,7 +41,7 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
     out = copy.copy(d)
     for name in ("wires", "labels", "powers", "regions"):
         setattr(out, name, list(getattr(d, name)))
-    out.parts, out.text = dict(d.parts), dict(d.text)
+    out.parts, out.text, out.named = dict(d.parts), dict(d.text), set(d.named)
     moved, broken = [], set()
     for ref, (at, rot, mirror) in sorted(poses.items()):
         old = out.parts[ref]
@@ -53,8 +54,10 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
         _widen(out, before, out.body(ref))
         broken |= {q.net for q in out.pins(ref) if q.net}
         moved.append(ref)
-    named, glyphs = {n for n, *_ in out.labels}, {n for n, *_ in out.powers}
+    named, glyphs = {n for n, *_ in out.labels} - out.named, {n for n, *_ in out.powers}
     broken |= _make_room(out, moved)
+    told = sorted(broken & out.named)  # a name that joins nothing: off, and on the new wire again
+    out.labels = [x for x in out.labels if x[0] not in told]
     if in_bus := sorted(broken & {n for members, *_ in out.buses for n in members}):
         msg = f"{', '.join(in_bus)} runs in a bus"
         raise CannotHoldError(msg)
@@ -64,6 +67,9 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
     if wrong := netcheck(out):
         msg = f"{', '.join(sorted(map(str, wrong)))} cannot be wired to the moved parts"
         raise CannotHoldError(msg)
+    out.named -= set(told)
+    for net in unnamed(out, told):
+        name_wire(out, net)
     return out
 
 

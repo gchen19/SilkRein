@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
 from .sheet import Drawing
+from .sources import source_boxes
 
 _ON_EDGE = 0.1  # millimetres
 
@@ -36,9 +37,9 @@ def edge_riders(d: Drawing) -> list[tuple[str, str]]:
     out = []
     for ref in d.parts:
         pins = d.pins(ref)
-        x0, y0, x1, y1 = solid_body(d.body(ref), pins)
         ends = set() if len(pins) != 2 else {"x"} if pins[0].at[1] == pins[1].at[1] else {"y"}
-        for net, (ax, ay), (bx, by) in d.wires:
+        sides = [solid_body(b, pins) for b in d.bodies(ref).values()]
+        for (x0, y0, x1, y1), (net, (ax, ay), (bx, by)) in itertools.product(sides, d.wires):
             upright = "x" not in ends and ax == bx and min(abs(ax - x0), abs(ax - x1)) < _ON_EDGE
             level = "y" not in ends and ay == by and min(abs(ay - y0), abs(ay - y1)) < _ON_EDGE
             along = upright and min(max(ay, by), y1) - max(min(ay, by), y0)
@@ -59,7 +60,8 @@ def metrics(d: Drawing) -> dict:
         (a, b) for i, a in enumerate(rs) for b in rs[i + 1 :] if boxes_overlap(bodies[a], bodies[b])
     ]
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
-    solid = {r: solid_body(bodies[r], d.pins(r)) for r in bodies}
+    drawn = [(r, b) for r in d.parts for b in d.bodies(r).values()]  # each unit by itself
+    solid = [(r, solid_body(b, d.pins(r))) for r, b in drawn]
     # a lead that goes straight away from its own pin meets no body, only the box of an LED's arrows
     leads = {
         (q.ref, *ends)
@@ -71,7 +73,7 @@ def metrics(d: Drawing) -> dict:
     leads |= {(r, b, a) for r, a, b in leads}
     for n, a, b in d.wires:
         m["wire_through_body"] += [
-            (n, r) for r in bodies if segment_in_box(a, b, solid[r]) and (r, a, b) not in leads
+            (n, r) for r, by in solid if segment_in_box(a, b, by) and (r, a, b) not in leads
         ]
         m["wire_on_foreign_pin"] += [
             (n, f"{q.ref}.{q.num}") for q in pins.values() if q.net != n and on_segment(q.at, a, b)
@@ -108,12 +110,12 @@ def metrics(d: Drawing) -> dict:
     for ms, pts, _l, _s in d.buses:
         for a, b in itertools.pairwise(pts):
             m["bus_through_body"] += [
-                (d.bus_name(ms), r) for r, bx in bodies.items() if segment_in_box(a, b, bx)
+                (d.bus_name(ms), r) for r, bx in drawn if segment_in_box(a, b, bx)
             ]
     glyphs = [(n, at, d.glyph_boxes(n, at, r)) for n, at, r in d.powers]
     for i, (n, at, bs) in enumerate(glyphs):
         m["glyph_on_body"] += [
-            (n, r) for r, by in bodies.items() if any(boxes_overlap(b, by) for b in bs)
+            (n, r) for r, by in drawn if any(boxes_overlap(b, by) for b in bs)
         ]
         m["glyph_on_glyph"] += [
             (n, k)
@@ -129,16 +131,19 @@ def metrics(d: Drawing) -> dict:
             if any(segment_in_box(a, b, x) for x in bs)
             and not (k == n and at in (a, b) and not any(segment_in_box(a, b, x, 0.4) for x in bs))
         ]
+    for n, b in source_boxes(d):
+        m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
+        m["source_on_body"] += [(n, r) for r, by in drawn if boxes_overlap(b, by)]
     for r in d.parts:  # the drawn pin lines, tip to body
-        bx = bodies[r]
         for q in d.pins(r):
-            end = (min(max(q.at[0], bx[0]), bx[2]), min(max(q.at[1], bx[1]), bx[3]))
             m["text_on_pin"] += [
-                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(q.at, end, by)
+                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(*d.lead(q), by)
             ]
+    for pin, b in d.cross_boxes():
+        m["text_on_cross"] += [(t, pin) for t, by, _o in texts if boxes_overlap(b, by)]
     for i, (t, bx, own) in enumerate(texts):
         m["text_on_text"] += [(t, u) for u, by, _ in texts[i + 1 :] if boxes_overlap(bx, by)]
-        m["text_on_body"] += [(t, r) for r, by in bodies.items() if boxes_overlap(bx, by)]
+        m["text_on_body"] += [(t, r) for r, by in drawn if boxes_overlap(bx, by)]
         m["wire_on_text"] += [
             (t, n)
             for n, a, b in d.wires

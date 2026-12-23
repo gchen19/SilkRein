@@ -1,8 +1,7 @@
-"""Where the emitter hangs a PWR_FLAG or a source symbol on a finished drawing."""
+"""Where the emitter hangs a PWR_FLAG on a finished drawing."""
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
@@ -13,21 +12,6 @@ from .sheet import Drawing
 from .values import AMPLIFIERS, PLUGS
 
 _WAYS = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
-
-
-def source_spot(d: Drawing, net):
-    """Open wire end of a net, where what feeds it would come in: ``(point, rotation)``."""
-    ends = defaultdict(list)
-    wires = [(a, b) for n, a, b in d.wires if n == net]
-    for a, b in wires:
-        ends[a].append(b)
-        ends[b].append(a)
-    busy = {q.at for r in d.parts for q in d.pins(r)}
-    for p, qs in sorted(ends.items()):
-        lone = len(qs) == 1 and p not in busy and qs[0][1] == p[1]
-        if lone and not any(on_segment(p, a, b) and p not in (a, b) for a, b in wires):
-            return p, 0 if qs[0][0] > p[0] else 180
-    return None
 
 
 @dataclass
@@ -68,9 +52,9 @@ def _numbers(d):
     """Boxes of the pin numbers: over a level pin, left of an upright one."""
     out = []
     for r in d.parts:
-        b, pins = d.body(r), d.pins(r)
+        pins = d.pins(r)
         for q in pins if len(pins) > 2 else ():
-            (x, y), e = q.at, (min(max(q.at[0], b[0]), b[2]), min(max(q.at[1], b[1]), b[3]))
+            (x, y), e = d.lead(q)
             level = (min(x, e[0]), y - 1.7, max(x, e[0]), y - 0.1)
             out.append(level if q.out[0] else (x - 1.7, min(y, e[1]), x - 0.1, max(y, e[1])))
     return out

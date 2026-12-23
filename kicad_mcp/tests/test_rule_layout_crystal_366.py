@@ -175,7 +175,8 @@ def test_both_crystal_nets_are_wires(case):
         ends = ends[0], [("U1", "2"), ("R2", "1")]
         assert piece["R2", "2"] == piece[crystal, second]
     assert all(piece[p] == piece[q] for p, q in ends)
-    assert not {n for n, *_ in d.labels} & {"A", "B", "K"}
+    tags = {n for n, *_ in d.labels} - d.named  # a name along the wire is no tag in its place
+    assert not tags & {"A", "B", "K"}
 
 
 @pytest.mark.parametrize("case", [c for c in CASES if "two sides" not in c])

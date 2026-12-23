@@ -111,7 +111,7 @@ def test_the_low_side_switch_has_its_load_in_one_column():
     assert _joined(d, ("Rg", "2"), ("Rpd", "1"), ("Q1", "1"))
     assert _joined(d, ("U1", "3"), ("Rg", "1"))
     assert _joined(d, ("Rpd", "2"), ("Q1", "2"))
-    assert {n for n, *_ in d.labels} == {"SENSE"}  # the only net that leaves the sheet
+    assert {n for n, *_ in d.labels} - d.named == {"SENSE"}  # the only net that leaves the sheet
     assert all(rot % 360 == 0 for _n, _at, rot in d.powers)  # supplies up, grounds down
 
 

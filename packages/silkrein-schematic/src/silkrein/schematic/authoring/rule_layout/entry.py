@@ -83,8 +83,10 @@ def draw(
     max_seconds: float | None = MAX_SECONDS,
 ) -> Result:
     """Draw a circuit spec by the rules. ``max_evals`` bounds the drawings tried for each group
-    of joined parts, and ``max_seconds`` the clock: a sheet that takes longer is declined, so
-    a slow machine never gives another drawing than a fast one. ``None`` lifts a limit."""
+    of joined parts, and ``max_seconds`` the clock until there is a right drawing: a sheet that
+    takes longer is declined, so a slow machine never gives another drawing than a fast one.
+    Where a text of the right drawing collides, one or two smaller tries follow that no clock
+    stops. ``None`` lifts a limit."""
     start = time.monotonic()
     known: dict = {}
 

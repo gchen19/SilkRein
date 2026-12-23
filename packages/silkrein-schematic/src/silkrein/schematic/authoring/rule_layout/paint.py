@@ -7,7 +7,6 @@ from collections import defaultdict
 
 from .builder import Builder
 from .cost import track_spread
-from .scene import Scene
 from .solver import Solution
 
 
@@ -130,6 +129,18 @@ def _entry_cost(rows, foreign, slant, turn):
     return 100 * hit + 4 * sum(len(q) - 1 for q in at.values()) + meet
 
 
+def _merged(spans):
+    """The pieces of one line with those that touch made one."""
+    first, *rest = sorted(map(list, spans))
+    out = [first]
+    for a, b in rest:
+        if a <= out[-1][1] + 1e-6:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
 def tidy(d):
     """Merge collinear pieces of a net so that no wire is drawn twice."""
     lines = defaultdict(list)
@@ -139,6 +150,8 @@ def tidy(d):
         else:
             lines[n, "v", a[0]].append(sorted((a[1], b[1])))
 
+    lines = {key: _merged(spans) for key, spans in lines.items()}
+
     def cross(n, k, c, a, b):
         return [
             w
@@ -147,14 +160,7 @@ def tidy(d):
         ]  # two runs of one net that cross meet in a junction
 
     d.wires = []
-    for (n, k, c), spans in sorted(lines.items()):
-        iv = sorted(map(list, spans))
-        out = [iv[0]]
-        for a, b in iv[1:]:
-            if a <= out[-1][1] + 1e-6:
-                out[-1][1] = max(out[-1][1], b)
-            else:
-                out.append([a, b])
+    for (n, k, c), out in sorted(lines.items()):
         # a symbol or a name in the middle of a wire gets no junction: the wires end there
         marks = [at for m, at, *_ in d.powers + d.labels if m == n]
         for a, b in out:
@@ -168,33 +174,6 @@ def tidy(d):
                 }
             )
             d.wire(n, *[(v, c) if k == "h" else (c, v) for v in cuts])
-
-
-def captions(d, m):
-    """A long name over a chip was laid out without room of its own; when it lies on something
-    it moves to a free corner."""
-    for r in m.dev:
-        if r not in m.strip and len(d.pins(r)) < 5:
-            continue
-        old = d.text[r]
-        w = max(d.text_box(t, 0, 0, "left")[2] for t in (r + "A", d.parts[r].value))
-        x0, y0, x1, y1 = d.body(r)
-        spots = [(old[0][0], old[0][1], old[0][2])]
-        spots += [
-            (x, y, j)
-            for y in (y0 - 3.05, y1 + 1.3)
-            for x, j in ((x0, "left"), (x1, "right"), (x0 - 1.3, "right"), (x1 + 1.3, "left"))
-        ]
-        spots += [(x0 - 1.3, y1 - 2.4, "right"), (x1 + 1.3, y1 - 2.4, "left")]
-        d.text[r] = ((-1e4, -1e4, "left"), (-1e4, -1e4, "left"))
-        sc = Scene(d)
-        for i, (x, y, j) in enumerate(spots):
-            bx = (x, y - 0.8, x + w, y + 2.7) if j == "left" else (x - w, y - 0.8, x, y + 2.7)
-            if sc.clear(bx, 0.1 if i == 0 else 0.4):
-                d.text[r] = ((x, y, j), (x, y + (old[1][1] - old[0][1]), j))
-                break
-        else:
-            d.text[r] = old
 
 
 def draw_bank(d, m, b, x, y):

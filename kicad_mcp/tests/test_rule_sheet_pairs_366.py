@@ -13,6 +13,9 @@ import pytest
 from silkrein.core.analysis.length_match import find_diff_pairs
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout.board_names import board_nets
+from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.reading import Reading
 
 from tests._circuits_366 import circuit, written
 from tests.test_sheet_layout_366 import _build, _switch
@@ -109,7 +112,7 @@ def test_the_names_are_no_miss_of_the_tag_rule_and_a_plain_net_gets_none():
 
 
 def test_the_inputs_of_an_amplifier_are_no_pair():
-    d = draw(written("""
+    spec = written("""
 U1 | LM321 | Amplifier_Operational:LM321 | Package_TO_SOT_SMD:SOT-23-5
 R1 | 1k
 R2 | 10k
@@ -126,8 +129,10 @@ B: J1.2 R3.1
 INN: R1.2 R2.1 U1.3
 INP: R3.2 R4.1 U1.1
 VO: R2.2 U1.4 J2.1
-""")).drawing
-    assert not {"INN", "INP"} & {n for n, *_ in d.labels}
+""")
+    assert not {"INN", "INP"} & board_nets(Model(spec, Reading(spec)))
+    d = draw(spec).drawing  # their names are the author's words on a wire, not a pair for the board
+    assert {"INN", "INP"} & {n for n, *_ in d.labels} <= d.named
 
 
 def test_a_net_drawn_as_a_wire_is_probed_by_its_name(tmp_path):

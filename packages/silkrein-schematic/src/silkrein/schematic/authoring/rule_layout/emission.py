@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import itertools
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import replace
 
 from silkrein.core import sexpr
@@ -18,10 +18,11 @@ from silkrein.schematic.authoring.sch.power_symbols import (
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .document import Document, on_page, remarks
-from .flags import flag_spot, source_spot
-from .grid import CHAR_W, G, on_segment, point, snap
+from .flags import flag_spot
+from .grid import G, drawn_width, on_segment, point, snap
 from .scene import Scene
 from .sheet import Drawing
+from .sources import fed_nets, pin_types, source_spot
 from .values import AMPLIFIERS
 
 SHEET_SEED = "rule_layout/sheet"
@@ -61,7 +62,7 @@ _LABEL_POSE = {
 def undriven_nets(d: Drawing) -> list[str]:
     """Nets KiCad's rule check would call an undriven supply: a supply input pin or a supply
     symbol is on them and no pin that gives a supply."""
-    kinds = _pin_types(d)
+    kinds = pin_types(d)
     glyphs = {n for n, *_ in d.powers}
     named = {n for n, *_ in d.labels}
     wired = {n for n, *_ in d.wires}
@@ -72,15 +73,6 @@ def undriven_nets(d: Drawing) -> list[str]:
         and "power_out" not in kinds[n]
         and (n in glyphs or n in named or n in wired)
     )
-
-
-def _pin_types(d):
-    kinds = defaultdict(set)
-    for r in d.parts:
-        for q in d.pins(r):
-            if q.net:
-                kinds[q.net].add(q.type)
-    return kinds
 
 
 def _level_name(d, net, at, rot):
@@ -100,8 +92,8 @@ def _hang_drivers(d, flags):
     """``(drawing with the wires of the flags in it, [(symbol, net, at, rotation, seed)])``: a
     small source symbol where a signal comes in from nowhere, and a PWR_FLAG on every net of
     ``flags``."""
-    kinds, extra, loose = _pin_types(d), [], []
-    for n in sorted(n for n, k in kinds.items() if k == {"input"}):
+    extra, loose = [], []
+    for n in fed_nets(d):
         at = None if n in flags or is_ground_net(n) else source_spot(d, n)  # one driver on a net
         if at is None:
             loose.append(n)
@@ -343,7 +335,7 @@ def _to_free_end(d, net, at, side, ends):
             continue
         tip, foot = sorted((a, b), key=lambda p: -way * p[0])
         reach = (tip[0] - at[0]) * way
-        if ends[tip] == 1 and (at[0] - foot[0]) * way >= 0 and 0 < reach <= len(net) * CHAR_W + G:
+        if ends[tip] == 1 and (at[0] - foot[0]) * way >= 0 and 0 < reach <= drawn_width(net) + G:
             return tip, "left" if way > 0 else "right"
     return at, side
 

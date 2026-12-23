@@ -11,6 +11,8 @@ from .elements import RAIL_H, Built, Element, _stub_text
 from .grid import G, text_width
 from .values import _padkey, value_num
 
+LYING = 3  # how far a supply or ground symbol that lies at a level pin reaches out
+FAR = 10  # a name does not begin further out than this
 BANK_ROW = 6  # bypass capacitors in one row before the bank is folded
 
 
@@ -90,7 +92,7 @@ class _Chip:
             if e == "port":
                 ext = self._side_port(sg, n, ys, x, s)
             elif e == "label":
-                ext = self._side_label(sg, n, ys[0], x, s)
+                ext = self._side_label(sg, n, ys[0], x, s, self._past_symbol(sg, x, ys[0], s))
             elif e == "glyph":
                 ext = self._side_supply(
                     sg, n, ys[0], x, s, ys[0] - groups[i - 1][1][-1] if i else 99
@@ -113,13 +115,24 @@ class _Chip:
         named = not bus and self.m.name_at.get(n) == self.ref
         return s + (text_width(n) + 1 if named else 0)
 
-    def _side_label(self, sg, n, y, x, s):
+    def _past_symbol(self, sg, x, y, s):
+        """Where a name at the pin of row ``y`` begins, in steps from the pin: a supply or ground
+        symbol that lies on the pin above reaches down to the row, and so does its name."""
+        for kind, n, at, turn in self.dec:
+            if kind == "p" and turn % 180 and at == (x + sg, y - 2):
+                named = self.m.c(n) != "G" or self.m.half_ground(n)
+                past = math.ceil(LYING + 0.4 + text_width(n)) if named else LYING
+                return past if past <= FAR else LYING
+        return s
+
+    def _side_label(self, sg, n, y, x, s, start):
+        """A name on a stub; it begins ``start`` steps out."""
         w = _stub_text(n)
         self.dec += [
-            ("w", n, (x + sg * s, y), (x + sg * (s + w), y)),
-            ("label", n, (x + sg * s, y), "right" if sg > 0 else "left"),
+            ("w", n, (x + sg * s, y), (x + sg * (start + w), y)),
+            ("label", n, (x + sg * start, y), "right" if sg > 0 else "left"),
         ]
-        return s + w + (2 if self.m.types[n] == {"input"} else 0)  # room for what feeds it
+        return start + w + (2 if self.m.types[n] == {"input"} else 0)  # room for what feeds it
 
     def _side_supply(self, sg, n, y, x, s, room_up):
         """A supply symbol: upright on a short lead, or lying where the pin above is close."""
@@ -154,8 +167,9 @@ class _Chip:
         w += 1 if lead else 0  # daylight to a wire that runs up past the name
         self.cap, self.cap2 = (cx, a, just), (cx, b, just)
         self.up = max(self.up, -y0 + 3.2)
-        # a name longer than the chip gets no column of its own: `paint.captions` finds it a place
-        if (ref not in m.strip and len(pins) < 5) or w <= x1 - x0:
+        # a name longer than the chip gets no column of its own: `captions` finds it a place, and a
+        # try that starts because it found none reserves the width
+        if (ref not in m.strip and len(pins) < 5) or w <= x1 - x0 or ref in self.b0.roomy:
             if just == "right":
                 self.xl = max(self.xl, -cx + w)
             else:
@@ -265,11 +279,18 @@ class _Chip:
         return self.b0._chain(refs, nets, exposed={0: open_end})
 
     def _end_label(self, sg, n, x, y):
-        self.dec.append(("label", n, (x, y), "up" if sg < 0 else "down"))
+        """A name at a top or bottom pin; past the symbol that stands on the pin to its left, on
+        which the upright name would lie."""
+        beside = [q for k, q, at, *_ in self.dec if k == "p" and at == (x - 2, y)]
+        past = max((self.m.gnd_h if self.m.c(q) == "G" else RAIL_H for q in beside), default=0)
+        past = math.ceil(past)
+        if past:
+            self.dec.append(("w", n, (x, y), (x, y + sg * past)))
+        self.dec.append(("label", n, (x, y + sg * past), "up" if sg < 0 else "down"))
         if sg < 0:
-            self.up = max(self.up, -y + _stub_text(n))
+            self.up = max(self.up, -y + past + _stub_text(n))
         else:
-            self.dn = max(self.dn, y + _stub_text(n))
+            self.dn = max(self.dn, y + past + _stub_text(n))
 
     def _foot_side(self, sg, n, grp):
         """The side on which the wire of a top or bottom pin may leave."""

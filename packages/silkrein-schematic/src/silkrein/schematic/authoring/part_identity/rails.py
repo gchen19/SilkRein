@@ -16,12 +16,23 @@ VOLTS = r"\d+(?:[.P]\d+)?V\d*"
 _BELOW_GROUND = re.compile(
     rf"NEG|MINUS|VEE|VBB|VGL|VNN|^-|(?:^|[^A-Z0-9])(?:-|[NM]){VOLTS}|{VOLTS}N(?![A-Z])"
     rf"|^V[A-Z0-9_.]*-$|{VOLTS}-$")
+#: A whole name that is a rail under ground and nothing more: ``NEG5V_DET`` and ``VNEG_FB`` are
+#: signals about one, ``VIN-`` and ``VOUT-`` one half of a signal.
+_NEGATIVE_RAIL = re.compile(
+    rf"-?(?:A?VEE|V_?NEG|VGL|VNN|VBB)\d*(?:_{VOLTS})?|(?:-|[NM]|NEG_?|MINUS_?){VOLTS}[AD]?"
+    rf"|{VOLTS}(?:-|N|_?NEG|_?MINUS)|-V(?:CC|DD|SS?)?"
+    r"|(?:[AD]?V(?:CC|DD|SS?)?|VBATT?)(?:-|_?NEG|_?MINUS)")
 _VOLTAGE = re.compile(r"(\d+)(?:[.P](\d+))?V(\d*)")
 
 
 def is_below_ground(net: str) -> bool:
     """``net`` is named like a rail under ground."""
     return bool(_BELOW_GROUND.search(net.upper()))
+
+
+def is_negative_supply(net: str) -> bool:
+    """``net`` is the name of a rail under ground, and of nothing that watches or sets one."""
+    return bool(_NEGATIVE_RAIL.fullmatch(net.upper()))
 
 
 def is_positive_supply(net: str) -> bool:
