@@ -17,6 +17,7 @@ from silkrein.analysis.analysis.ibis_reflection import (
     describe_ibis as _describe_ibis,
 )
 from silkrein.analysis.analysis.pdn_plot import attach_ac_png, attach_dc_png
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     RF_ALL_RULES,
     NetGraph,
@@ -865,6 +866,7 @@ def generate_rf_fence(
 
 
 @mcp.tool()
+@records.keeps_antenna_rules
 def generate_antenna_keepout(
     pcb_path: str,
     antenna_ref: str,
@@ -1026,6 +1028,7 @@ def derive_layout_rules_tool(project_path: str) -> dict:
 
 
 @mcp.tool()
+@records.writes_rules("project_path")
 def apply_layout_rules_tool(project_path: str, dry_run: bool = False) -> dict:
     """Phase 12d — derive the layout-rules patch and write it into the ``.kicad_pro``.
 

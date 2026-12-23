@@ -2149,6 +2149,14 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Confirmed KiCad 10 facts
 
+- **KiCad never joins a pin typed `no_connect` to a net, so a spec net on one is refused before the search (#620).**
+  The netlist (10.0.9) puts the pin alone on `unconnected-(U1-NC{slash}PA10-Pad21)`, hidden or not, and leaves
+  the wire and label on its tip as a net without it; ERC only warns (`no_connect_connected`). KiCad's
+  `STM32G031K8Tx` types pins 19 `NC/PA9` and 21 `NC/PA10` that way, and names the same ports on pins 22
+  `PA9/PA11` and 23 `PA10/PA12`. `build_project` raises `no_connect_pin` with those alternatives (read from the
+  symbol's pin names, not from a datasheet); `check_spec` reports `structure.no_connect_pin`. The pin is not
+  retyped: if the datasheet says it is bonded, pass a corrected symbol. `strict_net_merge=False` still ships the
+  open as a report, and a net of that one pin is not refused.
 - **The `10.0.x` STABLE series is format-stable and netlist-stable.** Patch
   releases (10.0.0 → 10.0.4 as of 2026-07) are bugfix-only: they do NOT bump the
   `.kicad_sch` (`20250114`) or `.kicad_pcb` (`20241229`) format versions, and
@@ -2263,6 +2271,15 @@ We adopted the direct-emit path. Much cleaner surface.
   bound, not an estimate: most searches end far below it, and there is no time-left
   figure because none could be trusted. Cancelling the MCP call does not stop the build:
   it runs on to its end, writes its files, and its status reads `client_cancelled`.
+  `stop_build` (#619) does end one early, at its next check between candidate builds.
+  Measured on that board, request to result: 46 s asked at 25 s, 199 s at 240 s, 212 s at
+  480 s, 39 s at 930 s, against 1,247 s unstopped. The sheet graded as the unstopped one
+  each time. `best_so_far` is judged in the search's own frame: the picks it held at 240 s
+  and 480 s short two nets as drawn, so the build refused them and wrote the repaired
+  default sheet instead, which is most of the 200 s.
+  It reaches a build of the same server and one of another process that shares the
+  `out_dir`; a direct library call of `build_project` has no status record and cannot be
+  asked. On a hierarchy the sheets not searched yet ship unselected.
   A status file from another machine or container cannot be checked for a live process
   (`process_alive: null`). A build refused while its spec is read leaves no
   status file: only the server that ran it can answer for it.

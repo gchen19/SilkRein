@@ -1,11 +1,11 @@
 """#471 — the design-record index: what a project's records are, and whether they agree.
 
 A project's intent lives in several files, each owned by the tool that writes it: the
-circuit spec, ``.constraints.json``, the requirements trace, the rules in ``.kicad_pro``
-/ ``.kicad_dru``, the fab profile, the lock. Its results (the last build, the last ERC
-and DRC) say nothing about which of those they were computed from. This module keeps
-pointers and hashes to all of them, never their content, in one directory beside the
-project::
+circuit spec, ``.constraints.json``, the requirements trace, the schematic, the rules in
+``.kicad_pro`` / ``.kicad_dru``, the fab profile, the lock. Its results (the last build,
+ERC, DRC, route, fab package) say nothing about which of those they were computed from.
+This module keeps pointers and hashes to all of them, never their content, in one
+directory beside the project::
 
     <project>.kicad_mcp.records/
         index/<record>.json      one entry per record   (kicad_mcp.design_record/1)
@@ -52,11 +52,13 @@ RESULT = "result"
 class Known(NamedTuple):
     """A record this repository's tools write: its kind, the file it is by convention
     (``<project><suffix>``; None = no conventional file) and what its hash is of.
-    ``slots``: the suffix of a record of which there are several, ``<record>.<slot>``,
-    each a file of its own that says it exists by lying there."""
+    ``expected``: a result every project is to have, so the checker names it when it was
+    never recorded. ``slots``: the suffix of a record of which there are several,
+    ``<record>.<slot>``, each a file of its own that says it exists by lying there."""
     kind: str
     suffix: str | None
     hash_of: str = "bytes"
+    expected: bool = False
     slots: str | None = None
 
 
@@ -68,14 +70,20 @@ KNOWN: dict[str, Known] = {
     "spec": Known(INTENT, None, "canonical_json"),
     "constraints": Known(INTENT, CONSTRAINTS_SUFFIX),
     "requirements_trace": Known(INTENT, ".trace.json"),
+    "schematic": Known(INTENT, ".kicad_sch"),
     "project_rules": Known(INTENT, ".kicad_pro", "grading_settings"),
     "custom_rules": Known(INTENT, ".kicad_dru"),
     "fab_profile": Known(INTENT, None, "fab_profile"),
     "lock": Known(INTENT, ".kicad_mcp.lock.json"),
     "part_selection": Known(INTENT, None, slots=".part_selection.{}.json"),     # #597
-    "build": Known(RESULT, ".build_result.json"),
-    "erc": Known(RESULT, ".erc.json"),
-    "drc": Known(RESULT, ".drc.json"),
+    "build": Known(RESULT, ".build_result.json", expected=True),
+    "erc": Known(RESULT, ".erc.json", expected=True),
+    "drc": Known(RESULT, ".drc.json", expected=True),
+    "placement_plan": Known(RESULT, ".placement.json"),
+    "route": Known(RESULT, None),
+    "design_review": Known(RESULT, None),
+    "antenna_verdict": Known(RESULT, ".antenna_verdict.json"),
+    "fab_package": Known(RESULT, None),
 }
 _HASHES = frozenset({"bytes", "canonical_json", "grading_settings", "fab_profile"})
 _NAME = re.compile(r"[a-z][a-z0-9_]*(\.[A-Za-z0-9_.-]+)?")
@@ -83,7 +91,8 @@ _SLOT = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def known(record: str) -> Known:
-    """What ``record`` is. ``lock.<sheet>`` is a ``lock``; a name not in :data:`KNOWN`
+    """What ``record`` is. ``lock.<sheet>`` is a ``lock``, ``custom_rules.<board>`` a
+    ``custom_rules``; a name not in :data:`KNOWN`
     is an intent file hashed by its bytes."""
     return KNOWN.get(record.partition(".")[0], Known(INTENT, None))
 
@@ -422,7 +431,7 @@ def check(project: Project) -> dict:
     return {"ok": not (drift or stale or problems), "indexed": True,
             "index": str(project.root), "records": rows, "drift": drift, "stale": stale,
             "no_result": [n for n, k in KNOWN.items()
-                          if k.kind == RESULT and n not in entries],
+                          if k.expected and n not in entries],
             "changes": {"count": len(changes), "without_request": [
                 c for c, doc in changes.items() if not doc.get("request") and c not in asked]},
             "problems": problems}

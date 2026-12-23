@@ -2,8 +2,8 @@
 
 Importing this module REGISTERS its tools on the shared ``mcp`` instance: one that
 reads the index and says where it disagrees with the disk, one that appends the change
-somebody asked for. ``build_project`` and ``verify`` keep their own entries
-(``design_record_hooks``).
+somebody asked for. The tools that write a record keep its entry themselves
+(``design_record_hooks``, ``design_record_writers``).
 """
 from __future__ import annotations
 
@@ -31,8 +31,9 @@ def check_design_records(project_path: str) -> dict:
     runs no ERC or DRC.
 
     ``<project>.kicad_mcp.records/index/`` holds one entry per record: the spec,
-    constraints, requirements trace, project and custom rules, fab profile, lock, part
-    selections, last build, last ERC and DRC. Each says where the record is, its hash, and
+    constraints, requirements trace, schematic, project and custom rules, fab profile,
+    lock, part selections, and the last build, ERC, DRC, placement plan, route, design
+    review, antenna verdict and fab package. Each says where the record is, its hash, and
     which tool wrote it when. This compares them with the disk.
 
     * ``drift``: ``modified`` (the record changed without its entry), ``missing`` (an
@@ -41,7 +42,7 @@ def check_design_records(project_path: str) -> dict:
       also shows here.
     * ``stale``: a result whose inputs changed since. ``problems`` names each:
       ``record_changed`` (the spec or constraints a build used) or ``design_changed`` (a
-      sheet, board or rule file ERC / DRC read). Run its ``written_by`` tool again.
+      sheet, board or rule file the tool read). Run its ``written_by`` tool again.
     * ``no_result``: of ``build``, ``erc``, ``drc``, those never recorded here.
     * ``records``: every row with its ``state``. ``not_on_disk`` = kept in no file, only
       its hash is known (a spec passed inline, a full build result): not drift.
@@ -74,19 +75,19 @@ def record_design_change(
     parallel do not collide. Starts the index if the project has none.
 
     * ``request``: what was asked for, in words.
-    * ``covers``: ids of the changes ``build_project`` returned
+    * ``covers``: ids of the changes the tools returned
       (``design_records.change``) that this request explains.
     * ``records``: records edited by hand or by a tool that does not keep its entry,
       brought in line with the disk: ``constraints``, ``requirements_trace``,
-      ``project_rules``, ``custom_rules``, ``lock``, ``fab_profile``, ``spec``,
-      ``part_selection.<slot>``. Name only what this change edited. A record
+      ``schematic``, ``project_rules``, ``custom_rules``, ``lock``, ``fab_profile``,
+      ``spec``, ``part_selection.<slot>``. Name only what this change edited. A record
       whose file is gone loses its entry.
     * ``record_files``: ``{record: path}`` for a record kept under another name, e.g.
       ``{"spec": "board.spec.json"}``; later builds keep that pointer. A new record name
       is accepted.
 
     The checks are read from the index, so a pass cannot be asserted here: a result
-    (``build``, ``erc``, ``drc``) is refused in ``records``. ``checks_not_current`` names
+    (``build``, ``erc``, ``route`` …) is refused in ``records``. ``checks_not_current`` names
     those whose inputs changed since; run them again before the change is recorded.
 
     Returns ``{ok, index, change, records, checks, checks_not_current}``.
