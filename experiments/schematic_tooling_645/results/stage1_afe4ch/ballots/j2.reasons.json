@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "LEFT has clear channel rows with the ADC and I2C wired in a readable flow, with the power section laid out cleanly. RIGHT is tidily boxed, but the BAT54S diodes sit cramped against the wires and the op-amp rails. Its ADC block uses cluttered net labels and a crowded J2 and U2 with overlapping pin text. The RIGHT power block has stray floating power symbols and a crowded U1E, while its ADC outputs lack wires to the ADC.",
+ "b1_pair_02": "The two drawings are nearly identical: same block layout, the same wiring and the same text placement. Small differences, such as the J1 routing, the ADC block position and the supply block position, do not change how clearly the circuit reads.",
+ "b1_pair_03": "The two drawings look the same: same block layout, wire routing, junctions and label placement, with differences of only a pixel or two. Neither shows misleading connectivity, text overlap or flow problems that the other avoids."
+}

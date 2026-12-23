@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "LEFT draws the BAT54S clamps vertically with +3V3/COM/GND clearly separated and routes channel outputs and I2C pull-ups as real wires, whereas RIGHT crams each clamp into a tiny horizontal symbol with +3V3, COM, A/K and pin numbers piled on top of each other (ambiguous where the rail and ground attach), has U1E/MCP6004 text overlapping its V- pin label, and relies on net labels for short ADC/pull-up connections.",
+ "b1_pair_02": "The two drawings appear identical in placement, routing, labelling and block organisation, with no discernible difference in connectivity clarity or legibility.",
+ "b1_pair_03": "The two drawings are essentially identical in placement, routing, labelling and block organisation, with no discernible difference in connectivity clarity or text legibility."
+}

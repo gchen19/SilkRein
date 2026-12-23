@@ -1,7 +1,7 @@
 # #645: what should the schematic tools let the agent decide?
 
 - `FINDINGS.md`: the audit of the claims, the other tools, today's latency and what the tools accept, and the recommendation.
-- `PREREGISTRATION.md`: the paid test, its decision rules and cost. **Not run; it waits for the user's approval.**
+- `PREREGISTRATION.md`: the paid test, its decision rules and cost. **One cell of stage 1 has been run** ([`results/stage1_afe4ch`](results/stage1_afe4ch/README.md)); the rest waits for the user's approval.
 - `arms/sheet_tool.py`: prototype of the agent-controlled arm. `example/` shows its input. Tests: `arms/test_sheet_tool.py`.
 
 ## Rerun for a new commit (free, no model)

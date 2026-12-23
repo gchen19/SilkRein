@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "LEFT is drawn cleanly with direct wiring and readable labels. RIGHT has text crowding wires: the 'COM' pin text on the horizontal clamp diodes and the U1E/MCP6004 text sit on wires. RIGHT also leaves stray power-flag symbols floating in the power block.",
+ "b1_pair_02": "Both drawings appear identical in layout, wiring, labelling and block organisation, so neither communicates the circuit better than the other.",
+ "b1_pair_03": "I could not find any meaningful difference between the two drawings: block layout, wiring, labels and text placement look the same, so neither communicates the circuit better."
+}
