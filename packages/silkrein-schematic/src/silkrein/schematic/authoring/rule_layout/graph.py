@@ -5,9 +5,11 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
+from .board_names import name_places
 from .buses import families
 from .elements import Node
 from .flow import signal_flow
+from .oscillator_figure import rows_between
 from .poses import level, upright
 from .rails import groups
 from .serves import serves
@@ -32,6 +34,7 @@ def build_nodes(m):
         name = "+".join(refs)
         m.nodes[name] = Node(name, "V", refs=refs, nets=nets)
     m.nodes |= {r: Node(r, "S", ref=r, nets=(a, b)) for r, a, b in path}
+    m.nodes |= {r: Node(r, "O", ref=r, osc=o, nets=o.nets) for r, o in m.osc.items()}
     m.S = path
     _spread(m)
     signal_flow(m, strings)
@@ -39,6 +42,7 @@ def build_nodes(m):
     m.pairs = amp_pairs(m)
     m.buses = families(m)
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
+    m.name_at = name_places(m)
     for b, ns in m.buses.items():
         m.cls[b] = "S"
         m.nodes_of[b] = [q for n in ns for q in m.nodes_of[n]]
@@ -349,4 +353,7 @@ def _spread(m):
                     gaps[s, i] = 4
                 elif b in near[a]:
                     gaps[s, i] = 4 if {a, b} in crystal else 2
+                for o in m.osc.values():
+                    if o.chip == r and {a, b} == set(o.pins):
+                        gaps[s, i] = rows_between(m, o, s) - 2
         m.plan[r] = pl.spaced(gaps)

@@ -1,0 +1,69 @@
+"""Draw the fetched DEV circuits with the rule layout and say what came out (#366).
+
+    python corpus.py fetch DIR
+    python score.py DIR OUT --jobs 4 > scores.jsonl
+
+One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
+spec's, its ERC errors, the rules missed, the faults counted. ``OUT/<id>/rule.kicad_sch`` is the
+sheet. Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import hashlib
+import json
+import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from pathlib import Path
+
+
+def score(out: Path, seconds: float, folder: Path) -> dict:
+    """Draw one circuit, in its own directory of ``out``."""
+    from silkrein.core.authoring.netlist_partition import check_netlist_partition
+    from silkrein.core.cli import find_kicad_cli
+    from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+    spec = json.loads((folder / "spec.json").read_text())
+    said = {"id": folder.name, "parts": len({p["ref"] for p in spec["parts"]})}
+    start = time.monotonic()
+    try:
+        result = draw(spec, max_seconds=seconds)
+        said["seconds"] = round(time.monotonic() - start, 1)
+        report = result.report
+        if result.drawing is None:
+            return {**said, "result": "declined", "why": report.declined}
+        home = out / folder.name
+        home.mkdir(parents=True, exist_ok=True)
+        sheet, erc = home / "rule.kicad_sch", home / "erc.json"
+        sheet.write_text(sheet_text(result.drawing))
+        nets = [(n["name"], [tuple(x) for x in n["nodes"]]) for n in spec["nets"]]
+        same = check_netlist_partition(sheet, nets)
+        subprocess.run([find_kicad_cli(), "sch", "erc", "--format", "json", "--severity-error",
+                        "-o", str(erc), str(sheet)], capture_output=True, timeout=120, check=False)
+        errors = collections.Counter(v["type"] for s in json.loads(erc.read_text())["sheets"]
+                                     for v in s["violations"])
+        return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
+                "missed": [m.id for m in report.missed], "unknown_parts": len(report.unknown),
+                "faults": {k: v for k, v in report.faults.items() if v},
+                "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}
+    except Exception as e:                       # one circuit that crashes is a result too
+        return {**said, "result": "crashed", "why": f"{type(e).__name__}: {e}"[:300]}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("circuits", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--seconds", type=float, default=120)
+    a = parser.parse_args()
+    folders = sorted(p.parent for p in a.circuits.glob("dev*/spec.json"))
+    with ProcessPoolExecutor(a.jobs) as pool:
+        for said in pool.map(partial(score, a.out, a.seconds), folders):
+            print(json.dumps(said), flush=True)
+
+
+if __name__ == "__main__":
+    main()

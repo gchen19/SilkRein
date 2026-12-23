@@ -31,6 +31,19 @@ def is_positive_supply(net: str) -> bool:
         and (_is_supply_name(net) or bool(re.fullmatch(VOLTS, net.upper())))
 
 
+def is_lower(a: str | None, b: str | None) -> bool:
+    """Is net ``a`` below net ``b``, by their names: below ground, ground, a net that says
+    nothing, a supply?"""
+    def level(net: str | None) -> float:
+        net = net or ""
+        return -1 if is_below_ground(net) else 0 if is_ground_net(net) else \
+            1 if is_positive_supply(net) else .5
+    volts = [rail_volts(n or "") for n in (a, b)]
+    if level(a) == level(b) == 1 and None not in volts:
+        return volts[0] < volts[1]
+    return level(a) < level(b)
+
+
 def rail_volts(net: str) -> float | None:
     """The voltage a net's name states: ``+3V3`` → 3.3, ``VIN_12V`` → 12, ``VCC`` → ``None``."""
     m = _VOLTAGE.search(net.upper())

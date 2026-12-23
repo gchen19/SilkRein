@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
 
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
@@ -38,6 +38,7 @@ class Report:
     retries: tuple[str, ...] = ()  # errors an earlier try ran into
     evaluated: int = 0  # drawings tried
     seconds: float = 0.0
+    by_hand: tuple[str, ...] = ()  # rules and faults that only the parts moved by hand cause
 
     @property
     def missed(self) -> tuple[Rule, ...]:
@@ -51,6 +52,7 @@ class Result:
 
     drawing: Drawing | None
     report: Report
+    check: Callable[[Drawing], Report] | None = None  # the report on a changed copy of `drawing`
 
 
 def _refused(spec, max_parts):
@@ -106,20 +108,26 @@ def draw(
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
-        rules = check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]])
-        faults = metrics(d)["counts"]
-    named = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
+        found = _found(d, model, trace, spec)
     report = Report(
-        rules=rules,
         exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
-        notes=tuple(t for t, _at in d.notes),
         joined_by_name=tuple(trace["cut"]),
-        unnamed=tuple(sorted({n["name"] for n in spec["nets"]} - named)),
-        faults=faults,
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],
         seconds=round(time.monotonic() - start, 3),
         **known,
+        **found,
     )
-    return Result(d, report)
+    return Result(d, report, lambda e: replace(report, **_found(e, model, trace, spec)))
+
+
+def _found(d, model, trace, spec):
+    """What the checks say of a drawing, by the names of the report's fields."""
+    named = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
+    return {
+        "rules": check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]]),
+        "faults": metrics(d)["counts"],
+        "notes": tuple(t for t, _at in d.notes),
+        "unnamed": tuple(sorted({n["name"] for n in spec["nets"]} - named)),
+    }

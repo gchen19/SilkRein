@@ -341,3 +341,10 @@ def test_kicad_reads_the_nets_of_the_spec(name, tmp_path):
     assert compare(nets, spec_netlist(_spec(name))) == (True, {})
     shown = {re.sub(r"^/", "", n) for n in nets}
     assert {n["name"] for n in _spec(name)["nets"]} - set(report.unnamed) <= shown
+
+
+def test_a_channel_that_only_the_bus_itself_passes_has_no_slant_to_choose():
+    """Two strangers' boards lost their drawing to this: no entry, and a wire of another net."""
+    from silkrein.schematic.authoring.rule_layout.paint import _entry_cost
+    rows = [(10, 4.0, 1, None), (14, 8.0, -1, None)]
+    assert _entry_cost(rows, [12], lambda _r, t: t, (-1, 1)) == 0

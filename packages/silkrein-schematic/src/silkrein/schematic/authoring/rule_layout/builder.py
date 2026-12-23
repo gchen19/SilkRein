@@ -6,9 +6,10 @@ import math
 import re
 
 from .chip_element import build_chip
-from .elements import GND_H, RAIL_H, Built, Element, Node, _stub_text
+from .elements import RAIL_H, Built, Element, Node, _stub_text
 from .grid import G, text_width
 from .model import Model
+from .oscillator_figure import build_oscillator
 
 _READS = {"control", "enable", "input"}  # roles of a pin that only listens
 
@@ -24,9 +25,10 @@ class Builder:
     def _labels(self):
         """Drawing-output and pulled-up nets carry their name at the open end of the lane."""
         m = self.m
+        clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
         for n, c in m.cls.items():
             nn = m.nodes_of[n]
-            if c != "S" or len(nn) < 2 or n in self.cut:
+            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked:
                 continue
             devs = {r for r, _ in nn if r in m.dev}
             others = {r for r, _ in nn if r in m.two}
@@ -98,9 +100,7 @@ class Builder:
         """The elements of a node drawn with these options; the caller must not change them."""
         k = (node.name, tuple(sorted(opt.items(), key=lambda t: t[0])))
         if k not in self.cache:
-            b = {"D": build_chip, "V": Builder._V, "S": Builder._S, "T": Builder._T}[node.kind](
-                self, node, opt
-            )
+            b = _BUILD[node.kind](self, node, opt)
             for e in b.el:
                 e.node = node.name
             self.cache[k] = b
@@ -161,6 +161,9 @@ class Builder:
             1 if bot_glyph and bx[3] > half - 0.8 else 0
         )  # keep the glyph off a body that reaches its pin end
 
+        named = self.m.half_ground(nets[0])
+        away = math.ceil(named - bx[0]) if named else 2
+
         def draw(d, X, Y):
             d.place(ref, mm(X - cx, Y - cy), rot)
             x = (X + bx[2] + 0.9) * G
@@ -172,18 +175,21 @@ class Builder:
             if (
                 top_glyph and self.m.c(nets[0]) == "G"
             ):  # over a negative supply: the ground stands beside the lead
-                d.wire(nets[0], mm(X, Y - half), mm(X - 2, Y - half))
-                d.power(nets[0], mm(X - 2, Y - half), 0)
+                d.wire(nets[0], mm(X, Y - half), mm(X - away, Y - half))
+                d.power(nets[0], mm(X - away, Y - half), 0)
             elif top_glyph:
                 d.power(nets[0], mm(X, Y - half), 0)
             if bot_glyph:
                 d.power(nets[1], mm(X, Y + half + drop), 0 if self.m.c(nets[1]) == "G" else 180)
 
         up = half + (0 if not top_glyph else RAIL_H if self.m.c(nets[0]) == "P" else 0.3)
-        dn = half + drop + (0 if not bot_glyph else GND_H if self.m.c(nets[1]) == "G" else RAIL_H)
+        low = self.m.gnd_h if self.m.c(nets[1]) == "G" else RAIL_H
+        dn = half + drop + (low if bot_glyph else 0)
         xl = max(
             -bx[0],
-            0 if not top_glyph else text_width(nets[0]) / 2 if self.m.c(nets[0]) == "P" else 3,
+            0 if not top_glyph else text_width(nets[0]) / 2 if self.m.c(nets[0]) == "P"
+            else away + max(1, named),
+            self.m.half_ground(nets[1]) if bot_glyph else 0,
         )
         if memo:
             txt = max([txt, *map(text_width, memo.split("\n"))])
@@ -333,7 +339,7 @@ class Builder:
             el.up = max(el.up, RAIL_H)
             el.sup.append((n, sg * half, 0))
         else:
-            el.dn = max(el.dn, GND_H)
+            el.dn = max(el.dn, self.m.gnd_h)
             el.gnd.append((sg * half, 0))
         reach = half + (text_width(n) / 2 if e == "glyph" else w)
         if sg < 0:
@@ -365,3 +371,7 @@ class Builder:
                     d.power(n, q, 0)
 
         return draw
+
+
+_BUILD = {"D": build_chip, "O": build_oscillator, "V": Builder._V, "S": Builder._S,
+          "T": Builder._T}  # fmt: skip

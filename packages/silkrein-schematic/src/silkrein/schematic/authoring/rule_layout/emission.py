@@ -79,6 +79,15 @@ def _pin_types(d):
     return kinds
 
 
+def _level_name(d, net, at, rot):
+    """The name at a lying glyph runs level, in the space :meth:`Drawing.glyph_boxes` keeps."""
+    boxes = d.glyph_boxes(net, at, rot)
+    if rot % 180 == 0 or len(boxes) == 1:
+        return {}
+    x0, y0, x1, y1 = boxes[1]
+    return {"value_at": ((x0 + x1) / 2, (y0 + y1) / 2), "value_deg": 90}
+
+
 def _glyph_symbol(net):
     return power_symbol_for(net) or ("power:GND" if is_ground_net(net) else "power:VCC")
 
@@ -146,7 +155,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         *(
             emit_power_symbol(
                 _glyph_symbol(n), n, at, rot, deterministic_uuid(f"p/{i}/{n}"), sheet, f"p{i}",
-                **own,
+                show_value=n in d.named_grounds or None, **_level_name(d, n, at, rot), **own,
             )
             for i, (n, at, rot) in enumerate(d.powers)
         ),

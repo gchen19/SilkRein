@@ -8,11 +8,13 @@ from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
 
-from .elements import TwoPin
+from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
-from .grid import G
+from .grid import G, text_width
 from .notes import memos
+from .oscillator import oscillators
+from .oscillator_figure import drawable
 from .poses import turns
 from .sheet import Drawing
 from .sides import plan_sides
@@ -36,6 +38,7 @@ class Model:
         self.spec = copy.deepcopy(spec)
         self.d = d = Drawing(copy.deepcopy(spec), kinds=reading.kinds)
         self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}
+        self.gnd_h = RAIL_H if d.named_grounds else GND_H  # a ground with its name is taller
         for r in d.parts:
             d.place(r, (0, 0))
         self.kind = {r: letter(reading.kind(r)) for r in d.parts}
@@ -69,12 +72,18 @@ class Model:
             for n, c in self.cls.items()
             if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())
         }
+        self.osc = {r: o for r, o in oscillators(self).items() if drawable(self, o)}
+        self.dev = [r for r in self.dev if r not in self.osc]
         self.flow = directions(self)
         self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
         self.plan = {r: plan_sides(self, r) for r in self.strip}
         self.memo = memos(d, self.source)
         self._branches()
         build_nodes(self)
+
+    def half_ground(self, n):
+        """Half the width of the name at a ground symbol; 0 where it shows none."""
+        return text_width(n) / 2 if n in self.d.named_grounds else 0
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
@@ -269,7 +278,7 @@ class Model:
                 and nn[0][0] != nn[1][0]
             )
 
-        seen, out = set(), []
+        seen, out = {r for o in self.osc.values() for r in o.refs}, []
         for r in self.two:
             if r in seen:
                 continue

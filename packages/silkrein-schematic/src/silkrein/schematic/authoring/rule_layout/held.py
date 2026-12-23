@@ -3,7 +3,8 @@
 Everything else stays where it is. The wires that led to a moved part go, and so do the wires,
 glyphs and names it now lies on. Then every net that fell apart is joined again: each loose
 piece is wired to the nearest copper of its net, round the bodies and the foreign pins; far from
-it, a supply or ground gets a glyph of its own, and a named net its name.
+it, a supply or ground gets a glyph of its own, and a named net its name. A signal that no wire
+can reach any more is joined by name too.
 """
 
 from __future__ import annotations
@@ -194,7 +195,7 @@ def _join(d, net, glyph, named):
     """Wire the loose pieces of ``net`` together, or give a piece the ``glyph`` of the net or its
     name, where the net has one (``named``)."""
     pins = {q.at: q for r in d.parts for q in d.pins(r) if q.net == net}
-    for _try in range(2 * len(pins)):
+    for _try in range(2 * len(pins) + 1):
         marks = _marks(d, net)
         found = _pieces([(a, b) for n, a, b in d.wires if n == net], marks, set(pins))
         bare = sorted((g for g in found if not g & marks), key=lambda g: (len(g), min(g)))
@@ -208,6 +209,9 @@ def _join(d, net, glyph, named):
         here = [pins[p] for p in sorted(piece & set(pins))]
         if (glyph or named) and _mark(d, here, glyph):
             continue
+        if not way and not (glyph or named):
+            named = True
+            continue
         if not way:
             msg = f"no way for a wire of {net} from {here[0].ref}"
             raise CannotHoldError(msg)
@@ -215,7 +219,8 @@ def _join(d, net, glyph, named):
 
 
 def _mark(d, pins, glyph) -> bool:
-    """Give a loose piece its own glyph or name, off the first of its pins with room for one."""
+    """Give a loose piece its own glyph or name, off the first of its pins with room for one; with
+    no room off any of them the name goes on the tip of a pin."""
     for pin in pins:
         ground = _Ground(d, pin.net)
         step = point((pin.at[0] + G * pin.out[0], pin.at[1] + G * pin.out[1]))
@@ -233,7 +238,18 @@ def _mark(d, pins, glyph) -> bool:
         else:
             d.label(pin.net, end, side)
         return True
-    return False
+    if glyph or not pins:
+        return False
+    pin = pins[0]
+    ground = _Ground(d, pin.net)
+    solid = [*ground.bodies, *ground.texts]
+
+    def hidden(side):
+        box = d.label_box(pin.net, pin.at, side)
+        return sum(boxes_overlap(box, b) for b in solid)
+
+    d.label(pin.net, pin.at, min(("left", "right"), key=hidden))
+    return True
 
 
 def _against(net):

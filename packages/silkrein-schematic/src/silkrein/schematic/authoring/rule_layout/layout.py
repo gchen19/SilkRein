@@ -9,6 +9,7 @@ from collections import defaultdict
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 
 from .align import align, over_wire
+from .board_names import name_board_nets
 from .box import box_id
 from .builder import Builder
 from .buses import draw_buses
@@ -17,6 +18,7 @@ from .counts import metrics
 from .header_names import name_pins
 from .model import Model
 from .notes import notes
+from .oscillator_near import draw_near
 from .paint import captions, draw_bank, draw_solution, tidy
 from .rails import rails
 from .regions import regions
@@ -192,6 +194,8 @@ def _finish(d, m, busy, plain):
     name_halves(d, Scene)
     draw_buses(d, busy, m, Scene)
     name_pins(d, m, Scene)
+    draw_near(d, m)
+    name_board_nets(d, m, Scene)
     rails(d, m.source, plain)
     tidy(d)
     align(d, m.cls)

@@ -44,6 +44,7 @@ class _Sides:
         self.role = {n: self._net_role(n) for n in self.mine}
         self.inputs = {n for n in self.mine if _INPUT.match(n.upper())}
         self.side, self.shared = {}, {}
+        self.after = {}  # net -> the net right above it
         self.why = {}  # net -> why it is not where the convention wants its pins
 
     def plan(self):
@@ -60,6 +61,7 @@ class _Sides:
             if way and (n not in placed or self.pin_role[n] & {"input", "output"}):
                 self.side[n] = "L" if way == "in" else "R"
                 self.why[n] = "the spec says which way the signal goes"
+        self._clocks()
         return self._box()
 
     def _net_role(self, n):
@@ -196,6 +198,17 @@ class _Sides:
                 if ways & {(1, 0), (-1, 0)}:
                     self.side[n] = "L" if (1, 0) in ways else "R"
 
+    def _clocks(self):
+        """The two pins of a crystal stand together: ``self.after`` puts one under the other."""
+        for osc in self.m.osc.values():
+            if osc.chip != self.ref:
+                continue
+            a, b = sorted(osc.pins, key=self._rank)
+            if self.side[a] != self.side[b]:
+                self.side[a] = self.side[b] = "L"
+                self.why[a] = self.why[b] = "its crystal stands between two neighbour pins"
+            self.after[b] = a
+
     # --- the order
     def _pull(self, n):
         """-1 for a signal that only pulls up, 1 for a net that hangs to ground, else 0."""
@@ -235,7 +248,9 @@ class _Sides:
         reading, usual = self.m.reading, self.m.reading.sides(self.ref)
         names = {p: name for p in self.pads if (name := reading.name(self.ref, p))}
         lay = {s: [] for s in "LRUD"}
-        for n in sorted(self.mine, key=self._rank):
+        below = {a: b for b, a in self.after.items()}
+        order = [n for n in sorted(self.mine, key=self._rank) if n not in self.after]
+        for n in [k for first in order for k in (first, below.get(first)) if k]:
             s = self.side[n]
             pads = [p for p in self.pads if self.net[p] == n]
             if s in "LR":
@@ -252,4 +267,5 @@ class _Sides:
                     side = "R" if len(lay["R"]) < len(lay["L"]) else "L"
                 lay[side].append((p, None))
         value = self.m.d.parts[self.ref].value
-        return BoxPlan(self.ref, value, self.pads, *(lay[s] for s in "LRUD"), names=names)
+        return BoxPlan(self.ref, value, self.pads, *(lay[s] for s in "LRUD"), names=names,
+                       types=reading.types.get(self.ref))  # fmt: skip

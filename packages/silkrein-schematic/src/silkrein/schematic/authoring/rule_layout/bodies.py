@@ -29,7 +29,7 @@ from silkrein.parts.authoring.symbol_lib import (
     select_body_style,
 )
 
-_KEPT = ("parts", "nets", "_lib_symbols", "_comment")  # what the layout reads of a spec
+_KEPT = ("parts", "nets", "board", "_lib_symbols", "_comment")  # what the layout reads of a spec
 _ONE_OF_MANY = {"resistor_array": "resistor"}  # a two-pin unit of an array is a part of its own
 _INWARD = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # from the tip of a pin, Y up
 _THIN = 0.635  # half the width of a body nobody drew

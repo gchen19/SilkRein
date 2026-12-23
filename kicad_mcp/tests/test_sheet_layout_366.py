@@ -388,6 +388,16 @@ def test_a_gate_moved_by_hand_stays_and_the_others_with_it(tmp_path):
     assert (block["drawn_by"], block["hand_placed"]) == ("rule", ["U1#u2"]), block
     assert extract_unit_poses(sch) == moved
     assert r["netlist_partition"]["ok"]
+    grown = _op_amps(2)                      # another circuit: the sheet is laid out again
+    grown["parts"].append({**grown["parts"][-1], "ref": "C2"})
+    for net, pad in (("+5V", "1"), ("GND", "2")):
+        next(n for n in grown["nets"] if n["name"] == net)["nodes"].append(["C2", pad])
+    r = _build(grown, tmp_path)
+    assert (r["sheet_layout"]["drawn_by"], r["sheet_layout"]["hand_placed"]) == (
+        "rule", ["U1#u2"]), r["sheet_layout"]
+    now = extract_unit_poses(sch)
+    assert now["U1#u2"] == moved["U1#u2"]
+    assert sum(now[k] == moved[k] for k in moved) > 1                # and others where they were
 
 
 def test_what_is_drawn_by_hand_on_a_rule_drawn_sheet_is_named_when_it_goes(tmp_path):
@@ -498,7 +508,7 @@ def test_a_failed_caption_pass_ships_the_sheet_and_is_tried_again(tmp_path, monk
      lambda _p: {"checked": True, "errors": 1, "errors_by_type": {"seeded": 1}}, "seeded"),
     (rule_sheet_stage, "schematic_erc", lambda _p: {"checked": False, "reason": "seeded"},
      "seeded"),
-    (rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")], "text over text x1"),
+    (rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")] * 3, "text over text x3"),
     (rule_sheet_stage, "_seconds", lambda _s: 0.0, "no time left"),
     (rule_bridge, "write_lock", _raises, "RuntimeError: seeded"),
 ])
@@ -510,6 +520,14 @@ def test_a_sheet_that_fails_a_check_is_the_search_engines(
     assert (block["drawn_by"], r["engine"], r["ok"]) == ("search", "sch_gd", True)
     assert reason in block["reason"]
     assert _sheet(tmp_path) == _sheet(searched[1])
+
+
+def test_one_touching_text_is_a_warning_and_no_reason_to_change_the_engine(
+        tmp_path, monkeypatch):
+    monkeypatch.setattr(rule_sheet_stage, "text_overlaps", lambda _p: [("a", "b")])
+    r = _build(_divider(), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    assert "the sheet has text over text x1" in r["warnings"]
 
 
 def test_the_clock_declines_and_never_stops_the_build(searched, tmp_path, monkeypatch):

@@ -7,15 +7,19 @@ which parts somebody moved.
 
 **The mark in the lock.** The lock's ``last_emitted_hash`` tells a hand move from the last
 build only: the next build writes the moved position as its own. So a build that may use the
-rule layout also stamps ``sheet_layout`` on the lock, ``{"drawn_by", "hand_placed"}``, and
-``hand_placed`` keeps every part once moved by hand until ``preserve_edits=False``. A lock
-without the mark comes from an older version or from ``sheet_layout="search"``; nobody can tell
-what its owner moved, so its sheet stays with the search engine.
+rule layout also stamps ``sheet_layout`` on the lock, ``{"drawn_by", "hand_placed", "shift"}``.
+``hand_placed`` keeps a part once moved by hand until ``preserve_edits=False``, or until the
+layout itself puts it there; ``shift`` is how far the sheet stands from the middle of its page.
+A lock without the mark comes from an older version or from ``sheet_layout="search"``; nobody
+can tell what its owner moved, so its sheet stays with the search engine.
 """
 from __future__ import annotations
 
 import json
+import statistics
+from collections import Counter
 from collections.abc import Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -24,6 +28,7 @@ from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 from .. import rule_layout
 from ..lockfile import (
+    Lock,
     _stamp,
     extract_part_mirrors,
     extract_part_positions,
@@ -31,6 +36,7 @@ from ..lockfile import (
     load_lock,
     lock_path_for,
     position_hash,
+    save_lock,
     unit_name,
 )
 from .emit import net_intent_properties
@@ -52,20 +58,24 @@ def read_mark(sch_path: Path | str) -> dict | None:
     return mark if isinstance(mark, dict) else None
 
 
-def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed) -> None:
+def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0)) -> None:
     """Put the mark on the lock of a sheet. Nothing happens without a lock."""
-    _stamp(lock_path_for(sch_path),
-           {LOCK_KEY: {"drawn_by": drawn_by, "hand_placed": sorted(hand_placed)}})
+    mark = {"drawn_by": drawn_by, "hand_placed": sorted(hand_placed)}
+    if any(shift):
+        mark["shift"] = [round(float(v), 4) for v in shift]
+    _stamp(lock_path_for(sch_path), {LOCK_KEY: mark})
 
 
 @dataclass(frozen=True)
 class ByHand:
     """What somebody changed on a sheet: ``poses``, ``{ref: ((x, y), rotation, mirror)}`` as the
     file has them (one gate of a package under its name in the lock, ``U1#u2``), and ``shift``,
-    how far the sheet was moved as a whole."""
+    how far the sheet was moved as a whole. ``others`` are the positions of the parts that stand
+    where a build put them."""
 
     poses: Mapping[str, tuple] = field(default_factory=dict)
     shift: tuple[float, float] = (0.0, 0.0)
+    others: Mapping[str, tuple] = field(default_factory=dict)
 
 
 def by_hand(sch_path: Path | str) -> ByHand:
@@ -80,13 +90,37 @@ def by_hand(sch_path: Path | str) -> ByHand:
         if name in prior:
             here[name], mirrors[name] = (at, rot), mirror
     dx, dy = _lock_frame(here, lock) or (0.0, 0.0)
-    held = set((read_mark(sch_path) or {}).get("hand_placed") or ())
+    mark = read_mark(sch_path) or {}
+    held = set(mark.get("hand_placed") or ())
     for ref, ((x, y), rot) in here.items():
         entry = prior.get(ref)
         if entry and (position_hash((x - dx, y - dy), rot) != entry.last_emitted_hash
                       or mirrors.get(ref) != entry.mirror):
             held.add(ref)
-    return ByHand({r: (*here[r], mirrors.get(r)) for r in sorted(held) if r in here}, (dx, dy))
+    shift = (0.0, 0.0)
+    if mark.get("drawn_by") == "rule":  # the lock of the search engine is in a frame of its own
+        old = mark.get("shift") or (0.0, 0.0)
+        shift = (round(old[0] + dx, 4), round(old[1] + dy, 4))
+    return ByHand({r: (*here[r], mirrors.get(r)) for r in sorted(held) if r in here}, shift,
+                  {r: at for r, (at, _rot) in here.items() if r not in held})
+
+
+@contextmanager
+def handed_over(sch_path: Path | str, poses: Mapping[str, tuple]):
+    """While the search engine draws a sheet that the rule layout drew before, the lock holds the
+    parts moved by hand and no other: the places of the rest were chosen for other wires. The
+    lock is put back when the engine fails."""
+    path = lock_path_for(sch_path)
+    before, prior = path.read_text(), load_lock(path).parts
+    save_lock(path, Lock(parts={
+        ref: replace(prior[ref], at_mm=at, rotation_deg=rot, mirror=mirror,
+                     last_emitted_hash=position_hash(at, rot))
+        for ref, (at, rot, mirror) in poses.items() if ref in prior}))
+    try:
+        yield
+    except BaseException:
+        path.write_text(before)
+        raise
 
 
 def write_lock(sch_path: Path | str, drawing, circuit, *, preserve_edits: bool) -> Path | None:
@@ -101,6 +135,13 @@ def _lock_names(drawing) -> dict[str, str]:
     """``{name in the lock: name in the drawing}``."""
     return {unit_name(p.ref, p.unit) if r in drawing.units else r: r
             for r, p in drawing.parts.items()}
+
+
+def shown(names) -> str:
+    """Names of the lock as a reader finds them on the sheet: ``U1#u2`` is ``U1B``."""
+    cut = (name.partition("#u") for name in sorted(names))
+    return ", ".join(ref + (rule_layout.unit_letters(int(unit)) if unit else "")
+                     for ref, _at, unit in cut)
 
 
 # --- the sheet ----------------------------------------------------------------
@@ -132,15 +173,56 @@ def _flagged(drawing, circuit) -> set[str]:
     return {n for n in need | {n for n, v in asked.items() if v} if asked.get(n) is not False}
 
 
+@dataclass(frozen=True)
+class Sheet:
+    """A drawn sheet: the drawing as it stands on its page, or ``None``, the report on it, and
+    ``hand``, what of the hand moves the next build has to know."""
+
+    drawing: rule_layout.Drawing | None
+    report: rule_layout.Report
+    hand: ByHand = field(default_factory=ByHand)
+
+
+def _settled(drawing, hand: ByHand) -> tuple[float, float]:
+    """How far the drawing goes so that the parts nobody moved stand where they stood: a part
+    put beside its neighbours stays beside them when the circuit has grown."""
+    gone = [tuple(round(a - b, 4) for a, b in zip(at, drawing.parts[r].at_mm, strict=True))
+            for r, at in sorted(hand.others.items())] if hand.poses else []
+    if not gone:
+        return hand.shift
+    move, votes = Counter(gone).most_common(1)[0]
+    if votes > 1:
+        return move
+    return tuple(statistics.median_low(v) for v in zip(*gone, strict=True))
+
+
+def _with_hand(result, drawing, hand: ByHand) -> Sheet:
+    """The drawing with the moved parts where they were put, and the report on it as it is
+    then. A part that the layout puts at the same place by itself is no longer held. ``hand``
+    speaks the names of the lock, the drawing those of its bodies."""
+    names = _lock_names(drawing)
+    hand = replace(hand, **{f: {names[r]: v for r, v in getattr(hand, f).items() if r in names}
+                            for f in ("poses", "others")})
+    drawing = rule_layout.shifted(drawing, *(shift := _settled(drawing, hand)))
+    poses = {r: p for r, p in hand.poses.items() if p != (
+        drawing.parts[r].at_mm, drawing.parts[r].rotation_deg, drawing.parts[r].mirror)}
+    held = rule_layout.hold(drawing, poses)
+    report, before = result.check(held), result.report
+    missed = {r.id for r in report.missed} - {r.id for r in before.missed}
+    worse = {k for k, n in report.faults.items() if n > before.faults.get(k, 0)}
+    return Sheet(held, replace(report, by_hand=(*sorted(missed), *sorted(worse))),
+                 ByHand({name: poses[r] for name, r in names.items() if r in poses}, shift))
+
+
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
                max_parts: int | None, max_seconds: float,
-               hand: ByHand | None = None) -> rule_layout.Result:
+               hand: ByHand | None = None) -> Sheet:
     """Draw ``spec`` (see :func:`layout_spec`) into the file ``out``, with the parts of ``hand``
     where they were put. The result's drawing stands where it stands on the page; without one no
     file is written. Raises ``CannotHoldError`` when a moved part cannot be wired."""
     result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds)
     if result.drawing is None:
-        return result
+        return Sheet(None, result.report)
     circuit = parse_spec(spec, strict=False)
     refs = {p.ref for p in result.drawing.parts.values()}
     doc = rule_layout.Document(
@@ -148,14 +230,11 @@ def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
         metadata=sheet_metadata(circuit), annotations=tuple(circuit.annotations or ()),
         fields=net_intent_properties(spec.get("nets") or (), refs))
     drawing, doc = rule_layout.page(result.drawing, doc)
-    report = result.report
+    sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):
-        names = _lock_names(drawing)
-        poses = {names[r]: p for r, p in hand.poses.items() if r in names}
-        drawing = rule_layout.hold(rule_layout.shifted(drawing, *hand.shift), poses)
-        report = replace(report, faults=rule_layout.metrics(drawing)["counts"])
-    text = rule_layout.sheet_text(drawing, _flagged(drawing, circuit), doc)
+        sheet = _with_hand(result, drawing, hand)
+    text = rule_layout.sheet_text(sheet.drawing, _flagged(sheet.drawing, circuit), doc)
     out.write_text(text, encoding="utf-8")
     add_netclass_flags(out, [(n.name, n.length_class, n.nodes) for n in circuit.nets
                              if n.length_class])
-    return rule_layout.Result(drawing, report)
+    return sheet

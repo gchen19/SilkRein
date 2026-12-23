@@ -22,9 +22,11 @@ from silkrein.schematic.authoring.rule_layout import draw, layout, sheet_text
 from silkrein.schematic.authoring.rule_layout.bodies import unit_letters
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.rails import rails
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Amplifier_Operational:LM358" not in stock_index(),
@@ -289,3 +291,40 @@ def test_a_plain_net_keeps_its_symbols():
         rails(d, spec, plain)
         left[plain] = len(d.powers)
     assert left == {(): 1, ("GND",): 2}
+
+
+# --- with the rest of the layout ----------------------------------------------
+
+
+def _clock():
+    """A crystal at one gate of a 74HC04, and a second gate that passes the clock on."""
+    return {"parts": [_part("U1", "74HC04", "74xx:74HC04", SOIC14), _c("C3", decouples="U1.14"),
+                      _part("Y1", "8MHz", "Device:Crystal", "Crystal:Crystal_HC49-4H_Vertical"),
+                      _c("C1", "22pF"), _c("C2", "22pF"), _r("R1", "1M"), _header("J1", 3)],
+            "nets": _nets(**{"+5V": "U1.14 C3.1 J1.1"}, GND="U1.7 C3.2 C1.2 C2.2 J1.3",
+                          XI="U1.1 Y1.1 C1.1 R1.1", XO="U1.2 U1.3 Y1.2 C2.1 R1.2",
+                          CLK="U1.4 J1.2")}
+
+
+def test_a_crystal_is_one_figure_at_the_gate_it_belongs_to():
+    reading = Reading(_clock())
+    model = Model(reading.source, reading)
+    assert {r: (o.chip, o.across) for r, o in model.osc.items()} == {"Y1": ("U1A", "R1")}
+    d = draw(_clock(), max_evals=3000, max_seconds=600).drawing
+    assert {"U1A", "U1B"} <= set(d.parts)
+    assert netcheck(d) == set()
+    assert {k: n for k, n in metrics(d).items() if k in HARD and n} == {}
+
+
+def test_a_net_the_board_names_shows_its_name_on_a_sheet_with_gates():
+    """The ``board`` block has to survive the listing by bodies."""
+    spec = _op_amp()
+    plain = draw(spec, max_evals=1000, max_seconds=600).drawing
+    assert "SUM1" not in {n for n, *_ in plain.labels}
+    named = draw({**spec, "board": {"net_rules": [{"nets": ["SUM1"]}]}}, max_evals=1000,
+                 max_seconds=600).drawing
+    assert "SUM1" in {n for n, *_ in named.labels}
+
+
+def test_a_moved_gate_is_told_as_the_sheet_shows_it():
+    assert rule_bridge.shown(["U1#u2", "C1", "K1#u27"]) == "C1, K1AA, U1B"
