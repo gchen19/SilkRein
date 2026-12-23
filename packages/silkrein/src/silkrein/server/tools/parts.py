@@ -930,6 +930,7 @@ def resolve_circuit_mpns(
     circuit: dict,
     resolve_passives: bool = True,
     search_limit: int = 10,
+    keep_digikey_numbers: bool = False,
 ) -> dict:
     """Resolve a generic extracted circuit's parts to real buyable MPNs (Phase 11c).
 
@@ -956,11 +957,15 @@ def resolve_circuit_mpns(
 
     Returns ``{ok, annotated_circuit, report}``: ``annotated_circuit`` is the
     input with ``mpn``/``manufacturer``/``unit_price``/``stock``/``package``/
-    ``datasheet_url``/``distributor_pns`` (DigiKey's number, for exactly that
-    MPN; ``build_project`` writes it to the symbol) added per resolved part;
-    ``report`` has the picks, the
-    unresolved list, the skipped design-dependent refs, and the total unit
-    BOM cost.
+    ``datasheet_url`` added per resolved part; ``report`` has the picks with
+    DigiKey's own part numbers, the unresolved list, the skipped
+    design-dependent refs, and the total unit BOM cost.
+
+    ``keep_digikey_numbers=True`` also puts DigiKey's numbers in the circuit
+    (``distributor_pns``), from where ``build_project`` writes them to the
+    symbols and the DigiKey BOM. Ask the user first: DigiKey's API agreement
+    forbids passing its data to third parties, so such a project must not be
+    shared or published with the numbers in it.
     """
     from silkrein.parts.authoring.mpn_resolver import resolve_circuit_mpns as _resolve
     from silkrein.parts.footprints.digikey import DigiKeyBackend
@@ -972,7 +977,8 @@ def resolve_circuit_mpns(
 
     annotated, report = _resolve(
         circuit, search_fn=backend.search_parts,
-        resolve_passives=resolve_passives, search_limit=search_limit)
+        resolve_passives=resolve_passives, search_limit=search_limit,
+        keep_digikey_numbers=keep_digikey_numbers)
     return {
         "ok": report.ok,
         "annotated_circuit": annotated,

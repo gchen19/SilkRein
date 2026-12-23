@@ -28,8 +28,9 @@ sources are resolved against the schematic's fields, any case, and one that
 matches none is refused (:mod:`silkrein.fab.fab_bom_columns`).
 
 **Distributor numbers** are read from symbol properties, in the spellings of
-:data:`silkrein.parts.authoring.distributor_pn.PROPERTY_ALIASES`. A build of a
-DigiKey-sourced circuit writes ``DigiKey``. Nothing writes ``Mouser``: the
+:data:`silkrein.parts.authoring.distributor_pn.PROPERTY_ALIASES`. A build writes
+``DigiKey`` for a spec that has the numbers, which
+``resolve_circuit_mpns(keep_digikey_numbers=True)`` puts there. Nothing writes ``Mouser``: the
 Mouser API's terms forbid storing what it returns, so that column holds only
 what a person typed, and the ``mouser`` report says so (``number_source``).
 
@@ -72,8 +73,9 @@ _BASE = ("Reference", "Value", "Footprint", "MPN")
 
 # Where a variant's distributor number can come from (#470).
 _NUMBER_SOURCE = {
-    "digikey": "the symbol's DigiKey property: written by a build whose parts were picked from "
-               "DigiKey's API, for exactly that MPN, or typed by hand",
+    "digikey": "the symbol's DigiKey property: typed by hand, or written by a build whose parts "
+               "came from resolve_circuit_mpns(keep_digikey_numbers=True). DigiKey's API "
+               "agreement (3.2 iv) forbids passing numbers from its API to third parties",
     "mouser": "only what a person typed into the symbol's Mouser property: Mouser's API terms "
               "(section 4) forbid storing what the API returns, so no build step writes it",
 }

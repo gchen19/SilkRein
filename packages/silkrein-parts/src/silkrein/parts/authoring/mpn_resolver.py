@@ -137,6 +137,8 @@ class MpnReport:
     currency: str = "USD"
     # hand-set distributor numbers removed because the MPN changed (#470)
     dropped_distributor_numbers: list[dict] = field(default_factory=list)
+    # why the DigiKey numbers above are not in the circuit, when they are not
+    note: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -152,6 +154,7 @@ class MpnReport:
             "total_unit_cost": round(self.total_unit_cost, 4),
             "currency": self.currency,
             "dropped_distributor_numbers": self.dropped_distributor_numbers,
+            **({"note": self.note} if self.note else {}),
         }
 
 
@@ -213,6 +216,7 @@ def resolve_circuit_mpns(
     prefer_in_stock: bool = True,
     search_limit: int = 10,
     resolve_passives: bool = True,
+    keep_digikey_numbers: bool = False,
 ) -> tuple[dict, MpnReport]:
     """Resolve each generic part in ``circuit`` to a concrete MPN.
 
@@ -225,9 +229,11 @@ def resolve_circuit_mpns(
     SECRET). Returns ``(annotated_circuit, report)``: a copy of ``circuit``
     whose parts gain ``mpn``/``manufacturer``/``unit_price``/``stock``/
     ``package``/``datasheet_url`` when resolved, plus an :class:`MpnReport`.
-    A DigiKey pick also gains ``distributor_pns`` (DigiKey's number for exactly
-    that MPN, :mod:`silkrein.parts.authoring.distributor_pn`), which
-    ``build_project`` writes to the symbol's ``DigiKey`` property.
+    DigiKey's own number for a pick is in the report. With
+    ``keep_digikey_numbers=True`` the part also gains it as ``distributor_pns``
+    (for exactly that MPN), which ``build_project`` writes to the symbol's
+    ``DigiKey`` property; DigiKey's terms then ask you not to pass the project on
+    (:mod:`silkrein.parts.authoring.distributor_pn`).
     Design-dependent parts and search misses are left generic and reported.
     """
     if search_fn is None:
@@ -315,7 +321,9 @@ def resolve_circuit_mpns(
         report.resolved.append(choice)
         report.dropped_distributor_numbers += distributor_pn.drop_stale(
             new_part, part.get("mpn"), choice.mpn, choice.digikey_pn)
-        distributor_pn.stamp(new_part, quoted)
+        distributor_pn.stamp(new_part, quoted if keep_digikey_numbers else None)
+        if quoted and not keep_digikey_numbers:
+            report.note = distributor_pn.NOT_KEPT
         if isinstance(choice.unit_price, (int, float)):
             report.total_unit_cost += choice.unit_price
             report.currency = choice.currency

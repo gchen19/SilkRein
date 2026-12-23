@@ -1,8 +1,10 @@
 """Distributor part numbers on a spec's parts and on its symbols (issue #470).
 
 ``resolve_circuit_mpns`` and the design orchestrator pick a part from a DigiKey
-search result, which also names DigiKey's own part number. This module carries
-that number to the schematic symbol, where the ``digikey`` BOM variant reads it::
+search result, which also names DigiKey's own part number. Both report that number;
+**neither writes it into the spec unless asked** (see the terms below). A spec that
+has it carries it to the schematic symbol, where the ``digikey`` BOM variant reads
+it::
 
     part["distributor_pns"] = {"digikey": {"pn": "296-1395-5-ND",
                                            "mpn": "LM358P",
@@ -25,13 +27,14 @@ returned content, and a symbol property is a file. :func:`stamp` reads DigiKey
 listings only, and :func:`promote` refuses a ``mouser`` entry. A person can
 still type a number into the symbol's ``Mouser`` property themselves.
 
-**DigiKey's terms were not read.** DigiKey has an API User Agreement at
-``developer.digikey.com/api-user-agreement``. The page could not be opened from
-where this was written (2026-12-23). A web search's summary, which nobody checked
-against the agreement, speaks of limits on building a database from DigiKey data
-and of returning or destroying copies when the agreement ends. So
-:data:`STORABLE` says what this code does, not what DigiKey allows. A person must
-read the agreement before a release.
+**DigiKey numbers are kept only on request.** DigiKey's API User Agreement
+(``developer.digikey.com/api-user-agreement``, text read 2026-12-23) allows the use
+of its data in an internal purchasing application (1, 3.1). It forbids passing the
+data to third parties (3.2 iv) and building a database of one's own from it (5.1 e),
+and asks for its deletion when the agreement ends (7, 9). A schematic is a file that
+gets shared, so whoever asks for the numbers has to keep the project inside their own
+organisation or take them out first. This is a reading by the authors of this code,
+not legal advice, and DigiKey may change the terms (12).
 """
 from __future__ import annotations
 
@@ -40,6 +43,12 @@ from typing import Any
 
 #: The spec key a part carries its quoted numbers under.
 SPEC_KEY = "distributor_pns"
+
+#: Said with a DigiKey number that was found and not written.
+NOT_KEPT = ("DigiKey part numbers are in this report only, not in the spec: DigiKey's API "
+            "agreement (3.2 iv) forbids passing its data to third parties, and a schematic "
+            "gets shared. keep_digikey_numbers=True writes them, for a project that stays "
+            "inside your organisation")
 
 #: Symbol property → every spelling read for it, first non-empty wins. The key
 #: itself is the spelling written.
@@ -54,7 +63,7 @@ PROPERTY_ALIASES: dict[str, tuple[str, ...]] = {
 MOQ_PROPERTY = "DigiKey_MOQ"
 
 #: Distributors whose number this code writes to a file → the property it goes in.
-#: DigiKey's API terms were not read for this (module docstring).
+#: Only from a spec that has the number, which takes a request (module docstring).
 STORABLE: dict[str, str] = {"digikey": "DigiKey"}
 
 

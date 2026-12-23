@@ -3394,9 +3394,11 @@ clauses shape the code:
   `bom_reports[variant]` has the pages, the date and what is open
   (`format_checked`, `format_note`, `format_basis`; source:
   `fab_bom_formats.py`).
-- **The `DigiKey` cell fills only for parts `resolve_circuit_mpns` or the design
-  orchestrator picked from DigiKey.** `find_parts` / `resolve_supply` results
-  are not stamped; copy the number into `properties["DigiKey"]` by hand. The
+- **The `DigiKey` cell is empty unless you ask for the numbers.**
+  `resolve_circuit_mpns(keep_digikey_numbers=True)` writes them to the circuit and a
+  build then to the symbols. Without it they are only in the report the call returns,
+  as they are in the design orchestrator's `part_selection`, `find_parts` and
+  `resolve_supply`; copy one into `properties["DigiKey"]` by hand if you may. The
   number is for one MPN: change `mpn` in the spec and the build drops it, says so
   once in the result's `warnings`, and the BOM lists the line as unfilled. A
   direct `parse_spec` call drops it silently. An `MPN` edited in KiCad after the build is not seen: clear the
@@ -3409,12 +3411,20 @@ clauses shape the code:
   `bom_reports["digikey"]["below_minimum_order"]`; the minimum comes from the
   symbol's hidden `DigiKey_MOQ` property, so a number typed by hand is not
   checked. The cell still holds the number.
-- **DigiKey's API terms were not read for this.** Its API User Agreement
-  (`developer.digikey.com/api-user-agreement`) could not be opened on 2026-12-23.
-  A web search's summary, not checked against the text, speaks of limits on
-  building a database from the data and of returning or destroying copies when
-  the agreement ends. Whether a part number may be kept in a schematic is open: a
-  person must read the agreement before a release.
+- **DigiKey's API agreement limits what may be kept, and only part of that is
+  enforced.** The API User Agreement (`developer.digikey.com/api-user-agreement`; the
+  project owner supplied its text on 2026-12-23) allows internal purchasing use (§1,
+  §3.1). It forbids passing the data to third parties (§3.2 iv), building your own
+  database from it (§5.1 e) and bulk download (§5.1 d), wants it attributed (§5.1 b,
+  c), and wants it deleted when the agreement ends (§7, §9). This is our reading, not
+  legal advice. Enforced: DigiKey's part numbers stay out of a schematic by default
+  (above). **Not enforced:** what else ends up in files where DigiKey gave it:
+  `resolve_circuit_mpns` (`unit_price`, `stock` in the circuit), `compare_parts` and
+  `compare_solutions` (page, CSV and JSON), the reasons in a recorded part selection, the
+  `.provenance.json` beside a footprint fetched through DigiKey (its part number), and a
+  supply cassette in record mode. Keep those files inside your organisation, and delete them if
+  your agreement with DigiKey ends. The DigiKey answers under `evals/cassettes/` are
+  invented, and say so.
 - **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
   forbid storing it, so the column holds only what a person typed.
 - **`Mount_Type` (PCBWay) is the footprint's `(attr smd|through_hole)`.** A

@@ -1,8 +1,9 @@
 """#470 — DigiKey's part number goes from the resolver to the symbol and the BOM.
 
-The number belongs to one exact MPN and packaging, so it never outlives a change
-of MPN. Mouser's API terms forbid storing what the API returns, so a Mouser
-number is never written to any file and the ``mouser`` BOM keeps saying so.
+It is written only on request, because DigiKey's API agreement forbids passing its
+data to third parties. The number belongs to one exact MPN and packaging, so it never
+outlives a change of MPN. Mouser's API terms forbid storing what the API returns, so a
+Mouser number is never written to any file and the ``mouser`` BOM keeps saying so.
 """
 from __future__ import annotations
 
@@ -25,6 +26,9 @@ from silkrein.schematic.authoring.sch import sheet_reuse
 DK = {"10k resistor": ("RC0603FR-0710KL", "311-10.0KHRCT-ND"),
       "100nF capacitor": ("GRM155R71H104KE14D", "490-10698-1-ND"),
       "NE555": ("NE555DR", "")}                    # a listing with no DigiKey number
+
+
+KEEP = {"keep_digikey_numbers": True}
 
 
 def _listing(mpn, pn):
@@ -103,7 +107,7 @@ def test_a_number_of_the_product_does_not_replace_the_quoted_packagings(own):
 
 
 def test_resolver_records_the_number_for_exactly_its_pick():
-    annotated, rep = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated, rep = resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)
     r1, c1, u1 = annotated["parts"]
     assert r1["distributor_pns"] == {"digikey": {
         "pn": "311-10.0KHRCT-ND", "mpn": "RC0603FR-0710KL",
@@ -115,13 +119,26 @@ def test_resolver_records_the_number_for_exactly_its_pick():
     assert picks["U1"]["digikey_pn"] is None
 
 
+def test_numbers_stay_in_the_report_unless_they_are_asked_for():
+    """The schematic gets shared, and DigiKey's agreement (3.2 iv) forbids that for its data."""
+    spec = _spec()
+    spec["parts"][0].update(mpn="OLD", distributor_pns={"digikey": {"pn": "OLD-ND", "mpn": "OLD"}})
+    annotated, rep = resolve_circuit_mpns(spec, search_fn=_search)
+    assert "-ND" not in json.dumps(annotated)
+    assert not [r for r, props in _props(annotated).items() if "DigiKey" in props]
+    said = rep.to_dict()
+    assert said["resolved"][0]["digikey_pn"] == "311-10.0KHRCT-ND"
+    assert "keep_digikey_numbers" in said["note"]
+    assert "note" not in resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)[1].to_dict()
+
+
 def test_a_new_pick_without_a_number_drops_the_old_number():
     spec = _spec()
     u1 = spec["parts"][2]
     u1.update(mpn="NE555P", distributor_pns={"digikey": {"pn": "296-1411-5-ND",
                                                          "mpn": "NE555P"}})
     before = copy.deepcopy(spec)
-    annotated, _ = resolve_circuit_mpns(spec, search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(spec, search_fn=_search, **KEEP)
     assert annotated["parts"][2]["mpn"] == "NE555DR"
     assert "distributor_pns" not in annotated["parts"][2]
     assert spec == before                               # the input is not mutated
@@ -131,7 +148,7 @@ def test_hand_set_numbers_follow_the_mpn_they_were_for():
     def resolve(part_extra):
         spec = _spec()
         spec["parts"][0].update(part_extra)
-        annotated, rep = resolve_circuit_mpns(spec, search_fn=_search)
+        annotated, rep = resolve_circuit_mpns(spec, search_fn=_search, **KEEP)
         return annotated["parts"][0], rep.to_dict()["dropped_distributor_numbers"]
 
     hand = {"DigiKey_PN": "OLD-ND", "Mouser": "71-OLD", "Role": "pullup"}
@@ -156,7 +173,7 @@ def test_hand_set_numbers_follow_the_mpn_they_were_for():
 # --- onto the symbol ----------------------------------------------------------
 
 def test_parse_spec_writes_the_number_as_a_symbol_property():
-    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)
     props = _props(annotated)
     assert props["R1"]["DigiKey"] == "311-10.0KHRCT-ND"
     assert props["C1"]["DigiKey"] == "490-10698-1-ND"
@@ -165,7 +182,7 @@ def test_parse_spec_writes_the_number_as_a_symbol_property():
 
 @pytest.mark.parametrize("mpn", ["RC0603FR-0711KL", "rc0603fr-0710kl", None])
 def test_a_number_never_outlives_its_mpn(mpn):
-    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)
     if mpn is None:
         del annotated["parts"][0]["mpn"]
     else:
@@ -202,15 +219,14 @@ def test_circuit_to_spec_keeps_what_was_sourced():
                  {"name": "B", "nodes": [["R1", "2"], ["C1", "2"]]}]}
     plain, _ = circuit_to_spec(circuit, {})
     assert not {"mpn", "distributor_pns", "properties"} & set(plain["parts"][0])
-    annotated, _ = resolve_circuit_mpns(circuit, search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(circuit, search_fn=_search, **KEEP)
     annotated["parts"][0]["properties"] = {"LCSC": "C98220"}
     sourced, _ = circuit_to_spec(annotated, {})
     assert _props(sourced)["R1"] == {"MPN": "RC0603FR-0710KL", "Manufacturer": "ACME",
                                      "DigiKey": "311-10.0KHRCT-ND", "LCSC": "C98220"}
 
 
-def test_the_design_orchestrators_pick_carries_its_number():
-    """From the candidate list through triage to the emitted spec and its symbols."""
+def test_the_design_orchestrator_reports_the_number_and_does_not_write_it():
     from silkrein.authoring.authoring.design_orchestrator import synthesize_design
 
     listing = {**_listing("FAKE8-OP", "FAKE8-OPCT-ND").to_dict(), "parameters": {
@@ -228,22 +244,21 @@ def test_the_design_orchestrators_pick_carries_its_number():
     assert opamps
     for part in opamps:
         assert part["properties"]["MPN"] == "FAKE8-OP"
-        assert part["distributor_pns"] == {"digikey": {
-            "pn": "FAKE8-OPCT-ND", "mpn": "FAKE8-OP", "packaging": "Cut Tape (CT)", "moq": 1}}
-        assert _props(res["circuit_spec"])[part["ref"]]["DigiKey"] == "FAKE8-OPCT-ND"
+    assert "FAKE8-OPCT-ND" not in json.dumps(res["circuit_spec"])
+    (sel,) = [s for s in res["part_selection"]["selections"] if s["part_class"] == "opamp"]
+    assert sel["distributor_number"] == {
+        "pn": "FAKE8-OPCT-ND", "mpn": "FAKE8-OP", "packaging": "Cut Tape (CT)", "moq": 1}
 
 
-def test_a_new_orchestrator_pick_replaces_the_old_number():
+def test_a_new_orchestrator_pick_drops_the_old_number():
     from silkrein.authoring.authoring import design_orchestrator as do
 
-    listing = _listing("TLV271IW5-7", "TLV271IW5-7DICT-ND").to_dict()
-    part = {"ref": "U1", "value": "OPAMP", "footprint": "SOIC-8", "spice": {"model": "x"},
-            "distributor_pns": {"digikey": {"pn": "OLD-ND", "mpn": "OLD"}}}
-    for best, want in ((listing, "TLV271IW5-7DICT-ND"), ({**listing, "digikey_pn": ""}, None)):
-        spec = {"parts": [copy.deepcopy(part)], "nets": []}
-        do._apply_selection_to_spec(spec, {
-            "mpn": best["mpn"], "distributor_number": dp.quoted_number(best, best["mpn"])}, [], [])
-        assert _props(spec)["U1"].get("DigiKey") == want
+    spec = {"nets": [], "parts": [{
+        "ref": "U1", "value": "OPAMP", "footprint": "SOIC-8", "spice": {"model": "x"},
+        "distributor_pns": {"digikey": {"pn": "OLD-ND", "mpn": "OLD"}}}]}
+    do._apply_selection_to_spec(spec, {"mpn": "NEW", "distributor_number": {
+        "pn": "NEW-ND", "mpn": "NEW"}}, [], [])
+    assert "-ND" not in json.dumps(spec)
 
 
 # --- Mouser: never stored -----------------------------------------------------
@@ -277,7 +292,7 @@ def test_a_mouser_entry_in_a_spec_is_refused_with_the_reason():
 
 @pytest.fixture(scope="module")
 def sourced(tmp_path_factory):
-    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)
     out = tmp_path_factory.mktemp("sourced_470") / "p"
     res = build_project(annotated, out, project_name="p")
     assert not [w for w in res["warnings"] if "number" in w and "not written" in w]
@@ -313,7 +328,7 @@ def test_the_sheet_reuse_key_sees_the_number(sourced):
 
 def test_a_dropped_number_is_named_once_in_the_build_result(tmp_path):
     """It was a Python warning, raised at every one of a build's many parses."""
-    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search, **KEEP)
     annotated["parts"][0]["mpn"] = "RC0603FR-0711KL"
     annotated["parts"][1]["distributor_pns"] = {"mouser": {"pn": "81-X", "mpn": "M"}}
     with warnings.catch_warnings(record=True) as raised:

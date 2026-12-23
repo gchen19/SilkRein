@@ -444,7 +444,7 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         if sel.get("package"):
             props["Package"] = sel["package"]
         part["properties"] = props
-        stamp(part, sel.get("distributor_number"))
+        stamp(part, None)       # the old pick's; the new one's is in part_selection only
         if fp_key and pins_used.get(part["ref"], set()) <= pads:
             part["footprint"] = fp_key
             if sym:
@@ -982,7 +982,9 @@ def synthesize_design(
       triage's own guarded live distributor pull (missing creds degrade to
       a recorded fallback, never an exception). The op-amp winner's MPN
       lands in the emitted spec parts (``value`` + ``MPN``/``Manufacturer``/
-      ``Package`` properties); its footprint follows the package through
+      ``Package`` properties). DigiKey's own number for it is reported as
+      ``distributor_number`` and not written to the spec, for the reason in
+      ``parts.authoring.distributor_pn``. The footprint follows the package through
       ``map_ic_footprint`` only when the mapped footprint still hosts the
       generic 8-pin op-amp pin map (recorded loudly when kept generic).
       Every verdict — winner, why-this-one rationale, meets/marginal/fails
