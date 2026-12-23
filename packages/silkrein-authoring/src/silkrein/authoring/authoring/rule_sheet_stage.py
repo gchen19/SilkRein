@@ -156,10 +156,12 @@ def _open_pads(report) -> list[str]:
             f"{'it' if len(pads) == 1 else 'them'}" for ref, pads in report.hidden.items()]
 
 
-def _missing_units(erc) -> list[str]:
-    """KiCad's own words on the units that are not on the sheet, as warnings."""
+def _missing_units(erc, told) -> list[str]:
+    """KiCad's own words on the units that are not on the sheet, as warnings, but for the supply
+    units of the parts in ``told``."""
     return [f"{said} (the spec wires none of their pins, so they are not on the sheet)"
-            for said in erc.get("missing_units", ())]
+            for said in erc.get("missing_units", ())
+            if not any(said.startswith(f"Symbol {ref} has input power pins") for ref in told)]
 
 
 def _unsaid(report) -> list[str]:
@@ -190,34 +192,34 @@ def _moved_warnings(report, moved) -> list[str]:
     return [f"{where}, and there the sheet has: {'; '.join(said)}"] if said else []
 
 
-def _circuit_fault(sch: Path, partition, pins, left_out) -> tuple[str, list[str]]:
+def _circuit_fault(sch: Path, partition, pins) -> tuple[str, list[str]]:
     """``(what KiCad says is wrong with the sheet, warnings)``. An ERC error that the circuit
     itself has (:mod:`.circuit_erc`) is a warning: the search engine's sheet would have it too.
-    That the units ``left_out`` are missing is told and is no fault: the spec does not say what
-    they are wired to."""
+    So is a supply unit that the spec does not wire, and each chip without a supply is told, also
+    where KiCad has no error for it."""
     if not partition.get("checked"):
         return f"the netlist was not checked: {partition.get('reason')}", []
     if not partition.get("ok"):
         return "KiCad's netlist of the sheet is not the spec's", []
     if lost := partition.get("unverified_pins"):
         return f"{lost} wired pins of the spec are not on the sheet", []
-    return _erc_fault(sch, pins, left_out)
+    return _erc_fault(sch, pins)
 
 
-def _erc_fault(sch: Path, pins, left_out) -> tuple[str, list[str]]:
+def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
     """The same two, of KiCad's ERC."""
     erc = schematic_erc(sch)
     if not erc["checked"]:
         return erc["reason"], []
-    errors = {k: n for k, n in erc["errors_by_type"].items()
-              if k != "missing_power_pin" or not left_out}
-    rows = [r for r in (erc_error_rows(sch) if errors else ()) if r.get("type") in errors]
-    own = circuit_errors(rows, pins)
+    errors = erc["errors_by_type"]
+    own = circuit_errors(erc_error_rows(sch) if errors else (), pins)
     if len(own) != sum(errors.values()):
         return f"KiCad's ERC has errors: {errors}", []
-    said = (f"KiCad's ERC has {len(own)} error(s) that lie in the circuit and not in its "
-            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(own)}")
-    return "", [*([said] if own else []), *_missing_units(erc)]
+    bare = list(pins.bare.values())     # these say it all by themselves
+    rest = [text for text in own if text not in bare]
+    said = (f"KiCad's ERC has {len(rest)} error(s) that lie in the circuit and not in its "
+            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(rest)}")
+    return "", [*([said] if rest else []), *bare, *_missing_units(erc, pins.bare)]
 
 
 def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
@@ -226,7 +228,7 @@ def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
     is empty when the sheet can ship. A check that could not look has not passed. With parts
     ``moved`` by hand on it, what only looks bad is a warning."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
-    wrong, told = _circuit_fault(sch, partition, pins, drawing.left_out)
+    wrong, told = _circuit_fault(sch, partition, pins)
     if wrong:
         return wrong, [], partition
     here = sch.parent

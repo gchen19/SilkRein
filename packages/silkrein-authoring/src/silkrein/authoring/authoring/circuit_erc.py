@@ -6,20 +6,23 @@ PWR_FLAG on the net and without one. Refusing a sheet for such an error gains no
 engine draws the same pins on the same nets. An error counts as the circuit's own only when every
 pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. KiCad
 may name our supply or ground symbol for the net it stands on; then the pins of that net decide, and
-one of them must be a supply input itself. An error that names a flag, a wire or a label is a fault
-of the drawing.
+one of them must be a supply input itself. A package whose supply unit the spec does not wire is
+without a supply on every sheet too (:mod:`.open_supplies`). An error that names a flag, a wire or a
+label is a fault of the drawing.
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from silkrein.authoring.authoring.open_supplies import open_supplies
 from silkrein.core import sexpr
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.schematic.authoring.rule_layout.net_use import FLAG_CLASH
 
 _PIN = re.compile(r"Symbol (\S+) Pin (\S+) \[(?:.*, )?([^,\]]+), [^,\]]+\]$", re.DOTALL)
+_PART = re.compile(r"Symbol (\S+) \[")
 #: KiCad's words for the types of the pins that can be in such an error.
 _TYPES = {"Input": "input", "Output": "output", "Bidirectional": "bidirectional",
           "Tri-state": "tri_state", "Passive": "passive", "Unspecified": "unspecified",
@@ -38,6 +41,7 @@ class SpecPins:
     places: Mapping[tuple[str, str], tuple]     # where the symbol has the pin
     drawn: Mapping[tuple[str, str], str]
     symbols: Mapping[str, str]      # {reference: net} of the supply and ground symbols we added
+    bare: Mapping[str, str] = field(default_factory=dict)   # {reference: what supply it lacks}
 
     def on(self, net: str) -> list[tuple[str, str]]:
         return [at for at, name in self.nets.items() if name == net]
@@ -70,7 +74,7 @@ def spec_pins(circuit, spec: Mapping, drawing, symbols: Mapping[str, str]) -> Sp
         for pad, (kind, at) in _drawn_pins(cat, part.symbol).items():
             types[part.ref, pad], places[part.ref, pad] = kind, (part.ref, *at)
     drawn = {(drawing.parts[r].ref, q.num): q.type for r in drawing.parts for q in drawing.pins(r)}
-    return SpecPins(nets, types, places, drawn, symbols)
+    return SpecPins(nets, types, places, drawn, symbols, open_supplies(circuit, cat, drawing))
 
 
 def _drawn_pins(cat: SymbolCatalog, symbol: str | None) -> dict[str, tuple]:
@@ -86,7 +90,16 @@ def _drawn_pins(cat: SymbolCatalog, symbol: str | None) -> dict[str, tuple]:
 
 def circuit_errors(rows: Iterable[Mapping], pins: SpecPins) -> list[str]:
     """One phrase for each of the ERC errors ``rows`` that the circuit itself has."""
-    return [said for row in rows if (said := _own(row, pins))]
+    return [said for row in rows if (said := _open_supply(row, pins) or _own(row, pins))]
+
+
+def _open_supply(row: Mapping, pins: SpecPins) -> str:
+    """The supply that a package lacks whose supply unit is not on the sheet."""
+    items = row.get("items") or ()
+    if row.get("type") != "missing_power_pin" or len(items) != 1:
+        return ""
+    m = _PART.match(str(items[0].get("description") or ""))
+    return pins.bare.get(m[1], "") if m else ""
 
 
 def _outputs(net: str, pins: SpecPins) -> list[str]:
