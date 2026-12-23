@@ -29,11 +29,15 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 W, H = 1280, 720
 REPO_URL = "github.com/gchen19/SilkRein"
-BG, INK, MUTED, RULE, PANEL = "#F4F2EC", "#1B2621", "#5F6B66", "#D8D4C8", "#FFFFFF"
-LOG_BG, LOG_DIM, LOG_TOOL, LOG_RES = "#16211C", "#8FA39A", "#7ED6A8", "#E8C170"
-ACCENT = "#2E7D57"            # soldermask green: titles and badges
-GOOD, BAD = "#0aac23", "#dc3c3d"  # status palette, always with a ✓ / ✗ and a word
-SERIES = ["#257de0", "#f47230", "#00b894", "#7a3db8"]   # categorical slots 1 to 4
+# Colours come from the SilkRein logo: cream, ink, slate, crimson, gold and copper.
+# Crimson is the name and the address only, so it is never read as a failure.
+BG, INK, MUTED, RULE, PANEL = "#F2EFE6", "#1F2A2B", "#5F6B7C", "#D8D4C8", "#FFFFFF"
+LOG_BG, LOG_DIM, LOG_FAINT = "#1F2A2B", "#A9B3BF", "#8792A0"
+LOG_TOOL, LOG_TOOL_OLD, LOG_RES, LOG_RES_OLD = "#E9BE55", "#C9A24A", "#F8E7AE", "#CFC6AE"
+LOG_BAD = "#F08A7A"
+BRAND, MARK = "#C4281C", "#A85A22"   # crimson: name and address; copper: a value to notice
+GOOD, BAD = "#1E7A46", "#8C1A12"     # status only, always with a ✓ / ✗ or a word
+SERIES = ["#3A6EA5", "#D99A1F", "#A85A22", "#783A6E"]   # checked for colour-blind readers
 FONTS = {"r": "/usr/share/fonts/opentype/inter/Inter-Regular.otf",
          "s": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
          "b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
@@ -66,7 +70,7 @@ class Movie:
 
     # -- layout pieces -------------------------------------------------------
     def header(self, d: ImageDraw.ImageDraw) -> None:
-        d.text((28, 20), "SilkRein", font=F("b", 24), fill=ACCENT)
+        d.text((28, 20), "SilkRein", font=F("b", 24), fill=BRAND)
         d.text((28 + d.textlength("SilkRein ", font=F("b", 24)), 20), "MCP server for KiCad",
                font=F("s", 24), fill=INK)
         d.text((W - 28, 26), self.subtitle, font=F("r", 16), fill=MUTED, anchor="ra")
@@ -95,13 +99,13 @@ class Movie:
         y = 128
         for c, arg, res, ok, h in rows:
             last = c["n"] == upto
-            d.text((48, y), f'{c["n"]:>2}', font=F("m", 15), fill="#5D7569")
-            d.text((80, y), c["tool"], font=F("m", 15), fill=LOG_TOOL if last else "#5FAF86")
-            d.text((544, y), f'{c["elapsed_s"]:.1f} s', font=F("m", 13), fill="#5D7569", anchor="ra")
+            d.text((48, y), f'{c["n"]:>2}', font=F("m", 15), fill=LOG_FAINT)
+            d.text((80, y), c["tool"], font=F("m", 15), fill=LOG_TOOL if last else LOG_TOOL_OLD)
+            d.text((544, y), f'{c["elapsed_s"]:.1f} s', font=F("m", 13), fill=LOG_FAINT, anchor="ra")
             if arg:
                 d.text((80, y + 20), arg[:52], font=F("m", 13), fill="#FFFFFF" if last else LOG_DIM)
             if res:
-                col = (LOG_RES if last else "#B8A374") if ok else "#F08A8A"
+                col = (LOG_RES if last else LOG_RES_OLD) if ok else LOG_BAD
                 d.text((80, y + 38), "→ " + res[:50], font=F("m", 13), fill=col)
             y += h
 
@@ -122,7 +126,7 @@ class Movie:
         self.log(d, upto, short)
         box = (576, 80, W - 28, 598)
         d.rounded_rectangle(box, 12, fill=PANEL, outline=RULE)
-        d.text((596, 94), title, font=F("s", 18), fill=ACCENT)
+        d.text((596, 94), title, font=F("s", 18), fill=INK)
         self.badge(d, verdict)
         inner = (box[0] + 16, 132, box[2] - 16, box[3] - 14)
         if isinstance(panel, Image.Image):
@@ -142,7 +146,7 @@ class Movie:
     def card(self, lines, sub: str | None = None) -> Image.Image:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
-        d.text((W // 2, 150), "SilkRein", font=F("b", 64), fill=ACCENT, anchor="ma")
+        d.text((W // 2, 150), "SilkRein", font=F("b", 64), fill=BRAND, anchor="ma")
         y = 290
         for txt, font, col in lines:
             for ln in textwrap.wrap(txt, 64 if font.size < 30 else 44):
@@ -157,7 +161,7 @@ class Movie:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
         self.header(d)
-        d.text((80, 116), "The prompt", font=F("s", 20), fill=ACCENT)
+        d.text((80, 116), "The prompt", font=F("s", 20), fill=INK)
         d.rounded_rectangle((80, 156, W - 80, 520), 18, fill=PANEL, outline=RULE)
         y = 190
         for ln in textwrap.wrap(text, 70):
@@ -276,14 +280,14 @@ def blinker() -> Movie:
         ("template", "ne555_astable", None), ("supply", f'{tmpl["vcc"]:g} V', None),
         ("Ra / Rb", f'{tmpl["ra_ohm"] / 1e3:g}k / {tmpl["rb_ohm"] / 1e3:g}k  (E24)', None),
         ("C timing", f'{tmpl["c_farad"] * 1e6:g} µF  (E12)', None),
-        ("frequency", f'{tmpl["freq_hz"]} Hz', ACCENT),
+        ("frequency", f'{tmpl["freq_hz"]} Hz', MARK),
         ("duty (high)", f'{tmpl["duty_high"]:.0%}', None),
         ("t_high / t_low", f'{tmpl["t_high_s"]:.3f} s / {tmpl["t_low_s"]:.3f} s', None)]),
         "Solved timing", "A 555 astable from a template: f = 1.44 / ((Ra + 2Rb)·C), snapped to "
         f"E-series parts. {tmpl['freq_hz']} Hz is close enough to 'about twice a second'."), 4.5)
     m.hold(m.frame(1, short, lines_panel([
-        ("+ R3   680 Ω        OUT → LED_A", ACCENT), ("+ D1   red LED 5 mm  LED_A → GND", ACCENT),
-        ("+ J1   2-pin header  9 V battery: VCC, GND", ACCENT), ("", None),
+        ("+ R3   680 Ω        OUT → LED_A", MARK), ("+ D1   red LED 5 mm  LED_A → GND", MARK),
+        ("+ J1   2-pin header  9 V battery: VCC, GND", MARK), ("", None),
         ("  board.size_mm = [40, 30]", None)], size=19),
         "The agent edits the spec", "The template leaves OUT unconnected, so the agent adds a red LED with a "
         f"680 Ω resistor (about {led_ma:.0f} mA from 9 V) and a battery header, then asks for a 40 × 30 mm board."), 5.0)
@@ -297,18 +301,18 @@ def blinker() -> Movie:
         f"positions: {pads_off} pads would ship with no board under them, and DRC alone would not catch it.",
         cap_color=BAD, verdict=("REFUSED", False)), 5.5)
     m.hold(m.frame(3, short, kv_panel([
-        ("outline fit", f'{built["outline_fit"]["pads_off_board"]} pads off board', ACCENT),
+        ("outline fit", f'{built["outline_fit"]["pads_off_board"]} pads off board', GOOD),
         ("parts / nets", f'{built["part_count"]} / {built["net_count"]}', None),
-        ("netlist vs spec", f'{np["pins_compared"]} pins, {len(np["merged"])} shorts, {len(np["split"])} opens', ACCENT),
+        ("netlist vs spec", f'{np["pins_compared"]} pins, {len(np["merged"])} shorts, {len(np["split"])} opens', GOOD),
         ("schematic", f'drawn by {built["engine"]}', None),
         ("build time", f'{c[3]["elapsed_s"]:.0f} s', None)]),
         "Rebuilt with the board placer", "The agent re-runs with place_board=True. The placer fits all 9 parts on the "
         "40 × 30 mm outline, and kicad-cli's netlist of the drawn schematic matches the spec pin for pin.",
         verdict=("BUILT", True)), 4.5)
     m.hold(m.frame(4, short, lines_panel([
-        ("$ kicad-cli sch erc", MUTED), (f"ERC: {erc_err} errors, 0 net merges", ACCENT), ("", None),
+        ("$ kicad-cli sch erc", MUTED), (f"ERC: {erc_err} errors, 0 net merges", GOOD), ("", None),
         ("$ kicad-cli pcb drc --schematic-parity", MUTED),
-        *[(ln, ACCENT if "0 " in ln else None) for ln in drc_lines[:3]]], size=17),
+        *[(ln, GOOD if "0 " in ln else None) for ln in drc_lines[:3]]], size=17),
         "verify: ERC + DRC", "ERC is clean and DRC finds no violations or parity issues. The 17 unconnected "
         "items are the ratsnest: nothing is routed yet.", verdict=("ERC 0 · DRC 0", True)), 4.0)
     m.hold(m.frame(5, short, img("schematic.png"), "render_schematic",
@@ -325,8 +329,8 @@ def blinker() -> Movie:
         (f"gerbers/   {n_gerb} layers + job file", None), ("drill/     drl + map + report", None),
         ("bom.csv  bom.jlcpcb.csv  pick_and_place.csv", None), ("schematic.pdf  pcb.pdf  board.step", None),
         ("manifest.json  (SHA-256 per file)", None), ("", None),
-        (f'DRC before export: {fdrc["verdict"]}', ACCENT),
-        (f'{fdrc["error_count"]} errors, {fdrc["unconnected_count"]} unconnected, {fdrc["parity_count"]} parity', ACCENT),
+        (f'DRC before export: {fdrc["verdict"]}', GOOD),
+        (f'{fdrc["error_count"]} errors, {fdrc["unconnected_count"]} unconnected, {fdrc["parity_count"]} parity', GOOD),
         (f"stackup: {stack}", None)], size=17),
         "export_fab_package", f"One call ships the bundle: {n_files} files, zipped, with KiCad's DRC re-run first "
         f"and the matching fab stackup ({stack}) named.", verdict=(f'DRC {fdrc["verdict"]}', True)), 5.0)
@@ -351,7 +355,7 @@ def blinker() -> Movie:
         y += 50 if i == 0 else 46
         if i == 0:
             d.line((100, y - 12, W - 100, y - 12), fill=RULE, width=2)
-    d.text((W // 2, 560), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 560), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 610), "Reproduce: docs/demos/record_blinker.py  ·  transcript: docs/demos/blinker/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -371,8 +375,8 @@ def bode_panel(curves, mask, *, notes=()):
         over = Image.new("RGBA", base.size, (0, 0, 0, 0))
         od = ImageDraw.Draw(over)
         pb, sb = mask["cutoff_hz"], mask["stopband_hz"]
-        od.rectangle((x0, fy(-mask["ripple_db"]), fx(pb), y1), fill=(120, 120, 120, 46))
-        od.rectangle((fx(sb), y0, x1, fy(-mask["stopband_atten_db"])), fill=(120, 120, 120, 46))
+        od.rectangle((x0, fy(-mask["ripple_db"]), fx(pb), y1), fill=(95, 107, 124, 46))
+        od.rectangle((fx(sb), y0, x1, fy(-mask["stopband_atten_db"])), fill=(95, 107, 124, 46))
         base.paste(Image.alpha_composite(base.convert("RGBA"), over).convert("RGB"))
         for dec in range(1, 6):
             x = fx(10 ** dec)
@@ -456,7 +460,7 @@ def filter_demo() -> Movie:
         ("topology", "Sallen-Key, unity gain", None), ("order", "2 (Butterworth)", None),
         ("R1 / R2", f'{st["R1"]} / {st["R2"]}', None), ("C1 / C2", f'{st["C1"]} / {st["C2"]}', None),
         ("analytic corner", f'{f2["verification"]["snapped"]["corner_hz"]:.0f} Hz', None),
-        ("netlist vs spec", f'{c[2]["result"]["netlist_partition"]["pins_compared"]} pins match', ACCENT)]),
+        ("netlist vs spec", f'{c[2]["result"]["netlist_partition"]["pins_compared"]} pins match', GOOD)]),
         "Attempt 1: the agent's guess", "The agent starts small: a 2nd-order Sallen-Key, snapped to E-series parts, "
         "built into a real KiCad schematic."), 4.5)
     m.hold(m.frame(3, short, bode_panel([curve2], mask), "ngspice AC sweep of the built schematic",
@@ -465,8 +469,8 @@ def filter_demo() -> Movie:
                    cap_color=BAD, verdict=("MASK FAIL", False)), 6.0)
     dec = arch["decision"]
     m.hold(m.frame(4, short, lines_panel([
-        (f'architecture: {dec["architecture"]}', ACCENT), (f'rule: {dec["rule"]}', None),
-        (f'required order: {arch["features"]["required_order"]}', ACCENT),
+        (f'architecture: {dec["architecture"]}', MARK), (f'rule: {dec["rule"]}', None),
+        (f'required order: {arch["features"]["required_order"]}', MARK),
         (f'transition ratio: {arch["features"]["transition_ratio"]:g}', None), ("", None),
         (dec["rationale"], MUTED)], size=16, wrap=58),
         "decide_architecture", "Rather than guess again, the agent hands the mask to the architect: it derives the "
@@ -477,7 +481,7 @@ def filter_demo() -> Movie:
             if p["step"] == "decide_architecture":
                 continue
             d.text((box[0] + 12, y), f'{"✓" if p["ok"] else "✗"} {p["step"]}', font=F("m", 16),
-                   fill=ACCENT if p["ok"] else BAD)
+                   fill=GOOD if p["ok"] else BAD)
             y += 23
             for ln in textwrap.wrap(p["produced"], 64)[:2]:
                 d.text((box[0] + 36, y), ln, font=F("m", 13), fill=MUTED)
@@ -512,7 +516,7 @@ def filter_demo() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 420), f"ERC {erc['error_count']} errors  ·  corner {corner:.0f} Hz  ·  every number from ngspice "
            "on the schematic that was built", font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_filter.py  ·  transcript: docs/demos/filter/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -529,7 +533,7 @@ def zf_panel(curves, z_target, *, f_lo=1e4, f_hi=1e8, z_lo=1e-3, z_hi=1.0, marks
         fx = lambda f: x0 + lx(f, f_lo, f_hi) * (x1 - x0)
         fy = lambda z: y1 - lx(min(max(z, z_lo), z_hi), z_lo, z_hi) * (y1 - y0)
         over = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        ImageDraw.Draw(over).rectangle((x0, y0, x1, fy(z_target)), fill=(120, 120, 120, 40))
+        ImageDraw.Draw(over).rectangle((x0, y0, x1, fy(z_target)), fill=(95, 107, 124, 40))
         base.paste(Image.alpha_composite(base.convert("RGBA"), over).convert("RGB"))
         for e in range(4, 9):
             x = fx(10 ** e)
@@ -634,7 +638,7 @@ def pdn_ac() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 450), "Lumped R-L-C per cap from package defaults; valid below the plane cavity modes; "
            "blind to placement (#242)", font=F("r", 18), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_ac.py  ·  transcript: docs/demos/pdn_ac/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -737,7 +741,7 @@ def pdn_dc() -> Movie:
                 (f'{hot["current_density_a_per_mm2"]:.0f} A/mm² in the barrel', None),
                 (f'temperature rise +{hot["temp_rise_c"]:.0f} °C  (budget +{via["allowed_temp_rise_c"]:.0f} °C)', BAD),
                 ("", None),
-                (f"each output's via at 1 A: +{cool:.0f} °C  ✓", ACCENT), ("", None),
+                (f"each output's via at 1 A: +{cool:.0f} °C  ✓", GOOD), ("", None),
                 ("No tool adds a current-sized via array yet:", MUTED), ("issue #259.", MUTED)]
         for text, col in rows:
             d.text((box[0] + 12, y), text, font=F("m", 17), fill=col or INK)
@@ -769,7 +773,7 @@ def pdn_dc() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 450), "Budget 100 mV (2 % of 5 V)  ·  3 A total  ·  via budget +10 °C",
            font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_dc.py  ·  transcript: docs/demos/pdn_dc/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -789,7 +793,7 @@ def sparam_panel(curves, *, f_ghz, db, step_db=5, ticks_ghz=(), ylabel="", band_
         fy = lambda v: y1 - (min(max(v, db[0]), db[1]) - db[0]) / (db[1] - db[0]) * (y1 - y0)
         if band_ghz:
             over = Image.new("RGBA", base.size, (0, 0, 0, 0))
-            ImageDraw.Draw(over).rectangle((fx(band_ghz[0]), y0, fx(band_ghz[1]), y1), fill=(46, 125, 87, 38))
+            ImageDraw.Draw(over).rectangle((fx(band_ghz[0]), y0, fx(band_ghz[1]), y1), fill=(217, 154, 31, 46))
             base.paste(Image.alpha_composite(base.convert("RGBA"), over).convert("RGB"))
         d.text((box[0] + 4, box[1]), ylabel, font=F("r", 14), fill=MUTED)
         for f in ticks_ghz:
@@ -801,7 +805,7 @@ def sparam_panel(curves, *, f_ghz, db, step_db=5, ticks_ghz=(), ylabel="", band_
         d.line((x0, y1, x1, y1), fill="#B9B5AA", width=1)
         if band_ghz:
             d.text((fx(band_ghz[1]) + 8, y0 + 6), f"band {band_ghz[0]:g} to {band_ghz[1]:g} GHz",
-                   font=F("s", 14), fill=ACCENT)
+                   font=F("s", 14), fill=MARK)
         if bar_db is not None:
             d.line((x0, fy(bar_db), x1, fy(bar_db)), fill=INK, width=2)
             d.text((x0 + 8, fy(bar_db) + 5), f"limit −{abs(bar_db):g} dB",
@@ -908,9 +912,9 @@ def antenna() -> Movie:
     m.hold(m.frame(2, short, kv_panel([
         ("solver", "openEMS available", None), ("wavelength", f'{setup["result"]["lambda0_mm"]:.1f} mm in air', None),
         ("air needed", f'{setup["result"]["required_margin_mm"]:.1f} mm per side', None),
-        ("air checked", f'{setup["args"]["air_margin_mm"]} mm per side', ACCENT),
+        ("air checked", f'{setup["args"]["air_margin_mm"]} mm per side', GOOD),
         ("boundary", setup["args"]["boundary"], None),
-        ("problems", str(len(setup["result"]["problems"])), ACCENT)]),
+        ("problems", str(len(setup["result"]["problems"])), GOOD)]),
         "openems_antenna_setup_check", "Before spending minutes on a solve, the agent checks the setup: a boundary "
         "closer than a quarter wavelength would absorb the near field. The tuner and the gate then set "
         f"their own margin, {gate['recipe']['air_margin_mm']:.1f} mm."), 4.5)
@@ -929,7 +933,7 @@ def antenna() -> Movie:
                    f"{g0['coverage']['covered_frac']:.0%} of it meets −10 dB, so the gate refuses the board.", cap_color=BAD, verdict=("REFUSED", False)), 6.5)
     m.hold(m.frame(n_st, short, kv_panel([
         *((f"{k + 1}: {h['knob']}", f'arm {h["arm_mm"]:.1f} mm  ·  {h["f_res_hz"] / 1e9:.3f} GHz, '
-           f'{h["detuning_pct"]:+.1f} %', ACCENT if h is final else None) for k, h in enumerate(syn["history"])),
+           f'{h["detuning_pct"]:+.1f} %', GOOD if h is final else None) for k, h in enumerate(syn["history"])),
         (None, None, None), ("radiation efficiency", f"{eta:.0%}", None)]),
         "openems_synthesize_ifa: now tuned",
         f"Same call, tuning on. From the same {start['arm_mm']:.1f} mm start the arm grows to {final['arm_mm']:.1f} mm, "
@@ -977,7 +981,7 @@ def antenna() -> Movie:
     d.text((W // 2, 470), "Simulated in free space: no enclosure, hand or battery. Not a lab measurement.",
            font=F("r", 19), fill=MUTED, anchor="ma")
     d.text((W // 2, 500), "|S11| dip: read off each gate's own sweep.", font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_antenna.py  ·  transcript: docs/demos/antenna/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -1075,7 +1079,7 @@ def return_path() -> Movie:
     m.hold(m.frame(16, short, plot(["solid", "slot", "coarse", "fix"], [(f_top, at(fix), SERIES[2], "", False)]),
                    "openems_simulate_net: all four boards",
                    f"The notches are gone. The slotted board now stays within 3 dB of the solid plane to "
-                   f"{from_3db(fix):.1f} GHz, and the pour wins back {cost - left:.1f} of the {cost:.1f} dB at {f_top:.0f} GHz.", cap_color=ACCENT), 7.5, poster=True)
+                   f"{from_3db(fix):.1f} GHz, and the pour wins back {cost - left:.1f} of the {cost:.1f} dB at {f_top:.0f} GHz.", cap_color=GOOD), 7.5, poster=True)
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
@@ -1099,7 +1103,7 @@ def return_path() -> Movie:
            font=F("r", 19), fill=MUTED, anchor="ma")
     d.text((W // 2, 492), f"Solve time: {mins[4]:.0f}, {mins[8]:.0f}, {mins[12]:.0f} and {mins[16]:.0f} minutes", font=F("r", 19),
            fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_return_path.py  ·  transcript: docs/demos/return_path/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -1118,10 +1122,10 @@ def keepout_panel(emit: dict, catalog_mm: tuple, package_mm: tuple, view_mm: tup
         x0, y0 = bl - vw, bw - vh
         d.text((box[0] + 4, box[1]), f"the board's corner, {vw:g} × {vh:g} mm of {bl:g} × {bw:g}, to scale",
                font=F("r", 15), fill=MUTED)
-        d.rectangle((*px(x0, y0), *px(bl, bw)), fill="#C9D9C4")
+        d.rectangle((*px(x0, y0), *px(bl, bw)), fill="#EFD9A8")
         kx0, ky0, kx1, ky1 = emit["clearance"]
         d.rectangle((*px(kx0, ky0), *px(kx1, ky1)), fill=PANEL, outline=MUTED, width=2)
-        d.line((*px(bl, y0), *px(bl, bw), *px(x0, bw)), fill="#4F7A56", width=3)    # board edges
+        d.line((*px(bl, y0), *px(bl, bw), *px(x0, bw)), fill=INK, width=3)    # board edges
         cl, cw = catalog_mm                       # corner mount: length along y, width along x
         dash = lambda a, b: [d.line((*px(*a), *px(*b)), fill=BAD, width=3)]
         for k in range(int(cw / 0.4)):
@@ -1131,15 +1135,15 @@ def keepout_panel(emit: dict, catalog_mm: tuple, package_mm: tuple, view_mm: tup
             if k % 2 == 0:
                 dash((bl - cw, bw - cl + k * 0.4), (bl - cw, min(bw - cl + k * 0.4 + 0.2, bw)))
         (x, y), (pl, pw) = emit["chip"]["centre"], package_mm
-        d.rectangle((*px(x - pw / 2, y - pl / 2), *px(x + pw / 2, y + pl / 2)), fill="#3A3A3A")
+        d.rectangle((*px(x - pw / 2, y - pl / 2), *px(x + pw / 2, y + pl / 2)), fill=INK)
         sx, sy = px(x0 + 0.5, y0 + 0.6)
         d.line((sx, sy, sx + 2 * s, sy), fill=INK, width=3)
         d.text((sx + s, sy + 6), "2 mm", font=F("r", 14), fill=INK, anchor="ma")
         ly = box[3] - 62
-        legend = [(0, "#C9D9C4", None, "GND pour, both layers"),
+        legend = [(0, "#EFD9A8", None, "GND pour, both layers"),
                   (0, PANEL, MUTED, f"keepout drawn, {kx1 - kx0:g} × {ky1 - ky0:g} mm"),
                   (1, None, BAD, f"vendor keepout, {cw:g} × {cl:g} mm"),
-                  (1, "#3A3A3A", None, f"chip, {pl:g} × {pw:g} mm")]
+                  (1, INK, None, f"chip, {pl:g} × {pw:g} mm")]
         for k, (row, fill, outline, text) in enumerate(legend):
             lx, yy = box[0] + 20 + (k % 2) * 300, ly + row * 28
             if fill is None:
@@ -1212,7 +1216,7 @@ def chip_antenna() -> Movie:
     m.hold(m.frame(1, short, lines_panel([
         (f'{"part":<20} {"keepout":>9}  {"vendor test board":>17}', MUTED),
         *((f'{p["mpn"]:<20} {p["clearance_area_mm2"]:>6.1f} mm²  {evb_of(p):>17}',
-           ACCENT if p["mpn"] == mpn else None) for p in found["matches"])], size=17, wrap=60),
+           MARK if p["mpn"] == mpn else None) for p in found["matches"])], size=17, wrap=60),
         "find_antennas: 2.4 GHz chips, smallest keepout first",
         f"Every entry carries the vendor's copper-free keepout and the board its numbers were measured on. "
         f"The agent takes the {part['manufacturer'].split()[0]} {mpn[:9]}: keepout {cat[1]:g} × {cat[0]:g} mm, "
@@ -1239,7 +1243,7 @@ def chip_antenna() -> Movie:
     d = ImageDraw.Draw(base)
     m.header(d)
     d.text((W // 2, 96), "What the rules stage proves, and what it doesn't", font=F("b", 34), fill=INK, anchor="ma")
-    lines = [("Checked, in under a second", ACCENT),
+    lines = [("Checked, in under a second", GOOD),
              ("the keepout, mounting location, board size, feed impedance and matching slots,", INK),
              ("each against the vendor's datasheet, cited in the result", INK),
              ("", INK),
@@ -1252,7 +1256,7 @@ def chip_antenna() -> Movie:
         d.text((W // 2, y), text, font=F("s" if col != INK else "r", 22 if col != INK else 20), fill=col,
                anchor="ma")
         y += 34
-    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_chip_antenna.py  ·  transcript: "
            "docs/demos/chip_antenna/transcript.jsonl", font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)

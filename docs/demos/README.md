@@ -53,6 +53,13 @@ Read the transcript before re-rendering: if the server's answers changed (a
 different refusal, a new order), the captions in `render_demo.py` may need to
 change with them.
 
+## Colours
+
+The colours at the top of `render_demo.py` come from the SilkRein logo. Crimson is
+for the name and address only; green and dark red mean pass and fail, always with a
+mark or a word. The four chart colours stay apart for colour-blind readers, so check
+any replacement for that too. Board and schematic pictures keep KiCad's own colours.
+
 ## Adding a demo
 
 Write `record_<name>.py` with `mcp_recorder.Recorder`, keep it to one toy
