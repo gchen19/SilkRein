@@ -29,7 +29,8 @@ _PORT_BLOCK = (
     f'\t(symbol "{PORT}"\n\t\t(pin_numbers (hide yes))\n\t\t(pin_names (offset 0) (hide yes))\n'
     "\t\t(exclude_from_sim no)\n\t\t(in_bom no)\n\t\t(on_board no)\n"
     + "".join(
-        f'\t\t(property "{k}" "{v}" (at 0 0 0) {"(hide yes) " if h else ""}{_FONT})\n'
+        f'\t\t(property "{sexpr.escape(k)}" "{v}" (at 0 0 0) '
+        f'{"(hide yes) " if h else ""}{_FONT})\n'
         for k, v, h in (
             ("Reference", "#PWR", 1),
             ("Value", "SOURCE", 1),
@@ -182,7 +183,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         '\t(generator "silkrein_rule_layout")',
         '\t(generator_version "1.0")',
         f'\t(uuid "{sheet}")',
-        f'\t(paper "{doc.paper}")',
+        f'\t(paper "{sexpr.escape(doc.paper)}")',
         *([title] if title else []),
         "\t(lib_symbols",
         *_symbols(d, {x[0] for x in extra} | ({FLAG} if bank else set())),
