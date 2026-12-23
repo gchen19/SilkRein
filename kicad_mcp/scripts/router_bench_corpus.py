@@ -59,8 +59,8 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "corpora" / "pcbworld_d3_eval.json"
@@ -73,8 +73,7 @@ PREFIX = "d3:"
 FOUR_LAYER = "pcbench-4l"
 
 
-@dataclass(frozen=True)
-class Corpus:
+class Corpus(NamedTuple):
     """One committed manifest and where its boards come from."""
 
     name: str
