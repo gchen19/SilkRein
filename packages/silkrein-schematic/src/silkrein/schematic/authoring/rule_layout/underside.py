@@ -11,6 +11,7 @@ import math
 
 from .grid import G
 
+NEAR = 2  # so many capacitors of one rail stand there; more go into the rail bank, side by side
 REACH = 40  # grid steps from the pin that are searched
 DAYLIGHT = 0.8  # millimetres to whatever stands there
 

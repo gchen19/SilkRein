@@ -317,6 +317,31 @@ def test_a_capacitor_on_an_underside_rail_stands_near_its_pin(tmp_path):
     assert abs(pin[0] - cap[0]) + abs(pin[1] - cap[1]) < 50
 
 
+def _bypassed(count):
+    """A chip with its supply on the underside, and ``count`` capacitors on that rail."""
+    caps = range(1, count + 1)
+    return {"parts": [_part("K1", "CHIP", "Own:CHIP"), *(_part(f"C{i}", "100nF", "Device:C")
+                                                         for i in caps),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x02")],
+            "nets": _nets(**{"+3V3": "K1.1 " + " ".join(f"C{i}.1" for i in caps)},
+                          GND="K1.2 " + " ".join(f"C{i}.2" for i in caps),
+                          D0="K1.3 J1.1", D1="K1.4 J1.2"),
+            "_lib_symbols": _symbol("CHIP", [("1", "+3V3"), ("2", "GND")],
+                                    [("3", "D0"), ("4", "D1")])}
+
+
+@pytest.mark.parametrize(("count", "banked"), [(2, False), (3, True), (6, True)])
+def test_many_capacitors_of_one_rail_stay_in_one_bank(tmp_path, count, banked):
+    spec = _bypassed(count)
+    reading = Reading(spec)
+    model = Model(reading.source, reading)
+    assert (len(model.bank), len(model.under)) == ((count, 0) if banked else (0, count))
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+    if banked:
+        assert len({result.drawing.parts[f"C{i}"].at_mm[1] for i in range(1, count + 1)}) == 1
+
+
 def test_a_neighbour_keeps_clear_of_the_outer_wires_of_a_group():
     clear = functools.partial(layout._clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
     assert clear(25, [(0, 21, 0, 40)]) == 25  # beside the box, below the wires
