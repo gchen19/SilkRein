@@ -509,3 +509,44 @@ def test_a_circuits_file_stays_in_the_workspace(tmp_path, monkeypatch):
     saved = {"application_circuits": {"BUCK": {"part_number": "BUCK", "parts": []}}}
     guard_kwargs(saved, "compare_solutions")
     assert saved["application_circuits"]["BUCK"]["part_number"] == "BUCK"
+
+
+# --- the caller's own figures on a part that two vendors list ----------------
+
+OWN = {"effective_capacitance": {"value": 9.5, "unit": "uF", "at": q(25, "V")},
+       "height_mm": 1.0, "courtyard_mm2": 4.0}
+
+
+def _offers(*own, sources=("digikey", "lcsc")):
+    return {"mlcc": [{**mlcc("SAME", "10µF", "25V", 0.05, code="Y5V", height="", source=source),
+                      **more} for source, more in zip(sources, own, strict=True)]}
+
+
+def _small(passives, **more):
+    asked = spec(limits={"height_mm": 2, "area_mm2": 25, "part_count": 4})
+    return compare([{**MODULE, "part": module()}], asked, passives, **more)
+
+
+@pytest.mark.parametrize("own", [(OWN, OWN), (OWN, {}), ({}, OWN),
+                                 ({"height_mm": 1.0}, {**OWN, "height_mm": 1})])
+def test_a_second_vendor_does_not_lose_the_callers_figures(own):
+    alone = solution(_small(_offers(OWN, sources=("digikey",))), "MODULE")
+    assert alone["status"] == "meets"
+    both = solution(_small(_offers(*own)), "MODULE")
+    assert both["status"] == "meets", both
+    for metric in ("cost_per_board", "area_mm2", "height_mm", "part_count"):
+        assert both["totals"][metric]["value"] == alone["totals"][metric]["value"]
+
+
+def test_two_records_that_say_different_things_of_a_part_are_refused():
+    res = _small(_offers(OWN, {**OWN, "height_mm": 1.2}))
+    assert res["ok"] is False
+    assert "SAME" in res["error"]
+    assert "height_mm" in res["error"]
+
+
+def test_the_callers_figures_outlive_a_record_that_is_not_kept(tmp_path):
+    res = _small(_offers({}, OWN, sources=("digikey", "mouser")), out_dir=tmp_path)
+    assert res["withheld_from_files"] is True
+    assert [s["status"] for s in res["live_view"]["solutions"]] == ["meets"]
+    assert solution(res, "MODULE")["status"] == "meets"

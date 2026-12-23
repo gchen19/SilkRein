@@ -3831,6 +3831,11 @@ of triage above holds here too. What is particular to the page, the files and th
     Mouser lists; the record cannot know such a number and does not look for it.
   - Nothing is written when any text in the files has the word "mouser": this also refuses
     a datasheet table or a file name with it.
+- **What you add to a record is taken for the part's, not for one vendor's.** With listings of
+  one part from several vendors, a `height_mm`, `area_mm2`, `courtyard_mm2`, `footprint`,
+  `pins`, `effective_capacitance` or `dc_bias_curve` on one of them counts for all, in
+  `compare_solutions` too. Two that differ, if only in how they are written (9.5 uF and
+  9500 nF), are refused.
 - **"Not published" is said only of a reviewed datasheet table or a fully reviewed curve
   file that lacks the value.** Everything else is "unknown". A table that a person marked
   reviewed and that is not complete makes "not published" wrong.

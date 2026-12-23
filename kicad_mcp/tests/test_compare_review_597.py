@@ -461,3 +461,19 @@ def test_efficiency_curves_share_a_chart_that_says_what_they_leave_out(tmp_path,
     assert bool(shared) is together
     if shared:
         assert shared[0]["at"].endswith("; frequency and temperature not stated")
+
+
+# --- what the caller adds to a listing ------------------------------------------------------
+
+LOW = {"field": "height_mm", "op": "<=", "value": 1.2, "unit": "mm"}
+
+
+@pytest.mark.parametrize("second", ["lcsc", "mouser"])
+def test_a_height_on_one_vendors_listing_is_the_parts(tmp_path, second):
+    parts = [listing("AAA111"), {**listing("AAA111", source=second), "height_mm": 1.1}]
+    for order in (parts, parts[::-1]):
+        res = run(tmp_path, spec(LOW), order)
+        assert candidate(model(res), "AAA111")["status"] == "meets"
+    res = compare_parts(spec(LOW), [{**parts[0], "height_mm": 1.0}, parts[1]])
+    assert res["ok"] is False
+    assert "a different height_mm" in res["error"]

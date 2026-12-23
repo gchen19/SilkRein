@@ -19,6 +19,7 @@ from silkrein.parts.footprints.compare.surface import (
     _refuse_quotes,
     _write,
     text_rows,
+    with_own_figures,
 )
 from silkrein.parts.footprints.compare.words import listed
 from silkrein.parts.footprints.mouser import ATTRIBUTION
@@ -56,7 +57,8 @@ class _Call:
         if twice := sorted({c.name for c, n in zip(self.candidates, names, strict=True)
                             if names.count(n) > 1}):
             refuse(f"{listed(twice)}: two solutions have one name; give each a name of its own")
-        self.passives = read_passives(passives)
+        self.passives = {k: with_own_figures(some)
+                         for k, some in read_passives(passives).items()}
         self.circuits = self._circuits(circuits)
         self.courtyard, self.title = courtyard, title or "Whole solutions compared"
 

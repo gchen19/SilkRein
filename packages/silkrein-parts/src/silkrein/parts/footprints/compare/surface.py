@@ -19,7 +19,7 @@ from silkrein.parts.footprints.triage_surface import (
 )
 
 from .cells import own_vendor
-from .display_only import holds_display_only, names_vendor, without_display_only
+from .display_only import CALLERS_OWN, holds_display_only, names_vendor, without_display_only
 from .files import write_texts
 from .model import build_model
 from .page import render_page
@@ -51,12 +51,36 @@ def _as_record(raw: Any) -> dict:
     return raw
 
 
-def _one_each(records: list[dict]) -> list[dict]:
-    """One record per part number: listings of one part from several vendors are merged as
-    ``find_parts_all`` merges them. In an order the caller's cannot change."""
+def _by_part(records: list[dict]) -> dict[str, list[dict]]:
     groups: dict[str, list[dict]] = {}
     for r in records:
         groups.setdefault(normalize_mpn(str(r["mpn"])) or str(r["mpn"]), []).append(r)
+    return groups
+
+
+def with_own_figures(records: list[dict]) -> list[dict]:
+    """The records, each with what the caller added to any record of the same part (a height, a
+    DC bias curve). That is said of the part and not of one vendor's offer. Two records that
+    say different things are refused: nothing tells which one is right."""
+    own: dict[str, dict] = {}
+    for key, group in _by_part(records).items():
+        said = own[key] = {}
+        for r in group:
+            for k in (k for k in CALLERS_OWN if r.get(k) is not None):
+                if k in said and k != "pins_source" and said[k] != r[k]:
+                    msg = (f"{group[0]['mpn']} is given more than once, with a different {k}; "
+                           f"give the same on each record, or on one alone")
+                    raise CompareError(msg)
+                said.setdefault(k, r[k])
+    return [r if set(r) == {"mpn"} else
+            {**r, **own[normalize_mpn(str(r["mpn"])) or str(r["mpn"])]} for r in records]
+
+
+def _one_each(records: list[dict]) -> list[dict]:
+    """One record per part number: listings of one part from several vendors are merged as
+    ``find_parts_all`` merges them, and keep the caller's own figures. In an order the
+    caller's cannot change."""
+    groups = _by_part(with_own_figures(records))
     out = []
     for key in sorted(groups):
         group = sorted(groups[key], key=lambda r: json.dumps(r, sort_keys=True, default=str))
@@ -66,8 +90,10 @@ def _one_each(records: list[dict]) -> list[dict]:
                 msg = (f"{full[0]['mpn']} is given more than once; pass one record of it (as "
                        f"find_parts_all returns), or listings that name their source")
                 raise CompareError(msg)
+            own = {k: full[0][k] for k in CALLERS_OWN if k in full[0]}
             full = _merge_candidates([_candidate_from_listing(own_vendor(r), r) for r in full],
                                      ("digikey", "mouser", "lcsc"))
+            full[0] |= own
         out.append(full[0])
     return out
 
@@ -215,6 +241,7 @@ def _both(inputs: _Inputs, records: list[dict]) -> tuple[dict | None, dict]:
     may not be stored. The first is ``None`` when nothing is left of it."""
     tainted = any(map(holds_display_only, records))
     known = inputs.known()
+    records = with_own_figures(records)     # before a vendor's record is left out with them
     clean = _one_each([r for c in records if (r := without_display_only(c, known))])
     full = _one_each(records) if tainted else clean
     if len(full) > MAX_PARTS:

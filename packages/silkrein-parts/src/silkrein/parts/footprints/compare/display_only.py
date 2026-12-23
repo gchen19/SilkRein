@@ -27,8 +27,8 @@ _FROM_OFFER = ("mpn", "manufacturer", "unit_price", "currency", "price_breaks",
                "quantity_available", "minimum_order_quantity", "packaging", "packagings",
                "lead_time", "product_status", "product_url", "retrieved_at")
 #: What the caller may have added to a record; no search returns it.
-_CALLERS_OWN = ("footprint", "pins", "pins_source", "height_mm", "area_mm2",
-                "courtyard_mm2", "effective_capacitance", "dc_bias_curve")
+CALLERS_OWN = ("footprint", "pins", "pins_source", "height_mm", "area_mm2",
+               "courtyard_mm2", "effective_capacitance", "dc_bias_curve")
 
 
 def names_vendor(text: object) -> bool:
@@ -82,7 +82,7 @@ def _rebuilt(candidate: dict, offers: list[dict], number: str) -> dict:
     """A merged candidate from the offers that may be kept."""
     out = {"mpn": number}
     out.update({k: offers[0].get(k) for k in _FROM_OFFER if offers[0].get(k) is not None})
-    out.update({k: candidate[k] for k in _CALLERS_OWN if k in candidate})
+    out.update({k: candidate[k] for k in CALLERS_OWN if k in candidate})
     return {**out, "parameters": _own_parameters(candidate), "vendor_offers": offers,
             "sources": sorted({str(o.get("source")) for o in offers}), "display_only": False}
 
@@ -112,4 +112,4 @@ def without_display_only(candidate: dict, known: Collection[str] = ()) -> dict |
             if not (k.endswith("_url") and names_vendor(urlsplit(str(v or "")).netloc))}
 
 
-__all__ = ["holds_display_only", "names_vendor", "without_display_only"]
+__all__ = ["CALLERS_OWN", "holds_display_only", "names_vendor", "without_display_only"]
