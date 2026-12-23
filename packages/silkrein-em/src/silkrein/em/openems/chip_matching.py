@@ -304,6 +304,13 @@ def apply_matching(f_hz, z_port_ohm, elements: list, *, f0_hz: float, band_hz: l
     }
 
 
+def meets_bar(verdict: dict, bar_db: float) -> bool:
+    """Is the whole band at the bar? Not when the sweep holds only part of it (#636)."""
+    ib = verdict["s11"]["in_band_max_db"]
+    clipped = (verdict.get("coverage") or {}).get("band_clipped_by_sweep")
+    return ib is not None and ib <= bar_db and not clipped
+
+
 def tune_l_section(f_hz, z_port_ohm, *, f0_hz: float, band_hz: list, bar_db: float,
                    resonance_tol_pct: float, span: float, z0_ohm: float = 50.0,
                    track_hz: float | None = None) -> dict:
@@ -342,7 +349,7 @@ def tune_l_section(f_hz, z_port_ohm, *, f0_hz: float, band_hz: list, bar_db: flo
         "z_port_at_f0_ohm": [round(r, 2), round(x, 2)],
         "z_in_at_f0_ohm": g["z_in_at_f0_ohm"],
         "in_band_max_db": ib,
-        "meets_bar": bool(ib is not None and ib <= bar_db),
+        "meets_bar": meets_bar(g["verdict"], bar_db),
         "bandwidth_at_bar_hz": g["verdict"]["s11"]["bandwidth_at_bar_hz"],
         "bandwidth_clipped_by_sweep": g["verdict"]["s11"]["bandwidth_clipped_by_sweep"],
         "f_res_hz": g["resonance"]["f_res_hz"],

@@ -16,14 +16,13 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import replace
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .bus_names import name_buses
 from .connectivity import netcheck
 from .counts import solid_body
 from .grid import G, boxes_overlap, on_segment, point, segment_in_box
 from .held_bus import tap_again
 from .held_ways import CROSSING, NAMED, STEPS, CannotHoldError, Ground, inward, pieces, route
+from .net_names import name_wire, unnamed
 from .sheet import Drawing
 
 
@@ -33,7 +32,7 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
     out = copy.copy(d)
     for name in ("wires", "labels", "powers", "regions", "buses", "bus_entries"):
         setattr(out, name, list(getattr(d, name)))
-    out.parts, out.text = dict(d.parts), dict(d.text)
+    out.parts, out.text, out.named = dict(d.parts), dict(d.text), set(d.named)
     moved, broken = [], set()
     for ref, (at, rot, mirror) in sorted(poses.items()):
         old = out.parts[ref]
@@ -46,17 +45,22 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
         _widen(out, before, out.body(ref))
         broken |= {q.net for q in out.pins(ref) if q.net}
         moved.append(ref)
-    named, glyphs = {n for n, *_ in out.labels}, {n for n, *_ in out.powers}
+    named, glyphs = {n for n, *_ in out.labels} - out.named, {n for n, *_ in out.powers}
     broken |= _make_room(out, moved)
+    told = sorted(broken & out.named)  # a name that joins nothing: off, and on the new wire again
+    out.labels = [x for x in out.labels if x[0] not in told]
     for net in sorted(broken):
         _prune(out, net)
     tap_again(out, moved)
     for net in sorted(broken):
-        _join(out, net, net in glyphs or is_ground_net(net), net in named)
+        _join(out, net, net in glyphs or out.is_ground(net), net in named)
     name_buses(out)
     if wrong := netcheck(out):
         msg = f"{', '.join(sorted(map(str, wrong)))} cannot be wired to the moved parts"
         raise CannotHoldError(msg)
+    out.named -= set(told)
+    for net in unnamed(out, told):
+        name_wire(out, net)
     return out
 
 
@@ -179,7 +183,7 @@ def _join(d, net, glyph, named):
         if way := _route(d, net, piece, goals, pins):
             d.wire(net, *way)
         elif glyph and here:  # it may lie on something there
-            d.power(net, here[0].at, _turns(here[0])[0])
+            d.power(net, here[0].at, _turns(d, here[0])[0])
         elif not named:
             named = True
         else:
@@ -198,7 +202,7 @@ def _mark(d, pins, glyph) -> bool:
         if None in costs or max(costs) >= CROSSING:
             continue
         side = STEPS[pin.out]
-        ways = {t: d.glyph_boxes(pin.net, end, t) for t in _turns(pin)} if glyph \
+        ways = {t: d.glyph_boxes(pin.net, end, t) for t in _turns(d, pin)} if glyph \
             else {0: [d.label_box(pin.net, end, side)]}  # fmt: skip
         ways = {t: _lies_on(boxes, ground.texts) for t, boxes in ways.items()
                 if not _lies_on(boxes, ground.bodies)}  # fmt: skip
@@ -228,10 +232,10 @@ def _lies_on(boxes, others):
     return sum(boxes_overlap(b, o) for b in boxes for o in others)
 
 
-def _turns(pin):
+def _turns(d, pin):
     """The rotations of a glyph off the pin, the best one first: as it hangs or stands, or lying
     as the pin does."""
-    down = is_ground_net(pin.net)
+    down = d.is_ground(pin.net)
     upright = 180 if pin.out == ((0, -1) if down else (0, 1)) else 0
     lying = {(1, 0): 90, (-1, 0): 270}.get(pin.out)
     return [upright] if lying is None else [upright, lying if down else (lying + 180) % 360]

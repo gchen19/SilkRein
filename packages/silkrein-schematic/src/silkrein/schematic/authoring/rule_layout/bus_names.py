@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 
 from .buses import walk
-from .grid import CHAR_W, G, boxes_overlap, on_segment, segment_in_box
+from .grid import G, boxes_overlap, drawn_width, on_segment, segment_in_box
 from .scene import Scene
 
 ENDS, ALONG, TAIL = 30, 50, 70  # the middle of a level stroke is best, a tail comes last
@@ -20,7 +20,7 @@ def name_buses(d):
             continue
         strokes = [tuple(sorted(s)) for s in itertools.pairwise(points)]
         text, sc = d.bus_name(members), Scene(d)
-        spots = _spots(strokes, len(text) * CHAR_W)
+        spots = _spots(strokes, drawn_width(text))
         found = next((s for s in spots if _free(d, sc, text, s)), None)
         found = found or min(spots, key=lambda s: _hidden(d, sc, text, s))
         _cost, at, side, foot = found
@@ -67,7 +67,7 @@ def _hidden(d, sc, text, spot):
     """How much lies under the name, where no place is free: only without a tail."""
     cost, at, side, foot = spot
     box = d.label_box(text, at, side)
-    under = [*sc.bodies.values(), *sc.texts, *sc.numbers]
+    under = [*sc.units, *sc.texts, *sc.numbers]
     under += [b for g in d.powers for b in d.glyph_boxes(*g)]
     lines = [w[1:] for w in d.wires] + [s[:2] for s in sc.stubs]
     hits = sum(boxes_overlap(box, b) for b in under)

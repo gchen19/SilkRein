@@ -45,6 +45,11 @@ False-trigger guards (research note §2 "Not-false-trigger"):
       here makes the two primitives registration-order-independent (#111a —
       previously sallen_key was merely registered after this one and deferred
       its +IN sub-network here).
+  (g) a CRYSTAL pin on ``MID`` (#56): the C is one of its load caps, and the R is
+      the feedback resistor across it (``kit`` R125 + C107 at Y101, ``interf_u``
+      R1 + C2 at X1) or a damping R the oscillator detector did not take. No
+      filter ends on a crystal, so this holds whether or not the oscillator
+      motif fires.
 """
 from __future__ import annotations
 
@@ -52,6 +57,7 @@ from typing import Optional
 
 from silkrein.core.authoring.sch.net_roles import rail_role
 
+from ...sch.crystal_predicate import is_crystal
 from ...sch.oscillator_template import detect_oscillator_motifs
 from .._util import dominant_consumer
 from ..ir import LocalLayout, PinRef
@@ -136,6 +142,9 @@ class RcLowpassPrimitive:
         out: list[Match] = []
         claimed: set[str] = set()
         damp_rs = {mo.damp_r_ref for mo in detect_oscillator_motifs(circuit, ctx.catalog)}
+        crystals = {r for r, p in parts_by_ref.items()
+                    if pin_count.get(r, 0) <= 4       # an ``X1`` connector is no crystal
+                    and is_crystal(r, sym_of[r], getattr(p, "value", None))}
 
         # Drive off each shunt-cap candidate: a 2-pin Device:C with one pin on GND
         # and the other on a non-power signal node MID.
@@ -155,6 +164,9 @@ class RcLowpassPrimitive:
                 continue
 
             mid_members = net_nodes[mid_net]
+            # guard (g) (#56): a load cap at a crystal pin is no filter's shunt C.
+            if any(r in crystals for r, _p in mid_members):
+                continue
             # guard (d): the MID node may carry exactly one series R + this shunt C
             # and any number of NON-passive consumer pins. A second 2-pin passive
             # (a second R, an L, or another C) => a longer chain; bail.

@@ -3,8 +3,6 @@ rest on a guess (:func:`.serves.share`); a note and the check of a note may not.
 
 from __future__ import annotations
 
-from silkrein.core.authoring.sch.net_roles import is_power_net
-
 from .serves import rail_chips, serves
 from .values import CHIPS
 
@@ -15,7 +13,7 @@ def makers(d, reading, net):
     return out | {
         r
         for (r, p), n in d.net_of.items()
-        if n == net and is_power_net(net) and d.kinds.get(r) in CHIPS
+        if n == net and d.is_supply(net) and d.kinds.get(r) in CHIPS
         and reading.role(r, p) == "output"
     }  # fmt: skip
 

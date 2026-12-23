@@ -32,12 +32,14 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.parts.corpus.phase_10b import corpus_root as default_corpus_root
+from silkrein.parts.extraction.datasheet_pages import checkpoint_source_page
 from silkrein.parts.extraction.generate_part import (
     _find_checkpoint,
     _find_corpus_pdf,
     _slugify_part_number,
     infer_manufacturer,
 )
+from silkrein.parts.extraction.part_checkpoint import find_checkpoints
 
 # --- per-section helpers --------------------------------------------------
 
@@ -49,8 +51,8 @@ def _section_unavailable(reason: str, **extra) -> dict:
 
 def _describe_checkpoint(corpus: Path, part_number: str) -> dict:
     """Tier-1 status: is there a cached extraction we can replay for free?"""
-    ckpt = _find_checkpoint(corpus, part_number)
-    if ckpt is None:
+    found = next((c for c in find_checkpoints(corpus, part_number) if not c.contradicted), None)
+    if found is None:
         return _section_unavailable(
             "no checkpoint file matching this part_number in "
             f"{corpus / 'extraction_checkpoints'}",
@@ -58,9 +60,9 @@ def _describe_checkpoint(corpus: Path, part_number: str) -> dict:
 
     # Surface a few extraction-summary fields so the agent can see whether
     # the cached extraction is useful without re-reading the whole JSON.
+    ckpt, data = found.path, found.data
     summary: dict = {}
     try:
-        data = json.loads(ckpt.read_text())
         ext = data.get("extraction") or {}
         summary = {
             "package_family": ext.get("package_family"),
@@ -69,12 +71,16 @@ def _describe_checkpoint(corpus: Path, part_number: str) -> dict:
             "pins_filled": len(ext.get("pins") or []),
             "overall_confidence": ext.get("overall_confidence"),
             "has_pinout_pass": "pinout_pass" in data,
+            "source_page": checkpoint_source_page(data, _find_corpus_pdf(corpus, part_number)),
+            "variant": data.get("variant"),
+            "review_reasons": data.get("review_reasons") or [],
         }
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, AttributeError) as exc:
         summary = {"parse_error": str(exc)}
 
     return {
         "available": True,
+        "made_for_this_number": found.by_request,
         "path": str(ckpt),
         "modified_iso": datetime.fromtimestamp(
             ckpt.stat().st_mtime, tz=timezone.utc,
@@ -280,37 +286,33 @@ def _predict_next_tier(
     checkpoint: dict, local_pdf: dict,
     inferred_manufacturer: Optional[str],
 ) -> dict:
-    """Given what's cached, predict which tier ``generate_part`` would hit
-    next and what it would (roughly) cost.
+    """The step ``generate_part`` would take from what is cached, and its cost.
 
-    Mirrors the tier order in :func:`generate_part`:
-      tier 1 = checkpoint hit  ($0)
-      tier 2 = local PDF + extract  (~$0.50)
-      tier 3 = fetch + extract  (~$0.50)
-      tier 4 = LCSC fetch  ($0)
-      tier 5 = DigiKey + UL fetch  ($0 within quota)
+    It asks its sources in this order (#576): KiCad's own libraries, a
+    checkpoint, LCSC with the exact number, a local PDF, a fetched PDF, DigiKey.
+    KiCad and LCSC cost nothing, but whether they have the part is not known
+    without asking, so ``asked_first`` names the ones that may answer before
+    this step is reached.
     """
+    free = ["kicad_builtin", "lcsc"]
     if checkpoint["available"]:
-        return {"tier": "checkpoint", "estimated_cost_usd": 0.0}
+        return {"tier": "checkpoint", "estimated_cost_usd": 0.0, "asked_first": free[:1]}
     if local_pdf["available"]:
-        return {"tier": "local_pdf_extract", "estimated_cost_usd": 0.50}
+        return {"tier": "local_pdf_extract", "estimated_cost_usd": 0.50, "asked_first": free}
     if inferred_manufacturer:
         return {
             "tier": "fetch_and_extract",
             "estimated_cost_usd": 0.50,
             "would_use_manufacturer": inferred_manufacturer,
+            "asked_first": free,
         }
-    # No manufacturer guess → tier 3 will refuse; describe falls through
-    # to LCSC tier 4 ($0). We don't have a free way to check whether LCSC
-    # actually carries the part (would require an API call), so report
-    # tier 4 as the *attempted* next step.
     return {
         "tier": "lcsc_fetch",
         "estimated_cost_usd": 0.0,
+        "asked_first": free[:1],
         "note": (
-            "no manufacturer prefix recognized — tier 3 would refuse; "
-            "next attempt is tier 4 (LCSC, free) and tier 5 (DigiKey, "
-            "$0 within OAuth quota)"
+            "no manufacturer prefix recognized, so no datasheet can be fetched: "
+            "LCSC (free) is asked, then DigiKey ($0 within OAuth quota)"
         ),
     }
 
@@ -575,6 +577,9 @@ def _wrap_checkpoint(path: Path) -> dict:
             path.stat().st_mtime, tz=timezone.utc,
         ).isoformat(),
         "bytes": path.stat().st_size,
+        # False for a checkpoint older than #576: its source_page counts the pages
+        # of the excerpt the model was sent, not the datasheet's.
+        "source_page_is_original": isinstance(data, dict) and bool(data.get("pages_sent")),
         "data": data,
     }
 

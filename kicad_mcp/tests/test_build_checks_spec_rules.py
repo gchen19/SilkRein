@@ -160,7 +160,7 @@ def _led(k: str, a: str, *, symbol="Device:LED", value="LED") -> dict:
 
 @pytest.mark.parametrize(("k", "a"), [
     ("STAT", "GND"), ("STAT", "R:GND"), ("R:+3V3", "GND"), ("+12V", "DRAIN"),
-    ("R:VDD_3V3", "GPIO5"), ("5V", "GND"), ("R:VOUT", "GND")])
+    ("R:VDD_3V3", "GPIO5"), ("5V", "GND"), ("R:VOUT", "GND"), ("STAT", "0V"), ("5V", "R:0V")])
 def test_a_reversed_led_is_found(k, a):
     (hit,) = _hits(_led(k, a), "parts.polarity_suspect")
     assert hit["refs"] == ["D1"]
@@ -169,7 +169,7 @@ def test_a_reversed_led_is_found(k, a):
 @pytest.mark.parametrize(("k", "a"), [
     ("GND", "R:+3V3"), ("R:GND", "GPIO5"), ("STAT", "R:+3V3"), ("ROW1", "COL1"),
     ("+3V3", "+12V"), ("+3V3", "VLED_BOOST"), ("-12V", "GND"), ("VEE", "GND"),
-    ("GND", "AGND")])
+    ("GND", "AGND"), ("0V", "R:+3V3"), ("R:0V", "GPIO5"), ("0V", "AGND")])
 def test_a_led_that_can_light_is_not_flagged(k, a):
     assert _hits(_led(k, a), "parts.polarity_suspect") == []
 
@@ -304,6 +304,13 @@ def test_a_strip_wired_against_the_stock_pinout_is_found():
     assert hit["refs"] == ["U1"] and "1=GND, 2=VO, 3=VI" in hit["message"]
     assert "MCP1700x-330xxTT" in hit["message"]           # the 3.3 V variant, not the first
     assert '"symbol"' not in hit["message"]               # named, never offered as a swap
+
+
+@needs_stock
+@pytest.mark.parametrize(("pads", "found"), [(CROSSED, True), (RIGHT, False)])
+def test_zero_volts_is_the_ground_of_a_pinout(pads, found):
+    spec = json.loads(json.dumps(_ldo(pads)).replace('"GND"', '"0V"'))
+    assert bool(_hits(spec, "parts.pinout_mismatch")) is found
 
 
 @needs_stock

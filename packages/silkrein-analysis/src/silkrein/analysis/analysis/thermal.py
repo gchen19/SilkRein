@@ -85,6 +85,7 @@ from pathlib import Path
 from silkrein.analysis.analysis import pdn as _pdn
 from silkrein.core import sexpr
 from silkrein.core.analysis.board_stackup import copper_thickness_map_m
+from silkrein.core.analysis.net_lookup import roll_up
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.pad_copper import PadCopper
@@ -736,6 +737,7 @@ def _resolve_dissipation(dissipation) -> list[dict]:
         e.setdefault("pad", None)
         e.setdefault("datasheet_pdf", None)
         e.setdefault("package", None)
+        e.setdefault("part", None)
         e["power_w"] = float(e["power_w"])
         e["theta_jc_k_w"] = float(e["theta_jc_k_w"] or 0.0)
     return out
@@ -768,8 +770,8 @@ def _resolve_theta_jc(entry: dict, warnings: list[str],
         warnings.append(f"{entry['ref']}: {reason}")
         return {"source": str(pdf), "used": False, "reason": reason}
     try:
-        data = thermal_extractor(pdf, part=entry["ref"],
-                                    package_hint=entry.get("package"))
+        data = thermal_extractor(pdf, part=entry.get("part") or entry["ref"],
+                                 package_hint=entry.get("package"))
     except (FileNotFoundError, RuntimeError) as exc:
         warnings.append(f"{entry['ref']}: datasheet thermal extraction failed — {exc}")
         return {"source": str(pdf), "used": False, "reason": str(exc)}
@@ -1061,8 +1063,7 @@ def analyze_thermal(
         if ref in provenance:
             entry["theta_jc_source"] = provenance[ref]
         if e["theta_jc_k_w"] == 0.0:
-            entry["note"] = ("theta_jc not supplied — t_junction_c is the "
-                             "thermal-pad temperature, not the junction")
+            entry["note"] = PAD_TEMPERATURE_NOTE
         results.append(entry)
 
     results.sort(key=lambda r: r["t_junction_c"], reverse=True)
@@ -1085,9 +1086,18 @@ def analyze_thermal(
         **stack.provenance,
     }
     if max_junction_c is not None:
-        out["all_within_budget"] = all(r.get("within_budget", True) for r in results)
+        # A part the loop above skipped was not checked (#636).
+        solved = {r["ref"] for r in results}
+        out["not_checked"] = [{"ref": e["ref"], "why": "skipped, see warnings"}
+                              for e in entries if e["ref"] not in solved]
+        out["all_within_budget"] = roll_up(
+            (r["within_budget"] for r in results), complete=not out["not_checked"])
     return out
 
+
+#: Said wherever ``t_junction_c`` was computed without a junction-to-case value.
+PAD_TEMPERATURE_NOTE = ("theta_jc not supplied — t_junction_c is the "
+                        "thermal-pad temperature, not the junction")
 
 MODEL_NOTE = {
     "spreading": "axisymmetric radial finite-volume network over the real layer "
@@ -1130,7 +1140,9 @@ def rank_via_arrays(
     *layout-decision* time, before the vias exist. For a specific board, get the
     real stack from :func:`extract_stack` or just call :func:`analyze_thermal`.
 
-    Returns ``{candidates, best, knee_n_vias, baseline, convection, model}``."""
+    Returns ``{candidates, best, knee_n_vias, baseline, convection, model}``,
+    plus ``note`` when ``theta_jc_k_w`` is 0: ``t_junction_c`` is then the
+    pad temperature."""
     pad_area = pad_size_mm[0] * pad_size_mm[1]
     if pad_area <= 0:
         raise ValueError("pad_size_mm must be positive")
@@ -1215,4 +1227,5 @@ def rank_via_arrays(
         },
         "convection": conv,
         "model": MODEL_NOTE,
+        **({} if theta_jc_k_w else {"note": PAD_TEMPERATURE_NOTE}),
     }

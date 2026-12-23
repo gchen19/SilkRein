@@ -14,6 +14,7 @@ from .elements import CLR, RAIL_H
 from .facing import turned_back
 from .flow import power_flow
 from .grid import text_width
+from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
 from .shapes import askew, uneven
@@ -28,6 +29,7 @@ COST = {
     "spine": 14.0,
     "label": 30.0,
     "local": 48.0,
+    "made_up": 70.0,  # by a name that nobody gave, and that tells a reader nothing
     "wig": 3.0,
     "bend": 5.0,
     "vert": 0.35,
@@ -512,6 +514,14 @@ def _set_columns(sv, s):
     s.box = (0.0, top, s.x[-1] + s.ext[-1][1], bot)
 
 
+def name_price(m, net, part):
+    """What it costs to join ``net`` by its name at one part, whoever proposes it: the search for a
+    single part, or :mod:`.tangles` for a whole net."""
+    if is_auto_name(net):
+        return COST["made_up"]
+    return COST["label" if part in m.conn else "local"]
+
+
 def _poses(sv, opt):
     """What the options of the nodes cost by themselves."""
     m, cost = sv.m, 0.0
@@ -536,7 +546,7 @@ def _poses(sv, opt):
                 cost += COST["mir"]
             if n in m.conn and "x" in (o.get("mir") or ""):  # its pin 1 stands at the bottom
                 cost += COST["upended"]
-            cost += COST["label" if n in m.conn else "local"] * len(o.get("lab", ()))
+            cost += sum(name_price(m, k, n) for k in o.get("lab", ()))
     return cost
 
 

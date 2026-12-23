@@ -116,6 +116,7 @@ def _solve(layout: dict, sub: dict, environment: list | None, solve: Callable, w
     return {"length_mm": layout["length_mm"], "feed_frac": layout.get("feed_frac"),
             "z_at_dip_ohm": at_dip,
             **{k: out.get(k) for k in _FIGURES}, "health": out.get("health"),
+            **({"health_reasons": out["health_reasons"]} if out.get("health_reasons") else {}),
             **{k: ff.get(k) for k in _FARFIELD}, "film": film["how"],
             **({"dropped": out["dropped"]} if out.get("dropped") else {}),
             "at_sweep_edge": bool(out.get("dip_at_sweep_edge"))}
@@ -173,7 +174,8 @@ def tune_planar_antenna(
             if i + 1 == max_solves:
                 break
             if not row["healthy"]:
-                stop = "the solve is not healthy (see health, dropped): its figures cannot tune"
+                stop = ("the solve is not healthy (see health, health_reasons): its figures "
+                        "cannot tune")
                 break
             if structure != "slot" and abs(row["f_dip_hz"] / f0_hz - 1) <= _CENTRED:
                 stop = ("centred on f0 and the target is still not met: length cannot "

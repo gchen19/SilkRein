@@ -22,7 +22,6 @@ clock, or a request to stop, can only end the search; the report of such a drawi
 from __future__ import annotations
 
 from .board_names import named_in_board_block
-from .bodies import unit_letters
 from .counts import edge_riders, metrics
 from .document import Document, shifted
 from .emission import page, sheet_text, undriven_nets
@@ -32,6 +31,7 @@ from .reading import Substitution
 from .rules import Rule
 from .search import DEADLINE
 from .sheet import Drawing
+from .units import listed_units, unit_letters
 
 __all__ = [
     "DEADLINE",
@@ -47,6 +47,7 @@ __all__ = [
     "draw",
     "edge_riders",
     "hold",
+    "listed_units",
     "metrics",
     "named_in_board_block",
     "page",

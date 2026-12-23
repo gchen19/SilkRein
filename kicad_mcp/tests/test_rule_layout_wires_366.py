@@ -31,8 +31,8 @@ from silkrein.schematic.authoring.rule_layout.bus_names import name_buses
 from silkrein.schematic.authoring.rule_layout.buses import loose_bundles
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
-from silkrein.schematic.authoring.rule_layout.emission import _hang_drivers
-from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _touching
+from silkrein.schematic.authoring.rule_layout.emission import FLAG, _hang_drivers
+from silkrein.schematic.authoring.rule_layout.flags import _TAG, _numbers, _tip_box, _touching
 from silkrein.schematic.authoring.rule_layout.grid import on_segment, segment_in_box
 from silkrein.schematic.authoring.rule_layout.header_names import join_facing
 from silkrein.schematic.authoring.rule_layout.layout import _outer
@@ -185,7 +185,9 @@ def test_only_a_tangle_gets_names_and_every_end_of_the_net_has_one():
     assert named, "nine headers on one connector are a tangle"
     labels = collections.Counter(n for n, *_ in d.labels)
     assert all(labels[n] == 4 for n in named), "one at each of its four pins"
-    assert not any(n in named and abs(a[0] - b[0]) + abs(a[1] - b[1]) > 40 for n, a, b in d.wires)
+    piece, _find, _names = pieces(d)
+    pins = [q for r in d.parts for q in d.pins(r) if q.net in named]
+    assert len({piece[q.ref, q.num] for q in pins}) == len(pins), "no wire runs on to another pin"
 
 
 @pytest.mark.parametrize("name", ["seven", "ten", "register"])
@@ -227,7 +229,15 @@ def test_a_flag_between_close_wires_covers_no_pin_number():
     out, extra, left = _hang_drivers(_drawn("ten"), WORDS[2:10])
     assert not left
     turns = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
-    tips = [_tip_box(at, *turns[rot]) for _symbol, _net, at, rot, _seed in extra]
+    long, half = _TAG  # between two rows it is the small source symbol, a flag needs more room
+
+    def tip(symbol, at, rot):
+        if symbol == FLAG:
+            return _tip_box(at, *turns[rot])
+        x = at[0] if rot else at[0] - long
+        return x, at[1] - half, x + long, at[1] + half
+
+    tips = [tip(symbol, at, rot) for symbol, _net, at, rot, _seed in extra]
     assert len(tips) == 8
     assert not any(_touching(t, n) for t in tips for n in _numbers(out))
 

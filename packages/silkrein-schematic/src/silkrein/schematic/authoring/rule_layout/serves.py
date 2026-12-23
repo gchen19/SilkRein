@@ -5,8 +5,6 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .values import CHIPS, CONSUMERS, _padkey, value_num
 
 _PLAIN = {
@@ -87,7 +85,7 @@ def share(d, spec, reading):
     out, rails, row = {}, defaultdict(list), list(d.parts)
     for c in sorted(d.parts, key=_padkey):
         role = reading.capacitor_role(c)
-        live = [q.net for q in d.pins(c) if q.net and not is_ground_net(q.net)]
+        live = [q.net for q in d.pins(c) if q.net and not d.is_ground(q.net)]
         if not role or not live:
             continue
         if who := serves(d, spec, c, live[0]):

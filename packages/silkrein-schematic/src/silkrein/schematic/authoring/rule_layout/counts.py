@@ -5,11 +5,15 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
-from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
+from .grid import boxes_overlap, drawn_width, on_segment, segment_in_box
 from .loops import idle_nets
 from .sheet import Drawing
+from .sources import source_boxes
+from .symbol_texts import symbol_texts
 
 _ON_EDGE = 0.1  # millimetres
+_APART = 0.5  # two names with less between them read as one word
+TOUCH_NUMBER = 0.3  # by so much the box of a text may lie on the number of a pin
 
 def _away(pin, to):
     """Does ``to`` lie straight out from the pin?"""
@@ -37,9 +41,9 @@ def edge_riders(d: Drawing) -> list[tuple[str, str]]:
     out = []
     for ref in d.parts:
         pins = d.pins(ref)
-        x0, y0, x1, y1 = solid_body(d.body(ref), pins)
         ends = set() if len(pins) != 2 else {"x"} if pins[0].at[1] == pins[1].at[1] else {"y"}
-        for net, (ax, ay), (bx, by) in d.wires:
+        sides = [solid_body(b, pins) for b in d.bodies(ref).values()]
+        for (x0, y0, x1, y1), (net, (ax, ay), (bx, by)) in itertools.product(sides, d.wires):
             upright = "x" not in ends and ax == bx and min(abs(ax - x0), abs(ax - x1)) < _ON_EDGE
             level = "y" not in ends and ay == by and min(abs(ay - y0), abs(ay - y1)) < _ON_EDGE
             along = upright and min(max(ay, by), y1) - max(min(ay, by), y0)
@@ -47,6 +51,39 @@ def edge_riders(d: Drawing) -> list[tuple[str, str]]:
             if max(along, across) > _ON_EDGE:
                 out.append((net, ref))
     return out
+
+
+def _covered(d, texts, glyphs):
+    """What the name at a supply or ground symbol lies on, another symbol, its name or a wire,
+    and which text or name covers the number of a pin."""
+    names = [(f"name {n}", b) for n, _at, bs in glyphs for b in bs[1:]]
+    numbers = [(r, b) for r in d.parts for b in d.number_boxes(r)]
+    said = [(t, b) for t, b, _own in texts] + names
+    return {
+        "name_on_glyph": [
+            (n, k) for (n, _p, bs), (k, _q, cs) in itertools.combinations(glyphs, 2)
+            if any(boxes_overlap(b, cs[0]) for b in bs[1:])
+            or any(boxes_overlap(c, bs[0]) for c in cs[1:])
+            or any(boxes_overlap(b, c, -_APART) for b in bs[1:] for c in cs[1:])],
+        "wire_on_name": [
+            (n, k) for n, b in names for k, p, q in d.wires if segment_in_box(p, q, b, _ON_EDGE)],
+        "text_on_number": [
+            (t, f"number at {r}") for t, b in said for r, o in numbers
+            if boxes_overlap(b, o, TOUCH_NUMBER)],
+    }  # fmt: skip
+
+
+def _on_symbol_texts(d, texts, glyphs):
+    """What lies on a text that is part of a symbol (:mod:`.symbol_texts`)."""
+    drawn = [(f"{t} of {r}", box) for r in d.parts for t, box in symbol_texts(d, r)]
+    return {
+        "wire_on_text": [(t, n) for t, box in drawn for n, a, b in d.wires
+                         if segment_in_box(a, b, box, _ON_EDGE)],
+        "text_on_text": [(t, u) for t, box in drawn for u, by, _own in texts
+                         if boxes_overlap(box, by)],
+        "glyph_on_text": [(n, t) for t, box in drawn for n, _at, bs in glyphs
+                          if any(boxes_overlap(b, box) for b in bs)],
+    }  # fmt: skip
 
 
 def metrics(d: Drawing) -> dict:
@@ -60,7 +97,8 @@ def metrics(d: Drawing) -> dict:
         (a, b) for i, a in enumerate(rs) for b in rs[i + 1 :] if boxes_overlap(bodies[a], bodies[b])
     ]
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
-    solid = {r: solid_body(bodies[r], d.pins(r)) for r in bodies}
+    drawn = [(r, b) for r in d.parts for b in d.bodies(r).values()]  # each unit by itself
+    solid = [(r, solid_body(b, d.pins(r))) for r, b in drawn]
     # a lead that goes straight away from its own pin meets no body, only the box of an LED's arrows
     leads = {
         (q.ref, *ends)
@@ -72,7 +110,7 @@ def metrics(d: Drawing) -> dict:
     leads |= {(r, b, a) for r, a, b in leads}
     for n, a, b in d.wires:
         m["wire_through_body"] += [
-            (n, r) for r in bodies if segment_in_box(a, b, solid[r]) and (r, a, b) not in leads
+            (n, r) for r, by in solid if segment_in_box(a, b, by) and (r, a, b) not in leads
         ]
         m["wire_on_foreign_pin"] += [
             (n, f"{q.ref}.{q.num}") for q in pins.values() if q.net != n and on_segment(q.at, a, b)
@@ -91,12 +129,12 @@ def metrics(d: Drawing) -> dict:
         for s, (x, y, j) in zip((r, d.parts[r].value), d.captions(r), strict=False):
             texts.append((f"{r}:{s}", d.text_box(s, x, y, j), r))
     texts += [(f"label {n}", d.label_box(n, at, s), None) for n, at, s in d.labels]
-    texts += [(f"bus {n}", bx, None) for n, bx in d.bus_labels()]
+    texts += [(f"bus {n}", b, None) for n, b in d.bus_labels()]
     texts += [(f"note {t[:24]}", d.note_box(t, at), None) for t, at in d.notes]
     texts += [
         (
             f"region {t}",
-            (b[0] + 1.27, b[1] + 0.9, b[0] + 1.27 + len(t) * CHAR_W * 1.35, b[1] + 2.9),
+            (b[0] + 1.27, b[1] + 0.9, b[0] + 1.27 + drawn_width(t) * 1.35, b[1] + 2.9),
             None,
         )
         for t, b in d.regions
@@ -111,12 +149,12 @@ def metrics(d: Drawing) -> dict:
     for ms, pts, _l, _s in d.buses:
         for a, b in itertools.pairwise(pts):
             m["bus_through_body"] += [
-                (d.bus_name(ms), r) for r, bx in bodies.items() if segment_in_box(a, b, bx)
+                (d.bus_name(ms), r) for r, bx in drawn if segment_in_box(a, b, bx)
             ]
     glyphs = [(n, at, d.glyph_boxes(n, at, r)) for n, at, r in d.powers]
     for i, (n, at, bs) in enumerate(glyphs):
         m["glyph_on_body"] += [
-            (n, r) for r, by in bodies.items() if any(boxes_overlap(b, by) for b in bs)
+            (n, r) for r, by in drawn if any(boxes_overlap(b, by) for b in bs)
         ]
         m["glyph_on_glyph"] += [
             (n, k)
@@ -140,22 +178,28 @@ def metrics(d: Drawing) -> dict:
                 for a, b in itertools.pairwise(pts)
             )
         ]
+    m |= _covered(d, texts, glyphs)
+    for n, b in source_boxes(d):
+        m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
+        m["source_on_body"] += [(n, r) for r, by in drawn if boxes_overlap(b, by)]
     for r in d.parts:  # the drawn pin lines, tip to body
-        bx = bodies[r]
         for q in d.pins(r):
-            end = (min(max(q.at[0], bx[0]), bx[2]), min(max(q.at[1], bx[1]), bx[3]))
             m["text_on_pin"] += [
-                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(q.at, end, by)
+                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(*d.lead(q), by)
             ]
+    for pin, b in d.cross_boxes():
+        m["text_on_cross"] += [(t, pin) for t, by, _o in texts if boxes_overlap(b, by)]
     for i, (t, bx, own) in enumerate(texts):
         m["text_on_text"] += [(t, u) for u, by, _ in texts[i + 1 :] if boxes_overlap(bx, by)]
-        m["text_on_body"] += [(t, r) for r, by in bodies.items() if boxes_overlap(bx, by)]
+        m["text_on_body"] += [(t, r) for r, by in drawn if boxes_overlap(bx, by)]
         m["wire_on_text"] += [
             (t, n)
             for n, a, b in d.wires
             if segment_in_box((a[0], a[1]), (b[0], b[1]), bx)
             and not (own is None and t == f"label {n}")
         ]
+    for kind, pairs in _on_symbol_texts(d, texts, glyphs).items():
+        m[kind] += pairs
     out = dict(m.items())
     out["counts"] = {k: len(v) for k, v in m.items() if v}
     out["wire_mm"] = round(sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for _n, a, b in d.wires), 1)

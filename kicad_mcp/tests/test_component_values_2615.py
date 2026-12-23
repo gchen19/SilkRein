@@ -285,11 +285,12 @@ def test_an_unreadable_swept_value_is_reported_not_defaulted(tmp_path):
 
 
 def test_the_sweep_mutator_writes_unambiguous_spice():
-    base = "R1 a b 1k\nV1 a 0 5\n"
-    assert simulation._rewrite_component_value(base, "R1", "1M") == "R1 a b 1Meg\nV1 a 0 5\n"
-    assert simulation._rewrite_component_value(base, "r1", "2M2").startswith("R1 a b 2.2Meg")
-    assert simulation._rewrite_component_value(base, "R1", 1e6).startswith("R1 a b 1000000.0")
-    assert simulation._rewrite_component_value(base, "R1", "{rx}").startswith("R1 a b {rx}")
+    base = "* t\nR1 a b 1k\nV1 a 0 5\n"
+    assert (simulation._rewrite_component_value(base, "R1", "1M")
+            == "* t\nR1 a b 1Meg\nV1 a 0 5\n")
+    assert simulation._rewrite_component_value(base, "r1", "2M2").startswith("* t\nR1 a b 2.2Meg")
+    assert simulation._rewrite_component_value(base, "R1", 1e6).startswith("* t\nR1 a b 1000000.0")
+    assert simulation._rewrite_component_value(base, "R1", "{rx}").startswith("* t\nR1 a b {rx}")
 
 
 @requires_ngspice

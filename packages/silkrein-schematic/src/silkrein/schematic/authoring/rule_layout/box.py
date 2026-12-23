@@ -7,7 +7,8 @@ import re
 
 from silkrein.core import sexpr
 
-from .grid import CHAR_W, G
+from .grid import G, drawn_width
+from .net_use import is_auto_name
 
 _CROSS = 0.635  # half of the cross at an open pin
 _FONT = "(effects (font (size 1.27 1.27)))"
@@ -47,8 +48,9 @@ class BoxPlan:
 
     def name(self, pad, net):
         """The function name shown inside the box: the real pin name when it is known, else the
-        net. An open pin nobody names shows its number only."""
-        return self.names.get(pad) or net or ""
+        net. An open pin nobody names shows its number only, and so does one on a net that nobody
+        named."""
+        return self.names.get(pad) or ("" if is_auto_name(net) else net or "")
 
     def hidden(self):
         """The open pads without a name: in the symbol, so that the board keeps them, unseen."""
@@ -78,8 +80,8 @@ class BoxPlan:
     def lead(self):
         """Length of the pins, in grid units: two, and more where a pin number is too long to
         stand between the outline and the cross of an open pin."""
-        longest = max((len(p) for side in self.side.values() for p, _n in side), default=0)
-        return 2 if longest < 3 else math.ceil((longest * CHAR_W + _CROSS) / G)
+        pads = [p for side in self.side.values() for p, _n in side if len(p) > 2]
+        return max([2, *(math.ceil((drawn_width(p) + _CROSS) / G) for p in pads)])
 
     def geometry(self):
         """(pins, body): pins = [(pad, net, (x, y), out)] in grid units, Y down, origin at the

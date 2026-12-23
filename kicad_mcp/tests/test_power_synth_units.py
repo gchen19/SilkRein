@@ -26,6 +26,7 @@ from kicad_mcp.authoring.power_synth_policy import (
     T_AMBIENT_C,
     T_JUNCTION_MAX_C,
     THERMAL_DERATING,
+    junction_c,
     package_usable_w,
 )
 from kicad_mcp.authoring.power_synth_rails import (
@@ -174,6 +175,13 @@ def test_package_usable_w_is_derated_delta_t_over_theta_ja():
         assert package_usable_w(theta) == pytest.approx(expect[name], abs=0.006), name
 
 
+def test_junction_reads_the_limit_at_the_usable_loss():
+    for _, theta in PACKAGE_THERMAL_TABLE:
+        for ambient in (25.0, 50.0, 85.0):
+            assert junction_c(package_usable_w(theta, ambient), theta, ambient) == \
+                pytest.approx(T_JUNCTION_MAX_C)
+
+
 def test_package_table_runs_smallest_to_largest():
     limits = [package_usable_w(theta) for _, theta in PACKAGE_THERMAL_TABLE]
     assert limits == sorted(limits) and len(set(limits)) == len(limits)
@@ -218,11 +226,15 @@ def test_linear_stage_passes_current_through_and_burns_the_headroom():
     assert s["dissipation_w"] == pytest.approx((5.0 - 3.3) * 0.100)
     assert s["efficiency"] == pytest.approx(3.3 / 5.0, abs=1e-4)
     assert s["input_window"] == [4.75, 5.25]                 # normalized low → high
+    # worst case: the loss at the top of the window, the current unchanged
+    assert s["dissipation_max_w"] == pytest.approx((5.25 - 3.3) * 0.100)
+    assert s["i_in_max_a"] == s["i_in_a"]
 
 
 def test_negative_linear_stage_uses_magnitudes():
     s = _mk_stage("negative_ldo", -12.0, -5.0, 0.050)
     assert s["dissipation_w"] == pytest.approx(7.0 * 0.050)
+    assert s["dissipation_max_w"] == pytest.approx((12.6 - 5.0) * 0.050)
     assert s["i_in_a"] == pytest.approx(0.050 + LDO_GROUND_CURRENT_A)
 
 
@@ -234,6 +246,8 @@ def test_switching_stage_conserves_power_at_its_table_efficiency(kind):
     assert s["efficiency"] == eff
     assert s["i_in_a"] == pytest.approx(p_out / eff / 12.0, abs=1e-6)
     assert s["dissipation_w"] == pytest.approx(p_out / eff - p_out, abs=1e-6)
+    # worst case: the current at the bottom of the window
+    assert s["i_in_max_a"] == pytest.approx(p_out / eff / 11.4, abs=1e-6)
     # energy balance: what goes in is what comes out plus the heat
     assert 12.0 * s["i_in_a"] == pytest.approx(p_out + s["dissipation_w"], abs=1e-4)
 

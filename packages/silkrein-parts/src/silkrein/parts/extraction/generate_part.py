@@ -1,16 +1,10 @@
-"""Compose datasheet acquisition + extraction + dispatch + symbol building.
+"""Compose part databases, datasheet extraction, dispatch and symbol building.
 
 One entry point — :func:`generate_part` — that an agent calls with just a
-part number (and optionally a manufacturer hint). Five-tier resolution:
-
-  1. **checkpoint hit** — ``<corpus_root>/extraction_checkpoints/<slug>.extraction.json``
-     already has the paid-for extraction. Zero API cost; immediate build.
-  2. **local PDF hit** — corpus has a ``datasheet.pdf`` for the slug
-     (committed manually or by a prior ``populate_corpus`` run). Calls the
-     extractor once, saves the result as a fresh checkpoint, then builds.
-  3. **fetch + extract** — no local PDF; resolve the manufacturer's URL,
-     download the PDF to ``<out_dir>/<slug>/datasheet.pdf``, then extract +
-     build. Highest cost.
+part number (and optionally a manufacturer hint). It asks the databases first
+(an Ultra Librarian export, KiCad's stock libraries, LCSC) and builds the part
+from its datasheet when none has it; the order and the reasons are in its
+docstring. Every part is verified before it is returned or registered.
 
 When the manufacturer isn't given, :func:`infer_manufacturer` guesses from
 the part-number prefix (TI's ``LM``/``SN``/``TPS``, ST's ``STM``, ON Semi's
@@ -50,8 +44,8 @@ __all__ = [
 ]
 
 # SR-1788: the implementation moved VERBATIM into sibling modules, cut along this
-# file's dependency seams (result -> threed -> checks -> build -> sources ->
-# entry). Every name it used to define is re-exported so ``generate_part.X``
+# file's dependency seams (result -> threed -> checks -> register -> build ->
+# sources -> entry). Every name it used to define is re-exported so ``generate_part.X``
 # keeps resolving for every import site. Rebinding a name HERE changes nothing
 # the code calls: each sibling binds what it uses at import, so a monkeypatch
 # must target the module whose code makes the call (e.g.
@@ -72,18 +66,14 @@ from silkrein.parts.extraction.generate_part_checks import (
     _COMPLIANCE_VALIDATOR_KINDS,
     _attach_compliance,
     _attach_fidelity,
-    _register_extraction_with_library,
     _resolve_reference_footprint,
     build_footprint_compliance,
 )
 from silkrein.parts.extraction.generate_part_entry import (
     generate_part,
 )
+from silkrein.parts.extraction.generate_part_register import register_result
 from silkrein.parts.extraction.generate_part_result import (
-    _OPUS_47_CACHE_CREATE_USD_PER_MTOK,
-    _OPUS_47_CACHE_READ_USD_PER_MTOK,
-    _OPUS_47_INPUT_USD_PER_MTOK,
-    _OPUS_47_OUTPUT_USD_PER_MTOK,
     PREFIX_MANUFACTURERS,
     GeneratePartResult,
     _estimate_cost_usd,
@@ -91,17 +81,16 @@ from silkrein.parts.extraction.generate_part_result import (
     infer_manufacturer,
 )
 from silkrein.parts.extraction.generate_part_sources import (
+    Adopted,
+    PartRequest,
     _find_ul_bundle_in_dir,
-    _register_digikey_with_library,
-    _register_kicad_builtin_with_library,
-    _register_lcsc_with_library,
-    _register_ultralibrarian_with_library,
     _try_digikey,
     _try_kicad_builtin,
     _try_lcsc,
     _try_ultralibrarian,
     _ul_norm_token,
     _validate_fetched_footprint,
+    finish_part,
 )
 from silkrein.parts.extraction.generate_part_threed import (
     _attach_3d_to_result,

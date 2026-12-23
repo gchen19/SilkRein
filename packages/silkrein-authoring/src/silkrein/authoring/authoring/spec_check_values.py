@@ -17,6 +17,7 @@ from silkrein.schematic.authoring.part_identity.kinds import says_led
 from silkrein.schematic.authoring.part_identity.rails import (
     VOLTS,
     is_below_ground,
+    is_ground_name,
     is_positive_supply,
 )
 
@@ -212,13 +213,11 @@ def _led_fault(ref: str, k: str, a: str, nets: _Netlist) -> str:
     """What is wrong with LED ``ref`` whose cathode is on ``k`` and anode on ``a``, or
     ``""``. Accused on the net itself or one series resistor away; excused by any net a
     resistor away that could be the rail that lights it."""
-    from silkrein.core.authoring.sch.net_roles import is_ground_net
-
     def said(point):
         return f"{point[0]!r}" + (f" through {point[1]}" if point[1] else "")
     fed = next((p for p in nets.series(k) if is_positive_supply(p[0])), None)
-    grounded = next((p for p in nets.series(a) if is_ground_net(p[0])), None)
-    if grounded and not any(is_ground_net(n) for n, _r in nets.series(k)) \
+    grounded = next((p for p in nets.series(a) if is_ground_name(p[0])), None)
+    if grounded and not any(is_ground_name(n) for n, _r in nets.series(k)) \
             and not any(_maybe_below_ground(n) for n in (k, *nets.near(k))) \
             and (fed or not (nets.below_ground or nets.pumped(k, ref))):
         return f"its anode (A) is on ground {said(grounded)}"

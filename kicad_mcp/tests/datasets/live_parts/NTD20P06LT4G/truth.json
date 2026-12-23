@@ -1,0 +1,336 @@
+{
+ "part": "NTD20P06L",
+ "order_code": "NTD20P06LT4G",
+ "status": "active",
+ "status_page": 5,
+ "status_note": "Page 1 banner 'Active'; page 5 lists NTD20P06LT4G under ORDERING INFORMATION, while NTD20P06LG and NTDV20P06LT4G are DISCONTINUED.",
+ "datasheet": {
+  "title": "MOSFET – Power, Single, P-Channel, DPAK -60 V, -15.5 A NTD20P06L, NTDV20P06L",
+  "doc_number": "NTD20P06L/D",
+  "revision": "Rev. 9 (February, 2026)",
+  "pages": 9
+ },
+ "package": {
+  "code": "CASE 369C, STYLE 2",
+  "drawing_number": "98AON10527D (CASE 369C ISSUE L)",
+  "name": "DPAK-3 6.10x6.54x2.28, 2.29P",
+  "pin_count": 3,
+  "order_code_page": 5,
+  "outline_pages": [
+   7
+  ],
+  "land_pattern_pages": [
+   7
+  ],
+  "stencil_pages": [],
+  "styles_page": 8
+ },
+ "lead_numbering": {
+  "left_lead": {
+   "number": "1",
+   "name": "Gate",
+   "landed": true
+  },
+  "cut_middle_stub": {
+   "number": "2",
+   "name": "Drain",
+   "landed": false
+  },
+  "right_lead": {
+   "number": "3",
+   "name": "Source",
+   "landed": true
+  },
+  "tab": {
+   "number": "4",
+   "name": "Drain",
+   "landed": true
+  },
+  "evidence": "p7 top view and isometric print 1, 2, 3 on the leads (2 on the cut stub) and 4 on the tab; p1 marking diagram: 1 Gate, 2 Drain, 3 Source, 4 Drain; p8 STYLE 2: PIN 1. GATE 2. DRAIN 3. SOURCE 4. DRAIN",
+  "view": "top view, tab up"
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top",
+  "dims": [
+   {
+    "symbol": "A",
+    "meaning": "overall height",
+    "min": 2.18,
+    "nom": 2.28,
+    "max": 2.38,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "A1",
+    "meaning": "standoff",
+    "min": 0.0,
+    "nom": null,
+    "max": 0.13,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "b",
+    "meaning": "lead width at tip",
+    "min": 0.63,
+    "nom": 0.76,
+    "max": 0.89,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "b2",
+    "meaning": "lead width at shoulder",
+    "min": 0.72,
+    "nom": 0.93,
+    "max": 1.14,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "b3",
+    "meaning": "tab width",
+    "min": 4.57,
+    "nom": 5.02,
+    "max": 5.46,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "c",
+    "meaning": "lead thickness",
+    "min": 0.46,
+    "nom": 0.54,
+    "max": 0.61,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "c2",
+    "meaning": "tab thickness",
+    "min": 0.46,
+    "nom": 0.54,
+    "max": 0.61,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "D",
+    "meaning": "body length",
+    "min": 5.97,
+    "nom": 6.1,
+    "max": 6.22,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "E",
+    "meaning": "body width",
+    "min": 6.35,
+    "nom": 6.54,
+    "max": 6.73,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "e",
+    "meaning": "lead pitch, lead 1 to centreline",
+    "min": null,
+    "nom": 2.29,
+    "max": null,
+    "page": 7,
+    "note": "BSC"
+   },
+   {
+    "symbol": "H",
+    "meaning": "overall length tab to lead tip",
+    "min": 9.4,
+    "nom": 9.91,
+    "max": 10.41,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "L",
+    "meaning": "foot length",
+    "min": 1.4,
+    "nom": 1.59,
+    "max": 1.78,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "L1",
+    "meaning": "lead length from body",
+    "min": null,
+    "nom": 2.9,
+    "max": null,
+    "page": 7,
+    "note": "REF"
+   },
+   {
+    "symbol": "L2",
+    "meaning": "gauge plane height",
+    "min": null,
+    "nom": 0.51,
+    "max": null,
+    "page": 7,
+    "note": "BSC"
+   },
+   {
+    "symbol": "L3",
+    "meaning": "tab protrusion beyond body",
+    "min": 0.89,
+    "nom": null,
+    "max": 1.27,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "L4",
+    "meaning": "not shown on any view; table only",
+    "min": null,
+    "nom": null,
+    "max": 1.01,
+    "page": 7,
+    "note": ""
+   },
+   {
+    "symbol": "Z",
+    "meaning": "exposed thermal pad length under the body",
+    "min": 3.93,
+    "nom": null,
+    "max": null,
+    "page": 7,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 7,
+  "drawing_view": "top",
+  "numbers_printed": false,
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.285,
+    "y": 4.39,
+    "w": 1.6,
+    "h": 3.0,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": 2.285,
+    "y": 4.39,
+    "w": 1.6,
+    "h": 3.0,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": 0,
+    "y": -2.79,
+    "w": 5.8,
+    "h": 6.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "tab (Drain)"
+   }
+  ],
+  "exposed_pad": {
+   "number": "4",
+   "copper_w": 5.8,
+   "copper_h": 6.2,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "Tab pad; no mask or stencil data printed. There is no pad for the cut lead 2."
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "No vias shown on the footprint drawing."
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "No stencil drawing."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left",
+  "derivation": "x: 6.17 is outer edge to outer edge of the lead pads, so x = ±(6.17-1.60)/2 = ±2.285. y: origin at the middle of the overall pad extent, 6.20+2.58+3.00 = 11.78 (2.58 is the gap between tab pad and lead pads), because the pattern has no horizontal symmetry axis and the body position is not printed. Tab y = -5.89+3.10 = -2.79; leads y = 5.89-1.50 = 4.39; centre distance 7.18. Pad numbers from the top view on the same page, same orientation (tab up)."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 2.38,
+  "page": 7
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "Gate",
+   "type": "input",
+   "evidence": "Marking diagram: 1 Gate; STYLE 2: PIN 1. GATE (p8)",
+   "page": 1
+  },
+  {
+   "number": "2",
+   "name": "Drain",
+   "type": "passive",
+   "evidence": "Marking diagram: 2 Drain on the cut stub; STYLE 2: 2. DRAIN (p8). No land-pattern pad",
+   "page": 1
+  },
+  {
+   "number": "3",
+   "name": "Source",
+   "type": "passive",
+   "evidence": "Marking diagram: 3 Source; STYLE 2: 3. SOURCE (p8)",
+   "page": 1
+  },
+  {
+   "number": "4",
+   "name": "Drain",
+   "type": "passive",
+   "evidence": "Marking diagram: 4 Drain on the tab; STYLE 2: 4. DRAIN (p8)",
+   "page": 1
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "Drain",
+  "evidence": "Tab is lead 4, Drain (marking diagram p1; STYLE 2 p8: 4. DRAIN)",
+  "page": 1
+ },
+ "application": null,
+ "uncertain": [
+  {
+   "path": "land_pattern.pads[*].y",
+   "reason": "Origin is the middle of the pad extent, not the body centre: the drawing does not place the body on the land pattern. Relative distances are exact."
+  },
+  {
+   "path": "land_pattern.pads[*].number",
+   "reason": "Footprint is unnumbered and has no view label; numbers come from the TOP VIEW in the same orientation."
+  },
+  {
+   "path": "outline.dims L4",
+   "reason": "L4 (max 1.01) is in the table, but no view on the page carries the L4 label; its meaning is not stated."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement. Pad 2 is absent on purpose: lead 2 is a cut stub with no land."
+  ]
+ }
+}

@@ -50,7 +50,8 @@ def test_what_the_drawing_does_is_not_excused(row):
 
 
 @pytest.mark.parametrize(("others", "own"), [
-    (["output"], True), (["output", "power_out"], False), (["passive"], False), ([], False)])
+    (["output"], True), (["output", "power_out"], False), (["passive"], False), ([], False),
+    (["tri_state"], True), (["open_collector"], True), (["open_emitter"], True)])
 def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(others, own):
     """Where nothing makes the supply it is our PWR_FLAG that is missing."""
     pads = {("U1", str(i)): kind for i, kind in enumerate(["power_in", *others], 1)}
@@ -132,12 +133,20 @@ def _boxed_driver(kind: str) -> dict:
 
 
 @needs_kicad
-@pytest.mark.parametrize("kind", ["unspecified", "open_collector"])
-def test_an_error_that_our_box_makes_is_not_the_circuits(kind, tmp_path):
+def test_an_error_that_our_box_makes_is_not_the_circuits(tmp_path):
     """The error names U1 pin 2 alone; what makes it is the type our box gives U2 pin 3."""
-    drawn_by, r = _built(_boxed_driver(kind), tmp_path)
+    drawn_by, r = _built(_boxed_driver("open_collector"), tmp_path)
     assert drawn_by == "search", r["warnings"]
     assert "ERC has errors" in r["sheet_layout"]["reason"]
+
+
+@needs_kicad
+def test_an_input_that_only_a_pin_of_no_type_drives_gets_a_source_symbol(tmp_path):
+    """The box gives U2 pin 3 no type. Without the symbol KiCad calls U1 pin 2 undriven."""
+    drawn_by, r = _built(_boxed_driver("unspecified"), tmp_path)
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
+    assert r["schematic_erc"]["errors_by_type"] == {}
+    assert not any("lie in the circuit" in w for w in r["warnings"])
 
 
 @needs_kicad
@@ -183,17 +192,58 @@ def test_an_output_strapped_to_ground_ships_and_the_ground_symbol_stays(tmp_path
 
 
 @needs_kicad
-def test_an_error_that_only_our_ground_symbol_makes_costs_the_sheet(tmp_path):
-    """An output gives AGND and no pin reads it as a supply."""
+def test_an_unnamed_ground_with_an_output_on_it_is_a_wire_and_its_error_is_told(tmp_path):
+    """Nobody called the net a ground, and an output drives it: no symbol, no name of ours."""
+    pins = [("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "SDA", "bidirectional", -10.16, 0, 0),
+            ("3", "VDD", "power_in", -10.16, 2.54, 0), ("4", "SDO", "output", 10.16, 0, 180)]
+    net = "Net-(J1-Pin_2)"
+    spec = _spec([_part("U1", "my:CHIP"), _part("U2", "my:CHIP"),
+                  _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")],
+                 {"my:CHIP": _own("CHIP", pins)}, VCC="U1.3 U2.3 J1.1", SDA="U1.2 U2.2 J1.3",
+                 X="U2.4", **{net: "U1.1 U2.1 U1.4 J1.2"})
+    drawn_by, r = _built(spec, tmp_path)
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
+    said = [w for w in r["warnings"] if "no power output" in w]
+    assert len(said) == 1 and repr(net) in said[0], r["warnings"]
+    assert r["sheet_layout"]["renamed_nets"] == {}
+    assert net not in {n for n, *_ in draw(spec).drawing.powers}
+
+
+@needs_kicad
+def test_a_second_ground_that_an_output_makes_is_a_wire_with_its_name(tmp_path):
+    """An output gives AGND and no pin reads it as a supply. A ground symbol there would be the
+    only thing that KiCad finds wrong with the sheet."""
     pins = [("1", "OUT", "output", 10.16, 0, 180), ("2", "COMMON", "power_in", 0, -10.16, 90),
             ("3", "IN", "power_in", -10.16, 0, 0)]
     spec = _spec([_part("U1", "my:SPLIT"), _part("C1", "Device:C"),
                   _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")],
                  {"my:SPLIT": _own("SPLIT", pins)}, VCC="U1.3 J1.1 C1.1", GND="U1.2 J1.2 C1.2",
                  AGND="U1.1 J1.3")
-    _drawn_by, r = _built(spec, tmp_path)
+    drawn_by, r = _built(spec, tmp_path)
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
     assert r["schematic_erc"]["errors_by_type"] == {}
     assert not any("no power output" in w for w in r["warnings"])
+    d = draw(spec).drawing
+    assert {n for n, *_ in d.powers} == {"VCC", "GND"}
+    assert "AGND" in {n for n, *_ in d.labels}
+
+
+@needs_kicad
+@pytest.mark.parametrize("net", ["GND", "AGND"])
+def test_the_one_ground_is_a_wire_too_when_a_plain_output_makes_it(net, tmp_path):
+    """No pin reads it as a supply. A ground symbol there would be the only thing that KiCad finds
+    wrong, and the sheet of the search engine has that error as well."""
+    pins = [("1", "OUT", "output", 10.16, 0, 180), ("2", "IN", "passive", -10.16, 0, 0)]
+    spec = _spec([_part("U1", "my:DRIVER"), _part("R1", "Device:R"),
+                  _part("J1", "Connector_Generic:Conn_01x02", "", "PinHeader_1x02")],
+                 {"my:DRIVER": _own("DRIVER", pins)}, A="U1.2 J1.1", **{net: "U1.1 J1.2 R1.1"},
+                 B="R1.2")
+    d = draw(spec).drawing
+    assert net not in {n for n, *_ in d.powers}
+    assert net in {n for n, *_ in d.labels}
+    drawn_by, r = _built(spec, tmp_path)
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
+    assert r["schematic_erc"]["errors_by_type"] == {}
 
 
 @needs_kicad

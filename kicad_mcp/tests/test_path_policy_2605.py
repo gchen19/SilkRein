@@ -252,6 +252,9 @@ def root(monkeypatch, tmp_path):
 @pytest.mark.parametrize("tool,kw", [
     ("spice_simulate", {"models": [{"mpn": "X", "lib_path": "/etc/x.lib"}]}),
     ("spice_simulate", {"models": [{"mpn": "X", "url": "file:///etc/x.lib"}]}),
+    ("spice_compare_candidates", {"candidates": [{"model": {"lib_path": "/etc/x.lib"}}]}),
+    ("spice_compare_candidates", {"candidates": [{"model": {"url": "file:///etc/x.lib"}}]}),
+    ("spice_compare_candidates", {"out_dir": "/etc/runs"}),
     ("analyze_reflection_tool", {"driver_ibis": {"path": "/etc/x.ibs", "pin": "1"}}),
     ("analyze_reflection_tool", {"receiver_ibis": {"path": "../../x.ibs", "pin": "1"}}),
     ("check_pinmux", {"pin_data": {"U1": "/etc/x.xml"}}),

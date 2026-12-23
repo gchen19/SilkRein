@@ -55,8 +55,9 @@ from .farfield import (
     _im_z_crossings,
     _resonance_candidates,
 )
-from .ifa_coverage import band_coverage
+from .ifa_coverage import SWEEP_GAP_MARK, band_coverage, sweep_gap
 from .ifa_real_part import check_parts_model
+from .omitted_copper import gate_view, recorded_warnings
 from .run_health import ONE_PORT_PASSIVITY_MAX_DB, engine_misses
 
 #: The usual pass bar for a small PCB antenna: |S11| ≤ −6 dB (VSWR 3:1, 75 %
@@ -134,7 +135,12 @@ RECIPE_DEFAULTS: dict[str, Any] = {
 
 #: Reasons that indict the RUN, not the antenna — a gate that refuses on
 #: these is saying "measure again", and fab must not read it as "detuned".
-_RIG_REASON_MARKS = ("rig failure", "engine health")
+VOID_RUN_MARKS = ("rig failure", "engine health")
+#: #636: the board's match could not be read, so the antenna behind it was not graded.
+_MATCH_GAP_MARK = "the board's match cannot be graded"
+#: The two after them are of a good run that did not measure what was asked: a sweep that
+#: stops short of the band, and a match that cannot be read (#636).
+_RIG_REASON_MARKS = (*VOID_RUN_MARKS, SWEEP_GAP_MARK, _MATCH_GAP_MARK)
 
 
 _C_MM_PER_S = 299_792_458e3
@@ -282,11 +288,16 @@ def zin_path_for(pcb_path: Path | str) -> Path:
 
 
 def write_zin_sidecar(pcb_path: Path | str, antenna_ref: str, zf: dict, *,
-                      z0: float) -> Path:
+                      z0: float, sha: str | None = None,
+                      rig_reasons: list | None = None) -> Path:
     """Record the driven port's ``Z(f)`` (``{freq_hz, re, im}``) for
     ``antenna_ref`` beside the board (SR-2951), keyed like the verdict sidecar
     and stamped with the board's sha so a sweep of an edited board reads as
-    stale. Rounded to 0.1 Hz / 0.1 mΩ: far below any grid or solver error."""
+    stale. Rounded to 0.1 Hz / 0.1 mΩ: far below any grid or solver error.
+
+    #636: ``sha`` is the board's hash from BEFORE the solve (``None`` hashes it
+    now), so a board saved meanwhile reads as stale. ``rig_reasons`` is why the
+    run cannot be trusted, empty when it can."""
     path = zin_path_for(pcb_path)
     doc: dict = {"schema": ZIN_SCHEMA, "antennas": {}}
     if path.exists():
@@ -297,8 +308,9 @@ def write_zin_sidecar(pcb_path: Path | str, antenna_ref: str, zf: dict, *,
         except (OSError, ValueError):
             pass
     doc["antennas"][antenna_ref] = {
-        "pcb_sha256": pcb_sha256(pcb_path),
+        "pcb_sha256": sha or pcb_sha256(pcb_path),
         "z0_ohm": float(z0),
+        **({} if rig_reasons is None else {"rig_reasons": list(rig_reasons)}),
         "recorded_at": time.time(),
         "freq_hz": [round(float(x), 1) for x in zf["freq_hz"]],
         "re": [round(float(x), 4) for x in zf["re"]],
@@ -310,9 +322,10 @@ def write_zin_sidecar(pcb_path: Path | str, antenna_ref: str, zf: dict, *,
 
 def load_zin_sweep(pcb_path: Path | str, antenna_ref: str) -> dict | None:
     """The gate's recorded ``Z(f)`` for ``antenna_ref`` (SR-2951) as
-    ``{freq_hz, z, z0_ohm, stale}`` (numpy arrays, ``z`` complex), or
-    ``None`` when the board has no record of it. ``stale`` is True when the
-    board changed after the sweep was recorded."""
+    ``{freq_hz, z, z0_ohm, rig_reasons, pcb_sha256, stale}`` (numpy arrays,
+    ``z`` complex), or ``None`` when the board has no record of it. ``stale`` is
+    True when the board is not the one that was solved. ``rig_reasons`` (#636)
+    is empty for a usable run and ``None`` on a record that does not say."""
     path = zin_path_for(pcb_path)
     try:
         rec = json.loads(path.read_text())["antennas"][antenna_ref]
@@ -322,6 +335,8 @@ def load_zin_sweep(pcb_path: Path | str, antenna_ref: str) -> dict | None:
             "z": np.asarray(rec["re"], dtype=float)
                  + 1j * np.asarray(rec["im"], dtype=float),
             "z0_ohm": rec.get("z0_ohm"),
+            "rig_reasons": rec.get("rig_reasons"),
+            "pcb_sha256": rec.get("pcb_sha256"),
             "stale": rec.get("pcb_sha256") != pcb_sha256(pcb_path)}
 
 
@@ -412,11 +427,14 @@ def antenna_verdict(
             f"rig failure: |S11| reaches {s11_max_all:+.2f} dB on a passive "
             f"port — the run is not trustworthy (port, mesh or convergence)")
 
+    # #636: a band swept in part is graded on that part and not passed.
+    if gap := sweep_gap([f[0], f[-1]], [lo, hi]):
+        reasons.append(gap)
     in_band = (f >= lo) & (f <= hi)
     if not np.any(in_band):
-        reasons.append(
-            f"the sweep {f[0]/1e9:.4g}-{f[-1]/1e9:.4g} GHz does not cover "
-            f"the declared band {lo/1e9:.4g}-{hi/1e9:.4g} GHz")
+        if not gap:
+            reasons.append(f"the sweep {SWEEP_GAP_MARK} {_band_text([lo, hi])}: its step leaves "
+                           "no point in it, so narrow f_min_hz / f_max_hz or widen the band")
         s11_band_max = s11_at_f0 = None
     else:
         s11_band_max = float(np.max(s11_db[in_band]))
@@ -690,6 +708,57 @@ def _dropped_copper(health: dict, pcb_path, antenna_ref: str, *,
     return reasons, notes
 
 
+def _set_window(knobs: dict, band: list, f0_hz: float, f_min_hz: float | None,
+                f_max_hz: float | None) -> str | None:
+    """Put the sweep window in ``knobs``: the caller's ends, else the recipe's. Returns
+    why it cannot answer for ``band`` (#636), before a solve is spent on it."""
+    # The sweep window is the tuner's (band_span 0.45): 0.55–1.45 × f0. Wider
+    # reaches past the excitation's support, where |S11| = |ref|/|inc| is a
+    # ratio of two nothings — MEASURED (SR-744, 915 MHz gate at 0.4 × f0):
+    # +2.24 dB at the low edge on a passive port, refusing a −15.5 dB match.
+    knobs["f_min_hz"] = f_min_hz if f_min_hz is not None else 0.55 * f0_hz
+    knobs["f_max_hz"] = f_max_hz if f_max_hz is not None else 1.45 * f0_hz
+    gap = sweep_gap([knobs["f_min_hz"], knobs["f_max_hz"]], band)
+    if gap is None:
+        return None
+    return (f"{gap}. Put f0_hz near the middle of the band "
+            f"({sum(band) / 2e9:.4g} GHz) or widen f_min_hz / f_max_hz")
+
+
+def _board_match(pcb_path, antenna_ref: str, matching: Any) -> dict:
+    """What the board says about the match it carries (#636): the ``problems`` that leave
+    it ungradable and the ``warnings`` that do not. Of a board whose match was not asked
+    for, only the parts on the feed that no tag names."""
+    from .ifa_lumped_match import board_match_findings
+    found = board_match_findings(pcb_path, antenna_ref)
+    if isinstance(matching, str) and matching.strip().lower() == "board":
+        return found
+    return {"problems": [], "warnings": found["untagged"]["warnings"]}
+
+
+def _board_changed(pcb_path, sha: str) -> list[str]:
+    """#636: a reason when the file is not the one the solve started from."""
+    if pcb_sha256(pcb_path) == sha:
+        return []
+    return [("rig failure: the board file changed during the solve, so the sweep and the "
+             "match read after it are not of one board — run the gate again")]
+
+
+def void_reasons(reasons: list) -> list[str]:
+    """The reasons that say the run itself cannot be trusted."""
+    return [r for r in reasons if any(mark in r for mark in VOID_RUN_MARKS)]
+
+
+def _graded_reasons(verdict: dict, problems: list) -> list[str]:
+    """The sweep's reasons. With ``problems`` in the board's match (#636) the sweep is
+    the port's without it, so what it says of the antenna is not said of the board."""
+    if not problems:
+        return verdict["reasons"]
+    return [f"{_MATCH_GAP_MARK}: {p} (the figures are the port's without it)"
+            for p in problems] + [
+        r for r in verdict["reasons"] if any(mark in r for mark in _RIG_REASON_MARKS)]
+
+
 def _rule_reasons(rules: dict) -> list[str]:
     out = []
     for name, r in (rules.get("rules") or {}).items():
@@ -828,12 +897,11 @@ def antenna_gate(
         knobs["min_gap_mm"], geometry.get("radiator_min_feature_mm"))
     if report["mesh_floor"]["warning"]:
         report["warnings"].append(report["mesh_floor"]["warning"])
-    # The sweep window is the tuner's (band_span 0.45): 0.55–1.45 × f0. Wider
-    # reaches past the excitation's support, where |S11| = |ref|/|inc| is a
-    # ratio of two nothings — MEASURED (SR-744, 915 MHz gate at 0.4 × f0):
-    # +2.24 dB at the low edge on a passive port, refusing a −15.5 dB match.
-    knobs["f_min_hz"] = f_min_hz if f_min_hz is not None else 0.55 * f0_hz
-    knobs["f_max_hz"] = f_max_hz if f_max_hz is not None else 1.45 * f0_hz
+    if short := _set_window(knobs, band, f0_hz, f_min_hz, f_max_hz):
+        return {**report, "ok": False, "stage": "rules", "passed": None,
+                "reasons": reasons, "error": short}
+    board_match = _board_match(pcb_path, antenna_ref, matching)
+    report["warnings"] += board_match["warnings"]
     sim, mesh_cell = _solve_within_budget(
         pcb_path, port, knobs, f0_hz=f0_hz, explicit_cell=explicit_cell,
         signal_layer=signal_layer, ref_layer=ref_layer, sim_dir=sim_dir)
@@ -865,9 +933,13 @@ def antenna_gate(
                 for m in engine_misses(health, refuse_no_evidence=True)]
     dropped_reasons, dropped_notes = _dropped_copper(
         health, pcb_path, antenna_ref, matched=bool(lumped))
-    reasons += dropped_reasons
-    report["warnings"] += dropped_notes + _real_part_warning(lumped)
-    reasons += verdict["reasons"]
+    omitted = gate_view(sim.get("omitted_copper"), pcb_path, antenna_ref,
+                        radiator_bbox=geometry.get("radiator_bbox"), recipe=knobs,
+                        port={"signal_layer": signal_layer, **port})
+    reasons += (dropped_reasons + omitted["reasons"]
+                + _board_changed(pcb_path, report["pcb_sha256"])
+                + _graded_reasons(verdict, board_match["problems"]))
+    report["warnings"] += dropped_notes + omitted["warnings"] + _real_part_warning(lumped)
     # What the refusal is ABOUT (SR-1095): every reason a rig reason → the
     # measurement is void and must be repeated; any antenna/rule reason →
     # the board is detuned. Fab and the acceptance tests read this, not the
@@ -896,6 +968,7 @@ def antenna_gate(
         "match": "lumped" if lumped else "none",
         "lumped_match": lumped["block"] if lumped else None,
         "bare": lumped["bare"] if lumped else None,
+        "match_warnings": board_match["warnings"],
         "passed_on": ("lumped" if lumped else "bare") if not reasons else None,
         "recipe": knobs,
         "port": port,
@@ -903,6 +976,8 @@ def antenna_gate(
         "mesh_cell": mesh_cell,
         "engine_health": health,
         "sim_warnings": sim.get("warnings", []),
+        # #636: the board's copper the export did not draw, by kind.
+        "omitted_copper": omitted["record"],
         "sim_path": sim.get("sim_path"),
         "loss_model": loss_model,
         # SR-3305: the solder mask the solve drew over the board (the stackup's
@@ -924,18 +999,20 @@ def antenna_gate(
         "recorded_at": time.time(),
     })
     if write_verdict:
-        _record_verdict(report, pcb_path, antenna_ref, zf, z0)
+        _record_verdict(report, pcb_path, antenna_ref, zf, z0, void_reasons(reasons))
     return report
 
 
-def _record_verdict(report: dict, pcb_path, antenna_ref: str, zf: dict, z0: float) -> None:
+def _record_verdict(report: dict, pcb_path, antenna_ref: str, zf: dict, z0: float,
+                    rig_reasons: list) -> None:
     """Write the sidecars fab reads, unless something surrounded the board: they
     are keyed on the board alone, so a housed result must not stand in for it."""
     if report["bodies"]:
         report["warnings"].append(
             "solved with bodies around the board: not recorded as the board's verdict")
         return
-    report["zin_path"] = str(write_zin_sidecar(pcb_path, antenna_ref, zf, z0=z0))
+    report["zin_path"] = str(write_zin_sidecar(
+        pcb_path, antenna_ref, zf, z0=z0, sha=report["pcb_sha256"], rig_reasons=rig_reasons))
     report["verdict_path"] = str(write_verdict_sidecar(pcb_path, report))
 
 
@@ -1154,7 +1231,8 @@ def _match_row(row: dict, v: dict) -> None:
     row["lumped_match"] = {"elements": lm.get("elements"), "parts": lm.get("parts"),
                            "source": lm.get("source")}
     parts = ", ".join(f"{e.get('label')} {e.get('role')}" for e in lm.get("elements") or [])
-    row["detail"] = (f"{row.get('detail')} — graded behind the board's L match "
+    whose = "the caller's match" if lm.get("source") == "caller" else "the board's L match"
+    row["detail"] = (f"{row.get('detail')} — graded behind {whose} "
                      f"({parts}); bare port "
                      f"{'passed' if bare.get('passed') else 'refused'}")
 
@@ -1178,6 +1256,84 @@ def _recorded_health_misses(v: dict) -> list[str]:
     return misses
 
 
+def _band_text(band) -> str:
+    return f"{min(band) / 1e9:.5g}-{max(band) / 1e9:.5g} GHz"
+
+
+def _same_match(was: list, now: list) -> bool:
+    from .ifa_lumped_match import VALUE_TOL_FRAC
+    return len(was) == len(now) and all(
+        a.get("role") == b.get("role") and a.get("kind") == b.get("kind")
+        and math.isclose(a.get("value_si") or 0.0, b.get("value_si") or 0.0,
+                         rel_tol=VALUE_TOL_FRAC)
+        for a, b in zip(was, now, strict=True))
+
+
+def _recorded_match_stale(v: dict, pcb_path: Path) -> str | None:
+    """#636: a PASS graded behind a match — the board's, a caller's or none — that is not
+    the one the board carries as it is read today, or when that cannot be graded. A match
+    graded value for value as the board's untagged parts make it stands. So does a record
+    that does not say which match it graded."""
+    if v.get("match") is None:
+        return None
+    now = _board_match(pcb_path, v.get("antenna_ref"), "board")
+    if now["problems"]:
+        return f"{_MATCH_GAP_MARK}: " + "; ".join(now["problems"])
+    was = (v.get("lumped_match") or {}).get("elements") or []
+    is_now = (now["network"] or {}).get("elements") or []
+    if _same_match(was, is_now) or (
+            not is_now and _same_match(was, now["untagged"]["elements"])):
+        return None
+
+    from .ifa_lumped_match import label_of
+
+    def text(els):
+        return ", ".join(f"{label_of(e['kind'], e['value_si'])} {e['role']}"
+                         for e in els) or "no match"
+    return (f"the recorded PASS graded {text(was)}, the board carries {text(is_now)}"
+            + "".join(f" ({w})" for w in now["warnings"]))
+
+
+def _band_fault(band: Any) -> str | None:
+    """#636: why a declared ``band_hz`` is not a band, ``None`` for a good or absent one."""
+    good = band is None or (
+        isinstance(band, (list, tuple)) and len(band) == 2 and band[0] != band[1]
+        and all(isinstance(f, (int, float)) and not isinstance(f, bool)
+                and 0 < f < math.inf for f in band))
+    return None if good else (f"the spec's band_hz {band!r} is not a [low, high] pair in Hz, "
+                              "so the recorded PASS cannot be held to it: correct the spec")
+
+
+def _recorded_pass_stale(v: dict, declared_band, pcb_path: Path) -> str | None:
+    """#636: why a recorded PASS does not answer for the antenna the spec declares:
+    another band, a band swept in part, or another match. A record without the key
+    in question keeps its status."""
+    if fault := _band_fault(declared_band):
+        return fault
+    band = v.get("band_hz")
+    if declared_band and band and (
+            min(band) > min(declared_band) * (1 + 1e-6)
+            or max(band) < max(declared_band) * (1 - 1e-6)):
+        why = (f"the recorded PASS graded {_band_text(band)}, the spec declares "
+               f"{_band_text(declared_band)}")
+    elif (v.get("coverage") or {}).get("band_clipped_by_sweep"):
+        why = "the recorded PASS is on a sweep that stops short of its band"
+    else:
+        why = _recorded_match_stale(v, pcb_path)
+    return f"{why} — re-run the gate" if why else None
+
+
+def _recorded_notes(v: dict, pcb_path: Path) -> list[str]:
+    """What a current record asks a reader to know beside its status (#636)."""
+    bar = (v.get("thresholds") or {}).get("s11_max_db")
+    easy = v.get("passed") and bar is not None and bar > DEFAULT_S11_MAX_DB + 1e-9
+    match = (v["match_warnings"] if "match_warnings" in v
+             else _board_match(pcb_path, v.get("antenna_ref"), None)["warnings"])
+    return [*([(f"passed at a bar of {bar:g} dB, easier than the gate's default "
+                f"{DEFAULT_S11_MAX_DB:g} dB")] if easy else []),
+            *recorded_warnings(v.get("omitted_copper")), *match]
+
+
 def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     """What fab may assume about each declared antenna (SR-767).
 
@@ -1187,6 +1343,12 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     different target), ``rules_only`` (static rules ran, no solve),
     ``refused`` or ``passed``. ``ok`` is True only when every declared antenna
     has a current PASS.
+
+    #636: a PASS is ``stale`` as well when its band does not hold the ``band_hz``
+    the spec declares (or that is no band), when its sweep did not span its band, or
+    when the match it graded, or none, is not what the board carries. A current
+    record's ``warnings`` (an easy bar, copper the solve left out, the match's own) do
+    not change ``ok``.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
@@ -1239,9 +1401,15 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             row["detail"] = ("the recorded PASS does not meet today's run-health "
                              "rule: " + "; ".join(_recorded_health_misses(v))
                              + " — re-run the gate")
+        elif v.get("passed") and (outdated := _recorded_pass_stale(
+                v, a.get("band_hz"), pcb_path)):
+            row["status"] = "stale"
+            row["detail"] = outdated
         elif v.get("passed"):
             row["status"] = "passed"
-            row["detail"] = (f"in-band |S11| max {v.get('s11', {}).get('in_band_max_db')} dB, "
+            bar = (v.get("thresholds") or {}).get("s11_max_db")
+            row["detail"] = (f"in-band |S11| max {v.get('s11', {}).get('in_band_max_db')} dB"
+                             f"{'' if bar is None else f' (bar {bar:g} dB)'}, "
                              f"resonance {((v.get('resonance') or {}).get('detuning_pct'))} %")
         else:
             row["status"] = "refused"
@@ -1251,6 +1419,8 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
                                ("passed", "s11", "resonance", "rules",
                                 "recorded_at", "verdict_path", "match")}
             _match_row(row, v)
+        if row["status"] in ("passed", "refused") and (notes := _recorded_notes(v, pcb_path)):
+            row["warnings"] = notes
         rows.append(row)
     return {
         "ok": bool(rows) and all(r["status"] == "passed" for r in rows),
@@ -1258,7 +1428,9 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         "antennas": rows,
         "warnings": [f"antenna {r['ref']}: {r['status']} — {r['detail']}"
                      for r in rows if r["status"] in
-                     ("missing", "stale", "rules_only")],
+                     ("missing", "stale", "rules_only")]
+                    + [f"antenna {r['ref']}: {w}" for r in rows
+                       for w in r.get("warnings", [])],
         "errors": [f"antenna {r['ref']}: REFUSED — {r['detail']}"
                    for r in rows if r["status"] == "refused"],
     }

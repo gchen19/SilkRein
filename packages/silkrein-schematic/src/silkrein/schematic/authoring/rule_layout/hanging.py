@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import itertools
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
+from ..part_identity.rails import is_ground_name
 from .grid import G, on_segment
 from .scene import Scene
 
@@ -21,9 +20,9 @@ ROOM = 0.5  # mm between the symbol and what stands beside it
 def hang(d, neg=()):
     """Turn every ground that points up and every supply that points down, but for the negative
     ones of ``neg`` and a supply at pins that call it ground."""
-    ground = {q.net for r in d.placed for q in d.pins(r) if q.net and is_ground_net(q.name or "")}
+    ground = {q.net for r in d.placed for q in d.pins(r) if q.net and is_ground_name(q.name or "")}
     for g in sorted(g for g in d.powers if g[2] % 360 == 180 and g[0] not in neg):
-        if g[0] in ground and not is_ground_net(g[0]):
+        if g[0] in ground and not d.is_ground(g[0]):
             continue
         if found := _way(d, g):
             path, end = found
@@ -35,7 +34,7 @@ def hang(d, neg=()):
 def _way(d, g):
     """``(new wire, where the symbol goes)``: the shortest that is free."""
     net, (x, y), _rot = g
-    out = -G if is_ground_net(net) else G
+    out = -G if d.is_ground(net) else G
     ways = [
         (abs(k) + 3 * up, k < 0, up, k)
         for up in range(RISE + 1)
@@ -43,7 +42,7 @@ def _way(d, g):
         if abs(k) > 1
     ]
     sc = Scene(d)
-    solid = [*sc.bodies.values(), *sc.texts, *sc.numbers]
+    solid = [*sc.bodies, *sc.texts, *sc.numbers]
     for _cost, _left, up, k in sorted(ways):
         path = [(x, y), (x, round(y + out * up, 4)), (round(x + k * G, 4), round(y + out * up, 4))]
         end = path[-1]

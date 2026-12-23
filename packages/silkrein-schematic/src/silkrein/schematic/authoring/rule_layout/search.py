@@ -72,7 +72,11 @@ class Stop:
             self._next = now + ASK_EVERY
             if self.asked():
                 self.why, self._since = REQUESTED, now
-        if not self.why and self.deadline is not None and now > self.deadline:
+        return self.late()
+
+    def late(self) -> bool:
+        """Has the search ended, or its deadline passed? A request is not looked for."""
+        if not self.why and self.deadline is not None and time.monotonic() > self.deadline:
             self.why = self._ends_as
         return bool(self.why)
 

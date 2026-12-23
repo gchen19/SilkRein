@@ -6,13 +6,13 @@ import functools
 import math
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .align import align, over_wire
 from .arrange import Found, NoDrawing, Task, sheet_spec
 from .board_names import name_board_nets
 from .bus_names import name_buses
 from .buses import draw_buses
+from .captions import captions, crowded, text_fault_list, text_faults
+from .clock import OutOfTimeError
 from .connectivity import netcheck
 from .cost import track_spread
 from .counts import metrics
@@ -20,13 +20,14 @@ from .hanging import hang
 from .header_names import join_facing, name_pins
 from .loops import drop_idle, idle_nets
 from .model import Model
+from .net_names import name_author_nets
 from .notes import notes
 from .oscillator_near import draw_near
-from .paint import captions, draw_bank, draw_solution, drop_loose, tidy
+from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
-from .search import DEADLINE, SettledError, Stop
+from .search import DEADLINE, REQUESTED, SettledError, Stop
 from .sheet import Drawing
 from .split_nets import name_halves, real
 from .tangles import untangle
@@ -35,6 +36,7 @@ from .underside import place_under
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
 TRIES = 5
+ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
 GAP = 5  # grid steps between two groups
 BANK = 10  # a capacitor of the rail bank reaches so far from the middle line, its symbols included
@@ -42,9 +44,10 @@ BANK = 10  # a capacitor of the rail bank reaches so far from the middle line, i
 
 def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     """``(drawing, model, trace)``: draw, check the drawing against the spec, and join by name only
-    the nets that came out wrong. Raises :class:`NoDrawing` when no try gives the circuit of the
-    spec. Once ``stop`` (:class:`.search.Stop`) ends the search, the best arrangement so far is
-    finished and checked like any other, and a try after it is a short one. With ``accept`` a
+    the nets that came out wrong. A right drawing with a text on something is drawn again with
+    more room, and the better one is kept. Raises :class:`NoDrawing` when no try gives the circuit
+    of the spec. Once ``stop`` (:class:`.search.Stop`) ends the search, the best arrangement so far
+    is finished and checked like any other, and a try after it is a short one. With ``accept`` a
     request to stop first asks ``accept((drawing, model, trace))`` about that drawing, and the
     search goes on for a while when the answer is no."""
     stop = stop or Stop()
@@ -74,6 +77,8 @@ class _Tries:
         self.trace = {"evals": 0, "raised": []}
         self.cut, self.wide, self.plain, self.apart, self.tried = set(), 0, set(), set(), []
         self.bare = set()
+        self.roomy, self.again = set(), 0  # chips whose name gets its own room; how often tried
+        self.before = None  # the text faults of the last right drawing
         self.step, self.task = 0, None  # the task of this try, which knows what is found
 
     def now(self, start):
@@ -83,6 +88,7 @@ class _Tries:
         end.cut, end.plain, end.apart = set(self.cut), set(self.plain), set(self.apart)
         end.bare, end.wide, end.tried, end.step = set(self.bare), self.wide, list(self.tried), \
             self.step  # fmt: skip
+        end.roomy, end.again, end.before = set(self.roomy), self.again, self.before
         return end.run(*self.task.now(start))
 
     def run(self, found=None, rival=None):
@@ -90,49 +96,77 @@ class _Tries:
         ``rival`` that a further search had."""
         for step in range(self.step, TRIES):
             self.step = step
-            drawn = self._one(found or self._anew(), rival)
+            try:
+                drawn = self._one(found or self._anew(), rival)
+            except OutOfTimeError:
+                if not self.again:
+                    raise
+                self.stop.late()  # the right drawing there is stays
+                break
             found = rival = None
+            if drawn is None and self.again:  # the same try would fail the same way
+                break
             if drawn is None:
                 continue
-            bad, faults, m = drawn
-            if not bad and not any(faults.get(k) for k in FATAL):
-                break
-            if not self._change(bad, faults, m):
+            bad, faults, d, m = drawn
+            right = not bad and not any(faults.get(k) for k in FATAL)
+            if right or self.again:  # from the first right one on, the texts are all that is wrong
+                if not self._roomier(right, faults, d):
+                    break
+            elif not self._change(bad, faults, m):
                 break
         return self._best()
 
     def _anew(self):
-        """What a try begins with: nothing, but once the search has ended all of the last try."""
-        return self.task.found.once_more() if self.task and self.stop.why else Found()
+        """What a try begins with: nothing, but once the search has ended all of the last try, and
+        after a right one its names."""
+        if self.task is None:
+            return Found()
+        if self.again:
+            return self.task.found.with_more_room(bool(self.stop.why))
+        return self.task.found.once_more() if self.stop.why else Found()
+
+    def _roomier(self, right, faults, d):
+        """Give the texts of a right drawing more room in the next try. False when they need none,
+        when more room did nothing to the same faults or was given often enough, and after a
+        request to stop, which wants the sheet soon."""
+        left = text_fault_list(faults)
+        healed = right and not text_faults(faults)
+        if healed or (right and left == self.before) or self.again == ROOMIER \
+                or (self.stop.late() and self.stop.why == REQUESTED):
+            return False
+        self.again, self.wide = self.again + 1, self.wide + 2
+        if right:
+            self.before, self.roomy = left, self.roomy | crowded(d)
+        return True
 
     def _one(self, found, rival):
-        """One try: ``(wrong nets, faults, model)``, or ``None`` when it raised."""
+        """One try: ``(wrong nets, faults, drawing, model)``, or ``None`` when it raised."""
         effort = self.max_evals if not self.step else self.max_evals // 3
         self.task = Task(self.reading, self.source, effort, self.stop, frozenset(self.cut),
                          self.wide, frozenset(self.apart), found, rival,
-                         frozenset(self.bare))  # fmt: skip
+                         frozenset(self.bare), frozenset(self.roomy))  # fmt: skip
         try:
             d, m, said = _draw(self.reading, self.source, effort, self.stop, self.cut, self.wide,
-                               self.plain, self.apart, self.task)  # fmt: skip
+                               self.plain, self.apart, self.roomy, self.task)  # fmt: skip
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             self.trace["raised"].append(f"{type(e).__name__}: {e}")
-            if self.wide:  # more room did not help: join the nets of the buses by name instead
+            if self.wide and not self.again:  # more room did not help: join the buses by name
                 buses = Model(self.source, self.reading, self.task.found.loose).buses
                 self.cut |= {n for nets in buses.values() for n in nets}
             self.wide = 2
             return None
         bad, faults = netcheck(d), metrics(d)
-        hard = sum(len(faults.get(k, ())) for k in HARD)
         self.trace["evals"] += said["evals"]
-        self.tried.append((len(bad), hard, len(self.cut), self.step, d, m, said))
-        return bad, faults, m
+        self.tried.append((_rank(bad, faults, said["cut"], self.step), d, m, said))
+        return bad, faults, d, m
 
     def _change(self, bad, faults, m):
         """Change what the next try does. False when it would be the last one again."""
         if self.step == 0:
             self.wide = 2  # first give the channels more room
             return True
-        more = {n for n in bad if not is_ground_net(n)}
+        more = {n for n in bad if m.c(n) != "G"}
         more |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
         stuck = more & set(m.kept)  # their resistors are joined by name as well
         before = (set(self.cut), set(self.plain), set(self.apart), set(self.bare))
@@ -147,11 +181,11 @@ class _Tries:
     def _best(self):
         if not self.tried:
             raise NoDrawing(_late(self.stop) + self.trace["raised"][-1])
-        wrong, _hard, _cut, step, d, m, said = min(self.tried, key=lambda t: t[:4])
+        rank, d, m, said = min(self.tried, key=lambda t: t[0])
         faults = metrics(d)
-        if wrong or any(faults.get(k) for k in FATAL):
+        if rank[0] or any(faults.get(k) for k in FATAL):
             raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
-        return d, m, {**said, **self.trace, "steps": step, "cut_short": self.stop.why}
+        return d, m, {**said, **self.trace, "steps": rank[-1], "cut_short": self.stop.why}
 
 
 def _late(stop):
@@ -160,17 +194,26 @@ def _late(stop):
     return "the time ran out; " if stop.why == DEADLINE else "it was asked to stop; "
 
 
+def _rank(bad, faults, cut, step):
+    """Sort key of a try: wrong nets, hard faults, wires turned into names, then what a reader
+    stumbles over (a text on something counts as three crossings), then the earlier one."""
+    hard = sum(len(faults.get(k, ())) for k in HARD)
+    soft = 3 * text_faults(faults) + len(faults.get("crossing", ()))
+    return len(bad), hard, len(cut), soft, step
+
+
 def _fault(bad, faults):
     said = [f"nets {', '.join(sorted(bad))} came out wrong"] if bad else []
     return "; ".join(said + [f"{k.replace('_', ' ')} {faults[k]}" for k in FATAL if faults.get(k)])
 
 
-def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), task=None):
+def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy=(), task=None):
     """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
-    joined by name, those of ``plain`` get no rail, those of ``apart`` a symbol at each pin, and a
-    channel is ``wide`` tracks wider. ``task`` says the same to the search, and what is found
-    already."""
-    task = task or Task(reading, source, max_evals, stop, frozenset(cut), wide, frozenset(apart))
+    joined by name, those of ``plain`` get no rail, those of ``apart`` a symbol at each pin, a
+    channel is ``wide`` tracks wider, and the name of a ``roomy`` chip has a column of its own.
+    ``task`` says the same to the search, and what is found already."""
+    task = task or Task(reading, source, max_evals, stop, frozenset(cut), wide, frozenset(apart),
+                        roomy=frozenset(roomy))  # fmt: skip
     a = untangle(task)
     m, b, svs, sols = a.m, a.b, a.svs, a.sols
     busy = defaultdict(list)  # bus -> strokes
@@ -181,9 +224,13 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), task=
     if m.bank:
         draw_bank(d, m, b, _clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
     _finish(d, m, b, busy, plain, a.named)
-    said = {
+    left = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
+    }
+    name_author_nets(d, m)  # last: a name takes no room from anything
+    said = {
+        **left,
         "evals": a.evals,
         "cut": sorted(cut | set(map(real, a.named))),
     }
@@ -236,11 +283,12 @@ def _moved(boxes, x):
 
 def _clear_of(taken, x, boxes, wires=()):
     """``x``, or how much further right something has to start so that neither its ``boxes`` nor
-    the ``wires`` beside them run into what is ``taken``. The boxes give their left edge only."""
+    the ``wires`` beside them run into what is ``taken`` or touch it: the edge of a box may be the
+    end of a name, and that of what is taken a wire. The boxes give their left edge only."""
     out = x
     for x0, y0, _x1, y1 in [*boxes, *wires]:
         for _a, b, c, e in taken:
-            if y0 < e and b < y1 and x0 + x < c:
+            if y0 < e and b < y1 and x0 + x <= c:
                 out = max(out, math.ceil(c - x0) + 1)
     return out
 

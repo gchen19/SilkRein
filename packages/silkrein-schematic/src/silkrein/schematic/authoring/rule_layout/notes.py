@@ -7,9 +7,7 @@ import re
 import textwrap
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
-from .grid import CHAR_W, G, snap
+from .grid import G, drawn_width, snap
 from .known_caps import known_part, makers, users
 from .rails import groups
 from .regions import _hull
@@ -146,7 +144,7 @@ def _bypass(d, spec, reading):
     for c in sorted(d.parts, key=_num):
         said = str(raw[c].get("decouples") or "")
         role = reading.capacitor_role(c)
-        ends = [q for q in d.pins(c) if q.net and not is_ground_net(q.net)]
+        ends = [q for q in d.pins(c) if q.net and not d.is_ground(q.net)]
         if not ends or not (said or role):
             continue
         me = ends[0]
@@ -227,7 +225,7 @@ def _put(d, sc, text, refs, tight=True, room=None, away=()):
     best = None
     for t in _wraps(text):
         ls = t.split("\n")
-        w, h = max(map(len, ls)) * CHAR_W, len(ls) * 2.1
+        w, h = max(map(drawn_width, ls)), len(ls) * 2.1
         ni, nj = int((x1 - x0 + 2 * w) / G / 2) + 14, int((y1 - y0 + h) / G / 2) + 14
         for i in range(-ni, ni + 1):
             for j in range(-nj, nj + 1):
@@ -359,7 +357,7 @@ def _from_comment(d, spec):
             for r, _p in net["nodes"]
             if letter(d.kinds.get(r)) == "C"
             and r in d.parts
-            and any(is_ground_net(q.net or "") for q in d.pins(r))
+            and any(d.is_ground(q.net or "") for q in d.pins(r))
         ]
         if len(caps) == 1:
             t = re.sub(r"\b([A-Z]{4,})\b", lambda q: q[1].lower(), m[2]).strip()

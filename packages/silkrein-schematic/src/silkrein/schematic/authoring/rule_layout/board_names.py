@@ -13,9 +13,9 @@ import itertools
 import re
 
 from silkrein.core.analysis.length_match import find_diff_pairs
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 
-from .grid import CHAR_W, G
+from ..part_identity.rails import is_ground_name
+from .grid import G, drawn_width, on_segment
 
 _LEG = re.compile(r"(.*)([+PN-])([0-9_]*)")
 _TWIN = {"+": "-", "-": "+", "P": "N", "N": "P"}
@@ -50,7 +50,7 @@ def board_nets(m):
     legs = names - loops
     found = {n for n in legs if _twin(n) in legs}
     found |= {n for pair in find_diff_pairs(sorted(legs)) for n in pair}
-    found |= {n for n in names if is_ground_net(n)}
+    found |= {n for n in names if is_ground_name(n)}
     found |= names & named_in_board_block(m.source)
     return found | {n for n in names if nets[n].get("length_class")}
 
@@ -75,17 +75,20 @@ def name_board_nets(d, m, sc):
 
 def longest_run(d, scene, net, text):
     """``(point, side)`` for a text on the wires of ``net``: a free place on a level run that is
-    long enough, near its middle; an upright run when there is no level one."""
+    long enough, near its middle; an upright run when there is no level one. ``None`` where every
+    place is on a wire of another net."""
     best = None
     for k, a, b in d.wires:
         if k != net or a == b:
             continue
         i = 0 if a[1] == b[1] else 1  # the axis the run goes along
         lo, hi = sorted((a[i], b[i]))
-        w = len(text) * CHAR_W
+        w = drawn_width(text)
         for step in range(int((hi - lo) / G) + 1):
             v = round(lo + step * G, 4)
             at = (v, a[1]) if i == 0 else (a[0], v)
+            if d.on_bus(at) or any(n != net and on_segment(at, p, q) for n, p, q in d.wires):
+                continue  # KiCad would join the wire that crosses there
             for side, over in ((("right", "down")[i], v + w - hi), (("left", "up")[i], lo - v + w)):
                 back = side in ("left", "up")
                 cost = (i, not scene.clear(d.label_box(text, at, side)), max(0, over),

@@ -10,6 +10,7 @@ from .elements import RAIL_H, Built, Element, Node, _stub_text
 from .flow import stays
 from .grid import G, text_width
 from .model import Model
+from .net_use import is_auto_name
 from .oscillator_figure import build_oscillator
 
 
@@ -33,26 +34,33 @@ def _fenced(m):
 class Builder:
     """Turns a node plus its options into elements with ports, extents and a draw closure."""
 
-    def __init__(self, m: Model, cut=(), apart=()):
+    def __init__(self, m: Model, cut=(), roomy=(), apart=()):
         self.m, self.cache = m, {}
         self.cut = set(cut) | _fenced(m)  # nets degraded to labels
+        self.roomy = set(roomy)  # chips whose name gets a column of its own
         self.apart = set(apart)  # supplies and grounds with a symbol at each pin of a chip
         self._labels()
 
     def _labels(self):
-        """Drawing-output and pulled-up nets carry their name at the open end of the lane."""
+        """Drawing-output and pulled-up nets carry their name at the open end of the lane. A name
+        nobody gave tells nothing there, so such a net ends at its last pin."""
         m = self.m
         clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
         for n, c in m.cls.items():
             nn = m.nodes_of[n]
-            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked or n in m.kept:
+            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked:
+                continue
+            if n in m.kept or is_auto_name(n):  # it has its name anyway, or none worth writing
                 continue
             devs = {r for r, _ in nn if r in m.dev}
             others = {r for r, _ in nn if r in m.two}
             out = "output" in m.types[n] and len(devs) == 1
+            # a load at a transistor is no open output, however KiCad types the collector
+            switched = any(map(m.is_transistor, devs))
             od = (
                 len(devs) == 1
                 and others
+                and not switched
                 and m.lr[n]
                 and m.types[n] != {"passive"}
                 and all(m.c(m.other(r, n)) == "P" and m.kind[r] == "R" for r in others)
@@ -61,7 +69,7 @@ class Builder:
                 continue
             if out and any(n in (a, b) and r not in m.fb for r, a, b in m.S):
                 continue
-            tied = bool(m.types[n]) and m.types[n] <= {
+            tied = bool(m.types[n]) and not switched and m.types[n] <= {
                 "output",
                 "open_collector",
                 "open_emitter",

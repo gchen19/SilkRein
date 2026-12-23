@@ -16,19 +16,21 @@ from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
-from silkrein.schematic.authoring.rule_layout import draw, sheet_text, undriven_nets
+from silkrein.schematic.authoring.rule_layout import draw, emission, sheet_text, undriven_nets
 from silkrein.schematic.authoring.rule_layout import rails as rail_module
 from silkrein.schematic.authoring.rule_layout.box import BoxPlan
 from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.grid import drawn_width
 from silkrein.schematic.authoring.rule_layout.loops import drop_idle, idle_nets
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.notes import _bypass
 from silkrein.schematic.authoring.rule_layout.paint import draw_bank, tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.rule_layout.split_nets import HALF, halves
 from silkrein.schematic.authoring.rule_layout.stacked import hide_repeated
 from silkrein.schematic.authoring.rule_layout.unnamed import footprint_pads
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
@@ -316,9 +318,10 @@ def test_the_box_of_an_unnamed_part_has_no_pad_of_the_guessed_symbol(ref, footpr
 
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
     """The bar over a name has no width, a small font has a small one, and two grounds on one
-    point read as one."""
+    point read as one. GND and VDD in KiCad's own letters just fit into the body."""
     barred = [(n, f"~{{{s}}}" if s != "VDD" else s, *rest) for n, s, *rest in _SIDES]
-    assert _boxes(_sensor(barred, half=5.0)) == {}
+    assert _boxes(_sensor(barred, half=5.05)) == {}
+    assert set(_boxes(_sensor(barred, half=4.95))) == {"U1"}
     twice = [*_SIDES, ("5", "GND", "power_in", 10.16, 2.54, 180)]
     assert _boxes(_sensor(twice, "U1.5")) == {}
     long = [(n, "LONG_NAME", *rest) for n, _s, *rest in _SIDES]
@@ -616,6 +619,76 @@ def test_of_pins_on_one_point_the_sheet_shows_one_number(tmp_path):
     assert hide_repeated(shown) == shown
     assert hide_repeated(_own("CHIP", _SIDES)) == _own("CHIP", _SIDES)
     assert "(hide yes) (name" in sheet_text(draw(_sensor(twice, "U1.5")).drawing)
+
+
+@needs_cli
+def test_stacked_pins_that_a_sheet_left_open_have_one_cross(tmp_path):
+    """KiCad gives the two pins a net of their own. A symbol or a flag on it is an error."""
+    twice = [*_SIDES, ("5", "VDD", "power_in", -10.16, 2.54, 0)]
+    spec = _sensor(twice)
+    spec["nets"] = [n if n["name"] != "VCC" else {"name": "unconnected-(U1-VDD-Pad3)",
+                                                  "nodes": [["U1", "3"], ["U1", "5"]]}
+                    for n in spec["nets"]]
+    before = json.dumps(spec)
+    text = sheet_text(draw(spec).drawing)
+    assert json.dumps(spec) == before
+    assert "unconnected-" not in text
+    assert text.count("(no_connect") == 2       # one for the stack, one for pin 1 of J1
+    assert _erc(tmp_path, text) == []
+    sheet = tmp_path / "s.kicad_sch"
+    assert check_netlist_partition(sheet, [(n["name"], [tuple(q) for q in n["nodes"]])
+                                           for n in spec["nets"]])["ok"]
+
+
+@pytest.mark.parametrize(("net", "on", "parts"), [
+    ("Net-(U1-THR)", "", 1),        # a timer: a wire round it says more than a made-up name
+    ("Net-(U1-THR)", "J1.4", 2),    # a line that comes in at a connector and goes on
+    ("TIMING", "", 2)])
+def test_a_net_on_both_sides_of_a_chip_is_cut_in_two_where_a_name_says_something(net, on, parts):
+    pins = [("1", "GND", "power_in", 0, 10.16, 270), ("2", "TR", "input", -10.16, 0, 0),
+            ("3", "VCC", "power_in", 0, -10.16, 90), ("6", "THR", "input", 10.16, 0, 180)]
+    kinds = {"U1": "ic", "J1": "connector", "R1": "resistor", "C1": "capacitor"}
+    spec = _spec([_part("U1", "my:TIMER"), _part("R1", "Device:R"), _part("C1", "Device:C"),
+                  _part("J1", "Connector_Generic:Conn_01x04", "", "PinHeader_1x04")],
+                 {"my:TIMER": _own("TIMER", pins)}, VCC="U1.3 J1.1 R1.1", GND="U1.1 J1.2 C1.2",
+                 **{net: f"U1.2 U1.6 R1.2 C1.1 {on}"})
+    found = [n["name"] for n in halves(spec, (), kinds)["nets"] if n["name"].rstrip(HALF) == net]
+    assert len(found) == parts
+
+
+def test_a_header_that_is_a_row_of_pins_has_its_flags_beside_the_pin_numbers():
+    """The symbol draws no body. The pins, which KiCad types as inputs, still have their place."""
+    pins = [(str(i + 1), str(i + 1), "power_in", 0, -2.54 * i, 0) for i in range(6)]
+    own = re.sub(r"\(rectangle .*?\(fill \(type \w+\)\)\)", "", _own("ROW", pins))
+    assert "(rectangle" not in own
+    spec = _spec([_part(r, "my:ROW", "", "PinHeader_1x06") for r in ("J1", "J2")], {"my:ROW": own},
+                 **{f"Net-(J1-Pad{i})": f"J1.{i} J2.{7 - i}" for i in range(1, 7)})
+    d = draw(spec).drawing
+    numbers = [b for r in d.parts for b in d.number_boxes(r)]
+    for r in d.parts:
+        x0, y0, x1, y1 = d.body(r)
+        assert all(y0 - 0.01 < q.at[1] < y1 + 0.01 and not x0 < q.at[0] < x1 for q in d.pins(r))
+    _d, flags, _left = emission._hang_drivers(d, undriven_nets(d))
+    assert len(flags) >= 5
+    for _lib, _net, at, rot, _seed in flags:
+        dx, dy = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}[rot]
+        tip = (at[0] + 2 * dx, at[1] + 2 * dy)
+        assert not any(b[0] < tip[0] < b[2] and b[1] < tip[1] < b[3] for b in numbers), (at, rot)
+
+
+def test_the_names_of_a_symbol_without_a_body_stand_in_its_place():
+    """No wire and no part may lie on them. A symbol that hides them has only its pins."""
+    pins = [(str(i + 1), "S_CLOCK", "passive", 0, -2.54 * i, 0) for i in range(4)]
+    own = re.sub(r"\(rectangle .*?\(fill \(type \w+\)\)\)", "", _own("ROW", pins))
+    nets = {f"N{i}": f"J1.{i} J2.{i}" for i in range(1, 5)}
+    hidden = own.replace("(offset 1.016)", "(offset 1.016) (hide yes)")
+    for block, reach in ((own, drawn_width("S_CLOCK")), (hidden, 0)):
+        d = Drawing(_spec([_part(r, "my:ROW", "", "PinHeader_1x04") for r in ("J1", "J2")],
+                          {"my:ROW": block}, **nets))
+        d.place("J1", (0, 0))
+        x0, _y0, x1, _y1 = d.body("J1")
+        assert x0 > 0                                    # the pins stay outside
+        assert 2.54 + reach < x1 < 2.54 + reach + 2.54
 
 
 def test_only_a_drawn_motor_is_known_without_its_pin_names():

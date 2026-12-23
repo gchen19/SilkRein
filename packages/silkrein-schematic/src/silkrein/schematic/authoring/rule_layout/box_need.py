@@ -10,13 +10,12 @@ from __future__ import annotations
 import itertools
 import re
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkrein.parts.authoring.stock_symbols import parse_pins
 
 from ..part_identity.contradictions import clash
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
-from .grid import CHAR_W
+from .grid import drawn_width
 from .values import AMPLIFIERS, REGULATORS
 
 _HIDES = re.compile(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide")
@@ -89,7 +88,7 @@ def _name_sizes(block):
 def _name_box(q, body, size, gap):
     """The place of a pin name inside the body."""
     x0, y0, x1, y1 = body
-    w = len(re.sub(r"[~{}]", "", q.name)) * CHAR_W * size / 1.27
+    w = drawn_width(re.sub(r"[~{}]", "", q.name)) * size / 1.27
     x, y = min(max(q.at[0], x0), x1), min(max(q.at[1], y0), y1)
     (dx, dy), half = q.out, size / 2
     near, far = gap, gap + w
@@ -165,9 +164,9 @@ def against_the_flow(d, ref, reading, block):
 
     for q in pins:
         side.setdefault(q.net, set()).add(q.out[0])
-    if any({1, -1} <= s for n, s in side.items() if not is_ground_net(n)):
+    if any({1, -1} <= s for n, s in side.items() if not d.is_ground(n)):
         return True
-    fed = {q.out[0] for q in pins if role(q) == "supply" and is_power_net(q.net) and q.out[0]}
+    fed = {q.out[0] for q in pins if role(q) == "supply" and d.is_supply(q.net) and q.out[0]}
     two = {r for r in d.parts if len(d.pins(r)) == 2}
 
     def far(q):
@@ -192,7 +191,7 @@ def against_the_flow(d, ref, reading, block):
         for q in pins
         if q.out[0]
         and (
-            (role(q) in ("output", "switch") and is_power_net(q.net))
+            (role(q) in ("output", "switch") and d.is_supply(q.net))
             or role(q) == "switch"
             or (role(q) not in ("ground", "supply") and lamp(q))
         )

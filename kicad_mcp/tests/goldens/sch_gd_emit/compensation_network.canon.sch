@@ -751,14 +751,14 @@
 	)
 	)
 	(rectangle
-		(start 106.553 71.71) (end 191.595 138.06)
+		(start 109.093 70.946) (end 189.055 138.06)
 		(stroke (width 0.15) (type solid) (color 120 120 120 180))
 		(fill (type none))
 		(uuid "<UUID>")
 	)
 	(text_box "power"
-		(at 107.823 74.21 0)
-		(size 82.502 5.0)
+		(at 110.363 73.446 0)
+		(size 77.422 5.0)
 		(stroke (width 0) (type solid))
 		(fill (type none))
 		(effects (font (size 2 2) (bold yes)) (justify left))
@@ -766,7 +766,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 166.3700 121.9200 0)
+		(at 163.8300 121.9200 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -775,27 +775,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C1"
-			(at 171.4020 121.9200 0)
+			(at 168.8620 121.9200 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "3.3nF"
-			(at 171.4020 127.0000 0)
+			(at 168.8620 127.0000 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 166.3700 121.9200 0)
+			(at 163.8300 121.9200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Type-II compensation capacitor Cc. COMP_RC -> GND; the lower element of the column, with the GND symbol beneath it."
-			(at 166.3700 121.9200 0)
+			(at 163.8300 121.9200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "power_mgmt"
-			(at 166.3700 121.9200 0)
+			(at 163.8300 121.9200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "power"
-			(at 166.3700 121.9200 0)
+			(at 163.8300 121.9200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -811,7 +811,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 137.1600 101.6000 0)
+		(at 134.6200 101.6000 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -820,27 +820,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C2"
-			(at 142.1920 101.6000 0)
+			(at 139.6520 101.6000 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100nF"
-			(at 142.1920 106.6800 0)
+			(at 139.6520 106.6800 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 137.1600 101.6000 0)
+			(at 134.6200 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "NEGATIVE CONTROL. Anti-alias shunt cap AIN -> GND. compensation_network must not claim this."
-			(at 137.1600 101.6000 0)
+			(at 134.6200 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "filter"
-			(at 137.1600 101.6000 0)
+			(at 134.6200 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "power"
-			(at 137.1600 101.6000 0)
+			(at 134.6200 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -856,7 +856,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 182.8800 101.6000 0)
+		(at 180.3400 101.6000 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -865,27 +865,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R1"
-			(at 186.8960 99.0600 0)
+			(at 184.3560 99.0600 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "10k"
-			(at 186.8960 104.1400 0)
+			(at 184.3560 104.1400 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 182.8800 101.6000 0)
+			(at 180.3400 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Type-II compensation series resistor Rc. COMP -> COMP_RC; the upper element of the column under the COMP pin."
-			(at 182.8800 101.6000 0)
+			(at 180.3400 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "power_mgmt"
-			(at 182.8800 101.6000 0)
+			(at 180.3400 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "power"
-			(at 182.8800 101.6000 0)
+			(at 180.3400 101.6000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -901,7 +901,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 127.0000 97.7900 90)
+		(at 124.4600 97.7900 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -910,27 +910,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R2"
-			(at 127.0000 93.7740 90)
+			(at 124.4600 93.7740 90)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "1k"
-			(at 127.0000 98.8540 90)
+			(at 124.4600 98.8540 90)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 127.0000 97.7900 0)
+			(at 124.4600 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "NEGATIVE CONTROL. Anti-alias series R on the sense path VSENSE -> AIN. Same R->node->C->GND shape as the compensation network; distinguished only by AIN's degree (3, because U1.2 sits on it)."
-			(at 127.0000 97.7900 0)
+			(at 124.4600 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Role" "filter"
-			(at 127.0000 97.7900 0)
+			(at 124.4600 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "power"
-			(at 127.0000 97.7900 0)
+			(at 124.4600 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -946,7 +946,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x04")
-		(at 157.4800 97.7900 0)
+		(at 154.9400 97.7900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -955,23 +955,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "U1"
-			(at 161.7500 95.2500 0)
+			(at 159.2100 95.2500 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "BUCK_CTRL"
-			(at 161.7500 100.3300 0)
+			(at 159.2100 100.3300 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-			(at 157.4800 97.7900 0)
+			(at 154.9400 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "Externally compensated buck controller. COMP (pin 1) carries the type-II network; VSNS (pin 2) is the negative-control sense input behind its own anti-alias RC."
-			(at 157.4800 97.7900 0)
+			(at 154.9400 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "power"
-			(at 157.4800 97.7900 0)
+			(at 154.9400 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -989,7 +989,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 134.6200 106.6800 0)
+		(at 132.0800 106.6800 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -998,11 +998,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_0_GND"
-			(at 134.6200 103.6800 0)
+			(at 132.0800 103.6800 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 134.6200 110.2360 0)
+			(at 132.0800 110.2360 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1016,18 +1016,18 @@
 		)
 	)
 	(wire
-		(pts (xy 115.5700 97.7900) (xy 123.1900 97.7900))
+		(pts (xy 118.1100 97.7900) (xy 120.6500 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 130.8100 97.7900) (xy 137.1600 97.7900))
+		(pts (xy 128.2700 97.7900) (xy 134.6200 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 134.6200 106.6800 0)
+		(at 132.0800 106.6800 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1036,11 +1036,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 134.6200 103.6800 0)
+			(at 132.0800 103.6800 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 134.6200 103.1240 0)
+			(at 132.0800 103.1240 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1055,7 +1055,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 166.3700 128.2700 0)
+		(at 163.8300 128.2700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1064,11 +1064,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_1_GND"
-			(at 166.3700 125.2700 0)
+			(at 163.8300 125.2700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 166.3700 131.8260 0)
+			(at 163.8300 131.8260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1082,68 +1082,78 @@
 		)
 	)
 	(wire
-		(pts (xy 134.6200 106.6800) (xy 137.1600 106.6800))
+		(pts (xy 132.0800 106.6800) (xy 134.6200 106.6800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 137.1600 97.7900) (xy 152.4000 97.7900))
+		(pts (xy 134.6200 97.7900) (xy 149.8600 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 137.1600 105.4100) (xy 137.1600 106.6800))
+		(pts (xy 134.6200 105.4100) (xy 134.6200 106.6800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 137.1600 105.4100) (xy 152.4000 105.4100))
+		(pts (xy 134.6200 105.4100) (xy 149.8600 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 80.0100) (xy 152.4000 95.2500))
+		(pts (xy 147.3200 100.3300) (xy 149.8600 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 80.0100) (xy 182.8800 80.0100))
+		(pts (xy 149.8600 80.0100) (xy 149.8600 95.2500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 102.8700) (xy 152.4000 105.4100))
+		(pts (xy 149.8600 80.0100) (xy 180.3400 80.0100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 166.3700 105.4100) (xy 166.3700 118.1100))
+		(pts (xy 149.8600 102.8700) (xy 149.8600 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 166.3700 105.4100) (xy 182.8800 105.4100))
+		(pts (xy 163.8300 105.4100) (xy 163.8300 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 166.3700 125.7300) (xy 166.3700 128.2700))
+		(pts (xy 163.8300 105.4100) (xy 180.3400 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 182.8800 80.0100) (xy 182.8800 97.7900))
+		(pts (xy 163.8300 125.7300) (xy 163.8300 128.2700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 180.3400 80.0100) (xy 180.3400 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(label "VSENSE"
-		(at 115.5700 97.7900 180)
+		(at 118.1100 97.7900 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VIN"
-		(at 152.4000 100.3300 180)
+		(at 147.3200 100.3300 180)
 		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "<UUID>")
+	)
+	(label "COMP"
+		(at 180.3400 80.0100 0)
+		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(sheet_instances

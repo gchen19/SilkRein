@@ -158,21 +158,21 @@ def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     out["nets"] = [{"nodes": [], **n} for n in out.get("nets") or ()]
     if extra_lib_symbols:
         out["_lib_symbols"] = {**(spec.get("_lib_symbols") or {}), **extra_lib_symbols}
-    first, units = {}, {}
+    first = {}
     for part in out.get("parts") or ():
-        ref = str(part.get("ref"))
-        first.setdefault(ref, part)
-        units.setdefault(ref, []).append(part.get("unit") or 1)
+        first.setdefault(str(part.get("ref")), part)
     if len(first) != len(out.get("parts") or ()):
+        units = rule_layout.listed_units(out["parts"])
         out["parts"] = [{k: v for k, v in p.items() if k != "unit"}
-                        | ({"units": units[r]} if len(units[r]) > 1 else {})
+                        | ({"units": sorted(units[r])} if r in units else {})
                         for r, p in first.items()]
     return out
 
 
-def _flagged(drawing, circuit) -> set[str]:
-    """The nets that get a PWR_FLAG: those that need one, but the spec's own word counts."""
-    asked = {n.name: n.pwr_flag for n in circuit.nets}
+def _flagged(drawing, circuit, renamed) -> set[str]:
+    """The nets that get a PWR_FLAG: those that need one, but the spec's own word counts.
+    ``renamed``: ``{net of the spec: its name on the sheet}``."""
+    asked = {renamed.get(n.name, n.name): n.pwr_flag for n in circuit.nets}
     need = set(rule_layout.undriven_nets(drawing))
     return {n for n in need | {n for n, v in asked.items() if v} if asked.get(n) is not False}
 
@@ -260,7 +260,8 @@ def _written(result, spec: dict, out: Path, sheet_uuid: str, project: str,
     sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):
         sheet = _with_hand(result, drawing, hand)
-    text = rule_layout.sheet_text(sheet.drawing, _flagged(sheet.drawing, circuit), doc)
+    flags = _flagged(sheet.drawing, circuit, result.report.renamed)
+    text = rule_layout.sheet_text(sheet.drawing, flags, doc)
     out.write_text(text, encoding="utf-8")
     add_netclass_flags(out, [(n.name, n.length_class, n.nodes) for n in circuit.nets
                              if n.length_class])

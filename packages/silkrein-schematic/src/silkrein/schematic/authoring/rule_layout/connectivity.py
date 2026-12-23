@@ -6,12 +6,12 @@ judge.
 
 from __future__ import annotations
 
-from .grid import G
+_STEPS = 100  # per millimetre: KiCad joins what meets on one point and nothing beside it
 
 
 def place(at):
-    """A point as :func:`pieces` knows it, in half steps of the grid."""
-    return (round(at[0] / G * 2), round(at[1] / G * 2))
+    """A point as :func:`pieces` knows it."""
+    return (round(at[0] * _STEPS), round(at[1] * _STEPS))
 
 
 def pieces(d):

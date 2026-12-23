@@ -7,8 +7,7 @@ from collections import defaultdict
 
 from .builder import Builder
 from .cost import track_spread
-from .grid import G, on_segment
-from .scene import Scene
+from .grid import on_segment
 from .solver import Solution
 
 
@@ -151,7 +150,7 @@ def tidy(d):
             lines[n, "h", a[1]].append(sorted((a[0], b[0])))
         else:
             lines[n, "v", a[0]].append(sorted((a[1], b[1])))
-    lines = {line: _merged(spans) for line, spans in lines.items()}
+    lines = {key: _merged(spans) for key, spans in lines.items()}
 
     def cross(n, k, c, a, b):
         return [
@@ -187,36 +186,6 @@ def drop_loose(d):
     ]
     kept = {g[0] for g in held}
     d.powers = [g for g in d.powers if g in held or g[0] not in kept]
-
-
-def captions(d, m):
-    """A long name over a chip was laid out without room of its own; when it lies on something
-    it moves to a free corner."""
-    for r in m.dev:
-        if r not in m.strip and len(d.pins(r)) < 5:
-            continue
-        old = d.text[r]
-        w = max(d.text_box(t, 0, 0, "left")[2] for t in (r + "A", d.parts[r].value))
-        x0, y0, x1, y1 = d.body(r)
-        rows = [q.at[1] for q in d.pins(r) if q.out[0]]
-        if rows and not y0 < min(rows) <= max(rows) < y1:  # a symbol of leads only
-            y0, y1 = min(y0, min(rows) - G), max(y1, max(rows) + G)
-        spots = [(old[0][0], old[0][1], old[0][2])]
-        spots += [
-            (x, y, j)
-            for y in (y0 - 3.05, y1 + 1.3)
-            for x, j in ((x0, "left"), (x1, "right"), (x0 - 1.3, "right"), (x1 + 1.3, "left"))
-        ]
-        spots += [(x0 - 1.3, y1 - 2.4, "right"), (x1 + 1.3, y1 - 2.4, "left")]
-        d.text[r] = ((-1e4, -1e4, "left"), (-1e4, -1e4, "left"))
-        sc = Scene(d)
-        for i, (x, y, j) in enumerate(spots):
-            bx = (x, y - 0.8, x + w, y + 2.7) if j == "left" else (x - w, y - 0.8, x, y + 2.7)
-            if sc.clear(bx, 0.1 if i == 0 else 0.4):
-                d.text[r] = ((x, y, j), (x, y + (old[1][1] - old[0][1]), j))
-                break
-        else:
-            d.text[r] = old
 
 
 def draw_bank(d, m, b, x, y):

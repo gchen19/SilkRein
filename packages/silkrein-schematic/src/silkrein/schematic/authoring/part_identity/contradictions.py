@@ -12,12 +12,11 @@ import re
 from collections import Counter
 from collections.abc import Collection, Mapping
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.parts.authoring.stock_symbols import StockPin
 
 from .kinds import TRANSISTORS
 from .pin_names import REGULATORS, norm, pin_role
-from .rails import is_below_ground, is_positive_supply, rail_volts
+from .rails import is_below_ground, is_ground_name, is_positive_supply, rail_volts
 
 #: Roles a ground net contradicts: a pin that feeds, or is fed from, a rail above ground.
 _NOT_GROUND = {"supply", "output", "switch", "bootstrap"}
@@ -73,10 +72,10 @@ def contradictions(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, s
     for pad, role in roles.items():
         net = pads[pad]
         if (role == "ground" and is_positive_supply(net)) \
-                or (role in _NOT_GROUND and is_ground_net(net) and not split
+                or (role in _NOT_GROUND and is_ground_name(net) and not split
                     and not makes_a_ground(kind, {q: pins[q].unit for q in roles},
                                            roles, pads, pad)) \
-                or (role == "input" and kind in REGULATORS and is_ground_net(net)) \
+                or (role == "input" and kind in REGULATORS and is_ground_name(net)) \
                 or (role == "negative_supply" and is_positive_supply(net)) \
                 or (net in alone and _misnamed(kind, roles, pads, pad)):
             out.append(f"pad {pad} is {pins[pad].name or role} and the net is {net!r}")
@@ -97,7 +96,7 @@ def makes_a_ground(kind: str, units: Mapping[str, int], roles: Mapping[str, str]
     gate = {roles[q]: pads[q] for q in roles if units[q] == unit}
     low = {pads[q] for q, role in roles.items() if role in ("ground", "negative_supply")}
     return gate.get("inverting") == net and gate.get("noninverting") not in (None, net) \
-        and bool(low) and net not in low and all(map(is_ground_net, low))
+        and bool(low) and net not in low and all(map(is_ground_name, low))
 
 
 def confirmed(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, str],
@@ -107,7 +106,7 @@ def confirmed(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, str],
     for pad, net in pads.items():
         role = pin_role(pins[pad].name, pins[pad].type, kind) if pad in pins else "unknown"
         said = (told or {}).get(pad)
-        if (role in ("ground", "source", "emitter", "negative_supply") and is_ground_net(net)) \
+        if (role in ("ground", "source", "emitter", "negative_supply") and is_ground_name(net)) \
                 or (role in ("supply", "input") and is_positive_supply(net)) \
                 or (said and _CLASS.get(role)
                     and _CLASS.get(role) == _CLASS.get(pin_role(said, "", kind))):
@@ -127,7 +126,7 @@ def _open_pads(pins: Mapping[str, StockPin], roles: Mapping[str, str], pads: Map
     mine = Counter(pads.values())
     return [f"pad {pad} is not connected inside the part ({pins[pad].name or 'NC'}) and the spec "
             f"puts it on {pads[pad]!r}{more}" for pad, role in roles.items()
-            if role == "nc" and pad not in told and not is_ground_net(pads[pad])
+            if role == "nc" and pad not in told and not is_ground_name(pads[pad])
             and mine[pads[pad]] == 1]
 
 
@@ -176,8 +175,8 @@ def _transistor_faults(kind: str, roles: Mapping[str, str], pads: Mapping[str, s
     high, low = {"nmos": ("source", "drain"), "npn": ("emitter", "collector"),
                  "pmos": ("drain", "source"), "pnp": ("collector", "emitter")}.get(kind, ("", ""))
     a, b = at.get(high, ""), at.get(low, "")
-    if a and b and ((is_positive_supply(a) and is_ground_net(b))
-                    or (is_ground_net(b) and not is_ground_net(a) and not is_below_ground(a))):
+    if a and b and ((is_positive_supply(a) and is_ground_name(b))
+                    or (is_ground_name(b) and not is_ground_name(a) and not is_below_ground(a))):
         return [f"the {high} would be on {a!r} and the {low} on {b!r}"]
     return []
 
@@ -194,7 +193,7 @@ def _regulator_faults(kind: str, pins: Mapping[str, StockPin], roles: Mapping[st
     out = []
     if fed is not None and gives is not None and gives > fed:
         out.append(f"it would have to make {gives:g} V from {fed:g} V")
-    grounded = [p for p in roles if norm(pins[p].name) == "ADJ" and is_ground_net(pads[p])]
+    grounded = [p for p in roles if norm(pins[p].name) == "ADJ" and is_ground_name(pads[p])]
     if grounded and gives is not None and abs(gives - _BANDGAP) > .1:
         out.append(f"pad {grounded[0]} is ADJ and is on ground, which gives {_BANDGAP} V and not "
                    f"{gives:g} V: a fixed regulator has that pin on ground")
@@ -208,6 +207,6 @@ def _bridge_faults(pins: Mapping[str, StockPin], pads: Mapping[str, str]) -> lis
     at = {pins[p].name: net for p, net in pads.items() if p in pins}
     plus, minus = at.get("+", ""), at.get("-", "")
     wrong = any(re.match(r"~|AC(?![A-Z])", net.upper()) for net in (plus, minus)) \
-        or (is_ground_net(plus) and minus and not is_below_ground(minus)
-             and not is_ground_net(minus)) or is_positive_supply(minus)
+        or (is_ground_name(plus) and minus and not is_below_ground(minus)
+             and not is_ground_name(minus)) or is_positive_supply(minus)
     return [f"its + end would be on {plus!r} and its - end on {minus!r}"] if wrong else []

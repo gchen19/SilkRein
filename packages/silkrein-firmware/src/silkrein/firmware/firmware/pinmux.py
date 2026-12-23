@@ -31,6 +31,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from silkrein.firmware.firmware import esp32_matrix
+from silkrein.firmware.firmware import pinmux_named as PN
 from silkrein.firmware.firmware.extraction_trust import WARNING as _EXTRACTION_WARNING
 from silkrein.firmware.firmware.extraction_trust import demote_unconfirmed, gated_reason
 from silkrein.firmware.firmware.pin_map import (
@@ -56,7 +58,8 @@ __all__ = ["check_mcu", "check_pinmux", "required_function"]
 
 _UART_WORDS = {"UART": ("UART", "USART", "LPUART"), "USART": ("USART",),
                "LPUART": ("LPUART",)}
-_ANALOG_FN = re.compile(r"AIN\d+|ADC\d*(?:_IN[NP]?\d+)?|AN\d+")
+_ANALOG_FN = re.compile(r"AIN\d+|ADC\d*(?:_(?:IN[NP]?|CH)\d+)?|AN\d+")
+_CAN_NAME = re.compile(r"(?:(?:FD)?CAN\d*|TWAI)_(RX|TX)")
 _AIN_TOKEN = re.compile(r"AIN\d*")
 _ADC_TOKEN = re.compile(r"ADC\d*")
 
@@ -173,28 +176,68 @@ def required_function(row: dict, parts: dict, vocabulary: list[str],
                     f"peers disagree ({'; '.join(evidence)})" if seen else
                     "no pin at the other end of the net is named TX/RX/RTS/CTS"
                     + far_note(row["peers"], series))
+        elif sig["signal"] in ("mosi", "miso"):
+            seen, req["far"] = PN.spi_far_end(row["peers"], parts, series)
+            if seen and sig["signal"] not in seen:
+                req["contradicted"] = _contradicted(net, sig["signal"], seen, req["far"])
         return req
     if sig is not None and "chip select" in sig.get("why", ""):
         return {"type": "gpio", "basis": sig["why"]}
-    return _required_non_serial(net, sig, vocabulary)
+    req = _required_non_serial(net, sig, vocabulary)
+    if req is None or req["type"] not in ("kind", "literal"):
+        return req
+    return _can_direction(req, net, *PN.can_far_end(row["peers"], parts, series))
+
+
+def _contradicted(net: str, named: str, seen: set, far: str) -> str:
+    return (f"net name {net!r} says {named.upper()} and the far end says "
+            f"{' and '.join(sorted(seen)).upper()} ({far}): the wire or the name is wrong")
+
+
+def _can_direction(req: dict, net: str, seen: set, far: str) -> dict:
+    """#465: a CAN net's signal, from the transceiver pin it ends on when one
+    says so — as for a UART, the name may be from either side. A net that
+    spells the chip's own function (``TWAI_TX``) is not turned round; it is
+    refused when the far end says the other."""
+    if req["type"] == "literal":
+        named = {m.group(1).lower() for n in req["names"]
+                 if (m := _CAN_NAME.fullmatch(bare(n).upper()))}
+        if len(named) == 1 and seen and not named & seen:
+            return {"type": "undetermined",
+                    "reason": _contradicted(net, next(iter(named)), seen, far)}
+        return req
+    if req["kind"] != "can" or not seen:
+        return req
+    if len(seen) > 1:
+        return {"type": "undetermined", "reason": (
+            f"net name {net!r} says {req['token']}, and the pins at the far end disagree "
+            f"on the direction ({far})")}
+    return {**req, "signal": next(iter(seen)), "far": far}
 
 
 def _required_non_serial(net: str | None, sig: dict | None,
                          vocabulary: list[str]) -> dict | None:
     """The two readings ``net_signal`` does not make: this MCU's own function
     name spelled in the net, and an analog input."""
+    toks = _tokens(net or "")
+    line = PN.digital_line(toks) if sig is None else None
+    if line is not None:
+        return {"type": "undetermined", "reason": (
+            f"net name {net!r} says {line}: a digital line of an external ADC or CAN part, "
+            f"not this chip's own; nothing was checked")}
+    demand = PN.adc_demand(toks) if sig is None else None
+    numbered = demand is not None and demand["channel"] is not None
     names = _literal(net or "", vocabulary) if net else []
-    if names:
+    if names and not (numbered and all(re.fullmatch(r"ADC\d", n) for n in names)):
         return {"type": "literal", "names": names,
                 "basis": f"net name {net!r} spells this MCU's function name"}
-    toks = _tokens(net or "")
     ain = [t for t in toks if _AIN_TOKEN.fullmatch(t)]
     if ain:
         return {"type": "analog", "hard": True,
                 "channel": ain[0] if any(c.isdigit() for c in ain[0]) else None,
                 "basis": f"net name {net!r} says {ain[0]} (analog input)"}
     if sig is None and any(_ADC_TOKEN.fullmatch(t) for t in toks):
-        return {"type": "analog", "hard": False,
+        return {"type": "analog", "hard": numbered, "demand": demand,
                 "basis": f"net name {net!r} says ADC"}
     if sig is not None:
         return {"type": "undetermined", "reason": sig["why"]}
@@ -233,6 +276,19 @@ def _spell(req: dict, signal: str | None = None) -> str:
     return f"{req['word']}{inst}_{(signal or req['named']).upper()}"
 
 
+def _spi_direction(req: dict, per_signal: dict, funcs: list[str]) -> str:
+    """#465: on a pin that can carry MOSI and MISO of one SPI unit (a GPIO
+    matrix) the pin settles no direction; say what does."""
+    if "far" not in req:
+        return ""
+    other = "miso" if req["named"] == "mosi" else "mosi"
+    units = {_instance_of(c, req) for c in per_signal[req["named"]]}
+    if not units & {_instance_of(c, req) for c in _candidates(req, other, funcs)}:
+        return ""
+    return ("; direction from the net name, and this pin can carry MOSI and MISO; "
+            + (req["far"] or "no far-end pin name confirms it"))
+
+
 def _check_serial(req: dict, funcs: list[str], table: PF.PinFunctionTable,
                   mcu: dict) -> dict:
     out: dict = {"required": _spell(req, req["signals"][0] if len(req["signals"]) == 1
@@ -261,6 +317,7 @@ def _check_serial(req: dict, funcs: list[str], table: PF.PinFunctionTable,
             f"the table names no {req['kind'].upper()} signal on any pin in a form "
             f"this tool reads (e.g. {_spell(req)}); its vocabulary differs")}
     per_signal = {s: _candidates(req, s, funcs) for s in req["signals"]}
+    out["basis"] += _spi_direction(req, per_signal, funcs)
     serial_here = sorted(fn for fn in funcs if _parse_function(fn))
     if not any(per_signal.values()):
         wanted = " or ".join(_spell(req, s) for s in req["signals"])
@@ -307,14 +364,23 @@ def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
         return {**base, "status": "undetermined",
                 "reason": f"pin {row['name']} is not in the pin-function table"}
     if req["type"] == "serial":
-        return _spi_role_caveat({**base, "_req": req, **_check_serial(req, funcs, table, mcu)},
-                                req, funcs)
+        got = _refuse_contradiction(_check_serial(req, funcs, table, mcu), req)
+        return _spi_role_caveat({**base, "_req": req, **got}, req, funcs)
     if req["type"] == "literal":
         return _check_literal(base, req, funcs)
     if req["type"] == "kind":
         from silkrein.firmware.firmware.pinmux_kind import check
         return check(base, req, funcs, table.any_pin, _soc(mcu))
     return _check_analog(base, req, funcs, vocabulary)
+
+
+def _refuse_contradiction(out: dict, req: dict) -> dict:
+    """#465: a MOSI / MISO net whose far end is named the other way is not
+    ``ok``; that the pin cannot carry the signal at all is the stronger verdict."""
+    if out["status"] != "ok" or "contradicted" not in req:
+        return out
+    return {**{k: v for k, v in out.items() if k != "resolved"},
+            "status": "undetermined", "reason": req["contradicted"]}
 
 
 def _spi_role_caveat(out: dict, req: dict, funcs: list[str]) -> dict:
@@ -356,8 +422,13 @@ def _check_analog(base: dict, req: dict, funcs: list[str],
                 "kind": "function_unavailable", "available": funcs,
                 "detail": (f"pin does not carry {channel}; it has "
                            f"{', '.join(funcs) or 'no listed function'}")}
-    if analog:
-        return {**out, "status": "ok", "candidates": analog}
+    fit, status, why = PN.adc_misfit(analog, req.get("demand"))
+    if status is not None:
+        return {**out, "status": status, **(
+            {"kind": "function_unavailable", "available": funcs, "detail": why}
+            if status == "violation" else {"candidates": analog, "reason": why})}
+    if fit:
+        return {**out, "status": "ok", "candidates": fit}
     if not any(_ANALOG_FN.fullmatch(p) for f in vocabulary for p in bare(f).split("/")):
         return {**out, "status": "undetermined", "reason": (
             "the table lists no analog input on any pin, so it cannot say this "
@@ -558,6 +629,8 @@ def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
         if note:
             r["note"] = f"{r['note']}; {note}" if r.get("note") else note
     advisories = _nordic_extras(rows, mcu, parts) if table.any_pin else []
+    if family == "esp32":            # #465: strapping, USB and flash pins
+        advisories += esp32_matrix.advisories(mcu)
     summary = {"checked_pins": len(rows)}
     for r in rows:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
@@ -623,13 +696,15 @@ def _source_for(mcu: dict, sch: Path, pin_data: dict, datasheets: dict,
                 allow_extraction: bool = True) -> tuple:
     """``(table, None)`` or ``(None, reason)`` — vendor file the caller names,
     then the symbol's own alternates, then a built-in table (RP2040, SR-2667),
-    then Nordic's model, then a datasheet
-    extraction the caller asked for."""
+    then Nordic's model, then a datasheet extraction the caller asked for.
+    An ESP32 family chip goes to its built-in GPIO matrix first (#465): the few
+    alternates Espressif's stock symbols list (``USB_D-`` on IO19) are not what
+    the matrix can route there."""
     ref = mcu["ref"]
     tried = []
     if ref in pin_data:
         return _vendor_file(pin_data[ref], mcu)
-    table = PF.symbol_alternates_table(sch, ref)
+    table = esp32_matrix.builtin_table(mcu) or PF.symbol_alternates_table(sch, ref)
     if table is not None:
         return table, None
     tried.append("its symbol carries no (alternate …) function list")

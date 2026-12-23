@@ -1,0 +1,282 @@
+{
+ "part": "MCP73831T-2ACI-MC",
+ "order_code": "MCP73831T-2ACI/MC",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "DFN-8_L3.0-W2.0-P0.50-BL-EP1.6.kicad_mod",
+   "footprint": {
+    "pad_objects": 9,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.05,
+      "dh": -0.15
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "MCP73831T-2ACI/MC",
+     "Footprint": "lcsc:DFN-8_L3.0-W2.0-P0.50-BL-EP1.6",
+     "Manufacturer": "MICROCHIP(美国微芯)",
+     "MPN": "MCP73831T-2ACI/MC",
+     "LCSC Part": "C411870"
+    },
+    "pin_count": 9,
+    "truth_pin_count": 9,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "DFN-8-1EP_3x2mm_P0.5mm_EP1.75x1.45mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 13,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "MCP73831-2-MC",
+    "properties": {
+     "Value": "MCP73831-2-MC",
+     "Footprint": "Package_DFN_QFN:DFN-8-1EP_3x2mm_P0.5mm_EP1.7x1.4mm"
+    },
+    "pin_count": 8,
+    "truth_pin_count": 9,
+    "missing": [
+     "9"
+    ],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [
+     {
+      "number": "1",
+      "name": "VDD",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "4",
+      "name": "VBAT",
+      "truth": "power_out",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C411870",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Exposed pad 1.50 x 1.60 mm against 1.45 x 1.75 mm printed copper.",
+   "proof": "p.21"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "9 of 9 pins typed 'unspecified'.",
+   "proof": "p.11"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Exposed pad 1.45 x 1.75 mm against 1.45 x 1.75 mm printed copper.",
+   "proof": "p.21"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": false,
+   "finding": "No pin 9: the datasheet says EP must be connected to VSS (p.11), and this symbol cannot show it.",
+   "proof": "p.11"
+  }
+ ]
+}

@@ -316,14 +316,18 @@ def test_a_crystal_is_one_figure_at_the_gate_it_belongs_to():
     assert {k: n for k, n in metrics(d).items() if k in HARD and n} == {}
 
 
+def _named(d):
+    return {n for n, *_ in d.labels}
+
+
 def test_a_net_the_board_names_shows_its_name_on_a_sheet_with_gates():
     """The ``board`` block has to survive the listing by bodies."""
     spec = _op_amp()
     plain = draw(spec, max_evals=1000, max_seconds=600).drawing
-    assert "SUM1" not in {n for n, *_ in plain.labels}
+    assert "SUM1" in plain.named | ({n["name"] for n in spec["nets"]} - _named(plain))
     named = draw({**spec, "board": {"net_rules": [{"nets": ["SUM1"]}]}}, max_evals=1000,
                  max_seconds=600).drawing
-    assert "SUM1" in {n for n, *_ in named.labels}
+    assert "SUM1" in _named(named) - named.named  # the board's own label, no word on a wire
 
 
 def test_a_moved_gate_is_told_as_the_sheet_shows_it():

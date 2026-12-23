@@ -546,6 +546,7 @@ def test_a_neighbour_keeps_clear_of_the_outer_wires_of_a_group():
     clear = functools.partial(layout._clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
     assert clear(25, [(0, 21, 0, 40)]) == 25  # beside the box, below the wires
     assert clear(25, [(0, 5, 0, 15)]) == 29  # level with the wires
+    assert clear(28, [(0, 5, 0, 15)]) == 29  # its name would end on the wire
     assert clear(25, [(0, 21, 0, 40)], [(-8, 25, 0, 28)]) == 29  # its own wires reach the box
 
 

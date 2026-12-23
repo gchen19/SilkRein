@@ -30,6 +30,11 @@ from silkrein.schematic.authoring.part_identity import (
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 from silkrein.schematic.authoring.part_identity.kinds import KINDS
 from silkrein.schematic.authoring.part_identity.pin_names import ROLES
+from silkrein.schematic.authoring.part_identity.rails import (
+    is_ground_name,
+    is_lower,
+    is_positive_supply,
+)
 
 DATASETS = Path(__file__).parent / "datasets"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
@@ -112,6 +117,25 @@ def test_the_nets_give_a_regulator_away():
     assert _roles(part)["3"] == _roles(part)["4"] == "unknown"        # one may be the enable
     spec["nets"].append({"name": "SDA", "nodes": [["U1", "5"]]})      # a level shifter?
     assert _part(spec, "U1").kind == "ic"
+
+
+@pytest.mark.parametrize(("net", "ground"), [
+    ("0V", True), ("0V0", True), ("0.0V", True), ("+0V", True), ("0V_ISO", True), ("0VA", True),
+    ("GND", True), ("0V9", False), ("0V85", False), ("10V", False), ("0V_SENSE", False),
+    ("V0", False), ("", False), (None, False)])
+def test_zero_volts_is_a_ground_and_no_supply(net, ground):
+    assert is_ground_name(net) is ground
+    assert not (ground and is_positive_supply(net))
+    assert is_lower(net, "5V") or not ground
+
+
+@needs_stock
+def test_a_ground_pin_on_zero_volts_contradicts_nothing():
+    """The spec check once said that the ground pin of the regulator was on a supply."""
+    spec = _spec("U1", {"1": "0V", "2": "3V3", "3": "5V"}, value="MCP1700-3.3",
+                 footprint="SOT-23-3", symbol="Regulator_Linear:MCP1700x-330xxTT")
+    assert not identify_parts(spec).violations
+    assert _roles(_part(spec, "U1"))["1"] == "ground"
 
 
 def test_a_header_is_told_from_a_chip_drawn_as_one():

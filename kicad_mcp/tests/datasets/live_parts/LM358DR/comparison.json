@@ -1,0 +1,308 @@
+{
+ "part": "LM358DR",
+ "order_code": "LM358DR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 8,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.011,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.01,
+      "dy": 0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "2",
+      "dx": -0.01,
+      "dy": 0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "3",
+      "dx": -0.01,
+      "dy": -0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "4",
+      "dx": -0.01,
+      "dy": -0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "5",
+      "dx": 0.01,
+      "dy": -0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "6",
+      "dx": 0.01,
+      "dy": -0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "7",
+      "dx": 0.01,
+      "dy": 0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     },
+     {
+      "number": "8",
+      "dx": 0.01,
+      "dy": 0.005,
+      "dw": 0.4,
+      "dh": -0.032
+     }
+    ],
+    "max_centre_error_mm": 0.011
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "LM358DR",
+     "Footprint": "lcsc:SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "LM358DR",
+     "LCSC Part": "C5423"
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "2",
+      "truth": "IN1–",
+      "cad": "-IN1"
+     },
+     {
+      "number": "3",
+      "truth": "IN1+",
+      "cad": "+IN1"
+     },
+     {
+      "number": "4",
+      "truth": "V–",
+      "cad": "GND"
+     },
+     {
+      "number": "5",
+      "truth": "IN2+",
+      "cad": "+IN2"
+     },
+     {
+      "number": "6",
+      "truth": "IN2–",
+      "cad": "-IN2"
+     },
+     {
+      "number": "8",
+      "truth": "V+",
+      "cad": "+V"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  },
+  "stock": {
+   "footprint_name": "SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 8,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.225,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": -0.225,
+      "dy": 0.0,
+      "dw": 0.4,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.225
+   },
+   "symbol": {
+    "symbol": "LM358",
+    "properties": {
+     "Value": "LM358",
+     "Footprint": ""
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "OUT1",
+      "cad": ""
+     },
+     {
+      "number": "2",
+      "truth": "IN1–",
+      "cad": "-"
+     },
+     {
+      "number": "3",
+      "truth": "IN1+",
+      "cad": "+"
+     },
+     {
+      "number": "4",
+      "truth": "V–",
+      "cad": "V-"
+     },
+     {
+      "number": "5",
+      "truth": "IN2+",
+      "cad": "+"
+     },
+     {
+      "number": "6",
+      "truth": "IN2–",
+      "cad": "-"
+     },
+     {
+      "number": "7",
+      "truth": "OUT2",
+      "cad": ""
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C5423",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, pads 0.40 mm longer, 0.03 mm narrower.",
+   "proof": "p.60"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.23 mm closer in on average, pads 0.40 mm longer, width matches.",
+   "proof": "p.60"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.3"
+  }
+ ]
+}

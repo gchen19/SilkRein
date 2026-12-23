@@ -17,6 +17,8 @@ What it does:
    — it is not ours to overwrite; ``--force`` moves it aside first.
 3. Otherwise downloads to a temp file in the same directory, checks the
    SHA-256, and renames it into place (atomic: a reader never sees half a jar).
+   A connection that drops, times out or ends early is tried again a few times,
+   with a wait between; a missing file or a wrong digest is not.
 
 The digest is GitHub's asset digest for the jar (``gh api
 repos/freerouting/freerouting/releases/tags/v<version>``); the release's
@@ -39,10 +41,14 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import http.client
 import os
+import socket
+import ssl
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -111,11 +117,44 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
-def download(url: str, dest: Path, timeout_s: float = 120.0) -> None:
+#: Seconds to wait before each further attempt after a dropped connection.
+RETRY_WAITS_S = (5.0, 15.0, 45.0)
+
+
+def _worth_retrying(exc: Exception) -> bool:
+    """Whether ``exc`` is the network's or the server's passing trouble."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code >= 500 or exc.code in (408, 429)
+    if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, Exception):
+        exc = exc.reason
+    # socket.gaierror and ssl.SSLError are OSErrors of their own; a certificate
+    # that does not verify will not verify on the next attempt either.
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return False
+    return isinstance(exc, (ConnectionError, TimeoutError, socket.gaierror, ssl.SSLError,
+                            http.client.HTTPException))
+
+
+def _fetch(url: str, dest: Path, timeout_s: float) -> None:
     req = urllib.request.Request(url, headers={"User-Agent": "silkrein-provision"})
     with urllib.request.urlopen(req, timeout=timeout_s) as r, open(dest, "wb") as f:
         while chunk := r.read(1 << 20):
             f.write(chunk)
+        size, want = f.tell(), r.headers.get("Content-Length")
+    if want and size < int(want):       # read(n) ends early without an error
+        raise ConnectionError(f"the transfer ended after {size} of {want} bytes")
+
+
+def download(url: str, dest: Path, timeout_s: float = 120.0) -> None:
+    """Fetch ``url`` into ``dest``, trying again when the connection fails."""
+    for wait in (*RETRY_WAITS_S, None):
+        try:
+            return _fetch(url, dest, timeout_s)
+        except (OSError, http.client.HTTPException) as exc:
+            if wait is None or not _worth_retrying(exc):
+                raise
+            _log(f"{type(exc).__name__}: {exc} — trying again in {wait:g} s")
+        time.sleep(wait)
 
 
 def provision(pin: dict[str, str], directory: Path, *, check_only: bool = False,
@@ -159,7 +198,7 @@ def provision(pin: dict[str, str], directory: Path, *, check_only: bool = False,
         _log(f"OK: installed {dest} ({dest.stat().st_size} bytes, sha256 verified, "
              f"{time.time() - t0:.1f} s)")
         return 0
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:
         _log(f"FAIL: {type(exc).__name__}: {exc}")
         return 1
     finally:

@@ -16,8 +16,8 @@ schematics, placed and autorouted boards, and a manufacturer-ready fab package.
 Install from a checkout. The `kicad-mcp` package on PyPI is a different project.
 
 ```bash
-git clone https://github.com/gchen19/SilkRoute-public.git
-cd SilkRoute-public
+git clone https://github.com/gchen19/SilkRein.git
+cd SilkRein
 pip install -e ./kicad_mcp               # core
 pip install -e "./kicad_mcp[ipc]"        # + live-board IPC mutation/query
 pip install -e "./kicad_mcp[extract]"    # + datasheet -> footprint/symbol/circuit
@@ -40,4 +40,4 @@ self-skip cleanly otherwise.
 ## Docs
 
 Full documentation, roadmap, and known limitations live in the SilkRein
-repository: https://github.com/gchen19/SilkRoute-public
+repository: https://github.com/gchen19/SilkRein

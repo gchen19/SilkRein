@@ -63,12 +63,11 @@ def comb(tmp_path):
     """The VQFN-HR-10 (tps56a37) entry the bundled generator draws: pad 8 is
     a 5 µm anchor under a 16-point comb polygon. Its drawn boxes are taken off,
     so the envelope is the pads alone (the courtyard would hide the question)."""
-    from KicadModTree import KicadFileHandler
 
     from kicad_mcp.footprints import generators as G
 
     mod = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    KicadFileHandler(G.vqfn_hr10_rpa()).writeFile(str(mod))
+    G.vqfn_hr10_rpa().write(mod)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     for key in ("courtyard_bbox", "body_bbox", "fab_source_text"):
         entry.pop(key, None)

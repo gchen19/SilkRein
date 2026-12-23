@@ -547,8 +547,31 @@ def test_skipped_checks_are_reported_not_silently_passed():
     res = _sk4(opamp={"gbw_hz": 1e9})
     chk = res["opamp_check"]
     assert set(chk["skipped"]) == {"slew", "output_swing",
-                                   "input_common_mode", "noise"}
+                                   "input_common_mode", "supply_span", "noise"}
     assert chk["ok"]  # only the response check ran, and it passed
+
+
+def test_part_below_its_minimum_supply_fails():
+    """#584: a 2.7 V-minimum part on a 1.8 V rail used to pass unseen."""
+    part = {"gbw_hz": 1e9, "rail_to_rail_output": True, "rail_to_rail_input": True,
+            "supply": {"vcc": 1.8, "vee": 0.0}}
+    small = {"v_peak": 0.2}
+    low = _sk4(signal=small, opamp={**part, "supply_min_v": 2.7})
+    chk = low["opamp_check"]
+    assert chk["supply_span"] == {"span_v": 1.8, "part_min_v": 2.7,
+                                  "part_max_v": None, "ok": False}
+    assert not chk["ok"] and not low["meets_spec"]
+    assert _sk4(signal=small, opamp={**part, "supply_min_v": 1.8})["opamp_check"]["ok"]
+    over = _sk4(signal=small, opamp={**part, "supply_max_v": 1.6})
+    assert over["opamp_check"]["supply_span"]["ok"] is False
+
+
+def test_unread_opamp_key_is_named():
+    res = _sk4(opamp={"gbw_hz": 1e9, "min_supply": 2.7,
+                      "supply": {"vcc": 5, "vss": 0}})
+    assert res["opamp_check"]["unknown_keys"] == ["min_supply", "supply.vss"]
+    assert any("min_supply" in w and "not read" in w for w in res["warnings"])
+    assert "unknown_keys" not in _sk4(opamp={"gbw_hz": 1e9})["opamp_check"]
 
 
 # --- check_bode_mask (SR-98 session 4: measured sweep vs the mask) -----------------

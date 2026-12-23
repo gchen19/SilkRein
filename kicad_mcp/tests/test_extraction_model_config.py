@@ -88,14 +88,17 @@ def test_no_pass_sends_a_literal_effort_or_a_rejected_parameter():
     nothing Opus 5.5 rejects with a 400."""
     from tests.util.product_tree import product_files
 
-    offenders = []
+    offenders, passes = [], []
     for py in product_files("extraction", recursive=False).values():
         text = py.read_text(encoding="utf-8")
-        if "messages.parse" not in text and "_call(" not in text:
+        if "messages.parse" not in text and " ask(" not in text:
             continue
+        passes.append(py.name)
         offenders.extend(
             f"{py.name}: {bad}"
             for bad in ('{"effort": "', "temperature=", "budget_tokens",
                         '"disabled"', "tool_choice=")
             if bad in text)
     assert not offenders, offenders
+    # model_reply and the seven passes: a renamed helper must not empty this check
+    assert len(passes) >= 8, passes

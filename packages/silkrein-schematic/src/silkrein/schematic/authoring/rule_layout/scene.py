@@ -5,7 +5,9 @@ from __future__ import annotations
 import itertools
 
 from .clock import check
-from .grid import G
+from .grid import G, boxes_overlap
+from .sources import source_boxes
+from .symbol_texts import symbol_texts
 
 
 def _box_hit(a, b, bx, pad=0.0):
@@ -56,14 +58,11 @@ class Scene:
     def __init__(self, d, flagged=False):
         check()
         self.d = d
-        self.bodies = {r: d.body(r) for r in d.parts}
+        self.bodies = [d.body(r) for r in d.parts]  # no new wire or glyph between two units
+        self.units = [b for r in d.parts for b in d.bodies(r).values()]  # a text may go there
         self.pins = [(q.at, q.net, q.ref, q.out) for r in d.parts for q in d.pins(r)]
-        self.stubs = []  # drawn pin lines: tip to body
-        for at, net, r, _o in self.pins:
-            bx = self.bodies[r]
-            self.stubs.append(
-                (at, (min(max(at[0], bx[0]), bx[2]), min(max(at[1], bx[1]), bx[3])), net)
-            )
+        # drawn pin lines: tip to body
+        self.stubs = [(*d.lead(q), q.net) for r in d.parts for q in d.pins(r)]
         for q in (
             q for r in d.parts for q in d.pins(r)
         ):  # the cross of an open pin stands one step out, clear of a long number
@@ -79,9 +78,12 @@ class Scene:
         self.texts += [d.label_box(n, at, s) for n, at, s in d.labels] + [
             d.note_box(t, at) for t, at in d.notes
         ]
-        self.texts += [bx for _name, bx in d.bus_labels()]
+        self.texts += [b for _n, b in d.bus_labels()]
+        self.texts += [b for r in d.parts for _t, b in symbol_texts(d, r)]
 
         self.numbers = [b for r in d.parts for b in d.number_boxes(r)]
+        self.sources = [b for _n, b in source_boxes(d)]
+        self.crosses = [] if flagged else [b for _p, b in d.cross_boxes()]
 
     def free(self, net, a, b, moving=(), touch=(), mine=None):
         """May a new wire of ``net`` run from ``a`` to ``b``? ``moving`` glyphs are ignored;
@@ -90,7 +92,7 @@ class Scene:
         check()
         if a == b:
             return True
-        solid = [(bx, 0.1) for bx in self.bodies.values()] + [(bx, 0.2) for bx in self.texts]
+        solid = [(bx, 0.1) for bx in self.bodies] + [(bx, 0.2) for bx in self.texts]
         solid += [
             (bx, 0.4) for g in self.d.powers if g not in moving for bx in self.d.glyph_boxes(*g)
         ]
@@ -136,9 +138,11 @@ class Scene:
             )
 
         return not (
-            any(over(o) for o in self.bodies.values())
+            any(over(o) for o in self.units)
             or any(over(o) for o in self.texts)
             or any(over(o) for o in self.numbers)
+            or any(over(o) for o in self.sources)
+            or any(boxes_overlap(bx, o) for o in self.crosses)
             or any(crossed(a, b) for a, b in lines)
             or any(over(d.note_box(*n)) for n in d.notes)
             or any(over(o) for g in d.powers for o in d.glyph_boxes(*g))
@@ -155,7 +159,7 @@ class Scene:
             )
 
         for bx in bs:
-            if any(over(bx, o) for o in [*self.bodies.values(), *self.texts]):
+            if any(over(bx, o) for o in [*self.bodies, *self.texts]):
                 return False
             if any(
                 over(bx, o)

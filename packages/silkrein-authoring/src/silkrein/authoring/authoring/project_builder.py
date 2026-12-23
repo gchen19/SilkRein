@@ -61,6 +61,7 @@ from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
 from silkrein.core.board_load_check import with_board_load
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
+from silkrein.parts.authoring.distributor_pn import number_warnings
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
 from silkrein.schematic.authoring.sch_gd.run_stats import unmeasured
 
@@ -228,7 +229,8 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
-    lever_budget_warnings = lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+    lever_budget_warnings = (lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+                             + number_warnings(spec, circuit.parts))   # #470
     opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)   # #163
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)

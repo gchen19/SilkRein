@@ -6,8 +6,6 @@ import itertools
 import re
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .pulls import APART
 from .split_nets import real
 
@@ -51,7 +49,7 @@ def _between(m):
     for n, c in m.cls.items():
         if n.endswith(APART):  # joined by name
             continue
-        if c == "S" and not is_ground_net(n) and n not in hung and sides[n] == {0}:
+        if c == "S" and not m.d.is_ground(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
     return ends
 

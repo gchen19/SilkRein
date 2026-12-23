@@ -815,6 +815,8 @@ def simulate_ports(
         # SR-3305: whether the board's declared solder mask was drawn, and how.
         "solder_mask": model.summary.get("solder_mask"),
         "bodies": model.summary.get("bodies"),      # None = free space
+        # #636: board copper no stage drew; also one line per kind in `warnings`.
+        "omitted_copper": model.summary.get("omitted_copper"),
         **({"farfield": farfield} if farfield else {}),
         "engine_health": engine_health,
         # SR-1095: how the run length was chosen (None = the requested budget,

@@ -12,7 +12,10 @@ import subprocess
 import pytest
 from silkrein.core.analysis.length_match import find_diff_pairs
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout import draw, layout
+from silkrein.schematic.authoring.rule_layout.board_names import board_nets
+from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.reading import Reading
 
 from tests._circuits_366 import circuit, written
 from tests.test_sheet_layout_366 import _build, _switch
@@ -54,16 +57,18 @@ def usb(tmp_path_factory):
 
 def test_a_board_block_that_names_a_net_redraws_a_rule_drawn_sheet(tmp_path):
     """The general reuse key leaves the ``board`` block out, and the rule layout reads the names
-    in it: such a sheet was kept without the label."""
+    in it: such a sheet was kept without the label. (The name is on the wire before too, as the
+    author's; the board's own label is put there first and does not depend on the room.)"""
     spec = _switch()
     _build(spec, tmp_path)
-    assert '(label "GATE"' not in (tmp_path / "p.kicad_sch").read_text()
+    assert "GATE" in draw(spec).drawing.named
     spec["board"] = {"layers": 2}                                   # names no net
     assert _build(spec, tmp_path)["schematic_reuse"]["how"] == "kept"
     spec["board"] = {"impedance_targets": [{"net": "GATE", "z0": 50}]}
     r = _build(spec, tmp_path)
     assert (r["sheet_layout"]["drawn_by"], r["schematic_reuse"]["how"]) == ("rule", "drawn")
     assert '(label "GATE"' in (tmp_path / "p.kicad_sch").read_text()
+    assert "GATE" not in draw(spec).drawing.named
     assert _build(spec, tmp_path)["schematic_reuse"]["how"] == "kept"
 
 
@@ -109,7 +114,7 @@ def test_the_names_are_no_miss_of_the_tag_rule_and_a_plain_net_gets_none():
 
 
 def test_the_inputs_of_an_amplifier_are_no_pair():
-    d = draw(written("""
+    spec = written("""
 U1 | LM321 | Amplifier_Operational:LM321 | Package_TO_SOT_SMD:SOT-23-5
 R1 | 1k
 R2 | 10k
@@ -126,20 +131,29 @@ B: J1.2 R3.1
 INN: R1.2 R2.1 U1.3
 INP: R3.2 R4.1 U1.1
 VO: R2.2 U1.4 J2.1
-""")).drawing
-    assert not {"INN", "INP"} & {n for n, *_ in d.labels}
+""")
+    assert not {"INN", "INP"} & board_nets(Model(spec, Reading(spec)))
+    d = draw(spec).drawing  # their names are the author's words on a wire, not a pair for the board
+    assert {"INN", "INP"} & {n for n, *_ in d.labels} <= d.named
 
 
-def test_a_net_drawn_as_a_wire_is_probed_by_its_name(tmp_path):
-    """The deck once knew the middle of a filter as ``Net-_C1-Pad1_`` alone."""
-    from silkrein.analysis.simulation import materialize_netlist
+@pytest.mark.parametrize("room", [True, False])
+def test_a_net_drawn_as_a_wire_is_probed_by_its_name(tmp_path, monkeypatch, room):
+    """The deck once knew the middle of a filter as ``Net-_C1-Pad1_`` alone. That is still so
+    where the wire has no room for its name; with the name on it KiCad says ``/MID``."""
+    from silkrein.analysis.simulation import _normalize_probe, materialize_netlist
+    if not room:
+        monkeypatch.setattr(layout, "name_author_nets", lambda _d, _m: None)
     r = _build(written("R1 | 1k\nC1 | 100n\nR2 | 1k\nC2 | 100n",
                        "IN: R1.1\nMID: R1.2 C1.1 R2.1\nOUT: R2.2 C2.1\nGND: C1.2 C2.2"), tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "rule"
     deck, _report = materialize_netlist(r["files"]["sch"], tmp_path / "work")
     lines = {ln.split()[0]: set(ln.split()[1:3]) for ln in deck.splitlines() if ln[:1] in "RC"}
-    assert lines["R2"] == {"MID", "OUT"}
-    assert lines["C1"] == {"MID", "GND"}
+    mid = "/MID" if room else "MID"
+    assert mid in lines["R2"]
+    assert lines["C1"] == {mid, "GND"}
+    assert {_normalize_probe(n, set().union(*lines.values())) for n in ("MID", "OUT")} == {
+        "MID", "OUT"}
 
 
 @pytest.mark.parametrize("name", ["lowside_relay", "two_grounds", "opamp_noninv_filter"])

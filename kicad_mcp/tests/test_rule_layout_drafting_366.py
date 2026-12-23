@@ -242,8 +242,12 @@ def test_a_bridge_of_transistors_is_left_to_the_other_engine():
     ("lcd_bus", "NRST"), ("lcd_bus", "BL_A"),
 ])
 def test_a_net_that_ends_here_has_no_tag(name, net):
+    """Its author's name may stand on its wire; that joins nothing and is no tag."""
     s = _sheet(name)
-    assert net not in {n for n, *_ in s.d.labels}
+    assert net not in {n for n, *_ in s.d.labels} - s.d.named
+    assert all(n != net or any(k == net and a[1] == at[1] == b[1] and
+                               min(a[0], b[0]) <= at[0] <= max(a[0], b[0]) for k, a, b in s.d.wires)
+               for n, at, *_ in s.d.labels), "the name is on the wire"
     assert net not in {n for n, *_ in s.d.powers}, "a lamp behind a resistor is no supply"
     assert s.rules["O12"].met
 

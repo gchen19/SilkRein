@@ -82,12 +82,13 @@ def _device(sv, n, o):
 
 
 def _by_name(sv, n, o):
-    """Take a net by its name instead of by wire. A tap, a feedback net and a net one device
-    keeps to itself are always wired; so is every pull-up pin."""
+    """Take a net by its name instead of by wire. A tap, a feedback net, an output
+    that the chip itself taps and a net one device keeps to itself are always wired; so is every
+    pull-up pin."""
     m = sv.m
     level = {q for _p, q, _t, _a, z in m.dev_pins(n)[0] if z[1] == 0}
     for k in sorted(sv.node_nets(n)):
-        if m.c(k) != "S" or k not in level or k in sv.tapped:
+        if m.c(k) != "S" or k not in level or k in sv.tapped or (n, k) in m.taps:
             continue
         # while headers turn to their partner a new name would hide a wire that goes round its own
         if sv.fronts and (n, k) not in sv.labs:

@@ -25,12 +25,13 @@ class Found:
     """What a try could be drawn from now: the nets joined by name, whether a bundle may be any
     bus, and ``starts``, one :func:`.search.start_of` for each group whose search is done.
     ``near``: the starts of another arrangement, from which the groups without one are searched
-    on."""
+    on. ``settled``: which nets are joined by name is decided."""
 
     named: frozenset = frozenset()
     loose: bool = False
     starts: tuple = ()
     near: tuple = ()
+    settled: bool = False
 
     def also(self, start):
         """This, and the group whose search runs drawn as it is at ``start``."""
@@ -39,6 +40,15 @@ class Found:
     def once_more(self):
         """For the next try of a sheet whose time is up: the same names, and the same places."""
         return Found(self.named, self.loose, near=(*self.near, *self.starts))
+
+    def with_more_room(self, late):
+        """For the next try of a right sheet whose texts need more room: the same nets joined by
+        name or in a bus, and once it is ``late`` the same places too. A sheet of wires alone is
+        searched anew, one with names or such a bus from where it is."""
+        if late:
+            return self
+        start = self.once_more() if self.named or self.loose else Found()
+        return replace(start, settled=True)
 
 
 @dataclass(frozen=True)
@@ -57,7 +67,8 @@ class Task:
     those of ``apart`` get a symbol at each pin; a channel is ``wide`` tracks wider. ``stop`` ends
     all searches of the sheet together. ``found`` is what there is already, and ``rival`` the
     further search that runs, if one does; both are kept up to date. The nets of ``bare`` are
-    joined by name at every pin, those of their pull-ups too."""
+    joined by name at every pin, those of their pull-ups too. The name of a ``roomy`` chip has a
+    column of its own."""
 
     reading: object
     source: dict
@@ -69,6 +80,7 @@ class Task:
     found: Found = Found()
     rival: Rival | None = None
     bare: frozenset = frozenset()
+    roomy: frozenset = frozenset()
 
     def now(self, start):
         """``(found, rival)`` with the group whose search runs drawn as it is at ``start``."""
@@ -161,11 +173,11 @@ def _groups(task, named, loose):
         msg = f"a bridge of transistors ({pairs}) has none here yet"
         raise NoDrawing(msg)
     cut, apart = ({n for n in m.cls if real(n) in nets} for nets in (task.cut, task.apart))
-    b = Builder(m, cut | named | m.walled(), apart)
+    b = Builder(m, cut | named | m.walled(), task.roomy, apart)
     if kept := kept_wired(m, b.cut - task.bare):
         m = Model(task.source, task.reading, loose, kept)
         named = {n + APART if n in kept else n for n in b.cut}
-        b = Builder(m, named, apart)
+        b = Builder(m, named, task.roomy, apart)
     return m, b, [Solver(m, b, c, task.wide) for c in groups_of(m, b)]
 
 

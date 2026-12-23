@@ -5,8 +5,6 @@ from __future__ import annotations
 import itertools
 from collections import Counter, defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from ..part_identity.kinds import TRANSISTORS
 from .connectivity import pieces, place
 from .grid import G
@@ -60,7 +58,7 @@ def rails(d, spec, plain=()):
     its wire. The nets of ``plain`` keep a symbol at each place."""
     group = groups(spec)
     nets = {g[0] for g in d.powers} - set(plain)
-    for net in sorted(nets, key=lambda n: (not is_ground_net(n), n)):
+    for net in sorted(nets, key=lambda n: (not d.is_ground(n), n)):
         before = (list(d.wires), list(d.powers))
         for down in (True, False):
             for _ in range(12):
@@ -80,7 +78,7 @@ def rails(d, spec, plain=()):
                     )
                 if not done:
                     break
-        if not is_ground_net(net) and _two_styles(d, net, group, before):
+        if not d.is_ground(net) and _two_styles(d, net, group, before):
             d.wires, d.powers = before
     while _join_two(d, group, plain):
         pass
@@ -198,7 +196,7 @@ def _drop_loose(d):
 
 def _one_rail(d, net, down, pool, find):
     """Best single rail over these glyphs; True when it was drawn."""
-    face = 0 if is_ground_net(net) == down else 180  # rotation of a glyph that hangs off this rail
+    face = 0 if d.is_ground(net) == down else 180  # rotation of a glyph that hangs off this rail
     pool = [g for g in pool if g[2] % 360 in (face, 90, 270)]
     if len(pool) < 2 or not any(g[2] % 360 == face for g in pool):
         return False
@@ -243,7 +241,7 @@ def _feet(sc, net, y, sg, face, pool):
         far = sg * (y - y0)
         if far < -1e-6 or far > LEAD * G or (lying and far < 2 * G):
             continue
-        step = {90: 1, 270: -1}.get(g[2] % 360, 0) * (1 if is_ground_net(net) else -1)
+        step = {90: 1, 270: -1}.get(g[2] % 360, 0) * (1 if sc.d.is_ground(net) else -1)
         for k in range(5 if lying else 1):
             x = round(x0 + step * k * G, 4)
             path = [(x0, y0), (x, y0), (x, y)]
@@ -306,7 +304,7 @@ def _alike(d, net, y, x0, x1):
         elif (
             abs(a[1] - y) < 4.5 * G
             and min(hi, x1) - max(lo, x0) > 10 * G
-            and is_ground_net(n) != is_ground_net(net)
+            and d.is_ground(n) != d.is_ground(net)
             and any(g[0] == n for g in d.powers)
         ):
             out = max(out, 10)
@@ -370,13 +368,13 @@ def _spot(sc, net, y, run, face, pool):
             if q[1] == net and q[3][0] == 0 and sc.d.kinds.get(q[2]) in CHIPS | TRANSISTORS
         }
         fed = {
-            f[0] for f in run if not is_ground_net(net) and _reaches_chip(sc, net, f[1][1])
+            f[0] for f in run if not sc.d.is_ground(net) and _reaches_chip(sc, net, f[1][1])
         }  # on the line the chip itself feeds
         for x in sorted(
             xs,
             key=lambda v: (
                 (min([99, *[abs(v - c) for c in chips]]) > 2.6, abs(v - mid))
-                if is_ground_net(net)
+                if sc.d.is_ground(net)
                 else (v not in fed, v)
             ),
         ):

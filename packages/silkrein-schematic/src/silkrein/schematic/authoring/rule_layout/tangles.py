@@ -13,7 +13,9 @@ from collections import defaultdict
 
 from .arrange import again, first, sheet_spec
 from .buses import loose_bundles
+from .cost import name_price
 from .grid import G
+from .net_use import is_auto_name
 from .paint import draw_solution, tidy
 from .sheet import Drawing
 
@@ -21,7 +23,6 @@ CROSS = 16.0  # what one crossing burdens a wire with, as in the search
 LONGER = 0.35  # and one step of the way round
 HEAVY = 160.0  # a wire with less burden than this is never named
 SHEET = 400.0  # nor any wire of a sheet whose wires have less than this together
-PRICE = 40.0  # of one name at one part
 BUS_GAIN = 60.0  # a bus with names that are not alike has to spare so much
 SHARE = 0.1  # of the effort of the first search goes into each further one
 APART = 2  # grid steps from one name to the next
@@ -33,8 +34,9 @@ def untangle(task):
     """The best arrangement: with wires, with a bus for a bundle, and with names. Every search
     ends when ``task.stop`` says so, and none starts after that; ``task`` knows the best one all
     the while, and the one that is being searched for."""
+    settled = task.found.settled
     best = first(task)
-    if task.stop.why:
+    if task.stop.why or settled:
         return best
     if loose_bundles(best.m) and _load(best) >= SHEET and not task.ended():
         best = again(task, best, best.named, True, SHARE, BUS_GAIN)
@@ -48,8 +50,8 @@ def untangle(task):
         if bundle is None or len(missed) >= MISSES:
             break
         more = bundles[bundle]
-        ends = sum(len(_parts(best.m, n)) for n in more)
-        got = again(task, best, best.named | more, best.loose, SHARE, PRICE * ends)
+        price = sum(name_price(best.m, n, r) for n in more for r in _parts(best.m, n))
+        got = again(task, best, best.named | more, best.loose, SHARE, price)
         if got is best:
             missed.add(bundle)
         best = got
@@ -62,9 +64,10 @@ def _parts(m, net):
 
 def _bundles(a, load):
     """``{parts: nets}`` of the heavy nets that run between the same chips and connectors, the
-    heaviest bundle first. A net has no room for its name where pins stand closer than names, and
-    a feedback is always wired (O5)."""
-    by, never = defaultdict(set), _close(a.m) | _feedback(a.m)
+    heaviest bundle first. A net has no room for its name where pins stand closer than names, a
+    feedback is always wired (O5), and a name that nobody gave joins nothing but the pin of a
+    connector to the rest, as in :func:`.split_nets.halves`."""
+    by, never = defaultdict(set), _close(a.m) | _feedback(a.m) | _nameless(a.m)
     for n, w in load.items():
         if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in never:
             by[frozenset(_parts(a.m, n) & set(a.m.dev))].add(n)
@@ -76,7 +79,13 @@ def _bundles(a, load):
 def _feedback(m):
     """The signals on a feedback pin, and those of the parts that close a loop."""
     pins = {n for n, on in m.nodes_of.items() if any(m.reading.role(*q) == "feedback" for q in on)}
-    return pins | {n for loop in m.fb.values() for n in loop[:2]}
+    taps = {n for _part, n in m.taps}
+    return pins | taps | {n for loop in m.fb.values() for n in loop[:2]}
+
+
+def _nameless(m):
+    """The nets with a made-up name and no connector on them."""
+    return {n for n in m.nodes_of if is_auto_name(n) and not _parts(m, n) & set(m.conn)}
 
 
 def _close(m):

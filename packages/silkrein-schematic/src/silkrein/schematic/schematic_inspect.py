@@ -147,6 +147,10 @@ EYEBALL_SCORE_KWARGS: dict = {
     # frame and ``score_schematic``'s default follow
     # ``wire_through_lead.IN_SHIP_FRAMES`` (OFF).
     "detect_wire_through_lead": True,
+    # #559: a two-pin part's lead drawn through a net label (``lead_through_label.py``),
+    # HARD. Same shape: OFF in the ``ink_overlaps=False`` frame and in
+    # ``score_schematic``'s default, in neither the floor's nor the rescue's kind set.
+    "detect_lead_through_label": True,
     # SR-3140: a wire crossing with one wire split AT the crossing point
     # (``split_crossing.py``), SOFT. Same shape again: OFF in the
     # ``ink_overlaps=False`` frame and in ``score_schematic``'s default, in neither
@@ -199,6 +203,7 @@ def _lens_kwargs(lens: str, *, detect_net_merge: bool,
         # (``lever_wire_first.shipped_not_worse`` via ``ship_guard.shipped_ink_lex``),
         # so a kind there would be a selection input. ``one_global_label`` pins it OFF.
         kw["detect_pin_label_strip"] = True
+        kw["detect_lead_through_label"] = True      # #559: reported here too, never ranked by
     return kw
 
 

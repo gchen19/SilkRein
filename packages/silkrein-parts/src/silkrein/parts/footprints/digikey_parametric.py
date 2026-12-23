@@ -129,6 +129,7 @@ def build_parameter_filter_requests(
     narrows the offered buckets — so a push never over-drops.
     """
     from silkrein.parts.footprints import triage
+    from silkrein.parts.footprints.triage_directions import SETTABLE_FIELDS
 
     cmap = triage.CLASS_ATTRIBUTE_MAPS.get(part_class)
     if not cmap:
@@ -165,7 +166,11 @@ def build_parameter_filter_requests(
         req = triage.PartRequirement(part_class=part_class, constraints=[con])
         keep_ids: list[str] = []
         for v in param["values"]:
-            fake = {"mpn": "?", "parameters": {param["name"]: v["text"]}}
+            # A bucket shows one parameter, so "0.6V" may be an adjustable
+            # part's reference: only a voltage above the rail rules a part out.
+            fake = {"mpn": "?", "parameters": {
+                param["name"]: v["text"],
+                **({"Output Type": "Adjustable"} if field in SETTABLE_FIELDS else {})}}
             if triage.evaluate_candidate(req, fake).status != "fails":
                 keep_ids.append(v["id"])
 

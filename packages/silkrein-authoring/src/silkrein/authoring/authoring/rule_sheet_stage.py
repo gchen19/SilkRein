@@ -123,6 +123,9 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["seconds"] = round(report.seconds, 1)
         out["hidden_pads"] = {r: list(pads) for r, pads in report.hidden.items()}
         out["unidentified"] = dict(report.unknown)
+        out["renamed_nets"] = dict(report.renamed)
+        out["units_left_out"] = {r: {u: list(p) for u, p in units.items()}
+                                 for r, units in report.left_out.items()}
         if report.cut_short:
             out["cut_short"] = report.cut_short
     return out
@@ -151,6 +154,14 @@ def _open_pads(report) -> list[str]:
     return [f"{ref}: the spec wires nothing to {'pad' if len(pads) == 1 else 'pads'} "
             f"{', '.join(pads)}, and the sheet draws {ref} as a box without "
             f"{'it' if len(pads) == 1 else 'them'}" for ref, pads in report.hidden.items()]
+
+
+def _missing_units(erc, told) -> list[str]:
+    """KiCad's own words on the units that are not on the sheet, as warnings, but for the supply
+    units of the parts in ``told``."""
+    return [f"{said} (the spec wires none of their pins, so they are not on the sheet)"
+            for said in erc.get("missing_units", ())
+            if not any(said.startswith(f"Symbol {ref} has input power pins") for ref in told)]
 
 
 def _unsaid(report) -> list[str]:
@@ -183,7 +194,9 @@ def _moved_warnings(report, moved) -> list[str]:
 
 def _circuit_fault(sch: Path, partition, pins) -> tuple[str, list[str]]:
     """``(what KiCad says is wrong with the sheet, warnings)``. An ERC error that the circuit
-    itself has (:mod:`.circuit_erc`) is a warning: the search engine's sheet would have it too."""
+    itself has (:mod:`.circuit_erc`) is a warning: the search engine's sheet would have it too.
+    So is a supply unit that the spec does not wire, and each chip without a supply is told, also
+    where KiCad has no error for it."""
     if not partition.get("checked"):
         return f"the netlist was not checked: {partition.get('reason')}", []
     if not partition.get("ok"):
@@ -198,12 +211,15 @@ def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
     erc = schematic_erc(sch)
     if not erc["checked"]:
         return erc["reason"], []
-    own = circuit_errors(erc_error_rows(sch), pins) if erc["errors"] else []
-    if len(own) != erc["errors"]:
-        return f"KiCad's ERC has errors: {erc['errors_by_type']}", []
-    said = (f"KiCad's ERC has {len(own)} error(s) that lie in the circuit and not in its "
-            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(own)}")
-    return "", [said] if own else []
+    errors = erc["errors_by_type"]
+    own = circuit_errors(erc_error_rows(sch) if errors else (), pins)
+    if len(own) != sum(errors.values()):
+        return f"KiCad's ERC has errors: {errors}", []
+    bare = list(pins.bare.values())     # these say it all by themselves
+    rest = [text for text in own if text not in bare]
+    said = (f"KiCad's ERC has {len(rest)} error(s) that lie in the circuit and not in its "
+            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(rest)}")
+    return "", [*([said] if rest else []), *bare, *_missing_units(erc, pins.bare)]
 
 
 def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
@@ -230,7 +246,7 @@ def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
     said = {k: f"{k} x{n}" for k, n in found.items() if n}
     mild = [s for k, s in said.items() if k not in hard]
     return ", ".join(s for k, s in said.items() if k in hard), (
-        told + ([f"the sheet has {', '.join(mild)}"] if mild else [])), partition
+        [*told, *([f"the sheet has {', '.join(mild)}"] if mild else [])]), partition
 
 
 # --- the rule layout ------------------------------------------------------------
@@ -345,7 +361,9 @@ def _checked_sheet(opts, circuit, spec, sch: Path, scope, drawn,
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    ours = supply_symbols(sch.read_text(encoding="utf-8"))
+    given = {name: net for net, name in report.renamed.items()}  # the pins have the spec's names
+    ours = {ref: given.get(net, net)
+            for ref, net in supply_symbols(sch.read_text(encoding="utf-8")).items()}
     pins = spec_pins(compared, spec, drawing, ours)
     wrong, mild, partition = _faults(opts, sch, compared, pins, drawing, captions, moved)
     if wrong:
