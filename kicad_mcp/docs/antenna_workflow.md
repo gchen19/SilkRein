@@ -212,9 +212,9 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
    - **The band must fit the sweep (#636).** The window is 0.55–1.45 × f0, and
      a band that reaches past it is refused before the solve: put `f0_hz` near
      the middle of the band, or widen `f_min_hz` / `f_max_hz`.
-   - **Copper the solve leaves out (#636)** — through-hole pads, SMD pads not at
-     0/90°, a pad whose number its part uses again, Bezier curves, text, anything
-     with no net — is named in `warnings`. In the
+   - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
+     whose number its part uses again, Bezier curves, text, anything with no net — is
+     named in `warnings`. Plated through-hole pads are in the solve since #659. In the
      antenna's own footprint, box or keepout it refuses (`refused_on: "rig"`):
      change that copper to something the solver draws, do not retune.
    - **The board's match is graded as it will be ordered (#636):** by each

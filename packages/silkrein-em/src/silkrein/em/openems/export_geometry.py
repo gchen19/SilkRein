@@ -304,6 +304,41 @@ def _disc_inside_polygon(cx, cy, r, xs, ys, eps=1e-6) -> bool:
     return True
 
 
+def copper_layers_on(names, modelled) -> tuple[str, ...]:
+    """The layers of ``modelled`` a file's layer names stand for (#659): ``*.Cu`` is
+    every copper layer, ``F&B.Cu`` the two outer ones."""
+    out: list[str] = []
+    for name in (str(n).strip('"') for n in names):
+        out += {"*.Cu": list(modelled), "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
+    return tuple(ly for ly in modelled if ly in out)
+
+
+def is_multilayer_pad(pad, modelled) -> bool:
+    """Is this a pad for :mod:`.tht_pads` (#659)? The SMD stage draws a pad that names
+    one modelled copper layer and no other; this is the rest."""
+    cu = [ly for ly in pad.layers if ly.endswith(".Cu")]
+    return bool(cu) and ("*.Cu" in cu or len(cu) != 1 or cu[0] not in modelled)
+
+
+def disc_land(pad) -> bool:
+    """Is the pad's land a disc: a round pad, or an oval as long as it is wide?"""
+    w, h = pad.size_mm
+    return pad.copper is None and (
+        pad.shape == "circle" or (pad.shape == "oval" and abs(w - h) < 1e-6))
+
+
+def slot_drill(pad) -> bool:
+    return abs(pad.drill_mm[0] - pad.drill_mm[1]) > 1e-6
+
+
+def multilayer_pad_is_turned(pad) -> bool:
+    """Is it off the quarter turns in a way that shows? A disc and a custom pad's
+    polygons are drawn at any angle; a rectangle and a slot are not."""
+    off = (pad.rot_deg or 0.0) % 90.0
+    return min(off, 90.0 - off) > 1e-6 and (
+        slot_drill(pad) or not (disc_land(pad) or pad.copper is not None))
+
+
 def _via_radius_mm(via) -> float:
     """Outer copper radius (mm) of a via — the **annular pad** radius.
 
@@ -729,7 +764,7 @@ def _crop_stitch_points(
         for pad in pads.values():
             if pad.net_id == net_id:
                 continue
-            cu = [ly for ly in pad.layers if ly in layer_z]
+            cu = copper_layers_on(pad.layers, layer_z)
             if not any(layer_z[ly][0] < z_hi and layer_z[ly][1] > z_lo
                        for ly in cu):
                 continue

@@ -299,6 +299,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         _export_inputs,
         _resolve_loss,
     )
+    from .tht_pads import draw_tht_pads
     inputs = _export_inputs(pcb_path, region_mm=None, margin_mm=0.0,
                             pour_geometry="auto", warnings=warnings)
     loss = _resolve_loss(copper_conductivity_s_per_m=None, loss_tangent="stackup",
@@ -314,6 +315,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
     _add_substrate(b, inputs.dielectrics, loss, inputs.bbox, f_eval_hz=f0_hz, n_poles=8)
     _draw_tracks(b, pcb["tracks"])
     _draw_pads(b, pcb, True)
+    draw_tht_pads(b, pcb, True)
     _draw_pours(b)
     _carve_keepouts(b, [k for k in pcb.get("keepouts", []) if k.blocks_copperpour], True,
                     warnings)
@@ -364,6 +366,17 @@ def _neutral_solid(row: dict) -> dict:
     return {**out, "eps_r": mat["eps_r"], "tan_delta": mat["tan_delta"]}
 
 
+def _posts(prim: dict) -> list[tuple]:
+    """``(centre, radius)`` of each round post that stands for a barrel: one for a drilled
+    hole, one at each end of a slot (#659), whose recorded outline is a polygon."""
+    if prim["shape"] == "cylinder":
+        return [(prim["at"], prim["r"])]
+    xs, ys = zip(*prim["pts"], strict=True)
+    (cx, hw), (cy, hh) = (((min(v) + max(v)) / 2, (max(v) - min(v)) / 2) for v in (xs, ys))
+    r = min(hw, hh)
+    return [((cx + s * (hw - r), cy + s * (hh - r)), r) for s in (-1, 1)]
+
+
 def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
     """The recorded copper by layer, and the vias, on the sheet planes."""
     from .export_stages import _PRIO_VIA
@@ -384,7 +397,8 @@ def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
         if not one_layer:
             on = [planes[n] for n, (zb, zt) in layer_z.items()
                   if zb >= p["z"][0] - 1e-6 and zt <= p["z"][1] + 1e-6]
-            vias.append({"at": list(p["at"]), "r_mm": p["r"], "z_mm": [min(on), max(on)]})
+            vias += [{"at": list(at), "r_mm": r, "z_mm": [min(on), max(on)]}
+                     for at, r in _posts(p)]
             continue
         polys = ([{"outer": _octagon(p["at"], p["r"]), "holes": []}]
                  if p["shape"] == "cylinder" else split_keyholes(p["pts"]))
