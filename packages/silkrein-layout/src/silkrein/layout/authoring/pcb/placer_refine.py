@@ -20,6 +20,7 @@ from .placer_types import (
     _CONSIDERATIONS_OUTLINE_PAD_MM,
     BoardPlacerConfig,
 )
+from .two_sides import back_refs, side_map
 
 # --- G: hill-climb refine --------------------------------------------------
 
@@ -69,12 +70,15 @@ def _min_cross_net_pad_gap(parts, positions, rotations, net_of_pad) -> float:
             pads.append((x, y, net_of_pad.get((p.ref, num))))
             owner.append(idx)
     best = math.inf
+    sides = side_map(parts)         # #634: a pad on the other side needs no channel
     for i in range(len(pads)):
         xi, yi, ni = pads[i]
         oi = owner[i]
         for j in range(i + 1, len(pads)):
             if owner[j] == oi:
                 continue  # same part — no channel needed
+            if sides is not None and sides.apart(parts[oi].ref, parts[owner[j]].ref):
+                continue
             nj = pads[j][2]
             if ni is not None and ni == nj:
                 continue  # same net — no channel needed
@@ -526,9 +530,12 @@ def _courtyard_overlap_measure(parts, positions, rotations):
         p, at=positions[p.ref], rot_deg=rotations.get(p.ref, p.rotation_deg))
         for p in parts]
     area = depth_sum = depth_max = 0.0
+    sides = side_map(parts)
     for i in range(len(rects)):
         ra = rects[i]
         for j in range(i + 1, len(rects)):
+            if sides is not None and sides.apart(parts[i].ref, parts[j].ref):
+                continue
             rb = rects[j]
             a = geom.aabb_overlap_area(ra, rb)
             area += a
@@ -597,7 +604,7 @@ def _refine_once(
                            switcher_keepouts=switcher_keepouts, nets=nets,
                            edge_tolerance_mm=cfg.edge_tolerance_mm,
                            locked_refs=locked_refs, regions=regions,
-                           relative_anchors=relative_anchors,
+                           relative_anchors=relative_anchors, back_refs=back_refs(parts),
                            keepouts=keepouts)       # SR-3528: the board's areas too
 
     # Figure-anchor regularizer reference: the seed is the figure-faithful cascade

@@ -305,7 +305,7 @@ def test_krt_round_trip_and_fields():
     assert (c1.kind, c1.owners, c1.cost_mm, c1.applies_to) == ("corridor", ("SW",), 0.5, None)
     assert (k2.kind, k2.owners, k2.applies_to, k2.cost_mm) == ("keepout", (), ("GND",), 1.0)
     assert compiled.net_order == ["SW", "VDD", "VBUS", "3V3"]   # hint, then priority classes
-    assert compiled.via_cost == 100                              # 50 x vias / length
+    assert compiled.via_cost == 150                              # 75 x vias / length
     assert _fields(ign) == {"keepouts[0]", "objective.bends",
                             "net_classes[0].preferred_layers", "length_match[0]",
                             "protected_nets"}

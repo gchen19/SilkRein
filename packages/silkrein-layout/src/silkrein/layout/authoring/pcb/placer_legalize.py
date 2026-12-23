@@ -11,6 +11,7 @@ from . import footprint_geom as geom
 from . import pad_clash
 from .placer_constraints import _part_center_half, _part_rect
 from .placer_types import _DEFAULT_ROUTING_CHANNEL_MM, BoardPlacerConfig
+from .two_sides import side_map
 
 # --- F: legalize -----------------------------------------------------------
 
@@ -163,6 +164,7 @@ def _legalize_centres(
     refs = [p.ref for p in parts]
     eps = 0.02
     regions = clamp_regions or {}
+    sides = side_map(parts)         # #634: None unless parts are on both sides
 
     def _apply_clamps() -> None:
         for ref, (rect, (hw, hh)) in regions.items():
@@ -184,6 +186,8 @@ def _legalize_centres(
         for i in range(len(refs)):
             a = refs[i]
             for j in range(i + 1, len(refs)):
+                if sides is not None and sides.apart(a, refs[j]):
+                    continue
                 moved |= _push_apart(a, refs[j], positions, half, fixed, _escapes, eps)
         if keepouts is not None:
             moved |= keepouts.sweep(positions, fixed, _escapes, eps)
@@ -194,7 +198,7 @@ def _legalize_centres(
         # Budget exhausted with the sweeps still moving parts: the push-apart is
         # in a LIMIT CYCLE, not merely slow. See ``_escape_wedged``.
         _escape_wedged(refs, positions, half, cfg, fixed=fixed, regions=regions,
-                       keepouts=keepouts)
+                       keepouts=keepouts, sides=sides)
         _apply_clamps()
         return True
     return False
@@ -230,6 +234,7 @@ class _SnapRepair:
         self.two_pad = two_pad
         self.shallow_two_pad = two_pad and shallow_two_pad
         self.by_ref = {p.ref: p for p in parts}
+        self.sides = side_map(parts)
         self.before, self.positions, self.grid = before, positions, grid
         self.snapped = snapped
         self.regions, self.offsets = clamp_regions or {}, offsets or {}
@@ -266,6 +271,8 @@ class _SnapRepair:
 
     def created(self, ra, rb, a, b) -> bool:
         """Clear going into the snap, overlapping as ``ra`` / ``rb`` now."""
+        if self.sides is not None and self.sides.apart(a, b):
+            return False            # #634: they are on opposite sides
         eps = _SNAP_OVERLAP_EPS_MM
         return _penetration(self.pre[a], self.pre[b]) <= eps < _penetration(ra, rb)
 
@@ -453,6 +460,7 @@ def _escape_wedged(
     fixed: frozenset[str],
     regions: dict,
     keepouts=None,
+    sides=None,
 ) -> None:
     """Free a part WEDGED between two ``fixed`` parts (SR-850).
 
@@ -493,7 +501,8 @@ def _escape_wedged(
     def _hits(ref: str, at: tuple[float, float]) -> bool:
         ahw, ahh = half[ref]
         for o in refs:
-            if o == ref or o not in positions:
+            if o == ref or o not in positions or (
+                    sides is not None and sides.apart(ref, o)):
                 continue
             ox = (ahw + half[o][0]) - abs(at[0] - positions[o][0])
             oy = (ahh + half[o][1]) - abs(at[1] - positions[o][1])
@@ -624,6 +633,7 @@ def _resolve_pad_shorts(
                 in pad_clash.pad_shapes_world(part, at=positions[ref], rot=rot)]
 
     refs = [p.ref for p in parts if p.ref in positions]
+    sides = side_map(parts)
 
     def diff_net_overlaps() -> list[tuple[str, str]]:
         """Pairs with different-net pads in contact (shared copper or butted)."""
@@ -634,6 +644,8 @@ def _resolve_pad_shorts(
             ra = shapes[ri]
             for j in range(i + 1, len(refs)):
                 rj = refs[j]
+                if sides is not None and sides.apart(ri, rj):
+                    continue
                 rb = shapes[rj]
                 if any(na != nb and pad_clash.pad_contact(sa, sb) != pad_clash.APART
                        for na, sa in ra for nb, sb in rb):
@@ -670,7 +682,8 @@ def _resolve_pad_shorts(
         m_pads = [(nt, r) for _, nt, r in pad_rects(m)]
         if not m_pads:
             return True
-        avoid = [(nb, r) for ref in refs if ref != m
+        avoid = [(nb, r) for ref in refs
+                 if ref != m and not (sides is not None and sides.apart(m, ref))
                  for _, nb, r in pad_rects(ref)]
         mv = _min_clear_slide(m_pads, avoid, clearance, cap_mm=cap_mm, step=step)
         if mv is None:
@@ -766,6 +779,7 @@ def _resolve_cluster_clearances(
         return out
 
     refs = [p.ref for p in parts if p.ref in positions]
+    sides = side_map(parts)
     nudged: list[str] = []
     for _ in range(4):                  # sweeps absorb a member nudged onto another
         moved_any = False
@@ -773,7 +787,8 @@ def _resolve_cluster_clearances(
             m_pads = pad_rects(m)
             if not m_pads:
                 continue
-            avoid = [(nb, r) for ref in refs if ref != m
+            avoid = [(nb, r) for ref in refs
+                     if ref != m and not (sides is not None and sides.apart(m, ref))
                      for nb, r in pad_rects(ref)]
             mv = _min_clear_slide(m_pads, avoid, clearance, cap_mm=cap_mm, step=step)
             if mv is None or (abs(mv[0]) < 1e-9 and abs(mv[1]) < 1e-9):

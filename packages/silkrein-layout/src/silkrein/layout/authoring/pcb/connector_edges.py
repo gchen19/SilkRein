@@ -36,6 +36,7 @@ from itertools import product
 
 from . import footprint_geom as geom
 from .placer_constraints import _EDGE_OUTWARD, _part_center_half
+from .two_sides import in_the_way
 
 EDGES = ("left", "right", "top", "bottom")
 _POLICIES = ("rows", "cols")   # which pair of strips owns the corners
@@ -503,7 +504,7 @@ def settle_against_connectors(parts, positions, rotations, plan: EdgePlan, *,
                                     or r[2] > outline[2] or r[3] > outline[3]):
             return False
         return all(geom.aabb_overlap_area(r, rect(o)) <= _OVERLAP_EPS_MM2
-                   for o in positions if o != ref and o in by_ref)
+                   for o in in_the_way(positions, {ref}, by_ref) if o != ref and o in by_ref)
 
     moved: list[str] = []
     for p in parts:
@@ -511,7 +512,8 @@ def settle_against_connectors(parts, positions, rotations, plan: EdgePlan, *,
         if ref in fixed or ref in plan.edges or ref not in positions:
             continue
         for conn, edge in plan.edges.items():
-            if geom.aabb_overlap_area(rect(ref), rect(conn)) <= _OVERLAP_EPS_MM2:
+            if (geom.aabb_overlap_area(rect(ref), rect(conn)) <= _OVERLAP_EPS_MM2
+                    or conn not in in_the_way(positions, {ref}, by_ref)):
                 continue
             nx, ny = _INWARD[edge]
             x, y = positions[ref]
