@@ -112,6 +112,16 @@ def why_not(opts, spec, sch_path: Path) -> str:
             or lock_reason(opts, sch_path))
 
 
+def open_pin_reason(opts, circuit) -> str:
+    """A net on a pin its symbol types ``no_connect`` (#620). Such a spec comes this far only
+    when the caller asked for the open as a report. The rule layout would draw the part as a box
+    and join the pin, which hides that open."""
+    from silkrein.authoring.authoring.no_connect_gate import no_connect_pin_rows
+    rows = no_connect_pin_rows(circuit, opts.extra_lib_symbols, opts.stock_library_root)
+    pins = _some({f"{r['ref']}.{r['pin']}" for r in rows})
+    return f"the spec wires {pins}, which the symbol types no_connect" if rows else ""
+
+
 def several_sheets(opts, count: int) -> dict:
     """The ``sheet_layout`` block of a hierarchy, which the search engine draws."""
     return {"asked": opts.sheet_layout, "drawn_by": "search",

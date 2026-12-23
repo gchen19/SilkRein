@@ -163,7 +163,8 @@ class BuildChecks:
             said += erc_warnings(result["schematic_erc"])
         result["spec_check"] = spec_check_report(self._spec, self._extra,
                                                  schematic=bool(root_sch))
-        said += spec_check_warnings(result["spec_check"])
+        said += [w for w in spec_check_warnings(result["spec_check"])
+                 if root_sch or "(structure.no_connect_pin)" not in w]  # #620 warned of it
         if said:
             result["warnings"] = [*(result.get("warnings") or []), *said]
         return result
