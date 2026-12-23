@@ -50,7 +50,9 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
         errors = collections.Counter(v["type"] for s in json.loads(erc.read_text())["sheets"]
                                      for v in s["violations"])
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
-                "missed": [m.id for m in report.missed], "unknown_parts": len(report.unknown),
+                "missed": [m.id for m in report.missed],
+                "undecided": [text for r in report.rules for text in r.undecided],
+                "unknown_parts": len(report.unknown),
                 "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},
                 "faults": {k: v for k, v in report.faults.items() if v},
                 "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}

@@ -16,7 +16,8 @@ from .channels import misfits
 from .connectivity import pieces
 from .counts import metrics
 from .flow import power_flow, stays
-from .known_caps import known_part, makers, users
+from .known_caps import known_part, users
+from .notes import wire_shows
 from .rails import groups
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
@@ -26,12 +27,14 @@ _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 @dataclass(frozen=True)
 class Rule:
     """One rule on one drawing. ``met`` is ``None`` when the rule does not apply or cannot be
-    tested (``findings`` then says why)."""
+    tested (``findings`` then says why), and when the spec leaves it open: ``undecided`` then
+    names what the spec does not say."""
 
     id: str
     text: str
     met: bool | None
     findings: tuple[str, ...] = ()
+    undecided: tuple[str, ...] = ()
 
 
 def check_rules(d, m, left=()):
@@ -41,8 +44,9 @@ def check_rules(d, m, left=()):
     out = []
     for rule, text, check in _RULES:
         found = check(sheet)
-        met = None if found is None else not found
-        out.append(Rule(rule, text, met, tuple(found or ())))
+        left_open = tuple(_unsaid(sheet)) if rule == "O4" else ()
+        met = None if found is None or (left_open and not found) else not found
+        out.append(Rule(rule, text, met, tuple(found or ()), left_open))
     out.insert(
         9, Rule("O10", _O10, None, ("no test: a spec does not say which parts are a module",))
     )
@@ -122,23 +126,43 @@ def _no_crossed_feedback(s):
     return [f"{a} crosses {b}" for a, b in s.crossed if nets & {a, b}]
 
 
-def _bypass_shown(s):
-    """O4."""
-    caps = [r for r in s.d.parts if s.reading.capacitor_role(r) in ("bypass", "pin_bypass")]
-    told = " ".join(t for t, _at in s.d.notes)
-    found = []
-    for c in caps:
-        live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
-        who = known_part(s.d, s.m.source, s.reading, c, live[0].net) if live else None
-        fed = set().union(*(users(s.d, s.reading, c, q.net) for q in live))
-        fed |= set().union(*(makers(s.d, s.reading, q.net) for q in live))
-        mates = [k for q in live for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
-        mates = [k for k in mates if who in (None, k.ref) and (who or not fed or k.ref in fed)]
-        if not mates or any(s.wire_of(k) == s.wire_of(q) for q in live for k in mates):
+def _bypass_caps(s):
+    """``[(capacitor, its pin on the rail, the part it is known to serve or None)]``."""
+    out = []
+    for c in s.d.parts:
+        if s.reading.capacitor_role(c) not in ("bypass", "pin_bypass"):
             continue
-        if c not in told and not _in_range(c, told):
-            found.append(f"nothing shows which pin {c} serves")
-    return found if caps else None
+        live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
+        out += [(c, q, known_part(s.d, s.m.source, s.reading, c, q.net)) for q in live[:1]]
+    return out
+
+
+def _wired_to(s, pin, refs):
+    """Does a drawn wire join the pin to a chip of ``refs`` on its net?"""
+    return any(s.wire_of(k) == s.wire_of(pin) for k in s.on[pin.net] if k.ref in refs)
+
+
+def _bypass_shown(s):
+    """O4, for the capacitors whose part is known."""
+    told = " ".join(t for t, _at in s.d.notes)
+    caps = _bypass_caps(s)
+    return [
+        f"nothing shows which pin {c} serves"
+        for c, pin, who in caps
+        if who and s.d.kinds.get(who) in CHIPS and not _wired_to(s, pin, {who})
+        and c not in told and not _in_range(c, told)
+    ] if caps else None  # fmt: skip
+
+
+def _unsaid(s):
+    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds. The
+    chip that makes the rail is not what a small capacitor is there for."""
+    by = defaultdict(list)
+    for c, pin, who in _bypass_caps(s):
+        fed = users(s.d, s.reading, c, pin.net)
+        if not who and fed and not wire_shows(s.d, pin, fed):
+            by[pin.net].append(c)
+    return [f"{', '.join(caps)} on {net}" for net, caps in sorted(by.items())]
 
 
 def _in_range(ref, text):

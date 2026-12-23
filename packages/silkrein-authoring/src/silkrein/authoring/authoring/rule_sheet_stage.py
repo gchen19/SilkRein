@@ -22,7 +22,11 @@ from pathlib import Path
 from silkrein.authoring.authoring import reuse_pose
 from silkrein.authoring.authoring.build_checks import erc_error_rows, schematic_erc
 from silkrein.authoring.authoring.caption_stage import settle_captions
-from silkrein.authoring.authoring.circuit_erc import circuit_errors, spec_pins
+from silkrein.authoring.authoring.circuit_erc import (
+    circuit_errors,
+    spec_pins,
+    supply_symbols,
+)
 from silkrein.authoring.authoring.emit_scans import (
     _scan_lethal_wire_on_body,
     _scan_lethal_wire_on_pin,
@@ -106,6 +110,14 @@ def _open_pads(report) -> list[str]:
     return [f"{ref}: the spec wires nothing to {'pad' if len(pads) == 1 else 'pads'} "
             f"{', '.join(pads)}, and the sheet draws {ref} as a box without "
             f"{'it' if len(pads) == 1 else 'them'}" for ref, pads in report.hidden.items()]
+
+
+def _unsaid(report) -> list[str]:
+    """One warning for all the capacitors of which the spec does not say what they serve."""
+    left = [text for rule in report.rules if rule.id == "O4" for text in rule.undecided]
+    said = (f"the spec does not say which chip these capacitors serve: {'; '.join(left)}. Add "
+            '"decouples" to each of them')
+    return [said] if left else []
 
 
 # --- the checks -----------------------------------------------------------------
@@ -261,7 +273,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    pins = spec_pins(compared, spec, drawing)
+    pins = spec_pins(compared, spec, drawing, supply_symbols(sch.read_text(encoding="utf-8")))
     wrong, mild, partition = _faults(opts, sch, compared, pins, drawing, captions, moved)
     if wrong:
         raise _DroppedError(wrong)
@@ -275,7 +287,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     block = _block(opts, "rule", why, report)
     if moved:
         block["hand_placed"] = moved
-    block["warnings"] = [*_open_pads(report), *_moved_warnings(report, moved), *mild]
+    block["warnings"] = [*_open_pads(report), *_unsaid(report), *_moved_warnings(report, moved), *mild]
     return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
 
 

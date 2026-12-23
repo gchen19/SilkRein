@@ -117,6 +117,14 @@ def _served(ref, mine, net):
     return f"{ref} {names.pop()}" if len(names) == 1 else ref
 
 
+def wire_shows(d, pin, refs):
+    """Is the pin of a capacitor wired to a chip of ``refs``, and so near that a reader sees it?"""
+    on = [q for r in d.parts if d.kinds.get(r) in CHIPS for q in d.pins(r) if q.net == pin.net]
+    ways = {q: w for q in on if (w := _run_mm(d, pin.net, pin.at, q.at)) is not None}
+    limit = SHOWN if len({q.ref for q in ways}) > 1 else SHOWN_ALONE
+    return any(q.ref in refs and w <= limit for q, w in ways.items())
+
+
 def _bypass(d, spec, reading):
     """{(text after the names): [caps]}: capacitors whose wire does not say which pin they serve.
     The text names a chip only where that is known (:mod:`.known_caps`), else the rail."""

@@ -2,8 +2,10 @@
 in the drawing does."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
-from silkrein.authoring.authoring import build_project
+from silkrein.authoring.authoring import build_project, rule_sheet_stage
 from silkrein.authoring.authoring.circuit_erc import SpecPins, circuit_errors
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, emission, sheet_text
@@ -21,8 +23,8 @@ PINS = SpecPins({("U1", "1"): "X", ("U2", "1"): "X", ("U2", "2"): "Y", ("U1", "3
                 {("U1", "1"): "output", ("U2", "1"): "output", ("U2", "2"): "input",
                  ("U1", "3"): "output"},
                 {("U1", "1"): ("U1", 0, 0), ("U2", "1"): ("U2", 0, 0), ("U2", "2"): ("U2", 0, 5),
-                 ("U1", "3"): ("U1", 0, 0)}, {})
-PINS = SpecPins(PINS.nets, PINS.types, PINS.places, PINS.types)     # drawn as the spec has them
+                 ("U1", "3"): ("U1", 0, 0)}, {}, {})
+PINS = replace(PINS, drawn=PINS.types)                              # drawn as the spec has them
 
 
 def _row(kind, *items):
@@ -52,13 +54,21 @@ def test_what_the_drawing_does_is_not_excused(row):
 def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(others, own):
     """Where nothing makes the supply it is our PWR_FLAG that is missing."""
     pads = {("U1", str(i)): kind for i, kind in enumerate(["power_in", *others], 1)}
-    pins = SpecPins(dict.fromkeys(pads, "VCC"), pads, {at: at for at in pads}, pads)
+    pins = SpecPins(dict.fromkeys(pads, "VCC"), pads, {at: at for at in pads}, pads,
+                    {"#PWR_p0": "VCC"})
     row = _row("power_pin_not_driven", "Symbol U1 Pin 1 [VCC, Power input, Line]")
     assert circuit_errors([row], pins) == (
         ["the net 'VCC' has no power output for U1 pin 1 (power input); U1 pin 2 is an output"]
         if own else [])
+    # KiCad names one reader of the net, and that may be the symbol we put on it
     ours = _row("power_pin_not_driven", "Symbol #PWR_p0 Pin 1 [Power input, Line]")
-    assert circuit_errors([ours], pins) == []
+    assert circuit_errors([ours], pins) == (
+        ["the net 'VCC' has no power output for its supply symbol; U1 pin 2 is an output"]
+        if own else [])
+    flag = _row("power_pin_not_driven", "Symbol #PWR_f0 Pin 1 [Power output, Line]")
+    assert circuit_errors([flag], pins) == []
+    boxed = replace(pins, drawn={**pads, ("U1", "1"): "unspecified"})   # a type of our own on it
+    assert circuit_errors([row, ours], boxed) == []
 
 
 def _two_outputs(kind="output"):
@@ -154,3 +164,35 @@ def test_a_capacitor_that_touches_a_supply_pin_leaves_it_driven(tmp_path):
     assert at["U1", "2"] == at["C1", "1"]
     d.powers = [("GND", at["U1", "1"], 90), ("GND", at["C1", "2"], 0)]
     assert _erc(tmp_path, sheet_text(d)) == []
+
+
+@needs_kicad
+def test_an_output_strapped_to_ground_ships_and_the_ground_symbol_stays(tmp_path):
+    """KiCad names our ground symbol. The sheet of the search engine has an error there too."""
+    pins = [("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "SDA", "bidirectional", -10.16, 0, 0),
+            ("3", "VDD", "power_in", -10.16, 2.54, 0), ("4", "SDO", "output", 10.16, 0, 180)]
+    spec = _spec([_part("U1", "my:CHIP"), _part("J1", "Connector_Generic:Conn_01x03", "",
+                                               "PinHeader_1x03")], {"my:CHIP": _own("CHIP", pins)},
+                 VCC="U1.3 J1.1", GND="U1.1 U1.4 J1.2", SDA="U1.2 J1.3")
+    drawn_by, r = _built(spec, tmp_path)
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
+    assert any("'GND' has no power output" in w and "U1 pin 4 is an output" in w
+               for w in r["warnings"])
+
+
+@needs_kicad
+def test_one_warning_names_all_capacitors_the_spec_says_nothing_about(tmp_path):
+    parts = [_part("U1", "Regulator_Linear:L7805"), *(_part(r, "Sensor_Temperature:LM75B")
+                                                     for r in ("U2", "U3")),
+             *(_part(r, "Device:C", "100nF") for r in ("C1", "C2")),
+             _part("J1", "Connector_Generic:Conn_01x04", "", "PinHeader_1x04")]
+    nets = {"+12V": "U1.1 J1.1 C2.1", "+5V": "U1.3 U2.8 U3.8 C1.1", "SDA": "U2.1 U3.1 J1.3",
+            "GND": "U1.2 U2.4 U3.4 C1.2 C2.2 J1.2", "SCL": "U2.2 U3.2 J1.4"}
+    report = draw(_spec(parts, **nets)).report
+    rule = next(q for q in report.rules if q.id == "O4")
+    said = rule_sheet_stage._unsaid(replace(report, rules=(
+        replace(rule, met=None, undecided=("C1, C4 on +5V", "C9 on +3V3")),)))
+    (only,) = said
+    assert only == ("the spec does not say which chip these capacitors serve: C1, C4 on +5V; "
+                    'C9 on +3V3. Add "decouples" to each of them')
+    assert rule_sheet_stage._unsaid(replace(report, rules=())) == []

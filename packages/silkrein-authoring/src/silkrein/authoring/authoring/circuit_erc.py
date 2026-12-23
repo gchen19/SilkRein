@@ -4,8 +4,9 @@ Two outputs that the spec puts on one net fight on every sheet of that spec, and
 nothing drives is undriven on each. A supply input that a plain output feeds is an error with a
 PWR_FLAG on the net and without one. Refusing a sheet for such an error gains nothing: the next
 engine draws the same pins on the same nets. An error counts as the circuit's own only when every
-pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. One
-that names a flag, a supply symbol, a wire or a label is a fault of the drawing.
+pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. KiCad
+may name our supply or ground symbol for the net it stands on; then the pins of that net decide. An
+error that names a flag, a wire or a label is a fault of the drawing.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from silkrein.core import sexpr
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
 _PIN = re.compile(r"Symbol (\S+) Pin (\S+) \[(?:.*, )?([^,\]]+), [^,\]]+\]$", re.DOTALL)
@@ -33,6 +35,7 @@ class SpecPins:
     types: Mapping[tuple[str, str], str]
     places: Mapping[tuple[str, str], tuple]     # where the symbol has the pin
     drawn: Mapping[tuple[str, str], str]
+    symbols: Mapping[str, str]      # {reference: net} of the supply and ground symbols we added
 
     def on(self, net: str) -> list[tuple[str, str]]:
         return [at for at, name in self.nets.items() if name == net]
@@ -44,8 +47,20 @@ class SpecPins:
                    for at in self.on(net))
 
 
-def spec_pins(circuit, spec: Mapping, drawing) -> SpecPins:
-    """``circuit`` is the parsed ``spec``, ``drawing`` the sheet made from it."""
+def supply_symbols(sheet: str) -> dict[str, str]:
+    """``{reference: net}`` of the supply and ground symbols of a sheet, its flags left out."""
+    out = {}
+    for symbol in sexpr.find_all(sexpr.loads(sheet), "symbol"):
+        lib = next((str(k[1]) for k in sexpr.find_all(symbol, "lib_id")), "")
+        said = {str(p[1]): str(p[2]) for p in sexpr.find_all(symbol, "property")}
+        if lib.startswith("power:") and lib != "power:PWR_FLAG":
+            out[said.get("Reference", "")] = said.get("Value", "")
+    return out
+
+
+def spec_pins(circuit, spec: Mapping, drawing, symbols: Mapping[str, str]) -> SpecPins:
+    """``circuit`` is the parsed ``spec``, ``drawing`` the sheet made from it, ``symbols`` its
+    :func:`supply_symbols`."""
     cat = SymbolCatalog(preloaded=spec.get("_lib_symbols") or {})
     nets = {(ref, str(pad)): n.name for n in circuit.nets for ref, pad in n.nodes}
     types, places = {}, {}
@@ -53,7 +68,7 @@ def spec_pins(circuit, spec: Mapping, drawing) -> SpecPins:
         for pad, (kind, at) in _drawn_pins(cat, part.symbol).items():
             types[part.ref, pad], places[part.ref, pad] = kind, (part.ref, *at)
     drawn = {(drawing.parts[r].ref, q.num): q.type for r in drawing.parts for q in drawing.pins(r)}
-    return SpecPins(nets, types, places, drawn)
+    return SpecPins(nets, types, places, drawn, symbols)
 
 
 def _drawn_pins(cat: SymbolCatalog, symbol: str | None) -> dict[str, tuple]:
@@ -81,7 +96,17 @@ def _outputs(net: str, pins: SpecPins) -> list[str]:
     return [f"{ref} pin {pad}" for ref, pad in on if pins.types.get((ref, pad)) == "output"]
 
 
+def _undriven(net: str, reader: str, pins: SpecPins) -> str:
+    """The supply net that only outputs feed, in words; empty for any other."""
+    fed = _outputs(net, pins) if pins.as_given(net) else []
+    verb = "is an output" if len(fed) == 1 else "are outputs"
+    return f"the net {net!r} has no power output for {reader}; {' and '.join(fed)} {verb}" \
+        if fed else ""
+
+
 def _own(row: Mapping, pins: SpecPins) -> str:
+    if ours := _our_symbol(row, pins):
+        return _undriven(ours, "its supply symbol", pins)
     kind, found = row.get("type"), []
     for item in row.get("items") or ():
         m = _PIN.match(str(item.get("description") or ""))
@@ -95,11 +120,19 @@ def _own(row: Mapping, pins: SpecPins) -> str:
     apart = len({pins.places[at] for at, _said in found}) == len(found)
     if kind == "pin_to_pin" and len(found) == 2 and len(nets) == 1 and apart:
         return f"{names[0]} and {names[1]} are both on {nets.pop()!r}"
-    if len(found) != 1 or not pins.as_given(net := nets.pop()):
+    if len(found) != 1:
         return ""
-    if kind == "pin_not_driven":
-        return f"nothing drives {names[0]} on {net!r}"
-    if kind == "power_pin_not_driven" and (fed := _outputs(net, pins)):
-        return (f"the net {net!r} has no power output for {names[0]}; {' and '.join(fed)} "
-                f"{'is an output' if len(fed) == 1 else 'are outputs'}")
-    return ""
+    net = nets.pop()
+    if kind == "power_pin_not_driven":
+        return _undriven(net, names[0], pins)
+    undriven = kind == "pin_not_driven" and pins.as_given(net)
+    return f"nothing drives {names[0]} on {net!r}" if undriven else ""
+
+
+def _our_symbol(row: Mapping, pins: SpecPins) -> str:
+    """The net of the one supply symbol of ours that KiCad calls undriven, else empty."""
+    items = row.get("items") or ()
+    if row.get("type") != "power_pin_not_driven" or len(items) != 1:
+        return ""
+    m = _PIN.match(str(items[0].get("description") or ""))
+    return pins.symbols.get(m[1], "") if m and m[3] == "Power input" else ""
