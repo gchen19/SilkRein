@@ -9,6 +9,7 @@ this module checks what the caller passed and words the answer.
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 import time
@@ -149,9 +150,36 @@ def _sweep_from_board(path: Path, antenna_ref: str | None) -> tuple:
         msg = (f"{path.name} has no recorded impedance sweep of {antenna_ref!r}; solve it with "
                "openems_antenna_gate first, or pass a measured .s1p")
         raise ValueError(msg)
-    note = (f"the board changed after {antenna_ref}'s sweep was recorded: this tunes the "
-            "antenna as it was then")
-    return rec["freq_hz"], rec["z"], [note] if rec["stale"] else []
+    notes = [(f"the board changed after {antenna_ref}'s sweep was recorded: this tunes the "
+              "antenna as it was then")] if rec["stale"] else []
+    return rec["freq_hz"], rec["z"], notes + _rig_notes(path, antenna_ref, rec)
+
+
+def _rig_notes(path: Path, antenna_ref: str, rec: dict) -> list[str]:
+    """Refuse a sweep of a run the gate refused as a bad rig (#636). A record made
+    before it held the reasons goes by the verdict beside it."""
+    from .antenna_gate import _recorded_health_misses, verdict_path_for, void_reasons
+    reasons = rec.get("rig_reasons")
+    if reasons is None:
+        try:
+            old = json.loads(verdict_path_for(path).read_text())["antennas"][antenna_ref]
+        except (OSError, ValueError, KeyError, TypeError):
+            old = {}
+        # ``refused_on`` is 'antenna' as soon as one reason is, so the reasons are read too.
+        reasons = void_reasons(old.get("reasons") or [])
+        if not reasons and old.get("refused_on") != "rig":
+            if ((old.get("passed") or old.get("refused_on") == "antenna")
+                    and old.get("pcb_sha256") == (rec.get("pcb_sha256") or "")
+                    and not _recorded_health_misses(old)):
+                return []                              # graded on this board, and usable
+            return [("the recorded sweep does not say whether its run was usable: rerun "
+                     "openems_antenna_gate to know")]
+        reasons = reasons or ["refused as a bad rig"]
+    if reasons:
+        msg = (f"the recorded sweep of {antenna_ref!r} is of a run the gate refused: "
+               f"{'; '.join(reasons)}. Rerun openems_antenna_gate before tuning on it")
+        raise ValueError(msg)
+    return []
 
 
 def _load_antenna(antenna: object, antenna_ref: str | None) -> tuple:

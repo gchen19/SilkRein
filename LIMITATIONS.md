@@ -476,8 +476,9 @@ is brittle, and what to revisit.
   pad-centred port sheet only at a staircased corner (measured: total
   reflection at the driven port); `export_to_csxcad(draw_pads=True)` now
   draws SMD pads as axis-aligned rectangles (opt-in, auto-enabled by
-  `simulate_net(anchor="pads")`; non-90° pads skipped with a warning; same
-  anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
+  `simulate_net(anchor="pads")`; non-90° pads skipped with a warning, and
+  since #636 so is every other kind of copper left out, see the antenna gate
+  below; same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
   solar through-line gate now passes hard (S21 ≈ 0 dB flat, τ +19 % of the
   launch-corrected closed form) after five more measured traps, each with
   a durable guard: (5) **transitive cluster-merge destroys forced
@@ -864,6 +865,32 @@ is brittle, and what to revisit.
   synthesized IFA (`gr_poly` copper, no footprint) reports them `skipped` and
   is graded by the sweep alone. See
   `design/openems_767_antenna_gate_2026-08-22.md`.
+  **What the solve leaves out (#636).** The export does not draw through-hole pads
+  (nor their barrels), SMD pads at angles other than 0/90°, all but the last SMD pad
+  of a part that uses one pad number twice, Bezier curves, text on a copper layer,
+  or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
+  is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
+  the antenna's own footprint, or lies inside the radiator's box or its keepout, the
+  gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
+  counts only by where it lies, and another part's repeated pad never does (a u.FL
+  numbers both shield lands 2), nor does a pad of the antenna with no net that no
+  track, via or other copper meets (a chip antenna's no-connect land). A library antenna grounded through a plated pad
+  (the TI SWRA117D footprint) therefore cannot PASS as it stands. On a board where
+  `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
+  meet the port or copper joined to it; anything else left out is a warning. ⚠ A
+  text's place is estimated from its character size, good to about a character at
+  its ends; tables and dimensions on copper are neither drawn nor counted.
+  **A PASS is for the whole band (#636).** A sweep that stops short of `band_hz` is
+  refused, before the solve when the window (0.55–1.45 × f0 by default) cannot hold
+  it. The match a board carries is read from each part's Value and its DNP
+  attribute, not from the emitter's hidden properties; a part number falls back to them
+  with a warning. A Value that cannot be read, or a part whose pads' nets do not put it
+  where its tags say, refuses with `refused_on: "rig"`, and the bare sweep stays usable
+  for a tune. Where no pad of `antenna_ref` has a signal net the tags alone are graded,
+  with a warning. Fab reads a PASS as stale when its band is narrower than the spec's
+  `band_hz`, its sweep was clipped, or the board's match is not the one graded. Two-pad
+  parts on the feed without `Antenna_Match_Of` and `Antenna_Match_Role` are only named;
+  if they are exactly the caller's graded match, the PASS stands.
 - **Crosstalk spacing is stackup-driven, not width-driven (Phase 16 C).** The
   "route aggressors ≥ 3·W away" rule of thumb is geometry-dependent — the
   coupled-line coupling coefficient `k = A·e^(−B·s/h)` contains spacing/**height**

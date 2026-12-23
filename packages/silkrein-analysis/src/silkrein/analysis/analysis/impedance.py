@@ -58,6 +58,7 @@ from silkrein.core.analysis.mask_openings import (
     open_length_mm,
     section_keys,
 )
+from silkrein.core.analysis.net_lookup import by_board_net, roll_up
 
 # The closed-form models and the stackup reader live in :mod:`.tline` (SR-3087);
 # every name is re-exported so ``from .impedance import X`` keeps working.
@@ -388,6 +389,16 @@ def _diff_pairs_report(nets_report: list[dict], names: list[str], stackup: list,
 # --- public analyses -------------------------------------------------------
 
 
+def _ungraded(asked: list[str], nets_report: list[dict], routed: set[str]) -> list[dict]:
+    """``not_checked`` rows for the board nets ``asked`` about by name that the
+    report holds no row for."""
+    got = {r["net"] for r in nets_report}
+    return [{"net": n, "why": f"net {n!r} " + (
+                "is routed but was not graded: a power net with no target, or no "
+                "stackup geometry for its layer" if n in routed else "is unrouted")}
+            for n in dict.fromkeys(asked) if n not in got]
+
+
 def analyze_impedance(
     pcb_path: Path | str,
     *,
@@ -437,8 +448,16 @@ def analyze_impedance(
     (SR-3037); it counts as NOT within tolerance and is named in
     ``outside_model_range``.
 
+    ``targets`` / ``coplanar_gaps`` keys find a net with or without its leading
+    ``/``. A key that finds none, a second key for one net with another value, a
+    gap that was not used (the line is not on an outer layer), a named net with
+    no graded row, and a signal net whose stackup geometry cannot be resolved
+    are listed in ``not_checked``
+    (``{net, why}``, #636); ``all_within_tolerance`` is then ``None`` unless a
+    graded net fails, and ``None`` when no net was graded.
+
     Returns ``{ok, nets: [...], diff_pairs: [...], all_within_tolerance,
-    worst, outside_model_range, warnings}``.
+    not_checked, worst, outside_model_range, warnings}``.
     """
     pcb = _parse_pcb(pcb_path)
     tracks = pcb["tracks"]
@@ -446,10 +465,13 @@ def analyze_impedance(
     name_to_id = {name: nid for nid, name in net_names.items()}
     stackup, stack_prov, warnings = _analysis_stackup(
         pcb_path, dielectric_height_mm, dielectric_eps_r)
-    targets = targets or {}
+    targets, not_checked = by_board_net("targets", targets, name_to_id)
+    gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
+    not_checked += unknown
 
     routed_ids = {t.net_id for t in tracks if t.width_mm > 0}
     nets_report: list[dict] = []
+    no_geometry: list[str] = []
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
 
     for net_id in sorted(routed_ids):
@@ -473,9 +495,11 @@ def analyze_impedance(
                 f"{geom['dominant_layer']!r} — pass dielectric_height_mm + "
                 f"dielectric_eps_r to model it as microstrip"
             )
+            if has_target or not _POWER_NET_RE.match(name):
+                no_geometry.append(name)
             continue
         width = geom["dominant_width_mm"]
-        gap = (coplanar_gaps or {}).get(name)
+        gap = gaps.get(name)
         is_coplanar = bool(gap) and geo["kind"] == "microstrip"
         target = targets.get(name, default_target_ohm)
         refusal: OutsideModelRange | None = None
@@ -534,6 +558,13 @@ def analyze_impedance(
 
     checked = [r for r in nets_report if r["net"] in targets
                or not _POWER_NET_RE.match(r["net"])]
+    not_checked += [
+        {"net": r["net"], "why": f"coplanar_gaps: the gap of net {r['net']!r} was not "
+         f"used: its line on {r['layer']} was graded as a {r['kind']}"}
+        for r in nets_report if gaps.get(r["net"]) is not None and r["kind"] != "coplanar"
+    ] + _ungraded([*targets, *gaps, *no_geometry], nets_report,
+                  {net_names.get(i) for i in routed_ids})
+    warnings += [n["why"] for n in not_checked if n["net"] not in no_geometry]
     refused = [r["net"] for r in checked if r["z0_ohm"] is None]
     worst = max((r for r in checked if r["z0_ohm"] is not None),
                 key=lambda r: abs(r["deviation_pct"]), default=None)
@@ -553,7 +584,9 @@ def analyze_impedance(
         "tolerance_pct": tolerance_pct,
         "nets": nets_report,
         "diff_pairs": diff_report,
-        "all_within_tolerance": all(r["within_tolerance"] for r in checked),
+        "all_within_tolerance": roll_up((r["within_tolerance"] for r in checked),
+                                        complete=not not_checked),
+        "not_checked": not_checked,
         "worst": {
             "net": worst["net"], "z0_ohm": worst["z0_ohm"],
             **{k: worst[k] for k in ("z0_masked_ohm", "impedance_basis",

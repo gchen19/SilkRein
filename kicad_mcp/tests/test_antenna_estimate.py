@@ -350,9 +350,9 @@ def test_the_figures_are_of_the_matched_antenna_and_bare_is_without(tmp_path, mo
     # the fake antenna is 40 (1 + 3j x) at 2.5 GHz; the board's match is a series L
     _fake_python(tmp_path, monkeypatch, "solve")
     henry = 2.0e-9
-    monkeypatch.setattr("silkrein.em.openems.ifa_lumped_match.match_network_from_board",
-                        lambda *_a: {"elements": [{"role": "series", "kind": "L",
-                                                   "value_si": henry}]})
+    series = {"role": "series", "kind": "L", "value_si": henry}
+    monkeypatch.setattr("silkrein.em.openems.ifa_lumped_match.board_match_findings", lambda *_a: {
+        "network": {"elements": [series]}, "warnings": [], "problems": []})
     r = est.antenna_estimate(str(_IFA), F0, band_hz=BAND)
     f = np.linspace(1.5e9, 3.4e9, 200001)
     x = 120 * (f / 2.5e9 - 2.5e9 / f) + 2 * np.pi * f * henry

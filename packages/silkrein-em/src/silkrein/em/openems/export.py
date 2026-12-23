@@ -153,6 +153,7 @@ from .export_stages import (  # the stages (SR-1671); the constants are re-expor
     _resolve_loss,
 )
 from .mask_coat import add_board_coats
+from .omitted_copper import census as omitted_census
 
 #: How the export draws copper (SR-1613 / SR-1822) — recorded in
 #: ``summary["loss_model"]["copper_geometry"]`` and named in the gate caveat.
@@ -243,9 +244,13 @@ def export_to_csxcad(
     reflection at the driven port). **Opt-in** so every validated fixture's
     geometry stays byte-identical; ``simulate_net(anchor="pads"|"both")``
     enables it automatically. v1 bounds: SMD (single-copper-layer) pads only,
-    rectangle approximation for every pad shape, axis-aligned only — pads at
-    non-90° angles are skipped with a warning; pads inside a same-layer
-    foreign pour get the same anti-copper clearance carve as tracks.
+    rectangle approximation for every pad shape, axis-aligned only; pads inside
+    a same-layer foreign pour get the same anti-copper clearance carve as tracks.
+
+    Copper that is left out — through-hole pads, pads at non-90° angles, a pad whose
+    number its part uses again, copper with no net, Bezier curves, text — is
+    named in ``warnings`` by kind and listed in ``summary["omitted_copper"]`` (#636,
+    :mod:`.omitted_copper`).
 
     ``region_mm`` = ``(xmin, ymin, xmax, ymax)`` optionally **crops** the board
     to a rectangular region before drawing (issue SR-91 — real boards routinely
@@ -312,7 +317,8 @@ def export_to_csxcad(
 
     warnings: list[str] = []
     inputs = _export_inputs(pcb_path, region_mm=region_mm, margin_mm=margin_mm,
-                            pour_geometry=pour_geometry, warnings=warnings)
+                            pour_geometry=pour_geometry, warnings=warnings,
+                            draw_pads=draw_pads)
     pcb, layer_z = inputs.pcb, inputs.layer_z
     loss = _resolve_loss(
         copper_conductivity_s_per_m=copper_conductivity_s_per_m, loss_tangent=loss_tangent,
@@ -345,7 +351,7 @@ def export_to_csxcad(
     if inputs.masks and not solder_mask:
         mask_summary["reason"] = "solder_mask=None: the declared mask was left out"
     n_traces, n_track_carves, n_track_carve_default = _draw_tracks(b, pcb["tracks"])
-    n_pads_drawn, _pads_skipped_rot, n_pad_carves = _draw_pads(b, pcb, draw_pads, warnings)
+    n_pads_drawn, n_pad_carves = _draw_pads(b, pcb, draw_pads)
     n_pours, n_fill_islands, n_fill_vertices, pour_census_zones = _draw_pours(b)
     keepouts = [k for k in pcb.get("keepouts", []) if k.blocks_copperpour]
     n_keepout_carves, keepout_census = _carve_keepouts(b, keepouts, honor_copper_keepouts, warnings)
@@ -386,6 +392,7 @@ def export_to_csxcad(
         summary["loss_model"]["copper_geometry"] = SLAB_GEOMETRY
     summary["stackup_source"] = inputs.stackup_source      # SR-2554
     summary["solder_mask"] = mask_summary                  # SR-3305
+    summary["omitted_copper"] = omitted_census(inputs.omitted)      # #636
     xmin, ymin, xmax, ymax = inputs.bbox
     return ExportedModel(
         csx=csx,

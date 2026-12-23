@@ -21,14 +21,16 @@ from pathlib import Path
 
 from silkrein.analysis.analysis.pdn import _parse_pcb
 from silkrein.core import sexpr
-from silkrein.core.authoring.sch.net_roles import is_ground_net
+from silkrein.core.analysis.pdn_parse import _net_name_of, _net_tables
+from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkrein.core.pad_copper import _balanced_end
 
 from .chip_antenna_static import _footprint_node, _property
 from .ifa_lumped_match import MATCH_PROPERTY
-from .match_tuner import LAYOUTS, Part, parse_part, slot_role
+from .match_tuner import DNP, LAYOUTS, Part, read_value, slot_role
 
-__all__ = ["find_chain", "roles_of", "write_values"]
+__all__ = ["feed_parts", "find_chain", "is_dnp", "is_ground_name", "pad_nets", "roles_of",
+           "write_values"]
 
 #: Radio grounds :func:`~silkrein.core.authoring.sch.net_roles.is_ground_net`
 #: does not know.
@@ -46,7 +48,7 @@ _ORDER_FIELDS = re.compile(
     r"mpn|lcsc|mouser|digi-?key|manufacturer.?part|mfg.?part|part.?number|jlc", re.IGNORECASE)
 
 
-def _is_ground(net: str) -> bool:
+def is_ground_name(net: str) -> bool:
     """A reference net by name, on any sheet, when the caller names none."""
     bare = net.rsplit("/", 1)[-1]
     return is_ground_net(bare) or bare.upper() in _RF_GROUND
@@ -86,7 +88,7 @@ def _ground_nets(names: set, given: list | None) -> set:
             msg = f"reference net(s) not on this board: {', '.join(map(repr, missing))}"
             raise ValueError(msg)
         return set(given)
-    found = {n for n in names if _is_ground(n)}
+    found = {n for n in names if is_ground_name(n)}
     if not found:
         msg = ("no ground net recognised on this board; name it in find_match_network's "
                "reference_nets")
@@ -119,11 +121,13 @@ def _antenna_net(nets_of: dict, antenna_ref: str | None, net: str | None,
     return signal[0]
 
 
+def _two_nets(nets: list) -> bool:
+    return len(nets) == 2 and all(nets) and nets[0] != nets[1]
+
+
 def _two_pad_nets(ref: str, nets: list) -> tuple | None:
     """The two nets of a part a slot can hold, else ``None``."""
-    if len(nets) != 2 or _prefix(ref) not in _SLOT_PREFIX or not all(nets):
-        return None
-    return (nets[0], nets[1]) if nets[0] != nets[1] else None
+    return (nets[0], nets[1]) if _prefix(ref) in _SLOT_PREFIX and _two_nets(nets) else None
 
 
 def _walk_chain(doc, nets_of: dict, start: str, ground: set, antenna_ref: str | None) -> dict:
@@ -182,23 +186,98 @@ def roles_of(pcb_path: Path | str, refs: set) -> dict[str, str]:
     for ref, pads in _parts_by_ref(pcb).items():
         pair = _two_pad_nets(ref, [names.get(p.net_id) for p in pads]) if ref in refs else None
         if pair:
-            out[ref] = "shunt" if any(_is_ground(n) for n in pair) else "series"
+            out[ref] = "shunt" if any(is_ground_name(n) for n in pair) else "series"
     return out
+
+
+def is_dnp(fp) -> bool:
+    """Is the footprint node marked do-not-populate?"""
+    return any(sexpr._sym(t) == "dnp" for t in (sexpr.first(fp, "attr") or [])[1:])
+
+
+def pad_nets(fp, names: dict) -> list:
+    """The net name of each pad with copper, ``""`` for none, in either net dialect
+    (``names`` is the board's net table)."""
+    return [_net_name_of(pad, names) for pad in sexpr.find_all(fp, "pad")
+            if any(str(ly).endswith(".Cu") for ly in (sexpr.first(pad, "layers") or [])[1:])]
+
+
+def feed_parts(doc, antenna_ref: str) -> tuple[set, list[dict]]:
+    """``(start, rows)`` (#636): the nets the feed of ``antenna_ref`` starts from, the two-pad
+    parts on it, and every part tagged as its match, wherever that one is.
+
+    ``start`` is the nets of the antenna's pads that are neither a known ground name nor
+    poured, or its one poured net when that leaves none; empty for an antenna no footprint
+    names. The walk goes through each fitted series part and ends at ground (known names
+    and poured nets) and at a supply rail. ``role`` is what a part does by the nets on its
+    pads, ``None`` for one off the feed or that joins it to neither ground nor another net
+    of it. ``place`` counts the series parts between it and the antenna; a series part
+    counts half of itself."""
+    names = _net_tables(doc)[0]
+    fps = [(fp, _property(fp, "Reference") or "", pad_nets(fp, names))
+           for fp in sexpr.find_all(doc, "footprint")]
+    poured = {_net_name_of(z, names) for z in sexpr.find_all(doc, "zone")} - {""}
+    own = {n for _fp, ref, nets in fps if ref == antenna_ref
+           for n in nets if n and not is_ground_name(n)}
+    start = own - poured or (own if len(own) == 1 else set())
+    ground = {n for *_, nets in fps for n in nets if n and is_ground_name(n)} | poured - start
+    parts = []
+    for fp, ref, nets in fps:
+        tagged = _property(fp, MATCH_PROPERTY) == antenna_ref
+        if tagged or (ref != antenna_ref and _two_nets(nets)):
+            row = {"fp": fp, "ref": ref, "nets": nets, "match_of": _property(fp, MATCH_PROPERTY),
+                   "value": _property(fp, "Value") or "", "part": _fitted(fp, ref),
+                   "lcr": _prefix(ref) in _SLOT_PREFIX}
+            series = (_property(fp, "Antenna_Match_Role") or "").lower() == "series"
+            parts.append((row, tagged, series if tagged else row["part"] != DNP))
+    at = dict.fromkeys(start, 0)
+    reached = list(at)
+    for net in reached:                                    # grows as the walk goes on
+        for row, tagged, through in parts:
+            if not through or net not in row["nets"] or len(row["nets"]) != 2:
+                continue
+            far = row["nets"][row["nets"][0] == net]
+            # a tagged series part may lead to a poured feed line
+            if far and far not in at and not is_ground_name(far) and (
+                    tagged or not (far in ground or is_power_net(far.rsplit("/", 1)[-1]))):
+                at[far] = at[net] + 1
+                reached.append(far)
+    return start, [{**row, **_on_feed(row["nets"], at, ground)} for row, tagged, _ in parts
+                   if tagged or at.keys() & set(row["nets"])]
+
+
+def _on_feed(nets: list, at: dict, ground: set) -> dict:
+    """``{net, role, place}`` of a part, ``at`` being how far each net of the feed is
+    from the antenna."""
+    on, off = sorted({n for n in nets if n in at}, key=at.get), [n for n in nets if n not in at]
+    role = place = None
+    if len(nets) == 2 and len(on) == 2:
+        # between two nets the feed starts from it lies across the port, not in line
+        role, place = "series" if at[on[1]] else "shunt", (at[on[0]] + at[on[1]]) / 2
+    elif len(nets) == 2 and len(on) == len(off) == 1 and off[0] in ground:
+        role, place = "shunt", at[on[0]]
+    return {"net": on[0] if on else None, "role": role, "place": place}
+
+
+def _fitted(fp, ref: str) -> Part | None:
+    """What the footprint says is fitted, or ``None`` for a Value that is a part number or
+    cannot be read."""
+    if is_dnp(fp):
+        return DNP
+    hint = _prefix(ref) if _prefix(ref) in ("L", "C") else None
+    try:
+        return read_value(_property(fp, "Value") or "", hint=hint)
+    except ValueError:
+        return None
 
 
 def _describe(doc, ref: str) -> dict:
     fp = _footprint_node(doc, ref)
-    attr = sexpr.first(fp, "attr") or []
-    dnp = any(sexpr._sym(t) == "dnp" for t in attr[1:])
-    value = _property(fp, "Value") or ""
-    hint = _prefix(ref) if _prefix(ref) in ("L", "C") else None
-    try:
-        installed = "DNP" if dnp else parse_part(value, hint=hint).label
-    except ValueError:
-        installed = None
+    part = _fitted(fp, ref)
     fields = {str(p[1]): str(p[2]) for p in sexpr.find_all(fp, "property")
               if len(p) >= 3 and _ORDER_FIELDS.search(str(p[1])) and str(p[2])}
-    return {"value": value, "dnp": dnp, "installed": installed,
+    return {"value": _property(fp, "Value") or "", "dnp": is_dnp(fp),
+            "installed": part.label if part else None,
             "footprint": str(fp[1]) if len(fp) > 1 else None,
             "layer": str(sexpr.value_of(fp, "layer", "")), "order_fields": fields}
 
@@ -344,7 +423,8 @@ def _footprint_spans(text: str) -> dict[str, list[tuple[int, int]]]:
 def _edited(block: str, part: Part, text: str) -> str:
     block = _set_dnp(_set_property(block, "Value", text), part.kind == "DNP")
     if _properties(block).get(MATCH_PROPERTY):
-        # The antenna gate cascades these fields, not the Value.
+        # The reader's copy of the Value: blank on a part that is on purpose no L or C,
+        # so ifa_lumped_match.board_match_findings reports nothing about it.
         block = _set_property(block, "Antenna_Match_Value_SI",
                               f"{part.value_si:.6g}" if part.counts else "")
         if part.counts:
