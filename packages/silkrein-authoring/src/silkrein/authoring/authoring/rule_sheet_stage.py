@@ -36,7 +36,7 @@ from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
 from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
-from silkrein.schematic.authoring.rule_layout import MAX_PARTS, MAX_SECONDS
+from silkrein.schematic.authoring.rule_layout import MAX_PARTS, MAX_SECONDS, edge_riders
 from silkrein.schematic.authoring.sch import rule_bridge, sheet_reuse
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 from silkrein.schematic.authoring.sch.package_pin_numbers import partition_circuit
@@ -97,7 +97,7 @@ def _drawing_faults(report) -> list[str]:
     return out + [f"{k} x{report.faults[k]}" for k in _FAULTS if report.faults.get(k)]
 
 
-def _faults(opts, sch: Path, circuit, captions: dict | None) -> tuple[str, dict]:
+def _faults(opts, sch: Path, circuit, drawing, captions: dict | None) -> tuple[str, dict]:
     """``(what is wrong with the finished sheet, KiCad's netlist report)``. The first is empty
     when the sheet can ship. A check that could not look has not passed."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
@@ -116,7 +116,9 @@ def _faults(opts, sch: Path, circuit, captions: dict | None) -> tuple[str, dict]
     _scan_visual_shorts(here, bool(opts.strict_visual_short))
     body = _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
     found = {"wire on a pin": len(_scan_lethal_wire_on_pin(here, False)),
-             "wire over a body": body["wire_through_body"] + body["wire_on_body"],
+             "wire over a body": body["wire_through_body"],
+             # The scan's own count takes the arrows of an LED for its body.
+             "wire along a body": len(edge_riders(drawing)),
              "joined nets": _scan_net_merge(here, False)["total"],
              "text over text": len(text_overlaps(sch)),
              "caption over something": (captions or {}).get("overlaps_after", 0)}
@@ -204,7 +206,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    wrong, partition = _faults(opts, sch, compared, captions)
+    wrong, partition = _faults(opts, sch, compared, drawing, captions)
     if wrong:
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),

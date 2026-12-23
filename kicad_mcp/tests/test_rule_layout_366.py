@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+from silkrein.schematic.authoring.rule_layout import draw, edge_riders, sheet_text
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.sch_gd.verification.netlist import (
@@ -168,6 +168,15 @@ def test_a_shunt_reference_stands_upright():
     assert pins["REF"].out in (LEFT, RIGHT)
 
 
+def test_a_wire_along_a_body_is_found_and_the_arrows_of_an_led_are_no_body():
+    d, _report = _drawn("led_single_sink")
+    assert edge_riders(d) == []
+    seeded = copy.copy(d)
+    x0, y0, _x1, y1 = d.body("U1")
+    seeded.wires = [*d.wires, ("PA9", (x0, y0), (x0, y1))]
+    assert edge_riders(seeded) == [("PA9", "U1")]
+
+
 # --- symbols ------------------------------------------------------------------
 
 
@@ -180,6 +189,13 @@ def test_a_chip_on_a_header_symbol_gets_its_own_symbol_and_keeps_its_pads():
     assert {s.ref: s.how for s in report.substitutions} == {"U1": "box", "Q1": "stock"}
     assert {q.num: q.net for q in d.pins("U1")} == {"1": "VCC", "2": "GND", "3": "GPIO",
                                                    "4": "SENSE"}
+
+
+def test_a_symbol_whose_pin_names_meet_is_a_box():
+    """The spec's own three-pin supervisor writes VCC, GND and RESET over one another."""
+    _d, report = _drawn("mcu_reset_supervisor")
+    assert {s.ref: (s.how, s.why) for s in report.substitutions}["U2"] == (
+        "box", "its pin names cannot be read")
 
 
 def test_a_part_nobody_can_name_is_a_plain_box_and_is_reported():

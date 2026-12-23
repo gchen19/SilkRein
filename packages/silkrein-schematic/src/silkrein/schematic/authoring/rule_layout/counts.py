@@ -8,6 +8,7 @@ from collections import defaultdict
 from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
 from .sheet import Drawing
 
+_ON_EDGE = 0.1  # millimetres
 
 def _away(pin, to):
     """Does ``to`` lie straight out from the pin?"""
@@ -27,6 +28,24 @@ def solid_body(box, pins):
     if y0 == y1:
         return max(box[0], min(x0, x1)), box[1], min(box[2], max(x0, x1)), box[3]
     return box
+
+
+def edge_riders(d: Drawing) -> list[tuple[str, str]]:
+    """``(net, ref)`` of the wires that run along a side of a body. Across the end of a two-pin
+    part a wire may run: it meets the pin there, and only the arrows of an LED reach so far."""
+    out = []
+    for ref in d.parts:
+        pins = d.pins(ref)
+        x0, y0, x1, y1 = solid_body(d.body(ref), pins)
+        ends = set() if len(pins) != 2 else {"x"} if pins[0].at[1] == pins[1].at[1] else {"y"}
+        for net, (ax, ay), (bx, by) in d.wires:
+            upright = "x" not in ends and ax == bx and min(abs(ax - x0), abs(ax - x1)) < _ON_EDGE
+            level = "y" not in ends and ay == by and min(abs(ay - y0), abs(ay - y1)) < _ON_EDGE
+            along = upright and min(max(ay, by), y1) - max(min(ay, by), y0)
+            across = level and min(max(ax, bx), x1) - max(min(ax, bx), x0)
+            if max(along, across) > _ON_EDGE:
+                out.append((net, ref))
+    return out
 
 
 def metrics(d: Drawing) -> dict:

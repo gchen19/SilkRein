@@ -15,7 +15,7 @@ def cramped(d, r, block):
     """Pin names hidden, or the names of two sides meeting inside the body."""
     d.place(r, (0, 0))
     pins = d.pins(r)
-    if len(pins) < 5:
+    if len(pins) < 3:
         return False
     if re.search(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide", block[:400]):
         return True

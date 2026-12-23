@@ -20,7 +20,7 @@ clock can only refuse a drawing, never change it.
 
 from __future__ import annotations
 
-from .counts import metrics
+from .counts import edge_riders, metrics
 from .document import Document, shifted
 from .emission import page, sheet_text, undriven_nets
 from .entry import MAX_PARTS, MAX_SECONDS, Report, Result, draw
@@ -40,6 +40,7 @@ __all__ = [
     "Rule",
     "Substitution",
     "draw",
+    "edge_riders",
     "hold",
     "metrics",
     "page",
