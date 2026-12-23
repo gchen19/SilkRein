@@ -134,7 +134,7 @@ def test_step_1_an_operating_point_left_out_lets_the_wrong_figure_pass(ran):
     assert got["selection_ok"] is True
 
 
-def test_step_4_heat_is_seen_with_a_board_and_not_mentioned_without(ran):
+def test_step_4_heat_is_judged_with_a_board_and_warned_of_without(ran):
     names, _ = ran
     heat = names["heat"]
     assert heat["best"]["mpn"] == "EVLD33"
@@ -148,7 +148,10 @@ def test_step_4_heat_is_seen_with_a_board_and_not_mentioned_without(ran):
     naive = parts.triage_parts(cold, names["ldos"]["candidates"])
     assert naive["best"]["mpn"] == "EVLD05"
     assert naive["selection_ok"] is True
-    assert not re.search(r"heat|therm|junction", json.dumps(naive.get("warnings") or []))
+    said = [w for w in naive["warnings"] if "junction" in w]
+    assert len(said) == 1
+    assert "EVLD05 loses about 0.98 W" in said[0]
+    assert "a board" in said[0]
 
 
 def test_step_5_says_what_is_still_wanted_and_assumed(ran):

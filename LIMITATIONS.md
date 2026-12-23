@@ -3628,6 +3628,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     coolest of the rest, and so on; `thermal.ties` lists every tied pair. The band is one
     of the model, shared by all parts on one board, so a tie is cautious: two parts with
     much the same pad and quite different losses are likely in the order they are shown.
+  - *Not asked for.* With no limit on the junction one warning says that a part that
+    overheats is not marked down; no verdict changes. It is not said without an
+    `operating_point` or a load, nor where every part is seen to lose less than 0.1 W, as
+    it would then stand on every search. An op-amp, a comparator or a reference whose
+    supply current is not listed is passed over in silence. The loss it names has the
+    faults above; an RDS(on) estimate reads too low.
   - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
@@ -3866,8 +3872,10 @@ it. A client that is not Claude Code, or runs outside this checkout, does not ge
 only the one line in the server instructions. Its calls are run by the tests as printed, on
 recorded data, but for the two that need a real datasheet: those were run by hand once.
 
-- **Triage does not say that it left heat out.** Without `board` and a temperature limit a part
-  that would reach 180 °C is `selection_ok: true`, with no warning. The guide says so.
+- **Triage says that it left heat out, and still chooses.** Without `board` and a limit on
+  the junction a part that would reach 180 °C is `selection_ok: true`; one warning per call
+  says that no temperature was judged and which part loses the most. When it is silent stands
+  with the junction temperature (#594).
 - **`decided_by` is not checked.** An agent that writes a person's name there is caught by the
   eval's grader, not by the tool.
 

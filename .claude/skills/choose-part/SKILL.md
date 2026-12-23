@@ -85,7 +85,9 @@ stay `reviewed: false` until a person has checked them. Typical is not guarantee
 
 ## 4. Heat — leave out below about 0.1 W in a SOT-23 or larger
 
-Without `board` and a temperature limit nothing looks at heat, and **no warning says so**.
+Without a temperature limit no part is turned down for heat: `selection_ok` can be true for one
+that would reach 180 °C. A line in `warnings` says so and names the part that loses the most.
+Do not hand such a choice on; give what it asks for. It stays silent without an operating point.
 
 ```python
 # recording: part_choice_ldo_heat

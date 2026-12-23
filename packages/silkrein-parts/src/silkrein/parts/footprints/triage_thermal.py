@@ -277,7 +277,8 @@ class ThermalCheck:
             "unreviewed": [c.label for c in found if not c.reviewed]}
         return replace(chip, curves=(*chip.curves, *found))
 
-    def _verdict(self, listing: dict) -> Verdict:
+    def verdict(self, listing: dict) -> Verdict:
+        """All that can be computed for one listing."""
         fields, sources, _ = evaluate_with_tables(self.ask, listing, self.tables)
         chip = self._chip(listing)
         out = Verdict(ambient_c=self.ambient_c)
@@ -316,7 +317,7 @@ class ThermalCheck:
     def judge(self, index: int, entry: dict) -> None:
         """Add the computed fields to one entry, and judge the constraints on them."""
         if index not in self._done:
-            verdict = self._verdict(entry["listing"])
+            verdict = self.verdict(entry["listing"])
             self._done[index] = verdict, _report(verdict, self.model)
         verdict, report = self._done[index]
         shown = verdict.loss is not None and not verdict.lacks
