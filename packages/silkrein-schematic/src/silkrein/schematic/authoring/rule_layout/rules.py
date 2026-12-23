@@ -15,9 +15,10 @@ from .board_names import board_nets
 from .box_need import is_plain
 from .channels import misfits
 from .connectivity import pieces
-from .counts import metrics
+from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
+from .loops import way_between
 from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
 from .rails import groups
@@ -122,11 +123,22 @@ def _feedback_nets(s):
 
 
 def _no_crossed_feedback(s):
-    """O3."""
-    nets = _feedback_nets(s)
-    if not nets:
+    """O3. Of an output tied straight to its own inverting input the tie counts: the net may cross
+    others on its way to the next part."""
+    nets, d = _feedback_nets(s), s.d
+    ties = {k: v for k, v in s.m.taps.items()
+            if s.m.c(k[1]) == "S" and d.kinds.get(k[0]) in AMPLIFIERS}  # fmt: skip
+    if not (nets or ties):
         return None
-    return [f"{a} crosses {b}" for a, b in s.crossed if nets & {a, b}]
+    found = [f"{a} crosses {b}" for a, b in s.crossed if nets & {a, b}]
+    for (ref, net), (gives, reads) in sorted(ties.items()):
+        at = {q.num: q.at for q in d.pins(ref)}
+        ways = [way_between(d, net, at[g], at[r]) for g in gives for r in reads
+                if g in at and r in at]  # fmt: skip
+        others = {n for way in ways for leg in way for n, a, b in d.wires
+                  if n != net and crossing(*leg, a, b)}  # fmt: skip
+        found += [f"{net} crosses {n} at {ref}" for n in sorted(others) if net not in nets]
+    return found
 
 
 def _bypass_caps(s):

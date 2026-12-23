@@ -22,6 +22,15 @@ def _away(pin, to):
     return dx * ox + dy * oy > 0 and dx * oy == dy * ox
 
 
+def crossing(a, b, c, e) -> bool:
+    """Do a level and an upright wire meet?"""
+    if (a[0] == b[0]) == (c[0] == e[0]):
+        return False
+    v, h = ((a, b), (c, e)) if a[0] == b[0] else ((c, e), (a, b))
+    return (min(h[0][0], h[1][0]) <= v[0][0] <= max(h[0][0], h[1][0])
+            and min(v[0][1], v[1][1]) <= h[0][1] <= max(v[0][1], v[1][1]))  # fmt: skip
+
+
 def solid_body(box, pins):
     """The body of a two-pin part as a wire meets it: no further along its axis than its pins.
     The arrows of an LED stick out past them."""
@@ -117,12 +126,8 @@ def metrics(d: Drawing) -> dict:
         ]
     for i, (n1, a, b) in enumerate(d.wires):
         for n2, c, e in d.wires[i + 1 :]:
-            if n1 != n2 and (a[0] == b[0]) != (c[0] == e[0]):
-                v, h = ((a, b), (c, e)) if a[0] == b[0] else ((c, e), (a, b))
-                if min(h[0][0], h[1][0]) <= v[0][0] <= max(h[0][0], h[1][0]) and min(
-                    v[0][1], v[1][1]
-                ) <= h[0][1] <= max(v[0][1], v[1][1]):
-                    m["crossing"].append((n1, n2))
+            if n1 != n2 and crossing(a, b, c, e):
+                m["crossing"].append((n1, n2))
     m["idle_wire"] = [(n,) for n in idle_nets(d)]
     texts = []
     for r in d.parts:

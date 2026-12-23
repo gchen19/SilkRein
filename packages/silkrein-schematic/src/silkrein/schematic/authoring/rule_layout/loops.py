@@ -43,6 +43,28 @@ def _strands(d, net):
     return out, marks
 
 
+def way_between(d, net, start, end):
+    """The wires of the net on the way from one of its points to another, as ``[(a, b)]``: the way
+    with the fewest pieces, and none where only a name joins the two."""
+    wires = [(a, b) for n, a, b in d.wires if n == net and a != b]
+    points = {p for w in wires for p in w} | {start, end}
+    near = defaultdict(set)
+    for a, b in wires:
+        for p, q in itertools.pairwise(sorted(p for p in points if on_segment(p, a, b))):
+            near[p].add(q)
+            near[q].add(p)
+    came, todo = {start: None}, [start]
+    for p in todo:
+        for q in sorted(near[p] - set(came)):
+            came[q] = p
+            todo.append(q)
+    out, p = [], end
+    while came.get(p):
+        out.append((came[p], p))
+        p = came[p]
+    return out[::-1]
+
+
 def _length(strand):
     return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in strand[2])
 

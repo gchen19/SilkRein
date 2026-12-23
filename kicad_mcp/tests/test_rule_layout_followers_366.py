@@ -9,6 +9,8 @@ from silkrein.authoring.authoring import build_project
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, net_use
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
+from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 from tests._circuits_366 import written
@@ -157,3 +159,60 @@ def test_an_error_that_only_our_ground_symbol_makes_costs_the_sheet(tmp_path, mo
     r = build_project(_splitter("AGND"), tmp_path, project_name="p", build_budget_seconds=60)
     assert r["sheet_layout"]["drawn_by"] == "search"
     assert "ERC has errors" in r["sheet_layout"]["reason"]
+
+
+#: A gain stage, a divider and a follower whose plus input is fed from the left.
+CHAIN = written("""
+U1 | TL072 | Amplifier_Operational:TL072 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+R1 | 2.2k
+R2 | 1k
+R3 | 10k
+R4 | 100k
+R5 | 10k
+J1 | IN | x2
+J2 | OUT | x2
+""", """
+TRI: J1.1 R5.1
+SUM: R5.2 U1.6 R4.1
+REF: J2.2 U1.5
+AMP: U1.7 R4.2 R3.1
+GND: J1.2 R1.2
+MID: R3.2 R1.1 U1.3
+PULSE: U1.1 U1.2 R2.1
+OUT: R2.2 J2.1
+""")
+
+
+def _o3(result, d):
+    return next(r for r in result.check(d).rules if r.id == "O3")
+
+
+@pytest.mark.parametrize("spec", [CHAIN, DUAL, READ], ids=["chain", "dual", "read"])
+def test_no_wire_crosses_the_tie_of_a_follower(spec):
+    """The tie goes round the side of the minus input, as a feedback through a part does (O3)."""
+    result = _drawn(spec)
+    assert _o3(result, result.drawing).met is True
+    assert not metrics(result.drawing).get("crossing")
+
+
+def test_a_wire_over_the_tie_of_a_follower_is_a_miss_of_o3():
+    """And one over the way of the output to the next part is not."""
+    result = _drawn(CHAIN)
+    d = result.drawing
+    at = {q.num: q.at for q in d.pins("U1A")}
+    tie = way_between(d, "PULSE", at["1"], at["2"])
+    on = {(q.ref, q.num): q.at for q in d.pins("R2")}["R2", "1"]
+    away = [leg for leg in way_between(d, "PULSE", at["1"], on) if leg not in tie]
+
+    def crossed(leg):
+        (x0, y0), (x1, y1) = leg
+        x, y, level = (x0 + x1) / 2, (y0 + y1) / 2, y0 == y1
+        ends = ((x, y - 0.5), (x, y + 0.5)) if level else ((x - 0.5, y), (x + 0.5, y))
+        out = copy.copy(d)
+        out.wires = [*d.wires, ("MID", *ends)]
+        return _o3(result, out)
+
+    told = crossed(max(tie, key=lambda leg: abs(leg[0][0] - leg[1][0])))
+    assert (told.met, told.findings) == (False, ("PULSE crosses MID at U1A",))
+    assert away
+    assert all(crossed(leg).met for leg in away)

@@ -14,6 +14,7 @@ from collections import defaultdict
 from .arrange import again, first, sheet_spec
 from .buses import loose_bundles
 from .cost import name_price
+from .counts import crossing
 from .grid import G
 from .net_use import is_auto_name
 from .paint import draw_solution, tidy
@@ -112,7 +113,7 @@ def _load(a, detail=False):
         draw_solution(d, sv, s, 0, 0, defaultdict(list))
         tidy(d)
         for (n, a0, a1), (k, b0, b1) in itertools.combinations(d.wires, 2):
-            if n != k and _cross(a0, a1, b0, b1):
+            if n != k and crossing(a0, a1, b0, b1):
                 out[n] += CROSS
                 out[k] += CROSS
         long = defaultdict(float)
@@ -125,16 +126,6 @@ def _load(a, detail=False):
         for n, w in long.items():
             out[n] += LONGER * max(0.0, w - _tree(ends[n]) / G)
     return dict(out) if detail else sum(out.values())
-
-
-def _cross(a, b, c, e):
-    if (a[0] == b[0]) == (c[0] == e[0]):
-        return False
-    (v0, v1), (h0, h1) = ((a, b), (c, e)) if a[0] == b[0] else ((c, e), (a, b))
-    return (
-        min(h0[0], h1[0]) <= v0[0] <= max(h0[0], h1[0])
-        and min(v0[1], v1[1]) <= h0[1] <= max(v0[1], v1[1])
-    )
 
 
 def _tree(points):

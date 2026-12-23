@@ -224,8 +224,9 @@ def _feedback(m, joins):
 
 
 def _loop_inputs(m):
-    """The inverting inputs an amplifier's feedback returns to (O3)."""
+    """The inverting inputs an amplifier's feedback returns to (O3), through a part or straight."""
     amps = {dev for _a, _b, dev in m.fb.values() if m.kind[dev] in AMPLIFIERS}
+    amps |= {r for r, n in m.taps if m.kind[r] in AMPLIFIERS and m.c(n) == "S"}
     return {
         n for (r, p), n in m.d.net_of.items() if r in amps and m.reading.role(r, p) == "inverting"
     }
