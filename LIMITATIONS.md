@@ -3418,7 +3418,8 @@ clauses shape the code:
   database from it (§5.1 e) and bulk download (§5.1 d), wants it attributed (§5.1 b,
   c), and wants it deleted when the agreement ends (§7, §9). This is our reading, not
   legal advice. Enforced: DigiKey's part numbers stay out of a schematic by default
-  (above). **Not enforced:** what else ends up in files where DigiKey gave it:
+  (above). **Kept on purpose, for internal use** (project owner's
+  decision, 2026-12-23), and so not enforced: what else ends up in files where DigiKey gave it:
   `resolve_circuit_mpns` (`unit_price`, `stock` in the circuit), `compare_parts` and
   `compare_solutions` (page, CSV and JSON), the reasons in a recorded part selection, the
   `.provenance.json` beside a footprint fetched through DigiKey (its part number), and a
