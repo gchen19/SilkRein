@@ -24,6 +24,11 @@ pass that can move a part:
   ``report["footprint_keepouts"]["unresolved"]`` and a
   ``footprint keep-out: UNRESOLVED`` warning (:func:`unresolved_warning`).
 
+#633: a mounting hole and the off-board side of an ``outline_polygon`` are
+obstacles in the same field. A part is asked to leave them the same room as a
+rectangular edge (:func:`_roomy`), and judged on being off them. A part past the
+outline is the score's ``off_board`` finding, not a rule-area one.
+
 Nothing here runs for a circuit with no such area (:func:`keepout_field`
 returns ``None``), so those boards place byte-identically.
 """
@@ -34,11 +39,15 @@ import warnings
 
 from . import footprint_geom as geom
 from .keepout_field import (
+    AREA,
+    HOLE,
+    OUTLINE,
     TOL_MM,
     KeepoutField,
     box_depth,
     depth_in,
     describe,
+    grown,
     piece_depth,
     side_of,
 )
@@ -135,10 +144,11 @@ class LegalizeKeepouts:
             return False
         moved = False
         for piece in area.pieces:
-            if piece_depth(self._rect(ref, positions[ref]), piece) <= 0.0:
+            if piece_depth(grown(self._rect(ref, positions[ref]), area.margin), piece) <= 0.0:
                 continue
             was = positions.get(owner)
-            moved |= self._push_pair(owner, ref, piece.box, positions, fixed, escapes, eps)
+            moved |= self._push_pair(owner, ref, grown(piece.box, area.margin),
+                                     positions, fixed, escapes, eps)
             if owner and positions[owner] != was:
                 break
         return moved
@@ -168,14 +178,25 @@ class LegalizeKeepouts:
         return True
 
 
-# --- the cascade's three calls (``p`` is its ``_CascadePass``) -----------------
+# --- the cascade's four calls (``p`` is its ``_CascadePass``) ------------------
+
+
+def _roomy(p) -> KeepoutField | None:
+    """The areas as parts are MOVED by them: a hole or an outline side asks for the
+    room the legalizer keeps at a rectangular edge."""
+    return None if p.keepouts is None else p.keepouts.with_margin(p.cfg.edge_anchor_inset_mm)
+
+
+def cascade_blocker(p):
+    """The snap repair's ``blocked`` at the poses now (:func:`snap_blocker`)."""
+    return snap_blocker(_roomy(p), p.by_ref, p.positions, p.rotations)
 
 
 def cascade_legalize(p, offsets) -> LegalizeKeepouts | None:
     """The ``keepouts`` argument of one ``_legalize`` call, at the poses now."""
     if p.keepouts is None:
         return None
-    return LegalizeKeepouts(p.keepouts, p.by_ref, p.rotations, offsets)
+    return LegalizeKeepouts(_roomy(p), p.by_ref, p.rotations, offsets)
 
 
 def cascade_snap(p, snapped, fixed) -> None:
@@ -186,7 +207,8 @@ def cascade_snap(p, snapped, fixed) -> None:
     held = frozenset(r for r in p.positions if r not in snapped) | frozenset(fixed)
     p.keepout_report = merge_reports(p.keepout_report, resolve_intrusions(
         p.keepouts, p.by_ref, p.positions, p.rotations, pinned=held,
-        step=p.cfg.grid_mm if p.cfg.grid_mm > 0 else 0.5, regions=p.regions))
+        step=p.cfg.grid_mm if p.cfg.grid_mm > 0 else 0.5, regions=p.regions,
+        roomy=_roomy(p)))
 
 
 def cascade_guard(p) -> None:
@@ -202,7 +224,7 @@ def cascade_guard(p) -> None:
     done = resolve_intrusions(
         p.keepouts, p.by_ref, p.positions, p.rotations, pinned=held,
         step=p.cfg.grid_mm if p.cfg.grid_mm > 0 else 0.5,
-        outline=None if fitted else p.outline, regions=p.regions)
+        outline=None if fitted else p.outline, regions=p.regions, roomy=_roomy(p))
     if done and done["moved"] and fitted:
         p.outline = _compute_outline(p.board, p.parts, p.positions, p.rotations)
     p.keepout_report = merge_reports(p.keepout_report, done)
@@ -253,7 +275,22 @@ class _Slider:
         span = max((max(b[2] - b[0], b[3] - b[1]) for b in spans), default=0.0)
         return min(_REACH_CAP_MM, span + max(x1 - x0, y1 - y0) + 1.0)
 
-    def slide(self, ref, step: float) -> tuple[float, float] | None:
+    def slide(self, ref, step: float, fields) -> tuple[float, float] | None:
+        """:meth:`_slide` past the first of ``fields`` that leaves it a pose. A hole
+        is small, and with parts packed round it the nearest free pose can be
+        further than it is wide: a board with holes or an outline polygon is
+        searched to its far side before the part is given up on (#633)."""
+        for field in fields:
+            self.field = field
+            if (move := self._slide(ref, step, self.reach(ref))) is not None:
+                return move
+        if all(ob.kind == AREA for ob in self.field.fixed):
+            return None
+        boxes = [self.outline] if self.outline else [self.rect(r) for r in self.refs]
+        x0, y0, x1, y1 = (f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max)))
+        return self._slide(ref, step, min(_REACH_CAP_MM, max(x1 - x0, y1 - y0)))
+
+    def _slide(self, ref, step: float, reach: float) -> tuple[float, float] | None:
         """Move ``ref`` to the nearest pose on a ``step`` lattice about where it
         is that is legal: in no area, none of its own areas over a part, no
         courtyard it does not already overlap, no further over the outline and
@@ -267,7 +304,7 @@ class _Slider:
                  if ob.owner != ref and side_of(part) in ob.sides]
         over0 = self._overhang(rect0)
         own = ref in self.field.local
-        for dx, dy in _lattice(self.reach(ref), step):
+        for dx, dy in _lattice(reach, step):
             rect = (rect0[0] + dx, rect0[1] + dy, rect0[2] + dx, rect0[3] + dy)
             if self._overhang(rect) > over0 + TOL_MM:
                 continue
@@ -302,12 +339,14 @@ def _lattice(reach: float, step: float):
 
 def resolve_intrusions(field: KeepoutField | None, by_ref: dict, positions: dict,
                        rotations: dict, *, pinned, step: float, outline=None,
-                       regions: dict | None = None, sweeps: int = 6) -> dict | None:
+                       regions: dict | None = None, sweeps: int = 6,
+                       roomy: KeepoutField | None = None) -> dict | None:
     """Take every part out of the rule areas that bar it (mutates ``positions``).
 
     For each intrusion the intruder moves, to the nearest legal pose
     (:meth:`_Slider.slide`); when it is ``pinned`` or has none, the area's
-    owner moves instead. Returns ``None`` when nothing was in an area (the
+    owner moves instead. ``roomy`` is the field with its margins on: a pose clear
+    of that one is looked for first. Returns ``None`` when nothing was in an area (the
     usual case: nothing is touched), else ``{"moved": {ref: [dx, dy]},
     "cleared": [rows], "unresolved": [rows]}`` with the rows of
     :meth:`KeepoutField.intrusions` — ``unresolved`` is what is still inside."""
@@ -317,6 +356,7 @@ def resolve_intrusions(field: KeepoutField | None, by_ref: dict, positions: dict
     if not before:
         return None
     s = _Slider(field, by_ref, positions, rotations, outline, regions)
+    fields = (field,) if roomy is None or roomy is field else (roomy, field)
     moved: dict[str, list[float]] = {}
     stuck: set[str] = set()
     for _ in range(sweeps):
@@ -328,7 +368,7 @@ def resolve_intrusions(field: KeepoutField | None, by_ref: dict, positions: dict
             for m in (row["ref"], row["keepout_of"]):
                 if not m or m in pinned or m in stuck or m not in positions:
                     continue
-                move = s.slide(m, step)
+                move = s.slide(m, step, fields)
                 if move is None:
                     stuck.add(m)
                     continue
@@ -391,13 +431,24 @@ def merge_reports(*reports) -> dict | None:
 
 def unresolved_warning(rows) -> str | None:
     """The placer's refusal, for ``warnings``: the parts it had to leave inside
-    a rule area that bars footprints. ``None`` when there is none."""
-    if not rows:
-        return None
-    return ("footprint keep-out: UNRESOLVED — " + f"{len(rows)} part(s) left inside a rule "
+    a rule area that bars footprints, or on a mounting hole. ``None`` when there
+    is none. A part past the outline is not repeated here: the score lists it as
+    off the board, and the outline check warns."""
+    said = []
+    areas = [r for r in rows or () if r.get("kind", AREA) == AREA]
+    if areas:
+        said.append(
+            "footprint keep-out: UNRESOLVED — " + f"{len(areas)} part(s) left inside a rule "
             "area that bars footprints (KiCad DRC: items_not_allowed), no legal pose "
-            "found: " + "; ".join(describe(r) for r in rows)
+            "found: " + "; ".join(describe(r) for r in areas)
             + ". Move or unlock the part or the area's owner, or give the board more room.")
+    holes = [r for r in rows or () if r.get("kind") == HOLE]
+    if holes:
+        said.append(
+            f"mounting hole: UNRESOLVED — {len(holes)} part(s) left over a mounting hole, "
+            "no clear pose found: " + "; ".join(describe(r) for r in holes)
+            + ". Move or unlock the part, move the hole, or give the board more room.")
+    return " ".join(said) or None
 
 
 def placed_intrusions(circuit) -> list[dict]:
@@ -419,7 +470,8 @@ def placement_keepout_verdict(report: dict, circuit) -> list[str]:
     ``footprints_in_keepout`` lists them and ``legal`` is False. Returns the
     warning to raise (empty when the placement is clear, and ``report`` is
     then untouched)."""
-    rows = placed_intrusions(circuit)
+    # past the outline is ``placement_legality``'s verdict: a locked connector may overhang
+    rows = [r for r in placed_intrusions(circuit) if r.get("kind") != OUTLINE]
     if not rows:
         return []
     report["footprints_in_keepout"] = rows
@@ -431,6 +483,8 @@ def emit_keepout_verdict(report: dict, circuit, warnings_out: list) -> bool:
     """``build_pcb``'s call: fold the placed circuit's intrusions into its
     placement ``report`` (:func:`placement_keepout_verdict`, warnings appended
     to ``warnings_out``), and say whether the board carries an area of its own
-    that bars footprints — fixed coordinates a recentre must not move away from."""
+    that bars footprints — fixed coordinates a recentre must not move away from.
+    A mounting hole moves with the parts, so it pins nothing."""
     warnings_out.extend(placement_keepout_verdict(report, circuit))
-    return keepout_field([], getattr(circuit, "board", None)) is not None
+    own = keepout_field([], getattr(circuit, "board", None))
+    return own is not None and any(ob.kind == AREA for ob in own.fixed)

@@ -38,7 +38,7 @@ import math
 from dataclasses import dataclass, field
 
 from . import footprint_geom
-from .keepout_field import KeepoutField, describe
+from .keepout_field import OUTLINE, KeepoutField, describe
 
 # Courtyard AABB overlaps below this area are sub-pixel noise, not violations.
 OVERLAP_EPS_MM2 = 0.01
@@ -234,8 +234,30 @@ def _footprints_in_keepout(parts, positions, rotations, back_refs,
         back_refs=back_refs)
     return [Violation(kind="footprint_in_keepout",
                       refs=[r["ref"]] + ([r["keepout_of"]] if r["keepout_of"] else []),
-                      detail=f"{describe(r)}: a rule area that bars footprints",
-                      value=r["depth_mm"]) for r in rows]
+                      detail=(describe(r) if r.get("kind") else
+                              f"{describe(r)}: a rule area that bars footprints"),
+                      value=r["depth_mm"]) for r in rows if r.get("kind") != OUTLINE]
+
+
+def _past_the_polygon(parts, positions, rotations, locked, listed,
+                      keepouts: KeepoutField | None) -> tuple[list, list]:
+    """#633 — ``(off_board, locked_off_board)`` for the parts inside the outline's
+    bounding box but outside its polygon; ``listed`` are already off the box."""
+    if keepouts is None or not any(ob.kind == OUTLINE for ob in keepouts.fixed):
+        return [], []
+    rows = keepouts.intrusions(
+        {p.ref: p for p in parts},
+        {p.ref: _resolve_position(p, positions) for p in parts},
+        {p.ref: _resolve_rotation(p, rotations) for p in parts})
+    split: tuple[list, list] = ([], [])
+    for r in rows:
+        if r.get("kind") == OUTLINE and r["ref"] not in listed:
+            pinned = r["ref"] in locked
+            split[pinned].append(Violation(
+                kind="locked_off_board" if pinned else "off_board", refs=[r["ref"]],
+                detail=("locked part " if pinned else "") + describe(r),
+                value=r["depth_mm"]))
+    return split
 
 
 def score_board(
@@ -377,6 +399,13 @@ def score_board(
                     detail=(f"{part.ref} {ENVELOPE_NOUN} ({x0:.2f},{y0:.2f})-({x1:.2f},{y1:.2f}) "
                             f"escapes outline ({bx0:.2f},{by0:.2f})-({bx1:.2f},{by1:.2f})"),
                 ))
+
+    loose, pinned = _past_the_polygon(
+        parts, positions, rotations, locked,
+        {r for v in (*off_board, *constraint_viol) if v.kind.endswith("off_board")
+         for r in v.refs}, keepouts)
+    off_board += loose
+    constraint_viol += pinned
 
     # Constraint tier — region keep-in: each region-constrained part's courtyard
     # must sit fully inside its box. An escape is an infeasible/unsatisfied user

@@ -24,10 +24,15 @@ pieces, separating axes). So a placement with no intrusion here has none in
 ``check_placement`` or KiCad; the reverse does not hold for a part whose drawn
 courtyard is smaller than its box.
 
+#633: the board's mounting holes and the off-board part of an outline polygon
+(:mod:`.board_walls`) are fixed obstacles here too, on both sides. Their
+``kind`` tells them from a rule area.
+
 It has no placer imports: the score reads it too.
 """
 from __future__ import annotations
 
+from copy import copy
 from typing import NamedTuple
 
 from silkrein.core import sexpr
@@ -37,6 +42,7 @@ from silkrein.parts.authoring.pcb.board_frame import local_to_board
 from ..pcb_writer import FOOTPRINT_CATALOG
 from . import footprint_geom as geom
 from .board_features import _board_keepout_layers
+from .board_walls import OUTLINE_NAME, hole_name, hole_outline, off_board
 from .courtyard_outline import polygon_pieces
 from .placement_board import _keepout_of
 from .placement_check import _sat_depth
@@ -67,12 +73,21 @@ class Piece(NamedTuple):
 
 class Obstacle(NamedTuple):
     """A rule area on the board: ``owner`` is the ref of the part it belongs to
-    (``""`` = the board's own), ``sides`` the sides it bars ("F" / "B")."""
+    (``""`` = the board's own), ``sides`` the sides it bars ("F" / "B").
+
+    ``kind`` is ``AREA``, or for a place with no board under it ``HOLE`` or
+    ``OUTLINE`` (#633). ``margin`` is the room a part is asked to leave round it
+    (mm); the obstacles a placement is judged on have none."""
     owner: str
     name: str
     sides: frozenset
     pieces: tuple
     box: Rect
+    kind: str = "area"
+    margin: float = 0.0
+
+
+AREA, HOLE, OUTLINE = "area", "mounting_hole", "outline"
 
 
 _AREA_CACHE: dict[str, tuple[str, tuple]] = {}
@@ -153,8 +168,14 @@ def piece_depth(rect: Rect, piece: Piece) -> float:
     return _sat_depth([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], list(piece.poly))
 
 
+def grown(rect: Rect, by: float) -> Rect:
+    return (rect[0] - by, rect[1] - by, rect[2] + by, rect[3] + by) if by else rect
+
+
 def depth_in(rect: Rect, obstacle: Obstacle) -> float:
-    """How deep ``rect`` is in ``obstacle`` (its deepest piece); 0.0 when clear."""
+    """How deep ``rect`` (with the obstacle's margin round it) is in ``obstacle``
+    (its deepest piece); 0.0 when clear."""
+    rect = grown(rect, obstacle.margin)
     if box_depth(rect, obstacle.box) <= 0.0:
         return 0.0
     return max((piece_depth(rect, p) for p in obstacle.pieces), default=0.0)
@@ -162,7 +183,8 @@ def depth_in(rect: Rect, obstacle: Obstacle) -> float:
 
 class KeepoutField:
     """The footprint-barring rule areas of one circuit: each part's own, and the
-    board's (``board.keepouts`` with ``footprints: "not_allowed"``).
+    board's (``board.keepouts`` with ``footprints: "not_allowed"``), with its
+    mounting holes and the outside of its outline polygon (#633).
 
     Falsy when there is none — every caller skips its work then, which is what
     keeps a board with no such area byte-identical."""
@@ -170,11 +192,22 @@ class KeepoutField:
     def __init__(self, parts, board=None):
         self.local = {p.ref: areas for p in parts
                       if (areas := library_areas(p.footprint))}
-        self.fixed = tuple(self._board_obstacles(board))
+        self.fixed = (*self._board_obstacles(board), *_board_walls(board))
         self._posed: dict[tuple, tuple] = {}
 
     def __bool__(self) -> bool:
         return bool(self.local or self.fixed)
+
+    def with_margin(self, mm: float) -> KeepoutField:
+        """This field, asking for ``mm`` of room at a hole or the board's edge:
+        what a part is moved by, never what a placement is judged on. Itself
+        when the board has neither."""
+        if not mm or all(ob.kind == AREA for ob in self.fixed):
+            return self
+        roomy = copy(self)
+        roomy.fixed = tuple(ob if ob.kind == AREA else ob._replace(margin=mm)
+                            for ob in self.fixed)
+        return roomy
 
     @staticmethod
     def _board_obstacles(board) -> list[Obstacle]:
@@ -255,12 +288,37 @@ class KeepoutField:
                 if depth > 0.0:
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,
-                                 "depth_mm": round(depth, 3)})
+                                 "depth_mm": round(depth, 3),
+                                 **({} if ob.kind == AREA else {"kind": ob.kind})})
         return rows
+
+
+def _board_walls(board) -> list[Obstacle]:
+    """The board's mounting holes and the outside of its outline polygon (#633)."""
+    out: list[Obstacle] = []
+
+    def add(name, kind, polygons):
+        pieces = tuple(p for poly in polygons for p in _pieces(poly))
+        if pieces:
+            box = _box([c for p in pieces for c in (p.box[:2], p.box[2:])])
+            out.append(Obstacle("", name, frozenset("FB"), pieces, box, kind))
+
+    for i, hole in enumerate(getattr(board, "mounting_holes", None) or ()):
+        add(hole_name(i, hole), HOLE, [hole_outline(hole)])
+    polygon = getattr(board, "outline_polygon", None)
+    if polygon:
+        size, (ox, oy) = board.size_mm, board.origin_mm
+        add(OUTLINE_NAME, OUTLINE, off_board(
+            polygon, None if size is None else (ox, oy, ox + size[0], oy + size[1])))
+    return out
 
 
 def describe(row: dict) -> str:
     """``R3 in U1 'no_parts' (2.0 mm)`` — one intrusion row, for a note."""
+    if row.get("kind") == HOLE:
+        return f"{row['ref']} on mounting hole {row['keepout']} ({row['depth_mm']:g} mm)"
+    if row.get("kind") == OUTLINE:
+        return f"{row['ref']} past the board outline ({row['depth_mm']:g} mm)"
     where = (f"{row['keepout_of']} '{row['keepout']}'" if row["keepout_of"]
              else f"board area '{row['keepout']}'")
     return f"{row['ref']} in {where} ({row['depth_mm']:g} mm)"

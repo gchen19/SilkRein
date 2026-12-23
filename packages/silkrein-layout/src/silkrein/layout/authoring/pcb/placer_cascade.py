@@ -71,11 +71,11 @@ from .placer_global import (
     _resolve_enclosure_heights,
 )
 from .placer_keepouts import (
+    cascade_blocker,
     cascade_guard,
     cascade_legalize,
     cascade_snap,
     keepout_field,
-    snap_blocker,
 )
 from .placer_legalize import (
     _clamp_to_region,
@@ -1011,7 +1011,7 @@ class _CascadePass:
             parts, pre_snap, positions, rotations, g, snapped,
             clamp_regions=regions, offsets=offsets, two_pad=True,
             shallow_two_pad=True,
-            blocked=snap_blocker(self.keepouts, by_ref, positions, rotations))
+            blocked=cascade_blocker(self))
         cascade_snap(self, snapped, fixed)
         if self.edge_plan is not None:
             # SR-1899: only on a board whose connectors left the column.
