@@ -57,3 +57,6 @@ time and money to make a sheet matter too.
    where the panel had a preference and the owner had none. A panel win on such a pair is reported as a style preference, not as a better sheet.
 13. **One cell started later, with a lower cap.** The smallest circuit with Opus was not started: its two caps of $5.65 did not fit under the $34 limit for the
    arms ($24.29 was spent at that moment). It had never run. It is run now with $4.40 per arm, before any grade or verdict of the 11 cells was read.
+14. **The owner's ballot was composed before any new verdict was read:** 11 pairs and 2 swapped repeats, all 24 sheets having passed the gate. SHA-256 of its sealed key:
+   `6c2c2854ccc84e7a27af8c5ce13d0f7ebe7729a6d74a24632bbcf5c04bb5347f`. The key, the panel's verdicts and the effort table are published after the owner has voted.
+   Known tell: the drawing tool prints no "GND" text under ground symbols, which the owner was told about the first pair.
