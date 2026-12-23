@@ -1,10 +1,11 @@
-"""Which part a capacitor is there for, by the spec's own words."""
+"""Which part a capacitor is there for: by the spec's own words, else by what is on its rail."""
 
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 
-from .values import CHIPS, CONSUMERS
+from .values import CHIPS, CONSUMERS, _padkey, value_num
 
 _PLAIN = {
     "decap",
@@ -38,7 +39,9 @@ def serves(d, spec, cap, net):
     if (said := str(p.get("decouples") or "").partition(".")[0]) in on:
         return said
     text = str(p.get("purpose") or "")
-    named = {r for r in on if re.search(rf"(?<![A-Za-z0-9_]){re.escape(r)}(?![0-9_])", text)}
+    refs = {d.parts[r].ref for r in on}  # a text names the package, not one of its gates
+    named = {r for r in refs if re.search(rf"(?<![A-Za-z0-9_]){re.escape(r)}(?![0-9_])", text)}
+    named = {r for r in on if d.parts[r].ref in named}
     if len(named) == 1:
         return named.pop()
 
@@ -58,3 +61,51 @@ def serves(d, spec, cap, net):
         if len(chips) == 1:
             return chips.pop()
     return None
+
+
+_GUARD = re.compile(r"Power_Protection:")  # it hangs on a supply and draws nothing from it
+
+
+def rail_chips(d, reading, net):
+    """``(makers, eaters)``: the chips that give this rail, and those it supplies."""
+    makers, eaters = set(), set()
+    for (r, p), n in d.net_of.items():
+        if n == net and d.kinds.get(r) in CHIPS:
+            if reading.gives(r, p):
+                makers.add(r)
+            elif reading.role(r, p) == "supply" and not _GUARD.match(d.parts[r].symbol):
+                eaters.add(r)
+    return makers, eaters - makers
+
+
+def share(d, spec, reading):
+    """``{capacitor: chip or connector}``. What the spec says holds. Of the rest a bulk capacitor
+    goes to the regulator that makes the rail; then every chip on the rail gets one, the regulator
+    the largest. A capacitor nobody can place is left out: it serves the rail as a whole."""
+    out, rails, row = {}, defaultdict(list), list(d.parts)
+    for c in sorted(d.parts, key=_padkey):
+        role = reading.capacitor_role(c)
+        live = [q.net for q in d.pins(c) if q.net and not d.is_ground(q.net)]
+        if not role or not live:
+            continue
+        if who := serves(d, spec, c, live[0]):
+            out[c] = who
+        rails[live[0]].append((c, role))
+    for net, caps in rails.items():
+        makers, eaters = rail_chips(d, reading, net)
+        maker = min(makers) if len(makers) == 1 else None
+        left = [c for c, role in caps if c not in out and role != "bulk"]
+        if maker:
+            out |= {c: maker for c, role in caps if c not in out and role == "bulk"}
+        have = [out[c] for c, _role in caps if c in out]
+        chips = [r for r in sorted(eaters, key=row.index) if r not in have]
+        if maker and maker not in have and (len(left) > len(chips) or not chips):
+            big = max(left, key=lambda c: value_num(d.parts[c].value), default=None)
+            if big:
+                out[big] = maker
+                left.remove(big)
+        if len(left) < len(chips):
+            continue  # too few: nothing says who goes without
+        queue = chips + sorted(eaters, key=row.index) * len(left)
+        out |= dict(zip(left, queue, strict=False))
+    return out

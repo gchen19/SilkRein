@@ -10,7 +10,10 @@ from dataclasses import replace
 
 from silkrein.core import sexpr
 from silkrein.schematic.authoring.sch import emit
-from silkrein.schematic.authoring.sch.power_symbols import emit_power_symbol, power_symbol_for
+from silkrein.schematic.authoring.sch.power_symbols import (
+    emit_power_symbol,
+    power_symbol_for,
+)
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .board_names import longest_run
@@ -30,7 +33,8 @@ _PORT_BLOCK = (
     f'\t(symbol "{PORT}"\n\t\t(pin_numbers (hide yes))\n\t\t(pin_names (offset 0) (hide yes))\n'
     "\t\t(exclude_from_sim no)\n\t\t(in_bom no)\n\t\t(on_board no)\n"
     + "".join(
-        f'\t\t(property "{k}" "{v}" (at 0 0 0) {"(hide yes) " if h else ""}{_FONT})\n'
+        f'\t\t(property "{sexpr.escape(k)}" "{v}" (at 0 0 0) '
+        f'{"(hide yes) " if h else ""}{_FONT})\n'
         for k, v, h in (
             ("Reference", "#PWR", 1),
             ("Value", "SOURCE", 1),
@@ -188,7 +192,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         '\t(generator "silkrein_rule_layout")',
         '\t(generator_version "1.0")',
         f'\t(uuid "{sheet}")',
-        f'\t(paper "{doc.paper}")',
+        f'\t(paper "{sexpr.escape(doc.paper)}")',
         *([title] if title else []),
         "\t(lib_symbols",
         *_symbols(d, {x[0] for x in extra} | ({FLAG} if bank else set())),
@@ -252,7 +256,8 @@ def _quiet(d, block):
     uses = {r for r, p in d.parts.items() if lib and p.symbol == lib[1]}
     if not any(d.kinds.get(r) in AMPLIFIERS for r in uses):
         return block
-    nums = {q.num for r in uses for q in d.pins(r) if q.out[1]}
+    gates = [q for r in uses if any(k.out[0] for k in d.pins(r)) for q in d.pins(r)]
+    nums = {q.num for q in gates if q.out[1]}  # supply pins drawn apart keep their names
     return re.sub(
         r'(\(pin\s+\w+\s+\w+(?:(?!\(pin\s).)*?\(name\s+")([^"]*)'
         r'("(?:(?!\(pin\s).)*?\(number\s+"([^"]*)")',
@@ -364,8 +369,11 @@ def _open_pins(d):
 
 def _part(d, ref, doc):
     cap = tuple((x, y, j or "center") for x, y, j in d.captions(ref))
+    part = d.parts[ref]
+    first = next(r for r, p in d.parts.items() if p.ref == part.ref)
+    fields = doc.fields.get(part.ref) if ref == first else None  # on one body of a package
     s = emit.emit_part_symbol(
-        d.parts[ref], doc.sheet_uuid, d.cat, prop_overrides=cap, horizontal_fields=True,
-        instance_project=doc.project, extra_properties=doc.fields.get(ref),
+        part, doc.sheet_uuid, d.cat, prop_overrides=cap, horizontal_fields=True,
+        instance_project=doc.project, extra_properties=fields,
     )
     return s.replace(" (justify center)", "")

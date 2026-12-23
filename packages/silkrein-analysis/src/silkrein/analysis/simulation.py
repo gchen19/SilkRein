@@ -710,16 +710,16 @@ def materialize_netlist(source: Path | str, work_dir: Path) -> tuple[str, dict]:
     / ``.cir`` source — THE place a netlist is read for simulation (SR-2615).
 
     Every top-level R/L/C value is respelled as unambiguous SPICE by
-    :func:`component_values.normalize_netlist_values`: the schematic's ``M``
-    is mega, and reaches ngspice as ``Meg``. ``simulate``, ``sweep_parameter``
-    and ``spice_tolerance`` all load through here, so none of them can hand
-    ngspice a token it reads differently from the drawing."""
+    :func:`component_values.normalize_netlist_values`: the schematic's ``M`` is mega, and
+    reaches ngspice as ``Meg``. ``simulate``, ``sweep_parameter`` and ``spice_tolerance``
+    load through here, so none can hand ngspice a token it reads differently."""
     source_path = Path(source)
     drawn = None
     if source_path.suffix.lower() in (".kicad_sch", ".kicad_pro"):
         if source_path.suffix.lower() == ".kicad_pro":   # #194: a routed project too
             source_path = origin_schematic(source_path) or source_path.with_suffix(".kicad_sch")
-        text = _spice_netlist_from_sch(source_path, work_dir).read_text()
+        text = spice_netlist_parts.with_spec_names(
+            _spice_netlist_from_sch(source_path, work_dir).read_text(), source_path)
         drawn = _schematic_values(source_path, work_dir)
     else:
         text = source_path.read_text()

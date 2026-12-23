@@ -45,12 +45,12 @@ from silkrein.core.analysis.length_match import (  # noqa: F401
     _delay_keys,
     _delay_summary,
     _fallback_eps_eff,
-    find_diff_pairs,
     _line_delay_ps,
     _net_geometry,
     _resolve_geometry,
     _skew_keys,
     analyze_length_match,
+    find_diff_pairs,
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys
 from silkrein.core.analysis.mask_openings import (

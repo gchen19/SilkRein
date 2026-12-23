@@ -64,3 +64,13 @@ def test_a_wired_supply_unit_is_drawn():
     d, report = _drawn(spec)
     assert {q.num for q in d.pins("U1")} == {"1", "2", "3", "4", "8"}
     assert set(report.left_out["U1"]) == {"B"}
+
+
+def test_a_package_drawn_gate_by_gate_leaves_out_the_same_units():
+    spec = json.loads(json.dumps(ONE_GATE))
+    spec["nets"][2]["nodes"].append(["U1", "6"])
+    spec["nets"][3]["nodes"][0] = ["U1", "7"]
+    spec["nets"].append({"name": "MID", "nodes": [["U1", "1"], ["U1", "5"]]})
+    d, report = _drawn(spec)
+    assert {"U1A", "U1B"} <= d.parts.keys()
+    assert {u: set(pads) for u, pads in report.left_out["U1"].items()} == {"C": {"4", "8"}}

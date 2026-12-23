@@ -101,7 +101,7 @@ def test_a_wire_joins_two_symbols_whose_leads_point_apart():
     for q, end in zip((a, b), ends, strict=True):
         d.wire("GND", q.at, end)
         d.powers.append(("GND", end, 0))
-    assert _join_two(d, {"J1": "", "J2": ""})
+    assert _join_two(d, {"J1": "", "J2": ""}, ())
     d.powers = []  # by the wires alone
     assert "GND" not in netcheck(d)
 

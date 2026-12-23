@@ -63,16 +63,17 @@ def _made_up(d) -> list[str]:
 # --- ground and supply by the pins --------------------------------------------
 
 UNNAMED = written("""
-U1 | MCP1700-3302 | Regulator_Linear:MCP1700x-330xxTT | Package_TO_SOT_SMD:SOT-23
+U1 | MCP1700T-3302E | Regulator_Linear:MCP1700x-330xxTT | Package_TO_SOT_SMD:SOT-23
 U2 | MCP6001 | Amplifier_Operational:MCP6001-OT | Package_TO_SOT_SMD:SOT-23-5
 C1 | 1uF
 C2 | 1uF
+C3 | 100nF
 J1 | IN | x2
 J2 | SIGNAL | x2
 """, """
 Net-(J1-Pin_1): J1.1 U1.3 C1.1
-Net-(C1-Pad2): J1.2 U1.1 C1.2 C2.2 U2.2
-Net-(U1-VO): U1.2 C2.1 U2.5
+Net-(C1-Pad2): J1.2 U1.1 C1.2 C2.2 C3.2 U2.2
+Net-(U1-VO): U1.2 C2.1 C3.1 U2.5
 Net-(J2-Pin_1): J2.1 U2.3
 Net-(J2-Pin_2): J2.2 U2.1 U2.4
 """)

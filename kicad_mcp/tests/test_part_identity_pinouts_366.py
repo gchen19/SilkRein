@@ -6,7 +6,6 @@ rules used to accuse without reason.
 from __future__ import annotations
 
 import pytest
-
 from silkrein.parts.authoring.stock_symbols import (
     _filter_allows,
     stock_index,

@@ -101,19 +101,19 @@ def draw(
         try:
             reading = Reading(spec)
             known = {
-                "kinds": {r: p.kind for r, p in reading.parts.items()},
+                "kinds": {r: p.kind for r, p in reading.whole.items()},
                 "substitutions": tuple(reading.substitutions),
                 "unknown": reading.unknown,
                 "renamed": reading.renamed,
             }
-            d, model, trace = lay_out(reading, max_evals, deadline)
+            d, model, trace = lay_out(reading, reading.source, max_evals, deadline)
         except (LookupError, ValueError, OutOfTime, NoDrawing) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
         found = _found(d, model, trace)
     report = Report(
-        exceptions={f"{r}.{p}": why for (r, p), why in sorted(model.strays.items())},
+        exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
         left_out=d.left_out,
         joined_by_name=tuple(trace["cut"]),

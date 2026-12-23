@@ -22,6 +22,7 @@ from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
 from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
+from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import awkward, cramped, off_grid
 from .net_use import net_uses, with_uses
@@ -44,10 +45,12 @@ class Substitution:
 
 
 class Reading:
-    """A spec, read. ``spec``: a copy with drawable symbols. ``parts``: what each part is.
+    """A spec, read. ``spec``: a copy with drawable symbols, and ``source`` the spec as given,
+    but for the names its nets are drawn under (``renamed``: ``{name in the spec: name on the
+    sheet}``); in both a package with several gates in use is listed by its bodies
+    (:mod:`.bodies`). ``parts``: what each part is. ``whole``: the same for the packages.
     ``boxes``: ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts
-    nobody can identify, each with the reason. ``source``: the given spec with the names the
-    nets are drawn under, and ``renamed``: ``{name in the spec: name on the sheet}``."""
+    nobody can identify, each with the reason."""
 
     def __init__(self, source, index=None):
         index = stock_index() if index is None else index
@@ -64,11 +67,10 @@ class Reading:
         self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
         if self._swap(index):
             self.parts = identify_parts(self.spec, index).parts
-        for raw in self.spec.get("parts") or ():
-            raw.pop("purpose", None)  # read; the drawing prints notes from the spec itself
         self.unknown = {
             r: p.conflict or p.evidence for r, p in self.parts.items() if p.kind == "unknown"
         }
+        self.whole = self.parts
         self.kinds = {r: self.kind(r) for r in self.parts}
         self._boxes(index)
         self.kinds = {r: self.kind(r) for r in self.parts}
@@ -182,13 +184,24 @@ class Reading:
             else "nothing says which symbol it takes"
         self.substitutions.append(Substitution(part.ref, part.symbol, new, how, why))
 
+    def _bodies(self, d):
+        """List every package with several gates in use by its bodies, in all that is read. ``d``
+        is a drawing of the spec as it was; returns the one of the spec as it is now."""
+        parted = packages(d, self.spec)
+        if not parted:
+            return d
+        self.parts = identities(self.parts, parted, d)
+        self.kinds = {r: self.kind(r) for r in self.parts}
+        self.source, self.spec = split(self.source, d, parted), split(self.spec, d, parted)
+        return Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
+
     def _boxes(self, index):
         """Pick the parts that are drawn as a box: a chip on a header symbol, a part nobody can
         name, and a project symbol nobody could read."""
         own = self.spec.get("_lib_symbols") or {}
+        d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
         given_types = {str(p.get("ref")): _declared_types(p) for p in self.spec.get("parts") or ()}
-        d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
@@ -205,7 +218,6 @@ class Reading:
                 if not boxed or d.cat.is_multi_unit(d.parts[ref].symbol):
                     raise StackedPins(ref, d.parts[ref].symbol, *joined)
                 self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
-            _several_gates(d, ref)
             if ref not in self.boxes and (pads := off_grid(d, ref)):
                 self._box_for(d, ref, f"its symbol has pad {', '.join(pads)} off the drawing grid")
         for ref, part in self.parts.items():
@@ -221,12 +233,15 @@ class Reading:
             if (lib in index and lib not in own) or d.cat.is_multi_unit(lib):
                 continue
             hidden = lib in own and cramped(d, ref, own[lib])
-            if hidden or awkward(d, ref, self):
+            facing = _facing(d, ref)
+            if hidden or facing or awkward(d, ref, self):
                 self._box_for(
                     d,
                     ref,
-                    "its pin names cannot be read" if hidden else "its pins stand against the flow",
-                )
+                    "its pin names cannot be read" if hidden else
+                    f"its pins {' and '.join(facing)} point at each other" if facing else
+                    "its pins stand against the flow",
+                )  # fmt: skip
 
     def _box_for(self, d, ref, why):
         """Draw a part as a box that keeps the names and the electrical types of its symbol. KiCad
@@ -262,23 +277,16 @@ def _lacks_a_pad(d, ref):
     return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
 
 
-def _several_gates(d, ref):
-    """Refuse a package with two or more gates in use: the layout places one gate and would leave
-    the others beside it, joined by name, their feedback too, and without a caption (O3, O5)."""
-    symbol = d.parts[ref].symbol
-    if not d.cat.is_multi_unit(symbol):
-        return
-    gates = {d.cat.pin_unit(symbol, q.num) for q in d.pins(ref)
-             if q.net and not q.type.startswith("power")} - {0}
-    if len(gates) > 1:
-        raise SeveralGates(ref, len(gates))
-
-
-class SeveralGates(ValueError):
-    """More than one gate of a package is in use."""
-
-    def __init__(self, ref, count):
-        super().__init__(f"{ref} has {count} gates in use, and the layout places only one")
+def _facing(d, ref):
+    """Two level pins on different nets that point at each other: a wire from one runs into the
+    other. A dual potentiometer drawn as one part has them."""
+    pins = d.pins(ref)
+    right = [a for a in pins if a.out == (1, 0)]
+    return next(
+        ((a.num, b.num) for a in right for b in pins
+         if b.out == (-1, 0) and a.at[1] == b.at[1] and a.at[0] < b.at[0] and a.net != b.net),
+        (),
+    )  # fmt: skip
 
 
 def _stacked(d, ref):

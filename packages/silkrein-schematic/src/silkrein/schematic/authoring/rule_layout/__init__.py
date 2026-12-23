@@ -28,6 +28,7 @@ from .held import CannotHoldError, hold
 from .reading import Substitution
 from .rules import Rule
 from .sheet import Drawing
+from .units import unit_letters
 
 __all__ = [
     "MAX_PARTS",
@@ -47,4 +48,5 @@ __all__ = [
     "sheet_text",
     "shifted",
     "undriven_nets",
+    "unit_letters",
 ]

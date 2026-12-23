@@ -21,22 +21,26 @@ def unit_letters(unit):
     return out
 
 
-def keep_wired(parts, nets, cat):
+def keep_wired(parts, nets, cat, bodies=()):
     """Give each part of ``parts`` its wired units; returns ``{ref: {letter: pads}}`` of the units
-    that are left out. A part with nothing wired keeps the unit it has."""
+    that are left out. A part with nothing wired keeps the unit it has, and so does each of the
+    ``bodies`` of a package that is drawn unit by unit (:mod:`.bodies`)."""
     wired = {(str(r), str(p)) for n in nets for r, p in n["nodes"]}
-    out = {}
-    for ref, p in parts.items():
+    known, drawn = {}, defaultdict(set)
+    for key, p in parts.items():
         if not cat.is_multi_unit(p.symbol):
             continue
         pads = defaultdict(list)
         for q in cat.pin_numbers(p.symbol):
             pads[int(cat.pin_unit(p.symbol, q))].append(q)
         pads.pop(0, None)  # the pins that every unit shows
-        use = {u for u, qs in pads.items() if any((ref, q) in wired for q in qs)}
-        use = use or {int(getattr(p, "unit", 1) or 1)}
-        first = p.unit if p.unit in use else min(use)
-        parts[ref] = replace(p, unit=first, extra_units=tuple(sorted(use - {first})))
-        if left := {unit_letters(u): tuple(pads[u]) for u in sorted(pads.keys() - use)}:
-            out[ref] = left
-    return out
+        use = {int(getattr(p, "unit", 1) or 1)}
+        if key not in bodies:
+            use = {u for u, qs in pads.items() if any((key, q) in wired for q in qs)} or use
+            first = p.unit if p.unit in use else min(use)
+            parts[key] = replace(p, unit=first, extra_units=tuple(sorted(use - {first})))
+        known[p.ref] = pads
+        drawn[p.ref] |= use
+    left = {ref: {unit_letters(u): tuple(pads[u]) for u in sorted(pads.keys() - drawn[ref])}
+            for ref, pads in known.items()}
+    return {ref: units for ref, units in left.items() if units}

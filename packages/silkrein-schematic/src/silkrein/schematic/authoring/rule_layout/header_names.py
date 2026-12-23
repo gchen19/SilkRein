@@ -9,8 +9,18 @@ from .grid import CHAR_W, G
 _NUMBERED = re.compile(r"(?:Pin_?)?\w{0,2}\d*|~?", re.IGNORECASE)
 
 
+_TELLING = 3  # so many letters of a pin name are a word of their own
+
+
 def _norm(s):
     return re.sub(r"[^A-Z0-9+-]", "", str(s).upper())
+
+
+def _tells(name, net):
+    """Does the name of a chip pin already say the net's? ``R`` says nothing of ``CAN_RX``."""
+    if len(name) < _TELLING:
+        return bool(name) and name in re.split(r"[^A-Z0-9+-]+", net.upper())
+    return name in _norm(net) or _norm(net) in name
 
 
 def name_pins(d, m, scene):
@@ -35,7 +45,7 @@ def name_pins(d, m, scene):
                 for k in d.pins(o)
                 if k.net == n
             ]
-            if any(s and (s in _norm(n) or _norm(n) in s) for s in shown):
+            if any(_tells(s, n) for s in shown):
                 continue
             sg = q.out[0]
             run = [

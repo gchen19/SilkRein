@@ -32,10 +32,12 @@ from ..lockfile import (
     _stamp,
     extract_part_mirrors,
     extract_part_positions,
+    extract_unit_poses,
     load_lock,
     lock_path_for,
     position_hash,
     save_lock,
+    unit_name,
 )
 from .emit import net_intent_properties
 from .gd_bridge import _lock_frame, _refresh_lock
@@ -67,8 +69,9 @@ def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0
 @dataclass(frozen=True)
 class ByHand:
     """What somebody changed on a sheet: ``poses``, ``{ref: ((x, y), rotation, mirror)}`` as the
-    file has them, and ``shift``, how far the sheet was moved as a whole. ``others`` are the
-    positions of the parts that stand where a build put them."""
+    file has them (one gate of a package under its name in the lock, ``U1#u2``), and ``shift``,
+    how far the sheet was moved as a whole. ``others`` are the positions of the parts that stand
+    where a build put them."""
 
     poses: Mapping[str, tuple] = field(default_factory=dict)
     shift: tuple[float, float] = (0.0, 0.0)
@@ -83,6 +86,9 @@ def by_hand(sch_path: Path | str) -> ByHand:
     if not prior:
         return ByHand()
     here, mirrors = extract_part_positions(sch_path), extract_part_mirrors(sch_path)
+    for name, (at, rot, mirror) in extract_unit_poses(sch_path).items():
+        if name in prior:
+            here[name], mirrors[name] = (at, rot), mirror
     dx, dy = _lock_frame(here, lock) or (0.0, 0.0)
     mark = read_mark(sch_path) or {}
     held = set(mark.get("hand_placed") or ())
@@ -121,25 +127,42 @@ def write_lock(sch_path: Path | str, drawing, circuit, *, preserve_edits: bool) 
     """The position lock of a drawn sheet, by the rule of the search engine; its path, or
     ``None`` when none was written."""
     lock = lock_path_for(sch_path)
-    return lock if _refresh_lock(lock, drawing.parts, circuit, preserve_edits=preserve_edits) \
-        else None
+    placed = {name: drawing.parts[r] for name, r in _lock_names(drawing).items()}
+    return lock if _refresh_lock(lock, placed, circuit, preserve_edits=preserve_edits) else None
+
+
+def _lock_names(drawing) -> dict[str, str]:
+    """``{name in the lock: name in the drawing}``."""
+    return {unit_name(p.ref, p.unit) if r in drawing.units else r: r
+            for r, p in drawing.parts.items()}
+
+
+def shown(names) -> str:
+    """Names of the lock as a reader finds them on the sheet: ``U1#u2`` is ``U1B``."""
+    cut = (name.partition("#u") for name in sorted(names))
+    return ", ".join(ref + (rule_layout.unit_letters(int(unit)) if unit else "")
+                     for ref, _at, unit in cut)
 
 
 # --- the sheet ----------------------------------------------------------------
 
 def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     """The spec as the rule layout reads it: the schematic's own poses, the caller's symbols,
-    one entry for a package that the spec lists once per unit (the layout finds the units from
-    the nets), and nodes on every net."""
+    one entry for a package that the spec lists once per unit, with the ``units`` it lists (the
+    layout finds those it wires by itself), and nodes on every net."""
     out = dict(schematic_view(spec))
     out["nets"] = [{"nodes": [], **n} for n in out.get("nets") or ()]
     if extra_lib_symbols:
         out["_lib_symbols"] = {**(spec.get("_lib_symbols") or {}), **extra_lib_symbols}
-    first = {}
+    first, units = {}, {}
     for part in out.get("parts") or ():
-        first.setdefault(str(part.get("ref")), part)
+        ref = str(part.get("ref"))
+        first.setdefault(ref, part)
+        units.setdefault(ref, []).append(part.get("unit") or 1)
     if len(first) != len(out.get("parts") or ()):
-        out["parts"] = [{k: v for k, v in p.items() if k != "unit"} for p in first.values()]
+        out["parts"] = [{k: v for k, v in p.items() if k != "unit"}
+                        | ({"units": units[r]} if len(units[r]) > 1 else {})
+                        for r, p in first.items()]
     return out
 
 
@@ -165,7 +188,7 @@ def _settled(drawing, hand: ByHand) -> tuple[float, float]:
     """How far the drawing goes so that the parts nobody moved stand where they stood: a part
     put beside its neighbours stays beside them when the circuit has grown."""
     gone = [tuple(round(a - b, 4) for a, b in zip(at, drawing.parts[r].at_mm, strict=True))
-            for r, at in sorted(hand.others.items()) if r in drawing.parts] if hand.poses else []
+            for r, at in sorted(hand.others.items())] if hand.poses else []
     if not gone:
         return hand.shift
     move, votes = Counter(gone).most_common(1)[0]
@@ -176,16 +199,20 @@ def _settled(drawing, hand: ByHand) -> tuple[float, float]:
 
 def _with_hand(result, drawing, hand: ByHand) -> Sheet:
     """The drawing with the moved parts where they were put, and the report on it as it is
-    then. A part that the layout puts at the same place by itself is no longer held."""
+    then. A part that the layout puts at the same place by itself is no longer held. ``hand``
+    speaks the names of the lock, the drawing those of its bodies."""
+    names = _lock_names(drawing)
+    hand = replace(hand, **{f: {names[r]: v for r, v in getattr(hand, f).items() if r in names}
+                            for f in ("poses", "others")})
     drawing = rule_layout.shifted(drawing, *(shift := _settled(drawing, hand)))
-    poses = {r: p for r, p in hand.poses.items() if r in drawing.parts and p != (
+    poses = {r: p for r, p in hand.poses.items() if p != (
         drawing.parts[r].at_mm, drawing.parts[r].rotation_deg, drawing.parts[r].mirror)}
     held = rule_layout.hold(drawing, poses)
     report, before = result.check(held), result.report
     missed = {r.id for r in report.missed} - {r.id for r in before.missed}
     worse = {k for k, n in report.faults.items() if n > before.faults.get(k, 0)}
     return Sheet(held, replace(report, by_hand=(*sorted(missed), *sorted(worse))),
-                 ByHand(poses, shift))
+                 ByHand({name: poses[r] for name, r in names.items() if r in poses}, shift))
 
 
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
@@ -198,10 +225,11 @@ def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
     if result.drawing is None:
         return Sheet(None, result.report)
     circuit = parse_spec(spec, strict=False)
+    refs = {p.ref for p in result.drawing.parts.values()}
     doc = rule_layout.Document(
         sheet_uuid=sheet_uuid, project=project, paper=sheet_paper(circuit),
         metadata=sheet_metadata(circuit), annotations=tuple(circuit.annotations or ()),
-        fields=net_intent_properties(spec.get("nets") or (), result.drawing.parts))
+        fields=net_intent_properties(spec.get("nets") or (), refs))
     drawing, doc = rule_layout.page(result.drawing, doc)
     sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):

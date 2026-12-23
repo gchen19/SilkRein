@@ -78,6 +78,18 @@ def bridges(m, S, seqs):
     return S, seqs
 
 
+def half_bridges(m):
+    """``[(upper, lower)]`` of the transistor pairs of an H or three-phase bridge, two or more: a
+    reader wants them as an H, and the columns of this layout do not give that."""
+    top, foot = {}, {}
+    for r in m.upright:
+        for _p, n, _t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
+            if n and o[1] and m.c(n) == "S":
+                (top if o[1] < 0 else foot)[r] = n
+    halves = [(a, b) for a in sorted(foot) for b in sorted(top) if a != b and foot[a] == top[b]]
+    return halves if len({n for a, _b in halves for n in [foot[a]]}) > 1 else []
+
+
 def amp_pairs(m):
     """``[(a, b, joining part, {part at a: like part at b})]`` of like amplifiers with a common gain
     resistor."""
@@ -86,7 +98,10 @@ def amp_pairs(m):
     for a, b in itertools.combinations(sorted(amps), 2):
         if m.d.parts[a].symbol != m.d.parts[b].symbol:
             continue
-        num = {r: {n: p for p, n, _t, _a, o in m.dev_pins(r)[0] if n and o[1] == 0} for r in (a, b)}
+        num = {
+            r: {n: m.d.slot(r, p) for p, n, _t, _a, o in m.dev_pins(r)[0] if n and o[1] == 0}
+            for r in (a, b)
+        }
         link = [
             (r, x, y)
             for r, x, y in m.S

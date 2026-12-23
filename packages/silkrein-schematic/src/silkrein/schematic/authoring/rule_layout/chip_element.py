@@ -143,7 +143,7 @@ class _Chip:
         m, ref, pins = self.m, self.ref, self.pins
         x0, y0, x1, _y1 = self.box
         ways = {o for _p, n, _t, _a, o in pins if n or o[1] == 0 or len(pins) == 2}
-        two_gates = m.d.cat.is_multi_unit(m.d.parts[ref].symbol)
+        two_gates = ref not in m.d.units and m.d.cat.is_multi_unit(m.d.parts[ref].symbol)
         w = max(text_width(ref) + two_gates, text_width(m.d.parts[ref].value))
         if ref not in m.strip and len(pins) <= 4 and {(0, -1), (0, 1)} <= ways:
             self._small_captions(ways, w)
