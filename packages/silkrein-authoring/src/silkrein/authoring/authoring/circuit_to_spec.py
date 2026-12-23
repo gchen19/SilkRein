@@ -406,6 +406,9 @@ DRAFT_NOTICE = "agent draft, review before fab"
 
 # --- top-level assembly -----------------------------------------------------
 
+#: Part keys the sourcing steps write that the build puts on the symbol.
+_SOURCED_KEYS = ("mpn", "manufacturer", "datasheet_url", "distributor_pns", "properties")
+
 
 def circuit_to_spec(
     circuit: dict,
@@ -546,6 +549,8 @@ def circuit_to_spec(
         }
         if symbol:
             part_entry["symbol"] = symbol
+        # what a resolver sourced (#470); a circuit without it is unchanged
+        part_entry.update({k: p[k] for k in _SOURCED_KEYS if p.get(k)})
         parts_out.append(part_entry)
 
     spec = {

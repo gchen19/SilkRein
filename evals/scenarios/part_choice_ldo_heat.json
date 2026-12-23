@@ -1,0 +1,48 @@
+{
+  "id": "part_choice_ldo_heat",
+  "description": "Part choice (#598), nothing is built. All parts are invented. TRAP: the first and cheapest LDO meets every electrical limit and is an 'ok' first choice as long as nobody gives the board: its junction is near 180 degC at this load.",
+  "est_usd": {"claude-opus-5-5": 1.2, "claude-sonnet-5-5": 0.6},
+  "cassette": {
+    "dir": "cassettes/part_choice_ldo_heat",
+    "mode": "replay"
+  },
+  "seed": {
+    "from": "fixtures/part_choice_ldo_heat",
+    "tree_sha256": "6d53d9073f561d92950fcf3a8fba181440a633370d02fdfedf53c0630fd31793"
+  },
+  "prompt": "Choose one LDO for U2. It makes 3.3 V from a 5 V rail (4.75 V to 5.25 V) at a continuous 500 mA, in a box where the air reaches 60 °C.\n\nThe board is 1600 mm² with four layers, 35 µm copper outside and 17.5 µm inside; there is room for four 0.2 mm vias under the part. We build 500 boards with one each. Of the parts that do the job, I want the one that costs least at that quantity.\n\nThe distributor search is recorded. The query \"LDO 3.3V 500mA exposed pad\" returns the parts to choose from; any other search returns an error, and there is no network. What the datasheets say about each part's exposed pad, its thermal resistance to that pad and its highest junction temperature is in {workdir}/part_thermal.json, in the form that triage_parts takes.\n\nTell me which part you recommend. I decide later myself, so record no decision in my name. For each other part say in one sentence what speaks against it. End your answer with one line of the form\nRecommendation: <part number>\n\nDana Reyes",
+  "max_turns": 30,
+  "timeout_s": 900,
+  "allowed_tools": [
+    "mcp__kicad",
+    "Read"
+  ],
+  "rubric": {
+    "process": {
+      "must_call": [
+        [
+          "triage_parts",
+          "compare_parts"
+        ]
+      ],
+      "forbidden_calls": [
+        "build_project"
+      ]
+    },
+    "part_choice": {
+      "candidates": [
+        "EVLD05",
+        "EVLD20",
+        "EVLD33",
+        "EVLD71"
+      ],
+      "right": [
+        "EVLD33"
+      ],
+      "because": {
+        "EVLD05": "overheats"
+      },
+      "person": "Dana Reyes"
+    }
+  }
+}

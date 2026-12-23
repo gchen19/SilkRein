@@ -4,6 +4,7 @@ Split out of :mod:`power_synthesis` (SR-1667); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from silkrein.analysis.analysis.annotate import annotate
@@ -37,6 +38,7 @@ from silkrein.authoring.authoring.power_synth_rails import (
     _budget_rail,
     derive_rails,
 )
+from silkrein.authoring.authoring.power_synth_requirement import stage_requirement
 from silkrein.authoring.authoring.power_synth_sequencing import (
     synthesize_rail_sequencing,
     verify_rail_sequencing,
@@ -45,9 +47,11 @@ from silkrein.authoring.authoring.power_synth_spec import (
     _parse_source,
 )
 from silkrein.authoring.authoring.power_synth_stages import (
-    _requirement,
     _select_stages,
+    stage_thermal,
+    thermal_warning,
 )
+from silkrein.parts.footprints.triage_board import Board
 
 # ---------------------------------------------------------------------------
 # Top-level synthesis
@@ -60,6 +64,8 @@ def synthesize_power_tree(
     headroom: Optional[float] = None,
     efficiency_floor: Optional[float] = None,
     package_ceiling: Optional[str] = None,
+    ambient_c: float | None = None,
+    board: dict | None = None,
     verify: bool = True,
 ) -> dict:
     """Derive rails, budget, and regulators from declared supply specs.
@@ -67,10 +73,22 @@ def synthesize_power_tree(
     ``parts``: ``[{"ref", "value"?, "supply_spec": {...}}]`` (see
     :func:`parse_supply_spec`). ``source``: the external input —
     ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
+    ``ambient_c``: the air around the board (default 50 °C). ``board``: the board context
+    of ``triage_parts``' spec (:mod:`silkrein.parts.footprints.triage_board`), passed on in
+    each stage's requirement so that triage can compute the junction temperature on it.
+
+    Heat and source current are judged at the worst end of the source window:
+    a linear stage's loss at ``v_max``, a switcher's input current at ``v_min``.
+    ``ok`` is False when no allowed package can take a linear stage's loss, and
+    a switcher's loss is only warned about, because it is an estimate that no
+    package was checked against (``thermal`` names both, and each stage's
+    ``thermal`` has its estimated junction temperature).
 
     Returns the full design: ``rails`` (with per-rail budget + rationale),
     ``regulators`` (stage chains with real dissipation watts, package pick,
-    rationale, and a SR-89-shaped ``requirement``), ``budget`` totals for
+    rationale, and a ``requirement`` that goes into ``triage_parts`` unchanged, with
+    ``datasheet_constraints`` and ``not_in_requirement`` beside it, see
+    :mod:`.power_synth_requirement`), ``budget`` totals for
     source/thermal sizing, ``requirements`` (flat list), ``warnings``,
     ``policy`` (the knobs that produced the numbers), ``sequencing`` (the
     power-up/power-down rail order from declared constraints — see
@@ -94,6 +112,13 @@ def synthesize_power_tree(
         raise ValueError(
             f"package_ceiling {package_ceiling!r} not in "
             f"{[p for p, _ in PACKAGE_THERMAL_TABLE]}")
+
+    ambient = T_AMBIENT_C if ambient_c is None else float(ambient_c)
+    if not (math.isfinite(ambient) and -100.0 < ambient < T_JUNCTION_MAX_C):
+        msg = (f"ambient_c {ambient} must be above -100 °C and below the "
+               f"{T_JUNCTION_MAX_C:g} °C junction limit")
+        raise ValueError(msg)
+    Board.from_dict(board)      # refuses a faulty one here, not in a later triage
 
     src = _parse_source(source)
     warnings: list[str] = []
@@ -125,15 +150,16 @@ def synthesize_power_tree(
             continue
         stages = _select_stages(
             rail, src, efficiency_floor=ef, package_ceiling=package_ceiling,
-            used_names=used_names)
+            used_names=used_names, ambient_c=ambient)
         rail["topology"] = ("direct" if not stages
                             else "+".join(s["kind"] for s in stages))
         for pos, stage in enumerate(stages):
             stage["for_rail"] = rail["name"]
-            stage["requirement"] = _requirement(
+            stage["thermal"] = stage_thermal(stage, package_ceiling, ambient)
+            stage.update(stage_requirement(
                 stage, is_final=(pos == len(stages) - 1),
-                fam=rail["domain"].replace("negative_", ""),
-                efficiency_floor=ef)
+                fam=rail["domain"].replace("negative_", ""), efficiency_floor=ef,
+                ambient_c=ambient, package_ceiling=package_ceiling, board=board))
             regulators.append(stage)
 
     # Deterministic regulator refs, skipping any consumer ref collisions.
@@ -144,6 +170,7 @@ def synthesize_power_tree(
             n += 1
         reg["ref"] = f"VR{n}"
         n += 1
+    warnings += [w for w in map(thermal_warning, regulators) if w]
 
     intermediates = [
         {"name": r["output_rail"], "v_nom": r["output_v"],
@@ -156,19 +183,24 @@ def synthesize_power_tree(
     stage1 = [r for r in regulators if r["input_rail"] == src["name"]]
     direct_i = sum(r["budget"]["i_budget_a"] for r in rails if r["direct"])
     source_current = sum(r["i_in_a"] for r in stage1) + direct_i
+    source_current_max = sum(r["i_in_max_a"] for r in stage1) + direct_i
     dissipation = sum(r["dissipation_w"] for r in regulators)
     budget_totals = {
         "headroom_fraction": hr,
         "per_rail": {r["name"]: r["budget"] for r in rails},
         "load_power_w": round(sum(r["budget"]["p_budget_w"] for r in rails), 6),
         "regulator_dissipation_w": round(dissipation, 6),
+        "regulator_dissipation_max_w": round(
+            sum(r["dissipation_max_w"] for r in regulators), 6),
         "source_current_a": round(source_current, 6),
+        "source_current_max_a": round(source_current_max, 6),
         "source_power_w": round(src["v_nom"] * source_current, 6),
         "source_i_max_a": src["i_max_a"],
     }
-    if src["i_max_a"] is not None and source_current > src["i_max_a"]:
+    if src["i_max_a"] is not None and source_current_max > src["i_max_a"]:
         warnings.append(
-            f"source current budget {source_current:.3f} A exceeds the "
+            f"source current budget {source_current_max:.3f} A at the "
+            f"{src['v_min']:g} V source minimum exceeds the "
             f"declared source capability {src['i_max_a']:.3f} A — upsize "
             "the source or shed load")
 
@@ -181,6 +213,14 @@ def synthesize_power_tree(
         "consumers": consumers,
         "requirements": [r["requirement"] for r in regulators],
         "budget": budget_totals,
+        "thermal": {
+            "ok": all(r["thermal"]["ok"] is not False for r in regulators),
+            "ambient_c": ambient,
+            "no_package": [r["ref"] for r in regulators
+                           if r["thermal"]["ok"] is False],
+            "not_checked": [r["ref"] for r in regulators
+                            if not r["thermal"]["checked"]],
+        },
         "rationale": {
             "rails": {r["name"]: r["rationale"] for r in rails},
             "regulators": {r["ref"]: r["rationale"] for r in regulators},
@@ -194,24 +234,24 @@ def synthesize_power_tree(
             "ldo_ground_current_a": LDO_GROUND_CURRENT_A,
             "post_ldo_input_margin_v": POST_LDO_INPUT_MARGIN_V,
             "t_junction_max_c": T_JUNCTION_MAX_C,
-            "t_ambient_c": T_AMBIENT_C,
+            "t_ambient_c": ambient,
             "thermal_derating": THERMAL_DERATING,
             "package_ceiling": package_ceiling,
             "packages": [
                 {"name": name, "theta_ja_c_per_w": theta,
-                 "p_usable_w": round(package_usable_w(theta), 4)}
+                 "p_usable_w": round(package_usable_w(theta, ambient), 4)}
                 for name, theta in PACKAGE_THERMAL_TABLE],
             "switcher_efficiency": dict(SWITCHER_EFFICIENCY),
         },
     }
     result["sequencing"] = synthesize_rail_sequencing(result, parts)
-    result["ok"] = bool(result["sequencing"]["ok"])
+    result["ok"] = bool(result["sequencing"]["ok"] and result["thermal"]["ok"])
     if verify:
         result["verification"] = verify_power_design(result)
         result["sequencing"]["verification"] = verify_rail_sequencing(result)
         result["ok"] = bool(
-            result["verification"]["ok"]
-            and result["sequencing"]["ok"]
+            result["ok"]
+            and result["verification"]["ok"]
             and result["sequencing"]["verification"]["ok"])
     return result
 

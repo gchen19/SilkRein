@@ -170,7 +170,9 @@ def _ep_size_turned(pads: list[dict], fn: _Xform) -> bool:
     return _swaps_axes(fn)
 
 
-def _turn_exposed_pad(ep: dict, pads: list[dict], fn: _Xform) -> dict:
+def turn_exposed_pad(ep: dict, pads: list[dict], fn: _Xform) -> dict:
+    """``ep`` with its size turned the way its pads' sizes need (module docstring);
+    ``pads`` are the pads before ``fn`` is applied to them."""
     size = ep.get("size_mm")
     if (not size or len(size) != 2 or size[0] == size[1]
             or not _ep_size_turned(pads, fn)):
@@ -203,7 +205,7 @@ def normalize_extraction_dict(extraction: dict[str, Any]) -> tuple[dict[str, Any
     if ep:
         if ep.get("position_mm") and name != "identity":
             new_ep = _move(ep, fn)
-        new_ep = _turn_exposed_pad(new_ep, pads, fn)
+        new_ep = turn_exposed_pad(new_ep, pads, fn)
         if new_ep.get("size_mm") != ep.get("size_mm"):
             changes.append("exposed pad size turned with its pads to "
                            f"{new_ep['size_mm'][0]:g} x {new_ep['size_mm'][1]:g} mm "
@@ -230,4 +232,4 @@ def normalize_extraction(parsed: Any) -> Any:
 
 
 __all__ = ["ROW_TOL_MM", "find_kicad_transform", "is_dual_row_family",
-           "normalize_extraction", "normalize_extraction_dict"]
+           "normalize_extraction", "normalize_extraction_dict", "turn_exposed_pad"]

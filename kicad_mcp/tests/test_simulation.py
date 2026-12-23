@@ -621,7 +621,7 @@ def test_rewrite_component_value_preserves_trailing_fields():
     """Source lines with PULSE/SIN params must not lose their params
     when we only rewrite the value."""
     from kicad_mcp.simulation import _rewrite_component_value
-    netlist = "V1 VIN GND DC 1.0 AC 1.0 0\n"
+    netlist = "* t\nV1 VIN GND DC 1.0 AC 1.0 0\n"
     # Replacing the 4th field (DC marker) is pathological but shouldn't mangle
     # the trailing AC part — test that the trailing fields pass through.
     out = _rewrite_component_value(netlist, "V1", "DC")
@@ -630,14 +630,14 @@ def test_rewrite_component_value_preserves_trailing_fields():
 
 def test_rewrite_component_value_case_insensitive():
     from kicad_mcp.simulation import _rewrite_component_value
-    out = _rewrite_component_value("r1 n1 n2 10k\n", "R1", "22k")
+    out = _rewrite_component_value("* t\nr1 n1 n2 10k\n", "R1", "22k")
     assert "r1 n1 n2 22k" in out  # original casing preserved
 
 
 def test_rewrite_component_value_raises_on_missing():
     from kicad_mcp.simulation import _rewrite_component_value
     with pytest.raises(ValueError, match="R99"):
-        _rewrite_component_value("R1 n1 n2 10k\n", "R99", "1k")
+        _rewrite_component_value("* t\nR1 n1 n2 10k\n", "R99", "1k")
 
 
 @requires_ngspice

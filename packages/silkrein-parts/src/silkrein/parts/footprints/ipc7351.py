@@ -20,7 +20,9 @@ heels, ``W`` the terminal width, ``C*`` the tolerance (max - min) of each, ``F``
 the board fabrication tolerance and ``P`` the placement tolerance. ``S`` is
 derived when the drawing gives ``T`` instead: ``CS(RMS) = sqrt(CL^2 + 2*CT^2)``
 and ``Smax(RMS) = Smax - (CS - CS(RMS)) / 2``. ``Jt`` / ``Jh`` / ``Js`` are the
-toe, heel and side fillet goals for the lead form and density level.
+toe, heel and side fillet goals for the lead form and density level. A J lead
+curls under the body, so its heel is the outer edge and its toe the inner one:
+there ``Zmax`` takes the heel goal and ``Gmin`` the toe goal.
 
 Fillet goals (:data:`FILLET_GOALS`). The values are IPC-7351B's, as restated in
 the public KiCad footprint generator that builds KiCad's stock library
@@ -28,7 +30,20 @@ the public KiCad footprint generator that builds KiCad's stock library
 ipc_7351b.yaml`` and ``ipc7351B_2terminal.yaml``); no table is copied from the
 standard's text. F = 0.10 mm and P = 0.05 mm are that generator's defaults, and
 Z / G / X are rounded to the same grid with the same nearest rounding, so a
-density-B result is directly comparable with a stock KiCad footprint.
+density-B result is directly comparable with a stock KiCad footprint. J leads are
+the exception: KiCad's PLCC generator (``src/generators/package/PLCC/footprint.py``)
+puts the toe goal outside and the heel goal inside, the other way round from here.
+For a PLCC-20 at B the outer and the inner span here are both 0.70 mm larger than
+KiCad's stock land (Z 10.75 against 10.05, G 7.35 against 6.65). The viewer below
+sides with this module on the outer span (10.80).
+
+Levels A and C have no stock counterpart. They are checked against pads
+extracted from PCB Libraries' IPC-7351 viewer of 2008, which has all three levels
+(``kicad_mcp/tests/data/ipc7351_density_reference_463.json`` gives the source,
+the inputs and the measured agreement). That viewer uses P = 0.10 mm, rounds the
+land length and centre spacing instead of Z and G, pulls the heel back near the
+body, and never makes a land wider than the pitch less 0.20 mm. This module does
+not do the last two; see ``LIMITATIONS.md``.
 
 Density levels: ``A`` = most material (IPC "Level A", low density, largest
 lands), ``B`` = nominal, ``C`` = least material (high density).
@@ -106,7 +121,7 @@ FILLET_GOALS: dict[str, GoalClass] = {
         source=_SRC_7351B + " ipc_spec_gw_small_pitch (IPC-7351B table 3-3)",
     ),
     "j_lead": GoalClass(
-        "j_lead", "J lead (SOJ, PLCC)",
+        "j_lead", "J lead (SOJ, PLCC); the heel is the outer edge",
         A=Goals(0.10, 0.55, 0.05, 0.50), B=Goals(0.0, 0.35, 0.03, 0.25),
         C=Goals(-0.10, 0.15, 0.01, 0.10),
         round_toe=0.05, round_heel=0.05, round_side=0.05,
@@ -333,6 +348,9 @@ def calculate_land_pattern(
     gc = FILLET_GOALS[cls_name]
     g = gc.at(dens)
     F, P = fab_tol_mm, place_tol_mm
+    # A J lead's heel is its outer edge; every other form's outer edge is the toe.
+    outer_name, inner_name = ("heel", "toe") if cls_name == "j_lead" else ("toe", "heel")
+    outer_goal, inner_goal = getattr(g, outer_name), getattr(g, inner_name)
 
     outer = L
     if has_pull_back:
@@ -340,8 +358,8 @@ def calculate_land_pattern(
         outer = Dim(L.min - 2 * pb.max, L.max - 2 * pb.min)
     s_min, s_max_rms, cs_rms = _heel_span(outer, T, S)
 
-    z_raw = outer.min + 2 * g.toe + _rss(outer.tol, F, P)
-    g_raw = s_max_rms - 2 * g.heel - _rss(cs_rms, F, P)
+    z_raw = outer.min + 2 * outer_goal + _rss(outer.tol, F, P)
+    g_raw = s_max_rms - 2 * inner_goal - _rss(cs_rms, F, P)
     x_raw = W.min + 2 * g.side + _rss(W.tol, F, P)
     if round_lands:
         z = _round_to(z_raw, gc.round_toe)
@@ -373,15 +391,15 @@ def calculate_land_pattern(
         )
 
     achieved = {
-        "toe": round((z - outer.min - _rss(outer.tol, F, P)) / 2, 4),
-        "heel": round((s_max_rms - gm - _rss(cs_rms, F, P)) / 2, 4),
+        outer_name: round((z - outer.min - _rss(outer.tol, F, P)) / 2, 4),
+        inner_name: round((s_max_rms - gm - _rss(cs_rms, F, P)) / 2, 4),
         "side": round((x - W.min - _rss(W.tol, F, P)) / 2, 4),
     }
     # Geometric (not RMS) widest heel span, for the overhang range.
     s_max_geom = S.max if S is not None else outer.max - 2 * T.min
     fillet_range = {
-        "toe": [round((z - outer.max) / 2, 4), round((z - outer.min) / 2, 4)],
-        "heel": [round((s_min - gm) / 2, 4), round((s_max_geom - gm) / 2, 4)],
+        outer_name: [round((z - outer.max) / 2, 4), round((z - outer.min) / 2, 4)],
+        inner_name: [round((s_min - gm) / 2, 4), round((s_max_geom - gm) / 2, 4)],
         "side": [round((x - W.max) / 2, 4), round((x - W.min) / 2, 4)],
     }
     inputs: dict[str, Any] = {

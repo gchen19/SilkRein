@@ -490,15 +490,15 @@ def test_comment_text_cannot_close_the_comment():
 
 
 def test_zephyr_refuses_other_families_by_name(monkeypatch, tmp_path):
-    nl = _netlist("RP2040", "MCU_RaspberryPi", [("2", "GPIO0", "bidirectional")],
+    nl = _netlist("RP2350A", "MCU_RaspberryPi", [("2", "GPIO0", "bidirectional")],
                   {"LED": ["U1.2", "R1.1"]})
     sch = tmp_path / "pico.kicad_sch"
     sch.write_text("(kicad_sch)")
     monkeypatch.setattr(PM, "load_netlist", lambda _sch, cli=None: nl)
     with pytest.raises(PM.PinMapError) as e:
         PM.export_pin_map(sch, format="zephyr")
-    assert "U1 (RP2040, family rp2)" in str(e.value)
-    assert "Nordic nRF and STM32 parts only" in str(e.value)
+    assert "U1 (RP2350A, family rp2)" in str(e.value)
+    assert "Nordic nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3" in str(e.value)
     js = PM.export_pin_map(sch, format="json")          # the table is still there
     assert js["mcus"][0]["family"] == "rp2" and len(js["mcus"][0]["pins"]) == 1
     with pytest.raises(ValueError, match="family 'rp2'"):

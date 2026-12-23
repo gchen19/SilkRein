@@ -33,8 +33,8 @@ def synthesize_filter(request: dict) -> dict:
     ``ripple_db``, ``impedance_ohm``, ``gain``, ``e_series``,
     ``include_terminations``, ``signal`` ({v_peak, bias_v, f_max_hz}), and
     ``opamp`` — real part parameters ({gbw_hz, aol, slew_v_per_us,
-    supply: {vcc, vee}, rail_to_rail_input/output, cm/output headrooms,
-    en_nv_rthz, in_pa_rthz}).
+    supply: {vcc, vee}, supply_min_v/supply_max_v, rail_to_rail_input/output,
+    cm/output headrooms, en_nv_rthz, in_pa_rthz}; an unread key warns).
 
     Returns exact + E-series-snapped component values, an analytic
     verification of the snapped design (corner/ripple/stopband, or
@@ -47,8 +47,8 @@ def synthesize_filter(request: dict) -> dict:
     ``opamp_requirements`` (min GBW bisected on the realized single-pole
     curves, min slew, swing/CM needs) is always returned for part triage;
     when ``opamp`` is given, ``opamp_check`` evaluates the realized
-    frequency response, slew (incl. the GBW-capped large-signal
-    bandwidth), output swing vs rails, input common-mode (SK rides the
+    response, slew (incl. the GBW-capped large-signal bandwidth), supply
+    span, output swing vs rails, input common-mode (SK rides the
     signal; MFB sits at virtual ground), and a first-order noise/SNR
     estimate — and gates ``meets_spec``. Without it a warning is attached.
 
@@ -214,18 +214,19 @@ def synthesize_design(
     the next order (bounded by ``max_attempts`` and the analog order
     ceiling); every attempt's verdict is recorded in ``attempts``.
 
-    ``part_selection="triage"`` (SR-89; default ``"generic"`` is
-    byte-identical) routes every derived part requirement (op-amp; SR-100
-    regulators on the single-supply branch) through ``triage_parts``.
-    Candidates per part_class from ``part_candidates`` (``{"opamp":
-    [<PartListing dicts>]}``, offline); an omitted class uses triage's
-    guarded live pull. The op-amp winner's MPN lands in the spec parts
-    (``MPN``/``Manufacturer``/``Package``, BOM-visible); its footprint only
-    if it hosts the generic 8-pin op-amp pin map. Per-part verdicts (winner, why-this-one
-    rationale, meets/marginal/fails counts) land in
-    ``result["part_selection"]`` and the ``pipeline`` audit. No candidates
-    / offline / all-fail falls back to the generic part (reason recorded),
-    or fails (``status="part_selection_failed"``) if ``require_real_parts``.
+    ``part_selection="triage"`` (SR-89; default ``"generic"``) sends the
+    filter's op-amp requirement (its ``opamp_profile``) and the SR-100
+    regulators' to ``triage_parts``. An op-amp is picked only if its
+    numbers pass ``opamp_check``. Candidates per part_class from
+    ``part_candidates`` (``{"opamp": [<PartListing dicts>]}``, offline);
+    an omitted class uses triage's live pull. The op-amp winner's MPN
+    lands in the spec parts (``MPN``/``Manufacturer``/``Package``,
+    BOM-visible); its footprint only if it hosts the generic 8-pin op-amp
+    pin map. Per-part verdicts (winner, rationale, counts, ``refused``,
+    ``unverified``) land in ``result["part_selection"]`` and the
+    ``pipeline`` audit. No candidates / offline / all-fail keeps the
+    generic part, or fails (``status="part_selection_failed"``) if
+    ``require_real_parts``.
 
     Honest failure surfaces (``ok=False`` + ``status`` + ``why``): an
     ``infeasible`` decision returns the architect's rationale; ``rf``
@@ -364,17 +365,20 @@ def synthesize_power_tree(
     core/IO). ``source``: the external input —
     ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
     ``options``: ``{"headroom"?, "efficiency_floor"?, "package_ceiling"?,
-    "verify"?}``.
+    "ambient_c"? (default 50), "board"? (``triage_parts``' spec), "verify"?}``.
 
     Rails merge only where voltage windows intersect; analog-clean never
     merges with noisy digital; split/negative and reference rails stay
     apart — with the merge/don't-merge rationale recorded per rail. Each
     rail gets a current+power budget (ΣIq + ΣI_active, explicit headroom
     policy, default 30%) and a regulator from an explicit LDO-vs-switcher
-    decision table (real dissipation watts vs package-realistic θJA
-    limits, noise-sensitive analog → LDO or LDO-post-switcher, efficiency
-    floor), each carrying a plain-dict part requirement for regulator
-    triage. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
+    decision table (watts at the source's ``v_max`` vs package-realistic
+    θJA limits, noise-sensitive analog → LDO or LDO-post-switcher,
+    efficiency floor), each carrying a ``requirement`` that goes into
+    ``triage_parts`` unchanged, and ``thermal`` (loss, estimated junction
+    temperature). ``ok`` is false when no package can take a linear
+    stage's loss; a switcher's loss is an estimate, not checked, and
+    warned. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
     instead given a passive two-resistor divider descriptor on
     ``rail["bias_network"]`` (ratio-exact legs, RC-corner decoupling cap,
     ``buffer_required`` flag) rather than a regulator; the buffered op-amp
@@ -391,6 +395,8 @@ def synthesize_power_tree(
         headroom=opts.get("headroom"),
         efficiency_floor=opts.get("efficiency_floor"),
         package_ceiling=opts.get("package_ceiling"),
+        ambient_c=opts.get("ambient_c"),
+        board=opts.get("board"),
         verify=bool(opts.get("verify", True)),
     )
 

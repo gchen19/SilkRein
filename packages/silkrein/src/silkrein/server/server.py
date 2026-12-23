@@ -12,8 +12,8 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 219, the 18
-     openEMS tools and 27 added since the split (``server_info``,
+     ``_install_structured_errors``). Not every tool: of today's 256, the 35
+     openEMS tools and 32 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkrein.server.tools.<domain>``, ``silkrein.em.openems.server``).
 """
@@ -136,6 +136,7 @@ from silkrein.server.tools.authoring import (
 )
 from silkrein.server.tools.board_sync import sync_board_to_schematic
 from silkrein.server.tools.build_control import stop_build
+from silkrein.server.tools.characteristic_curves import extract_characteristic_curves
 from silkrein.server.tools.connector_protection import check_connector_protection
 from silkrein.server.tools.core import (
     describe_schematic,
@@ -147,6 +148,10 @@ from silkrein.server.tools.core import (
 from silkrein.server.tools.design_records import (
     check_design_records,
     record_design_change,
+)
+from silkrein.server.tools.electrical_characteristics import (
+    extract_electrical_characteristics,
+    save_electrical_characteristics,
 )
 from silkrein.server.tools.fab import (
     bom_variants_supported,
@@ -201,6 +206,12 @@ from silkrein.server.tools.mech_3d import (
     export_pcb_3d,
     find_3d_model,
     install_3d_library,
+)
+from silkrein.server.tools.part_selection import (
+    check_part_selections,
+    compare_parts,
+    compare_solutions,
+    record_part_selection,
 )
 from silkrein.server.tools.parts import (
     annotate_lcsc_part_numbers,
@@ -309,6 +320,7 @@ from silkrein.server.tools.signal_integrity import (
 )
 from silkrein.server.tools.spice import (
     spice_backend_diagnostics,
+    spice_compare_candidates,
     spice_monte_carlo,
     spice_simulate,
     spice_sweep_parameter,

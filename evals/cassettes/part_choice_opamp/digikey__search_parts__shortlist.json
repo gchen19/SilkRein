@@ -1,0 +1,179 @@
+{
+  "schema": "kicad_mcp.supply_cassette.v1",
+  "_synthetic": true,
+  "_note": "INVENTED parts for the part-choice eval (#598): no such maker, part or figure exists. Nothing here was copied from a distributor.",
+  "backend": "digikey",
+  "method": "search_parts",
+  "request": {
+    "keywords": "low voltage op amp SOT-23-5",
+    "limit": 10
+  },
+  "response": {
+    "listings": [
+      {
+        "mpn": "EVOP11",
+        "digikey_pn": "EV-EVOP11-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC OPAMP GP 1 CIRCUIT SOT23-5",
+        "unit_price": 0.14,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.14
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.105
+          },
+          {
+            "qty": 500,
+            "unit_price": 0.08
+          }
+        ],
+        "quantity_available": 61200,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evop11.pdf",
+        "product_url": "https://example.invalid/evalon/evop11",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Amplifier Type": "General Purpose",
+          "Number of Circuits": "1",
+          "Output Type": "Rail-to-Rail",
+          "Gain Bandwidth Product": "6 MHz",
+          "Voltage - Supply Span (Min)": "1.8 V",
+          "Voltage - Supply Span (Max)": "5.5 V",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TA)"
+        }
+      },
+      {
+        "mpn": "EVOP24",
+        "digikey_pn": "EV-EVOP24-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC OPAMP GP 1 CIRCUIT SOT23-5",
+        "unit_price": 0.19,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.19
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.143
+          },
+          {
+            "qty": 500,
+            "unit_price": 0.11
+          }
+        ],
+        "quantity_available": 24800,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evop24.pdf",
+        "product_url": "https://example.invalid/evalon/evop24",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Amplifier Type": "General Purpose",
+          "Number of Circuits": "1",
+          "Output Type": "Rail-to-Rail",
+          "Gain Bandwidth Product": "8 MHz",
+          "Voltage - Supply Span (Min)": "2.7 V",
+          "Voltage - Supply Span (Max)": "5.5 V",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TA)"
+        }
+      },
+      {
+        "mpn": "EVOP37",
+        "digikey_pn": "EV-EVOP37-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC OPAMP GP 1 CIRCUIT SOT23-5",
+        "unit_price": 0.34,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.34
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.255
+          },
+          {
+            "qty": 500,
+            "unit_price": 0.21
+          }
+        ],
+        "quantity_available": 18300,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evop37.pdf",
+        "product_url": "https://example.invalid/evalon/evop37",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Amplifier Type": "General Purpose",
+          "Number of Circuits": "1",
+          "Output Type": "Rail-to-Rail",
+          "Gain Bandwidth Product": "3 MHz",
+          "Voltage - Supply Span (Min)": "1.8 V",
+          "Voltage - Supply Span (Max)": "5.5 V",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TA)"
+        }
+      },
+      {
+        "mpn": "EVOP52",
+        "digikey_pn": "EV-EVOP52-ND",
+        "manufacturer": "Evalon Semiconductor",
+        "description": "IC OPAMP GP 1 CIRCUIT SOT23-5",
+        "unit_price": 0.78,
+        "currency": "USD",
+        "price_breaks": [
+          {
+            "qty": 1,
+            "unit_price": 0.78
+          },
+          {
+            "qty": 100,
+            "unit_price": 0.585
+          },
+          {
+            "qty": 500,
+            "unit_price": 0.52
+          }
+        ],
+        "quantity_available": 9400,
+        "minimum_order_quantity": 1,
+        "product_status": "Active",
+        "datasheet_url": "https://example.invalid/evalon/evop52.pdf",
+        "product_url": "https://example.invalid/evalon/evop52",
+        "category": "Integrated Circuits (ICs)",
+        "rohs_status": "ROHS3 Compliant",
+        "retrieved_at": "2026-12-20T09:00:00+00:00",
+        "parameters": {
+          "Amplifier Type": "General Purpose",
+          "Number of Circuits": "1",
+          "Output Type": "Rail-to-Rail",
+          "Gain Bandwidth Product": "10 MHz",
+          "Voltage - Supply Span (Min)": "1.7 V",
+          "Voltage - Supply Span (Max)": "5.5 V",
+          "Supplier Device Package": "SOT-23-5",
+          "Operating Temperature": "-40\u00b0C ~ 125\u00b0C (TA)"
+        }
+      }
+    ],
+    "meta": {
+      "total": 4,
+      "keywords": "low voltage op amp SOT-23-5"
+    }
+  }
+}

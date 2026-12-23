@@ -199,9 +199,11 @@ def find_parts(
 
     Returns a dict with ``ok``, ``count``, ``total`` (DigiKey's full match
     count), ``listings`` (each: mpn, digikey_pn, manufacturer, description,
-    unit_price, price_breaks, quantity_available, product_status,
-    datasheet_url, product_url, category, rohs_status, parameters), and on
-    failure ``error`` + ``reason``.
+    unit_price, price_breaks, quantity_available, minimum_order_quantity,
+    product_status, datasheet_url, product_url, category, rohs_status,
+    parameters, and, when sold in several, ``packagings``: cut tape, reel, ...
+    each with its own part number, breaks and MOQ; the listing quotes the
+    smallest MOQ), and on failure ``error`` + ``reason``.
     """
     from silkrein.parts.footprints.digikey import DigiKeyBackend
 
@@ -291,22 +293,21 @@ def find_parts_all(
     Each distributor is queried through the same backend the single-vendor
     tools use (``find_parts`` → DigiKey, ``find_parts_mouser`` → Mouser,
     LCSC's ID resolver). A source with missing credentials or an error becomes
-    a per-source diagnostic in ``sources`` and never sinks the others — one
-    vendor failing never hides the rest (mirrors how ``resolve_supply``
-    degrades).
+    a per-source diagnostic in ``sources`` and never sinks the others.
 
     **LCSC limitation:** our LCSC backend exposes no parametric keyword-search
     endpoint — only a best-match *resolve* to a single LCSC part number. So
     LCSC contributes at most one ID-only candidate (no stock/price/specs), and
-    its ``sources["lcsc"]`` entry is ``{"searched": true, "keyword_search":
-    false, "note": ...}``. No LCSC keyword endpoint is fabricated.
+    ``sources["lcsc"]`` says ``"keyword_search": false``.
 
     Dedup/ranking: candidates are deduped by MPN — the same part from two
     distributors collapses into one candidate carrying every distributor's
-    offer under ``vendor_offers`` and every contributing vendor under
-    ``sources`` — and ranked best-first: in-stock → cross-vendor match quality
-    (more distributors carrying the MPN) → Active lifecycle → has supply data
-    → lowest unit price → preferred source.
+    offer (its own price breaks, MOQ, packaging, lead time) under
+    ``vendor_offers`` and every contributing vendor under ``sources``;
+    ``parameters`` are merged, values that differ are in
+    ``parameter_conflicts`` — and ranked best-first: in-stock → cross-vendor
+    match quality (more distributors carrying the MPN) → Active lifecycle →
+    has supply data → lowest unit price → preferred source.
 
     Each candidate uses ``triage_parts``' candidate shape (``mpn``,
     ``quantity_available``, ``product_status``, ``unit_price``,
@@ -325,12 +326,12 @@ def find_parts_all(
       manufacturer: floats matching-manufacturer hits to the top (alias-aware).
       in_stock_only: drop merged candidates with zero/unknown stock.
       filters: optional parametric constraints (triage ``Constraint`` dicts,
-        e.g. ``[{"field": "flash_kb", "op": ">=", "value": 256}]``) — requires
-        ``part_class``. Backends that can push them down do (``sources[x]
-        ["filtered"] == "server"``); others are filtered client-side
-        (``"client"``) via triage after the merge. Survivors carry
-        ``filter_status`` + ``filter_checks``; failures are dropped and counted
-        in ``result["filters"]["dropped"]``. Omit for keyword-only search.
+        e.g. ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit":
+        "V"}]``; a number needs its unit) — requires ``part_class``. Backends
+        that can push them down do (``sources[x]["filtered"] == "server"``);
+        others are filtered client-side (``"client"``) after the merge.
+        Survivors carry ``filter_status`` + ``filter_checks``; failures are
+        dropped and counted in ``result["filters"]["dropped"]``.
       part_class: the triage class the ``filters`` target (``ldo``, ``buck``,
         ``mcu``, ``wireless_soc``, ``wifi_module``, ``cellular_module`` …).
         Required when ``filters`` is given.
@@ -478,51 +479,64 @@ def triage_parts(
     weights: dict | None = None,
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
+    part_thermal: dict | None = None,
+    curves_dir: str | None = None,
 ) -> dict:
-    """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist.
+    """Triage parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is the requirement-dict interchange shape::
+    ``spec``::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
-                          "value": 300, "unit": "mV"}, ...],
-         "package_ceiling": "SOT-23-5",  # or smaller
-         "priorities": ["package", "dropout_voltage", "stock"]}
+          "value": 300, "unit": "mV"}],
+         "package_ceiling": "SOT-23-5",
+         "priorities": ["price", "dropout_voltage"],
+         "build": {"boards": 500, "qty_per_board": 2},
+         "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
-    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
-    *Marginal*: inside the tolerance band (default 10%) or field missing. A
-    constraint on a field the class lacks is refused with ``vocabulary``
-    (each field → the ``parameters`` keys it reads); ``candidates=[]``
-    returns it too. Unread keys: ``unrecognised_parameters``.
+    Ops: ==, <=, >=, range ([lo, hi]), enum (list), with ``unit``;
+    ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
+    *Marginal*: in the band (10%; 0 for voltage, size) or missing.
+    Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
-    ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
-    offline. When omitted, a keyword search from the spec supplies them via
-    ``source``: ``"digikey"`` (``DIGIKEY_CLIENT_ID`` + ``_SECRET``) or
-    ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
+    ``operating_point``: a value given elsewhere is *marginal*. Also supply |
+    input_voltage, output_voltage, frequency, ambient, input_common_mode,
+    gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
-    ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
-    | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
-    ``active_or_nrnd``), ``max_unit_price``, ``max_moq``.
+    ``build`` (+ attrition_pct): price and stock at that count, else ONE.
+    Mixed currencies: ``currency`` {base, rates}.
 
-    ``ranking``: ``"lexicographic"`` (default: priorities in turn),
-    ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
-    omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
-    Both add ``ranking`` (direction, scale, missing policy) and per-row
-    ``attributes`` (value, margin, score).
+    ``candidates``: listings, else a search at ``source`` digikey | mouser.
 
-    Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
-    (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
-    (a part) adds ``find_alternates``.
-    ``electrical_characteristics_dir``: datasheet tables replace
-    distributor fields (``field_sources``, ``datasheet``).
+    ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
+    voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
+    inductor, mcu, wireless_soc, wifi_module, cellular_module.
+    ``availability``: min_stock, lifecycle (active | active_or_nrnd),
+    max_unit_price, max_moq.
+
+    ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
+    ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
+    ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
+
+    Size: height_mm, area_mm2.
+    Heat: power_loss, junction_temperature, junction_margin (±25%).
+    Spec ``board``: area, layers, outer_copper, inner_copper, vias {count,
+    drill}. ``part_thermal`` {mpn: {footprint | exposed_pad, datasheet_pdf,
+    package | theta_jc_bottom, junction_max, efficiency}}.
     """
+    from silkrein.authoring.authoring.part_thermal import BOARD_SOLVER, resolve_part_thermal
     from silkrein.parts.footprints.triage import triage_parts as _triage_parts
 
+    try:
+        part_thermal = resolve_part_thermal(part_thermal)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
     return _triage_parts(spec, candidates, limit=limit, source=source,
                          ranking=ranking, weights=weights,
                          alternates_for=alternates_for,
-                         electrical_characteristics=electrical_characteristics_dir)
+                         electrical_characteristics=electrical_characteristics_dir,
+                         part_thermal=part_thermal, board_solver=BOARD_SOLVER,
+                         curves=curves_dir)
 
 
 @mcp.tool()
@@ -556,15 +570,16 @@ def find_alternates(
       known facts still allow. A missing pin map is ``unknown``, never a
       match.
 
-    Pins are compared by function: another vendor's spelling of the same pin
-    (``VSS``/``V-``, ``VIN+``/``IN+``) matches and is listed in
-    ``pins.names_differ``; a name the pin-function table cannot place is
-    ``unknown`` (``pins.unknown``).
+    Pins are compared by function: another spelling of a pin
+    (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
+    name the pin-function table cannot place is ``unknown``
+    (``pins.unknown``).
 
     Parameters: with ``requirement`` (a ``triage_parts`` spec) its
-    constraints decide; otherwise each class field the original publishes is
-    required in its own direction (ratings >=, losses <=, nominal values
-    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    constraints decide, but on the same footprint a regulator that needs
+    another feedback network fails; otherwise each class field the original
+    publishes is required in its own direction (ratings >=, losses <=,
+    nominal ==), or only ``key_parameters``. ``part_class`` is a
     ``triage_parts`` class (else ``original["part_class"]``).
 
     Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,
@@ -768,15 +783,14 @@ def price_bom_mouser(
     lines: list[dict],
     build_qty: int = 1,
     customs_paid: bool = False,
+    currency: dict | None = None,
 ) -> dict:
     """Live BOM sourcing rollup against Mouser — DISPLAY-ONLY.
 
     Given BOM lines (each ``{"mpn": str, "qty": int, "ref"/"refs": ...}``;
-    ``qty`` is per-board, default 1), batch-look-up every part and return a
-    sourcing summary: per-line unit + extended cost at the build quantity, the
-    grand total, and out-of-stock / not-found / lifecycle flags plus lead times
-    and alternates. Lookups are batched ≤10/call, so a 100-line BOM is ~10
-    rate-limited calls.
+    ``qty`` is per-board, default 1), batch-look-up every part and price one
+    order per MPN: the cheapest listing whose stock covers the build, minimum
+    order included. Lookups are batched ≤10/call.
 
     **ToS NOTICE** (§4): the report carries live Mouser price/stock and is
     DISPLAY-ONLY — do NOT write it into a saved spec, a file, or the fab
@@ -790,11 +804,17 @@ def price_bom_mouser(
       lines: BOM lines with ``mpn`` and optional per-board ``qty`` + ``ref``/``refs``.
       build_qty: number of boards to build (multiplies each line's qty). Default 1.
       customs_paid: when True, request duty/customs-inclusive pricing.
+      currency: ``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``. Without
+        it, prices in several currencies are not added up: ``total_cost`` is
+        None and ``totals_by_currency`` has the sums.
 
-    Returns the report dict: ``ok`` (all found + in stock + no errors),
-    ``display_only`` (True), ``attribution``, ``build_qty``, ``total_cost``,
-    ``currency``, ``line_count``, ``lines`` (per-line quotes), ``not_found``,
-    ``out_of_stock``, ``calls``, ``errors``.
+    Returns ``ok`` (all found, priced, in stock, no errors), ``display_only``
+    (True), ``attribution``, ``build_qty``, ``total_cost`` (money spent,
+    leftover included), ``currency``, ``totals_by_currency``, ``lines`` (each:
+    ``total_qty`` needed, ``buy_qty``, ``moq``, ``stock``, ``leftover_qty``,
+    ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
+    lifecycle, lead time, alternates), ``not_found``, ``out_of_stock``,
+    ``unpriced``, ``calls``, ``errors``.
     """
     from silkrein.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkrein.parts.footprints.mouser import MouserBackend
@@ -804,10 +824,14 @@ def price_bom_mouser(
         return {"ok": False, "display_only": True, "lines": [],
                 "error": reason, "reason": reason}
 
-    report = _price_bom(
-        lines, search_fn=backend.search_part_numbers,
-        build_qty=build_qty, customs_paid=customs_paid,
-    )
+    try:
+        report = _price_bom(
+            lines, search_fn=backend.search_part_numbers,
+            build_qty=build_qty, customs_paid=customs_paid, currency=currency,
+        )
+    except ValueError as exc:          # an ill-formed currency block
+        return {"ok": False, "display_only": True, "lines": [],
+                "error": str(exc), "reason": str(exc)}
     return {**report.to_dict(), **_rate_wait(backend)}
 
 
@@ -906,6 +930,7 @@ def resolve_circuit_mpns(
     circuit: dict,
     resolve_passives: bool = True,
     search_limit: int = 10,
+    keep_digikey_numbers: bool = False,
 ) -> dict:
     """Resolve a generic extracted circuit's parts to real buyable MPNs (Phase 11c).
 
@@ -932,9 +957,15 @@ def resolve_circuit_mpns(
 
     Returns ``{ok, annotated_circuit, report}``: ``annotated_circuit`` is the
     input with ``mpn``/``manufacturer``/``unit_price``/``stock``/``package``/
-    ``datasheet_url`` added per resolved part; ``report`` has the picks, the
-    unresolved list, the skipped design-dependent refs, and the total unit
-    BOM cost.
+    ``datasheet_url`` added per resolved part; ``report`` has the picks with
+    DigiKey's own part numbers, the unresolved list, the skipped
+    design-dependent refs, and the total unit BOM cost.
+
+    ``keep_digikey_numbers=True`` also puts DigiKey's numbers in the circuit
+    (``distributor_pns``), from where ``build_project`` writes them to the
+    symbols and the DigiKey BOM. Ask the user first: DigiKey's API agreement
+    forbids passing its data to third parties, so such a project must not be
+    shared or published with the numbers in it.
     """
     from silkrein.parts.authoring.mpn_resolver import resolve_circuit_mpns as _resolve
     from silkrein.parts.footprints.digikey import DigiKeyBackend
@@ -946,7 +977,8 @@ def resolve_circuit_mpns(
 
     annotated, report = _resolve(
         circuit, search_fn=backend.search_parts,
-        resolve_passives=resolve_passives, search_limit=search_limit)
+        resolve_passives=resolve_passives, search_limit=search_limit,
+        keep_digikey_numbers=keep_digikey_numbers)
     return {
         "ok": report.ok,
         "annotated_circuit": annotated,

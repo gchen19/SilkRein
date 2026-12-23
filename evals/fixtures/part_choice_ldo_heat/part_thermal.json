@@ -1,0 +1,70 @@
+{
+ "EVLD05": {
+  "exposed_pad": {
+   "size": [
+    0.48,
+    0.48
+   ],
+   "unit": "mm"
+  },
+  "theta_jc_bottom": {
+   "value": 70,
+   "unit": "K/W"
+  },
+  "junction_max": {
+   "value": 125,
+   "unit": "C"
+  }
+ },
+ "EVLD20": {
+  "exposed_pad": {
+   "size": [
+    1.0,
+    1.6
+   ],
+   "unit": "mm"
+  },
+  "theta_jc_bottom": {
+   "value": 12,
+   "unit": "K/W"
+  },
+  "junction_max": {
+   "value": 125,
+   "unit": "C"
+  }
+ },
+ "EVLD33": {
+  "exposed_pad": {
+   "size": [
+    1.65,
+    2.4
+   ],
+   "unit": "mm"
+  },
+  "theta_jc_bottom": {
+   "value": 4,
+   "unit": "K/W"
+  },
+  "junction_max": {
+   "value": 125,
+   "unit": "C"
+  }
+ },
+ "EVLD71": {
+  "exposed_pad": {
+   "size": [
+    1.65,
+    2.4
+   ],
+   "unit": "mm"
+  },
+  "theta_jc_bottom": {
+   "value": 3,
+   "unit": "K/W"
+  },
+  "junction_max": {
+   "value": 125,
+   "unit": "C"
+  }
+ }
+}

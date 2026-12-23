@@ -41,6 +41,10 @@ from typing import Any, Optional
 
 from silkrein.core.unrun_check import TOOL_FAILURES, mark
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.two_row_no_lead import (
+    UnevenRowsError,
+    two_row_extraction,
+)
 from silkrein.parts.footprints import (
     bga,
     dip,
@@ -80,7 +84,8 @@ _SOIC_PREFIXES = {
 # thickness (V=very-thin, T=thin, W=wider, HV=heatsink, U=ultra-thin) —
 # the land pattern is identical. MLF / MLP are Microchip / Atmel's older
 # trade names for the same package. LGA is leadless, electrically same as
-# QFN sans the corner cropping. DFN is a 2-row QFN — reuse same generator.
+# QFN sans the corner cropping. A DFN has two rows: its pads go
+# to the dual-row generator (``_dispatch_no_lead``) unless they sit on four sides.
 _QFN_PREFIXES = {"QFN", "DFN", "VQFN", "TQFN", "WQFN", "HVQFN", "UQFN", "MLF", "MLP", "LGA"}
 
 # Through-hole dual in-line: plastic / ceramic / shrink. All same JEDEC
@@ -266,7 +271,8 @@ def build_footprint_from_extraction(
       - ``0201/0402/0603/0805/1206/1210`` → :func:`~kicad_mcp.footprints.twopad`
       - ``SOIC-N/SOP-N/TSSOP-N/SSOP-N/MSOP-N`` (even N) → :func:`soic`
       - ``DIP-N/PDIP-N`` (even N) → :func:`dip`
-      - ``QFN-N``, ``QFN-N-1EP``, ``DFN-N``, ``VQFN/TQFN/WQFN/HVQFN/MLF/LGA`` → :func:`qfn`
+      - ``QFN-N``, ``QFN-N-1EP``, ``DFN-N``, ``VQFN/TQFN/WQFN/HVQFN/MLF/LGA`` → :func:`qfn`;
+        one whose pads sit in two rows (every ordinary DFN) → :func:`soic`
       - ``LQFP-N``, ``TQFP-N``, ``PQFP-N`` (N % 4 == 0) → :func:`lqfp`
       - ``TO-92``, ``TO-92-3`` → :func:`to92`
       - ``SOT-23``, ``SOT-23-3``, ``TO-236`` → :func:`sot23`
@@ -298,6 +304,7 @@ def build_footprint_from_extraction(
     else:
         matched_label = None
 
+    notes: list[str] = []
     try:
         if fam_canon in _TWOPAD_FAMILIES:
             fp = _dispatch_twopad(extraction, fam_canon)
@@ -313,12 +320,12 @@ def build_footprint_from_extraction(
             fp = _dispatch_to220(extraction, fam_canon)
         elif fam_canon in _TO252_FAMILIES:
             fp = _dispatch_to252(extraction, fam_canon)
-        elif prefix in _SOIC_PREFIXES or (land and land["layout"] == "dual_row"):
+        elif prefix in _SOIC_PREFIXES:
             fp = _dispatch_soic(extraction, fam_canon)
         elif prefix in _DIP_PREFIXES:
             fp = _dispatch_dip(extraction, fam_canon)
         elif prefix in _QFN_PREFIXES:
-            fp = _dispatch_qfn(extraction, fam_canon)
+            fp = _dispatch_no_lead(extraction, fam_canon, notes)
         elif prefix in _LQFP_PREFIXES:
             fp = _dispatch_lqfp(extraction, fam_canon)
         elif prefix in _BGA_PREFIXES:
@@ -362,7 +369,7 @@ def build_footprint_from_extraction(
     # False — useful for tests that don't have kicad-cli available, or for
     # bulk operations where the ~1s/footprint cost is prohibitive.
     from silkrein.parts.footprints import check_kicad_mod
-    warnings: list[str] = []
+    warnings = notes
     try:
         for ov in check_kicad_mod(written):
             warnings.append(
@@ -549,7 +556,8 @@ def _swap_xy_pads(e: FootprintExtraction) -> FootprintExtraction:
     return e.model_copy(update={"pads": swapped_pads})
 
 
-def _dispatch_soic(e: FootprintExtraction, fam: str) -> Any:
+def _dispatch_soic(e: FootprintExtraction, fam: str, *, rows_on_x: bool = False) -> Any:
+    """``rows_on_x``: the caller has put the rows on +/-X, so do not look again."""
     if e.pitch_mm is None:
         raise _DispatchError("SOIC dispatch requires pitch_mm")
     if e.body_mm is None or e.body_mm.length is None or e.body_mm.width is None:
@@ -563,7 +571,7 @@ def _dispatch_soic(e: FootprintExtraction, fam: str) -> Any:
     # output is inconsistent (some parts use ±X, others use ±Y) — see the
     # 2026-05-19 bench findings memo. We mirror over y=x so the SOIC
     # generator always sees its expected convention.
-    if _detect_soic_row_axis(e) == "y":
+    if not rows_on_x and _detect_soic_row_axis(e) == "y":
         e = _swap_xy_pads(e)
     pad_x, pad_y = _require_pad_size(e)
     # Force pad long axis along X (= lead direction in canonical SOIC).
@@ -735,12 +743,42 @@ def _dispatch_sot23(e: FootprintExtraction, fam: str) -> Any:
     )
 
 
+def _dispatch_no_lead(e: FootprintExtraction, fam: str, notes: list[str]) -> Any:
+    """Two rows or four sides, as the pads say (#463). ``notes`` gets warnings."""
+    is_dfn = _family_prefix(fam) == "DFN"
+    pins = _parse_pincount(fam, fallback=e.pin_count)
+    try:
+        rows = two_row_extraction(e, pins, one_row_is_enough=is_dfn)
+    except UnevenRowsError as exc:
+        msg = f"{fam}: {exc}"
+        raise _DispatchError(msg) from exc
+    if rows is None:
+        if is_dfn and e.pads:
+            notes.append("the pads of this DFN are not in two rows; it was built "
+                         "with pads on four sides")
+        return _dispatch_qfn(e, fam)
+    e, found = rows
+    notes += found
+    if pins != 2:
+        return _dispatch_soic(e, fam, rows_on_x=True)
+    if e.exposed_pad is not None:
+        msg = f"{fam}: a 2-pin package with an exposed pad is not modelled"
+        raise _DispatchError(msg)
+    # Not the dual-row generator: it puts a pad's long side across the rows, and
+    # the lands of a 2-pin DFN are often longer along the body's end.
+    return _dispatch_twopad(e, fam)
+
+
 def _dispatch_qfn(e: FootprintExtraction, fam: str) -> Any:
     if e.pitch_mm is None:
         raise _DispatchError("QFN dispatch requires pitch_mm")
     pincount = _parse_pincount(fam, fallback=e.pin_count)
     if pincount < 4:
         raise _DispatchError(f"QFN pincount must be ≥4, got {pincount}")
+    if pincount % 4:
+        msg = (f"{fam}: {pincount} pins cannot be split evenly over four sides, and "
+               "the pads are not in two rows")
+        raise _DispatchError(msg)
     pad_x, pad_y = _require_pad_size(e)
 
     # Pad span: center-to-center between opposite-side pads on each axis. For
