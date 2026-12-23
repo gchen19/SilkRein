@@ -32,8 +32,8 @@ from silkrein.parts.footprints.ipc7351 import (
     normalize_density,
 )
 
-#: Prefixes whose pads sit in two rows on ±X although the QFN dispatcher
-#: matches them; a calculated one is built with the dual-row generator.
+#: No-lead prefixes whose calculated pads go in two rows on ±X, not on four
+#: sides.
 DUAL_ROW_NO_LEAD = frozenset({"DFN"})
 
 
