@@ -266,6 +266,16 @@ def _conflict(p: _Part, drawn: str, said: str) -> str:
     return ""
 
 
+def _says_frequency(p: _Part, _parts) -> tuple | None:
+    """``X1`` or ``Y1`` with the value ``16MHz`` and two signals: a crystal. With a supply it is
+    an oscillator module, which this does not name."""
+    clock = re.match(r"(X|Y|XTAL)\d", p.ref) and re.search(r"\d\s*[KM]?HZ", p.value.upper())
+    live = {net for net in p.pads.values() if not is_ground_net(net)}
+    if not clock or len(live) != 2 or any(map(is_positive_supply, live)):
+        return None
+    return "crystal", .8, f"its value {p.value} is a frequency", ""
+
+
 def _says_connector(p: _Part, _parts) -> tuple | None:
     if footprint_kind(p.footprint) == "connector":
         return "connector", .9, f"footprint {p.footprint}", ""
@@ -345,8 +355,8 @@ def _says_header(p: _Part, _parts) -> tuple | None:
 
 #: The sources of a part's kind, the strongest first. Each answers ``(kind, confidence,
 #: evidence, conflict)`` or nothing.
-_KIND_SOURCES = (_says_type, _says_symbol, _says_connector, _says_value, _says_nets,
-                 _says_footprint, _says_reference, _says_header)
+_KIND_SOURCES = (_says_type, _says_symbol, _says_frequency, _says_connector, _says_value,
+                 _says_nets, _says_footprint, _says_reference, _says_header)
 
 
 def _kind(p: _Part, parts: Mapping[str, _Part]) -> tuple[str, float, str, str]:

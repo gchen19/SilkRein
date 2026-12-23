@@ -9,6 +9,7 @@ from collections import defaultdict
 
 from .elements import CLR, RAIL_H
 from .grid import text_width
+from .oscillator_figure import twisted
 from .pairs import lopsided
 from .shapes import askew, uneven
 from .split_nets import HALF
@@ -39,6 +40,7 @@ COST = {
     "hlen": 0.12,
     "mix": 15.0,
     "stack": 14.0,
+    "twist": 24.0,
 }
 
 
@@ -451,6 +453,8 @@ def _poses(sv, opt):
                 cost += COST["pose"] * (9 if sv.loop(n) else 0 if free else 3)
             elif n in sv.upright:
                 cost += COST["pose"] * 2
+        elif nd.kind == "O":
+            cost += COST["twist"] * twisted(m, nd.osc, o, opt.get(nd.osc.chip, {}))
         elif nd.kind == "D":
             # the wire runs straight into the first pin
             cost += sum(1.5 if m.c(k) == "P" else 0.2 for k in o.get("low", ()))

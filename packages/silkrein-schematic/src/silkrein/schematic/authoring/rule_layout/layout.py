@@ -18,6 +18,7 @@ from .counts import metrics
 from .header_names import name_pins
 from .model import Model
 from .notes import notes
+from .oscillator_near import draw_near
 from .paint import captions, draw_bank, draw_solution, tidy
 from .rails import rails
 from .regions import regions
@@ -157,6 +158,7 @@ def _finish(d, m, busy):
     name_halves(d, Scene)
     draw_buses(d, busy, m, Scene)
     name_pins(d, m, Scene)
+    draw_near(d, m)
     name_board_nets(d, m, Scene)
     rails(d, m.source)
     tidy(d)
