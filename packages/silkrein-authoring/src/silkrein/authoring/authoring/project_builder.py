@@ -368,7 +368,7 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
     board = _emit_board(opts, circuit, rules, *args, **kwargs)
     build_status.enter("checks")
     settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
-                      board.dru_path)
+                      board.dru_path, names=opts.engine == "rule")          # #366
     return board
 
 

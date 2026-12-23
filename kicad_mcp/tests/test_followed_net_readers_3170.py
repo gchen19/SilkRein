@@ -168,7 +168,8 @@ def _island_board(tmp_path_factory):
     tpi._register()
     out = tmp_path_factory.mktemp("island")
     res = build_project(tpi._SPEC, out / "p", project_name="tps61235",
-                        place_board=True, layout_recipes=["tps61235"])
+                        place_board=True, layout_recipes=["tps61235"],
+                        sheet_layout="search")    # #366: a board with the spec's names
     return tpi._SPEC, Path(res["files"]["pcb"])
 
 
@@ -325,7 +326,8 @@ def test_the_map_matches_what_the_build_followed(tmp_path, monkeypatch):
     from .test_auto_named_net_unflagged_2943 import _flasher, _no_place_for
     spec = _flasher({"B1": "Net-(Q1-Pad2)"})
     _no_place_for(monkeypatch, "Net-(Q1-Pad2)")
-    res = build_project(spec, str(tmp_path), project_name="f", place_board=True)
+    res = build_project(spec, str(tmp_path), project_name="f", place_board=True,
+                        sheet_layout="search")    # #366: the flag pass is the search engine's
     followed = res["netlist_partition"]["auto_names_followed"]
     assert followed, "the fixture must follow a net"
     want = {f["spec_net"]: f["board_net"] for f in followed}
