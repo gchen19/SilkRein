@@ -273,7 +273,7 @@ def test_a_refused_drawing_lets_the_search_go_on_where_it_was():
     spec, shown = _filters(2), []
     whole = draw(spec, max_evals=1500, max_seconds=None)
     went_on = draw(spec, max_evals=1500, max_seconds=None, asked=lambda: True,
-                   accept=lambda result: shown.append(result))
+                   accept=shown.append)
     assert [r.report.cut_short for r in shown] == [REQUESTED]
     assert shown[0].report.evaluated < whole.report.evaluated
     assert went_on.report.cut_short == ""
@@ -284,7 +284,7 @@ def test_the_search_goes_on_for_a_bounded_time_and_asks_once(monkeypatch):
     monkeypatch.setattr(search, "GRACE", 0.3)
     shown = []
     last = draw(_filters(), max_seconds=None, asked=lambda: True,
-                accept=lambda result: shown.append(result))
+                accept=shown.append)
     assert len(shown) == 1
     assert last.report.cut_short == REQUESTED
     assert last.report.evaluated > shown[0].report.evaluated

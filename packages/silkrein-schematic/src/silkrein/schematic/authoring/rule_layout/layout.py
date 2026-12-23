@@ -195,7 +195,9 @@ def _sheet_spec(m, sols):
     return sp
 
 
-def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), starts=(), done=None):  # noqa: PLR0913
+def _draw(
+    reading, source, max_evals, stop, cut, wide, plain=(), apart=(), starts=(), done=None
+):
     """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
     joined by name, those of ``plain`` get no rail, those of ``apart`` a symbol at each pin, and a
     channel is ``wide`` tracks wider. The first groups take the arrangements of ``starts``;

@@ -247,7 +247,8 @@ def _bypasses(m, strings):
     """Capacitors between two rails go to the drawn wire of their rail, else over the supply pin
     they serve (``m.topbank``), else beside it (``m.pincap``, an amplifier), else beside their
     connector (``m.beside``), else, one or two, near the pin on the underside of their chip
-    (``m.under``), else into the rail bank (``m.bank``). Returns the strings that stay in the drawing as such."""
+    (``m.under``), else into the rail bank (``m.bank``).
+    Returns the strings that stay in the drawing as such."""
     m.bank, m.topbank, m.beside, m.pincap = [], defaultdict(list), {}, {}
     m.under = {}  # capacitor -> (chip, rail)
 

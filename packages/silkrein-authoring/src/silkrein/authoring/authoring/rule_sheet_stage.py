@@ -10,8 +10,9 @@ layout hands over the best sheet it has, which goes through the same checks;
 
 A build that is asked to stop (#619) gets the same. When that sheet fails a check, the layout goes
 on where it was for a while (``rule_layout.search.GRACE``) and the sheet is checked again. When it
-fails still, the build is refused: the search engine would start with the stop already set. The build
-result says which engine drew the sheet, and why, in ``sheet_layout``.
+fails still, the build is refused: the search engine would start with the stop already set.
+
+The build result says which engine drew the sheet, and why, in ``sheet_layout``.
 
 A net that stays on the sheet carries no global label on a rule-drawn sheet (the owner's rule
 O12), so the board takes the sheet's names, as under ``single_sheet_global_labels="follow"``
@@ -123,14 +124,16 @@ def _late_warning(report, budget: float | None, seconds: float) -> list[str]:
     if report.cut_short != rule_layout.DEADLINE:
         return []
     if seconds < MAX_SECONDS:
-        had = (f"the {seconds:.0f} s it gets of build_budget_seconds={budget:g} ({_SHARE:.0%} of what "
-               "the schematic has, the rest is kept for the search engine)")
+        had = (f"the {seconds:.0f} s it gets of build_budget_seconds={budget:g} ({_SHARE:.0%} of "
+               "what the schematic has, the rest is kept for the search engine)")
         more = "Rebuild with a larger budget, or none,"
     else:
         had = f"its {seconds:.0f} s, which no budget extends"
         more = "Rebuild on an idle machine"
-    return [f"the rule layout ran out of {had}: the sheet is the best found so far, not the best of "
-            f"a full search, and two such builds of one spec can differ. {more} for a fuller search."]
+    said = (f"the rule layout ran out of {had}: the sheet is the best found so far, not the best "
+            "of a full search, and two such builds of one spec can differ. "
+            f"{more} for a fuller search.")
+    return [said]
 
 
 def _open_pads(report) -> list[str]:
