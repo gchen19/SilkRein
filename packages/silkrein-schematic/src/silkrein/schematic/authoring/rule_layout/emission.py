@@ -213,6 +213,7 @@ def _flag_bank(d, nets):
     x0, _y0, _x1, y1 = d.extent()
     out = []
     for i, n in enumerate(nets):
+        _show_name(d, n)
         a = (snap(x0 + 5.08 + i * 15.24), snap(y1 + 15.24))
         b = point((a[0] + 5.08, a[1]))
         d.wires = [*d.wires, (n, a, b)]
@@ -222,6 +223,21 @@ def _flag_bank(d, nets):
         else:
             d.labels = [*d.labels, (n, a, "left")]
     return out
+
+
+def _show_name(d, net):
+    """Write the name of a net on its wire when the sheet does not show it yet: a stub elsewhere
+    joins the net by that name alone."""
+    if any(n == net for n, *_ in (*d.labels, *d.powers)):
+        return
+    level = [sorted((a, b)) for n, a, b in d.wires if n == net and a[1] == b[1]]
+    spots = [point((a[0] + k * G, a[1])) for a, b in sorted(level)
+             for k in range(round((b[0] - a[0]) / G) + 1)]  # fmt: skip
+    spots += sorted(q.at for r in d.parts for q in d.pins(r) if q.net == net)
+    sc = Scene(d)
+    free = (at for at in spots if sc.clear(d.label_box(net, at, "right")))
+    if spots:
+        d.labels = [*d.labels, (net, next(free, spots[0]), "right")]
 
 
 def _symbols(d, extra):
