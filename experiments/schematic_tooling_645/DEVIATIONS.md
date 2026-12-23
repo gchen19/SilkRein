@@ -12,3 +12,8 @@ The owner approved the cheaper start: one circuit (`afe4ch`, 42 parts), Opus, ar
 
 Known before the run: the prototype behind arm P was tried on this circuit while it was being built, with
 positions taken from an earlier drawing. Arm P's agent is not shown that drawing, but the tool has met the circuit.
+
+## 2026-12-23, after both arms finished and before the first judge call
+
+3. **Two controls, not four.** One circuit gives only two sheets, so only two different identical-image
+   controls exist. The rule "more than 1 false preference voids the batch" is kept, but it is weaker here.
