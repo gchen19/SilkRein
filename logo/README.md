@@ -1,7 +1,6 @@
 # SilkRein logo
 
-Artwork for **SilkRein**, the proposed new name for SilkRoute. The name is not final:
-nothing else in the repo uses it yet.
+Artwork for **SilkRein**, the MCP server in this repo.
 
 ![Every version](silkrein-sheet.png)
 
