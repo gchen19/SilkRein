@@ -79,7 +79,7 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
         "fields": "Reference,Value,Footprint,Manufacturer,MPN,LCSC,QUANTITY",
         "labels": "Reference,Value,Footprint,Manufacturer,Mfr Part Number,LCSC Part #,Quantity",
         "group_by": "Value,Footprint,Manufacturer,MPN,LCSC",
-        "required": ("Reference", "Mfr Part Number", "LCSC Part #"),
+        "required": ("Reference", "Mfr Part Number", "LCSC Part #", "Quantity"),
         "exclude_dnp": True,
         "filename": "bom.lcsc.csv",
     },

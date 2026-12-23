@@ -106,7 +106,7 @@ def test_digikey_variant(tmp_path):
         "C1": ["Digi-Key Part Number"],
         "R3": ["Digi-Key Part Number", "Manufacturer Part Number"],
     }
-    assert rep["format_checked"] is False
+    assert rep["format_checked"] is True and rep["too_long"] == []
     assert any("bom.digikey.csv: 2 of 3" in w for w in res["warnings"])
 
 
@@ -279,9 +279,26 @@ def test_format_checked_needs_a_vendor_page_that_was_read(variant):
 
 
 def test_only_the_formats_whose_required_columns_were_read_are_checked():
-    """DigiKey's and Mouser's upload pages could not be opened. Whoever opens
-    them changes this together with the record."""
-    assert {v for v, f in ff.FORMATS.items() if f["checked"]} == {"jlcpcb", "pcbway"}
+    """Mouser's upload page could not be opened. Whoever opens it changes this
+    together with the record."""
+    assert {v for v, f in ff.FORMATS.items() if f["checked"]} == {
+        "jlcpcb", "pcbway", "lcsc", "digikey"}
+
+
+@pytest.mark.parametrize("extra, cut", [(0, []), (1, [
+    {"line": 2, "header": "Reference Designator", "length": 256, "limit": 255}])])
+def test_a_reference_list_mylists_would_cut_is_reported(tmp_path, monkeypatch, extra, cut):
+    refs = "R1," + "R" * (252 + extra)                      # 255 characters fit
+    rows = [{"Reference": "C1", "Value": "1u", "Footprint": "l:C", "MPN": "C", "DigiKey": "C-ND"},
+            {"Reference": refs, "Value": "10k", "Footprint": "l:R", "MPN": "R", "DigiKey": "R-ND"}]
+    monkeypatch.setattr(bv, "_wide_rows", lambda *_: rows)
+    res = bv.export_variants(None, SCH, tmp_path, ["digikey", "mouser"])
+    assert res["reports"]["digikey"]["too_long"] == cut
+    assert "too_long" not in res["reports"]["mouser"]
+    said = [w for w in res["warnings"] if "longer than the vendor keeps" in w]
+    assert len(said) == len(cut) and all("256 characters, 255 are kept" in w for w in said)
+    _, written = _read(tmp_path / "bom.digikey.csv")
+    assert written[1]["Reference Designator"] == refs       # nothing is cut in our file
 
 
 def test_reports_carry_the_format_record(tmp_path):

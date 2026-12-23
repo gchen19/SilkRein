@@ -3501,14 +3501,18 @@ Method: `design/footprint_symbol_methodology_570.md`.
 
 ## Vendor BOM variants — formats and distributor numbers (#470)
 
-- **Two formats of six are checked.** `jlcpcb` against JLCPCB's two help pages,
-  `pcbway` against the README and the upload file of PCBWay's own KiCad plug-in
-  (read 2026-12-23). `digikey` and `mouser` are not: their sites could not be
-  opened. `lcsc` is not: no LCSC page was looked at. `generic` is the
-  caller's. No vendor template file was opened and nothing was uploaded. Each
-  `bom_reports[variant]` has the pages, the date and what is open
-  (`format_checked`, `format_note`, `format_basis`; source:
-  `fab_bom_formats.py`).
+- **Four formats of six are checked, none by an upload.** Read 2026-12-23: `jlcpcb`
+  against JLCPCB's two help pages, `pcbway` against the README and the upload file of
+  PCBWay's own KiCad plug-in, `lcsc` against LCSC's BOM page and its template file,
+  `digikey` against what DigiKey's staff wrote on its forum and its KiCad add-on
+  (www.digikey.com refuses automated reading, so today's upload screen was not seen).
+  `mouser` is not checked: mouser.com refuses automated reading too. `generic` is the
+  caller's. Each `bom_reports[variant]` has the pages, the date and what is open
+  (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
+- **DigiKey's myLists cuts long reference lists.** Its users report 255 characters, with
+  no message. `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an
+  entry in `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on
+  the bag prints Customer Reference, where we write the value, not the designators.
 - **The `DigiKey` cell is empty unless you ask for the numbers.**
   `resolve_circuit_mpns(keep_digikey_numbers=True)` writes them to the circuit and a
   build then to the symbols. Without it they are only in the report the call returns,

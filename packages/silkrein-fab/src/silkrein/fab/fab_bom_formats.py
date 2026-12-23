@@ -10,9 +10,9 @@ each source with ``access``:
 ``"search"``   the page could not be opened; a web search on ``date`` quoted it;
 ``"third_party"``  another project's published code or notes, opened on ``date``.
 
-``states`` is what that source says, in our words. No vendor template file was
-opened for any variant and no file was uploaded to any vendor, so every
-``not_checked`` says what that leaves open.
+``states`` is what that source says, in our words. LCSC's is the only vendor
+template file that was opened (it is not in this repository), and no file was
+uploaded to any vendor; ``not_checked`` says what that leaves open.
 """
 from __future__ import annotations
 
@@ -38,33 +38,54 @@ FORMATS: dict[str, dict] = {
                        "was uploaded",
     },
     "lcsc": {
-        "checked": False,
-        "required_by_vendor": [],
-        "basis": [],
-        "not_checked": "no LCSC page on its BOM upload was opened; the columns are a convention",
+        "checked": True,
+        "required_by_vendor": [["Quantity"], ["Mfr Part Number"]],
+        "basis": [
+            {"url": "https://wmsc.lcsc.com/ftbom/pub/bom/file/download/template",
+             "access": "read", "date": _READ_ON,
+             "states": "the file behind 'BOM Template' on the BOM page: Quantity and "
+                       "Manufacture Part Number, then Manufacturer, Description, LCSC Part "
+                       "Number, Package and Customer Part Number, each marked optional"},
+            {"url": "https://www.lcsc.com/bom", "access": "read", "date": _READ_ON,
+             "states": "Quantity is necessary, with one of LCSC Part Number, Mfr.# or "
+                       "Description; columns are mapped from the file's contents and shown "
+                       "for review; .xls, .xlsx or .csv under 4 MB, up to 800 lines"},
+        ],
+        "not_checked": "no file was uploaded. Our headers are not the template's words "
+                       "(Mfr Part Number for Manufacture Part Number, LCSC Part # for LCSC "
+                       "Part Number), so look at the mapping preview after the upload",
     },
     "digikey": {
-        "checked": False,
-        "required_by_vendor": [],
+        "checked": True,
+        "required_by_vendor": [["Digi-Key Part Number"], ["Manufacturer Part Number"],
+                               ["Quantity"]],
         "basis": [
+            {"url": "https://forum.digikey.com/t/857",
+             "access": "read", "date": _READ_ON, "page_updated": "2025-06-11",
+             "states": "a DigiKey employee's guide to uploading a KiCad BOM: assign columns to "
+                       "the Digi-Key part number, manufacturer part number, customer reference "
+                       "and quantity. Its screenshot of the mapping screen is from 2017"},
             {"url": "https://github.com/Digi-Key/KiCad-Push-to-DigiKey",
              "access": "read", "date": _READ_ON,
              "states": "DigiKey's own KiCad add-on: a myLists list needs a part number and a "
-                       "quantity; Customer Reference is optional. It describes the add-on, "
-                       "not the spreadsheet upload"},
-            {"url": "https://www.digikey.com/en/blog/q-a-from-digi-keys-list-management-webinar",
-             "access": "search", "date": _READ_ON,
-             "states": "columns are mapped during a myLists upload; Customer Reference is a "
-                       "field they can be mapped to"},
-            {"url": "https://github.com/cornellev/digikey-bom-converter",
-             "access": "third_party", "date": _READ_ON,
-             "states": "a cart upload with the headers Digi-Key Part Number, Manufacturer Part "
-                       "Number, Quantity, Reference Designator; the first row is skipped and "
-                       "Reference Designator has to be mapped by hand"},
+                       "quantity; Customer Reference is optional"},
+            {"url": "https://forum.digikey.com/t/61356",
+             "access": "read", "date": _READ_ON, "page_updated": "2025-10-23",
+             "states": "a DigiKey engineer on the cart: a file is .xls, .xlsx, .csv or .txt; "
+                       "Customer Reference is printed on the sales papers and pick labels"},
+            {"url": "https://forum.digikey.com/t/44838",
+             "access": "read", "date": _READ_ON,
+             "states": "a myLists list has a reference designator column, which is not "
+                       "printed on the label; Customer Reference is, and an employee "
+                       "believes it holds 48 characters"},
+            {"url": "https://forum.digikey.com/t/35801",
+             "access": "read", "date": _READ_ON,
+             "states": "users report that myLists cuts a reference designator field at 255 "
+                       "characters without a message; an employee passed it on (2024-04-24)"},
         ],
-        "not_checked": "no digikey.com page could be opened and none was found that lists the "
-                       "upload's columns, so the headers and the required set are unconfirmed; "
-                       "check the mapping screen after the upload",
+        "not_checked": "www.digikey.com refuses automated reading, so today's myLists upload "
+                       "screen was not seen and no file was uploaded; check the mapping screen "
+                       "after the upload",
     },
     "mouser": {
         "checked": False,
@@ -76,8 +97,8 @@ FORMATS: dict[str, dict] = {
                        "Manufacturer Part Number column must be mapped, either is enough; "
                        ".xls, .xlsx or .csv under 4 MB; a sample template is offered"},
         ],
-        "not_checked": "mouser.com could not be opened: the headers come from no page we read, "
-                       "and the quoted rules are a search result's text. An account can also "
+        "not_checked": "mouser.com refuses automated reading: the headers come from no page we "
+                       "read, and the quoted rules are a search result's text. An account can also "
                        "have a limit on the number of lines",
     },
     "pcbway": {
