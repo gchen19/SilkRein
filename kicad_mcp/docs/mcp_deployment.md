@@ -116,20 +116,21 @@ It then belongs to every profile that lists that group. A new *group* must be ad
 least one profile; `tests/test_tool_profiles.py` fails until it is.
 
 **Measured size** — `scripts/tool_profile_sizes.py`, one real server per profile, `mcp`
-1.27.1, main a729c616 + this change. Bytes are the compact JSON of the `tools/list` payload;
+1.30.0, measured 2026-12-22 (#612). Bytes are the compact JSON of the `tools/list` payload;
 tokens are bytes / 4, a rule of thumb and not a tokenizer count. Description length differs
 between `mcp` versions (some dedent docstrings), so re-run the script rather than comparing
 against these numbers on another version.
 
 | profile | tools | schema bytes | ~tokens | of `all` | groups |
 |---|---:|---:|---:|---:|---|
-| `all` | 193 | 441,916 | 110,479 | 100% | (every group) |
-| `authoring` | 51 | 137,788 | 34,447 | 31% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
-| `layout` | 75 | 151,133 | 37,783 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
-| `rf` | 50 | 123,262 | 30,816 | 28% | introspection, verification, si_pi_rf, openems, simulation |
-| `analysis` | 51 | 83,636 | 20,909 | 19% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
-| `sourcing` | 42 | 73,501 | 18,375 | 17% | introspection, sourcing, part_cad, datasheet |
-| `fab` | 42 | 62,047 | 15,512 | 14% | introspection, verification, fab, mech_3d, safety |
+| `all` | 247 | 580,445 | 145,111 | 100% | (every group) |
+| `authoring` | 75 | 197,007 | 49,252 | 34% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
+| `layout` | 94 | 197,692 | 49,423 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
+| `rf` | 80 | 206,419 | 51,605 | 36% | introspection, verification, si_pi_rf, openems, antenna, simulation |
+| `antenna` | 106 | 307,379 | 76,845 | 53% | introspection, authoring, verification, openems, antenna, routing, fab |
+| `analysis` | 67 | 137,764 | 34,441 | 24% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
+| `sourcing` | 44 | 75,915 | 18,979 | 13% | introspection, sourcing, part_cad, datasheet |
+| `fab` | 56 | 99,094 | 24,774 | 17% | introspection, verification, fab, mech_3d, safety |
 
 The grouping was drawn for eval coverage, so three seams show: `refine_repair` holds both
 the schematic symbol edits and the board placement graders, so `authoring` and `layout`

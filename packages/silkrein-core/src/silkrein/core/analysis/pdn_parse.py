@@ -22,6 +22,7 @@ from ..pad_rect import (
 from .pdn_constants import (
     _DEFAULT_BOARD_THICKNESS_MM,
 )
+from .pdn_graphics import GRAPHIC_KINDS, outline_points, shape_outlines
 
 # --- .kicad_pcb parsing helpers -------------------------------------------
 
@@ -555,7 +556,8 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
                          *, layers: tuple[str, ...] | None = None,
                          ) -> list[_GraphicPoly]:
     """Copper-layer graphics: ``fp_poly`` / ``fp_line`` in footprints and
-    board-level ``gr_poly`` / ``gr_line`` (issue SR-651).
+    board-level ``gr_poly`` / ``gr_line`` (issue SR-651), and the arcs, circles
+    and rectangles beside them as chords (:mod:`.pdn_graphics`).
 
     ``layers`` overrides the copper-only filter with an explicit layer list —
     used by the SR-583 slice C antenna rules to read a footprint's **own
@@ -598,18 +600,6 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
                 got.append(ly)
         return got
 
-    def _pts_of(node: list) -> list[tuple[float, float]]:
-        pts = sexpr.first(node, "pts")
-        if pts is not None:
-            return [(_num(p[1]), _num(p[2])) for p in pts[1:]
-                    if isinstance(p, list) and sexpr.tag_of(p) == "xy"
-                    and len(p) >= 3]
-        start, end = sexpr.first(node, "start"), sexpr.first(node, "end")
-        if start is not None and end is not None:
-            return [(_num(start[1]), _num(start[2])),
-                    (_num(end[1]), _num(end[2]))]
-        return []
-
     def _width_of(node: list) -> float:
         stroke = sexpr.first(node, "stroke")
         if stroke is not None:
@@ -625,25 +615,27 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
             if not isinstance(node, list) or sexpr.tag_of(node) not in tags:
                 continue
             layers = _layers_of(node)
-            local = _pts_of(node)
-            if not layers or len(local) < 2:
+            if not layers:
                 continue
-            world: list[tuple[float, float]] = []
-            for px, py in local:
-                wx, wy = _rotate(px, py, -frot)
-                world.append((fx + wx, fy + wy))
-            out.append(_GraphicPoly(
-                layers=layers, outline=world,
-                source=str(sexpr.tag_of(node)), owner=owner,
-                width_mm=_width_of(node),
-            ))
+            for local in shape_outlines(node):
+                if len(local) < 2:
+                    continue
+                world: list[tuple[float, float]] = []
+                for px, py in local:
+                    wx, wy = _rotate(px, py, -frot)
+                    world.append((fx + wx, fy + wy))
+                out.append(_GraphicPoly(
+                    layers=layers, outline=world,
+                    source=str(sexpr.tag_of(node)), owner=owner,
+                    width_mm=_width_of(node),
+                ))
 
     for fp in sexpr.find_all(doc, "footprint"):
         fx, fy, frot = _parse_at(fp)
-        _collect(fp, ("fp_poly", "fp_line"), owner=_footprint_ref(fp),
+        _collect(fp, tuple(f"fp_{k}" for k in GRAPHIC_KINDS), owner=_footprint_ref(fp),
                  fx=fx, fy=fy, frot=frot)
 
-    _collect(doc, ("gr_poly", "gr_line"), owner=None,
+    _collect(doc, tuple(f"gr_{k}" for k in GRAPHIC_KINDS), owner=None,
              fx=0.0, fy=0.0, frot=0.0)
     return out
 
@@ -700,11 +692,7 @@ def _parse_zones(
         pts = sexpr.first(polygon, "pts")
         if pts is None:
             continue
-        outline = [
-            (_num(p[1]), _num(p[2]))
-            for p in pts[1:]
-            if isinstance(p, list) and sexpr.tag_of(p) == "xy" and len(p) >= 3
-        ]
+        outline = outline_points(pts)
         if len(outline) < 3:
             continue
         # Zone clearance lives inside (connect_pads (clearance X)) — that's
@@ -730,11 +718,7 @@ def _parse_zones(
             fpts = sexpr.first(fp, "pts")
             if fpts is None:
                 continue
-            poly = [
-                (_num(p[1]), _num(p[2]))
-                for p in fpts[1:]
-                if isinstance(p, list) and sexpr.tag_of(p) == "xy" and len(p) >= 3
-            ]
+            poly = outline_points(fpts)
             if len(poly) >= 3:
                 fills.setdefault(layer, []).append(poly)
         zones.append(_Zone(net_id=net_id, layers=expanded, outline=outline,

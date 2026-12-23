@@ -101,6 +101,13 @@ _MATERIALS: dict[str, dict] = {
     "RO4003C":     {"epsilon_r": 3.38, "loss_tangent": 0.0027, "f0_hz": 1.0e10},
     "RT5880":      {"epsilon_r": 2.20, "loss_tangent": 0.0009, "f0_hz": 1.0e10},
     "Isola370HR":  {"epsilon_r": 4.04, "loss_tangent": 0.021,  "f0_hz": 1.0e9},
+    #   * Polyimide — flex core (adhesiveless PI). εr 3.3: JLCPCB's figure for
+    #                 its PI core (jlcpcb.com/capabilities/flex-pcb-capabilities),
+    #                 between the 3.4 @ 1 MHz and 3.2 @ 10 GHz DuPont publishes
+    #                 for Pyralux AP; tan δ 0.003 is AP's 10 GHz figure (0.002
+    #                 at 1 MHz). Adhesive-based laminates are lossier: pass the
+    #                 fab's own pair when it gives one.
+    "Polyimide":   {"epsilon_r": 3.3,  "loss_tangent": 0.003,  "f0_hz": 1.0e10},
 }
 
 

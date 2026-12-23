@@ -103,6 +103,10 @@ from silkrein.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
 from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkrein.authoring.authoring.rf_antennas_block import (
+    _AntennaGrade,
+    _grade_antennas,  # noqa: F401 — stage 7b, re-exported with its siblings
+)
 from silkrein.authoring.authoring.sch_pins_note import note_schematic_pins
 from silkrein.authoring.authoring.sheet_split_policy import apply_sheet_policies
 from silkrein.authoring.authoring.spec_pose_note import (
@@ -186,56 +190,6 @@ def _isolation_report(topology, ruleset, superseded, *, dru_path, pro_path,
     report["emitted"] = verify_isolation_emitted(
         ruleset, dru_path=dru_path, pro_path=pro_path, board_names=board_names)
     return report
-
-
-def _antenna_rules_block(antenna_gate, pcb_path, a: dict) -> dict:
-    """SR-767 — the static antenna rules for one declared antenna, never raising
-    into the build: a malformed declaration is reported, not fatal."""
-    try:
-        return antenna_gate(pcb_path, antenna_ref=a["ref"],
-                            f0_hz=float(a["f0_hz"]), band_hz=a.get("band_hz"),
-                            rules_only=True)
-    except (KeyError, ValueError, OSError) as exc:
-        return {"ok": False, "error": str(exc)}
-
-
-@dataclass(frozen=True)
-class _AntennaGrade:
-    """What :func:`_grade_antennas` made (SR-1715): the result's ``antenna`` block and the
-    warnings its ``warnings`` list gets."""
-    block: dict
-    warnings: list
-
-
-def _grade_antennas(spec, pcb_path) -> "_AntennaGrade | None":
-    """Stage 7b — SR-767: a spec that declares PCB antennas (``rf.antennas``) gets the static
-    antenna rules (SR-583 C1-C3 keepout, SR-745 D1 substrate) graded on the emitted board, the
-    same way SR-749's isolation verdict rides in the completeness delta. The openEMS verdict is
-    a standalone tool (``openems_antenna_gate``) — minutes of solver, recorded beside the
-    board and checked again by ``export_fab_package(antennas=…)``. ``None`` for a spec that
-    declares none (or a CircuitSpec input), so every other result shape is unchanged.
-
-    SR-1715: until now this ran inside the MULTI-sheet result builder only, so a flat spec
-    declaring antennas — the common case for a small RF board — built with no antenna
-    verdict while the same parts split across two sheets got one. It is one stage now,
-    after the board exists, and both result builders carry what it made."""
-    rf_antennas = (spec.get("rf") or {}).get("antennas") if isinstance(spec, dict) else None
-    if not rf_antennas:
-        return None
-    from silkrein.em.openems.antenna_gate import antenna_gate
-    blocks = {a.get("ref", "?"): _antenna_rules_block(antenna_gate, pcb_path, a)
-              for a in rf_antennas}
-    block = {
-        "antennas": blocks,
-        "rules_ok": all(not b.get("reasons") and b.get("ok", False)
-                        for b in blocks.values()),
-        "note": ("static rules only — run openems_antenna_gate for "
-                 "the openEMS PASS/REFUSED verdict; "
-                 "export_fab_package(antennas=…) checks for it"),
-    }
-    warnings = [f"antenna {ref}: {r}" for ref, b in blocks.items()
-                for r in (b.get("reasons") or [])]
-    return _AntennaGrade(block=block, warnings=warnings)
 
 
 def _reused_sch_result(sch_path: Path, circuit, project_name: str) -> dict:

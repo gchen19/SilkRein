@@ -117,6 +117,7 @@ def add_lumped_port(
     excite: bool = False,
     priority: int = 5,
     snap_to: dict | None = None,
+    gap_mm: float | None = None,
 ) -> Any:
     """A vertical lumped port at in-plane point ``at`` (x, y), bridging
     ``z_bottom`` (reference plane) → ``z_top`` (signal conductor) with a lumped
@@ -134,7 +135,23 @@ def add_lumped_port(
     ``snap_to`` (SR-3348) is ``{"x": coords, "y": coords}``: the box's in-plane
     faces are drawn on any of those within 1e-7 mm (see
     :func:`lumped_port_box`).
+
+    ``gap_mm`` makes it an in-plane port instead: the box spans that gap along
+    the direction perpendicular to ``axis``, on the copper layer between
+    ``z_bottom`` and ``z_top``, and the excitation points across the gap.
     """
+    if gap_mm:
+        x, y = at
+        hx, hy = ((width_mm, gap_mm) if axis == "x" else (gap_mm, width_mm))
+        xs, ys = [x - hx / 2, x + hx / 2], [y - hy / 2, y + hy / 2]
+        if snap_to:                 # SR-3348: faces exactly on their mesh lines
+            from .export_geometry import _snap_to_edges
+            xs = _snap_to_edges(xs, sorted(map(float, snap_to.get("x", ()))))
+            ys = _snap_to_edges(ys, sorted(map(float, snap_to.get("y", ()))))
+        return fdtd.AddLumpedPort(
+            port_nr, R, [xs[0], ys[0], z_bottom], [xs[1], ys[1], z_top],
+            "y" if axis == "x" else "x",
+            excite=(-1 if excite else 0), priority=priority)
     start, stop = lumped_port_box(at, width_mm, axis, z_bottom, z_top,
                                   snap_to=snap_to)
     return fdtd.AddLumpedPort(

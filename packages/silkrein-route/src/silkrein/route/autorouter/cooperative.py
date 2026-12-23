@@ -575,10 +575,11 @@ def _adopt_finish(pcb: Path, routed: Path, finished: Path, fin, *, fr_report: di
                       list_unrouted_nets(finished, cli=cli).get("nets", [])]
     planes = res.get("plane_layers")
     if planes:
-        from .plane_layers import detect_plane_layers, plane_layer_report
+        from .plane_layers import detect_plane_layers, plane_layer_report, stages_verdict
         planes = plane_layer_report(              # re-read on the FINAL board
             detect_plane_layers(pcb), pcb, finished,
-            allow_routing=planes.get("allow_plane_layer_routing", False))
+            allow_routing=planes.get("allow_plane_layer_routing", False),
+            **stages_verdict(planes, (fin.stats or {}).get("plane_layers")))
     return done({**base, "stage": ("per_net_finished" if adoption.get("per_net_adopted")
                                    else "krt_finished"),
                  "closed": sorted(set(fr_residual) - set(final_residual)),

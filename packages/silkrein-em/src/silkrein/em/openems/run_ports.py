@@ -12,10 +12,18 @@ from typing import Optional
 import numpy as np
 
 from .absorber import absorber_cells, absorber_refusal, absorber_report, xy_policy
+from .board_farfield import board_farfield, open_farfield
+from .bodies import add_bodies, bodies_digest
 from .conductor_model import effective_loss_model, fallback_warnings, sheet_census
 from .debye import tan_delta_profile
 from .export import export_to_csxcad
-from .mesh import MeshBudgetError, build_general_mesh, lambda_resolution_mm, snap_lines_to
+from .mesh import (
+    MeshBudgetError,
+    build_general_mesh,
+    lambda_resolution_mm,
+    pin_vias,
+    snap_lines_to,
+)
 from .mesh_edges import edges_off_line_report, edges_off_line_warning
 from .ports import add_lumped_port, set_open_boundaries
 from .run_board import (
@@ -67,6 +75,9 @@ def _ensure_port_mesh_lines(mesh, resolved: list[dict], *,
     for p in resolved:
         x, y = p["at"]
         hw = p["width_mm"] / 2.0
+        if p.get("gap_mm"):
+            _pin_gap_faces(mesh, p, merge_tol_mm, added, moved)
+            continue
         spans = {"x": (x, x), "y": (y, y)}
         spans["y" if p["axis"] == "y" else "x"] = (
             (y - hw, y + hw) if p["axis"] == "y" else (x - hw, x + hw))
@@ -90,6 +101,57 @@ def _ensure_port_mesh_lines(mesh, resolved: list[dict], *,
     return {"added": added, "moved": moved}
 
 
+def _pin_gap_faces(mesh, p: dict, merge_tol_mm: float, added: dict, moved: dict) -> None:
+    """A gap port's box needs a line on both faces it bridges and one inside
+    its width, or it encloses no edge and drives nothing."""
+    ax = "y" if p["axis"] == "x" else "x"
+    c = p["at"]["xy".index(ax)]
+    want = [(ax, c - p["gap_mm"] / 2.0), (ax, c + p["gap_mm"] / 2.0)]
+    across = p["at"]["xy".index(p["axis"])]
+    lines = np.asarray(mesh.GetLines(p["axis"]), dtype=float)
+    if not np.any(np.abs(lines - across) < p["width_mm"] / 2.0):
+        want.append((p["axis"], across))
+    for a, v in want:
+        lines = np.asarray(mesh.GetLines(a), dtype=float)
+        j = int(np.argmin(np.abs(lines - v)))
+        if abs(lines[j] - v) <= 1e-9:
+            continue
+        if abs(lines[j] - v) < merge_tol_mm:
+            lines[j] = v
+            mesh.SetLines(a, np.sort(lines))
+            moved[a] += 1
+        else:
+            mesh.AddLine(a, v)
+            added[a] += 1
+
+
+def _resolve_gap_port(port: dict, model, default_signal: str) -> dict:
+    """``{at, gap_mm, width_mm, direction: "x"|"y", signal_layer?, z0?}`` — a
+    port ACROSS a gap in one copper layer, with no reference plane: what a
+    dipole, a loop, a slot or a single-layer flex antenna is fed by. ``at`` is
+    the gap's centre and ``direction`` the way the current crosses it.
+    ``z_mm: [z0, z1]`` puts it at that height instead of on a copper layer: a
+    port between the board and a metal body (a phone's frame)."""
+    sig, direction = port.get("signal_layer", default_signal), port.get("direction")
+    if direction not in ("x", "y") or not (float(port["gap_mm"]) > 0
+                                           and float(port["width_mm"]) > 0):
+        msg = ("a gap port needs gap_mm > 0, width_mm > 0 and direction 'x' or 'y' "
+               "(across the gap)")
+        raise ValueError(msg)
+    if port.get("z_mm") is not None:
+        zb, zt = sorted(map(float, port["z_mm"]))
+    elif sig not in model.layer_z_mm:
+        msg = f"port signal_layer {sig!r} not a copper layer ({sorted(model.layer_z_mm)})"
+        raise ValueError(msg)
+    else:
+        sheets = getattr(model, "copper_sheet_z_mm", None)
+        zb, zt = (sheets[sig], sheets[sig]) if sheets else model.layer_z_mm[sig]
+    return {"at": (float(port["at"][0]), float(port["at"][1])),
+            "width_mm": float(port["width_mm"]), "gap_mm": float(port["gap_mm"]),
+            "axis": "y" if direction == "x" else "x",
+            "z_bottom": zb, "z_top": zt, "R": float(port.get("z0", 50.0))}
+
+
 def _resolve_port(port: dict, model, default_signal: str, default_ref: str) -> dict:
     """Normalize one port spec → the concrete lumped-port box parameters.
 
@@ -97,8 +159,14 @@ def _resolve_port(port: dict, model, default_signal: str, default_ref: str) -> d
     ref_layer?, z0?, excite?}``. ``z_bottom`` is the reference plane's top
     surface, ``z_top`` the signal conductor's bottom surface — so the port
     bridges exactly the dielectric gap. Raises ValueError on an unknown layer or
-    a degenerate (signal == reference) span.
+    a degenerate (signal == reference) span. A spec with ``gap_mm`` is an
+    in-plane port instead (:func:`_resolve_gap_port`).
     """
+    if port.get("gap_mm") is not None:
+        return _resolve_gap_port(port, model, default_signal)
+    if across := {"direction", "z_mm"} & set(port):
+        msg = f"port has {sorted(across)} and no gap_mm: a port across a gap needs its width"
+        raise ValueError(msg)
     at = port["at"]
     sig = port.get("signal_layer", default_signal)
     ref = port.get("ref_layer", default_ref)
@@ -205,6 +273,8 @@ def _prepare_sim(
     df_f0_hz: float | None = None,
     df_band_hz: tuple | None = None,
     n_poles: int = 8,
+    bodies: list | None = None,
+    pin_via_lines: bool = False,
 ) -> dict:
     """Everything :func:`simulate_ports` does *before* timestepping: export,
     port resolution, FDTD + boundary setup, meshing, lumped ports.
@@ -240,6 +310,7 @@ def _prepare_sim(
                                  dielectric_model=dielectric_model,
                                  df_band_hz=df_band_hz,
                                  n_poles=n_poles)
+        _surround(model, bodies, f_eval_hz, cropped=region_mm is not None)
         resolved = [_resolve_port(p, model, signal_layer, ref_layer) for p in ports]
         if region_mm is not None:
             rx0, ry0, rx1, ry1 = region_mm
@@ -315,7 +386,7 @@ def _prepare_sim(
                 "estimated_cells": exc.estimated_cells, "max_cells": exc.max_cells}
 
     refusal = _finish_mesh(mesh, model, resolved, res, boundary, mesh_summary,
-                           edge_displaced)
+                           edge_displaced, pin_via_lines)
     if refusal is not None:
         return refusal
 
@@ -323,6 +394,25 @@ def _prepare_sim(
     return {"ok": True, "model": model, "resolved": resolved, "fdtd": FDTD,
             "port_objs": port_objs, "mesh_summary": mesh_summary,
             "resolution_mm": res, "eps_r_max": eps_max}
+
+
+def _surround(model, bodies: list | None, f_hz: float, *, cropped: bool = False) -> None:
+    """Draw the bodies around the board (:mod:`.bodies`) into its model and
+    leave the mesher their extent and lines."""
+    if not bodies:
+        return
+    if cropped and any(isinstance(b, dict) and b.get("shape") == "housing" for b in bodies):
+        msg = ("a housing is drawn around the whole board, and region_mm crops it: solve "
+               "the whole board, or give the walls as boxes")
+        raise ValueError(msg)
+    zs = _board_extent(model)["z"]
+    edges = {"x": model.metal_edges_x, "y": model.metal_edges_y,
+             "z": [z for pair in model.layer_z_mm.values() for z in pair]}
+    report = add_bodies(model.csx, bodies, board_bbox_mm=model.board_bbox_mm,
+                        z_board_mm=zs, f_hz=f_hz, edges_mm=edges)
+    model.body_extent_mm, model.body_lines_mm = report.extent, report.lines
+    model.body_metal_faces_mm = report.metal_faces
+    model.summary["bodies"] = {"digest": bodies_digest(bodies), "drawn": report.summary}
 
 
 def _port_args_error(ports: list, driven_port: int) -> dict | None:
@@ -335,14 +425,24 @@ def _port_args_error(ports: list, driven_port: int) -> dict | None:
 
 
 def _finish_mesh(mesh, model, resolved: list, res: float, boundary: str,
-                 mesh_summary: dict, edge_displaced: dict) -> dict | None:
+                 mesh_summary: dict, edge_displaced: dict,
+                 pin_via_lines: bool = False) -> dict | None:
     """After the mesher: port lines, sheet planes, the edge report and the
     absorber grade (#103). Returns the absorber refusal, else ``None``."""
     port_fix = _ensure_port_mesh_lines(mesh, resolved, merge_tol_mm=res / 20.0)
     sheets = getattr(model, "copper_sheet_z_mm", None)
     if sheets:                     # SR-1613: a 2-D sheet off its line is DROPPED (SR-583)
         mesh_summary["sheet_z_snap"] = snap_lines_to(mesh, "z", sorted(set(sheets.values())))
-    if any(port_fix["added"].values()) or any(port_fix["moved"].values()):
+    vias = pin_vias(mesh, model.via_barrels_mm, pin=pin_via_lines)
+    if vias["off_mesh"] or vias["pinned"]:
+        mesh_summary["vias"] = vias
+    if vias["off_mesh"]:
+        model.warnings.append(
+            f"{vias['off_mesh']} of {len(model.via_barrels_mm)} via barrels are crossed by "
+            "no mesh line, so they are not in the solve and what they join is open; "
+            "pass pin_via_lines=True or a smaller cell")
+    if (vias["pinned"] or any(port_fix["added"].values())
+            or any(port_fix["moved"].values())):
         for ax in ("x", "y", "z"):
             mesh_summary["lines"][ax] = len(mesh.GetLines(ax))
         mesh_summary["estimated_cells"] = (
@@ -355,12 +455,16 @@ def _finish_mesh(mesh, model, resolved: list, res: float, boundary: str,
 
 def _board_extent(model) -> dict:
     """``{axis: (lo, hi)}`` of what the board puts in the box: the board
-    outline in x/y; copper, laminate and solder-mask coat in z."""
+    outline in x/y; copper, laminate and solder-mask coat in z; and the bodies
+    around it, which the absorber must clear as well."""
     zs = [z for zz in model.layer_z_mm.values() for z in zz]
     zs += [z for _e, zb, zt in model.dielectrics for z in (zb, zt)]
     zs += [float(z) for z in getattr(model, "mask_z_mm", ())]
     xmin, ymin, xmax, ymax = model.board_bbox_mm
-    return {"x": (xmin, xmax), "y": (ymin, ymax), "z": (min(zs), max(zs))}
+    own = {"x": (xmin, xmax), "y": (ymin, ymax), "z": (min(zs), max(zs))}
+    around = getattr(model, "body_extent_mm", None) or own
+    return {ax: (min(lo, around[ax][0]), max(hi, around[ax][1]))
+            for ax, (lo, hi) in own.items()}
 
 
 def _grade_absorber(mesh, model, boundary: str, mesh_summary: dict) -> dict | None:
@@ -384,7 +488,7 @@ def _add_ports_on_lines(FDTD, mesh, resolved: list[dict], driven_port: int) -> l
     return [add_lumped_port(
         FDTD, i + 1, at=p["at"], width_mm=p["width_mm"], axis=p["axis"],
         z_bottom=p["z_bottom"], z_top=p["z_top"], R=p["R"],
-        excite=(i == driven_port), snap_to=on_lines)
+        excite=(i == driven_port), snap_to=on_lines, gap_mm=p.get("gap_mm"))
         for i, p in enumerate(resolved)]
 
 
@@ -445,6 +549,9 @@ def simulate_ports(
     sim_dir: Optional[str] = None,
     verbose: int = 0,
     refuse_never_decayed: bool = True,
+    bodies: list | None = None,
+    farfield_hz: list | None = None,
+    pin_via_lines: bool = False,
 ) -> dict:
     """General full-wave S-parameters of a routed board via lumped ports.
 
@@ -458,7 +565,9 @@ def simulate_ports(
     S-matrix (S\\ :sub:`i,driven`) plus the driven port's input impedance.
 
     Each port spec: ``{at: [x_mm, y_mm], width_mm, axis: "x"|"y", signal_layer?,
-    ref_layer?, z0?}`` — ``axis`` is the transverse (width) direction, the
+    ref_layer?, z0?}``, or ``{at, gap_mm, width_mm, direction, signal_layer?,
+    z0?}`` for a port across a gap in one layer (a dipole, loop or slot; no
+    reference plane) — ``axis`` is the transverse (width) direction, the
     in-plane defaults come from ``signal_layer`` / ``ref_layer``, ``z0`` is the
     port reference impedance (default 50 Ω). Full N×N matrices are a per-port
     excitation loop on the caller side (re-run with a different ``driven_port``).
@@ -531,6 +640,13 @@ def simulate_ports(
     returns** — pass ``keep_sim_dir=True`` to keep that one instead. The
     result's ``sim_dir_kept`` says which happened, and ``sim_path`` is ``None``
     exactly when the directory was removed.
+
+    ``bodies`` draws what surrounds the board (housing, battery, hand;
+    :mod:`.bodies` is the spec), and grows the air box around it. The result's
+    ``bodies`` says what was drawn. ``farfield_hz`` adds ``farfield``: gain and
+    efficiency at each frequency, on this board (:mod:`.board_farfield`).
+    ``pin_via_lines`` puts a mesh line through every via barrel that has none
+    (:func:`~.mesh.pin_vias`); without it such a via is named in ``warnings``.
     """
     preflight_result = None
     if preflight is not None:
@@ -580,7 +696,8 @@ def simulate_ports(
         loss_tangent=loss_tangent, dielectric_model=dielectric_model,
         df_f0_hz=df_f0_hz if df_f0_hz is not None else _band_centre_hz(
             f_min_hz, f_max_hz),
-        df_band_hz=df_band_hz, n_poles=n_poles)
+        df_band_hz=df_band_hz, n_poles=n_poles, bodies=bodies,
+        pin_via_lines=pin_via_lines)
     if not prep["ok"]:
         return prep
     model = prep["model"]
@@ -589,6 +706,12 @@ def simulate_ports(
     port_objs = prep["port_objs"]
     mesh_summary = prep["mesh_summary"]
     eps_max = prep["eps_r_max"]
+
+    nf2ff, refusal = open_farfield(
+        FDTD, farfield_hz, boundary,
+        window_hz=(f_min_hz if f_min_hz is not None else f_max_hz / 100.0, f_max_hz))
+    if refusal is not None:
+        return refusal
 
     path = sim_dir                    # owned by @manages_sim_workdir (SR-867)
     # Issue SR-288: run with the engine log captured + parsed — a clean exit
@@ -651,6 +774,9 @@ def simulate_ports(
     # Driven-port input impedance Z_in = U_tot / I_tot.
     z_in = d.uf_tot / d.if_tot
     z_mid = z_in[len(z_in) // 2]
+    # Last: the port terms at each far-field frequency overwrite its sweep.
+    farfield = board_farfield(nf2ff, d, path, farfield_hz, model,
+                              z_ref_ohm=resolved[driven_port]["R"])
 
     return {
         "ok": True,
@@ -688,6 +814,8 @@ def simulate_ports(
         "loss_model": loss_summary,
         # SR-3305: whether the board's declared solder mask was drawn, and how.
         "solder_mask": model.summary.get("solder_mask"),
+        "bodies": model.summary.get("bodies"),      # None = free space
+        **({"farfield": farfield} if farfield else {}),
         "engine_health": engine_health,
         # SR-1095: how the run length was chosen (None = the requested budget,
         # unmeasured). `raised` says the excitation probe lengthened the run.
