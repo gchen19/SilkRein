@@ -68,12 +68,14 @@ def undriven_nets(d: Drawing) -> list[str]:
     glyphs = {n for n, *_ in d.powers}
     named = {n for n, *_ in d.labels}
     wired = {n for n, *_ in d.wires}
+    pins = Counter(q.net for r in d.parts for q in d.pins(r))
+    touching = {n for n, count in pins.items() if count > 1}  # two pins that meet need no wire
     return sorted(
         n
         for n in glyphs | set(kinds)
         if ("power_in" in kinds[n] or n in glyphs)
         and not kinds[n] & {"power_out", "output"}
-        and (n in glyphs or n in named or n in wired)
+        and n in glyphs | named | wired | touching
     )
 
 

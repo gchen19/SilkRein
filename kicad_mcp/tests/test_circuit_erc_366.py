@@ -7,6 +7,7 @@ from silkrein.authoring.authoring import build_project
 from silkrein.authoring.authoring.circuit_erc import SpecPins, circuit_errors
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, emission, sheet_text
+from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 from tests.test_rule_layout_symbols_366 import _erc, _own, _part, _spec
@@ -138,3 +139,18 @@ def test_two_gates_of_one_package_tied_together_are_the_circuits_matter(tmp_path
     assert (drawn_by, r["schematic_erc"]["errors_by_type"]) == ("rule", {"pin_to_pin": 1}), (
         r["sheet_layout"]["reason"])
     assert any("unless a symbol gives a pin the wrong type" in w for w in r["warnings"])
+
+
+@needs_kicad
+def test_a_capacitor_that_touches_a_supply_pin_leaves_it_driven(tmp_path):
+    """No wire and no name is on the net between the two."""
+    pins = [("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "V-", "power_in", 0, -10.16, 90)]
+    spec = _spec([_part("U1", "my:PUMP"), _part("C1", "Device:C")], {"my:PUMP": _own("PUMP", pins)},
+                 GND="U1.1 C1.2", **{"Net-(U1-V-)": "U1.2 C1.1"})
+    d = Drawing(spec, kinds={"U1": "ic", "C1": "capacitor"})
+    d.place("U1", (50.8, 50.8))
+    d.place("C1", (50.8, 64.77))
+    at = {(r, q.num): q.at for r in d.parts for q in d.pins(r)}
+    assert at["U1", "2"] == at["C1", "1"]
+    d.powers = [("GND", at["U1", "1"], 90), ("GND", at["C1", "2"], 0)]
+    assert _erc(tmp_path, sheet_text(d)) == []
