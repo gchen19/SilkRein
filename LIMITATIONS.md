@@ -461,6 +461,11 @@ is brittle, and what to revisit.
   `KiCadCli.refill_zones` on KiCad 10 rewrites the file format
   (`20241229` → `20260206`); transplant the `filled_polygon` blocks rather
   than committing the refilled file.
+  **A refill can also wait for ever** (#661): on a board whose zones share the
+  all-zero UUID (KiCad 4 files, `tstamp 0`), `pcb drc --refill-zones` may never
+  return; 16 of 39 such PCBench boards did not in 45 s. Giving each zone its own
+  id cures it. The router bench does that when it converts a board; the product
+  does not yet.
   (2) **Forced port mesh lines don't survive smoothing on copper-dense
   boards** — `merge_close_lines` + `SmoothMeshLines` averaged the port-centre
   line 0.05 mm away, openEMS dropped the excite box as an *unused primitive*,
