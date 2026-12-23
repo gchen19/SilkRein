@@ -24,7 +24,7 @@ from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
-from .box_need import cramped, hidden_supplies, is_picture, stock_copy
+from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -186,8 +186,8 @@ class Reading:
 
     def _boxes(self, index):
         """Pick the parts that are drawn as a box: a chip on a header symbol, a part nobody can
-        name, and a project symbol nobody could read. A project symbol that can be read stays,
-        also where its pins stand in the order of the package: it is the one its author knows."""
+        name, and a project symbol nobody could read. A plain rectangle of the project whose
+        pins stand against the flow of the drawing is one with its pins sorted by what they do."""
         own = self.spec.get("_lib_symbols") or {}
         d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
@@ -228,6 +228,8 @@ class Reading:
                 self._box_for(d, ref, f"its pins {' and '.join(facing)} point at each other")
             elif lib in own and cramped(d, ref, own[lib]):
                 self._box_for(d, ref, "its pin names cannot be read")
+            elif lib in own and against_the_flow(d, ref, self, own[lib]):
+                self._box_for(d, ref, "its pins stand against the flow")
 
     def _joined_by_name(self, d):
         """Box the chips whose symbol hides a supply pin that KiCad would join, by the pin's name,

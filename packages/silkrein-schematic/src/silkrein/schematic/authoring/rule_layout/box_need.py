@@ -1,4 +1,5 @@
-"""Which of the spec's own symbols are redrawn as a box: only those whose pins nobody can read.
+"""Which of the spec's own symbols are redrawn as a box: those whose pins nobody can read, and
+plain rectangles whose pins stand against the flow of the drawing.
 
 A spec read from a KiCad sheet carries a copy of every symbol, KiCad's own included. Such a copy
 is KiCad's symbol, not one of the project (:func:`stock_copy`), and is drawn as it is.
@@ -9,11 +10,14 @@ from __future__ import annotations
 import itertools
 import re
 
+from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
 from silkrein.parts.authoring.stock_symbols import parse_pins
 
 from ..part_identity.contradictions import clash
+from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
 from .grid import CHAR_W
+from .values import AMPLIFIERS, REGULATORS
 
 _HIDES = re.compile(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide")
 _NAME_SIZE = re.compile(
@@ -21,6 +25,10 @@ _NAME_SIZE = re.compile(
     r'(?:(?!\(pin\s).)*?\(number\s+"([^"]*)"',
     re.DOTALL,
 )
+_LAMPS = ("led", "diode")
+_CURVE = re.compile(r"\((?:arc|bezier|circle)\b")
+_LINES = re.compile(r"\((rectangle|polyline)\b(.*?)\(stroke\b", re.DOTALL)
+_XY = re.compile(r"\((?:xy|start|end)\s+(-?[\d.]+)\s+(-?[\d.]+)")
 _OFFSET = re.compile(r"\(pin_names\s*\(offset\s+([\d.]+)")
 _GAP = 0.508  # from the outline to a name, where the symbol does not say
 _EDGE = 0.1
@@ -116,3 +124,75 @@ def cramped(d, r, block):
         a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
         for a, b in itertools.combinations(boxes, 2)
     )
+
+
+def _plain(block):
+    """Does the symbol draw one rectangle and nothing else but text? Many tools write its outline
+    as four lines."""
+    if _CURVE.search(block):
+        return False
+    shapes = [(kind, [(float(x), float(y)) for x, y in _XY.findall(at)])
+              for kind, at in _LINES.findall(block)]  # fmt: skip
+    points = [p for _kind, ps in shapes for p in ps]
+    if not points:
+        return False
+    xs, ys = ({min(v), max(v)} for v in zip(*points, strict=True))
+    return all(
+        {p[0] for p in ps} == xs and {p[1] for p in ps} == ys if kind == "rectangle"
+        else all(
+            (a[0] == b[0] and a[0] in xs) or (a[1] == b[1] and a[1] in ys)
+            for a, b in itertools.pairwise(ps)
+        )
+        for kind, ps in shapes
+    )  # fmt: skip
+
+
+def against_the_flow(d, ref, reading, block):
+    """Is this a plain rectangle of the project whose pins stand in the order of the package, where
+    that order fights the drawing: one net leaves on both sides, or the chip is fed from the right,
+    or what it feeds leaves on the left? An amplifier, a regulator, a transistor and a symbol that
+    draws more than that is a picture its reader knows."""
+    kind = reading.parts[ref].kind
+    if kind in REGULATORS | AMPLIFIERS | TRANSISTORS or not _plain(block):
+        return False
+    pins = [q for q in d.pins(ref) if q.net and q.type != "no_connect"]
+    side = {}
+
+    def role(q):
+        return reading.role(ref, q.num)
+
+    for q in pins:
+        side.setdefault(q.net, set()).add(q.out[0])
+    if any({1, -1} <= s for n, s in side.items() if not is_ground_net(n)):
+        return True
+    fed = {q.out[0] for q in pins if role(q) == "supply" and is_power_net(q.net) and q.out[0]}
+    two = {r for r in d.parts if len(d.pins(r)) == 2}
+
+    def far(q):
+        return [
+            (r, k.net)
+            for (r, _p), n in d.net_of.items()
+            if n == q.net and r in two
+            for k in d.pins(r)
+            if k.net != q.net
+        ]
+
+    def lamp(q):
+        return any(
+            d.kinds.get(r) in _LAMPS
+            or any(d.kinds.get(r2) in _LAMPS for (r2, _p), n in d.net_of.items() if n == k)
+            for r, k in far(q)
+            if k
+        )
+
+    gives = {
+        q.out[0]
+        for q in pins
+        if q.out[0]
+        and (
+            (role(q) in ("output", "switch") and is_power_net(q.net))
+            or role(q) == "switch"
+            or (role(q) not in ("ground", "supply") and lamp(q))
+        )
+    }
+    return fed == {1} or gives == {-1}

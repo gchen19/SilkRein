@@ -95,8 +95,8 @@ def test_a_copy_is_known_by_its_pins_not_by_its_name_alone():
     assert not stock_copy(lib, turned, index, "linear_regulator")
 
 
-_SIDES = (("1", "GND", "power_in", -10.16, 2.54, 0), ("2", "SDA", "bidirectional", -10.16, 0, 0),
-          ("3", "VDD", "power_in", 10.16, 2.54, 180), ("4", "INT", "output", 10.16, 0, 180))
+_SIDES = (("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "SDA", "bidirectional", -10.16, 0, 0),
+          ("3", "VDD", "power_in", -10.16, 2.54, 0), ("4", "INT", "output", 10.16, 0, 180))
 
 
 def _sensor(pins, ground="", **more):
@@ -106,9 +106,43 @@ def _sensor(pins, ground="", **more):
                  VCC="U1.3 J1.1", GND=f"U1.1 J1.2 {ground}", SDA="U1.2 J1.3", INT="U1.4 J1.4")
 
 
-def test_a_project_symbol_that_can_be_read_stays_in_its_own_pin_order():
-    """Fed from the right, as many symbols in the order of the package are."""
+def _fed_from_the_right():
+    """The pins of ``_SIDES`` with the two sides exchanged."""
+    return [(n, name, kind, -x, y, 180 - turn) for n, name, kind, x, y, turn in _SIDES]
+
+
+def test_a_plain_rectangle_whose_pins_stand_against_the_flow_is_sorted_by_function():
     assert _boxes(_sensor(_SIDES)) == {}
+    spec = _sensor(_fed_from_the_right())
+    assert _boxes(spec) == {"U1": "its pins stand against the flow"}
+    outline = "(rectangle (start -7.62 7.62) (end 7.62 -7.62) "
+    lines = "".join(f"(polyline (pts (xy {a}) (xy {b})) (stroke (width 0) (type default)))"
+                    for a, b in (("-7.62 7.62", "7.62 7.62"), ("7.62 7.62", "7.62 -7.62"),
+                                 ("7.62 -7.62", "-7.62 -7.62"), ("-7.62 -7.62", "-7.62 7.62")))
+    block = spec["_lib_symbols"]["my:CHIP"]
+    assert outline in block
+    whole = re.search(r"\(rectangle .*?\(fill \(type \w+\)\)\)", block)[0]
+    spec["_lib_symbols"]["my:CHIP"] = block.replace(whole, lines)       # as other tools write it
+    assert _boxes(spec) == {"U1": "its pins stand against the flow"}
+
+
+@pytest.mark.parametrize("more", [
+    "(circle (center 0 0) (radius 2) (stroke (width 0) (type default)) (fill (type none)))",
+    "(polyline (pts (xy -2 0) (xy 2 0)) (stroke (width 0) (type default)) (fill (type none)))"])
+def test_a_symbol_that_draws_more_than_a_rectangle_keeps_its_pins(more):
+    spec = _sensor(_fed_from_the_right())
+    block = spec["_lib_symbols"]["my:CHIP"]
+    spec["_lib_symbols"]["my:CHIP"] = block.replace("(rectangle ", more + " (rectangle ", 1)
+    assert _boxes(spec) == {}
+
+
+def test_a_regulator_keeps_its_symbol_whichever_side_it_is_fed_from():
+    pins = [("1", "GND", "power_in", 0, -10.16, 90), ("2", "VOUT", "power_out", -10.16, 0, 0),
+            ("3", "VIN", "power_in", 10.16, 0, 180)]
+    spec = _spec([_part("U1", "my:REG"), _part("J1", "Connector_Generic:Conn_01x03", "",
+                                              "PinHeader_1x03")], {"my:REG": _own("REG", pins)},
+                 GND="U1.1 J1.1", **{"+3V3": "U1.2 J1.2", "+5V": "U1.3 J1.3"})
+    assert _boxes(spec) == {}
 
 
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
@@ -116,7 +150,7 @@ def test_only_what_is_drawn_counts_for_reading_a_pin_name():
     point read as one."""
     barred = [(n, f"~{{{s}}}" if s != "VDD" else s, *rest) for n, s, *rest in _SIDES]
     assert _boxes(_sensor(barred, half=5.0)) == {}
-    twice = [*_SIDES, ("5", "GND", "power_in", -10.16, 2.54, 0)]
+    twice = [*_SIDES, ("5", "GND", "power_in", 10.16, 2.54, 180)]
     assert _boxes(_sensor(twice, "U1.5")) == {}
     long = [(n, "LONG_NAME", *rest) for n, _s, *rest in _SIDES]
     assert _boxes(_sensor(long)) == {"U1": "its pin names cannot be read"}
@@ -373,7 +407,7 @@ def test_a_hidden_supply_pin_does_not_join_the_net_of_its_name(tmp_path):
 
 
 def test_of_pins_on_one_point_the_sheet_shows_one_number(tmp_path):
-    twice = [*_SIDES, ("5", "GND", "power_in", -10.16, 2.54, 0)]
+    twice = [*_SIDES, ("5", "GND", "power_in", 10.16, 2.54, 180)]
     block = _own("CHIP", twice)
     shown = hide_repeated(block)
     pins = {m[2]: m[1] for m in re.finditer(r'\(pin (.*?)\(number "(\w)"', shown)}

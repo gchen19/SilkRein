@@ -62,8 +62,8 @@ def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(other
 
 def _two_outputs(kind="output"):
     pins = [(n, s, k, *at) for n, s, k, *at in (
-        ("1", "GND", "power_in", -10.16, 2.54, 0), ("2", "IN", "passive", -10.16, 0, 0),
-        ("3", "VDD", "power_in", 10.16, 2.54, 180), ("4", "OUT", kind, 10.16, 0, 180))]
+        ("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "IN", "passive", -10.16, 0, 0),
+        ("3", "VDD", "power_in", -10.16, 2.54, 0), ("4", "OUT", kind, 10.16, 0, 180))]
     return _spec([_part("U1", "my:CHIP"), _part("U2", "my:CHIP"),
                   _part("J1", "Connector_Generic:Conn_01x04", "", "PinHeader_1x04")],
                  {"my:CHIP": _own("CHIP", pins)}, VCC="U1.3 U2.3 J1.1", GND="U1.1 U2.1 J1.2",
