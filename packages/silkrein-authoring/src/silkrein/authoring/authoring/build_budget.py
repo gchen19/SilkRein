@@ -215,7 +215,10 @@ def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
              "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
              "board_first": scope.board_first}
     warnings = list(result.get("warnings") or [])
-    if block["search_cut_short"] and scope.deadline.why == build_deadline.DEADLINE:
+    # The rule layout has a share of the time, not this deadline, and says so itself (#366).
+    by_search = block["stopped"] != ["rule_layout"]
+    if (block["search_cut_short"] and by_search
+            and scope.deadline.why == build_deadline.DEADLINE):
         warnings.append(
             f"build_budget_seconds={scope.seconds:g}: the schematic search was cut short "
             f"at its deadline ({block['search_deadline_seconds']:g} s; stopped: "

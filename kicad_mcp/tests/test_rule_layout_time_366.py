@@ -231,11 +231,23 @@ def test_a_sheet_the_clock_cut_short_is_marked_and_drawn_again(tmp_path, monkeyp
         first = _build(tmp_path, _filters())
     assert first["sheet_layout"]["drawn_by"] == "rule", first["sheet_layout"]
     assert first["sheet_layout"]["cut_short"] == DEADLINE
-    assert any("ran out of time" in w for w in first["warnings"])
+    assert any("the rule layout ran out" in w for w in first["warnings"])
     assert not list(tmp_path.glob("*.reuse.json"))
     again = _build(tmp_path, _filters())
     assert again["schematic_reuse"]["how"] == "drawn"
     assert "cut_short" not in again["sheet_layout"]
+
+
+@_kicad
+def test_the_budget_block_and_the_sheet_block_agree(tmp_path, monkeypatch):
+    monkeypatch.setattr(rule_sheet_stage, "_SHARE", 0.05)
+    got = _build(tmp_path, _filters(4), build_budget_seconds=60)
+    assert got["sheet_layout"]["cut_short"] == DEADLINE, got["sheet_layout"]
+    assert got["build_budget"]["search_cut_short"] is True
+    assert got["build_budget"]["stopped"] == ["rule_layout"]
+    (said,) = [w for w in got["warnings"] if "best found so far" in w]
+    assert "5% of what the schematic has" in said
+    assert "build_budget_seconds=60" in said
 
 
 # --- cut short, dropped by a check, then what -------------------------------------------------

@@ -115,14 +115,20 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
     return out
 
 
-def _late_warning(report) -> list[str]:
-    """What a sheet cut short by the clock is worth. A stop on request has a warning already."""
+def _late_warning(report, budget: float | None, seconds: float) -> list[str]:
+    """What a sheet cut short by the clock is worth, and what gives the layout more time; it had
+    ``seconds``. A stop on request has a warning already."""
     if report.cut_short != rule_layout.DEADLINE:
         return []
-    said = (f"the rule layout ran out of time after {report.seconds:.0f} s: the sheet is the best "
-            "found so far, not the best of a full search, and two such builds of one spec can "
-            "differ. Rebuild with a larger budget or on an idle machine for a fuller search.")
-    return [said]
+    if seconds < MAX_SECONDS:
+        had = (f"the {seconds:.0f} s it gets of build_budget_seconds={budget:g} ({_SHARE:.0%} of what "
+               "the schematic has, the rest is kept for the search engine)")
+        more = "Rebuild with a larger budget, or none,"
+    else:
+        had = f"its {seconds:.0f} s, which no budget extends"
+        more = "Rebuild on an idle machine"
+    return [f"the rule layout ran out of {had}: the sheet is the best found so far, not the best of "
+            f"a full search, and two such builds of one spec can differ. {more} for a fuller search."]
 
 
 def _open_pads(report) -> list[str]:
@@ -264,7 +270,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
 
     def accept(drawn) -> bool:
         try:
-            early.append(_checked_sheet(opts, circuit, sch, scope, drawn))
+            early.append(_checked_sheet(opts, circuit, sch, scope, drawn, seconds))
         except Exception:  # no good for any reason: the layout goes on, and its last sheet tells
             build_status.doing("drawing the sheet by the drafting rules")
         return bool(early)
@@ -273,13 +279,13 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         spec, sch, sheet_uuid=sheet_uuid_for(opts.project_name), project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
         hand=hand, asked=build_deadline.asked, accept=accept)
-    sheet = early[0] if early else _checked_sheet(opts, circuit, sch, scope, drawn)
+    sheet = early[0] if early else _checked_sheet(opts, circuit, sch, scope, drawn, seconds)
     if drawn.report.cut_short:
         build_deadline.ended("rule_layout", drawn.report.cut_short)
     return sheet, drawn
 
 
-def _checked_sheet(opts, circuit, sch: Path, scope, drawn) -> SingleSheet:
+def _checked_sheet(opts, circuit, sch: Path, scope, drawn, seconds: float) -> SingleSheet:
     """The sheet in ``sch`` with its captions placed, when it passes every check."""
     uuid = sheet_uuid_for(opts.project_name)
     drawing, report, moved = drawn.drawing, drawn.report, sorted(drawn.hand.poses)
@@ -307,7 +313,7 @@ def _checked_sheet(opts, circuit, sch: Path, scope, drawn) -> SingleSheet:
     block = _block(opts, "rule", why, report)
     if moved:
         block["hand_placed"] = moved
-    block["warnings"] = [*_late_warning(report), *_open_pads(report),
+    block["warnings"] = [*_late_warning(report, scope.seconds, seconds), *_open_pads(report),
                          *_moved_warnings(report, moved), *mild]
     return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block)
 
