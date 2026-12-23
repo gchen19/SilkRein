@@ -92,7 +92,8 @@ end ("VOUT ≥ 1.8 V": min 1.8, max null), in the unit as printed. Leave out a \
 condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 - quantity: one of the keys below when the row measures it, else null. Every row that \
 measures it gets the key, not only the typical or the best one: each frequency, \
-supply, load, mode and package, and the row over the full temperature range. A \
+supply, load, mode and package, and the row over the full temperature range. Not a \
+row of the part in shutdown or starting up, unless the key is about that. A \
 CMRR or PSRR printed in µV/V is null: only dB converts.
 - text: for a key marked "in text", the answer in words, with min, typ, max and \
 unit left out; else null.

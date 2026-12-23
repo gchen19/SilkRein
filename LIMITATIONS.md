@@ -3713,8 +3713,13 @@ electrical-characteristics pages; the calling agent fills in the rows and
   into VIN when it does not switch. The instructions were part of the cause ("at the flat-band
   frequency", "of the whole part") and now ask for the key on every row that measures the
   quantity. `quantity_left_out` in the number check names a row without the key of a row of the
-  same name and symbol: that finds the two noise rows, not TPS62840's. No paid run has been made
-  with the new instructions.
+  same name and symbol: that finds the two noise rows, not TPS62840's.
+- **A second paid run on those three parts** (2026-12-23, $0.71) labelled all four rows, again
+  with no wrong or invented value. It also labelled TPS62840's soft-start current limit (0.225 A)
+  as its switch current limit (1.2 A), which makes triage fail the part for a 0.9 A need
+  that it meets. The instructions now leave out a part that starts up or is shut down; no paid run has
+  been made since. The runs differ in how much of the header they repeat: every condition was
+  there in 10 of TLV9062's 14 rows in the first, in 3 of 15 in the second.
 - **A paid request is sent once.** One that times out or meets an overloaded server is not
   repeated, as it may have been billed. An answer that is cut off or does not parse reports its
   cost; when the connection breaks, `usd` is null and the error gives the worst case.

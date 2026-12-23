@@ -135,7 +135,9 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
                      "power save, forced PWM; both if it can be set")),
     "high_side_rds_on": ("ohm", "value", "on-resistance of the integrated high-side FET"),
     "low_side_rds_on": ("ohm", "value", "on-resistance of the integrated low-side FET"),
-    "switch_current_limit": ("A", "value", "a converter's switch (peak or valley) current limit"),
+    "switch_current_limit": (
+        "A", "value", ("a converter's switch (peak or valley) current limit in operation, not "
+                       "the reduced one of soft start")),
     "isolation_voltage": ("V", "value", "isolation voltage, input to output"),
     # references
     "temperature_drift": ("ppm/degC", "value", "output voltage temperature coefficient"),
