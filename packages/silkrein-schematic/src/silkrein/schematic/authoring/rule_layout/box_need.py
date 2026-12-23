@@ -24,7 +24,12 @@ _NAME_SIZE = re.compile(
 _OFFSET = re.compile(r"\(pin_names\s*\(offset\s+([\d.]+)")
 _GAP = 0.508  # from the outline to a name, where the symbol does not say
 _EDGE = 0.1
-_MOTOR = re.compile(r"motor(?!.*(driver|control|bridge|shield|hat))", re.IGNORECASE)
+_MOTOR = re.compile(r'\(text\s+"M"')
+_SUPPLY = re.compile(
+    r'\(pin\s+power_in\s+\w+((?:(?!\(name\s|\(pin\s).)*)\(name\s+"([^"]*)"'
+    r'(?:(?!\(pin\s).)*?\(number\s+"([^"]*)"',
+    re.DOTALL,
+)
 
 
 def hides_names(block):
@@ -56,10 +61,16 @@ def _same_jobs(mine, stock, kind):
     )
 
 
-def is_picture(symbol, pins):
-    """Does the symbol show what the part is without the names of its pins: a motor, or anything
-    with two pins?"""
-    return pins <= 2 or bool(_MOTOR.search(symbol.partition(":")[2]))
+def is_picture(block, pins):
+    """Does the symbol show what the part is without the names of its pins: the circle with an M
+    of a motor, or anything with two pins?"""
+    return pins <= 2 or ("(circle" in block and bool(_MOTOR.search(block)))
+
+
+def hidden_supplies(block):
+    """``{pin number: name}`` of the supply pins that a symbol hides. KiCad joins such a pin to
+    the net of its name, whatever is wired to it."""
+    return {num: name for hides, name, num in _SUPPLY.findall(block) if "hide" in hides}
 
 
 def _name_sizes(block):
@@ -82,7 +93,7 @@ def _name_box(q, body, size, gap):
 def cramped(d, r, block):
     """Pin names hidden, or two names over one another, or a pin that is wired at the outline and
     has its name outside, under the wire. Pins that a symbol stands on one point, as KiCad does
-    with grounds, read as one: all but the first are hidden there."""
+    with grounds, read as one: the sheet shows the first (:mod:`.stacked`)."""
     d.place(r, (0, 0))
     pins = d.pins(r)
     if len(pins) < 3:

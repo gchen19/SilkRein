@@ -16,6 +16,7 @@ from .buses import draw_buses
 from .connectivity import netcheck
 from .counts import metrics
 from .header_names import name_pins
+from .loops import drop_idle, idle_nets
 from .model import Model
 from .notes import notes
 from .oscillator_near import draw_near
@@ -210,5 +211,8 @@ def _finish(d, m, busy, plain):
     align(d, m.cls)
     tidy(d)
     if over_wire(d):
+        tidy(d)
+    if idle_nets(d):
+        drop_idle(d)
         tidy(d)
     captions(d, m)

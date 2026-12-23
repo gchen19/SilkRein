@@ -22,6 +22,7 @@ from .flags import flag_spot, source_spot
 from .grid import CHAR_W, G, point, snap
 from .scene import Scene
 from .sheet import Drawing
+from .stacked import hide_repeated
 from .values import AMPLIFIERS
 
 SHEET_SEED = "rule_layout/sheet"
@@ -246,7 +247,7 @@ def _symbols(d, extra):
         d.cat.ensure(_glyph_symbol(n))
     for lib in sorted(extra - {PORT}):
         d.cat.ensure(lib)
-    blocks = [_quiet(d, b) for b in d.cat.all_blocks()]
+    blocks = [hide_repeated(_quiet(d, b)) for b in d.cat.all_blocks()]
     return [*blocks, *([_PORT_BLOCK] if PORT in extra else [])]
 
 

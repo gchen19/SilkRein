@@ -24,7 +24,7 @@ from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
-from .box_need import cramped, is_picture, stock_copy
+from .box_need import cramped, hidden_supplies, is_picture, stock_copy
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -208,6 +208,7 @@ class Reading:
                 if not boxed or d.cat.is_multi_unit(d.parts[ref].symbol):
                     raise StackedPins(ref, d.parts[ref].symbol, *joined)
                 self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
+        self._joined_by_name(d)
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue
@@ -228,11 +229,29 @@ class Reading:
             elif lib in own and cramped(d, ref, own[lib]):
                 self._box_for(d, ref, "its pin names cannot be read")
 
+    def _joined_by_name(self, d):
+        """Box the chips whose symbol hides a supply pin that KiCad would join, by the pin's name,
+        to another net than the spec's."""
+        nets = {n["name"] for n in self.spec.get("nets") or ()}
+        for ref in [r for r in d.parts if r not in self.boxes]:
+            hidden = hidden_supplies(d.cat.block(d.parts[ref].symbol))
+            wrong = next(((q.num, q.name) for q in d.pins(ref) if q.num in hidden
+                          and q.name != q.net and q.name in nets), None)  # fmt: skip
+            if wrong is None:
+                continue
+            why = (f"KiCad joins its hidden pin {wrong[0]} to the net {wrong[1]}, and the spec has "
+                   "it on another")  # fmt: skip
+            if self.parts[ref].kind not in CHIPS or d.cat.is_multi_unit(d.parts[ref].symbol):
+                msg = f"{ref} ({d.parts[ref].symbol}): {why}"
+                raise ValueError(msg)
+            self._box_for(d, ref, why)
+
     def _good(self, d, ref, own, index):
         """Is the symbol of the part one to draw as it is: KiCad's own, or a picture of the part
         that needs no names at its pins?"""
         lib = d.parts[ref].symbol
-        if d.cat.is_multi_unit(lib) or not self._a_box(ref) or is_picture(lib, len(d.pins(ref))):
+        if d.cat.is_multi_unit(lib) or not self._a_box(ref) or \
+                is_picture(d.cat.block(lib), len(d.pins(ref))):
             return True
         if lib not in own:
             return lib in index

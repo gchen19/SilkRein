@@ -6,6 +6,7 @@ import itertools
 from collections import defaultdict
 
 from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
+from .loops import idle_nets
 from .sheet import Drawing
 
 _ON_EDGE = 0.1  # millimetres
@@ -84,6 +85,7 @@ def metrics(d: Drawing) -> dict:
                     v[0][1], v[1][1]
                 ) <= h[0][1] <= max(v[0][1], v[1][1]):
                     m["crossing"].append((n1, n2))
+    m["idle_wire"] = [(n,) for n in idle_nets(d)]
     texts = []
     for r in d.parts:
         for s, (x, y, j) in zip((r, d.parts[r].value), d.captions(r), strict=False):

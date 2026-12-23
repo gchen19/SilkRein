@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
@@ -21,11 +22,13 @@ from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.loops import drop_idle, idle_nets
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.notes import _bypass
-from silkrein.schematic.authoring.rule_layout.paint import draw_bank
+from silkrein.schematic.authoring.rule_layout.paint import draw_bank, tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.rule_layout.stacked import hide_repeated
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Amplifier_Operational:TLV2371DBV" not in stock_index(),
@@ -231,6 +234,28 @@ def test_a_capacitor_wired_near_another_chip_says_which_one_it_serves():
     assert dict(_bypass(d, spec, reading)) == {"bypass, U2 pin 5": ["C1"]}
 
 
+@needs_cli
+def test_a_capacitor_from_a_positive_to_a_negative_supply_is_joined_at_both_ends(tmp_path):
+    spec = _spec([_part("U1", "Amplifier_Operational:TL072"), _part("C1", "Device:C", "100nF"),
+                  _part("J1", "Connector_Generic:Conn_01x05", "", "PinHeader_1x05")],
+                 **{"+12V": "U1.8 J1.1 C1.1", "-12V": "U1.4 J1.2 C1.2"}, GND="J1.3 U1.5",
+                 IN="U1.3 J1.4", OUT="U1.1 U1.2 J1.5", O2="U1.6 U1.7")
+    result = draw(spec)
+    assert result.drawing is not None, result.report.declined
+    assert _erc(tmp_path, sheet_text(result.drawing)) == []
+
+
+def test_bank_columns_share_a_point_only_where_they_share_a_net():
+    spec = _spec([_part(r, "Device:C") for r in ("C1", "C2", "C3")],
+                 **{"+12V": "C1.1 C3.1", "+5V": "C1.2", "GND": "C2.1", "-12V": "C2.2 C3.2"})
+    m = Model(spec, Reading(spec))
+    m.bank = [("C1", "+12V", "+5V"), ("C2", "GND", "-12V"), ("C3", "+12V", "-12V")]
+    m.neg = {"-12V"}
+    d = Drawing(spec, kinds=m.reading.kinds)
+    draw_bank(d, m, Builder(m, set()), 24, 34)
+    assert not netcheck(d)
+
+
 def test_a_supply_symbol_on_a_bus_is_a_fault():
     d = Drawing(_spec([_part("R1", "Device:R")], A="R1.1", B="R1.2"), kinds={"R1": "resistor"})
     d.powers = [("+5V", (50.8, 25.4), 0)]
@@ -314,6 +339,93 @@ def test_no_flag_fights_an_output_that_feeds_a_supply_pin(tmp_path):
     d = draw(spec).drawing
     assert undriven_nets(d) == ["GND"]
     assert "pin_to_pin" not in _erc(tmp_path, sheet_text(d))
+
+
+@needs_cli
+def test_an_output_strapped_to_the_board_ground_makes_no_virtual_ground(tmp_path):
+    """Many project symbols type their ground pin passive, so no supply pin says what it is."""
+    pins = [("1", "GND", "passive", -10.16, 2.54, 0), ("2", "SDA", "bidirectional", -10.16, 0, 0),
+            ("3", "VDD", "power_in", 10.16, 2.54, 180), ("4", "SDO", "output", 10.16, 0, 180)]
+    parts = [_part("U1", "my:CHIP"), _part("J1", "Connector_Generic:Conn_01x03", "",
+                                          "PinHeader_1x03"),
+             _part("C1", "Device:C"), _part("C2", "Device:C"), _part("R1", "Device:R")]
+    spec = _spec(parts, {"my:CHIP": _own("CHIP", pins)}, VCC="U1.3 J1.1 C1.1 C2.1 R1.1",
+                 GND="U1.1 U1.4 C1.2 C2.2 J1.2", SDA="U1.2 J1.3 R1.2")
+    d = draw(spec).drawing
+    assert "GND" in {n for n, *_ in d.powers}
+
+
+@needs_cli
+def test_a_hidden_supply_pin_does_not_join_the_net_of_its_name(tmp_path):
+    """KiCad joins a hidden VDD pin to the net VDD, although the spec has it on +3V3."""
+    body = _own("CHIP", _SIDES).replace('(name "VDD"', '(hide yes) (name "VDD"', 1)
+    nets = {"GND": "U1.1 J1.2 C1.2", "SDA": "U1.2 J1.3", "INT": "U1.4 J1.4"}
+    parts = [_part("U1", "my:CHIP"), _part("C1", "Device:C"),
+             _part("J1", "Connector_Generic:Conn_01x05", "", "PinHeader_1x05")]
+    spec = _spec(parts, {"my:CHIP": body}, **{"+3V3": "U1.3 J1.1 C1.1"}, VDD="J1.5", **nets)
+    assert "hidden pin 3" in _boxes(spec)["U1"]
+    sheet = tmp_path / "s.kicad_sch"
+    sheet.write_text(sheet_text(draw(spec).drawing))
+    said = check_netlist_partition(sheet, [(n["name"], [tuple(q) for q in n["nodes"]])
+                                           for n in spec["nets"]])
+    assert said["ok"]
+    assert _boxes(_spec(parts, {"my:CHIP": body}, VDD="U1.3 J1.1 C1.1", **nets)) == {}
+
+
+def test_of_pins_on_one_point_the_sheet_shows_one_number(tmp_path):
+    twice = [*_SIDES, ("5", "GND", "power_in", -10.16, 2.54, 0)]
+    block = _own("CHIP", twice)
+    shown = hide_repeated(block)
+    pins = {m[2]: m[1] for m in re.finditer(r'\(pin (.*?)\(number "(\w)"', shown)}
+    assert "hide" not in pins["1"] and pins["1"].startswith("power_in")
+    assert "(hide yes)" in pins["5"] and pins["5"].startswith("passive")   # joined by no name
+    assert hide_repeated(shown) == shown
+    assert hide_repeated(_own("CHIP", _SIDES)) == _own("CHIP", _SIDES)
+    assert "(hide yes) (name" in sheet_text(draw(_sensor(twice, "U1.5")).drawing)
+
+
+def test_only_a_drawn_motor_is_known_without_its_pin_names():
+    pins = [(str(i + 1), "~", "passive", *at) for i, (*_n, x, y, turn) in enumerate(_SIDES)
+            for at in [(x, y, turn)]]
+    body = _own("MotorBoard", pins).replace("(offset 1.016)", "(offset 1.016) (hide yes)")
+    spec = _spec([_part("U1", "my:MotorBoard"), _part("J1", "Connector_Generic:Conn_01x04", "",
+                                                     "PinHeader_1x04")],
+                 {"my:MotorBoard": body}, A="U1.1 J1.1", B="U1.2 J1.2", C="U1.3 J1.3",
+                 D="U1.4 J1.4")
+    assert set(_boxes(spec)) == {"U1"}
+
+
+# --- wires that lead nowhere -------------------------------------------------------
+
+def _wired(*wires):
+    d = Drawing(_spec([_part("R1", "Device:R"), _part("R2", "Device:R")], A="R1.1 R2.1",
+                      B="R1.2 R2.2"), kinds=dict.fromkeys(("R1", "R2"), "resistor"))
+    d.place("R1", (0, 0))
+    d.place("R2", (25.4, 0))
+    a, b = (next(q.at for q in d.pins(r) if q.num == "1") for r in ("R1", "R2"))
+    d.wire("A", a, b)
+    for w in wires:
+        d.wire("A", *w)
+    return d, (a, b)
+
+
+def test_a_closed_loop_and_a_dead_end_are_found_and_taken_off():
+    d, (a, _b) = _wired()
+    straight = list(d.wires)
+    assert idle_nets(d) == []
+    y = a[1]
+    for extra in ([(5.08, y), (5.08, y - 5.08), (10.16, y - 5.08), (10.16, y)],
+                  [(5.08, y), (5.08, y - 5.08)], [(5.08, y - 2.54), (5.08, y), (10.16, y)]):
+        d, _ends = _wired(extra)
+        assert idle_nets(d) == ["A"]
+        assert metrics(d)["counts"]["idle_wire"] == 1
+        drop_idle(d)
+        tidy(d)
+        assert d.wires == straight
+        assert not {"A"} & netcheck(d)
+    d, _ends = _wired([(5.08, y), (5.08, y - 5.08), (12.7, y - 5.08)])
+    d.label("A", (5.08, y - 5.08))
+    assert idle_nets(d) == []                       # the wire runs on under its name
 
 
 # --- rails ------------------------------------------------------------------------

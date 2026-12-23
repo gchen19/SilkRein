@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
 
+from ..part_identity.contradictions import makes_a_ground
 from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
@@ -25,13 +26,6 @@ FILTER_OHMS = 47.0  # a resistor in a supply line up to this value filters; abov
 _SIGNAL_NAMES = {"switch", "boot", "feedback", "comp", "gate_hi", "gate_lo"}
 _FED = ("supply", "drain", "source", "collector", "emitter")  # pins that may sit on a rail
 _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_A; not VOUT_5V
-
-
-def drives_alone(types):
-    """Is a net with pins of these electrical ``types`` made by an output, and read by no supply
-    pin? A virtual ground is one: it is drawn as the signal it is, for a ground symbol would ask
-    for a supply that drives it, and that supply would fight the output."""
-    return "output" in types and not types & {"power_in", "power_out"}
 
 
 class Model:
@@ -94,9 +88,27 @@ class Model:
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
-        if is_ground_net(n) and not drives_alone(self.types[n]):
+        if is_ground_net(n) and not self._virtual_ground(n, nn):
             return "G"
         return "P" if self._is_supply(n, nn) else "S"
+
+    def _virtual_ground(self, n, nn):
+        """A ground that an op-amp makes, wired as a follower. It is drawn as the signal it is,
+        for a ground symbol would ask for a supply that drives it, and that supply would fight the
+        output. Not where a supply pin is on it; an output strapped to the ground makes none."""
+        boxed = {self.reading.types.get(r, {}).get(p) for r, p in nn}
+        if (self.types[n] | boxed) & {"power_in", "power_out"}:
+            return False
+        for part in self.reading.whole.values():
+            wired = {p: q for p, q in part.pins.items() if q.net}
+            if part.kind != "opamp" or n not in {q.net for q in wired.values()}:
+                continue
+            units = {p: self.d.cat.pin_unit(part.symbol, p) for p in wired}
+            roles = {p: q.role for p, q in wired.items()}
+            nets = {p: q.net for p, q in wired.items()}
+            if any(makes_a_ground("opamp", units, roles, nets, p) for p in wired if nets[p] == n):
+                return True
+        return False
 
     def _is_supply(self, n, nn):
         types, named = self.types[n], is_power_net(n)
