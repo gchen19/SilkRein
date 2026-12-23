@@ -395,6 +395,7 @@ def test_a_virtual_ground_has_no_flag_and_no_ground_symbol(tmp_path):
     d = draw(_half_supply()).drawing
     assert "GNDS" not in undriven_nets(d)
     assert "GNDS" not in {n for n, *_ in d.powers}
+    assert "GNDS" in {n for n, *_ in d.labels}   # or the board would lose the name
     assert "GND" in {n for n, *_ in d.powers}
     assert _erc(tmp_path, sheet_text(d)) == []
 
