@@ -54,6 +54,7 @@ a layout can draw it, so a circuit that a layout refuses stays in and counts.
 
     pip install pyarrow fsspec aiohttp          # only for scan and fetch
     python corpus.py fetch <dir>                # dev: <dir>/dev001/human.kicad_sch + spec.json
+    python score.py <dir> <out> --jobs 4        # draw dev with the rule layout; idle machine
     python corpus.py fetch <dir> --split test   # read "Which half to use" first
 
 `fetch` reads the text columns only, not the 317 GB of pictures and boards, and stops if a file no

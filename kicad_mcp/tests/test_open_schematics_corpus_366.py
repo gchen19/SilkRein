@@ -39,7 +39,7 @@ def test_one_circuit_per_owner_and_none_that_was_tried_before(corpus):
 
 def test_no_circuit_is_committed():
     assert {p.name for p in HOME.iterdir() if p.name != "__pycache__"} == {
-        "README.md", "corpus.py", "excluded.json", "manifest.json"}
+        "README.md", "corpus.py", "excluded.json", "manifest.json", "score.py"}
 
 
 _GOOD = {"ok": True, "netlist_check": {"exact": True}, "spec": {
