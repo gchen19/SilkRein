@@ -67,6 +67,7 @@
         "place_board",
         "plan_spec",
         "schematic_to_spec",
+        "stop_build",
         "synthesize_design",
         "synthesize_filter",
         "synthesize_from_template",

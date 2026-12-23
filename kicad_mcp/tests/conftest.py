@@ -158,6 +158,21 @@ def shipped_footprints():
         yield
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _footprint_tables_guard(request):
+    """#621: a module that leaves the footprint tables changed fails here
+    (``tests/_catalog_guard.py``). Set up before the module's own fixtures, so it
+    checks after they are torn down."""
+    try:
+        from tests import _catalog_guard as guard
+    except ModuleNotFoundError:    # this conftest copied alone, as in _withheld_module
+        yield
+        return
+    before = guard.snapshot()
+    yield
+    guard.check(request.node.nodeid, before)
+
+
 @pytest.fixture(autouse=True)
 def _fresh_mouser_windows():
     """#255: the Mouser limiter counts per key for the life of the process, so
