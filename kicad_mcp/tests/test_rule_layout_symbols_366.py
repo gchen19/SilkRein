@@ -240,6 +240,35 @@ def test_a_part_whose_reference_says_what_it_is_has_that_symbol(ref, value, symb
     assert _unnamed(ref, value, "").parts[ref].symbol == symbol
 
 
+_HEADER = "Connector_PinHeader_2.54mm:PinHeader_{}_P2.54mm_Vertical"
+
+
+@pytest.mark.parametrize(("ref", "value", "footprint", "wired", "symbol"), [
+    ("J2", "", _HEADER.format("1x04"), 2, "Connector_Generic:Conn_01x04"),
+    ("J2", "", _HEADER.format("1x04"), 4, "Connector_Generic:Conn_01x04"),
+    ("J2", "", _HEADER.format("1x08"), 2, "Connector_Generic:Conn_01x08"),    # J1 carries it
+    ("P2", "", "PinHeader_1x03", 2, "Connector_Generic:Conn_01x03"),
+    ("CN2", "", "", 2, "Connector_Generic:Conn_01x02"),
+    ("X2", "", _HEADER.format("1x02"), 2, "Connector_Generic:Conn_01x02"),
+    ("X2", "conn", "", 2, "Connector_Generic:Conn_01x02"),
+    ("X2", "8MHz", "", 2, "Device:Crystal"),
+    ("TP2", "", "TestPoint:TestPoint_Pad_D1.0mm", 1, "Connector:TestPoint")])
+def test_a_connector_or_test_point_without_a_symbol_is_drawn_as_one(ref, value, footprint, wired,
+                                                                    symbol):
+    d = _unnamed(ref, value, footprint, wired)
+    assert d.parts[ref].symbol == symbol
+    assert {q.num: q.net for q in d.pins(ref) if q.net} == {
+        str(i): f"N{i}" for i in range(1, wired + 1)}
+
+
+@pytest.mark.parametrize(("ref", "value", "footprint"), [
+    ("J2", "", _HEADER.format("2x03")), ("J2", "", "Somewhere:Header_2x03"), ("X2", "foo", ""),
+    ("J2", "", "Connector_JST:JST_PH_S4B-PH-SM4-TB_1x04-1MP_P2.00mm_Horizontal")])
+def test_a_footprint_that_is_no_single_row_gets_no_header_symbol(ref, value, footprint):
+    """Two rows, a mounting pad, or nothing that says connector: no symbol has just these pads."""
+    assert "Conn_01x" not in _unnamed(ref, value, footprint).parts[ref].symbol
+
+
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
     """The bar over a name has no width, a small font has a small one, and two grounds on one
     point read as one."""

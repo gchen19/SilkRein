@@ -29,6 +29,7 @@ from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .sheet import Drawing
+from .unnamed import usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
 _BULK = 4e-6  # farads; from here on a capacitor serves the rail, not one pin
@@ -163,10 +164,11 @@ class Reading:
             new = hit and hit.replacement
             if not new and part.strip:
                 new = by_terminals(part, index) or _amplifier(part, index)
-            if not new and not part.given and part.pins.keys() <= {"1", "2"}:
-                new = _USUAL.get(part.kind)
-                new = None if new == part.symbol or new not in index else new
-            if new and new not in libs:
+            if new in libs:
+                new = None
+            if not new and not part.given:
+                new = usual_symbol(part, self.spec, index)
+            if new:
                 self._note(part, new, "stock", hit)
                 raw["symbol"] = new
         return bool(self.substitutions)
@@ -298,8 +300,6 @@ _GUESSED = {
     "Device:R": {"resistor"}, "Device:C": {"capacitor", "polarized_capacitor"},
     "Device:L": {"inductor"}, "Device:D": {"diode", "led"},
 }  # fmt: skip
-#: KiCad's symbol of a two-pin part whose kind is known and whose symbol was only guessed.
-_USUAL = {"diode": "Device:D", "led": "Device:LED", "ferrite_bead": "Device:FerriteBead"}
 
 
 def _declared_types(raw):
