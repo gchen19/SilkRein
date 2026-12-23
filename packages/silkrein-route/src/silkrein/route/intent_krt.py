@@ -20,8 +20,9 @@ already routed, and nets with an active ripped-route ghost.
 * **net order** → ``net_order``: the explicit hint, then each net class's nets by
   descending ``priority``.
 * **objective** → ``via_cost``: KRT's ``via_cost`` knob (grid steps at the 0.1 mm
-  reference grid, default 75), scaled by ``vias / length``. Equal weights leave
-  KRT's own default alone: no ``--via-cost`` is sent (#632).
+  reference grid, default 75), scaled by ``vias / length``, and ``turn_cost``:
+  its price of a direction change (default 1000), scaled by ``bends / length``
+  (#655). Equal weights leave KRT's own default alone: neither flag is sent (#632).
 
 What a soft-cost field cannot say goes to ``intent_ignored``. KRT's net classes
 are read from the ``.kicad_pro`` (:mod:`.intent_kicad_pro`), not from here.
@@ -36,12 +37,15 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .intent import RoutingIntent, ignored
+from .intent import ObjectiveWeights, RoutingIntent, ignored
 
 TARGET = "krt"
 #: ``VIA_COST`` in the pinned KRT's ``py_router/routing_defaults.py`` (grid steps
 #: @ 0.1 mm). KRT raised it from 50 to 75; ``test_krt_dials_632`` compares the two.
 KRT_DEFAULT_VIA_COST = 75
+#: ``TURN_COST`` in the same file: the price of a 90 degree turn (half for 45),
+#: where one grid step costs 1000.
+KRT_DEFAULT_TURN_COST = 1000
 KRT_REFERENCE_GRID_MM = 0.1        # routing_config.REFERENCE_GRID_STEP
 
 
@@ -67,12 +71,14 @@ class KrtIntent:
     regions: list[KrtRegion] = field(default_factory=list)
     net_order: list[str] = field(default_factory=list)
     via_cost: int | None = None
+    turn_cost: int | None = None
     applied: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return json.loads(json.dumps({"regions": [asdict(r) for r in self.regions],
                                       "net_order": list(self.net_order),
-                                      "via_cost": self.via_cost}))
+                                      "via_cost": self.via_cost,
+                                      "turn_cost": self.turn_cost}))
 
 
 def krt_intent_from_dict(d: dict) -> KrtIntent:
@@ -84,7 +90,7 @@ def krt_intent_from_dict(d: dict) -> KrtIntent:
                          else tuple(r["applies_to"]))
                for r in d.get("regions") or []]
     return KrtIntent(regions=regions, net_order=list(d.get("net_order") or []),
-                     via_cost=d.get("via_cost"))
+                     via_cost=d.get("via_cost"), turn_cost=d.get("turn_cost"))
 
 
 def compile_intent_krt(intent: RoutingIntent, *,
@@ -129,18 +135,7 @@ def compile_intent_krt(intent: RoutingIntent, *,
             out.append(ignored("net_order", TARGET, f"nets not on the board: {missing}"))
             res.net_order = [n for n in order if n in board_nets]
     if intent.objective is not None:
-        ob = intent.objective
-        if ob.length > 0:
-            if ob.vias != ob.length:        # equal weights ask for KRT's own price
-                res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
-            res.applied.append("objective.vias")
-            res.applied.append("objective.length")
-        else:
-            out.append(ignored("objective.length", TARGET,
-                               "KRT prices length per grid step; a zero weight has no "
-                               "via-cost equivalent"))
-        if ob.bends != 1.0:
-            out.append(ignored("objective.bends", TARGET, "KRT has no per-bend cost knob"))
+        out += _compile_objective(intent.objective, res)
     for i, c in enumerate(intent.net_classes):
         if c.preferred_layers:
             out.append(ignored(f"net_classes[{i}].preferred_layers", TARGET,
@@ -153,6 +148,24 @@ def compile_intent_krt(intent: RoutingIntent, *,
         out.append(ignored("protected_nets", TARGET,
                            "a soft cost cannot stop KRT ripping a net"))
     return res, out
+
+
+def _compile_objective(ob: ObjectiveWeights, res: KrtIntent) -> list[dict]:
+    """The via and bend weights as KRT prices; returns what they cannot say."""
+    if ob.length <= 0:
+        out = [ignored("objective.length", TARGET,
+                       "KRT prices length per grid step; a zero weight has no "
+                       "via-cost or turn-cost equivalent")]
+        if ob.bends != 1.0:
+            out.append(ignored("objective.bends", TARGET,
+                               "KRT's turn cost is relative to length, whose weight is zero"))
+        return out
+    if ob.vias != ob.length:                # equal weights ask for KRT's own price
+        res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
+    if ob.bends != ob.length:
+        res.turn_cost = round(KRT_DEFAULT_TURN_COST * ob.bends / ob.length)
+    res.applied += ["objective.vias", "objective.length", "objective.bends"]
+    return []
 
 
 def _fnmatch_any(name: str, patterns: tuple[str, ...]) -> bool:
@@ -272,6 +285,13 @@ def krt_route_args(pcb_out: Path | str, nets: list[str] | None,
     if c.via_cost is not None:
         flags += ["--via-cost", str(c.via_cost)]
         applied.append(f"via_cost={c.via_cost}")
+    if c.turn_cost is not None:
+        if speaks("--turn-cost"):
+            flags += ["--turn-cost", str(c.turn_cost)]
+            applied.append(f"turn_cost={c.turn_cost}")
+        else:
+            ign.append(ignored("objective.bends", TARGET,
+                               "this KRT checkout has no --turn-cost flag"))
     order = [n for n in c.net_order if _in_scope(n, nets)]
     if order:
         # route.py keeps explicit names in the order given, then adds what the
