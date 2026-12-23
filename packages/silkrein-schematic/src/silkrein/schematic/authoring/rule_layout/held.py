@@ -21,7 +21,7 @@ from .connectivity import netcheck
 from .counts import solid_body
 from .grid import G, boxes_overlap, on_segment, point, segment_in_box
 from .held_bus import tap_again
-from .held_ways import CROSSING, NAMED, STEPS, CannotHoldError, Ground, inward, pieces, route
+from .held_ways import CROSSING, NAMED, STEPS, CannotHoldError, Ground, inward, pieces, route, shaft
 from .net_names import name_wire, unnamed
 from .sheet import Drawing
 
@@ -61,7 +61,20 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
     out.named -= set(told)
     for net in unnamed(out, told):
         name_wire(out, net)
+    for net in sorted(broken):
+        _drop_stump(out, net)
+    if wrong := joined_to_a_bus(out):
+        msg = f"{', '.join(wrong)} would end on a bus"
+        raise CannotHoldError(msg)
     return out
+
+
+def joined_to_a_bus(d) -> list[str]:
+    """The nets with the end of a wire, a name or a symbol on the line of a bus: KiCad calls that
+    an error, and :func:`.connectivity.netcheck`, which knows no buses, does not see it."""
+    ends = [(n, p) for n, a, b in d.wires for p in (a, b)]
+    ends += [(n, at) for n, at, *_ in (*d.labels, *d.powers)]
+    return sorted({n for n, at in ends if d.on_bus(at)})
 
 
 def _carry_text(d, ref, old, new):
@@ -93,6 +106,7 @@ def _make_room(d, moved) -> set[str]:
     bodies = [solid_body(d.body(r), d.pins(r)) for r in moved]
     pins = [q for r in moved for q in d.pins(r)]
     leads = [(q.at, inward(q)) for q in pins]
+    shafts = set().union(*(shaft(d, q) for q in pins))
     hit = set()
 
     def free(net, a, b):
@@ -100,6 +114,7 @@ def _make_room(d, moved) -> set[str]:
             any(segment_in_box(a, b, box) for box in bodies)
             or any(q.net != net and on_segment(q.at, a, b) for q in pins)
             or any(on_segment(p, a, b) and on_segment(q, a, b) for p, q in leads)
+            or any(on_segment(p, a, b) for p in shafts)
         )
 
     for net in {n for n, *_ in d.wires}:
@@ -141,6 +156,24 @@ def _prune(d, net):
         d.wires = [(n, a, b) for n, a, b in d.wires if n != net or (a, b) not in gone]
         d.labels = [x for x in d.labels if x[0] != net or x[1] not in lost]
         d.powers = [x for x in d.powers if x[0] != net or x[1] not in lost]
+
+
+def _drop_stump(d, net):
+    """Take off a wire that led to the old place of a pin and ends at the name of the net, which
+    wires join without it. The name goes on one of those wires, or all stays as it is."""
+    tips = {q.at for r in d.parts for q in d.pins(r) if q.net == net}
+    wires = [(a, b) for n, a, b in d.wires if n == net]
+    ends = Counter(p for w in wires for p in w)
+    stumps = {at for n, at, _s in d.labels if n == net and ends[at] == 1 and at not in tips
+              and at not in {e[0] for e in d.bus_entries}}  # fmt: skip
+    glyphs = {at for n, at, _r in d.powers if n == net}
+    if not stumps or len(tips) < 2 or len(pieces(wires, glyphs, tips)) > 1:
+        return
+    before = d.wires, d.labels, set(d.named)
+    d.labels = [x for x in d.labels if x[0] != net or x[1] not in stumps]
+    _prune(d, net)
+    if not any(n == net for n, *_ in d.labels) and not name_wire(d, net):
+        d.wires, d.labels, d.named = before
 
 
 def _marks(d, net):

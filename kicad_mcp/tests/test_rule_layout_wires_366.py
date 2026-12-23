@@ -35,6 +35,7 @@ from silkrein.schematic.authoring.rule_layout.emission import FLAG, _hang_driver
 from silkrein.schematic.authoring.rule_layout.flags import _TAG, _numbers, _tip_box, _touching
 from silkrein.schematic.authoring.rule_layout.grid import on_segment, segment_in_box
 from silkrein.schematic.authoring.rule_layout.header_names import join_facing
+from silkrein.schematic.authoring.rule_layout.held import joined_to_a_bus
 from silkrein.schematic.authoring.rule_layout.layout import _outer
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.paint import drop_loose, tidy
@@ -824,6 +825,7 @@ def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
         assert all(any(on_segment(p, *s) for s in line) for p in feet)
         worse = {k for k, n in metrics(out)["counts"].items() if n > before.get(k, 0)}
         assert not worse & {"bus_through_body", "wire_through_body", "wire_on_foreign_pin"}
+        assert not joined_to_a_bus(out)
 
 
 def test_the_bus_goes_where_a_moved_part_leaves_it_no_room():

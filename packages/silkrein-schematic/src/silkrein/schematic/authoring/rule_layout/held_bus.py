@@ -27,6 +27,7 @@ _BACK = {"left": "right", "right": "left", "up": "down", "down": "up"}
 def tap_again(d, moved):
     """Draw the buses of ``d`` again that lead to a part of ``moved`` or lie under one."""
     bodies, before = [d.body(r) for r in moved], list(d.buses)
+    bodies += [_strip(*d.lead(q)) for r in moved for q in d.pins(r)]
     for bus in before:
         members, points, at, side = bus
         strokes = list(itertools.pairwise(points))
@@ -61,6 +62,12 @@ def _foot(entry):
     """Where an entry meets its bus."""
     (x, y), (dx, dy) = entry
     return point((x + dx, y + dy))
+
+
+def _strip(a, b, by=0.1):
+    """The line of a pin as a narrow box."""
+    (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
+    return x0 - by, y0 - by, x1 + by, y1 + by
 
 
 def _under(a, b, bodies):
@@ -122,13 +129,14 @@ class _Bus:
         where names cost less."""
         places = sorted(self._places(row, out), key=lambda p: p[:2])
         goals, best, most = {p for s in self.steps for p in s}, None, NAMED * len(row)
-        ground = Ground(self.d, "")
+        ground = Ground(self.d, "")  # the ways of the bus itself
         for least, _k, cost, taps, line in places[:_ROUTES]:
             if least > most:
                 break
             way, more = [], 0
             if goals:
-                way, more = route(self.d, ground, dict.fromkeys(line), goals, most=most - cost)
+                own = ground.also([(q.at, e[0]) for q, e in taps])
+                way, more = route(self.d, own, dict.fromkeys(line), goals, most=most - cost)
             if way or not goals:
                 best, most = (taps, line, way), cost + more - 1
         if best is None:
@@ -145,7 +153,8 @@ class _Bus:
         """``(least cost, steps to the entries, cost here, [(pin, entry)], points of the line)``
         for each place where the bus may run past the pins."""
         d, i = self.d, 0 if out[0] else 1  # the axis the wires go along
-        grounds = {n: Ground(d, n) for n in {*(q.net for q in row), ""}}
+        grounds = {n: Ground(d, n).also(self.steps) for n in {q.net for q in row}}
+        grounds[""] = Ground(d, "")
         far = max(q.at[i] * out[i] for q in row)
         need = math.ceil(max(text_width(q.net) for q in row)) + 1
         for k, slant in itertools.product(range(_NEAR, need + _SPARE + 1), (1, -1)):
@@ -162,7 +171,11 @@ class _Bus:
     def _price(self, grounds, taps, out, line):
         """What these wires and this stretch of bus lie on or cross, ``None`` where they cannot
         go."""
-        d, cost = self.d, 0
+        d, cost, blank = self.d, 0, grounds[""]
+        ends = [min(line), max(line), *(_foot(e) for _q, e in taps)]
+        if not all(blank.may_end(p) and p not in blank.pins for p in ends) \
+                or not all(grounds[q.net].may_end(e[0]) for q, e in taps):
+            return None
         legs = [(q.net, *s) for q, e in taps for s in _steps(q.at, e[0], out)]
         legs += [("", *s) for s in itertools.pairwise(sorted(line))]
         for net, a, b in legs:
@@ -170,7 +183,6 @@ class _Bus:
             if price is None:
                 return None
             cost += price - 1
-        blank = grounds[""]
         for q, e in taps:
             box = d.label_box(q.net, e[0], _BACK[STEPS[out]])
             hits = sum(boxes_overlap(box, b) for b in blank.texts)

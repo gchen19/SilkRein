@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import heapq
 import itertools
 import math
@@ -28,6 +29,14 @@ def _wider(box, by):
 def inward(q):
     """One grid step from the tip of a pin towards its body."""
     return point((q.at[0] - q.out[0] * G, q.at[1] - q.out[1] * G))
+
+
+def shaft(d, q):
+    """The points of the grid on the drawn line of a pin, but for its tip. A wire over one of them
+    reads as joined to the pin."""
+    (x, y), end = d.lead(q)
+    steps = round((abs(x - end[0]) + abs(y - end[1])) / G)
+    return {point((x - q.out[0] * G * i, y - q.out[1] * G * i)) for i in range(1, steps + 1)}
 
 
 def pieces(wires, marks, tips) -> list[set]:
@@ -69,14 +78,32 @@ class Ground:
         self.texts += [box for _name, box in d.bus_labels()]
         self.foreign = [(a, b) for n, a, b in d.wires if n != net]
         self.foreign += [s for _members, points, *_ in d.buses for s in itertools.pairwise(points)]
+        # where a wire of the net can neither end nor pass: a pin, and a name or a symbol of others
         self.pins = {q.at for q in pins if q.net != net}
+        self.pins |= {at for n, at, *_ in (*d.labels, *d.powers) if n != net}
         self.leads = {frozenset((q.at, inward(q))) for q in pins}
+        self.shafts = set().union(*(shaft(d, q) for q in pins))
         self._solid, self._soft = _by_column(self.bodies), _by_column(self.texts)
         self._met = defaultdict(list)  # point of the grid -> the lines through it
         for line in self.foreign:
             for p in _on_grid(*line):
                 self._met[p].append(line)
         self._known = {}
+
+    def also(self, lines):
+        """This ground with more ``lines`` on it that are foreign to the wire."""
+        out = copy.copy(self)
+        out.foreign, out._met, met = [*self.foreign, *lines], self._met.copy(), set()
+        for line in lines:
+            for p in _on_grid(*line):
+                out._met[p] = [*out._met.get(p, ()), line]
+                met.add(p)
+        out._known = {(a, b): v for (a, b), v in self._known.items() if b not in met}
+        return out
+
+    def may_end(self, p):
+        """Can the wire end or fork here? On a foreign line it would be joined to it."""
+        return not self._met.get(p)
 
     def cost(self, a, b):
         """The price of the step from ``a`` to ``b``, ``None`` where no wire can go."""
@@ -86,7 +113,7 @@ class Ground:
 
     def _cost(self, a, b):
         column = round(b[0] / G)
-        if b in self.pins or frozenset((a, b)) in self.leads:
+        if b in self.pins or b in self.shafts or frozenset((a, b)) in self.leads:
             return None
         if any(segment_in_box(a, b, box) for box in self._solid[column]):
             return None
@@ -132,7 +159,7 @@ def route(d, ground, starts, goals, legs=(), most=math.inf):
     x1, y1 = (max(e[i] for e in ends) / G + _ROOM for i in (2, 3))
     count = itertools.count()
     heap, came = [], {}  # (point, way in) -> the one before it
-    for p in sorted(starts):
+    for p in sorted(filter(ground.may_end, starts)):
         heapq.heappush(heap, (0, next(count), _grid(p), starts[p], None))
     while heap and targets:
         cost, _n, at, way, before = heapq.heappop(heap)
@@ -141,9 +168,9 @@ def route(d, ground, starts, goals, legs=(), most=math.inf):
         if (at, way) in came:
             continue
         came[at, way] = before
-        if at in targets:
-            return [point((x * G, y * G)) for x, y in _corners(_back(came, (at, way)))], cost
         here = point((at[0] * G, at[1] * G))
+        if at in targets and ground.may_end(here):
+            return [point((x * G, y * G)) for x, y in _corners(_back(came, (at, way)))], cost
         for step in STEPS:
             if way and step == (-way[0], -way[1]):
                 continue

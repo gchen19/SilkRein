@@ -72,4 +72,5 @@ def _hidden(d, sc, text, spot):
     lines = [w[1:] for w in d.wires] + [s[:2] for s in sc.stubs]
     hits = sum(boxes_overlap(box, b) for b in under)
     hits += sum(segment_in_box(*w, box) for w in lines)
-    return foot != at, hits, cost
+    joins = any(on_segment(at, *w) for w in lines)  # KiCad would join the wire to the bus
+    return foot != at, joins, hits, cost
