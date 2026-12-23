@@ -68,7 +68,7 @@ def test_plugins_of_both_entry_point_groups_are_asked_for(monkeypatch):
     ("SilkRoute designs boards", "SilkRein designs boards"),
     ("gchen19/KiCadRoutingTools-" + OLD, "gchen19/KiCadRoutingTools-" + OLD),
     ("gchen19/SilkRoute-public", "gchen19/SilkRein"),
-    ("gchen19/SilkRoute/issues", "gchen19/SilkRoute/issues"),
+    ("gchen19/" + "SilkRoute/issues", "gchen19/" + "SilkRoute/issues"),
     (f"refs/{OLD}-claims/7", f"refs/{OLD}-claims/7"),
     (f"/tmp/{OLD}-openems.lock", f"/tmp/{OLD}-openems.lock"),
     (f"/tmp/{OLD}-openems-solver-job.lock", f"/tmp/{OLD}-openems-solver-job.lock"),
