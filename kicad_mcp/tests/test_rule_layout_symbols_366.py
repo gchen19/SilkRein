@@ -18,6 +18,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text, undriven_nets
 from silkrein.schematic.authoring.rule_layout import rails as rail_module
+from silkrein.schematic.authoring.rule_layout.box import BoxPlan
 from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
@@ -228,6 +229,15 @@ def test_a_symbol_drawn_beside_the_grid_is_wired_with_its_pins_on_the_grid():
         d.place("U1", there)
         assert d.parts["U1"].at_mm == there
     assert len(beside) == 1
+
+
+@pytest.mark.parametrize(("pads", "units"), [(("1", "22"), 2), (("1", "J3_12"), 6)])
+def test_the_lead_of_a_box_holds_its_longest_pin_number(pads, units):
+    pins, (x0, _y0, x1, _y1) = (plan := BoxPlan(
+        "U1", "X", pads, [(pads[0], "A")], [(pads[1], "B")], [], [])).geometry()
+    assert [abs(x) - edge for (_p, _n, (x, _y), _o), edge in zip(pins, (-x0, x1), strict=True)] \
+        == [units] * 2
+    assert plan.block("my:X").count(f"(length {round(units * 1.27, 2)})") == 2
 
 
 def test_a_symbol_no_grid_holds_is_a_box():
