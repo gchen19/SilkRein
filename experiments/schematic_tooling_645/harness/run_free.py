@@ -227,6 +227,7 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     if a.stage:
         specs = stage_fixtures(a.stage)
+        specs = {n: p for n, p in specs.items() if not a.only or n in a.only}
     elif a.look:
         specs = look_fixtures(work, a.look)
         if a.dry_run_look:

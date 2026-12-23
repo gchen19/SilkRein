@@ -17,3 +17,17 @@ positions taken from an earlier drawing. Arm P's agent is not shown that drawing
 
 3. **Two controls, not four.** One circuit gives only two sheets, so only two different identical-image
    controls exist. The rule "more than 1 false preference voids the batch" is kept, but it is weaker here.
+
+## 2026-12-23, after the first cell was judged and before any further paid call
+
+The owner approved the other 11 P–A cells of stage 1 (5 Opus, 6 Sonnet) with a hard limit of $45. The outcome of the first cell was
+known. Prompts, drawing tool, models, checker, judges and decision rule are unchanged.
+
+4. **Left out for now:** the Haiku arms, and every comparison with S, R and K. The primary question does not use them.
+5. **Lower caps:** Opus $5.65 per arm, Sonnet $3.00; for the 89-part circuit $9.00 and $5.00. Always the same for P and A of a cell.
+   At most $34 for the arms together, the rest is kept for judging. `harness/run_cells.py` starts a cell only if it fits.
+6. **Isolation added.** The first cell's agents left pictures and netlists of `afe4ch` in the shared `/tmp`. Every arm now gets
+   its own empty `/tmp` and cannot see the other arms' directories or the published results. The first cell ran without this; its transcripts show no
+   arm reading the other's files.
+7. **Order:** largest circuit first, two cells at a time, the two arms of a cell together. An arm that fails counts as it stands; none is rerun.
+8. **Judging in two batches,** one per caller, each with 4 controls.
