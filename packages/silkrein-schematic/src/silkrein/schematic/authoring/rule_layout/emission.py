@@ -16,7 +16,7 @@ from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .document import Document, on_page, remarks
 from .flags import flag_spot
-from .grid import CHAR_W, G, point, snap
+from .grid import G, drawn_width, point, snap
 from .scene import Scene
 from .sheet import Drawing
 from .sources import fed_nets, pin_types, source_spot
@@ -312,7 +312,7 @@ def _to_free_end(d, net, at, side, ends):
             continue
         tip, foot = sorted((a, b), key=lambda p: -way * p[0])
         reach = (tip[0] - at[0]) * way
-        if ends[tip] == 1 and (at[0] - foot[0]) * way >= 0 and 0 < reach <= len(net) * CHAR_W + G:
+        if ends[tip] == 1 and (at[0] - foot[0]) * way >= 0 and 0 < reach <= drawn_width(net) + G:
             return tip, "left" if way > 0 else "right"
     return at, side
 

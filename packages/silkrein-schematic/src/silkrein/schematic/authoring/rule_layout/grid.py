@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+from unicodedata import east_asian_width
+
 G = 1.27  # the drawing grid
 CHAR_W = 1.15  # drawn width of one character
+_WIDE = 0.65  # by how much a Chinese or Japanese character is wider
 TEXT_H = 1.6  # drawn height of a text
+
+
+def drawn_width(s: str) -> float:
+    """Drawn width of a text, in millimetres."""
+    if s.isascii():
+        return len(s) * CHAR_W
+    return (len(s) + _WIDE * sum(east_asian_width(c) in "WF" for c in s)) * CHAR_W
 
 
 def text_width(s: str) -> float:
     """Drawn width of a text, in grid units."""
-    return len(s) * CHAR_W / G
+    return drawn_width(s) / G
 
 
 def snap(v: float) -> float:

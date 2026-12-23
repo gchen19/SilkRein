@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import re
 
-from ..part_identity.rails import VOLTS, is_below_ground, is_positive_supply
-from .grid import CHAR_W, G, boxes_overlap
+from ..part_identity.rails import is_below_ground, is_negative_supply, is_positive_supply
+from .grid import CHAR_W, G, boxes_overlap, drawn_width
 from .paint import tidy
 from .scene import Scene
 
 _BY_KICAD = re.compile(r"(?:Net|unconnected)-\(")  # KiCad made this name, nobody gave it
-_RAIL = re.compile(rf"{VOLTS}|^V")  # what a rail under ground has in its name as well
 _IDLE = {"passive", "power_in", "power_out", "unspecified", "free"}  # no pin type of a signal
 _PAD = 0.25  # millimetres round a name
 _REACH = 2 * G  # how far a name may stand out over the end of its wire
@@ -45,13 +44,14 @@ def _names_shown(d, ref):
 
 
 def _says(pin_name, net):
-    """Is the name of the net a word of the pin's own name (``SDA`` at ``GPIO4/SDA``)?"""
+    """Is the name of the net a word of the pin's own name (``SDA`` at ``GPIO4/SDA``)? Letters
+    and digits of every script count; a name of signs alone is no word of anything."""
 
     def plain(s):
-        return re.sub(r"[^A-Z0-9+-]", "", s.upper())
+        return re.sub(r"[^\w+-]|_", "", s.upper())
 
     words = [plain(w) for w in re.split(r"[/ ,()]", str(pin_name))]
-    return plain(net) in [*words, plain(str(pin_name))]
+    return bool(plain(net)) and plain(net) in [*words, plain(str(pin_name))]
 
 
 def _is_rail(m, net):
@@ -59,10 +59,8 @@ def _is_rail(m, net):
     reads a signal, or by what is on it."""
     if m.output_name(net):
         return False
-    if m.types[net] <= _IDLE:
-        below = is_below_ground(net) and _RAIL.search(net.upper())
-        if below or is_positive_supply(net):
-            return True
+    if m.types[net] <= _IDLE and (is_negative_supply(net) or is_positive_supply(net)):
+        return True
     return _feeds_a_chip(m, net)
 
 
@@ -100,7 +98,7 @@ def _on_digits(d, scene, glyph):
 
 def name_wire(d, net) -> bool:
     """Write the name along the longest level run of the net that has room for it."""
-    scene, wide = Scene(d), len(net) * CHAR_W
+    scene, wide = Scene(d), drawn_width(net)
     for lo, hi, y in sorted(_level_runs(d, net), key=lambda r: (r[0] - r[1], r[2], r[0])):
         if wide > hi - lo + _REACH:
             return False

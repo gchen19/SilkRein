@@ -52,9 +52,9 @@ def _numbers(d):
     """Boxes of the pin numbers: over a level pin, left of an upright one."""
     out = []
     for r in d.parts:
-        b, pins = d.body(r), d.pins(r)
+        pins = d.pins(r)
         for q in pins if len(pins) > 2 else ():
-            (x, y), e = q.at, (min(max(q.at[0], b[0]), b[2]), min(max(q.at[1], b[1]), b[3]))
+            (x, y), e = d.lead(q)
             level = (min(x, e[0]), y - 1.7, max(x, e[0]), y - 0.1)
             out.append(level if q.out[0] else (x - 1.7, min(y, e[1]), x - 0.1, max(y, e[1])))
     return out

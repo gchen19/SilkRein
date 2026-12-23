@@ -11,8 +11,8 @@ from .counts import metrics
 from .grid import G, boxes_overlap
 from .scene import Scene
 
-FAULTS = ("text_on_text", "text_on_body", "text_on_pin", "wire_on_text", "glyph_on_text",
-          "source_on_body")  # fmt: skip
+FAULTS = ("text_on_text", "text_on_body", "text_on_pin", "text_on_cross", "wire_on_text",
+          "glyph_on_text", "source_on_body")  # fmt: skip
 _ROW = 1.85  # from the reference down to the value, millimetres
 _OFF = (-1e4, -1e4, "left")  # nowhere on the sheet
 _TOUCH = -0.1  # a text and its neighbour may meet by so much, as in `counts.metrics`
@@ -24,7 +24,12 @@ _ROUNDS = 3
 
 def text_faults(faults) -> int:
     """How many collisions of a text the counts hold."""
-    return sum(len(faults.get(k, ())) for k in FAULTS)
+    return len(text_fault_list(faults))
+
+
+def text_fault_list(faults) -> list:
+    """Which texts collide, and with what: ``[(kind, text, the other)]``."""
+    return sorted((k, *pair) for k in FAULTS for pair in faults.get(k, ()))
 
 
 def crowded(d) -> set[str]:
@@ -88,7 +93,7 @@ class _Place:
     def __init__(self, d, ref, texts):
         self.d, self.ref, self.texts, self.scene = d, ref, texts, Scene(d)
         self.body, self.pins = d.body(ref), d.pins(ref)
-        self.others = [d.body(r) for r in d.parts if r != ref]
+        self.others = [b for r in d.parts if r != ref for b in d.bodies(r).values()]
 
     def box(self, i, spot):
         """The drawn box of text ``i`` at a place."""

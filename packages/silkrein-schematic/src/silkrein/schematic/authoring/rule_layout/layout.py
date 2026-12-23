@@ -13,7 +13,7 @@ from .board_names import name_board_nets
 from .box import box_id
 from .builder import Builder
 from .buses import draw_buses
-from .captions import captions, crowded, text_faults
+from .captions import captions, crowded, text_fault_list, text_faults
 from .connectivity import netcheck
 from .counts import metrics
 from .header_names import name_pins
@@ -45,16 +45,21 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
     """``(drawing, model, trace)``: draw, check the drawing against the spec, and join by name only
     the nets that came out wrong. A right drawing with a text on something is drawn again with
     more room, and the better one is kept. Raises :class:`NoDrawing` when no try gives the
-    circuit of the spec, and :class:`.search.OutOfTime` at ``deadline``."""
+    circuit of the spec, and :class:`.search.OutOfTime` when there is no right drawing by
+    ``deadline``. What is drawn again after that is bounded by its work and not by the clock: at
+    most :data:`ROOMIER` times a third of ``max_evals``, so a slow machine gives the same sheet."""
     trace = {"evals": 0, "raised": []}
     cut, wide, tried = set(), 0, []
     roomy, again = set(), 0  # chips whose name gets its own room; how often that was tried
+    before = None  # the text faults of the last right drawing
     for step in range(TRIES):
         effort = max_evals if not step else max_evals // 3
         try:
             d, m, said = _draw(reading, source, effort, deadline, cut, wide, roomy)
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             trace["raised"].append(f"{type(e).__name__}: {e}")
+            if again:  # the same try would fail the same way
+                break
             wide = 2
             continue
         bad, faults = netcheck(d), metrics(d)
@@ -62,8 +67,11 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
         tried.append((_rank(bad, faults, cut, step), d, m, said))
         right = not bad and not any(faults.get(k) for k in FATAL)
         if right or again:  # from the first right drawing on, the texts are all that is wrong
-            if (right and not text_faults(faults)) or again == ROOMIER:
-                break
+            left = text_fault_list(faults)
+            healed = right and not text_faults(faults)
+            if healed or (right and left == before) or again == ROOMIER:
+                break  # more room did nothing to the same faults, or it was given often enough
+            before, deadline = left if right else before, None
             again, wide = again + 1, wide + 2
             roomy = roomy | crowded(d) if right else roomy
             continue

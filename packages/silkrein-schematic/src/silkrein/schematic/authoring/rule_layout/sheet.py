@@ -20,13 +20,15 @@ from silkrein.schematic.authoring.sch.geometry import (
     body_world_bbox,
     pin_outward_unit,
     pin_world_position,
+    unit_body_world_bboxes,
     unit_world_offsets,
 )
 from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
 
-from .grid import CHAR_W, TEXT_H, on_segment, point, snap
+from .grid import CHAR_W, TEXT_H, G, drawn_width, on_segment, point, snap
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
+CROSS = (0.9, 0.6)  # half the cross on an open pin, with some air at the ends of a text
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,33 @@ class Drawing:
         """The drawn body of a part, ``(x0, y0, x1, y1)``."""
         return body_world_bbox(self.parts[ref], self.parts[ref].symbol, self.cat)
 
+    def bodies(self, ref) -> dict:
+        """``{unit: drawn body}``. Units that stand side by side have a body each, with room for
+        wires and names between them; any other part has one, under the key 0."""
+        p = self.parts[ref]
+        return unit_body_world_bboxes(p, p.symbol, self.cat) or {0: self.body(ref)}
+
+    def lead(self, q):
+        """The drawn line of a pin: from its end to the body it belongs to."""
+        bodies = self.bodies(q.ref)
+        unit = self.cat.pin_unit(self.parts[q.ref].symbol, q.num) if len(bodies) > 1 else 0
+        x0, y0, x1, y1 = bodies.get(unit) or self.body(q.ref)
+        return q.at, (min(max(q.at[0], x0), x1), min(max(q.at[1], y0), y1))
+
+    def cross_boxes(self) -> list:
+        """``[(ref.pad, drawn box)]`` of the crosses on the open pins. At a long pin number the
+        cross stands one step out where there is room for it, so both places are kept."""
+        out = []
+        for ref in self.parts:
+            for q in self.pins(ref):
+                if q.net is None and q.type != "no_connect":
+                    (x, y), step = q.at, G if len(q.num) > 1 else 0
+                    x0, x1 = sorted((x, x + q.out[0] * step))
+                    y0, y1 = sorted((y, y + q.out[1] * step))
+                    box = (x0 - CROSS[0], y0 - CROSS[1], x1 + CROSS[0], y1 + CROSS[1])
+                    out.append((f"{ref}.{q.num}", box))
+        return out
+
     def boxed_units(self, ref):
         """Pads of the units of ``ref`` that are drawn as a box of supply pins: a wire cannot
         pass there."""
@@ -261,29 +290,28 @@ class Drawing:
         upright one."""
         if re.search(r"\(pin_numbers\s*\(?hide", self.cat.block(self.parts[ref].symbol)):
             return []
-        x0, y0, x1, y1 = self.body(ref)
         out = []
         for q in self.pins(ref):
-            (x, y), half = q.at, len(q.num) * CHAR_W / 2
+            ((x, y), end), half = self.lead(q), len(q.num) * CHAR_W / 2
             if q.out[0]:
-                x = (x + min(max(x, x0), x1)) / 2
+                x = (x + end[0]) / 2
                 out.append((x - half, y - 0.4 - TEXT_H, x + half, y - 0.4))
             else:
-                y = (y + min(max(y, y0), y1)) / 2
+                y = (y + end[1]) / 2
                 out.append((x - 0.4 - TEXT_H, y - half, x - 0.4, y + half))
         return out
 
     @staticmethod
     def text_box(s, x, y, just):
         """Drawn box of a caption."""
-        w = len(s) * CHAR_W
+        w = drawn_width(s)
         x0 = x if just == "left" else x - w if just == "right" else x - w / 2
         return (x0, y - TEXT_H / 2, x0 + w, y + TEXT_H / 2)
 
     @staticmethod
     def label_box(net, at, side):
         """Drawn box of a net label."""
-        w, (x, y) = len(net) * CHAR_W, at
+        w, (x, y) = drawn_width(net), at
         return {
             "right": (x, y - TEXT_H - 0.4, x + w, y - 0.4),
             "left": (x - w, y - TEXT_H - 0.4, x, y - 0.4),
@@ -304,7 +332,7 @@ class Drawing:
         box = (min(x, far[0]) - hx, min(y, far[1]) - hy, max(x, far[0]) + hx, max(y, far[1]) + hy)
         if g and net not in self.named_grounds:
             return [box]
-        w = len(net) * CHAR_W
+        w = drawn_width(net)
         c = (x + dx * (3.6 if dx == 0 else 3.0 + w / 2), y + dy * 3.6)
         return [box, (c[0] - w / 2, c[1] - TEXT_H / 2, c[0] + w / 2, c[1] + TEXT_H / 2)]
 

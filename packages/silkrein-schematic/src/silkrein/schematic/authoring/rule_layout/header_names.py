@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .grid import CHAR_W, G
+from .grid import CHAR_W, G, drawn_width
 
 _NUMBERED = re.compile(r"(?:Pin_?)?\w{0,2}\d*|~?", re.IGNORECASE)
 
@@ -43,7 +43,7 @@ def name_pins(d, m, scene):
                 for k, a, c in d.wires
                 if k == n and a[1] == c[1] == q.at[1]
             ]
-            free = int(max([0, *run]) / G - len(n) * CHAR_W / G)
+            free = int(max([0, *run]) / G - drawn_width(n) / G)
             sc, side = scene(d), "right" if sg > 0 else "left"
             at = [
                 (round(q.at[0] + sg * i * G, 4), q.at[1]) for i in range(max(1, min(free, 8) + 1))
@@ -53,7 +53,7 @@ def name_pins(d, m, scene):
                 if (
                     k == n
                     and a[1] == c[1]
-                    and abs(a[0] - c[0]) > (len(n) + 1) * CHAR_W
+                    and abs(a[0] - c[0]) > drawn_width(n) + CHAR_W
                     and abs(a[0] - q.at[0]) + abs(a[1] - q.at[1]) < 24 * G
                 ):
                     x = min(a[0], c[0]) + G

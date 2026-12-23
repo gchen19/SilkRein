@@ -13,7 +13,7 @@ import re
 
 from silkrein.core.analysis.length_match import find_diff_pairs
 
-from .grid import CHAR_W, G
+from .grid import G, drawn_width
 
 _LEG = re.compile(r"(.*)([+PN-])([0-9_]*)")
 _TWIN = {"+": "-", "-": "+", "P": "N", "N": "P"}
@@ -73,7 +73,7 @@ def longest_run(d, scene, net, text):
             continue
         i = 0 if a[1] == b[1] else 1  # the axis the run goes along
         lo, hi = sorted((a[i], b[i]))
-        w = len(text) * CHAR_W
+        w = drawn_width(text)
         for step in range(int((hi - lo) / G) + 1):
             v = round(lo + step * G, 4)
             at = (v, a[1]) if i == 0 else (a[0], v)
