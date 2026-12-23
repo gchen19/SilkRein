@@ -239,7 +239,7 @@ def guard_dsn_via_hole_clearances(
                 return c.group(0)
             return f"(circle {c.group(1)} {new_od:g}"
 
-        fixed = re.sub(r"\(circle\s+(\S+)\s+([\d.]+)", _circle, body)
+        fixed = re.sub(r"\(circle\s+(" + _DSN_TOKEN + r")\s+([\d.]+)", _circle, body)
         return m.group(0).replace(body, fixed)
 
     guarded = re.sub(
@@ -335,7 +335,7 @@ def guard_dsn_hole_to_hole(
                 return c.group(0)
             return f"(circle {c.group(1)} {new_od:g}"
 
-        fixed = re.sub(r"\(circle\s+(\S+)\s+([\d.]+)", _circle, body)
+        fixed = re.sub(r"\(circle\s+(" + _DSN_TOKEN + r")\s+([\d.]+)", _circle, body)
         return m.group(0).replace(body, fixed)
 
     guarded = re.sub(
@@ -358,6 +358,7 @@ def augment_dsn_file(
     impedance_widths: Optional[Iterable] = None,
     board_keepouts: Iterable | None = None,
     isolation_rules: Iterable | None = None,
+    layer_names: dict[str, str] | None = None,
 ) -> dict:
     """Rewrite an exported ``.dsn`` in place with Phase-16/17 routing constraints.
 
@@ -378,6 +379,9 @@ def augment_dsn_file(
     (:func:`isolation_dsn.verify_isolation_dsn`) before this returns: a missing
     per-pair rule, or a set of rules that collapsed into one global widest
     clearance (SR-702), raises rather than routing.
+
+    ``layer_names`` is the board's :func:`.plane_layers.board_layer_names`: a
+    fixed wire's canonical layer is written as the DSN names it (#616).
 
     Returns ``{ok, path, changed, size_bytes}`` plus ``isolation`` when SR-751
     rules were injected.
@@ -400,7 +404,7 @@ def augment_dsn_file(
     augmented = augment_dsn_text(
         original, crosstalk_rules=rules, keepout_areas=areas,
         fixed_wires=wires, fixed_vias=vias, impedance_widths=imped,
-        board_keepouts=bkos, isolation_rules=iso,
+        board_keepouts=bkos, isolation_rules=iso, layer_names=layer_names,
     )
     changed = augmented != original
     if changed:

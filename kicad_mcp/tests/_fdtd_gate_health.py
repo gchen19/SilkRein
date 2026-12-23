@@ -75,3 +75,18 @@ def health_record(result: dict) -> dict:
         "cells": mesh.get("estimated_cells"),
         "engine_s": engine.get("engine_s"),
     }
+
+
+def grade_every_run(monkeypatch) -> list[dict]:
+    """Grade every engine run a tool makes, as it is made; returns the list the runs
+    are added to. For a tool whose answer does not carry the raw run."""
+    from silkrein.em.openems import run_ports
+    real, seen = run_ports.simulate_ports, []
+
+    def graded(*a, **k):
+        out = real(*a, **k)
+        assert_run_healthy(out)
+        seen.append(out)
+        return out
+    monkeypatch.setattr(run_ports, "simulate_ports", graded)
+    return seen

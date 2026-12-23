@@ -13,6 +13,8 @@ from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 from silkrein.route.autorouter.dsn_si import FixedWire
 
+from .escape_clearance import EscapeGuard, ordinate_offsets
+
 # --- Phase 17 return vias --------------------------------------------------
 #
 # The datasheet wants each cap's ground terminal "via'd straight down to the
@@ -266,6 +268,7 @@ def generate_wide_net_escapes(
     edge_clear_mm: float = 0.18,
     wire_type: str = "fix",
     cli=None,
+    refused: list[dict] | None = None,
 ) -> "list[FixedWire]":
     """Mode-B routing remediation — a fixed escape from each recipe **wide net's**
     IC pad to its nearest companion, so Freerouting can finish the wide power
@@ -280,10 +283,16 @@ def generate_wide_net_escapes(
     survives the SES round trip and FR routes the rest around it. Each stub is
     stamped at the wide net's ``width_mm`` (so the route lands at the recipe width).
 
-    Returns one :class:`FixedWire` per resolvable wide net; nets whose pad/target
+    #617: a run is checked against every other net's pad, the escapes already
+    placed here and the rule areas that bar tracks. It moves across its own pad
+    until it is clear; a net with no clear run gets no escape, and ``refused``
+    (when given) gains ``{"net", "blocked_by"}``. The router then routes that net
+    itself, or a pour carries it.
+
+    Returns one :class:`FixedWire` per escape placed; nets whose pad/target
     can't be resolved are skipped (graceful — the FR residual for them holds).
     ``cli`` is accepted for call-site symmetry with the other recipe stampers and
-    is unused (no DRC filter — the stub is a short on-pad dogleg, like sw_escape).
+    is unused: the check reads the board file.
     """
     from ..pcb import footprint_geom as geom
 
@@ -303,6 +312,7 @@ def generate_wide_net_escapes(
     cat = geom.catalog_entry(ic_part)   # the stored frame on either side (SR-3506)
     frot = ic_part.rotation_deg
 
+    guard = EscapeGuard(_doc, circuit, layer=layer, clearance_mm=edge_clear_mm)
     out: list[FixedWire] = []
     for wide, net in bound.wide_nets:
         # F.Cu escape only fires for nets carrying an explicit ``width_mm`` — the
@@ -357,18 +367,23 @@ def generate_wide_net_escapes(
         tgt = min(targets, key=lambda t: (t[0] - cxw) ** 2 + (t[1] - cyw) ** 2)
         others = [xy for (n, xy) in ic_world.items() if n != ic_pin]
         dx, dy = tgt[0] - cxw, tgt[1] - cyw
-        if abs(dx) >= abs(dy):                       # horizontal escape (E/W edge)
-            start_x = cxw + (1.0 if dx > 0 else -1.0) * (hw - inset_mm)
-            near = min(others, key=lambda p: abs(p[1] - cyw), default=None)
-            side = -1.0 if (near and near[1] > cyw) else 1.0
-            run_y = cyw + side * max(hh - edge_clear_mm, 0.0)
-            pts = [(start_x, run_y), (tgt[0], run_y), tgt]
-        else:                                        # vertical escape (N/S edge)
-            start_y = cyw + (1.0 if dy > 0 else -1.0) * (hh - inset_mm)
-            near = min(others, key=lambda p: abs(p[0] - cxw), default=None)
-            side = -1.0 if (near and near[0] > cxw) else 1.0
-            run_x = cxw + side * max(hw - edge_clear_mm, 0.0)
-            pts = [(run_x, start_y), (run_x, tgt[1]), tgt]
+        horiz = abs(dx) >= abs(dy)                   # leave by the E/W or N/S edge
+        axis, across = (1, hh) if horiz else (0, hw)
+        at = cyw if horiz else cxw
+        near = min(others, key=lambda p: abs(p[axis] - at), default=None)
+        first = -1.0 if (near and near[axis] > at) else 1.0
+        start = (cxw + (1.0 if dx > 0 else -1.0) * (hw - inset_mm) if horiz
+                 else cyw + (1.0 if dy > 0 else -1.0) * (hh - inset_mm))
+        runs = [[(start, at + off), (tgt[0], at + off), tgt] if horiz
+                else [(at + off, start), (at + off, tgt[1]), tgt]
+                for off in ordinate_offsets(across, edge_clear_mm, first)]
+        blocked = [guard.blocker(run, net, wide.width_mm) for run in runs]
+        if None not in blocked:
+            if refused is not None:
+                refused.append({"net": net, "blocked_by": blocked[0]})
+            continue
+        pts = runs[blocked.index(None)]
+        guard.add(pts, net, wide.width_mm)
         out.append(FixedWire(net=net, layer=layer, width_mm=wide.width_mm,
                              points=pts, wire_type=wire_type))
     return out

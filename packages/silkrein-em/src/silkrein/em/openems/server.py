@@ -76,6 +76,9 @@ from typing import Optional
 
 from .backend import OpenEMSBackend
 from .chip_board_tool import openems_emit_chip_antenna_board
+from .frame_antenna_tool import openems_frame_antenna
+from .planar_antenna_tool import openems_synthesize_antenna
+from .product_tool import openems_antenna_in_product, openems_antenna_isolation
 from .solve_lock import one_solve_at_a_time
 from .solve_lock import snapshot as _solve_snapshot
 
@@ -1217,9 +1220,9 @@ def openems_synthesize_ifa(
     tap moves the frequency too. ``tune_height`` (SR-2272, needs ``tune_tap``)
     adds the **X** axis: the arm height is stepped by ``−X/slope`` while the
     series reactance AT THE DIP exceeds ``x_tol_ohm`` (10 Ω), once R is
-    within tolerance or the tap cannot move (SR-2192 measured −11 Ω/mm at
-    2.44 GHz on 1.6 mm FR4). The prior slope gives way to the secant
-    measured on this board from the second height on; each step is capped
+    within tolerance or the tap cannot move. The first step uses a slope
+    measured at 2.4–2.5 GHz (−11 Ω/mm); outside that no X-driven step is
+    taken (#515). The board's own secant follows; each step is capped
     at half the height and clamped to ``height_max_mm`` (default 2× the
     start; pass the packaging's keepout). ``height_steps`` /
     ``height_law`` record it, every ``history`` row names the ``knob`` that
@@ -1413,6 +1416,7 @@ def openems_antenna_gate(
     matching: str | None = "board",
     parts_model: str = "ideal",
     sim_dir: str | None = None,
+    bodies: list | None = None,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
 
@@ -1426,10 +1430,10 @@ def openems_antenna_gate(
     ``export_fab_package(antennas=…)`` can warn on a missing/stale verdict and
     **refuse** a REFUSED one.
 
-    ⚠ **A client abort** (idle-timeout cancel) returns an error at once
-   ; the solve runs on in the background and still writes the
-    verdict sidecar. Read ``engine_health`` and ``caveats`` — an
-    unhealthy run is a refusal. ``resolution_mm`` defaults to the cell rule
+    ⚠ **A client abort** (idle-timeout cancel) returns an error at once; the
+    solve runs on in the background and still writes the verdict sidecar. Read
+    ``engine_health`` and ``caveats`` — an unhealthy run is a refusal.
+    ``resolution_mm`` defaults to the cell rule
     ``max(0.30 mm, λ0/420)`` (SR-2274: 0.30 at 2.4 GHz and up, 0.78 at
     915 MHz), re-meshed coarser to fit ``max_cells``; ``mesh_cell`` reports the cell, λ0/cell and a
     ``cell_at_rule`` control. An explicit cell is used as given.
@@ -1460,10 +1464,11 @@ def openems_antenna_gate(
       (SR-2192) reports the band as a brief reads it: ``covered_spans_hz`` /
       ``uncovered_spans_hz`` at the bar, ``covered_frac``, ``worst_db`` at
       ``worst_f_hz``, ``edges_at_bar_hz``.
-    * The recipe knobs are the SR-651 defaults; the three air margins default to
-      ``max(30 mm, λ0/4)`` at ``f0_hz`` (86 mm at 868 MHz — SR-744) unless given.
+    * The three air margins default to ``max(30 mm, λ0/4)`` at ``f0_hz``.
       ``dielectric_model`` is ``"constant_kappa"`` (SR-1183): all models
       coincide at f0.
+    * ``bodies`` (#612) puts the board in its housing, as in
+      ``openems_antenna_in_product``; never recorded as the board's verdict.
     * ``copper_conductivity_s_per_m`` defaults to ``5.8e7`` (SR-1345, a
       skin-effect sheet); ``None`` is a deliberate PEC run.
 
@@ -1491,7 +1496,7 @@ def openems_antenna_gate(
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
             write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
-            parts_model=parts_model)
+            parts_model=parts_model, bodies=bodies)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -1586,6 +1591,10 @@ _TOOLS = (
     openems_antenna_gate,
     openems_emit_chip_antenna_board,
     openems_chip_antenna_check,
+    one_solve_at_a_time(openems_antenna_in_product),
+    one_solve_at_a_time(openems_antenna_isolation),
+    one_solve_at_a_time(openems_synthesize_antenna),
+    one_solve_at_a_time(openems_frame_antenna),
 )
 
 

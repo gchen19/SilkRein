@@ -82,6 +82,7 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
+_SWEEP_TOOLS = frozenset({"tune_antenna_match", "antenna_to_touchstone"})
 
 # --- the confined arguments ------------------------------------------------
 RULES: dict[str, tuple[Rule, ...]] = {
@@ -103,6 +104,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "out_dir", "out_path", "out_pcb", "out_png", "out_file",
         "pcb_out",                                                # SR-2605
         "constraints_out",            # plan_isolation_layout's sidecar
+        "out_s1p",                    # antenna match: Touchstone written (#612)
         "dest",                       # download_jlc_parts_snapshot's SQLite DB
         "sim_dir",                    # openEMS scratch — written AND read back
     )},
@@ -118,6 +120,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     # other files read
     **{n: _r(PATH) for n in (
         "pdf_path", "ibs_path", "manifest", "figure", "ul_bundle",
+        "nport_npz",                  # frame_antenna_states: a saved solve (#612)
     )},
     # SPICE: ``source`` is the .kicad_sch / .kicad_pro / .cir to simulate on the
     # spice tools only (triage_parts: a backend enum; synthesize_power_tree: a dict).
@@ -131,6 +134,8 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
+    # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
+    "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path
@@ -165,6 +170,10 @@ EXEMPT: dict[str, str] = {
     "lib_id": "symbol lib id 'Lib:Name', resolved through the library table",
     "model": "a VLM model id (extract_*) or an IBIS model name (describe_ibis_model)",
     "outer_cu_um": "copper thickness (number)",
+    "outer_mm": "coil outline [width, height] (numbers)",
+    "path_exponent": "propagation path-loss exponent (number)",
+    "path_loss_db": "propagation path loss (number)",
+    "path_model": "propagation model enum (free space, indoor, …)",
     "path_style": "enum for how the 3D model path is written",
     "profile": "derating profile name",
     "sch_gd_levers": "dict of layout-solver knobs",
@@ -190,7 +199,7 @@ PATH_SHAPED = re.compile(
     r"path|file|dir|folder|root|dest|bundle|manifest|pdf|figure|png|svg"
     r"|^step|_step$|^pcb|^sch|^out|_out$|_in$|project|recipe|datasheet|artifact"
     r"|ibs|ibis|^source$|rules_from|zephyr|appimage|^lib|_lib|^models?$|url"
-    r"|^name$|^label$|part_number|slug|stem|^pin_data$")
+    r"|^name$|^label$|part_number|slug|stem|^pin_data$|npz|s\dp|^antenna$")
 
 
 def rules_for(tool: str | None, name: str) -> tuple[Rule, ...]:

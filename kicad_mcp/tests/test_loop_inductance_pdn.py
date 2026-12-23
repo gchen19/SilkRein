@@ -26,8 +26,10 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from kicad_mcp.analysis.ac_pdn import (
@@ -159,22 +161,43 @@ def test_parallel_inductance_ranks_the_oracle():
 
 # --- the analytic oracle is cheap enough to BE the objective ----------------
 
-def test_analytic_oracle_is_cheap():
-    import time
+def _reference_loop():
+    """Fixed work of the oracle's kind (small complex numpy arrays, bisected), so
+    a slow machine slows both alike."""
+    lo, hi = np.log([1e4, 1e6, 1e8]), np.log([1e6, 1e8, 1e9])
+    for _ in range(150):
+        mid = 0.5 * (lo + hi)
+        w = np.exp(mid)
+        above = np.abs(1.0 / (0.01 + 1j * (w * 1e-9 - 1.0 / (w * 1e-7)))) > 1.0
+        lo, hi = np.where(above, mid, lo), np.where(above, hi, mid)
+    return hi
+
+
+def test_analytic_oracle_is_cheap(record_property):
+    """One oracle call costs at most four reference loops: usable in a placement
+    loop. It measures 1.3-1.7 of them, about 1.8 ms where the loop takes 1.3 ms.
+
+    A ratio and not milliseconds (#624): hosted runners differ by several times,
+    and a fixed 5 ms went red on the slow ones with nothing wrong in the code."""
     caps = [(2.0, 2.0), (3.0, 2.0), (4.0, 3.0)]
-    _peak_z(caps)  # warm-up: the first call pays one-off setup, not the loop
-    rounds = []
-    for _ in range(3):
+
+    def cpu_ms(fn, calls):
         t = time.process_time()
-        for _ in range(100):
-            _peak_z(caps)
-        rounds.append((time.process_time() - t) / 100)
-    per = min(rounds)
-    # CPU time, so a busy machine does not decide it, and the best of three
-    # rounds after a warm-up, so one-off setup and a slow first round don't
-    # either. About 1.5-2 ms with refined peaks: usable in a placement loop.
-    ms = [round(r * 1e3, 2) for r in rounds]
-    assert per < 5e-3, f"per-call CPU {per * 1e3:.2f} ms (rounds, ms: {ms})"
+        for _ in range(calls):
+            fn()
+        return (time.process_time() - t) / calls * 1e3
+
+    def oracle():
+        return _peak_z(caps)
+
+    oracle()  # warm-up: the first call pays one-off setup
+    _reference_loop()
+    # Alternated, so a change of clock speed reaches both; best round of each.
+    rounds = [(cpu_ms(oracle, 25), cpu_ms(_reference_loop, 15)) for _ in range(4)]
+    per, ref = (min(r) for r in zip(*rounds, strict=True))
+    note = f"oracle {per:.2f} ms, reference {ref:.2f} ms, ratio {per / ref:.2f}"
+    record_property("oracle_cost", note)  # in the junit report of a green run too
+    assert per < 4.0 * ref, f"{note} (rounds, ms: {rounds})"
 
 
 # --- the board cap-model geometry hook (default-off byte-identical) ---------
