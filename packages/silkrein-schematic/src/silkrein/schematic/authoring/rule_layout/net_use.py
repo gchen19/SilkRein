@@ -50,12 +50,23 @@ _POWER_PINS = frozenset({"power_in", "power_out"})
 #: Types of pins that KiCad lets nobody join to a ``power_out``, which a PWR_FLAG has.
 FLAG_CLASH = frozenset({"output", "tri_state", "open_collector", "open_emitter"})
 _DRIVES = FLAG_CLASH | {"bidirectional"}
+_OWN_GROUND = re.compile(r"GND|0V")
 _IN_LINE = frozenset({"switch", "fuse", "diode", "ferrite_bead"})  # a supply comes through it
 
 
 def is_auto_name(net) -> bool:
     """Is this a name KiCad gives a net that nobody named?"""
     return bool(_AUTO.fullmatch(net or ""))
+
+
+def left_open(net) -> bool:
+    """Is this KiCad's name for the pins that a sheet leaves open?"""
+    return net.startswith("unconnected-(") and is_auto_name(net)
+
+
+def is_own_ground(net) -> bool:
+    """Is this the ground of the board itself? It has its symbol whatever drives it."""
+    return bool(_OWN_GROUND.fullmatch(net.strip().upper()))
 
 
 def stated_class(net):
@@ -175,8 +186,8 @@ class _Uses:
     def _gainsaid(self, net):
         """The class of a net that is called a ground and is none: it only reaches supply and
         reference pins of chips, a header, and capacitors to the ground of the sheet."""
-        if not is_ground_name(net):
-            return None
+        if not is_ground_name(net) or self._made(net):
+            return "S" if is_ground_name(net) else None
         chip = []
         for ref, pad in self.nodes[net]:
             part = self.parts.get(ref)
@@ -193,6 +204,18 @@ class _Uses:
             return None
         real = any(is_ground_name(n) and self.does[n].get("ground") for n in self.names if n != net)
         return ("P" if set(chip) == {"supply"} else "S") if real else None
+
+    def _made(self, net):
+        """Is this a second ground that an output gives, as a splitter or a follower makes one half
+        way between the supplies? A symbol would need a flag there, and KiCad calls a flag on an
+        output an error, so it is a wire with its name."""
+        types = {self.parts[r].pins[p].type for r, p in self.nodes[net]
+                 if r in self.parts and p in self.parts[r].pins}
+        if is_own_ground(net) or "output" not in types or types & _POWER_PINS \
+                or self.does[net].keys() & (_LOWEST | {"supply"}):
+            return False
+        return any(is_own_ground(n) or (is_ground_name(n) and self.does[n].keys() & _LOWEST)
+                   for n in self.names)
 
     def _besides(self, net):
         """The class of a net whose name says less than its pins, or ``None``: ``V+`` where no pin

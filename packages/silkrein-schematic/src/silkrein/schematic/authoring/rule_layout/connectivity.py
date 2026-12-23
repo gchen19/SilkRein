@@ -9,6 +9,11 @@ from __future__ import annotations
 _STEPS = 100  # per millimetre: KiCad joins what meets on one point and nothing beside it
 
 
+def place(at):
+    """A point as :func:`pieces` knows it."""
+    return (round(at[0] * _STEPS), round(at[1] * _STEPS))
+
+
 def pieces(d):
     """Connected copper of the drawing: {pin (ref, num): piece id}, {piece id: names on it}, by
     geometry only."""
@@ -21,15 +26,12 @@ def pieces(d):
             a = par[a]
         return a
 
-    def key(q):
-        return (round(q[0] * _STEPS), round(q[1] * _STEPS))
-
     pts = {}
     for r in d.parts:
         for q in d.pins(r):
-            pts.setdefault(key(q.at), []).append(("pin", r, q.num))
-    names = [(key(at), n) for n, at, *_ in d.labels + d.powers]
-    segs = [(key(a), key(b)) for _n, a, b in d.wires]
+            pts.setdefault(place(q.at), []).append(("pin", r, q.num))
+    names = [(place(at), n) for n, at, *_ in d.labels + d.powers]
+    segs = [(place(a), place(b)) for _n, a, b in d.wires]
     ends = {q for sg in segs for q in sg}
     for a, b in segs:
         par[find(a)] = find(b)

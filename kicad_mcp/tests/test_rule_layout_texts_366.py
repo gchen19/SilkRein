@@ -18,15 +18,15 @@ from silkrein.schematic.authoring.rule_layout import (
 )
 from silkrein.schematic.authoring.rule_layout.board_names import longest_run
 from silkrein.schematic.authoring.rule_layout.captions import FAULTS, captions, crowded
+from silkrein.schematic.authoring.rule_layout.clock import OutOfTimeError
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.emission import with_flag_wires
 from silkrein.schematic.authoring.rule_layout.grid import CHAR_W, drawn_width
 from silkrein.schematic.authoring.rule_layout.net_names import name_wire, unnamed
 from silkrein.schematic.authoring.rule_layout.paint import tidy
-from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.scene import Scene
-from silkrein.schematic.authoring.rule_layout.search import OutOfTime
+from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
 from tests._circuits_366 import written
@@ -95,7 +95,7 @@ def test_a_colliding_name_reserves_its_room_and_the_sheet_is_drawn_again(monkeyp
     tries, faults = [], iter((1, 1))  # asked twice for each drawing
 
     def one(*args):
-        tries.append((args[5], args[-1]))  # the room for wires, and the chips with their own
+        tries.append((args[5], args[8]))  # the room for wires, and the chips with their own
         return real(*args)
 
     real = layout._draw
@@ -119,12 +119,12 @@ def test_a_worse_second_try_is_not_taken(monkeypatch):
 
 
 def _recorded(monkeypatch, second=None) -> list:
-    """The deadline of every try of a sheet whose texts never come right; ``second`` is raised
-    in the second try."""
+    """The arrangements every try of a sheet starts from whose texts never come right; ``second``
+    is raised in the second try."""
     tries, real = [], layout._draw
 
     def one(*args):
-        tries.append(args[3])
+        tries.append(list(args[9]))
         if len(tries) == 2 and second:
             raise second
         return real(*args)
@@ -134,23 +134,32 @@ def _recorded(monkeypatch, second=None) -> list:
     return tries
 
 
-def test_the_clock_does_not_stop_the_tries_after_a_right_drawing(monkeypatch):
-    """The sheet is not lost, and a slow machine draws the same one as a fast machine."""
+def test_after_the_deadline_the_texts_get_more_room_without_a_search(monkeypatch):
+    """The next try takes the arrangement there is. The report says that the clock came first."""
     tries = _recorded(monkeypatch)
-    assert draw(_divider(), max_seconds=600).drawing is not None
-    assert tries[0] is not None
-    assert tries[1:] == [None]
-    monkeypatch.undo()
-    real = layout._draw
+    late = draw(_divider(), max_seconds=0)
+    assert late.drawing is not None
+    assert late.report.cut_short == DEADLINE
+    assert tries[0] == []
+    assert len(tries[1]) == 1
+    tries.clear()
+    assert draw(_divider(), max_seconds=600).report.cut_short == ""
+    assert tries == [[], []]
 
-    def late(*args):
-        monkeypatch.setattr("silkrein.schematic.authoring.rule_layout.search.time.monotonic",
-                            lambda: float("inf"))
-        return real(*args)
 
-    monkeypatch.setattr(layout, "_draw", late)  # nothing right yet: the clock counts
-    with pytest.raises(OutOfTime):
-        layout.lay_out(Reading(_divider()), _divider(), deadline=1.0)
+def test_a_request_to_stop_gets_no_second_try_for_the_texts(monkeypatch):
+    tries = _recorded(monkeypatch)
+    assert draw(_divider(), asked=lambda: True).report.cut_short == REQUESTED
+    assert len(tries) == 1
+
+
+def test_a_late_try_for_the_texts_never_costs_the_sheet(monkeypatch):
+    """The first drawing is right; the time to finish runs out in the try after it."""
+    tries = _recorded(monkeypatch, second=OutOfTimeError())
+    result = draw(_divider(), max_seconds=0)
+    assert result.drawing is not None
+    assert result.report.cut_short == DEADLINE
+    assert len(tries) == 2
 
 
 def test_more_room_that_changes_no_text_fault_is_given_once(monkeypatch):

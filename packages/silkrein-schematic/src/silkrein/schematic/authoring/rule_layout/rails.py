@@ -6,6 +6,7 @@ import itertools
 from collections import Counter, defaultdict
 
 from ..part_identity.kinds import TRANSISTORS
+from .connectivity import pieces, place
 from .grid import G
 from .scene import Scene, _touch
 from .values import CHIPS
@@ -82,6 +83,7 @@ def rails(d, spec, plain=()):
     while _join_two(d, group, plain):
         pass
     _drop_spare(d, group)
+    _drop_loose(d)
 
 
 def _two_styles(d, net, group, before):
@@ -140,31 +142,32 @@ def _join_two(d, group, plain):
             if stay:
                 best = (wire, path, stay, h if stay is g else g)
     if best:
-        net, end, x = best[2][0], best[3][1], best[1][1][0]
-        cut = end not in {q[0] for q in sc.pins} and _cut_lead(d, net, end, x)
-        d.wire(net, *list(best[1][1:3]))
-        for p in (best[1][0], best[1][3]):
-            if p[0] != x and not (cut and p == end):
-                d.wire(net, p, (x, p[1]))
-        d.powers.remove(best[3])
+        _join(d, sc, best)
     return bool(best)
 
 
-def _cut_lead(d, net, end, x):
-    """End the lead of a glyph that goes at the new upright wire; False when the lead does not
-    come by there, and a wire has to go on from it."""
-    out, cut = [], False
-    for n, a, b in d.wires:
-        by = min(a[0], b[0]) <= x <= max(a[0], b[0])
-        if n == net and end in (a, b) and a[1] == b[1] and by:
-            ends = [(x, p[1]) if p == end else p for p in (a, b)]
-            cut = True
-        else:
-            ends = [a, b]
-        if ends[0] != ends[1]:
-            out.append((n, *ends))
-    d.wires = out
-    return cut
+def _join(d, sc, best):
+    """Draw what :func:`_join_two` found: the upright wire, and a level one from each glyph that
+    does not stand on it. Where nothing but the end of a lead was under the glyph that goes, the
+    lead ends at the new wire instead."""
+    _wire, path, stay, gone = best
+    net, end, x = stay[0], gone[1], path[1][0]
+    on_pin = any(q[0] == end for q in sc.pins)
+    if not on_pin:
+
+        def cut(p, a, b):
+            level = a[1] == b[1] and min(a[0], b[0]) <= x <= max(a[0], b[0])
+            return (x, p[1]) if p == end and level else p
+
+        d.wires = [(n, cut(a, a, b), cut(b, a, b)) if n == net else (n, a, b)
+                   for n, a, b in d.wires]  # fmt: skip
+        d.wires = [w for w in d.wires if w[1] != w[2]]
+    held = on_pin or any(n == net and _touch(end, end, a, b) for n, a, b in d.wires)
+    d.wire(net, *path[1:3])
+    for p in (path[0], path[3]):
+        if p[0] != x and (p != end or held):
+            d.wire(net, p, (x, p[1]))
+    d.powers.remove(gone)
 
 
 def _drop_spare(d, group):
@@ -178,6 +181,17 @@ def _drop_spare(d, group):
         seen.add(k)
         keep.append(g)
     d.powers = [g for g in d.powers if g in keep]
+
+
+def _drop_loose(d):
+    """A symbol, or a named wire, that reaches no part goes: it joins nothing that its name does
+    not join already, and KiCad calls it loose."""
+    _on, find, _names = pieces(d)
+    held = {q.at for r in d.parts for q in d.pins(r)} | {at for at, _way in d.bus_entries}
+    held = {find(place(at)) for at in {*held, *d.ends}}
+    d.wires = [w for w in d.wires if find(place(w[1])) in held]
+    d.powers = [g for g in d.powers if find(place(g[1])) in held]
+    d.labels = [n for n in d.labels if find(place(n[1])) in held]
 
 
 def _one_rail(d, net, down, pool, find):

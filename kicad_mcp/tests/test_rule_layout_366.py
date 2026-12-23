@@ -272,7 +272,6 @@ def test_every_reason_to_decline_is_said():
     spec = _regulator()
     assert "no parts" in _reason({"parts": [], "nets": []})
     assert "3 parts" in _reason(spec, max_parts=2)
-    assert "time" in _reason(spec, max_seconds=0)
     lost = copy.deepcopy(spec)
     lost["parts"][1]["symbol"] = "No_Such_Library:C"
     assert "symbol" in _reason(lost)

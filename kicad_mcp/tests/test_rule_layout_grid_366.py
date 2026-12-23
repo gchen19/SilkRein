@@ -69,7 +69,7 @@ def _pitch(mm: float) -> dict:
 
 def test_a_symbol_off_the_drawing_grid_becomes_a_box(tmp_path):
     d, report = _drawn(_pitch(2.5))
-    assert any(s.ref == "U1" and "off the drawing grid" in s.why for s in report.substitutions)
+    assert any(s.ref == "U1" and "do not lie on one grid" in s.why for s in report.substitutions)
     assert all(abs(v / 1.27 - round(v / 1.27)) < 1e-6 for q in d.pins("U1") for v in q.at)
     assert {q.name for q in d.pins("U1")} <= {"", "~"}  # no name of KiCad's making in the box
     assert _erc(d, tmp_path) == []
@@ -77,7 +77,7 @@ def test_a_symbol_off_the_drawing_grid_becomes_a_box(tmp_path):
 
 def test_a_symbol_on_the_drawing_grid_stays():
     _d, report = _drawn(_pitch(2.54))
-    assert not any("off the drawing grid" in s.why for s in report.substitutions)
+    assert not any("do not lie on one grid" in s.why for s in report.substitutions)
 
 
 def test_a_wire_beside_a_pin_does_not_join_it():

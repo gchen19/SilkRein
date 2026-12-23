@@ -3,9 +3,16 @@
 :func:`single_sheet` draws a sheet by the rule layout in a scratch directory, puts it through
 the same steps as any other sheet (package pin numbers, captions) and then through every check
 of :func:`_faults`. Only a sheet that passes them all is moved to the output directory. A sheet
-that is declined, fails a check, runs out of time or raises is dropped, and the search engine
-draws it as it always did; the output directory has not been touched until then. The build
-result says which engine drew the sheet, and why, in ``sheet_layout``.
+that is declined, fails a check or raises is dropped, and the search engine draws it as it
+always did; the output directory has not been touched until then. When the time runs out, the
+layout hands over the best sheet it has, which goes through the same checks;
+``sheet_layout.cut_short`` then says why, and nothing is recorded for reuse.
+
+A build that is asked to stop (#619) gets the same. When that sheet fails a check, the layout goes
+on where it was for a while (``rule_layout.search.GRACE``) and the sheet is checked again. When it
+fails still, the build is refused: the search engine would start with the stop already set.
+
+The build result says which engine drew the sheet, and why, in ``sheet_layout``.
 
 A net that stays on the sheet carries no global label on a rule-drawn sheet (the owner's rule
 O12), so the board takes the sheet's names, as under ``single_sheet_global_labels="follow"``
@@ -20,8 +27,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from silkrein.authoring.authoring import reuse_pose
-from silkrein.authoring.authoring.build_checks import schematic_erc
+from silkrein.authoring.authoring.build_checks import erc_error_rows, schematic_erc
 from silkrein.authoring.authoring.caption_stage import settle_captions
+from silkrein.authoring.authoring.circuit_erc import (
+    circuit_errors,
+    spec_pins,
+    supply_symbols,
+)
 from silkrein.authoring.authoring.emit_scans import (
     _scan_lethal_wire_on_body,
     _scan_lethal_wire_on_pin,
@@ -33,10 +45,17 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _renumber_package_pins,
     _reuse_decision,
 )
-from silkrein.authoring.authoring.sheet_layout import seeds_left_out, why_not
+from silkrein.authoring.authoring.sheet_layout import (
+    open_pin_reason,
+    pinned,
+    seeds_left_out,
+    why_not,
+)
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
+from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
+from silkrein.schematic.authoring import rule_layout
 from silkrein.schematic.authoring.lockfile import lock_path_for
 from silkrein.schematic.authoring.rule_layout import (
     MAX_PARTS,
@@ -50,7 +69,7 @@ from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 from silkrein.schematic.authoring.sch.package_pin_numbers import partition_circuit
 from silkrein.schematic.authoring.sch.pwr_flag_pin_map import build_pro_with_flag_straps
 from silkrein.schematic.authoring.sch.uuids import sheet_uuid_for
-from silkrein.schematic.authoring.sch_gd import work_bound
+from silkrein.schematic.authoring.sch_gd import build_deadline, work_bound
 
 #: The owner's rules a sheet may not ship without. The others are preferences: a miss is
 #: reported.
@@ -80,7 +99,12 @@ class SingleSheet:
 
 
 class _DroppedError(Exception):
-    """The rule layout does not draw this sheet; the text says why."""
+    """The rule layout does not draw this sheet; the text says why. ``check`` is true when it had
+    drawn one that a check dropped."""
+
+    def __init__(self, why: str, *, check: bool = False):
+        super().__init__(why)
+        self.check = check
 
 
 def _said(rule) -> str:
@@ -102,7 +126,27 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["renamed_nets"] = dict(report.renamed)
         out["units_left_out"] = {r: {u: list(p) for u, p in units.items()}
                                  for r, units in report.left_out.items()}
+        if report.cut_short:
+            out["cut_short"] = report.cut_short
     return out
+
+
+def _late_warning(report, budget: float | None, seconds: float) -> list[str]:
+    """What a sheet cut short by the clock is worth, and what gives the layout more time; it had
+    ``seconds``. A stop on request has a warning already."""
+    if report.cut_short != rule_layout.DEADLINE:
+        return []
+    if seconds < MAX_SECONDS:
+        had = (f"the {seconds:.0f} s it gets of build_budget_seconds={budget:g} ({_SHARE:.0%} of "
+               "what the schematic has, the rest is kept for the search engine)")
+        more = "Rebuild with a larger budget, or none,"
+    else:
+        had = f"its {seconds:.0f} s, which no budget extends"
+        more = "Rebuild on an idle machine"
+    said = (f"the rule layout ran out of {had}: the sheet is the best found so far, not the best "
+            "of a full search, and two such builds of one spec can differ. "
+            f"{more} for a fuller search.")
+    return [said]
 
 
 def _open_pads(report) -> list[str]:
@@ -116,6 +160,14 @@ def _missing_units(erc) -> list[str]:
     """KiCad's own words on the units that are not on the sheet, as warnings."""
     return [f"{said} (the spec wires none of their pins, so they are not on the sheet)"
             for said in erc.get("missing_units", ())]
+
+
+def _unsaid(report) -> list[str]:
+    """One warning for all the capacitors of which the spec does not say what they serve."""
+    left = [text for rule in report.rules if rule.id == "O4" for text in rule.undecided]
+    said = (f"the spec does not say which chip these capacitors serve: {'; '.join(left)}. Add "
+            '"decouples" to each of them')
+    return [said] if left else []
 
 
 # --- the checks -----------------------------------------------------------------
@@ -138,31 +190,43 @@ def _moved_warnings(report, moved) -> list[str]:
     return [f"{where}, and there the sheet has: {'; '.join(said)}"] if said else []
 
 
-def _circuit_fault(sch: Path, partition, left_out) -> tuple[str, list[str]]:
-    """``(what KiCad says is wrong with the circuit of the sheet, warnings)``; the first is empty
-    when nothing is. That the units ``left_out`` are missing is told and is no fault: the spec
-    does not say what they are wired to."""
+def _circuit_fault(sch: Path, partition, pins, left_out) -> tuple[str, list[str]]:
+    """``(what KiCad says is wrong with the sheet, warnings)``. An ERC error that the circuit
+    itself has (:mod:`.circuit_erc`) is a warning: the search engine's sheet would have it too.
+    That the units ``left_out`` are missing is told and is no fault: the spec does not say what
+    they are wired to."""
     if not partition.get("checked"):
         return f"the netlist was not checked: {partition.get('reason')}", []
     if not partition.get("ok"):
         return "KiCad's netlist of the sheet is not the spec's", []
     if lost := partition.get("unverified_pins"):
         return f"{lost} wired pins of the spec are not on the sheet", []
+    return _erc_fault(sch, pins, left_out)
+
+
+def _erc_fault(sch: Path, pins, left_out) -> tuple[str, list[str]]:
+    """The same two, of KiCad's ERC."""
     erc = schematic_erc(sch)
     if not erc["checked"]:
         return erc["reason"], []
     errors = {k: n for k, n in erc["errors_by_type"].items()
               if k != "missing_power_pin" or not left_out}
-    return f"KiCad's ERC has errors: {errors}" if errors else "", _missing_units(erc)
+    rows = [r for r in (erc_error_rows(sch) if errors else ()) if r.get("type") in errors]
+    own = circuit_errors(rows, pins)
+    if len(own) != sum(errors.values()):
+        return f"KiCad's ERC has errors: {errors}", []
+    said = (f"KiCad's ERC has {len(own)} error(s) that lie in the circuit and not in its "
+            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(own)}")
+    return "", [*([said] if own else []), *_missing_units(erc)]
 
 
-def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
+def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
             moved) -> tuple[str, list[str], dict]:
     """``(what is wrong with the finished sheet, warnings, KiCad's netlist report)``. The first
     is empty when the sheet can ship. A check that could not look has not passed. With parts
     ``moved`` by hand on it, what only looks bad is a warning."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
-    wrong, told = _circuit_fault(sch, partition, drawing.left_out)
+    wrong, told = _circuit_fault(sch, partition, pins, drawing.left_out)
     if wrong:
         return wrong, [], partition
     here = sch.parent
@@ -234,10 +298,15 @@ def _draw_rule(opts, circuit, spec, sch_path: Path, scope) -> SingleSheet:
             sch_path.write_bytes(sch.read_bytes())
         lock = rule_bridge.write_lock(sch_path, drawn.drawing, circuit,
                                       preserve_edits=opts.preserve_edits)
-        rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift)
+        rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift,
+                               drawn.report.cut_short)
         result = {**sheet.sch_result, "path": str(sch_path), "bytes": sch_path.stat().st_size,
                   "lock_path": str(lock) if lock else None}
         told = {"captions": sheet.captions, "pkg_pins": sheet.pkg_pins, "block": sheet.block}
+        if why := sheet.block.get("cut_short"):  # the next build may have more time
+            result["schematic_reuse"] = {
+                "how": "drawn", "reason": f"cut short ({why}); nothing was recorded"}
+            return replace(sheet, sch_result=result)
         result = session.finish(sch_path, {**result, "rule_sheet": told})
         del result["rule_sheet"]
         if "schematic_reuse" in result:
@@ -247,17 +316,42 @@ def _draw_rule(opts, circuit, spec, sch_path: Path, scope) -> SingleSheet:
 
 def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     """``(sheet, what was drawn)``: finished and checked in the scratch directory of ``sch``."""
-    uuid = sheet_uuid_for(opts.project_name)
     build_status.doing("drawing the sheet by the drafting rules")
+    early = {}  # the sheet a request to stop got, and it checked, or what is wrong with it
+
+    def accept(drawn) -> bool:
+        early["drawn"] = drawn
+        try:
+            early["sheet"] = _checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds)
+        except Exception as exc:  # no good for any reason: the layout goes on if there is time
+            early["wrong"] = exc
+            build_status.doing("drawing the sheet by the drafting rules")
+        return "sheet" in early
+
     drawn = rule_bridge.draw_sheet(
-        spec, sch, sheet_uuid=uuid, project=opts.project_name,
+        spec, sch, sheet_uuid=sheet_uuid_for(opts.project_name), project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
-        hand=hand)
+        hand=hand, asked=build_deadline.asked, accept=accept)
+    if drawn is early.get("drawn"):  # it is the last one, and has been checked
+        if "wrong" in early:
+            raise early["wrong"]
+        sheet = early["sheet"]
+    else:
+        sheet = _checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds)
+    if drawn.report.cut_short:
+        build_deadline.ended("rule_layout", drawn.report.cut_short)
+    return sheet, drawn
+
+
+def _checked_sheet(opts, circuit, spec, sch: Path, scope, drawn,
+                   seconds: float) -> SingleSheet:
+    """The sheet in ``sch`` with its captions placed, when it passes every check."""
+    uuid = sheet_uuid_for(opts.project_name)
     drawing, report, moved = drawn.drawing, drawn.report, sorted(drawn.hand.poses)
     if drawing is None:
         raise _DroppedError(report.declined)
     if wrong := _drawing_faults(report):
-        raise _DroppedError(", ".join(wrong))
+        raise _DroppedError(", ".join(wrong), check=True)
     build_status.doing("checking the sheet")
     pkg_pins, compared = _renumber_package_pins([sch], circuit)
     captions = settle_captions(opts, [sch], scope.caption_seconds_left)
@@ -265,9 +359,13 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    wrong, mild, partition = _faults(opts, sch, compared, drawing, captions, moved)
+    given = {name: net for net, name in report.renamed.items()}  # the pins have the spec's names
+    ours = {ref: given.get(net, net)
+            for ref, net in supply_symbols(sch.read_text(encoding="utf-8")).items()}
+    pins = spec_pins(compared, spec, drawing, ours)
+    wrong, mild, partition = _faults(opts, sch, compared, pins, drawing, captions, moved)
     if wrong:
-        raise _DroppedError(wrong)
+        raise _DroppedError(wrong, check=True)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
               "sheet_uuid": uuid, "preserved_refs": moved,
               "placed_refs": sorted({p.ref for p in drawing.parts.values()}),
@@ -278,8 +376,9 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     block = _block(opts, "rule", why + seeds_left_out(spec), report)
     if moved:
         block["hand_placed"] = moved
-    block["warnings"] = [*_open_pads(report), *_moved_warnings(report, moved), *mild]
-    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
+    block["warnings"] = [*_late_warning(report, scope.seconds, seconds), *_open_pads(report),
+                         *_unsaid(report), *_moved_warnings(report, moved), *mild]
+    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block)
 
 
 def board_options(opts, sch_path: Path):
@@ -294,11 +393,12 @@ def board_options(opts, sch_path: Path):
 def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSheet:
     """Draw the one sheet of a build. ``raw_spec`` is the spec the netlist hash is taken of,
     ``spec`` the dict the engines read. ``reuse_schematic=True`` keeps the sheet on disk when it
-    is the spec's, whichever engine drew it; a sheet it cannot keep is drawn like any other."""
-    why = why_not(opts, spec, sch_path)
+    is the spec's, whichever engine drew it; a sheet it cannot keep is drawn like any other. A
+    rule-drawn one it cannot keep when the spec pins a symbol or the caller names the search."""
+    why = why_not(opts, spec, sch_path) or open_pin_reason(opts, circuit)
     by_rule = (rule_bridge.read_mark(sch_path) or {}).get("drawn_by") == "rule"
     decided = _reuse_decision(opts, raw_spec, circuit, sch_path,
-                              seeded=bool(why) or not by_rule)
+                              pinned=pinned(spec) if by_rule else None)
     net_hash, reuse = decided
     if reuse and reuse["schematic_reused"]:
         why = "reuse_schematic=True kept the sheet on disk" + (
@@ -309,10 +409,27 @@ def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> Single
             reuse_pose.stamp(lock_path_for(sch_path), net_hash, raw_spec, circuit)
             return replace(sheet, reuse=reuse)
         except _DroppedError as exc:
+            _refuse_if_stopped(str(exc), exc.check)
             why = f"the rule layout did not draw it: {exc}"
         except Exception as exc:  # no fault of the rule layout may cost the user the build
+            _refuse_if_stopped(f"{type(exc).__name__}: {exc}", False)
             why = f"the rule layout failed: {type(exc).__name__}: {exc}"
     return _searched(opts, circuit, raw_spec, spec, sch_path, scope, why, decided)
+
+
+def _refuse_if_stopped(why: str, checked: bool) -> None:
+    """Refuse a build that was asked to stop and has no rule-drawn sheet to write. The search
+    engine is not started: the stop is set already, so it would end before its first pick."""
+    if not build_deadline.asked():
+        return
+    build_deadline.ended("rule_layout", build_deadline.REQUESTED)
+    did = f"a sheet was drawn by the drafting rules, but a check dropped it ({why})" if checked \
+        else f"the drafting rules gave no sheet ({why})"
+    msg = f"the build was stopped on request before it had a sheet to write: {did}"
+    raise SchematicBuildError(
+        "stopped_on_request", msg,
+        detail={"stopped": ["rule_layout"], "rule_sheet_drawn": checked, "dropped_by": why},
+        hint="build again without a stop: the build then goes on to the search engine")
 
 
 def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str,
@@ -342,6 +459,12 @@ def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str,
                                reused=reused)
     after = _follow(opts) if drawn_by == "rule" else opts
     block = _block(opts, drawn_by, why)
+    if reused and (early := (mark or {}).get("cut_short")):
+        block["cut_short"] = early
+        by = "a stop request" if early == build_deadline.REQUESTED else "the clock"
+        said = (f"the sheet that was kept had its search cut short by {by}: it is the best found "
+                "then. Build without reuse_schematic=True for a full search.")
+        block["warnings"] = [said]
     if was_rule and drawn_by == "search" and opts.sheet_layout != "search":
         block["warnings"] = [
             f"the last build drew this sheet by rule; the search engine drew it anew, because {why}"

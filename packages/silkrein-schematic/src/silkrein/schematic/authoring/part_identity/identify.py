@@ -140,6 +140,7 @@ class _Part:
     pins: dict[str, StockPin]
     text: str
     stock: StockMatch = field(default_factory=StockMatch)
+    carried: bool = False                   # the spec brings a copy of the symbol
     alone: frozenset[str] = frozenset()     # its nets with no other chip or transistor on them
 
     @property
@@ -216,7 +217,8 @@ def _read(spec: Mapping, index: StockIndex) -> dict[str, _Part]:
         lib_id = given or default_symbol_for(ref, str(raw.get("footprint") or ""))
         own = pads.get(ref, {})
         pins, text = _symbol(lib_id, blocks, index)
-        out[ref] = _Part(raw, ref, lib_id, bool(given), own, pins, text)
+        out[ref] = _Part(raw, ref, lib_id, bool(given), own, pins, text,
+                         carried=lib_id in blocks)
     on = Counter(net for p in out.values() if reference_kind(p.ref) not in _BESIDE
                  for net in set(p.pads.values()))
     for p in out.values():
@@ -360,8 +362,11 @@ def _says_reference(p: _Part, _parts) -> tuple | None:
 
 
 def _says_header(p: _Part, _parts) -> tuple | None:
-    """A header symbol somebody chose, on a part nothing else identifies."""
-    header = p.given and p.symbol.startswith("Connector:") and is_strip(p.symbol)
+    """A header symbol somebody chose, on a part nothing else identifies. One of the generic
+    symbols is a choice only where the spec carries its copy, as one read from a sheet does; in
+    a spec written by hand it stands for a part without a symbol."""
+    header = p.given and is_strip(p.symbol) \
+        and (p.carried or not p.symbol.startswith("Connector_Generic"))
     return ("connector", SURE, f"its symbol {p.symbol}", "") if header else None
 
 

@@ -85,6 +85,8 @@ def test_check_spec_reports_each_pin():
 def test_strict_off_still_ships_the_open_as_a_report(tmp_path):
     """The premise of the refusal, asked of KiCad: only the ``no_connect`` pins are cut off."""
     res = build_project(_spec("21", "19"), tmp_path, project_name="t", strict_net_merge=False)
+    assert res["sheet_layout"]["drawn_by"] == "search"          # #366: a box would hide the open
+    assert "U1.19, U1.21" in res["sheet_layout"]["reason"]
     split = {s["spec_net"]: s["groups"] for s in res["netlist_partition"]["split"]}
     assert split == {"USART1_RX": [["J1.4"], ["U1.21"]], "USART1_TX": [["J1.3"], ["U1.19"]]}
 

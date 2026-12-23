@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 
+from .clock import check
 from .grid import G, boxes_overlap
 from .sources import source_boxes
 
@@ -20,10 +21,19 @@ def _box_hit(a, b, bx, pad=0.0):
 
 def _touch(a, b, c, e):
     """Do two axis-parallel segments share a point?"""
-    return (
-        max(min(a[0], b[0]), min(c[0], e[0])) <= min(max(a[0], b[0]), max(c[0], e[0])) + 1e-6
-        and max(min(a[1], b[1]), min(c[1], e[1])) <= min(max(a[1], b[1]), max(c[1], e[1])) + 1e-6
-    )
+    # asked millions of times on a big sheet: no calls, and out at the first axis apart
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = a, b, c, e
+    if x0 > x1:
+        x0, x1 = x1, x0
+    if x2 > x3:
+        x2, x3 = x3, x2
+    if x0 > x3 + 1e-6 or x2 > x1 + 1e-6:
+        return False
+    if y0 > y1:
+        y0, y1 = y1, y0
+    if y2 > y3:
+        y2, y3 = y3, y2
+    return y0 <= y3 + 1e-6 and y2 <= y1 + 1e-6
 
 
 def _meets_wire(net, a, b, wire, touch, mine):
@@ -45,6 +55,7 @@ class Scene:
     """What is on the sheet besides the glyphs that may move."""
 
     def __init__(self, d, flagged=False):
+        check()
         self.d = d
         self.bodies = [d.body(r) for r in d.parts]  # no new wire or glyph between two units
         self.units = [b for r in d.parts for b in d.bodies(r).values()]  # a text may go there
@@ -76,6 +87,7 @@ class Scene:
         """May a new wire of ``net`` run from ``a`` to ``b``? ``moving`` glyphs are ignored;
         ``touch``: points where it may meet its own net; ``mine(point)``: that point is on copper
         this wire joins anyway."""
+        check()
         if a == b:
             return True
         solid = [(bx, 0.1) for bx in self.bodies] + [(bx, 0.2) for bx in self.texts]
@@ -115,12 +127,12 @@ class Scene:
             + [(p, (p[0] + v[0], p[1] + v[1])) for p, v in d.bus_entries]
         )
 
-        def flat(a, b):
+        def crossed(a, b):
             return (
-                min(a[0], b[0]),
-                min(a[1], b[1]),
-                max(a[0], b[0]) + 1e-6,
-                max(a[1], b[1]) + 1e-6,
+                (x0 < a[0] + 1e-6 or x0 < b[0] + 1e-6)
+                and (a[0] < x1 or b[0] < x1)
+                and (y0 < a[1] + 1e-6 or y0 < b[1] + 1e-6)
+                and (a[1] < y1 or b[1] < y1)
             )
 
         return not (
@@ -129,7 +141,7 @@ class Scene:
             or any(over(o) for o in self.numbers)
             or any(over(o) for o in self.sources)
             or any(boxes_overlap(bx, o) for o in self.crosses)
-            or any(over(flat(a, b)) for a, b in lines)
+            or any(crossed(a, b) for a, b in lines)
             or any(over(d.note_box(*n)) for n in d.notes)
             or any(over(o) for g in d.powers for o in d.glyph_boxes(*g))
         )

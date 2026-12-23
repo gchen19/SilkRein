@@ -10,12 +10,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import warnings
 from pathlib import Path
 
 import pytest
 
-from kicad_mcp.authoring.lockfile import NETLIST_HASH_KEY, netlist_hash_for
+from kicad_mcp.authoring.lockfile import (
+    NETLIST_HASH_KEY,
+    extract_part_positions,
+    netlist_hash_for,
+)
 from kicad_mcp.authoring.pcb.toys import RECIPE_BUCK, spec_buck
 from kicad_mcp.authoring.project_builder import build_project
 
@@ -213,6 +218,10 @@ def _search(out, spec, **kw):
     return _build(out, spec, sheet_layout="search", **kw)
 
 
+def _board_nets(result) -> set[str]:
+    return set(re.findall(r'\(net \d+ "([^"]+)"', Path(result["files"]["pcb"]).read_text()))
+
+
 def _posed(**change):
     """``spec_buck`` with ``change`` applied to U1."""
     spec = spec_buck()
@@ -304,31 +313,65 @@ def test_the_pose_stamp_names_the_sheet_on_disk_after_a_preserve_edits_false_bui
                          ids=["rotation_deg", "at_mm"])
 def test_a_legacy_pose_does_not_cost_a_rule_drawn_sheet(tmp_path, change):
     """#366: the rule layout does not read ``at_mm`` / ``rotation_deg``, so on its sheet they
-    move the board alone. The same change is a redraw once the search engine, which starts from
-    them, would draw the sheet."""
-    r1 = _build(tmp_path, spec_buck(), sheet_layout="auto")
+    move the board alone, also under an option that only the search engine reads."""
+    r1 = _build(tmp_path, spec_buck())
     assert r1["sheet_layout"]["drawn_by"] == "rule", r1["sheet_layout"]
     sch, pcb = _h(r1["files"]["sch"]), _h(r1["files"]["pcb"])
-    r = _build(tmp_path, _posed(**change), reuse_schematic=True,
-               sheet_layout="auto")
+    r = _build(tmp_path, _posed(**change), reuse_schematic=True)
     assert r["schematic_reused"]["schematic_reused"] is True
     assert (r["sheet_layout"]["drawn_by"], _h(r["files"]["sch"])) == ("rule", sch)
     assert "place the parts on the board alone" in r["sheet_layout"]["reason"]
     if "rotation_deg" in change:                                     # place_board sets at_mm
         assert _h(r["files"]["pcb"]) != pcb
-    # what a redraw would give
-    clean = _build(tmp_path / "clean", _posed(**change), sheet_layout="auto")
+    clean = _build(tmp_path / "clean", _posed(**change))             # what a redraw would give
     assert _h(clean["files"]["sch"]) == sch
-    r = _build(tmp_path, spec_buck(), reuse_schematic=True, sheet_layout="search")
-    assert r["schematic_reused"]["changed"] == ["U1"]
+    r = _build(tmp_path, spec_buck(), reuse_schematic=True, lever_budget_seconds=30)
+    assert r["schematic_reused"] == {"schematic_reused": True,
+                                     "reason": "netlist_hash matches the lock"}
+    assert (r["sheet_layout"]["drawn_by"], _h(r["files"]["sch"])) == ("rule", sch)
+
+
+@pytest.mark.parametrize("named", [{"sheet_layout": "search"}, {"engine": "sch_gd"}],
+                         ids=["sheet_layout", "engine"])
+@pytest.mark.parametrize("change", [{}, {"rotation_deg": 90}], ids=["same_spec", "rotation_deg"])
+def test_naming_the_search_engine_costs_a_rule_drawn_sheet_once(tmp_path, named, change):
+    """#366: whatever the poses in the spec and in the lock say. The next build keeps it."""
+    _build(tmp_path, spec_buck())
+    _build(tmp_path, _posed(**change), reuse_schematic=True)         # stamps the poses of this spec
+    r = _build(tmp_path, _posed(**change), reuse_schematic=True, **named)
     assert r["sheet_layout"]["drawn_by"] == "search"
+    assert r["schematic_reused"]["schematic_reused"] is False
+    assert "asks for one of the search engine" in r["schematic_reused"]["reason"]
+    assert "changed" not in r["schematic_reused"]                    # no part is to blame
+    assert "/" not in "".join(_board_nets(r))                        # the names of the spec
+    clean = _build(tmp_path / "clean", _posed(**change), **named)
+    assert _h(r["files"]["sch"]) == _h(clean["files"]["sch"])
+    again = _build(tmp_path, _posed(**change), reuse_schematic=True, **named)
+    assert again["schematic_reused"]["schematic_reused"] is True
+    assert again["sheet_layout"]["drawn_by"] == "search"
+    assert _h(again["files"]["sch"]) == _h(r["files"]["sch"])
 
 
-def test_a_symbol_pinned_since_costs_a_rule_drawn_sheet(tmp_path):
-    """``sch_at_mm`` does pose the symbol: it is the search engine's sheet from there on."""
-    _build(tmp_path, spec_buck(), sheet_layout="auto")
-    r = _build(tmp_path, _posed(sch_at_mm=[152.4, 101.6]), reuse_schematic=True,
-               sheet_layout="auto")
+@pytest.mark.parametrize("pin", [{"sch_at_mm": [152.4, 101.6]},
+                                 {"sch_at_mm": [101.6, 101.6], "sch_rotation_deg": 90},
+                                 {"sch_rotation_deg": 90}],
+                         ids=["elsewhere", "as_at_mm", "as_rotation_deg"])
+def test_a_symbol_pinned_since_costs_a_rule_drawn_sheet(tmp_path, pin):
+    """``sch_at_mm`` does pose the symbol: it is the search engine's sheet from there on. A pin
+    that repeats the legacy value counts too: the drawing never followed that value."""
+    legacy = {"at_mm": [101.6, 101.6], "rotation_deg": 90}
+    first = _build(tmp_path, _posed(**legacy))
+    assert first["sheet_layout"]["drawn_by"] == "rule", first["sheet_layout"]
+    r = _build(tmp_path, _posed(**legacy, **pin), reuse_schematic=True)
+    assert r["schematic_reused"]["schematic_reused"] is False
     assert r["schematic_reused"]["changed"] == ["U1"]
+    assert "U1" in r["schematic_reused"]["reason"]
     assert r["sheet_layout"]["drawn_by"] == "search"
     assert "sch_at_mm" in r["sheet_layout"]["reason"]
+    at, rot = extract_part_positions(r["files"]["sch"])["U1"]
+    if "sch_at_mm" in pin:
+        assert list(at) == pytest.approx(pin["sch_at_mm"])
+    if "sch_rotation_deg" in pin:
+        assert rot == 90
+    again = _build(tmp_path, _posed(**legacy, **pin), reuse_schematic=True)
+    assert again["schematic_reused"]["schematic_reused"] is True     # one redraw, not one a build

@@ -5,6 +5,7 @@ drawing, not the search: which side a part stands on, what a wire joins, what a 
 """
 from __future__ import annotations
 
+import copy
 import functools
 import itertools
 import json
@@ -16,6 +17,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
 from silkrein.schematic.authoring.rule_layout import draw
 from silkrein.schematic.authoring.rule_layout.connectivity import pieces
+from silkrein.schematic.authoring.rule_layout.notes import wire_leads_to, wire_shows
 
 from tests._circuits_366 import circuit
 
@@ -59,27 +61,73 @@ def test_a_bypass_capacitor_stands_at_the_chip_it_serves(name, served):
         a, b = s.at[cap], s.pins[chip].at
         assert abs(a[0] - b[0]) < 15, f"{cap} is far from {chip[0]}"
         assert abs(a[1] - b[1]) < 25, f"{cap} is far from {chip[0]}"
-    assert s.rules["O4"].met
+    assert s.rules["O4"].met is not False
 
 
-def test_a_wire_to_the_regulator_alone_shows_no_bypass():
-    """The regulator that makes a rail is not what its 100 nF is there for."""
+def _bypass_rule(cap, spec, more=()):
+    """O4 on the USB sheet, with the wire of ``cap`` to its rail taken off when one is named, and
+    the wires ``more`` added."""
     from silkrein.schematic.authoring.rule_layout.model import Model
     from silkrein.schematic.authoring.rule_layout.reading import Reading
     from silkrein.schematic.authoring.rule_layout.rules import check_rules
-    spec = circuit("usb_5v_ldo_mcu")
     s = _sheet("usb_5v_ldo_mcu")
-    reading = Reading(spec)
-    m = Model(spec, reading)
-    d = s.d
-    kept = list(d.wires)
-    own = s.pins["C3", "1"].at
-    d.wires[:] = [w for w in kept if not (w[0] == "+3V3" and own in w[1:])]
-    try:
-        rule = next(r for r in check_rules(d, m) if r.id == "O4")
-    finally:
-        d.wires[:] = kept
-    assert rule.findings == ("nothing shows which pin C3 serves",)
+    d = copy.copy(s.d)
+    own = cap and s.pins[cap, "1"].at
+    d.wires = [w for w in s.d.wires if not (w[0] == "+3V3" and own in w[1:])]
+    d.wires += more
+    d.notes = []
+    return next(r for r in check_rules(d, Model(spec, Reading(spec))) if r.id == "O4")
+
+
+def test_a_wire_to_the_regulator_alone_shows_no_bypass():
+    """The regulator that makes a rail is not what its small capacitor is there for: C2 is wired to
+    U1, which makes +3V3, and U2 hangs on that rail too. The spec does not say whose it is, so the
+    rule is neither met nor missed."""
+    s = _sheet("usb_5v_ldo_mcu")
+    assert s.wire["C2", "1"] == s.wire["U1", "5"] != s.wire["U2", "8"]
+    rule = _bypass_rule(None, circuit("usb_5v_ldo_mcu"))
+    assert (rule.met, rule.findings, rule.undecided) == (None, (), ("C2 on +3V3",))
+    assert "O4" not in {r.id for r in s.report.missed}
+
+
+def test_a_wire_shows_the_chip_that_the_spec_names_only_when_it_leads_there():
+    """C2 is wired to the regulator U1, far from the chip U2 or not joined to it."""
+    spec = copy.deepcopy(circuit("usb_5v_ldo_mcu"))
+    cap = next(p for p in spec["parts"] if p["ref"] == "C2")
+    cap["decouples"] = "U1"
+    assert _bypass_rule(None, spec).met
+    cap["decouples"] = "U2"
+    assert _bypass_rule(None, spec).findings == ("nothing shows which pin C2 serves",)
+    s = _sheet("usb_5v_ldo_mcu")
+    pin, near = s.pins["C2", "1"], s.pins["U1", "5"].at
+    d = copy.copy(s.d)
+    on = [("+3V3", near, s.pins["U2", "8"].at)]
+    assert not _bypass_rule(None, spec, on).met           # joined, but behind the regulator
+    d.wires = [*d.wires, *on]
+    assert wire_leads_to(d, pin, "U1") and not wire_leads_to(d, pin, "U2")
+
+
+def test_a_long_wire_shows_no_more_than_the_note_beside_it():
+    """The note then names the rail alone, and the rule is left open for the same capacitor."""
+    s = _sheet("usb_5v_ldo_mcu")
+    pin = s.pins["C3", "1"]
+    assert wire_shows(s.d, pin, {"U2"}) and not wire_shows(s.d, pin, {"U1"})
+    d = copy.copy(s.d)
+    chip = s.pins["U2", "8"].at
+    own = [w for w in d.wires if w[0] == "+3V3"]
+    x, y = pin.at
+    d.wires = [w for w in d.wires if w not in own]
+    d.wire("+3V3", pin.at, (x, y - 127), (chip[0], y - 127), chip)
+    assert not wire_shows(d, pin, {"U2"})                  # joined, and out of sight
+
+
+def test_a_capacitor_of_a_named_chip_that_nothing_shows_is_a_miss():
+    spec = circuit("usb_5v_ldo_mcu")
+    assert _bypass_rule("C3", spec).undecided == ("C2, C3 on +3V3",)
+    next(p for p in spec["parts"] if p["ref"] == "C3")["decouples"] = "U2.8"
+    rule = _bypass_rule("C3", spec)
+    assert (rule.met, rule.findings) == (False, ("nothing shows which pin C3 serves",))
+    assert rule.undecided == ("C2 on +3V3",)
 
 
 @pytest.mark.parametrize("name", ["ldo_strip_sot223", "ldo_strip_by_purpose"])

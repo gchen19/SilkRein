@@ -57,7 +57,7 @@ class _Placed:
         out = []
         for ports, sg, q in zip(self.chan[c][n], (1, -1), "RL", strict=True):
             for i, dy in ports:
-                tap = self.els[i].tap.get((n, dy))
+                tap = self.els[i].tap.get((n, dy, q))
                 out.append((self.y[i] + dy, self.port[i, n, dy, q], sg, tap))
         return out
 
@@ -184,21 +184,27 @@ def draw_bank(d, m, b, x, y):
     neg = defaultdict(list)
     for c, a, z in m.bank:
         (neg if z in m.neg else pos)[z if z in m.neg else a].append((c, a, z))
-    pr, nr = [q for v in pos.values() for q in v], [q for v in neg.values() for q in v]
-    for i in range(max(len(pr), len(nr))):
-        w = 2.0
-        X = x + 4
-        if i < len(pr):
-            c, a, z = pr[i]
-            el, half = b._vpart(c, a, True, m.c(z) == "G" and i >= len(nr))
+    below = [q for v in neg.values() for q in v]
+    columns = []  # (part over the middle line, part under it): they share the net between them
+    for up in (q for v in pos.values() for q in v):
+        down = next((q for q in below if q[1] == up[2]), None)
+        if down:
+            below.remove(down)
+        columns.append((up, down))
+    for up, down in [*columns, *((None, q) for q in below)]:
+        w, X = 2.0, x + 4
+        if up:
+            c, a, _z = up
+            el, half = b._vpart(c, a, True, not down)
             el.draw(d, X, y - half)
             w = max(w, el.xr)
-        if i < len(nr):
-            c, a, z = nr[i]
-            el, half = b._vpart(c, a, False, True)
+        if down:
+            c, a, _z = down
+            alone = not up and m.c(a) != "G"
+            el, half = b._vpart(c, a, alone, True)
             el.draw(d, X, y + half)
             w = max(w, el.xr)
-            if m.c(a) == "G":
+            if not alone:
                 d.wire(a, mm(X - 3, y), mm(X, y))
                 d.power(a, mm(X - 3, y))
         x = math.ceil(X + w + 1)

@@ -20,9 +20,11 @@ from .board_names import longest_run
 from .document import Document, on_page, remarks
 from .flags import flag_spot, tag_spot
 from .grid import G, drawn_width, on_segment, point, snap
+from .net_use import FLAG_CLASH
 from .scene import Scene
 from .sheet import Drawing
 from .sources import fed_nets, pin_types, source_spot
+from .stacked import hide_repeated
 from .values import AMPLIFIERS
 
 SHEET_SEED = "rule_layout/sheet"
@@ -64,17 +66,21 @@ _LABEL_POSE = {
 
 def undriven_nets(d: Drawing) -> list[str]:
     """Nets KiCad's rule check would call an undriven supply: a supply input pin or a supply
-    symbol is on them and no pin that gives a supply."""
+    symbol is on them and no pin that gives a supply. A net with an output on it is none of them:
+    a flag states that a supply feeds the net, and KiCad rightly reports two sources that fight.
+    When a supply pin reads such a net, KiCad says that its driver is a plain output."""
     kinds = pin_types(d)
     glyphs = {n for n, *_ in d.powers}
     named = {n for n, *_ in d.labels}
     wired = {n for n, *_ in d.wires}
+    pins = Counter(q.net for r in d.parts for q in d.pins(r))
+    touching = {n for n, count in pins.items() if count > 1}  # two pins that meet need no wire
     return sorted(
         n
         for n in glyphs | set(kinds)
         if ("power_in" in kinds[n] or n in glyphs)
-        and "power_out" not in kinds[n]
-        and (n in glyphs or n in named or n in wired)
+        and not kinds[n] & {"power_out", *FLAG_CLASH}
+        and n in glyphs | named | wired | touching
     )
 
 
@@ -231,6 +237,7 @@ def _flag_bank(d, nets):
     x0, _y0, _x1, y1 = d.extent()
     out = []
     for i, n in enumerate(nets):
+        _show_name(d, n)
         a = (snap(x0 + 5.08 + i * 15.24), snap(y1 + 15.24))
         b = point((a[0] + 5.08, a[1]))
         d.wires = [*d.wires, (n, a, b)]
@@ -238,18 +245,19 @@ def _flag_bank(d, nets):
         if any(m == n for m, *_ in d.powers):
             d.powers = [*d.powers, (n, a, 0)]
         else:
-            if all(m != n for m, *_ in d.labels):  # the wire has to say the name as well
-                d.labels = [*d.labels, _name_on(d, n)]
             d.labels = [*d.labels, (n, a, "left")]
     return out
 
 
-def _name_on(d, net):
-    """A label on the wires of a net without one: with room where there is some."""
-    if at := longest_run(d, Scene(d), net, net):
-        return (net, *at)
-    return (net, next((a for m, a, _b in d.wires if m == net), None) or next(
-        q.at for r in d.parts for q in d.pins(r) if q.net == net), "right")
+def _show_name(d, net):
+    """Write the name of a net on its wire when the sheet does not show it yet: a stub elsewhere
+    joins the net by that name alone. With room where there is some."""
+    if any(n == net for n, *_ in (*d.labels, *d.powers)):
+        return
+    spots = [a for n, a, _b in d.wires if n == net]
+    spots += [q.at for r in d.parts for q in d.pins(r) if q.net == net]
+    if at := longest_run(d, Scene(d), net, net) or (spots and (spots[0], "right")):
+        d.labels = [*d.labels, (net, *at)]
 
 
 def _symbols(d, extra):
@@ -258,7 +266,7 @@ def _symbols(d, extra):
         d.cat.ensure(_glyph_symbol(d, n))
     for lib in sorted(extra - set(_OWN)):
         d.cat.ensure(lib)
-    blocks = [_quiet(d, b) for b in d.cat.all_blocks()]
+    blocks = [hide_repeated(_quiet(d, b)) for b in d.cat.all_blocks()]
     return [*blocks, *(_OWN[lib] for lib in sorted(extra & set(_OWN)))]
 
 
@@ -362,12 +370,14 @@ def _to_free_end(d, net, at, side, ends):
 
 def _open_pins(d):
     """The cross on every open pin. Where a pin carries a long number the cross stands one step
-    further out on a short wire, so that it does not cover the number."""
-    sc, out = Scene(d, True), []
+    further out on a short wire, so that it does not cover the number. Pins on one point have one
+    cross."""
+    sc, out, seen = Scene(d, True), [], set()
     for r in d.parts:
         for q in d.pins(r):
-            if q.net is not None or q.type == "no_connect":
+            if q.net is not None or q.type == "no_connect" or q.at in seen:
                 continue
+            seen.add(q.at)
             (x, y), (ox, oy) = q.at, q.out
             uuid, to = deterministic_uuid(f"nc/{r}/{q.num}"), point((x + ox * G, y + oy * G))
             x0, x1 = sorted((x + ox * 0.1, to[0] + ox * 0.7))

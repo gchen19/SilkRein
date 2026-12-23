@@ -145,7 +145,7 @@ def identities(parts, parted, d):
 class UnitBox:
     """What :func:`body_world_bbox` asks a catalog for, for one unit of a symbol: the box of the
     unit's own graphics and of those common to all units. A unit without any (the supply pins of
-    an op-amp) reaches from pin to pin."""
+    an op-amp, a header that is a row of pins) reaches from pin to pin."""
 
     def __init__(self, cat, lib, unit):
         self.box = _unit_box(_unit_block(cat.block(lib), unit))
@@ -155,8 +155,13 @@ class UnitBox:
         return self.box
 
 
+def is_drawn(block):
+    """Does the symbol draw anything but pins and texts?"""
+    return bool(re.search(r"\((?:rectangle|polyline|arc|circle|bezier)\b", block))
+
+
 def _unit_box(block):
-    if re.search(r"\((?:rectangle|polyline|arc|circle)\b", block):
+    if is_drawn(block):
         return parse_body_bbox(block)
     ends = [_inner_end(q) for q in parse_pins_from_symbol_block(block)] or [(0.0, 0.0)]
     xs, ys = [x for x, _y in ends], [y for _x, y in ends]

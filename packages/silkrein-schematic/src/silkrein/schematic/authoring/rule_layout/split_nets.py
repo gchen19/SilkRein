@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 
 from .board_names import longest_run
+from .net_use import is_auto_name
 from .sheet import Drawing
 from .values import CHIPS, PLUGS
 
@@ -14,7 +15,9 @@ HALF = "\u200b"  # ends the name of the second half of a net that passes through
 def halves(spec, boxes, kinds):
     """A net with pins on the left and on the right side of one chip (an ESD array the line runs
     through) is laid out as two nets, before and after the part; both halves carry the net's
-    name. Otherwise one of them has to loop round the part."""
+    name. Otherwise one of them has to loop round the part. Where no connector is on the net no
+    line runs through, as at the threshold and the trigger of a timer: a net that nobody named is
+    then drawn in one piece."""
     spec = copy.deepcopy(spec)
     d = Drawing(copy.deepcopy(spec))
     two = {r for r in d.parts if len(d.pins(r)) == 2}
@@ -39,6 +42,8 @@ def halves(spec, boxes, kinds):
                     for k in d.pins(q[0])
                 ):
                     before.add(q)  # a pull or shunt part stays before it
+            if is_auto_name(name) and not any(kinds.get(q[0]) in PLUGS for q in before):
+                break
             after = [q for q in nn if q not in before]
             if len(before) > 1 and after:
                 n["nodes"] = [list(q) for q in nn if q in before]

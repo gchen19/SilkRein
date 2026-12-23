@@ -92,7 +92,7 @@ PINS = "\n".join(
         (1, "VDD", "power_in", 10.16, 5.08, 180), (2, "RXD", "input", -10.16, 5.08, 0),
         (3, "TXD", "output", -10.16, 0, 0), (4, "BOOTN", "input", -10.16, -5.08, 0),
         (5, "VSS", "power_in", 10.16, -5.08, 180)))
-OWN = """(symbol "my:CHIP" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes)
+OWN = """(symbol "my:CHIP" (pin_names (offset 1.016) (hide yes)) (exclude_from_sim no) (in_bom yes)
  (on_board yes)
  (property "Reference" "U" (at 0 10 0) (effects (font (size 1.27 1.27))))
  (property "Value" "CHIP" (at 0 8 0) (effects (font (size 1.27 1.27))))

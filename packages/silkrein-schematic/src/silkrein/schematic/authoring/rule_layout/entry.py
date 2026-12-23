@@ -8,13 +8,14 @@ from dataclasses import dataclass, field, replace
 
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
+from . import clock
 from .captions import FAULTS
 from .counts import metrics
 from .emission import with_flag_wires
 from .layout import MAX_EVALS, NoDrawing, lay_out
 from .reading import Reading, Substitution
 from .rules import Rule, check_rules
-from .search import OutOfTime
+from .search import Stop
 from .sheet import Drawing
 
 MAX_PARTS = 15  # a small sheet, as the owner's rule O2 means it
@@ -42,6 +43,7 @@ class Report:
     retries: tuple[str, ...] = ()  # errors an earlier try ran into
     evaluated: int = 0  # drawings tried
     seconds: float = 0.0
+    cut_short: str = ""  # "deadline" or "stop_requested": the best found when the search was ended
     by_hand: tuple[str, ...] = ()  # rules and faults that only the parts moved by hand cause
 
     @property
@@ -70,7 +72,7 @@ def _refused(spec, max_parts):
 
 
 def _reason(error):
-    if isinstance(error, OutOfTime):
+    if isinstance(error, clock.OutOfTimeError):
         return "the time ran out before the drawing was finished"
     if isinstance(error, NoDrawing):
         return f"no arrangement was free of faults: {error}"
@@ -85,12 +87,20 @@ def draw(
     max_parts: int | None = MAX_PARTS,
     max_evals: int = MAX_EVALS,
     max_seconds: float | None = MAX_SECONDS,
+    asked: Callable[[], bool] | None = None,
+    accept: Callable[[Result], bool] | None = None,
 ) -> Result:
     """Draw a circuit spec by the rules. ``max_evals`` bounds the drawings tried for each group
-    of joined parts, and ``max_seconds`` the clock until there is a right drawing: a sheet that
-    takes longer is declined, so a slow machine never gives another drawing than a fast one.
-    Where a text of the right drawing collides, one or two smaller tries follow that no clock
-    stops. ``None`` lifts a limit."""
+    of joined parts; the same spec then gives the same drawing on every machine. ``max_seconds``
+    bounds the time of the search, and ``asked()``, once true, ends it too: the drawing is then
+    the best found so far, finished and checked like any other, and ``report.cut_short`` says what
+    ended the search. Finishing and checking come on top, within the limit of :mod:`.clock`: a
+    sheet that takes longer is declined, but one that is right already is kept when only the tries
+    for its texts are late. ``None`` lifts a limit.
+
+    ``accept(result)`` is asked once, about the drawing a request to stop would give. When it says
+    no, the search goes on where it was, for :data:`.search.GRACE` seconds at most; without time for
+    that (:data:`.search.WHOLE`) the refused drawing is the result."""
     start = time.monotonic()
     known: dict = {}
 
@@ -100,8 +110,8 @@ def draw(
     why = _refused(spec, max_parts)
     if why:
         return declined(why)
-    deadline = None if max_seconds is None else start + max_seconds
-    with symbol_snapshot():
+    stop = Stop(None if max_seconds is None else start + max_seconds, asked)
+    with symbol_snapshot(), clock.limit(start, max_seconds):
         try:
             reading = Reading(spec)
             known = {
@@ -110,11 +120,19 @@ def draw(
                 "unknown": reading.unknown,
                 "renamed": reading.renamed,
             }
-            d, model, trace = lay_out(reading, reading.source, max_evals, deadline)
-        except (LookupError, ValueError, OutOfTime, NoDrawing) as e:
+            got = lay_out(reading, reading.source, max_evals, stop, accept and (
+                lambda got: accept(_result(got, start, known))))
+        except (LookupError, ValueError, NoDrawing, clock.OutOfTimeError) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
+        return _result(got, start, known)
+
+
+def _result(got, start, known) -> Result:
+    """The drawing with what the checks say of it, however late it is."""
+    d, model, trace = got
+    with clock.limit(start, None):
         found = _found(d, model, trace)
     report = Report(
         exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
@@ -123,6 +141,7 @@ def draw(
         joined_by_name=tuple(trace["cut"]),
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],
+        cut_short=trace["cut_short"],
         seconds=round(time.monotonic() - start, 3),
         **known,
         **found,

@@ -70,9 +70,27 @@ def schematic_erc(root_sch: Path | str) -> dict:
     """``kicad-cli sch erc`` on the emitted root sheet (KiCad follows its sub-sheets):
     ``{checked, errors, warnings, by_type, errors_by_type}``, with ``missing_units``, KiCad's
     own words on units that are on no sheet, when there are any; or ``{checked: False,
-    reason}`` when KiCad gave no report. The report goes to a scratch directory, and
-    the ``.kicad_prl`` kicad-cli leaves beside a sheet it opens is removed. Never
-    raises."""
+    reason}`` when KiCad gave no report. Never raises."""
+    report, failed = _erc_report(root_sch)
+    if failed:
+        return failed
+    try:
+        return _erc_counts(report)
+    except Exception as exc:
+        return _not_checked(f"kicad-cli's ERC report could not be read "
+                            f"({type(exc).__name__}: {exc})", unexpected=True)
+
+
+def erc_error_rows(root_sch: Path | str) -> list[dict]:
+    """The errors :func:`schematic_erc` counts, as KiCad reports them; none without a report."""
+    report, _failed = _erc_report(root_sch)
+    return [v for sheet in (report or {}).get("sheets") or () for v in sheet.get("violations") or ()
+            if v.get("severity") == "error" and not v.get("excluded")]
+
+
+def _erc_report(root_sch: Path | str) -> tuple[dict | None, dict | None]:
+    """``(KiCad's report, None)`` or ``(None, why there is none)``. The report goes to a scratch
+    directory, and the ``.kicad_prl`` kicad-cli leaves beside a sheet it opens is removed."""
     from silkrein.core.cli import KiCadCli
     sch = Path(root_sch)
     prl = sch.with_suffix(".kicad_prl")
@@ -82,22 +100,18 @@ def schematic_erc(root_sch: Path | str) -> dict:
         with tempfile.TemporaryDirectory(prefix="kicad_mcp_build_erc_") as td:
             res = cli.erc(sch, report_path=Path(td) / "erc.json")
     except FileNotFoundError as exc:
-        return _not_checked(f"kicad-cli not found ({exc})")
+        return None, _not_checked(f"kicad-cli not found ({exc})")
     except Exception as exc:
-        return _not_checked(f"kicad-cli sch erc failed ({type(exc).__name__}: {exc})",
-                            unexpected=True)
+        return None, _not_checked(f"kicad-cli sch erc failed ({type(exc).__name__}: {exc})",
+                                  unexpected=True)
     finally:
         if not had_prl:
             prl.unlink(missing_ok=True)
     if not isinstance(res.report, dict) or not isinstance(res.report.get("sheets"), list):
         said = " ".join(f"{res.stdout or ''} {res.stderr or ''}".split())[-300:]
-        return _not_checked(f"kicad-cli sch erc exited {res.returncode} without a report: "
-                            f"{said or '(no output)'}", unexpected=True)
-    try:
-        return _erc_counts(res.report)
-    except Exception as exc:
-        return _not_checked(f"kicad-cli's ERC report could not be read "
-                            f"({type(exc).__name__}: {exc})", unexpected=True)
+        return None, _not_checked(f"kicad-cli sch erc exited {res.returncode} without a report: "
+                                  f"{said or '(no output)'}", unexpected=True)
+    return res.report, None
 
 
 def erc_warnings(report: dict) -> list[str]:
@@ -171,7 +185,8 @@ class BuildChecks:
             said += erc_warnings(result["schematic_erc"])
         result["spec_check"] = spec_check_report(self._spec, self._extra,
                                                  schematic=bool(root_sch))
-        said += spec_check_warnings(result["spec_check"])
+        said += [w for w in spec_check_warnings(result["spec_check"])
+                 if root_sch or "(structure.no_connect_pin)" not in w]  # #620 warned of it
         if said:
             result["warnings"] = [*(result.get("warnings") or []), *said]
         return result
