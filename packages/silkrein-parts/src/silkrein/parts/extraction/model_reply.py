@@ -20,7 +20,7 @@ _USAGE = {"input_tokens": "input_tokens", "output_tokens": "output_tokens",
           "cache_read_tokens": "cache_read_input_tokens",
           "cache_creation_tokens": "cache_creation_input_tokens"}
 # A reply that stopped for one of these can still parse and miss half the pads.
-_STOPPED_EARLY = {
+STOPPED_EARLY = {
     "refusal": "the model refused",
     "max_tokens": "the reply was cut off at max_tokens",
     "model_context_window_exceeded": "the reply was cut off: the context window is full",
@@ -82,8 +82,8 @@ def _so_far(stream: Any) -> Any:
 def _parse(response: Any, schema: type[BaseModel]) -> tuple[Any, str | None]:
     """``(parsed, None)`` or ``(None, why not)``."""
     stop = getattr(response, "stop_reason", None)
-    if stop in _STOPPED_EARLY:
-        return None, _STOPPED_EARLY[stop]
+    if stop in STOPPED_EARLY:
+        return None, STOPPED_EARLY[stop]
     parsed = getattr(response, "parsed_output", None)
     if parsed is not None:
         return parsed, None
@@ -136,4 +136,4 @@ def ask(client: Any, *, output_format: type[BaseModel], **kwargs: Any) -> Reply:
     return Reply(parsed, why, **spent)
 
 
-__all__ = ["NO_SDK", "Reply", "ask"]
+__all__ = ["NO_SDK", "STOPPED_EARLY", "Reply", "ask"]

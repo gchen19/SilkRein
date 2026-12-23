@@ -328,9 +328,10 @@ def _pitch_issues(e: FootprintExtraction, fam: str) -> list[Issue]:
     if not 0.2 <= pitch <= 12:
         return [_error("units", f"pitch_mm {pitch:g} is no lead pitch in millimetres "
                                 f"(inch or mil value?)")]
-    per_row, longest = row_steps(list(sort_lands(e).leads))
+    leads = sort_lands(e).leads
+    per_row, longest = row_steps(list(leads))
     off = [steps for steps in per_row if not any(abs(s - pitch) <= 0.03 for s in steps)]
-    if longest < 3 and (len(off) < len(per_row) or not fam_rules.sides(fam)):
+    if longest < 3 and (len(leads) == 2 or len(off) < len(per_row) or not fam_rules.sides(fam)):
         off = []            # two pads across the package are no pitch
     if off:
         usual = Counter(round(s, 2) for steps in off for s in steps).most_common(1)[0][0]
@@ -641,6 +642,26 @@ def _fit_issues(e: FootprintExtraction, fam: str) -> list[Issue]:
     return [_warning(kind, text) for kind, text in fit_doubts(e, fam, box)]
 
 
+def _four_side_issues(e: FootprintExtraction, fam: str) -> list[Issue]:
+    """A DFN or SON with a lead inside each of its four sides: it has two rows, so one of
+    name and pads is misread. (One stock DFN, a 1 x 1 mm DFN-6, is really built so.)"""
+    leads = sort_lands(e).leads
+    if fam_rules.family_prefix(fam) not in fam_rules.DUAL_NO_LEAD_PREFIXES or len(leads) < 4:
+        return []
+    ends = [(min(v), max(v)) for v in zip(*(p.position_mm for p in leads), strict=True)]
+
+    def has_lead(axis: int, at: float) -> bool:
+        low, high = ends[1 - axis]
+        return any(abs(p.position_mm[axis] - at) <= ROW_TOL_MM
+                   and low + ROW_TOL_MM < p.position_mm[1 - axis] < high - ROW_TOL_MM
+                   for p in leads)
+
+    if not all(has_lead(axis, at) for axis in (0, 1) for at in ends[axis]):
+        return []
+    return [_warning("four_sides", f"the pads of this {e.package_family} sit on four sides, where "
+                                   f"such a package has two rows: check name and pads")]
+
+
 def _notes(prepared) -> list[Issue]:
     return [_warning(kind, text) for kind, text in prepared.notes]
 
@@ -670,7 +691,7 @@ def check_extraction_consistency(e: FootprintExtraction) -> list[Issue]:
         strays = _strays(e, fam)
         issues += _stray_issues(strays) + _centre_issues(e, fam)
         issues += _order_issues(e, fam, strays) + _handedness_issues(e, fam)
-        issues += _fit_issues(e, fam)
+        issues += _fit_issues(e, fam) + _four_side_issues(e, fam)
     return _ranked(issues)
 
 

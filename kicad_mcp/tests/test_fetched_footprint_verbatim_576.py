@@ -8,6 +8,7 @@ import pytest
 from silkrein.layout.authoring import pcb_writer
 from silkrein.parts.authoring import footprint_resolver as fr
 
+from .conftest import seeded_footprints
 from .test_database_sources_576 import sym
 from .test_phase11d_real_footprints import FakeResult
 
@@ -30,6 +31,12 @@ CONNECTOR = """(footprint "USB_X"
     (fill (thermal_gap 0.5) (thermal_bridge_width 0.5))
     (polygon (pts (xy -2 2) (xy 2 2) (xy 2 3) (xy -2 3)))))
 """
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_as_it_was():
+    with seeded_footprints("11d:USBX"):
+        yield
 
 
 def _resolve(tmp_path: Path, text: str, *, symbol: str | None = None, **part):

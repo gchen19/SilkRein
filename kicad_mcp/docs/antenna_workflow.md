@@ -8,11 +8,47 @@ Where a number below is **measured**, the solve it came from is named; where
 something is a limit of the tools, the issue is named. The tool docstrings are
 the spec; this is the map.
 
+## 0. Which tools for which product (#612)
+
+Start here; the rest of this page is the inverted-F and its gate in depth. Start
+the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
+
+| you have | call, in order | what you still do yourself |
+|---|---|---|
+| **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `apply_antenna_match(pcb_path, best["values"], antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
+| **a trace antenna** | `antenna_estimate` on a draft → `openems_synthesize_ifa` → `openems_antenna_gate` (§2). Monopole, slot: `openems_synthesize_antenna` | the first article on a VNA |
+| **a flex antenna** | `openems_synthesize_antenna(structure="dipole", substrate="flex", environment=[the wall it sticks to])` → `export_fab_package` with the `flex_2layer` profile | bend, adhesive and cable routing; order long and trim |
+| **an NFC coil** | `design_nfc_coil` | the final capacitor on the bench |
+| **a phone-style metal frame** | `openems_frame_antenna(preview=True)` → solve once → `frame_antenna_states` for more tuner states, free | everything after concept: it is a simplified phone |
+| **a ceramic antenna beside a BLE chip** | `synthesize_from_template("ble_soc_antenna")` or your spec → `plan_rf_frontend` → `build_project(**build_args)` → `route_rf_chain` → `autoroute` → `check_antenna_proximity`, `openems_chip_antenna_check(stage="rules")` | the match values, from a VNA sweep, with the first row |
+| **the housing, battery, screen, hand** | `openems_antenna_in_product(cases=[…])`; the final board once more with `openems_antenna_gate(bodies=…)` | real CAD shapes: housings here are boxes, slabs and cylinders |
+| **two or more radios** | `openems_antenna_isolation` → `check_rf_coexistence(isolation_db=…)` | PTA / arbitration in firmware |
+| **clocks and converters running beside a receiver** | `check_rf_coexistence(sources=[…])` → `rf_link_budget(desense_db=…)` | a near-field probe: the coupling to the antenna is an input, not a prediction |
+
+**Three speeds.** `antenna_estimate` answers in about a minute and says how wrong
+it has been (install its fast engine once with `python .github/provision_emerge.py`;
+without it the estimate falls back to a slower openEMS solve), and near the bar it
+says "too close to call"; the quick solves (`openems_antenna_in_product`, `_isolation`) take
+1 to 3 min each; `openems_antenna_gate` takes 5 to 40 min and is the only one
+that clears a board for fab. `openems_synthesize_antenna` tunes, so it is several
+solves: about 2 to 4 min at 2.4 GHz, up to 25 min at 868 MHz (`max_solves=1` or 2
+for a client with a short timeout). Measured: `design/antenna_product_tools_2026-12-22.md`.
+
+Rules that hold for all of them:
+
+- Read **efficiency beside S11**. A lossy housing or a hand makes S11 look better
+  and the antenna worse.
+- Trust **shifts** between cases, not absolute frequencies: a housed case is
+  compared with the bare board on the same mesh.
+- `check_rf_coexistence` reports `coexistence_ok: null` when a level it needs was
+  not given. That is "unknown", never "fine".
+- Nothing here has been correlated with a VNA or a chamber measurement yet.
+
 ## 1. Decide the structure first
 
 | you need | the tool can | the tool cannot | use instead |
 |---|---|---|---|
-| a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | monopole, patch, slot, loop, wideband, **dual-band** (one `f0_hz`; brief F emitted a 2.4 GHz IFA and swept it to 6.5 GHz — nothing at 5 GHz) | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
+| a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | patch, wideband (a dipole, monopole or slot is `openems_synthesize_antenna`, §0), **dual-band** (one `f0_hz`; brief F emitted a 2.4 GHz IFA and swept it to 6.5 GHz — nothing at 5 GHz) | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
 | LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip (`find_antennas`), knowing **nothing in the catalog reaches 698 MHz** (SR-2190: lowest is 791 MHz) |
 | 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | no catalog chip either (SR-2190) |
 | a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_emit_chip_antenna_board` (a board with the part in its EVB arrangement: keepout, feed and the catalog's own tee matching values, #352; a part whose catalog network is not a tee is refused with `matching=True`), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
@@ -251,7 +287,15 @@ re-gated with `rules_only=True` first.
   against the pass right after it, at the same tap (#115). A tap step at the
   new height moves X too; round 9 C read "+8.9 Ω/mm, wrong sign" across one,
   where its step's own pair was −1.2 Ω/mm. `height_law.pass_secant_ohm_per_mm`
-  keeps the old pass-to-pass number as a record. The height only steps while the objective is unmet, so a
+  keeps the old pass-to-pass number as a record. **The first step's −11 Ω/mm
+  prior is used at 2.4–2.5 GHz only (#515).** Outside it no X-driven step is
+  taken: `height_steps` records `slope_from: "none"`, the stop reason names the
+  series element, and `height_hint` suggests no height. On the LTE mid board at
+  1.94 GHz X at the dip *rises* with height, by 4 to 6 Ω/mm
+  (`design/openems_515_dxdh_lte_mid.md`); above 2.5 GHz and
+  below 1.9 GHz nothing has been measured. That sweep also re-solved round 9 C's
+  step, and its −1.2 Ω/mm did not reproduce. The coverage step below is not
+  affected. The height only steps while the objective is unmet, so a
   search that converges first leaves `height_steps` empty and the
   `series_reactance_zeroed_at_the_dip` check is waived on the objective
   (`waived_by`, residual X recorded), not failed (SR-2464). Since SR-2776 it

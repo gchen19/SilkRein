@@ -34,7 +34,7 @@ from kicad_mcp.authoring.pcb.route_feedback import (
 )
 from kicad_mcp.authoring.recipes.ground_truth_runner import parse_pcb
 from kicad_mcp.autorouter.routability import diagnose_routability
-from tests.conftest import require_krt
+from tests.conftest import require_krt, seeded_footprints
 
 # Reuse the genuine bq25622 spec/build helpers (not importable as a package).
 _BQ = importlib.util.spec_from_file_location(
@@ -44,6 +44,12 @@ _BQ.loader.exec_module(_bq)
 
 
 # --- pure helpers (no KRT) --------------------------------------------------
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
+
 
 def test_set_footprint_at_moves_only_the_footprint_anchor():
     """The text edit rewrites the footprint position, not the local pad/property

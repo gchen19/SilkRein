@@ -84,7 +84,7 @@ def test_kicad_stand_in_is_reported_with_its_offset(tmp_path):
 
 
 def test_stand_in_reads_instance_parameters():
-    body = ("XU1 a b c d e kicad_builtin_opamp VOFF=0 GAIN=100k\n"
+    body = ("* t\nXU1 a b c d e kicad_builtin_opamp VOFF=0 GAIN=100k\n"
             ".subckt inner a b\nXU9 a b c d e kicad_builtin_opamp\n.ends\n"
             "XU2 a b c d e silkrein_ideal_opamp\nR1 a 0 1k\n")
     found = {s["ref"]: s for s in so.stand_ins(body)}

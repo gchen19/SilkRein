@@ -488,7 +488,10 @@ class _BuildOptions:
     the wide power traces (VOUT/SW) it otherwise leaves at 0 segments on a
     fine-pitch package. Unlike ``pin_escape_stubs`` (full-perimeter, measured
     negative), this is the proven targeted-dogleg shape generalized from the SW
-    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. Off by
+    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. A net with
+    no run clear of the other nets' pads and the no-track rule areas gets no
+    escape and is named in ``layout_recipes.wide_net_escapes_refused`` with what
+    blocks it (#617): the router or a pour has to carry it. Off by
     default (byte-identical); only acts with ``layout_recipes`` + ``wide_nets``
     and needs ``kicad-cli``.
 
@@ -823,6 +826,10 @@ def _sheet_only_gate_warnings(opts: _BuildOptions, circuit) -> list[str]:
     from silkrein.authoring.authoring.net_name_gate import schematic_net_name_warning
     names = schematic_net_name_warning(circuit)         # SR-3554
     warnings = [f"{_SHEET_ONLY_PREFIX}{names}"] if names else []
+    from silkrein.authoring.authoring.no_connect_gate import no_connect_pin_warning
+    nc_pins = no_connect_pin_warning(opts, circuit)     # #620
+    if nc_pins:
+        warnings.append(f"{_SHEET_ONLY_PREFIX}{nc_pins}")
     try:
         check_multi_unit_emission(circuit, opts.extra_lib_symbols, opts.engine)
     except MultiUnitEmissionError as exc:
@@ -869,6 +876,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         check_schematic_net_names(circuit)
         from silkrein.authoring.authoring.multi_unit_gate import check_multi_unit_emission
         check_multi_unit_emission(circuit, extra_lib_symbols, opts.engine)
+        from silkrein.authoring.authoring.no_connect_gate import check_no_connect_pins
+        check_no_connect_pins(opts, circuit, extra_lib_symbols)     # #620
 
     # SR-749 / SR-750 — electrical-safety isolation. Runs on EVERY build (it is
     # inert on a spec with no domain tags) and BEFORE any file is written, so

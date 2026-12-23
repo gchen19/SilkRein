@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security issues **privately**, through GitHub's
-[private vulnerability reporting](https://github.com/gchen19/SilkRoute-public/security/advisories/new)
+[private vulnerability reporting](https://github.com/gchen19/SilkRein/security/advisories/new)
 ("Report a vulnerability" on the Security tab). Do not open a public issue.
 
 Include what you found, how to reproduce it, and what an attacker could do with

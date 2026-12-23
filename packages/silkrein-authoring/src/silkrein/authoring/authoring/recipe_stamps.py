@@ -681,7 +681,7 @@ def _stamp_recipe_pin_escape_stubs(pcb_path, bounds, circuit) -> int:
     return len(wires)
 
 
-def _stamp_recipe_wide_net_escapes(pcb_path, bounds, circuit) -> int:
+def _stamp_recipe_wide_net_escapes(pcb_path, bounds, circuit, report=None) -> int:
     """Mode-B routing remediation — stamp a fixed escape from each recipe wide
     net's IC pad to its nearest companion onto the emitted (unrouted) board.
 
@@ -689,8 +689,10 @@ def _stamp_recipe_wide_net_escapes(pcb_path, bounds, circuit) -> int:
     power trace can't exit between the wide pad's neighbours, so Freerouting
     leaves it at 0 segments (the route_grader / wide_traces residual). The
     pre-stamped dogleg gives FR an anchor off the congested pin row; FR routes the
-    rest at the recipe width. Returns the stamped escape count (0 without
-    ``kicad-cli`` — the pad parse needs it, like the other recipe stampers)."""
+    rest at the recipe width. A net with no run clear of the other nets' pads and
+    the rule areas gets none (#617), and ``report["wide_net_escapes_refused"]``
+    names it and what is in the way. Returns the stamped escape count (0 without
+    ``kicad-cli``, like the other recipe stampers)."""
     if not bounds:
         return 0
     from silkrein.layout.authoring.recipes import generate_wide_net_escapes
@@ -701,8 +703,11 @@ def _stamp_recipe_wide_net_escapes(pcb_path, bounds, circuit) -> int:
     except Exception:
         return 0
     wires: list = []
+    refused: list = []
     for b in bounds:
-        wires += generate_wide_net_escapes(b, circuit, pcb_path, cli=cli)
+        wires += generate_wide_net_escapes(b, circuit, pcb_path, cli=cli, refused=refused)
+    if refused and report is not None:
+        report["wide_net_escapes_refused"] = refused
     if wires:
         stamp_fixed_wiring_file(pcb_path, wires, [])
     return len(wires)

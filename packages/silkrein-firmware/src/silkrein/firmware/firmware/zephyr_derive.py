@@ -24,6 +24,7 @@ unchecked when not, and left as a TODO where that rule does not decide
 from __future__ import annotations
 
 from silkrein.firmware.firmware import zephyr as Z
+from silkrein.firmware.firmware import zephyr_flat
 from silkrein.firmware.firmware import zephyr_periph as ZP
 from silkrein.firmware.firmware.shared_pads import bare, coords
 from silkrein.firmware.firmware.zephyr_vendor import is_stm32f1, nrf_facts, stm32_facts
@@ -34,7 +35,9 @@ _SOURCE_WORDS = {"kicad_symbol_alternates": "symbol alternate",
                  "stm32_open_pin_data": "ST open pin data",
                  "zephyr_pinctrl_dtsi": "Zephyr pinctrl node",
                  "pin_function_table": "pin-function table",
-                 "datasheet_extraction": "datasheet extraction"}
+                 "datasheet_extraction": "datasheet extraction",
+                 "builtin_rp2040_function_select": "RP2040 function-select table",
+                 "builtin_esp32_gpio_matrix": "GPIO matrix"}
 _SERIAL_ONLY = ("this skeleton writes UART / I2C / SPI, timer-channel PWM, ADC "
                 "and CAN nodes only")
 
@@ -220,6 +223,27 @@ def _name_nodes(family: str, mcu: dict, derived: list, todo: list, facts: dict) 
             + ("; on STM32F1 a remapped pad's node carries _remapN" if f1 else "")))
 
 
+def _derive_flat(mcu: dict, pin_map: dict, table, tree) -> dict:
+    """RP2040 / ESP32 (#465): the built-in table stands in when none is given."""
+    from silkrein.firmware.firmware.pinmux import check_mcu
+    table = table if table is not None else zephyr_flat.table_for(mcu)
+    check = check_mcu(mcu, pin_map, table)
+    derived, todo = zephyr_flat.derive_rows(mcu, check, table, pin_map)
+    facts = zephyr_flat.facts(mcu, tree)
+    zephyr_flat.name_macros(mcu, derived, todo, facts)
+    return _result(mcu, pin_map, derived, todo, facts, check, table, tree)
+
+
+def _result(mcu: dict, pin_map: dict, derived: list, todo: list, facts: dict,
+            check: dict | None, table, tree) -> dict:
+    order = {r["pin"]: i for i, r in enumerate(mcu["pins"])}
+    todo.sort(key=lambda t: order[t["pin"]])
+    derived.sort(key=lambda d: order[d["pin"]])
+    return {"family": mcu["family"], "derived": derived, "todo": todo, "facts": facts,
+            "check": check, "table": table, "tree": tree,
+            "parts": pin_map.get("parts", {})}
+
+
 def derive(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     """``{family, derived, todo, facts, check, table, tree}`` for one MCU.
 
@@ -228,6 +252,8 @@ def derive(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     facts and ``reason``.
     """
     family = mcu["family"]
+    if family in zephyr_flat.FAMILIES:
+        return _derive_flat(mcu, pin_map, table, tree)
     check = None
     if table is None:
         derived, todo = Z._resolve(family, mcu, pin_map)
@@ -246,9 +272,4 @@ def derive(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     if family == "stm32":
         from silkrein.firmware.firmware.zephyr_f1_can import resolve
         resolve(mcu, derived, todo, facts, tree, check)
-    order = {r["pin"]: i for i, r in enumerate(mcu["pins"])}
-    todo.sort(key=lambda t: order[t["pin"]])
-    derived.sort(key=lambda d: order[d["pin"]])
-    return {"family": family, "derived": derived, "todo": todo, "facts": facts,
-            "check": check, "table": table, "tree": tree,
-            "parts": pin_map.get("parts", {})}
+    return _result(mcu, pin_map, derived, todo, facts, check, table, tree)

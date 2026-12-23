@@ -42,7 +42,7 @@ import time
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -50,6 +50,7 @@ from silkrein.core.credentials import credential, missing_reason
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
 from silkrein.parts.footprints.mpn_match import same_order_code
 from silkrein.parts.footprints.supply_cassette import cassette_available, supply_cassette
+from silkrein.parts.footprints.supply_dates import stamp_retrieved
 from silkrein.parts.footprints.ul_variant import pick_footprint_member
 from silkrein.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
@@ -203,12 +204,23 @@ class PartListing:
     rohs_status: str = ""
     reach_status: str = ""
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    packaging: str = ""   # of the variation priced here ("Cut Tape (CT)")
+    lead_time: str = ""   # the maker's, "20 weeks"
+    #: One row per packaging of a part sold in several (cut tape, reel), smallest
+    #: minimum order first and unpriced ones last: ``source_pn``, ``packaging``,
+    #: ``unit_price`` (at its first break), ``price_breaks``,
+    #: ``quantity_available``, ``minimum_order_quantity``. The fields above quote
+    #: the first row. Empty for a part with one packaging: they are that one's.
+    packagings: list[dict] = None  # type: ignore[assignment]
+    retrieved_at: str = ""   # when a live response gave it (UTC); a replay has its own
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
             self.price_breaks = []
         if self.parameters is None:
             self.parameters = {}
+        if self.packagings is None:
+            self.packagings = []
 
     def to_dict(self) -> dict:
         """JSON-friendly form for MCP tool output."""
@@ -234,6 +246,10 @@ class PartListing:
             "rohs_status": self.rohs_status,
             "reach_status": self.reach_status,
             "parameters": self.parameters,
+            "packaging": self.packaging,
+            "lead_time": self.lead_time,
+            **({"packagings": self.packagings} if self.packagings else {}),
+            **({"retrieved_at": self.retrieved_at} if self.retrieved_at else {}),
         }
         return d
 
@@ -245,19 +261,60 @@ def _as_float(v) -> Optional[float]:
         return None
 
 
-def _pick_variation(product: dict) -> dict:
-    """Choose the ProductVariation we quote pricing/DK-PN from.
+def _as_int(v) -> int | None:
+    return int(v) if isinstance(v, (int, float)) else None
 
-    Prefer the first variation that carries a DigiKeyProductNumber; fall back
-    to the first variation, then to an empty dict. (Cut-tape vs reel vs tube
-    each get their own variation; first-with-a-PN is the stable default and
-    matches `_parse_search_response`'s DK-PN selection.)
+
+def _lead_time(weeks: Any) -> str:
+    """``ManufacturerLeadWeeks`` (``"20"``) as text; empty when not given.
+
+    The key has not been checked against a captured payload: if DigiKey names it
+    otherwise the lead time stays empty."""
+    text = str(weeks or "").strip()
+    return f"{text} weeks" if text.isdigit() else text
+
+
+def _parse_packagings(product: dict) -> list[dict]:
+    """Every packaging of a product (cut tape, reel, tube, ...), the smallest
+    minimum order first and any without a price last (#588).
+
+    DigiKey sells one MPN under several part numbers, each with its own price
+    breaks and minimum order. The first row is what the listing quotes, so a
+    reel DigiKey happens to list first does not hide the cut tape. A Digi-Reel
+    has the cut tape's breaks plus a fee, so the fee decides between equals, and the
+    name where no fee is given. A stated minimum order goes before a guessed one.
+    Stock is the packaging's own figure where the response has one, else the
+    product's. Variations without a DigiKey part number are used only when no
+    other has one.
     """
-    variations = product.get("ProductVariations") or []
+    variations = [v for v in product.get("ProductVariations") or []
+                  if isinstance(v, dict)]
+    variations = [v for v in variations
+                  if v.get("DigiKeyProductNumber")] or variations
+    keyed = []
     for v in variations:
-        if isinstance(v, dict) and v.get("DigiKeyProductNumber"):
-            return v
-    return variations[0] if variations and isinstance(variations[0], dict) else {}
+        breaks = sorted(
+            (int(sp["BreakQuantity"]), _as_float(sp.get("UnitPrice")))
+            for sp in v.get("StandardPricing") or []
+            if isinstance(sp, dict) and sp.get("BreakQuantity") is not None
+            and _as_float(sp.get("UnitPrice")) is not None)
+        moq = _as_int(v.get("MinimumOrderQuantity"))
+        stock = _as_int(v.get("QuantityAvailableforPackageType"))
+        kind = v.get("PackageType")
+        smallest = moq or (breaks[0][0] if breaks else 1)
+        name = str((kind.get("Name") if isinstance(kind, dict) else kind) or "")
+        service = _as_float(v.get("DigiReelFee")) or 0.0, "digi-reel" in name.lower()
+        keyed.append(((not breaks, smallest, moq is None, *service), {
+            "source_pn": str(v.get("DigiKeyProductNumber") or ""),
+            "packaging": name,
+            "unit_price": breaks[0][1] if breaks else None,
+            "price_breaks": [{"qty": q, "unit_price": p} for q, p in breaks],
+            "quantity_available": (
+                stock if stock is not None
+                else _as_int(product.get("QuantityAvailable"))),
+            "minimum_order_quantity": moq,
+        }))
+    return [row for _, row in sorted(keyed, key=lambda kr: kr[0])]
 
 
 def _parse_part_listings(raw: dict) -> list[PartListing]:
@@ -273,11 +330,15 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
     for p in raw.get("Products") or []:
         if not isinstance(p, dict):
             continue
-        var = _pick_variation(p)
+        packagings = _parse_packagings(p)
+        quoted = packagings[0] if packagings else {}
+        # The quoted packaging's own number: a number is stored with its packaging,
+        # minimum order and price (#470). A number of the product is used only when
+        # no packaging has one.
         dk_pn = (
-            p.get("DigiKeyProductNumber")
-            or p.get("DigiKeyPartNumber")
-            or var.get("DigiKeyProductNumber") or ""
+            quoted.get("source_pn")
+            or p.get("DigiKeyProductNumber")
+            or p.get("DigiKeyPartNumber") or ""
         )
         mpn = (
             p.get("ManufacturerProductNumber")
@@ -303,16 +364,6 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
         rohs = cls.get("RohsStatus", "") if isinstance(cls, dict) else ""
         reach = cls.get("ReachStatus", "") if isinstance(cls, dict) else ""
 
-        breaks: list[tuple[int, float]] = []
-        for sp in (var.get("StandardPricing") or []):
-            if not isinstance(sp, dict):
-                continue
-            bq = sp.get("BreakQuantity")
-            up = _as_float(sp.get("UnitPrice"))
-            if bq is not None and up is not None:
-                breaks.append((int(bq), up))
-        breaks.sort(key=lambda t: t[0])
-
         params: dict[str, str] = {}
         for prm in (p.get("Parameters") or []):
             if isinstance(prm, dict):
@@ -331,18 +382,13 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             description=str(short),
             detailed_description=str(detailed),
             unit_price=_as_float(p.get("UnitPrice")),
-            price_breaks=breaks,
-            quantity_available=(
-                int(p["QuantityAvailable"])
-                if isinstance(p.get("QuantityAvailable"), (int, float)) else None
-            ),
-            # MOQ of the variation we quote pricing from (cut tape vs reel
-            # each carry their own; this matches the quoted StandardPricing).
-            minimum_order_quantity=(
-                int(var["MinimumOrderQuantity"])
-                if isinstance(var.get("MinimumOrderQuantity"), (int, float))
-                else None
-            ),
+            # Breaks and MOQ of the quoted packaging (cut tape and reel each
+            # carry their own); the others are in ``packagings``.
+            price_breaks=[(b["qty"], b["unit_price"])
+                          for b in quoted.get("price_breaks") or []],
+            quantity_available=_as_int(p.get("QuantityAvailable")),
+            minimum_order_quantity=quoted.get("minimum_order_quantity"),
+            packagings=packagings if len(packagings) > 1 else [],
             product_status=str(status_str or ""),
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),
@@ -352,6 +398,8 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             rohs_status=str(rohs or ""),
             reach_status=str(reach or ""),
             parameters=params,
+            packaging=quoted.get("packaging") or "",
+            lead_time=_lead_time(p.get("ManufacturerLeadWeeks")),
         ))
     return out
 
@@ -892,7 +940,7 @@ class DigiKeyBackend:
         except Exception as exc:  # noqa: BLE001 — surface network errors as meta
             return ([], {"error": str(exc)})
 
-        listings = _parse_part_listings(raw)
+        listings = stamp_retrieved(_parse_part_listings(raw))
         if manufacturer:
             needles = _manufacturer_needles(manufacturer)
             listings.sort(

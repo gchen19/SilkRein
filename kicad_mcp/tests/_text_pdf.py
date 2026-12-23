@@ -1,4 +1,4 @@
-"""Write small PDFs with a real text layer, for the datasheet tests (#576).
+"""Write small PDFs with a real text layer, for the datasheet tests (#576, #592).
 
 reportlab is not a dependency, so the few objects a text page needs are written
 by hand. Text is drawn in Courier: columns typed with spaces stay columns.
@@ -57,3 +57,8 @@ def write_text_pdf(path: Path, pages: list[str],
         with path.open("wb") as f:
             writer.write(f)
     return path
+
+
+def make_pdf(path: Path, *pages: list[str]) -> Path:
+    """:func:`write_text_pdf` from one list of lines per page."""
+    return write_text_pdf(path, ["\n".join(lines) for lines in pages])

@@ -31,13 +31,19 @@ from tests.util.product_tree import product_files
 
 
 def _request_schemas() -> list[tuple[str, str]]:
-    """``(module, model name)`` for every ``output_format=<Model>`` in the package."""
+    """``(module, model name)`` for every ``output_format=<Model>`` and
+    ``output_format(<Model>)`` in the package."""
     found = set()
     for path in product_files("extraction", recursive=False).values():
         for node in ast.walk(ast.parse(path.read_text())):
-            if (isinstance(node, ast.keyword) and node.arg == "output_format"
-                    and isinstance(node.value, ast.Name) and node.value.id[0].isupper()):
-                found.add((path.stem, node.value.id))
+            if isinstance(node, ast.keyword) and node.arg == "output_format":
+                asked = [node.value]
+            elif isinstance(node, ast.Call) and getattr(node.func, "id", "") == "output_format":
+                asked = node.args
+            else:
+                continue
+            found |= {(path.stem, a.id) for a in asked
+                      if isinstance(a, ast.Name) and a.id[0].isupper()}
     return sorted(found)
 
 

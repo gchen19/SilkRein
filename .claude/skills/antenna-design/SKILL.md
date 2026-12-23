@@ -1,16 +1,20 @@
 ---
 name: antenna-design
-description: How to design, verify and ship a PCB or chip antenna with kicad_mcp's openEMS tools — which structure the tools can synthesize, the synthesize → render → gate → fab loop with measured wall times, how to read the result, the sharp edges, and the solver etiquette on this box. Use whenever a brief asks for an antenna, RF band coverage, an IFA, a chip antenna, or an openEMS antenna verdict.
+description: How to design, verify and ship a PCB or chip antenna with kicad_mcp's openEMS tools — which structure the tools can synthesize, the synthesize → render → gate → fab loop with measured wall times, how to read the result, the sharp edges, and the solver etiquette on this box. Use whenever a brief asks for an antenna, RF band coverage, an IFA, a chip antenna, a flex or u.FL antenna, antenna matching from a VNA file, an antenna inside an enclosure, RF coexistence, or an openEMS antenna verdict.
 ---
 
 # Antenna design
 
 Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
 
-1. Decide the structure: `openems_synthesize_ifa` makes a straight or
-   meandered inverted-F at one band and nothing else; dual-band, patch, slot
-   and LTE low band are not synthesizable — go to `find_antennas` or two
-   antennas.
+0. Match the brief to a tool chain in §0 of that page: u.FL and a VNA file,
+   trace, flex, NFC, metal frame, ceramic beside a BLE chip, housing, two
+   radios, clocks near a receiver. `antenna_estimate` first: about a minute,
+   and it says how wrong it has been.
+1. For an inverted-F: `openems_synthesize_ifa` makes a straight or meandered
+   one at one band. Dipole, monopole and slot are `openems_synthesize_antenna`;
+   dual-band, patch and LTE low band are not synthesizable — go to
+   `find_antennas` or two antennas.
 2. `openems_status` → `openems_antenna_setup_check` →
    `openems_synthesize_ifa(…, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,
    out_pcb=…, sim_dir=…)` → `render_pcb` and look →

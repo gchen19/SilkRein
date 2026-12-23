@@ -139,6 +139,14 @@ were read from the generator's `ipc_7351b.yaml` and `ipc7351B_2terminal.yaml`.
 They are numeric values that the generator restates from the IPC standard; none
 of its code or text is copied.
 
+## Zephyr
+
+- Project: https://github.com/zephyrproject-rtos/zephyr
+- License: Apache-2.0
+- Used in: `kicad_mcp/tests/datasets/zephyr_pinctrl_465/macros.json`, a list
+  of the pinctrl macro and devicetree label names that exist, extracted from
+  the files and commit it names. No Zephyr source text is copied.
+
 ## KiCad libraries
 
 Schematics and boards emitted by `kicad_mcp`, including the goldens and
@@ -232,7 +240,7 @@ reads JSON back. That small file is Apache-2.0 like the rest and shares no code
 with SilkRein; together with easyeda2kicad it is covered by the AGPL.
 KicadModTree (GPL-3.0-or-later), which every install used to need, was replaced
 by our own `footprints/writer.py`
-([#600](https://github.com/gchen19/SilkRoute-public/issues/600)). A test fails
+([#600](https://github.com/gchen19/SilkRein/issues/600)). A test fails
 when product code imports either of them again.
 
 What that means in practice, as the project reads these licences. This is not

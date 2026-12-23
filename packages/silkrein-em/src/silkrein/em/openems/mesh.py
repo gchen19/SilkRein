@@ -207,6 +207,80 @@ def reland_lines(mesh, axis: str, targets, *,
     return int(move.sum())
 
 
+def add_outer_lines(mesh, model, floor_mm: float, axes: str = "xy") -> dict:
+    """The lines of the bodies around the board (:mod:`.bodies`), added AFTER
+    the fine pass so a wall 10 mm out does not drag the fine cell to it. A line
+    within ``floor_mm`` (the CFL floor) of one that is there is left out, so a
+    body never sets the timestep. It is the floor and not the cell: a 1.5 mm
+    wall under a 0.8 mm cell needs both its faces, or it solves as another
+    thickness. A metal face left without a line gets one just inside it
+    (:func:`_line_inside_face`). Returns ``{axis: (lo, hi)}`` of what the air box
+    has to clear: the bodies' extent, or the geometry's own without any."""
+    extent = getattr(model, "body_extent_mm", None) or {}
+    wanted = getattr(model, "body_lines_mm", None) or {}
+    faces = getattr(model, "body_metal_faces_mm", None) or {}
+    x0, y0, x1, y1 = model.board_bbox_mm
+    own = {"x": (x0, x1), "y": (y0, y1)}
+    out = {}
+    for ax in axes:
+        have = np.asarray(mesh.GetLines(ax), dtype=float)
+        lo, hi = own.get(ax) or (float(have.min()), float(have.max()))
+        for v in wanted.get(ax, ()):
+            if have.size and float(np.min(np.abs(have - v))) < floor_mm:
+                continue
+            mesh.AddLine(ax, v)
+            have = np.append(have, v)
+        for face, far in faces.get(ax, ()):
+            v = _line_inside_face(have, face, far, floor_mm)
+            if v is not None:
+                mesh.AddLine(ax, v)
+                have = np.append(have, v)
+        blo, bhi = extent.get(ax, (lo, hi))
+        out[ax] = (min(lo, blo), max(hi, bhi))
+    return out
+
+
+def _line_inside_face(have, face: float, far: float, floor_mm: float) -> float | None:
+    """The line a metal body's ``face`` still needs, ``None`` when it has one within
+    ``floor_mm`` inside it. Metal starts at the first line inside its face, so a face
+    whose own line gave way to one just OUTSIDE it is solved a cell further in: a
+    battery drawn 0.5 mm off an antenna, 1.2 mm off it."""
+    inward = 1.0 if far > face else -1.0
+    depth = (have - face) * inward
+    if np.any((depth >= -SNAP_TOL_MM) & (depth < floor_mm)):
+        return None
+    out = depth[(depth < 0) & (depth > -floor_mm)]
+    if not out.size:
+        return None
+    into = float(out.max()) + floor_mm
+    if into > abs(far - face) or np.min(np.abs(depth - into)) < floor_mm * (1 - 1e-9):
+        return None
+    return face + inward * into
+
+
+def pin_vias(mesh, barrels: list, *, pin: bool) -> dict:
+    """Which via barrels no mesh line crosses, and (``pin``) a line through each.
+
+    The engine keeps a cylinder only where a z-directed mesh edge lies inside
+    it. A 0.3 mm drill between two lines 0.35 mm apart has none, so the via is
+    not in the solve and the copper it joins is open: the 2.44 GHz IFA fixture
+    lost its short that way at a 1.2 mm cell and read 2.99 GHz, where the 0.8
+    and 1.6 mm cells either side of it read 2.48. Returns ``{off_mesh, pinned}``."""
+    def missed() -> list:
+        x, y = (np.asarray(mesh.GetLines(a), dtype=float) for a in "xy")
+        return [(vx, vy, r) for vx, vy, r in barrels
+                if np.min(np.abs(x - vx)) ** 2 + np.min(np.abs(y - vy)) ** 2 >= r * r]
+    off = missed()
+    if not (pin and off):
+        return {"off_mesh": len(off), "pinned": 0}
+    for vx, vy, r in off:
+        for ax, v in (("x", vx), ("y", vy)):
+            if np.min(np.abs(np.asarray(mesh.GetLines(ax), dtype=float) - v)) > 0.5 * r:
+                mesh.AddLine(ax, v)
+    left = len(missed())
+    return {"off_mesh": left, "pinned": len(off) - left}
+
+
 def _reland_drawn_edges(mesh, model, extra_lines: dict, keep_lines: dict) -> dict:
     """:func:`reland_lines` on every axis of :func:`build_general_mesh`'s mesh:
     in-plane onto the board's metal edges and the forced lines, z onto the
@@ -214,7 +288,10 @@ def _reland_drawn_edges(mesh, model, extra_lines: dict, keep_lines: dict) -> dic
     back 1.0699999999999998 on the via-transition stack, leaving the slab's
     bottom row of edges unmetalled). Lossy copper is drawn as sheets
     (SR-1613): its layer faces carry no primitive and its sheet planes are
-    snapped by the caller, so z is left alone there. Returns the counts."""
+    snapped by the caller, so z is left alone there. A body's lines go back to
+    its faces first, so the board wins a tie. Returns the counts."""
+    for ax, vals in (getattr(model, "body_lines_mm", None) or {}).items():
+        reland_lines(mesh, ax, vals, tol_mm=SNAP_TOL_MM)
     out = {ax: reland_lines(mesh, ax, [*getattr(model, f"metal_edges_{ax}"),
                                        *extra_lines.get(ax, []),
                                        *keep_lines.get(ax, [])])
@@ -568,6 +645,27 @@ def _merge_in_plane(mesh, keep_lines: dict, merge_tol: float, min_gap_mm,
     return merged_lines, keep_requested, keep_surviving, collapse_warnings, displaced
 
 
+def _z_lines(model, extra_lines: dict, keep_lines: dict) -> set[float]:
+    """The z planes of the board: copper faces, four through each dielectric, the
+    mask coat's far face and the caller's own."""
+    z_vals: set[float] = set()
+    for zb, zt in model.layer_z_mm.values():
+        z_vals.add(zb)
+        z_vals.add(zt)
+    for _eps, zb, zt in model.dielectrics:
+        for zz in np.linspace(zb, zt, 4):
+            z_vals.add(float(zz))
+    # SR-3305: the far face of the solder-mask coat's outer cell — as thick as
+    # the copper or the coat, so it is never the smallest z cell by much.
+    for z in getattr(model, "mask_z_mm", ()):
+        z_vals.add(float(z))
+    for z in extra_lines.get("z", []):
+        z_vals.add(z)
+    for z in keep_lines.get("z", []):
+        z_vals.add(z)                # z is exempt from merging anyway
+    return z_vals
+
+
 def build_general_mesh(
     mesh,
     model,
@@ -694,6 +792,10 @@ def build_general_mesh(
                         axis_edges if edge_priority else {}, fallback))
     mesh.SmoothMeshLines("x", resolution_mm, ratio_fine)
     mesh.SmoothMeshLines("y", resolution_mm, ratio_fine)
+    outer_floor = max(merge_tol_mm or 0.0, min_gap_mm or resolution_mm / 20.0)
+    outer = add_outer_lines(mesh, model, outer_floor)
+    xmin, xmax = outer["x"]
+    ymin, ymax = outer["y"]
     air_xy = max(air_margin_mm, min_xy_air_mm(xy_absorber_cells, res_bg))
     mesh.AddLine("x", [xmin - air_xy, xmax + air_xy])
     mesh.AddLine("y", [ymin - air_xy, ymax + air_xy])
@@ -702,28 +804,14 @@ def build_general_mesh(
 
     # z: copper-layer boundaries, several lines through each dielectric gap, and
     # an air gap above (and below) the outermost copper — fine then graded.
-    z_vals: set[float] = set()
-    for zb, zt in model.layer_z_mm.values():
-        z_vals.add(zb)
-        z_vals.add(zt)
-    for _eps, zb, zt in model.dielectrics:
-        for zz in np.linspace(zb, zt, 4):
-            z_vals.add(float(zz))
-    # SR-3305: the far face of the solder-mask coat's outer cell — as thick as
-    # the copper or the coat, so it is never the smallest z cell by much.
-    for z in getattr(model, "mask_z_mm", ()):
-        z_vals.add(float(z))
-    for z in extra_lines.get("z", []):
-        z_vals.add(z)
-    for z in keep_lines.get("z", []):
-        z_vals.add(z)                # z is exempt from merging anyway
-    z_lo, z_hi = min(z_vals), max(z_vals)
+    z_vals = _z_lines(model, extra_lines, keep_lines)
     diel_max = max((zt - zb for _e, zb, zt in model.dielectrics), default=0.2)
     above_default, below_default = default_z_air_mm(diel_max)
     above = z_air_above_mm if z_air_above_mm is not None else above_default
     below = z_air_below_mm if z_air_below_mm is not None else below_default
     mesh.AddLine("z", sorted(z_vals))
     mesh.SmoothMeshLines("z", resolution_mm, ratio_fine)
+    z_lo, z_hi = add_outer_lines(mesh, model, outer_floor, axes="z")["z"]
     mesh.AddLine("z", [z_hi + above, z_lo - below])
     mesh.SmoothMeshLines("z", res_bg, ratio_bg)
     relanded = _reland_drawn_edges(mesh, model, extra_lines, keep_lines)

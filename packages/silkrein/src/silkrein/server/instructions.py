@@ -20,11 +20,12 @@ _TOOL = re.compile(r"`([a-z0-9_]+)`")
 
 #: (heading, lines). A heading with no line left is dropped.
 SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("""SilkRein designs, checks and manufactures KiCad boards. Read the counts and \
-reasons in a result, not only its ok flag.""", ()),
+    ("""SilkRein designs, checks and manufactures KiCad boards. Read a result's \
+counts and reasons, not only its ok flag.""", ()),
     ("Order of work. After any change, repeat from the check:", (
-        """Build: `build_project` writes the schematic and the board from a JSON spec. It can \
-take many minutes; `build_status` says what a running build is doing.""",
+        """Build: `build_project` writes the schematic and the board from a JSON spec. That can \
+take many minutes: `build_status` shows progress, `stop_build` ends it with the best sheet \
+so far.""",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
 legibility. "not_assessed" means nothing was checked; it is not a pass.""",
         """Look: `render_schematic`, then open the image and look at it. A clean ERC does \
@@ -43,8 +44,11 @@ with `refine_region` or `move_symbol`.""",
         """Is the placement sound: `check_placement`. What is unrouted, and why: \
 `list_unrouted_nets`, `diagnose_routability`.""",
         "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",
-        "Which part to use: `find_parts`. Can the fab make it: `validate_against_fab`.",
-        "A tool you expected is missing: `server_info` names the active tool profile.",
+        """Which part to use: `find_parts_all`, then `triage_parts` at your operating point, \
+`compare_solutions`, `compare_parts`. Not just the first hit. A person decides; then \
+`record_part_selection`.""",
+        "Can the fab make it: `validate_against_fab`.",
+        "A tool is missing: `server_info` names the active tool profile.",
     )),
 )
 

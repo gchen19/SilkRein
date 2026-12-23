@@ -341,29 +341,14 @@ def pin_map_csv(pin_map: dict) -> str:
 # the tool body
 # --------------------------------------------------------------------------
 
-#: #465 — what a Zephyr skeleton for these families would need that this
-#: tool does not have; the refusal names it rather than writing a guess.
-_ZEPHYR_GAPS = {
-    "rp2": [("a writer for the RP2040 pinctrl group (pinmux cells from "
-             "<zephyr/dt-bindings/pinctrl/rpi-pico-rp2040-pinctrl.h>) and its board "
-             "files; the pin-function table itself is built in (check_pinmux reads it)"),
-            ("the reader of that header's macro names from a Zephyr checkout, so the "
-             "spelling is checked as it is for STM32")],
-    "esp32": [("a pin-function table: ESP32 routes most peripherals to any GPIO "
-               "through its GPIO matrix, so which pin carries which signal is the "
-               "firmware's choice and needs per-SoC IO-MUX data this tool lacks"),
-              ("a writer for the ESP32 pinctrl group (pinmux macros from the "
-               "SoC's <zephyr/dt-bindings/pinctrl/esp32*-pinctrl.h> in hal_espressif) "
-               "and its board files")],
-}
-
 
 def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
             placeholders: bool = False) -> tuple[dict, dict]:
-    """The ``format="zephyr"`` half: one board directory per nRF / STM32."""
+    """The ``format="zephyr"`` half: one board directory per covered MCU."""
     from silkrein.firmware.firmware.pinmux import _source_for
-    from silkrein.firmware.firmware.zephyr import ZEPHYR_FAMILIES, zephyr_skeleton
+    from silkrein.firmware.firmware.zephyr import zephyr_skeleton
     from silkrein.firmware.firmware.zephyr_board import board_name
+    from silkrein.firmware.firmware.zephyr_flat import COVERED, refusal
     from silkrein.firmware.firmware.zephyr_vendor import find_tree
     try:
         tree = find_tree(zephyr_base)
@@ -375,18 +360,13 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
         msg = (f"pin_data names {', '.join(stray)}, not among the MCUs exported "
                f"({', '.join(sorted(known, key=_natural))})")
         raise PinMapError(msg)
-    capable = [m for m in pin_map["mcus"] if m["family"] in ZEPHYR_FAMILIES]
+    refused = {m["ref"]: refusal(m) for m in pin_map["mcus"]}
+    several = len([r for r in refused.values() if r is None]) > 1
     skeletons, unsupported, files = [], [], {}
     for mcu in pin_map["mcus"]:
-        if mcu["family"] not in ZEPHYR_FAMILIES:
-            unsupported.append({
-                "ref": mcu["ref"], "value": mcu["value"],
-                "family": mcu["family"],
-                "reason": (f"zephyr output covers {sorted(ZEPHYR_FAMILIES)} "
-                           f"only; use format='json', 'c_header' or "
-                           f"'linux_dts' for this part"),
-                **({"missing": _ZEPHYR_GAPS[mcu["family"]]}
-                   if mcu["family"] in _ZEPHYR_GAPS else {})})
+        if refused[mcu["ref"]] is not None:
+            unsupported.append({"ref": mcu["ref"], "value": mcu["value"],
+                                "family": mcu["family"], **refused[mcu["ref"]]})
             continue
         table, why = _source_for(mcu, sch, pin_data, {}, None, None)
         if table is None and mcu["ref"] in pin_data:
@@ -394,7 +374,7 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
             raise PinMapError(msg)
         sk = zephyr_skeleton(
             mcu, pin_map, table=table, tree=tree, placeholders=placeholders,
-            board=board_name(sch.stem, mcu["ref"] if len(capable) > 1 else None))
+            board=board_name(sch.stem, mcu["ref"] if several else None))
         if table is None:
             sk["pin_functions_missing"] = why
         files.update(sk["files"])
@@ -402,10 +382,10 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
     if not skeletons:
         names = ", ".join(f"{u['ref']} ({u['value']}, family {u['family']})"
                           for u in unsupported)
-        gaps = "".join(f" {u['family']}: missing {'; '.join(u['missing'])}."
+        gaps = "".join(f" {u['ref']}: missing {'; '.join(u['missing'])}."
                        for u in unsupported if "missing" in u)
         msg = (f"no Zephyr skeleton for {names}: format='zephyr' covers "
-               f"Nordic nRF and STM32 parts only.{gaps} format='json', "
+               f"{COVERED} only.{gaps} format='json', "
                f"'c_header' and 'linux_dts' still tabulate the pins.")
         raise PinMapError(msg)
     return {"mcus": skeletons, "unsupported": unsupported,

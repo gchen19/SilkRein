@@ -42,12 +42,12 @@ def _history() -> list:
 
 
 def _c_step() -> list:
-    """C's one X-driven height step, taken on the prior and graded by the
-    pass after it, as the tuner records it."""
-    step = height_step([(10.0, 10.847)], f0_hz=F0, bounds=(1.0, 13.5),
-                       height_steps=[])
-    assert step["slope_from"] == "prior"
-    assert step["next_height_mm"] == pytest.approx(11.2411, abs=1e-3)
+    """C's one X-driven height step as round 9 recorded it, graded by the
+    pass after it. The prior it was taken on is no longer stepped on at
+    1.94 GHz (#515), so the record is written out, not re-derived."""
+    step = {"height_mm": 10.0, "x_ohm": 10.847, "slope_from": "prior",
+            "slope_ohm_per_mm": -8.74, "x_predicted_ohm": 0.0,
+            "next_height_mm": 11.2411}
     steps = [step]
     assert grade_height_step(steps, _res(9.332, 1.95552e9)) is None
     return steps

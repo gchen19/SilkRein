@@ -6,10 +6,10 @@ so a pin cannot sit on ``i2c1`` in the header and on another bus in the
 overlay. Which peripheral a pin carries is decided the way the Zephyr
 skeleton decides it, and by the same code:
 
-* nRF / STM32 — :func:`zephyr_derive.derive`, so a pin is ``derived`` here
+* nRF / STM32 / RP2040 / ESP32, S3, C3 — :func:`zephyr_derive.derive`, so a pin is ``derived`` here
   exactly when it is a ``derived`` line of the Zephyr skeleton (``basis``
   quoted from there);
-* any other family with a pin-function table (RP2040's built-in one) —
+* any other part with a pin-function table (``pin_data``) —
   :func:`pinmux.check_mcu`'s ``resolved`` function, the ``check_pinmux``
   verdict;
 * otherwise the NET NAME alone (:func:`zephyr.net_signal`): a pin is
@@ -29,6 +29,8 @@ import re
 
 from silkrein.firmware.firmware import zephyr as Z
 from silkrein.firmware.firmware.shared_pads import coords
+from silkrein.firmware.firmware.zephyr_flat import FAMILIES as _FLAT
+from silkrein.firmware.firmware.zephyr_flat import gpio_number, refusal
 
 __all__ = ["gpio_coords", "group_pins", "leaf", "net_stem", "pin_groups"]
 
@@ -108,7 +110,7 @@ def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
     """``{pin: {peripheral, signal, basis, how}}`` for the pins the family's
     own oracle settles."""
     out: dict[str, dict] = {}
-    if mcu["family"] in Z.ZEPHYR_FAMILIES:
+    if mcu["family"] in Z.ZEPHYR_FAMILIES and refusal(mcu) is None:
         from silkrein.firmware.firmware.zephyr_derive import derive
         d = derive(mcu, pin_map, table, tree)
         for row in d["derived"]:
@@ -138,7 +140,18 @@ def _pad(family: str, gpio: tuple[str, int] | None) -> str | None:
     """The pad a derived Zephyr row settled on, spelled as in a pin name."""
     if gpio is None:
         return None
+    if family in _FLAT:
+        return f"GPIO{32 * int(gpio[0]) + gpio[1]}"
     return f"P{gpio[0]}.{gpio[1]:02d}" if family == "nrf" else f"P{gpio[0].upper()}{gpio[1]}"
+
+
+def _numbered(mcu: dict, name: str) -> str:
+    """An RP2040 / ESP32 pin name as ``GPIOn``: ``GP4``, ``SENSOR_VP`` and
+    ``MTDI`` name a GPIO by the part's own pad list."""
+    if mcu["family"] not in _FLAT or refusal(mcu) is not None:
+        return name
+    n = gpio_number(mcu, name)
+    return name if n is None else f"GPIO{n}"
 
 
 def _row_gpio(family: str, name: str, hit: dict) -> tuple[dict | None, str | None]:
@@ -214,7 +227,7 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
             unnamed.append({"pin": row["pin"], "name": row["name"], "net": row["net"]})
             continue
         hit = derived.get(row["pin"], {})
-        gpio, pad_todo = _row_gpio(mcu["family"], row["name"], hit)
+        gpio, pad_todo = _row_gpio(mcu["family"], _numbered(mcu, row["name"]), hit)
         base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
                 "leaf": leaf(row["net"]), "peers": row["peers"], "gpio": gpio,
                 **({"pad_todo": pad_todo} if pad_todo else {})}
