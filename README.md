@@ -1,4 +1,4 @@
-# SilkRein — `kicad_mcp`
+# SilkRein
 
 <p align="center">
   <img src="logo/silkrein-social-preview.png" alt="SilkRein logo: a tangled ratsnest from a chip is plaited into an S-shaped ribbon of four red traces ending in gold pads" width="800">
@@ -6,11 +6,11 @@
 
 **An MCP server that lets AI agents design, verify, source, and manufacture real PCBs through KiCad 10.**
 
-`kicad_mcp` exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
+SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**221 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**256 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -34,7 +34,7 @@ every step about structured verification deltas instead of raw file diffs.
 ### See it work
 
 Seven toy problems, each recorded live against the MCP server over stdio. Every
-tool call, argument and number on screen is what `kicad_mcp` returned on
+tool call, argument and number on screen is what the server returned on
 KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna demo makes no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
@@ -49,7 +49,7 @@ gerbers, drill, BOM, P&P and STEP with KiCad's DRC re-run first.
 [transcript](docs/demos/blinker/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving kicad_mcp: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
+  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving SilkRein: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
 </p>
 
 **A filter held to its Bode mask.** The spec: at most 3 dB down at 1 kHz, at
@@ -61,7 +61,7 @@ passed. ([MP4](docs/demos/filter/filter.mp4) ·
 [transcript](docs/demos/filter/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving kicad_mcp: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
+  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving SilkRein: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
 </p>
 
 **Decoupling a rail to a target impedance.** An ESP32-C3 pulls 0.5 A bursts
@@ -71,12 +71,12 @@ when its radio transmits; 50 mV of ripple makes Z_target 100 mΩ up to 100 MHz.
 100 nF + 10 nF fixes the high end but rings: an anti-resonance at 11.5 MHz,
 107 mΩ. Adding 1 µF caps between them passes with a 37 mΩ peak. The model is
 lumped: it does not see that the placer left the caps 8–12 mm from the module
-([#242](https://github.com/gchen19/SilkRoute-public/issues/242)).
+([#242](https://github.com/gchen19/SilkRein/issues/242)).
 ([MP4](docs/demos/pdn_ac/pdn_ac.mp4) ·
 [transcript](docs/demos/pdn_ac/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving kicad_mcp: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
+  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving SilkRein: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
 </p>
 
 **IR drop on a 5 V LED-strip splitter.** Three outputs draw 1 A each, and every
@@ -87,12 +87,12 @@ on shared copper. Rebuilt on 4 layers with a +5V plane, the worst is 15 mV. Then
 `check_via_ampacity_tool` finds that the input reaches the plane through one
 0.4 mm via carrying all 3 A, rising +87 °C. The fix moved the bottleneck, and
 no tool adds current-sized vias yet
-([#259](https://github.com/gchen19/SilkRoute-public/issues/259)).
+([#259](https://github.com/gchen19/SilkRein/issues/259)).
 ([MP4](docs/demos/pdn_dc/pdn_dc.mp4) ·
 [transcript](docs/demos/pdn_dc/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
+  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving SilkRein: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
 </p>
 
 **A 2.4 GHz antenna, judged on the board file.** The agent first emits the
@@ -111,7 +111,7 @@ hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
 [transcript](docs/demos/antenna/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an untuned inverted-F is refused by a gate that solves the emitted board file; the antenna is then tuned with openEMS and the gate passes it" width="800"></a>
+  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving SilkRein: an untuned inverted-F is refused by a gate that solves the emitted board file; the antenna is then tuned with openEMS and the gate passes it" width="800"></a>
 </p>
 
 **What a slot in the ground plane costs, and the fix.** One 0.6 mm trace on
@@ -126,7 +126,7 @@ and wins back 7.6 dB at 10 GHz. The model is bare copper, with no solder mask.
 [transcript](docs/demos/return_path/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
+  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving SilkRein: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
 </p>
 
 **A chip antenna, held to its vendor's rules.** `find_antennas` lists the
@@ -143,7 +143,7 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
 [transcript](docs/demos/chip_antenna/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving kicad_mcp: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
+  <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving SilkRein: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
 </p>
 
 ---
@@ -152,7 +152,7 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
 
 KiCad 10 has no schematic IPC, no scriptable netlist import, and a deprecated
 `pcbnew` SWIG binding. The one stable, scriptable interface is the
-S-expression file format itself. So `kicad_mcp` takes a deliberate stance:
+S-expression file format itself. So SilkRein takes a deliberate stance:
 
 - **Emit files directly** for everything KiCad won't do over IPC — schematics,
   projects, the whole spec→bundle pipeline. The `.kicad_sch` / `.kicad_pcb`
@@ -192,17 +192,17 @@ it ships with the result instead of being summarized away.
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |
 | **Enhanced ERC** (power/enable/boot/voltage/straps) | `analyze_power_tree`, `analyze_enable_tree`, `check_floating_pins`, `check_voltage_mismatch_tool`, `check_pin_voltage_tolerance_tool`, `check_power_cycles_tool`, `check_strap_conflicts_tool`, `check_connector_protection`, `derive_boot_sequence_tool`, `verify_boot_sequence_tool`, `enhanced_erc_report` |
-| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF and STM32 (SR-2597: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO` | `export_pin_map` |
-| **Check the pin assignment against what each pin can carry** (SR-2586): per MCU, a net's required function (net name + far-end pin name) vs. the pin's functions — from a vendor file you point at (ST open pin data XML, Zephyr `-pinctrl.dtsi`), the `(alternate …)` lists stock STM32 symbols embed, Nordic's any-pin model, or an opt-in datasheet extraction (SR-2617: benched vs ST data, its "can carry" stays `undetermined` until reviewed); the source is named per MCU. Wrong pin, double-claimed signal and split bus are violations by ref/pin/net; no data = `unchecked`, unreadable = `undetermined`, neither passes | `check_pinmux` |
+| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3 (SR-2597, #465: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO` | `export_pin_map` |
+| **Check the pin assignment against what each pin can carry** (SR-2586): per MCU, a net's required function (net name + far-end pin name) vs. the pin's functions — from a vendor file you point at (ST open pin data XML, Zephyr `-pinctrl.dtsi`), the `(alternate …)` lists stock STM32 symbols embed, built-in RP2040 and ESP32 / -S3 / -C3 tables, Nordic's any-pin model, or an opt-in datasheet extraction (SR-2617: benched vs ST data, its "can carry" stays `undetermined` until reviewed); the source is named per MCU. Wrong pin, double-claimed signal and split bus are violations by ref/pin/net; no data = `unchecked`, unreadable = `undetermined`, neither passes | `check_pinmux` |
 | **Suggest MCU pin swaps on the placed board** (#466): for each MCU net whose function `check_pinmux` can verify, the free pins (or pins to exchange with) that carry the same function, scored by the ratsnest crossings and half-perimeter length they save. Read-only: each suggestion is an exact spec edit, and a swap that would break something (pin in use, function not there, shared pad, debug / reset pin, F1 remap) is listed apart with every conflict | `suggest_pin_swaps` |
 | **Requirements traceability** (SR-2591): one JSON trace file (published JSON Schema) linking requirement → check → evidence; a verdict is read from the tool result you pass, evidence files carry SHA-256; coverage both ways plus failed and stale evidence; CSV / HTML / ReqIF 1.2 / JUnit XML / XLSX exports; ReqIF and Doorstop input | `trace_requirements`, `record_trace_check`, `report_requirements_trace` |
 | **Electrical safety** (isolation, derating, spacing) | `check_isolation_topology_tool`, `derive_isolation_rules_tool`, `plan_isolation_layout`, `select_isolation_barrier`, `extract_isolation_ratings`, `check_derating_tool`, `safety_spacing_report` |
 | **Reliability, optional** (SR-2592): MIL-HDBK-217F Notice 2 parts-count failure rate / MTBF with every unrated part named, and an FMEA worksheet skeleton (local effect from the netlist; severity / occurrence / detection left blank). Opt-in, never a gate | `estimate_reliability`, `fmea_skeleton` |
-| **Simulate** (SPICE) | `spice_simulate`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
+| **Simulate** (SPICE) | `spice_simulate`, `spice_compare_candidates`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
 | **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `extract_chip_thermal_data_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
 | **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_emit_chip_antenna_board`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
 | **Antennas in products** (#612): a fast estimate with its measured error, flex / monopole / slot / NFC / metal-frame antennas, the match from a VNA file, housing and battery and hand, two radios on one board, the RF front end of a spec | `antenna_estimate`, `openems_synthesize_antenna`, `design_nfc_coil`, `openems_frame_antenna`, `frame_antenna_states`, `find_match_network`, `tune_antenna_match`, `apply_antenna_match`, `antenna_to_touchstone`, `openems_antenna_in_product`, `openems_antenna_isolation`, `check_antenna_proximity`, `check_rf_coexistence`, `rf_link_budget`, `plan_rf_frontend`, `route_rf_chain` |
-| **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet` |
+| **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet`, `extract_electrical_characteristics`, `save_electrical_characteristics`, `extract_characteristic_curves`, `compare_parts`, `compare_solutions`, `record_part_selection`, `check_part_selections` |
 | **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
 | **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
 | **Test & DFT** | `plan_test_points`, `dft_coverage`, `list_test_profiles`, `audit_assembly_marks` |
@@ -363,12 +363,16 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Unified supply** (stock / price / lifecycle / MOQ) | `resolve_supply` | Full — spans **DigiKey + Mouser + LCSC + JLC** in one call, ranked best-first, degrades per-source | optional per source |
 | **JLCPCB assembly catalog** | `download_jlc_parts_snapshot`, `annotate_lcsc_part_numbers` | Full (live-verified) — basic/extended flag, assembly stock, MOQ, price tiers | none (public JLC API) |
 | **Live BOM pricing** | `price_bom_mouser` | Full (display-only) | `MOUSER_API_KEY` |
-| **Spec-driven triage** | `triage_parts` | Full — requirement spec → ranked meets/marginal/fails shortlist (ldo/buck/mlcc/resistor/opamp/adc), offline or auto-candidate | none / DigiKey or Mouser creds |
-| **Circuit → real MPNs / footprints** | `resolve_circuit_mpns`, `resolve_circuit_footprints` | Full (LLM-backed netlist resolve) | LCSC default (no key) |
+| **Spec-driven triage** | `triage_parts` | Full — requirement spec → ranked meets/marginal/fails shortlist (18 part classes: regulators, op-amps, MOSFETs, inductors, MCUs, …), offline or auto-candidate | none / DigiKey or Mouser creds |
+| **Datasheet table for triage** | `extract_electrical_characteristics`, `save_electrical_characteristics` | The calling agent reads the pages the first tool returns and saves the rows with the second; the paid model pass is built but has not been run or benchmarked | none (`ANTHROPIC_API_KEY` for the paid pass) |
+| **Characteristic curves** | `extract_characteristic_curves` | Partial — plots drawn as lines, with their labels and conditions, to a cached file and a check image per plot; raster plots and plots with two y axes are refused by name | none (needs poppler) |
+| **Part comparison** | `compare_parts`, `record_part_selection`, `check_part_selections` | Partial — up to 12 parts side by side as one offline HTML page, a CSV and JSON: why each part lost, what would change that, every value with its condition and source; a record of the choice, and a check that the design still uses it. Mouser data is shown in the result only, never saved | none |
+| **Whole-solution comparison** | `compare_solutions` | Partial — regulators with the parts around each (your list, a saved application circuit, or sized from ripple, load step and DC bias): cost per board at the build quantity, summed courtyards, tallest part, part count, stock in boards; what is unknown makes a total "at least". Sizing is a first pass, not a loop or thermal design | none |
+| **Circuit → real MPNs / footprints** | `resolve_circuit_mpns`, `resolve_circuit_footprints` | Full (LLM-backed netlist resolve) | KiCad libraries, then LCSC (no key) |
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 
 **CAD-footprint backends** (behind `fetch_footprint` / `generate_part`,
-registry order `lcsc → digikey → ultralibrarian`):
+registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 | Backend | Status | Auth / dep |
 |---|---|---|
@@ -385,8 +389,8 @@ registry order `lcsc → digikey → ultralibrarian`):
   parametric families: chip 2-pad (0201–1210), SOD, DO-214, SOIC/SOP/TSSOP/SSOP/
   MSOP/POWERSO, TO-92, SOT-23, TO-220/247, TO-252/263/268 (DPAK/D2PAK/D3PAK),
   LQFP/TQFP/PQFP, DIP, QFN/DFN/LGA, and BGA/WLCSP (geometry only — signal→ball
-  mapping is caller-supplied). Built via `KicadModTree`, optional `kicad-cli`
-  DRC gate.
+  mapping is caller-supplied). Written by our own `.kicad_mod` writer, optional
+  `kicad-cli` DRC gate.
 - **Symbol generators** — single-unit, role-banked (power top / ground bottom /
   control left / ports right for ≥12-pin parts), and multi-unit for **op-amp and
   74xx** topologies (other multi-block parts emit as a single unit).
@@ -396,8 +400,11 @@ registry order `lcsc → digikey → ultralibrarian`):
 - **Datasheet → part extraction** (`generate_part`, `extract_datasheet_layout`)
   — an Anthropic-LLM pipeline turns a datasheet PDF into a `FootprintExtraction`
   (dims/pads), a symbol, and (Phase 11a) a circuit netlist draft. `generate_part`
-  is a 5-tier cascade, cheapest first: checkpoint → KiCad built-in → local PDF →
-  fetch+extract → Ultra Librarian bundle → LCSC → DigiKey. Needs `[extract]` +
+  asks its sources in this order: a given Ultra Librarian bundle → KiCad built-in →
+  downloaded UL folder → checkpoint → LCSC → local PDF → fetch+extract → DigiKey
+  (opt-in). Every part is then compared with an independent footprint and reported
+  as `confirmed`, `unconfirmed` or `contradicted`
+  ([how](design/footprint_symbol_methodology_570.md)). Needs `[extract]` +
   `ANTHROPIC_API_KEY`.
 
 ### 3D CAD
@@ -567,8 +574,8 @@ Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
 
 ```bash
-git clone https://github.com/gchen19/SilkRoute-public.git SilkRoute
-cd SilkRoute
+git clone https://github.com/gchen19/SilkRein.git
+cd SilkRein
 ```
 
 The repo is a [uv](https://docs.astral.sh/uv/) workspace, so the quickest setup is
@@ -591,7 +598,7 @@ own only works after `uv sync`.
 
 Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
 `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
-`anyio`, `sexpdata`, `KicadModTree`, `networkx`, `numpy`.
+`anyio`, `sexpdata`, `networkx`, `numpy`.
 
 Optional extras:
 
@@ -786,3 +793,11 @@ and [`NOTICE`](NOTICE).
 Upstream projects whose code or algorithms were ported into `kicad_mcp` keep
 their own licenses; they are listed with per-file attribution in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+SilkRein also imports copyleft libraries that are installed separately:
+openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
+exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
+a separate program. A plain install needs none of them, and running SilkRein
+yourself is unaffected. If you **redistribute it together with them**, or **host
+it for other people with the `lcsc` extra**, their terms apply: see
+[Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).

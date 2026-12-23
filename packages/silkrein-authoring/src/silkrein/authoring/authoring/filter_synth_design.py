@@ -65,9 +65,11 @@ def synthesize_filter(request: dict) -> dict:
         — the signal the active checks are evaluated against
       opamp: real part parameters for active topologies —
         {"gbw_hz" (required), "aol", "slew_v_per_us",
-         "supply": {"vcc", "vee"}, "rail_to_rail_input",
+         "supply": {"vcc", "vee"}, "supply_min_v", "supply_max_v" (the
+         VCC-VEE span the part runs on), "rail_to_rail_input",
          "rail_to_rail_output", "cm_headroom_low_v", "cm_headroom_high_v",
-         "output_headroom_v", "en_nv_rthz", "in_pa_rthz"}
+         "output_headroom_v", "en_nv_rthz", "in_pa_rthz"}; any other key
+         is named in ``warnings``
 
     Returns component values per stage/branch (exact and E-series snapped),
     an analytic verification measured from the snapped values, a buildable
@@ -78,7 +80,7 @@ def synthesize_filter(request: dict) -> dict:
     ``opamp_requirements`` (derived min GBW by bisection on the realized
     curves, min slew from the signal, swing/CM needs) is always emitted as
     the part-selection handoff; with ``opamp`` given, ``opamp_check`` runs
-    the realized-response / slew / output-swing / input-CM / noise checks
+    the realized-response / slew / supply-span / output-swing / input-CM / noise checks
     from the actual component values and **gates ``meets_spec``**; without
     it, ``opamp_model: "ideal"`` plus a warning is attached.
     """
@@ -258,6 +260,11 @@ def synthesize_filter(request: dict) -> dict:
                 result["opamp_check"] = _check_opamp(
                     stages, kind, family, req, dict(req["opamp"]))
                 result["opamp_model"] = "single_pole"
+                unknown = result["opamp_check"].get("unknown_keys")
+                if unknown:
+                    result.setdefault("warnings", []).append(
+                        "request['opamp'] key(s) not read, so not checked: "
+                        + ", ".join(unknown))
             else:
                 result["opamp_model"] = "ideal"
                 result.setdefault("warnings", []).append(

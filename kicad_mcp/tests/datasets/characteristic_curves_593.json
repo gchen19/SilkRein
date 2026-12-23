@@ -1,0 +1,154 @@
+{
+ "about": [
+  "#593: efficiency read off four datasheet plots, by hand and by the extractor.",
+  "By hand: the page was rendered and measured on the picture, and the points were written down before the extractor existed. They have not been changed since. The reader was a model that looked at the renders, not a person.",
+  "A series is [load, efficiency by hand, efficiency extracted], in percent, the load in x_unit.",
+  "The PDFs and their pictures are not in this repository. The TI file is the maker's own; the other three are copies of the makers' datasheets in public GitHub repositories, because the makers' sites could not be reached.",
+  "The one point over 0.5 is on the steepest stretch of any of these curves (ADP2114 at 40 mA, about 0.5 points of efficiency for each 1 mA)."
+ ],
+ "points": 65,
+ "mean_error": 0.08,
+ "largest_error": 0.7,
+ "points_over_half": 1,
+ "plots": [
+  {
+   "mpn": "ADP2114",
+   "manufacturer": "Analog Devices",
+   "revision": "Rev. C",
+   "pdf_url": "https://raw.githubusercontent.com/mostovsky/datasheets/7e87a16847efa5e7c933fb0ac56ef590f2f4cc1f/PWR_DCDC_BUCK_2CH_2.0Adx2%404.0As__ADP2114__0.8Vout%401.2Vout%401.5Vout%401.8Vout%402.5Vout%403.3Vout%40AdjVout_5.5Vinmax%402.75Vinmin_AD_37pages.pdf",
+   "pdf_sha256": "2fbff0389079f9fb77d09bec486d459605be341a0bc6474f496c9d2ceb9afc8f",
+   "page": 8,
+   "figure": "Figure 4",
+   "x_unit": "mA",
+   "series": {
+    "VOUT = 3.3V": [
+     [40.0, 73.9, 74.6],
+     [100.0, 88.2, 88.18],
+     [200.0, 93.1, 93.16],
+     [1000.0, 95.9, 95.86],
+     [3000.0, 92.0, 91.89]
+    ],
+    "VOUT = 3.3V; PULSE SKIP": [
+     [20.0, 74.4, 74.42],
+     [50.0, 84.9, 84.9],
+     [100.0, 89.4, 89.45],
+     [200.0, 92.7, 92.61],
+     [1000.0, 96.0, 96.01]
+    ],
+    "VOUT = 1.8V": [
+     [50.0, 67.1, 67.12],
+     [100.0, 80.2, 80.34],
+     [200.0, 89.0, 89.04],
+     [1000.0, 91.1, 91.07],
+     [3000.0, 81.4, 81.22]
+    ],
+    "VOUT = 1.8V; PULSE SKIP": [
+     [10.0, 81.8, 81.78],
+     [20.0, 86.9, 86.97],
+     [50.0, 93.2, 93.25],
+     [100.0, 91.4, 91.48],
+     [200.0, 90.1, 90.07],
+     [1000.0, 90.6, 90.48],
+     [3000.0, 81.9, 81.5]
+    ]
+   }
+  },
+  {
+   "mpn": "MCP16301",
+   "manufacturer": "Microchip",
+   "revision": "MCP16301/H",
+   "pdf_url": "https://raw.githubusercontent.com/gion86/Datasheets/3c83d49ac9f5c7fb6a0d6ec4340a2ee4c83b9282/Regulators/Microchip/MCP16301_H.pdf",
+   "pdf_sha256": "47e492312d19381e8729a4c39c4ad9e981fd7b60c3ef32c22afc5803a1cf0cc8",
+   "page": 5,
+   "figure": "FIGURE 2-2",
+   "x_unit": "mA",
+   "series": {
+    "VIN = 6V": [
+     [50.0, 84.5, 84.46],
+     [100.0, 88.0, 87.97],
+     [200.0, 89.6, 89.57],
+     [400.0, 88.6, 88.68],
+     [600.0, 86.5, 86.58]
+    ],
+    "VIN = 12V": [
+     [50.0, 76.5, 76.3],
+     [100.0, 80.7, 80.59],
+     [200.0, 83.4, 83.4],
+     [400.0, 85.3, 85.25],
+     [600.0, 84.7, 84.74]
+    ],
+    "VIN = 30V": [
+     [50.0, 60.2, 60.13],
+     [100.0, 68.3, 68.37],
+     [200.0, 74.1, 74.12],
+     [300.0, 77.5, 77.47],
+     [400.0, 79.4, 79.4],
+     [600.0, 80.9, 80.88]
+    ]
+   }
+  },
+  {
+   "mpn": "TPS62130",
+   "manufacturer": "Texas Instruments",
+   "revision": "Rev. F",
+   "pdf_url": "https://www.ti.com/lit/ds/symlink/tps62130.pdf",
+   "pdf_sha256": "f9b1af285622c0cf1a5991f9641a6e64c5e6d899e52cc0b1632808742019579f",
+   "page": 19,
+   "figure": "Figure 9-4",
+   "x_unit": "A",
+   "series": {
+    "VIN=12V": [
+     [0.0002, 67.3, 67.5],
+     [0.001, 85.4, 85.4],
+     [0.01, 90.8, 90.7],
+     [0.1, 91.4, 91.4],
+     [1.0, 94.8, 94.7],
+     [2.0, 93.8, 93.87]
+    ],
+    "VIN=17V": [
+     [0.0002, 58.0, 58.0],
+     [0.001, 81.0, 81.0],
+     [0.01, 88.7, 88.6],
+     [0.1, 89.4, 89.3],
+     [1.0, 93.0, 93.0],
+     [3.0, 90.8, 90.71]
+    ]
+   }
+  },
+  {
+   "mpn": "LT3470",
+   "manufacturer": "Linear Technology (Analog Devices)",
+   "revision": "Rev. E",
+   "pdf_url": "https://raw.githubusercontent.com/taufiksarif/Datasheet/81b6c3f1d770237ed60b7e9305c5568cc975c833/Data2/LTBDN_LT3470ETS8.pdf",
+   "pdf_sha256": "11bc45a540871010250edbbeff3030ca7c77b9315e61137d6a0e25119337c7d9",
+   "page": 4,
+   "figure": "Efficiency, VOUT = 3.3V",
+   "x_unit": "mA",
+   "series": {
+    "VIN = 7V": [
+     [0.1, 50.8, 50.7],
+     [1.0, 73.5, 73.38],
+     [10.0, 77.0, 76.97],
+     [100.0, 79.9, 79.84]
+    ],
+    "VIN = 12V": [
+     [0.1, 44.5, 44.33],
+     [1.0, 69.3, 69.26],
+     [10.0, 75.0, 74.92],
+     [100.0, 76.5, 76.44]
+    ],
+    "VIN = 24V": [
+     [0.1, 33.3, 33.18],
+     [1.0, 62.8, 63.01],
+     [10.0, 71.3, 71.24],
+     [100.0, 71.8, 71.62]
+    ],
+    "VIN = 36V": [
+     [1.0, 58.2, 58.38],
+     [10.0, 68.6, 68.6],
+     [100.0, 68.4, 68.34]
+    ]
+   }
+  }
+ ]
+}

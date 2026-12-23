@@ -2420,11 +2420,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R3"
-			(at 91.4400 127.4600 0)
+			(at 95.4560 121.9200 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100k"
-			(at 87.4240 121.9200 0)
+			(at 91.4400 127.4600 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:R_0402"
@@ -3554,8 +3554,8 @@
 		(uuid "<UUID>")
 	)
 	(label "PMB_ADDR"
-		(at 101.6000 121.9200 180)
-		(effects (font (size 1.27 1.27)) (justify right))
+		(at 101.6000 121.9200 90)
+		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "VOUT"

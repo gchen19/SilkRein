@@ -6,7 +6,7 @@ Two paths draw a footprint's ``*.Fab`` art:
 * the catalog emitter of a built board,
   :mod:`kicad_mcp.authoring.pcb.fab_layer` (SR-2608), which writes S-expr text;
 * the parametric generators, :mod:`kicad_mcp.footprints.generators` and
-  :mod:`kicad_mcp.connectors.generators`, which build a KicadModTree
+  :mod:`kicad_mcp.connectors.generators`, which build a
   ``Footprint`` that becomes a ``.kicad_mod`` a user can open in KiCad.
 
 Before SR-2658 only the first knew the rules, so a generated ``.kicad_mod`` had a
@@ -30,7 +30,7 @@ gets a filled silk triangle at pin 1, pointing at the pad, clear of every pad
 by :data:`SILK_PAD_CLEARANCE_MM`.
 
 Everything here is plain geometry on footprint-local mm boxes
-``(x0, y0, x1, y1)``; the KicadModTree adapter is :func:`decorate_footprint`.
+``(x0, y0, x1, y1)``; the adapter for a drawn footprint is :func:`decorate_footprint`.
 """
 from __future__ import annotations
 
@@ -226,53 +226,51 @@ def silk_pin1_triangle(pads: Sequence[tuple[str, Box]],
     return min(clear, key=rank)      # stable: candidate order breaks ties
 
 
-# --- KicadModTree adapter (the parametric generators) -----------------------
+# --- footprints in memory (the parametric generators) -----------------------
 
 
-def _kmt_pads(fp, *, numbered_only: bool = True) -> list[tuple[str, Box]]:
-    """``[(number, copper bbox)]`` of every numbered pad in a KicadModTree
+def _drawn_pads(fp, *, numbered_only: bool = True) -> list[tuple[str, Box]]:
+    """``[(number, copper bbox)]`` of every numbered pad in a drawn
     footprint (an NPTH / unnumbered hole is no pin). ``numbered_only=False``
     keeps the unnumbered ones too — mount tabs and holes still need courtyard."""
-    from KicadModTree import Pad
+    from silkrein.parts.footprints.writer import Pad
     out: list[tuple[str, Box]] = []
-    for node in fp.serialize():
-        if not isinstance(node, Pad) or (numbered_only and str(node.number) == ""):
+    for node in fp.of(Pad):
+        if numbered_only and node.number == "":
             continue
-        at = node.getRealPosition(node.at)
+        at = node.at
         hx, hy = node.size.x / 2, node.size.y / 2
-        rot = float(getattr(node, "rotation", 0) or 0) % 180
+        rot = node.rotation % 180
         if abs(rot - 90) < 1e-6:
             hx, hy = hy, hx
         box = [at.x - hx, at.y - hy, at.x + hx, at.y + hy]
-        for prim in getattr(node, "primitives", None) or ():
-            for p in getattr(prim, "nodes", ()):
+        for prim in node.primitives:
+            for p in prim.nodes:
                 box[0] = min(box[0], at.x + p.x)
                 box[1] = min(box[1], at.y + p.y)
                 box[2] = max(box[2], at.x + p.x)
                 box[3] = max(box[3], at.y + p.y)
-        out.append((str(node.number), tuple(box)))
+        out.append((node.number, tuple(box)))
     return out
 
 
 def _crtyd_box(fp) -> Box | None:
     """The F.CrtYd extent already drawn on ``fp``, if any."""
-    from KicadModTree import Line
-    pts = [(q.x, q.y) for n in fp.serialize()
-           if isinstance(n, Line) and getattr(n, "layer", None) == "F.CrtYd"
-           for q in (n.getRealPosition(n.start_pos), n.getRealPosition(n.end_pos))]
+    from silkrein.parts.footprints.writer import Line
+    pts = [(q.x, q.y) for n in fp.of(Line) if n.layer == "F.CrtYd"
+           for q in (n.start, n.end)]
     return _pts_box(pts) if pts else None
 
 
 def _has_silk_art(fp) -> bool:
-    from KicadModTree import Text
-    return any(getattr(n, "layer", None) == "F.SilkS" and not isinstance(n, Text)
-               for n in fp.serialize())
+    from silkrein.parts.footprints.writer import Pad, Text
+    return any(not isinstance(n, Pad | Text) and n.layer == "F.SilkS" for n in fp.nodes)
 
 
 def courtyard_box(fp, body: Box, clearance: float) -> Box:
     """KLC F5.3: the courtyard encloses every pad (numbered or not) and the
     Fab body, plus ``clearance`` — union(pad copper, body) grown (SR-2694)."""
-    boxes = [b for _, b in _kmt_pads(fp, numbered_only=False)] + [body]
+    boxes = [b for _, b in _drawn_pads(fp, numbered_only=False)] + [body]
     return (min(b[0] for b in boxes) - clearance, min(b[1] for b in boxes) - clearance,
             max(b[2] for b in boxes) + clearance, max(b[3] for b in boxes) + clearance)
 
@@ -291,7 +289,8 @@ def decorate_footprint(fp, body: Box, *, cathode_xy: Pt | None = None,
                        silk_mark: bool = True,
                        polarized: bool | None = None,
                        keep_in: Box | None = None,
-                       pin1_xy: Pt | None = None) -> list[Pt] | None:
+                       pin1_xy: Pt | None = None,
+                       silk_outline: bool = False) -> list[Pt] | None:
     """Draw the Fab body of a generated footprint per KLC F5.2 — a pin-1
     chamfered outline on a marked part (:func:`wants_pin1_mark`), a plain box
     otherwise, a cathode bar when ``cathode_xy`` is given, and a
@@ -306,33 +305,38 @@ def decorate_footprint(fp, body: Box, *, cathode_xy: Pt | None = None,
     ``pin1_xy`` is where pin 1 sits when no pad carries that number (a BGA
     with ball A1 depopulated).
 
+    ``silk_outline`` also draws the body on silk, cut clear of the pads and of the
+    triangle (#573). Off by default: a connector draws its own.
+
     Call it after the pads are appended (it reads them)."""
-    from KicadModTree import Line, Polygon, PolygoneLine, RectLine, Text
-    pads = _kmt_pads(fp)
+    from silkrein.parts.footprints.writer import Line, Polygon, Text, poly_lines, rect_lines
+    pads = _drawn_pads(fp)
     p1 = pin1_pad([(n, body_centre(b)) for n, b in pads]) or pin1_xy
     marked = p1 is not None and wants_pin1_mark(len(pads), polarized)
     x0, y0, x1, y1 = body
     if marked:
         pts = chamfered_outline(body, pad1_corner(p1, body))
-        fp.append(PolygoneLine(polygone=[list(p) for p in (*pts, pts[0])],
+        fp.extend(poly_lines([list(p) for p in (*pts, pts[0])],
                                layer="F.Fab", width=FAB_STROKE_MM))
     else:
-        fp.append(RectLine(start=[x0, y0], end=[x1, y1],
+        fp.extend(rect_lines(start=[x0, y0], end=[x1, y1],
                            layer="F.Fab", width=FAB_STROKE_MM))
     if cathode_xy is not None:
         s, e = cathode_bar(body, cathode_xy)
         fp.append(Line(start=list(s), end=list(e), layer="F.Fab",
                        width=FAB_STROKE_MM))
     size = fab_text_size(body)
-    fp.append(Text(type="user", text="${REFERENCE}", at=list(body_centre(body)),
+    fp.append(Text(kind="user", content="${REFERENCE}", at=list(body_centre(body)),
                    rotation=fab_text_local_angle(body), layer="F.Fab",
                    size=[size, size], thickness=fab_text_thickness(size)))
-    if not (silk_mark and marked and not _has_silk_art(fp)):
-        return None
-    if keep_in is None:
-        keep_in = _crtyd_box(fp)
-    holes = [b for n, b in _kmt_pads(fp, numbered_only=False) if n == ""]
-    tri = silk_pin1_triangle(pads, keep_in, body, holes)
+    holes = [b for n, b in _drawn_pads(fp, numbered_only=False) if n == ""]
+    tri = None
+    if silk_mark and marked and not _has_silk_art(fp):
+        tri = silk_pin1_triangle(pads, keep_in or _crtyd_box(fp), body, holes)
+    if silk_outline:
+        from silkrein.parts.footprints.silk_art import body_outline, draw_silk
+        mark = [_pts_box(tri)] if tri else []
+        draw_silk(fp, body_outline(body, [*(b for _, b in pads), *holes, *mark]))
     if tri is not None:
         fp.append(Polygon(nodes=[list(p) for p in tri], layer="F.SilkS",
                           width=SILK_STROKE_MM))

@@ -13,6 +13,7 @@ import copy
 import json
 import sys
 import types
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -78,7 +79,8 @@ class TestSchema:
         (_table([_row(typ="6 V/us")]), "must be a number"),
         (_table([_row(typ=True)]), "must be a number"),
         (_table([_row(min=8, typ=6)]), "min <= typ <= max"),
-        (_table([_row(quantity="slew")]), "is not one of"),
+        (_table([_row(quantity=5)]), "a quantity is a name"),
+        (_table([_row(quantity="shielding")]), "the row has none"),
         (_table([_row(unit="MHz")]), "does not convert"),
         (_table([_row(quantity="supply_voltage_v", unit="V", min=1.8)]), "needs both"),
         (_table([_row(page=0)]), "a page is"),
@@ -157,14 +159,16 @@ def _extraction(rows=None) -> X.ECExtraction:
 class _Client:
     def __init__(self, parsed, stop="end_turn"):
         self.calls = []
-        self.messages = SimpleNamespace(parse=self._parse)
-        self._resp = SimpleNamespace(parsed_output=parsed, stop_reason=stop,
+        self.messages = SimpleNamespace(stream=self._stream)
+        text = "" if parsed is None else parsed.model_dump_json()
+        self._resp = SimpleNamespace(content=[SimpleNamespace(type="text", text=text)],
+                                     stop_reason=stop,
                                      usage=SimpleNamespace(input_tokens=9000,
                                                            output_tokens=2000))
 
-    def _parse(self, **kw):
+    def _stream(self, **kw):
         self.calls.append(kw)
-        return self._resp
+        return nullcontext(SimpleNamespace(get_final_message=lambda: self._resp))
 
 
 @pytest.fixture
@@ -187,9 +191,17 @@ class TestExtractor:
                                                    part_number_hint="PARTX1")
         assert res["ok"] and res["sliced_pages"] == [4, 5]
         kw = client.calls[0]
-        assert kw["output_format"] is X.ECExtraction
+        schema = kw["output_config"]["format"]["schema"]
+        assert schema["properties"].keys() == X.ECExtraction.model_fields.keys()
         assert "input_noise_density_nv_sqrthz" in kw["system"][0]["text"]
         assert "PARTX1" in kw["messages"][0]["content"][1]["text"]
+        assert res["model"] == kw["model"] and res["model_reported"] is None
+
+    def test_the_model_that_answers_is_reported(self, no_pypdf):
+        client = _Client(_extraction())
+        client._resp.model = "another-model"
+        res = X.extract_electrical_characteristics(no_pypdf, client=client, model="asked-for")
+        assert (res["model"], res["model_reported"]) == ("asked-for", "another-model")
 
     @pytest.mark.parametrize("parsed, stop, needle", [
         (None, "max_tokens", "no usable structured output"),
@@ -278,7 +290,9 @@ class TestTriageMerge:
 
     def test_datasheet_over_distributor(self):
         spec = _spec(("psrr_db", ">=", 70, "dB"), ("quiescent_current", "<=", 1, "mA"))
-        r = triage_parts(spec, [_opamp(**{"Current - Supply": "550µA"})],
+        # the table's current is per amplifier, so the number of them matters (#591)
+        r = triage_parts(spec, [_opamp(**{"Current - Supply": "550µA",
+                                          "Number of Circuits": "1"})],
                          electrical_characteristics=DATA)
         checks, e = _checks(r)
         assert e["evaluation"]["status"] == "meets"
@@ -294,14 +308,15 @@ class TestTriageMerge:
         assert "warning" not in r["datasheet"]
 
     def test_typ_only_is_not_a_guaranteed_limit(self):
-        # GBW is typ-only in the table: 10 MHz >= 5 MHz, but nothing is guaranteed
+        # GBW is typ-only in the table: 10 MHz >= 5 MHz passes, as a distributor's
+        # typical does (#590), and the note says that nothing is guaranteed
         r = triage_parts(_spec(("gain_bandwidth_hz", ">=", 5, "MHz")), [_opamp()],
                          electrical_characteristics=DATA)
         checks, e = _checks(r)
-        assert checks["gain_bandwidth_hz"]["status"] == "marginal"
+        assert checks["gain_bandwidth_hz"]["status"] == "meets"
         assert "not a guaranteed min limit" in checks["gain_bandwidth_hz"]["note"]
         assert e["field_sources"]["gain_bandwidth_hz"]["guaranteed"] is False
-        assert e["evaluation"]["status"] == "marginal"
+        assert e["evaluation"]["status"] == "meets"
 
     def test_typ_only_failure_stands(self):
         r = triage_parts(_spec(("gain_bandwidth_hz", ">=", 50, "MHz")), [_opamp()],
@@ -389,14 +404,14 @@ class TestTriageMerge:
                          electrical_characteristics=[_table([_row(typ=None)])])
         assert r["ok"] and r["datasheet"]["problems"]
 
-    def test_typ_only_part_ranks_behind_a_guaranteed_one(self):
-        # the datasheet's 6 V/us replaces the distributor's 2 V/us, but it is a
-        # typical, so the part is marginal and ranks behind one that meets
+    def test_a_researched_typical_does_not_lose_to_an_unresearched_one(self):
+        # the datasheet's typical 6 V/us replaces the distributor's 2 V/us and is
+        # compared with the other part's 5.5 V/us, a typical as well (#590)
         spec = {**_spec(("slew_rate_v_per_us", ">=", 1, "V/us")),
                 "priorities": ["slew_rate_v_per_us"]}
         other = _opamp(mpn="OTHER100", **{"Slew Rate": "5.5V/µs"})
         mine = _opamp(**{"Slew Rate": "2V/µs"})
         r = triage_parts(spec, [mine, other], electrical_characteristics=DATA)
-        assert [e["candidate"]["mpn"] for e in r["ranked"]] == ["OTHER100",
-                                                                 "EXAMPLEOPA321IDBVR"]
+        assert [e["candidate"]["mpn"] for e in r["ranked"]] == ["EXAMPLEOPA321IDBVR",
+                                                                 "OTHER100"]
         assert _checks(r, "EXAMPLEOPA321IDBVR")[0]["slew_rate_v_per_us"]["actual"] == "6 V/us"

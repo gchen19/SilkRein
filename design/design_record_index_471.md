@@ -84,6 +84,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool` |
 | `fab_profile` | the catalog | intent | `build_project`, `synthesize_design` |
 | `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project`, `synthesize_design` |
+| `part_selection.<slot>` (#597) | `<project>.part_selection.<slot>.json` | intent | `record_part_selection` |
 | `build` | `<project>.build_result.json`, with `max_rows > 0` only | result | `build_project`, `synthesize_design` |
 | `erc`, `drc` | `<board>.erc.json`, `<board>.drc.json` | result | `verify`, `design_review`, and any routing step or `synthesize_design` that wrote one |
 | `placement_plan` | `<project>.placement.json` | result | `plan_placement`, `check_placement_plan` |
@@ -156,14 +157,21 @@ file; the entry then has its hash and no path, and the checker calls it
 - **`no_result`**: `build` / `erc` / `drc` never recorded. `ok` says nothing about them.
   The other results are not asked for: not every project has an antenna or is routed yet.
 - **`problems`**: a file in the index that cannot be read. The others are still checked.
+- **`part_selections`** (#598), only when a selection is recorded: the MCP tool also runs
+  `check_part_selections`, which reads the schematic with kicad-cli and says whether the
+  design still uses each chosen part. `ok` is false when one was changed, is missing,
+  carries no part number, or could not be checked. The library's `design_records.check`
+  does not do this: the packages it is in may not import the sourcing code.
 
 A project with no index is `ok: false, indexed: false`. `verify` starts no index: it is
 often run on boards this server did not build, and its result there is unchanged. The same
 holds for every tool in `design_record_writers`, with one exception: `plan_isolation_layout`
 and a trace that names its project may start one when the project has no `.kicad_pro` yet,
 because they come before the first build and their file would be `not_indexed` after it.
-`build_project`, `synthesize_design` and `record_design_change` start one. A routed board with no index of its own uses the index of the
-project its schematic belongs to.
+`build_project`, `synthesize_design`, `record_part_selection` and `record_design_change`
+start one. On a board this server did not build, the check then lists its schematic and
+rule files as `not_indexed` until somebody names them. A routed board with no index of its own uses the
+index of the project its schematic belongs to.
 
 ## Writers not wired
 

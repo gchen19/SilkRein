@@ -31,8 +31,8 @@ Ubuntu 24.04:
 ```bash
 sudo add-apt-repository ppa:kicad/kicad-10.0-releases
 sudo apt install kicad poppler-utils
-git clone https://github.com/gchen19/SilkRoute-public.git SilkRoute
-cd SilkRoute
+git clone https://github.com/gchen19/SilkRein.git
+cd SilkRein
 ```
 
 Then pick one of the two Python setups.

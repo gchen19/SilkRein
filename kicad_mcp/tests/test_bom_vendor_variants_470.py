@@ -19,6 +19,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from silkrein.fab import fab_bom_formats as ff
 from silkrein.fab import fab_bom_vendor as bv
 from silkrein.fab import manufacturing
 
@@ -105,7 +106,7 @@ def test_digikey_variant(tmp_path):
         "C1": ["Digi-Key Part Number"],
         "R3": ["Digi-Key Part Number", "Manufacturer Part Number"],
     }
-    assert rep["format_checked"] is False
+    assert rep["format_checked"] is True and rep["too_long"] == []
     assert any("bom.digikey.csv: 2 of 3" in w for w in res["warnings"])
 
 
@@ -122,16 +123,41 @@ def test_mouser_variant(tmp_path):
 
 
 def test_pcbway_variant(tmp_path):
-    res = _export(tmp_path, ["pcbway"])
+    """The headers PCBWay's own KiCad plug-in uploads, its four necessary ones
+    required, and the mount type read from the board."""
+    res = bv.export_variants(_cli(), SCH, tmp_path, ["pcbway"],
+                             pcb=SCH.with_suffix(".kicad_pcb"))
     header, rows = _read(tmp_path / "bom.pcbway.csv")
-    assert header[0] == "Item #"
+    assert header == ["Designator", "Quantity", "Value", "Footprint", "MPN",
+                      "Manufacturer", "Mount_Type"]
     by_ref = {r["Designator"]: r for r in rows}
     assert set(by_ref) == {"C1", "R1,R2", "R3"}
-    assert [r["Item #"] for r in rows] == ["1", "2", "3"]
-    assert by_ref["R1,R2"]["Qty"] == "2"
-    assert by_ref["C1"]["Package/Footprint"] == "C_0805"   # library nickname dropped
-    assert by_ref["R1,R2"]["Mfg Part #"] == "RC0603FR-0710KL"
-    assert _missing(res["reports"]["pcbway"]) == {"R3": ["Manufacturer", "Mfg Part #"]}
+    assert by_ref["R1,R2"]["Quantity"] == "2"
+    assert by_ref["C1"]["Footprint"] == "C_0805"   # library nickname dropped
+    assert by_ref["R1,R2"]["MPN"] == "RC0603FR-0710KL"
+    assert {r["Mount_Type"] for r in rows} == {"smt"}
+    # Manufacturer is optional for PCBWay: R3 has none and is named for its MPN only
+    assert by_ref["R3"]["Manufacturer"] == ""
+    assert _missing(res["reports"]["pcbway"]) == {"R3": ["MPN"]}
+
+
+def test_pcbway_without_a_board_says_the_mount_type_is_empty(tmp_path):
+    res = _export(tmp_path, ["pcbway"])
+    assert res["reports"]["pcbway"]["empty_columns"] == ["Mount_Type"]
+    assert any("empty on every line: Mount_Type" in w for w in res["warnings"])
+
+
+def test_mount_types_reads_only_what_the_footprint_declares():
+    from silkrein.layout.authoring.pcb.footprint_attrs import mount_types
+
+    def fp(ref, attr):
+        return (f'\t(footprint "x"\n\t\t(property "Reference" "{ref}")\n'
+                f"{attr}\t)\n")
+    text = ("(kicad_pcb\n" + fp("R1", "\t\t(attr smd dnp)\n")
+            + fp("J1", "\t\t(attr through_hole)\n") + fp("X1", "") + ")\n")
+    assert mount_types(text) == {"R1": "smt", "J1": "tht"}
+    assert bv._mount(["R1", "X1"], mount_types(text)) == "smt"
+    assert bv._mount(["J1", "R1"], mount_types(text)) == "smt/tht"
 
 
 def test_generic_variant_follows_the_column_map(tmp_path):
@@ -169,7 +195,12 @@ def test_export_fab_package_ships_and_reports_the_variants(tmp_path):
     boms = {f.path for f in pkg.file_by_category("bom")}
     assert {"bom.jlcpcb.csv", "bom.digikey.csv", "bom.mouser.csv",
             "bom.pcbway.csv", "bom.generic.csv"} <= boms
-    assert set(pkg.bom_reports) == {"digikey", "mouser", "pcbway", "generic"}
+    assert set(pkg.bom_reports) == {"jlcpcb", "digikey", "mouser", "pcbway", "generic"}
+    jlc = pkg.bom_reports["jlcpcb"]
+    assert jlc["rows"] == 3 and _missing(jlc) == {"C1": ["LCSC Part #"], "R3": ["LCSC Part #"]}
+    assert any(w.startswith("bom.jlcpcb.csv: 2 of 3") for w in pkg.warnings)
+    _, pcbway = _read(tmp_path / "out" / "bom.pcbway.csv")
+    assert {r["Mount_Type"] for r in pcbway} == {"smt"}     # the bundle's board was read
     d = pkg.to_dict()
     assert d["bom_reports"]["digikey"]["unfilled"]
     manifest = json.loads(pkg.manifest_path.read_text())
@@ -198,3 +229,84 @@ def test_a_line_never_hides_differing_distributor_numbers(tmp_path):
 def test_bom_columns_without_generic_warns(tmp_path):
     res = _export(tmp_path, ["mouser"], {"A": "MPN"})
     assert any("no effect without the 'generic'" in w for w in res["warnings"])
+
+
+@pytest.mark.parametrize("other", ["C1111", ""])
+@pytest.mark.parametrize("variant", ["jlcpcb", "lcsc"])
+def test_jlcpcb_and_lcsc_lines_carry_one_part_number(tmp_path, variant, other):
+    """Two 10k 0603 with different LCSC codes, or one without, are two lines: a
+    line reading ``C1111,C98220`` names no part, and a merged blank would order
+    R1's number for R2."""
+    sch = tmp_path / SCH.name
+    sch.write_text(SCH.read_text().replace('"C98220"', f'"{other}"', 1))
+    res = manufacturing._export_bom_variant(_cli(), sch, variant, tmp_path)
+    assert res.ok
+    header, rows = _read(tmp_path / f"bom.{variant}.csv")
+    codes = {r[header[0]]: r["LCSC Part #"] for r in rows if r[header[0]].startswith("R")}
+    assert sorted((codes["R1"], codes["R2"])) == sorted((other, "C98220"))
+
+
+# --- what each format was checked against ------------------------------------
+
+def _headers(variant: str) -> list[str]:
+    if variant in bv.VARIANTS:
+        return [h for h, _ in bv.VARIANTS[variant]["columns"]]
+    return manufacturing._BOM_VARIANT_SPECS[variant]["labels"].split(",")
+
+
+def test_every_vendor_variant_has_a_format_record():
+    assert set(ff.FORMATS) == set(manufacturing.bom_variants_supported()) - {"raw", "generic"}
+
+
+@pytest.mark.parametrize("variant", sorted(ff.FORMATS))
+def test_format_checked_needs_a_vendor_page_that_was_read(variant):
+    fmt = ff.FORMATS[variant]
+    read = [b for b in fmt["basis"] if b["access"] == "read"]
+    assert fmt["not_checked"]
+    for b in fmt["basis"]:
+        assert b["access"] in ("read", "search", "third_party")
+        assert b["url"].startswith("https://") and b["date"] and b["states"]
+    if fmt["checked"]:
+        assert read and fmt["required_by_vendor"]
+        for group in fmt["required_by_vendor"]:
+            assert set(group) & set(_headers(variant)), group
+            assert set(group) & set(manufacturing._BOM_VARIANT_SPECS.get(variant, {}).get(
+                "required") or bv.VARIANTS[variant]["required"]), group
+        assert all(b["url"] in ff.note(variant) and b["date"] in ff.note(variant) for b in read)
+    else:
+        assert not fmt["required_by_vendor"]
+        assert ff.note(variant).startswith("not checked against a page the vendor publishes")
+
+
+def test_only_the_formats_whose_required_columns_were_read_are_checked():
+    """Mouser's upload page could not be opened. Whoever opens it changes this
+    together with the record."""
+    assert {v for v, f in ff.FORMATS.items() if f["checked"]} == {
+        "jlcpcb", "pcbway", "lcsc", "digikey"}
+
+
+@pytest.mark.parametrize("extra, cut", [(0, []), (1, [
+    {"line": 2, "header": "Reference Designator", "length": 256, "limit": 255}])])
+def test_a_reference_list_mylists_would_cut_is_reported(tmp_path, monkeypatch, extra, cut):
+    refs = "R1," + "R" * (252 + extra)                      # 255 characters fit
+    rows = [{"Reference": "C1", "Value": "1u", "Footprint": "l:C", "MPN": "C", "DigiKey": "C-ND"},
+            {"Reference": refs, "Value": "10k", "Footprint": "l:R", "MPN": "R", "DigiKey": "R-ND"}]
+    monkeypatch.setattr(bv, "_wide_rows", lambda *_: rows)
+    res = bv.export_variants(None, SCH, tmp_path, ["digikey", "mouser"])
+    assert res["reports"]["digikey"]["too_long"] == cut
+    assert "too_long" not in res["reports"]["mouser"]
+    said = [w for w in res["warnings"] if "longer than the vendor keeps" in w]
+    assert len(said) == len(cut) and all("256 characters, 255 are kept" in w for w in said)
+    _, written = _read(tmp_path / "bom.digikey.csv")
+    assert written[1]["Reference Designator"] == refs       # nothing is cut in our file
+
+
+def test_reports_carry_the_format_record(tmp_path):
+    rows = [{"Reference": "R1", "Value": "10k", "Footprint": "l:R_0603", "MPN": "M"}]
+    pcbway = bv.write_variant(rows, "pcbway", tmp_path)
+    mouser = bv.write_variant(rows, "mouser", tmp_path)
+    assert pcbway["format_checked"] is True and "number_source" not in pcbway
+    assert "github.com/pcbway" in pcbway["format_note"]
+    assert mouser["format_checked"] is False
+    assert [b["access"] for b in mouser["format_basis"]] == ["search"]
+    assert "forbid storing" in mouser["number_source"]

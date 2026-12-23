@@ -30,6 +30,7 @@ and aren't load-bearing for future reasoning.
 | `phase_4d_trace_solver_strategy.md` | Drawn-trace + smart-label routing strategy. |
 | `phase_4d_trace_tighten_strategy.md` | Trace-solver tightening strategy (tighten 1-14). |
 | `router_gap_review_2026-12-22.md` | What each router cannot do, which dials matter, package / layer / via policy, GPU, PDN and EM inputs, and the MCP surface. Rows in the folder of the same name. |
+| `emissions_estimate_469.md` | Which EMI estimates a board file supports, with expected error, limit lines, and what is not attempted. Script and output in the folder of the same name. |
 | `tscircuit_assessment.md` | Partnership / incorporation opportunities with tscircuit. |
 | `architecture_schematic_pipeline.md` | End-to-end walkthrough of the Phase 4 schematic emission pipeline. **Start here** if you're new to the codebase. |
 

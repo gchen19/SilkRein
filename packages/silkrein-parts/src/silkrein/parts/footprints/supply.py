@@ -40,6 +40,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from silkrein.core.pin_limits import normalize_mpn
 from silkrein.parts.footprints.backends import FootprintQuery
 from silkrein.parts.footprints.supply_backends import (
     SupplyCapabilities,
@@ -48,6 +49,13 @@ from silkrein.parts.footprints.supply_backends import (
     register_supply_backend,
     registered_supply_backends,
 )
+from silkrein.parts.footprints.supply_merge import (
+    merge_facts,
+    merge_parameters,
+    stock_summary,
+)
+from silkrein.parts.footprints.triage_checks import _candidate_moq
+from silkrein.parts.footprints.triage_purchase import _break_rows, offer_tie
 
 __all__ = [
     "SupplyOffer",
@@ -78,7 +86,7 @@ class SupplyOffer:
     currency: Optional[str] = None
     price_breaks: list = field(default_factory=list)  # [{"qty", "unit_price"}]
     stock: Optional[int] = None
-    moq: Optional[int] = None        # smallest price-break quantity
+    moq: int | None = None        # the listing's, else its smallest break
     lifecycle: Optional[str] = None
     lead_time: Optional[str] = None
     rohs: Optional[str] = None
@@ -87,6 +95,9 @@ class SupplyOffer:
     parameters: dict = field(default_factory=dict)
     display_only: bool = False       # ToS: must not be persisted into outputs
     attribution: Optional[str] = None
+    # One row per packaging of a part the source sells in several (DigiKey: cut
+    # tape, reel, ...), each with its own price breaks, MOQ and stock (#588).
+    packagings: list = field(default_factory=list)
     # JLC assembly-catalog block (opt-in enrichment; persistable):
     # {"library_type": "basic"|"extended"|None, "preferred": bool,
     #  "assembly_stock": int|None, "assembly_moq": int|None,
@@ -114,26 +125,26 @@ class SupplyOffer:
             "parameters": dict(self.parameters),
             "display_only": self.display_only,
             **({"attribution": self.attribution} if self.attribution else {}),
+            **({"packagings": list(self.packagings)} if self.packagings else {}),
             **({"jlc_assembly": dict(self.jlc_assembly)}
                if self.jlc_assembly is not None else {}),
         }
 
 
-def _breaks(raw) -> tuple[list, Optional[int]]:
-    """Normalize ``[(qty, price), ...]`` → dict rows + MOQ (smallest qty)."""
-    rows = []
-    for item in raw or []:
-        try:
-            qty, price = item
-        except (TypeError, ValueError):
-            continue
-        rows.append({"qty": int(qty), "unit_price": float(price)})
-    rows.sort(key=lambda r: r["qty"])
-    return rows, (rows[0]["qty"] if rows else None)
+def _breaks(listing: Any) -> list[dict]:
+    """The listing's ``[(qty, price), ...]`` as dict rows, smallest first."""
+    return [{"qty": q, "unit_price": p}
+            for q, p in _break_rows(getattr(listing, "price_breaks", None))]
+
+
+def _moq(listing: Any) -> int | None:
+    """The minimum order by triage's rule: the listing's, else its smallest break."""
+    return _candidate_moq({
+        "minimum_order_quantity": getattr(listing, "minimum_order_quantity", None),
+        "price_breaks": _breaks(listing)})
 
 
 def _offer_from_digikey(listing: Any) -> SupplyOffer:
-    breaks, moq = _breaks(getattr(listing, "price_breaks", None))
     return SupplyOffer(
         source="digikey",
         mpn=getattr(listing, "mpn", "") or "",
@@ -143,19 +154,19 @@ def _offer_from_digikey(listing: Any) -> SupplyOffer:
         package=(getattr(listing, "parameters", None) or {}).get("Package / Case"),
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
-        price_breaks=breaks,
-        moq=moq,
+        price_breaks=_breaks(listing),
+        moq=_moq(listing),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         rohs=getattr(listing, "rohs_status", None),
         datasheet_url=getattr(listing, "datasheet_url", None),
         product_url=getattr(listing, "product_url", None),
         parameters=dict(getattr(listing, "parameters", None) or {}),
+        packagings=list(getattr(listing, "packagings", None) or []),
     )
 
 
 def _offer_from_mouser(listing: Any) -> SupplyOffer:
-    breaks, moq = _breaks(getattr(listing, "price_breaks", None))
     return SupplyOffer(
         source="mouser",
         mpn=getattr(listing, "mpn", "") or "",
@@ -164,8 +175,8 @@ def _offer_from_mouser(listing: Any) -> SupplyOffer:
         description=getattr(listing, "description", None),
         unit_price=getattr(listing, "unit_price", None),
         currency=getattr(listing, "currency", None),
-        price_breaks=breaks,
-        moq=moq,
+        price_breaks=_breaks(listing),
+        moq=_moq(listing),
         stock=getattr(listing, "quantity_available", None),
         lifecycle=getattr(listing, "product_status", None),
         lead_time=getattr(listing, "lead_time", None),
@@ -412,22 +423,15 @@ def resolve_supply(
 
 # --- unified cross-vendor keyword search (SR-252) ----------------------------------
 
-import re as _re
-
 # Compact per-vendor offer keys carried on every merged candidate.
 _VENDOR_OFFER_FIELDS = (
-    "source_pn", "unit_price", "currency", "quantity_available",
+    "mpn", "source_pn", "unit_price", "currency", "quantity_available",
     "product_status", "product_url", "display_only",
+    # what a build of N pieces costs at this vendor (#579), and how it arrives
+    "price_breaks", "minimum_order_quantity", "packaging", "lead_time", "retrieved_at",
+    # MPNs are matched without the maker, so each offer says whose part it is
+    "manufacturer",
 )
-
-
-def _mpn_key(mpn: str) -> str:
-    """Fold an MPN to a dedupe key: alnum-only, upper-cased.
-
-    So ``LM358DR`` / ``lm358-dr`` / ``LM358 DR`` collapse to one candidate
-    when the same part surfaces from more than one distributor.
-    """
-    return _re.sub(r"[^A-Za-z0-9]", "", mpn or "").upper()
 
 
 def _candidate_from_listing(source: str, d: dict) -> dict:
@@ -448,6 +452,9 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "price_breaks": list(d.get("price_breaks") or []),
         "quantity_available": d.get("quantity_available"),
         "minimum_order_quantity": d.get("minimum_order_quantity"),
+        "packaging": d.get("packaging") or (d.get("parameters") or {}).get("Packaging"),
+        "lead_time": d.get("lead_time") or None,
+        "retrieved_at": d.get("retrieved_at") or None,
         "product_status": d.get("product_status"),
         "datasheet_url": d.get("datasheet_url"),
         "product_url": d.get("product_url"),
@@ -457,6 +464,7 @@ def _candidate_from_listing(source: str, d: dict) -> dict:
         "source": source,
         "source_pn": d.get("digikey_pn") or d.get("mouser_pn"),
         "display_only": source == "mouser",
+        **({"packagings": d["packagings"]} if d.get("packagings") else {}),
     }
 
 
@@ -497,12 +505,21 @@ def _cand_sources(c: dict) -> list:
     return [c["source"]] if c.get("source") else []
 
 
-def _cand_sort_key(c: dict, prefer_order: tuple) -> tuple:
+def _best_first(cands: list, prefer_order: tuple) -> list:
+    """``cands`` sorted by :func:`_cand_sort_key`."""
+    mixed = len({c.get("currency") or "USD" for c in cands
+                 if c.get("unit_price") is not None}) > 1
+    return sorted(cands, key=lambda c: _cand_sort_key(c, prefer_order, mixed))
+
+
+def _cand_sort_key(c: dict, prefer_order: tuple, mixed: bool = False) -> tuple:
     """Best-first ordering for merged candidates (lower sorts first).
 
     in-stock → cross-vendor match quality (more distributors carrying the
     same MPN) → Active lifecycle → has stock/price data at all → lowest unit
-    price → preferred source → MPN (determinism).
+    price → preferred source → MPN, then smallest minimum order, largest stock
+    and vendor part number (determinism). With ``mixed`` currencies there is no
+    rate to compare prices by: the preferred source goes before the price.
     """
     stock = c.get("quantity_available") or 0
     active = str(c.get("product_status") or "").strip().lower() == "active"
@@ -517,9 +534,11 @@ def _cand_sort_key(c: dict, prefer_order: tuple) -> tuple:
         -len(srcs),
         0 if active else 1,
         0 if has_data else 1,
+        *((best_src, c.get("currency") or "USD") if mixed else ()),
         price,
         best_src,
         c.get("mpn") or "",
+        *offer_tie(c),
     )
 
 
@@ -527,25 +546,60 @@ def _vendor_offer(c: dict) -> dict:
     offer = {"source": c.get("source")}
     for k in _VENDOR_OFFER_FIELDS:
         offer[k] = c.get(k)
+    if c.get("packagings"):             # sold in several: cut tape, reel (#588)
+        offer["packagings"] = c["packagings"]
     if c.get("id_only"):
         offer["id_only"] = True
     return offer
+
+
+def _merged(group: list) -> dict:
+    """One candidate from the listings of one part, best-ranked first."""
+    primary = group[0]
+    merged = {
+        k: primary.get(k) for k in (
+            "mpn", "manufacturer", "description", "unit_price", "currency",
+            "price_breaks", "quantity_available", "minimum_order_quantity",
+            "product_status", "datasheet_url", "product_url", "category",
+            "rohs_status", "retrieved_at",
+        )
+    }
+    merged.update(merge_facts(group))
+    merged.update(merge_parameters(group))
+    merged.update(stock_summary(group))
+    merged["sources"] = sorted({c["source"] for c in group})
+    merged["vendor_offers"] = [_vendor_offer(c) for c in group]
+    # ToS-safe: if any contributing offer is display-only (Mouser), the
+    # whole merged candidate is flagged so callers don't persist it.
+    merged["display_only"] = any(c.get("display_only") for c in group)
+    keep = [c for c in group if not c.get("display_only")]
+    if keep and len(keep) < len(group):
+        # what differs without the display-only vendor, for a file that may not hold its
+        # data (#597); None where a key goes
+        rest = _merged(keep)
+        merged["without_display_only"] = {
+            k: rest.get(k) for k in merged.keys() | rest.keys()
+            if k != "vendor_offers" and rest.get(k) != merged.get(k)}
+    return merged
 
 
 def _merge_candidates(raw: list, prefer_order: tuple) -> list:
     """Dedupe raw per-vendor candidates by MPN, merging their offers.
 
     Same-MPN hits across vendors collapse into one candidate whose
-    top-level (triage-consumable) fields come from the best-ranked vendor
-    listing in the group — so the parametrics stay internally coherent —
-    while every distributor's offer is preserved under ``vendor_offers`` and
-    the contributing distributors under ``sources``. The list is returned
-    best-first per :func:`_cand_sort_key`.
+    top-level price, stock and MOQ are the best-ranked vendor listing's. The
+    facts about the part — ``parameters``, lifecycle, maker, datasheet — come
+    from whichever listing states them, with ``parameter_sources`` and
+    ``parameter_conflicts`` (:mod:`.supply_merge`, #581), so a sparse listing
+    cannot hide another vendor's failing value. Every distributor's offer is
+    kept under ``vendor_offers`` and the contributing distributors under
+    ``sources``. A part that every listing of it calls ``filtered_out`` is left
+    out. The list is returned best-first per :func:`_best_first`.
     """
     groups: dict = {}
     order: list = []
     for c in raw:
-        key = _mpn_key(c.get("mpn") or "") or f"__nomatch_{id(c)}"
+        key = normalize_mpn(c.get("mpn") or "") or f"__nomatch_{id(c)}"
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -553,25 +607,11 @@ def _merge_candidates(raw: list, prefer_order: tuple) -> list:
 
     merged_list: list = []
     for key in order:
-        group = sorted(groups[key], key=lambda c: _cand_sort_key(c, prefer_order))
-        primary = group[0]
-        merged = {
-            k: primary.get(k) for k in (
-                "mpn", "manufacturer", "description", "unit_price", "currency",
-                "price_breaks", "quantity_available", "minimum_order_quantity",
-                "product_status", "datasheet_url", "product_url", "category",
-                "rohs_status", "parameters",
-            )
-        }
-        merged["sources"] = sorted({c["source"] for c in group})
-        merged["vendor_offers"] = [_vendor_offer(c) for c in group]
-        # ToS-safe: if any contributing offer is display-only (Mouser), the
-        # whole merged candidate is flagged so callers don't persist it.
-        merged["display_only"] = any(c.get("display_only") for c in group)
-        merged_list.append(merged)
+        if all(c.get("filtered_out") for c in groups[key]):
+            continue
+        merged_list.append(_merged(_best_first(groups[key], prefer_order)))
 
-    merged_list.sort(key=lambda c: _cand_sort_key(c, prefer_order))
-    return merged_list
+    return _best_first(merged_list, prefer_order)
 
 
 # --- search-backend adapters + registry wiring (SR-327) ----------------------------
@@ -639,7 +679,9 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
     filters is byte-identical to the base keyword adapter. Because
     ``find_parts_all`` re-applies every constraint client-side over the merged
     candidates, a partial push-down is always finished client-side (no silent
-    drop); the push-down is a server-side *narrowing*, not the authority.
+    drop); the push-down is a server-side *narrowing*, not the authority. The
+    first call's listings that the filter removed are returned too, marked
+    ``filtered_out``: they count only where another vendor lists the same part.
     """
 
     def __init__(self, underlying: Any):
@@ -678,6 +720,7 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
         )
 
         filtered = "client"
+        refused: list = []
         if requests:
             # 2. Filtered keyword call with the resolved ParameterFilterRequests.
             f_listings, f_meta = self._be.search_parts(
@@ -688,6 +731,11 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                 # Filtered call failed — keep discovery listings, client pass.
                 f_meta = {}
             else:
+                # What DigiKey filtered out still goes to the merge, as evidence
+                # only: a part it gives a failing value for must not come back as
+                # another vendor's listing without that value (#581).
+                kept = {normalize_mpn(li.mpn) for li in f_listings}
+                refused = [li for li in listings if normalize_mpn(li.mpn) not in kept]
                 listings, meta = f_listings, f_meta
                 filtered = "server" if not residual else "partial"
 
@@ -696,7 +744,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
                "parametric_pushdown": {"pushed": pushed, "residual": residual}}
         if meta.get("rate_limited"):
             out["rate_limited"] = True
-        return _cands(listings), out
+        return _cands(listings) + [
+            {**c, "filtered_out": True} for c in _cands(refused)], out
 
 
 class _LCSCSearchBackend:
@@ -875,7 +924,10 @@ def find_parts_all(
     unit price → preferred source. Each candidate's top-level fields
     (``mpn``, ``quantity_available``, ``product_status``, ``unit_price``,
     ``price_breaks``, ``parameters`` …) use ``triage_parts``' candidate shape,
-    so the intended pipeline is ``find_parts_all → triage_parts``.
+    so the intended pipeline is ``find_parts_all → triage_parts``. Values two
+    vendors disagree on are listed in ``parameter_conflicts``, and the filters
+    judge the least favourable; ``stock_total`` and ``stock_largest_source``
+    stand beside the best-ranked vendor's ``quantity_available``.
 
     **Parametric filters (SR-329):** pass ``filters`` (a list of triage
     ``Constraint``/dicts) with ``part_class`` (the triage class whose fields

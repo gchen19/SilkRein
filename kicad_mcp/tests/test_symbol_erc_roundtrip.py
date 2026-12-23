@@ -156,7 +156,9 @@ def test_symbol_builds_with_banks(roundtrip):
     total_banked = sum(res.banks["counts"].values())
     assert total_banked == len(roundtrip["ext"].pins), "every pin banked"
     if roundtrip["fixture"] == "pmic20_nc_ep.json":
-        assert len(res.banks["other_pins"]) == 6      # visible, counted
+        # Drawn by role since #574: SW, FB and VOUT are known, not "other".
+        assert res.banks["other_pins"] == []
+        assert res.banks["counts"]["fb"] >= 1
         assert res.banks["counts"]["nc"] == 4
     else:
         assert res.banks["other_pins"] == [] or \

@@ -78,6 +78,18 @@ def _retry_amplitude(first_amp: float, worst: Optional[dict]) -> float:
                      min(first_amp / 2.0, derived)), 4)
 
 
+def _retry_holds(retry: dict, first: dict) -> bool:
+    """Whether a retry's report shows a better board than the first miss: every
+    group matched, or nothing measured failed and nothing was left unmeasured
+    that the first board had (a member neither run routed keeps ``all_matched``
+    at ``None``, #636)."""
+    if retry.get("all_matched") is not None:
+        return bool(retry["all_matched"])
+    missed, missed_first = ({n["why"] for n in rep.get("not_checked") or ()}
+                            for rep in (retry, first))
+    return bool(retry.get("groups")) and missed <= missed_first
+
+
 def route_length_matched(
     pcb: Path | str,
     *,
@@ -119,7 +131,7 @@ def route_length_matched(
     and no closed form picks the amplitude). When the independent
     measurement says a group missed, the wrapper walks a short retry ladder
     — half the amplitude, then the miss-derived sub-bump amplitude when
-    strictly tighter — adopting only a retry that *verifies* matched
+    strictly tighter — adopting only a retry in which nothing measured fails
     (strict best-of, mirroring ``orchestrator.autoroute``'s
     ``margin_fallback``). ``meander_amplitude_used`` /
     ``amplitude_fallback_used`` record what happened.
@@ -210,7 +222,7 @@ def route_length_matched(
         # winner for bump-quantization overshoots), then the miss-derived
         # sub-bump amplitude when it is strictly tighter (the case halving
         # provably cannot close — see _retry_amplitude). Adopt only a retry
-        # that measures matched; stop at the first hit.
+        # that holds (_retry_holds); stop at the first hit.
         if (amplitude_fallback and report is not None
                 and report.get("all_matched") is False):
             first_worst = report.get("worst") or {}
@@ -221,7 +233,7 @@ def route_length_matched(
             for i, amp in enumerate(ladder, start=2):
                 br_i, routed_i, report_i = _attempt(amp, f"a{i}")
                 if (br_i.ok and report_i is not None
-                        and report_i.get("all_matched")):
+                        and _retry_holds(report_i, report)):
                     br, routed, report = br_i, routed_i, report_i
                     result["backend_result"] = br_i.to_dict()
                     result["meander_amplitude_used"] = amp

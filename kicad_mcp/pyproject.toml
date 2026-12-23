@@ -27,7 +27,6 @@ dependencies = [
     # transitive dep of `mcp`. Pinned here so it can't silently drop out.
     "anyio>=4.0",
     "sexpdata>=1.0.0",
-    "KicadModTree>=1.1.2",
     "networkx>=3.0",
     "numpy>=1.24",
     # The PDN solve is scipy.sparse (#239): a runtime dependency now, not only
@@ -44,8 +43,7 @@ dependencies = [
     # dependency of `mcp` (same floor); named here because we import it.
     "jsonschema>=4.20.0",
     # The Doorstop reader (SR-2674) parses requirement items with PyYAML
-    # (`yaml.safe_load` only). It also arrives via KicadModTree, but we import
-    # it directly, so it is named here and cannot drop out with that (SR-2735).
+    # (`yaml.safe_load` only, SR-2735).
     "PyYAML>=6.0",
 ]
 
@@ -89,7 +87,8 @@ gerber = ["gerbonara>=1.0"]
 # changed `find_pin_function_pages`'s answer on STM32L412 (SR-2754, capped <7).
 # The finder now joins letter-spaced runs before matching, so both agree.
 extract = ["anthropic>=0.97.0", "pydantic>=2.0", "pypdf>=4.0"]
-# LCSC / EasyEDA backend — wraps easyeda2kicad as a FootprintBackend so
+# LCSC / EasyEDA backend — runs easyeda2kicad (AGPL-3.0) as a program of its
+# own (footprints/easyeda_process.py, #600) as a FootprintBackend, so
 # generate_part can fall through to LCSC's catalog (~500k parts incl.
 # Microchip / Infineon / AMD that the datasheet resolver can't reach).
 # No API key needed; EasyEDA's component endpoint is public.

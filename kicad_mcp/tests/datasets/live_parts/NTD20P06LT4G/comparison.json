@@ -1,0 +1,230 @@
+{
+ "part": "NTD20P06L",
+ "order_code": "NTD20P06LT4G",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "TO-252-2_L6.6-W6.1-P4.58-LS9.9-BR.kicad_mod",
+   "footprint": {
+    "pad_objects": 3,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [
+     "4"
+    ],
+    "extra_numbers": [
+     "2"
+    ],
+    "renumbered": {
+     "datasheet": "4",
+     "cad": "2"
+    },
+    "rms_mm": 0.16,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.857
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.005,
+      "dy": -0.113,
+      "dw": -0.621,
+      "dh": -0.591
+     },
+     {
+      "number": "3",
+      "dx": 0.005,
+      "dy": -0.113,
+      "dw": -0.621,
+      "dh": -0.591
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.227,
+      "dw": -0.252,
+      "dh": -0.489
+     }
+    ],
+    "max_centre_error_mm": 0.227
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "NTD20P06LT4G",
+     "Footprint": "lcsc:TO-252-2_L6.6-W6.1-P4.58-LS9.9-BR",
+     "Manufacturer": "onsemi(安森美)",
+     "MPN": "NTD20P06LT4G",
+     "LCSC Part": "C179611"
+    },
+    "pin_count": 3,
+    "truth_pin_count": 4,
+    "missing": [
+     "4"
+    ],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "Gate",
+      "cad": "G"
+     },
+     {
+      "number": "2",
+      "truth": "Drain",
+      "cad": "D"
+     },
+     {
+      "number": "3",
+      "truth": "Source",
+      "cad": "S"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  "stock_TO-252-2": {
+   "footprint_name": "TO-252-2.kicad_mod",
+   "footprint": {
+    "pad_objects": 7,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [
+     "4"
+    ],
+    "extra_numbers": [
+     "2"
+    ],
+    "renumbered": {
+     "datasheet": "4",
+     "cad": "2"
+    },
+    "rms_mm": 0.415,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.943
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.005,
+      "dy": -0.293,
+      "dw": -0.4,
+      "dh": -0.8
+     },
+     {
+      "number": "3",
+      "dx": -0.005,
+      "dy": -0.293,
+      "dw": -0.4,
+      "dh": -0.8
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.587,
+      "dw": 0.0,
+      "dh": 0.2
+     }
+    ],
+    "max_centre_error_mm": 0.587
+   }
+  },
+  "stock_TO-252-3_TabPin4": {
+   "footprint_name": "TO-252-3_TabPin4.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [],
+    "extra_numbers": [
+     "2"
+    ],
+    "rms_mm": 0.415,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.943
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.005,
+      "dy": -0.293,
+      "dw": -0.4,
+      "dh": -0.8
+     },
+     {
+      "number": "3",
+      "dx": -0.005,
+      "dy": -0.293,
+      "dw": -0.4,
+      "dh": -0.8
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.587,
+      "dw": 0.0,
+      "dh": 0.2
+     }
+    ],
+    "max_centre_error_mm": 0.587
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C179611",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Tab is pad 2; the datasheet numbers the tab 4 and the cut centre lead 2. Both are drain, so footprint and symbol agree with each other, but a 4-pin symbol made from the datasheet has no pad for pin 4. Lead pads are 0.62 mm narrower and 0.59 mm shorter than printed, and 0.34 mm closer to the tab.",
+   "proof": "p.1 (pin assignment), p.7 (outline, footprint)"
+  },
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Symbol: all 3 pins typed 'unspecified'.",
+   "proof": "p.1"
+  },
+  {
+   "source": "stock_TO-252-2",
+   "ok": true,
+   "finding": "Two leads plus tab, tab numbered 2 by KiCad convention, not 4 as in the datasheet. Lead and tab centres are 0.88 mm closer together than onsemi prints.",
+   "proof": "p.7"
+  },
+  {
+   "source": "stock_TO-252-3_TabPin4",
+   "ok": false,
+   "finding": "Numbers the tab 4 as the datasheet does, but adds a land for lead 2 that onsemi does not print.",
+   "proof": "p.7"
+  }
+ ]
+}

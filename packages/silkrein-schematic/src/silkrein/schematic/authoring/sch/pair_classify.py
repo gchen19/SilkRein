@@ -35,7 +35,7 @@ from .annotation_ink import (
     _ANNOTATION_STACK_ILLEGIBLE_MM2,
     _CAPTION_GLYPH_IN_BODY_HARD_MM2,
 )
-from .body_ink import label_ink_in_body
+from .body_ink import label_ink_in_body, strip_label_ruler_mm2
 from .boundary_score import (
     _ANNOTATION_OVERPRINT_HARD_MM2,
     _LABEL_KINDS,
@@ -319,7 +319,9 @@ def _body_x_label(a: Obstacle, b: Obstacle, overlap_area: float,
         # glyph demotions (the own-net pin axis, below) were right 27 of
         # 28. Price the strip case by ink; the demotion no longer exists
         # for it.
-        if ink >= _STRIP_LABEL_OVERPRINT_HARD_MM2:
+        # #559: that boundary was judged on the 0.85-per-character zone, so it is
+        # read on it; ``ink`` (the drawn width) is what the reader is told.
+        if strip_label_ruler_mm2(label, body, overlap_area) >= _STRIP_LABEL_OVERPRINT_HARD_MM2:
             return (
                 Tier.HARD,
                 ViolationKind.LABEL_ON_CONNECTOR_STRIP,

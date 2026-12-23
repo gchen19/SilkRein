@@ -107,18 +107,27 @@ def _figures(r: dict) -> dict:
             "radiation_efficiency": ff.get("radiation_efficiency"),
             "total_efficiency": ff.get("total_efficiency"),
             "peak_gain_dbi": ff.get("realized_gain_dbi"),
-            **({"dropped": r["dropped"]} if r.get("dropped") else {})}
+            **_run_state(r)}
 
 
-def _with_board_match(pcb_path: str, ref: str, r: dict, *, f0_hz: float, band_hz,
-                      bar_db: float) -> dict | None:
+def _run_state(r: dict) -> dict:
+    """What a row adds for a run whose figures are not to be used, and why."""
+    return {k: r[k] for k in ("dropped", "health", "health_reasons")
+            if r.get(k) and not r["healthy"]}
+
+
+def _run_warnings(rows: list[dict], said: list[str]) -> list[str]:
+    """The unusable runs by name, then what the solves ``said`` (copper left out), once."""
+    bad = [f"{r['name']}: the run is not usable: "
+           + ("; ".join(r.get("health_reasons") or []) or "see healthy, dropped")
+           for r in rows if not r["healthy"]]
+    return bad + list(dict.fromkeys(said))
+
+
+def _with_board_match(net: dict, r: dict, *, f0_hz: float, band_hz, bar_db: float) -> dict:
     """The same sweep behind the match network the board carries, ideal parts."""
     from .chip_matching import cascade_input_impedance
-    from .ifa_lumped_match import match_network_from_board
     from .quick_solve import read_sweep
-    net = match_network_from_board(pcb_path, ref)
-    if not net:
-        return None
     zf = r["sim"]["z_in_freq_ohm"]
     f = np.asarray(zf["freq_hz"])
     z = cascade_input_impedance(f, np.asarray(zf["re"]) + 1j * np.asarray(zf["im"]),
@@ -131,7 +140,12 @@ def _with_board_match(pcb_path: str, ref: str, r: dict, *, f0_hz: float, band_hz
 
 
 def _reading(bare: dict, r: dict, f0_hz: float) -> dict:
-    """What a case did to the antenna, against the bare board on the same mesh."""
+    """What a case did to the antenna, against the bare board on the same mesh.
+    No shift is read off a run that is not usable (#636)."""
+    if not r.get("healthy", True):
+        return {"note": "no shift is given: this case's run is not usable"}
+    if not bare.get("healthy", True):
+        return {"note": "no shift is given: the bare board's run is not usable"}
     out = {"delta_f_hz": r["f_dip_hz"] - bare["f_dip_hz"],
            "delta_f_pct": round(100 * (r["f_dip_hz"] / bare["f_dip_hz"] - 1), 2)}
     e0, e1 = bare.get("total_efficiency"), r.get("total_efficiency")
@@ -198,6 +212,7 @@ def openems_antenna_in_product(
     Comparative: it writes no verdict; grade the final board with
     ``openems_antenna_gate(bodies=...)``. Other parts on the board are not drawn.
     """
+    from .ifa_lumped_match import board_match_findings
     from .quick_solve import solve_case
     try:
         _check_goal(f0_hz, band_hz, s11_max_db)
@@ -205,7 +220,8 @@ def openems_antenna_in_product(
         carried = _checked_port(pcb_path, antenna_ref, cases, port)
         frame = _board_frame(pcb_path)
         drawn = [_case_bodies(c, i, frame, f0_hz) for i, c in enumerate(cases)]
-        rows = []
+        match = board_match_findings(pcb_path, antenna_ref)
+        rows, said = [], []
         kw = {"f0_hz": f0_hz, "band_hz": band_hz, "bar_db": s11_max_db}
         for i in (None, *range(len(cases))):
             r = solve_case(pcb_path, [carried], bodies=_on_one_mesh(drawn, i),
@@ -214,33 +230,45 @@ def openems_antenna_in_product(
             if not r["ok"]:
                 return {"ok": False, "error": f"{name}: {r['error']}", "solved": rows}
             row = {"name": name, **_figures(r)}
-            matched = _with_board_match(pcb_path, antenna_ref, r, **kw)
-            if matched:
-                row["with_board_match"] = matched
+            if match["network"]:
+                row["with_board_match"] = _with_board_match(match["network"], r, **kw)
             if i is not None:
                 row.update(_reading(rows[0], row, f0_hz))
                 row["bodies"] = r["sim"].get("bodies")
             rows.append(row)
+            said += r.get("warnings") or []
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    bad = [r["name"] for r in rows if not r["healthy"]]
+    has_match = bool(match["network"] or match["problems"])
     return {"ok": True, "f0_hz": f0_hz, "band_hz": band_hz, "s11_max_db": s11_max_db,
-            "bare": rows[0], "cases": rows[1:], "reading": _say(rows, s11_max_db),
-            "warnings": [f"{n}: the run is not usable (see healthy, dropped)" for n in bad],
+            "bare": rows[0], "cases": rows[1:], "reading": _say(rows, s11_max_db, has_match),
+            "warnings": [*_run_warnings(rows, said), *match["warnings"],
+                         *(f"the board's match is in no figure here: {p}"
+                           for p in match["problems"])],
             "caveats": [("quick tier, simple shapes, typical materials: read the shifts, "
                          "not the absolute figures"),
-                        "the parts on the board are not drawn"]}
+                        "the parts on the board are not drawn",
+                        *([("only with_board_match has the board's match: every other figure, "
+                            "length_scale_to_retune included, is the antenna without it")]
+                          if match["network"] else [])]}
 
 
-def _say(rows: list, bar_db: float) -> list[str]:
+def _say(rows: list, bar_db: float, has_match: bool = False) -> list[str]:
     out = []
     for r in rows[1:]:
+        if "delta_f_pct" not in r:                          # a run that is not usable
+            out.append(f"{r['name']}: {r['note']}")
+            continue
         cov, eff = r.get("covered_frac"), r.get("delta_efficiency_db")
-        text = f"{r['name']}: {r['delta_f_pct']:+.1f} % in frequency"
+        text = f"{r['name']}: {'without the match ' if has_match else ''}"
+        text += f"{r['delta_f_pct']:+.1f} % in frequency"
         if eff is not None:
             text += f", {eff:+.1f} dB in efficiency"
         if cov is not None:
             text += f", {100 * cov:.0f} % of the band at {bar_db:g} dB"
+        matched = (r.get("with_board_match") or {}).get("covered_frac")
+        if matched is not None:
+            text += f"; with the match {100 * matched:.0f} % of the band"
         if eff is not None and eff < -1 and r["s11_min_db"] < rows[0]["s11_min_db"]:
             text += "; S11 improved because power is absorbed, not radiated"
         if r.get("note"):
@@ -284,7 +312,7 @@ def openems_antenna_isolation(
         ports = [a["port"] for a in ants]
         # One window over every band; the cell from the highest, the air from the lowest.
         knobs = {**_window(ants), "resolution_mm": cell_mm, **_air(lo)}
-        cols, fields, rows = [], [], []
+        cols, fields, rows, said = [], [], [], []
         with tempfile.TemporaryDirectory(prefix="silkrein_isolation_") as tmp:
             for i, a in enumerate(ants):
                 path = Path(tmp) / f"port{i + 1}"
@@ -300,20 +328,24 @@ def openems_antenna_isolation(
                 zf, own = sim["z_in_freq_ohm"], sim["farfield"][centres.index(a["f0"])]
                 rows.append({
                     "name": a["name"], "band_hz": a["band_hz"],
-                    **{k: r[k] for k in ("healthy", "wall_s", "cells")},
+                    **{k: r[k] for k in ("healthy", "wall_s", "cells")}, **_run_state(r),
                     **{k: v for k, v in read_sweep(
                         zf["freq_hz"], zf["re"], zf["im"], f0_hz=a["f0"],
                         band_hz=a["band_hz"], z0=a["z0"]).items() if k != "dip_at_sweep_edge"},
                     "radiation_efficiency": own["radiation_efficiency"],
                     "total_efficiency": own["total_efficiency"]})
+                said += r.get("warnings") or []
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     s = np.stack(cols, axis=1)                                    # s[to, from, f]
     pairs = [_pair(ants, i, j, f, s, fields, centres, ecc_from_fields)
              for i in range(len(ants)) for j in range(i + 1, len(ants))]
+    bad = {r["name"] for r in rows if not r["healthy"]}
+    for p in pairs:
+        if bad & set(p["between"]):
+            p["note"] = "not usable: read from a run that is not (see warnings)"
     return {"ok": True, "antennas": rows, "pairs": pairs, "bodies": bodies or None,
-            "warnings": [f"{r['name']}: the run is not usable (see healthy)"
-                         for r in rows if not r["healthy"]],
+            "warnings": _run_warnings(rows, said),
             "caveats": ["quick tier: isolation within a few dB, not a measured value"]}
 
 

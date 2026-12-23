@@ -380,6 +380,10 @@ class ViolationKind(str, Enum):
     # wire_through_lead.py.
     WIRE_THROUGH_LEAD = "wire_through_lead"
 
+    # HARD — #559: a two-pin part's lead drawn through a net label that is not at its
+    # tip. REPORTER. See lead_through_label.py.
+    LEAD_THROUGH_LABEL = "lead_through_label"
+
     # TIER-FIXED by ``pin_label_strip.TIER`` (SOFT) — #443: a foreign part body,
     # Reference/Value text or net name drawn in the strip beside an IC where its pins
     # write their net names, so it reads as one of them (``C2`` beside an unnamed pin,

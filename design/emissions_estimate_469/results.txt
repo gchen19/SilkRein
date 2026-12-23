@@ -1,0 +1,105 @@
+## 1 limit lines
+CISPR 32 class A at 3 m: 30-230 MHz 50 dBuV/m = 316.2 uV/m, 230-1000 MHz 57 dBuV/m = 707.9 uV/m
+CISPR 32 class A at 10 m: 30-230 MHz 40 dBuV/m = 100.0 uV/m, 230-1000 MHz 47 dBuV/m = 223.9 uV/m
+CISPR 32 class B at 3 m: 30-230 MHz 40 dBuV/m = 100.0 uV/m, 230-1000 MHz 47 dBuV/m = 223.9 uV/m
+CISPR 32 class B at 10 m: 30-230 MHz 30 dBuV/m = 31.6 uV/m, 230-1000 MHz 37 dBuV/m = 70.8 uV/m
+FCC 15.109 class A at 10 m: 30-88 MHz 90 uV/m = 39.1 dBuV/m, 88-216 MHz 150 uV/m = 43.5 dBuV/m, 216-960 MHz 210 uV/m = 46.4 dBuV/m
+FCC 15.109 class B at 3 m: 30-88 MHz 100 uV/m = 40.0 dBuV/m, 88-216 MHz 150 uV/m = 43.5 dBuV/m, 216-960 MHz 200 uV/m = 46.0 dBuV/m
+3 m to 10 m by 1/r: 10.46 dB
+
+## 2 differential-mode loop
+free-space constant 1.3169e-14 V/m per Hz^2 m^2 A at 1 m; doubled by a ground reflection 2.6337e-14
+30 MHz at 3 m: kr = 1.89; near-field correction of a small loop +1.08 dB, of a short wire -0.98 dB
+30 MHz at 10 m: kr = 6.29; near-field correction of a small loop +0.11 dB, of a short wire -0.11 dB
+loop formula reads 1 dB high at a perimeter of 0.95 wavelengths
+loop formula reads 3 dB high at a perimeter of 1.61 wavelengths
+TI SNVA638A worked example (12 V to 3.3 V, 2 A, 12 mm2, 10 ns, 3 m):
+  recipe A, the whole rms current 1.05 A at 35 MHz: 135 uV/m = 42.6 dBuV/m
+  recipe B, harmonic 35 of a 1 MHz trapezoid, itself (19.3 mA rms): 7.9 dBuV/m; A - B = 34.7 dB
+  recipe B, harmonic 35 of a 1 MHz trapezoid, envelope (23.4 mA rms): 9.6 dBuV/m; A - B = 33.0 dB
+  same loop with 2 ns edges, highest of the envelope from 30 MHz to 1 GHz: 23.6 dBuV/m at 1000 MHz, no ringing
+TI SNVA638A section 6.3, measured against 20*log10(area):
+  6 to 12 mm2: formula +6.0 dB, measured margin change +0.5 dB, switch-node spike +4.5 dB
+  6 to 18 mm2: formula +9.5 dB, measured margin change +1.6 dB, switch-node spike +7.7 dB
+a plane 0.25 mm under a 3 x 4 mm loop at 200 MHz: image theory -60 dB, TI's perimeter model -4.7 dB (7 mm2), TI's measured board 4 dB
+
+## 3 common-mode current on a cable
+class B at 3 m, 30 MHz (40 dBuV/m): 1 m short wire 8.0 uA; resonant wire 5.0 uA; resonant with a full ground reflection 2.5 uA
+class B at 10 m, 30 MHz (30 dBuV/m): 1 m short wire 8.4 uA; resonant wire 5.3 uA; resonant with a full ground reflection 2.6 uA
+class B at 3 m above 230 MHz (47 dBuV/m): resonant wire 11.2 uA
+short and resonant forms cross at 0.16 wavelengths
+per ampere at 100 MHz, 1 m cable against its own 1 mm wire pair: 60 dB
+check: a centre-fed 1 m wire resonates near 144 MHz with 73 ohm; at half a wavelength 83 + j45 ohm
+1 mV between a 0.1 m board and its cable, free space, 3 m; power balance within 0.0 %
+  cable 0.5 m: highest 43.5 dBuV/m at 235 MHz, lowest -8.7
+  cable 1 m: highest 44.4 dBuV/m at 265 MHz, lowest -2.9
+  cable 1.5 m: highest 45.3 dBuV/m at 275 MHz, lowest 0.8
+  cable 2 m: highest 45.9 dBuV/m at 280 MHz, lowest 3.9
+  at one frequency, the four lengths differ by 13 dB (median) and up to 27 dB
+  smallest drive that reaches the class B line at 3 m: 0.68 mV, at 210 MHz; a 10 mA return current makes it across 52 pH there
+  half the segment length moves the 1 m case by at most 0.1 dB
+  60*I/r with I the largest current on the wire, minus the solved field: -4.8 to +21.6 dB
+  30 to 230 MHz: lowest of that by cable length 0.5 m +0.4, 1 m +0.1, 1.5 m -2.1, 2 m -3.6 dB; the free-space budget at 3 m falls from 5.0 to 3.3 uA
+  230 to 300 MHz: lowest of that by cable length 0.5 m -0.1, 1 m -2.2, 1.5 m -3.7, 2 m -4.8 dB; the free-space budget at 3 m falls from 11.2 to 6.4 uA
+
+## 4 conducted, differential mode: I*sin(n*pi*D)/(pi^2*n^2*fs*C), dBuV peak
+  LMZ23605 harmonic 1 (0.80 MHz): formula 76.2, measured 78.3, error -2.1 dB
+  LMZ23605 harmonic 2 (1.60 MHz): formula 69.6, measured 69.1, error +0.5 dB
+  LMZ23605 harmonic 3 (2.40 MHz): formula 65.2, measured 59.5, error +5.7 dB
+  LMZ23605 harmonic 4 (3.20 MHz): formula 61.3, measured 65.6, error -4.3 dB
+  LMZ23605 harmonic 5 (4.00 MHz): formula 57.5, measured 61.6, error -4.1 dB
+  LMZ23605 harmonic 6 (4.80 MHz): formula 53.3, measured 54.4, error -1.1 dB
+  LMZ23605 harmonic 7 (5.60 MHz): formula 48.2, measured 47.5, error +0.7 dB
+  LMZ14202 harmonic 1 (0.37 MHz): formula 82.6, measured 82.5, error +0.1 dB
+  LMZ14202 harmonic 2 (0.74 MHz): formula 76.1, measured 80.0, error -3.9 dB
+  LMZ14202 harmonic 3 (1.11 MHz): formula 71.6, measured 71.8, error -0.2 dB
+  LMZ14202 harmonic 4 (1.48 MHz): formula 67.8, measured 68.2, error -0.4 dB
+  LMZ14202 harmonic 5 (1.85 MHz): formula 63.9, measured 62.9, error +1.0 dB
+  LMZ14202 harmonic 6 (2.22 MHz): formula 59.7, measured 57.4, error +2.3 dB
+  LMZ14202 harmonic 7 (2.59 MHz): formula 54.6, measured 50.1, error +4.5 dB
+  LMZ14202 harmonic 9 (3.33 MHz): formula 23.8, measured 49.5, error -25.7 dB
+  LMZ14202 harmonic 10 (3.70 MHz): formula 41.8, measured 58.7, error -16.9 dB
+  LMZ14202 harmonic 11 (4.07 MHz): formula 46.1, measured 64.7, error -18.6 dB
+  LMZ14202 harmonic 12 (4.44 MHz): formula 47.4, measured 64.7, error -17.3 dB
+  LMZ14202 harmonic 8 (2.96 MHz): formula 47.2, no peak above the trace's 43, error more than +4 dB
+harmonics 1-7, 14 points: -4.3 to +5.7 dB, mean -0.1, rms 2.9
+harmonics 9-12, 4 points: -25.7 to -16.9 dB
+both boards have D = 0.11; the scan's own null is at harmonic 8, which is D = 0.125, 1.14 times VOUT/VIN
+highest over D to 1.15 D, harmonics 1-7: -4.1 to +6.4 dB
+nulls: 2 A, 500 kHz, 20 uF, class B average limit at 1 MHz 46 dBuV
+  harmonic 2: D = 0.50 none, D = 0.51 50.1, D = 0.52 56.1, D = 0.55 63.9; highest over D = 0.50 to 0.575: 67.2 dBuV
+  5 V to 3.3 V, harmonic 3: 43.0 dBuV, and 59.5 with 8 % more duty (+16.5 dB)
+left out of that formula: LISN split and peak to rms -9.0 dB; half the capacitance lost to DC bias +6.0 dB, two thirds lost +9.5 dB
+
+## 5 conducted, common mode from the switching node: V = 25 ohm * 2*pi*f*C*Vn
+stray capacitance of 100 mm2 of copper: 0.018 pF to a wall at 50 mm, 0.177 pF at 5 mm (parallel plate), 0.40 pF alone in space (disc), less over a ground plane
+  12 V, 1 MHz, harmonic 5, C = 0.01 pF: 17.8 dBuV (class B average limit at 5 MHz: 46)
+  12 V, 1 MHz, harmonic 5, C = 0.1 pF: 37.8 dBuV (class B average limit at 5 MHz: 46)
+  12 V, 1 MHz, harmonic 5, C = 1 pF: 57.8 dBuV (class B average limit at 5 MHz: 46)
+
+## 6 ringing of the hot loop: f = 1/(2*pi*sqrt(L*C))
+  3 mm run 0.3 mm wide, plane 4-layer, 0.1 mm: 1.26 nH, with 150 pF 366 MHz
+  3 mm run 2.0 mm wide, plane 4-layer, 0.1 mm: 0.19 nH, with 150 pF 932 MHz
+  3 mm run 0.3 mm wide, plane 4-layer, 0.2 mm: 2.55 nH, with 150 pF 257 MHz
+  3 mm run 2.0 mm wide, plane 4-layer, 0.2 mm: 0.42 nH, with 150 pF 637 MHz
+  3 mm run 0.3 mm wide, plane 2-layer, 1.5 mm: 19.75 nH, with 150 pF 92 MHz
+  3 mm run 2.0 mm wide, plane 2-layer, 1.5 mm: 3.73 nH, with 150 pF 213 MHz
+frequency error from a factor 2 in L or C: 41 %
+
+## 7 a 50 MHz, 3.3 V, 1 ns clock on 100 mm of microstrip, 0.2 mm over its plane
+  harmonic 1: current 7.9 to 29.6 mA by load alone (11.5 dB); trace-and-image loop 17 to 28 dBuV/m at 3 m; perimeter 0.03 wavelengths
+  harmonic 3: current 7.6 to 9.5 mA by load alone (1.9 dB); trace-and-image loop 36 to 38 dBuV/m at 3 m; perimeter 0.10 wavelengths
+  harmonic 5: current 5.3 to 7.1 mA by load alone (2.5 dB); trace-and-image loop 41 to 44 dBuV/m at 3 m; perimeter 0.17 wavelengths
+  a 0.5 mm slot with a 10 mm detour adds 5 mm2 to the 40 mm2 loop: +1.0 dB by the area model
+  a 2.0 mm slot with a 10 mm detour adds 20 mm2 to the 40 mm2 loop: +3.5 dB by the area model
+  one more unknown, a gated clock: 50 % on-time -6 dB average, 0 dB peak
+
+## 8 what the repo reads from a board file today (solar_charger)
+  109 nets; named like a clock: 0 []; like SPI: 3
+  reference-plane crossings: 450 (high 435, medium 8, low 7) on 54 of 88 nets
+  plane under the SPI nets (fill): 0.83 to 0.90 of 3 routed nets
+  stackup source: board
+  not in the file: any clock frequency, edge time, load current, cable or enclosure
+
+## 9 air the repo's far-field solve needs on each side of the board
+  30 MHz 2498 mm, 100 MHz 749 mm, 230 MHz 326 mm, 1000 MHz 75 mm

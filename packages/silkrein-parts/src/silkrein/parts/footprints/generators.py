@@ -1,7 +1,7 @@
-"""Parametric footprint generators, built on KicadModTree.
+"""Parametric footprint generators, built on :mod:`.writer`.
 
 Each function takes explicit dimensions (mm) and returns a
-``KicadModTree.Footprint`` ready to serialize or inspect.
+``writer.Footprint`` ready to serialize or inspect.
 
 Conventions followed:
   - Pin 1 is upper-left in KiCad coordinates (-x, -y).
@@ -9,11 +9,13 @@ Conventions followed:
   - Courtyard extends 0.25 mm beyond the pads (IPC-7351 density B nominal).
   - Units are mm throughout.
   - F.Fab body per KLC F5.2 (pin-1 chamfer on 3+ pads, ``${REFERENCE}``
-    text) and a silk pin-1 triangle where a generator draws no silk of its
-    own — the rules shared with a built board's Fab layer (SR-2658,
-    :mod:`.klc_marks`).
+    text), the body on silk cut clear of the pads (#573) and a silk pin-1
+    triangle where a generator draws no mark of its own — the rules shared with
+    a built board's Fab layer (SR-2658, :mod:`.klc_marks`).
+  - An exposed pad's paste is split into windows covering about 65 % of it
+    (#573, :mod:`.exposed_pad_paste`).
 
-For non-standard geometries, drop to KicadModTree primitives directly —
+For non-standard geometries, draw with :mod:`.writer` directly —
 this module intentionally doesn't try to cover everything.
 
 MCP exposure (audited 2026-07-25, SR-530)
@@ -28,16 +30,11 @@ tiers:
    :func:`dip` (``generate_footprint_dip``, the only through-hole one),
    :func:`bga` (``generate_footprint_bga``, SR-2549).
 
-2. **Reachable through ``generate_part``**, whose datasheet-extraction
-   pipeline dispatches on canonicalized ``package_family`` in
-   ``extraction/generate.py``: :func:`sod`, :func:`do214`, :func:`to92`,
-   :func:`sot23`, :func:`to220`, :func:`to252`, :func:`lqfp` (and :func:`bga`,
-   which carries the datasheet's ball → signal map on this path).
-   Deliberately not given their own parametric tools — each needs a pile of
-   package-specific dimensions (tab geometry, lead spans)
-   that the extraction schema already models, so a hand-typed tool call is a
-   worse affordance than the datasheet path. Expose one only when a concrete
-   part proves the extraction route insufficient.
+2. **Library functions** for one family each: :func:`sod`, :func:`do214`,
+   :func:`to92`, :func:`sot23`, :func:`to220`, :func:`to252`, :func:`lqfp`.
+   ``generate_part`` places a complete set of extracted pads as it is
+   (``extraction/explicit_land.py``, #573) and calls :func:`sot23` and
+   :func:`lqfp` only for calculated lands and continued rows.
 
 3. **Deliberately internal**: :func:`land_pattern` / :class:`PadSite` (the
    low-level primitive the others build on) and the hard-coded one-off
@@ -52,9 +49,19 @@ import math
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
-from KicadModTree import Circle, Footprint, Line, Pad, PadArray, Polygon, RectLine, Text
-from silkrein.parts.footprints.klc_marks import decorate_footprint
+from silkrein.parts.footprints.exposed_pad_paste import add_exposed_pad
+from silkrein.parts.footprints.klc_marks import courtyard_box, decorate_footprint
 from silkrein.parts.footprints.library import with_mount_attr
+from silkrein.parts.footprints.silk_art import cathode_bracket, draw_silk
+from silkrein.parts.footprints.writer import (
+    Circle,
+    Footprint,
+    Pad,
+    Polygon,
+    Text,
+    pad_row,
+    rect_lines,
+)
 
 SILK_WIDTH = 0.12
 FAB_WIDTH = 0.10
@@ -64,22 +71,24 @@ BGA_CRTYD_CLEARANCE = 1.0   # KLC F5.3; 229 of 234 stock Package_BGA lands
 
 
 def _add_text_fields(fp: Footprint, name: str, y_top: float, y_bottom: float) -> None:
-    fp.append(Text(type="reference", text="REF**", at=[0, y_top], layer="F.SilkS"))
-    fp.append(Text(type="value", text=name, at=[0, y_bottom], layer="F.Fab"))
+    fp.append(Text(kind="reference", content="REF**", at=[0, y_top], layer="F.SilkS"))
+    fp.append(Text(kind="value", content=name, at=[0, y_bottom], layer="F.Fab"))
 
 
 def _add_courtyard(fp: Footprint, half_x: float, half_y: float) -> None:
-    fp.append(RectLine(
+    fp.extend(rect_lines(
         start=[-half_x, -half_y], end=[half_x, half_y],
         layer="F.CrtYd", width=CRTYD_WIDTH,
     ))
 
 
-def _add_fab_outline(fp: Footprint, half_x: float, half_y: float, **kw) -> None:
+def _add_fab_outline(fp: Footprint, half_x: float, half_y: float, *,
+                     silk_outline: bool = True, **kw) -> None:
     """The F.Fab body, centred on the origin, drawn per KLC F5.2 by the rules
     shared with a built board's Fab layer (SR-2658, :mod:`.klc_marks`): pin-1
-    chamfer, ``${REFERENCE}`` text, silk pin-1 triangle. Call after the pads."""
-    decorate_footprint(fp, (-half_x, -half_y, half_x, half_y), **kw)
+    chamfer, ``${REFERENCE}`` text, silk body lines and pin-1 triangle. Call
+    after the pads."""
+    decorate_footprint(fp, (-half_x, -half_y, half_x, half_y), silk_outline=silk_outline, **kw)
 
 
 def twopad(
@@ -90,6 +99,8 @@ def twopad(
     pad_length_mm: float,
     pad_width_mm: float,
     pad_pitch_mm: float,
+    courtyard_clearance_mm: float = CRTYD_CLEARANCE,
+    pad_shape: str = Pad.SHAPE_RECT,
     description: str = "",
     tags: str = "",
 ) -> Footprint:
@@ -98,20 +109,20 @@ def twopad(
     ``pad_pitch_mm`` is the center-to-center distance between the two pads.
     """
     fp = Footprint(name)
-    fp.setDescription(description or f"Two-terminal SMT passive {name}")
-    fp.setTags(tags or "SMT passive")
+    fp.description = description or f"Two-terminal SMT passive {name}"
+    fp.tags = tags or "SMT passive"
 
     half_pitch = pad_pitch_mm / 2
     half_body_x = body_length_mm / 2
     half_body_y = body_width_mm / 2
-    half_crtyd_x = max(half_pitch + pad_length_mm / 2, half_body_x) + CRTYD_CLEARANCE
-    half_crtyd_y = max(pad_width_mm / 2, half_body_y) + CRTYD_CLEARANCE
+    half_crtyd_x = max(half_pitch + pad_length_mm / 2, half_body_x) + courtyard_clearance_mm
+    half_crtyd_y = max(pad_width_mm / 2, half_body_y) + courtyard_clearance_mm
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
     for pin_num, x_sign in ((1, -1), (2, 1)):
         fp.append(Pad(
-            number=pin_num, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+            number=pin_num, type=Pad.TYPE_SMT, shape=pad_shape,
             at=[x_sign * half_pitch, 0], size=[pad_length_mm, pad_width_mm],
             layers=Pad.LAYERS_SMT,
         ))
@@ -143,10 +154,10 @@ def sod(
         marker (a band on the body) lines up with pin 1. The
         ``cathode_pin_number`` argument lets you override (some
         manufacturers number anode = 1; pass ``"2"`` to flip).
-      * **Cathode bar on silkscreen.** When ``cathode_bar=True`` (default),
-        a short F.SilkS line is drawn just outside the cathode pad to
-        replicate the body marking. Lets assemblers verify orientation
-        from the silkscreen without consulting the datasheet.
+      * **Cathode bracket on silkscreen.** When ``cathode_bar=True`` (default),
+        F.SilkS lines run around the outside of the cathode pad, as KiCad's
+        stock diodes do. A bar drawn inside the body is under the part and
+        between the pads (#573).
 
     ``pad_pitch_mm`` is the center-to-center distance between the two pads
     (NOT the lead-to-lead gap). For SOD-123 the JEDEC nominal is 2.62 mm;
@@ -157,8 +168,8 @@ def sod(
     starts with ``SOD-`` — see :func:`kicad_mcp.extraction.generate.build_footprint_from_extraction`.
     """
     fp = Footprint(name)
-    fp.setDescription(description or f"SOD small-signal diode {name}")
-    fp.setTags(tags or "SOD diode SMT polarized")
+    fp.description = description or f"SOD small-signal diode {name}"
+    fp.tags = tags or "SOD diode SMT polarized"
 
     half_pitch = pad_pitch_mm / 2
     half_body_x = body_length_mm / 2
@@ -185,18 +196,15 @@ def sod(
 
     _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
 
-    # Cathode bar: short vertical line on F.SilkS just inside the body edge
-    # on the cathode (-X) side. Placement matches manufacturer datasheets
-    # which print the band on the body itself, not over the pad.
     if cathode_bar:
-        bar_x = -half_body_x + max(0.15, body_length_mm * 0.15)
-        bar_half_height = half_body_y * 0.7  # short of the full body height
-        fp.append(Line(
-            start=[bar_x, -bar_half_height], end=[bar_x, bar_half_height],
-            layer="F.SilkS", width=SILK_WIDTH,
-        ))
+        inner, outer = half_pitch - pad_length_mm / 2, half_pitch + pad_length_mm / 2
+        draw_silk(fp, cathode_bracket(
+            (-half_body_x, -half_body_y, half_body_x, half_body_y),
+            (-outer, -pad_width_mm / 2, -inner, pad_width_mm / 2),
+            (inner, -pad_width_mm / 2, outer, pad_width_mm / 2)))
     # Fab body + a Fab cathode bar on the cathode (-X) side (KLC F5.2).
-    _add_fab_outline(fp, half_body_x, half_body_y, cathode_xy=(-half_pitch, 0.0))
+    _add_fab_outline(fp, half_body_x, half_body_y, cathode_xy=(-half_pitch, 0.0),
+                     silk_outline=False)
     return with_mount_attr(fp)
 
 
@@ -230,9 +238,8 @@ def do214(
 
     JEDEC convention: pin 1 = cathode (matches the band on the body).
     Override via ``cathode_pin_number="2"`` when a manufacturer flips
-    the numbering. The silkscreen cathode bar (drawn just inside the
-    body's -X edge) makes orientation verifiable without consulting the
-    datasheet.
+    the numbering. The silkscreen bracket around the cathode pad makes
+    orientation verifiable without consulting the datasheet.
 
     Dispatched to from the Phase 10b extractor when ``package_family``
     is one of ``DO-214 / DO-214AA / DO-214AB / DO-214AC / DO-214AD / SMA
@@ -267,6 +274,11 @@ def soic(
     body_width_mm: float,
     ep_size_mm: Optional[float] = None,
     ep_size_y_mm: Optional[float] = None,
+    ep_offset_mm: tuple[float, float] = (0.0, 0.0),
+    ep_number: str | None = None,
+    thermal_vias: bool = False,
+    courtyard_clearance_mm: float = CRTYD_CLEARANCE,
+    pad_shape: str = Pad.SHAPE_RECT,
     description: str = "",
     tags: str = "",
 ) -> Footprint:
@@ -278,52 +290,46 @@ def soic(
     For power-SOIC variants with an exposed thermal pad (HSOP / HSOIC / HTSSOP
     / PowerSO), pass ``ep_size_mm`` for a square thermal slug or both
     ``ep_size_mm`` (X extent) and ``ep_size_y_mm`` (Y extent) for a
-    rectangular one. The pad is centered at the origin, numbered
-    ``pincount + 1``, on the F.Cu + F.Mask + F.Paste layer stack.
+    rectangular one. The pad sits at ``ep_offset_mm`` (the origin by default),
+    numbered ``ep_number`` or ``pincount + 1``, with windowed paste;
+    ``thermal_vias`` adds plated holes and a land on the back.
     """
     if pincount % 2 != 0 or pincount < 2:
         raise ValueError(f"SOIC pincount must be a positive even number, got {pincount}")
 
     fp = Footprint(name)
-    fp.setDescription(description or f"SOIC-{pincount}, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body")
-    fp.setTags(tags or f"SOIC SOP HSOP HTSSOP {pincount}")
+    fp.description = description or f"SOIC-{pincount}, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body"
+    fp.tags = tags or f"SOIC SOP HSOP HTSSOP {pincount}"
 
     n_per_side = pincount // 2
     half_row_extent = (n_per_side - 1) * pitch_mm / 2
     half_pad_span = pad_span_mm / 2
-    half_crtyd_x = half_pad_span + pad_length_mm / 2 + CRTYD_CLEARANCE
-    half_crtyd_y = max(half_row_extent + pad_width_mm / 2, body_width_mm / 2) + CRTYD_CLEARANCE
+    half_crtyd_x = half_pad_span + pad_length_mm / 2 + courtyard_clearance_mm
+    half_crtyd_y = max(2 * half_row_extent + pad_width_mm, body_width_mm) / 2 + courtyard_clearance_mm
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
     # Left column: pin 1 at upper-left, going down.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=1,
-        start=[-half_pad_span, -half_row_extent],
-        spacing=[0, pitch_mm], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=1,
+        start=[-half_pad_span, -half_row_extent], step=[0, pitch_mm],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Right column: pin (n/2 + 1) at bottom-right, going up (counter-clockwise).
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
-        start=[half_pad_span, half_row_extent],
-        spacing=[0, -pitch_mm], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
+        start=[half_pad_span, half_row_extent], step=[0, -pitch_mm],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
 
     if ep_size_mm is not None:
-        # Rectangular EP when ep_size_y_mm differs; square otherwise.
-        ep_x = ep_size_mm
         ep_y = ep_size_y_mm if ep_size_y_mm is not None else ep_size_mm
-        fp.append(Pad(
-            number=pincount + 1, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-            at=[0, 0], size=[ep_x, ep_y],
-            layers=["F.Cu", "F.Mask", "F.Paste"],
-        ))
+        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm, ep_y,
+                        thermal_vias=thermal_vias)
 
     _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
     _add_fab_outline(fp, body_length_mm / 2, body_width_mm / 2)
@@ -384,11 +390,11 @@ def to92(
         round_shape = Pad.SHAPE_CIRCLE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-92, {pitch_mm}mm pitch, {body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or "TO-92 through-hole transistor")
+    fp.tags = tags or "TO-92 through-hole transistor"
 
     half_body_x = body_length_mm / 2
     half_body_y = body_width_mm / 2
@@ -426,48 +432,49 @@ def sot23(
     pad_width_mm: float,
     body_length_mm: float,
     body_width_mm: float,
+    courtyard_clearance_mm: float = CRTYD_CLEARANCE,
+    pad_shape: str = Pad.SHAPE_RECT,
     description: str = "",
     tags: str = "",
 ) -> Footprint:
     """Three-lead SMD transistor (SOT-23, also covers SOT-23-3, TO-236).
 
-    Two pads on the -Y row (pins 1 and 2), one pad on the +Y row (pin 3,
-    centered along X). ``pin12_span_mm`` is the center-to-center distance
-    between pins 1 and 2 (typically 1.90 mm). ``row_span_mm`` is the
-    center-to-center distance between the pin-1-2 row and the pin-3 row
-    (typically 2.20 mm for SOT-23 per JEDEC TO-236 Variation AB).
+    KiCad's frame, as in the stock SOT-23: pins 1 (top) and 2 (bottom) in the
+    left column, pin 3 centred in the right one, counter-clockwise from the
+    top. (Before #573 the row ran along X the other way round, which is the
+    mirror image: base and emitter exchanged.)
 
-    Pad orientation: long axis points OUTWARD from the body (into the lead
-    direction), so ``pad_length_mm`` is the Y extent and ``pad_width_mm``
-    is the X extent — matching how datasheets typically dimension the land
-    pattern.
+    ``pin12_span_mm`` is the center-to-center distance between pins 1 and 2
+    (typically 1.90 mm, twice the 0.95 mm lead pitch) and ``row_span_mm`` the one
+    between the two columns. ``pad_length_mm`` runs in the lead direction (X),
+    ``pad_width_mm`` along the column (Y); ``body_length_mm`` is the long body
+    side (Y, 2.9 mm), ``body_width_mm`` the short one (X, 1.3 mm).
     """
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"SOT-23, {pin12_span_mm}mm pin1-pin2 span, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or "SOT-23 TO-236 SMT transistor")
+    fp.tags = tags or "SOT-23 TO-236 SMT transistor"
 
     half_pin12 = pin12_span_mm / 2
     half_row = row_span_mm / 2
-    half_body_x = body_length_mm / 2
-    half_body_y = body_width_mm / 2
-    half_crtyd_x = max(half_pin12 + pad_width_mm / 2, half_body_x) + CRTYD_CLEARANCE
-    half_crtyd_y = max(half_row + pad_length_mm / 2, half_body_y) + CRTYD_CLEARANCE
+    half_body_x = body_width_mm / 2
+    half_body_y = body_length_mm / 2
+    half_crtyd_x = max(half_row + pad_length_mm / 2, half_body_x) + courtyard_clearance_mm
+    half_crtyd_y = max(half_pin12 + pad_width_mm / 2, half_body_y) + courtyard_clearance_mm
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
-    # Pin 1 (bottom-left), Pin 2 (bottom-right), Pin 3 (top-center).
     for pin_num, x, y in (
-        (1, -half_pin12, -half_row),
-        (2, half_pin12, -half_row),
-        (3, 0.0, half_row),
+        (1, -half_row, -half_pin12),
+        (2, -half_row, half_pin12),
+        (3, half_row, 0.0),
     ):
         fp.append(Pad(
-            number=pin_num, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-            at=[x, y], size=[pad_width_mm, pad_length_mm],
+            number=pin_num, type=Pad.TYPE_SMT, shape=pad_shape,
+            at=[x, y], size=[pad_length_mm, pad_width_mm],
             layers=Pad.LAYERS_SMT,
         ))
 
@@ -533,23 +540,19 @@ def to220(
         round_shape = Pad.SHAPE_CIRCLE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-220, {pincount} leads, {pitch_mm}mm pitch, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"TO-220 TO-247 through-hole regulator {pincount}")
+    fp.tags = tags or f"TO-220 TO-247 through-hole regulator {pincount}"
 
     half_row_extent = (pincount - 1) * pitch_mm / 2
     half_body_x = body_length_mm / 2
     half_body_y = body_width_mm / 2
 
-    # Body sits with leads at row Y = 0 and the heat tab extending upward
-    # (negative Y in KiCad's screen coordinates). The body's Y extent
-    # straddles the lead row asymmetrically — but for a parametric outline
-    # we draw the bbox centered on the origin and let the dispatcher pick
-    # `body_width_mm` to cover the tab + molded portion. The mounting hole
-    # is centered on X and offset on Y to land in the tab.
+    # The outline is the body's bbox centred on the lead row; the mounting hole
+    # is centred on X and offset on Y to land in the tab.
 
     pad_extents_x = half_row_extent + pad_x / 2
     crtyd_y_low = -max(pad_y / 2, half_body_y)
@@ -579,7 +582,6 @@ def to220(
 
     if mounting_hole_drill_mm is not None and mounting_hole_offset_y_mm is not None:
         # NPTH mounting hole: pad_size == drill_size, no copper layers.
-        # KicadModTree exposes this as a TYPE_NPTH pad.
         fp.append(Pad(
             number="", type=Pad.TYPE_NPTH, shape=Pad.SHAPE_CIRCLE,
             at=[0.0, -mounting_hole_offset_y_mm],
@@ -606,6 +608,8 @@ def to252(
     body_length_mm: float,
     body_width_mm: float,
     tab_pin_number: str = "2",
+    lead_numbers: Sequence[str] | None = None,
+    lead_y_mm: float | None = None,
     description: str = "",
     tags: str = "",
 ) -> Footprint:
@@ -624,6 +628,12 @@ def to252(
     DPAK). Sharing the pin number causes KiCad to net the tab and the
     middle-lead stub automatically; pass ``"4"`` to expose the tab as a
     separate net (some library styles do this for routing flexibility).
+    ``lead_numbers`` names each of the ``lead_pincount`` positions instead;
+    ``None`` leaves a position empty, so a TO-252-2 whose middle lead is cut
+    is ``("1", None, "3")`` (#573).
+
+    ``lead_y_mm`` puts the lead row at that Y, for a datasheet that measures from
+    the body centre; by default lead row and tab are equally far from the origin.
 
     Leads sit at +Y (bottom of footprint, screen coords), tab at -Y (top) —
     matching how datasheets typically draw DPAK land patterns with the
@@ -631,51 +641,42 @@ def to252(
     """
     if lead_pincount < 1:
         raise ValueError(f"TO-252 lead_pincount must be ≥1, got {lead_pincount}")
+    if lead_numbers is None:
+        lead_numbers = [str(i + 1) for i in range(lead_pincount)]
+    elif len(lead_numbers) != lead_pincount:
+        msg = f"TO-252 has {lead_pincount} lead positions but {len(lead_numbers)} lead_numbers"
+        raise ValueError(msg)
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"TO-252/TO-263, {lead_pincount} leads, {lead_pitch_mm}mm pitch, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"TO-252 TO-263 DPAK D2PAK SMT power {lead_pincount}")
+    fp.tags = tags or f"TO-252 TO-263 DPAK D2PAK SMT power {lead_pincount}"
 
     half_row_extent = (lead_pincount - 1) * lead_pitch_mm / 2
-    half_tab_span = tab_to_lead_span_mm / 2
+    lead_y = tab_to_lead_span_mm / 2 if lead_y_mm is None else lead_y_mm
     half_body_x = body_length_mm / 2
     half_body_y = body_width_mm / 2
 
-    pad_extents_x = max(
-        half_row_extent + lead_pad_length_mm / 2,
-        tab_pad_length_mm / 2,
-    )
-    pad_extents_y_top = half_tab_span + tab_pad_width_mm / 2  # at -Y
-    pad_extents_y_bot = half_tab_span + lead_pad_width_mm / 2  # at +Y
-    half_crtyd_x = max(pad_extents_x, half_body_x) + CRTYD_CLEARANCE
-    half_crtyd_y = max(pad_extents_y_top, pad_extents_y_bot, half_body_y) + CRTYD_CLEARANCE
-
-    _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
-
-    # Leads at +Y (visually "bottom" in datasheets), numbered 1..N left-to-right.
-    for i in range(lead_pincount):
-        pin_num = str(i + 1)
-        x = -half_row_extent + i * lead_pitch_mm
-        # Lead pads are rectangular; pin 1 gets no special shape distinction
-        # since the tab clearly marks orientation (no symmetric ambiguity).
+    # Leads at +Y (visually "bottom" in datasheets), left-to-right. Pin 1 gets no
+    # special shape: the tab marks the orientation.
+    for i, pin_num in enumerate(lead_numbers):
+        if pin_num is None:
+            continue
         fp.append(Pad(
             number=pin_num, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-            at=[x, half_tab_span], size=[lead_pad_length_mm, lead_pad_width_mm],
-            layers=Pad.LAYERS_SMT,
+            at=[-half_row_extent + i * lead_pitch_mm, lead_y],
+            size=[lead_pad_length_mm, lead_pad_width_mm], layers=Pad.LAYERS_SMT,
         ))
+    add_exposed_pad(fp, tab_pin_number, 0.0, lead_y - tab_to_lead_span_mm,
+                    tab_pad_length_mm, tab_pad_width_mm)
 
-    # Drain tab at -Y. Same SMT layer stack as the leads.
-    fp.append(Pad(
-        number=tab_pin_number, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-        at=[0.0, -half_tab_span], size=[tab_pad_length_mm, tab_pad_width_mm],
-        layers=Pad.LAYERS_SMT,
-    ))
-
-    _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
+    x0, y0, x1, y1 = courtyard_box(
+        fp, (-half_body_x, -half_body_y, half_body_x, half_body_y), CRTYD_CLEARANCE)
+    _add_text_fields(fp, name, y0 - 0.5, y1 + 0.5)
+    fp.extend(rect_lines(start=[x0, y0], end=[x1, y1], layer="F.CrtYd", width=CRTYD_WIDTH))
     _add_fab_outline(fp, half_body_x, half_body_y)
     return with_mount_attr(fp)
 
@@ -691,27 +692,26 @@ def lqfp(
     body_size_mm: float,
     description: str = "",
     tags: str = "",
+    **quad,
 ) -> Footprint:
-    """Low-profile quad flat package with gull-wing leads (LQFP / TQFP / PQFP).
+    """Quad flat package with gull-wing leads (LQFP / TQFP / PQFP / HTQFP).
 
-    Geometrically identical to :func:`qfn` for pad layout — four sides,
-    counter-clockwise numbering starting from pin 1 at upper-left. The
-    distinguishing trait is that the leads stick OUT past the molded body
-    instead of sitting flush underneath (so ``pad_span_mm`` is larger than
-    ``body_size_mm`` for LQFP, smaller for QFN). The generator doesn't
-    enforce that — both geometries dispatch through the same primitives.
+    Pads as :func:`qfn` draws them: four sides, counter-clockwise from pin 1 at
+    the upper left. The leads stick OUT past the body, so ``pad_span_mm`` is
+    larger than ``body_size_mm``.
 
-    No exposed pad: LQFP doesn't have one (the body is encapsulated plastic
-    without thermal bonding). For SOIC-style packages with thermal slugs use
-    :func:`qfn` directly with ``ep_size_mm``.
+    ``quad`` takes the rest of :func:`qfn`'s arguments: ``body_width_mm`` and
+    ``pad_span_y_mm`` for a rectangular body, ``ep_size_mm`` and its companions
+    for the exposed pad of an HTQFP, TQFP-EP or LQFP-EP (#573).
     """
+    size = f"{body_size_mm}x{quad.get('body_width_mm') or body_size_mm}mm"
     return qfn(
         name=name, pincount=pincount, pitch_mm=pitch_mm,
         pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
         pad_span_mm=pad_span_mm, body_size_mm=body_size_mm,
-        ep_size_mm=None,
-        description=description or f"LQFP-{pincount}, {pitch_mm}mm pitch, {body_size_mm}x{body_size_mm}mm body",
+        description=description or f"LQFP-{pincount}, {pitch_mm}mm pitch, {size} body",
         tags=tags or f"LQFP TQFP PQFP {pincount} gull-wing",
+        **quad,
     )
 
 
@@ -755,12 +755,12 @@ def dip(
         )
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"DIP-{pincount}, {pitch_mm}mm pitch, {row_spacing_mm}mm row spacing, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"DIP PDIP CDIP {pincount} through-hole")
+    fp.tags = tags or f"DIP PDIP CDIP {pincount} through-hole"
 
     n_per_side = pincount // 2
     half_row_extent = (n_per_side - 1) * pitch_mm / 2
@@ -782,19 +782,18 @@ def dip(
     ))
     # Left column pins 2..N_per_side, going down.
     if n_per_side > 1:
-        fp.append(PadArray(
-            pincount=n_per_side - 1, initial=2,
+        fp.extend(pad_row(
+            count=n_per_side - 1, first=2,
             start=[-half_row_spacing, -half_row_extent + pitch_mm],
-            spacing=[0, pitch_mm], increment=1,
+            step=[0, pitch_mm],
             type=Pad.TYPE_THT, shape=Pad.SHAPE_CIRCLE,
             size=[pad_diameter_mm, pad_diameter_mm],
             drill=drill_diameter_mm, layers=Pad.LAYERS_THT,
         ))
     # Right column pins (N_per_side + 1)..pincount, going up.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
-        start=[half_row_spacing, half_row_extent],
-        spacing=[0, -pitch_mm], increment=1,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
+        start=[half_row_spacing, half_row_extent], step=[0, -pitch_mm],
         type=Pad.TYPE_THT, shape=Pad.SHAPE_CIRCLE,
         size=[pad_diameter_mm, pad_diameter_mm],
         drill=drill_diameter_mm, layers=Pad.LAYERS_THT,
@@ -817,6 +816,12 @@ def qfn(
     body_width_mm: Optional[float] = None,
     pad_span_y_mm: Optional[float] = None,
     ep_size_mm: Optional[float] = None,
+    ep_size_y_mm: float | None = None,
+    ep_offset_mm: tuple[float, float] = (0.0, 0.0),
+    ep_number: str | None = None,
+    thermal_vias: bool = False,
+    courtyard_clearance_mm: float = CRTYD_CLEARANCE,
+    pad_shape: str = Pad.SHAPE_ROUNDRECT,
     description: str = "",
     tags: str = "",
 ) -> Footprint:
@@ -831,11 +836,13 @@ def qfn(
     they default to the corresponding X values when omitted, giving a square
     package. Pincount is still split evenly across the 4 sides — for genuinely
     asymmetric per-side counts the generator would need explicit per-side
-    counts, which isn't supported yet (drop to KicadModTree primitives for
+    counts, which isn't supported yet (draw with :mod:`.writer` for
     that case).
 
-    When ``ep_size_mm`` is given, adds a centered exposed thermal pad
-    numbered ``pincount + 1``.
+    ``ep_size_mm`` adds an exposed pad of that width and ``ep_size_y_mm`` height
+    (square when omitted) at ``ep_offset_mm``, numbered ``ep_number`` or
+    ``pincount + 1``. Its paste is windowed; ``thermal_vias`` adds plated holes
+    and a land on the back.
     """
     if pincount % 4 != 0 or pincount < 4:
         raise ValueError(f"QFN pincount must be a positive multiple of 4, got {pincount}")
@@ -849,8 +856,8 @@ def qfn(
         f"{body_size_mm}x{body_y}mm body"
         if body_y != body_size_mm else f"{body_size_mm}x{body_size_mm}mm body"
     )
-    fp.setDescription(description or f"QFN-{pincount}, {pitch_mm}mm pitch, {desc_body}")
-    fp.setTags(tags or f"QFN DFN VQFN TQFN MLF {pincount}")
+    fp.description = description or f"QFN-{pincount}, {pitch_mm}mm pitch, {desc_body}"
+    fp.tags = tags or f"QFN DFN VQFN TQFN MLF {pincount}"
 
     n_per_side = pincount // 4
     row_extent_x = (n_per_side - 1) * pitch_mm / 2  # extent of top/bottom rows (along X)
@@ -859,54 +866,49 @@ def qfn(
     half_pad_span_y = pad_span_y / 2      # half-distance between top and bottom rows
     half_body_x = body_size_mm / 2
     half_body_y = body_y / 2
-    half_crtyd_x = half_pad_span_x + pad_length_mm / 2 + CRTYD_CLEARANCE
-    half_crtyd_y = half_pad_span_y + pad_length_mm / 2 + CRTYD_CLEARANCE
+    # The body can reach past the lands (pulled-back terminals).
+    half_crtyd_x = max(half_pad_span_x + pad_length_mm / 2, half_body_x) + courtyard_clearance_mm
+    half_crtyd_y = max(half_pad_span_y + pad_length_mm / 2, half_body_y) + courtyard_clearance_mm
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
     # Left side: pins 1..N, top-to-bottom.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=1,
-        start=[-half_pad_span_x, -row_extent_y],
-        spacing=[0, pitch_mm], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_ROUNDRECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=1,
+        start=[-half_pad_span_x, -row_extent_y], step=[0, pitch_mm],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Bottom side: pins N+1..2N, left-to-right; orientation rotated 90°.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=n_per_side + 1,
-        start=[-row_extent_x, half_pad_span_y],
-        spacing=[pitch_mm, 0], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_ROUNDRECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=n_per_side + 1,
+        start=[-row_extent_x, half_pad_span_y], step=[pitch_mm, 0],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Right side: pins 2N+1..3N, bottom-to-top.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=2 * n_per_side + 1,
-        start=[half_pad_span_x, row_extent_y],
-        spacing=[0, -pitch_mm], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_ROUNDRECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=2 * n_per_side + 1,
+        start=[half_pad_span_x, row_extent_y], step=[0, -pitch_mm],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_length_mm, pad_width_mm],
         layers=Pad.LAYERS_SMT,
     ))
     # Top side: pins 3N+1..4N, right-to-left; rotated 90°.
-    fp.append(PadArray(
-        pincount=n_per_side, initial=3 * n_per_side + 1,
-        start=[row_extent_x, -half_pad_span_y],
-        spacing=[-pitch_mm, 0], increment=1,
-        type=Pad.TYPE_SMT, shape=Pad.SHAPE_ROUNDRECT,
+    fp.extend(pad_row(
+        count=n_per_side, first=3 * n_per_side + 1,
+        start=[row_extent_x, -half_pad_span_y], step=[-pitch_mm, 0],
+        type=Pad.TYPE_SMT, shape=pad_shape,
         size=[pad_width_mm, pad_length_mm],
         layers=Pad.LAYERS_SMT,
     ))
 
     if ep_size_mm is not None:
-        fp.append(Pad(
-            number=pincount + 1, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-            at=[0, 0], size=[ep_size_mm, ep_size_mm],
-            layers=["F.Cu", "F.Mask", "F.Paste"],
-        ))
+        ep_y = ep_size_y_mm if ep_size_y_mm is not None else ep_size_mm
+        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm, ep_y,
+                        thermal_vias=thermal_vias)
 
     _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
     _add_fab_outline(fp, half_body_x, half_body_y)
@@ -977,6 +979,8 @@ def bga(
     body_width_mm: Optional[float] = None,
     depopulated_balls: Optional[list[str]] = None,
     signal_map: Optional[dict[str, str]] = None,
+    first_row: str = "A",
+    first_col: int = 1,
     pin1_indicator: bool = True,
     description: str = "",
     tags: str = "",
@@ -1004,13 +1008,15 @@ def bga(
     P, R, T, U, V, W, Y — skipping I, O, Q, S, X, Z), doubling up past 20
     rows (``AA``, ``AB``, ...) with the same skip rules on both letters —
     so arbitrarily tall grids are supported (see :func:`_jedec_bga_rows`).
+    ``first_row`` / ``first_col`` name the top left ball when the grid does not
+    start at A1 (rows "B-R" of a part whose row A is empty, #573).
 
     Pad numbers match the JEDEC designator (``"A1"``, ``"B3"``) — that's
     the key KiCad uses to bind footprint pads to schematic-symbol pins, so
     it always stays the ball designator. ``signal_map`` optionally attaches
     the datasheet's ball → signal-name mapping (e.g. ``{"A1": "VCCIO_3"}``)
-    onto the emitted pads as a ``pinfunction`` so the footprint carries the
-    real signal names alongside the designators. Unmapped balls just carry
+    onto the pads in memory as a ``pinfunction``; a KiCad library file has no
+    place for it. Unmapped balls just carry
     their designator; a ``signal_map`` key with no matching grid position is
     ignored.
     """
@@ -1047,12 +1053,12 @@ def bga(
     half_crtyd_y = half_y + BGA_CRTYD_CLEARANCE
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"BGA {rows}×{cols}, {pitch_mm}mm pitch, {ball_diameter_mm}mm balls, "
         f"{body_x:g}×{body_y:g}mm body"
     )
-    fp.setTags(tags or f"BGA WLCSP FBGA LFBGA {rows}x{cols} {pitch_mm}mm")
+    fp.tags = tags or f"BGA WLCSP FBGA LFBGA {rows}x{cols} {pitch_mm}mm"
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)
 
@@ -1060,11 +1066,16 @@ def bga(
     # Normalize the ball → signal map so lookups are case-insensitive on the
     # designator (datasheets are inconsistent about "a1" vs "A1").
     sig_map = {k.upper(): v for k, v in (signal_map or {}).items() if v}
-    row_names = _jedec_bga_rows(rows)
-    grid = {f"{letter}{c + 1}" for letter in row_names for c in range(cols)}
+    skip = _jedec_row_index(first_row)
+    if skip < 0 or first_col < 1:
+        msg = f"BGA grid cannot start at {first_row}{first_col}"
+        raise ValueError(msg)
+    row_names = _jedec_bga_rows(skip + rows)[skip:]
+    grid = {f"{letter}{first_col + c}" for letter in row_names for c in range(cols)}
     if depop_set - grid:
         msg = (f"BGA depopulated_balls not on the {rows}x{cols} grid "
-               f"(A1..{row_names[-1]}{cols}): {sorted(depop_set - grid)}")
+               f"({row_names[0]}{first_col}..{row_names[-1]}{first_col + cols - 1}): "
+               f"{sorted(depop_set - grid)}")
         raise ValueError(msg)
     if depop_set == grid:
         msg = "BGA depopulated_balls leaves no balls"
@@ -1078,7 +1089,7 @@ def bga(
         row_letter = row_names[r]
         y = (r - (rows - 1) / 2) * pitch_mm
         for c in range(cols):
-            designator = f"{row_letter}{c + 1}"
+            designator = f"{row_letter}{first_col + c}"
             if designator in depop_set:
                 continue
             x = (c - (cols - 1) / 2) * pitch_mm
@@ -1143,16 +1154,11 @@ def parse_jedec_row_range(rng: str) -> int:
 
 # --- explicit-pad-site land patterns (issue SR-86) -----------------------------
 #
-# The parametric generators above all assume REGULAR structure: an even quad
-# split (qfn), a uniform dual row (soic), a full grid (bga). Real power
-# packages break those assumptions constantly — heat-relief pad combs,
-# asymmetric per-side pin counts, depopulated pin numbers, split thermal
-# pads. Rather than growing each regular generator a thicket of exception
-# flags, `land_pattern` drops one level: it takes an explicit table of pad
-# sites (number, position, size, shape) plus body/courtyard parameters and
-# emits the footprint directly. Each irregular package is then a thin, named
-# parameterization of this builder (see `vqfn_hr10_rpa`, `wqfn_fcrlf33`,
-# `qfn18_udcf`, `vqfn_rhl0020a` below).
+# The generators above assume REGULAR structure: an even quad split, a uniform
+# dual row, a full grid. Power packages break it: heat-relief combs, asymmetric
+# per-side counts, depopulated numbers, split thermal pads. `land_pattern` takes
+# an explicit table of pad sites instead; each irregular package below is a
+# thin, named parameterization of it.
 
 
 @dataclass(frozen=True)
@@ -1235,12 +1241,12 @@ def land_pattern(
             raise ValueError("pad sites must carry a non-empty pad number")
 
     fp = Footprint(name)
-    fp.setDescription(
+    fp.description = (
         description or
         f"{name}: explicit land pattern, {len(pad_sites)} pad sites, "
         f"{body_length_mm}x{body_width_mm}mm body"
     )
-    fp.setTags(tags or f"land-pattern {len(pad_sites)}")
+    fp.tags = tags or f"land-pattern {len(pad_sites)}"
 
     # Courtyard = union(copper bbox, body bbox) + clearance. Kept asymmetric
     # when the pads are (e.g. WQFN top row deeper than the bottom row).
@@ -1276,7 +1282,7 @@ def land_pattern(
             layer="F.SilkS", width=SILK_WIDTH,
         ))
 
-    fp.append(RectLine(
+    fp.extend(rect_lines(
         start=[x_min, y_min], end=[x_max, y_max],
         layer="F.CrtYd", width=CRTYD_WIDTH,
     ))
@@ -1454,7 +1460,9 @@ def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
 
     A dual-row body whose corner pins are offset onto the top/bottom edges:
     pins 2-9 and 12-19 form regular 0.5 mm-pitch side columns, but pins
-    1/10/11/20 sit rotated on the short edges at y=±2.05, x=±0.75, plus a
+    1/10/11/20 sit rotated on the short edges at y=±2.05, x=±0.75 (1 and 20 at
+    the top, numbers counter-clockwise from the top view, as in KiCad's own
+    ``Texas_VQFN-RHL-20``; before #573 this was its mirror image), plus a
     large 1.9×3.05 mm center thermal pad (21). Neither a clean dual row
     (``soic()``) nor a quad (``qfn()``) fits.
 
@@ -1464,24 +1472,24 @@ def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
     0.6×0.24, edge pads 0.24×0.6.
     """
     sites = (
-        [PadSite("1", -0.75, 2.05, 0.24, 0.6)]     # bottom edge, left
-        # Left column: pins 2-9 bottom→top.
-        + _row(range(2, 10), x0=-1.5, y0=1.75, dy=-0.5, size_x=0.6, size_y=0.24)
+        [PadSite("1", -0.75, -2.05, 0.24, 0.6)]    # top edge, left
+        # Left column: pins 2-9 top→bottom.
+        + _row(range(2, 10), x0=-1.5, y0=-1.75, dy=0.5, size_x=0.6, size_y=0.24)
         + [
-            PadSite("10", -0.75, -2.05, 0.24, 0.6),  # top edge, left
-            PadSite("11", 0.75, -2.05, 0.24, 0.6),   # top edge, right
+            PadSite("10", -0.75, 2.05, 0.24, 0.6),   # bottom edge, left
+            PadSite("11", 0.75, 2.05, 0.24, 0.6),    # bottom edge, right
         ]
-        # Right column: pins 12-19 top→bottom.
-        + _row(range(12, 20), x0=1.5, y0=-1.75, dy=0.5, size_x=0.6, size_y=0.24)
+        # Right column: pins 12-19 bottom→top.
+        + _row(range(12, 20), x0=1.5, y0=1.75, dy=-0.5, size_x=0.6, size_y=0.24)
         + [
-            PadSite("20", 0.75, 2.05, 0.24, 0.6),    # bottom edge, right
+            PadSite("20", 0.75, -2.05, 0.24, 0.6),   # top edge, right
             PadSite("21", 0.0, 0.0, 1.9, 3.05),      # center thermal pad
         ]
     )
     return land_pattern(
         name=name, pad_sites=sites,
         body_length_mm=3.5, body_width_mm=4.5,
-        pin1_marker_xy_mm=(-0.75, 2.45),           # golden's silk dot position
+        pin1_marker_xy_mm=(-0.75, -2.45),          # golden's silk dot position
         description=(
             "TI VQFN RHL0020A land pattern — TPS61088. Dual-row columns "
             "with corner pins offset onto the top/bottom edges "

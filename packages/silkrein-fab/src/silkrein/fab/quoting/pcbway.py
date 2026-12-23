@@ -46,7 +46,7 @@ from silkrein.fab.quoting import FabQuote, FabQuoteError, QuoteSpec
 __all__ = ["PcbwayQuoteBackend"]
 
 _QUOTE_URL = "https://api-partner.pcbway.com/api/Pcb/PcbQuotation"
-_USER_AGENT = "kicad_mcp/0.1.0 (+https://github.com/gchen19/SilkRoute-public)"
+_USER_AGENT = "kicad_mcp/0.1.0 (+https://github.com/gchen19/SilkRein)"
 _ENV_KEY = "PCBWAY_API_KEY"
 
 # Politeness: never hit the live endpoint more often than this (seconds).

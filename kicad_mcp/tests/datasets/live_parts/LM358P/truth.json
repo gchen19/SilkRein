@@ -1,0 +1,260 @@
+{
+ "part": "LM358P",
+ "order_code": "LM358P",
+ "status": "active",
+ "status_page": 39,
+ "datasheet": {
+  "title": "Industry-Standard Dual Operational Amplifiers",
+  "doc_number": "SLOS068AB",
+  "revision": "Rev. AB (revised October 2024)",
+  "pages": 68
+ },
+ "package": {
+  "code": "P",
+  "drawing_number": "4040082/E 04/2010",
+  "name": "P (R-PDIP-T8) Plastic Dual-In-Line Package (JEDEC MS-001 variation BA)",
+  "pin_count": 8,
+  "order_code_page": 39,
+  "outline_pages": [
+   64
+  ],
+  "land_pattern_pages": [],
+  "stencil_pages": [],
+  "mount": "through-hole"
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top (view not labelled; pin 1 dot bottom-left, 1-4 along the bottom, 5-8 right to left along the top)",
+  "note": "Drawing is dimensioned inches (millimeters); page is a pure image.",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "body length",
+    "min": 9.02,
+    "nom": null,
+    "max": 10.16,
+    "page": 64,
+    "note": "0.355-0.400 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "body width",
+    "min": 6.1,
+    "nom": null,
+    "max": 6.6,
+    "page": 64,
+    "note": "0.240-0.260 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "inner lead shoulder width",
+    "min": 1.14,
+    "nom": null,
+    "max": 1.78,
+    "page": 64,
+    "note": "0.045-0.070 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "end lead shoulder width",
+    "min": 0.76,
+    "nom": null,
+    "max": 1.14,
+    "page": 64,
+    "note": "0.030-0.045 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "body standoff above seating plane",
+    "min": 0.51,
+    "nom": null,
+    "max": null,
+    "page": 64,
+    "note": "0.020 in MIN"
+   },
+   {
+    "symbol": "",
+    "meaning": "height above seating plane",
+    "min": null,
+    "nom": null,
+    "max": 5.08,
+    "page": 64,
+    "note": "0.200 in MAX"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead length below seating plane",
+    "min": 3.18,
+    "nom": null,
+    "max": null,
+    "page": 64,
+    "note": "0.125 in MIN"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead pitch",
+    "min": null,
+    "nom": 2.54,
+    "max": null,
+    "page": 64,
+    "note": "basic; 0.100 in"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead width",
+    "min": 0.38,
+    "nom": null,
+    "max": 0.53,
+    "page": 64,
+    "note": "0.015-0.021 in; position tolerance 0.25 (M)"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead row width at the shoulder bend",
+    "min": 7.62,
+    "nom": null,
+    "max": 8.26,
+    "page": 64,
+    "note": "0.300-0.325 in, outside to outside at the gauge plane"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead tip spread",
+    "min": null,
+    "nom": null,
+    "max": 10.92,
+    "page": 64,
+    "note": "0.430 in MAX"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead thickness",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 64,
+    "note": "0.010 in NOM"
+   },
+   {
+    "symbol": "",
+    "meaning": "gauge plane offset",
+    "min": null,
+    "nom": 0.38,
+    "max": null,
+    "page": 64,
+    "note": "basic; 0.015 in"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": false,
+  "page": null,
+  "drawing_view": null,
+  "numbers_printed": false,
+  "pads": [],
+  "exposed_pad": {
+   "number": null,
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "no exposed pad on this package"
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "no thermal vias drawn"
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "no stencil drawing printed for this package"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left",
+  "derivation": "No land pattern or hole pattern printed for package P. Direction and corner describe the outline drawing, p.64."
+ },
+ "height_max": {
+  "value": 5.08,
+  "page": 64,
+  "note": "above seating plane"
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "OUT1",
+   "type": "output",
+   "evidence": "I/O: O; Output",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "IN1–",
+   "type": "input",
+   "evidence": "I/O: I; Negative input",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "IN1+",
+   "type": "input",
+   "evidence": "I/O: I; Positive input",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "V–",
+   "type": "power_in",
+   "evidence": "Negative (lowest) supply or ground (for single-supply operation)",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "IN2+",
+   "type": "input",
+   "evidence": "I/O: I; Positive input",
+   "page": 3
+  },
+  {
+   "number": "6",
+   "name": "IN2–",
+   "type": "input",
+   "evidence": "I/O: I; Negative input",
+   "page": 3
+  },
+  {
+   "number": "7",
+   "name": "OUT2",
+   "type": "output",
+   "evidence": "I/O: O; Output",
+   "page": 3
+  },
+  {
+   "number": "8",
+   "name": "V+",
+   "type": "power_in",
+   "evidence": "Positive (highest) supply",
+   "page": 3
+  }
+ ],
+ "uncertain": [
+  {
+   "path": "land_pattern",
+   "reason": "No hole diameter, pad size or board row spacing printed; only the 7.62-8.26 lead width."
+  }
+ ],
+ "keepouts": [],
+ "mounting_holes": [],
+ "exposed_pad_connection": null,
+ "application": null,
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

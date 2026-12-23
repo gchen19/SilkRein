@@ -52,6 +52,7 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _via_radius_mm,
 )
 from .mask_coat import board_masks
+from .omitted_copper import scan_and_warn
 
 # Grid unit: KiCad coordinates are mm.
 _UNIT_M = 1e-3
@@ -311,6 +312,8 @@ class _ExportInputs:
     stackup_source: str = "board"
     #: SR-3305 — the solder mask each outer copper layer's stackup entry declares.
     masks: dict = field(default_factory=dict)
+    #: #636 — the copper no stage draws (:mod:`.omitted_copper`).
+    omitted: list = field(default_factory=list)
 
 
 def _straight_tracks(tracks: list) -> list:
@@ -334,9 +337,10 @@ def _parsed_board(pcb_path) -> dict:
 
 
 def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
-                   warnings: list) -> _ExportInputs:
+                   warnings: list, draw_pads: bool = True) -> _ExportInputs:
     """Stage 1 — parse, decide fill vs outline on the WHOLE board, crop to the region, read the
-    netclass clearances, build the z-stack and settle the substrate bbox."""
+    netclass clearances, build the z-stack, settle the substrate bbox and list the copper the
+    drawing stages will leave out (#636; ``draw_pads`` says whether pads are asked for)."""
     pcb = _parsed_board(pcb_path)
     # Decide fill vs outline on the WHOLE board, before the crop: staleness
     # is a property of the file, and a crop that happened to exclude the
@@ -431,7 +435,9 @@ def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
         net_fallback_clearance_mm=net_fallback_clearance_mm, layer_z=layer_z,
         dielectrics=dielectrics, total_h=total_h, bbox=(xmin, ymin, xmax, ymax),
         bbox_source=bbox_source, stackup_source=board_stack.source,
-        masks=board_masks(board_stack.layers))
+        masks=board_masks(board_stack.layers),
+        omitted=scan_and_warn(warnings, pcb_path, pcb, layers=layer_z, fill_mode=fill_mode,
+                              draw_pads=draw_pads, region_mm=region_mm))
 
 
 @dataclass(frozen=True)
@@ -644,10 +650,10 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
     return 1, carves
 
 
-def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
+def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool):
     """Stage 4 — with ``draw_pads``, SMD pads as axis-aligned copper rectangles (issue SR-91
     B1) and a ``custom`` pad as its copper polygons (#311, :func:`_draw_custom_pad`),
-    else nothing; returns ``(pads_drawn, pads_skipped_rot, pad_carves)``."""
+    else nothing; returns ``(pads_drawn, pad_carves)``."""
     np = b.np
     layer_z = b.layer_z
     fill_mode = b.fill_mode
@@ -655,7 +661,6 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
     metal_prio, region_mm = b.metal_prio, b.region_mm
     _carve_clearance = b.carve_clearance
     n_pads_drawn = 0
-    n_pads_skipped_rot = 0
     n_pad_carves = 0
     if draw_pads:
         for pad in pcb["pads"].values():
@@ -679,7 +684,6 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             if abs(rot - 90.0) < 1e-6:
                 w, h = h, w
             elif abs(rot) > 1e-6:
-                n_pads_skipped_rot += 1
                 continue
             cx, cy = pad.world_at
             layer = cu[0]
@@ -728,11 +732,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             b.coat(layer, corners)
             b.smd_pads.append((layer, pad.net_id, corners))
             n_pads_drawn += 1
-        if n_pads_skipped_rot:
-            warnings.append(
-                f"{n_pads_skipped_rot} SMD pad(s) at non-90° angles skipped "
-                f"(v1 draws axis-aligned pad rectangles only)")
-    return n_pads_drawn, n_pads_skipped_rot, n_pad_carves
+    return n_pads_drawn, n_pad_carves
 
 
 def _draw_pours(b: _CsxBuilder):

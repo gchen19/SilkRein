@@ -114,7 +114,7 @@ def test_solar_charger_hier_sch_gd_netlist_matches_spec(tmp_path):
     whole-project kicad-cli netlist export.
 
     The hierarchical spec is the union of the two committed per-sheet corpus
-    fixtures (ref-union == solar_charger_full's 115 parts exactly; 18 genuine
+    fixtures (ref-union == solar_charger_full's 115 parts exactly; 20 genuine
     cross-sheet nets — power rails + the BQ/TPS control signals — exercise the
     SR-706 cross-sheet machinery the flat ``test_netlist_equivalence_large``
     tier cannot). First measured 2026-08-25: sch_gd GREEN where the bare

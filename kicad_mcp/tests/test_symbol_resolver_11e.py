@@ -379,7 +379,9 @@ def test_single_unit_opamp_reports_one_unit():
     circuit = _circuit({"ref": "U1", "value": "OPA196"})
     _, rep = resolve_circuit_symbols(circuit)
     assert rep.resolved[0].unit_count == 1
-    assert rep.resolved[0].warnings == []
+    # #576: OPA196 is the family; the one warning says so and none is about units.
+    warnings = rep.resolved[0].warnings
+    assert len(warnings) == 1 and "by family only" in warnings[0]
 
 
 # --- circuit_to_spec wiring ------------------------------------------------

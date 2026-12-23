@@ -18,6 +18,7 @@ import warnings
 from pathlib import Path
 
 import pytest
+from silkrein.parts.footprints.writer import Pad
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint
@@ -160,9 +161,9 @@ def test_a_board_with_real_usb_nets_has_no_short(which, tmp_path, monkeypatch):
 def _broken_16p(**kw):
     """The SR-3051 land: each signal pair back on one shared place."""
     fp = C.usb_c_receptacle_usb2_16p(**kw)
-    pads = {n.number: n for n in fp.serialize() if getattr(n, "number", "")}
+    pads = {n.number: n for n in fp.of(Pad) if n.number}
     for a, b in SIGNAL_PAIRS_THAT_SHARED_A_LAND:
-        pads[b].at.x = pads[a].at.x
+        pads[b].at = pads[b].at._replace(x=pads[a].at.x)
     return fp
 
 

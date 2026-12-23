@@ -288,17 +288,17 @@ def test_dtc_check_fails_a_broken_overlay():
 
 
 # --------------------------------------------------------------------------
-# Zephyr: RP2040 / ESP32 are refused with what is missing
+# Zephyr: a chip outside the covered ones is refused with what is missing
 # --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("family", ["rp2", "esp32"])
-def test_zephyr_refusal_names_what_is_missing(family):
-    pm = {"mcus": [{"ref": "U1", "value": "X", "family": family, "pins": []}]}
+@pytest.mark.parametrize(("family", "value"), [("rp2", "RP2350A"), ("esp32", "ESP32-C6")])
+def test_zephyr_refusal_names_what_is_missing(family, value):
+    pm = {"mcus": [{"ref": "U1", "value": value, "family": family, "pins": []}]}
     with pytest.raises(PM.PinMapError) as e:
         PM._zephyr(Path("demo.kicad_sch"), pm, {}, None)
     msg = str(e.value)
-    assert f"{family}: missing" in msg and "pinctrl" in msg and "c_header" in msg
-    assert family not in Z.ZEPHYR_FAMILIES
+    assert f"U1 ({value}, family {family})" in msg and "U1: missing" in msg
+    assert "c_header" in msg
 
 
 # --------------------------------------------------------------------------

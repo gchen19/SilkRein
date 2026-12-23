@@ -1,8 +1,10 @@
 # Third-Party Notices
 
-This file lists upstream open-source projects whose ideas or code were
-ported into kicad_mcp. Per-helper attribution is also kept inline in
-the ported source files.
+This file lists the upstream projects whose ideas, code or data are in this
+repository, and the separately installed libraries and programs whose licences
+matter to anyone who redistributes or hosts SilkRein
+([Copyleft libraries](#copyleft-libraries-installed-separately)). Attribution
+for ported code is also kept inline in the ported source files.
 
 ## tscircuit/schematic-trace-solver
 
@@ -126,6 +128,25 @@ its copyright or licence notice.
   (one register header, test data only). The licence text is alongside it in
   `LICENSE.pico-sdk`.
 
+## kicad-footprint-generator (IPC-7351B values)
+
+- Project: https://gitlab.com/kicad/libraries/kicad-footprint-generator
+- License: GPL-3.0-or-later
+- Used in: `packages/silkrein-parts/src/silkrein/parts/footprints/ipc7351.py`
+
+The IPC-7351B fillet goals, rounding grids and default tolerances in that module
+were read from the generator's `ipc_7351b.yaml` and `ipc7351B_2terminal.yaml`.
+They are numeric values that the generator restates from the IPC standard; none
+of its code or text is copied.
+
+## Zephyr
+
+- Project: https://github.com/zephyrproject-rtos/zephyr
+- License: Apache-2.0
+- Used in: `kicad_mcp/tests/datasets/zephyr_pinctrl_465/macros.json`, a list
+  of the pinctrl macro and devicetree label names that exist, extracted from
+  the files and commit it names. No Zephyr source text is copied.
+
 ## KiCad libraries
 
 Schematics and boards emitted by `kicad_mcp`, including the goldens and
@@ -134,11 +155,16 @@ libraries (https://gitlab.com/kicad/libraries). Those libraries are
 CC-BY-SA 4.0 with an exception that waives the license's conditions for
 electronic designs that use them and for files generated from those designs.
 
-One library footprint is also copied on its own, outside a design:
-`kicad_mcp/tests/datasets/hand_authored_references/lt3045/footprints/LT3045_DFN10.kicad_mod`,
-an edited copy of `Package_DFN_QFN:DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm`. As a
-library item it stays under CC BY-SA 4.0
-(https://gitlab.com/kicad/libraries/kicad-footprints/-/blob/master/LICENSE.md).
+Library material is also copied outside a design:
+
+- `kicad_mcp/tests/datasets/hand_authored_references/lt3045/footprints/LT3045_DFN10.kicad_mod`,
+  an edited copy of `Package_DFN_QFN:DFN-10-1EP_3x3mm_P0.5mm_EP1.65x2.38mm`. As a
+  library item it stays under CC BY-SA 4.0
+  (https://gitlab.com/kicad/libraries/kicad-footprints/-/blob/master/LICENSE.md).
+- Pad sizes and positions only, as numbers: the 01005, 0201, 1210, 1812, 2220
+  and 2512 lands in `silkrein-core` `authoring/passive_lands.py`, and the
+  SOT-223 and TO-220 lands in `silkrein-parts`
+  `authoring/pcb/footprint_catalog.py`.
 
 ## Referenced, not redistributed
 
@@ -193,10 +219,90 @@ Boards and schematics in this repository may still contain a vendor footprint
 or symbol embedded in the design, which is the use those downloads are made
 for.
 
+## Copyleft libraries (installed separately)
+
+SilkRein's own source is Apache-2.0. The libraries below are **not** included
+in this repository. They are installed from their own projects, keep their own
+licences, and are imported into the same Python process as SilkRein. A plain
+install needs none of them.
+
+| library | licence | needed by | imported in |
+|---|---|---|---|
+| [openEMS](https://github.com/thliebig/openEMS) Python bindings | GPL-3.0-or-later | antenna and field simulation. No extra installs it: the user builds it, or runs `.github/provision_openems.sh` | `silkrein-em`: `openems/` |
+| [CSXCAD](https://github.com/thliebig/CSXCAD) Python bindings | LGPL-3.0-or-later | with openEMS | `silkrein-em`: `openems/` |
+| [Open CASCADE](https://github.com/Open-Cascade-SAS/OCCT), inside the OCP wheel that build123d uses (that wheel's metadata names only Apache-2.0) | LGPL-2.1 with the Open CASCADE exception | the optional `solids` extra | `silkrein-parts`: `threed/` |
+
+One more is optional and runs as a program of its own, never in SilkRein's
+process: [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py) (AGPL-3.0),
+the `lcsc` extra. `silkrein-parts` starts `footprints/easyeda_process.py`, the
+only file that imports it, sends it a request as JSON on its standard input and
+reads JSON back. That small file is Apache-2.0 like the rest and shares no code
+with SilkRein; together with easyeda2kicad it is covered by the AGPL.
+KicadModTree (GPL-3.0-or-later), which every install used to need, was replaced
+by our own `footprints/writer.py`
+([#600](https://github.com/gchen19/SilkRein/issues/600)). A test fails
+when product code imports either of them again.
+
+What that means in practice, as the project reads these licences. This is not
+legal advice.
+
+- **Using SilkRein yourself**, commercially or not, places no conditions on
+  you under these licences, and they do not reach the boards you design with
+  it: a program's output is not normally covered by the program's licence.
+  Symbols, footprints and 3D models taken from KiCad's libraries, SnapMagic,
+  LCSC/EasyEDA or Ultra Librarian keep their owners' terms, which may allow use
+  in a design without allowing the part files to be republished.
+- **SilkRein's source stays Apache-2.0**, and may be reused under that licence
+  on its own. Apache-2.0 code may be combined with GPLv3 code.
+- **Distributing SilkRein together with openEMS** (for example
+  in a container image, an installer or an application) means distributing a
+  combined work. SilkRein, those libraries and any code of yours built into the
+  same program have to be offered under GPLv3, with the complete corresponding
+  source, the licence texts and the copyright notices. Closed-source code cannot
+  be part of that program. Separate, independent programs that are only shipped
+  alongside it are not affected (GPLv3 section 5, "aggregate").
+- **Hosting SilkRein for other people** is not distribution under the GPL and
+  by itself brings no duty to offer source. With the `lcsc` extra,
+  easyeda2kicad stays under AGPL-3.0, whose section 13 says that if others use a
+  modified version over a network, they must be offered its complete
+  corresponding source, free of charge. Since it runs as a separate program,
+  that reaches easyeda2kicad and `easyeda_process.py`, not the rest of
+  SilkRein: if you host SilkRein with that extra, offer your users the source
+  of those two, including your own changes to them.
+- **Distributing SilkRein together with easyeda2kicad** means including its
+  licence and complete source as well. The two are separate programs in one
+  package (GPLv3 and AGPLv3 section 5, "aggregate").
+
+Other things that matter to a distribution:
+
+- Every install brings in `certifi` (MPL-2.0) and, inside the Linux scipy wheel,
+  `libquadmath` (LGPL-2.1-or-later). They put no condition on SilkRein's own
+  code, but a bundle has to keep their licence texts and say where their source
+  is.
+- The optional `embeddings` extra adds `tqdm` (MPL-2.0 and MIT) and PyTorch,
+  whose default Linux build brings in NVIDIA's CUDA libraries under NVIDIA's own
+  proprietary terms.
+- Five research scripts in `kicad_mcp/scripts/` need GPL solvers that the reader
+  installs: `antenna_nec_model.py`, and `antenna_nec_screen.py` and
+  `antenna_nec_vs_openems.py` through it (PyNEC, GPL-3.0-only);
+  `antenna_emerge_planar.py` and `antenna_emerge_ifa.py` (EMerge,
+  GPL-2.0-or-later, which installs the Sparta solver, AGPL-3.0-or-later). No
+  SilkRein package imports or installs them.
+
 ## External programs (not distributed)
 
-KiCad (GPL-3.0-or-later), Freerouting (GPL-3.0), ngspice, openEMS (GPL-3.0)
-and a Java runtime are run as separate processes. They are installed by the
-user or downloaded by the provisioning scripts in `.github/` (Freerouting at a
-pinned version, checked by SHA-256), and none of them is included in this
-repository.
+KiCad (GPL-3.0-or-later), Freerouting (GPL-3.0), ngspice, poppler's `pdftoppm`
+(GPL, used to render PNGs) and a Java runtime are run as separate processes. So
+are the optional routers Trouting, KiCadRoutingTools, Topola and GridLess (all
+MIT). KiCad's `pcbnew` Python module is used only by small worker scripts, and
+by Trouting, in a separate process that runs under KiCad's own Python. For
+openEMS see the section above.
+
+`ibischk`, the IBIS Open Forum's parser, is an optional cross-check that runs
+only when `IBISCHK_BIN` is set. It is not open source: its IBIS Binary Code
+License allows only the unmodified binary to be redistributed, together with the
+licence text, and prohibits reverse engineering.
+
+All of these are installed by the user or downloaded by the provisioning scripts
+in `.github/` (Freerouting at a pinned version, checked by SHA-256), and none of
+them is included in this repository.

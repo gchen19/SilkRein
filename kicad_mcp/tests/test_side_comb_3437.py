@@ -20,6 +20,8 @@ from silkrein.schematic.authoring.sch_gd import pin_pose as pp
 from silkrein.schematic.authoring.sch_gd import side_comb as sc
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
+from tests._withheld_data import require_spec
+
 _TIP_X = 100.0
 _ROW0 = 100.0
 
@@ -395,10 +397,11 @@ def test_the_selector_combs_by_default_and_five_routine_sheets_carry_a_plan():
     plan's (SR-3441). i2c_bidir_ports joined with SR-3564: SR-3292's ship pass left
     the lane search's SDA seat refused (its SCL run crosses INT's label, the
     unseated sheet now crosses none), and the plain plan then wires SDA, SCL
-    and INT (judge: head, both orders)."""
+    and INT (judge: head, both orders). tps56a37 is not a comb: its two chains
+    are ``cap_bridge``'s seat of the bootstrap capacitor (#78)."""
     assert sc.ENABLED is True
     assert _combed_fixtures() == ["i2c_bidir_ports", "lmr33630", "lt3045",
-                                  "mcu_decoupling_congestion", "tps546c23"]
+                                  "mcu_decoupling_congestion", "tps546c23", "tps56a37"]
     # and the single-part pose search behind it stays off
     assert pp.ENABLED is False
 
@@ -443,6 +446,8 @@ def test_a_recorded_comb_wires_nets_and_puts_none_on_labels(fixture):
     search may have added with it), and every chain of it was drawn."""
     spec, combo = golden.load_spec(fixture), _recorded(fixture)
     shipped = ol.shipped(spec, combo)
+    if shipped is None:  # what ``ol.shipped`` makes of a missing vendor symbol
+        require_spec(spec)
     combed = ol._labels(shipped)
     bare = {k: v for k, v in combo.items() if k not in ("pin_pose", "label_outward_justify")}
     plain = ol._labels(ol.shipped(spec, bare))

@@ -7,19 +7,18 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
+from silkrein.parts.extraction import generate_part_checks
+from silkrein.parts.extraction.dimension_check import TURNED
 from silkrein.parts.extraction.generate import (
     _footprint_name,
     _normalize_family,
     build_footprint_from_extraction,
 )
-from silkrein.parts.extraction.generate_part_checks import (
-    _attach_compliance,
-    _attach_fidelity,
-    _register_extraction_with_library,
-)
+from silkrein.parts.extraction.generate_part_register import register_result
 from silkrein.parts.extraction.generate_part_result import (
     GeneratePartResult,
     _estimate_cost_usd,
@@ -27,31 +26,49 @@ from silkrein.parts.extraction.generate_part_result import (
 from silkrein.parts.extraction.generate_part_threed import (
     _attach_3d_to_result,
 )
+from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.part_checkpoint import (
+    find_checkpoints,
+    record_verdict,
+    write_checkpoint,
+)
+from silkrein.parts.extraction.stray_leads import stand_so_in
 from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
+from silkrein.parts.extraction.turned_part import verify_in_any_turn
+
+# Pins a datasheet may leave without a name.
+_NAMELESS_OK = ("nc", "reserved", "exposed_pad")
 
 
 def _should_run_pinout_pass(extraction: FootprintExtraction) -> bool:
-    """Decide whether to invoke the BGA pinout-table extractor as a second pass.
+    """Is the pin list incomplete, so that a second pass over the pin table pays?
 
-    Fires when the geometry extractor identified a ball_grid (BGA / WLCSP)
-    but returned fewer pin entries than the grid implies. Non-BGA parts
-    (SOIC / QFN / DIP) skip the second pass — their pin tables are short
-    enough that the first pass already gets them all.
-
-    When the row/col strings are malformed (extractor returned a ball_grid
-    but couldn't fit the rows/cols range in the schema), we default to
-    "fire if pins is empty" — better to spend $0.20 on a second pass than
-    ship a symbol with no signal names.
+    True when it is shorter than ``pin_count``, or than what the ball grid
+    implies, or when a pin has no name (#576: a QFN whose first pass returned
+    half its pins, or bare numbers, got a symbol like that).
     """
-    bg = extraction.ball_grid
-    if bg is None:
+    leads = [p for p in extraction.pins if p.function != "exposed_pad"]
+    if any(not (p.name or "").strip() and p.function not in _NAMELESS_OK for p in leads):
+        return True
+    if extraction.pin_count and len(leads) >= extraction.pin_count:
         return False
-    expected = _estimate_ball_count(bg)
-    if expected is None:
-        # Row/col parse failed — fire only when pins is outright empty.
-        return len(extraction.pins) == 0
-    return len(extraction.pins) < expected
+    expected = _estimate_ball_count(extraction.ball_grid) if extraction.ball_grid else None
+    return len(leads) < (expected or extraction.pin_count or 1)
+
+
+def _merge_pinout(extraction: FootprintExtraction, pins: list, warnings: list[str]) -> bool:
+    """Take the pin table's ``pins`` unless the first pass already had more."""
+    def named(ps: list) -> int:
+        return sum(1 for p in ps if (p.name or "").strip())
+
+    if named(pins) < named(extraction.pins):
+        warnings.append(
+            f"pinout pass: read only {named(pins)} named pins, the first pass had "
+            f"{named(extraction.pins)}; kept those")
+        return False
+    extraction.pins = pins
+    return True
 
 
 def _estimate_ball_count(ball_grid) -> Optional[int]:
@@ -91,7 +108,7 @@ def _run_pinout_pass(
     part_number: str,
     warnings: list[str],
 ) -> Optional["PinoutExtractionResult"]:  # noqa: F821 — forward ref
-    """Invoke the pinout extractor for a BGA. Returns the result regardless
+    """Invoke the pinout extractor. Returns the result regardless
     of success — caller handles ``ok=False`` cases.
 
     Catches import errors so the second pass degrades cleanly when the
@@ -126,28 +143,11 @@ def _extract_first_symbol_name(sym_path: Path | str) -> str:
 
 
 def _find_checkpoint(corpus: Path, part_number: str) -> Optional[Path]:
-    """Search ``<corpus>/extraction_checkpoints/*.extraction.json`` for one
-    whose ``extraction.part_number`` matches ``part_number`` (case-insensitive,
-    normalized). Returns the most-recently-modified match.
-    """
-    ckpt_dir = corpus / "extraction_checkpoints"
-    if not ckpt_dir.is_dir():
-        return None
-    normalized = part_number.upper().strip()
-    matches: list[Path] = []
-    for ckpt in ckpt_dir.glob("*.extraction.json"):
-        try:
-            data = json.loads(ckpt.read_text())
-        except Exception:
-            continue
-        ext = data.get("extraction") or {}
-        ext_pn = str(ext.get("part_number") or "").upper().strip()
-        if ext_pn == normalized:
-            matches.append(ckpt)
-    if not matches:
-        return None
-    matches.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return matches[0]
+    """The checkpoint :func:`generate_part` would build ``part_number`` from:
+    the best of :func:`~.part_checkpoint.find_checkpoints` that was not
+    contradicted."""
+    return next(
+        (c.path for c in find_checkpoints(corpus, part_number) if not c.contradicted), None)
 
 
 def _find_corpus_pdf(corpus: Path, part_number: str) -> Optional[Path]:
@@ -179,6 +179,15 @@ def _find_corpus_pdf(corpus: Path, part_number: str) -> Optional[Path]:
     return None
 
 
+def _pass_cost(res: Any) -> float:
+    """What one pass cost, by the model that answered it."""
+    return _estimate_cost_usd(
+        input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+        cache_read_tokens=res.cache_read_tokens,
+        cache_creation_tokens=res.cache_creation_tokens,
+        model=getattr(res, "model", None) or DEFAULT_EXTRACTION_MODEL)
+
+
 def _extract_and_build(
     result: GeneratePartResult,
     pdf: Path,
@@ -200,9 +209,8 @@ def _extract_and_build(
 ) -> GeneratePartResult:
     """Run the extractor on ``pdf`` and then the dispatcher + symbol builder.
 
-    For BGA / WLCSP parts where the geometry extractor returns a ball_grid
-    but fewer pin entries than the grid implies, runs a second LLM pass
-    via :func:`extract_pinout_table` and merges the resulting pins.
+    When the pin list is incomplete (:func:`_should_run_pinout_pass`) a second
+    LLM pass via :func:`extract_pinout_table` reads the pin table.
 
     Updates ``result`` with token counts + source label + paths; returns it.
     """
@@ -219,29 +227,23 @@ def _extract_and_build(
 
     if not extract_res.ok or extract_res.extraction is None:
         # Roll up cost even on failure so the caller knows what was spent.
-        result.estimated_cost_usd = _estimate_cost_usd(
-            input_tokens=extract_res.input_tokens,
-            output_tokens=extract_res.output_tokens,
-            cache_read_tokens=extract_res.cache_read_tokens,
-            cache_creation_tokens=extract_res.cache_creation_tokens,
-        )
+        result.estimated_cost_usd = _pass_cost(extract_res)
         result.error = f"extraction failed: {extract_res.error}"
         result.wall_seconds = time.monotonic() - t0
         return result
 
     extraction = extract_res.extraction
 
-    # --- BGA second pass: run the pinout extractor when the geometry pass
-    #     returned a ball_grid but few/no pins (the common BGA failure mode
-    #     where the table doesn't fit in one extractor call). Token totals
-    #     are summed across both passes so callers see the true cost.
+    # --- second pass for an incomplete pin list. Token totals are summed
+    #     across both passes so callers see the true cost.
     pinout_res = None
     if allow_pinout_pass and _should_run_pinout_pass(extraction):
         pinout_res = _run_pinout_pass(
             pdf, extraction, result.part_number, result.warnings,
         )
         if pinout_res is not None and pinout_res.ok and pinout_res.extraction is not None:
-            extraction.pins = pinout_res.extraction.pins
+            merged = _merge_pinout(
+                extraction, pinout_res.extraction.pins, result.warnings)
             # Mirror notes from the pinout extractor up to the footprint
             # extraction (depopulation hints, alt-function callouts).
             if pinout_res.extraction.notes:
@@ -250,10 +252,11 @@ def _extract_and_build(
                     (existing + " | " if existing else "")
                     + f"pinout pass: {pinout_res.extraction.notes}"
                 )
-            result.warnings.append(
-                f"pinout pass: merged {len(pinout_res.extraction.pins)} pin "
-                f"entries (pages {pinout_res.sliced_pages or 'naive-sliced'})"
-            )
+            if merged:
+                result.warnings.append(
+                    f"pinout pass: merged {len(pinout_res.extraction.pins)} pin "
+                    f"entries (pages {pinout_res.sliced_pages or 'naive-sliced'})"
+                )
         elif pinout_res is not None:
             result.warnings.append(
                 f"pinout pass failed: {pinout_res.error or 'unknown'}; "
@@ -268,35 +271,33 @@ def _extract_and_build(
             result.cache_creation_tokens += pinout_res.cache_creation_tokens
 
     # Cost rollup: covers BOTH passes when the pinout pass ran.
-    result.estimated_cost_usd = _estimate_cost_usd(
-        input_tokens=result.input_tokens,
-        output_tokens=result.output_tokens,
-        cache_read_tokens=result.cache_read_tokens,
-        cache_creation_tokens=result.cache_creation_tokens,
-    )
+    result.estimated_cost_usd = sum(
+        _pass_cost(res) for res in (extract_res, pinout_res) if res is not None)
+
+    review = [*(getattr(extract_res, "review_reasons", None) or ()),
+              *(getattr(pinout_res, "review_reasons", None) or ())]
 
     if save_checkpoint:
-        ckpt_dir = corpus_root / "extraction_checkpoints"
+        # Before the build: the tokens are spent, whatever becomes of the part.
         try:
-            ckpt_dir.mkdir(parents=True, exist_ok=True)
-            ckpt_path = ckpt_dir / f"{slug}.extraction.json"
             # Persist the merged extraction so tier-1 hits skip BOTH passes
             # on next call. The extract_res dict still carries token counts
             # from the geometry pass; we overwrite its extraction field
             # with the merged extraction so the checkpoint's pins[] is
             # authoritative.
             ckpt_data = extract_res.to_dict()
+            ckpt_data["review_reasons"] = review
             ckpt_data["extraction"] = extraction.model_dump()
             if pinout_res is not None:
                 ckpt_data["pinout_pass"] = pinout_res.to_dict()
-            ckpt_path.write_text(json.dumps(ckpt_data, indent=2))
-            result.checkpoint_path = ckpt_path
+            result.checkpoint_path = write_checkpoint(
+                corpus_root, result.part_number, ckpt_data)
         except OSError as exc:
             result.warnings.append(
-                f"could not save checkpoint to {ckpt_dir}: {exc}"
+                f"could not save checkpoint under {corpus_root}: {exc}"
             )
 
-    return _build_outputs(
+    built = _build_outputs(
         result, extraction, out_root, slug,
         footprint_lib_namespace=footprint_lib_namespace,
         library_dir=library_dir,
@@ -306,7 +307,87 @@ def _extract_and_build(
         fidelity_reference=fidelity_reference,
         banking=banking,
         multi_unit=multi_unit,
+        review_reasons=review,
+        variant=getattr(extract_res, "variant", None),
     )
+    if save_checkpoint and built.checkpoint_path is not None:
+        record_verdict(built.checkpoint_path, built)
+    return built
+
+
+def report_extraction(
+    result: GeneratePartResult, extraction: FootprintExtraction,
+    review_reasons: Sequence[str], variant: dict | None,
+) -> None:
+    """Everything the extractor was unsure about, in ``result.warnings`` (#576):
+    the notes hold lines like "PACKAGE MISMATCH WARNING" that nobody saw."""
+    if (extraction.overall_confidence or "").lower() == "low":
+        result.warnings.append(
+            "extraction: low confidence — the dimensions were inferred, not read from "
+            "a printed land pattern; compare the part with the datasheet")
+    result.warnings.extend(f"extraction: review: {why}" for why in review_reasons)
+    if variant and variant.get("family"):
+        size = f"-{variant['pins']}" if variant.get("pins") else ""
+        result.warnings.append(
+            f"extraction: the datasheet's order table says {result.part_number} is "
+            f"{variant['family']}{size} (page {variant.get('page')})")
+    if (extraction.notes or "").strip():
+        result.warnings.append(f"extraction note: {extraction.notes.strip()}")
+
+
+def _withhold_confirmation(
+    result: GeneratePartResult, review_reasons: Sequence[str],
+) -> None:
+    """A part that matches a reference is not confirmed while the extraction
+    itself disagrees with the order table: both may show the wrong package. The catalog
+    keeps the verdict and not the warnings, so an unconfirmed part gets the reasons too."""
+    verdict = result.verification
+    if verdict and verdict.get("status") == "confirmed" and (
+            verdict.get("reference") or {}).get("source") == "kicad_builtin":
+        review_reasons = [r for r in review_reasons if not r.endswith(TURNED)]
+    if not review_reasons or not verdict or verdict.get("status") == "contradicted":
+        return
+    said = verdict.get("reasons") or []
+    result.verification = {
+        **verdict, "status": "unconfirmed",
+        "reasons": [*(r for r in review_reasons if r not in said), *said]}
+
+
+#: Doubts of the footprint builder that no reference settles: KiCad's lands do not say
+#: which end of a diode the datasheet calls the cathode.
+_BUILD_DOUBTS = ("polarity_assumed", "polarity_unmarked")
+#: Doubts about the direction the pins run in. KiCad's footprint has the same number at
+#: every place when it confirms the part, so then they are settled; a user's drawing may
+#: have been copied from the same bottom view.
+_HAND_DOUBTS = ("mirrored_balls", "clockwise")
+
+
+def _build_doubts(result: GeneratePartResult, issues: Sequence[dict]) -> list[str]:
+    """What the footprint builder had to assume, where the verdict does not answer it."""
+    verdict = result.verification or {}
+    source = (verdict.get("reference") or {}).get("source")
+    settled = verdict.get("status") == "confirmed" and source == "kicad_builtin"
+    kinds = _BUILD_DOUBTS if settled else _BUILD_DOUBTS + _HAND_DOUBTS
+    out = [i["detail"] for i in issues if i["kind"] in kinds]
+    # A long land still covers most of its place after a shift, so KiCad's footprint
+    # confirms the part. It settles this only where its own lead stands off as well.
+    path = (verdict.get("reference") or {}).get("path")
+    if verdict.get("status") == "confirmed" and path:
+        out += [i["detail"] for i in issues
+                if i["kind"] == "stray_lead" and not stand_so_in(path, i["detail"])]
+    return out
+
+
+def _pad_numbers(mod_path: Path | None) -> list[str] | None:
+    """The numbered pads of the emitted footprint, for the symbol to cover."""
+    from silkrein.parts.footprints.parse import parse_kicad_mod
+    if mod_path is None:
+        return None
+    try:
+        pads = parse_kicad_mod(mod_path).pads
+    except (OSError, ValueError):
+        return None
+    return list(dict.fromkeys(p.number for p in pads if p.number)) or None
 
 
 def _upgrade_legacy_footprint_format(
@@ -314,7 +395,7 @@ def _upgrade_legacy_footprint_format(
 ) -> None:
     """SR-564: rewrite a legacy KiCad-5 ``(module …)`` footprint in place.
 
-    KicadModTree still writes the KiCad-5 ``(module …)`` head token, and
+    Some sources still write the KiCad-5 ``(module …)`` head token, and
     ``authoring/library_footprint.build_catalog_entry`` refuses anything but
     a ``(footprint …)`` block — so a "successfully generated" part was
     unusable by our own ``build_project`` (FootprintResolutionError). SR-494
@@ -345,6 +426,8 @@ def _build_outputs(
     fidelity_reference: Optional[dict] = None,
     banking: str = "auto",
     multi_unit: str = "auto",
+    review_reasons: Sequence[str] = (),
+    variant: dict | None = None,
 ) -> GeneratePartResult:
     """Run the footprint dispatcher AND the symbol builder against
     ``extraction``; populate ``result`` with paths and metadata.
@@ -352,7 +435,11 @@ def _build_outputs(
     ``banking`` ("auto" | "on" | "off", SR-87) is forwarded to
     :func:`build_symbol_from_extraction`; the resulting role-banking report
     (when the banked layout runs) is copied onto ``result.banks``.
+
+    The part is verified before it is registered; a contradicted one is left on
+    disk with ``ok=False`` and never reaches the library (#575).
     """
+    report_extraction(result, extraction, review_reasons, variant)
     fam_canon = _normalize_family(extraction.package_family)
     fp_name = _footprint_name(extraction, fam_canon)
 
@@ -388,6 +475,7 @@ def _build_outputs(
         footprint_lib_name=fp_lib_ref,
         banking=banking,
         multi_unit=multi_unit,
+        footprint_pad_numbers=_pad_numbers(result.kicad_mod_path),
     )
     if sym_res.ok:
         result.kicad_sym_path = sym_res.path
@@ -401,12 +489,28 @@ def _build_outputs(
         # don't flip ok to False.
         result.warnings.append(f"symbol build skipped: {sym_res.error}")
 
+    # --- verification: fidelity against a reference, compliance, and the
+    # verdict. Only a contradicted part comes back with ok=False. A datasheet may
+    # draw the part turned, which is no contradiction (#575).
+    result.ok = True
+    verify_in_any_turn(result, lambda r: generate_part_checks.verify_part(
+        r, extraction, out_root,
+        manufacturer=manufacturer,
+        fidelity_reference=fidelity_reference or {},
+    ))
+    _withhold_confirmation(
+        result, [*review_reasons, *_build_doubts(result, fp_res.issues)])
+    if not result.ok:
+        result.wall_seconds = time.monotonic() - t0
+        return result
+
     if library_dir is not None:
         try:
-            _register_extraction_with_library(
-                result, extraction, library_dir,
-                footprint_lib_namespace=footprint_lib_namespace,
+            register_result(
+                result, library_dir, namespace=footprint_lib_namespace,
                 manufacturer=manufacturer,
+                description=f"Extracted {extraction.part_number} "
+                            f"({result.family_canonical})",
             )
         except Exception as exc:  # noqa: BLE001
             result.warnings.append(f"library registration failed: {exc}")
@@ -423,18 +527,5 @@ def _build_outputs(
         except Exception as exc:  # noqa: BLE001 — 3D attachment is best-effort
             result.warnings.append(f"3d: orchestrator failed: {exc}")
 
-    # --- fidelity: diff the extraction-built footprint vs a vendor reference
-    # (issue SR-86). Best-effort — never flips ok, never changes emission.
-    _attach_fidelity(
-        result, out_root,
-        manufacturer=manufacturer,
-        fidelity_reference=fidelity_reference or {},
-    )
-
-    # --- compliance: graphics-aware validator + DRC hard violations on the
-    # emitted footprint (issue SR-86). Best-effort — never flips ok.
-    _attach_compliance(result)
-
-    result.ok = True
     result.wall_seconds = time.monotonic() - t0
     return result

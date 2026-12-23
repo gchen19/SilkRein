@@ -82,6 +82,7 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
+_COMPARE = frozenset({"spice_compare_candidates"})
 _SWEEP_TOOLS = frozenset({"tune_antenna_match", "antenna_to_touchstone"})
 
 # --- the confined arguments ------------------------------------------------
@@ -97,6 +98,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "rules_from",                 # board / .kicad_pro / dir to copy rules from
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
+        "comparison_path",            # record_part_selection: a saved comparison read (#597)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
@@ -114,7 +116,9 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
-        "electrical_characteristics_dir",  # triage_parts: per-MPN datasheet tables read (#462)
+        "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
+        "curves_dir",  # per-MPN characteristic curves and check images (#593)
+        "records_dir",  # check_part_selections: selection records read (#597)
         "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read
@@ -132,8 +136,14 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "record_files": _r(PATH, "*"),          # record_design_change: {record: file} hashed (#471)
     "pin_data": _r(PATH, "*"),              # {ref: vendor pin file}
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
+    "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
+                     Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
+    "application_circuits": _r(PATH, "*"),  # compare_solutions: {name: saved circuit} (#595)
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
+    # a compared part's own library (#596)
+    "candidates": (Rule(PATH, ("*", "model", "lib_path"), _COMPARE),
+                   Rule(URL, ("*", "model", "url"), _COMPARE)),
     # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
     "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
@@ -150,6 +160,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "slug_or_part_number", "footprint_stem",
     )},
     "url": _r(URL),
+    "datasheet_url": _r(URL),
     "appimage_path": _r(BINARY),
 }
 
@@ -180,6 +191,7 @@ EXEMPT: dict[str, str] = {
     "schematic": "bool: emit the schematic",
     "use_library_recipes": "bool",
     "with_pdf_only": "bool filter",
+    "step_at_s": "the time of a step in a transient run (number)",
     "zip_bundle": "bool: also zip the fab package",
 }
 
@@ -187,6 +199,13 @@ EXEMPT: dict[str, str] = {
 TOOL_EXEMPT: dict[tuple[str, str], str] = {
     ("triage_parts", "source"): "supply backend enum ('digikey', …)",
     ("synthesize_power_tree", "source"): "dict describing the external input rail",
+    # #596: ``candidates`` holds a library's path on spice_compare_candidates only
+    **{(tool, "candidates"): "part listings or names, as dicts or text; no path among them"
+       for tool in ("compare_parts", "find_alternates", "select_isolation_barrier",
+                    "triage_parts")},
+    ("compare_solutions", "candidates"): (
+        "regulators with the parts around them, as dicts; a circuit in one is its data, and "
+        "the files are named in application_circuits"),
     # #381
     ("plan_placement", "build_project_options"): (
         "dict of build_project keywords; the tool confines the paths among them "

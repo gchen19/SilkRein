@@ -1,20 +1,23 @@
-"""``generate_part`` — the five-tier entry point.
+"""``generate_part`` — the entry point: which source is asked when, and what
+happens to one that fails.
 
 Split out of :mod:`generate_part` (SR-1788); re-exported there.
 """
 from __future__ import annotations
 
-import json
+import dataclasses
 import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from pydantic import ValidationError
 from silkrein.parts import datasheets
 from silkrein.parts.corpus.phase_10b import corpus_root as default_corpus_root
 from silkrein.parts.extraction.generate_part_build import (
     _build_outputs,
     _extract_and_build,
-    _find_checkpoint,
     _find_corpus_pdf,
 )
 from silkrein.parts.extraction.generate_part_result import (
@@ -23,13 +26,84 @@ from silkrein.parts.extraction.generate_part_result import (
     infer_manufacturer,
 )
 from silkrein.parts.extraction.generate_part_sources import (
+    Adopted,
+    PartRequest,
     _find_ul_bundle_in_dir,
+    _near_ul_bundles,
     _try_digikey,
     _try_kicad_builtin,
     _try_lcsc,
     _try_ultralibrarian,
+    finish_part,
 )
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.part_checkpoint import find_checkpoints
+
+# The labels are names, not an order: the numbers are older than the order in
+# :func:`generate_part`, and callers search warnings and errors for them.
+_KICAD = "tier-1.5 (KiCad stock)"
+_CHECKPOINT = "tier-1 (checkpoint)"
+_UL = "tier-3.5 (Ultra Librarian)"
+_LCSC = "tier-4 (LCSC)"
+_LOCAL = "tier-2 (local PDF)"
+_FETCH = "tier-3 (fetch+extract)"
+_DIGIKEY = "tier-5 (DigiKey)"
+
+_TOKENS = ("input_tokens", "output_tokens", "cache_read_tokens",
+           "cache_creation_tokens", "estimated_cost_usd")
+
+
+@dataclass
+class _Cascade:
+    """What the sources asked so far said, and what they cost."""
+    req: PartRequest
+    said: list[tuple[str, str, bool]] = field(default_factory=list)
+    spent: dict[str, float] = field(default_factory=lambda: dict.fromkeys(_TOKENS, 0))
+    refused: GeneratePartResult | None = None   # the last contradicted part
+    pdf_path: Path | None = None
+
+    def skip(self, tier: str, why: str) -> None:
+        """``tier`` was not asked; only a failure of everything mentions it."""
+        self.said.append((tier, why, False))
+
+    def miss(self, tier: str, why: str | None) -> None:
+        self.said.append((tier, why or "failed without a reason", True))
+
+    def lost(self, tier: str, res: GeneratePartResult) -> None:
+        """``tier`` produced ``res`` and it cannot be used."""
+        self.miss(tier, res.error)
+        for key in _TOKENS:
+            self.spent[key] += getattr(res, key)
+        if (res.verification or {}).get("status") == "contradicted":
+            self.refused = res
+
+    def take(self, res: GeneratePartResult) -> GeneratePartResult:
+        """``res`` is the answer: add what was tried and spent before it."""
+        for key in _TOKENS:
+            setattr(res, key, getattr(res, key) + self.spent[key])
+        res.warnings.extend(
+            f"{tier} gave no part: {why}" for tier, why, tried in self.said if tried)
+        res.wall_seconds = time.monotonic() - self.req.t0
+        return res
+
+    def fail(self) -> GeneratePartResult:
+        """Nothing worked. A contradicted part's files and verdict are kept in
+        the result, for a person to look at."""
+        base = self.refused or GeneratePartResult(ok=False, part_number=self.req.part_number)
+        reasons = "\n".join(f"  {tier}: {why}" for tier, why, _tried in self.said)
+        return dataclasses.replace(
+            base, ok=False, pdf_path=base.pdf_path or self.pdf_path,
+            error=f"all enabled resolution tiers failed for "
+                  f"{self.req.part_number!r}:\n{reasons}",
+            wall_seconds=time.monotonic() - self.req.t0, **self.spent)
+
+    def adopt(self, tier: str, part: Adopted) -> GeneratePartResult | None:
+        """Finish a database part, or record why it is not one."""
+        if part.result.ok:
+            return self.take(finish_part(self.req, part))
+        self.lost(tier, part.result)
+        return None
+
 
 # --- main entry point ------------------------------------------------------
 
@@ -58,87 +132,72 @@ def generate_part(
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) from
     just a part number.
 
-    Five-tier resolution (cheapest first):
+    A part somebody else drew and checked comes first; a part built here from a
+    datasheet comes after (#576). The sources, in the order they are asked:
 
-      1. **Checkpoint** — search ``<corpus_root>/extraction_checkpoints/``
-         for a JSON whose ``extraction.part_number`` matches (case-
-         insensitive, normalized). Zero API cost; immediate build.
-      2. **Local PDF** — search the corpus for a ``datasheet.pdf`` whose
-         slug matches the part number. Calls the extractor once; the
-         resulting JSON is written as a fresh checkpoint (unless
-         ``save_checkpoint=False``).
-      3. **Fetch + extract** — when ``allow_fetch=True`` and no local PDF
-         is found, resolve a manufacturer-specific URL (via
-         :func:`infer_manufacturer` if ``manufacturer`` is omitted),
-         download the PDF to ``<out_dir>/<slug>/datasheet.pdf``, then
-         extract + build.
-      4. **LCSC / EasyEDA fallback** — when tier 3 fails (no resolvable
-         manufacturer URL, fetch error, extraction failure) and
-         ``allow_lcsc_fallback=True``, search LCSC's catalog and convert
-         the EasyEDA CAD model via ``easyeda2kicad``. Free, fast, covers
-         the long tail (Microchip / Infineon / AMD / Maxim / etc. that
-         the datasheet URL resolver can't reach). Requires the optional
-         ``[lcsc]`` dependency.
-      5. **DigiKey + Ultra Librarian fallback — OFF by default
-         (``allow_digikey_fallback=False``).** DEMOTED 2026-05-30: a live
-         cross-backend evaluation showed DigiKey returns **0 usable CAD**
-         (0/15) — its ``/media`` "EDA Models" link is an interactive Ultra
-         Librarian *portal page* (login + export form), not a downloadable
-         bundle, so every fetch fails after burning ~2.6 s + quota. Linking a
-         UL account to DigiKey does NOT help: the API uses app-level OAuth
-         with no user context, so the link still returns the gated portal URL
-         (re-verified after linkage). DigiKey's value is *selection metadata*
-         (the ``find_parts`` tool), not CAD. Opt in with
-         ``allow_digikey_fallback=True`` if you want to try it for a specific
-         part, but expect it to contribute nothing on current evidence.
-         See ``design/phase_10b_retrieval_coverage_findings.md``.
+      1. **An explicit Ultra Librarian bundle** (``ul_bundle``) — the caller
+         chose this file for this part.
+      2. **KiCad's stock libraries** (``allow_kicad_lib``) — local, free. Taken
+         only when the number proves the package: ``NE555DR`` is KiCad's
+         ``NE555D`` on a reel. ``NE555PWR`` is a TSSOP-8 and KiCad's ``NE555P``
+         a DIP-8, so there the cascade goes on, and the reason names the stock
+         candidates with their packages. A generic symbol without a footprint
+         (``LM358``) does not end it either.
+      3. **A folder of Ultra Librarian exports** (``ul_dir``) — scanned for a
+         directory or ``.zip`` named for the part (``ul_BQ25622RYKR/``,
+         ``BQ25622RYKR.zip``).
+      4. **Checkpoint** — an extraction saved earlier for this number. One whose
+         part was contradicted is not used again. One made for another order code,
+         whose extraction names this number (``LM358`` inside the one for
+         ``LM358DGKR``), has a package nobody asked for: it is never
+         ``confirmed``, and the reason names the package.
+      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — only the hit with exactly
+         this part number. Community CAD: marked so in ``warnings``. Needs the
+         optional ``[lcsc]`` dependency.
+      6. **Local PDF** — a ``datasheet.pdf`` in the corpus, extracted and saved
+         as a checkpoint (unless ``save_checkpoint=False``).
+      7. **Fetch + extract** (``allow_fetch``) — the manufacturer's PDF, resolved
+         via :func:`infer_manufacturer` when ``manufacturer`` is omitted and
+         saved as ``<out_dir>/<slug>.datasheet.pdf``.
+      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its "EDA
+         Models" link is an interactive Ultra Librarian portal page, not a
+         bundle; a live test got 0 usable CAD of 15 parts
+         (``design/phase_10b_retrieval_coverage_findings.md``).
+
+    A source that fails, or whose part does not build, is recorded and the next
+    one is asked; the reasons end up in ``warnings``, or in ``error`` when none
+    works. The tier numbers in those texts are names and older than this order.
+
+    **Every part is verified before it is returned** and before it is registered
+    (``GeneratePartResult.verification``): ``confirmed`` against an independent
+    reference, ``unconfirmed`` (compare it with the datasheet), or
+    ``contradicted``, which is never served: the cascade goes on. An LCSC part
+    with structural errors, or without a symbol or footprint, is used only when
+    nothing else works.
 
     Set ``allow_extract=False`` to refuse the extraction step entirely —
     useful for "use only what's cached" workflows where token-spending
     requires explicit opt-in. Set ``allow_fetch=False`` to refuse network
-    PDF downloads (LCSC still allowed unless explicitly disabled; DigiKey
-    tier 5 is off by default — see above). Set ``allow_lcsc_fallback=False``
-    to refuse tier 4; set ``allow_digikey_fallback=True`` to opt back into the
-    (currently CAD-useless) tier 5.
+    PDF downloads (LCSC still allowed unless explicitly disabled). To insist on
+    a part built from the datasheet, set ``allow_kicad_lib=False`` and
+    ``allow_lcsc_fallback=False``.
 
-    **KiCad built-in libraries** (``allow_kicad_lib=True`` default) are a free,
-    local, no-cost **tier 1.5** — right after the checkpoint, *before* any
-    token-spending extraction. When KiCad's installed stock libraries already
-    carry the part as a **complete** symbol+footprint (e.g. ``AMS1117``,
-    ``NE555P``, ``ATmega328P`` — anything whose symbol names a default
-    footprint), we adopt it and stop: zero network, zero API cost, verified
-    CAD. If KiCad has only a *generic* symbol with no default footprint (e.g.
-    ``LM358``), this tier doesn't terminate — it falls through so a downstream
-    tier can supply a footprint. Set ``allow_kicad_lib=False`` to skip it.
+    **Ultra Librarian** has no scriptable download API, so the workflow is: log
+    into your UL account, export the part as a KiCad bundle, and point kicad_mcp
+    at it. Of a bundle's density variants the nominal one is used.
 
-    **Ultra Librarian local bundles** (``ul_bundle`` / ``ul_dir``) slot in as
-    tier 3.5 — *ahead of* the LCSC/DigiKey aggregators, because a hand-
-    exported, account-verified UL bundle beats a generic auto-convert. UL
-    gives no scriptable download API, so the workflow is: log into your UL
-    account, export the part as a KiCad bundle, and point kicad_mcp at it.
-      * ``ul_bundle=<dir-or-zip>`` — an explicit bundle for *this* part.
-      * ``ul_dir=<folder>`` — a standing cache of exports; the folder is
-        scanned for a sub-dir or ``.zip`` whose name contains the MPN
-        (e.g. ``ul_BQ25622RYKR/`` or ``BQ25622RYKR.zip``).
-    ``ul_bundle`` wins if both are given. The tier only fires when the
-    extraction tiers (1-3) miss — which, for the long-tail parts UL is good
-    for, they usually do. No network, no key.
-
-    **BGA pinout second-pass** (``allow_pinout_pass=True`` default): when
-    the footprint extractor returns a ``ball_grid`` AND fewer pin entries
-    than the grid implies, a second LLM pass via
-    :func:`extract_pinout_table` reads the pin-assignment table and
-    merges the resulting pins. Only fires for BGA / WLCSP (where the
-    geometry extractor often can't fit the whole pin list); skipped for
-    SOIC / QFN / DIP since their pin tables are short enough that the
-    first pass already gets them all. Adds ~$0.20-0.50 to tiers 2/3
-    when triggered; never fires for tiers 1, 4, or 5.
+    **Pinout second pass** (``allow_pinout_pass=True`` default): when the
+    extraction has fewer pins than the package, or pins without names, a second
+    LLM pass via :func:`extract_pinout_table` reads the pin table. Adds
+    ~$0.20-0.50 when it fires; never fires for a checkpoint or database part.
 
     ``banking`` ("auto" | "on" | "off", SR-87) selects the single-unit symbol
-    pin layout: "auto" role-banks mid-size parts (≥12 pins; power top, ground
-    bottom, control/analog left, ports in contiguous runs) and keeps the legacy
-    alternate-L/R layout below that; "on"/"off" force it regardless of pin
-    count. The classification report is surfaced on ``GeneratePartResult.banks``
+    pin layout: "auto" draws a converter by role at any size (input and control
+    left, switch node, output and feedback right, ground bottom) and an op-amp or
+    comparator as KiCad's triangles, role-banks other parts from 12 pins (power
+    top, ground bottom, control/analog left, ports in contiguous runs), and keeps
+    the alternate-L/R layout for the rest; "on" forces banks, "off" the latter.
+    The classification report is surfaced on ``GeneratePartResult.banks``
     (None when the legacy layout ran or no symbol was built).
 
     ``multi_unit`` ("auto" | "on" | "off", SR-87 session 2) selects the banked
@@ -148,262 +207,206 @@ def generate_part(
     The unit plan rides in ``GeneratePartResult.banks["units"]``.
 
     ``out_dir`` defaults to ``./kicad_mcp_generated/<slug>/``. Returns a
-    :class:`GeneratePartResult` — the ``source`` field tells the caller
-    which tier hit (``"checkpoint" | "local_pdf" | "fetched_pdf" | "lcsc"
-    | "digikey"``), and ``estimated_cost_usd`` is 0 for tiers 1, 4, and 5,
-    ~$0.50 for tiers 2 and 3.
+    :class:`GeneratePartResult` — ``source`` tells which source it was
+    (``"ultralibrarian" | "kicad_builtin" | "checkpoint" | "lcsc" |
+    "local_pdf" | "fetched_pdf" | "digikey"``). ``estimated_cost_usd`` counts
+    every extraction of the call, a failed one too: ~$0.50 for each, 0 without.
 
     When ``library_dir`` is set, the generated part is ALSO registered with
     the HTTP-library workflow: the symbol is merged into
     ``<library_dir>/<namespace>.kicad_sym`` (one growing library), the
     footprint is copied to ``<library_dir>/<namespace>.pretty/``, and the
-    part is added to the catalog at ``<library_dir>/catalog.json`` for
+    part is added to the catalog at ``<library_dir>/catalog.json``, under its
+    part number and with its verification, for
     :class:`~kicad_mcp.library_server.PartsHttpServer` to serve. Defaults
-    off — when unset, the per-part output layout from prior versions is
-    preserved (backward-compat).
+    off.
     """
-    t0 = time.monotonic()
     slug = _slugify_part_number(part_number)
     corpus = Path(corpus_root) if corpus_root else default_corpus_root()
     out_root = Path(out_dir) if out_dir else Path.cwd() / footprint_lib_namespace / slug
     out_root.mkdir(parents=True, exist_ok=True)
-    library_dir_p = Path(library_dir) if library_dir else None
-    ul_bundle_p = Path(ul_bundle) if ul_bundle else None
-    ul_dir_p = Path(ul_dir) if ul_dir else None
-
-    result = GeneratePartResult(ok=False, part_number=part_number)
-
-    # Which vendor tiers may be consulted for a fidelity *reference* when the
-    # footprint is extraction-built (issue SR-86). kicad_builtin is local +
-    # free; LCSC needs the network, so it also gates on allow_fetch.
-    fidelity_reference = {
-        "kicad_builtin": allow_kicad_lib,
-        "lcsc": allow_lcsc_fallback and allow_fetch,
+    req = PartRequest(
+        part_number=part_number, out_root=out_root, manufacturer=manufacturer,
+        library_dir=Path(library_dir) if library_dir else None,
+        namespace=footprint_lib_namespace, attach_3d=attach_3d,
+        # Which vendor tiers may be consulted for a fidelity *reference*
+        # (issue SR-86). kicad_builtin is local + free; LCSC needs the network,
+        # so it also gates on allow_fetch.
+        fidelity_reference={
+            "kicad_builtin": allow_kicad_lib,
+            "lcsc": allow_lcsc_fallback and allow_fetch,
+        })
+    tiers = _Cascade(req)
+    build = {
+        "footprint_lib_namespace": footprint_lib_namespace,
+        "library_dir": req.library_dir, "manufacturer": manufacturer,
+        "t0": req.t0, "attach_3d": attach_3d,
+        "fidelity_reference": req.fidelity_reference,
+        "banking": banking, "multi_unit": multi_unit,
     }
 
-    # --- Tier 1: checkpoint hit -------------------------------------------
-    ckpt = _find_checkpoint(corpus, part_number)
-    if ckpt is not None:
-        ckpt_data = json.loads(ckpt.read_text())
-        if ckpt_data.get("ok") and ckpt_data.get("extraction"):
-            try:
-                extraction = FootprintExtraction.model_validate(ckpt_data["extraction"])
-            except Exception as exc:
-                result.error = f"checkpoint {ckpt} failed schema validation: {exc}"
-                result.wall_seconds = time.monotonic() - t0
-                return result
-            result.source = "checkpoint"
-            result.checkpoint_path = ckpt
-            return _build_outputs(
-                result, extraction, out_root, slug,
-                footprint_lib_namespace=footprint_lib_namespace,
-                library_dir=library_dir_p,
-                manufacturer=manufacturer,
-                t0=t0,
-                attach_3d=attach_3d,
-                fidelity_reference=fidelity_reference,
-                banking=banking,
-                multi_unit=multi_unit,
-            )
+    if ul_bundle:
+        done = tiers.adopt(_UL, _try_ultralibrarian(req, Path(ul_bundle)))
+        if done:
+            return done
 
-    # --- Tier 1.5: KiCad built-in libraries -------------------------------
-    # Free, local, no API cost. Only *terminates* the cascade when KiCad has a
-    # COMPLETE part (symbol + a resolvable default footprint); a generic
-    # symbol-only hit falls through so a later tier can supply a footprint.
-    kb_reason: str | None = "allow_kicad_lib=False so it was skipped"
-    if allow_kicad_lib:
-        kb_res = _try_kicad_builtin(
-            part_number, out_root, t0,
-            library_dir=library_dir_p,
-            footprint_lib_namespace=footprint_lib_namespace,
-            manufacturer=manufacturer,
-        )
-        if kb_res.ok:
-            return kb_res
-        kb_reason = kb_res.error
+    if not allow_kicad_lib:
+        tiers.skip(_KICAD, "allow_kicad_lib=False so it was skipped")
+    elif done := tiers.adopt(_KICAD, _try_kicad_builtin(req)):
+        return done
 
-    # --- Tier 2: local PDF + extract --------------------------------------
-    pdf = _find_corpus_pdf(corpus, part_number)
-    if pdf is not None:
-        if not allow_extract:
-            result.error = (
-                f"local PDF found at {pdf} but allow_extract=False — "
-                f"set it to True to spend API tokens on extraction"
-            )
-            result.pdf_path = pdf
-            result.wall_seconds = time.monotonic() - t0
-            return result
-        return _extract_and_build(
-            result, pdf, out_root, slug, source_label="local_pdf",
-            footprint_lib_namespace=footprint_lib_namespace,
-            library_dir=library_dir_p,
-            manufacturer=manufacturer,
-            corpus_root=corpus, save_checkpoint=save_checkpoint, t0=t0,
-            allow_pinout_pass=allow_pinout_pass,
-            attach_3d=attach_3d,
-            fidelity_reference=fidelity_reference,
-            banking=banking,
-            multi_unit=multi_unit,
-        )
+    if not ul_bundle:
+        done = _from_ul_dir(tiers, Path(ul_dir) if ul_dir else None)
+        if done:
+            return done
 
-    # --- Tier 3: fetch + extract ------------------------------------------
-    # Failures here cascade into Tier 4 (LCSC) when allowed. The exact
-    # failure reason is preserved in ``tier3_reason`` so the final error
-    # surfaces both tier 3 and tier 4 attempts when neither works.
-    tier3_reason: Optional[str] = None
+    if done := _from_checkpoint(tiers, corpus, slug, build):
+        return done
 
-    if not allow_fetch:
-        tier3_reason = (
-            f"no checkpoint or local PDF for {part_number!r}; "
-            f"allow_fetch=False so refusing to download a fresh datasheet"
-        )
-    elif not allow_extract:
-        tier3_reason = (
-            f"no checkpoint or local PDF for {part_number!r}; "
-            f"allow_extract=False so refusing to extract a freshly-fetched PDF"
-        )
+    spare: Adopted | None = None
+    if not allow_lcsc_fallback:
+        tiers.skip(_LCSC, "allow_lcsc_fallback=False so tier-4 LCSC was skipped")
     else:
-        mfg = manufacturer or infer_manufacturer(part_number)
-        if not mfg:
-            tier3_reason = (
-                f"cannot guess manufacturer from part number {part_number!r} "
-                f"for datasheet URL resolution (pass manufacturer= for "
-                f"tier-3 retry)"
-            )
+        lcsc = _try_lcsc(req)
+        if lcsc.artifact is not None:
+            # From here on it is refused or broken: no witness against the datasheet.
+            build["fidelity_reference"] = {**req.fidelity_reference, "lcsc": False}
+        if not (lcsc.result.ok and lcsc.flaw):
+            if done := tiers.adopt(_LCSC, lcsc):
+                return done
         else:
-            pdf_dest = out_root / "datasheet.pdf"
-            fetch_res = datasheets.fetch_datasheet(part_number, mfg, pdf_dest)
-            if not fetch_res.ok:
-                tier3_reason = (
-                    f"datasheet fetch failed for {part_number!r} "
-                    f"(mfg={mfg!r}): {fetch_res.error}"
-                )
-            else:
-                # Tier 3 fetch succeeded — extract + build.
-                result.pdf_path = Path(fetch_res.path) if fetch_res.path else pdf_dest
-                built = _extract_and_build(
-                    result, result.pdf_path, out_root, slug,
-                    source_label="fetched_pdf",
-                    footprint_lib_namespace=footprint_lib_namespace,
-                    library_dir=library_dir_p,
-                    manufacturer=manufacturer,
-                    corpus_root=corpus, save_checkpoint=save_checkpoint, t0=t0,
-                    allow_pinout_pass=allow_pinout_pass,
-                    attach_3d=attach_3d,
-                    fidelity_reference=fidelity_reference,
-                    banking=banking,
-                    multi_unit=multi_unit,
-                )
-                if built.ok:
-                    return built
-                # Extraction failed despite successful fetch — preserve
-                # reason and let Tier 4 retry.
-                tier3_reason = built.error or "tier-3 extraction failed"
-                # Reset partial state so Tier 4 starts clean.
-                result.error = None
-                result.warnings = []
+            # Structural errors, or half a part: the datasheet comes first, and
+            # this only when there is nothing better.
+            spare = lcsc
+            tiers.miss(_LCSC, f"{lcsc.flaw}; it was kept for when "
+                              f"nothing else gives a part")
 
-    # --- Tier 3.5: Ultra Librarian local bundle --------------------------
-    # A hand-exported, account-verified UL bundle beats a generic LCSC/DigiKey
-    # auto-convert, so it runs ahead of those aggregators. ``ul_bundle`` is an
-    # explicit per-part path; ``ul_dir`` is a standing cache scanned by MPN.
-    ul_reason: Optional[str] = None
-    ul_src: Optional[Path] = None
-    if ul_bundle_p is not None:
-        ul_src = ul_bundle_p
-    elif ul_dir_p is not None:
-        ul_src = _find_ul_bundle_in_dir(ul_dir_p, part_number)
-        if ul_src is None:
-            ul_reason = (
-                f"no UL bundle whose name contains {part_number!r} found in "
-                f"ul_dir={ul_dir_p}"
-            )
-    if ul_src is not None:
-        ul_res = _try_ultralibrarian(
-            part_number, ul_src, out_root, t0,
-            manufacturer=manufacturer,
-            library_dir=library_dir_p,
-            footprint_lib_namespace=footprint_lib_namespace,
-            attach_3d=attach_3d,
-        )
-        if ul_res.ok:
-            if tier3_reason:
-                ul_res.warnings.append(
-                    f"tiers 1-3 missed, adopted Ultra Librarian bundle: {tier3_reason}"
-                )
-            return ul_res
-        ul_reason = ul_res.error or "Ultra Librarian bundle adoption failed"
+    if done := _from_datasheet(
+            tiers, corpus, slug, allow_fetch=allow_fetch, allow_extract=allow_extract,
+            build=lambda res, pdf, label: _extract_and_build(
+                res, pdf, out_root, slug, source_label=label, corpus_root=corpus,
+                save_checkpoint=save_checkpoint, allow_pinout_pass=allow_pinout_pass,
+                **build)):
+        return done
 
-    # --- Tier 4: LCSC / EasyEDA fallback ---------------------------------
-    # Failures here cascade into Tier 5 (DigiKey) when allowed. The exact
-    # tier-4 reason is preserved in ``tier4_reason`` so the final error
-    # surfaces all attempts when neither tier works.
-    tier4_reason: Optional[str] = None
-    if allow_lcsc_fallback:
-        lcsc_res = _try_lcsc(
-            part_number, manufacturer, out_root, t0,
-            library_dir=library_dir_p,
-            footprint_lib_namespace=footprint_lib_namespace,
-            attach_3d=attach_3d,
-        )
-        if lcsc_res.ok:
-            # Stitch in the tier-3 reason as a warning so the caller knows
-            # the upstream path failed (might be a bug worth fixing).
-            if tier3_reason:
-                lcsc_res.warnings.append(
-                    f"tier-3 (fetch+extract) failed, fell through to LCSC: {tier3_reason}"
-                )
-            if ul_reason:
-                lcsc_res.warnings.append(
-                    f"tier-3.5 (Ultra Librarian) skipped/failed, fell through to LCSC: {ul_reason}"
-                )
-            return lcsc_res
-        tier4_reason = lcsc_res.error or "tier-4 LCSC fetch failed"
-    else:
-        tier4_reason = "allow_lcsc_fallback=False so tier-4 LCSC was skipped"
+    if not allow_digikey_fallback:
+        tiers.skip(_DIGIKEY, "allow_digikey_fallback=False so refusing retry")
+    elif done := tiers.adopt(_DIGIKEY, _try_digikey(req)):
+        return done
 
-    # --- Tier 5: DigiKey + Ultra Librarian fallback ---------------------
-    if allow_digikey_fallback:
-        dk_res = _try_digikey(
-            part_number, manufacturer, out_root, t0,
-            library_dir=library_dir_p,
-            footprint_lib_namespace=footprint_lib_namespace,
-            attach_3d=attach_3d,
-        )
-        if dk_res.ok:
-            # Stitch upstream reasons in as warnings so the caller can
-            # see why we fell through this far.
-            if tier3_reason:
-                dk_res.warnings.append(
-                    f"tier-3 (fetch+extract) failed, fell through to DigiKey: {tier3_reason}"
-                )
-            if tier4_reason:
-                dk_res.warnings.append(
-                    f"tier-4 (LCSC) failed, fell through to DigiKey: {tier4_reason}"
-                )
-            if ul_reason:
-                dk_res.warnings.append(
-                    f"tier-3.5 (Ultra Librarian) skipped/failed: {ul_reason}"
-                )
-            return dk_res
-        # All tiers failed — combined error.
-        result.error = (
-            f"all resolution tiers failed for {part_number!r}:\n"
-            f"  tier-1.5 (KiCad stock): {kb_reason}\n"
-            f"  tier-3: {tier3_reason}\n"
-            f"  tier-3.5 (Ultra Librarian): {ul_reason or 'no ul_bundle/ul_dir provided'}\n"
-            f"  tier-4 (LCSC): {tier4_reason}\n"
-            f"  tier-5 (DigiKey): {dk_res.error}"
-        )
-    else:
-        result.error = (
-            f"all enabled resolution tiers failed for {part_number!r}:\n"
-            f"  tier-1.5 (KiCad stock): {kb_reason}\n"
-            f"  tier-3: {tier3_reason}\n"
-            f"  tier-3.5 (Ultra Librarian): {ul_reason or 'no ul_bundle/ul_dir provided'}\n"
-            f"  tier-4 (LCSC): {tier4_reason}\n"
-            f"  tier-5 (DigiKey): allow_digikey_fallback=False so refusing retry"
-        )
+    if spare is not None:
+        spare.result.warnings.append(
+            f"no other source gave a part. This one is from LCSC, and {spare.flaw}: "
+            f"do not order boards with it as it is")
+        return tiers.take(finish_part(req, spare))
+    return tiers.fail()
 
-    result.wall_seconds = time.monotonic() - t0
-    return result
+
+def _from_ul_dir(tiers: _Cascade, ul_dir: Path | None) -> GeneratePartResult | None:
+    """The standing folder of Ultra Librarian exports."""
+    if ul_dir is None:
+        tiers.skip(_UL, "no ul_bundle/ul_dir provided")
+        return None
+    mpn = tiers.req.part_number
+    bundle = _find_ul_bundle_in_dir(ul_dir, mpn)
+    if bundle is None:
+        near = _near_ul_bundles(ul_dir, mpn)
+        tiers.miss(_UL, f"no UL bundle whose name contains {mpn!r} found in ul_dir={ul_dir}"
+                   if not near else
+                   f"no UL bundle in ul_dir={ul_dir} is for {mpn!r}; {', '.join(near)} "
+                   f"only contains the number — pass it as ul_bundle if it is the part")
+        return None
+    return tiers.adopt(_UL, _try_ultralibrarian(tiers.req, bundle))
+
+
+def _from_checkpoint(
+    tiers: _Cascade, corpus: Path, slug: str, build: dict,
+) -> GeneratePartResult | None:
+    """A saved extraction whose part was not refused before. No API cost."""
+    mpn = tiers.req.part_number
+    for ckpt in find_checkpoints(corpus, mpn):
+        name = ckpt.path.name
+        if ckpt.contradicted:
+            tiers.miss(_CHECKPOINT, f"{name} is not used: the part built from it was "
+                                    f"contradicted ({ckpt.contradicted})")
+            continue
+        if not (ckpt.data.get("ok") and ckpt.data.get("extraction")):
+            tiers.miss(_CHECKPOINT, f"{name} holds a failed extraction")
+            continue
+        try:
+            extraction = FootprintExtraction.model_validate(ckpt.data["extraction"])
+        except ValidationError as exc:
+            tiers.miss(_CHECKPOINT, f"{name} failed schema validation: {exc}")
+            continue
+        res = tiers.req.result("checkpoint")
+        res.checkpoint_path = ckpt.path
+        # One made for another order code: its package is that code's, so nothing
+        # here can confirm it for this number, and its order table row is no evidence.
+        other = ckpt.name_warning(mpn)
+        res = _build_outputs(
+            res, extraction, tiers.req.out_root, slug,
+            review_reasons=[*([other] if other else []),
+                            *(ckpt.data.get("review_reasons") or ())],
+            variant=None if other else ckpt.data.get("variant"), **build)
+        if res.ok:
+            return tiers.take(res)
+        tiers.lost(_CHECKPOINT, res)
+    return None
+
+
+def _from_datasheet(
+    tiers: _Cascade, corpus: Path, slug: str, *, allow_fetch: bool, allow_extract: bool,
+    build: Callable[[GeneratePartResult, Path, str], GeneratePartResult],
+) -> GeneratePartResult | None:
+    """Build the part from its datasheet: the corpus' own PDF, then a fetched one."""
+    req, mpn = tiers.req, tiers.req.part_number
+    local = _find_corpus_pdf(corpus, mpn)
+    if local is not None:
+        tiers.pdf_path = local
+        if not allow_extract:
+            tiers.miss(_LOCAL, f"local PDF found at {local} but allow_extract=False — "
+                               f"set it to True to spend API tokens on extraction")
+        else:
+            res = build(req.result("local_pdf"), local, "local_pdf")
+            if res.ok:
+                return tiers.take(res)
+            tiers.lost(_LOCAL, res)
+
+    pdf = _download(tiers, slug, local, allow_fetch=allow_fetch, allow_extract=allow_extract)
+    if pdf is None:
+        return None
+    res = build(req.result("fetched_pdf"), pdf, "fetched_pdf")
+    if res.ok:
+        return tiers.take(res)
+    tiers.lost(_FETCH, res)
+    return None
+
+
+def _download(
+    tiers: _Cascade, slug: str, local: Path | None, *, allow_fetch: bool, allow_extract: bool,
+) -> Path | None:
+    """The manufacturer's datasheet on disk, or None with the reason recorded."""
+    req, mpn = tiers.req, tiers.req.part_number
+    have = "no checkpoint or local PDF" if local is None else "no usable checkpoint or local PDF"
+    if not (allow_fetch and allow_extract):
+        tiers.miss(_FETCH, f"{have} for {mpn!r}; " + (
+            "allow_extract=False so refusing to extract a freshly-fetched PDF" if allow_fetch
+            else "allow_fetch=False so refusing to download a fresh datasheet"))
+        return None
+    mfg = req.manufacturer or infer_manufacturer(mpn)
+    if not mfg:
+        tiers.miss(_FETCH, f"cannot guess manufacturer from part number {mpn!r} for "
+                           f"datasheet URL resolution (pass manufacturer= for tier-3 retry)")
+        return None
+    # Named for the part, so that two parts can share an out_dir (#576).
+    dest = req.out_root / f"{slug}.datasheet.pdf"
+    fetched = datasheets.fetch_datasheet(mpn, mfg, dest)
+    if not fetched.ok:
+        tiers.miss(_FETCH, f"datasheet fetch failed for {mpn!r} (mfg={mfg!r}): {fetched.error}")
+        return None
+    pdf = Path(fetched.path) if fetched.path else dest
+    if local is not None and pdf.is_file() and pdf.read_bytes() == local.read_bytes():
+        tiers.miss(_FETCH, "the fetched datasheet is the local PDF that failed above; "
+                           "not extracted twice")
+        return None
+    return pdf

@@ -67,7 +67,7 @@ env:
 jobs:
   preflight:
     name: Key check + suite selection (free)
-    if: github.repository == 'gchen19/SilkRoute-public'
+    if: github.repository == 'gchen19/SilkRein'
     environment: paid-evals
     runs-on: ubuntu-24.04
     timeout-minutes: 5

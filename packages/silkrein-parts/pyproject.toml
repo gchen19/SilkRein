@@ -20,7 +20,7 @@ where = ["src"]
 namespaces = true
 
 [tool.setuptools.package-data]
-"silkrein.parts" = ["footprints/data/*.json"]
+"silkrein.parts" = ["footprints/data/*.json", "footprints/compare/page_*"]
 
 [tool.uv.sources]
 silkrein-core = { workspace = true }

@@ -1,0 +1,2046 @@
+{
+ "part": "STM32F407VET6",
+ "order_code": "STM32F407VET6",
+ "status": "active",
+ "status_page": 1,
+ "status_note": "No lifecycle table in the datasheet; p.1 only says 'Datasheet - production data'.",
+ "datasheet": {
+  "title": "STM32F405xx STM32F407xx - Arm Cortex-M4 32b MCU+FPU, 210DMIPS, up to 1MB flash/192+4KB RAM, USB OTG HS/FS, Ethernet, 17 TIMs, 3 ADCs, 15 comm. interfaces, and camera",
+  "doc_number": "DS8626",
+  "revision": "Rev 12",
+  "pages": 206
+ },
+ "package": {
+  "code": "T (LQFP), pin-count code V",
+  "drawing_number": "1L (outline 1L_LQFP100_ME_V3; footprint 1L_LQFP100_FP_V1)",
+  "name": "LQFP100, 14 x 14 mm, 0.5 mm pitch",
+  "pin_count": 100,
+  "order_code_page": 186,
+  "outline_pages": [
+   172,
+   173,
+   174
+  ],
+  "land_pattern_pages": [
+   174
+  ],
+  "stencil_pages": [],
+  "note": "Order code decoded from the p.186 scheme (V=100 pins, E=512 Kbytes, T=LQFP, 6=-40 to 85 C); the full code STM32F407VET6 is not printed. STM32F407VE is listed on p.2."
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top (only 1, 2, 3 and N are printed; pin 1 upper-left, down the left side). Bottom view is not numbered.",
+  "dims": [
+   {
+    "symbol": "A",
+    "meaning": "overall height",
+    "min": null,
+    "nom": 1.5,
+    "max": 1.6,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "A1",
+    "meaning": "standoff, seating plane to lowest body point",
+    "min": 0.05,
+    "nom": null,
+    "max": 0.15,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "A2",
+    "meaning": "body thickness",
+    "min": 1.35,
+    "nom": 1.4,
+    "max": 1.45,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "b",
+    "meaning": "lead width with plating",
+    "min": 0.17,
+    "nom": 0.22,
+    "max": 0.27,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "b1",
+    "meaning": "lead width, base metal",
+    "min": 0.17,
+    "nom": 0.2,
+    "max": 0.23,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "c",
+    "meaning": "lead thickness with plating",
+    "min": 0.09,
+    "nom": null,
+    "max": 0.2,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "c1",
+    "meaning": "lead thickness, base metal",
+    "min": 0.09,
+    "nom": null,
+    "max": 0.16,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "D",
+    "meaning": "overall span X, lead tip to tip",
+    "min": null,
+    "nom": 16.0,
+    "max": null,
+    "page": 173,
+    "note": "BSC"
+   },
+   {
+    "symbol": "D1",
+    "meaning": "body size X",
+    "min": null,
+    "nom": 14.0,
+    "max": null,
+    "page": 173,
+    "note": "BSC; excludes mold flash up to 0.25 per side"
+   },
+   {
+    "symbol": "E",
+    "meaning": "overall span Y, lead tip to tip",
+    "min": null,
+    "nom": 16.0,
+    "max": null,
+    "page": 173,
+    "note": "BSC"
+   },
+   {
+    "symbol": "E1",
+    "meaning": "body size Y",
+    "min": null,
+    "nom": 14.0,
+    "max": null,
+    "page": 173,
+    "note": "BSC; excludes mold flash up to 0.25 per side"
+   },
+   {
+    "symbol": "e",
+    "meaning": "lead pitch",
+    "min": null,
+    "nom": 0.5,
+    "max": null,
+    "page": 173,
+    "note": "BSC"
+   },
+   {
+    "symbol": "L",
+    "meaning": "foot length",
+    "min": 0.45,
+    "nom": 0.6,
+    "max": 0.75,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "L1",
+    "meaning": "lead length, body edge to tip",
+    "min": null,
+    "nom": 1.0,
+    "max": null,
+    "page": 173,
+    "note": "single value printed"
+   },
+   {
+    "symbol": "N",
+    "meaning": "number of terminals",
+    "min": null,
+    "nom": 100,
+    "max": null,
+    "page": 173,
+    "note": "count, not mm"
+   },
+   {
+    "symbol": "θ",
+    "meaning": "foot angle",
+    "min": 0,
+    "nom": 3.5,
+    "max": 7,
+    "page": 173,
+    "note": "degrees"
+   },
+   {
+    "symbol": "θ1",
+    "meaning": "lead angle",
+    "min": 0,
+    "nom": null,
+    "max": null,
+    "page": 173,
+    "note": "degrees"
+   },
+   {
+    "symbol": "θ2",
+    "meaning": "mold draft angle, upper",
+    "min": 10,
+    "nom": 12,
+    "max": 14,
+    "page": 173,
+    "note": "degrees"
+   },
+   {
+    "symbol": "θ3",
+    "meaning": "mold draft angle, lower",
+    "min": 10,
+    "nom": 12,
+    "max": 14,
+    "page": 173,
+    "note": "degrees"
+   },
+   {
+    "symbol": "R1",
+    "meaning": "lead bend radius",
+    "min": 0.08,
+    "nom": null,
+    "max": null,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "R2",
+    "meaning": "lead bend radius",
+    "min": 0.08,
+    "nom": null,
+    "max": 0.2,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "S",
+    "meaning": "flat length from body",
+    "min": 0.2,
+    "nom": null,
+    "max": null,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "aaa",
+    "meaning": "geometric tolerance",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "bbb",
+    "meaning": "geometric tolerance",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "ccc",
+    "meaning": "coplanarity tolerance",
+    "min": null,
+    "nom": 0.08,
+    "max": null,
+    "page": 173,
+    "note": ""
+   },
+   {
+    "symbol": "ddd",
+    "meaning": "lead position tolerance",
+    "min": null,
+    "nom": 0.08,
+    "max": null,
+    "page": 173,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 174,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -6.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -5.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -5.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -4.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": -4.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": -3.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -3.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -2.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": -2.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "10",
+    "x": -1.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "11",
+    "x": -1.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "12",
+    "x": -0.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "13",
+    "x": 0.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "14",
+    "x": 0.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "15",
+    "x": 1.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "16",
+    "x": 1.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "17",
+    "x": 2.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "18",
+    "x": 2.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "19",
+    "x": 3.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "20",
+    "x": 3.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "21",
+    "x": 4.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "22",
+    "x": 4.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "23",
+    "x": 5.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "24",
+    "x": 5.5,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "25",
+    "x": 6.0,
+    "y": 7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "26",
+    "x": 7.75,
+    "y": 6.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "27",
+    "x": 7.75,
+    "y": 5.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "28",
+    "x": 7.75,
+    "y": 5.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "29",
+    "x": 7.75,
+    "y": 4.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "30",
+    "x": 7.75,
+    "y": 4.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "31",
+    "x": 7.75,
+    "y": 3.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "32",
+    "x": 7.75,
+    "y": 3.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "33",
+    "x": 7.75,
+    "y": 2.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "34",
+    "x": 7.75,
+    "y": 2.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "35",
+    "x": 7.75,
+    "y": 1.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "36",
+    "x": 7.75,
+    "y": 1.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "37",
+    "x": 7.75,
+    "y": 0.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "38",
+    "x": 7.75,
+    "y": 0.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "39",
+    "x": 7.75,
+    "y": -0.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "40",
+    "x": 7.75,
+    "y": -1.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "41",
+    "x": 7.75,
+    "y": -1.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "42",
+    "x": 7.75,
+    "y": -2.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "43",
+    "x": 7.75,
+    "y": -2.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "44",
+    "x": 7.75,
+    "y": -3.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "45",
+    "x": 7.75,
+    "y": -3.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "46",
+    "x": 7.75,
+    "y": -4.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "47",
+    "x": 7.75,
+    "y": -4.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "48",
+    "x": 7.75,
+    "y": -5.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "49",
+    "x": 7.75,
+    "y": -5.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "50",
+    "x": 7.75,
+    "y": -6.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "51",
+    "x": 6.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "52",
+    "x": 5.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "53",
+    "x": 5.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "54",
+    "x": 4.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "55",
+    "x": 4.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "56",
+    "x": 3.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "57",
+    "x": 3.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "58",
+    "x": 2.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "59",
+    "x": 2.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "60",
+    "x": 1.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "61",
+    "x": 1.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "62",
+    "x": 0.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "63",
+    "x": 0.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "64",
+    "x": -0.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "65",
+    "x": -1.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "66",
+    "x": -1.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "67",
+    "x": -2.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "68",
+    "x": -2.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "69",
+    "x": -3.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "70",
+    "x": -3.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "71",
+    "x": -4.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "72",
+    "x": -4.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "73",
+    "x": -5.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "74",
+    "x": -5.5,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "75",
+    "x": -6.0,
+    "y": -7.75,
+    "w": 0.3,
+    "h": 1.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "76",
+    "x": -7.75,
+    "y": -6.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "77",
+    "x": -7.75,
+    "y": -5.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "78",
+    "x": -7.75,
+    "y": -5.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "79",
+    "x": -7.75,
+    "y": -4.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "80",
+    "x": -7.75,
+    "y": -4.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "81",
+    "x": -7.75,
+    "y": -3.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "82",
+    "x": -7.75,
+    "y": -3.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "83",
+    "x": -7.75,
+    "y": -2.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "84",
+    "x": -7.75,
+    "y": -2.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "85",
+    "x": -7.75,
+    "y": -1.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "86",
+    "x": -7.75,
+    "y": -1.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "87",
+    "x": -7.75,
+    "y": -0.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "88",
+    "x": -7.75,
+    "y": 0.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "89",
+    "x": -7.75,
+    "y": 0.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "90",
+    "x": -7.75,
+    "y": 1.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "91",
+    "x": -7.75,
+    "y": 1.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "92",
+    "x": -7.75,
+    "y": 2.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "93",
+    "x": -7.75,
+    "y": 2.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "94",
+    "x": -7.75,
+    "y": 3.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "95",
+    "x": -7.75,
+    "y": 3.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "96",
+    "x": -7.75,
+    "y": 4.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "97",
+    "x": -7.75,
+    "y": 4.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "98",
+    "x": -7.75,
+    "y": 5.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "99",
+    "x": -7.75,
+    "y": 5.5,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "100",
+    "x": -7.75,
+    "y": 6.0,
+    "w": 1.2,
+    "h": 0.3,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   }
+  ],
+  "exposed_pad": null,
+  "thermal_vias": {
+   "count": null,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "none; package has no exposed pad"
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "no stencil drawing printed"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left (pin 1 is the leftmost pad of the bottom row)",
+  "derivation": "Figure 78 'Footprint example' prints corner numbers 1, 25, 26, 50, 51, 75, 76, 100 and is drawn rotated 90 deg CCW from the outline TOP VIEW and the Figure 13 pinout (pin 1 there is upper-left, going down). Coordinates keep the Figure 78 orientation. Figure 78 carries no view label; ccw numbering matches the top views, so it is a top view. Row centre = (16.7+14.3)/4 = 7.75; pad length = (16.7-14.3)/2 = 1.2 (also printed); pad width 0.3; pitch 0.5; first/last centre = 12*0.5 = 6.0; check 12.0+0.3 = 12.3 printed. Pads 1-25 bottom row left to right; 26-50 right column bottom to top; 51-75 top row right to left; 76-100 left column top to bottom. To rotate into the pinout orientation (pin 1 upper-left): (x,y) -> (-y, x)."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.6,
+  "page": 173
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "PE2",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "2",
+   "name": "PE3",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "3",
+   "name": "PE4",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "4",
+   "name": "PE5",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "5",
+   "name": "PE6",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "6",
+   "name": "VBAT",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 49
+  },
+  {
+   "number": "7",
+   "name": "PC13",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49
+  },
+  {
+   "number": "8",
+   "name": "PC14/OSC32_IN",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49,
+   "function_after_reset": "PC14"
+  },
+  {
+   "number": "9",
+   "name": "PC15/OSC32_OUT",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 49,
+   "function_after_reset": "PC15"
+  },
+  {
+   "number": "10",
+   "name": "VSS",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 50
+  },
+  {
+   "number": "11",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 50
+  },
+  {
+   "number": "12",
+   "name": "PH0/OSC_IN",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 50,
+   "function_after_reset": "PH0"
+  },
+  {
+   "number": "13",
+   "name": "PH1/OSC_OUT",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 50,
+   "function_after_reset": "PH1"
+  },
+  {
+   "number": "14",
+   "name": "NRST",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O; RST = \"Bidirectional reset pin with embedded weak pull-up resistor\"",
+   "page": 50
+  },
+  {
+   "number": "15",
+   "name": "PC0",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 50
+  },
+  {
+   "number": "16",
+   "name": "PC1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 50
+  },
+  {
+   "number": "17",
+   "name": "PC2",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 50
+  },
+  {
+   "number": "18",
+   "name": "PC3",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 51
+  },
+  {
+   "number": "19",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 51
+  },
+  {
+   "number": "20",
+   "name": "VSSA",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 51
+  },
+  {
+   "number": "21",
+   "name": "VREF+",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 51
+  },
+  {
+   "number": "22",
+   "name": "VDDA",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 51
+  },
+  {
+   "number": "23",
+   "name": "PA0/WKUP",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 51,
+   "function_after_reset": "PA0"
+  },
+  {
+   "number": "24",
+   "name": "PA1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 51
+  },
+  {
+   "number": "25",
+   "name": "PA2",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 51
+  },
+  {
+   "number": "26",
+   "name": "PA3",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 51
+  },
+  {
+   "number": "27",
+   "name": "VSS",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 51
+  },
+  {
+   "number": "28",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 52
+  },
+  {
+   "number": "29",
+   "name": "PA4",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure TTa",
+   "page": 52
+  },
+  {
+   "number": "30",
+   "name": "PA5",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure TTa",
+   "page": 52
+  },
+  {
+   "number": "31",
+   "name": "PA6",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "32",
+   "name": "PA7",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "33",
+   "name": "PC4",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "34",
+   "name": "PC5",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "35",
+   "name": "PB0",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "36",
+   "name": "PB1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52
+  },
+  {
+   "number": "37",
+   "name": "PB2/BOOT1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 52,
+   "function_after_reset": "PB2"
+  },
+  {
+   "number": "38",
+   "name": "PE7",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "39",
+   "name": "PE8",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "40",
+   "name": "PE9",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "41",
+   "name": "PE10",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "42",
+   "name": "PE11",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "43",
+   "name": "PE12",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "44",
+   "name": "PE13",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "45",
+   "name": "PE14",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "46",
+   "name": "PE15",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 53
+  },
+  {
+   "number": "47",
+   "name": "PB10",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 54
+  },
+  {
+   "number": "48",
+   "name": "PB11",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 54
+  },
+  {
+   "number": "49",
+   "name": "VCAP_1",
+   "type": "power_out",
+   "evidence": "Pin type S (Supply pin); p.84: \"Stabilization for the main regulator is achieved by connecting an external capacitor CEXT to the VCAP_1/VCAP_2 pins\"",
+   "page": 54
+  },
+  {
+   "number": "50",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 54
+  },
+  {
+   "number": "51",
+   "name": "PB12",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "52",
+   "name": "PB13",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "53",
+   "name": "PB14",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "54",
+   "name": "PB15",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "55",
+   "name": "PD8",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "56",
+   "name": "PD9",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "57",
+   "name": "PD10",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "58",
+   "name": "PD11",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "59",
+   "name": "PD12",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 55
+  },
+  {
+   "number": "60",
+   "name": "PD13",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "61",
+   "name": "PD14",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "62",
+   "name": "PD15",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "63",
+   "name": "PC6",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "64",
+   "name": "PC7",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "65",
+   "name": "PC8",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 56
+  },
+  {
+   "number": "66",
+   "name": "PC9",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "67",
+   "name": "PA8",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "68",
+   "name": "PA9",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "69",
+   "name": "PA10",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "70",
+   "name": "PA11",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "71",
+   "name": "PA12",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57
+  },
+  {
+   "number": "72",
+   "name": "PA13",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 57,
+   "function_after_reset": "JTMS-SWDIO"
+  },
+  {
+   "number": "73",
+   "name": "VCAP_2",
+   "type": "power_out",
+   "evidence": "Pin type S (Supply pin); p.84: \"Stabilization for the main regulator is achieved by connecting an external capacitor CEXT to the VCAP_1/VCAP_2 pins\"",
+   "page": 57
+  },
+  {
+   "number": "74",
+   "name": "VSS",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 57
+  },
+  {
+   "number": "75",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 57
+  },
+  {
+   "number": "76",
+   "name": "PA14",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58,
+   "function_after_reset": "JTCK/SWCLK"
+  },
+  {
+   "number": "77",
+   "name": "PA15",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58,
+   "function_after_reset": "JTDI"
+  },
+  {
+   "number": "78",
+   "name": "PC10",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "79",
+   "name": "PC11",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "80",
+   "name": "PC12",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "81",
+   "name": "PD0",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "82",
+   "name": "PD1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "83",
+   "name": "PD2",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "84",
+   "name": "PD3",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 58
+  },
+  {
+   "number": "85",
+   "name": "PD4",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 59
+  },
+  {
+   "number": "86",
+   "name": "PD5",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 59
+  },
+  {
+   "number": "87",
+   "name": "PD6",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 59
+  },
+  {
+   "number": "88",
+   "name": "PD7",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 59
+  },
+  {
+   "number": "89",
+   "name": "PB3",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60,
+   "function_after_reset": "JTDO/TRACESWO"
+  },
+  {
+   "number": "90",
+   "name": "PB4",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60,
+   "function_after_reset": "NJTRST"
+  },
+  {
+   "number": "91",
+   "name": "PB5",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "92",
+   "name": "PB6",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "93",
+   "name": "PB7",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "94",
+   "name": "BOOT0",
+   "type": "input",
+   "evidence": "Pin type I = \"Input only pin\"; I/O structure B = \"Dedicated BOOT0 pin\"",
+   "page": 60
+  },
+  {
+   "number": "95",
+   "name": "PB8",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "96",
+   "name": "PB9",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "97",
+   "name": "PE0",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "98",
+   "name": "PE1",
+   "type": "bidirectional",
+   "evidence": "Pin type I/O = \"Input / output pin\"; I/O structure FT",
+   "page": 60
+  },
+  {
+   "number": "99",
+   "name": "VSS",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 60
+  },
+  {
+   "number": "100",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Pin type S = \"Supply pin\" (legend Table 6, p.48)",
+   "page": 61
+  }
+ ],
+ "exposed_pad_connection": null,
+ "application": null,
+ "uncertain": [
+  {
+   "path": "status",
+   "reason": "datasheet gives no order-code lifecycle status"
+  },
+  {
+   "path": "pins[48].type, pins[72].type",
+   "reason": "VCAP_1/VCAP_2 are printed as S (Supply pin), which has no direction. Judged power_out because the internal main regulator feeds them and they only take external capacitors; power_in or passive is also defensible."
+  },
+  {
+   "path": "pins[20].type",
+   "reason": "VREF+ is printed as S (Supply pin), so power_in; it is a reference voltage input, so input is also defensible."
+  },
+  {
+   "path": "pins[*].name",
+   "reason": "Names are the Table 7 names with subscripts flattened (VDD, VCAP_1). Function after reset, printed in brackets, is in function_after_reset. Figure 13 prints the short names PC14, PC15, PH0, PH1, PA0, PB2."
+  },
+  {
+   "path": "land_pattern.drawing_view",
+   "reason": "view not labelled in Figure 78; top view inferred from ccw numbering"
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "Status: p.1 says 'full production'.",
+   "Alternate-function names such as PC14/OSC32_IN are recorded in short form; Table 7 adds the reset function in brackets."
+  ]
+ }
+}

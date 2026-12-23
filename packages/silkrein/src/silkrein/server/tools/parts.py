@@ -69,84 +69,66 @@ def generate_part(
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) for
     ``part_number`` — agent says "make me an LM7805" and gets both files.
 
-    Five-tier resolution (cheapest first):
-      1. **Checkpoint hit** — a prior extraction is cached in
-         ``tests/datasets/phase_10b/extraction_checkpoints/`` — zero API
-         cost; the .kicad_mod + .kicad_sym are emitted in milliseconds.
-      2. **Local PDF** — the corpus has a matching ``datasheet.pdf`` (e.g.
-         hand-dropped via ``populate_corpus`` or a prior fetch). Calls the
-         extractor once (~$0.50, ~30s), saves a fresh checkpoint, builds.
-      3. **Fetch + extract** — no local PDF: resolve the manufacturer's URL
-         and download. If ``manufacturer`` is omitted, the part-number
-         prefix is used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, ON
-         Semi ``MMBT``/``NCP``, Diodes ``BAT``, etc.).
-      4. **LCSC / EasyEDA fallback** — when tier 3 fails (no manufacturer
-         resolver, fetch error, extraction failure), search LCSC's catalog
-         and convert the EasyEDA model via easyeda2kicad. Free, fast, no
-         API key. Covers the long tail (Microchip / Infineon / AMD / Maxim
-         parts that the URL resolver can't reach).
-      5. **DigiKey + Ultra Librarian fallback — OFF by default.** Demoted:
-         a live cross-backend eval found DigiKey returns 0 usable CAD (its
-         /media "EDA Models" link is a gated Ultra Librarian portal page, not
-         a bundle — and linking a UL account doesn't change the API result).
-         DigiKey is a *selection-metadata* source (use the ``find_parts``
-         tool), not a CAD source. Pass ``allow_digikey_fallback=True`` to
-         opt back in for a specific part.
+    A part a database already has comes first; a part built from its datasheet
+    comes after. Sources, in the order they are asked:
+      1. **``ul_bundle``** — an Ultra Librarian export (dir or .zip) you chose
+         for this part. UL has no download API: log in, export the part as a
+         KiCad bundle, pass its path.
+      2. **KiCad's stock libraries** (``allow_kicad_lib``) — free, local. Taken
+         only when the part number proves the package (``NE555DR`` is KiCad's
+         ``NE555D`` on a reel); otherwise ``warnings`` name the candidates.
+      3. **``ul_dir``** — a folder of UL exports, searched by part number.
+      4. **Checkpoint** — an earlier extraction of this part. Zero API cost.
+      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
+         Free, no key; community CAD, so compare it with the datasheet.
+      6. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
+         (~$0.50, ~30s), saved as a checkpoint.
+      7. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
+         PDF first. If ``manufacturer`` is omitted, the part-number prefix is
+         used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, …).
+      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
+         returned 0 usable CAD in a live test; use ``find_parts`` for metadata.
 
-    Set ``allow_extract=False`` to refuse the API-token-spending tiers
-    entirely (read-only / cache-only use). Set ``allow_fetch=False`` to
-    refuse PDF downloads but still allow the LCSC fallback. Set
-    ``allow_lcsc_fallback=False`` to disable tier 4; set
-    ``allow_digikey_fallback=True`` to re-enable the (CAD-useless) tier 5.
+    A source that fails is recorded and the next one is asked: the reasons are
+    in ``warnings``, or in ``error`` when none works.
 
-    **Ultra Librarian local bundles** (``ul_bundle`` / ``ul_dir``) — tier
-    3.5, ahead of LCSC/DigiKey. UL has no scriptable download API, so log
-    into your UL account, export a part as a KiCad bundle, and point this
-    here: ``ul_bundle="/path/to/ul_BQ25622RYKR.zip"`` (a dir or .zip for
-    *this* part), or ``ul_dir="/path/to/ul_exports"`` (a standing folder
-    scanned for a sub-dir/.zip whose name contains the MPN). A hand-exported,
-    account-verified UL bundle beats a generic auto-convert; no key, no
-    network. ``ul_bundle`` wins if both are given.
+    **Check ``verification`` before you use the part.** ``status`` is
+    ``"confirmed"`` (it agrees with an independent reference) or
+    ``"unconfirmed"`` (nothing to compare with, or something needs a look:
+    compare it with the datasheet); ``reasons`` say why. A ``"contradicted"``
+    part is never served: the next source is asked.
 
-    **BGA pinout second-pass** (``allow_pinout_pass=True`` default):
-    when the footprint extractor returns a ``ball_grid`` (BGA / WLCSP)
-    but fewer pin entries than the grid implies, a second LLM pass via
-    ``extract_pinout_table`` reads the pin-assignment table and merges
-    the resulting pins. Only fires for BGAs and only on tiers 2 / 3
-    (where extraction runs); LCSC / DigiKey already ship symbols with
-    pin names. Adds ~$0.20-0.50 to the call cost when triggered.
+    Set ``allow_extract=False`` to refuse the API-token-spending steps
+    (6, 7). Set ``allow_fetch=False`` to refuse PDF downloads but still allow
+    LCSC. For a part built from the datasheet, set ``allow_kicad_lib=False``
+    and ``allow_lcsc_fallback=False``.
 
-    **KiCad built-in libraries** (``allow_kicad_lib=True`` default) are a free,
-    local tier 1.5 — when KiCad's installed stock libraries already have the
-    part as a complete symbol+footprint (AMS1117, NE555P, ATmega328P, …), it's
-    adopted with zero network/API cost before any extraction. Generic
-    symbol-only hits (e.g. LM358) fall through. Set ``allow_kicad_lib=False``
-    to skip.
+    **Pinout second pass** (``allow_pinout_pass=True`` default): when an
+    extraction has fewer pins than the package, or pins without names, a second
+    LLM pass reads the pin table (~$0.20-0.50 when triggered).
 
-    **Role-banked symbol layout** (``banking="auto"`` default): mid-size
-    parts (≥12 pins) get a KLC-style banked pinout — power rails top, ground
-    bottom, control/debug/clock + analog on the left, IO ports in contiguous
-    numeric runs, unmatched pins in a visible "other" bank — instead of the
-    single dense alternating-L/R column. Small parts keep the legacy layout.
-    Pass ``banking="on"`` / ``"off"`` to force it regardless of pin count. The
-    classification report is returned in the ``banks`` field (per-bank side
-    assignments, port groups, and any ``other_pins`` no rule matched).
+    **Symbol layout** (``banking="auto"`` default): a converter is drawn by role
+    (input and control left, switch node, output and feedback right, ground
+    bottom), an op-amp or comparator as KiCad's triangles, other parts from 12
+    pins in banks (rails top, ground bottom, control and analog left, IO ports in
+    numeric runs, the rest in "other"). ``"on"`` forces banks; ``"off"`` gives the
+    alternating left/right layout. The
+    classification report is returned in ``banks`` (per-bank side assignments,
+    port groups, and any ``other_pins`` no rule matched).
 
-    **Banked multi-unit symbols** (``multi_unit="auto"`` default, SR-87 session
-    2): large parts (≥64 pins) split their banks across separately-placeable
-    KiCad units — control/analog unit, IO port units (whole ports packed to a
-    48-pin ceiling; oversized flat groups paginate), and a dedicated power
-    unit last with supply pins kept ``power_in``. Pass ``multi_unit="on"`` /
-    ``"off"`` to force either behavior; the unit plan is returned in
-    ``banks["units"]``.
+    **Banked multi-unit symbols** (``multi_unit="auto"`` default, SR-87): large
+    parts (≥64 pins) split their banks across separately-placeable KiCad units —
+    control/analog, IO ports (48-pin ceiling), and a dedicated power unit last
+    with supply pins kept ``power_in``. ``"on"`` / ``"off"`` force it; the unit
+    plan is in ``banks["units"]``.
 
-    Returns a dict with: ``ok``, ``source`` (``"checkpoint" | "kicad_builtin"
-    | "local_pdf" | "fetched_pdf" | "ultralibrarian" | "lcsc" | "digikey"``), ``kicad_mod_path``,
-    ``kicad_sym_path``, ``family_canonical``, ``ref_prefix``, ``tokens``,
-    ``estimated_cost_usd``, ``banks``, ``warnings``, ``error``. Both files are
-    immediately usable in KiCad — drop the .pretty into a project's
-    footprint search path and add the .kicad_sym to the symbol library
-    table.
+    Returns a dict with: ``ok``, ``source`` (``"ultralibrarian" |
+    "kicad_builtin" | "checkpoint" | "lcsc" | "local_pdf" | "fetched_pdf" |
+    "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
+    ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
+    ``banks``, ``warnings``, ``error``. Both files are immediately usable in
+    KiCad — drop the .pretty into a project's footprint search path and add the
+    .kicad_sym to the symbol library table.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(
@@ -199,9 +181,11 @@ def find_parts(
 
     Returns a dict with ``ok``, ``count``, ``total`` (DigiKey's full match
     count), ``listings`` (each: mpn, digikey_pn, manufacturer, description,
-    unit_price, price_breaks, quantity_available, product_status,
-    datasheet_url, product_url, category, rohs_status, parameters), and on
-    failure ``error`` + ``reason``.
+    unit_price, price_breaks, quantity_available, minimum_order_quantity,
+    product_status, datasheet_url, product_url, category, rohs_status,
+    parameters, and, when sold in several, ``packagings``: cut tape, reel, ...
+    each with its own part number, breaks and MOQ; the listing quotes the
+    smallest MOQ), and on failure ``error`` + ``reason``.
     """
     from silkrein.parts.footprints.digikey import DigiKeyBackend
 
@@ -291,22 +275,21 @@ def find_parts_all(
     Each distributor is queried through the same backend the single-vendor
     tools use (``find_parts`` → DigiKey, ``find_parts_mouser`` → Mouser,
     LCSC's ID resolver). A source with missing credentials or an error becomes
-    a per-source diagnostic in ``sources`` and never sinks the others — one
-    vendor failing never hides the rest (mirrors how ``resolve_supply``
-    degrades).
+    a per-source diagnostic in ``sources`` and never sinks the others.
 
     **LCSC limitation:** our LCSC backend exposes no parametric keyword-search
     endpoint — only a best-match *resolve* to a single LCSC part number. So
     LCSC contributes at most one ID-only candidate (no stock/price/specs), and
-    its ``sources["lcsc"]`` entry is ``{"searched": true, "keyword_search":
-    false, "note": ...}``. No LCSC keyword endpoint is fabricated.
+    ``sources["lcsc"]`` says ``"keyword_search": false``.
 
     Dedup/ranking: candidates are deduped by MPN — the same part from two
     distributors collapses into one candidate carrying every distributor's
-    offer under ``vendor_offers`` and every contributing vendor under
-    ``sources`` — and ranked best-first: in-stock → cross-vendor match quality
-    (more distributors carrying the MPN) → Active lifecycle → has supply data
-    → lowest unit price → preferred source.
+    offer (its own price breaks, MOQ, packaging, lead time) under
+    ``vendor_offers`` and every contributing vendor under ``sources``;
+    ``parameters`` are merged, values that differ are in
+    ``parameter_conflicts`` — and ranked best-first: in-stock → cross-vendor
+    match quality (more distributors carrying the MPN) → Active lifecycle →
+    has supply data → lowest unit price → preferred source.
 
     Each candidate uses ``triage_parts``' candidate shape (``mpn``,
     ``quantity_available``, ``product_status``, ``unit_price``,
@@ -325,12 +308,12 @@ def find_parts_all(
       manufacturer: floats matching-manufacturer hits to the top (alias-aware).
       in_stock_only: drop merged candidates with zero/unknown stock.
       filters: optional parametric constraints (triage ``Constraint`` dicts,
-        e.g. ``[{"field": "flash_kb", "op": ">=", "value": 256}]``) — requires
-        ``part_class``. Backends that can push them down do (``sources[x]
-        ["filtered"] == "server"``); others are filtered client-side
-        (``"client"``) via triage after the merge. Survivors carry
-        ``filter_status`` + ``filter_checks``; failures are dropped and counted
-        in ``result["filters"]["dropped"]``. Omit for keyword-only search.
+        e.g. ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit":
+        "V"}]``; a number needs its unit) — requires ``part_class``. Backends
+        that can push them down do (``sources[x]["filtered"] == "server"``);
+        others are filtered client-side (``"client"``) after the merge.
+        Survivors carry ``filter_status`` + ``filter_checks``; failures are
+        dropped and counted in ``result["filters"]["dropped"]``.
       part_class: the triage class the ``filters`` target (``ldo``, ``buck``,
         ``mcu``, ``wireless_soc``, ``wifi_module``, ``cellular_module`` …).
         Required when ``filters`` is given.
@@ -478,51 +461,64 @@ def triage_parts(
     weights: dict | None = None,
     alternates_for: dict | None = None,
     electrical_characteristics_dir: str | None = None,
+    part_thermal: dict | None = None,
+    curves_dir: str | None = None,
 ) -> dict:
-    """Triage candidate parts against a requirement spec → explainable
-    meets/marginal/fails partition + ranked shortlist.
+    """Triage parts against a spec → meets/marginal/fails + ranking.
 
-    ``spec`` is the requirement-dict interchange shape::
+    ``spec``::
 
         {"part_class": "ldo",
          "constraints": [{"field": "dropout_voltage", "op": "<=",
-                          "value": 300, "unit": "mV"}, ...],
-         "package_ceiling": "SOT-23-5",  # or smaller
-         "priorities": ["package", "dropout_voltage", "stock"]}
+          "value": 300, "unit": "mV"}],
+         "package_ceiling": "SOT-23-5",
+         "priorities": ["price", "dropout_voltage"],
+         "build": {"boards": 500, "qty_per_board": 2},
+         "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 
-    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` ([lo, hi]) / ``enum`` (list).
-    *Marginal*: inside the tolerance band (default 10%) or field missing. A
-    constraint on a field the class lacks is refused with ``vocabulary``
-    (each field → the ``parameters`` keys it reads); ``candidates=[]``
-    returns it too. Unread keys: ``unrecognised_parameters``.
+    Ops: ==, <=, >=, range ([lo, hi]), enum (list), with ``unit``;
+    ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
+    *Marginal*: in the band (10%; 0 for voltage, size) or missing.
+    Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
-    ``candidates`` are PartListing-shaped dicts (``find_parts`` listings):
-    offline. When omitted, a keyword search from the spec supplies them via
-    ``source``: ``"digikey"`` (``DIGIKEY_CLIENT_ID`` + ``_SECRET``) or
-    ``"mouser"`` (``MOUSER_API_KEY``); missing creds are a structured error.
+    ``operating_point``: a value given elsewhere is *marginal*. Also supply |
+    input_voltage, output_voltage, frequency, ambient, input_common_mode,
+    gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
-    ``part_class``: ``ldo`` | ``buck`` | ``mlcc`` | ``resistor`` | ``opamp``
-    | ``adc``. ``availability``: ``min_stock``, ``lifecycle`` (``active`` |
-    ``active_or_nrnd``), ``max_unit_price``, ``max_moq``.
+    ``build`` (+ attrition_pct): price and stock at that count, else ONE.
+    Mixed currencies: ``currency`` {base, rates}.
 
-    ``ranking``: ``"lexicographic"`` (default: priorities in turn),
-    ``"weighted"`` (``weights`` {field: w} over normalised margins; equal if
-    omitted) or ``"pareto"`` (non-dominated set; ``weights`` keys pick axes).
-    Both add ``ranking`` (direction, scale, missing policy) and per-row
-    ``attributes`` (value, margin, score).
+    ``candidates``: listings, else a search at ``source`` digikey | mouser.
 
-    Returns ``counts``, ``meets``/``marginal``/``fails``, ``ranked``
-    (with ``why_over_next``), ``best``, ``rationale``. ``alternates_for``
-    (a part) adds ``find_alternates``.
-    ``electrical_characteristics_dir``: datasheet tables replace
-    distributor fields (``field_sources``, ``datasheet``).
+    ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
+    voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
+    inductor, mcu, wireless_soc, wifi_module, cellular_module.
+    ``availability``: min_stock, lifecycle (active | active_or_nrnd),
+    max_unit_price, max_moq.
+
+    ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
+    ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
+    ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
+
+    Size: height_mm, area_mm2.
+    Heat: power_loss, junction_temperature, junction_margin (±25%).
+    Spec ``board``: area, layers, outer_copper, inner_copper, vias {count,
+    drill}. ``part_thermal`` {mpn: {footprint | exposed_pad, datasheet_pdf,
+    package | theta_jc_bottom, junction_max, efficiency}}.
     """
+    from silkrein.authoring.authoring.part_thermal import BOARD_SOLVER, resolve_part_thermal
     from silkrein.parts.footprints.triage import triage_parts as _triage_parts
 
+    try:
+        part_thermal = resolve_part_thermal(part_thermal)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
     return _triage_parts(spec, candidates, limit=limit, source=source,
                          ranking=ranking, weights=weights,
                          alternates_for=alternates_for,
-                         electrical_characteristics=electrical_characteristics_dir)
+                         electrical_characteristics=electrical_characteristics_dir,
+                         part_thermal=part_thermal, board_solver=BOARD_SOLVER,
+                         curves=curves_dir)
 
 
 @mcp.tool()
@@ -556,15 +552,16 @@ def find_alternates(
       known facts still allow. A missing pin map is ``unknown``, never a
       match.
 
-    Pins are compared by function: another vendor's spelling of the same pin
-    (``VSS``/``V-``, ``VIN+``/``IN+``) matches and is listed in
-    ``pins.names_differ``; a name the pin-function table cannot place is
-    ``unknown`` (``pins.unknown``).
+    Pins are compared by function: another spelling of a pin
+    (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
+    name the pin-function table cannot place is ``unknown``
+    (``pins.unknown``).
 
     Parameters: with ``requirement`` (a ``triage_parts`` spec) its
-    constraints decide; otherwise each class field the original publishes is
-    required in its own direction (ratings >=, losses <=, nominal values
-    ==), optionally limited to ``key_parameters``. ``part_class`` is a
+    constraints decide, but on the same footprint a regulator that needs
+    another feedback network fails; otherwise each class field the original
+    publishes is required in its own direction (ratings >=, losses <=,
+    nominal ==), or only ``key_parameters``. ``part_class`` is a
     ``triage_parts`` class (else ``original["part_class"]``).
 
     Returns ``ok``, ``counts`` per class, ``alternates`` (best class first,
@@ -768,15 +765,14 @@ def price_bom_mouser(
     lines: list[dict],
     build_qty: int = 1,
     customs_paid: bool = False,
+    currency: dict | None = None,
 ) -> dict:
     """Live BOM sourcing rollup against Mouser — DISPLAY-ONLY.
 
     Given BOM lines (each ``{"mpn": str, "qty": int, "ref"/"refs": ...}``;
-    ``qty`` is per-board, default 1), batch-look-up every part and return a
-    sourcing summary: per-line unit + extended cost at the build quantity, the
-    grand total, and out-of-stock / not-found / lifecycle flags plus lead times
-    and alternates. Lookups are batched ≤10/call, so a 100-line BOM is ~10
-    rate-limited calls.
+    ``qty`` is per-board, default 1), batch-look-up every part and price one
+    order per MPN: the cheapest listing whose stock covers the build, minimum
+    order included. Lookups are batched ≤10/call.
 
     **ToS NOTICE** (§4): the report carries live Mouser price/stock and is
     DISPLAY-ONLY — do NOT write it into a saved spec, a file, or the fab
@@ -790,11 +786,17 @@ def price_bom_mouser(
       lines: BOM lines with ``mpn`` and optional per-board ``qty`` + ``ref``/``refs``.
       build_qty: number of boards to build (multiplies each line's qty). Default 1.
       customs_paid: when True, request duty/customs-inclusive pricing.
+      currency: ``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``. Without
+        it, prices in several currencies are not added up: ``total_cost`` is
+        None and ``totals_by_currency`` has the sums.
 
-    Returns the report dict: ``ok`` (all found + in stock + no errors),
-    ``display_only`` (True), ``attribution``, ``build_qty``, ``total_cost``,
-    ``currency``, ``line_count``, ``lines`` (per-line quotes), ``not_found``,
-    ``out_of_stock``, ``calls``, ``errors``.
+    Returns ``ok`` (all found, priced, in stock, no errors), ``display_only``
+    (True), ``attribution``, ``build_qty``, ``total_cost`` (money spent,
+    leftover included), ``currency``, ``totals_by_currency``, ``lines`` (each:
+    ``total_qty`` needed, ``buy_qty``, ``moq``, ``stock``, ``leftover_qty``,
+    ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
+    lifecycle, lead time, alternates), ``not_found``, ``out_of_stock``,
+    ``unpriced``, ``calls``, ``errors``.
     """
     from silkrein.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkrein.parts.footprints.mouser import MouserBackend
@@ -804,10 +806,14 @@ def price_bom_mouser(
         return {"ok": False, "display_only": True, "lines": [],
                 "error": reason, "reason": reason}
 
-    report = _price_bom(
-        lines, search_fn=backend.search_part_numbers,
-        build_qty=build_qty, customs_paid=customs_paid,
-    )
+    try:
+        report = _price_bom(
+            lines, search_fn=backend.search_part_numbers,
+            build_qty=build_qty, customs_paid=customs_paid, currency=currency,
+        )
+    except ValueError as exc:          # an ill-formed currency block
+        return {"ok": False, "display_only": True, "lines": [],
+                "error": str(exc), "reason": str(exc)}
     return {**report.to_dict(), **_rate_wait(backend)}
 
 
@@ -825,8 +831,8 @@ def generate_part_from_mouser(
     One call that (1) confirms the MPN is a real, orderable Mouser part and reads
     its verified manufacturer + datasheet URL + package + live stock, then (2)
     runs ``generate_part`` with that verified manufacturer to produce the
-    ``.kicad_mod`` / ``.kicad_sym`` (CAD comes from LCSC/UL/generators, NOT from
-    Mouser — Mouser serves no CAD). Saves a round of guessing the manufacturer
+    ``.kicad_mod`` / ``.kicad_sym`` (CAD comes from KiCad/LCSC/the datasheet, NOT
+    from Mouser — Mouser serves no CAD). Saves a round of guessing the manufacturer
     and avoids generating a part that isn't actually buyable.
 
     **ToS NOTICE** (§4): the Mouser-sourced fields (price/stock/datasheet URL)
@@ -906,6 +912,7 @@ def resolve_circuit_mpns(
     circuit: dict,
     resolve_passives: bool = True,
     search_limit: int = 10,
+    keep_digikey_numbers: bool = False,
 ) -> dict:
     """Resolve a generic extracted circuit's parts to real buyable MPNs (Phase 11c).
 
@@ -932,9 +939,15 @@ def resolve_circuit_mpns(
 
     Returns ``{ok, annotated_circuit, report}``: ``annotated_circuit`` is the
     input with ``mpn``/``manufacturer``/``unit_price``/``stock``/``package``/
-    ``datasheet_url`` added per resolved part; ``report`` has the picks, the
-    unresolved list, the skipped design-dependent refs, and the total unit
-    BOM cost.
+    ``datasheet_url`` added per resolved part; ``report`` has the picks with
+    DigiKey's own part numbers, the unresolved list, the skipped
+    design-dependent refs, and the total unit BOM cost.
+
+    ``keep_digikey_numbers=True`` also puts DigiKey's numbers in the circuit
+    (``distributor_pns``), from where ``build_project`` writes them to the
+    symbols and the DigiKey BOM. Ask the user first: DigiKey's API agreement
+    forbids passing its data to third parties, so such a project must not be
+    shared or published with the numbers in it.
     """
     from silkrein.parts.authoring.mpn_resolver import resolve_circuit_mpns as _resolve
     from silkrein.parts.footprints.digikey import DigiKeyBackend
@@ -946,7 +959,8 @@ def resolve_circuit_mpns(
 
     annotated, report = _resolve(
         circuit, search_fn=backend.search_parts,
-        resolve_passives=resolve_passives, search_limit=search_limit)
+        resolve_passives=resolve_passives, search_limit=search_limit,
+        keep_digikey_numbers=keep_digikey_numbers)
     return {
         "ok": report.ok,
         "annotated_circuit": annotated,
@@ -958,27 +972,26 @@ def resolve_circuit_mpns(
 def resolve_circuit_footprints(
     circuit: dict,
     pretty_dir: str,
-    backend: str = "lcsc",
+    backend: str | None = None,
     validate: bool = True,
 ) -> dict:
     """Resolve a 11c-annotated circuit's parts to REAL footprints (Phase 11d).
 
     Phase 11c selects concrete MPNs but the emitted board still carries GENERIC
     catalog land patterns. This fetches each MPN-carrying part's real
-    ``.kicad_mod`` (LCSC by default — the free, no-key CAD source), adapts it
-    into the PCB emitter's footprint catalog, and rewrites that part's
-    ``footprint`` to the owned-library key. A downstream
+    ``.kicad_mod`` (KiCad's stock libraries, then LCSC; ``backend`` names one),
+    registers it to be emitted verbatim (holes, slots, silk, keepouts), and
+    rewrites that part's ``footprint`` to the owned-library key. A downstream
     ``build_project(annotated_circuit-derived spec, strict_footprints=True)``
     then emits the real lands (the entries are registered for this process).
 
     ``circuit`` is the 11c ``annotated_circuit`` shape (parts carrying ``mpn``/
     ``manufacturer``/``package``). ``pretty_dir`` is the user-owned ``.pretty``
     library the fetched footprints + provenance land in. Parts with no MPN
-    (design-dependent / unresolved), a fetch miss, a thru-hole footprint (the
-    emitter is SMD-only in V1), or a validation failure FALL BACK to the
-    generic catalog and are reported per part — never a silent substitution.
+    (design-dependent / unresolved), a fetch miss or a validation failure FALL
+    BACK to the generic catalog and are reported per part — never a silent substitution.
 
-    LCSC needs no API key. Costs one CAD fetch per resolvable part. Returns
+    Needs no API key. Costs one CAD fetch per resolvable part. Returns
     ``{ok, annotated_circuit, report}``: ``annotated_circuit`` has resolved
     parts' ``footprint`` rewritten to owned keys; ``report`` lists the resolved
     land patterns (key, real name, pad count, .pretty path) and every fallback
