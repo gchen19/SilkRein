@@ -543,7 +543,8 @@ def _refuse_undeclared(mcp_obj: FastMCP, tool_name: str) -> None:
             log.record(tool_name, (), arguments, 0.0, refusal, raised)
         return _deliver(mcp_obj, tool_name, refusal, raised)
 
-    tool = mcp_obj._tool_manager.get_tool(tool_name)
+    manager = getattr(mcp_obj, "_tool_manager", None)
+    tool = manager.get_tool(tool_name) if manager is not None else None
     if tool is not None:
         _undeclared.refuse_undeclared(tool, answer)
 

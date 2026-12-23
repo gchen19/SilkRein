@@ -669,7 +669,7 @@ Server environment knobs:
 
 Tool failures come back as structured error results rather than raw
 exceptions. A call with an argument the tool does not declare is refused by
-name (`error: "undeclared_argument"`, with the closest real names) and nothing
+name (`error: "undeclared_argument"`, with the names it does take) and nothing
 runs (#656).
 
 ---

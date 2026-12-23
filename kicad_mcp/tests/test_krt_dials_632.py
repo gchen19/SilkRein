@@ -74,6 +74,11 @@ def test_the_bend_weight_scales_krts_turn_cost():
     assert _turn_cost({"vias": 4.0}) == (None, set())            # equal to length: KRT's own
 
 
+def test_a_huge_bend_weight_is_capped_and_says_so():
+    assert _turn_cost({"bends": 100.0}) == (ik.KRT_MAX_TURN_COST, set())
+    assert _turn_cost({"bends": 1e6}) == (ik.KRT_MAX_TURN_COST, {"objective.bends"})
+
+
 def test_without_a_length_weight_the_bend_weight_is_named_as_ignored():
     assert _turn_cost({"bends": 3.0, "length": 0.0}) == (
         None, {"objective.length", "objective.bends"})

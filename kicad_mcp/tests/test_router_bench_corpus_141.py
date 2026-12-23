@@ -147,11 +147,25 @@ def test_a_checkout_that_was_cut_off_is_completed(tmp_path, upstream, index_lost
     assert (pcbs / "b" / "processed.kicad_pcb").exists()
 
 
-def test_a_pin_behind_the_tip_is_checked_out(tmp_path, upstream):
+@pytest.mark.parametrize("cut_off", [False, True])
+def test_a_pin_behind_the_tip_is_checked_out(tmp_path, upstream, cut_off):
     (tmp_path / "upstream" / "PCBs" / "b" / "processed.kicad_pcb").write_text("(kicad_pcb moved)")
     upstream("commit", "-q", "-a", "-m", "moved")
+    if cut_off:             # HEAD is still the tip, no index, a stray file on disk
+        repo = tmp_path / "cache" / "PCBench"
+        upstream("clone", "-q", "--no-checkout", corpus.PCBENCH_URL, str(repo))
+        (repo / "PCBs" / "b").mkdir(parents=True)
+        (repo / "PCBs" / "b" / "processed.kicad_pcb").write_text("(kic")
     pcbs = corpus.ensure_pcbench(tmp_path / "cache")
     assert (pcbs / "b" / "processed.kicad_pcb").read_text() == "(kicad_pcb)"
+
+
+def test_a_lock_left_by_a_killed_git_is_named(tmp_path, upstream):
+    pcbs = corpus.ensure_pcbench(tmp_path / "cache")
+    (pcbs / "b" / "processed.kicad_pcb").unlink()
+    (pcbs.parent / ".git" / "index.lock").touch()
+    with pytest.raises(RuntimeError, match=r"index\.lock"):
+        corpus.ensure_pcbench(tmp_path / "cache")
 
 
 def _rows(tmp_path: Path) -> Path:

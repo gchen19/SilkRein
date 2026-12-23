@@ -37,8 +37,8 @@ Engines (``--engines``, comma-separated):
                 ``$SILKREIN_ROUTERS`` adds; binaries are found through their
                 env vars (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` +
                 ``TROUTING_PYTHON``) — see ``autorouter/external.py``.
-* ``tool:<engine>`` the MCP tool ``autoroute(engine=…)`` with its defaults (#658):
-                what an agent gets. ``tool:freerouting`` includes the KRT finish.
+* ``tool:<engine>`` the MCP tool ``autoroute(engine=…)`` for every engine it takes
+                (#658): what an agent gets. ``tool:freerouting`` includes the KRT finish.
 * ``trouting_then_fr`` and the other two-stage pipelines of
                 ``autorouter/hybrid.py`` (SR-3389), as ``autoroute(engine=…)``
                 runs them; ``--fr-jar`` picks the Freerouting of an FR stage.
@@ -66,6 +66,7 @@ Rows are JSONL, one per (board, engine, rep), flushed as they land.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -260,12 +261,8 @@ def _build_pre_corpus(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> d
     ctx = _build_pre_fixture(name, work, cli, reuse=reuse, src=src,
                              bdir=work / entry["id"])
     ctx["tier"] = entry["tier"]
-    ref = src
-    if "(zone" in src.read_text(errors="replace"):   # #658: pours, so refill like a grade
-        ref = work / entry["id"] / "reference.kicad_pcb"
-        _copy_pair(src, ref)
-        cli.refill_zones(ref, rules_from=src)
-    ctx["reference"] = _drc_census(cli, ref, src)
+    ctx["reference"] = _filled_census(cli, src, src,
+                                      work / entry["id"] / "reference.kicad_pcb")
     return ctx
 
 
@@ -292,9 +289,30 @@ def _build_pre_fixture(name: str, work: Path, cli: KiCadCli, *, reuse: bool,
             if side.exists():
                 shutil.copy(side, pre.with_suffix(ext))
         ctx["build_secs"] = round(time.time() - t0, 1)
-    ctx["baseline"] = _drc_census(cli, pre, pre)
+    ctx["baseline"] = _filled_census(cli, pre, pre, bdir / "pre.filled.kicad_pcb")
     ctx["pre_sha"] = hashlib.sha256(pre.read_bytes()).hexdigest()[:16]
     return ctx
+
+
+def _filled_census(cli: KiCadCli, pcb: Path, rules_from: Path, copy: Path) -> dict:
+    """#658: the census of ``pcb`` with its pours filled, as :func:`grade` sees a routed
+    board; what the fill itself breaks (a starved thermal) is not a router's error.
+    Filled in ``copy``; a board without zones is graded as it is."""
+    if "(zone" not in pcb.read_text(errors="replace"):
+        return _drc_census(cli, pcb, rules_from)
+    _copy_pair(pcb, copy)
+    cli.refill_zones(copy, rules_from=rules_from)
+    return _drc_census(cli, copy, rules_from)
+
+
+def net_new_errors(row: dict, base: dict) -> int:
+    """Errors ``row`` has and the pre-route board does not, counted per kind: an error
+    of the pour that routing cured must not hide one the router made."""
+    if "drc_kinds" not in base or "drc_kinds" not in row:
+        return row["drc_errors"] - base["drc_errors"]
+    return sum(max(0, n - base["drc_kinds"].get(kind, 0))
+               for kind, n in row["drc_kinds"].items())
+
 
 def grade(routed: Path, ctx: dict, cli: KiCadCli) -> dict:
     """Recipe pours → refill → DRC in place. The refill is unconditional:
@@ -315,7 +333,7 @@ def grade(routed: Path, ctx: dict, cli: KiCadCli) -> dict:
         row["refill_note"] = str(exc)[:80]
     row.update(_drc_census(cli, routed, pre))
     base = ctx["baseline"]
-    row["net_new_errors"] = row["drc_errors"] - base["drc_errors"]
+    row["net_new_errors"] = net_new_errors(row, base)
     row["net_new_floor"] = row["unconnected"] + row["net_new_errors"]
     row.update(_count_copper(routed))
     return row
@@ -503,19 +521,27 @@ def route_ext(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, name: str
 
 
 def route_tool(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, engine: str) -> dict:
-    """#658: the MCP tool ``autoroute(engine=…)`` as an agent calls it: its defaults,
-    the derived rules, the plane policy and, for Freerouting, the KRT finish. Only the
-    placement check is lowered to a warning: a corpus board's human placement may
-    overlap courtyards, and the bench measures the routers."""
+    """#658: the MCP tool ``autoroute(engine=…)`` as an agent calls it: the derived
+    rules, the plane policy, the KRT finish of Freerouting, and the repairs that only
+    run with its own DRC check on. Two arguments are not its defaults: ``timeout_s`` is
+    the bench's, and the placement check only warns, because a corpus board's human
+    placement may overlap courtyards. ``ok`` here means a board came back to grade;
+    what the tool said is ``tool_ok``."""
+    from silkrein.route.autorouter.base import get_backend
     from silkrein.server.tools.routing import autoroute as autoroute_tool
     t0 = time.time()
     out = autoroute_tool(str(pre), out_pcb=str(routed), engine=engine, timeout_s=timeout_s,
-                         route_nets=ctx["route_nets"], verify=False,
-                         placement_preflight="warn")
+                         route_nets=ctx["route_nets"], placement_preflight="warn")
     planes = out.get("plane_layers") or {}
-    d = {"ok": bool(out.get("ok")) and routed.exists(), "stage": out.get("stage"),
+    versions = [f"krt {KiCadRoutingToolsBackend().version}",
+                f"freerouting {FreeroutingJarBackend().version}"]
+    with contextlib.suppress(KeyError, ValueError):
+        versions = [f"{engine} {get_backend(engine).version}"]
+    d = {"ok": routed.exists(), "tool_ok": bool(out.get("ok")), "stage": out.get("stage"),
          "reason": out.get("reason"), "route_secs": round(time.time() - t0, 1),
-         "engine_version": f"tool {engine}",
+         "engine_version": f"tool {engine}: " + " + ".join(versions),
+         "engine_chosen": out.get("engine_chosen"),
+         "krt_pin_warning": out.get("krt_pin_warning"),
          "signal_segments_on_plane_layers": planes.get("signal_segments_on_plane_layers")}
     if routed.exists() and pre.with_suffix(".kicad_pro").exists():
         shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
@@ -555,6 +581,7 @@ def route_hybrid_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
 
 
 def engine_table(a) -> dict:
+    from silkrein.route.autorouter.engines import known_engines
     from silkrein.route.autorouter.external_arm import registered_engines
     from silkrein.route.autorouter.hybrid import HYBRIDS
     ext = {f"ext:{n}": (lambda n: lambda pre, routed, ctx: route_ext(
@@ -563,7 +590,7 @@ def engine_table(a) -> dict:
         pre, routed, ctx, a.timeout, name=n, jar=a.fr_jar))(n) for n in HYBRIDS}
     tool = {f"tool:{n}": (lambda n: lambda pre, routed, ctx: route_tool(
         pre, routed, ctx, a.timeout, engine=n))(n)
-        for n in ("freerouting", "krt", "best", *registered_engines(), *HYBRIDS)}
+        for n in known_engines()}
     return ext | hyb | tool | {
         "fr": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout),
         "fr_jar": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout, jar=a.fr_jar),
@@ -595,13 +622,20 @@ def engine_table(a) -> dict:
 # run / report
 # --------------------------------------------------------------------------
 
+def runs_freerouting(engine: str) -> bool:
+    """Whether an arm starts a Freerouting process, by its name."""
+    from silkrein.route.autorouter.hybrid import HYBRIDS
+    name = engine.removeprefix("tool:")
+    return name in ("freerouting", "best") or "fr" in name.split("_") \
+        or "freerouting" in HYBRIDS.get(name, ())
+
+
 def run(a) -> int:
     # SR-1454: the predicate lives in the autorouter package, NOT here. The inline
     # `pgrep -f "[j]ava.*freerouting"` this replaces matched the caller's own
     # shell — `--fr-jar .../freerouting-X.jar` puts both words on the command
     # line — so the `fr_jar` engine refused every documented invocation of itself.
-    if any(e in ("fr", "fr_jar", "fr_fanout", "fr_nofanout", "tool:freerouting", "tool:best")
-           for e in a.engines) \
+    if any(runs_freerouting(e) for e in a.engines) \
             and (busy := freerouting_busy()):
         print("refusing: another Freerouting process is running on this box "
               "(shared resource — see the silkroute-machine skill):\n" + busy,
@@ -622,6 +656,9 @@ def run(a) -> int:
     a.work.mkdir(parents=True, exist_ok=True)
     cli = KiCadCli()
     engines = engine_table(a)
+    if unknown := [e for e in a.engines if e not in engines]:
+        print(f"unknown engine(s) {unknown}; there are: {sorted(engines)}", file=sys.stderr)
+        return 2
     fh = a.out.open("a")
 
     def emit(obj):
@@ -699,12 +736,13 @@ def clean_pass_table(rows: list[dict]) -> list[str]:
         bs = [b for b, r in built.items() if tier in ("all", r["tier"])]
         cells = []
         for col in cols:
-            if col == "reference" and not any(built[b].get("reference") for b in bs):
-                cells.append("-")                # no human routing in this tier
-                continue
             if col == "reference":
-                n = sum(_reference_clean(built[b]) for b in bs)
-            elif col == "any":
+                # a BGA fixture has no human routing: it is in no reference count
+                refs = [b for b in bs if built[b].get("reference")]
+                n = sum(_reference_clean(built[b]) for b in refs)
+                cells.append(f"{n} ({100 * n / len(refs):.0f}%)" if refs else "-")
+                continue
+            if col == "any":
                 n = sum(any(clean.get((b, e)) for e in engines) for b in bs)
             else:
                 n = sum(bool(clean.get((b, col))) for b in bs)
@@ -716,7 +754,7 @@ def clean_pass_table(rows: list[dict]) -> list[str]:
 def _reference_clean(built: dict) -> bool:
     ref, base = built.get("reference") or {}, built.get("baseline") or {}
     return bool(ref) and ref.get("unconnected") == 0 \
-        and ref.get("drc_errors", 1) <= base.get("drc_errors", 0)
+        and net_new_errors({"drc_errors": 1, **ref}, {"drc_errors": 0, **base}) <= 0
 
 
 def report(paths: list[Path]) -> int:
@@ -795,7 +833,8 @@ def regrade(rows_path: Path, work: Path, out: Path) -> int:
             b = r.get("board")
             if r.get("event") == "built":
                 bdir = _board_dir(work, b)
-                r["baseline"] = load(bdir / "pre.drc.json") or r["baseline"]
+                r["baseline"] = load(bdir / "pre.filled.drc.json") \
+                    or load(bdir / "pre.drc.json") or r["baseline"]
                 if of := corpus.corpus_of(b):
                     ref = load(bdir / "reference.drc.json") \
                         or load(corpus.converted_dir(b, corpus=of) / "board.drc.json")
@@ -807,7 +846,7 @@ def regrade(rows_path: Path, work: Path, out: Path) -> int:
                     r["regrade_missing"] = True
                 else:
                     r.update(g)
-                    r["net_new_errors"] = g["drc_errors"] - base[b]["drc_errors"]
+                    r["net_new_errors"] = net_new_errors(r, base[b])
                     r["net_new_floor"] = g["unconnected"] + r["net_new_errors"]
             fh.write(json.dumps(r, default=str) + "\n")
     return 0

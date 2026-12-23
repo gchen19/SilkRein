@@ -29,12 +29,16 @@ class UndeclaredArgumentError(ValueError):
     """A call named an argument the tool does not declare."""
 
 
-def refusal(tool: str, unknown: list[str], declared: list[str]) -> dict:
-    """The structured result: which arguments, and what the tool has instead.
+def refusal(tool: str, passed: list[str], declared: list[str]) -> dict:
+    """The structured result for a call that ``passed`` these argument names:
+    which are not the tool's, and what it has instead.
 
-    ``did_you_mean`` maps an argument to the closest declared names. When one
-    has no close match, ``declared`` lists every argument the tool takes."""
-    near = {u: difflib.get_close_matches(u, declared, n=3) for u in unknown}
+    ``did_you_mean`` maps an argument to the closest declared names the call does
+    not already use. ``declared`` always lists them all: the closest name can be the
+    wrong one (``pcb`` is nearer to ``out_pcb`` than to ``pcb_path``)."""
+    unknown = [p for p in passed if p not in declared]
+    free = [d for d in declared if d not in passed]
+    near = {u: difflib.get_close_matches(u, free, n=3) for u in unknown}
     named = ", ".join(repr(u) for u in unknown)
     out: dict[str, Any] = {
         "ok": False,
@@ -46,8 +50,7 @@ def refusal(tool: str, unknown: list[str], declared: list[str]) -> dict:
     hits = {u: names for u, names in near.items() if names}
     if hits:
         out["did_you_mean"] = hits
-    if len(hits) < len(unknown):
-        out["declared"] = declared
+    out["declared"] = declared
     return out
 
 
@@ -55,13 +58,12 @@ class _StrictMetadata(FuncMetadata):
     """The tool's argument metadata, with a look at the names first."""
 
     declared: list[str]
-    refuse: Callable[[list[str], dict[str, Any]], Any]
+    refuse: Callable[[dict[str, Any]], Any]
 
     async def call_fn_with_arg_validation(self, fn, fn_is_async, arguments_to_validate,
                                           arguments_to_pass_directly):
-        unknown = [k for k in arguments_to_validate if k not in self.declared]
-        if unknown:
-            return self.refuse(unknown, arguments_to_validate)
+        if any(k not in self.declared for k in arguments_to_validate):
+            return self.refuse(arguments_to_validate)
         return await super().call_fn_with_arg_validation(
             fn, fn_is_async, arguments_to_validate, arguments_to_pass_directly)
 
@@ -74,8 +76,8 @@ def refuse_undeclared(tool, answer: Callable[[dict, dict[str, Any]], Any]) -> No
     declared = list(tool.parameters.get("properties") or {})
     tool.parameters["additionalProperties"] = False
 
-    def refuse(unknown: list[str], arguments: dict[str, Any]) -> Any:
-        return answer(refusal(tool.name, unknown, declared), arguments)
+    def refuse(arguments: dict[str, Any]) -> Any:
+        return answer(refusal(tool.name, list(arguments), declared), arguments)
 
     meta = tool.fn_metadata
     tool.fn_metadata = _StrictMetadata(

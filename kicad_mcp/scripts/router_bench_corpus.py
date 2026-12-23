@@ -226,10 +226,13 @@ def ensure_pcbench(root: Path | None = None) -> Path:
     if not (repo / ".git").exists():
         root.mkdir(parents=True, exist_ok=True)
         _git("clone", "-q", "--filter=blob:none", "--no-checkout", PCBENCH_URL, str(repo))
-    if _git("rev-parse", "HEAD", cwd=repo) != PCBENCH_COMMIT:
+    moved = _git("rev-parse", "HEAD", cwd=repo) != PCBENCH_COMMIT
+    if moved:
         _git("fetch", "-q", "origin", PCBENCH_COMMIT, cwd=repo)
-        _git("checkout", "-q", "--detach", PCBENCH_COMMIT, cwd=repo)
-    if _files_missing(repo):
+    if moved or _files_missing(repo):
+        if (lock := repo / ".git" / "index.lock").exists():
+            raise RuntimeError(f"another git is writing {repo}, or one was killed there: "
+                               f"if none is running, delete {lock}")
         _git("checkout", "-q", "--force", "--detach", PCBENCH_COMMIT, cwd=repo)
     return repo / "PCBs"
 
@@ -292,11 +295,13 @@ def convert(entry: dict, *, root: Path | None = None, kicad_python: str | None =
                                f"(rc={proc.returncode}): {(proc.stderr or proc.stdout)[-400:]}")
         new.with_suffix(".kicad_prl").unlink(missing_ok=True)
         new.write_text(unique_zone_ids(new.read_text(), entry["id"]))
-        if out_dir.exists():
-            out_dir.rename(Path(tmp) / "old")
+        if not force and pcb.exists():           # another bench got there first
+            return pcb
         try:
+            if out_dir.exists():
+                out_dir.rename(Path(tmp) / "old")
             new.parent.rename(out_dir)
-        except OSError:                          # another bench got there first
+        except OSError:
             if not pcb.exists():
                 raise
     return pcb

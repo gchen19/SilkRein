@@ -20,7 +20,7 @@
    ],
    "parts": 37,
    "connections": 82,
-   "min_pitch_mm": 0.34
+   "min_pitch_mm": 0.65
   },
   {
    "id": "headstage-adapter_headstage adapter",
@@ -228,7 +228,7 @@
    ],
    "parts": 141,
    "connections": 348,
-   "min_pitch_mm": 0.38
+   "min_pitch_mm": 0.5
   },
   {
    "id": "HamShield09_HamShield09",
@@ -244,7 +244,7 @@
    ],
    "parts": 173,
    "connections": 390,
-   "min_pitch_mm": 0.38
+   "min_pitch_mm": 0.5
   },
   {
    "id": "draco_draco",

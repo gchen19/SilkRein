@@ -70,14 +70,16 @@ def test_a_misspelled_argument_gets_the_right_name(app):
     m, ran = app
     got = _call(m, "route", {"pcb_path": "a", "timeout_sec": 5})
     assert got["did_you_mean"] == {"timeout_sec": ["timeout_s"]}
-    assert "declared" not in got              # the hint is enough
+    assert got["declared"] == ["pcb_path", "timeout_s", "json"]
     assert ran == []
 
 
-def test_one_good_hint_does_not_hide_an_argument_without_one(app):
-    got = _call(app[0], "route", {"pcb_path": "a", "timeout_sec": 5, "zzz": 1})
-    assert got["undeclared"] == ["timeout_sec", "zzz"]
-    assert got["declared"] == ["pcb_path", "timeout_s", "json"]
+def test_a_wrong_neighbour_does_not_hide_the_right_name():
+    """``pcb`` is closer to ``out_pcb`` than to ``pcb_path``, the one it means."""
+    got = _call(server.mcp, "autoroute", {"pcb": "/n.kicad_pcb"})
+    assert "pcb_path" in got["declared"]
+    got = _call(server.mcp, "autoroute", {"pcb": "/n.kicad_pcb", "out_pcb": "/o.kicad_pcb"})
+    assert "did_you_mean" not in got          # out_pcb is already in the call
 
 
 def test_declared_arguments_still_run(app):

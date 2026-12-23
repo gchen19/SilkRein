@@ -45,13 +45,13 @@ nets, pitch, pads, seg = collections.Counter(), None, 0, collections.Counter()
 for f in b.GetFootprints():
     at = []
     for q in f.Pads():
-        pads += 1; at.append((q.GetPosition().x / 1e6, q.GetPosition().y / 1e6))
+        pads += 1; at.append((q.GetNumber(), (q.GetPosition().x / 1e6, q.GetPosition().y / 1e6)))
         if q.GetNetname(): nets[q.GetNetname()] += 1
     if 6 <= len(at) <= 600:
-        for i, p in enumerate(at):
-            for r in at[:i]:
-                d = math.dist(p, r)
-                if d > 0.2 and (pitch is None or d < pitch): pitch = d
+        for i, (n, p) in enumerate(at):
+            for m, r in at[:i]:
+                d = math.dist(p, r)          # not between two pieces of one pin
+                if m != n and d > 0.2 and (pitch is None or d < pitch): pitch = d
 pours = [(z.GetNetname(), [b.GetLayerName(x) for x in z.GetLayerSet().CuStack()])
          for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname()]
 print(json.dumps(dict(

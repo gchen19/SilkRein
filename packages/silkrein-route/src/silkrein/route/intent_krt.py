@@ -46,6 +46,8 @@ KRT_DEFAULT_VIA_COST = 75
 #: ``TURN_COST`` in the same file: the price of a 90 degree turn (half for 45),
 #: where one grid step costs 1000.
 KRT_DEFAULT_TURN_COST = 1000
+#: KRT adds path costs up in 32 bits: a bigger price wraps round and buys more bends.
+KRT_MAX_TURN_COST = 100_000
 KRT_REFERENCE_GRID_MM = 0.1        # routing_config.REFERENCE_GRID_STEP
 
 
@@ -162,10 +164,15 @@ def _compile_objective(ob: ObjectiveWeights, res: KrtIntent) -> list[dict]:
         return out
     if ob.vias != ob.length:                # equal weights ask for KRT's own price
         res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
-    if ob.bends != ob.length:
-        res.turn_cost = round(KRT_DEFAULT_TURN_COST * ob.bends / ob.length)
     res.applied += ["objective.vias", "objective.length", "objective.bends"]
-    return []
+    if ob.bends == ob.length:
+        return []
+    want = KRT_DEFAULT_TURN_COST * ob.bends / ob.length
+    res.turn_cost = round(min(want, KRT_MAX_TURN_COST))
+    if want <= KRT_MAX_TURN_COST:
+        return []
+    return [ignored("objective.bends", TARGET,
+                    f"above KRT's limit; its turn cost is capped at {KRT_MAX_TURN_COST}")]
 
 
 def _fnmatch_any(name: str, patterns: tuple[str, ...]) -> bool:

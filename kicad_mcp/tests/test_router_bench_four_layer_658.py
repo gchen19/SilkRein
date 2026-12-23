@@ -111,27 +111,57 @@ def test_the_bga_fixtures_are_boards_by_name():
 
 
 def test_the_tool_arm_calls_the_mcp_tool(tmp_path, monkeypatch):
-    """What an agent gets: only the placement check differs from its call."""
+    """What an agent gets. ``verify`` stays at the tool's default: its repairs run only
+    with it on. A board the tool wrote is graded even when the tool says not ok."""
     from silkrein.server.tools import routing
     seen = {}
 
     def fake(pcb_path, **kw):
         seen.update(kw, pcb_path=pcb_path)
         Path(kw["out_pcb"]).write_text("(kicad_pcb)")
-        return {"ok": True, "plane_layers": {"signal_segments_on_plane_layers": 4}}
+        return {"ok": False, "reason": "added a violation",
+                "plane_layers": {"signal_segments_on_plane_layers": 4}}
 
     monkeypatch.setattr(routing, "autoroute", fake)
     arms = router_bench.engine_table(argparse.Namespace(timeout=77.0, fr_jar=None, krt_dir=None))
     pre, routed = tmp_path / "pre.kicad_pcb", tmp_path / "r.kicad_pcb"
     row = arms["tool:trouting"](pre, routed, {"route_nets": None})
-    assert row["ok"] and row["signal_segments_on_plane_layers"] == 4
+    assert (row["ok"], row["tool_ok"], row["reason"]) == (True, False, "added a violation")
+    assert row["signal_segments_on_plane_layers"] == 4
+    assert re.match(r"tool trouting: trouting \S+", row["engine_version"])
     assert seen == {"pcb_path": str(pre), "out_pcb": str(routed), "engine": "trouting",
-                    "timeout_s": 77.0, "route_nets": None, "verify": False,
-                    "placement_preflight": "warn"}
-    assert {"tool:freerouting", "tool:krt", "tool:best"} <= set(arms)
+                    "timeout_s": 77.0, "route_nets": None, "placement_preflight": "warn"}
 
 
-def test_a_tier_without_a_human_routing_has_no_reference_count():
+def test_every_engine_the_tool_takes_is_an_arm():
+    from silkrein.route.autorouter.engines import known_engines
+    arms = router_bench.engine_table(argparse.Namespace(timeout=1.0, fr_jar=None, krt_dir=None))
+    assert {f"tool:{e}" for e in known_engines()} <= set(arms)
+
+
+def test_an_engine_name_nobody_knows_is_refused_before_a_build(tmp_path, capsys):
+    assert router_bench.main(["run", "solar_charger", "--engines", "tool:nope", "--out",
+                              str(tmp_path / "r.jsonl"), "--work", str(tmp_path / "w")]) == 2
+    assert "tool:nope" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("arm", "uses"), [
+    ("fr", True), ("fr_jar", True), ("krt_then_fr", True), ("tool:freerouting", True),
+    ("tool:best", True), ("tool:trouting_then_fr", True), ("gridless_then_fr", True),
+    ("krt_pin", False), ("tool:krt", False), ("ext:trouting", False),
+    ("tool:trouting_then_krt", False)])
+def test_the_one_freerouting_at_a_time_rule_knows_every_arm(arm, uses):
+    assert router_bench.runs_freerouting(arm) is uses
+
+
+def test_an_error_the_routing_cured_does_not_hide_one_it_made():
+    base = {"drc_errors": 4, "drc_kinds": {"starved_thermal": 4}}
+    routed = {"drc_errors": 3, "drc_kinds": {"starved_thermal": 1, "clearance": 2}}
+    assert router_bench.net_new_errors(routed, base) == 2
+    assert router_bench.net_new_errors({"drc_errors": 5}, {"drc_errors": 4}) == 1   # old rows
+
+
+def test_a_board_without_a_human_routing_is_in_no_reference_count():
     base = {"unconnected": 9, "drc_errors": 0}
     rows = [{"board": "ml:a", "event": "built", "tier": "A", "baseline": base,
              "reference": {"unconnected": 0, "drc_errors": 0}},
@@ -140,4 +170,4 @@ def test_a_tier_without_a_human_routing_has_no_reference_count():
               "net_new_errors": 0} for b in ("ml:a", "bga100")]
     table = {ln.split("|")[1].strip(): ln.rsplit("|", 2)[1].strip()
              for ln in router_bench.clean_pass_table(rows) if ln.startswith("| ")}
-    assert table["A"] == "1 (100%)" and table["bga"] == "-"
+    assert table == {"tier": "reference", "A": "1 (100%)", "bga": "-", "all": "1 (100%)"}
