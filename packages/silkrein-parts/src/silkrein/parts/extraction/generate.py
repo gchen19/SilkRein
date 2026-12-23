@@ -41,6 +41,7 @@ from typing import Any, Optional
 
 from silkrein.core.unrun_check import TOOL_FAILURES, mark
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.pad_frame import ROW_TOL_MM
 from silkrein.parts.footprints import (
     bga,
     dip,
@@ -80,7 +81,8 @@ _SOIC_PREFIXES = {
 # thickness (V=very-thin, T=thin, W=wider, HV=heatsink, U=ultra-thin) —
 # the land pattern is identical. MLF / MLP are Microchip / Atmel's older
 # trade names for the same package. LGA is leadless, electrically same as
-# QFN sans the corner cropping. DFN is a 2-row QFN — reuse same generator.
+# QFN sans the corner cropping. A DFN has two rows: its pads go
+# to the dual-row generator (``_is_dual_row_no_lead``) unless they sit on four sides.
 _QFN_PREFIXES = {"QFN", "DFN", "VQFN", "TQFN", "WQFN", "HVQFN", "UQFN", "MLF", "MLP", "LGA"}
 
 # Through-hole dual in-line: plastic / ceramic / shrink. All same JEDEC
@@ -266,7 +268,8 @@ def build_footprint_from_extraction(
       - ``0201/0402/0603/0805/1206/1210`` → :func:`~kicad_mcp.footprints.twopad`
       - ``SOIC-N/SOP-N/TSSOP-N/SSOP-N/MSOP-N`` (even N) → :func:`soic`
       - ``DIP-N/PDIP-N`` (even N) → :func:`dip`
-      - ``QFN-N``, ``QFN-N-1EP``, ``DFN-N``, ``VQFN/TQFN/WQFN/HVQFN/MLF/LGA`` → :func:`qfn`
+      - ``QFN-N``, ``QFN-N-1EP``, ``DFN-N``, ``VQFN/TQFN/WQFN/HVQFN/MLF/LGA`` → :func:`qfn`;
+        one whose pads sit in two rows (every ordinary DFN) → :func:`soic`
       - ``LQFP-N``, ``TQFP-N``, ``PQFP-N`` (N % 4 == 0) → :func:`lqfp`
       - ``TO-92``, ``TO-92-3`` → :func:`to92`
       - ``SOT-23``, ``SOT-23-3``, ``TO-236`` → :func:`sot23`
@@ -313,10 +316,12 @@ def build_footprint_from_extraction(
             fp = _dispatch_to220(extraction, fam_canon)
         elif fam_canon in _TO252_FAMILIES:
             fp = _dispatch_to252(extraction, fam_canon)
-        elif prefix in _SOIC_PREFIXES or (land and land["layout"] == "dual_row"):
+        elif prefix in _SOIC_PREFIXES:
             fp = _dispatch_soic(extraction, fam_canon)
         elif prefix in _DIP_PREFIXES:
             fp = _dispatch_dip(extraction, fam_canon)
+        elif _is_dual_row_no_lead(extraction, fam_canon):
+            fp = _dispatch_dual_row_no_lead(extraction, fam_canon)
         elif prefix in _QFN_PREFIXES:
             fp = _dispatch_qfn(extraction, fam_canon)
         elif prefix in _LQFP_PREFIXES:
@@ -733,6 +738,50 @@ def _dispatch_sot23(e: FootprintExtraction, fam: str) -> Any:
         description=f"Extracted {e.part_number} ({fam})",
         tags=f"{fam} SMT transistor extracted",
     )
+
+
+def _is_dual_row_no_lead(e: FootprintExtraction, fam: str) -> bool:
+    """True when a no-lead package's pads sit in two facing rows (#463).
+
+    The pads decide, not the name: two rows means every pad is the same distance
+    from the centre on one axis. A pad at the origin (a thermal pad listed with
+    the pins) is left out. A DFN with only one row listed still counts, because a
+    DFN has no top and bottom row; any other name needs both rows and every pin.
+    """
+    prefix = _family_prefix(fam)
+    if prefix not in _QFN_PREFIXES:
+        return False
+    at = [p.position_mm for p in e.pads
+          if max(abs(p.position_mm[0]), abs(p.position_mm[1])) > ROW_TOL_MM]
+    pins = _parse_pincount(fam, fallback=e.pin_count)
+    for axis in (0, 1):
+        vals = [p[axis] for p in at]
+        reach = max(map(abs, vals), default=0.0)
+        if reach <= ROW_TOL_MM or any(reach - abs(v) > ROW_TOL_MM for v in vals):
+            continue
+        if prefix == "DFN" or (min(vals) < 0 < max(vals) and len(vals) == pins):
+            return True
+    return False
+
+
+def _dispatch_dual_row_no_lead(e: FootprintExtraction, fam: str) -> Any:
+    """Build a two-row no-lead package on the dual-row generator.
+
+    :func:`_dispatch_soic` puts the body's short side across the rows, which is
+    right for an SOIC. A DFN's rows may sit on its short edges (a 3 x 2 mm body
+    with lands 2.9 mm apart). Its lands straddle the body edge, so the body side
+    nearest the row spacing is the one across the rows.
+    """
+    body = e.body_mm
+    if body is not None and (body.length is None or body.width is None):
+        side = body.length or body.width
+        body = body.model_copy(update={"length": side, "width": side})
+    if body is not None and body.length and body.width and e.pads:
+        axis = 1 if _detect_soic_row_axis(e) == "y" else 0
+        span = 2.0 * max(abs(p.position_mm[axis]) for p in e.pads)
+        across, along = sorted((body.length, body.width), key=lambda d: abs(d - span))
+        body = body.model_copy(update={"width": across, "length": along})
+    return _dispatch_soic(e.model_copy(update={"body_mm": body}), fam)
 
 
 def _dispatch_qfn(e: FootprintExtraction, fam: str) -> Any:

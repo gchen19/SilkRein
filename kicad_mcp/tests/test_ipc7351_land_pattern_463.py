@@ -19,10 +19,11 @@ Measured agreement (density B, pad 1 centre / length / width):
   edge G = 0.35 vs 0.40 mm); KiCad's generator data for it carries no override,
   so the stock file disagrees with its own source data by one rounding step.
 
-The stock library has density B only. Levels A and C are checked against the
-hand-worked SOIC-8 arithmetic below and against the closed-form relation every
-level must satisfy (the achieved fillet equals the goal within half a rounding
-step).
+The stock library has density B only. Levels A and C are checked here against the
+hand-worked SOIC-8 arithmetic and against the closed-form relation every level
+must satisfy (the achieved fillet equals the goal within half a rounding step),
+and against lands that do not come from KiCad in
+``test_ipc7351_density_reference_463.py``.
 """
 from __future__ import annotations
 
@@ -296,8 +297,7 @@ def test_build_from_drawing_per_family(tmp_path, fam, pins, pitch, drawing, ep, 
 
 
 def test_dfn_from_drawing_is_dual_row(tmp_path):
-    """A DFN's lands sit in two rows; the calculated one is not spread over
-    four sides the way the QFN dispatcher lays out a DFN's extracted pads."""
+    """A DFN's lands sit in two rows, not on four sides."""
     ext = FootprintExtraction(
         part_number="DRAW_DFN8", package_family="DFN-8", pin_count=8, pitch_mm=0.5,
         package_drawing=PackageDrawing(lead_span_mm=_t(2.9, 3.1),
@@ -311,6 +311,107 @@ def test_dfn_from_drawing_is_dual_row(tmp_path):
     pads = _pads(res.path)
     assert len(pads) == 8
     assert {round(abs(p[0]), 4) for p in pads.values()} == {1.4375}
+
+
+# --- extracted no-lead pads: two rows or four sides ----------------------
+
+
+def _two_rows(n: int, reach: float, pitch: float, *, along: str = "y",
+              size=(0.6, 0.25)) -> list[Pad]:
+    """KiCad-frame dual-row pads; ``along="x"`` gives them with the axes swapped."""
+    half = n // 2
+    out = []
+    for i in range(n):
+        off = (-(half - 1) / 2 + i % half) * pitch * (1 if i < half else -1)
+        pos, sz = [-reach if i < half else reach, off], list(size)
+        if along == "x":
+            pos, sz = pos[::-1], sz[::-1]
+        out.append(Pad(number=str(i + 1), position_mm=pos, size_mm=sz, shape="rect"))
+    return out
+
+
+def _build(tmp_path, family: str, pads: list[Pad], *, pins: int, pitch: float = 0.5,
+           body=(3.0, 3.0), ep=None):
+    ext = FootprintExtraction(
+        part_number="GIVEN", package_family=family, pin_count=pins, pitch_mm=pitch,
+        body_mm=BodyDimensions(length=body[0], width=body[1]), pads=pads,
+        exposed_pad=ExposedPad(size_mm=ep, position_mm=[0, 0]) if ep else None)
+    res = build_footprint_from_extraction(ext, tmp_path / "x.pretty" / "x.kicad_mod",
+                                          run_kicad_drc=False)
+    assert res.ok, res.error
+    return res
+
+
+def _fab_box(mod: Path) -> tuple[float, float]:
+    """(X, Y) size of the F.Fab outline."""
+    lines = re.findall(r"\(fp_line \(start (\S+) (\S+)\) \(end (\S+) (\S+)\) "
+                       r"\(layer F\.Fab\)", mod.read_text())
+    assert lines, "no F.Fab outline found"
+    xs = [float(v) for ln in lines for v in ln[::2]]
+    ys = [float(v) for ln in lines for v in ln[1::2]]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+@pytest.mark.parametrize("family,pins", [
+    ("DFN-8", 8), ("DFN-6", 6), ("DFN-10", 10), ("LGA-8", 8), ("WQFN-10", 10)])
+@pytest.mark.parametrize("along", ["y", "x"])
+def test_two_row_no_lead_pads_stay_in_two_rows(tmp_path, family, pins, along):
+    """The QFN generator spread a DFN-8's pads over four sides, two on each, and
+    could not build a DFN-6 or DFN-10 at all. The pads decide, not the name."""
+    pads = _two_rows(pins, 1.4, 0.5, along=along)
+    if along == "x":
+        # Rows at top and bottom are turned into KiCad's frame, rows on X.
+        assert {abs(p.position_mm[1]) for p in pads} == {1.4}
+    built = _pads(_build(tmp_path, family, pads, pins=pins).path)
+    assert len(built) == pins
+    want = {p.number: p.position_mm for p in _two_rows(pins, 1.4, 0.5)}
+    for num, (x, y, sx, sy) in built.items():
+        assert (sx, sy) == (0.6, 0.25)
+        assert abs(x) == pytest.approx(1.4)
+        assert abs(y) == pytest.approx(abs(want[num][1]))
+    if along == "y":
+        assert {n: [p[0], p[1]] for n, p in built.items()} == {
+            n: pytest.approx(v) for n, v in want.items()}
+
+
+def test_dual_row_dfn_keeps_its_rectangular_exposed_pad_and_body(tmp_path):
+    """DFN-8 3 x 2 mm with rows on the short edges: 3 mm across the rows. The QFN
+    path also made the thermal pad square from its longer side."""
+    res = _build(tmp_path, "DFN-8-1EP", _two_rows(8, 1.45, 0.5), pins=8,
+                 body=(3.0, 2.0), ep=[1.75, 1.45])
+    pads = _pads(res.path)
+    assert len(pads) == 9
+    assert pads["9"] == (0.0, 0.0, 1.75, 1.45)
+    assert {round(abs(pads[str(i)][0]), 3) for i in range(1, 9)} == {1.45}
+    assert _fab_box(res.path) == (3.0, 2.0)
+
+
+def test_dual_row_dfn_body_long_along_the_rows(tmp_path):
+    """DFN-14 4 x 3 mm: the rows run along the long side, 3 mm across."""
+    res = _build(tmp_path, "DFN-14", _two_rows(14, 1.45, 0.5), pins=14, body=(4.0, 3.0))
+    assert _fab_box(res.path) == (3.0, 4.0)
+
+
+@pytest.mark.parametrize("family", ["QFN-8", "DFN-8"])
+def test_four_sided_no_lead_pads_stay_on_four_sides(tmp_path, family):
+    at = [(-1.4, -0.25), (-1.4, 0.25), (-0.25, 1.4), (0.25, 1.4),
+          (1.4, 0.25), (1.4, -0.25), (0.25, -1.4), (-0.25, -1.4)]
+    pads = [Pad(number=str(i + 1), position_mm=list(p),
+                size_mm=[0.6, 0.25] if abs(p[0]) > 1 else [0.25, 0.6], shape="rect")
+            for i, p in enumerate(at)]
+    built = _pads(_build(tmp_path, family, pads, pins=8).path)
+    assert len(built) == 8
+    assert sum(abs(x) > 1 for x, *_ in built.values()) == 4
+    assert sum(abs(y) > 1 for _, y, *_ in built.values()) == 4
+
+
+def test_qfn_with_one_side_listed_is_still_four_sided(tmp_path):
+    """Two rows are only believed for a QFN when every pin is listed: an
+    extraction may give one representative side."""
+    side = [p for p in _two_rows(8, 1.4, 0.5) if p.position_mm[0] < 0]
+    built = _pads(_build(tmp_path, "QFN-16", side, pins=16).path)
+    assert len(built) == 16
+    assert sum(sy > sx for *_, sx, sy in built.values()) == 8  # top and bottom rows
 
 
 def test_drawing_ignored_when_pads_are_given(tmp_path):
