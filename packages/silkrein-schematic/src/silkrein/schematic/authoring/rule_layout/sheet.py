@@ -24,6 +24,7 @@ from silkrein.schematic.authoring.sch.geometry import (
 )
 
 from .grid import CHAR_W, TEXT_H, on_segment, point, snap
+from .net_use import is_auto_name, stated_class
 from .units import keep_wired
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
@@ -82,11 +83,13 @@ class Drawing:
             self.cat.ensure(lib)
             self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0)
         self.left_out = keep_wired(self.parts, self.spec["nets"], self.cat)
+        self.classes = {}  # net -> its class, for the nets whose name does not decide it
         for n in self.spec["nets"]:
+            self.classes |= stated_class(n)
             for ref, pad in n["nodes"]:
                 self.net_of[ref, str(pad)] = n["name"]
         self._part_units()
-        grounds = {n["name"] for n in self.spec["nets"] if is_ground_net(n["name"])}
+        grounds = {n["name"] for n in self.spec["nets"] if self.is_ground(n["name"])}
         # one plain GND needs no name; of two grounds, or of AGND, only the name says which it is
         self.named_grounds = grounds if grounds != {"GND"} else set()
 
@@ -111,6 +114,10 @@ class Drawing:
                 off[u] = (off[u][0] + i * max(0.0, gap), off[u][1])
 
     # --- queries
+    def is_ground(self, net):
+        """Is this net a ground?"""
+        return self.classes[net] == "G" if net in self.classes else is_ground_net(net)
+
     def place(self, ref, at, rot=0, mirror=None):
         """Symbol origin at ``at`` (snapped), ``rot`` in 0, 90, 180, 270 (KiCad's direction),
         ``mirror`` None, "x" or "y"."""
@@ -198,22 +205,31 @@ class Drawing:
         self.bus_entries.append((tuple(at), (toward[0] * 2.54, toward[1] * 2.54)))
 
     def bus_name(self, members):
-        """A vector name (``D[0..3]``) where the numbers allow it, else the common word of the
-        names in braces. KiCad reads the word through a bus alias on the sheet, which lists the
-        members (:meth:`bus_aliases`)."""
+        """A vector name (``D[0..3]``) where the numbers allow it, else one word in braces. KiCad
+        reads the word through a bus alias on the sheet, which lists the members
+        (:meth:`bus_aliases`)."""
         m = [re.fullmatch(r"(.*?)(\d+)", n) for n in members]
         if all(m) and len({k[1] for k in m}) == 1:
             i = sorted(int(k[2]) for k in m)
             if i == list(range(i[0], i[-1] + 1)) and all(str(int(k[2])) == k[2] for k in m):
                 return f"{m[0][1]}[{i[0]}..{i[-1]}]"
-        p = _prefix(members)
-        clash = any(set(ms) != set(members) and _prefix(ms) == p for ms, *_ in self.buses)
-        return f"{{{p}}}" if p and not clash else "{" + " ".join(members) + "}"
+        return f"{{{self._bus_words()[tuple(members)]}}}"
+
+    def _bus_words(self):
+        """``{members: word}`` of the buses: what their names have in common, with a number where
+        two buses, or a bus and a net, would be called the same."""
+        words, taken = {}, {n.upper() for n in self.net_of.values()}
+        for ms in dict.fromkeys(tuple(ms) for ms, *_ in self.buses):
+            word = _prefix(ms) or "BUS"
+            tries = itertools.chain([word], (f"{word}_{i}" for i in itertools.count(2)))
+            words[ms] = next(w for w in tries if w.upper() not in taken)
+            taken.add(words[ms].upper())
+        return words
 
     def bus_aliases(self) -> dict[str, tuple[str, ...]]:
         """``{alias: members}`` of the buses that are named by a common word."""
         named = ((self.bus_name(ms), ms) for ms, *_ in self.buses)
-        return {n[1:-1]: ms for n, ms in named if n == f"{{{_prefix(ms)}}}"}
+        return {n[1:-1]: ms for n, ms in named if n.startswith("{")}
 
     # --- the space texts and glyphs take
     @staticmethod
@@ -276,7 +292,7 @@ class Drawing:
     def glyph_boxes(self, net, at, rot):
         """Drawn box of a rail glyph and of its net name (a lone GND shows none). At rotation 0 a
         supply points up and a ground down."""
-        g = is_ground_net(net)
+        g = self.is_ground(net)
         dx, dy = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[rot % 360]
         if not g:
             dx, dy = -dx, -dy
@@ -323,12 +339,15 @@ class Drawing:
 
 
 def _prefix(members):
-    """What all the names start with, up to a whole word: MEM for MEM_SCLK MEM_SD0 MEM_SD1; empty
-    when there is none."""
+    """What all the names start with, up to a whole word: MEM for MEM_SCLK MEM_SD0 MEM_SD1, and
+    U7_D for Net-(U7-D0) Net-(U7-D1); empty when there is none."""
+    auto = all(map(is_auto_name, members))
+    if auto:
+        members = [re.sub(r"\W+", "_", n[len("Net-("):-1].replace("~", "")) for n in members]
     k = 0
     while all(len(x) > k for x in members) and len({x[k] for x in members}) == 1:
         k += 1
     p = members[0][:k]
     cut = max(p.rfind("_"), p.rfind("."))
-    p = p[:cut] if cut > 0 else p.rstrip("0123456789")
+    p = p.rstrip("_") if auto else p[:cut] if cut > 0 else p.rstrip("0123456789")
     return p if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]*", p) else ""

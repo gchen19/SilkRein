@@ -6,11 +6,12 @@ from __future__ import annotations
 import itertools
 import re
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
+from silkrein.core.authoring.sch.net_roles import is_power_net
 
 from .grid import snap
 
 _LAMPS = ("led", "diode")
+_NEAR = 0.005  # millimetres; the connectivity check reads positions to 0.01
 _NEAR = 0.005  # millimetres; the connectivity check reads positions to 0.01
 
 
@@ -67,7 +68,7 @@ def awkward(d, ref, reading):
 
     for q in pins:
         side.setdefault(q.net, set()).add(q.out[0])
-    if any({1, -1} <= s for n, s in side.items() if not is_ground_net(n)):
+    if any({1, -1} <= s for n, s in side.items() if not d.is_ground(n)):
         return True
     fed = {q.out[0] for q in pins if role(q) == "supply" and is_power_net(q.net) and q.out[0]}
     two = {r for r in d.parts if len(d.pins(r)) == 2}

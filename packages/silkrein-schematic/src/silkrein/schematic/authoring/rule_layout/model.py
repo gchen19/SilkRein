@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
 
+from ..part_identity.kinds import TRANSISTORS
 from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
@@ -70,7 +71,7 @@ class Model:
         self.neg = {
             n
             for n, c in self.cls.items()
-            if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())
+            if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper()) and not is_ground_net(n)
         }
         self.osc = {r: o for r, o in oscillators(self).items() if drawable(self, o)}
         self.dev = [r for r in self.dev if r not in self.osc]
@@ -87,7 +88,9 @@ class Model:
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
-        if is_ground_net(n):
+        if n in self.d.classes:
+            return self.d.classes[n]
+        if self.d.is_ground(n):
             return "G"
         return "P" if self._is_supply(n, nn) else "S"
 
@@ -150,18 +153,18 @@ class Model:
     def _is_signal(self, n):
         """VIN at an amplifier or a transistor: the name says supply, but it only runs through a
         part into an input."""
-        nn = self.nodes_of[n]
-        if not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(
+        nn, stated = self.nodes_of[n], n in self.d.classes
+        if stated or not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(
             r in self.dev and r not in self.conn for r, _p in nn
         ):
             return False
         parts = [r for r, _p in nn if r in self.two]
         for r in parts:
             far = self.other(r, n)
-            if self.kind[r] not in "RC" or is_ground_net(far) or self.cls[far] != "S":
+            if self.kind[r] not in "RC" or self.d.is_ground(far) or self.cls[far] != "S":
                 return False
             hold = any(
-                self.kind[q] == "R" and is_ground_net(self.other(q, far))
+                self.kind[q] == "R" and self.d.is_ground(self.other(q, far))
                 for q, _p in self.nodes_of[far]
                 if q in self.two
             )
@@ -191,7 +194,9 @@ class Model:
             | {
                 "supply"
                 for r, _p in nn
-                if r in self.two and self.kind[r] == "C" and is_ground_net(self.other(r, n) or "")
+                if r in self.two
+                and self.kind[r] == "C"
+                and self.d.is_ground(self.other(r, n) or "")
             }
         )
 
@@ -259,6 +264,11 @@ class Model:
     def is_q(self, ref):
         """Is this a part whose current runs down the page: a transistor or a shunt reference?"""
         return ref in self.upright
+
+    def is_transistor(self, ref):
+        """Is this a transistor, whichever way it is drawn?"""
+        part = self.reading.parts[ref]
+        return bool(TRANSISTORS & {part.kind, part.symbol_kind})
 
     def is_amp(self, ref):
         """Is this an amplifier, or a part with a negative supply?"""

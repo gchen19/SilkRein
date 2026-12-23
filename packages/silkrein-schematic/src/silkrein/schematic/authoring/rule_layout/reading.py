@@ -24,6 +24,7 @@ from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .box import box_id
 from .box_need import awkward, cramped, off_grid
+from .net_use import net_uses, with_uses
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -45,12 +46,19 @@ class Substitution:
 class Reading:
     """A spec, read. ``spec``: a copy with drawable symbols. ``parts``: what each part is.
     ``boxes``: ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts
-    nobody can identify, each with the reason."""
+    nobody can identify, each with the reason. ``source``: the given spec with the names the
+    nets are drawn under, and ``renamed``: ``{name in the spec: name on the sheet}``."""
 
     def __init__(self, source, index=None):
         index = stock_index() if index is None else index
-        self.spec = copy.deepcopy(source)
-        found = identify_parts(self.spec, index)
+        found = identify_parts(source, index)
+        uses = net_uses(source, found.parts)
+        self.classes = {u.name: u.cls for u in uses.values()}
+        self.renamed = {n: u.name for n, u in uses.items() if u.name != n}
+        self.source = with_uses(source, uses)
+        self.spec = copy.deepcopy(self.source)
+        if self.renamed:
+            found = identify_parts(self.spec, index)
         self.violations = found.violations
         self.substitutions, self.boxes, self.parts = [], {}, found.parts
         self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
@@ -128,6 +136,9 @@ class Reading:
         """``{pad: "left" | "right" | "up" | "down"}`` by the convention of the part's kind."""
         return pin_sides(self.parts[ref])
 
+    def _is_ground(self, net):
+        return self.classes[net] == "G" if net in self.classes else is_ground_net(net)
+
     def capacitor_role(self, ref):
         """``bulk`` or ``bypass`` for a capacitor from a supply to ground, ``pin_bypass`` for one
         on a pin that only wants a capacitor, else ``None``."""
@@ -135,7 +146,7 @@ class Reading:
         if part is None or part.kind not in ("capacitor", "polarized_capacitor"):
             return None
         nets = [p.net for p in part.pins.values() if p.net]
-        live = [n for n in nets if not is_ground_net(n)]
+        live = [n for n in nets if not self._is_ground(n)]
         if len(nets) != 2 or len(live) != 1:
             return "bypass" if live and all(is_positive_supply(n) or is_below_ground(n)
                                             for n in live) else None  # fmt: skip

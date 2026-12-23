@@ -8,6 +8,7 @@ import re
 from silkrein.core import sexpr
 
 from .grid import G
+from .net_use import is_auto_name
 
 _FONT = "(effects (font (size 1.27 1.27)))"
 
@@ -46,8 +47,9 @@ class BoxPlan:
 
     def name(self, pad, net):
         """The function name shown inside the box: the real pin name when it is known, else the
-        net. An open pin nobody names shows its number only."""
-        return self.names.get(pad) or net or ""
+        net. An open pin nobody names shows its number only, and so does one on a net that nobody
+        named."""
+        return self.names.get(pad) or ("" if is_auto_name(net) else net or "")
 
     def hidden(self):
         """The open pads without a name: in the symbol, so that the board keeps them, unseen."""

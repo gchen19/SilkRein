@@ -16,8 +16,6 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import replace
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .connectivity import netcheck
 from .counts import solid_body
 from .grid import G, boxes_overlap, on_segment, point, segment_in_box
@@ -60,7 +58,7 @@ def hold(d: Drawing, poses: Mapping[str, tuple]) -> Drawing:
         raise CannotHoldError(msg)
     for net in sorted(broken):
         _prune(out, net)
-        _join(out, net, net in glyphs or is_ground_net(net), net in named)
+        _join(out, net, net in glyphs or out.is_ground(net), net in named)
     if wrong := netcheck(out):
         msg = f"{', '.join(sorted(map(str, wrong)))} cannot be wired to the moved parts"
         raise CannotHoldError(msg)
@@ -228,7 +226,7 @@ def _mark(d, pins, glyph) -> bool:
         costs = [ground.cost(pin.at, step), ground.cost(step, end)]
         if None in costs or max(costs) >= _CROSSING:
             continue
-        side, rot = _STEPS[pin.out], 180 if pin.out == _against(pin.net) else 0
+        side, rot = _STEPS[pin.out], 180 if pin.out == _against(d, pin.net) else 0
         boxes = d.glyph_boxes(pin.net, end, rot) if glyph else [d.label_box(pin.net, end, side)]
         if any(boxes_overlap(b, body) for b in boxes for body in ground.bodies):
             continue
@@ -252,9 +250,9 @@ def _mark(d, pins, glyph) -> bool:
     return True
 
 
-def _against(net):
+def _against(d, net):
     """The way a glyph of the net does not point."""
-    return (0, -1) if is_ground_net(net) else (0, 1)
+    return (0, -1) if d.is_ground(net) else (0, 1)
 
 
 def _grid(p):

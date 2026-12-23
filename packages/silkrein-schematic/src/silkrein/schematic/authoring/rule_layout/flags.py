@@ -5,13 +5,12 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .grid import G, on_segment, point
 from .scene import Scene
 from .sheet import Drawing
 from .values import AMPLIFIERS, PLUGS
 
+_TAG = (2.286, 0.762)  # length and half the height of a source symbol
 _WAYS = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
 
 
@@ -60,7 +59,7 @@ def _look_at(d, net):
     chips = [at for at, _o, r in pins if count[r] > 2]
     chips += [at for at, o, r in pins if o[0] and d.kinds.get(r) in PLUGS]
     reads = {at for at, out, r in pins if out[0] and count[r] > 2 and d.kinds.get(r) in AMPLIFIERS}
-    down = is_ground_net(net) or any(g[2] % 360 == 180 for g in glyphs)
+    down = d.is_ground(net) or any(g[2] % 360 == 180 for g in glyphs)
     return _Net(net, wires, level, nodes, 180 if down else 0, points, chips, reads)
 
 
@@ -164,3 +163,20 @@ def flag_spot(d: Drawing, net, sc: Scene):
                 if _room(d, sc, n, digits, (p, q, k, ux, uy)):
                     best = (cost, p, q, turn if k else rot)
     return best[1:] if best else None
+
+
+def tag_spot(d: Drawing, net, sc: Scene):
+    """``(point on the net, end of the stub, rotation)`` of a small source symbol between two rows
+    of wires, for a net with no open end and no room for a flag; or None."""
+    n, digits = _look_at(d, net), _numbers(d)
+    level = [w for w in n.level if abs(w[0][0] - w[1][0]) > 2 * G]
+    points = {p for p in n.points for a, b in level if on_segment(p, a, b) and p not in (a, b)}
+    for p in sorted(points):
+        for dy in (-G, G):
+            q = point((p[0], p[1] + dy))
+            for rot, x0 in ((0, q[0] - _TAG[0]), (180, q[0])):
+                bx = (x0, q[1] - _TAG[1], x0 + _TAG[0], q[1] + _TAG[1])
+                busy = any(_touching(bx, o) for o in digits) or _on_outline(d, bx)
+                if not busy and sc.clear(bx, 0.2) and sc.free(net, p, q, [], (p,)):
+                    return p, q, rot
+    return None

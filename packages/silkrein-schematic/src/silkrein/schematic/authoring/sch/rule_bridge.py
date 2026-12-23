@@ -143,9 +143,10 @@ def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     return out
 
 
-def _flagged(drawing, circuit) -> set[str]:
-    """The nets that get a PWR_FLAG: those that need one, but the spec's own word counts."""
-    asked = {n.name: n.pwr_flag for n in circuit.nets}
+def _flagged(drawing, circuit, renamed) -> set[str]:
+    """The nets that get a PWR_FLAG: those that need one, but the spec's own word counts.
+    ``renamed``: ``{net of the spec: its name on the sheet}``."""
+    asked = {renamed.get(n.name, n.name): n.pwr_flag for n in circuit.nets}
     need = set(rule_layout.undriven_nets(drawing))
     return {n for n in need | {n for n, v in asked.items() if v} if asked.get(n) is not False}
 
@@ -205,7 +206,8 @@ def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
     sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):
         sheet = _with_hand(result, drawing, hand)
-    text = rule_layout.sheet_text(sheet.drawing, _flagged(sheet.drawing, circuit), doc)
+    flags = _flagged(sheet.drawing, circuit, result.report.renamed)
+    text = rule_layout.sheet_text(sheet.drawing, flags, doc)
     out.write_text(text, encoding="utf-8")
     add_netclass_flags(out, [(n.name, n.length_class, n.nodes) for n in circuit.nets
                              if n.length_class])

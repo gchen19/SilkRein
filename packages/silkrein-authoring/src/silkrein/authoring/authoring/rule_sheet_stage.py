@@ -92,6 +92,7 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["seconds"] = round(report.seconds, 1)
         out["hidden_pads"] = {r: list(pads) for r, pads in report.hidden.items()}
         out["unidentified"] = dict(report.unknown)
+        out["renamed_nets"] = dict(report.renamed)
         out["units_left_out"] = {r: {u: list(p) for u, p in units.items()}
                                  for r, units in report.left_out.items()}
     return out

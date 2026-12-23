@@ -6,8 +6,6 @@ import copy
 import math
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .align import align, over_wire
 from .board_names import name_board_nets
 from .box import box_id
@@ -38,7 +36,7 @@ class NoDrawing(RuntimeError):
     """The layout gives up on a spec; the message says why."""
 
 
-def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
+def lay_out(reading, max_evals=MAX_EVALS, deadline=None):
     """``(drawing, model, trace)``: draw, check the drawing against the spec, and join by name only
     the nets that came out wrong. Raises :class:`NoDrawing` when no try gives the circuit of the
     spec, and :class:`.search.OutOfTime` at ``deadline``."""
@@ -47,7 +45,7 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
     for step in range(TRIES):
         effort = max_evals if not step else max_evals // 3
         try:
-            d, m, said = _draw(reading, source, effort, deadline, cut, wide)
+            d, m, said = _draw(reading, effort, deadline, cut, wide)
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             trace["raised"].append(f"{type(e).__name__}: {e}")
             wide = 2
@@ -61,7 +59,7 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
         if step == 0:
             wide = 2  # first give the channels more room
         else:
-            cut |= {n for n in bad if not is_ground_net(n)}
+            cut |= {n for n in bad if not d.is_ground(n)}
             cut |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
     if not tried:
         raise NoDrawing(trace["raised"][-1])
@@ -114,9 +112,9 @@ def _sheet_spec(m, sols):
     return sp
 
 
-def _draw(reading, source, max_evals, deadline, cut, wide):
+def _draw(reading, max_evals, deadline, cut, wide):
     """One try: ``(drawing, model, {what the report wants to know})``."""
-    m = Model(source, reading)
+    m = Model(reading.source, reading)
     b = Builder(m, cut | m.walled())
     svs = [Solver(m, b, c, wide) for c in _components(m, b)]
     sols = [improve(sv, max_evals, deadline) for sv in svs]
