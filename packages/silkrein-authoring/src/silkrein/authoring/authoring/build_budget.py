@@ -194,12 +194,16 @@ def _stamp_request(scope: BudgetScope, result: dict) -> dict:
     block = {"stage": stop["requested_in_stage"], "best_at_request": stop["best_at_request"],
              "search_cut_short": cut, "stopped": list(d.stopped) if cut else [],
              "seconds_from_request": build_stop.seconds_since()}
+    # A sheet of the rule layout may have been cut short before the request, by the clock.
+    early = (result.get("sheet_layout") or {}).get("cut_short")
+    none_left = ("a stop was requested, but no schematic search was left to cut short: "
+                 + ("the search for this sheet had ended early already, so it is the best found "
+                    "then, not the best of a full search." if early else
+                    "this is the complete build."))
     said = (f"the schematic search was stopped on request in {block['stage']} (ended: "
             f"{', '.join(block['stopped'])}). The sheet is the best found so far, not the "
             "best of a full search; build again without a stop for that."
-            if cut else
-            "a stop was requested, but no schematic search was left to cut short: this is "
-            "the complete build.")
+            if cut else none_left)
     return {**result, "stopped_on_request": block,
             "warnings": [*(result.get("warnings") or []), said]}
 

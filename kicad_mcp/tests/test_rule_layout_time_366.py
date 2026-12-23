@@ -265,6 +265,25 @@ def test_the_budget_block_and_the_sheet_block_agree(tmp_path, monkeypatch):
     assert "build_budget_seconds=60" in said
 
 
+@_kicad
+def test_a_stop_after_the_clock_does_not_call_the_sheet_complete(tmp_path, monkeypatch):
+    """The clock cut the layout, and the stop came while its sheet was checked."""
+    from silkrein.server.tools.build_control import stop_build
+    monkeypatch.setattr(rule_sheet_stage, "_SHARE", 0.05)
+    real = rule_sheet_stage._faults
+
+    def faults(*args):
+        assert stop_build(str(tmp_path))["ok"]
+        return real(*args)
+
+    monkeypatch.setattr(rule_sheet_stage, "_faults", faults)
+    got = _build(tmp_path, _filters(4), build_budget_seconds=60)
+    assert got["sheet_layout"]["cut_short"] == DEADLINE, got["sheet_layout"]
+    assert got["stopped_on_request"]["search_cut_short"] is False
+    assert not [w for w in got["warnings"] if "complete build" in w]
+    assert [w for w in got["warnings"] if "a stop was requested" in w and "ended early" in w]
+
+
 # --- cut short, dropped by a check, then what -------------------------------------------------
 
 
