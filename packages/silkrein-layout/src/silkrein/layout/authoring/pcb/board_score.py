@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 
 from . import footprint_geom
 from .keepout_field import OUTLINE, KeepoutField, describe
+from .two_sides import side_map
 
 # Courtyard AABB overlaps below this area are sub-pixel noise, not violations.
 OVERLAP_EPS_MM2 = 0.01
@@ -303,8 +304,9 @@ def score_board(
     ``back_refs`` (SR-2926) names the parts on B.Cu. When given, a courtyard
     overlap counts only between two parts on the same side, which is what
     KiCad's ``courtyards_overlap`` grades: a decoupler under a BGA on the back
-    does not collide with the BGA. ``None`` means every part is on one side,
-    as before.
+    does not collide with the BGA. A through-hole part counts on both sides
+    (#634, :mod:`.two_sides`): KiCad reports its leads against a part under it as
+    a short or a hole clearance. ``None`` means every part is on one side.
 
     ``keepouts`` (SR-3528) is the circuit's :class:`~.keepout_field.KeepoutField`
     when the caller has one (the placer's carries the board's own rule areas);
@@ -348,12 +350,13 @@ def score_board(
     # infeasible user constraint (neither can move): it is hoisted to the
     # constraint tier instead, never reported here.
     plist = list(parts)
+    sides = None if back_refs is None else side_map(plist, back_refs)
     for i in range(len(plist)):
         a = plist[i]
         ra = rects[a.ref]
         for j in range(i + 1, len(plist)):
             b = plist[j]
-            if back_refs is not None and (a.ref in back_refs) != (b.ref in back_refs):
+            if sides is not None and sides.apart(a.ref, b.ref):
                 continue
             area = footprint_geom.aabb_overlap_area(ra, rects[b.ref])
             if area > OVERLAP_EPS_MM2:

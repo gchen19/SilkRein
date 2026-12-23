@@ -91,6 +91,7 @@ from .placer_lock_frame import seat_column_then_frame
 from .placer_refine import _refine, refine_verdict_histogram
 from .placer_rel_anchor import _apply_relative_anchors
 from .placer_types import BoardPlacement, BoardPlacerConfig
+from .two_sides import back_refs, pack_by_side
 
 if TYPE_CHECKING:
     from silkrein.core.constraints import Constraints
@@ -723,8 +724,9 @@ class _CascadePass:
                     _degree[_r] = _degree.get(_r, 0) + 1
             order = by_function.order if by_function else _cluster_order(
                 clusters, circuit.nets, _cluster_of(clusters))
-            pack = partial(_pack_interior, clusters=clusters, order=order,
-                           box_half=box_half, degree=_degree, flow_rank=flow_rank)
+            pack = partial(pack_by_side, _pack_interior, clusters=clusters, order=order,
+                           by_ref=by_ref, box_half=box_half, degree=_degree,
+                           flow_rank=flow_rank)
             packed, cl_origins, interior_dims = pack(cfg)
             positions = {}
             conn_strip_w = max((2 * box_half[c.ref][0] for c in connectors), default=0.0)
@@ -1066,7 +1068,8 @@ class _CascadePass:
                 parts, positions, rotations, outline,
                 switcher_keepouts=switcher_keepouts, nets=circuit.nets,
                 edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs,
-                regions=region_rects, relative_anchors=rel_targets)
+                regions=region_rects, relative_anchors=rel_targets,
+                back_refs=back_refs(parts))
             verdicts = Counter()
             positions, rotations, _rscore, accepted = _refine(
                 parts, positions, rotations, outline, cfg,
@@ -1228,7 +1231,7 @@ class _CascadePass:
             switcher_keepouts=switcher_keepouts, nets=circuit.nets,
             edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs,
             regions=region_rects, relative_anchors=rel_targets, keepouts=self.keepouts,
-        )
+            back_refs=back_refs(parts))
         report = {
             "clusters": {name: list(refs) for name, refs in clusters.items()},
             "cluster_order": order,

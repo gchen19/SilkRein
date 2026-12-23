@@ -26,6 +26,7 @@ from __future__ import annotations
 import math
 
 from . import footprint_geom as geom
+from .two_sides import side_map
 
 _TOL = 1e-6
 
@@ -61,6 +62,10 @@ class _EnvelopeGuard:
         self.by_ref, self.positions, self.rotations = by_ref, positions, rotations
         self.pinned, self.outline, self.offsets = pinned, outline, offsets
         self.moved: dict[str, tuple[float, float]] = {}
+        self.sides = side_map(parts)
+
+    def apart(self, a, b) -> bool:
+        return self.sides is not None and self.sides.apart(a, b)      # #634
 
     def env(self, ref):
         part = self.by_ref[ref]
@@ -78,7 +83,7 @@ class _EnvelopeGuard:
                 if boxes[b][0] >= boxes[a][2] - _TOL:
                     break
                 d = _depth(boxes[a], boxes[b])
-                if d > 0:
+                if d > 0 and not self.apart(a, b):
                     out.append((tuple(sorted((a, b))), d))
         return out
 
@@ -100,7 +105,8 @@ class _EnvelopeGuard:
         pads / smaller, unpinned) — they take their own slide on the next sweep,
         so a FET widening its commutation cluster can shoulder a cap aside."""
         x, y = self.positions[m]
-        others = [(r, self.env(r)) for r in self.refs if r != m]
+        others = [(r, self.env(r)) for r in self.refs
+                  if r != m and not self.apart(m, r)]
         e0 = self.env(m)
         rm = self.rank(m)
         for dx, dy in self.offsets:

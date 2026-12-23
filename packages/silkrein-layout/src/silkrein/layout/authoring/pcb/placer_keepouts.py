@@ -53,6 +53,7 @@ from .keepout_field import (
 )
 from .placer_constraints import _part_center_half
 from .placer_legalize import _clamp_to_region, _compute_outline, _push_apart
+from .two_sides import side_map
 
 #: The guard looks no further than this for a clear pose (mm).
 _REACH_CAP_MM = 60.0
@@ -242,6 +243,7 @@ class _Slider:
         self.positions, self.rotations = positions, rotations
         self.outline, self.regions = outline, regions or {}
         self.refs = [r for r in positions if r in by_ref]
+        self.sides = side_map([by_ref[r] for r in self.refs])
 
     def rot(self, ref):
         return self.rotations.get(ref, self.by_ref[ref].rotation_deg)
@@ -298,7 +300,10 @@ class _Slider:
         part, here = self.by_ref[ref], self.positions[ref]
         rect0 = self.rect(ref)
         others = [(o, self.rect(o)) for o in self.refs if o != ref]
-        allowed = {o for o, r in others if box_depth(rect0, r) > 0.0}
+        # A part on the other side is no neighbour (#634), but it may still stand
+        # in an area that ``ref`` carries: ``own`` below asks all of them.
+        allowed = {o for o, r in others if box_depth(rect0, r) > 0.0
+                   or (self.sides is not None and self.sides.apart(ref, o))}
         walls = [ob for ob in self.field.obstacles(
             self.by_ref, self.positions, self.rotations)
                  if ob.owner != ref and side_of(part) in ob.sides]
