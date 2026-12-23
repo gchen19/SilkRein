@@ -36,13 +36,14 @@ def export_pin_map(project_path: str, format: str = "json",
     the part is known, ``cs-gpios``), ``gpio-line-names``; ``guessed`` lists
     each GUESSED line; ``dtc_check``. No checker: ``ran: false``.
 
-    ``format="zephyr"``: nRF and STM32 (others in ``unsupported``, with what
-    is ``missing``). ``mcus[*].files`` is ``boards/<board>/``.
+    ``format="zephyr"``: nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3
+    (others in ``unsupported``, with what is ``missing``). ``mcus[*].files``
+    is ``boards/<board>/``; ``build_target`` is for ``west build -b``.
     A pin is ``derived`` (with ``basis``) only when settled: signal from the
-    net, UART direction from the far-end pin, on STM32 the instance from the
-    pin's function table (``check_pinmux``) when ONE function matches
-    (also PWM, ADC, CAN). Rest:
-    ``todo`` rows + ``TODO`` comments naming candidates; no guess.
+    net, UART direction from the far-end pin, the instance from the pin's
+    function table (``check_pinmux``) when ONE function matches; on an ESP32
+    from the net (its matrix routes any). Rest: ``todo`` rows + ``TODO``
+    comments naming candidates; no guess.
 
     ``zephyr_base`` (or ``$ZEPHYR_BASE``): a Zephyr checkout to READ node
     names, SoC includes, Kconfig symbol and required properties from;
@@ -78,8 +79,9 @@ def check_pinmux(project_path: str, ref: str | None = None,
     ``kicad_mcp.pin_functions/1`` JSON; one for another part is refused.
     2. the symbol's ``(alternate …)`` lists in the schematic — stock KiCad
     ``MCU_ST_STM32*`` symbols carry ST's table (vendor-derived).
-    3. RP2040: built-in table (SPI RX/TX = MISO/MOSI as controller). Nordic:
-    serial on any GPIO; AINn/NFC/XL/reset pins, nRF52 instances checked.
+    3. RP2040: built-in table (SPI RX/TX = MISO/MOSI as controller). ESP32,
+    -S3, -C3: GPIO-matrix limits. Nordic: serial on any GPIO; AINn/NFC/XL/reset
+    pins, nRF52 instances checked.
     4. ``datasheets={"U1": pdf}``: LLM pass, ON unless
     ``allow_datasheet_extraction=False`` (SR-2617; SR-2668). Never ``ok``,
     only undetermined, until its ``cache_dir`` JSON says ``"reviewed": true``.
@@ -95,7 +97,8 @@ def check_pinmux(project_path: str, ref: str | None = None,
     ``violations`` rows: ``ref``, ``pin``, ``name``, ``net``, ``detail``,
     ``kind`` = function_unavailable | signal_conflict (two pins claim one
     signal) | bus_split (a bus's pins share no instance) |
-    shared_instance (nRF). ``advisories`` (nRF) never fail. ``verdict``:
+    shared_instance (nRF). ``advisories`` (nRF; ESP32 flash,
+    strapping, USB pins) never fail. ``verdict``:
     violations | incomplete (unchecked or undetermined remain) | clean.
 
     NOT checked: AF numbers, clocks, electrical limits.

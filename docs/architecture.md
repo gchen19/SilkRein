@@ -2283,19 +2283,20 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
 2. **`check_pinmux`:** the pin-function source for each MCU is the first that exists, and `data_source` reports which:
    1. `pin_data` (ST open-pin-data XML, a Zephyr pinctrl dtsi, or `pin_functions/1` JSON).
    2. The symbol's `(alternate …)` lists.
-   3. A built-in RP2040 table, or the Nordic rules (`rp2040_functions.py`, `zephyr_nrf_periph.py`).
+   3. A built-in RP2040 or ESP32 / -S3 / -C3 table, or the Nordic rules (`rp2040_functions.py`, `esp32_matrix.py`, `zephyr_nrf_periph.py`).
    4. A datasheet PDF through the LLM extractor. Results stay `undetermined` until the cache JSON says `reviewed: true` (`extraction_trust.demote_unconfirmed`, SR-2617/2668).
 
    The required function is read from the net name by `zephyr.net_signal`, the same reader used for the table's function names. That covers own-function tokens (`TIM1_CH2`), `AIN`, and kind-only nets through `pinmux_kind` (`MOTOR_PWM`, `VBAT_SENSE`, `CAN_TX`). UART direction comes from the far-end pin name.
    - Per-pin status: `ok | violation | undetermined | not_named`.
    - Violation kinds: `function_unavailable | signal_conflict | bus_split | shared_instance`.
    - Overall verdict: `violations | incomplete | clean`.
-3. **The Zephyr pipeline** (nRF and STM32 only):
+3. **The Zephyr pipeline** (nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3):
    - `zephyr_derive.derive` intersects what the net asks for with what the pin can do, by calling `pinmux.check_mcu`, so the skeleton and `check_pinmux` cannot disagree. One candidate is derived; several become a TODO.
    - `zephyr_vendor` reads node names and SoC includes from `$ZEPHYR_BASE` when one is given.
    - `zephyr_board` writes `<board>.dts`, `-pinctrl.dtsi`, `_defconfig`, `board.yml` and `Kconfig.<board>`.
    - `zephyr_required.apply` checks every `okay` node against its binding's `required` properties (`zephyr_dts_read`, `zephyr_bindings`). It records each as `soc`, `board`, `placeholder` (only with `placeholders=True`) or `todo`.
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.
+   - `zephyr_flat`, `zephyr_flat_dts` and `zephyr_flash` cover the RP2040 and ESP32 parts: coverage per part, macro names, board files, boot flash.
 
 #### Key data structures
 The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkrein.parts.firmware.pin_functions`), `PinMapError`, `ZEPHYR_FAMILIES`, and the per-MCU `data_source` block.
@@ -2305,7 +2306,7 @@ Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports noth
 
 #### Weak spots / candidate fixes
 1. **Coverage gaps [verified, LIMITATIONS.md:3485–3775 and PHASES.md:913–946].**
-   - Zephyr support is nRF and STM32 only; RP2040, ESP32 and AVR get the table only.
+   - Zephyr support is nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3; other parts get the table, the C header and the Linux overlay.
    - Only UART, I2C and SPI are derived on nRF.
    - Clocks, baud rates, AF numbers and electrical limits are not checked.
    - MCU recognition by part-number list refuses a custom MCU symbol outside the list.

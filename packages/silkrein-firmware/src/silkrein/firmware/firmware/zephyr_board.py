@@ -9,12 +9,18 @@ know):
                             derived peripheral with its pinctrl and
                             ``status = "okay"``, then the TODO list and the
                             full pin table as comments
-``<board>-pinctrl.dtsi``    nRF only: the ``NRF_PSEL`` groups (an STM32
+``<board>-pinctrl.dtsi``    nRF, RP2040, ESP32: the pin groups (an STM32
                             board references the SoC's predefined nodes)
 ``<board>_defconfig``       ``CONFIG_GPIO`` / ``CONFIG_SERIAL``
 ``board.yml``               board name and SoC
 ``Kconfig.<board>``         ``config BOARD_<BOARD>`` selecting the SoC
+``Kconfig``                 RP2040: the boot code for its flash chip; ESP32:
+                            the kernel heap its HAL needs
 ==========================  ===============================================
+
+ESP32 and ESP32-S3 have two cores and Zephyr builds one image per core: the
+files are ``<board>_procpu.dts`` / ``<board>_procpu_defconfig``, for the core that
+boots (#465, :mod:`zephyr_flat_dts`).
 
 Every line is either read off the schematic, read from the vendor's files
 (:mod:`zephyr_vendor`), or a ``TODO`` comment that states what is missing.
@@ -27,7 +33,10 @@ import re
 import textwrap
 
 from silkrein.firmware.firmware import zephyr as Z
+from silkrein.firmware.firmware import zephyr_flat_dts as flat_dts
 from silkrein.firmware.firmware import zephyr_periph as ZP
+from silkrein.firmware.firmware.zephyr_flash import boot_flash
+from silkrein.firmware.firmware.zephyr_flat import FAMILIES as FLAT
 
 __all__ = ["board_name", "board_skeleton"]
 
@@ -129,13 +138,15 @@ def _peripheral_nodes(family: str, groups: dict[str, list], todo: list,
               ""]
     for periph, ds in groups.items():
         L.append(f"&{periph} {{")
-        if family == "nrf":
+        if family != "stm32":
             L.append(f"\tpinctrl-0 = <&{periph}_default>;")
         else:
             L.append(f"\tpinctrl-0 = <{' '.join(d['dts'] for d in ds)}>;")
             L += [f"\t/* {d['dts'][1:]}: pin {d['pin']} {Z._c(d['name'])}, "
                   f"net {Z._c(d['net'])} */" for d in ds]
         L += ['\tpinctrl-names = "default";', '\tstatus = "okay";']
+        if family in FLAT:
+            L += flat_dts.serial_extra(periph, ds)
         for t in siblings.get(periph, ()):
             spec = Z._gpio_spec(t["gpio"])
             if "chip select" in t["reason"]:
@@ -199,7 +210,10 @@ def _dts(mcu: dict, board: str, res: dict, groups: dict, files: list[str],
     family, facts, todo = res["family"], res["facts"], res["todo"]
     table, tree = res["table"], res["tree"]
     instance = (f"the pin's function table ({table.kind}: {table.origin})"
-                if table is not None and family == "stm32" else
+                if table is not None and family in ("stm32", "rp2") else
+                "the net name, or the only such unit the chip has; an ESP32 GPIO "
+                "matrix lets any pin that can drive a signal carry it"
+                if family == "esp32" else
                 "the net name — on an nRF it is firmware's choice"
                 if family == "nrf" else
                 "the net name only: this symbol lists no alternate functions")
@@ -223,13 +237,17 @@ def _dts(mcu: dict, board: str, res: dict, groups: dict, files: list[str],
           for i, ln in enumerate(textwrap.wrap(Z._c(instance), 50))],
         *[f" *   {'node / file names' if i == 0 else '':<19} {'<-' if i == 0 else '  '} {ln}"
           for i, ln in enumerate(textwrap.wrap(Z._c(spellings), 50))],
-        " * Every TODO is something those sources do not say. Nothing is guessed.",
+        " * Every TODO is something those sources do not say. "
+        + ("Nothing is guessed." if family not in FLAT else "A line marked"),
+        *([" * GUESSED or TODO placeholder is a stand-in."] if family in FLAT else []),
         " */",
         "",
         "/dts-v1/;",
         *_include(facts["soc_dtsi"]),
     ]
-    if family == "stm32":
+    if family in FLAT:
+        L += flat_dts.includes(mcu, res, board)
+    elif family == "stm32":
         L += _include(facts["pinctrl_dtsi"])
     else:
         L.append(f'#include "{board}-pinctrl.dtsi"')
@@ -239,7 +257,9 @@ def _dts(mcu: dict, board: str, res: dict, groups: dict, files: list[str],
     L += ["", "/ {", f'\tmodel = "{model}";',
           *_block(f'TODO: compatible = "<vendor>,{board.replace("_", "-")}"; — the '
                   "vendor prefix is not in the schematic", "\t"),
-          "", "\tchosen {", "\t\tzephyr,sram = &sram0;", "\t\tzephyr,flash = &flash0;",
+          "", "\tchosen {",
+          *(flat_dts.chosen(mcu, res) if family in FLAT else
+            ["\t\tzephyr,sram = &sram0;", "\t\tzephyr,flash = &flash0;"]),
           *_block("TODO: zephyr,console / zephyr,shell-uart — which UART is the "
                   "console is not in the schematic"
                   + (f"; derived: {', '.join('&' + u for u in uarts)}" if uarts else
@@ -247,6 +267,8 @@ def _dts(mcu: dict, board: str, res: dict, groups: dict, files: list[str],
           "\t};", "};", ""]
     if family == "stm32":
         L += _clock_todo(mcu, table)
+    elif family in FLAT:
+        L += flat_dts.after_root(mcu, res)
     L += _peripheral_nodes(family, groups, todo, res.get("parts") or {}, others)
 
     L += ["/*", (f" * TODO — {len(todo)} connected GPIO-capable pin(s) not written as "
@@ -288,6 +310,10 @@ def _small_files(mcu: dict, board: str, res: dict, groups: dict,
                        + ("" if k["checked"] else f"  # not checked: {k['basis']}"))
     else:
         kconfig += [f"\t{ln}" for ln in _hash_todo(k)]
+    core = facts.get("cluster")
+    if core and k["value"]:
+        kconfig.append(f"\tselect {k['value']}_{core.upper()} if BOARD_{board.upper()}_"
+                       f"{k['value'].removeprefix('SOC_')}_{core.upper()}")
 
     s = facts["soc_name"]
     yml = [head, "board:", f"  name: {board}", f'  full_name: "{board}"',
@@ -319,9 +345,44 @@ def _small_files(mcu: dict, board: str, res: dict, groups: dict,
             f"# {', '.join(sorted(others))}: {' / '.join(words[k] for k in extra)} "
             f"{'is' if len(extra) == 1 else 'are'} the application's (prj.conf), not "
             f"the board's")
-    return {f"Kconfig.{board}": "\n".join(kconfig) + "\n",
-            "board.yml": "\n".join(yml) + "\n",
-            f"{board}_defconfig": "\n".join(defconfig) + "\n"}
+    if res["family"] in FLAT:
+        defconfig += flat_dts.defconfig(res)
+    out = {f"Kconfig.{board}": "\n".join(kconfig) + "\n",
+           "board.yml": "\n".join(yml) + "\n",
+           f"{_stem_of(board, res)}_defconfig": "\n".join(defconfig) + "\n"}
+    if res["family"] in FLAT:
+        out["Kconfig"] = f"{head}\n{flat_dts.kconfig_board(board, res)}"
+    return out
+
+
+def _target(board: str, res: dict) -> str:
+    """What ``west build -b`` takes: ``brd``, or ``brd/esp32/procpu``."""
+    core = res["facts"].get("cluster")
+    return f"{board}/{res['facts']['part']['name']}/{core}" if core else board
+
+
+def _stem_of(board: str, res: dict) -> str:
+    """The stem of the .dts and defconfig: Zephyr wants the CPU cluster in it
+    on a SoC that has more than one."""
+    core = res["facts"].get("cluster")
+    return f"{board}_{core}" if core else board
+
+
+def _count_flash(required: dict, flash: dict) -> None:
+    """``&flash0``'s size in the required-properties report: no binding asks
+    for it, but Zephyr's Kconfig and the partitions do (#465)."""
+    n = flash["mbyte"]
+    row = {"node": "&flash0", "compatible": "soc-nv-flash", "binding": None,
+           "required": ["reg"], "set": {}, "missing": ["reg"], "placeholder": {}, "todo": []}
+    if n is None:
+        row["todo"] = ["reg"]
+        required["todo"] += 1
+    elif flash["placeholder"]:
+        row["placeholder"] = {"reg": {"value": f"DT_SIZE_M({n})", "why": flash["todo"]}}
+        required["placeholder"] += 1
+    else:
+        row.update(set={"reg": "board"}, missing=[])
+    required["nodes"].append(row)
 
 
 def board_skeleton(mcu: dict, board: str, res: dict, placeholders: bool = False) -> dict:
@@ -336,21 +397,30 @@ def board_skeleton(mcu: dict, board: str, res: dict, placeholders: bool = False)
             d["peripheral"], []).append(d)
     for ds in groups.values():
         ds.sort(key=lambda d: Z._ORDER.index(d["signal"]))
+    if family in FLAT:
+        res["flash"] = boot_flash(mcu, res.get("parts") or {},
+                                  placeholders and res["tree"] is not None)
     small = _small_files(mcu, board, res, groups, others)
-    names = [f"{board}.dts"]
-    if family == "nrf":
+    main = f"{_stem_of(board, res)}.dts"
+    names = [main]
+    if family != "stm32":
         names.append(f"{board}-pinctrl.dtsi")
     names += list(small)
     root = f"boards/{board}"
     dts = _dts(mcu, board, res, groups, names, others)
-    files = {f"{root}/{board}.dts": dts}
+    files = {f"{root}/{main}": dts}
     if family == "nrf":
         pwm = {p: ds for p, ds in others.items() if ds[0]["kind"] == "pwm"}
         files[f"{root}/{board}-pinctrl.dtsi"] = _nrf_pinctrl(board, mcu, {**groups, **pwm})
+    elif family in FLAT:
+        files[f"{root}/{board}-pinctrl.dtsi"] = flat_dts.pinctrl(
+            board, mcu, res, {**groups, **others})
     files.update({f"{root}/{name}": text for name, text in small.items()})
     from silkrein.firmware.firmware.zephyr_required import apply
     files, required = apply(files, board, family, res["tree"], placeholders)
-    dts = files[f"{root}/{board}.dts"]
+    if "flash" in res and required["checked"]:
+        _count_flash(required, res["flash"])
+    dts = files[f"{root}/{main}"]
 
     for row in (*todo, *derived):
         row["gpio"] = Z._gpio_spec(row["gpio"])
@@ -358,10 +428,12 @@ def board_skeleton(mcu: dict, board: str, res: dict, placeholders: bool = False)
     return {
         "ref": mcu["ref"], "value": mcu["value"], "lib_id": mcu["lib_id"],
         "family": family, "recognised_by": mcu["recognised_by"],
-        "board": board, "dir": root, "file": f"{root}/{board}.dts", "dts": dts,
+        "board": board, "build_target": _target(board, res),
+        "dir": root, "file": f"{root}/{main}", "dts": dts,
         "files": files, "derived": derived, "todo": todo,
         "soc": {k: facts[k] for k in ("soc_dtsi", "pinctrl_dtsi", "kconfig_soc",
-                                      "soc_name") if k in facts},
+                                      "soc_name", "pinctrl_header") if k in facts},
+        **({"boot_flash": res["flash"]} if "flash" in res else {}),
         "pin_functions": table.describe() if table is not None else None,
         "pinmux": dict(check["summary"]) if check is not None else None,
         "zephyr_tree": tree.describe() if tree is not None else None,

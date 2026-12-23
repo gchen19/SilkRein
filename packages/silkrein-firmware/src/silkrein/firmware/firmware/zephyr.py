@@ -1,8 +1,9 @@
 """SR-2585 — a Zephyr board DTS / pinctrl SKELETON from one MCU's pin table.
 
-Two targets: Nordic nRF (``NRF_PSEL(<FUNC>, <port>, <pin>)`` groups under
+Two targets here: Nordic nRF (``NRF_PSEL(<FUNC>, <port>, <pin>)`` groups under
 ``&pinctrl``) and STM32 (references to the SoC's predefined pinctrl nodes,
-``usart1_tx_pa9``). The rule the whole module is built on:
+``usart1_tx_pa9``). RP2040 and ESP32 / S3 / C3 (#465) are
+:mod:`zephyr_flat`. The rule the whole module is built on:
 
     a line of real devicetree is emitted only when every part of it is read
     off the schematic; everything else is a ``TODO`` comment that states the
@@ -37,7 +38,9 @@ from silkrein.firmware.firmware.shared_pads import unshared
 
 __all__ = ["ZEPHYR_FAMILIES", "gpio_of", "net_signal", "zephyr_skeleton"]
 
-ZEPHYR_FAMILIES = frozenset({"nrf", "stm32"})
+#: Families with a writer. Within ``rp2`` and ``esp32`` coverage is per part
+#: (RP2350, ESP32-C6 are not covered): :func:`zephyr_flat.refusal`.
+ZEPHYR_FAMILIES = frozenset({"nrf", "stm32", "rp2", "esp32"})
 
 _NRF_PIN = re.compile(r"P([0-9])\.(\d{2})")
 _STM_PIN = re.compile(r"P([A-K])(\d{1,2})(?![A-Z0-9])")
@@ -272,10 +275,12 @@ def zephyr_skeleton(mcu: dict, pin_map: dict, board: str, table=None,
     net name has to spell the instance. ``tree`` is a
     :class:`zephyr_vendor.ZephyrTree` to read the vendor's spellings from.
     """
-    family = mcu["family"]
-    if family not in ZEPHYR_FAMILIES:
-        msg = (f"{mcu['ref']} ({mcu['value']}) is family {family!r}; the Zephyr "
-               f"skeleton covers {sorted(ZEPHYR_FAMILIES)} only")
+    from silkrein.firmware.firmware.zephyr_flat import COVERED, refusal
+    refused = refusal(mcu)
+    if refused is not None:
+        msg = (f"{mcu['ref']} ({mcu['value']}) is family {mcu['family']!r}; the Zephyr "
+               f"skeleton covers {COVERED} only"
+               + "".join(f"; missing: {m}" for m in refused.get("missing", ())))
         raise ValueError(msg)
     from silkrein.firmware.firmware import zephyr_board, zephyr_derive
     return zephyr_board.board_skeleton(

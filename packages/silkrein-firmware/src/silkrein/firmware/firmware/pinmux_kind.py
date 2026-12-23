@@ -13,9 +13,11 @@ from the PIN, under the one-candidate rule:
 ===========  ==============================  ===================================
 net token    kind (functions of the pin)     on a pin with none of that kind
 ===========  ==============================  ===================================
-``PWM``      timer channel ``TIMn_CHm[N]``   ``undetermined`` — software PWM, or
-                                             a pin that cannot do it
-``CAN``      ``CANn_RX`` / ``CANn_TX``       ``undetermined``
+``PWM``      timer channel ``TIMn_CHm[N]``,  ``undetermined`` — software PWM, or
+             RP2040 ``PWMn_A`` / ``_B``,     a pin that cannot do it
+             ESP32 ``LEDC_CHn``
+``CAN``      ``CANn_RX`` / ``CANn_TX``,      ``undetermined``
+             ESP32 ``TWAI_RX`` / ``TWAI_TX``
 ``SENSE``    analog input (``ADCn_INm``)     ``not_named`` with a ``note``: a
                                              sense line is as often digital
                                              (``VBUS_SENSE``), so a pin with no
@@ -43,7 +45,7 @@ __all__ = ["check", "read"]
 _PWM = re.compile(r"PWM(\d*)")
 _OUT = re.compile(r"(?:OUT|CH)(\d+)")
 _CAN = re.compile(r"(?:FD)?CAN(\d*)")
-_CAN_FN = re.compile(r"(?:FD)?CAN\d*_(RX|TX)")
+_CAN_FN = re.compile(r"(?:(?:FD)?CAN\d*|TWAI)_(RX|TX)")   # TWAI: the ESP32's CAN
 _BUS = {"H", "L", "CANH", "CANL", "HI", "LO"}
 _SENSE = {"SENSE", "VSENSE", "ISENSE", "SNS", "VSNS", "ISNS"}
 _SIG = {"TX": "tx", "TXD": "tx", "RX": "rx", "RXD": "rx"}
@@ -54,6 +56,13 @@ _WHAT = {"pwm": "timer channel (TIMn_CHm)", "can": "CAN RX/TX function",
 # _NRF_INSTANCES); the SoC .dtsi of a Zephyr tree has the same pwm0..pwmN.
 NRF_PWM = {"NRF52832": {0, 1, 2}, "NRF52833": {0, 1, 2, 3}, "NRF52840": {0, 1, 2, 3}}
 NRF_PWM_CHANNELS = 4
+
+
+def _what(kind: str, funcs: list[str]) -> str:
+    """The kind in this part's words: an RP2040 or ESP32 has no ``TIMn_CHm``."""
+    if kind == "pwm" and any(f.startswith(("PWM", "LEDC", "TWAI")) for f in funcs):
+        return "PWM output"
+    return _WHAT[kind]
 
 
 def _tokens(text: str) -> list[str]:
@@ -151,17 +160,17 @@ def check(base: dict, req: dict, funcs: list[str], any_pin: bool,
                 f"input — read as a digital line; nothing was checked")}
         return {**out, "status": "undetermined", "reason": (
             f"net name says {req['token']} but {base['name']} has no "
-            f"{_WHAT[req['kind']]}"
+            f"{_what(req['kind'], funcs)}"
             + (f" for {req['signal'].upper()}" if req["signal"] else "")
             + " — a software PWM, or a net on the wrong pin; not checkable"
             if req["kind"] == "pwm" else
             f"net name says {req['token']} but {base['name']} has no "
-            f"{_WHAT[req['kind']]}"
+            f"{_what(req['kind'], funcs)}"
             + (f" for {req['signal'].upper()}" if req["signal"] else "")
             + "; not checkable")}
     out.update(status="ok", candidates=cands)
     if len(cands) == 1:
         out["resolved"] = cands[0]
         out["basis"] += (f"; instance from pin: {cands[0]} is the only "
-                         f"{_WHAT[req['kind']]} {base['name']} carries")
+                         f"{_what(req['kind'], funcs)} {base['name']} carries")
     return out

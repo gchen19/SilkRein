@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from silkrein.firmware.firmware import esp32_matrix
 from silkrein.firmware.firmware.extraction_trust import WARNING as _EXTRACTION_WARNING
 from silkrein.firmware.firmware.extraction_trust import demote_unconfirmed, gated_reason
 from silkrein.firmware.firmware.pin_map import (
@@ -56,7 +57,7 @@ __all__ = ["check_mcu", "check_pinmux", "required_function"]
 
 _UART_WORDS = {"UART": ("UART", "USART", "LPUART"), "USART": ("USART",),
                "LPUART": ("LPUART",)}
-_ANALOG_FN = re.compile(r"AIN\d+|ADC\d*(?:_IN[NP]?\d+)?|AN\d+")
+_ANALOG_FN = re.compile(r"AIN\d+|ADC\d*(?:_(?:IN[NP]?|CH)\d+)?|AN\d+")
 _AIN_TOKEN = re.compile(r"AIN\d*")
 _ADC_TOKEN = re.compile(r"ADC\d*")
 
@@ -558,6 +559,8 @@ def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
         if note:
             r["note"] = f"{r['note']}; {note}" if r.get("note") else note
     advisories = _nordic_extras(rows, mcu, parts) if table.any_pin else []
+    if family == "esp32":            # #465: strapping, USB and flash pins
+        advisories += esp32_matrix.advisories(mcu)
     summary = {"checked_pins": len(rows)}
     for r in rows:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
@@ -623,13 +626,15 @@ def _source_for(mcu: dict, sch: Path, pin_data: dict, datasheets: dict,
                 allow_extraction: bool = True) -> tuple:
     """``(table, None)`` or ``(None, reason)`` — vendor file the caller names,
     then the symbol's own alternates, then a built-in table (RP2040, SR-2667),
-    then Nordic's model, then a datasheet
-    extraction the caller asked for."""
+    then Nordic's model, then a datasheet extraction the caller asked for.
+    An ESP32 family chip goes to its built-in GPIO matrix first (#465): the few
+    alternates Espressif's stock symbols list (``USB_D-`` on IO19) are not what
+    the matrix can route there."""
     ref = mcu["ref"]
     tried = []
     if ref in pin_data:
         return _vendor_file(pin_data[ref], mcu)
-    table = PF.symbol_alternates_table(sch, ref)
+    table = esp32_matrix.builtin_table(mcu) or PF.symbol_alternates_table(sch, ref)
     if table is not None:
         return table, None
     tried.append("its symbol carries no (alternate …) function list")
