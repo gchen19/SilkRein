@@ -58,7 +58,7 @@ class _Placed:
         out = []
         for ports, sg, q in zip(self.chan[c][n], (1, -1), "RL", strict=True):
             for i, dy in ports:
-                tap = self.els[i].tap.get((n, dy))
+                tap = self.els[i].tap.get((n, dy, q))
                 out.append((self.y[i] + dy, self.port[i, n, dy, q], sg, tap))
         return out
 

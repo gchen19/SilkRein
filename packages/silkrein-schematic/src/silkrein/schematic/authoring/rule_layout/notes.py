@@ -161,7 +161,7 @@ def _bypass(d, spec, reading, served):
             if mine[0] not in ways:
                 out[f"at {who} pin {mine[0].num}"].append(c)
             continue
-        if near is not None and ways[near] <= limit:
+        if near in mine and ways[near] <= limit:
             shown[me.net, refs[0]].append(c)
             continue
         if (role == "bulk" and len(refs) > 1) or len(refs) > 2:

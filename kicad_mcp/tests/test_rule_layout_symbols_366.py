@@ -21,6 +21,7 @@ from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.notes import _bypass
 from silkrein.schematic.authoring.rule_layout.paint import draw_bank
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
@@ -177,6 +178,38 @@ def test_a_capacitor_between_two_supplies_is_joined_at_both_ends():
     d = Drawing(spec, kinds=m.reading.kinds)
     draw_bank(d, m, Builder(m, set()), 24, 34)
     assert sorted(n for n, *_ in d.powers) == ["+12V", "+5V"]
+
+
+def test_a_bus_reaches_both_sides_of_a_chip_in_package_order():
+    """Two address pins at one height, left and right: each keeps its own name on the bus."""
+    left = [(str(i + 1), f"A{i}", "input", -10.16, 5.08 - 2.54 * i, 0) for i in range(4)]
+    right = [(str(8 - i), f"A{7 - i}", "input", 10.16, 5.08 - 2.54 * i, 180) for i in range(4)]
+    spec = _spec([_part("U1", "my:RAM"), _part("J1", "Connector_Generic:Conn_01x08", "",
+                                              "PinHeader_1x08")],
+                 {"my:RAM": _own("RAM", [*left, *right])},
+                 **{f"A{i}": f"U1.{i + 1} J1.{i + 1}" for i in range(8)})
+    result = draw(spec)
+    assert [len(names) for names, *_ in result.drawing.buses] == [8]
+    assert "O7" not in {r.id for r in result.report.missed}
+    assert not result.report.joined_by_name
+
+
+def test_a_capacitor_wired_near_another_chip_says_which_one_it_serves():
+    parts = [_part("U1", "Regulator_Linear:L7805"), _part("U2", "Amplifier_Operational:TLV2371DBV"),
+             _part("C1", "Device:C", "100nF")]
+    parts[2]["purpose"] = "Decoupling of U2"
+    spec = _spec(parts, VIN="U1.1", GND="U1.2 U2.2 C1.2", **{"+5V": "U1.3 U2.5 C1.1"},
+                 OUT="U2.1 U2.4", IN="U2.3")
+    reading = Reading(spec)
+    d = Drawing(spec, kinds=reading.kinds)
+    d.place("U1", (0, 0))
+    d.place("C1", (12.7, 3.81))
+    d.place("U2", (76.2, 0))
+    out = next(q.at for q in d.pins("U1") if q.num == "3")
+    cap = next(q.at for q in d.pins("C1") if q.num == "1")
+    d.wire("+5V", out, (cap[0], out[1]), cap)
+    d.powers = [("+5V", next(q.at for q in d.pins("U2") if q.num == "5"), 0)]
+    assert dict(_bypass(d, spec, reading, {"C1": "U2"})) == {"bypass, U2 pin 5": ["C1"]}
 
 
 # --- a ground that an amplifier makes ---------------------------------------------

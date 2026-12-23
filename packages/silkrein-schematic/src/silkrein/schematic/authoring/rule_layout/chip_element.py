@@ -109,7 +109,7 @@ class _Chip:
         bus = self.m.busof.get(n)
         self.ports.append((bus or n, "L" if sg < 0 else "R", x + sg * s, yp))
         if bus:
-            self.tap[bus, yp] = n
+            self.tap[bus, yp, "L" if sg < 0 else "R"] = n
         named = not bus and self.m.name_at.get(n) == self.ref
         return s + (text_width(n) + 1 if named else 0)
 
