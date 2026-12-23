@@ -5,6 +5,9 @@ hand where the collision needs it; the drawn sheets go through :func:`draw`.
 """
 from __future__ import annotations
 
+import re
+import subprocess
+
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity.rails import is_negative_supply
@@ -28,8 +31,11 @@ from silkrein.schematic.authoring.rule_layout.paint import tidy
 from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.rule_layout.symbol_texts import symbol_texts
+from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 from tests._circuits_366 import written
+from tests.test_rule_layout_symbols_366 import _own, _part, _spec
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -689,3 +695,59 @@ B: U1.6 R1.1
 """.strip(), **{**ROW, "O": (7, "power_in", 10.16, 2.54, 180)})).drawing
     assert d.is_ground("GND_ANALOG_1")
     assert metrics(d)["counts"].get("glyph_on_body", 0) == 0
+
+
+# --- the texts a symbol draws itself --------------------------------------------
+
+
+def _signed(said, x, y, turn=0, more="") -> dict:
+    """R1 on A and B beside a chip whose symbol writes ``said`` at a place of its own, Y up."""
+    pins = [("1", "A", "passive", -10.16, 0, 0)]
+    text = f'(text "{said}" (at {x} {y} {turn}) (effects (font (size 1.27 1.27)){more}))'
+    block = _own("KNOB", pins).replace("(rectangle ", f"{text} (rectangle ", 1)
+    return _spec([_part("U1", "my:KNOB"), _part("R1", "Device:R")], {"my:KNOB": block},
+                 A="U1.1 R1.1", B="R1.2")
+
+
+def _knob(spec, rot=0, mirror=None) -> Drawing:
+    d = Drawing(spec, kinds={"U1": "ic", "R1": "resistor"})
+    d.place("U1", (40 * STEP, 40 * STEP), rot, mirror)
+    d.place("R1", (100 * STEP, 40 * STEP), 90)
+    return d
+
+
+def test_a_wire_through_a_text_of_the_symbol_itself_counts():
+    d = _knob(_signed("RotaryEncoder\\n", 0, -10.16))      # under the body, like its reference
+    low = 48 * STEP
+    assert "wire_on_text" not in metrics(d)["counts"]
+    d.wire("B", (20 * STEP, low), (60 * STEP, low))
+    assert metrics(d)["wire_on_text"] == [("RotaryEncoder of U1", "B")]
+    d.labels = [("B", (39 * STEP, low), "right")]
+    assert ("RotaryEncoder of U1", "label B") in metrics(d)["text_on_text"]
+    scene = Scene(d)
+    assert not scene.free("B", (20 * STEP, low), (60 * STEP, low))
+
+
+def test_a_text_inside_the_body_or_a_hidden_one_is_no_obstacle():
+    for spec in (_signed("KNOB", 0, 0), _signed("KNOB", 0, -10.16, 0, " (hide yes)")):
+        assert symbol_texts(_knob(spec), "U1") == []
+
+
+@pytest.mark.skipif(not KICAD_CLI, reason="KiCad is not installed")
+@pytest.mark.parametrize("mirror", [None, "x", "y"])
+@pytest.mark.parametrize("rot", [0, 90, 180, 270])
+def test_the_text_of_a_symbol_is_where_kicad_draws_it(rot, mirror, tmp_path):
+    for i, (turn, more) in enumerate([(0, ""), (900, ""), (0, " (justify left bottom)"),
+                                      (900, " (justify right top)")]):
+        d = _knob(_signed("XHEHX\\nHEH\\n", 12.7, 11.43, turn, more), rot, mirror)
+        ((said, box),) = symbol_texts(d, "U1")
+        assert said == "XHEHX HEH"
+        sheet = tmp_path / f"s{i}.kicad_sch"
+        sheet.write_text(sheet_text(d))
+        subprocess.run([KICAD_CLI, "sch", "export", "svg", "-o", str(tmp_path), str(sheet)],
+                       check=True, capture_output=True)
+        points = [tuple(map(float, p)) for line in re.findall(
+            r"<desc>X?HEHX?</desc>(.*?)</g>", sheet.with_suffix(".svg").read_text(), re.DOTALL)
+            for p in re.findall(r"[ML]([\d.]+)[ ,]([\d.]+)", line)]
+        drawn = [f(p[k] for p in points) for f in (min, max) for k in (0, 1)]
+        assert all(abs(a - b) < 0.6 for a, b in zip(box, drawn, strict=True)), (turn, more)

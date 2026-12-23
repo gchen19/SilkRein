@@ -9,6 +9,7 @@ from .grid import boxes_overlap, drawn_width, on_segment, segment_in_box
 from .loops import idle_nets
 from .sheet import Drawing
 from .sources import source_boxes
+from .symbol_texts import symbol_texts
 
 _ON_EDGE = 0.1  # millimetres
 _APART = 0.5  # two names with less between them read as one word
@@ -69,6 +70,19 @@ def _covered(d, texts, glyphs):
         "text_on_number": [
             (t, f"number at {r}") for t, b in said for r, o in numbers
             if boxes_overlap(b, o, TOUCH_NUMBER)],
+    }  # fmt: skip
+
+
+def _on_symbol_texts(d, texts, glyphs):
+    """What lies on a text that is part of a symbol (:mod:`.symbol_texts`)."""
+    drawn = [(f"{t} of {r}", box) for r in d.parts for t, box in symbol_texts(d, r)]
+    return {
+        "wire_on_text": [(t, n) for t, box in drawn for n, a, b in d.wires
+                         if segment_in_box(a, b, box, _ON_EDGE)],
+        "text_on_text": [(t, u) for t, box in drawn for u, by, _own in texts
+                         if boxes_overlap(box, by)],
+        "glyph_on_text": [(n, t) for t, box in drawn for n, _at, bs in glyphs
+                          if any(boxes_overlap(b, box) for b in bs)],
     }  # fmt: skip
 
 
@@ -184,6 +198,8 @@ def metrics(d: Drawing) -> dict:
             if segment_in_box((a[0], a[1]), (b[0], b[1]), bx)
             and not (own is None and t == f"label {n}")
         ]
+    for kind, pairs in _on_symbol_texts(d, texts, glyphs).items():
+        m[kind] += pairs
     out = dict(m.items())
     out["counts"] = {k: len(v) for k, v in m.items() if v}
     out["wire_mm"] = round(sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for _n, a, b in d.wires), 1)

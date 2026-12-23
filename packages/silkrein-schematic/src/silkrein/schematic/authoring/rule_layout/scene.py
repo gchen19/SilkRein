@@ -7,6 +7,7 @@ import itertools
 from .clock import check
 from .grid import G, boxes_overlap
 from .sources import source_boxes
+from .symbol_texts import symbol_texts
 
 
 def _box_hit(a, b, bx, pad=0.0):
@@ -78,6 +79,7 @@ class Scene:
             d.note_box(t, at) for t, at in d.notes
         ]
         self.texts += [b for _n, b in d.bus_labels()]
+        self.texts += [b for r in d.parts for _t, b in symbol_texts(d, r)]
 
         self.numbers = [b for r in d.parts for b in d.number_boxes(r)]
         self.sources = [b for _n, b in source_boxes(d)]
