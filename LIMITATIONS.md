@@ -462,7 +462,7 @@ is brittle, and what to revisit.
   (`20241229` → `20260206`); transplant the `filled_polygon` blocks rather
   than committing the refilled file.
   **A refill can also wait for ever** (#661): on a board whose zones share the
-  all-zero UUID (KiCad 4 files, `tstamp 0`), `pcb drc --refill-zones` may never
+  all-zero UUID (`tstamp 0`, found in KiCad 4 and 5 files), `pcb drc --refill-zones` may never
   return; 16 of 39 such PCBench boards did not in 45 s. Giving each zone its own
   id cures it. The router bench does that when it converts a board; the product
   does not yet.

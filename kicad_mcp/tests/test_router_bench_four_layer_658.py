@@ -133,10 +133,40 @@ def test_the_tool_arm_calls_the_mcp_tool(tmp_path, monkeypatch):
                     "timeout_s": 77.0, "route_nets": None, "placement_preflight": "warn"}
 
 
+def test_a_refused_call_does_not_return_an_older_board(tmp_path, monkeypatch):
+    from silkrein.server.tools import routing
+    monkeypatch.setattr(routing, "autoroute",
+                        lambda pcb_path, **kw: {"ok": False, "stage": "unavailable"})
+    routed = tmp_path / "r.kicad_pcb"
+    routed.write_text("(kicad_pcb from an earlier run)")
+    row = router_bench.route_tool(tmp_path / "pre.kicad_pcb", routed, {"route_nets": None},
+                                  1.0, engine="krt")
+    assert not row["ok"] and not routed.exists()
+
+
+@pytest.mark.parametrize(("engine", "routers"), [
+    ("freerouting", ("freerouting", "krt")), ("krt", ("krt",)), ("krt_guarded", ("krt",)),
+    ("krt_then_fr", ("krt", "freerouting")), ("trouting_then_krt", ("trouting", "krt")),
+    ("trouting", ("trouting",)), ("best", ("freerouting", "krt", "trouting"))])
+def test_a_tool_row_names_the_routers_it_ran(engine, routers):
+    assert router_bench.tool_routers(engine) == routers
+
+
+def test_the_failure_census_reads_the_filled_baseline(tmp_path):
+    import route_failure_census
+    (tmp_path / "pre.drc.json").touch()
+    assert route_failure_census.pre_report(tmp_path).name == "pre.drc.json"
+    (tmp_path / "pre.filled.drc.json").touch()
+    assert route_failure_census.pre_report(tmp_path).name == "pre.filled.drc.json"
+
+
 def test_every_engine_the_tool_takes_is_an_arm():
     from silkrein.route.autorouter.engines import known_engines
     arms = router_bench.engine_table(argparse.Namespace(timeout=1.0, fr_jar=None, krt_dir=None))
     assert {f"tool:{e}" for e in known_engines()} <= set(arms)
+    from silkrein.route.autorouter.base import get_backend
+    assert all(r == "krt" or get_backend(r) for e in known_engines()
+               for r in router_bench.tool_routers(e))
 
 
 def test_an_engine_name_nobody_knows_is_refused_before_a_build(tmp_path, capsys):

@@ -249,7 +249,7 @@ _NIL_ZONE_ID = re.compile(
 def unique_zone_ids(text: str, seed: str) -> str:
     """``text`` (a saved board) with a distinct id on every zone that has none.
 
-    KiCad 4 and older wrote ``tstamp 0`` for zones, which KiCad 10 keeps as an
+    Many KiCad 4 and 5 files have ``tstamp 0`` on their zones, which KiCad 10 keeps as an
     all-zero UUID. Its zone filler orders zones by id, and with several equal ones
     ``kicad-cli pcb drc --refill-zones`` waits forever: 16 of the 39 PCBench
     boards with 4 or more layers and two or more such zones (KiCad 10.0.9)."""
@@ -294,8 +294,8 @@ def convert(entry: dict, *, root: Path | None = None, kicad_python: str | None =
                                f"(rc={proc.returncode}): {(proc.stderr or proc.stdout)[-400:]}")
         new.with_suffix(".kicad_prl").unlink(missing_ok=True)
         new.write_text(unique_zone_ids(new.read_text(), entry["id"]))
-        if not force and pcb.exists():           # another bench got there first
-            return pcb
+        if not force and pcb.exists() and pcb.with_suffix(".kicad_pro").exists():
+            return pcb                           # another bench got there first
         try:
             if out_dir.exists():
                 out_dir.rename(Path(tmp) / "old")

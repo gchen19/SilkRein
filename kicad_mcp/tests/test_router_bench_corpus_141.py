@@ -107,6 +107,32 @@ def test_convert_refuses_a_moved_upstream_file(tmp_path, monkeypatch):
         corpus.convert(entry, root=tmp_path, kicad_python="unused")
 
 
+def test_a_cached_board_without_its_project_is_converted_again(tmp_path, monkeypatch):
+    pcbs = tmp_path / "PCBench" / "PCBs" / "b"
+    pcbs.mkdir(parents=True)
+    (pcbs / "processed.kicad_pcb").write_text("(kicad_pcb)")
+    monkeypatch.setattr(corpus, "ensure_pcbench", lambda root=None: tmp_path / "PCBench" / "PCBs")
+    calls = []
+
+    def fake_kicad(cmd, **kw):
+        calls.append(cmd)
+        Path(cmd[-1]).write_text("(kicad_pcb)")
+        Path(cmd[-1]).with_suffix(".kicad_pro").write_text("{}")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(corpus.subprocess, "run", fake_kicad)
+    entry = {"id": "0001_b", "pcbench": "b",
+             "sha256": corpus.sha256(pcbs / "processed.kicad_pcb")}
+    pcb = corpus.convert(entry, root=tmp_path, kicad_python="unused")
+    pro = pcb.with_suffix(".kicad_pro")
+    assert pro.exists() and len(calls) == 1
+    corpus.convert(entry, root=tmp_path, kicad_python="unused")
+    assert len(calls) == 1                       # a complete board is not converted twice
+    pro.unlink()
+    assert corpus.convert(entry, root=tmp_path, kicad_python="unused") == pcb
+    assert pro.exists() and len(calls) == 2
+
+
 @pytest.fixture
 def upstream(tmp_path, monkeypatch):
     """A local stand-in for PCBench whose ``main`` tip is the pinned commit."""

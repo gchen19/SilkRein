@@ -66,7 +66,6 @@ Rows are JSONL, one per (board, engine, rep), flushed as they land.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
 import json
 import os
@@ -520,6 +519,18 @@ def route_ext(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, name: str
     return d
 
 
+def tool_routers(engine: str) -> tuple[str, ...]:
+    """The routers behind the MCP tool's ``engine``, in the order they first run."""
+    from silkrein.route.autorouter.engines import DEFAULT_BEST_ARMS
+    from silkrein.route.autorouter.hybrid import HYBRIDS
+    if engine == "best":
+        return tuple(dict.fromkeys(r for a in DEFAULT_BEST_ARMS for r in tool_routers(a)))
+    stages = {"krt_then_fr": ("krt", "freerouting"), "krt_guarded": ("krt",),
+              "freerouting": ("freerouting", "krt"),     # the tool's KRT finish
+              **HYBRIDS}
+    return stages.get(engine, (engine,))
+
+
 def route_tool(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, engine: str) -> dict:
     """#658: the MCP tool ``autoroute(engine=…)`` as an agent calls it: the derived
     rules, the plane policy, the KRT finish of Freerouting, and the repairs that only
@@ -529,14 +540,13 @@ def route_tool(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, engine: 
     what the tool said is ``tool_ok``."""
     from silkrein.route.autorouter.base import get_backend
     from silkrein.server.tools.routing import autoroute as autoroute_tool
+    routed.unlink(missing_ok=True)          # ``ok`` must mean this call's board
     t0 = time.time()
     out = autoroute_tool(str(pre), out_pcb=str(routed), engine=engine, timeout_s=timeout_s,
                          route_nets=ctx["route_nets"], placement_preflight="warn")
     planes = out.get("plane_layers") or {}
-    versions = [f"krt {KiCadRoutingToolsBackend().version}",
-                f"freerouting {FreeroutingJarBackend().version}"]
-    with contextlib.suppress(KeyError, ValueError):
-        versions = [f"{engine} {get_backend(engine).version}"]
+    versions = [f"{r} {(KiCadRoutingToolsBackend() if r == 'krt' else get_backend(r)).version}"
+                for r in tool_routers(engine)]
     d = {"ok": routed.exists(), "tool_ok": bool(out.get("ok")), "stage": out.get("stage"),
          "reason": out.get("reason"), "route_secs": round(time.time() - t0, 1),
          "engine_version": f"tool {engine}: " + " + ".join(versions),
