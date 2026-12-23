@@ -221,7 +221,7 @@ def openems_antenna_in_product(
         frame = _board_frame(pcb_path)
         drawn = [_case_bodies(c, i, frame, f0_hz) for i, c in enumerate(cases)]
         match = board_match_findings(pcb_path, antenna_ref)
-        rows, said = [], []
+        rows, said, noted = [], [], []
         kw = {"f0_hz": f0_hz, "band_hz": band_hz, "bar_db": s11_max_db}
         for i in (None, *range(len(cases))):
             r = solve_case(pcb_path, [carried], bodies=_on_one_mesh(drawn, i),
@@ -237,6 +237,7 @@ def openems_antenna_in_product(
                 row["bodies"] = r["sim"].get("bodies")
             rows.append(row)
             said += r.get("warnings") or []
+            noted += r.get("caveats") or []
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     has_match = bool(match["network"] or match["problems"])
@@ -247,7 +248,7 @@ def openems_antenna_in_product(
                            for p in match["problems"])],
             "caveats": [("quick tier, simple shapes, typical materials: read the shifts, "
                          "not the absolute figures"),
-                        "the parts on the board are not drawn",
+                        "the parts on the board are not drawn", *dict.fromkeys(noted),
                         *([("only with_board_match has the board's match: every other figure, "
                             "length_scale_to_retune included, is the antenna without it")]
                           if match["network"] else [])]}
@@ -312,7 +313,7 @@ def openems_antenna_isolation(
         ports = [a["port"] for a in ants]
         # One window over every band; the cell from the highest, the air from the lowest.
         knobs = {**_window(ants), "resolution_mm": cell_mm, **_air(lo)}
-        cols, fields, rows, said = [], [], [], []
+        cols, fields, rows, said, noted = [], [], [], [], []
         with tempfile.TemporaryDirectory(prefix="silkrein_isolation_") as tmp:
             for i, a in enumerate(ants):
                 path = Path(tmp) / f"port{i + 1}"
@@ -335,6 +336,7 @@ def openems_antenna_isolation(
                     "radiation_efficiency": own["radiation_efficiency"],
                     "total_efficiency": own["total_efficiency"]})
                 said += r.get("warnings") or []
+                noted += r.get("caveats") or []
     except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     s = np.stack(cols, axis=1)                                    # s[to, from, f]
@@ -346,7 +348,8 @@ def openems_antenna_isolation(
             p["note"] = "not usable: read from a run that is not (see warnings)"
     return {"ok": True, "antennas": rows, "pairs": pairs, "bodies": bodies or None,
             "warnings": _run_warnings(rows, said),
-            "caveats": ["quick tier: isolation within a few dB, not a measured value"]}
+            "caveats": ["quick tier: isolation within a few dB, not a measured value",
+                        *dict.fromkeys(noted)]}
 
 
 def _window(ants: list) -> dict:

@@ -24,6 +24,8 @@ GOOD = {"parsed": True, "verdict": "decayed", "healthy": True, "tail_slope_db": 
 SKIPPED = "2 pads at an angle were skipped"
 #: The exporter's census of copper it drew: it warned on every synthesized IFA board.
 DRAWN = "5 copper-layer graphic item(s) drawn as netless metal (owners: <board>, AE1)"
+#: The loss model's standing note: ``simulate_ports`` warns it on every lossy laminate.
+LOSS_NOTE = "constant_kappa holds κ fixed, so tan δ rolls as 1/f"
 #: What :func:`~.health.parse_engine_log` returns for each, short of the numbers.
 BAD = {
     "rising": {**GOOD, "verdict": "rising", "healthy": None, "tail_slope_db": 40.0},
@@ -46,7 +48,8 @@ def sim(monkeypatch):
         z = {"freq_hz": f.tolist(), "re": [state["r"]] * f.size,
              "im": (2 * np.pi * 8e-9 * (f - state["f"]**2 / f)).tolist()}
         return {"ok": True, "z_in_freq_ohm": z, "engine_health": health, "mesh": {},
-                "warnings": [DRAWN, SKIPPED], "farfield": [{"radiation_efficiency": 0.8,
+                "warnings": [DRAWN, SKIPPED, LOSS_NOTE],
+                "loss_model": {"caveat": LOSS_NOTE}, "farfield": [{"radiation_efficiency": 0.8,
                                                      "total_efficiency": 0.8}]}
 
     monkeypatch.setattr(run_ports, "simulate_ports", simulate)
@@ -101,6 +104,15 @@ def _in_product(pcb=BOARD, **kw):
 
 def test_the_exporters_warning_reaches_the_in_product_result_once(sim):
     assert _in_product()["warnings"] == [SKIPPED]
+
+
+def test_the_loss_models_note_is_a_caveat_and_not_a_warning(sim):
+    """#662: it holds for every lossy laminate, so as a warning it was on every run."""
+    r = _solve()
+    assert LOSS_NOTE not in r["warnings"] and r["caveats"] == [LOSS_NOTE]
+    assert _quick_sweep(r)["caveats"] == [LOSS_NOTE]
+    out = _in_product()
+    assert LOSS_NOTE not in out["warnings"] and out["caveats"].count(LOSS_NOTE) == 1
 
 
 @pytest.mark.parametrize("runs", [[GOOD, BAD["dropped"]], [BAD["dropped"], GOOD]])

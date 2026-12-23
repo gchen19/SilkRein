@@ -897,7 +897,8 @@ def _quick_sweep(r: dict) -> dict:
             "efficiency": {k: far.get(k) for k in
                            ("radiation_efficiency", "total_efficiency")},
             "size": {"cells": r["cells"], "cell_mm": r["cell_mm"]},
-            "copper": "5.8e7 S/m sheet", "warnings": r.get("warnings") or []}
+            "copper": "5.8e7 S/m sheet", "warnings": r.get("warnings") or [],
+            "caveats": r.get("caveats") or []}
 
 
 #: name -> ``(status, solve)``; ``solve`` takes the request and returns a sweep.
@@ -1259,7 +1260,8 @@ def antenna_estimate(
         "structure_class": kind,
         "expected_error": {**(error or {"n": 0}), "source": "BENCH, worst seen"},
         "wall_s": round(time.monotonic() - t0, 1),
-        **{k: sweep[k] for k in ("size", "copper", "engine_version", "left_out") if k in sweep},
+        **{k: sweep[k] for k in ("size", "copper", "engine_version", "left_out", "caveats")
+           if k in sweep},
         "f0_hz": req["f0_hz"], "band_hz": req["band_hz"],
         "band_declared": req["band_declared"], "s11_max_db": req["bar_db"],
         "match": "board" if req["elements"] else "none",
