@@ -41,6 +41,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Any
 
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of, zone_copper_polygons
@@ -52,6 +53,7 @@ from .export_geometry import (
     PRIO_THT_BARREL,
     PRIO_THT_CARVE,
     PRIO_THT_LAND,
+    _dist_point_seg,
     _point_in_polygon,
     _trace_corners,
     is_multilayer_pad,
@@ -59,7 +61,7 @@ from .export_geometry import (
     pad_on_layer,
     slot_drill,
 )
-from .primitive_cover import Prim, area, covered, disc, drawn, inside, needed, slivers
+from .primitive_cover import Pile, Prim, area, disc, drawn, inside, needed
 
 _XY = tuple[float, float]
 #: Segments of a quarter circle in an outline: 0.005 mm off a 1 mm radius.
@@ -259,17 +261,18 @@ class ThtPlan:
     pads: int = 0
     sites: list = field(default_factory=list)
     layer_z: dict = field(default_factory=dict)
-    _over: dict = field(default_factory=dict)      # layer -> [(priority, ring)]
+    _over: dict = field(default_factory=dict)      # layer -> Pile
 
-    def _on(self, layer: str) -> list:
+    def _on(self, layer: str) -> Pile:
         if layer not in self._over:
             lo, hi = self.layer_z.get(layer, (0.0, 0.0))
-            self._over[layer] = [
+            over = [
                 *((PRIO_THT_CARVE, _outline(cut)) for ly, cut, _w in self.cuts if ly == layer),
                 *((PRIO_THT_LAND, o) for ly, _n, s in self.lands if ly == layer
                   for o in s.outlines()),
                 *((PRIO_THT_BARREL, s.outlines()[0]) for _n, s, a, b in self.barrels
                   if a <= lo + _EPS and hi <= b + _EPS)]
+            self._over[layer] = Pile([Prim(prio, 0.0, 0.0, ring) for prio, ring in over])
         return self._over[layer]
 
     def lifts(self, layer: str, xs, ys) -> bool:
@@ -284,8 +287,7 @@ class ThtPlan:
 
     def hides(self, layer: str, priority: int, xs, ys) -> bool:
         """Would a primitive of this outline and priority lie wholly under these pads?"""
-        over = [ring for prio, ring in self._on(layer) if prio > priority]
-        return bool(over) and covered(list(zip(xs, ys, strict=True)), over)
+        return self._on(layer).over(Prim(priority, 0.0, 0.0, list(zip(xs, ys, strict=True))))
 
     def hides_disc(self, layer: str, priority: int, at: _XY, r: float) -> bool:
         return self.hides(layer, priority, *zip(*disc(at, r), strict=True))
@@ -329,10 +331,11 @@ def _flashed(b: Any, pcb: dict, pad: Any, layers: tuple) -> tuple:
         return layers
     from .omitted_copper import _drawn_copper, _touch
     others = [p for p in pcb.get("all_pads") or pcb["pads"].values() if p is not pad]
-    lines = _drawn_copper({**pcb, "all_pads": [], "vias": [], "zones": []}, {pad.net_id})
-    posts = _drawn_copper({**pcb, "all_pads": others, "tracks": [], "graphic_polys": [],
-                           "zones": []}, {pad.net_id})
-    hole = hole_of(pad, 0.0).outlines()
+    none = {**pcb, "all_pads": [], "vias": [], "zones": [], "tracks": [], "graphic_polys": []}
+    shapes = _drawn_copper({**none, "graphic_polys": pcb["graphic_polys"]}, {pad.net_id})
+    posts = _drawn_copper({**none, "all_pads": others, "vias": pcb["vias"]}, {pad.net_id})
+    drill = hole_of(pad, 0.0)
+    hole = drill.outlines()
     ends = {"F.Cu", "B.Cu"} if pad.keeps_end_lands else set()
 
     def used(layer: str) -> bool:
@@ -342,9 +345,29 @@ def _flashed(b: Any, pcb: dict, pad: Any, layers: tuple) -> tuple:
         first = _zones_round(pcb["zones"], layer, pad.world_at)[:1]
         reach = land.outlines() if pad.keeps_end_lands else hole
         return any(z.net_id == pad.net_id for z in first) or any(
-            layer in on and _touch(ring, o)
-            for met, target in ((lines, hole), (posts, reach)) for on, ring in met for o in target)
+            layer in on and _touch(ring, o) for met, target in ((shapes, hole), (posts, reach))
+            for on, ring in met for o in target) or any(
+            t.net_id == pad.net_id and t.layer == layer and _reaches(t, drill)
+            for t in pcb["tracks"])
     return tuple(ly for ly in layers if ly in ends or used(ly))
+
+
+def _reaches(track: Any, hole: Shape) -> bool:
+    """Does a track, with its round ends, meet a round hole or a slot?"""
+    dx, dy = hole.hw - hole.r, hole.hh - hole.r
+    a, b = (hole.cx - dx, hole.cy - dy), (hole.cx + dx, hole.cy + dy)
+    reach = hole.r + track.width_mm / 2.0 + _EPS
+    return any(_segments_apart(p, q, a, b) <= reach for p, q in pairwise(
+        track.path(_CUSTOM_ERR_MM)))
+
+
+def _segments_apart(p: _XY, q: _XY, a: _XY, b: _XY) -> float:
+    def side(o: _XY, u: _XY, v: _XY) -> float:
+        return (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0])
+    if side(p, q, a) * side(p, q, b) < 0 and side(a, b, p) * side(a, b, q) < 0:
+        return 0.0
+    return min(_dist_point_seg(*a, *p, *q), _dist_point_seg(*b, *p, *q),
+               _dist_point_seg(*p, *a, *b), _dist_point_seg(*q, *a, *b))
 
 
 def _filled_over(b: Any, net_id: Any, layer: str, land: Shape) -> bool:
@@ -463,27 +486,30 @@ def draw_tht_pads(b: Any) -> dict:
     for _layer, _cut, window in plan.cuts:
         xs, ys = zip(*window, strict=True)
         b.share((min(xs), max(xs)), (min(ys), max(ys)))
-    solids, seen, above = _solids(plan), set(), drawn(b.csx)
-    keeps = needed([p for _o, p, _d in solids], above)
-    over = above + [p for (_o, p, _d), keep in zip(solids, keeps, strict=True) if keep]
+    solids, seen = _solids(plan), set()
+    keeps = needed([p for _o, p, _d in solids], drawn(b.csx))
     for (owner, prim, round_), keep in zip(solids, keeps, strict=True):
-        what, _index, net_id = owner
+        (what, _index, net_id), priority = owner, prim.priority
         if what != "cut":
             prop = b.via_prop_for(net_id) if keep else None
         elif keep:
             prop = b.adjacent_gap_prop(prim.z_low, prim.z_high)
         else:
-            prop = b.sliver_prop(prim.z_low, prim.z_high) if slivers(prim, over) else None
+            # Others cover it but for a hair, and a hair of pour is a short. Under the cuts
+            # that are needed, so that it takes no cell from them.
+            prop = b.sliver_prop(prim.z_low, prim.z_high)
+            priority = PRIO_THT_CARVE - 1
         if prop is None:
             continue
-        seen.add(owner)
+        if keep:
+            seen.add(owner)
         z = (prim.z_low, prim.z_high)
         if round_:
             prop.AddCylinder([round_.cx, round_.cy, z[0]], [round_.cx, round_.cy, z[1]],
-                             round_.hw, priority=prim.priority)
+                             round_.hw, priority=priority)
         else:
             xs, ys = b.on_shared(*zip(*prim.ring, strict=True))
-            prop.AddLinPoly(b.np.array([xs, ys]), "z", z[0], z[1] - z[0], priority=prim.priority)
+            prop.AddLinPoly(b.np.array([xs, ys]), "z", z[0], z[1] - z[0], priority=priority)
     count = {w: sum(o[0] == w for o in seen) for w in ("cut", "land")}
     rows = [(s.cx, s.cy, s.r, *(() if s.disc else (s.hw - s.r, s.hh - s.r)))
             for _net, s, _lo, _hi in plan.barrels]

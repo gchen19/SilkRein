@@ -8,20 +8,19 @@ the row of clearances beside it, cover what none of them covers alone.
 
 The question is put to a raster, because the outlines are of any shape and this
 environment has no polygon library. A strip thinner than :data:`GRID_MM` counts as covered,
-since the mesh has hardly ever a line in it; :func:`slivers` tells when there is one.
+since the mesh has hardly ever a line in it. Hardly: a clearance is not left out on this
+word (:func:`.tht_pads.draw_tht_pads`), for copper would run through the hair to the pad.
 """
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
 
 import numpy as np
 
 _XY = tuple[float, float]
 GRID_MM = 0.04
-#: What :func:`slivers` still sees (mm).
-FINE_MM = 0.008
 #: Samples along one side of a tile.
 _TILE = 400
 _EPS = 1e-6
@@ -63,6 +62,21 @@ def inside(ring: list[_XY], x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return hit.reshape(x.shape)
 
 
+def _on_grid(ring: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """:func:`inside` for the grid ``x`` by ``y`` (ascending), a row at a time: a big fill
+    has tens of thousands of corners."""
+    a, b = ring, np.roll(ring, -1, axis=0)
+    low, high = np.minimum(a[:, 1], b[:, 1]), np.maximum(a[:, 1], b[:, 1])
+    near = (low < y[-1]) & (high >= y[0]) & (low != high) if y.size else np.zeros(len(a), bool)
+    a, b = a[near], b[near]
+    edge, row = np.nonzero((a[:, 1, None] > y) != (b[:, 1, None] > y))
+    (ax, ay), (bx, by) = a[edge].T, b[edge].T
+    at = np.searchsorted(x, ax + (y[row] - ay) * (bx - ax) / (by - ay))
+    n = len(x) + 1
+    crossings = np.bincount(row * n + at, minlength=len(y) * n).reshape(len(y), n)
+    return (crossings[:, ::-1].cumsum(axis=1)[:, ::-1][:, 1:] % 2).astype(bool)
+
+
 def _blocks(mask: np.ndarray) -> bool:
     """Is there a 2 x 2 block of samples: something as wide as the grid?"""
     return bool((mask[1:, 1:] & mask[:-1, 1:] & mask[1:, :-1] & mask[:-1, :-1]).any())
@@ -73,41 +87,82 @@ def _box(ring: list[_XY]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def covered(ring: list[_XY], covers: list[list[_XY]], grid: float = GRID_MM) -> bool:
-    """Does ``ring`` lie in the union of ``covers``, but for strips thinner than ``grid``?
+def covered(ring: list[_XY], covers: list[list[_XY]]) -> bool:
+    """Does ``ring`` lie in the union of ``covers``, but for strips thinner than
+    :data:`GRID_MM`?"""
+    return Pile([Prim(1, 0.0, 0.0, c) for c in covers]).over(Prim(0, 0.0, 0.0, ring))
 
-    The step is never coarser than ``grid``, however long the shape: at a coarser one a
-    0.3 mm pour of 80 mm was thinner than the samples, and gone."""
-    x0, y0, x1, y1 = _box(ring)
-    near = [(c, q) for c in covers for q in [_box(c)]
-            if q[0] < x1 and q[2] > x0 and q[1] < y1 and q[3] > y0]
-    if (not near or min(q[0] for _, q in near) > x0 + grid
-            or min(q[1] for _, q in near) > y0 + grid
-            or max(q[2] for _, q in near) < x1 - grid
-            or max(q[3] for _, q in near) < y1 - grid
-            or abs(area(ring)) * 0.8 > sum(abs(area(c)) for c, _ in near)):
-        return False
-    rings = [c for c, _ in near]
-    seen = False
-    for x, y in _tiles(ring, rings, grid):
-        left = inside(ring, x, y)
-        if not _blocks(left):
-            continue
-        seen = True
-        for c in rings:
-            left &= ~inside(c, x, y)
-            if not _blocks(left):
-                break
-        else:
+
+class Pile:
+    """Drawn solids, to ask of another whether it lies under them. Their boxes are held
+    against each question first: a dense pin field has hundreds of them."""
+
+    def __init__(self, prims: list[Prim]) -> None:
+        self.rings = [np.asarray(p.ring, dtype=float) for p in prims]
+        self.box = np.array([_box(p.ring) for p in prims], dtype=float).reshape(-1, 4)
+        self.head = np.array([p[:3] for p in prims], dtype=float).reshape(-1, 3)
+        self.area = np.array([abs(area(p.ring)) for p in prims], dtype=float)
+
+    def _meet(self, box: tuple) -> np.ndarray:
+        x0, y0, x1, y1 = box
+        b = self.box
+        return (b[:, 0] < x1) & (b[:, 2] > x0) & (b[:, 1] < y1) & (b[:, 3] > y0)
+
+    def spanning(self, p: Prim, *, level: bool = False) -> np.ndarray:
+        """Which are above ``p`` (with ``level`` also those as high) at its full height."""
+        prio, low, high = self.head.T
+        return ((prio >= p.priority if level else prio > p.priority)
+                & (low <= p.z_low + _EPS) & (high >= p.z_high - _EPS))
+
+    def over(self, p: Prim, which: np.ndarray | None = None) -> bool:
+        """Do those above ``p``, or ``which``, cover it but for a hair?
+
+        The step is never coarser than the grid, however long the shape: at a coarser one
+        a 0.3 mm pour of 80 mm was thinner than the samples, and gone."""
+        x0, y0, x1, y1 = box = _box(p.ring)
+        near = np.flatnonzero((self.spanning(p) if which is None else which) & self._meet(box))
+        if not near.size:
             return False
-    return seen                         # not once: too thin for this grid to say
+        b = self.box[near]
+        if (b[:, 0].min() > x0 + GRID_MM or b[:, 1].min() > y0 + GRID_MM
+                or b[:, 2].max() < x1 - GRID_MM or b[:, 3].max() < y1 - GRID_MM
+                or abs(area(p.ring)) * 0.8 > self.area[near].sum()):
+            return False
+        seen, among = False, np.zeros(len(self.rings), dtype=bool)
+        among[near] = True
+        own = np.asarray(p.ring, dtype=float)
+        for x, y in _tiles(p.ring, box, lambda at: self._holds(at, near)):
+            left = _on_grid(own, x, y)
+            if not _blocks(left):
+                continue
+            seen = True
+            here = (x[0], y[0], x[-1], y[-1])
+            for k in np.flatnonzero(among & self._meet(here)):
+                # only the samples in the cover's own box
+                q = self.box[k]
+                c = slice(*np.searchsorted(x, (q[0], q[2])))
+                r = slice(*np.searchsorted(y, (q[1], q[3])))
+                left[r, c] &= ~_on_grid(self.rings[k], x[c], y[r])
+            if _blocks(left):
+                return False
+        return seen                     # not once: too thin for this grid to say
+
+    def _holds(self, at: np.ndarray, near: np.ndarray) -> np.ndarray:
+        hit = np.zeros(len(at), dtype=bool)
+        for k in near:
+            q = self.box[k]
+            i = np.flatnonzero(~hit & (at[:, 0] > q[0]) & (at[:, 0] < q[2])
+                               & (at[:, 1] > q[1]) & (at[:, 1] < q[3]))
+            if i.size:
+                hit[i] = inside(self.rings[k], at[i, 0], at[i, 1])
+        return hit
 
 
-def _tiles(ring: list[_XY], covers: list[list[_XY]], grid: float) -> Iterator[tuple]:
-    """The samples over ``ring``'s box as ``(x, y)`` tiles that share a row with the next;
-    first those where a point of its edge lies under no cover."""
-    x0, y0, x1, y1 = _box(ring)
-    nx, ny = (max(8, math.ceil(v / grid)) for v in (x1 - x0, y1 - y0))
+def _tiles(ring: list[_XY], box: tuple, held: Callable) -> Iterator[tuple]:
+    """The rows and columns of samples over ``ring``'s box, in tiles that share a row with the next;
+    first those where a point of its edge is not ``held`` by a cover."""
+    x0, y0, x1, y1 = box
+    nx, ny = (max(8, math.ceil(v / GRID_MM)) for v in (x1 - x0, y1 - y0))
     dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
     order = [(i, k) for i in range(0, nx, _TILE) for k in range(0, ny, _TILE)]
     if len(order) > 1:
@@ -116,13 +171,12 @@ def _tiles(ring: list[_XY], covers: list[list[_XY]], grid: float) -> Iterator[tu
         n = np.ceil(np.hypot(*(b - a).T)).astype(int) + 1            # a point per mm
         pts = np.concatenate([p + (q - p) * ((np.arange(m) + 0.5) / m)[:, None]
                               for p, q, m in zip(a, b, n, strict=True)])
-        bare = ~np.logical_or.reduce([inside(c, pts[:, 0], pts[:, 1]) for c in covers])
         first = {(min(int((x - x0) / dx), nx - 1) // _TILE * _TILE,
-                  min(int((y - y0) / dy), ny - 1) // _TILE * _TILE) for x, y in pts[bare]}
+                  min(int((y - y0) / dy), ny - 1) // _TILE * _TILE) for x, y in pts[~held(pts)]}
         order.sort(key=lambda t: t not in first)
     for i, k in order:
-        yield np.meshgrid(x0 + (np.arange(i, min(i + _TILE + 1, nx)) + 0.5) * dx,
-                          y0 + (np.arange(k, min(k + _TILE + 1, ny)) + 0.5) * dy)
+        yield (x0 + (np.arange(i, min(i + _TILE + 1, nx)) + 0.5) * dx,
+               y0 + (np.arange(k, min(k + _TILE + 1, ny)) + 0.5) * dy)
 
 
 def drawn(csx: Any) -> list[Prim]:
@@ -148,23 +202,11 @@ def drawn(csx: Any) -> list[Prim]:
 def needed(items: list[Prim], above: list[Prim]) -> list[bool]:
     """Which of ``items`` own a cell among each other and ``above``. Of several that cover
     one another the largest stay, and what they cover together stays covered."""
-    keep = [True] * len(items)
-    for i in sorted(range(len(items)), key=lambda k: abs(area(items[k].ring))):
-        p = items[i]
-        over = [q.ring for q in above if q.priority > p.priority and _spans(q, p)]
-        over += [q.ring for k, q in enumerate(items)
-                 if k != i and keep[k] and q.priority >= p.priority and _spans(q, p)]
-        keep[i] = not covered(p.ring, over)
-    return keep
-
-
-def slivers(p: Prim, others: list[Prim]) -> bool:
-    """Of a primitive that is not :func:`needed`: is there a strip that ``others`` leave
-    bare after all? The mesh may still have a cell in it. Where ``p`` is copper that is a
-    hair less copper; where it is a clearance, copper that runs up to the pad."""
-    return not covered(p.ring, [q.ring for q in others
-                                if q.priority >= p.priority and _spans(q, p)], FINE_MM)
-
-
-def _spans(q: Prim, p: Prim) -> bool:
-    return q.z_low <= p.z_low + _EPS and q.z_high >= p.z_high - _EPS
+    pile, n = Pile([*items, *above]), len(items)
+    mine = np.arange(len(pile.rings)) < n
+    there = np.ones(len(pile.rings), dtype=bool)
+    for i in np.argsort(pile.area[:n], kind="stable"):
+        which = pile.spanning(items[i]) | (mine & pile.spanning(items[i], level=True))
+        which[i] = False
+        there[i] = not pile.over(items[i], which & there)
+    return there[:n].tolist()

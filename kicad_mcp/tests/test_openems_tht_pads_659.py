@@ -6,6 +6,7 @@ only the last tests need CSXCAD.
 from __future__ import annotations
 
 import math
+import time
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,7 @@ from silkrein.em.openems.export_geometry import (
     PRIO_THT_LAND,
     _crop_stitch_points,
 )
-from silkrein.em.openems.primitive_cover import Prim, covered, disc, needed, slivers
+from silkrein.em.openems.primitive_cover import Prim, _on_grid, covered, disc, inside, needed
 from silkrein.em.openems.tht_pads import Shape, draw_tht_pads, plan_tht_pads
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -375,15 +376,15 @@ def _mounting_hole(at, net='(net 1 "SIG")'):
 @pytest.mark.parametrize("sheet", [False, True])
 def test_the_vias_in_a_mounting_hole_are_its_land(tmp_path, sheet):
     got, prims, b = _draw(_board(tmp_path, _mounting_hole((12, 6)), _pour("B.Cu")), sheet=sheet)
-    lands, barrels, carves = _split(prims, b.layer_z)
-    assert (len(lands), len(barrels), len(carves)) == (2, 9, 1)
+    lands, barrels, _ = _split(prims, b.layer_z)
+    assert (len(lands), len(barrels), got["carves"]) == (2, 9, 1)
     assert got["hidden"] == 16 and got["pads"] == 9
 
 
 def test_two_pads_at_one_place_are_drawn_once(tmp_path):
     got, prims, b = _draw(_board(tmp_path, _pad(), _pad(), _pour("B.Cu")))
-    lands, barrels, carves = _split(prims, b.layer_z)
-    assert (len(lands), len(barrels), len(carves)) == (2, 1, 1) and got["pads"] == 2
+    lands, barrels, _ = _split(prims, b.layer_z)
+    assert (len(lands), len(barrels), got["carves"]) == (2, 1, 1) and got["pads"] == 2
 
 
 def test_crop_stitching_sees_every_pad_of_a_number(tmp_path):
@@ -447,8 +448,10 @@ def test_a_pad_stack_has_the_land_of_each_layer(tmp_path):
                     "In2.Cu": pytest.approx((0.5, 0.5)), "B.Cu": pytest.approx((0.7, 0.45))}
 
 
-def test_a_custom_land_inside_a_stack_is_its_own_copper(tmp_path):
-    bar = ("(shape custom) (size 1.4 1.4) (options (anchor circle)) (primitives (gr_poly (pts "
+@pytest.mark.parametrize("dx", [0, 0.25])
+def test_a_custom_land_inside_a_stack_is_its_own_copper(tmp_path, dx):
+    bar = (f"(shape custom) (size 1.4 1.4) (offset {dx} 0) (options "
+           "(anchor circle)) (primitives (gr_poly (pts "
            "(xy -1.2 -0.4) (xy 1.2 -0.4) (xy 1.2 0.4) (xy -1.2 0.4)) (width 0) (fill yes)))")
     stack = f'(padstack (mode front_inner_back) (layer "Inner" {bar}) (layer "B.Cu" (shape circle)'
     pad = _pad("circle", size=(1.4, 1.4), more=stack + " (size 1.4 1.4)))", angle=90)
@@ -456,8 +459,9 @@ def test_a_custom_land_inside_a_stack_is_its_own_copper(tmp_path):
     rings = [p["pts"] for p in _split(prims, b.layer_z)[0] if p["z"] == b.layer_z["In1.Cu"]
              and p["shape"] == "poly"]
     at = lambda dx, dy: _solid(rings, np.array([AT[0] + dx]), np.array([AT[1] + dy]))[0]  # noqa: E731
-    assert at(0, 1.1) and at(0, -1.1) and at(0.65, 0)        # the bar, turned, and the disc
-    assert not at(0.6, 0.6) and not at(1.1, 0)               # not a square of the anchor's size
+    # the bar and the disc, turned and offset together
+    assert at(0, 1.1 - dx) and at(0, -1.1 - dx) and at(0.65, -dx) and not at(0, 1.25 - dx)
+    assert not at(0.6, 0.6 - dx) and not at(1.1, -dx)        # not a square of the anchor's size
 
 
 @pytest.mark.parametrize("inner", ["rect", "circle"])
@@ -486,6 +490,55 @@ def test_what_keeps_an_unused_land(tmp_path, item, ends, kept):
         pad = _pad("circle", size=(2, 2), drill="1.0", more=unused)
         _, _, b = _draw(_board(tmp_path, pad, near[item] + "(net 1))", inner=("In1.Cu",)))
         assert ("In1.Cu" in {ly for ly, _n, _s in b.tht.lands}) is there, d
+
+
+@pytest.mark.parametrize(("drill", "end", "kept"), [
+    ("1.0", (10.6, 6), True), ("1.0", (10.7, 6), False),       # its round end meets the hole
+    ("oval 1.6 0.6", (10.9, 6), True), ("oval 1.6 0.6", (10, 6.5), False),
+    ("oval 1.6 0.6", (10.4, 6.4), True),
+])
+def test_a_track_meets_the_hole_with_its_round_end(tmp_path, drill, end, kept):
+    pad = _pad("oval", size=(2.4, 2.4), drill=drill, more="(remove_unused_layers yes)")
+    track = (f'(segment (start {end[0]} {end[1]}) (end 15 {end[1] * 2 - 6}) (width 0.3) '
+             '(layer "In1.Cu") (net 1))')
+    _, _, b = _draw(_board(tmp_path, pad, track, inner=("In1.Cu",)))
+    assert ("In1.Cu" in {ly for ly, _n, _s in b.tht.lands}) is kept
+
+
+@pytest.mark.parametrize(("ends", "on"), [
+    ('"F.Cu" "In2.Cu"', {"F.Cu", "In1.Cu", "In2.Cu"}), ('"In2.Cu" "B.Cu"', {"In2.Cu", "B.Cu"})])
+def test_a_blind_via_keeps_the_lands_it_passes(tmp_path, ends, on):
+    pad = _pad("circle", size=(2, 2), drill="1.0", more="(remove_unused_layers yes)")
+    via = f'(via blind (at 10.6 6) (size 0.6) (drill 0.3) (layers {ends}) (net 1))'
+    _, _, b = _draw(_board(tmp_path, pad, via, inner=("In1.Cu", "In2.Cu")))
+    assert {ly for ly, _n, s in b.tht.lands} == on
+
+
+@pytest.mark.parametrize(("arm", "clearance"), [(0.4064, 0.2), (0.508, 0.25), (0.46, 0.2)])
+def test_a_clearance_is_whole_at_the_end_of_an_arm(tmp_path, arm, clearance):
+    """Its two sides leave a hair of pour that runs up to the arm: 16 mil at 0.2 mm."""
+    a = arm / 2
+    pts = [(-0.7, -0.3), (0.7, -0.3), (0.7, 0.3), (a, 0.3), (a, 1.8), (-a, 1.8), (-a, 0.3),
+           (-0.7, 0.3)]
+    pad = _pad("custom", size=(1.4, 1.4), drill="0.8").replace('(net 1 "SIG")', (
+        '(options (clearance outline) (anchor circle)) (primitives (gr_poly (pts '
+        + " ".join(f"(xy {x} {y})" for x, y in pts) + ') (width 0) (fill yes))) (net 1 "SIG")'))
+    prims = _draw(_board(tmp_path, pad, _pour("F.Cu", clearance=clearance)))[1]
+    y = np.linspace(7.8, 7.8 + clearance, 9)[1:-1]
+    cuts = [p["pts"] for p in prims if p["priority"] in (PRIO_THT_CARVE, PRIO_THT_CARVE - 1)]
+    assert _solid(cuts, np.full(y.shape, AT[0]), y).all()
+
+
+def test_a_pin_field_over_a_pour_is_quick(tmp_path):
+    """Each question goes to the pads near it: 25 s for these hundred pins, once."""
+    pins = [_pad("circle", at=(2 + 1.5 * i, 2 + 0.9 * k), size=(0.85, 0.85), drill="0.5").replace(
+        '"J1"', f'"J{i}_{k}"') for i in range(10) for k in range(10)]
+    b = _draw(_board(tmp_path, *pins))[2]
+    ring = [(2, 2), (15.5, 2), (15.5, 10.1), (2, 10.1)]
+    start = time.monotonic()
+    assert not any(b.tht.hides("F.Cu", stages._PRIO_METAL, *zip(*ring, strict=True))
+                   for _ in range(5))
+    assert time.monotonic() - start < 5
 
 
 def test_a_foreign_fill_inside_the_land_means_there_is_none(tmp_path):
@@ -658,6 +711,15 @@ def test_a_shape_is_covered_by_the_others_together(covers, yes):
     assert covered(_rect(0, 0, 2, 2), covers) is yes
 
 
+def test_the_grid_reads_a_ring_as_its_points_do():
+    rng = np.random.default_rng(659)
+    x, y = np.sort(rng.uniform(-1.2, 1.2, 37)), np.sort(rng.uniform(-1.2, 1.2, 53))
+    for n in (3, 4, 9, 200):
+        ring = rng.uniform(-1, 1, (n, 2)).round(1 if n == 9 else 6)
+        assert (_on_grid(ring, x, y) == inside(ring, *np.meshgrid(x, y))).all()
+        assert _on_grid(ring, x[:0], y[:0]).shape == (0, 0)
+
+
 def test_a_long_thin_shape_is_not_lost_between_the_samples():
     """An 80 mm strap 0.25 mm wide that joins two mounting holes, wide only under them."""
     w = 0.125
@@ -668,14 +730,6 @@ def test_a_long_thin_shape_is_not_lost_between_the_samples():
     assert covered(strap, [*pads, _rect(0, -1, 81, 1), _rect(79, -1, 81, 81)])
     assert not covered(strap, [*pads, _rect(0, -1, 81, 1), _rect(79, -1, 81, 40),
                                _rect(79, 40.1, 81, 81)])
-
-
-def test_a_hair_left_bare_is_told_from_nothing():
-    strip = Prim(18, 0, 1, _rect(0, 0, 2, 0.4))
-    left, right = (Prim(20, 0, 1, r) for r in (_rect(-1, -1, 1, 1), _rect(1.0, -1, 3, 1)))
-    assert needed([strip], [left, right]) == [False] and not slivers(strip, [left, right])
-    apart = Prim(20, 0, 1, _rect(1.03, -1, 3, 1))
-    assert needed([strip], [left, apart]) == [False] and slivers(strip, [left, apart])
 
 
 def test_the_engines_word_on_a_covered_clearance_is_no_loss():
@@ -811,10 +865,8 @@ def test_the_export_draws_it_and_lists_the_barrel(tmp_path):
 
 
 def _unused(tmp_path, pcb, port, **kw):
-    """The primitives the engine says own no cell; its operator only, no timesteps."""
-    import re
-
-    from silkrein.em.openems.health import _redirect_fds_to, engine_call
+    """The primitives the gate reads as lost; the engine's operator only, no timesteps."""
+    from silkrein.em.openems.health import _redirect_fds_to, engine_call, parse_engine_log
     from silkrein.em.openems.run_ports import _prepare_sim
     prep = _prepare_sim(
         pcb, [port], signal_layer="F.Cu", ref_layer="B.Cu", driven_port=0, f_max_hz=4e9,
@@ -826,7 +878,7 @@ def _unused(tmp_path, pcb, port, **kw):
     log = tmp_path / "setup.log"
     with _redirect_fds_to(log):
         engine_call(prep["fdtd"], tmp_path / "sim", log_path=log, setup_only=True)
-    return prep["model"], re.findall(r"Unused primitive .*", log.read_text(errors="replace"))
+    return prep["model"], parse_engine_log(log.read_text(errors="replace"))["dropped_primitives"]
 
 
 @pytest.mark.openems

@@ -927,7 +927,9 @@ def _pad_stack(fp_at, pad: list, world, prot) -> tuple:
         own["shape_offset_mm"] = (_num(off[1]), _num(off[2])) if off is not None else (0.0, 0.0)
         if own.get("shape") == "custom" and "size_mm" in own:
             # the layer's anchor and primitives, read as those of a pad at the same place
-            alone = [*pad[:3], "custom", sexpr.first(pad, "at") or ["at", 0, 0], *node[2:]]
+            # (a pad has its offset in the drill node, and so the reader looks for it there)
+            alone = [*pad[:3], "custom", sexpr.first(pad, "at") or ["at", 0, 0], *node[2:],
+                     [*sexpr.loads("(drill 0)"), *([off] if off is not None else [])]]
             own["size_mm"], own["shape_offset_mm"], own["copper"] = _custom_pad_box(
                 fp_at, alone, world, prot, own["size_mm"], own["shape_offset_mm"])
         rows.append((str(node[1]).strip('"'), own))

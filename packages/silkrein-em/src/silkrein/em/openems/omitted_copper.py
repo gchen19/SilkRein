@@ -445,8 +445,17 @@ def _drawn_copper(pcb: dict, nets: set) -> list[tuple[set, list[_XY]]]:
             for p in zone_copper_polygons(z, ly)[0] if len(p) >= 3]
     out += [(set(_on(p.layers, pcb["copper_layers"])), _pad_ring(p)) for p in pcb["all_pads"]
             if p.net_id in nets and min(p.size_mm) > 0]
-    return out + [(set(v.layers), circle_points(*v.at, _via_radius_mm(v), _ERR_MM))
+    return out + [(_via_layers(v, pcb["copper_layers"]),
+                   circle_points(*v.at, _via_radius_mm(v), _ERR_MM))
                   for v in pcb["vias"] if v.net_id in nets]
+
+
+def _via_layers(via: Any, stack: list) -> set:
+    """The layers a via passes: a blind one names only its two ends."""
+    def depth(name: str) -> int:
+        return {"F.Cu": 0, "B.Cu": 99}.get(name) or int(name[2:-3] or 0 if name[:2] == "In" else 0)
+    at = [depth(ly) for ly in via.layers]
+    return {ly for ly in stack if at and min(at) <= depth(ly) <= max(at)} | set(via.layers)
 
 
 def _fed_copper(pcb: dict, port: dict | None) -> list[list[_XY]]:
