@@ -9,8 +9,8 @@ came from: ``package``, the reference of the spec, and ``unit``, the unit of its
 :class:`.sheet.Drawing` reads them, and the emitter writes the reference and the unit it finds
 there.
 
-A unit nothing is wired to stays off the sheet (:mod:`.units`), but a unit the spec lists by its
-number is drawn. A pin that the symbol gives to all of its units (unit 0) is drawn by KiCad on
+A unit nothing is wired to stays off the sheet, unless the spec lists it by its number
+(:mod:`.units`). A pin that the symbol gives to all of its units (unit 0) is drawn by KiCad on
 each of them, and each needs its net: a copy left open would be a net of its own
 (``different_unit_net``).
 """
@@ -18,7 +18,6 @@ each of them, and each needs its net: a copy left open would be a net of its own
 from __future__ import annotations
 
 import re
-from collections import defaultdict
 from dataclasses import replace
 
 from silkrein.parts.authoring.symbol_lib import (
@@ -28,7 +27,7 @@ from silkrein.parts.authoring.symbol_lib import (
     select_body_style,
 )
 
-from .units import unit_letters
+from .units import listed_units, unit_letters
 
 _KEPT = ("parts", "nets", "board", "_lib_symbols", "_comment")  # what the layout reads of a spec
 _ONE_OF_MANY = {"resistor_array": "resistor"}  # a two-pin unit of an array is a part of its own
@@ -37,15 +36,15 @@ _THIN = 0.635  # half the width of a body nobody drew
 
 
 # --- which packages, and into what
-def _units(d, ref):
-    """``(units with a wired pin that is no supply pin, all units with a wired pin)`` of a part,
-    without the unit that is common to all."""
+def _units(d, ref, listed):
+    """``(units with a pin that is no supply pin, all units)`` of a part, of those the spec wires
+    a pin of and those in ``listed``, without the unit that is common to all."""
     lib = d.parts[ref].symbol
     if not d.cat.is_multi_unit(lib):
         return set(), set()
     unit = {p: int(d.cat.pin_unit(lib, p)) for p in d.cat.pin_numbers(lib)}
     kind = {p: d.cat.pin_type(lib, p) for p in unit}
-    wired = [p for p in unit if (ref, p) in d.net_of]
+    wired = [p for p in unit if (ref, p) in d.net_of or unit[p] in listed]
     gates = {unit[p] for p in wired if not kind[p].startswith("power")}
     return gates - {0}, {unit[p] for p in wired} - {0}
 
@@ -53,19 +52,16 @@ def _units(d, ref):
 def packages(d, spec):
     """``{ref: {unit: name of the body}}`` of the packages that are drawn as several bodies: those
     with more than one gate in use, and with them every other package of the same symbol, so that
-    one sheet draws a symbol in one way. A unit that the spec lists by its number is among them."""
-    listed = defaultdict(set)
-    for p in spec["parts"]:
-        listed[str(p["ref"])] |= {int(u) for u in (p.get("units") or [p.get("unit") or 0])}
-    units = {ref: _units(d, ref) for ref in d.parts}
+    one sheet draws a symbol in one way. A gate that the spec lists by its number is in use."""
+    listed = listed_units(spec["parts"])
+    units = {ref: _units(d, ref, listed.get(ref, ())) for ref in d.parts}
     several = {d.parts[ref].symbol for ref, (gates, _all) in units.items() if len(gates) > 1}
     out, taken = {}, set(d.parts)
     for ref, (gates, drawn) in units.items():
         lib = d.parts[ref].symbol
         if not gates or lib not in several:
             continue
-        known = {int(d.cat.pin_unit(lib, p)) for p in d.cat.pin_numbers(lib)} - {0}
-        for u in sorted(drawn | (listed[ref] & known)):
+        for u in sorted(drawn):
             key = ref + unit_letters(u)
             while key in taken:
                 key += "\u200b"  # another part has that name: the same text, another key

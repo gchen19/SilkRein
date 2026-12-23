@@ -74,3 +74,29 @@ def test_a_package_drawn_gate_by_gate_leaves_out_the_same_units():
     d, report = _drawn(spec)
     assert {"U1A", "U1B"} <= d.parts.keys()
     assert {u: set(pads) for u, pads in report.left_out["U1"].items()} == {"C": {"4", "8"}}
+
+
+def _listing(*units):
+    """The circuit of one gate with these units of ``U1`` as entries of their own."""
+    spec = json.loads(json.dumps(ONE_GATE))
+    chip = spec["parts"].pop(0)
+    spec["parts"] = [{**chip, "unit": u} for u in units] + spec["parts"]
+    return spec
+
+
+@pytest.mark.parametrize(("units", "drawn", "left"), [
+    ((1, 2), {"1", "2", "3", "5", "6", "7"}, {"C"}),
+    ((1, 3), {"1", "2", "3", "4", "8"}, {"B"}),
+    ((3,), {"1", "2", "3", "4", "8"}, {"B"}),
+])
+def test_a_unit_the_spec_lists_is_drawn(units, drawn, left):
+    d, report = _drawn(_listing(*units))
+    chip = [r for r, p in d.parts.items() if p.ref == "U1"]
+    assert {q.num for r in chip for q in d.pins(r)} == drawn
+    assert set(report.left_out["U1"]) == left
+
+
+def test_a_listed_unit_reaches_the_sheet_of_a_build(tmp_path):
+    r = project_builder.build_project(_listing(1, 2, 3), tmp_path, project_name="p")
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    assert not r["sheet_layout"].get("units_left_out")

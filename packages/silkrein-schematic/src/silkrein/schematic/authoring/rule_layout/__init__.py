@@ -28,7 +28,7 @@ from .held import CannotHoldError, hold
 from .reading import Substitution
 from .rules import Rule
 from .sheet import Drawing
-from .units import unit_letters
+from .units import listed_units, unit_letters
 
 __all__ = [
     "MAX_PARTS",
@@ -43,6 +43,7 @@ __all__ = [
     "draw",
     "edge_riders",
     "hold",
+    "listed_units",
     "metrics",
     "page",
     "sheet_text",

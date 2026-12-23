@@ -90,7 +90,7 @@ class Drawing:
             self.cat.ensure(lib)
             self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0,
                                         ref=self.units.get(p.ref, p.ref))  # fmt: skip
-        self.left_out = keep_wired(self.parts, self.spec["nets"], self.cat, self.units)
+        self.left_out = keep_wired(self.parts, self.spec, self.cat, self.units)
         self.classes = {}  # net -> its class, for the nets whose name does not decide it
         for n in self.spec["nets"]:
             self.classes |= stated_class(n)

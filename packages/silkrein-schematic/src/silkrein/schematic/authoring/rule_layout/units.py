@@ -1,4 +1,5 @@
-"""Which units of a package are on the sheet: those with a pin that the spec wires.
+"""Which units of a package are on the sheet: those with a pin that the spec wires, and those it
+lists by their number.
 
 The others belong to another sheet, or to nobody. Drawn here, their crosses would say that their
 pins are open, also those of a supply unit whose supply the author wired elsewhere. So they are
@@ -21,11 +22,22 @@ def unit_letters(unit):
     return out
 
 
-def keep_wired(parts, nets, cat, bodies=()):
-    """Give each part of ``parts`` its wired units; returns ``{ref: {letter: pads}}`` of the units
-    that are left out. A part with nothing wired keeps the unit it has, and so does each of the
-    ``bodies`` of a package that is drawn unit by unit (:mod:`.bodies`)."""
-    wired = {(str(r), str(p)) for n in nets for r, p in n["nodes"]}
+def listed_units(raws):
+    """``{ref: units}`` that the entries of a spec's parts state: ``unit`` of an entry, or
+    ``units`` where the entries of one part were joined. An entry without a number states none."""
+    out = defaultdict(set)
+    for raw in raws:
+        if said := {int(u) for u in raw.get("units") or [raw.get("unit")] if u}:
+            out[str(raw["ref"])] |= said
+    return dict(out)
+
+
+def keep_wired(parts, spec, cat, bodies=()):
+    """Give each part of ``parts`` its wired and its listed units; returns ``{ref: {letter:
+    pads}}`` of the units that are left out. A part with none keeps the unit it has, and so does
+    each of the ``bodies`` of a package that is drawn unit by unit (:mod:`.bodies`)."""
+    wired = {(str(r), str(p)) for n in spec["nets"] for r, p in n["nodes"]}
+    listed = listed_units(spec["parts"])
     known, drawn = {}, defaultdict(set)
     for key, p in parts.items():
         if not cat.is_multi_unit(p.symbol):
@@ -36,7 +48,8 @@ def keep_wired(parts, nets, cat, bodies=()):
         pads.pop(0, None)  # the pins that every unit shows
         use = {int(getattr(p, "unit", 1) or 1)}
         if key not in bodies:
-            use = {u for u, qs in pads.items() if any((key, q) in wired for q in qs)} or use
+            on = {u for u, qs in pads.items() if any((key, q) in wired for q in qs)}
+            use = on | (listed.get(key, set()) & pads.keys()) or use
             first = p.unit if p.unit in use else min(use)
             parts[key] = replace(p, unit=first, extra_units=tuple(sorted(use - {first})))
         known[p.ref] = pads

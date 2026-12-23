@@ -154,14 +154,13 @@ def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     out["nets"] = [{"nodes": [], **n} for n in out.get("nets") or ()]
     if extra_lib_symbols:
         out["_lib_symbols"] = {**(spec.get("_lib_symbols") or {}), **extra_lib_symbols}
-    first, units = {}, {}
+    first = {}
     for part in out.get("parts") or ():
-        ref = str(part.get("ref"))
-        first.setdefault(ref, part)
-        units.setdefault(ref, []).append(part.get("unit") or 1)
+        first.setdefault(str(part.get("ref")), part)
     if len(first) != len(out.get("parts") or ()):
+        units = rule_layout.listed_units(out["parts"])
         out["parts"] = [{k: v for k, v in p.items() if k != "unit"}
-                        | ({"units": units[r]} if len(units[r]) > 1 else {})
+                        | ({"units": sorted(units[r])} if r in units else {})
                         for r, p in first.items()]
     return out
 
