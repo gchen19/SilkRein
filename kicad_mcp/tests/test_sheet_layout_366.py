@@ -4,8 +4,9 @@
   says which engine it was and why;
 * what ships: a rule-drawn sheet carries all that a searched one does, passes every check, and
   its names agree with the board, which is the same board otherwise;
-* what is left out: a sheet that fails a check, raises or runs out of time is the search
-  engine's sheet, byte for byte, and never costs the build;
+* what is left out: a sheet that fails a check, raises or gets no time is the search engine's
+  sheet, byte for byte, and never costs the build. A sheet whose time runs out part-way ships as
+  it is then (``test_rule_layout_time_366.py``, also for a build asked to stop);
 * edits: a part moved by hand on a rule-drawn sheet stays there.
 """
 from __future__ import annotations
