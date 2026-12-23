@@ -3706,7 +3706,7 @@ electrical-characteristics pages; the calling agent fills in the rows and
   the conditions in words: 559 of 694 numbers are there, and only 28 rows have every one.
   The 4 rows missed are the noise density at 1 kHz of TLV9001 and TLV9062, and TPS62840's
   quiescent current in its DLC package (2).
-  The estimate before the run was $1.63 typical, a third too low, and $6.83 at worst. One run
+  The estimate before the run was $1.63 typical, a quarter too low, and $6.83 at worst. One run
   does not show how much a second one would differ.
 - **A paid request is sent once.** One that times out or meets an overloaded server is not
   repeated, as it may have been billed. An answer that is cut off or does not parse reports its
