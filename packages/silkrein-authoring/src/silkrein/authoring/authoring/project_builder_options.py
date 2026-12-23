@@ -673,8 +673,9 @@ class _BuildOptions:
     # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
     # for up to 15 parts when nothing the user fixed would be lost, else the search engine.
     # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
-    # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A rule-drawn sheet that misses one check is dropped
-    # for the search engine's; ``result["sheet_layout"]`` says who drew it and why.
+    # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A
+    # rule-drawn sheet that misses one check is dropped for the search engine's;
+    # ``result["sheet_layout"]`` says who drew it and why.
     sheet_layout: str = "auto"
 
 

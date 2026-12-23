@@ -85,8 +85,8 @@ def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str
     """``{spec net: board net}`` for each spec net the board carries under another
     name (SR-2943). ``followed`` is ``netlist_partition.auto_names_followed`` from the
     build result, used as given when the caller has it; without it the map is read off
-    ``pcb`` (a path or the board text; only a path has a build record). Empty when every spec net is on the board under
-    its own name."""
+    ``pcb`` (a path or the board text; only a path has a build record). Empty when every
+    spec net is on the board under its own name."""
     if followed is not None:
         return {f["spec_net"]: f["board_net"] for f in followed}
     from .schematic_parity_sync import read_board_pad_nets
