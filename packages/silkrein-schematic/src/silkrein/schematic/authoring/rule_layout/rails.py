@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 
 from ..part_identity.kinds import TRANSISTORS
+from .connectivity import pieces, place
 from .grid import G
 from .scene import Scene, _touch
 from .values import CHIPS
@@ -84,6 +85,7 @@ def rails(d, spec, plain=()):
     while _join_two(d, group, plain):
         pass
     _drop_spare(d, group)
+    _drop_loose(d)
 
 
 def _two_styles(d, net, group, before):
@@ -181,6 +183,17 @@ def _drop_spare(d, group):
         seen.add(k)
         keep.append(g)
     d.powers = [g for g in d.powers if g in keep]
+
+
+def _drop_loose(d):
+    """A symbol, or a named wire, that reaches no part goes: it joins nothing that its name does
+    not join already, and KiCad calls it loose."""
+    _on, find, _names = pieces(d)
+    held = {q.at for r in d.parts for q in d.pins(r)} | {at for at, _way in d.bus_entries}
+    held = {find(place(at)) for at in {*held, *d.ends}}
+    d.wires = [w for w in d.wires if find(place(w[1])) in held]
+    d.powers = [g for g in d.powers if find(place(g[1])) in held]
+    d.labels = [n for n in d.labels if find(place(n[1])) in held]
 
 
 def _one_rail(d, net, down, pool, find):

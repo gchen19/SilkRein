@@ -271,6 +271,18 @@ def test_two_glyphs_become_one_and_no_pin_stays_open(pose, lead, monkeypatch):
     assert not netcheck(d)
 
 
+def test_a_symbol_and_a_named_wire_that_reach_no_part_are_left_out():
+    d = _two_glyphs((0, 10.16, 90), ())
+    wired = list(d.wires)
+    d.powers.append(("GND", (50.8, 50.8), 0))
+    d.wire("A", (50.8, 25.4), (63.5, 25.4))
+    d.label("A", (50.8, 25.4))
+    a = next(q.at for q in d.pins("C1") if q.num == "1")
+    d.label("A", a)
+    rail_module._drop_loose(d)
+    assert (d.wires, d.labels, len(d.powers)) == (wired, [("A", a, "right")], 2)
+
+
 # --- the score --------------------------------------------------------------------
 
 @needs_cli

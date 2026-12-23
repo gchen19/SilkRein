@@ -9,6 +9,11 @@ from __future__ import annotations
 from .grid import G
 
 
+def place(at):
+    """A point as :func:`pieces` knows it, in half steps of the grid."""
+    return (round(at[0] / G * 2), round(at[1] / G * 2))
+
+
 def pieces(d):
     """Connected copper of the drawing: {pin (ref, num): piece id}, {piece id: names on it}, by
     geometry only."""
@@ -21,15 +26,12 @@ def pieces(d):
             a = par[a]
         return a
 
-    def key(q):
-        return (round(q[0] / G * 2), round(q[1] / G * 2))
-
     pts = {}
     for r in d.parts:
         for q in d.pins(r):
-            pts.setdefault(key(q.at), []).append(("pin", r, q.num))
-    names = [(key(at), n) for n, at, *_ in d.labels + d.powers]
-    segs = [(key(a), key(b)) for _n, a, b in d.wires]
+            pts.setdefault(place(q.at), []).append(("pin", r, q.num))
+    names = [(place(at), n) for n, at, *_ in d.labels + d.powers]
+    segs = [(place(a), place(b)) for _n, a, b in d.wires]
     ends = {q for sg in segs for q in sg}
     for a, b in segs:
         par[find(a)] = find(b)
