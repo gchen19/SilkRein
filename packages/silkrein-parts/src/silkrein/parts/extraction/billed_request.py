@@ -53,9 +53,9 @@ def _parsed(response: Any, schema: type[BaseModel]) -> BaseModel | None:
 def ask(client: Any, request: dict, schema: type[BaseModel]) -> tuple[dict, Any]:
     """``(report, extraction)``. The extraction is ``None`` when there is none, and the
     report then has the ``error``. It always has ``ok: False`` (the caller judges the
-    content), ``model`` (the one asked for), ``wall_seconds`` and
-    ``usage_unknown``: the call may have been billed and did not tell its usage. When there was an answer it has the token counts, and
-    ``model_reported``: the model that the answer names, or ``None``."""
+    content), ``model`` (the one asked for), ``wall_seconds`` and ``usage_unknown``: the
+    call may have been billed and did not tell its usage. When there was an answer it has
+    the token counts, and ``model_reported``: the model that the answer names, or ``None``."""
     started = time.monotonic()
     out: dict = {"ok": False, "model": request["model"]}
     try:
