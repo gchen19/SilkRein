@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
@@ -225,10 +226,10 @@ SEEDED = {
 #: The two rules a hand-written spec cannot seed: ``sheets.auto_split`` needs a sheet
 #: the real-estate planner splits (seeded from a corpus spec below) and
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
-#: The key, polarity and pinout rules are seeded in ``test_build_checks_spec_rules``.
+#: The key, polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
+#: symbol rules in ``test_part_identity_366``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast", "spec.unknown_key",
-                    "parts.polarity_suspect", "parts.pinout_mismatch",
-                    "parts.strip_without_pin_names"}
+                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES}
 
 
 def test_every_rule_has_a_seeded_defect():

@@ -1,11 +1,9 @@
-"""The spec-check rules that read a spec's keys, polarities and pin names (#366).
+"""The spec-check rules that read a spec's keys and LED polarities (#366).
 
 * ``spec.unknown_key`` — a key nothing reads. ``parse_spec`` takes the keys it knows and
   ignores the rest, so ``"diretcion": "out"`` was the same as no direction at all.
 * ``parts.polarity_suspect`` — an LED that can only be drawn backwards: its anode on
   ground, or its cathode on a positive supply.
-* ``parts.strip_without_pin_names`` — an IC drawn as a generic connector strip, so the
-  sheet shows bare pad numbers.
 
 Each function returns rows of ``{rule, message, refs, nets}``; :mod:`.spec_check` turns
 them into findings.
@@ -14,6 +12,13 @@ from __future__ import annotations
 
 import difflib
 import re
+
+from silkrein.schematic.authoring.part_identity.kinds import says_led
+from silkrein.schematic.authoring.part_identity.rails import (
+    VOLTS,
+    is_below_ground,
+    is_positive_supply,
+)
 
 #: The keys each level of a spec has a reader for. A key added to a reader must be added
 #: here: ``test_build_checks_spec_rules`` reads the parsers and fails on a missing one.
@@ -28,7 +33,7 @@ PART_KEYS = frozenset({
     "subsystem", "role", "purpose", "placement_hint", "criticality", "decouples",
     "properties", "dnp", "spice", "label_pins", "pin_labels", "pin_map",
     "isolation_domain", "isolation_rating", "ratings",
-    "mpn", "manufacturer", "datasheet_url",
+    "mpn", "manufacturer", "datasheet_url", "pins",
 })
 NET_KEYS = frozenset({
     "name", "nodes", "net_style", "direction", "purpose", "show_purpose", "length_class",
@@ -128,46 +133,27 @@ _DEVICE_LEDS = frozenset({
     "LED", "LED_45deg", "LED_45deg_Filled", "LED_Filled", "LED_Small", "LED_Small_Filled",
     "LED_Series",
 })
-#: Words that describe an LED and nothing else, so ``"LED OVP 24V"`` is not one.
-_LED_WORDS = frozenset({
-    "LED", "RED", "GREEN", "BLUE", "YELLOW", "AMBER", "ORANGE", "WHITE", "PINK", "GRN",
-    "BLU", "YEL", "WHT", "SMD", "THT", "STATUS", "STAT", "POWER", "PWR", "INDICATOR",
-})
-
-
-def _is_led(name: str, part) -> bool:
-    """A symbol, value or footprint that says "LED" as a word of its own: one a rectifier
-    or a clamp has no reason to carry (``B340A SEALED``, ``TVS VLED``, ``LED OVP``)."""
-    words = {w for w in re.split(r"[^A-Z0-9]+", str(part.value).upper()) if w}
-    if "LED" in words and all(w in _LED_WORDS or w.isdigit() for w in words):
-        return True
-    package = str(part.footprint or "").rpartition(":")[2]
-    return any(re.match(r"LED(?![A-Z])", s.upper()) for s in (name, package))
-
 
 def _pin_names(part, lib_symbols: dict) -> dict[str, str]:
     """``{pad: "K" | "A"}`` of a single two-pin LED, else ``{}``. The pins of a symbol the
     spec carries itself are read; KiCad's LED symbols, and a plain ``Device:D`` that the
     part calls an LED, number the cathode 1 and the anode 2. No other symbol is judged."""
     from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for
+
+    def called_led(name: str) -> bool:
+        return says_led(name, part.value, part.footprint)
     lib_id = part.symbol or default_symbol_for(part.ref, part.footprint)
     lib, _, name = lib_id.rpartition(":")
     if lib_id in lib_symbols:
         from silkrein.parts.authoring.symbol_lib import parse_pins_from_symbol_block
         pins = parse_pins_from_symbol_block(lib_symbols[lib_id])
         names = {str(p["number"]): str(p["name"]).upper() for p in pins}
-        return names if sorted(names.values()) == ["A", "K"] and _is_led(name, part) else {}
-    if lib == "Device" and (name in _DEVICE_LEDS or (name == "D" and _is_led("", part))):
+        return names if sorted(names.values()) == ["A", "K"] and called_led(name) else {}
+    if lib == "Device" and (name in _DEVICE_LEDS or (name == "D" and called_led(""))):
         return {"1": "K", "2": "A"}
     return {}
 
 
-_VOLTS = r"\d+(?:[.P]\d+)?V\d*"
-#: A name that says the net is below ground, whatever else it says: ``-12V``, ``5V_NEG``,
-#: ``N12V``, ``12VN``, ``MINUS_5V``, ``VCC-``, ``AVEE``, an LCD's ``VGL``.
-_BELOW_GROUND = re.compile(
-    rf"NEG|MINUS|VEE|VBB|VGL|VNN|^-|(?:^|[^A-Z0-9])(?:-|[NM]){_VOLTS}|{_VOLTS}N(?![A-Z])"
-    rf"|^V[A-Z0-9_.]*-$|{_VOLTS}-$")
 #: A word that can name a rail above the ones with a plain supply name: a boosted or
 #: switched node, a charge pump, the top of an LED string.
 _RAIL_WORD = re.compile(
@@ -175,32 +161,19 @@ _RAIL_WORD = re.compile(
     r"|ANODE|LEDP)")
 
 
-def is_below_ground(net: str) -> bool:
-    """``net`` is named like a rail under ground."""
-    return bool(_BELOW_GROUND.search(net.upper()))
-
-
-def is_positive_supply(net: str) -> bool:
-    """``net`` is named like a rail above ground: a supply name, or a bare ``5V``."""
-    from silkrein.core.authoring.sch.net_roles import is_ground_net
-    from silkrein.schematic.authoring.sch_gd.bypass_bank import _is_supply_name
-    return bool(net) and not is_ground_net(net) and not is_below_ground(net) \
-        and (_is_supply_name(net) or bool(re.fullmatch(_VOLTS, net.upper())))
-
-
 def _maybe_below_ground(net: str) -> bool:
     """``net`` could be a rail under ground: named so, or named like a rail this module
     has no sign for (``VOFF``, ``USB_5V``)."""
     u = net.upper()
     return is_below_ground(u) or u.endswith("-") or (
-        not is_positive_supply(u) and (u.startswith("V") or bool(re.search(_VOLTS, u))))
+        not is_positive_supply(u) and (u.startswith("V") or bool(re.search(VOLTS, u))))
 
 
 def _maybe_rail(net: str) -> bool:
     """``net`` could be a rail of its own, as high as any other."""
     u = net.upper()
     return is_positive_supply(u) or u.startswith(("V", "+")) or u.endswith("+") \
-        or bool(re.search(_VOLTS, u) or _RAIL_WORD.search(u))
+        or bool(re.search(VOLTS, u) or _RAIL_WORD.search(u))
 
 
 class _Netlist:
@@ -276,30 +249,3 @@ def polarity_suspects(circuit, lib_symbols: dict) -> list[dict]:
                            "and pad 2 the anode. Swap the two nodes if that is not meant.",
                 "refs": [part.ref], "nets": sorted(set(side.values()))})
     return out
-
-
-# --- strips ------------------------------------------------------------------------
-
-def strip_parts(circuit) -> list:
-    """The ICs (``U*``) the build draws as a ``Connector_Generic:Conn_*`` strip, one entry
-    per ref."""
-    from silkrein.schematic.authoring.sch_gd.ic_symbol_synth import strip_ic_refs
-    of = {p.ref: p for p in reversed(circuit.parts) if p.ref[:1] == "U"}
-    refs = strip_ic_refs({"parts": [
-        {"ref": r, "symbol": p.symbol, "footprint": p.footprint} for r, p in of.items()]})
-    return [of[r] for r in sorted(refs)]
-
-
-def unnamed_strips(spec: dict, circuit) -> list[dict]:
-    """The ``parts.strip_without_pin_names`` row, at most one per spec. ``pin_labels`` is
-    board silkscreen text and ``pin_map`` binds symbol pins to pads: neither names a pin on
-    the sheet, so neither quiets this. ``synth_ic_symbols`` replaces the strips."""
-    refs = [] if spec.get("synth_ic_symbols") else [p.ref for p in strip_parts(circuit)]
-    if not refs:
-        return []
-    return [{"rule": "parts.strip_without_pin_names",
-             "message": f"{len(refs)} IC(s) are drawn as a connector strip, so the sheet shows "
-                        f"pad numbers and no pin names: {', '.join(refs)}. Give each a "
-                        "\"symbol\" that names its pins (KiCad's own, or one under "
-                        "\"_lib_symbols\").",
-             "refs": refs, "nets": ()}]

@@ -48,7 +48,8 @@ def _reposition(text: str) -> str:
 
 
 def _sig_board(tmp_path: Path) -> Path:
-    res = build_project(_SPEC, tmp_path / "p", project_name="wp", place_board=True)
+    res = build_project(_SPEC, tmp_path / "p", project_name="wp", place_board=True,
+                        sheet_layout="search")   # #366: the spec's net names
     pcb = Path(res["files"]["pcb"])
     pcb.write_text(_reposition(pcb.read_text()))
     return pcb

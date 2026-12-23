@@ -329,3 +329,11 @@ def overlaps(full: Ink, bare: Ink, index: SegIndex) -> list[tuple[str, str]]:
             out.append((t, "inside a shape"))
         out += [(t, f"text {u}") for u, v in [*bare.texts, *caps[i + 1:]] if max(gaps(b, v)) < 0]
     return out
+
+
+def text_overlaps(sch_path: Path | str) -> list[tuple[str, str]]:
+    """The pairs of texts of a sheet, of any kind, that KiCad plots over one another."""
+    from silkrein.core.cli import find_kicad_cli
+    text = Path(sch_path).read_text(encoding="utf-8")
+    texts = plot(find_kicad_cli(), text).texts
+    return [(t, u) for (t, a), (u, b) in itertools.combinations(texts, 2) if max(gaps(a, b)) < 0]

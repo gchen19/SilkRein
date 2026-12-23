@@ -9,30 +9,12 @@
 from __future__ import annotations
 
 import re
-from functools import cache, lru_cache
 
 import enrich
 from kit import is_ground_net
+from silkrein.parts.authoring.stock_symbols import stock_index
 
 _GND = re.compile(r"[ADPSEC]?GND\w*|[AD]?VSS\w*|VEE|V-|E?PAD|EP|0|SUB|COM", re.IGNORECASE)
-
-
-@lru_cache(maxsize=8)
-def _blocks(lib):
-    """{symbol name: its text} of one stock library file."""
-    text = (enrich.STOCK / f"{lib}.kicad_sym").read_text(errors="replace")
-    return {q[1]: q[0] for q in re.finditer(r'^\t\(symbol "([^"]+)".*?^\t\)', text, re.MULTILINE | re.DOTALL)}
-
-
-@cache
-def _numbers(lib_id):
-    lib, name = lib_id.split(":", 1)
-    for _ in range(4):
-        t = _blocks(lib).get(name, "")
-        if not (up := re.search(r'\(extends "([^"]+)"', t)):
-            return frozenset(re.findall(r'\(number "([^"]*)"', t))
-        name = up[1]
-    return frozenset()
 
 
 def install():
@@ -42,9 +24,9 @@ def install():
 
     def stock_match(value, pads, drawn, clash=None):
         key = re.sub(r"[^A-Z0-9]", "", value.upper())[:5]
-        may = []
+        may, stock = [], stock_index()
         for lib in index().get(key, ()):
-            n = _numbers(lib)
+            n = stock.pads(lib)
             if not n or set(pads) <= n and abs(len(n) - len(drawn)) <= 1:
                 may.append(lib)
         enrich._stock_index = lambda: {key: may}

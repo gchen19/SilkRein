@@ -5,196 +5,6 @@
 	(uuid "<UUID>")
 	(paper "A4")
 	(lib_symbols
-	(symbol "Connector_Generic:Conn_01x03"
-		(pin_numbers
-			(hide yes)
-		)
-		(pin_names
-			(offset 1.016)
-			(hide yes)
-		)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(duplicate_pin_numbers_are_jumpers no)
-		(property "Reference" "J"
-			(at 0 5.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Conn_01x03"
-			(at 0 -5.08 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "ki_keywords" "connector"
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "ki_fp_filters" "Connector*:*_1x??_*"
-			(at 0 0 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(symbol "Conn_01x03_1_1"
-			(rectangle
-				(start -1.27 3.81)
-				(end 1.27 -3.81)
-				(stroke
-					(width 0.254)
-					(type default)
-				)
-				(fill
-					(type background)
-				)
-			)
-			(rectangle
-				(start -1.27 2.667)
-				(end 0 2.413)
-				(stroke
-					(width 0.1524)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(rectangle
-				(start -1.27 0.127)
-				(end 0 -0.127)
-				(stroke
-					(width 0.1524)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(rectangle
-				(start -1.27 -2.413)
-				(end 0 -2.667)
-				(stroke
-					(width 0.1524)
-					(type default)
-				)
-				(fill
-					(type none)
-				)
-			)
-			(pin passive line
-				(at -5.08 2.54 0)
-				(length 3.81)
-				(name "Pin_1"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "1"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at -5.08 0 0)
-				(length 3.81)
-				(name "Pin_2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at -5.08 -2.54 0)
-				(length 3.81)
-				(name "Pin_3"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "3"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-		)
-		(embedded_fonts no)
-	)
 	(symbol "Device:C"
 		(pin_numbers
 			(hide yes)
@@ -340,6 +150,318 @@
 					)
 				)
 				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Regulator_Linear:MCP1700x-180xxTT"
+		(property "Reference" "U"
+			(at -3.81 3.175 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "MCP1700x-180xxTT"
+			(at 0 3.175 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 0 5.715 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "http://ww1.microchip.com/downloads/en/DeviceDoc/20001826D.pdf"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "250mA Low Quiscent Current LDO, 1.8V output, SOT-23"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "regulator linear ldo"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "SOT?23*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin_names
+			(offset 0.254)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(symbol "MCP1700x-180xxTT_0_1"
+			(rectangle
+				(start -5.08 1.905)
+				(end 5.08 -5.08)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "MCP1700x-180xxTT_1_1"
+			(pin power_in line
+				(at 0 -7.62 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_out line
+				(at 7.62 0 180)
+				(length 2.54)
+				(name "VO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -7.62 0 0)
+				(length 2.54)
+				(name "VI"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Regulator_Linear:MCP1700x-330xxTT"
+		(property "Reference" "U"
+			(at -3.81 3.175 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "MCP1700x-330xxTT"
+			(at 0 3.175 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 0 5.715 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "http://ww1.microchip.com/downloads/en/DeviceDoc/20001826D.pdf"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "250mA Low Quiscent Current LDO, 3.3V output, SOT-23"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "regulator linear ldo"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "SOT?23*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin_names
+			(offset 0.254)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(symbol "MCP1700x-330xxTT_0_1"
+			(rectangle
+				(start -5.08 1.905)
+				(end 5.08 -5.08)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "MCP1700x-330xxTT_1_1"
+			(pin power_in line
+				(at 0 -7.62 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_out line
+				(at 7.62 0 180)
+				(length 2.54)
+				(name "VO"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -7.62 0 0)
+				(length 2.54)
+				(name "VI"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -582,28 +704,28 @@
 	)
 	)
 	(rectangle
-		(start 144.78 82.6935) (end 186.769 117.74)
+		(start 160.02 81.988) (end 211.709 120.28)
 		(stroke (width 0.15) (type solid) (color 120 120 120 180))
 		(fill (type none))
 		(uuid "<UUID>")
 	)
 	(text_box "vdd_1v8"
-		(at 146.05 85.1935 0)
-		(size 39.449 5.0)
+		(at 161.29 84.488 0)
+		(size 49.149 5.0)
 		(stroke (width 0) (type solid))
 		(fill (type none))
 		(effects (font (size 2 2) (bold yes)) (justify left))
 		(uuid "<UUID>")
 	)
 	(rectangle
-		(start 107.188 89.0435) (end 143.589 126.63)
+		(start 79.883 93.418) (end 134.5565 127.9)
 		(stroke (width 0.15) (type solid) (color 120 120 120 180))
 		(fill (type none))
 		(uuid "<UUID>")
 	)
 	(text_box "vdd_3v3"
-		(at 108.458 91.5435 0)
-		(size 33.861 5.0)
+		(at 81.153 95.918 0)
+		(size 52.1335 5.0)
 		(stroke (width 0) (type solid))
 		(fill (type none))
 		(effects (font (size 2 2) (bold yes)) (justify left))
@@ -611,7 +733,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 111.7600 110.4900 0)
+		(at 88.9000 111.7600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -620,23 +742,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C1"
-			(at 111.7600 114.2520 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 86.8680 115.5220 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "10uF"
-			(at 106.7280 110.4900 0)
+			(at 83.8680 111.7600 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0603"
-			(at 111.7600 110.4900 0)
+			(at 88.9000 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "5V input bulk cap."
-			(at 111.7600 110.4900 0)
+			(at 88.9000 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_3v3"
-			(at 111.7600 110.4900 0)
+			(at 88.9000 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -652,7 +774,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 116.8400 110.4900 0)
+		(at 93.9800 109.2200 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -661,23 +783,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C2"
-			(at 121.8720 110.4900 0)
+			(at 93.9800 105.1580 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1uF"
-			(at 116.8400 114.2520 0)
+			(at 93.9800 110.2380 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 116.8400 110.4900 0)
+			(at 93.9800 109.2200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "5V input bypass."
-			(at 116.8400 110.4900 0)
+			(at 93.9800 109.2200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_3v3"
-			(at 116.8400 110.4900 0)
+			(at 93.9800 109.2200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -693,7 +815,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 124.4600 107.9500 0)
+		(at 124.4600 111.7600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -702,23 +824,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C3"
-			(at 124.4600 111.7120 0)
+			(at 129.4920 111.7600 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1uF"
-			(at 129.4920 107.9500 0)
+			(at 129.4920 116.8400 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 124.4600 107.9500 0)
+			(at 124.4600 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "3.3V output bypass."
-			(at 124.4600 107.9500 0)
+			(at 124.4600 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_3v3"
-			(at 124.4600 107.9500 0)
+			(at 124.4600 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -734,7 +856,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 149.8600 101.6000 0)
+		(at 165.1000 104.1400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -743,23 +865,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C4"
-			(at 147.8280 105.3620 0)
+			(at 163.0680 107.9020 0)
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "1uF"
-			(at 149.8600 105.3620 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 160.0680 104.1400 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 149.8600 101.6000 0)
+			(at 165.1000 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "3.3V input bypass for U2 (parallel with C3 on the same rail)."
-			(at 149.8600 101.6000 0)
+			(at 165.1000 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_1v8"
-			(at 149.8600 101.6000 0)
+			(at 165.1000 104.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -775,7 +897,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 167.6400 99.0600 0)
+		(at 199.3900 97.7900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -784,23 +906,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C5"
-			(at 167.6400 102.8220 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 194.3580 97.7900 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "1uF"
-			(at 172.6720 99.0600 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 194.3580 102.8700 0)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 167.6400 99.0600 0)
+			(at 199.3900 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "1.8V output bypass."
-			(at 167.6400 99.0600 0)
+			(at 199.3900 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_1v8"
-			(at 167.6400 99.0600 0)
+			(at 199.3900 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -816,7 +938,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 161.2900 99.0600 0)
+		(at 207.0100 97.7900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -825,23 +947,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C6"
-			(at 161.2900 102.8220 0)
+			(at 212.0420 97.7900 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100nF"
-			(at 156.2580 99.0600 0)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 212.0420 102.8700 0)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
-			(at 161.2900 99.0600 0)
+			(at 207.0100 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "1.8V high-frequency bypass."
-			(at 161.2900 99.0600 0)
+			(at 207.0100 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_1v8"
-			(at 161.2900 99.0600 0)
+			(at 207.0100 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -856,8 +978,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x03")
-		(at 134.6200 104.1400 0)
+		(lib_id "Regulator_Linear:MCP1700x-330xxTT")
+		(at 109.2200 107.9500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -866,27 +988,27 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "U1"
-			(at 138.8900 104.1400 0)
+			(at 117.3000 109.5375 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "MCP1700-3.3"
-			(at 134.6200 110.9500 0)
+			(at 109.2200 103.0450 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "SOT-23-3"
-			(at 134.6200 104.1400 0)
+			(at 109.2200 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "MCP_NetDriver:VDD_3V3" "U1/2"
-			(at 134.6200 104.1400 0)
+			(at 109.2200 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "5V → 3.3V LDO. Pin 1=GND, 2=VOUT, 3=VIN."
-			(at 134.6200 104.1400 0)
+			(at 109.2200 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_3v3"
-			(at 134.6200 104.1400 0)
+			(at 109.2200 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -902,8 +1024,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x03")
-		(at 177.8000 95.2500 0)
+		(lib_id "Regulator_Linear:MCP1700x-180xxTT")
+		(at 180.3400 100.3300 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -912,23 +1034,23 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "U2"
-			(at 182.0700 92.7100 0)
+			(at 188.4200 101.9175 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "MCP1700-1.8"
-			(at 182.0700 97.7900 0)
+			(at 185.4200 108.4100 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "SOT-23-3"
-			(at 177.8000 95.2500 0)
+			(at 180.3400 100.3300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Purpose" "3.3V → 1.8V LDO. Same pinout as U1."
-			(at 177.8000 95.2500 0)
+			(at 180.3400 100.3300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Subsystem" "vdd_1v8"
-			(at 177.8000 95.2500 0)
+			(at 180.3400 100.3300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -945,7 +1067,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 127.0000 101.6000 0)
+		(at 109.2200 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -954,11 +1076,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_0_GND"
-			(at 130.0000 101.6000 0)
+			(at 109.2200 115.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 127.0000 105.1560 0)
+			(at 109.2200 121.6660 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -972,13 +1094,13 @@
 		)
 	)
 	(wire
-		(pts (xy 111.7600 106.6800) (xy 116.8400 106.6800))
+		(pts (xy 88.9000 105.4100) (xy 88.9000 107.9500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 127.0000 101.6000 0)
+		(at 114.3000 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -987,11 +1109,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 130.0000 101.6000 0)
+			(at 114.3000 115.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 127.0000 98.0440 0)
+			(at 114.3000 114.5540 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1004,9 +1126,20 @@
 			)
 		)
 	)
+	(wire
+		(pts (xy 88.9000 105.4100) (xy 93.9800 105.4100))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 109.2200 118.1100)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:GND")
-		(at 111.7600 116.8400 0)
+		(at 88.9000 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1015,11 +1148,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_1_GND"
-			(at 111.7600 113.8400 0)
+			(at 88.9000 115.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 111.7600 120.3960 0)
+			(at 88.9000 121.6660 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1033,13 +1166,13 @@
 		)
 	)
 	(wire
-		(pts (xy 111.7600 114.3000) (xy 111.7600 116.8400))
+		(pts (xy 88.9000 107.9500) (xy 101.6000 107.9500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 116.8400 116.8400 0)
+		(at 93.9800 115.5700 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1048,11 +1181,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_2_GND"
-			(at 116.8400 113.8400 0)
+			(at 93.9800 112.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 116.8400 120.3960 0)
+			(at 93.9800 119.1260 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1066,13 +1199,13 @@
 		)
 	)
 	(wire
-		(pts (xy 116.8400 106.6800) (xy 129.5400 106.6800))
+		(pts (xy 88.9000 115.5700) (xy 88.9000 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 124.4600 114.3000 0)
+		(at 124.4600 118.1100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1081,11 +1214,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_3_GND"
-			(at 124.4600 111.3000 0)
+			(at 124.4600 115.1100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 124.4600 117.8560 0)
+			(at 124.4600 121.6660 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1099,13 +1232,13 @@
 		)
 	)
 	(wire
-		(pts (xy 116.8400 114.3000) (xy 116.8400 116.8400))
+		(pts (xy 93.9800 113.0300) (xy 93.9800 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 170.1800 92.7100 270)
+		(at 165.1000 110.4900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1114,11 +1247,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 173.1800 92.7100 0)
+			(at 165.1000 107.4900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 166.6240 92.7100 0)
+			(at 165.1000 114.0460 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1132,13 +1265,13 @@
 		)
 	)
 	(wire
-		(pts (xy 124.4600 111.7600) (xy 124.4600 114.3000))
+		(pts (xy 109.2200 115.5700) (xy 109.2200 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 149.8600 107.9500 0)
+		(at 199.3900 104.1400 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1147,11 +1280,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_5_GND"
-			(at 149.8600 104.9500 0)
+			(at 199.3900 101.1400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 149.8600 111.5060 0)
+			(at 199.3900 107.6960 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1165,13 +1298,13 @@
 		)
 	)
 	(wire
-		(pts (xy 127.0000 101.6000) (xy 129.5400 101.6000))
+		(pts (xy 109.2200 118.1100) (xy 114.3000 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 167.6400 105.4100 0)
+		(lib_id "power:PWR_FLAG")
+		(at 101.6000 107.9500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1179,120 +1312,118 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
-		(property "Reference" "#PWR_6_GND"
-			(at 167.6400 102.4100 0)
+		(property "Reference" "#PWR_6_VIN_5V"
+			(at 104.6000 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Value" "GND"
-			(at 167.6400 108.9660 0)
-			(effects (font (size 1.27 1.27)) (hide yes))
-		)
-		(pin "1" (uuid "<UUID>"))
-		(instances
-			(project ""
-				(path "/<UUID>"
-					(reference "#PWR_6_GND")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts (xy 149.8600 95.2500) (xy 149.8600 97.7900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 161.2900 105.4100 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "<UUID>")
-		(property "Reference" "#PWR_7_GND"
-			(at 161.2900 102.4100 0)
-			(effects (font (size 1.27 1.27)) (hide yes))
-		)
-		(property "Value" "GND"
-			(at 161.2900 108.9660 0)
+		(property "Value" "VIN_5V"
+			(at 101.6000 104.3940 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
 		(instances
 			(project ""
 				(path "/<UUID>"
-					(reference "#PWR_7_GND")
+					(reference "#PWR_6_VIN_5V")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(wire
-		(pts (xy 149.8600 105.4100) (xy 149.8600 107.9500))
+		(pts (xy 124.4600 105.4100) (xy 124.4600 107.9500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 161.2900 95.2500) (xy 167.6400 95.2500))
+		(pts (xy 124.4600 115.5700) (xy 124.4600 118.1100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 161.2900 102.8700) (xy 161.2900 105.4100))
+		(pts (xy 165.1000 97.7900) (xy 165.1000 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 165.1000 97.7900) (xy 165.1000 113.0300))
+		(pts (xy 165.1000 107.9500) (xy 165.1000 110.4900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 165.1000 113.0300) (xy 172.7200 113.0300))
+		(pts (xy 165.1000 107.9500) (xy 180.3400 107.9500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 167.6400 95.2500) (xy 172.7200 95.2500))
+		(pts (xy 187.9600 100.3300) (xy 190.5000 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 167.6400 102.8700) (xy 167.6400 105.4100))
+		(pts (xy 190.5000 91.4400) (xy 190.5000 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 170.1800 92.7100) (xy 172.7200 92.7100))
+		(pts (xy 190.5000 91.4400) (xy 199.3900 91.4400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 172.7200 97.7900) (xy 172.7200 113.0300))
+		(pts (xy 199.3900 91.4400) (xy 199.3900 93.9800))
 		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 199.3900 91.4400) (xy 207.0100 91.4400))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 199.3900 101.6000) (xy 199.3900 104.1400))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 199.3900 101.6000) (xy 207.0100 101.6000))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 207.0100 91.4400) (xy 207.0100 93.9800))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(label "VIN_5V"
+		(at 88.9000 105.4100 180)
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VDD_3V3"
-		(at 124.4600 104.1400 90)
+		(at 116.8400 107.9500 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "VDD_3V3"
-		(at 129.5400 104.1400 180)
+		(at 124.4600 105.4100 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "VDD_3V3"
-		(at 149.8600 95.2500 0)
+		(at 165.1000 97.7900 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "VDD_3V3"
-		(at 165.1000 97.7900 90)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(at 172.7200 100.3300 180)
+		(effects (font (size 1.27 1.27)) (justify right))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 199.3900 91.4400)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(sheet_instances

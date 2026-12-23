@@ -472,7 +472,8 @@ def test_sch_multi_endpoint_falls_back_to_labels(cli: KiCadCli, tmp_path: Path):
             {"name": "GND",  "nodes": [["R2", "2"], ["R3", "2"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="parallel")
+    res = build_project(spec, tmp_path, project_name="parallel",
+                        sheet_layout="search")     # #366: the rule layout wires this net
     sch_text = Path(res["files"]["sch"]).read_text()
     # 3-pad VOUT → per-pin stubs + 3 labels, ONE of them global since SR-1797 (so KiCad
     # names the net ``VOUT`` like the board does, not ``/VOUT``).
@@ -531,7 +532,8 @@ def test_sch_gnd_symbol_sits_outside_cap_body(cli: KiCadCli, tmp_path: Path):
             {"name": "GND", "nodes": [["C1", "2"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="lp")
+    res = build_project(spec, tmp_path, project_name="lp",
+                        sheet_layout="search")     # #366: the router of the search engine
     sch_text = Path(res["files"]["sch"]).read_text()
 
     import re

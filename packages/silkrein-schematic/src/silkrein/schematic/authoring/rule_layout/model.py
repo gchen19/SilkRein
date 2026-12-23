@@ -1,0 +1,292 @@
+"""The circuit as the layout sees it: net classes, parts by kind, and branches. No coordinates."""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections import defaultdict
+
+from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
+
+from .elements import TwoPin
+from .flow import directions
+from .graph import build_nodes
+from .grid import G
+from .notes import memos
+from .poses import turns
+from .sheet import Drawing
+from .sides import plan_sides
+from .split_nets import halves
+from .values import AMPLIFIERS, PASSIVE2, PLUGS, letter, value_num
+
+FILTER_OHMS = 47.0  # a resistor in a supply line up to this value filters; above, it is a load
+_SIGNAL_NAMES = {"switch", "boot", "feedback", "comp", "gate_hi", "gate_lo"}
+_FED = ("supply", "drain", "source", "collector", "emitter")  # pins that may sit on a rail
+_OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_A; not VOUT_5V
+
+
+class Model:
+    """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
+
+    def __init__(self, source, reading):
+        self.source, self.reading = source, reading
+        spec, self.boxes = reading.spec, reading.boxes
+        self.whole = spec["nets"]
+        spec = halves(spec, self.boxes, reading.kinds)
+        self.spec = copy.deepcopy(spec)
+        self.d = d = Drawing(copy.deepcopy(spec), kinds=reading.kinds)
+        self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}
+        for r in d.parts:
+            d.place(r, (0, 0))
+        self.kind = {r: letter(reading.kind(r)) for r in d.parts}
+        self.strip = [r for r in d.parts if r in self.boxes]
+        self.two = [r for r in d.parts if r not in self.strip and self._is_two(r)]
+        self.dev = [r for r in d.parts if r not in self.two]
+        self.conn = [
+            r
+            for r in self.dev
+            if r not in self.strip and self.kind[r] in PLUGS and self._one_sided(r)
+        ]
+        self.p2 = {r: TwoPin(d, r) for r in self.two}
+        self._drawn, self.turn = {}, {}  # drawn pins by pose; rotation of a part that needs one
+        self.upright = {
+            r
+            for r in self.dev
+            if r not in self.strip and self.reading.stands(r) and len(self.dev_pins(r)[0]) in (3, 4)
+        }
+        self.turn = turns(self)
+        self._drawn.clear()
+        self.types = defaultdict(set)  # net -> electrical types of the pins on it
+        for r in self.dev:
+            if r not in self.strip:
+                for q in d.pins(r):
+                    self.types[q.net].add(q.type)
+        self.cls = {n: self._class(n, nn) for n, nn in self.nodes_of.items()}
+        for n in [n for n, c in self.cls.items() if c == "P" and self._is_signal(n)]:
+            self.cls[n] = "S"
+        self.neg = {
+            n
+            for n, c in self.cls.items()
+            if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())
+        }
+        self.flow = directions(self)
+        self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
+        self.plan = {r: plan_sides(self, r) for r in self.strip}
+        self.memo = memos(d, self.source)
+        self._branches()
+        build_nodes(self)
+
+    def _class(self, n, nn):
+        """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
+        if is_ground_net(n):
+            return "G"
+        return "P" if self._is_supply(n, nn) else "S"
+
+    def _is_supply(self, n, nn):
+        types, named = self.types[n], is_power_net(n)
+        if "output" in types or rail_role(n)[0] in _SIGNAL_NAMES:
+            return False
+        if self.output_name(n):  # O11: a rail only where a regulator makes it
+            return self.made(n)
+        if types & {"power_in", "power_out"}:
+            return True
+        if len(nn) == 1 and nn[0][0] in self.dev:
+            return named and self.reading.role(*nn[0]) in _FED
+        chips = all(r in self.two or (r not in self.strip and r not in self.conn) for r, _ in nn)
+        stores = any(self.kind[r] in ("C", "L") for r, _ in nn if r in self.two)
+        if types == {"input"} and chips and not stores:
+            return False  # signal inputs are all that reads it, whatever its name
+        reference = "REF" in n.upper() and not all(r in self.two for r, _ in nn)
+        return (named and not reference) or self._feeds(n, nn)
+
+    @staticmethod
+    def output_name(n):
+        """``VOUT``, ``V_OUT1``: a name that says output and no voltage."""
+        return bool(_OUTPUT.fullmatch(n.upper()))
+
+    def made(self, n):
+        """Does a regulator make this net: on its output pin, or behind the inductor or the
+        rectifier of its switch pin?"""
+        near = [n] + [
+            self.other(r, n)
+            for r, _p in self.nodes_of[n]
+            if r in self.two and self.kind[r] in ("L", "D", "FB")
+        ]
+        return any(
+            "power_out" in self.types[k]
+            or any(self.reading.gives(r, p) for r, p in self.nodes_of.get(k, ()))
+            for k in near
+        )
+
+    def filtered(self, n):
+        """Is this supply behind a filter part: a bead, a coil or a resistor of a few ohms from
+        another supply, with a capacitor to ground?"""
+        if "output" in {self.reading.role(r, p) for r, p in self.nodes_of[n]}:
+            return False
+        parts = [r for r, _p in self.nodes_of[n] if r in self.two]
+        through = any(
+            self.c(self.other(r, n)) != "G"
+            if self.kind[r] in ("L", "FB")
+            else self.kind[r] == "R" and self._few_ohms(r) and self.c(self.other(r, n)) == "P"
+            for r in parts
+        )
+        return through and any(
+            self.kind[r] == "C" and self.c(self.other(r, n)) == "G" for r in parts
+        )
+
+    def _few_ohms(self, r):
+        value = self.d.parts[r].value or ""
+        return value.strip()[:1].isdigit() and value_num(value) <= FILTER_OHMS
+
+    def _is_signal(self, n):
+        """VIN at an amplifier or a transistor: the name says supply, but it only runs through a
+        part into an input."""
+        nn = self.nodes_of[n]
+        if not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(
+            r in self.dev and r not in self.conn for r, _p in nn
+        ):
+            return False
+        parts = [r for r, _p in nn if r in self.two]
+        for r in parts:
+            far = self.other(r, n)
+            if self.kind[r] not in "RC" or is_ground_net(far) or self.cls[far] != "S":
+                return False
+            hold = any(
+                self.kind[q] == "R" and is_ground_net(self.other(q, far))
+                for q, _p in self.nodes_of[far]
+                if q in self.two
+            )
+            reads = {q for q, _p in self.nodes_of[far] if q in self.dev and q not in self.conn}
+            if (self.kind[r] == "R" and hold) or not (
+                reads or any(q in self.two and q != r for q, _p in self.nodes_of[far])
+            ):
+                return False
+        amps = {
+            r
+            for r in self.dev
+            if r not in self.strip and (self.kind[r] in AMPLIFIERS or r in self.upright)
+        }
+        return bool(parts) and bool(amps)
+
+    def _feeds(self, n, nn):
+        """VIN_5V, VDD_1V8: a supply by its name, by a capacitor to ground and by every chip pin
+        on it."""
+        if not re.match(r"V(DD|CC|IN|OUT|BUS|BAT|SYS)\w*_\w+$", n.upper()):
+            return False
+        roles = {self.reading.role(r, p) for r, p in nn if r not in self.two}
+        return (
+            bool(roles)
+            and roles <= {"supply", "output"}
+            and "supply"
+            in roles
+            | {
+                "supply"
+                for r, _p in nn
+                if r in self.two and self.kind[r] == "C" and is_ground_net(self.other(r, n) or "")
+            }
+        )
+
+    # --- parts
+    def _is_two(self, r):
+        if self.kind[r] not in PASSIVE2:
+            return False
+        q = self.d.pins(r)
+        if (
+            len(q) != 2 or None in (q[0].net, q[1].net) or q[0].net == q[1].net
+        ):  # open or shorted: it lies in no path
+            return False
+        return q[0].out == (-q[1].out[0], -q[1].out[1])
+
+    def _one_sided(self, r):
+        return len({q.out for q in self.d.pins(r)}) == 1
+
+    def other(self, ref, net):
+        """The net at the other end of a two-pin part."""
+        a, b = self.p2[ref].nets
+        return b if a == net else a
+
+    def pin_on(self, ref, net):
+        """The pin of a two-pin part that is on ``net``."""
+        p = self.p2[ref]
+        return p.pins[p.nets.index(net)]
+
+    # --- generated symbol sides
+
+    def dev_pins(self, ref, mirror=None, plan=None):
+        """[(num, net, type, (x, y), out)] and the body box, grid units, for one mirror state."""
+        if ref in self.strip:
+            pins, body = (plan or self.plan[ref]).geometry()
+            return [(p, n, "passive", at, o) for p, n, at, o in pins], body
+        c = self._drawn
+        if (ref, mirror) not in c:
+            self.d.place(ref, (0, 0), self.turn.get(ref, 0), mirror)
+            c[ref, mirror] = (
+                [
+                    (q.num, q.net, q.type, (round(q.at[0] / G, 3), round(q.at[1] / G, 3)), q.out)
+                    for q in self.d.pins(ref)
+                ],
+                tuple(v / G for v in self.d.body(ref)),
+            )
+        return c[ref, mirror]
+
+    def walled(self):
+        """Nets on a pin that points at another unit of its own part (two gates of one package
+        stand side by side): by name."""
+        out = set()
+        for r in self.dev:
+            if r in self.strip or not self.d.cat.is_multi_unit(self.d.parts[r].symbol):
+                continue
+            pins, box = self.dev_pins(r)[0], self.d.boxed_units(r)
+            for _p, n, _t, (x, _y), o in pins:
+                if (
+                    n
+                    and o[1] == 0
+                    and self.c(n) == "S"
+                    and any((k[4] == o or k[0] in box) and (k[3][0] - x) * o[0] > 3 for k in pins)
+                ):
+                    out.add(n)
+        return out
+
+    def is_q(self, ref):
+        """Is this a part whose current runs down the page: a transistor or a shunt reference?"""
+        return ref in self.upright
+
+    def is_amp(self, ref):
+        """Is this an amplifier, or a part with a negative supply?"""
+        return self.kind[ref] in AMPLIFIERS or any(
+            n in self.neg for _p, n, *_ in self.dev_pins(ref)[0]
+        )
+
+    # --- branches: maximal chains of two-pin parts through private nets
+    def _branches(self):
+        def private(n):
+            nn = self.nodes_of.get(n, ())
+            return (
+                self.cls.get(n) == "S"
+                and len(nn) == 2
+                and all(r in self.two for r, _ in nn)
+                and nn[0][0] != nn[1][0]
+            )
+
+        seen, out = set(), []
+        for r in self.two:
+            if r in seen:
+                continue
+            refs, nets = [r], list(self.p2[r].nets)
+            seen.add(r)
+            for _end in (0, 1):
+                while private(nets[-1]):
+                    nx = next(q for q, _ in self.nodes_of[nets[-1]] if q != refs[-1])
+                    if nx in seen:
+                        break
+                    seen.add(nx)
+                    refs.append(nx)
+                    nets.append(self.other(nx, nets[-1]))
+                refs.reverse()
+                nets.reverse()
+            out.append((refs, nets))
+        self.branches = out
+
+    def c(self, n):
+        """The class of a net: ``G``, ``P`` or ``S``."""
+        return self.cls.get(n, "S")

@@ -315,11 +315,9 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
     # floor used to score the RAW build; the shipped sheet (the golden:
     # ``selection.ship_build`` + every ship-only serialize rung) reads
     # (0, 1, 0, 1) -> (0, 0, 0, 1) on main 87bf13a9.
-    "dual_ldo_power_tree": (
-        "SR-1552: HARD label_on_connector_strip — VDD_3V3 printed across a Conn_01x03 "
-        "strip. #366 (MCP1700 pins 1/2 corrected): shipped lex (0, 2, 0, 2) -> "
-        "(0, 1, 0, 9), 4.65 mm² @(134.6,103.5) on U1 alone; U2's is gone."
-    ),
+    # dual_ldo_power_tree: DELETED (#366) — its HARD was VDD_3V3 printed across the
+    # Conn_01x03 strip that stood for U1. The spec names KiCad's LDO symbols now:
+    # shipped lex (0, 1, 0, 9) -> (0, 0, 3, 1).
     "signal_chain_3block": (
         "SR-1552: shipped lex (0, 2, 0, 3): HARD label_on_connector_strip 4.65 mm² "
         "@(166.4,99.7) and @(201.9,117.5) — SIG_AMP printed across the Conn_01x04 and "
@@ -687,7 +685,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "debug_header_updi3": (2, 3),
     "diff_pair_mirror": (0, 6),
     "dual_ic_star_ground": (0, 0),
-    "dual_ldo_power_tree": (0, 7),  # SR-1552: 2 cosmetic -> HARD strip
+    # #366: KiCad's LDO symbols for the two strips: 1 HARD and 6 cosmetic gone, 3 soft new —
+    # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
+    "dual_ldo_power_tree": (3, 1),
     "ferrite_bead_pi": (0, 2),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
     "flasher_astable": (0, 4),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
@@ -789,7 +789,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #366: +2 cosmetic, a CORRECTED CIRCUIT, not an emitter change: D1 was reversed
     # in the spec. DRAIN is now on the LED's left pin, so its label is drawn there
     # (grazes the body's arrows and Rpd's wire) and D1's caption touches Rpd's wire.
-    "mosfet_gate_drive": (0, 5),
+    # Then +1 cosmetic: Q1 is KiCad's 2N7002 and no longer a strip, so the sheet is drawn
+    # anew (new pick {power_avoid_wires}); the two +12V glyphs meet, 3.27 mm².
+    "mosfet_gate_drive": (0, 6),
     # SR-1742: -1 cosmetic, fields drawn beside their part; SR-2104: -1, zero-length
     # port-label stub no longer drawn
     "mosfet_high_side_switch": (0, 0),

@@ -6,9 +6,9 @@ Rpd pull-down on the gate; Q1 switches a load (Rs + D1) to GND. The anchor part 
 gate series-R Rg (a 2-pin R on one IC pin), but the chained companion is a **transistor**,
 not an LED.
 
-> **Symbol note:** Q1 is seeded as a 3-pin generic stand-in (`Connector_Generic:Conn_01x03`,
-> the same repo convention used for the LM358-as-Conn_01x08 in opamp_inverter). Pins map
-> G=1, S=2, D=3. **Swap Q1 to `Device:Q_NMOS_GSD` when hand-authoring the gold.**
+> **Symbol note:** Q1 is KiCad's `Transistor_FET:2N7002` since #366 (G=1, S=2, D=3). The
+> sheets here were drawn before that, with Q1 on a 3-pin header strip; the spec as it was then
+> is `../../strip_symbols_366/mosfet_gate_drive.spec.json`.
 
 ## Problem class
 Second positive for **Scope B**. The bq25622 STAT_DRV branch was the only B example —

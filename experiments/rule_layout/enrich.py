@@ -22,75 +22,18 @@ from pathlib import Path
 
 import kit
 from kit import SymbolCatalog, default_symbol_for, is_ground_net, is_power_net, sexpr
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.part_identity.pin_names import name_role
+from silkrein.schematic.authoring.part_identity.pin_names import norm as _norm
+from silkrein.schematic.authoring.part_identity.pin_names import split_index as _split
 
 STOCK = Path("/usr/share/kicad/symbols")
 ROLES = ("supply_in", "ground", "output", "feedback", "control", "switch", "bootstrap", "bias", "input",
          "bidirectional", "reset", "clock", "nc", "passive")
 STRIP = re.compile(r"^Connector_Generic:Conn_(\d+)x(\d+)$")
 
-# --- lexicon: pin-function names -------------------------------------------------------------------------------
-# (regex on the normalised name, role, needs) - needs "reg": only on a regulator, "sig": only on a non-regulator.
-_LEX = [(re.compile(rf"^(?:{rx})$"), role, need) for rx, role, need in (
-    (r"[ADPSEC]?GND[ADSP]?\d*|GND(PWR|REF|DETECT)|VSSA?\d*|E?PAD|EP|SHIELD|MOUNTPIN|EARTH|0", "ground", ""),
-    (r"N/?C\d*|DNC|TP|KEY", "nc", ""),
-    (r"V?BOOST|BOOT|C?BOOT|V?BST|BTST|BS|HB", "bootstrap", "reg"),
-    (r"SW[NP]?|LX|PH|PHASE|LL|VSW", "switch", "reg"),
-    (r"PG|PGOOD|POK|RDY|INT|IRQ|ALERT|FAULT|FLT|STAT|FLAG|BUSY|LD_DET|UFP|POL|INACT|DISCH", "output", ""),
-    (r"V?FB|PGFB|VSNS|VSENSE|SENSE|SNS|OUTS|VOSNS|GOSNS|ADJ|ISNS|CS[NP]", "feedback", "reg"),
-    (r"N?(RST|RESET)N?|MR|MCLR|POR", "reset", ""),
-    (r"XTAL\w*|XI|XO|XIN|XOUT|OSC\w*|HSE\w*|LSE\w*|CLK|CLKIN|CLKOUT|MCLK|S?CLK|SCK|SWCLK|DSCLK", "clock", ""),
-    ((r"TR|SS|TRK|TRACK|COMP|ITH|VC|RT|FSW|FREQ|ILIM|IMON|ISET|VSET|SET|CV|CONT|TRIP|RSEL|CAP[PM+-]?\d?|CP[+-]?|"
-     r"REF_RTN|CT|BIAS|TS|TS_BIAS|CC|LDOCAP|VREG|REGN|INTVCC|BP\d*|V7V|V5FILT|VDRV|TRIM|QOD|PMID"), "bias", "reg"),
-    (r"VCAP|DEC|V?REF[+]?|COMP|CT|TRIM|CV|CONT", "bias", ""),
-    (r"SDA|SCL|(PMB?_)?(CLK|DATA)|IO|GPIO|SWDIO|SWO|UPDI|I/O|DQ|D[+-]|DP|DM|US?B_D[PM+-]|CC[12]|SBU\d|P[A-K]|QSPI|SD",
-     "bidirectional", ""),
-    ((r"EN|ENABLE|UV|UVLO|CE|SHDN|ON|RUN|QON|MODE|SYNC|SEL|MSEL|PWM|CTRL|ADDR|TONSEL|WP|HOLD|N?CS|CSN|BOOT0|BOOTSEL|"
-     r"FC|LV|CHG|CHG_HI|PWR_EN|AD0"), "control", ""),
-    (r"SS|S0|LE|OE", "control", "sig"),
-    (r"[PAS]?VIN|VI|IN|V5IN|VIN_PWR|VBUS|AUX", "supply_in", "reg"),
-    (r"A?VCC[AIOQ]*|A?VDD[AIOQF]*|[AD]VDD|IOVDD|VBUS|VBAT|VAA|VS|V[+]|V-|VEE|VTREF|[PAS]?VIN|V5IN", "supply_in", ""),
-    (r"V?OUT|VO|SYS|LDO|BAT|DRV[HL]|GATE|[HL]O|GDR", "output", "reg"),
-    (r"\w*OUT|Q|QN|Y|DOUT|SDO|MISO|TXD?|DSO|TDO", "output", ""),
-    (r"[-+]|IN[NP+-]?|DIN|SDI|MOSI|RXD?|AIN|TRIG|THRE?S|DSI|TDI|SIG|THR|A|B|\w*IN|G", "input", ""),
-)]
 _TYPE = {"input": "input", "output": "output", "open_collector": "output", "power_out": "output", "bidirectional":
          "bidirectional", "tri_state": "output", "no_connect": "nc"}
-
-
-def _norm(name: str) -> str:
-    return re.sub(r"[~{}\s]", "", str(name or "")).upper()
-
-
-def _split(u: str) -> tuple[str, int]:
-    m = re.match(r"^(.*?[^\d])(\d+)$", u)
-    return (m[1], int(m[2])) if m else (u, 0)
-
-
-def name_role(name: str, reg: bool) -> tuple[str, float] | None:
-    """(role, exactness) of a pin-function name; exactness 1 whole name, .85 one part of A/B, .6 a word in A_B_C."""
-    u = _norm(name)
-    if not u or u == "~":
-        return None
-
-    def one(t):
-        for rx, role, need in _LEX:
-            if (need == "reg" and not reg) or (need == "sig" and reg):
-                continue
-            if rx.match(t) or rx.match(_split(t)[0]):
-                return role
-        return None
-    r = one(u) or one(re.sub(r"(_N|N|#)$", "", u))
-    if r:
-        return r, 1.0
-    for t in u.split("/"):
-        if "/" in u and one(t):
-            return one(t), .85
-    words = [w for w in u.split("_") if w not in ("N", "P")]
-    if "_" in u:
-        for w in reversed(words):
-            if one(w):
-                return one(w), .6
-    return None
 
 
 # --- the netlist, indexed --------------------------------------------------------------------------------------
@@ -170,9 +113,8 @@ def _symbol_pins(lib: str, block: str | None = None) -> dict:
 @lru_cache(maxsize=1)
 def _stock_index() -> dict:
     out = defaultdict(list)
-    for f in sorted(STOCK.glob("*.kicad_sym")):
-        for m in re.finditer(r'^\t\(symbol "([^"]+)"', f.read_text(errors="replace"), re.MULTILINE):
-            out[re.sub(r"[^A-Z0-9]", "", m[1].upper())[:5]].append(f"{f.stem}:{m[1]}")
+    for lib_id in stock_index():
+        out[re.sub(r"[^A-Z0-9]", "", lib_id.partition(":")[2].upper())[:5]].append(lib_id)
     return out
 
 

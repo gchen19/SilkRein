@@ -324,7 +324,8 @@ _GD_FLOOR: dict[str, tuple] = {
     # (0, 0) -> (0, 4); confirmed green on the pre-SR-1559 tree first.
     # #366: RATCHETED HARD 4 -> 2 on the corrected circuit (MCP1700 1 = GND, 2 = OUT;
     # measured (0, 4, 0, 5) before, so the report-only cosmetic rose 5 -> 9).
-    "dual_ldo_power_tree": (0, 2, 0, 9),
+    # Then HARD 2 -> 0 with KiCad's LDO symbols in place of the two header strips.
+    "dual_ldo_power_tree": (0, 0, 1, 2),
     # connection_aware_orient is now AUTO-SELECTED (overlay-short override in
     # _select_lever_combo) where it CLEANLY clears overlay shorts — opamp 2->0,
     # signal_bus 2->0 (their floors below). four_sided's re-orient is REJECTED (it

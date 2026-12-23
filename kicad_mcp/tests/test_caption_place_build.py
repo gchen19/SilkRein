@@ -34,6 +34,9 @@ def _spec(name: str = "rc_filter_masked") -> dict:
 
 
 def _build(spec: dict, out: Path, **kw) -> dict:
+    """The sheet of the search engine: what is kept, pinned or searched anew is its cache's
+    word. The same promises for the rule layout are in ``test_sheet_layout_366``."""
+    kw.setdefault("sheet_layout", "search")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return build_project(copy.deepcopy(spec), out, project_name="t", **kw)

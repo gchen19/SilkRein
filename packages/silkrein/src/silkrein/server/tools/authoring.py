@@ -586,13 +586,16 @@ def build_project(
     # #498: no default limit; ``build_status`` says what a running build is doing.
     build_budget_seconds: float | None = None,
     place_captions: bool = True,
+    sheet_layout: str = "auto",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
-    A build can take many minutes; ``build_status`` says what a running one is doing. A
-    first build writes the board and project files before the sheet search. No time limit
+    A build can take minutes; ``build_status`` says what it is doing. A first build
+    writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
-    ``place_captions``: Reference / Value texts move to free places (``captions``).
+    ``place_captions``: Reference / Value texts move to free places.
+    ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules when the
+    spec fixes no pose, else by search; ``"rule"`` / ``"search"`` ask for one.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -627,7 +630,7 @@ def build_project(
     same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it. Rebuilds of
     one spec are byte-stable. Still run ``render_schematic`` and eyeball it.
     ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+
-    .kicad_dru), byte-identical to a full build's; no schematic / lock / engine (``engine``
+    .kicad_dru) of a full build, spec's net names; no schematic / lock / engine (``engine``
     is ``None``, schematic-side keys absent). The footprint fields and ``unconnected-(…)``
     pad nets a full build copies from its schematic are predicted from the spec (SR-1969:
     ``schematic_sync.source == "spec"``); ``schematic_sync.not_derived`` + a warning name
@@ -666,12 +669,11 @@ def build_project(
     ``Connector_Generic:Conn_01xNN`` placeholder) is drawn as a FOUR-SIDE box — ground
     bottom, rails top, inputs left, outputs right, pin names = net names, unconnected pads
     hidden — instead of a one-column connector strip. The spec may carry
-    ``"synth_ic_symbols": true|false`` itself; this argument overrides it. Opt-in because
-    the labels/wires around the box still assume one-sided pins (SR-1638): on 41 posed
-    strip-IC fixtures netlists stayed exact but 8 gained a lethal defect. Pins keep their
-    pad numbers, so ``draw``/``place``/``to`` references still resolve; a pad a chain
-    ANCHORS on is kept on the left/right side (a chain needs a horizontal pin).
-    ``result["synth_ic_symbols"]`` lists the ICs that were redrawn.
+    ``"synth_ic_symbols": true|false`` itself; this overrides it. Opt-in: labels
+    round the box assume one-sided pins (SR-1638). Pins keep their pad numbers, so
+    ``draw``/``place``/``to`` references resolve; a pad a chain ANCHORS on stays on the
+    left/right side (a chain needs a horizontal pin).
+    ``result["synth_ic_symbols"]`` lists the redrawn ICs.
 
     ``single_sheet_global_labels`` (SR-1797, default ``"one"``, per sheet)
     makes each sheet name its nets as the PCB does: KiCad names a local
@@ -1120,6 +1122,7 @@ def build_project(
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 build_budget_seconds=build_budget_seconds, board_first=True,   # #498
                 place_captions=place_captions,       # True IS the library default
+                sheet_layout=sheet_layout,           # #366: "auto" IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data

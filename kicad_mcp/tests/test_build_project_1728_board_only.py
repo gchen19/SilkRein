@@ -34,7 +34,8 @@ SPEC = {
              {"name": "GND", "nodes": [["R1", "2"], ["R2", "2"]]}],
 }
 # What a schematic supplies and a board-only result therefore does not carry.
-_SCHEMATIC_KEYS = {"strict_defaults", "preserved_refs", "placed_refs", "lethal_wire_on_pin",
+_SCHEMATIC_KEYS = {"sheet_layout",                                       # #366: who drew it
+                   "strict_defaults", "preserved_refs", "placed_refs", "lethal_wire_on_pin",
                    "lethal_net_merge", "lethal_visual_short", "lethal_wire_on_body",
                    "lethal_other",                                       # SR-2054
                    "scans_unchecked", "schematic_erc",                   # #366
@@ -92,7 +93,8 @@ def test_board_only_bytes_equal_a_full_builds_and_the_board_side_of_the_result_a
     the board are what board-only writes, and every board-side result key says the same
     thing. (A tiny spec since SR-1732: the full build is sch_gd now, minutes on lmr33630.)"""
     spec = SPEC
-    full = pb.build_project(spec, tmp_path / "full", project_name="p", place_board=True)
+    full = pb.build_project(spec, tmp_path / "full", project_name="p", place_board=True,
+                            sheet_layout="search")    # #366: its board has the spec's net names
     bo = pb.build_project(spec, tmp_path / "bo", project_name="p", schematic=False,
                           place_board=True)
     assert _files(tmp_path / "full") == ["p.kicad_mcp.board.json",              # #251
@@ -214,7 +216,8 @@ def test_the_antenna_verdict_rides_on_a_board_only_build_too(tmp_path):
     """SR-1715 reads only the board, so a board-only build carries the same verdict a full
     build does — and a spec that declares nothing still has no key."""
     spec = {**SPEC, "rf": {"antennas": [{"ref": "R1", "f0_hz": 2.45e9}]}}
-    full = pb.build_project(spec, tmp_path / "full", project_name="p")
+    full = pb.build_project(spec, tmp_path / "full", project_name="p",
+                            sheet_layout="search")    # #366: its board has the spec's net names
     bo = pb.build_project(spec, tmp_path / "bo", project_name="p", schematic=False)
     strip = {"pcb"}                                     # the one field that names the out dir
     assert {k: v for k, v in bo["antenna"]["antennas"]["R1"].items() if k not in strip} == \

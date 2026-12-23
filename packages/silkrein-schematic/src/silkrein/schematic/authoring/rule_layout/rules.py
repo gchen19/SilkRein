@@ -1,0 +1,301 @@
+"""The owner's drafting rules (O1 to O14), checked on a finished drawing.
+
+Each check answers with what it found, one phrase per fault, and with ``None`` when the drawing
+has nothing the rule is about. A rule that nobody can test yet says so; it never counts as met.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+
+from ..part_identity import CONNECTOR
+from ..part_identity.kinds import is_strip
+from .connectivity import pieces
+from .counts import metrics
+from .flow import power_flow
+from .rails import groups
+from .values import AMPLIFIERS, CHIPS, PLUGS
+
+_OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One rule on one drawing. ``met`` is ``None`` when the rule does not apply or cannot be
+    tested (``findings`` then says why)."""
+
+    id: str
+    text: str
+    met: bool | None
+    findings: tuple[str, ...] = ()
+
+
+def check_rules(d, m, left=()):
+    """Every owner rule as a :class:`Rule`. ``m`` is the model the drawing was made from;
+    ``left`` names the notes and outlines that found no room."""
+    sheet = _Sheet(d, m, tuple(left))
+    out = []
+    for rule, text, check in _RULES:
+        found = check(sheet)
+        met = None if found is None else not found
+        out.append(Rule(rule, text, met, tuple(found or ())))
+    out.insert(
+        9, Rule("O10", _O10, None, ("no test: a spec does not say which parts are a module",))
+    )
+    return tuple(out)
+
+
+class _Sheet:
+    """The drawing with what the checks share: which pins one drawn wire joins."""
+
+    def __init__(self, d, m, left):
+        self.d, self.m, self.reading, self.left = d, m, m.reading, left
+        self.piece, self._find, _names = pieces(d)
+        self.on = defaultdict(list)  # net -> pins that are on the sheet
+        for r in d.parts:
+            for q in d.pins(r):
+                if q.net:
+                    self.on[q.net].append(q)
+        self.crossed = metrics(d).get("crossing", ())
+        self.over = metrics(d).get("wire_through_body", ())
+
+    def wire_of(self, pin):
+        """The piece of drawn wire a pin is on."""
+        return self.piece[pin.ref, pin.num]
+
+    def pieces_of(self, pins):
+        """How many pieces of wire the pins are on."""
+        return len({self.wire_of(q) for q in pins})
+
+    def role(self, pin):
+        """What the pin does."""
+        return self.reading.role(pin.ref, pin.num)
+
+
+def _boxed_chips(s):
+    """O1."""
+    return [
+        f"{r} is drawn as a connector strip"
+        for r, p in s.d.parts.items()
+        if is_strip(p.symbol) and s.d.kinds.get(r) not in PLUGS | {"mechanical"}
+    ]
+
+
+def _drawn_rails(s):
+    """O2. A capacitor at the pin it serves keeps its own ground symbol, as at an op-amp."""
+    group, found = groups(s.m.source), []
+    glyphs = {n for n, *_ in s.d.powers}
+    amps = {r for r, k in s.d.kinds.items() if k in AMPLIFIERS}
+    for net in sorted(glyphs):
+        block = defaultdict(list)
+        for q in s.on[net]:
+            if q.ref not in amps and not s.reading.capacitor_role(q.ref):
+                block[group.get(q.ref, "")].append(q)
+        found += [
+            f"{net} is in {n} pieces" + (f" in {g}" if g else "")
+            for g, pins in sorted(block.items())
+            if (n := s.pieces_of(pins)) > 1
+        ]
+    return found if glyphs else None
+
+
+def _feedback_nets(s):
+    """The inverting inputs that a feedback part returns to."""
+    loops = {dev for _a, _b, dev in s.m.fb.values() if s.d.kinds.get(dev) in AMPLIFIERS}
+    return {
+        q.net for net in s.on.values() for q in net if q.ref in loops and s.role(q) == "inverting"
+    }
+
+
+def _no_crossed_feedback(s):
+    """O3."""
+    nets = _feedback_nets(s)
+    if not nets:
+        return None
+    return [f"{a} crosses {b}" for a, b in s.crossed if nets & {a, b}]
+
+
+def _bypass_shown(s):
+    """O4."""
+    caps = [r for r in s.d.parts if s.reading.capacitor_role(r) in ("bypass", "pin_bypass")]
+    told = " ".join(t for t, _at in s.d.notes)
+    found = []
+    for c in caps:
+        live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
+        mates = [k for q in live for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
+        if not mates or any(s.wire_of(k) == s.wire_of(q) for q in live for k in mates):
+            continue
+        if c not in told and not _in_range(c, told):
+            found.append(f"nothing shows which pin {c} serves")
+    return found if caps else None
+
+
+def _in_range(ref, text):
+    """Is ``C3`` inside a ``C1-C4`` of the text?"""
+    head = ref.rstrip("0123456789")
+    number = ref[len(head) :]
+    for word in text.replace(",", " ").replace(":", " ").split():
+        a, dash, b = word.partition("-")
+        if dash and number and a.startswith(head) and b.startswith(head):
+            lo, hi = a[len(head) :], b[len(head) :]
+            if lo.isdigit() and hi.isdigit() and int(lo) <= int(number) <= int(hi):
+                return True
+    return False
+
+
+def _wired_feedback(s):
+    """O5."""
+    nets = {n for n, pins in s.on.items() for q in pins if s.role(q) == "feedback"}
+    nets = {n for n in nets | _feedback_nets(s) if s.m.c(n) == "S" and len(s.on[n]) > 1}
+    if not nets:
+        return None
+    found = [f"{n} is joined by name" for n in sorted(nets) if s.pieces_of(s.on[n]) > 1]
+    return found + [f"{n} runs over {r}" for n, r in s.over if n in nets]
+
+
+def _wired_pulls(s):
+    """O6."""
+    pulls = []
+    for r in s.m.two:
+        ends = s.m.p2[r].nets
+        if s.m.kind[r] != "R" or sorted(s.m.c(n) == "S" for n in ends) != [False, True]:
+            continue
+        pulls += [q for q in s.d.pins(r) if s.m.c(q.net) == "S"]
+    found = []
+    for q in pulls:
+        chips = [k for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
+        if chips and all(s.wire_of(k) != s.wire_of(q) for k in chips):
+            found.append(f"{q.ref} is joined to {q.net} by name")
+    return found if pulls else None
+
+
+def _buses(s):
+    """O7."""
+    drawn = {n for members, *_ in s.d.buses for n in members}
+    if not s.m.buses:
+        return None
+    return [
+        f"{', '.join(ns)} are not on a bus" for ns in s.m.buses.values() if not set(ns) <= drawn
+    ]
+
+
+def _said(s):
+    """O8."""
+    if not (s.d.notes or s.d.regions or s.left):
+        return None
+    return [f"no room for: {text}" for text in s.left]
+
+
+def _filtered_supplies(s):
+    """O9."""
+    nets = [n for n in s.on if s.m.c(n) == "P" and s.m.filtered(n)]
+    found = []
+    for n in nets:
+        filters = [q for q in s.on[n] if s.m.kind[q.ref] in ("L", "FB", "R")]
+        facing = [q for q in s.on[n] if s.d.kinds.get(q.ref) in CHIPS and q.out == (-1, 0)]
+        found += [
+            f"{q.ref} pin {q.num} faces the filter of {n} and is not wired to it"
+            for q in facing
+            if all(s.wire_of(q) != s.wire_of(k) for k in filters)
+        ]
+    return found if nets else None
+
+
+def _output_rails(s):
+    """O11."""
+    nets = [n for n in s.on if s.m.output_name(n)]
+    drawn = {n for n, *_ in s.d.powers}
+    if not nets:
+        return None
+    return [f"{n} is drawn as a supply and no regulator makes it" for n in nets
+            if n in drawn and not s.m.made(n)]  # fmt: skip
+
+
+def _tags(s):
+    """O12."""
+    found = []
+    for n in sorted({n for n, *_ in s.d.labels}):
+        ends = {q.ref for q in s.on[n] if q.ref not in s.m.two}
+        inside = s.m.drv[n] and s.m.use[n]  # something here gives it and something reads it
+        if inside and len(ends) > 1 and s.pieces_of(s.on[n]) == 1 and not _header(s, n):
+            found.append(f"{n} is wired on this sheet and carries a name as well")
+    return found
+
+
+def _header(s, net):
+    """A numbered header pin shows no function: the name on its wire is the pin's name (O10)."""
+    return any(q.ref in s.m.conn for q in s.on[net])
+
+
+def _symbols(s):
+    """O13."""
+    return [f"{', '.join(v.refs)}: {v.message}" for v in s.reading.open_violations()]
+
+
+def _conventions(s):
+    """O14. KiCad's own chip symbols are drawn as they come; a box, a transistor and a shunt
+    reference stand as their kind wants it. A filtered supply faces its filter (O9), and the
+    switch pin of a boost converter its inductor."""
+    found = []
+    for r in sorted({*s.m.strip, *s.m.upright}):
+        usual = s.reading.sides(r)
+        for q in s.d.pins(r):
+            side = usual.get(q.num)
+            if side is None or not q.net or q.out == _OUT[side]:
+                continue
+            if r in s.m.upright and _mirrored(s, r, q):
+                s.m.strays[r, q.num] = "the part mirrors its twin"
+            if (r, q.num) in s.m.strays:
+                continue
+            found.append(f"{r} pin {q.num} ({s.role(q)}) is not {side}")
+    for r in s.m.conn:
+        flow = power_flow(s.m, r)
+        if flow and any(q.net and q.out != _OUT[CONNECTOR.faces[flow]] for q in s.d.pins(r)):
+            found.append(f"connector {r} is an {flow} and does not face {CONNECTOR.faces[flow]}")
+        elif _turned_away(s, r):
+            found.append(f"connector {r} does not face its circuit")
+    return found
+
+
+def _turned_away(s, ref):
+    """Does a one-sided connector have most of the parts it is wired to behind its back?"""
+    pins = [q for q in s.d.pins(ref) if q.net]
+    if len({q.out for q in pins}) != 1 or not pins[0].out[0]:
+        return False
+    ahead = [
+        (k.at[0] - q.at[0]) * q.out[0]
+        for q in pins
+        if s.m.c(q.net) == "S"
+        for k in s.on[q.net]
+        if k.ref != ref and s.wire_of(k) == s.wire_of(q)
+    ]
+    return sum(v < 0 for v in ahead) > len(ahead) / 2
+
+
+def _mirrored(s, ref, pin):
+    """Two transistors that face each other: this pin points at the like pin of the other."""
+    return any(
+        s.d.kinds[r] == s.d.kinds[ref] and q.num == pin.num and q.out == (-pin.out[0], 0)
+        for r in s.m.upright
+        if r != ref
+        for q in s.d.pins(r)
+    )
+
+
+_O10 = "an analog circuit is wired; connections between chips are named"
+_RULES = (
+    ("O1", "a chip is a box, never a connector strip", _boxed_chips),
+    ("O2", "supply and ground rails are drawn as wires", _drawn_rails),
+    ("O3", "no wire crosses the feedback of an amplifier", _no_crossed_feedback),
+    ("O4", "a decoupling capacitor shows which part it serves", _bypass_shown),
+    ("O5", "a feedback tap is always wired, never over a part", _wired_feedback),
+    ("O6", "pull-ups and pull-downs are wired", _wired_pulls),
+    ("O7", "eight or more like signals are drawn as a bus", _buses),
+    ("O8", "notes and outlines state what the board must keep", _said),
+    ("O9", "a filtered supply is wired to a pin that faces its filter", _filtered_supplies),
+    ("O11", "VOUT is a rail only where a regulator makes it", _output_rails),
+    ("O12", "only a net that leaves the sheet carries a tag", _tags),
+    ("O13", "a symbol expresses the part it stands for", _symbols),
+    ("O14", "a part follows the drawing convention of its kind", _conventions),
+)
