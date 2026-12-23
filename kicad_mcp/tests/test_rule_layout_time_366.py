@@ -1,0 +1,330 @@
+"""#366 — the rule layout hands over what it has when its time is up, and draws what it dropped.
+
+* The clock, or a request to stop (#619), ends the search: the best arrangement so far is
+  finished, checked and marked. Before, everything found was thrown away.
+* A supply bar ends where a pin of another supply bar stands, and a wire that joins two pins of
+  one side runs past an open pin between them. Before, such a chip failed in every try.
+* A capacitor whose chip takes the rail on its underside stands near that pin, and what stands
+  next to a group keeps clear of the group's outer wires.
+"""
+from __future__ import annotations
+
+import functools
+import itertools
+import random
+
+import numpy as np
+import pytest
+from silkrein.authoring.authoring import rule_sheet_stage
+from silkrein.core import build_status, build_stop
+from silkrein.core.authoring.netlist_partition import check_netlist_partition
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.rule_layout import draw, layout, sheet_text
+from silkrein.schematic.authoring.rule_layout.builder import Builder
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
+from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
+from silkrein.schematic.authoring.rule_layout.solver import Solver
+from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
+
+pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
+                                reason="KiCad's symbol libraries are not installed")
+_kicad = pytest.mark.skipif(KICAD_CLI is None, reason="kicad-cli")
+
+
+_FOOTPRINT = {"R": "Resistor_SMD:R_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric",
+              "J": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "K": ""}
+
+
+def _part(ref, value, symbol):
+    return {"ref": ref, "value": value, "symbol": symbol, "footprint": _FOOTPRINT[ref[0]]}
+
+
+def _nets(**nets):
+    """``{"OUT": "U1.1 R2.2"}`` as the nets of a spec."""
+    return [{"name": n, "nodes": [q.split(".") for q in ends.split()]} for n, ends in nets.items()]
+
+
+def _filters(count=3):
+    """Low-pass filters in a row between two headers: more to try than the least effort does."""
+    pin = {1: "J1.1"} | {i: f"C{i - 1}.1 R{i - 1}.2" for i in range(2, count + 2)}
+    parts = [_part(f"R{i}", f"{i}k", "Device:R") for i in range(1, count + 1)]
+    parts += [_part(f"C{i}", f"{i}nF", "Device:C") for i in range(1, count + 1)]
+    parts += [_part(j, "IO", "Connector_Generic:Conn_01x02") for j in ("J1", "J2")]
+    nets = {f"N{i}": f"{pin[i]} R{i}.1" for i in range(1, count + 1)}
+    nets[f"N{count + 1}"] = f"{pin[count + 1]} J2.1"
+    ground = " ".join(f"C{i}.2" for i in range(1, count + 1))
+    return {"parts": parts, "nets": _nets(**nets, GND=f"{ground} J1.2 J2.2")}
+
+
+def _symbol(name, below, above=()):
+    """A symbol with these pins, ``(number, name)``, on its underside and on its top."""
+    def pin(k, number, label, down):
+        y, turn = (-10.16, 90) if down else (10.16, 270)
+        return (f'(pin passive line (at {k * 2.54:.2f} {y} {turn}) (length 2.54) '
+                f'(name "{label}") (number "{number}"))')
+    pins = [pin(k, *p, True) for k, p in enumerate(below)]
+    pins += [pin(k, *p, False) for k, p in enumerate(above)]
+    wide = 2.54 * max(len(below), len(above))
+    return {f"Own:{name}": f'''(symbol "Own:{name}"
+  (pin_names (offset 0.5)) (in_bom yes) (on_board yes)
+  (property "Reference" "K" (at 0 12 0)) (property "Value" "{name}" (at 0 14 0))
+  (symbol "{name}_0_1" (rectangle (start -2.54 7.62) (end {wide:.2f} -7.62)
+    (stroke (width 0.254) (type default)) (fill (type background))))
+  (symbol "{name}_1_1" {" ".join(pins)}))'''}
+
+
+def _panel():
+    """A display with all its pins in one row: grounds on both sides of two supplies."""
+    row = ["GND", "+12V", "+12V", "GND", "GND", "+3V3", "+3V3", "GND", "D0", "GND"]
+    on = {n: " ".join(f"K1.{i}" for i, k in enumerate(row, 1) if k == n) for n in row}
+    return {"parts": [_part("K1", "PANEL", "Own:PANEL"),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x02")],
+            "nets": _nets(**on | {"D0": on["D0"] + " J1.1", "GND": on["GND"] + " J1.2"}),
+            "_lib_symbols": _symbol("PANEL", [(i, k) for i, k in enumerate(row, 1)])}
+
+
+def _contacts(between="7"):
+    """A relay that switches one line with both its contacts; an open pin lies between them."""
+    top = [("4", "NO1"), (between, "NC2"), ("5", "NO2")]
+    return {"parts": [_part("K1", "RELAY", "Own:RELAY"), _part("R1", "1k", "Device:R"),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x02")],
+            "nets": _nets(LINE="K1.4 K1.5 R1.1", FAR="R1.2 J1.1", COM="K1.1 J1.2"),
+            "_lib_symbols": _symbol("RELAY", [("1", "COM")], top)}
+
+
+def _faultless(result, spec, tmp_path):
+    """Drawn, right by the layout's own check and by KiCad's, and without a wire on a body."""
+    assert result.drawing is not None, result.report.declined
+    assert not netcheck(result.drawing)
+    faults = result.report.faults
+    assert not {"wire_through_body", "wire_on_foreign_pin", "body_overlap", "unplaced"} & {
+        k for k, v in faults.items() if v}, faults
+    if KICAD_CLI is not None:
+        sheet = tmp_path / "s.kicad_sch"
+        sheet.write_text(sheet_text(result.drawing))
+        got = check_netlist_partition(sheet, [(n["name"], n["nodes"]) for n in spec["nets"]])
+        assert got["checked"] and got["ok"], got
+
+
+# --- the time ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("limits", "why"), [
+    ({"max_seconds": 0}, DEADLINE), ({"asked": lambda: True}, REQUESTED)])
+def test_what_was_found_is_handed_over_when_the_search_is_ended(tmp_path, limits, why):
+    spec = _filters()
+    result = draw(spec, **limits)
+    _faultless(result, spec, tmp_path)
+    assert result.report.cut_short == why
+    assert result.report.evaluated < 1000
+
+
+def test_a_search_nobody_ends_does_not_look_at_the_clock():
+    spec, looked = _filters(2), []
+    whole = draw(spec, max_evals=1500, max_seconds=None)
+    timed = draw(spec, max_evals=1500, max_seconds=600, asked=lambda: looked.append(1))
+    assert looked
+    assert whole.report.cut_short == timed.report.cut_short == ""
+    assert sheet_text(whole.drawing) == sheet_text(timed.drawing)
+
+
+def _best_after(looks, spec):
+    """The cost of what the search hands over when it is ended at its ``looks``-th look."""
+    reading = Reading(spec)
+    model = Model(reading.source, reading)
+    builder = Builder(model)
+    left = iter(range(looks))
+    stop = Stop()
+    stop.__class__ = type("Counted", (Stop,), {"__call__": lambda _s: next(left, None) is None})
+    return improve(Solver(model, builder, list(model.nodes)), 5000, stop).cost
+
+
+def test_more_time_never_gives_a_worse_arrangement():
+    costs = [_best_after(n, _filters()) for n in (0, 200, 1000, 5000)]
+    assert costs == sorted(costs, reverse=True)
+    assert costs[-1] < costs[0]
+
+
+def test_a_wrong_first_drawing_gets_a_short_second_try_after_the_deadline(monkeypatch):
+    spec, seen = _filters(), []
+    real = layout.netcheck
+
+    def once_wrong(d):
+        seen.append(1)
+        return {"N2"} if len(seen) == 1 else real(d)
+
+    monkeypatch.setattr(layout, "netcheck", once_wrong)
+    result = draw(spec, max_seconds=0)
+    assert result.drawing is not None, result.report.declined
+    assert result.report.cut_short == DEADLINE
+    assert len(seen) == 2
+
+
+def test_the_reason_for_no_drawing_names_the_clock(monkeypatch):
+    monkeypatch.setattr(layout, "netcheck", lambda _d: {"N2"})
+    report = draw(_filters(), max_seconds=0).report
+    assert "time ran out" in report.declined
+    assert "N2" in report.declined
+
+
+def test_a_request_is_looked_for_now_and_then_only():
+    asked = []
+    stop = Stop(asked=lambda: asked.append(1))
+    assert not any(stop() for _ in range(1000))
+    assert len(asked) < 10
+
+
+# --- a build ----------------------------------------------------------------------------------
+
+
+def _build(out, spec, monkeypatch=None, **kw):
+    """One MCP build; with ``monkeypatch`` it is asked to stop while the rule layout draws."""
+    from silkrein.server.tools.build_control import stop_build
+
+    from kicad_mcp.tools import authoring
+    if monkeypatch is not None:
+        real = build_stop.asked
+
+        def asked():
+            rec = build_status.open_record()
+            if rec.data["stop"] is None and rec.data["stage"] == "schematic":
+                assert stop_build(str(out))["ok"]
+            return real()
+        monkeypatch.setattr(build_stop, "asked", asked)
+    return authoring.build_project(spec, str(out), project_name="p", strict_footprints=False, **kw)
+
+
+@_kicad
+def test_a_stop_while_the_rule_layout_draws_ships_its_sheet(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_status, "_RECORDS", [])
+    with monkeypatch.context() as m:
+        got = _build(tmp_path, _filters(), m)
+    assert got["ok"], got
+    assert got["sheet_layout"]["drawn_by"] == "rule", got["sheet_layout"]
+    assert got["sheet_layout"]["cut_short"] == REQUESTED
+    did = got["stopped_on_request"]
+    assert did["search_cut_short"] is True
+    assert did["stopped"] == ["rule_layout"]
+    assert any("stopped on request" in w for w in got["warnings"])
+    assert (tmp_path / "p.kicad_sch").is_file()
+    assert not list(tmp_path.glob("*.reuse.json"))
+
+
+@_kicad
+def test_a_sheet_the_clock_cut_short_is_marked_and_drawn_again(tmp_path, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(rule_sheet_stage, "MAX_SECONDS", 0.0)
+        m.setattr(rule_sheet_stage, "_MIN_SECONDS", -1.0)
+        first = _build(tmp_path, _filters())
+    assert first["sheet_layout"]["drawn_by"] == "rule", first["sheet_layout"]
+    assert first["sheet_layout"]["cut_short"] == DEADLINE
+    assert any("ran out of time" in w for w in first["warnings"])
+    assert not list(tmp_path.glob("*.reuse.json"))
+    again = _build(tmp_path, _filters())
+    assert again["schematic_reuse"]["how"] == "drawn"
+    assert "cut_short" not in again["sheet_layout"]
+
+
+# --- the bars ---------------------------------------------------------------------------------
+
+
+def test_supply_bars_of_one_side_do_not_run_into_each_other(tmp_path):
+    spec = _panel()
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+
+
+@pytest.mark.parametrize("open_pin", ["7", "17"])
+def test_a_wire_between_two_pins_runs_past_an_open_one(tmp_path, open_pin):
+    spec = _contacts(open_pin)
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+
+
+def test_a_supply_that_fails_with_its_rails_off_gets_a_symbol_at_each_pin(monkeypatch):
+    """The last resort for a net whose drawing nobody foresaw."""
+    seen, real = [], layout._draw
+
+    def tries(*args):
+        seen.append((set(args[6]), set(args[7])))
+        return real(*args)
+
+    monkeypatch.setattr(layout, "_draw", tries)
+    monkeypatch.setattr(layout, "netcheck", lambda _d: set() if seen[-1][1] else {"GND"})
+    result = draw(_panel(), max_evals=200)
+    assert seen == [(set(), set()), (set(), set()), ({"GND"}, set()), ({"GND"}, {"GND"})]
+    pins = [q.at for q in result.drawing.pins("K1") if q.net == "GND"]
+    assert sum(1 for n, at, _r in result.drawing.powers if n == "GND" and at in pins) == len(pins)
+
+
+def test_a_try_that_would_repeat_the_last_one_is_not_made(monkeypatch):
+    seen, real = [], layout._draw
+    monkeypatch.setattr(layout, "_draw", lambda *a: (seen.append(1), real(*a))[1])
+    wrong = {"counts": {}, "wire_on_foreign_pin": [("LINE", "K1.7")]}
+    monkeypatch.setattr(layout, "metrics", lambda _d: wrong)
+    assert "wire on foreign pin" in draw(_contacts(), max_evals=100).report.declined
+    assert len(seen) == 3
+
+
+# --- the places -------------------------------------------------------------------------------
+
+
+def test_a_capacitor_on_an_underside_rail_stands_near_its_pin(tmp_path):
+    spec = _panel()
+    spec["parts"].append(_part("C1", "10uF", "Device:C"))
+    for n in spec["nets"]:
+        n["nodes"] += {"+12V": [["C1", "1"]], "GND": [["C1", "2"]]}.get(n["name"], [])
+    reading = Reading(spec)
+    model = Model(reading.source, reading)
+    assert model.bank == []
+    assert model.under == {"C1": ("K1", "+12V")}
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+    d = result.drawing
+    pin = next(q.at for q in d.pins("K1") if q.net == "+12V")
+    cap = next(q.at for q in d.pins("C1") if q.net == "+12V")
+    assert abs(pin[0] - cap[0]) + abs(pin[1] - cap[1]) < 50
+
+
+def test_a_neighbour_keeps_clear_of_the_outer_wires_of_a_group():
+    clear = functools.partial(layout._clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
+    assert clear(25, [(0, 21, 0, 40)]) == 25  # beside the box, below the wires
+    assert clear(25, [(0, 5, 0, 15)]) == 29  # level with the wires
+    assert clear(25, [(0, 21, 0, 40)], [(-8, 25, 0, 28)]) == 29  # its own wires reach the box
+
+
+# --- the same prices, sooner ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("loops", [set(), {"n1", "n4"}])
+def test_the_price_of_many_tracks_is_that_of_every_pair(loops):
+    rng = random.Random(366)
+    for _ in range(40):
+        info = {}
+        for k in range(rng.randint(6, 12)):
+            left, right = (sorted({float(rng.randint(0, 25)) for _ in range(rng.randint(1, 3))})
+                           for _side in "LR")
+            info[f"n{k}"] = (left, right, min(left + right), max(left + right))
+        nets = [n for n in info if info[n][2] != info[n][3]]
+        cost = {(a, b): _track_pair(info[a], info[b]) * (4 if loops & {a, b} else 1)
+                for a, b in itertools.permutations(nets, 2)}
+        order = sorted(nets, key=lambda a, c=cost, ns=nets: sum(c[a, b] - c[b, a]
+                                                                for b in ns if b != a))
+        assert _many_tracks(info, nets, loops) == (
+            sum(cost[q] for q in itertools.combinations(order, 2)), tuple(order))
+
+
+def test_the_rows_of_a_column_keep_their_distances():
+    """What stands in one column is at least as far apart as its extents ask for."""
+    reading = Reading(_filters())
+    model = Model(reading.source, reading)
+    solver = Solver(model, Builder(model), list(model.nodes))
+    s = improve(solver, 300)
+    for column in s.order:
+        for a, b in itertools.pairwise(column):
+            both = s.els[a].dn + s.els[b].up
+            assert s.y[b] - s.y[a] >= np.ceil(both - 1e-6) or (a, b) in {
+                (i, k) for i, k, *_ in s.links}

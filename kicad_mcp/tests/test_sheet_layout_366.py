@@ -551,12 +551,11 @@ def test_what_a_symbol_does_to_itself_is_no_fault_of_the_sheet(tmp_path, name):
     assert got["drawn_by"] == "rule", got["reason"]
 
 
-def test_the_clock_declines_and_never_stops_the_build(searched, tmp_path, monkeypatch):
+def test_no_time_for_it_never_stops_the_build(searched, tmp_path, monkeypatch):
     monkeypatch.setattr(rule_sheet_stage, "MAX_SECONDS", 0.0)
-    monkeypatch.setattr(rule_sheet_stage, "_MIN_SECONDS", -1.0)
     r = _build(_divider(), tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "search"
-    assert "time ran out" in r["sheet_layout"]["reason"]
+    assert "no time left" in r["sheet_layout"]["reason"]
     assert _sheet(tmp_path) == _sheet(searched[1])
 
 

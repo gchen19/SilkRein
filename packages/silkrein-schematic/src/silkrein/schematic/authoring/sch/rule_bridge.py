@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import statistics
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -216,11 +216,12 @@ def _with_hand(result, drawing, hand: ByHand) -> Sheet:
 
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
                max_parts: int | None, max_seconds: float,
-               hand: ByHand | None = None) -> Sheet:
+               hand: ByHand | None = None, asked: Callable[[], bool] | None = None) -> Sheet:
     """Draw ``spec`` (see :func:`layout_spec`) into the file ``out``, with the parts of ``hand``
     where they were put. The result's drawing stands where it stands on the page; without one no
-    file is written. Raises ``CannotHoldError`` when a moved part cannot be wired."""
-    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds)
+    file is written. ``asked()``, once true, ends the search like the clock does. Raises
+    ``CannotHoldError`` when a moved part cannot be wired."""
+    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked)
     if result.drawing is None:
         return Sheet(None, result.report)
     circuit = parse_spec(spec, strict=False)

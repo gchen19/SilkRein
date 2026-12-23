@@ -30,7 +30,9 @@ def stop_build(out_dir: str, project_name: str = "") -> dict:
 
     Stopped while ``best_so_far`` is still null, the build is refused instead
     (``error.code: "stopped_on_request"``): a first build leaves its board and project
-    files, a rebuild leaves the old bundle. Asked when the search is already over, the
+    files, a rebuild leaves the old bundle. A sheet that is being drawn by the drafting rules
+    needs no pick: the best arrangement so far is finished, in seconds
+    (``sheet_layout.cut_short``). Asked when the search is already over, the
     build completes as usual (``search_cut_short: false``).
 
     It reaches a build of this server, and one another process runs in the same

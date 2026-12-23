@@ -12,7 +12,7 @@ from .counts import metrics
 from .layout import MAX_EVALS, NoDrawing, lay_out
 from .reading import Reading, Substitution
 from .rules import Rule, check_rules
-from .search import OutOfTime
+from .search import Stop
 from .sheet import Drawing
 
 MAX_PARTS = 15  # a small sheet, as the owner's rule O2 means it
@@ -38,6 +38,7 @@ class Report:
     retries: tuple[str, ...] = ()  # errors an earlier try ran into
     evaluated: int = 0  # drawings tried
     seconds: float = 0.0
+    cut_short: str = ""  # "deadline" or "stop_requested": the best found when the search was ended
     by_hand: tuple[str, ...] = ()  # rules and faults that only the parts moved by hand cause
 
     @property
@@ -66,8 +67,6 @@ def _refused(spec, max_parts):
 
 
 def _reason(error):
-    if isinstance(error, OutOfTime):
-        return "the time ran out before the drawing was finished"
     if isinstance(error, NoDrawing):
         return f"no arrangement was free of faults: {error}"
     if isinstance(error, LookupError):  # without the folders of this machine
@@ -81,10 +80,13 @@ def draw(
     max_parts: int | None = MAX_PARTS,
     max_evals: int = MAX_EVALS,
     max_seconds: float | None = MAX_SECONDS,
+    asked: Callable[[], bool] | None = None,
 ) -> Result:
     """Draw a circuit spec by the rules. ``max_evals`` bounds the drawings tried for each group
-    of joined parts, and ``max_seconds`` the clock: a sheet that takes longer is declined, so
-    a slow machine never gives another drawing than a fast one. ``None`` lifts a limit."""
+    of joined parts; the same spec then gives the same drawing on every machine. ``max_seconds``
+    bounds the time of the search, and ``asked()``, once true, ends it too: the drawing is then
+    the best found so far, finished and checked like any other, and ``report.cut_short`` says what
+    ended the search. Finishing and checking come on top. ``None`` lifts a limit."""
     start = time.monotonic()
     known: dict = {}
 
@@ -94,7 +96,7 @@ def draw(
     why = _refused(spec, max_parts)
     if why:
         return declined(why)
-    deadline = None if max_seconds is None else start + max_seconds
+    stop = Stop(None if max_seconds is None else start + max_seconds, asked)
     with symbol_snapshot():
         try:
             reading = Reading(spec)
@@ -103,8 +105,8 @@ def draw(
                 "substitutions": tuple(reading.substitutions),
                 "unknown": reading.unknown,
             }
-            d, model, trace = lay_out(reading, reading.source, max_evals, deadline)
-        except (LookupError, ValueError, OutOfTime, NoDrawing) as e:
+            d, model, trace = lay_out(reading, reading.source, max_evals, stop)
+        except (LookupError, ValueError, NoDrawing) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
@@ -115,6 +117,7 @@ def draw(
         joined_by_name=tuple(trace["cut"]),
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],
+        cut_short=trace["cut_short"],
         seconds=round(time.monotonic() - start, 3),
         **known,
         **found,

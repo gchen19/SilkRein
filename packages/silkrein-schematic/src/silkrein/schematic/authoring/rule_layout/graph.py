@@ -15,6 +15,7 @@ from .poses import level, upright
 from .rails import groups
 from .serves import share
 from .shapes import amp_pairs, bridges
+from .underside import chip_over
 from .values import SERIES_KINDS
 
 _PREFER = {"L": 0, "R": 1, "LED": 1, "FB": 2, "D": 3, "C": 4}
@@ -245,9 +246,10 @@ def _ladder(m, first, strings, path, driven, ohmic):
 def _bypasses(m, strings):
     """Capacitors between two rails go to the drawn wire of their rail, else over the supply pin
     they serve (``m.topbank``), else beside it (``m.pincap``, an amplifier), else beside their
-    connector (``m.beside``), else into the rail bank (``m.bank``). Returns the strings that stay
-    in the drawing as such."""
+    connector (``m.beside``), else near the pin on the underside of their chip (``m.under``),
+    else into the rail bank (``m.bank``). Returns the strings that stay in the drawing as such."""
     m.bank, m.topbank, m.beside, m.pincap = [], defaultdict(list), {}, {}
+    m.under = {}  # capacitor -> (chip, rail)
 
     def cap(refs):
         return len(refs) == 1 and m.kind[refs[0]] == "C"
@@ -285,6 +287,8 @@ def _bypasses(m, strings):
             at = _over(m, a, who if who in own else own[share], own)
             m.topbank[at, a].append(refs[0])
             turn[a] += who not in own
+        elif down and (chip := chip_over(m, a)):
+            m.under[refs[0]] = (chip, a)
         else:
             m.bank.append((refs[0], a, b))
     return keep

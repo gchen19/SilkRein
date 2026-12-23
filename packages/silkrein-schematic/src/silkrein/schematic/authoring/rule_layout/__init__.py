@@ -14,8 +14,9 @@ and the finishing passes, :mod:`.rules` (the check), :mod:`.emission` (the file)
 :mod:`.held` puts a part back where somebody moved it on the finished sheet.
 
 Nothing here writes a file, changes its input or keeps state between calls. The same spec gives
-the same drawing on every machine and hash seed: the effort is counted in drawings tried, and the
-clock can only refuse a drawing, never change it.
+the same drawing on every machine and hash seed: the effort is counted in drawings tried. The
+clock, or a request to stop, can only end the search; the report of such a drawing says so
+(``report.cut_short``).
 """
 
 from __future__ import annotations
@@ -28,9 +29,11 @@ from .entry import MAX_PARTS, MAX_SECONDS, Report, Result, draw
 from .held import CannotHoldError, hold
 from .reading import Substitution
 from .rules import Rule
+from .search import DEADLINE
 from .sheet import Drawing
 
 __all__ = [
+    "DEADLINE",
     "MAX_PARTS",
     "MAX_SECONDS",
     "CannotHoldError",

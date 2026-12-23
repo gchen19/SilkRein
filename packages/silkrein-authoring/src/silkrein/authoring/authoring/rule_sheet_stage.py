@@ -3,8 +3,10 @@
 :func:`single_sheet` draws a sheet by the rule layout in a scratch directory, puts it through
 the same steps as any other sheet (package pin numbers, captions) and then through every check
 of :func:`_faults`. Only a sheet that passes them all is moved to the output directory. A sheet
-that is declined, fails a check, runs out of time or raises is dropped, and the search engine
-draws it as it always did; the output directory has not been touched until then. The build
+that is declined, fails a check or raises is dropped, and the search engine draws it as it
+always did; the output directory has not been touched until then. When the time runs out, or the
+build is asked to stop (#619), the layout hands over the best sheet it has, which goes through the
+same checks; ``sheet_layout.cut_short`` then says why, and nothing is recorded for reuse. The build
 result says which engine drew the sheet, and why, in ``sheet_layout``.
 
 A net that stays on the sheet carries no global label on a rule-drawn sheet (the owner's rule
@@ -36,6 +38,7 @@ from silkrein.authoring.authoring.sheet_layout import why_not
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
+from silkrein.schematic.authoring import rule_layout
 from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
 from silkrein.schematic.authoring.rule_layout import (
     MAX_PARTS,
@@ -48,7 +51,7 @@ from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 from silkrein.schematic.authoring.sch.package_pin_numbers import partition_circuit
 from silkrein.schematic.authoring.sch.pwr_flag_pin_map import build_pro_with_flag_straps
 from silkrein.schematic.authoring.sch.uuids import sheet_uuid_for
-from silkrein.schematic.authoring.sch_gd import work_bound
+from silkrein.schematic.authoring.sch_gd import build_deadline, work_bound
 
 #: The owner's rules a sheet may not ship without. The others are preferences: a miss is
 #: reported.
@@ -97,7 +100,25 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["seconds"] = round(report.seconds, 1)
         out["hidden_pads"] = {r: list(pads) for r, pads in report.hidden.items()}
         out["unidentified"] = dict(report.unknown)
+        if report.cut_short:
+            out["cut_short"] = report.cut_short
     return out
+
+
+def _stop_asked() -> bool:
+    """Has the build been asked to stop? Then this ends the schematic search as a whole, and the
+    result says so in ``stopped_on_request``."""
+    return build_deadline.interrupted("rule_layout")
+
+
+def _late_warning(report) -> list[str]:
+    """What a sheet cut short by the clock is worth. A stop on request has a warning already."""
+    if report.cut_short != rule_layout.DEADLINE:
+        return []
+    said = (f"the rule layout ran out of time after {report.seconds:.0f} s: the sheet is the best "
+            "found so far, not the best of a full search, and two such builds of one spec can "
+            "differ. Rebuild with a larger budget or on an idle machine for a fuller search.")
+    return [said]
 
 
 def _open_pads(report) -> list[str]:
@@ -221,6 +242,10 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
         result = {**sheet.sch_result, "path": str(sch_path), "bytes": sch_path.stat().st_size,
                   "lock_path": str(lock) if lock else None}
         told = {"captions": sheet.captions, "pkg_pins": sheet.pkg_pins, "block": sheet.block}
+        if why := sheet.block.get("cut_short"):  # the next build may have more time
+            result["schematic_reuse"] = {
+                "how": "drawn", "reason": f"cut short ({why}); nothing was recorded"}
+            return replace(sheet, sch_result=result)
         result = session.finish(sch_path, {**result, "rule_sheet": told})
         del result["rule_sheet"]
         if "schematic_reuse" in result:
@@ -235,7 +260,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     drawn = rule_bridge.draw_sheet(
         spec, sch, sheet_uuid=uuid, project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
-        hand=hand)
+        hand=hand, asked=_stop_asked)
     drawing, report, moved = drawn.drawing, drawn.report, sorted(drawn.hand.poses)
     if drawing is None:
         raise _DroppedError(report.declined)
@@ -261,7 +286,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     block = _block(opts, "rule", why, report)
     if moved:
         block["hand_placed"] = moved
-    block["warnings"] = [*_open_pads(report), *_moved_warnings(report, moved), *mild]
+    block["warnings"] = [*_late_warning(report), *_open_pads(report),
+                         *_moved_warnings(report, moved), *mild]
     return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
 
 

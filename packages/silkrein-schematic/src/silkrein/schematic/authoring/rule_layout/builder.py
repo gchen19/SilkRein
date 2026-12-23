@@ -16,9 +16,10 @@ from .oscillator_figure import build_oscillator
 class Builder:
     """Turns a node plus its options into elements with ports, extents and a draw closure."""
 
-    def __init__(self, m: Model, cut=()):
+    def __init__(self, m: Model, cut=(), apart=()):
         self.m, self.cache = m, {}
         self.cut = set(cut)  # nets degraded to labels
+        self.apart = set(apart)  # supplies and grounds with a symbol at each pin of a chip
         self._labels()
 
     def _labels(self):
