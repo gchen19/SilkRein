@@ -40,7 +40,6 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _board_only_sheet_uuid,
     _emit_board,
     _emit_schematic_multi,
-    _emit_schematic_single,
     _grade_antennas,
     _grade_board_only,
     _multi_sheet_result,
@@ -54,8 +53,10 @@ from silkrein.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
+from silkrein.authoring.authoring.rule_sheet_stage import single_sheet
 from silkrein.authoring.authoring.sch_pins_note import pins_refusal
 from silkrein.authoring.authoring.schematic_overrides import with_schematic_overrides
+from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet_layout
 from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
 from silkrein.core.board_load_check import with_board_load
@@ -186,6 +187,8 @@ def build_project(
     place_captions: bool = True,
     # #498: a FIRST build writes the board and project files before the schematic search.
     board_first: bool = False,
+    # #366: "auto" | "rule" | "search", the engine of a single sheet. See ``sheet_layout``.
+    sheet_layout: str = "auto",
 ) -> dict:
     """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
     (``schematic=False``: the project file and the board only, SR-1728).
@@ -294,31 +297,27 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
                 _files_left(board, sch=multi_result["root_path"], sub_sheets=[
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
-        return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
+        return with_sheet_layout(with_schematic_overrides(spec_dict_for_gd, _finished(  # #403
             board, _with_scan_notes(unread, pkg_pins, with_captions(captions, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
             auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-            objective_warnings=recipes.objective_warnings, antenna=antenna)))))
+            objective_warnings=recipes.objective_warnings, antenna=antenna))))),
+            several_sheets(opts, len(sub_sheets)))
 
-    sch_result, reuse = _emit_schematic_single(
-        opts, circuit, spec, spec_dict_for_gd, rules.sch_path)
+    sheet = single_sheet(opts, circuit, spec, spec_dict_for_gd, rules.sch_path, scope)
+    opts, sch_result, reuse = sheet.opts, sheet.sch_result, sheet.reuse       # #366
     sheet_uuid = sch_result["sheet_uuid"]
     reused = bool(reuse and reuse["schematic_reused"])
-    pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
-        [sch_result["path"]], circuit, reused=reused)
-    if pkg_pins:     # build_sch's own partition read the sheet before the renumber
-        sch_result = {**sch_result, "netlist_partition": None}
-    captions = settle_captions(opts, [sch_result["path"]], scope.caption_seconds_left,
-                               reused=reused)
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
         with noting_unread([sch_result["path"]]) as unread:
             lethal, iso_report = _scan_and_grade(
                 opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
                 board.dru_path, board.pro_result["path"],
-                circuit=partition_circ, root_sch=sch_result["path"], sch_result=sch_result,
+                circuit=sheet.partition_circuit, root_sch=sch_result["path"],
+                sch_result=sch_result,
                 schematic_reused=reused, net_names=board.net_names)
     except ValueError as exc:                   # SR-2570: name what the build left
         raise refusal_with_context(
@@ -326,13 +325,15 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
-    return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-        board, _with_scan_notes(unread, pkg_pins, with_captions(captions, _single_sheet_result(
+    result = _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
         auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-        objective_warnings=recipes.objective_warnings, antenna=antenna)))))
+        objective_warnings=recipes.objective_warnings, antenna=antenna)
+    result = _with_scan_notes(unread, sheet.pkg_pins, with_captions(sheet.captions, result))
+    return with_sheet_layout(with_schematic_overrides(               # #403
+        spec_dict_for_gd, _finished(board, result)), sheet.block)
 
 
 def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,

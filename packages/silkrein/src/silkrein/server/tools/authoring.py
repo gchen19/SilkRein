@@ -586,6 +586,7 @@ def build_project(
     # #498: no default limit; ``build_status`` says what a running build is doing.
     build_budget_seconds: float | None = None,
     place_captions: bool = True,
+    sheet_layout: str = "auto",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
@@ -593,6 +594,8 @@ def build_project(
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
     ``place_captions``: Reference / Value texts move to free places (``captions``).
+    ``sheet_layout``: ``"auto"`` draws a single sheet of up to 15 parts by drafting rules when
+    the spec fixes no pose, else by search (``"rule"`` / ``"search"`` force one).
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
@@ -1120,6 +1123,7 @@ def build_project(
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 build_budget_seconds=build_budget_seconds, board_first=True,   # #498
                 place_captions=place_captions,       # True IS the library default
+                sheet_layout=sheet_layout,           # #366: "auto" IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data

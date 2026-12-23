@@ -19,6 +19,7 @@ from silkrein.authoring.authoring.declared_clusters import refuse_unknown_motifs
 from silkrein.authoring.authoring.emit_scans import (
     resolve_strict_defaults,
 )
+from silkrein.authoring.authoring.sheet_layout import check_sheet_layout
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
@@ -669,6 +670,12 @@ class _BuildOptions:
     # project has no board on disk yet, so a build that is killed leaves something.
     # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
     board_first: bool = False
+    # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
+    # for up to 15 parts when nothing the user fixed would be lost, else the search engine.
+    # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
+    # "search": always the search engine. A rule-drawn sheet that misses one check is dropped
+    # for the search engine's; ``result["sheet_layout"]`` says who drew it and why.
+    sheet_layout: str = "auto"
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))
@@ -693,6 +700,7 @@ def _resolve_engine(opts: _BuildOptions,
     engine = opts.engine
     from silkrein.schematic.authoring.sch.entry import check_engine
     check_engine(engine, "build_project")                  # SR-1732: "legacy" is gone
+    check_sheet_layout(opts.sheet_layout)                                        # #366
     # SR-1728: a board-only build writes no schematic, so there is nothing to reuse.
     if not opts.schematic and opts.reuse_schematic is True:
         msg = ("build_project: reuse_schematic=True with schematic=False — a board-only "

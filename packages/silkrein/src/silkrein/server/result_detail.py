@@ -329,7 +329,7 @@ _BUILD_CUT = (
     "lethal_wire_on_body.items", "lethal_other.items", "scans_unchecked",
     "netclass_pad_conflicts",
     "cross_sheet_nets", "root_rail_decisions", "stackup.assumed", "schematic_overrides",
-    "captions.unplaced",
+    "captions.unplaced", "sheet_layout.substitutions",
 )
 #: per-sheet search diagnostics and the placer's full report: they explain a
 #: result, the verdict keys and ``warnings`` state it (#366: ``spec_check.counts`` stays,
