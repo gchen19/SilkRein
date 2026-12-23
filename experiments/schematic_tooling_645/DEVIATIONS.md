@@ -31,3 +31,23 @@ known. Prompts, drawing tool, models, checker, judges and decision rule are unch
    arm reading the other's files.
 7. **Order:** largest circuit first, two cells at a time, the two arms of a cell together. An arm that fails counts as it stands; none is rerun.
 8. **Judging in two batches,** one per caller, each with 4 controls.
+
+## 2026-12-23, the owner asked for this while the 11 cells were being drawn
+
+Known at this time: the first cell's verdict, and that one of the 11 cells had finished (its cost, not its sheets). No further sheet had been
+graded or judged. The owner's reasons: model judges may be biased; what a person needs from a sheet may be looser than what the judges ask;
+time and money to make a sheet matter too.
+
+9. **The owner is a second, separate judge.** Same pairs, in a blind ballot: sides drawn at random, names, costs, times, gate results and the model
+   judges' verdicts withheld until the ballot is finished. For each pair: which sheet is better (left, right, no real difference), and for each sheet whether it is good enough
+   to use as it is. Two of the pairs come back later with the sides swapped, to measure how steady the answers are.
+   - Not blind enough to count: `afe4ch` drawn by Opus. The owner has seen both sheets with their arms named. It is left out of the owner's score.
+   - Imperfect everywhere else: having seen that pair, the owner may recognise an arm's style.
+   - The owner's wins are counted like the panel's (tie = half) and reported beside it, never pooled with it.
+   - **The registered rule stays on the panel.** If the owner's verdict points the other way, that is reported as a conflict and the owner decides, as the
+     pre-registration already says for the owner's own rules.
+10. **"Good enough" counts on its own.** For each arm: the share of its sheets the owner would use as they are. A panel win between two usable
+   sheets is a preference, not a failure of the loser.
+11. **Effort is scored for every arm,** as medians and per cell: wall time, draw-look turns, output tokens, all tokens, dollars, and dollars per sheet that passes the gate.
+   P and A of a cell run side by side with the same cap, so their times are comparable. Times of different cells are less so, since the machine is shared.
+   Among pairs where the owner finds both sheets usable, the cheaper and the faster arm is reported. This is descriptive: no threshold was registered.
