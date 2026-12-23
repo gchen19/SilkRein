@@ -3698,15 +3698,19 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 electrical-characteristics pages; the calling agent fills in the rows and
 `save_electrical_characteristics` checks and stores them for `triage_parts`.
 
-- **The paid model pass has never been run.** There was no API key to run it with.
-  Its code is tested on made-up answers only (through the SDK, on a fake transport), and
-  its accuracy is unknown. An answer that is cut off or does not parse reports its cost;
-  when the connection breaks, `usd` is null and the error gives the worst case. A request
-  is sent once: one that times out or meets an overloaded server is not repeated, as it
-  may have been billed. The
-  benchmark is ready (`python -m silkrein.parts.extraction.ec_bench`): ten parts,
-  146 rows. Its estimate is $1.63 typical and $6.83 at worst; the typical figure
-  assumes 6,000 output tokens a part, which is a guess.
+- **The paid model pass was run once on the benchmark** (2026-12-23,
+  `python -m silkrein.parts.extraction.ec_bench`, claude-opus-5-5 asked for): ten parts,
+  146 truth rows, $2.21 measured ($0.12 to $0.33 a part). It found 142 rows. In those, all
+  203 min / typ / max values and all 142 units are right, and none is invented. Of the
+  conditions that triage compares, 356 are right, 0 wrong, 5 left out and 7 extra. Weakest are
+  the conditions in words: 559 of 694 numbers are there, and only 28 rows have every one.
+  The 4 rows missed are the noise density at 1 kHz of TLV9001 and TLV9062, and TPS62840's
+  quiescent current in its DLC package (2).
+  The estimate before the run was $1.63 typical, a third too low, and $6.83 at worst. One run
+  does not show how much a second one would differ.
+- **A paid request is sent once.** One that times out or meets an overloaded server is not
+  repeated, as it may have been billed. An answer that is cut off or does not parse reports its
+  cost; when the connection breaks, `usd` is null and the error gives the worst case.
 - **The benchmark's truth was checked by an agent, not by a person.** Each value was
   read from the rendered page and again from the page text. The files say so and are
   `reviewed: false`. All ten datasheets are from one maker (TI), so a score says

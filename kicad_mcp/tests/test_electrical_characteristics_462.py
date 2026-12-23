@@ -195,6 +195,13 @@ class TestExtractor:
         assert schema["properties"].keys() == X.ECExtraction.model_fields.keys()
         assert "input_noise_density_nv_sqrthz" in kw["system"][0]["text"]
         assert "PARTX1" in kw["messages"][0]["content"][1]["text"]
+        assert res["model"] == kw["model"] and res["model_reported"] is None
+
+    def test_the_model_that_answers_is_reported(self, no_pypdf):
+        client = _Client(_extraction())
+        client._resp.model = "another-model"
+        res = X.extract_electrical_characteristics(no_pypdf, client=client, model="asked-for")
+        assert (res["model"], res["model_reported"]) == ("asked-for", "another-model")
 
     @pytest.mark.parametrize("parsed, stop, needle", [
         (None, "max_tokens", "no usable structured output"),

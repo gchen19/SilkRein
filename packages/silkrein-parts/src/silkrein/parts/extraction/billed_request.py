@@ -53,8 +53,9 @@ def _parsed(response: Any, schema: type[BaseModel]) -> BaseModel | None:
 def ask(client: Any, request: dict, schema: type[BaseModel]) -> tuple[dict, Any]:
     """``(report, extraction)``. The extraction is ``None`` when there is none, and the
     report then has the ``error``. It always has ``ok: False`` (the caller judges the
-    content), ``model``, ``wall_seconds`` and ``usage_unknown``: the call may have been
-    billed and did not tell its usage. When there was an answer it has the token counts."""
+    content), ``model`` (the one asked for), ``wall_seconds`` and ``usage_unknown``: the call may have been
+    billed and did not tell its usage. When there was an answer it has the token counts, and
+    ``model_reported``: the model that the answer names, or ``None``."""
     started = time.monotonic()
     out: dict = {"ok": False, "model": request["model"]}
     try:
@@ -66,6 +67,7 @@ def ask(client: Any, request: dict, schema: type[BaseModel]) -> tuple[dict, Any]
     stop = response.stop_reason
     out |= {"usage_unknown": stop is None,      # the stream ended before its last count
             "wall_seconds": round(time.monotonic() - started, 2),
+            "model_reported": getattr(response, "model", None),
             **{k: getattr(response.usage, k, 0) or 0 for k in _COUNTS}}
     parsed = None if stop == "refusal" else _parsed(response, schema)
     if parsed is None:

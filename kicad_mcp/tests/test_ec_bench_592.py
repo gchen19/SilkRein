@@ -172,7 +172,8 @@ def bench(tmp_path, monkeypatch):
 
     def extract(pdf_path, *, client, model, part_number_hint=None, **kw):
         calls.append(client.api_key)
-        return {"ok": True, "model": model, "input_tokens": 9000, "output_tokens": 1000,
+        return {"ok": True, "model": model, "model_reported": f"{model}-x",
+                "input_tokens": 9000, "output_tokens": 1000,
                 "sliced_pages": [1], "extraction": X.ECExtraction.model_validate(
                     {"part_number": "X1", "rows": [_row(), VOS]})}
 
@@ -215,6 +216,7 @@ def test_a_paid_run_reports_the_score_and_its_cost(bench):
     assert bench.calls == ["not-a-key"] and report["usd"]["X1"] > 0
     assert report["total"]["values"] == {"right": 4, "wrong": 0, "left_out": 0, "invented": 0}
     assert "not-a-key" not in json.dumps(report)
+    assert report["model_reported"] == {"X1": f"{report['model']}-x"}   # what answered
     # the saved tables can be scored again for free
     assert B.main(["--truth", str(bench.dir / "truth"), "--score", str(out)]) == 0
     assert len(bench.calls) == 1

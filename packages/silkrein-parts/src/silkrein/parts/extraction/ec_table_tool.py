@@ -19,7 +19,7 @@ Both ways the table is validated, its numbers are looked for on the page each ro
 names (:func:`check_numbers`), and it is written ``reviewed: false``. A table that
 is already there is only replaced when ``overwrite`` says so.
 
-The model pass has not been run against a live key (LIMITATIONS.md, "Datasheet
+How well the model pass did on ten datasheets is in LIMITATIONS.md ("Datasheet
 tables an agent can make").
 """
 from __future__ import annotations

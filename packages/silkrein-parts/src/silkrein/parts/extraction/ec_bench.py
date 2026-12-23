@@ -236,13 +236,15 @@ def _score_dir(truths: list[dict], directory: Path) -> tuple[list[dict], list[st
 
 
 def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
-             client: Any) -> tuple[dict[str, float | None], dict[str, str]]:
+             client: Any) -> tuple[dict[str, float | None], dict[str, str], dict[str, str | None]]:
     """Run the model pass on every job into ``out``: ``{mpn: usd}``, ``None`` for a
-    call that broke off before it told its usage, and ``{mpn: why}`` for each part
-    without a table. A table that cannot be written ends the run."""
+    call that broke off before it told its usage, ``{mpn: why}`` for each part
+    without a table, and the model that each answer names. A table that cannot
+    be written ends the run."""
     from silkrein.parts.extraction.pin_limits_run import measured_usd
     cost: dict[str, float | None] = {}
     failed: dict[str, str] = {}
+    answered: dict[str, str | None] = {}
     stopped = False
     for truth, pdf, est in jobs:
         if stopped:
@@ -258,6 +260,7 @@ def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
         table, error = X.datasheet_characteristics(pdf, mpn=truth["mpn"], extractor=run)
         usd = None if res.get("usage_unknown") else measured_usd(res, model)
         cost[truth["mpn"]] = usd
+        answered[truth["mpn"]] = res.get("model_reported")
         if table is not None:
             try:
                 EC.save_ec(table, out)
@@ -267,7 +270,7 @@ def _extract(jobs: list[tuple[dict, Path, dict]], out: Path, model: str,
             failed[truth["mpn"]] = error
         shown = f"cost unknown, at most ${est['usd_worst']}" if usd is None else f"${usd:.3f}"
         print(f"  {truth['mpn']}: {error or 'ok'}  {shown}", flush=True)
-    return cost, failed
+    return cost, failed, answered
 
 
 def _print(scores: list[dict], skipped: list[str], usd: dict[str, float | None]) -> None:
@@ -313,6 +316,7 @@ def main(argv: list[str] | None = None, *, fetch: Callable[..., Any] | None = No
     if not truths:
         ap.error("no truth table for these parts")
     usd: dict[str, float | None] = {}
+    answered: dict[str, str | None] = {}
     if a.score is not None:
         scores, skipped = _score_dir(truths, a.score)
     else:
@@ -336,10 +340,11 @@ def main(argv: list[str] | None = None, *, fetch: Callable[..., Any] | None = No
             return 3
         import anthropic
         client = anthropic.Anthropic(api_key=a.key_file.expanduser().read_text().strip())
-        usd, failed = _extract(jobs, a.out, a.model, client)
+        usd, failed, answered = _extract(jobs, a.out, a.model, client)
         scores, more = _score_run([t for t, *_ in jobs], a.out, failed)
         skipped += more
-    report = {"model": a.model if usd else None, "usd": usd, "total": total(scores),
+    report = {"model": a.model if usd else None, "model_reported": answered,
+              "usd": usd, "total": total(scores),
               "skipped": skipped, "parts": scores}
     if a.out is not None:
         a.out.mkdir(parents=True, exist_ok=True)
