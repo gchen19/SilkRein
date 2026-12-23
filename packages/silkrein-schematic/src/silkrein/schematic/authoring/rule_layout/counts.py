@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
 from .sheet import Drawing
+from .sources import source_boxes
 
 _ON_EDGE = 0.1  # millimetres
 
@@ -129,6 +130,9 @@ def metrics(d: Drawing) -> dict:
             if any(segment_in_box(a, b, x) for x in bs)
             and not (k == n and at in (a, b) and not any(segment_in_box(a, b, x, 0.4) for x in bs))
         ]
+    for n, b in source_boxes(d):
+        m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
+        m["source_on_body"] += [(n, r) for r, by in bodies.items() if boxes_overlap(b, by)]
     for r in d.parts:  # the drawn pin lines, tip to body
         bx = bodies[r]
         for q in d.pins(r):

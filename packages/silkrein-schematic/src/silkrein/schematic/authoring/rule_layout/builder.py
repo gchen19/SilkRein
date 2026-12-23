@@ -17,9 +17,10 @@ _READS = {"control", "enable", "input"}  # roles of a pin that only listens
 class Builder:
     """Turns a node plus its options into elements with ports, extents and a draw closure."""
 
-    def __init__(self, m: Model, cut=()):
+    def __init__(self, m: Model, cut=(), roomy=()):
         self.m, self.cache = m, {}
         self.cut = set(cut)  # nets degraded to labels
+        self.roomy = set(roomy)  # chips whose name gets a column of its own
         self._labels()
 
     def _labels(self):

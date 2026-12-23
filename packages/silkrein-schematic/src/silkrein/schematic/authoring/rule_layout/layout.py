@@ -13,13 +13,14 @@ from .board_names import name_board_nets
 from .box import box_id
 from .builder import Builder
 from .buses import draw_buses
+from .captions import captions, crowded, text_faults
 from .connectivity import netcheck
 from .counts import metrics
 from .header_names import name_pins
 from .model import Model
 from .notes import notes
 from .oscillator_near import draw_near
-from .paint import captions, draw_bank, draw_solution, tidy
+from .paint import draw_bank, draw_solution, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
@@ -31,6 +32,7 @@ from .split_nets import name_halves
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
 TRIES = 5
+ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
 
 
@@ -40,24 +42,30 @@ class NoDrawing(RuntimeError):
 
 def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
     """``(drawing, model, trace)``: draw, check the drawing against the spec, and join by name only
-    the nets that came out wrong. Raises :class:`NoDrawing` when no try gives the circuit of the
-    spec, and :class:`.search.OutOfTime` at ``deadline``."""
+    the nets that came out wrong. A right drawing with a text on something is drawn again with
+    more room, and the better one is kept. Raises :class:`NoDrawing` when no try gives the
+    circuit of the spec, and :class:`.search.OutOfTime` at ``deadline``."""
     trace = {"evals": 0, "raised": []}
     cut, wide, tried = set(), 0, []
+    roomy, again = set(), 0  # chips whose name gets its own room; how often that was tried
     for step in range(TRIES):
         effort = max_evals if not step else max_evals // 3
         try:
-            d, m, said = _draw(reading, source, effort, deadline, cut, wide)
+            d, m, said = _draw(reading, source, effort, deadline, cut, wide, roomy)
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             trace["raised"].append(f"{type(e).__name__}: {e}")
             wide = 2
             continue
         bad, faults = netcheck(d), metrics(d)
-        hard = sum(len(faults.get(k, ())) for k in HARD)
         trace["evals"] += said["evals"]
-        tried.append((len(bad), hard, len(cut), step, d, m, said))
-        if not bad and not any(faults.get(k) for k in FATAL):
-            break
+        tried.append((_rank(bad, faults, cut, step), d, m, said))
+        right = not bad and not any(faults.get(k) for k in FATAL)
+        if right or again:  # from the first right drawing on, the texts are all that is wrong
+            if (right and not text_faults(faults)) or again == ROOMIER:
+                break
+            again, wide = again + 1, wide + 2
+            roomy = roomy | crowded(d) if right else roomy
+            continue
         if step == 0:
             wide = 2  # first give the channels more room
         else:
@@ -65,11 +73,19 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
             cut |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
     if not tried:
         raise NoDrawing(trace["raised"][-1])
-    wrong, _hard, _cut, step, d, m, said = min(tried, key=lambda t: t[:4])
+    rank, d, m, said = min(tried, key=lambda t: t[0])
     faults = metrics(d)
-    if wrong or any(faults.get(k) for k in FATAL):
+    if rank[0] or any(faults.get(k) for k in FATAL):
         raise NoDrawing(_fault(netcheck(d), faults))
-    return d, m, {**said, **trace, "steps": step}
+    return d, m, {**said, **trace, "steps": rank[-1]}
+
+
+def _rank(bad, faults, cut, step):
+    """Sort key of a try: wrong nets, hard faults, wires turned into names, then what a reader
+    stumbles over (a text on something counts as three crossings), then the earlier one."""
+    hard = sum(len(faults.get(k, ())) for k in HARD)
+    soft = 3 * text_faults(faults) + len(faults.get("crossing", ()))
+    return len(bad), hard, len(cut), soft, step
 
 
 def _fault(bad, faults):
@@ -114,10 +130,10 @@ def _sheet_spec(m, sols):
     return sp
 
 
-def _draw(reading, source, max_evals, deadline, cut, wide):
+def _draw(reading, source, max_evals, deadline, cut, wide, roomy):
     """One try: ``(drawing, model, {what the report wants to know})``."""
     m = Model(source, reading)
-    b = Builder(m, cut | m.walled())
+    b = Builder(m, cut | m.walled(), roomy)
     svs = [Solver(m, b, c, wide) for c in _components(m, b)]
     sols = [improve(sv, max_evals, deadline) for sv in svs]
     busy = defaultdict(list)  # bus -> strokes
@@ -128,9 +144,9 @@ def _draw(reading, source, max_evals, deadline, cut, wide):
     if m.bank:
         draw_bank(d, m, b, x, mid)
     _finish(d, m, busy)
+    left = {"notes_left": notes(d, m.source, m.reading), "regions_left": regions(d, m.source)}
     said = {
-        "notes_left": notes(d, m.source, m.reading),
-        "regions_left": regions(d, m.source),
+        **left,
         "evals": sum(sv.evals for sv in svs),
         "cut": sorted(cut),
     }

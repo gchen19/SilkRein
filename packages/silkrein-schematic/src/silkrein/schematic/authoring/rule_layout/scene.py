@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 
 from .grid import G
+from .sources import source_boxes
 
 
 def _box_hit(a, b, bx, pad=0.0):
@@ -70,6 +71,7 @@ class Scene:
         ]
 
         self.numbers = [b for r in d.parts for b in d.number_boxes(r)]
+        self.sources = [b for _n, b in source_boxes(d)]
 
     def free(self, net, a, b, moving=(), touch=(), mine=None):
         """May a new wire of ``net`` run from ``a`` to ``b``? ``moving`` glyphs are ignored;
@@ -126,6 +128,7 @@ class Scene:
             any(over(o) for o in self.bodies.values())
             or any(over(o) for o in self.texts)
             or any(over(o) for o in self.numbers)
+            or any(over(o) for o in self.sources)
             or any(over(flat(a, b)) for a, b in lines)
             or any(over(d.note_box(*n)) for n in d.notes)
             or any(over(o) for g in d.powers for o in d.glyph_boxes(*g))
