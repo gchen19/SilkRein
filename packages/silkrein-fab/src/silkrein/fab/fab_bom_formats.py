@@ -95,11 +95,12 @@ FORMATS: dict[str, dict] = {
              "access": "search", "date": _READ_ON,
              "states": "one part number and one quantity per line; a Mouser Part Number or a "
                        "Manufacturer Part Number column must be mapped, either is enough; "
-                       ".xls, .xlsx or .csv under 4 MB; a sample template is offered"},
+                       ".xls, .xlsx or .csv under 4 MB"},
         ],
         "not_checked": "mouser.com refuses automated reading: the headers come from no page we "
-                       "read, and the quoted rules are a search result's text. An account can also "
-                       "have a limit on the number of lines",
+                       "read, and the quoted rules are a search result's text. It also spoke of "
+                       "a sample template; a person who looked on 2026-12-23 found none. An "
+                       "account can also have a limit on the number of lines",
     },
     "pcbway": {
         "checked": True,
