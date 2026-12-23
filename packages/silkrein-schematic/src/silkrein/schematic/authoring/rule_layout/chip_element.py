@@ -519,11 +519,8 @@ def bank_row(b0, caps, n, ps, beside=None):
     made = [b0._vpart(c, n, False, True) for c in caps]
     rows = math.ceil(len(caps) / BANK_ROW)
     per = math.ceil(len(caps) / rows)
-    lead = (
-        math.ceil(max(el.xl for el, _h in made))
-        if beside
-        else max(0, *[el.xl - 2 for el, _h in made])
-    )
+    # whole grid steps: a part beside the grid meets no wire
+    lead = math.ceil(max(0, *[el.xl - (0 if beside else 2) for el, _h in made]))
     step = (
         lead + math.ceil(max(el.xr for el, _h in made)) + (1 if beside else 2)
     )  # one pitch for the whole bank

@@ -34,6 +34,8 @@ from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, _Search
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
+from tests._circuits_366 import circuit
+
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 # no two are alike: a family by name is not at work
@@ -275,7 +277,8 @@ def test_a_symbol_that_stands_alone_goes_unless_it_is_the_only_one():
 
 def test_wires_around_the_outside_of_a_group_get_room():
     sv = SimpleNamespace(m=SimpleNamespace(buses={}), wide=0)
-    s = SimpleNamespace(L=2, box=(0, 0, 40, 30), y=[4], tracks={0: ("A", "B", "C"), 1: ("D",), 2: ()},
+    s = SimpleNamespace(L=2, box=(0, 0, 40, 30), y=[4],
+                        tracks={0: ("A", "B", "C"), 1: ("D",), 2: ()},
                         chan={0: {n: ([], [(0, k)]) for k, n in enumerate("ABC")}})
     (x0, y0, x1, y1), = _outer([(sv, s, 10)])
     assert x0 <= -5
@@ -567,3 +570,16 @@ def test_a_wire_keeps_clear_of_the_name_of_a_ground():
         n["name"] = "GND2" if n["name"] == "GND" else n["name"]
     drawn = 5.1  # millimetres: KiCad draws these four characters wider than the average
     assert Model(*_source(spec)).half_ground("GND2") * 1.27 > drawn / 2
+
+
+@pytest.mark.parametrize("grounds", [("DGND", "AGND"), ("GND_DIGITAL", "GND_ANALOG")])
+def test_capacitors_over_a_chip_stand_on_the_grid_whatever_their_ground_is_called(grounds):
+    """The lead of the row was a fraction of a step once the name of a ground was wide, and no
+    wire met the parts: the sheet was refused."""
+    names = dict(zip(("DGND", "AGND"), grounds, strict=True))
+    spec = circuit("two_grounds")
+    for n in spec["nets"]:
+        n["name"] = names.get(n["name"], n["name"])
+    result = draw(spec)
+    assert result.drawing is not None, result.report.declined
+    assert not netcheck(result.drawing)
