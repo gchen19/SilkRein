@@ -126,7 +126,7 @@ def cramped(d, r, block):
     )
 
 
-def _plain(block):
+def is_plain(block):
     """Does the symbol draw one rectangle and nothing else but text? Many tools write its outline
     as four lines."""
     if _CURVE.search(block):
@@ -155,7 +155,7 @@ def against_the_flow(d, ref, reading, block):
     or a transistor keeps its symbol too, but a regulator or a comparator of the project that
     nobody recognises is a rectangle like any other."""
     kind = reading.parts[ref].kind
-    if kind in REGULATORS | AMPLIFIERS | TRANSISTORS or not _plain(block):
+    if kind in REGULATORS | AMPLIFIERS | TRANSISTORS or not is_plain(block):
         return False
     pins = [q for q in d.pins(ref) if q.net and q.type != "no_connect"]
     side = {}

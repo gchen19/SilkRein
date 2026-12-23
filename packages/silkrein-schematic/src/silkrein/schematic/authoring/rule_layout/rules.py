@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
+from .box_need import is_plain
 from .channels import misfits
 from .connectivity import pieces
 from .counts import metrics
@@ -276,10 +277,12 @@ def _symbols(s):
 
 def _conventions(s):
     """O14. KiCad's own chip symbols are drawn as they come; a box, a transistor and a shunt
-    reference stand as their kind wants it. A filtered supply faces its filter (O9), and the
+    reference stand as their kind wants it, unless the symbol is a plain rectangle: the owner takes
+    its pins in package order too. A filtered supply faces its filter (O9), and the
     switch pin of a boost converter its inductor."""
     found = []
-    for r in sorted({*s.m.strip, *s.m.upright}):
+    pictures = {r for r in s.m.upright if not is_plain(s.d.cat.block(s.d.parts[r].symbol))}
+    for r in sorted({*s.m.strip, *pictures}):
         usual = s.reading.sides(r)
         for q in s.d.pins(r):
             side = usual.get(q.num)

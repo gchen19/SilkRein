@@ -137,6 +137,23 @@ def test_a_symbol_that_draws_more_than_a_rectangle_keeps_its_pins(more):
     assert _boxes(spec) == {}
 
 
+@pytest.mark.parametrize("more", ["", "(circle (center 0 0) (radius 2) (stroke (width 0) "
+                                      "(type default)) (fill (type none)))"])
+def test_package_order_on_a_plain_rectangle_is_no_miss(more):
+    """A shunt reference with all of its pins on the sides, as a rectangle and as a picture."""
+    pins = [("1", "K", "passive", -10.16, 2.54, 0), ("2", "REF", "input", -10.16, 0, 0),
+            ("3", "A", "passive", 10.16, 2.54, 180)]
+    body = _own("TL431", pins).replace("(rectangle ", more + " (rectangle ", 1)
+    parts = [_part("U1", "my:TL431", "TL431", "Package_TO_SOT_SMD:SOT-23"),
+             *(_part(r, "Device:R", "10k") for r in ("R1", "R2", "R3")),
+             _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")]
+    report = draw(_spec(parts, {"my:TL431": body}, VCC="R1.1 J1.1", VREF="R1.2 U1.1 R2.1 J1.2",
+                        FB="U1.2 R2.2 R3.1", GND="U1.3 R3.2 J1.3")).report
+    assert not report.substitutions
+    found = [f for m in report.missed if m.id == "O14" for f in m.findings if "U1" in f]
+    assert bool(found) == bool(more)
+
+
 def test_a_regulator_keeps_its_symbol_whichever_side_it_is_fed_from():
     pins = [("1", "GND", "power_in", 0, -10.16, 90), ("2", "VOUT", "power_out", -10.16, 0, 0),
             ("3", "VIN", "power_in", 10.16, 0, 180)]
