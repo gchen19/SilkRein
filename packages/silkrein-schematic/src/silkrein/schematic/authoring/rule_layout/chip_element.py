@@ -260,14 +260,15 @@ class _Chip:
         return row - ends[0]
 
     def _runs(self, sg, n, ps, grp):
-        """The pins of a supply or ground in the runs that share a symbol. All the bars of a side
-        lie on one row, so a bar ends where a pin of another bar stands."""
+        """The pins of a supply or ground in the runs that share a symbol. The symbols and the
+        bars of a side lie on the same rows, so a bar ends where the pin of another supply or
+        ground stands. One under a bank of capacitors has no symbol there, only its wire."""
         if n in self.b0.apart:
             return [[q] for q in ps]
         if not _barred(ps):
             return [ps]
         others = [
-            q[0] for k, qs in grp.items() if k != n and self.m.c(k) in "GP" and _barred(qs)
+            q[0] for k, qs in grp.items() if k != n and self.m.c(k) in "GP"
             and not (sg < 0 and (self.ref, k) in self.m.topbank)
             for q in qs
         ]  # fmt: skip

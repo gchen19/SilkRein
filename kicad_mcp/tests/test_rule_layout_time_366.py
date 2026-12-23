@@ -398,6 +398,19 @@ def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, net, up):
     assert "A" in {n for n, *_ in result.drawing.labels}
 
 
+@pytest.mark.parametrize(("outer", "up"), [("GND", False), ("+5V", True)])
+def test_a_bar_does_not_run_through_the_symbol_of_a_single_pin(tmp_path, outer, up):
+    """One other supply pin between two pins of a supply or a ground, as on many modules."""
+    row, one = [("1", outer), ("2", "+3V3"), ("3", outer)], [("5", "X")]
+    spec = {"parts": [_part("K1", "CHIP", "Own:CHIP"),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x04")],
+            "nets": _nets(**{outer: "K1.1 K1.3 J1.1", "+3V3": "K1.2 J1.2", "X": "K1.5 J1.3"}),
+            "_lib_symbols": _symbol("CHIP", *((one, row) if up else (row, one)))}
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+    assert not {"glyph_on_glyph", "wire_on_glyph"} & set(result.report.faults)
+
+
 def test_a_supply_that_fails_with_its_rails_off_gets_a_symbol_at_each_pin(monkeypatch):
     """The last resort for a net whose drawing nobody foresaw."""
     seen, real = [], layout._draw
