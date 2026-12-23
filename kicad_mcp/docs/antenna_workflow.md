@@ -23,7 +23,7 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 | **a ceramic antenna beside a BLE chip** | `synthesize_from_template("ble_soc_antenna")` or your spec → `plan_rf_frontend` → `build_project(**build_args)` → `route_rf_chain` → `autoroute` → `check_antenna_proximity`, `openems_chip_antenna_check(stage="rules")` | the match values, from a VNA sweep, with the first row |
 | **the housing, battery, screen, hand** | `openems_antenna_in_product(cases=[…])`; the final board once more with `openems_antenna_gate(bodies=…)` | real CAD shapes: housings here are boxes, slabs and cylinders |
 | **two or more radios** | `openems_antenna_isolation` → `check_rf_coexistence(isolation_db=…)` | PTA / arbitration in firmware |
-| **clocks and converters running beside a receiver** | `check_rf_coexistence(sources=[…])` → `rf_link_budget(desense_db=…)` | a near-field probe: the coupling to the antenna is an input, not a prediction |
+| **clocks and converters running beside a receiver** | `check_rf_coexistence(sources=[…])` → `rf_link_budget(device={…, "desense_db": …})` | a near-field probe: the coupling to the antenna is an input, not a prediction |
 
 **Three speeds.** `antenna_estimate` answers in about a minute and says how wrong
 it has been (install its fast engine once with `python .github/provision_emerge.py`;

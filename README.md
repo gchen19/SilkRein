@@ -668,7 +668,9 @@ Server environment knobs:
 | `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
-exceptions.
+exceptions. A call with an argument the tool does not declare is refused by
+name (`error: "undeclared_argument"`, with the closest real names) and nothing
+runs (#656).
 
 ---
 

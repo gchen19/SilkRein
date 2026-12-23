@@ -212,6 +212,7 @@ from silkrein.route.autorouter import (
 from silkrein.schematic import schematic_inspect, schematic_refine
 from silkrein.server import call_log as _call_log
 from silkrein.server import server_provenance as _provenance
+from silkrein.server import undeclared_args as _undeclared
 
 mcp = FastMCP("silkrein")
 # Resolved on first use, not here: importing the server must not need KiCad
@@ -532,6 +533,21 @@ def _offloaded_wrapper(mcp_obj: FastMCP, fn, name: str,
     return wrapped
 
 
+def _refuse_undeclared(mcp_obj: FastMCP, tool_name: str) -> None:
+    """#656: the tool just registered refuses an argument it does not declare,
+    through the same log and delivery as every other result."""
+    def answer(refusal: dict, arguments: dict):
+        raised = _undeclared.UndeclaredArgumentError(refusal["reason"])
+        log = _call_log.ACTIVE
+        if log is not None:
+            log.record(tool_name, (), arguments, 0.0, refusal, raised)
+        return _deliver(mcp_obj, tool_name, refusal, raised)
+
+    tool = mcp_obj._tool_manager.get_tool(tool_name)
+    if tool is not None:
+        _undeclared.refuse_undeclared(tool, answer)
+
+
 def _install_structured_errors(mcp_obj: FastMCP) -> None:
     """Override ``mcp_obj.tool`` so each registration wraps the tool body in a
     structured-error handler (issue SR-239) + path confinement (issue SR-240),
@@ -560,6 +576,9 @@ def _install_structured_errors(mcp_obj: FastMCP) -> None:
     SR-1795: every result passes through ``server_provenance.stamp`` — a
     ``server_staleness`` warning when this server's code is far behind
     ``origin/main`` or its checkout moved since start; a no-op otherwise.
+
+    #656: a call with an argument the tool does not declare is refused by name
+    before any of this runs (:mod:`.undeclared_args`).
     """
     _orig_tool = mcp_obj.tool
 
@@ -607,6 +626,7 @@ def _install_structured_errors(mcp_obj: FastMCP) -> None:
                                    result, raised)
                     return _deliver(mcp_obj, tool_name, result, raised)
             register(wrapped)
+            _refuse_undeclared(mcp_obj, tool_name)
             return fn
 
         return decorator
