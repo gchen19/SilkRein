@@ -234,11 +234,13 @@ def _own_pin_pad_only_label_pairs(pool: ObstaclePool) -> frozenset:
 
 
 def _hard_reporters(pool, spec, *, glyph_into_own_pin: bool, frame_through_body: bool,
-                    wire_along_own_pin: bool, wire_through_lead: bool | None) -> list:
+                    wire_along_own_pin: bool, wire_through_lead: bool | None,
+                    lead_through_label: bool) -> list:
     """The HARD reporter kinds ``score_schematic`` appends after the pairwise pass,
     in this order: SR-2059 glyph into its own pin, SR-2599 frame through a body,
     SR-2755 wire along its own pin, SR-3383 wire through a small part's lead
-    (``None`` follows ``wire_through_lead.IN_SHIP_FRAMES``)."""
+    (``None`` follows ``wire_through_lead.IN_SHIP_FRAMES``), #559 a two-pin part's
+    lead through a label."""
     from . import wire_through_lead as _wtl
     out: list = []
     if glyph_into_own_pin:
@@ -252,6 +254,9 @@ def _hard_reporters(pool, spec, *, glyph_into_own_pin: bool, frame_through_body:
         out.extend(detect_wires_along_own_pin(pool))
     if _wtl.resolve(wire_through_lead):
         out.extend(_wtl.detect_wires_through_leads(pool, _pin_nets_from_spec(spec)))
+    if lead_through_label:
+        from .lead_through_label import detect_leads_through_labels
+        out.extend(detect_leads_through_labels(pool))
     return out
 
 
@@ -334,6 +339,8 @@ def score_schematic(
     # wire across a small part's lead is HARD ``wire_through_lead``
     # (wire_through_lead.py). None follows ``wire_through_lead.IN_SHIP_FRAMES``
     # (OFF); the eyeball lens passes True.
+    detect_lead_through_label: bool = False,  # #559 REPORTER: a two-pin part's lead
+    # through a net label is HARD (lead_through_label.py). ON in the reader lenses.
     detect_pin_label_strip: bool = False,  # #443: a foreign body / caption / net
     # name in an IC's pin-name strip is ``pin_label_strip_intrusion``
     # (pin_label_strip.py). OFF here, so no scorer call inside emission moves; the
@@ -510,7 +517,8 @@ def score_schematic(
         pool, spec, glyph_into_own_pin=detect_glyph_into_own_pin,
         frame_through_body=detect_frame_through_body,
         wire_along_own_pin=detect_wire_along_own_pin,
-        wire_through_lead=detect_wire_through_lead))
+        wire_through_lead=detect_wire_through_lead,
+        lead_through_label=detect_lead_through_label))
     if detect_pin_label_strip:
         from .pin_label_strip import detect_strip_intrusions
         for v in detect_strip_intrusions(pool):

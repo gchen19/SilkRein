@@ -792,6 +792,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "mosfet_high_side_switch": (0, 0),
     "mosfet_low_side_switch": (0, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
+    "ne555_astable": (1, 4),   # #336: new fixture
     "opamp_buffer": (0, 0),  # SR-2382: (4, 1) -> (4, 0), supply flags turned sideways
     # SR-2382: (5, 5) -> (5, 4), supply flags turned sideways. SR-2426: (5, 4) -> (5, 3),
     # L3 no longer stacks a second V- label on the port label at the pin tip.
@@ -880,13 +881,17 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
     "tps546c23": (1, 13),
     # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
-    "tps546c25": (7, 18),
+    # #559: (7, 18) -> (7, 20) for HARD 1 -> 0. PMB_ADDR's text ran 0.51 mm into R3 (the
+    # old zone stopped short of it); it now reads up from its pin, which also takes it off
+    # C9's VOUT. The two cosmetics: its box edge on its own resistor (0.000 mm²) and R3's
+    # Reference grazing the T of that VOUT (0.13 mm²).
+    "tps546c25": (7, 20),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
     # #443: (2, 12) -> (2, 11), the strip caption repair.
-    "tps56a37": (2, 11),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
+    "tps56a37": (1, 7),   # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was

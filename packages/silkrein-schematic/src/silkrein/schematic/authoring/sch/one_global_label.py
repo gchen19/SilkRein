@@ -110,6 +110,7 @@ _TIERS = ("lethal", "hard", "soft", "cosmetic")
 REPORT_ONLY_KWARGS: dict = {"detect_label_crossed_by_foreign_wire": False,
                             "detect_split_wire_crossings": False,
                             "detect_wire_through_lead": False,
+                            "detect_lead_through_label": False,     # #559
                             # #443: placing a flag must not be steered by it.
                             "detect_pin_label_strip": False}
 

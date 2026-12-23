@@ -39,10 +39,12 @@ the gold convention encodes anyway.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Callable, Optional
 
 from ..ir import Geometry, LabelGlyph, WireSeg
+from .wire_tail import repose_on_stub
 
 _XY = tuple[float, float]
 
@@ -505,6 +507,7 @@ def place_port_labels(
     pin_net: Optional[dict] = None,
     pin_text_zones: Optional[dict] = None,
     annotation_zones: dict | None = None,   # SR-1025, OPT-IN
+    live_tips: Collection[_XY] = (),        # #546: every netted pin's live tip
 ) -> int:
     """Emit / relocate a boundary port label for each external-interface net.
 
@@ -514,6 +517,9 @@ def place_port_labels(
       set its justify so it reads as an inbound port.
     - WIRE-rendered ports (the DROPPED case — OUT/V+/V-) get a NEW label at the
       boundary wire endpoint, with a short outward stub.
+
+    ``live_tips`` lets a re-posed single-pin label take back the longer stub an earlier
+    slide drew for it (``wire_tail``); without them that wire is left as it was.
 
     Returns the number of port labels placed/relocated. Mutates ``geometry``
     (labels + stub wires)."""
@@ -617,9 +623,7 @@ def place_port_labels(
                 # (already ERC-connected) rather than draw a stub onto a foreign
                 # net's wire. The pin keeps its original label.
                 continue
-            if anchor != tuple(port.ic_pin):
-                geometry.wires.append(WireSeg(a=port.ic_pin, b=anchor, net=port.name))
-            lab.at = anchor
+            repose_on_stub(geometry, lab, port.ic_pin, anchor, live_tips)     # #546
             lab.rotation = float(rot)
             lab.justify = justify
             lab.is_port = True
