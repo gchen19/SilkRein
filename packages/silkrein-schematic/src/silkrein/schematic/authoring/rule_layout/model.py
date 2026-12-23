@@ -94,7 +94,7 @@ class Model:
         if self.output_name(n):  # O11: a rail only where a regulator makes it
             return self.made(n)
         if types & {"power_in", "power_out"}:
-            return True
+            return named or not self._through_resistor(nn)
         if len(nn) == 1 and nn[0][0] in self.dev:
             return named and self.reading.role(*nn[0]) in _FED
         chips = all(r in self.two or (r not in self.strip and r not in self.conn) for r, _ in nn)
@@ -103,6 +103,12 @@ class Model:
             return False  # signal inputs are all that reads it, whatever its name
         reference = "REF" in n.upper() and not all(r in self.two for r, _ in nn)
         return (named and not reference) or self._feeds(n, nn)
+
+    def _through_resistor(self, nn):
+        """One pin behind one resistor: the lamp of a display, no supply."""
+        kinds = [self.kind[r] if r in self.two else "" for r, _p in nn]
+        lead = next((r for r, _p in nn if r in self.two), None)
+        return sorted(kinds) == ["", "R"] and not self._few_ohms(lead)
 
     @staticmethod
     def output_name(n):

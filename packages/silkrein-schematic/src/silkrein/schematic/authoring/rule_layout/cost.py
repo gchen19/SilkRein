@@ -7,7 +7,9 @@ import math
 import re
 from collections import defaultdict
 
+from .channels import unlike
 from .elements import CLR, RAIL_H
+from .flow import power_flow
 from .grid import text_width
 from .pairs import lopsided
 from .shapes import askew, uneven
@@ -39,6 +41,8 @@ COST = {
     "hlen": 0.12,
     "mix": 15.0,
     "stack": 14.0,
+    "serve": 14.0,
+    "edge": 14.0,
 }
 
 
@@ -251,7 +255,7 @@ def _shape(sv, s):
                     * min(12, abs(first[a] - first[b]))
                 )
     out += lopsided(m, sv.facing, s.at, first) if sv.facing else 0
-    out += uneven(m, m.pairs, s) + askew(m, s)
+    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s)
     if len(m.sections) > 1:
         box = {}
         for i, e in enumerate(s.els):
@@ -344,22 +348,25 @@ def _rail_ends(sv, s):
     )
 
 
-def _channel(s, buses, lanes, nets):
+LOOP = 4  # O3: a wire across the feedback of an amplifier costs as much as this many others
+
+
+def _channel(s, m, nets):
     """One channel between two columns: ``(tracks from left to right, crossings, bends, upright
     length)``."""
-    bends = vert = 0.0
+    bends, vert, loops = 0.0, 0.0, m.loops
     info = {}  # net -> (rows on the left, rows on the right, top, bottom)
     for n, (lt, rt) in nets.items():
         lr, rr = sorted({s.y[i] + dy for i, dy in lt}), sorted({s.y[i] + dy for i, dy in rt})
         lo, hi = min(lr + rr), max(lr + rr)
         info[n] = (lr, rr, lo, hi)
         if lo != hi:
-            bends += COST["wig"] / COST["bend"] * (2 if n in lanes else 1)
+            bends += COST["wig"] / COST["bend"] * (2 if n in m.lane else 1)
             bends += sum(1 for e in (lo, hi) if e not in lr or e not in rr)
             vert += hi - lo
     wig = [n for n in info if info[n][2] != info[n][3]]
     cross = sum(
-        3 if k in buses else 1
+        (3 if k in m.buses else 1) * (LOOP if loops & {k, n} else 1)
         for n in info
         if n not in wig
         for k in wig
@@ -367,7 +374,12 @@ def _channel(s, buses, lanes, nets):
     )
     if not wig:
         return (), cross, bends, vert
-    pc = {(a, b): _track_pair(info[a], info[b]) for a in wig for b in wig if a != b}
+    pc = {
+        (a, b): _track_pair(info[a], info[b]) * (LOOP if loops & {a, b} else 1)
+        for a in wig
+        for b in wig
+        if a != b
+    }
     if len(wig) <= 5:
         more, tracks = min(
             (sum(pc[q] for q in itertools.combinations(p, 2)), p)
@@ -388,18 +400,18 @@ def _track_pair(a, b):
     return k + 5 * (sum(1 for r in ra if r in (b0, b1)) + sum(1 for r in lb if r in (a0, a1)))
 
 
-def _inside(s):
+def _inside(s, loops):
     """Wires that cross a lead inside a column, and how far the leads are longer than need be."""
     leads, slack, cross = defaultdict(list), 0.0, 0
-    for a, c, dx, da, dc, _n, ms in s.links:
-        leads[s.layer_of[a]].append((dx, s.y[a] + da, s.y[c] + dc))
+    for a, c, dx, da, dc, n, ms in s.links:
+        leads[s.layer_of[a]].append((dx, s.y[a] + da, s.y[c] + dc, LOOP if n in loops else 1))
         least = ms if ms is not None else s.els[a].dn + s.els[c].up + CLR
         slack += max(0, s.y[c] - s.y[a] - least)
     for i, dy, dx, side in s.horiz:
         r = s.y[i] + dy
         cross += sum(
-            1
-            for x, y0, y1 in leads[s.layer_of[i]]
+            w
+            for x, y0, y1, w in leads[s.layer_of[i]]
             if y0 < r < y1 and (dx is None or ("L" in side and x < dx) or ("R" in side and x > dx))
         )
     return cross, slack
@@ -474,6 +486,10 @@ def _against_flow(sv, s, opt):
                 dst = [s.at[r] for r in m.use[k] if r in s.at]
                 cost += COST["flow"] * bool(src and s.at[n] < min(src))
                 cost += COST["flow"] * bool(dst and s.at[n] > max(dst))
+            who = m.serves.get(n)  # behind the chip that makes the rail, before the one it feeds
+            if who in s.at and who not in m.conn and n not in m.byname:
+                made, wrong = who in m.drv[nd.nets[0]], s.at[n] - s.at[who]
+                cost += COST["serve"] * (wrong < 0 if made else wrong > 0)
         elif nd.kind == "S" and n in m.fb and opt[n].get("pose", "S") == "S":
             dev = m.fb[n][2]
             if dev in s.at:
@@ -487,9 +503,9 @@ def price(sv, s, opt):
     m = sv.m
     cross, bends, vert, s.tracks = 0, 0.0, 0.0, {}
     for c, nets in s.chan.items():
-        s.tracks[c], more, turns, tall = _channel(s, m.buses, m.lane, nets)
+        s.tracks[c], more, turns, tall = _channel(s, m, nets)
         cross, bends, vert = cross + more, bends + turns, vert + tall
-    inner, slack = _inside(s)
+    inner, slack = _inside(s, m.loops)
     _set_columns(sv, s)
     s.cross = cross + inner
     _x0, top, wide, bot = s.box
@@ -540,7 +556,7 @@ def path_cost(m, s, pullup):
                         and r in m.drv[x]
                         and any(n == x for _y, _p, n in right)
                         and y in m.lane
-                        and not any(n == y for _y, _p, n in left)
+                        and not any(n == y and role(r, p) != "feedback" for _y, p, n in left)
                     ):
                         out += 16
                     elif (
@@ -556,7 +572,39 @@ def path_cost(m, s, pullup):
                             and not (pullup(m.nodes[v]) and not s.opt[v].get("wired"))
                             and s.y[s.key.index((v, 0))] != line
                         )
+    out += _supply_ends(m, s) + _catch_diodes(m, s)
     for n in s.at:  # a part on a drawn rail that takes the rail by name: two styles
         if n in m.nodes and pullup(m.nodes[n]) and not s.opt[n].get("wired"):
             out += 9
+    return out
+
+
+def _supply_ends(m, s):
+    """The connector power comes in through stands before all else, the one it leaves through
+    behind."""
+    out = 0.0
+    for r in m.conn:
+        flow = r in s.at and power_flow(m, r)
+        if not flow:
+            continue
+        way = -1 if flow == "input" else 1
+        beyond = [n for n, at in s.at.items() if (at - s.at[r]) * way > 0]
+        drawn = [n for n in beyond if n in m.nodes and m.nodes[n].kind != "T"]
+        out += sum(COST["edge"] if n in m.dev and n not in m.conn else 3 for n in drawn)
+    return out
+
+
+def _catch_diodes(m, s):
+    """The diode from a switch node to ground stands between the switch and the coil."""
+    out = 0.0
+    for v in s.at:
+        nd = m.nodes.get(v)
+        if not nd or nd.kind != "V" or m.c(nd.nets[-1]) != "G" or m.kind[nd.refs[0]] != "D":
+            continue
+        n = nd.nets[0]
+        coils = [s.at[q] for q, a, b in m.S if n in (a, b) and m.kind[q] == "L" and q in s.at]
+        chips = [s.at[r] for r in m.drv[n] if r in s.at]
+        if coils and chips:
+            lo, hi = sorted((min(chips), min(coils)))
+            out += 14 * (not lo <= s.at[v] <= hi) + max(0, s.at[v] - hi, lo - s.at[v])
     return out

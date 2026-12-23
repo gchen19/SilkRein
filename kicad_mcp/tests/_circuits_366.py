@@ -1,7 +1,8 @@
 """#366: small circuits the rule layout once drew badly, written short: ``circuit(name)`` is a spec.
 
 A part is ``ref | value | symbol | footprint | purpose``; what is left out is a resistor, a
-capacitor or a pin header, by the reference. A net is ``name: ref.pad ref.pad``.
+capacitor or a pin header, by the reference. A net is ``name: ref.pad ref.pad``. An indented line
+goes on with the one before it.
 """
 from __future__ import annotations
 
@@ -12,7 +13,8 @@ _PASSIVE = {"R": ("Device:R", "Resistor_SMD:R_0402_1005Metric"),
 
 CIRCUITS = {
     "buck_strip": ("""
-U1 | TPS54331 | Connector_Generic:Conn_01x08 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm | 3 A buck regulator. Pins: 1 BOOT, 2 VIN, 3 EN, 4 SS, 5 VSENSE, 6 COMP, 7 GND, 8 PH
+U1 | TPS54331 | Connector_Generic:Conn_01x08 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm | 3 A buck
+  regulator. Pins: 1 BOOT, 2 VIN, 3 EN, 4 SS, 5 VSENSE, 6 COMP, 7 GND, 8 PH
 C1 | 10uF
 C2 | 100nF
 C3 | 10nF
@@ -114,31 +116,10 @@ INM: R1.2 R2.1 U1.4
 VREF: R3.2 R4.1 C3.1 U1.3
 AOUT: U1.1 R2.2 J2.1
 """),
-    "led_bank_mcu": ("""
-U1 | ATtiny85 | MCU_Microchip_ATtiny:ATtiny85-20S | Package_SO:SOIC-8_5.3x5.3mm_P1.27mm
-C1 | 100nF
-R1 | 330
-R2 | 330
-R3 | 330
-R4 | 10k
-D1 | RED | Device:LED | LED_SMD:LED_0603_1608Metric
-D2 | YEL | Device:LED | LED_SMD:LED_0603_1608Metric
-D3 | GRN | Device:LED | LED_SMD:LED_0603_1608Metric
-SW1 | RESET | Switch:SW_Push | Button_Switch_SMD:Panasonic_EVQPUL_EVQPUC
-J1 | PWR | x2
-""", """
-+5V: J1.1 U1.8 C1.1 R4.1
-GND: J1.2 U1.4 C1.2 D1.1 D2.1 D3.1 SW1.2
-RESET: U1.1 R4.2 SW1.1
-LED1: U1.5 R1.1
-LED2: U1.6 R2.1
-LED3: U1.7 R3.1
-A1: R1.2 D1.2
-A2: R2.2 D2.2
-A3: R3.2 D3.2
-"""),
     "qspi_flash": ("""
-U1 | RP2040-ish MCU | Connector_Generic:Conn_01x10 | Package_SO:MSOP-10_3x3mm_P0.5mm | Microcontroller. Pin 1=3V3, 2=QSPI_SS, 3=QSPI_SD1, 4=QSPI_SD2, 5=GND, 6=QSPI_SD0, 7=QSPI_SCLK, 8=QSPI_SD3, 9=RUN, 10=GPIO0
+U1 | RP2040-ish MCU | Connector_Generic:Conn_01x10 | Package_SO:MSOP-10_3x3mm_P0.5mm |
+  Microcontroller. Pin 1=3V3, 2=QSPI_SS, 3=QSPI_SD1, 4=QSPI_SD2, 5=GND, 6=QSPI_SD0, 7=QSPI_SCLK,
+  8=QSPI_SD3, 9=RUN, 10=GPIO0
 U2 | W25Q128JVS | Memory_Flash:W25Q128JVS | Package_SO:SOIC-8_5.3x5.3mm_P1.27mm
 C1 | 100nF
 C2 | 100nF
@@ -200,7 +181,8 @@ U1 | AMS1117-3.3 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-223-3_T
 C1 | 10uF
 C2 | 22uF
 C3 | 100nF
-U2 | LP5907-1.8 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | 1.8 V LDO regulator. Pin 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT
+U2 | LP5907-1.8 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | 1.8 V LDO
+  regulator. Pin 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT
 C4 | 1uF
 C5 | 1uF
 J1 | 5V | x2
@@ -216,7 +198,8 @@ U1 | AMS1117-3.3 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-223-3_T
 C1 | 10uF
 C2 | 22uF |  |  | U1 output capacitor, sets the loop stability of the AMS1117
 C3 | 100nF
-U2 | LP5907-1.8 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | 1.8 V LDO regulator. Pin 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT
+U2 | LP5907-1.8 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | 1.8 V LDO
+  regulator. Pin 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT
 C4 | 1uF |  |  | U2 input capacitor
 C5 | 1uF
 J1 | 5V | x2
@@ -230,7 +213,8 @@ GND: J1.2 U1.1 C1.2 C2.2 C3.2 U2.2 C4.2 C5.2 J2.3
     "ch340_usb_uart": ("""
 U1 | CH340C | Interface_USB:CH340C | Package_SO:SOIC-16_3.9x9.9mm_P1.27mm
 U2 | USBLC6-2SC6 | Power_Protection:USBLC6-2SC6 | Package_TO_SOT_SMD:SOT-23-6
-J1 | USB | Connector:USB_C_Receptacle_USB2.0_16P | Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal
+J1 | USB | Connector:USB_C_Receptacle_USB2.0_16P |
+  Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal
 R1 | 5.1k
 R2 | 5.1k
 C1 | 10uF
@@ -251,7 +235,9 @@ TXD: U1.2 J2.2
 RXD: U1.3 J2.3
 """),
     "motor_driver_with_pad": ("""
-U1 | DRV8837 | Connector_Generic:Conn_01x08 | Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm | Motor driver. Pin 1=VM, 2=OUT1, 3=OUT2, 4=GND, 5=IN2, 6=IN1, 7=nSLEEP, 8=VCC
+U1 | DRV8837 | Connector_Generic:Conn_01x08 |
+  Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm | Motor driver. Pin 1=VM, 2=OUT1,
+  3=OUT2, 4=GND, 5=IN2, 6=IN1, 7=nSLEEP, 8=VCC
 C1 | 10uF
 C2 | 100nF
 C3 | 100nF
@@ -308,7 +294,9 @@ SPK_P: U1.9 J2.1
 SPK_N: U1.10 J2.2
 """),
     "lcd_bus": ("""
-U1 | MCU | Connector_Generic:Conn_01x16 | Package_SO:SOIC-16_3.9x9.9mm_P1.27mm | Microcontroller. Pin 1=VDD, 2=PB0, 3=PB1, 4=PB2, 5=PB3, 6=PB4, 7=PB5, 8=GND, 9=PB6, 10=PB7, 11=PC0, 12=PC1, 13=PC2, 14=PC3, 15=NRST, 16=PC4
+U1 | MCU | Connector_Generic:Conn_01x16 | Package_SO:SOIC-16_3.9x9.9mm_P1.27mm | Microcontroller.
+  Pin 1=VDD, 2=PB0, 3=PB1, 4=PB2, 5=PB3, 6=PB4, 7=PB5, 8=GND, 9=PB6, 10=PB7, 11=PC0, 12=PC1,
+  13=PC2, 14=PC3, 15=NRST, 16=PC4
 DS1 | WC1602A | Display_Character:WC1602A | Display:WC1602A
 RV1 | 10k | Device:R_Potentiometer | Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical
 R1 | 100
@@ -356,7 +344,8 @@ PWR_LED: R3.2 D2.2
     "can_sensor_node": ("""
 U1 | STM32G030F6P6 | MCU_ST_STM32G0:STM32G030F6Px | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm
 U2 | ADS1115 | Analog_ADC:ADS1115IDGS | Package_SO:TSSOP-10_3x3mm_P0.5mm
-U3 | MCP1700-3302E | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | 3.3 V LDO. Pin 1=GND, 2=VOUT, 3=VIN
+U3 | MCP1700-3302E | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | 3.3 V LDO. Pin
+  1=GND, 2=VOUT, 3=VIN
 C1 | 1uF
 C2 | 1uF
 C3 | 100nF
@@ -378,7 +367,8 @@ AIN2: J2.3 U2.6
 AIN3: J2.4 U2.7
 """),
     "buck_strip_named": ("""
-U1 | TPS54331 | Connector_Generic:Conn_01x08 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm | 3 A buck regulator. Pin 1=BOOT, 2=VIN, 3=EN, 4=SS, 5=VSENSE, 6=COMP, 7=GND, 8=PH
+U1 | TPS54331 | Connector_Generic:Conn_01x08 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm | 3 A buck
+  regulator. Pin 1=BOOT, 2=VIN, 3=EN, 4=SS, 5=VSENSE, 6=COMP, 7=GND, 8=PH
 C1 | 10uF
 C2 | 100nF
 C3 | 10nF
@@ -470,7 +460,9 @@ BH: J3.3 Q2.1 R2.2
 BL: J3.4 Q4.1 R4.1
 """),
     "mcu_latch_bus": ("""
-U1 | MCU | Connector_Generic:Conn_01x20 | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm | Microcontroller. Pin 1=VDD, 2=AD0, 3=AD1, 4=AD2, 5=AD3, 6=AD4, 7=AD5, 8=AD6, 9=AD7, 10=VSS, 11=ALE, 12=NRST, 13=PC0, 14=PC1
+U1 | MCU | Connector_Generic:Conn_01x20 | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm | Microcontroller.
+  Pin 1=VDD, 2=AD0, 3=AD1, 4=AD2, 5=AD3, 6=AD4, 7=AD5, 8=AD6, 9=AD7, 10=VSS, 11=ALE, 12=NRST,
+  13=PC0, 14=PC1
 U2 | 74HC573 | 74xx:74LS573 | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm
 C1 | 100nF
 C2 | 100nF
@@ -548,7 +540,8 @@ GATE: R2.2 R3.1 Q1.1
 FAN_N: Q1.3 J2.2 D1.2
 """),
     "si2302_strip": ("""
-Q1 | SI2302 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | Low-side N-MOSFET. Pin 1=G, 2=S, 3=D
+Q1 | SI2302 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | Low-side N-MOSFET. Pin
+  1=G, 2=S, 3=D
 R1 | 100
 R2 | 10k
 R3 | 330
@@ -578,7 +571,8 @@ LA: R3.2 D1.2
 SW: D1.1 Q1.3
 """),
     "opamp_unknown_named": ("""
-U1 | GS8551 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | Op-amp. Pin 1=OUT, 2=V-, 3=+IN, 4=-IN, 5=V+
+U1 | GS8551 | Connector_Generic:Conn_01x05 | Package_TO_SOT_SMD:SOT-23-5 | Op-amp. Pin 1=OUT,
+  2=V-, 3=+IN, 4=-IN, 5=V+
 R1 | 1k
 R2 | 10k
 J1 | IN | x3
@@ -592,8 +586,10 @@ FB: U1.4 R1.1 R2.1
 VO: U1.1 R2.2 J2.1
 """),
     "pfet_named": ("""
-Q1 | SI2301 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | High-side P-MOSFET. Pin 1=G, 2=S, 3=D
-Q2 | SI2302 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | N-MOSFET, pulls the gate down. Pin 1=G, 2=S, 3=D
+Q1 | SI2301 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | High-side P-MOSFET. Pin
+  1=G, 2=S, 3=D
+Q2 | SI2302 | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23 | N-MOSFET, pulls the gate
+  down. Pin 1=G, 2=S, 3=D
 R1 | 100k
 R2 | 10k
 C1 | 10uF
@@ -608,7 +604,8 @@ PGATE: Q1.1 R1.2 Q2.3
 EN: J3.1 R2.1 Q2.1
 """),
     "two_grounds": ("""
-U1 | ADS1110 | Connector_Generic:Conn_01x06 | Package_TO_SOT_SMD:SOT-23-6 | ADC. Pin 1=VIN+, 2=AGND, 3=SCL, 4=SDA, 5=VDD, 6=VIN-
+U1 | ADS1110 | Connector_Generic:Conn_01x06 | Package_TO_SOT_SMD:SOT-23-6 | ADC. Pin 1=VIN+,
+  2=AGND, 3=SCL, 4=SDA, 5=VDD, 6=VIN-
 R1 | 10k
 R2 | 0
 C1 | 100nF
@@ -625,11 +622,84 @@ SDA: J1.4 U1.4
 SENSE: J2.1 R1.1
 AIN: R1.2 U1.1 C2.1
 """),
+    "reverse_protected_7805": ("""
+U1 | LM7805 | Regulator_Linear:LM7805_TO220 | Package_TO_SOT_THT:TO-220-3_Vertical
+D1 | 1N4007 | Diode:1N4007 | Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal
+F1 | 500mA | Device:Fuse | Fuse:Fuse_1206_3216Metric
+C1 | 470uF | Device:C_Polarized | Capacitor_THT:CP_Radial_D10.0mm_P5.00mm
+C2 | 330nF
+C3 | 100nF
+C4 | 10uF
+R1 | 1k
+D2 | PWR | Device:LED | LED_SMD:LED_0603_1608Metric
+J1 | 12V | x2
+J2 | 5V | x2
+""", """
+VRAW: J1.1 F1.1
+VFUSED: F1.2 D1.2
+VIN: D1.1 C1.1 C2.1 U1.1
+GND: J1.2 J2.2 C1.2 C2.2 C3.2 C4.2 U1.2 D2.1
++5V: U1.3 C3.1 C4.1 R1.1 J2.1
+LED_A: R1.2 D2.2
+"""),
+    "can_transceiver": ("""
+U1 | SN65HVD230 | Interface_CAN_LIN:SN65HVD230 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+C1 | 100nF
+C2 | 10uF
+R1 | 120
+R2 | 10k
+JP1 | TERM | Jumper:Jumper_2_Open | Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+J1 | MCU | x4
+J2 | CAN | x3
+""", """
++3V3: J1.1 U1.3 C1.1 C2.1
+GND: J1.4 U1.2 C1.2 C2.2 R2.2 J2.3
+CAN_TX: J1.2 U1.1
+CAN_RX: J1.3 U1.4
+RS: U1.8 R2.1
+CANH: U1.7 R1.1 J2.1
+CANL: U1.6 JP1.2 J2.2
+TERM: R1.2 JP1.1
+"""),
+    "lowside_relay": ("""
+Q1 | AO3400A | Transistor_FET:AO3400A | Package_TO_SOT_SMD:SOT-23
+R1 | 100
+R2 | 10k
+D1 | 1N4148W | Diode:1N4148W | Diode_SMD:D_SOD-123
+K1 | G5V-1 | Relay:G5V-1 | Relay_THT:Relay_SPDT_Omron_G5V-1
+J1 | CTRL | x3
+J2 | LOAD | x3
+R3 | 1k
+D2 | RED | Device:LED | LED_SMD:LED_0603_1608Metric
+""", """
++5V: J1.1 K1.2 D1.1 R3.1
+RELAY_EN: J1.2 R1.1
+GND: J1.3 Q1.2 R2.2
+GATE: R1.2 R2.1 Q1.1
+COIL_N: Q1.3 K1.9 D1.2 D2.1
+LED_A: R3.2 D2.2
+COM: K1.5 J2.1 K1.6
+COM2: K1.10 J2.3
+NO: K1.1 J2.2
+"""),
+    "bat54c_or": ("""
+D1 | BAT54C | Connector_Generic:Conn_01x03 | Package_TO_SOT_SMD:SOT-23
+C1 | 1uF
+J1 | USB | x2
+J2 | BAT | x2
+J3 | OUT | x2
+""", """
+VUSB: J1.1 D1.1
+VBAT: J2.1 D1.2
+VSYS: D1.3 C1.1 J3.1
+GND: J1.2 J2.2 J3.2 C1.2
+"""),
 }
 
 
 def _part(line: str) -> dict:
-    ref, value, symbol, footprint, purpose = [*(f.strip() for f in line.split(" | ")), "", "", ""][:5]
+    said = [f.strip() for f in line.split(" | ")]
+    ref, value, symbol, footprint, purpose = [*said, "", "", ""][:5]
     strip = re.fullmatch(r"x(\d+)", symbol)
     if strip:
         n = int(strip[1])
@@ -643,6 +713,7 @@ def _part(line: str) -> dict:
 
 def written(parts: str, nets: str) -> dict:
     """The spec of a circuit in the short form."""
+    parts, nets = (re.sub(r"\n +", " ", text) for text in (parts, nets))
     named = [line.split(": ", 1) for line in nets.strip().splitlines()]
     return {"parts": [_part(line) for line in parts.strip().splitlines()],
             "nets": [{"name": name, "nodes": [q.rsplit(".", 1) for q in nodes.split()]}

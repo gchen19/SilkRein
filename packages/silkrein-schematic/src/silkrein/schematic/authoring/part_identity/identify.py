@@ -36,6 +36,7 @@ from silkrein.parts.authoring.stock_symbols import (
 )
 
 from .contradictions import clash, contradictions
+from .flow import with_flow
 from .kinds import (
     KINDS,
     OPPOSITE,
@@ -50,12 +51,21 @@ from .kinds import (
     symbol_kind,
     value_words_kind,
 )
-from .pin_names import PASSIVES, REGULATORS, ROLES, name_role, norm, pin_role
+from .pin_names import (
+    PASSIVES,
+    REGULATORS,
+    ROLES,
+    name_role,
+    norm,
+    pin_role,
+    split_index,
+)
 from .rails import is_below_ground, is_lower, is_positive_supply, rail_volts
 from .stock_match import StockMatch, match_stock
 
 #: Below this a kind or a role is reported as ``unknown``.
 SURE = 0.6
+_ALIKE = 4                           # so many numbered pins of one name do one job
 _SYNTH = "kicad_mcp_synth:"        # a box whose pins are named after the nets
 _NO_NAME = re.compile(r"~?|PIN_?\d+|P?\d+")
 _PIN_LIST = re.compile(r"(?<![\w.\-])(\d+)\s*=\s*([+\-]?[A-Za-z][\w+\-/]*)")
@@ -254,8 +264,8 @@ def _conflict(p: _Part, drawn: str, said: str) -> str:
     stock = p.stock.kind if p.stock.exact else None
     if {drawn, stock} in ({"opamp", "comparator"}, {"diode", "led"}) \
             and not says_led("", p.value, p.footprint):
-        return f"{said} is {KINDS[drawn]} and its value {p.value} is {KINDS[stock]} " \
-               f"(KiCad's {p.stock.named})"
+        what = f"{KINDS[stock]} (KiCad's {p.stock.named})"
+        return f"{said} is {KINDS[drawn]} and its value {p.value} is {what}"
     if (drawn in OPPOSITE and stock == OPPOSITE[drawn]) \
             or (stock in _FAMILY and drawn in _FAMILY and _FAMILY[stock] != _FAMILY[drawn]):
         return (f"{said} is {KINDS[drawn]} and its value {p.value} is {KINDS[stock]} "
@@ -541,6 +551,7 @@ def identify(spec: Mapping, index: StockIndex | None = None) -> dict[str, PartId
                                     evidence="the net's \"driver\"")
         if [pin.role for pin in pins.values()] == ["anode", "anode"]:
             pins = {pad: replace(pin, role="unknown") for pad, pin in pins.items()}  # a TVS pair
+        pins = _one_family(pins)
         # a confidence is about the role; a pin nobody can place has none
         pins = {pad: pin if pin.role != "unknown" else replace(pin, confidence=0.0)
                 for pad, pin in pins.items()}
@@ -548,7 +559,23 @@ def identify(spec: Mapping, index: StockIndex | None = None) -> dict[str, PartId
             ref, kind, confidence, evidence, p.symbol, p.value, p.footprint, is_strip(p.symbol),
             _symbol_says(p), conflict, p.stock, pins, given=p.given,
             against=tuple(_against_own(p, kind, index)))
-    return {ref: _with_flow(part, out) for ref, part in out.items()}
+    return {ref: with_flow(part, out) for ref, part in out.items()}
+
+
+def _one_family(pins: dict[str, PinIdentity]) -> dict[str, PinIdentity]:
+    """``AD0`` to ``AD7`` do one job, although ``AD0`` alone is an address strap."""
+    families: dict[str, list[str]] = {}
+    for pad, pin in pins.items():
+        head, _n = split_index(norm(pin.name) or norm(pin.net))
+        families.setdefault(head, []).append(pad)
+    for pads in families.values():
+        (role, many), = Counter(pins[pad].role for pad in pads).most_common(1)
+        if len(pads) >= _ALIKE and many < len(pads) <= many + 1:
+            like = next(pins[pad] for pad in pads if pins[pad].role == role)
+            pins |= {pad: replace(pins[pad], role=role, confidence=like.confidence,
+                                  evidence="the numbered pins beside it")
+                     for pad in pads if pins[pad].role != role}
+    return pins
 
 
 def _against_own(p: _Part, kind: str, index: StockIndex) -> list[str]:
@@ -573,32 +600,3 @@ def _against_own(p: _Part, kind: str, index: StockIndex) -> list[str]:
     if None not in volts and volts[0] != volts[1] and p.symbol in index:
         out.append(f"it is the {volts[0]} variant and the value {p.value} is the {volts[1]} one")
     return out or contradictions(drawn, p.pins, p.pads, p.told, p.alone)
-
-
-def _flow_word(net: str | None) -> str | None:
-    """``VIN`` came in through the connector it is on, ``VOUT`` goes out."""
-    said = name_role(net, True)
-    if said is None or said[1] < 1.0 or is_ground_net(net):
-        return None
-    return {"supply_in": "input", "input": "input", "output": "output"}.get(said[0])
-
-
-def _with_flow(part: PartIdentity, parts: Mapping[str, PartIdentity]) -> PartIdentity:
-    """A connector's direction, from the chips on its nets: a supply that only feeds chips
-    came in through it, one that a regulator makes goes out."""
-    if part.kind != "connector":
-        return part
-    votes: set[str] = set()
-    for pin in part.pins.values():
-        if pin.role in ("ground", "nc"):
-            continue
-        roles = {(q.kind, x.role) for q in parts.values() if q.kind != "connector"
-                 for x in q.pins.values() if x.net == pin.net}
-        if any(role in ("output", "status") for _k, role in roles):
-            votes.add("output")
-        elif any(role in ("supply", "input", "noninverting", "inverting") for _k, role in roles):
-            votes.add("input")
-    votes = votes or {word for pin in part.pins.values() if (word := _flow_word(pin.net))}
-    if len(votes) != 1:
-        return part
-    return replace(part, flow=votes.pop())

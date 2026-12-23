@@ -11,7 +11,10 @@ from dataclasses import replace
 from silkrein.core import sexpr
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.schematic.authoring.sch import emit
-from silkrein.schematic.authoring.sch.power_symbols import emit_power_symbol, power_symbol_for
+from silkrein.schematic.authoring.sch.power_symbols import (
+    emit_power_symbol,
+    power_symbol_for,
+)
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .document import Document, on_page, remarks

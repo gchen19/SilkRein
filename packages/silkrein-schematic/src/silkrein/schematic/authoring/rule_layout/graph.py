@@ -7,11 +7,12 @@ from collections import defaultdict
 
 from .board_names import name_places
 from .buses import families
+from .channels import channels
 from .elements import Node
 from .flow import signal_flow
 from .poses import level, upright
 from .rails import groups
-from .serves import serves
+from .serves import share
 from .shapes import amp_pairs, bridges
 from .values import SERIES_KINDS
 
@@ -27,6 +28,7 @@ def build_nodes(m):
     _drawn_rails(m, path, strings)
     strings = _pin_strings(m, path, strings)
     path, strings = _dividers(m, path, strings)
+    m.serves = share(m.d, m.source, m.reading)
     strings = _bypasses(m, strings)
     m.nodes = {r: Node(r, "D", ref=r) for r in m.dev}
     for refs, nets in strings:
@@ -56,14 +58,19 @@ def _read_sides(m):
         m.mirror[r] = upright(m, r) if m.is_q(r) else None
         for _p, n, t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
             if n:
-                (m.lr if o[1] == 0 else m.ud)[n].append((r, "R" if o[0] > 0 else "L", t))
+                if o[1]:
+                    m.ud[n].append((r, "U" if o[1] < 0 else "D", t))
+                else:
+                    m.lr[n].append((r, "R" if o[0] > 0 else "L", t))
     m.conv = {
         r
         for r in m.dev
         if r not in m.conn
         and any(
-            t == "power_out" or (r in m.strip and m.c(n) == "P" and o == (1, 0))
-            for _p, n, t, _a, o in m.dev_pins(r)[0]
+            t == "power_out"
+            or m.reading.gives(r, p)
+            or (r in m.strip and m.c(n) == "P" and o == (1, 0))
+            for p, n, t, _a, o in m.dev_pins(r)[0]
         )
     }
 
@@ -243,6 +250,7 @@ def _bypasses(m, strings):
     def cap(refs):
         return len(refs) == 1 and m.kind[refs[0]] == "C"
 
+    m.byname = set()  # capacitors that take a drawn rail by its symbol, beside their chip
     keep, turn, total = [], defaultdict(int), defaultdict(int)
     for refs, nets in strings:
         total[nets[0]] += cap(refs) and m.c(nets[-1]) == "G"
@@ -250,13 +258,18 @@ def _bypasses(m, strings):
         a, b = nets[0], nets[-1]
         ends = {a, b}
         signal = "S" in {m.c(a), m.c(b)} or len(set(map(m.c, nets))) > 2
+        if not signal and a in m.lane and cap(refs) and m.c(b) == "G":
+            if not _away_from_rail(m, refs[0], a):
+                keep.append((refs, nets))
+            continue
         if signal or ends & m.lane or not cap(refs):
             keep.append((refs, nets))
             continue
         down = m.c(b) == "G"
-        own = [r for r, *_ in m.ud[a] if r not in m.conn and not m.is_amp(r) and not m.is_q(r)]
+        own = [r for r, way, _t in m.ud[a] if way == "U" and r not in m.conn]
+        own = [r for r in own if not m.is_amp(r) and not m.is_q(r)]
         own = list(dict.fromkeys(own))
-        who = serves(m.d, m.source, refs[0], a)
+        who = m.serves.get(refs[0])
         if who in m.conn and down:  # it belongs to the connector and stands beside it
             m.beside[refs[0]] = who
             keep.append((refs, nets))
@@ -274,12 +287,27 @@ def _bypasses(m, strings):
     return keep
 
 
+def _away_from_rail(m, ref, rail):
+    """Put the capacitor of a chip that takes a drawn rail by its symbol at that chip: over its
+    supply pin, or beside it. True when it left the rail for good."""
+    who = m.serves.get(ref)
+    if who is None or who in m.conn or who in m.lane_dev[rail]:
+        return False
+    if any((r, way) == (who, "U") for r, way, _t in m.ud[rail]) and not m.is_amp(who):
+        m.topbank[who, rail].append(ref)
+        return True
+    m.beside[ref] = who
+    m.byname.add(ref)
+    return False
+
+
 # --- repeated blocks
-def _twins(m):
-    """``m.twins``: nodes that play the same part in a repeated block, found by refining the
-    colours of the netlist with respect to pin numbers. ``m.section``: the block each belongs to
-    when the spec names blocks."""
+def _alike(m, numbers):
+    """Nodes that play the same part in a repeated block, found by refining the colours of the
+    netlist. With ``numbers`` a chip and a connector tell their pins apart; without, two signals
+    from one header count as alike."""
     two = set(m.two)
+    blind = two if numbers else {r for r in m.d.parts if not m.is_q(r)}
     rail = {n: n for n, c in m.cls.items() if c in "PG"}
     col = {r: m.kind[r] if r in two else m.d.parts[r].symbol for r in m.d.parts}
     col |= {n: rail.get(n, "S") for n in m.cls}
@@ -295,18 +323,24 @@ def _twins(m):
         new = {}
         for n, nn in m.nodes_of.items():
             turned = {
-                (r, p): "" if r in two and m.kind[r] not in ("D", "LED") else p for r, p in nn
+                (r, p): "" if r in blind and m.kind[r] not in ("D", "LED") else p for r, p in nn
             }
             new[n] = paint(col[n], [f"{col[r]} {turned[r, p]}" for r, p in nn])
         for r in m.d.parts:
-            new[r] = paint(col[r], [f"{'' if r in two else p} {col[n]}" for p, n in pads[r]])
+            new[r] = paint(col[r], [f"{'' if r in blind else p} {col[n]}" for p, n in pads[r]])
         col = new | rail
     by = defaultdict(list)
     for n, v in m.nodes.items():
         refs = v.refs if v.kind == "V" else [v.ref] if v.kind in "SD" else []
         if refs:
             by[v.kind, tuple(sorted(col[r] for r in refs))].append(n)
-    m.twins = [v for v in by.values() if 2 <= len(v) <= 4]
+    return [v for v in by.values() if 2 <= len(v) <= 4]
+
+
+def _twins(m):
+    """``m.twins``, ``m.channels``: what is there more than once. ``m.section``: the block each
+    node belongs to when the spec names blocks."""
+    m.twins, m.channels = _alike(m, True), channels(m, _alike(m, False))
     sec = groups(m.source)
     m.section = {
         n: sec.get(v.refs[0] if v.kind == "V" else v.ref)

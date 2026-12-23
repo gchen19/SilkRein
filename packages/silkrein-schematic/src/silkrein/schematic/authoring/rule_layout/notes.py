@@ -13,7 +13,6 @@ from .grid import CHAR_W, G, snap
 from .rails import groups
 from .regions import _hull
 from .scene import Scene
-from .serves import serves
 from .values import CHIPS, letter
 
 SHOWN = 50.8
@@ -101,26 +100,39 @@ def _run_mm(d, net, a, b):
     return best.get(b)
 
 
-def _bypass(d, spec, reading):
+def _bank(d, raw, reading, net):
+    """How many capacitors of the spec with a role stand on the net."""
+    on = {q.ref for r in d.parts for q in d.pins(r) if q.net == net}
+    return sum(1 for k in raw if k in on and reading.capacitor_role(k))
+
+
+def _served(refs, mine, net):
+    """The pins of a note, by number, or by the name the sheet prints at them."""
+    names = {q.name for q in mine} - {net, ""}
+    if len(refs) > 1:
+        return " and ".join(refs)
+    if len(mine) == 1:
+        return f"{refs[0]} pin {mine[0].num}"
+    if len(mine) < 5:
+        return f"{refs[0]} pins {', '.join(q.num for q in mine)}"
+    return f"{refs[0]} {names.pop()}" if len(names) == 1 else refs[0]
+
+
+def _bypass(d, spec, reading, served):
     """{(text after the names): [caps]}: capacitors whose wire does not say which pin they serve."""
     raw = {str(p["ref"]): p for p in spec["parts"]}
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
     chip = {r for r in d.parts if d.kinds.get(r) in CHIPS}
     out, shown, rail = defaultdict(list), defaultdict(list), {}
-
-    def order(r):
-        return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", r)]
-
-    for c in sorted(d.parts, key=order):
+    for c in sorted(d.parts, key=_num):
         said = str(raw[c].get("decouples") or "")
         role = reading.capacitor_role(c)
-        if not said and not role:
-            continue
         ends = [q for q in d.pins(c) if q.net and not is_ground_net(q.net)]
-        if not ends:
+        if not ends or not (said or role):
             continue
         me = ends[0]
-        if (who := serves(d, spec, c, me.net)) and who not in chip:
+        who = served.get(c)
+        if who and who not in chip:
             out[f"bypass, {who}"].append(c)
             continue
         on = [q for q in pins.values() if q.net == me.net and q.ref in chip]
@@ -128,6 +140,9 @@ def _bypass(d, spec, reading):
         mine = [q for q in on if q.ref == ref and (not pad or q.num == pad)] if said else on
         if not said and (sup := [q for q in mine if reading.role(q.ref, q.num) == "supply"]):
             mine = sup
+        made = [q for q in on if q.ref == who and reading.gives(q.ref, q.num)]
+        if who and not said:
+            mine = made or [q for q in mine if q.ref == who] or [q for q in on if q.ref == who]
         if not mine:
             continue
         ways = {q: w for q in on if (w := _run_mm(d, me.net, me.at, q.at)) is not None}
@@ -140,36 +155,22 @@ def _bypass(d, spec, reading):
             out[f"at {ref} pin {pad}" if pad else f"at {ref}"].append(c)
             continue
         refs = sorted({q.ref for q in mine})
-        if (
-            len(mine) > 1
-            and sum(
-                1
-                for k in raw
-                if reading.capacitor_role(k)
-                and any(q.net == me.net for q in (d.pins(k) if k in d.parts else ()))
-            )
-            > 3
-        ):
+        if len(mine) > 1 and _bank(d, raw, reading, me.net) > 3:
             near = None  # a bank for several pins: the wire does not tell which
+        if made:  # the output capacitor of a regulator, no bypass of the chip behind it
+            if mine[0] not in ways:
+                out[f"at {who} pin {mine[0].num}"].append(c)
+            continue
         if near is not None and ways[near] <= limit:
             shown[me.net, refs[0]].append(c)
             continue
         if (role == "bulk" and len(refs) > 1) or len(refs) > 2:
             continue  # a bulk capacitor on a shared rail serves the rail
-        names = {q.name for q in mine} - {me.net, ""}  # as the sheet prints them
-        what = (
-            f"bypass, {refs[0]} pin {mine[0].num}"
-            if len(mine) == 1
-            else f"bypass, {refs[0]} pins {', '.join(q.num for q in mine)}"
-            if len(refs) == 1 and len(mine) < 5
-            else f"bypass, {refs[0]} {names.pop()}"
-            if len(refs) == 1 and len(names) == 1
-            else f"bypass, {' and '.join(refs)}"
-        )
+        what = f"bypass, {_served(refs, mine, me.net)}"
         out[what].append(c)
         rail[what] = (me.net, refs[0])
     for what, k in rail.items():  # the rest of the same row belongs to the same note
-        out[what] = sorted(out[what] + shown.pop(k, []), key=order)
+        out[what] = sorted(out[what] + shown.pop(k, []), key=_num)
     return out
 
 
@@ -373,11 +374,11 @@ def _num(r):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", r)]
 
 
-def notes(d, spec, reading):
+def notes(d, spec, reading, served):
     """Write the notes. Returns the texts that found no room."""
     todo = []  # (text, refs it is about)
     by = defaultdict(list)
-    for what, caps in _bypass(d, spec, reading).items():
+    for what, caps in _bypass(d, spec, reading, served).items():
         by[what.split(" pin ")[0]].append((what, caps))
     for grp in by.values():
         lines = [(f"{_span(caps)}: {what}", caps) for what, caps in grp]
@@ -410,6 +411,11 @@ def notes(d, spec, reading):
             todo.append((f"{r}: placement critical", [r]))
     done = {re.match(r"[^:]*", t)[0] for t, _at in d.notes}  # placed with its part already
     todo = [(t, rs) for t, rs in todo if re.match(r"[^:]*", t)[0] not in done or "bypass" in t]
+    return _placed(d, spec, todo)
+
+
+def _placed(d, spec, todo):
+    """Put each text by its part or its block. Returns those that found no room."""
     left = []
     group = groups(spec)
     hull = {}
