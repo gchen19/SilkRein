@@ -64,24 +64,31 @@ def main():
     work, log = a.work.resolve(), a.work.resolve() / "cells.jsonl"
     done = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
     seen = {(d["caller"], d["fixture"]) for d in done}
-    money = {"spent": sum(d["usd"] for d in done), "held": 0.0}
+    money = {"spent": sum(d["usd"] for d in done), "held": 0.0, "running": 0}
     todo = [c for c in json.loads(a.cells.read_text()) if (c["caller"], c["fixture"]) not in seen]
     used = [c for c in todo for arm in "PA" if (work / "arms" / f"{arm}_{c['caller']}" / c["fixture"] / "_headless").exists()]
     if used:
         raise SystemExit(f"already started once, not rerun: {used}")
 
-    def cell(c):
+    def reserve(c):
+        """Called for one cell at a time, so cells start in the given order."""
         need = 2 * c["cap"]
         with LOCK:
-            LOCK.wait_for(lambda: money["spent"] + money["held"] + need <= a.limit or money["held"] == 0)
-            if money["spent"] + money["held"] + need > a.limit:
+            LOCK.wait_for(lambda: money["running"] < a.at_once and (money["spent"] + money["held"] + need <= a.limit or not money["running"]))
+            fits = money["spent"] + money["held"] + need <= a.limit
+            if fits:
+                money["held"] += need
+                money["running"] += 1
+            else:
                 print(f"NOT STARTED {c['caller']} {c['fixture']}: ${money['spent']:.2f} spent, needs ${need:.2f}", flush=True)
-                return
-            money["held"] += need
+            return fits
+
+    def cell(c):
         with ThreadPoolExecutor(2) as two:
             rows = list(two.map(lambda arm: run_arm(work, arm, c, a.key_file, 3 * 3600), "PA"))
         with LOCK:
-            money["held"] -= need
+            money["held"] -= 2 * c["cap"]
+            money["running"] -= 1
             money["spent"] += sum(r["usd"] for r in rows)
             with log.open("a") as f:
                 f.writelines(json.dumps(r) + "\n" for r in rows)
@@ -94,7 +101,9 @@ def main():
             print(c)
         return
     with ThreadPoolExecutor(a.at_once) as ex:
-        list(ex.map(cell, todo))
+        jobs = [ex.submit(cell, c) for c in todo if reserve(c)]
+    for j in jobs:
+        j.result()
 
 
 if __name__ == "__main__":
