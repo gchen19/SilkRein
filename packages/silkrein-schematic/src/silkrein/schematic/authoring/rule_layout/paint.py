@@ -75,14 +75,6 @@ class _Placed:
         return {n: x0 + v for n, v in zip(s.tracks[c], off, strict=True)}
 
 
-def overhang(sv, s):
-    """How far the wires that run round the outside of a group stand out of its box, to the left
-    and to the right."""
-    p = _Placed(sv, s, 0, 0)
-    first, last = (list(p.tracks_at(c).values()) if s.tracks.get(c) else [] for c in (0, s.L))
-    return max([0, *(-v for v in first)]), max([0, *(v - s.box[2] for v in last)])
-
-
 def _bus_channel(d, s, c, n, track):
     """A bus in one channel: the wires that join it, their names and slanted entries. Returns
     the strokes of the bus itself."""

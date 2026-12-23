@@ -38,8 +38,9 @@ def bridges(m, S, seqs):
             if n:
                 pin[n] = min(pin.get(n, 99), int(p) if str(p).isdigit() else 99)
     m.bridge = {}
+    beside = {n: {q for r in rs for q in edges[r]} - {n} for n, rs in near.items()}
     for a, c in itertools.combinations(sorted(near), 2):
-        for b, d in itertools.combinations(sorted(set(near) - {a, c}), 2):
+        for b, d in itertools.combinations(sorted((beside[a] & beside[c]) - {a, c}), 2):
             arm = {}
             for x, y in ((a, b), (b, c), (c, d), (d, a)):
                 arm[x, y] = [r for r, e in edges.items() if e == {x, y}]

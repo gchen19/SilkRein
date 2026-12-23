@@ -2,8 +2,9 @@
 
 A hill climb over the columns, the orders and the options of the nodes, started again from
 kicked copies of the best drawing so far. The random numbers have a fixed seed, and the effort
-is counted in evaluated drawings: the same nodes always give the same drawing. The clock can
-only stop the search with :class:`OutOfTime`; it never changes the result.
+is counted in evaluated drawings: the same nodes always give the same drawing. The clock, and a
+caller who asks for the sheet now, can only end the search (:class:`Stop`): it then hands out the
+best arrangement it has, and the report says so.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import itertools
 import random
 import time
+from collections.abc import Callable
 
 from .channels import repeated
 from .moves import as_partner, moves
@@ -24,13 +26,90 @@ KICKS = 120
 EPS = 1e-6
 
 
-class OutOfTime(RuntimeError):
-    """The wall clock ran out before the search was done."""
+FLOOR = 50  # this fraction of the effort every search gets, however late it starts
+ASK_EVERY = 0.2  # seconds between two looks for a request to stop
+GRACE = 20.0  # seconds a search goes on after a request when its sheet does not pass the checks
+WHOLE = 45.0  # seconds from the request to the end of the second finishing, or there is no second
+WORTH = 2.0  # less than this is no time to go on in
+
+DEADLINE = "deadline"
+REQUESTED = "stop_requested"
 
 
-def improve(sv: Solver, max_evals, deadline=None):
-    """The best solution found. ``deadline`` is a :func:`time.monotonic` value."""
-    return _Search(sv, max_evals, deadline).run()
+class SettledError(Exception):
+    """Not a fault: ``got``, the drawing made when the caller asked for one, is the last. The
+    caller has accepted it, or there is no time to better it."""
+
+    def __init__(self, got):
+        super().__init__("this drawing is the last")
+        self.got = got
+
+
+class Stop:
+    """Whether to end early: at ``deadline``, a :func:`time.monotonic` value, or once ``asked()``
+    is true. ``why`` says what ended a search (``DEADLINE``, ``REQUESTED``), and is empty as long
+    as none was ended.
+
+    With a ``trial`` a request does not end the search at once. ``trial(start)`` finishes the
+    sheet from the arrangement ``start`` and returns ``(sheet or the error, good?)``. When it is no
+    good the search goes on where it was, for :data:`GRACE` seconds at most, and only when another
+    finishing that takes as long would be done :data:`WHOLE` seconds after the request."""
+
+    def __init__(self, deadline: float | None = None, asked: Callable[[], bool] | None = None):
+        self.deadline, self.asked, self.why = deadline, asked, ""
+        self.trial: Callable | None = None
+        self._next, self._ends_as = float("-inf"), DEADLINE
+        self._since = 0.0  # when the request was seen
+
+    def __call__(self) -> bool:
+        if self.why:
+            return True
+        now = time.monotonic()
+        if self.asked is not None and now >= self._next:
+            self._next = now + ASK_EVERY
+            if self.asked():
+                self.why, self._since = REQUESTED, now
+        if not self.why and self.deadline is not None and now > self.deadline:
+            self.why = self._ends_as
+        return bool(self.why)
+
+    def ended(self) -> Stop:
+        """One that has ended already, for the same reason."""
+        out = Stop(self.deadline)
+        out.why = self.why
+        return out
+
+    def goes_on(self, start) -> bool:
+        """A search was told to end: may it go on, because the sheet as it is now is no good?
+        Raises :class:`SettledError` with a good one, and with a bad one when no time is left (or
+        the error there was instead of one)."""
+        if self.why != REQUESTED or self.trial is None:
+            return False
+        trial, self.trial = self.trial, None
+        begun = time.monotonic()
+        got, good = trial(start)
+        now = time.monotonic()
+        room = self._since + WHOLE - now - (now - begun)
+        if good or room < WORTH:
+            raise got if isinstance(got, Exception) else SettledError(got)
+        end = now + min(GRACE, room)
+        self.deadline = end if self.deadline is None else min(end, self.deadline)
+        self.asked, self.why, self._ends_as = None, "", REQUESTED
+        return True
+
+
+class _EndedError(Exception):
+    """The search was told to end."""
+
+
+def improve(sv: Solver, max_evals, stop: Stop | None = None):
+    """The best solution found, by the time ``stop`` ends the search if it does."""
+    return _Search(sv, max_evals, stop or Stop()).run()
+
+
+def start_of(s):
+    """What :meth:`.solver.Solver.solve` needs to arrive at this solution again."""
+    return s.layf, s.opt, {j: [s.key[i] for i in column] for j, column in enumerate(s.order)}
 
 
 def _columns(vals):
@@ -40,8 +119,8 @@ def _columns(vals):
 
 
 class _Search:
-    def __init__(self, sv, max_evals, deadline):
-        self.sv, self.deadline = sv, deadline
+    def __init__(self, sv, max_evals, stop):
+        self.sv, self.stop = sv, stop
         self.lay, self.opt = initial(sv)
         self.best = sv.solve(self.lay, self.opt)
         # keeps the time of a big sheet in hand
@@ -50,6 +129,18 @@ class _Search:
         self.top = None
 
     def run(self):
+        """The best arrangement of the whole search, or of what was done of it when it ended."""
+        try:
+            return self._run()
+        except _EndedError:
+            return self._so_far()
+
+    def _so_far(self):
+        if self.top is None or self.best.cost < self.top[0].cost - EPS:
+            return self.best
+        return self.top[0]
+
+    def _run(self):
         sv, m = self.sv, self.sv.m
         self._descend(self.max_evals)
         self.top = (self.best, self.lay, self.opt)
@@ -80,8 +171,9 @@ class _Search:
 
     def _attempt(self, lay, opt, hint=None):
         """Take the neighbour when it is cheaper."""
-        if self.deadline is not None and time.monotonic() > self.deadline:
-            raise OutOfTime
+        if self.sv.evals > self.max_evals // FLOOR and self.stop() \
+                and not self.stop.goes_on(start_of(self._so_far())):
+            raise _EndedError
         k = self.sv.state(lay, opt, hint)
         if self.known.get(k, NEG) >= self.best.cost - EPS:
             self.sv.evals += 1

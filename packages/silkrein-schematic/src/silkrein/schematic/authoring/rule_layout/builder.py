@@ -13,12 +13,30 @@ from .model import Model
 from .oscillator_figure import build_oscillator
 
 
+def _fenced(m):
+    """Signals with two pins on the top or the bottom of one part and a wired pin between them: the
+    wire from one to the other would run through the symbol, the part or the name there. They are
+    joined by name. Past an open pin the wire runs (:meth:`.chip_element._Chip._bar`)."""
+    out = set()
+    for r in m.dev:
+        pins = m.dev_pins(r)[0]
+        for way in ((0, -1), (0, 1)):
+            row = sorted((at[0], n or "") for _p, n, _t, at, o in pins if o == way)
+            nets = [n for _x, n in row]
+            for n in {n for n in nets if n and m.c(n) == "S"}:
+                first, last = nets.index(n), len(nets) - 1 - nets[::-1].index(n)
+                if set(nets[first:last]) - {n, ""}:
+                    out.add(n)
+    return out
+
+
 class Builder:
     """Turns a node plus its options into elements with ports, extents and a draw closure."""
 
-    def __init__(self, m: Model, cut=()):
+    def __init__(self, m: Model, cut=(), apart=()):
         self.m, self.cache = m, {}
-        self.cut = set(cut)  # nets degraded to labels
+        self.cut = set(cut) | _fenced(m)  # nets degraded to labels
+        self.apart = set(apart)  # supplies and grounds with a symbol at each pin of a chip
         self._labels()
 
     def _labels(self):

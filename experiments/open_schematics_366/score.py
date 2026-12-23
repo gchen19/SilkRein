@@ -6,7 +6,8 @@
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
 spec's, its ERC errors, the rules missed, the faults counted. ``OUT/<id>/rule.kicad_sch`` is the
 sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
-Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early.
+Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
+(``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
         errors = collections.Counter(v["type"] for s in json.loads(erc.read_text())["sheets"]
                                      for v in s["violations"])
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
+                "cut_short": report.cut_short,
                 "missed": [m.id for m in report.missed],
                 "undecided": [text for r in report.rules for text in r.undecided],
                 "unknown_parts": len(report.unknown),

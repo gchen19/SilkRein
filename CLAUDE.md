@@ -60,7 +60,8 @@ steps run every time, in order**:
    no pose on it; every other sheet, and any rule-drawn one that misses a check, is
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
    on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
-   replaced, rules it missed. Give a part KiCad's own symbol, not a header strip: the
+   replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   Give a part KiCad's own symbol, not a header strip: the
    spec check names the one that fits (`parts.chip_as_connector`).
    Last, each sheet's visible Reference / Value texts, and nothing else, are moved
    to a free place (`place_captions=True`, the default; `result["captions"]`).

@@ -194,12 +194,16 @@ def _stamp_request(scope: BudgetScope, result: dict) -> dict:
     block = {"stage": stop["requested_in_stage"], "best_at_request": stop["best_at_request"],
              "search_cut_short": cut, "stopped": list(d.stopped) if cut else [],
              "seconds_from_request": build_stop.seconds_since()}
+    # A sheet of the rule layout may have been cut short before the request, by the clock.
+    early = (result.get("sheet_layout") or {}).get("cut_short")
+    none_left = ("a stop was requested, but no schematic search was left to cut short: "
+                 + ("the search for this sheet had ended early already, so it is the best found "
+                    "then, not the best of a full search." if early else
+                    "this is the complete build."))
     said = (f"the schematic search was stopped on request in {block['stage']} (ended: "
             f"{', '.join(block['stopped'])}). The sheet is the best found so far, not the "
             "best of a full search; build again without a stop for that."
-            if cut else
-            "a stop was requested, but no schematic search was left to cut short: this is "
-            "the complete build.")
+            if cut else none_left)
     return {**result, "stopped_on_request": block,
             "warnings": [*(result.get("warnings") or []), said]}
 
@@ -215,7 +219,10 @@ def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
              "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
              "board_first": scope.board_first}
     warnings = list(result.get("warnings") or [])
-    if block["search_cut_short"] and scope.deadline.why == build_deadline.DEADLINE:
+    # The rule layout has a share of the time, not this deadline, and says so itself (#366).
+    by_search = block["stopped"] != ["rule_layout"]
+    if (block["search_cut_short"] and by_search
+            and scope.deadline.why == build_deadline.DEADLINE):
         warnings.append(
             f"build_budget_seconds={scope.seconds:g}: the schematic search was cut short "
             f"at its deadline ({block['search_deadline_seconds']:g} s; stopped: "

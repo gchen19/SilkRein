@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import statistics
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -58,11 +58,15 @@ def read_mark(sch_path: Path | str) -> dict | None:
     return mark if isinstance(mark, dict) else None
 
 
-def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0)) -> None:
-    """Put the mark on the lock of a sheet. Nothing happens without a lock."""
+def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0),
+               cut_short: str = "") -> None:
+    """Put the mark on the lock of a sheet. Nothing happens without a lock. ``cut_short``: what
+    ended the search for it early, for a build that keeps the sheet."""
     mark = {"drawn_by": drawn_by, "hand_placed": sorted(hand_placed)}
     if any(shift):
         mark["shift"] = [round(float(v), 4) for v in shift]
+    if cut_short:
+        mark["cut_short"] = cut_short
     _stamp(lock_path_for(sch_path), {LOCK_KEY: mark})
 
 
@@ -216,13 +220,36 @@ def _with_hand(result, drawing, hand: ByHand) -> Sheet:
 
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
                max_parts: int | None, max_seconds: float,
-               hand: ByHand | None = None) -> Sheet:
+               hand: ByHand | None = None, asked: Callable[[], bool] | None = None,
+               accept: Callable[[Sheet], bool] | None = None) -> Sheet:
     """Draw ``spec`` (see :func:`layout_spec`) into the file ``out``, with the parts of ``hand``
     where they were put. The result's drawing stands where it stands on the page; without one no
-    file is written. Raises ``CannotHoldError`` when a moved part cannot be wired."""
-    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds)
+    file is written. ``asked()``, once true, ends the search like the clock does; but first
+    ``accept(sheet)`` is asked about the sheet as it is then, in ``out``, and a no lets the search
+    go on for a while. When that sheet is the last, accepted or not, it is returned and its file
+    left as ``accept`` left it.
+    Raises ``CannotHoldError`` when a moved part cannot be wired."""
+    shown = []  # the sheet ``accept`` was asked about
+
+    def good(result) -> bool:
+        try:
+            shown[:] = [(result.drawing, _written(result, spec, out, sheet_uuid, project, hand))]
+        except rule_layout.CannotHoldError:
+            return False
+        return accept(shown[0][1])
+
+    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked,
+                              accept=accept and good)
+    if shown and result.drawing is shown[0][0]:
+        return shown[0][1]
     if result.drawing is None:
         return Sheet(None, result.report)
+    return _written(result, spec, out, sheet_uuid, project, hand)
+
+
+def _written(result, spec: dict, out: Path, sheet_uuid: str, project: str,
+             hand: ByHand | None) -> Sheet:
+    """The sheet of a drawing, written into the file ``out``."""
     circuit = parse_spec(spec, strict=False)
     refs = {p.ref for p in result.drawing.parts.values()}
     doc = rule_layout.Document(

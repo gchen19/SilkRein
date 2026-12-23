@@ -7,6 +7,8 @@ import math
 import re
 from collections import defaultdict
 
+import numpy as np
+
 from .channels import unlike
 from .elements import CLR, RAIL_H
 from .flow import power_flow
@@ -87,6 +89,18 @@ def _ribbon(sv, pl, k):
     return out
 
 
+def _pin_order(sv, pl):
+    """What the pin order of a box costs, term by term; the same in every arrangement."""
+    known = sv.__dict__.setdefault("_pin_orders", {})
+    if id(pl) not in known:
+        out = []
+        for k in "LR" if pl else ():
+            v = [int(p) for p, _n in pl.side[k] if p.isdigit()]
+            out += [0.3 * sum(1 for a, b in itertools.pairwise(v) if a > b), _ribbon(sv, pl, k)]
+        known[id(pl)] = out, pl  # an id is only good while its owner lives
+    return known[id(pl)][0]
+
+
 def _craft(sv, s):
     """Small preferences between drawings of equal length: big current in a straight line,
     small bypass part nearest."""
@@ -164,11 +178,8 @@ def _craft(sv, s):
         h = max(v) - min(v)
         out += 0.1 * h + min(7, 0.8 * max(0, h - 14))
     for r in sv.names:
-        pl = s.opt[r].get("plan")
-        for k in "LR" if pl else ():
-            v = [int(p) for p, _n in pl.side[k] if p.isdigit()]
-            out += 0.3 * sum(1 for a, b in itertools.pairwise(v) if a > b)
-            out += _ribbon(sv, pl, k)
+        for more in _pin_order(sv, s.opt[r].get("plan")):
+            out += more
     for n in sorted(m.lane):
         vs = [
             v
@@ -373,27 +384,57 @@ def _channel(s, m, nets):
     cross = sum(
         (3 if k in m.buses else 1) * (LOOP if loops & {k, n} else 1)
         for n in info
-        if n not in wig
+        if info[n][2] == info[n][3]
         for k in wig
         if info[k][2] < info[n][2] < info[k][3]
     )
     if not wig:
         return (), cross, bends, vert
+    if len(wig) > 5:
+        more, tracks = _many_tracks(info, wig, loops)
+        return tracks, cross + more, bends, vert
     pc = {
         (a, b): _track_pair(info[a], info[b]) * (LOOP if loops & {a, b} else 1)
         for a in wig
         for b in wig
         if a != b
     }
-    if len(wig) <= 5:
-        more, tracks = min(
-            (sum(pc[q] for q in itertools.combinations(p, 2)), p)
-            for p in itertools.permutations(sorted(wig))
-        )
-    else:
-        order = sorted(wig, key=lambda a: sum(pc[a, b] - pc[b, a] for b in wig if b != a))
-        more, tracks = sum(pc[q] for q in itertools.combinations(order, 2)), tuple(order)
+    more, tracks = min(
+        (sum(pc[q] for q in itertools.combinations(p, 2)), p)
+        for p in itertools.permutations(sorted(wig))
+    )
     return tracks, cross + more, bends, vert
+
+
+def _many_tracks(info, wig, loops):
+    """``(crossings, order)`` of more tracks than all orders can be tried for. The price of each
+    pair is that of :func:`_track_pair`, for all pairs at once."""
+    n = len(wig)
+    left, right = (
+        np.array([(i, r) for i, k in enumerate(wig) for r in info[k][side]]).reshape(-1, 2)
+        for side in (0, 1)
+    )
+    lo, hi = (np.array([info[k][j] for k in wig]) for j in (2, 3))
+
+    def met(rows):
+        """How often a wire at one of the rows runs into each track."""
+        at = rows[:, 1:]
+        k = ((lo < at) & (at < hi)) + 5 * ((at == lo) | (at == hi))
+        out = np.zeros((n, n), dtype=int)
+        np.add.at(out, rows[:, 0].astype(int), k)
+        return out
+
+    cost = met(right) + met(left).T
+    a, b = np.nonzero(right[:, 1:] == left[:, 1])  # two wires on one row
+    np.add.at(cost, (right[a, 0].astype(int), left[b, 0].astype(int)), 50)
+    if loops:
+        mine = np.array([k in loops for k in wig])
+        cost = np.where(mine[:, None] | mine, LOOP, 1) * cost
+    np.fill_diagonal(cost, 0)
+    lean = (cost.sum(1) - cost.sum(0)).tolist()
+    order = sorted(range(n), key=lean.__getitem__)
+    more = int(np.triu(cost[np.ix_(order, order)], 1).sum())
+    return more, tuple(wig[i] for i in order)
 
 
 def _track_pair(a, b):

@@ -4,8 +4,9 @@
   says which engine it was and why;
 * what ships: a rule-drawn sheet carries all that a searched one does, passes every check, and
   its names agree with the board, which is the same board otherwise;
-* what is left out: a sheet that fails a check, raises or runs out of time is the search
-  engine's sheet, byte for byte, and never costs the build;
+* what is left out: a sheet that fails a check, raises or gets no time is the search engine's
+  sheet, byte for byte, and never costs the build. A sheet whose time runs out part-way ships as
+  it is then (``test_rule_layout_time_366.py``, also for a build asked to stop);
 * edits: a part moved by hand on a rule-drawn sheet stays there.
 """
 from __future__ import annotations
@@ -549,12 +550,11 @@ def test_what_a_symbol_does_to_itself_is_no_fault_of_the_sheet(tmp_path, name):
     assert got["drawn_by"] == "rule", got["reason"]
 
 
-def test_the_clock_declines_and_never_stops_the_build(searched, tmp_path, monkeypatch):
+def test_no_time_for_it_never_stops_the_build(searched, tmp_path, monkeypatch):
     monkeypatch.setattr(rule_sheet_stage, "MAX_SECONDS", 0.0)
-    monkeypatch.setattr(rule_sheet_stage, "_MIN_SECONDS", -1.0)
     r = _build(_divider(), tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "search"
-    assert "time ran out" in r["sheet_layout"]["reason"]
+    assert "no time left" in r["sheet_layout"]["reason"]
     assert _sheet(tmp_path) == _sheet(searched[1])
 
 

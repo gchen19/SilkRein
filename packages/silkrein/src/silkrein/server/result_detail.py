@@ -346,7 +346,7 @@ _BUILD_DROP = (
 #: (an empty list is left out). Hidden pads are warnings; the rest is timing and counting.
 _BUILD_KEEP = {
     "sheet_layout": ("drawn_by", "reason", "substitutions", "rules_missed", "hand_placed",
-                     "unidentified"),
+                     "unidentified", "cut_short"),
     "captions": ("applied", "reason", "overlaps_after", "unplaced"),
 }
 
