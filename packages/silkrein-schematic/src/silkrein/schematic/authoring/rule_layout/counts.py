@@ -129,6 +129,14 @@ def metrics(d: Drawing) -> dict:
             if any(segment_in_box(a, b, x) for x in bs)
             and not (k == n and at in (a, b) and not any(segment_in_box(a, b, x, 0.4) for x in bs))
         ]
+        m["glyph_on_bus"] += [
+            (n, d.bus_name(ms))
+            for ms, pts, *_ in d.buses
+            if any(
+                on_segment(at, a, b) or any(segment_in_box(a, b, x) for x in bs)
+                for a, b in itertools.pairwise(pts)
+            )
+        ]
     for r in d.parts:  # the drawn pin lines, tip to body
         bx = bodies[r]
         for q in d.pins(r):

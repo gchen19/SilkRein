@@ -20,6 +20,7 @@ from silkrein.schematic.authoring.rule_layout import rails as rail_module
 from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.notes import _bypass
 from silkrein.schematic.authoring.rule_layout.paint import draw_bank
@@ -194,22 +195,66 @@ def test_a_bus_reaches_both_sides_of_a_chip_in_package_order():
     assert not result.report.joined_by_name
 
 
-def test_a_capacitor_wired_near_another_chip_says_which_one_it_serves():
-    parts = [_part("U1", "Regulator_Linear:L7805"), _part("U2", "Amplifier_Operational:TLV2371DBV"),
-             _part("C1", "Device:C", "100nF")]
-    parts[2]["purpose"] = "Decoupling of U2"
-    spec = _spec(parts, VIN="U1.1", GND="U1.2 U2.2 C1.2", **{"+5V": "U1.3 U2.5 C1.1"},
-                 OUT="U2.1 U2.4", IN="U2.3")
+def _rail(cap, more=(), **nets):
+    """A capacitor on the rail that U1 makes, or on VCC, with nothing drawn yet."""
+    spec = _spec([_part("U1", "Regulator_Linear:L7805"),
+                  _part("U2", "Amplifier_Operational:TLV2371DBV"),
+                  _part("U3", "Amplifier_Operational:TLV2371DBV"), cap, *more], **nets)
     reading = Reading(spec)
-    d = Drawing(spec, kinds=reading.kinds)
-    d.place("U1", (0, 0))
+    return Drawing(spec, kinds=reading.kinds), spec, reading
+
+
+_FIVE = {"VIN": "U1.1", "GND": "U1.2 U2.2 U3.2 C1.2", "+5V": "U1.3 U2.5 U3.5 C1.1",
+         "OUT": "U2.1 U2.4", "OUT2": "U3.1 U3.4", "IN": "U2.3 U3.3"}
+
+
+@pytest.mark.parametrize(("value", "purpose", "nets", "says"), [
+    ("100nF", "", _FIVE, "bypass, +5V"),                              # two chips: nobody knows
+    ("22uF", "", _FIVE, "+5V, output of U1"),                         # not of a chip further on
+    ("100nF", "Decoupling of U3", _FIVE, "bypass, U3 pin 5"),
+    ("100nF", "", {**_FIVE, "+5V": "U1.3 U2.5 C1.1", "VCC": "U3.5"}, "bypass, +5V"),
+    ("100nF", "", {**_FIVE, "+5V": "U1.3 U2.5", "VCC": "U3.5 C1.1"}, "bypass, U3 pin 5"),
+])
+def test_a_note_names_a_chip_only_where_that_is_known(value, purpose, nets, says):
+    d, spec, reading = _rail({**_part("C1", "Device:C", value), "purpose": purpose}, **nets)
+    assert dict(_bypass(d, spec, reading)) == {says: ["C1"]}
+
+
+def test_a_capacitor_wired_near_another_chip_says_which_one_it_serves():
+    d, spec, reading = _rail({**_part("C1", "Device:C", "100nF"), "purpose": "Decoupling of U2"},
+                             **_FIVE)
     d.place("C1", (12.7, 3.81))
     d.place("U2", (76.2, 0))
-    out = next(q.at for q in d.pins("U1") if q.num == "3")
-    cap = next(q.at for q in d.pins("C1") if q.num == "1")
+    d.place("U3", (76.2, 50.8))
+    out, cap = (next(q.at for q in d.pins(r) if q.num == n) for r, n in (("U1", "3"), ("C1", "1")))
     d.wire("+5V", out, (cap[0], out[1]), cap)
-    d.powers = [("+5V", next(q.at for q in d.pins("U2") if q.num == "5"), 0)]
-    assert dict(_bypass(d, spec, reading, {"C1": "U2"})) == {"bypass, U2 pin 5": ["C1"]}
+    assert dict(_bypass(d, spec, reading)) == {"bypass, U2 pin 5": ["C1"]}
+
+
+def test_a_supply_symbol_on_a_bus_is_a_fault():
+    d = Drawing(_spec([_part("R1", "Device:R")], A="R1.1", B="R1.2"), kinds={"R1": "resistor"})
+    d.powers = [("+5V", (50.8, 25.4), 0)]
+    d.bus(["D0", "D1"], (50.8, 0), (50.8, 50.8))
+    assert metrics(d)["counts"]["glyph_on_bus"] == 1
+    d.powers = [("+5V", (63.5, 25.4), 0)]
+    assert "glyph_on_bus" not in metrics(d)["counts"]
+
+
+def test_the_next_group_keeps_clear_of_a_bus_that_runs_round_the_first():
+    """The bus on the right of the header is outside the box of its group; a second circuit, that
+    shares nothing with it, came to stand on it."""
+    def ram(ref):
+        return _part(ref, "my:RAM")
+    pins = [(str(i + 1), f"A{i}", "input", 10.16, 8.89 - 2.54 * i, 180) for i in range(8)]
+    spec = _spec([ram("U1"), ram("U2"), _part("D1", "Device:D"), _part("R1", "Device:R")],
+                 {"my:RAM": _own("RAM", pins, half=7.62)},
+                 **{f"A{i}": f"U1.{i + 1} U2.{i + 1}" for i in range(8)},
+                 **{"+5V": "D1.2", "X": "D1.1 R1.1", "GND": "R1.2"})
+    d = draw(spec).drawing
+    assert d.buses
+    right = max(x for _ms, pts, *_ in d.buses for x, _y in pts)
+    assert min(d.body(r)[0] for r in ("D1", "R1")) > right
+    assert not metrics(d).get("glyph_on_bus")
 
 
 # --- a ground that an amplifier makes ---------------------------------------------

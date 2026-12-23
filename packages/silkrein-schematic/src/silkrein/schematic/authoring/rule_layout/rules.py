@@ -16,8 +16,8 @@ from .channels import misfits
 from .connectivity import pieces
 from .counts import metrics
 from .flow import power_flow, stays
+from .known_caps import known_part, makers, users
 from .rails import groups
-from .serves import rail_chips
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
@@ -129,8 +129,9 @@ def _bypass_shown(s):
     found = []
     for c in caps:
         live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
-        who = s.m.serves.get(c)
-        fed = set().union(*(rail_chips(s.d, s.reading, q.net)[1] for q in live))
+        who = known_part(s.d, s.m.source, s.reading, c, live[0].net) if live else None
+        fed = set().union(*(users(s.d, s.reading, c, q.net) for q in live))
+        fed |= set().union(*(makers(s.d, s.reading, q.net) for q in live))
         mates = [k for q in live for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
         mates = [k for k in mates if who in (None, k.ref) and (who or not fed or k.ref in fed)]
         if not mates or any(s.wire_of(k) == s.wire_of(q) for q in live for k in mates):

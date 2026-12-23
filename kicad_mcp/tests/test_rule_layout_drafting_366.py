@@ -62,8 +62,7 @@ def test_a_bypass_capacitor_stands_at_the_chip_it_serves(name, served):
     assert s.rules["O4"].met
 
 
-def test_a_wire_to_the_regulator_alone_shows_no_bypass():
-    """The regulator that makes a rail is not what its 100 nF is there for."""
+def test_a_capacitor_that_is_wired_to_no_chip_and_has_no_note_shows_no_bypass():
     from silkrein.schematic.authoring.rule_layout.model import Model
     from silkrein.schematic.authoring.rule_layout.reading import Reading
     from silkrein.schematic.authoring.rule_layout.rules import check_rules

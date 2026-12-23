@@ -19,7 +19,7 @@ from .header_names import name_pins
 from .model import Model
 from .notes import notes
 from .oscillator_near import draw_near
-from .paint import captions, draw_bank, draw_solution, tidy
+from .paint import captions, draw_bank, draw_solution, overhang, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
@@ -141,7 +141,7 @@ def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
         draw_bank(d, m, b, x, mid)
     _finish(d, m, busy, plain)
     said = {
-        "notes_left": notes(d, m.source, m.reading, m.serves),
+        "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
         "evals": sum(sv.evals for sv in svs),
         "cut": sorted(cut),
@@ -160,10 +160,14 @@ def _row(d, m, svs, sols, busy):
         step = math.ceil(_tall(c[:1])) + GAP
         y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
         y = round(oy - y0) if c is main else round(mid - (y0 + y1) / 2)
+        around = [overhang(svs[sols.index(s)], s) for s in c]
+        x += max(a for a, _b in around) if x > 24 else 0
         for s in c:
             draw_solution(d, svs[sols.index(s)], s, x, y, busy)
             y += step
-        x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
+        x = math.ceil(max(
+            x + s.box[2] - s.box[0] + b for s, (_a, b) in zip(c, around, strict=True)
+        )) + GAP
     return x, mid
 
 
