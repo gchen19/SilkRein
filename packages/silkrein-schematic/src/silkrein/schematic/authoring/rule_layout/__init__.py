@@ -20,8 +20,8 @@ clock can only refuse a drawing, never change it.
 
 from __future__ import annotations
 
-from .bodies import unit_letters
 from .board_names import named_in_board_block
+from .bodies import unit_letters
 from .counts import edge_riders, metrics
 from .document import Document, shifted
 from .emission import page, sheet_text, undriven_nets
