@@ -13,7 +13,7 @@ import re
 
 from silkrein.core.analysis.length_match import find_diff_pairs
 
-from .grid import G, drawn_width
+from .grid import G, drawn_width, on_segment
 
 _LEG = re.compile(r"(.*)([+PN-])([0-9_]*)")
 _TWIN = {"+": "-", "-": "+", "P": "N", "N": "P"}
@@ -72,7 +72,8 @@ def name_board_nets(d, m, sc):
 
 def longest_run(d, scene, net, text):
     """``(point, side)`` for a text on the wires of ``net``: a free place on a level run that is
-    long enough, near its middle; an upright run when there is no level one."""
+    long enough, near its middle; an upright run when there is no level one. ``None`` where every
+    place is on a wire of another net."""
     best = None
     for k, a, b in d.wires:
         if k != net or a == b:
@@ -83,6 +84,8 @@ def longest_run(d, scene, net, text):
         for step in range(int((hi - lo) / G) + 1):
             v = round(lo + step * G, 4)
             at = (v, a[1]) if i == 0 else (a[0], v)
+            if any(n != net and on_segment(at, p, q) for n, p, q in d.wires):
+                continue  # KiCad would join the wire that crosses there
             for side, over in ((("right", "down")[i], v + w - hi), (("left", "up")[i], lo - v + w)):
                 back = side in ("left", "up")
                 cost = (i, not scene.clear(d.label_box(text, at, side)), max(0, over),

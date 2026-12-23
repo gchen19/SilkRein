@@ -16,6 +16,7 @@ from silkrein.schematic.authoring.rule_layout import (
     net_names,
     sheet_text,
 )
+from silkrein.schematic.authoring.rule_layout.board_names import longest_run
 from silkrein.schematic.authoring.rule_layout.captions import FAULTS, captions, crowded
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
@@ -24,6 +25,7 @@ from silkrein.schematic.authoring.rule_layout.grid import CHAR_W, drawn_width
 from silkrein.schematic.authoring.rule_layout.net_names import name_wire, unnamed
 from silkrein.schematic.authoring.rule_layout.paint import tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.search import OutOfTime
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
@@ -638,6 +640,22 @@ def test_a_caption_keeps_off_the_name_of_a_bus():
     assert "text_on_text" in _collisions(d)
     captions(d, _NoBoxes)
     assert _collisions(d) == {}
+
+
+def test_a_name_never_starts_where_another_wire_crosses():
+    """KiCad joins a label to every wire under its point, so ``D+`` once joined two nets."""
+    d = _placed("R1 | 10k\nR2 | 10k", "D+: R1.1\nB: R1.2 R2.1\nC: R2.2", R1=(90, 60, 0),
+                R2=(100, 60, 0))
+    y = 20 * STEP
+    d.wire("D+", (30 * STEP, y), (50 * STEP, y))
+    for k in range(21):
+        if k not in (3, 4):
+            d.wire("B", ((30 + k) * STEP, 15 * STEP), ((30 + k) * STEP, 25 * STEP))
+    at, _side = longest_run(d, Scene(d), "D+", "D+")
+    assert at[0] in {33 * STEP, 34 * STEP}
+    d.wire("B", (33 * STEP, 15 * STEP), (33 * STEP, 25 * STEP))
+    d.wire("C", (34 * STEP, 15 * STEP), (34 * STEP, 25 * STEP))
+    assert longest_run(d, Scene(d), "D+", "D+") is None
 
 
 def test_the_value_of_a_header_rises_clear_of_the_number_beside_it():
