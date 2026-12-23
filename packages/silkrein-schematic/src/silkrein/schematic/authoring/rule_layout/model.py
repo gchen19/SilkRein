@@ -68,6 +68,7 @@ class Model:
             if r not in self.strip:
                 for q in d.pins(r):
                     self.types[q.net].add(q.type)
+        self.sent = self._sent()
         self.cls = {n: self._class(n, nn) for n, nn in self.nodes_of.items()}
         for n in [n for n, c in self.cls.items() if c == "P" and self._is_signal(n)]:
             self.cls[n] = "S"
@@ -104,9 +105,18 @@ class Model:
         reads a signal, or by what is on it."""
         if self.c(n) != "S" or n in self.d.classes:
             return self.c(n) == "P"
-        if self.output_name(n) or self._is_reference(n, self.nodes_of[n]):
+        if self.output_name(n) or n in self.sent or self._is_reference(n, self.nodes_of[n]):
             return False
         return (self.types[n] <= _IDLE and is_supply_name(n)) or self._feeds_a_chip(n)
+
+    def _sent(self):
+        """Nets that the pin of a module gives as an ``output`` and no supply pin takes. A supply
+        symbol there needs a flag, and KiCad calls a flag on an output an error."""
+        kinds = defaultdict(set)
+        for r in self.dev:
+            for q in self.d.pins(r):
+                kinds[q.net].add(q.type)
+        return {n for n in kinds if "output" in kinds[n] and "power_in" not in kinds[n]}
 
     def _feeds_a_chip(self, n):
         """A supply pin of a chip, at most its enable pin as well, and a capacitor to ground."""
@@ -122,7 +132,7 @@ class Model:
 
     def _is_supply(self, n, nn):
         types, named = self.types[n], is_supply_name(n)
-        if "output" in types or rail_role(n)[0] in _SIGNAL_NAMES:
+        if "output" in types or n in self.sent or rail_role(n)[0] in _SIGNAL_NAMES:
             return False
         if self.output_name(n):  # O11: a rail only where a regulator makes it
             return self.made(n)

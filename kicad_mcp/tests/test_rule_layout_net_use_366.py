@@ -188,6 +188,52 @@ def test_every_step_agrees_on_what_a_supply_is(net, turn):
     assert (net in m.neg) == (turn == 180)
 
 
+def _dev_board(net, kind):
+    """A module that gives ``net`` on a pin of this type. One pin is off the grid, so it is drawn
+    as a box."""
+    spec = written("""
+U1 | DEVBOARD | Test:MODULE
+D1 | RED | Device:LED | LED_SMD:LED_0603_1608Metric
+R1 | 1k
+R2 | 10k
+J1 | OLED | x3
+J2 | PROBE | x3
+""", f"""
+{net}: U1.1 J1.1 J2.1 R2.1
+GND: U1.2 J1.2 J2.2 D1.1
+OUT: U1.3 J1.3 R2.2
+LAMP: U1.4 R1.2
+LED: R1.1 D1.2
+IN: U1.5 J2.3
+""")
+    pins = [(1, "3.3V", kind, -10.16, 2.54, 0), (2, "GND", "power_in", -10.16, 0, 0),
+            (3, "D1", "bidirectional", -10.16, -2.54, 0),
+            (4, "D2", "bidirectional", 10.16, 0, 180), (5, "D3", "bidirectional", 10.16, 3, 180)]
+    drawn = "".join(f'(pin {t} line (at {x} {y} {a}) (length 2.54) (name "{n}") (number "{k}"))'
+                    for k, n, t, x, y, a in pins)
+    spec["_lib_symbols"] = {"Test:MODULE": (
+        '(symbol "Test:MODULE" (symbol "MODULE_1_1" (rectangle (start -7.62 5.08) '
+        f"(end 7.62 -5.08) (stroke (width 0)) (fill (type none))) {drawn}))")}
+    return spec
+
+
+@pytest.mark.parametrize("net", ["3V3", "+3V3"])
+@pytest.mark.parametrize(("kind", "supply"), [("output", False), ("power_out", True)])
+def test_a_module_that_calls_its_supply_an_output_gets_no_supply_symbol(
+        net, kind, supply, tmp_path):
+    """The symbol needs a flag, and KiCad calls a flag on an output pin an error: the sheet would
+    be thrown away. The net is a wire with its name."""
+    spec = _dev_board(net, kind)
+    reading = Reading(spec)
+    m = Model(reading.source, reading)
+    d, _report = _drawn(spec)
+    assert m.strip == ["U1"]
+    assert (m.c(net) == "P", m.is_supply(net)) == (supply, supply)
+    assert (net in {n for n, *_ in d.powers}) == supply
+    assert (net in {n for n, *_ in d.labels}) == (not supply)
+    assert _erc(d, tmp_path) == []
+
+
 def test_a_net_of_a_stated_class_is_not_asked_by_its_name_again():
     d, _report = _drawn(REFERENCE)
     reading = Reading(REFERENCE)
