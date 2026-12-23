@@ -217,8 +217,8 @@ def _output_rails(s):
 
 
 def _tags(s):
-    """O12."""
-    found, sought = [], board_nets(s.m)
+    """O12. The author's own name written along a wire is no tag: it leads nowhere."""
+    found, sought = [], board_nets(s.m) | s.d.named
     for n in sorted({n for n, *_ in s.d.labels} - sought):
         ends = {q.ref for q in s.on[n] if q.ref not in s.m.two}
         inside = s.m.drv[n] and s.m.use[n]  # something here gives it and something reads it

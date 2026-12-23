@@ -1,4 +1,4 @@
-"""#366: the texts of a rule-drawn sheet: none lies on anything.
+"""#366: the texts of a rule-drawn sheet: none lies on anything, and the author's names are there.
 
 Every circuit is written here for one fault. A part that a caption collides at is put down by
 hand where the collision needs it; the drawn sheets go through :func:`draw`.
@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, layout, sheet_text
+from silkrein.schematic.authoring.rule_layout import draw, hold, layout, sheet_text
 from silkrein.schematic.authoring.rule_layout.captions import FAULTS, captions, crowded
-from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.grid import CHAR_W
+from silkrein.schematic.authoring.rule_layout.net_names import name_wire, unnamed
 from silkrein.schematic.authoring.rule_layout.paint import tidy
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
@@ -96,10 +97,6 @@ C1 | 100nF
     assert d.body("C1")[0] > d.body("J1")[0] + len("LONG_CONNECTOR_NAME") * CHAR_W
 
 
-def _divider(last="FILTERED"):
-    return written(DIVIDER[0], DIVIDER[1].format(last=last))
-
-
 def test_a_worse_second_try_is_not_taken(monkeypatch):
     """The first drawing stands when more room brings no better one."""
     monkeypatch.setattr(layout, "text_faults", lambda _f: 1)
@@ -128,6 +125,89 @@ GND: J1.2 R2.2 C1.2 J2.2
 MID: R1.2 R2.1 C1.1 R3.1
 {last}: R3.2 J2.1
 """)
+
+
+def _divider(last="FILTERED"):
+    return written(DIVIDER[0], DIVIDER[1].format(last=last))
+
+
+def test_a_name_the_author_gave_stands_on_the_wire_and_joins_nothing():
+    spec = _divider()
+    result = draw(spec)
+    d = result.drawing
+    assert "MID" in _names(d)  # it ends on resistors and a capacitor only
+    assert set(result.report.unnamed) <= {"IN", "FILTERED"}  # short wires at the headers
+    assert _collisions(d) == {}
+    piece = pieces(d)[0]
+    for net in spec["nets"]:  # as before, wire alone joins every net
+        if net["name"] != "GND":
+            assert len({piece[r, str(p)] for r, p in net["nodes"]}) == 1
+    assert "O12" not in {r.id for r in result.report.missed}  # a name on a wire is no tag
+
+
+def test_a_name_kicad_made_is_not_written():
+    d = draw(_divider("Net-(J2-Pin_1)")).drawing
+    assert "MID" in _names(d)
+    assert "Net-(J2-Pin_1)" not in _names(d)
+
+
+def test_a_word_that_a_pin_shows_is_not_written_again():
+    nets = "SDA: U1.5 R1.1 J1.1\nBUS_SCL: U1.6 R2.1 J1.2\nGND: U1.4 J1.3\n+3V3: U1.8 R1.2 R2.2"
+    d = Drawing(written("""
+U1 | 24LC02 | Memory_EEPROM:24LC02 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+R1 | 4k7
+R2 | 4k7
+J1 | I2C | Connector_Generic:Conn_01x03 | Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical
+""", nets))
+    assert unnamed(d, ["SDA", "BUS_SCL"]) == ["BUS_SCL"]
+
+
+def test_a_name_without_room_is_left_out():
+    d = _placed("R1 | 10k\nR2 | 10k", "A_LONG_NET_NAME: R1.1 R2.1\nB: R1.2 R2.2",
+                R1=(20, 20, 0), R2=(30, 20, 0))
+    d.wire("A_LONG_NET_NAME", (20 * STEP, 17 * STEP), (30 * STEP, 17 * STEP))
+    assert not name_wire(d, "A_LONG_NET_NAME")
+    d.wire("B", (20 * STEP, 23 * STEP), (30 * STEP, 23 * STEP))
+    assert name_wire(d, "B")
+    assert _names(d) == {"B"}
+
+
+@pytest.mark.parametrize(("net", "arrow"), [("5V", True), ("RDY", False)])
+def test_a_supply_drawn_as_a_wire_gets_its_arrow(net, arrow):
+    """A fuse and resistors say nothing of a supply; the name does."""
+    spec = written("""
+J1 | IN | x2
+F1 | 1A | Device:Fuse | Fuse:Fuse_1206_3216Metric
+R1 | 1k
+R2 | 1k
+R3 | 1k
+""", f"RAW_IN: J1.1 F1.1\n{net}: F1.2 R1.1 R2.1 R3.1\nGND: J1.2 R1.2 R2.2 R3.2")
+    d = draw(spec).drawing
+    assert (net in {n for n, *_ in d.powers}) is arrow
+    assert (net in _names(d)) is not arrow
+
+
+def test_a_part_moved_by_hand_stays_wired_where_its_net_has_a_name_on_the_wire():
+    """The name joined nothing before the move, and it joins nothing after it."""
+    d = draw(_divider()).drawing
+    assert "MID" in d.named
+    part = d.parts["R3"]
+    x, y = part.at_mm
+    moved = hold(d, {"R3": ((x + 12 * STEP, y - 6 * STEP), part.rotation_deg, part.mirror)})
+    assert netcheck(moved) == set()
+    piece = pieces(moved)[0]
+    assert len({piece[r, p] for r, p in (("R1", "2"), ("R2", "1"), ("C1", "1"), ("R3", "1"))}) == 1
+    assert sheet_text(moved).count('(label "MID"') == 1
+
+
+def test_a_supply_known_by_what_is_on_it_gets_its_arrow():
+    """The name says no supply, the chip's supply pin and the capacitor do."""
+    d = draw(written("""
+U1 | AP2112K-3.3 | Regulator_Linear:AP2112K-3.3 | Package_TO_SOT_SMD:SOT-23-5
+C1 | 1uF
+C2 | 1uF
+""", "AFTER_SWITCH: U1.1 U1.3 C1.1\nGND: U1.2 C1.2 C2.2\nVCC: U1.5 C2.1")).drawing
+    assert "AFTER_SWITCH" in {n for n, *_ in d.powers}
 
 
 def test_a_name_starts_beside_a_ground_symbol_that_lies_on_the_pin_above():

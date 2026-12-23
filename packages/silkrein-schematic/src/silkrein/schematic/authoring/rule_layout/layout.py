@@ -18,6 +18,7 @@ from .connectivity import netcheck
 from .counts import metrics
 from .header_names import name_pins
 from .model import Model
+from .net_names import name_author_nets
 from .notes import notes
 from .oscillator_near import draw_near
 from .paint import draw_bank, draw_solution, tidy
@@ -145,6 +146,7 @@ def _draw(reading, source, max_evals, deadline, cut, wide, roomy):
         draw_bank(d, m, b, x, mid)
     _finish(d, m, busy)
     left = {"notes_left": notes(d, m.source, m.reading), "regions_left": regions(d, m.source)}
+    name_author_nets(d, m)  # last: a name takes no room from anything
     said = {
         **left,
         "evals": sum(sv.evals for sv in svs),
