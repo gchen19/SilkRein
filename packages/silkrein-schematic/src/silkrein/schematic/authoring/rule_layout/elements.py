@@ -60,7 +60,8 @@ class Built:
 
 class Node:
     """A part or string the search moves as one. ``kind``: ``D`` a many-pin part, ``V`` a hanging
-    string, ``S`` a part lying in the signal path, ``T`` the open end of a net."""
+    string, ``S`` a part lying in the signal path, ``O`` a crystal with its
+    capacitors, ``T`` the open end of a net."""
 
     def __init__(self, name, kind, **kw):
         self.name, self.kind = name, kind

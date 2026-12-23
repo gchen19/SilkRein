@@ -13,6 +13,7 @@ from .builder import Builder
 from .cost import price
 from .elements import CLR, LANE, Element
 from .model import Model
+from .oscillator_figure import held, ways
 
 NEG = -1e6
 
@@ -43,6 +44,9 @@ class Solver:
             }:
                 self.upright.add(r)
         self.serve = self._serve()
+        # crystals between two pins on opposite sides of a chip: under it, not beside it
+        clocks = [n for n in self.names if m.nodes[n].kind == "O"]
+        self.around = {n for n in clocks if ways(m, m.nodes[n].osc)[0] == "F"}
         # nets that are never taken by name: taps of a string and the nets of a feedback part
         self.tapped = {k for v in m.nodes.values() if v.kind == "V" for k in v.nets[1:-1]}
         self.tapped |= {k for f in m.fb.values() for k in f[:2]}
@@ -90,6 +94,8 @@ class Solver:
                     and m.nodes[v].nets[0] in nd.nets
                     and len(m.nodes[v].refs) == 1
                 ]
+            elif nd.kind == "O" and nd.osc.chip in self.names:
+                out.append((n, nd.osc.chip, 0.5))
             elif m.beside.get(n) in self.names:
                 out.append((n, m.beside[n], 0.5))
             elif (
@@ -535,7 +541,7 @@ class _Rows:
 
     def _wire_pairs(self):
         """Every two ports that a straight wire could join, the most wanted first."""
-        s, m = self.s, self.m
+        s, m, nodes = self.s, self.m, self.m.nodes
         place = {i: x / max(1, len(ly) - 1) for ly in s.order for x, i in enumerate(ly)}
         for ch, nets in s.chan.items():
             for n, (lt, rt) in nets.items():
@@ -545,6 +551,11 @@ class _Rows:
                     loop = any(q in m.fb and self.sv.loop(q) for q in ends)
                     far = abs(place[i] - place[k]) if loop else 0
                     w = self._weight(n, ends, loop)
+                    w += 0.5 * any(
+                        nodes[q].kind == "O" and n == held(nodes[q].osc, s.opt[q])
+                        for q in ends
+                        if q in nodes
+                    )
                     yield -w, len(lt) + len(rt), ch, n, far, i, k, dy, dk
 
     def _weight(self, n, ends, loop):
@@ -552,7 +563,7 @@ class _Rows:
         nodes, power = self.m.nodes, self.sv.power
         passing = [q[0] == "|" for q in ends]
         kinds = [nodes[q].kind if q in nodes else "" for q in ends]
-        w = 10.0 - 2.5 * sum(passing) + sum({"S": 2, "D": 3}.get(k, 0) for k in kinds)
+        w = 10.0 - 2.5 * sum(passing) + sum({"S": 2, "O": 2, "D": 3}.get(k, 0) for k in kinds)
         w += 4 * all(passing)
         if n in power and all(
             p or k == "D" or q in power[n] for q, p, k in zip(ends, passing, kinds, strict=True)

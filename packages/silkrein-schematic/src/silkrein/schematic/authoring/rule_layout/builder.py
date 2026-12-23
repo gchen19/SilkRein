@@ -9,6 +9,7 @@ from .chip_element import build_chip
 from .elements import GND_H, RAIL_H, Built, Element, Node, _stub_text
 from .grid import G, text_width
 from .model import Model
+from .oscillator_figure import build_oscillator
 
 _READS = {"control", "enable", "input"}  # roles of a pin that only listens
 
@@ -24,9 +25,10 @@ class Builder:
     def _labels(self):
         """Drawing-output and pulled-up nets carry their name at the open end of the lane."""
         m = self.m
+        clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
         for n, c in m.cls.items():
             nn = m.nodes_of[n]
-            if c != "S" or len(nn) < 2 or n in self.cut:
+            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked:
                 continue
             devs = {r for r, _ in nn if r in m.dev}
             others = {r for r, _ in nn if r in m.two}
@@ -98,9 +100,7 @@ class Builder:
         """The elements of a node drawn with these options; the caller must not change them."""
         k = (node.name, tuple(sorted(opt.items(), key=lambda t: t[0])))
         if k not in self.cache:
-            b = {"D": build_chip, "V": Builder._V, "S": Builder._S, "T": Builder._T}[node.kind](
-                self, node, opt
-            )
+            b = _BUILD[node.kind](self, node, opt)
             for e in b.el:
                 e.node = node.name
             self.cache[k] = b
@@ -365,3 +365,7 @@ class Builder:
                     d.power(n, q, 0)
 
         return draw
+
+
+_BUILD = {"D": build_chip, "O": build_oscillator, "V": Builder._V, "S": Builder._S,
+          "T": Builder._T}  # fmt: skip

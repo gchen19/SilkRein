@@ -13,6 +13,8 @@ from .flow import directions
 from .graph import build_nodes
 from .grid import G
 from .notes import memos
+from .oscillator import oscillators
+from .oscillator_figure import drawable
 from .poses import turns
 from .sheet import Drawing
 from .sides import plan_sides
@@ -69,6 +71,8 @@ class Model:
             for n, c in self.cls.items()
             if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())
         }
+        self.osc = {r: o for r, o in oscillators(self).items() if drawable(self, o)}
+        self.dev = [r for r in self.dev if r not in self.osc]
         self.flow = directions(self)
         self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
         self.plan = {r: plan_sides(self, r) for r in self.strip}
@@ -268,7 +272,7 @@ class Model:
                 and nn[0][0] != nn[1][0]
             )
 
-        seen, out = set(), []
+        seen, out = {r for o in self.osc.values() for r in o.refs}, []
         for r in self.two:
             if r in seen:
                 continue

@@ -6,6 +6,7 @@ import itertools
 import re
 from collections import defaultdict
 
+from .oscillator_figure import ways
 from .solver import Solver
 
 NEAR = 2  # so few bypass capacitors stand at the pin they serve, never beside the chip
@@ -19,6 +20,11 @@ def moves(sv: Solver, n, o):
         yield from _series(sv, n, o)
     elif kind == "V":
         yield from _hanging(sv, n, o)
+    elif kind == "O":
+        for flip, low in itertools.product((False, True), repeat=2):
+            if (flip, low) != (o["flip"], o["low"]):
+                yield {**o, "flip": flip, "low": low}
+        yield from ({**o, "way": w} for w in ways(sv.m, sv.m.nodes[n].osc) if w != o["way"])
     elif kind == "D":
         yield from _device(sv, n, o)
         yield from _by_name(sv, n, o)

@@ -83,14 +83,17 @@ def _boxed_chips(s):
 
 
 def _drawn_rails(s):
-    """O2. A capacitor at the pin it serves keeps its own ground symbol, as at an op-amp."""
+    """O2. A capacitor at the pin it serves keeps its own ground symbol, as at an op-amp, and so
+    does a crystal with its load capacitors."""
     group, found = groups(s.m.source), []
     glyphs = {n for n, *_ in s.d.powers}
     amps = {r for r, k in s.d.kinds.items() if k in AMPLIFIERS}
+    clocks = {r for o in s.m.osc.values() for r in o.refs}
     for net in sorted(glyphs):
         block = defaultdict(list)
         for q in s.on[net]:
-            if q.ref not in amps and not s.reading.capacitor_role(q.ref):
+            own = q.ref in amps or q.ref in clocks
+            if not own and not s.reading.capacitor_role(q.ref):
                 block[group.get(q.ref, "")].append(q)
         found += [
             f"{net} is in {n} pieces" + (f" in {g}" if g else "")

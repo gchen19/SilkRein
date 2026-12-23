@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
+from .oscillator_figure import start
 from .values import value_num
 
 
@@ -14,6 +15,8 @@ def initial(sv):
     for n in sv.names:
         kind = m.nodes[n].kind
         opt[n] = {"left": m.left[n], "cap": "A"} if kind == "S" else {}
+        if kind == "O":
+            opt[n] = start(m, m.nodes[n].osc)
         if kind == "D":
             opt[n] = {"mir": m.mirror.get(n)}
             if n in m.strip:
@@ -40,7 +43,8 @@ def _along(sv, net):
     hung = [v for v in sv.names if m.nodes[v].kind == "V" and net in m.nodes[v].nets]
     hung.sort(key=lambda v: _hang_rank(m, v), reverse=not src)
     ends = [t for t in sv.names if m.nodes[t].kind == "T" and m.nodes[t].net == net]
-    mid = [[v] for v in hung]
+    clocks = [v for v in sv.names if m.nodes[v].kind == "O" and net in m.nodes[v].nets]
+    mid = [[v] for v in hung + clocks if v not in sv.around]
     row = [src, *mid, dst, ends] if src else [ends, *mid, dst]
     return [group for group in row if group]
 
@@ -88,5 +92,7 @@ def _columns(sv, after):
     for r, (_a, _b, dev) in m.fb.items():
         if r in lay and dev in lay:
             lay[r] = lay[dev]
+    for r in sv.around:
+        lay[r] = lay[m.nodes[r].osc.chip]
     base = min(lay.values())
     return {n: float(v - base) for n, v in lay.items()}

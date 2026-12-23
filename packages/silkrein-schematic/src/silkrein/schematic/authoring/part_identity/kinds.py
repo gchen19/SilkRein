@@ -49,7 +49,7 @@ _DEVICE = [(re.compile(rx), kind) for rx, kind in (
     (r"R_Pack|R_Network", "resistor_array"), (r"R(_|$)|Thermistor|Varistor", "resistor"),
     (r"C_Polarized", "polarized_capacitor"), (r"C(_|$)", "capacitor"),
     (r"L(_|$)", "inductor"), (r"FerriteBead", "ferrite_bead"),
-    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal", "crystal"),
+    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal|Resonator", "crystal"),
     (r"(Poly)?[Ff]use", "fuse"), (r"Battery", "battery"), (r"Transformer", "transformer"),
     (r"Q_(NMOS|NIGBT)|NMOS", "nmos"), (r"Q_PMOS|PMOS", "pmos"), (r"Q_NPN|NPN", "npn"),
     (r"Q_PNP|PNP", "pnp"), (r"Q_(SCR|Triac)", "thyristor"), (r"Q_", "transistor"),
