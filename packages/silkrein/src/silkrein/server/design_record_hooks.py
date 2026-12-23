@@ -1,8 +1,8 @@
 """How the tools that write a record keep its index entry (#471).
 
-``build_project`` and ``verify`` are wired; ``design/design_record_index_471.md`` lists
-the writers that are not. To wire one, take a ``design_records.snapshot`` before the
-tool writes and call ``design_records.record_run`` with its entries after.
+``build_project``, ``verify`` and ``record_part_selection`` are here, the other writers in
+``design_record_writers``; ``design/design_record_index_471.md`` lists the few that are not
+wired.
 
 An index that cannot be written never fails the tool: the work is done and the files are
 there. The result then says ``design_records: {recorded: false, reason}``, and
@@ -24,9 +24,10 @@ KEY = "design_records"
 
 
 def cleared(project: dr.Project) -> dr.Project:
-    """``project``, once every file its index names is inside the workspace root (when
-    one is set). An index is a file anyone can edit."""
+    """``project``, once it and every file its index names are inside the workspace root
+    (when one is set). An index, a trace and an origin record are files anyone can edit."""
     if workspace_root() is not None:
+        confine(project.home)
         for path in dr.referenced_files(project):
             confine(path)
     return project
@@ -64,6 +65,21 @@ def _locks(files: dict) -> dict[str, str]:
     return {k: v for k, v in out.items() if v}
 
 
+def sheet_record(project: dr.Project, path: Path) -> str:
+    """The record a sheet file is: ``schematic``, or ``schematic.<sheet>`` below the root."""
+    if path.resolve() == project.conventional("schematic").resolve():
+        return "schematic"
+    return "schematic." + re.sub(r"[^A-Za-z0-9_-]", "_", path.name.partition(".")[0])
+
+
+def _sheets(project: dr.Project, files: dict) -> dict[str, str]:
+    """``{record: path}`` of every sheet the build left. Always recorded, not only once
+    somebody edited one: the build is what writes a sheet most often, and without its entry
+    an edit by hand would show nowhere until ERC had graded the sheet."""
+    paths = [files.get("sch"), *(sub.get("path") for sub in files.get("sub_sheets") or ())]
+    return {sheet_record(project, Path(p)): p for p in paths if p}
+
+
 def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                    before: dict) -> list[dict]:
     tool, files = "build_project", result["files"]
@@ -72,7 +88,7 @@ def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                     path=project.resolve(kept) if kept else None)]
     out += _fab_profile(project, spec, before, tool)
     written = {"project_rules": files.get("pro"), "custom_rules": files.get("dru"),
-               **_locks(files)}
+               **_locks(files), **_sheets(project, files)}
     out += [dr.entry(project, name, path=path, written_by=tool)
             for name, path in written.items() if path and Path(path).is_file()]
     out.append(dr.entry(
@@ -179,3 +195,67 @@ def _drc_outcome(drc) -> dict:
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
             "parity": len(report.get("schematic_parity") or [])}
+
+
+# --- part selections (#597) -------------------------------------------------------
+
+def start_selection(project_path: str) -> tuple[dr.Project, dict] | dict:
+    """The project a selection is recorded for and its records before that, or why its
+    index cannot be used. Give either to :func:`index_selection`."""
+    from silkrein.parts.footprints.compare.selection import project_of
+    try:
+        project = cleared(dr.Project(*project_of(project_path)))
+        return project, dr.snapshot(project)
+    except (OSError, ValueError) as exc:
+        return _not_recorded(exc)
+
+
+def index_selection(started: tuple | dict, result: dict) -> dict:
+    """``result`` of a recorded selection with its index entry written. A choice of a part
+    is intent, so it starts the index of a project that has none."""
+    if not result.get("ok"):
+        return result
+    if isinstance(started, dict):
+        return {**result, KEY: started}
+    project, before = started
+    said = result["index_entry"]
+    try:
+        new = dr.entry(project, said["record"], path=result["path"], sha256=said["sha256"],
+                       written_by="record_part_selection")
+        return {**result, KEY: dr.record_run(project, [new], before, "record_part_selection")}
+    except (OSError, ValueError) as exc:
+        return {**result, KEY: _not_recorded(exc)}
+
+
+def _apart(project: dr.Project, name: str, row: dict) -> str | None:
+    """What to say of an entry that names another file than the one the check compares."""
+    here = project.conventional(name)
+    if not row["path"] or project.resolve(row["path"]) == here:
+        return None
+    if row["state"] != "missing":
+        return (f"{name} is kept in {row['path']}, not beside the project, and was not "
+                f"compared with the design")
+    if here is None or not here.is_file():
+        return None                             # gone: the index check says so
+    return (f"the index entry of {name} names {row['path']}, which is not there; {here.name} "
+            f"was compared with the design. record_design_change with record_files="
+            f"{{{name!r}: <that file>}} corrects the entry")
+
+
+def with_part_selections(project: dr.Project, report: dict) -> dict:
+    """``report`` of ``dr.check`` with whether the design still uses the parts that were
+    chosen. Only when a selection is recorded; that part reads the schematic. An index
+    entry nobody can read, or none at all, does not hide a selection."""
+    mark = "part_selection."
+    rows = {r["record"]: r for r in report.get("records") or () if r["record"].startswith(mark)}
+    broken = any(Path(p.get("file") or "").name.startswith(mark)
+                 for p in report.get("problems") or ())
+    if not (rows or broken or any(name.startswith(mark) for name in project.slotted())):
+        return report
+    from silkrein.parts.footprints.compare.selection import check_selections
+    pro = project.home / f"{project.stem}.kicad_pro"
+    got = check_selections(str(pro if pro.is_file() else pro.with_suffix(".kicad_sch")))
+    said = [text for name, row in rows.items() if (text := _apart(project, name, row))]
+    if said:
+        got = {**got, "ok": False, "messages": [*got.get("messages", ()), *said]}
+    return {**report, "ok": report["ok"] and got["ok"], "part_selections": got}

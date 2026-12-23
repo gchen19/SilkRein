@@ -16,7 +16,8 @@ long-lived server honors changes):
 * ``record:<dir>`` — call live, then write the normalized response as one
   JSON file per request into ``<dir>``. Errored responses (network failure,
   missing creds) pass through **unrecorded** so transient failures never
-  poison a cassette.
+  poison a cassette. A Mouser response is not recorded either: Mouser's API terms
+  (section 4) forbid storing it. The call warns, and a replay needs a hand-made entry.
 * ``replay:<dir>`` — serve recorded responses only. A request with no
   matching entry raises :class:`CassetteMiss` — a hard, descriptive error,
   never a silent live fallback. ``available()`` reports ``(True, ...)`` in
@@ -64,10 +65,13 @@ import hashlib
 import inspect
 import json
 import os
+import warnings
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 ENV_VAR = "KICAD_MCP_SUPPLY_CASSETTE"
+#: Backends whose terms forbid storing what they return.
+_NEVER_RECORDED = frozenset({"mouser"})
 SCHEMA = "kicad_mcp.supply_cassette.v1"
 
 
@@ -249,7 +253,10 @@ def supply_cassette(
 
             # record: live call, persist only clean responses.
             result = fn(self, *args, **kwargs)
-            if not _has_error(result, listing_cls):
+            if backend in _NEVER_RECORDED:
+                warnings.warn(f"{backend}.{method} was not recorded: its API terms forbid "
+                              f"storing what it returns", stacklevel=2)
+            elif not _has_error(result, listing_cls):
                 dir_.mkdir(parents=True, exist_ok=True)
                 entry = {
                     "schema": SCHEMA,

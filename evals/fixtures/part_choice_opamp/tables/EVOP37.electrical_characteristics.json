@@ -1,0 +1,80 @@
+{
+ "format": "kicad_mcp.electrical_characteristics/1",
+ "mpn": "EVOP37",
+ "reviewed": false,
+ "origin": "written by hand for an eval; the part does not exist",
+ "source": {
+  "url": "https://example.invalid/evalon/evop37.pdf",
+  "revision": "Rev. A",
+  "sha256": null,
+  "pages": [
+   5
+  ]
+ },
+ "parameters": [
+  {
+   "quantity": "supply_voltage_v",
+   "parameter": "Supply voltage",
+   "symbol": "VS",
+   "min": 1.8,
+   "typ": null,
+   "max": 5.5,
+   "unit": "V",
+   "conditions": "TA = -40 C to 125 C",
+   "measured_at": {
+    "temperature": {
+     "min": -40,
+     "max": 125,
+     "unit": "C"
+    }
+   },
+   "page": 4
+  },
+  {
+   "quantity": "gain_bandwidth_hz",
+   "parameter": "Gain-bandwidth product",
+   "symbol": "GBW",
+   "min": 2.2,
+   "typ": 3,
+   "max": null,
+   "unit": "MHz",
+   "conditions": "VS = 5 V, TA = -40 C to 125 C, RL = 10 kOhm",
+   "measured_at": {
+    "vs": {
+     "min": 5,
+     "max": 5,
+     "unit": "V"
+    },
+    "temperature": {
+     "min": -40,
+     "max": 125,
+     "unit": "C"
+    }
+   },
+   "page": 5
+  },
+  {
+   "quantity": "gain_bandwidth_hz",
+   "parameter": "Gain-bandwidth product",
+   "symbol": "GBW",
+   "min": 1.6,
+   "typ": 2.3,
+   "max": null,
+   "unit": "MHz",
+   "conditions": "VS = 1.8 V, TA = -40 C to 125 C, RL = 10 kOhm",
+   "measured_at": {
+    "vs": {
+     "min": 1.8,
+     "max": 1.8,
+     "unit": "V"
+    },
+    "temperature": {
+     "min": -40,
+     "max": 125,
+     "unit": "C"
+    }
+   },
+   "page": 5
+  }
+ ]
+}

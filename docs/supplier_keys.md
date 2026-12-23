@@ -12,6 +12,11 @@ part-number lookup. Keyword search, price and stock need your own free keys:
 Use your own keys. Quotas and the supplier's terms attach to the account that
 owns the key, so a key is not something to share with a team or ship in a repo.
 
+The terms also cover what a search returns. Mouser's forbid storing it, so the tools
+show it and leave it out of the files they write; do not save it yourself. DigiKey's allow internal purchasing use and forbid passing it to third
+parties, so keep files with DigiKey prices, stock or part numbers inside your
+organisation. `LIMITATIONS.md` (search for "DigiKey's API agreement") lists those files.
+
 ## Recommended: store the key once
 
 From `kicad_mcp/`, with its environment active, run this in your own terminal:

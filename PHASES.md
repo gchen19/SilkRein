@@ -263,6 +263,10 @@ Catches bring-up killers. `analysis/{graph,power_tree,enable_tree,checks,mermaid
   a recorded waiver. External is declared or inferred, reported per connector;
   everything else is listed as internal. solar_charger baseline: no protection
   part on the board — 6 errors (J2 D+/D-/CC), 8 VBUS warnings.
+- **Emissions estimate (#469) · DESIGN NOTE, nothing built.**
+  `design/emissions_estimate_469.md` says which estimates are defensible from a board
+  file, their expected error, the board to measure, and the first child issue (buck input
+  ripple against a conducted limit). Its numbers: `design/emissions_estimate_469/calc.py`.
 - **Reliability outputs (SR-2592) — OPTIONAL, never a gate.**
   `estimate_reliability` (`analysis/reliability.py`, tables in
   `analysis/reliability_tables.py`): MIL-HDBK-217F Notice 2 Appendix A parts

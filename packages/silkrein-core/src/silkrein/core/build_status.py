@@ -38,8 +38,9 @@ from pathlib import Path
 
 from . import inflight
 
-__all__ = ["SUFFIX", "Record", "best", "count", "doing", "enter", "note", "recording",
-           "sheet", "stage_held", "status", "status_path"]
+__all__ = ["LOCK", "SUFFIX", "Record", "best", "count", "doing", "enter", "note", "now",
+           "open_record", "process_alive", "recording", "records", "sheet", "stage_held",
+           "status", "status_path"]
 
 SCHEMA = 1
 SUFFIX = ".kicad_mcp.build_status.json"
@@ -50,7 +51,7 @@ KEEP_FINISHED = 8
 BUNDLE_SUFFIXES = (".kicad_pro", ".kicad_pcb", ".kicad_dru", ".kicad_sch")
 
 _clock = time.time
-_LOCK = threading.RLock()
+_LOCK = LOCK = threading.RLock()
 _RECORDS: list[Record] = []            # this process's builds, oldest first
 _OPEN: ContextVar[Record | None] = ContextVar("build_status_record", default=None)
 
@@ -74,6 +75,7 @@ class Record:
             "started_at": now, "updated_at": now, "finished_at": None,
             "stage": "reading_spec", "stage_started_at": now, "doing": None,
             "stages_done": [], "counts": {}, "best_so_far": None, "notes": {},
+            "stop": None,                  # #619: set by ``build_stop``
             "process": _this_process(), "files_before": _stamps(self.path.parent)}
 
     def change(self, *, force: bool = False, **fields) -> None:
@@ -116,6 +118,21 @@ class Record:
 
 def _newest(path: Path) -> Record | None:
     return next((r for r in reversed(_RECORDS) if r.path == path), None)
+
+
+def now() -> float:
+    return _clock()
+
+
+def open_record() -> Record | None:
+    """The record of the build this code runs in."""
+    return _OPEN.get()
+
+
+def records() -> list[Record]:
+    """This process's builds, newest first."""
+    with _LOCK:
+        return list(reversed(_RECORDS))
 
 
 def _stamps(folder: Path) -> dict[str, int]:
@@ -296,7 +313,7 @@ def _windows_process_start(pid: int) -> str | None:
         kernel.CloseHandle(wintypes.HANDLE(handle))
 
 
-def _alive(process: dict) -> bool | None:
+def process_alive(process: dict) -> bool | None:
     """Is the process that wrote a status still running? ``None``: cannot be told."""
     if process.get("machine") != _machine() or not process.get("started"):
         return None
@@ -339,7 +356,16 @@ def _view(data: dict, path: Path, *, alive: bool | None) -> dict:
             del out[key]
     if data.get("reason"):
         out["reason"] = data["reason"]
+    if data.get("stop"):
+        out["stop"] = _stop_view(data["stop"], now if state == "running" else end)
     return out
+
+
+def _stop_view(stop: dict, until: float) -> dict:
+    """#619: when the build was asked to stop, and what it did about it."""
+    asked = datetime.fromtimestamp(stop["requested_at"], timezone.utc)
+    return {**stop, "requested_at": asked.isoformat(timespec="milliseconds"),
+            "seconds_since_request": round(until - stop["requested_at"], 1)}
 
 
 def summary(view: dict) -> str:
@@ -353,6 +379,8 @@ def summary(view: dict) -> str:
         parts.append(str(view["doing"]))
     parts += [f"{c['count']} of at most {c['limit']} {c['unit']}"
               for name, c in view["counts"].items() if name == "lever_candidates"]
+    if view.get("stop"):
+        parts.append(f"asked to stop {view['stop']['seconds_since_request']:.0f} s ago")
     return "; ".join(parts)
 
 
@@ -366,7 +394,7 @@ def _of_process(rec: Record) -> dict:
 def _of_file(path: Path) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return _view(data, path, alive=_alive(data["process"]))
+        return _view(data, path, alive=process_alive(data["process"]))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

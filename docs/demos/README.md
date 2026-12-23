@@ -35,7 +35,9 @@ Freerouting too, and both PDN demos build their boards from `pdn_board.py`. `ant
 Freerouting as well. Run `openems_antenna_selftest` first, and record these two
 on an otherwise idle machine, one at a time: each solve takes minutes. The renderer
 needs `ffmpeg` and the Inter and DejaVu Sans Mono fonts (`apt install ffmpeg
-fonts-inter fonts-dejavu-core`).
+fonts-inter fonts-dejavu-core`), and `cairosvg` to draw the logo (`uv pip install
+--python kicad_mcp/.venv cairosvg`). Pillow also needs `libfribidi`, or text is drawn
+without kerning.
 
 ```bash
 kicad_mcp/.venv/bin/python docs/demos/record_blinker.py   # ~70 s, Freerouting included
@@ -51,6 +53,16 @@ kicad_mcp/.venv/bin/python docs/demos/render_demo.py all  # <demo>.gif, .mp4, -p
 Read the transcript before re-rendering: if the server's answers changed (a
 different refusal, a new order), the captions in `render_demo.py` may need to
 change with them.
+
+## Logo and colours
+
+The title card shows the full logo and the header the small S, both drawn from
+[`logo/svg/`](../../logo/), so a change to the artwork needs only a re-render.
+
+The colours at the top of `render_demo.py` come from the SilkRein logo. Crimson is
+for the name and address only; green and dark red mean pass and fail, always with a
+mark or a word. The four chart colours stay apart for colour-blind readers, so check
+any replacement for that too. Board and schematic pictures keep KiCad's own colours.
 
 ## Adding a demo
 

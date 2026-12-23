@@ -78,6 +78,7 @@ from silkrein.parts.footprints.mouser_rate import (
     shared_window,
 )
 from silkrein.parts.footprints.supply_cassette import cassette_available, supply_cassette
+from silkrein.parts.footprints.supply_dates import stamp_retrieved
 from silkrein.parts.footprints.vendor_aliases import WIRELESS_MFG_ALIASES
 
 DEFAULT_BASE_URL = "https://api.mouser.com"
@@ -124,33 +125,87 @@ def _http_get_json(url: str) -> dict:
 # --- price / availability parsing -----------------------------------------
 
 
-def _parse_price(s) -> Optional[float]:
-    """Parse a Mouser price *string* (``"$1.23"``, ``"1,23 €"``) to a float.
+#: Currencies whose prices are written with a decimal comma ("1.234,56 €").
+#: Used only when a price's own digits do not say which mark is the decimal.
+_COMMA_DECIMAL_CURRENCIES = frozenset({
+    "EUR", "PLN", "SEK", "NOK", "DKK", "CZK", "HUF", "RON", "BGN", "BRL",
+    "TRY", "RUB", "UAH", "IDR", "VND", "ARS", "CLP", "COP",
+})
+
+
+def _price_digits(s) -> str:
+    """The number in a price string, without currency, spaces and apostrophes.
+    A leading mark ("$.05") belongs to it, the dot of "Rs.50" does not."""
+    m = re.search(r"(?:(?<![\w.,])[.,])?\d[\d.,\s'\u2019]*", s) if isinstance(s, str) else None
+    return re.sub(r"[\s'\u2019]", "", m.group()).rstrip(".,") if m else ""
+
+
+def _decimal_mark(digits: str) -> str | None:
+    """The decimal mark a number shows by itself, or ``None`` when it cannot
+    say: no separator at all, or one that may be a thousands mark ("1,234")."""
+    marks = [c for c in digits if c in ".,"]
+    if not marks:
+        return None
+    if len(set(marks)) == 2:
+        return marks[-1]                          # "1,234.56", "1.234,56"
+    if len(marks) > 1:
+        return "," if marks[0] == "." else "."    # "1,234,567"
+    whole, _, tail = digits.partition(marks[0])
+    if len(tail) != 3 or len(whole) > 3 or whole in ("", "0"):
+        return marks[0]                           # "1,23", "0,012", ".012"
+    return None
+
+
+def _parse_price(s, decimal: str = ".") -> float | None:
+    """Parse a Mouser price *string* (``"$1.23"``, ``"1.234,56 €"``) to a float.
 
     Mouser returns ``PriceBreaks[].Price`` as a localized, currency-symboled
-    string — unlike DigiKey's bare floats. Strategy:
-      * strip everything but digits, ``.`` and ``,``;
-      * if both separators are present, treat ``,`` as a thousands separator
-        (``"1,234.56"`` → ``1234.56``);
-      * if only ``,`` is present, treat it as a decimal comma (``"1,23"`` →
-        ``1.23``).
-    Returns ``None`` when no number can be recovered.
+    string — unlike DigiKey's bare floats. The decimal mark is the one the
+    number shows by itself; for ``"1,234"``, which could be either, it is
+    ``decimal`` (what the caller knows of the listing's locale). Returns
+    ``None`` when no number can be recovered.
     """
     if isinstance(s, (int, float)):
         return float(s)
-    if not isinstance(s, str):
+    digits = _price_digits(s)
+    if not digits:
         return None
-    cleaned = re.sub(r"[^0-9.,]", "", s)
-    if not cleaned:
-        return None
-    if "," in cleaned and "." in cleaned:
-        cleaned = cleaned.replace(",", "")
-    elif "," in cleaned:
-        cleaned = cleaned.replace(",", ".")
+    mark = _decimal_mark(digits) or decimal
     try:
-        return float(cleaned)
+        return float(digits.replace("." if mark == "," else ",", "")
+                     .replace(mark, "."))
     except ValueError:
         return None
+
+
+def _parse_breaks(rows) -> tuple[list[tuple[int, float]], str]:
+    """``PriceBreaks`` as ascending ``(qty, price)`` rows, and their currency.
+
+    One listing is written in one locale, so a price whose decimal mark is
+    clear settles the others; with none, the currency does."""
+    rows = [pb for pb in rows or [] if isinstance(pb, dict)]
+    codes = [pb["Currency"] for pb in rows
+             if isinstance(pb.get("Currency"), str) and pb["Currency"]]
+    mark = next(filter(None, (_decimal_mark(_price_digits(pb.get("Price")))
+                              for pb in rows)), None)
+    currency = codes[-1] if codes else "USD"
+    if mark is None:
+        mark = "," if currency.strip().upper() in _COMMA_DECIMAL_CURRENCIES else "."
+    breaks = []
+    for pb in rows:
+        qty, price = pb.get("Quantity"), _parse_price(pb.get("Price"), mark)
+        if isinstance(qty, (int, float)) and price is not None:
+            breaks.append((int(qty), price))
+    return sorted(breaks, key=lambda t: t[0]), currency
+
+
+def _parse_count(v) -> int | None:
+    """A piece count at the start of ``v``, whatever its thousands mark
+    (``"2,500 In Stock"``, ``"2.500"``)."""
+    if isinstance(v, (int, float)):
+        return int(v)
+    m = re.match(r"\s*(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?!\d)", v) if isinstance(v, str) else None
+    return int(re.sub(r"\D", "", m.group(1))) if m else None
 
 
 def _parse_stock(part: dict) -> Optional[int]:
@@ -166,34 +221,7 @@ def _parse_stock(part: dict) -> Optional[int]:
     if isinstance(in_stock, (int, float)):
         return int(in_stock)
     avail = part.get("Availability")
-    if isinstance(avail, str):
-        m = re.match(r"\s*([0-9][0-9,]*)", avail)
-        if m:
-            return int(m.group(1).replace(",", ""))
-    return None
-
-
-def price_at_quantity(
-    price_breaks: list[tuple[int, float]], qty: int,
-) -> Optional[float]:
-    """Unit price at order quantity ``qty`` from ascending ``(qty, price)`` breaks.
-
-    Mouser tiers are "this unit price applies from this quantity up": pick the
-    highest break whose quantity is ``<= qty``. When ``qty`` is below the
-    smallest break (the part's effective MOQ) we fall back to the smallest
-    break's unit price — you'd order at least the MOQ. Returns ``None`` when
-    there are no breaks or ``qty < 1``.
-
-    MOQ is NOT enforced here — extended cost (``unit * qty``) is a flat estimate;
-    callers needing strict MOQ rounding should layer it on top.
-    """
-    if not price_breaks or qty < 1:
-        return None
-    ordered = sorted(price_breaks, key=lambda t: t[0])
-    applicable = [p for (q, p) in ordered if q <= qty]
-    if applicable:
-        return applicable[-1]
-    return ordered[0][1]
+    return _parse_count(avail) if isinstance(avail, str) else None
 
 
 # Mouser keyword ``searchOptions`` values (per the OpenAPI spec): one of
@@ -254,6 +282,7 @@ class MouserPartListing:
     rohs_status: str = ""
     alternate_mpns: list[str] = None  # type: ignore[assignment]
     parameters: dict[str, str] = None  # type: ignore[assignment]
+    retrieved_at: str = ""   # when a live response gave it (UTC); shown, never stored
 
     def __post_init__(self) -> None:
         if self.price_breaks is None:
@@ -293,6 +322,7 @@ class MouserPartListing:
             "rohs_status": self.rohs_status,
             "alternate_mpns": self.alternate_mpns,
             "parameters": self.parameters,
+            **({"retrieved_at": self.retrieved_at} if self.retrieved_at else {}),
         }
 
 
@@ -312,19 +342,7 @@ def _parse_part_listings(raw: dict) -> list[MouserPartListing]:
         if not isinstance(p, dict):
             continue
 
-        breaks: list[tuple[int, float]] = []
-        currency = "USD"
-        for pb in (p.get("PriceBreaks") or []):
-            if not isinstance(pb, dict):
-                continue
-            qty = pb.get("Quantity")
-            price = _parse_price(pb.get("Price"))
-            if isinstance(qty, (int, float)) and price is not None:
-                breaks.append((int(qty), price))
-            cur = pb.get("Currency")
-            if isinstance(cur, str) and cur:
-                currency = cur
-        breaks.sort(key=lambda t: t[0])
+        breaks, currency = _parse_breaks(p.get("PriceBreaks"))
         unit_price = breaks[0][1] if breaks else None
 
         params: dict[str, str] = {}
@@ -336,14 +354,8 @@ def _parse_part_listings(raw: dict) -> list[MouserPartListing]:
                     params[str(k)] = str(v)
 
         # Mouser's "Min" is the order minimum for the quoted packaging
-        # (a string, e.g. "1" or "2,500").
-        moq: Optional[int] = None
-        raw_min = p.get("Min")
-        if raw_min not in (None, ""):
-            try:
-                moq = int(str(raw_min).replace(",", "").strip())
-            except ValueError:
-                moq = None
+        # (a string, e.g. "1", "2,500" or "2.500").
+        moq = _parse_count(p.get("Min"))
 
         alternates: list[str] = []
         for ap in (p.get("AlternatePackagings") or []):
@@ -628,7 +640,7 @@ class MouserBackend:
         if errors:
             return ([], {"error": self._redact("; ".join(errors))})
 
-        listings = _parse_part_listings(raw)
+        listings = stamp_retrieved(_parse_part_listings(raw))
         if manufacturer and manufacturer_id is None:
             listings = _rank_listings_for_manufacturer(listings, manufacturer)
 
@@ -699,7 +711,7 @@ class MouserBackend:
             if chunk_errors:
                 errors.append(self._redact("; ".join(chunk_errors)))
                 continue
-            out.extend(_parse_part_listings(raw))
+            out.extend(stamp_retrieved(_parse_part_listings(raw)))
 
         meta = {"requested": len(cleaned), "returned": len(out), "calls": calls,
                 "skipped": skipped}
@@ -764,5 +776,4 @@ __all__ = [
     "MouserBackend",
     "MouserPartListing",
     "MouserRateLimitError",
-    "price_at_quantity",
 ]

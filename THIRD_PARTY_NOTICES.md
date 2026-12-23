@@ -126,6 +126,14 @@ its copyright or licence notice.
   (one register header, test data only). The licence text is alongside it in
   `LICENSE.pico-sdk`.
 
+## Zephyr
+
+- Project: https://github.com/zephyrproject-rtos/zephyr
+- License: Apache-2.0
+- Used in: `kicad_mcp/tests/datasets/zephyr_pinctrl_465/macros.json`, a list
+  of the pinctrl macro and devicetree label names that exist, extracted from
+  the files and commit it names. No Zephyr source text is copied.
+
 ## KiCad libraries
 
 Schematics and boards emitted by `kicad_mcp`, including the goldens and

@@ -1598,8 +1598,9 @@ _TOOLS = (
 )
 
 
-def register(mcp) -> list[str]:
+def register(mcp, wrap=lambda fn: fn) -> list[str]:
     """Attach the openEMS tools to a ``FastMCP`` instance; return their names.
+    ``wrap`` is applied to each body first (the main server indexes the gate's verdict).
 
     Programmatic equivalent of ``@mcp.tool()`` on each (``mcp.tool()(fn)`` is
     exactly what the decorator does). Importing this module is safe without the
@@ -1608,5 +1609,5 @@ def register(mcp) -> list[str]:
     breaks startup on a host without the engine.
     """
     for fn in _TOOLS:
-        mcp.tool()(fn)
+        mcp.tool()(wrap(fn))
     return [fn.__name__ for fn in _TOOLS]
