@@ -18,7 +18,7 @@ from .connectivity import pieces
 from .counts import metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
-from .notes import wire_shows
+from .notes import wire_leads_to, wire_shows
 from .rails import groups
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
@@ -144,13 +144,19 @@ def _wired_to(s, pin, refs):
 
 
 def _bypass_shown(s):
-    """O4, for the capacitors whose part is known."""
+    """O4, for the capacitors whose part is known. Where the spec names the chip, the wire must
+    lead there and nowhere else first."""
+    named = {str(p.get("ref")) for p in s.m.source["parts"] if p.get("decouples")}
+
+    def shown(c, pin, who):
+        return wire_leads_to(s.d, pin, who) if c in named else _wired_to(s, pin, {who})
+
     told = " ".join(t for t, _at in s.d.notes)
     caps = _bypass_caps(s)
     return [
         f"nothing shows which pin {c} serves"
         for c, pin, who in caps
-        if who and s.d.kinds.get(who) in CHIPS and not _wired_to(s, pin, {who})
+        if who and s.d.kinds.get(who) in CHIPS and not shown(c, pin, who)
         and c not in told and not _in_range(c, told)
     ] if caps else None  # fmt: skip
 

@@ -117,12 +117,23 @@ def _served(ref, mine, net):
     return f"{ref} {names.pop()}" if len(names) == 1 else ref
 
 
-def wire_shows(d, pin, refs):
-    """Is the pin of a capacitor wired to a chip of ``refs``, and so near that a reader sees it?"""
+def _near_chips(d, pin):
+    """``(way in mm, chip)`` of the chips that a wire from the pin reaches, and so near that a
+    reader sees it, the nearest first."""
     on = [q for r in d.parts if d.kinds.get(r) in CHIPS for q in d.pins(r) if q.net == pin.net]
     ways = {q: w for q in on if (w := _run_mm(d, pin.net, pin.at, q.at)) is not None}
     limit = SHOWN if len({q.ref for q in ways}) > 1 else SHOWN_ALONE
-    return any(q.ref in refs and w <= limit for q, w in ways.items())
+    return sorted((w, q.ref) for q, w in ways.items() if w <= limit)
+
+
+def wire_shows(d, pin, refs):
+    """Is the pin of a capacitor wired to a chip of ``refs``, and so near that a reader sees it?"""
+    return any(r in refs for _w, r in _near_chips(d, pin))
+
+
+def wire_leads_to(d, pin, ref):
+    """Is ``ref`` the first chip that a reader finds on the wire of a capacitor?"""
+    return [r for _w, r in _near_chips(d, pin)][:1] == [ref]
 
 
 def _bypass(d, spec, reading):
