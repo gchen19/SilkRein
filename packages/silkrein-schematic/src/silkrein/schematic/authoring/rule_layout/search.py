@@ -12,6 +12,7 @@ import itertools
 import random
 import time
 
+from .channels import repeated
 from .moves import as_partner, moves
 from .pairs import mirrored
 from .shapes import stacked
@@ -58,6 +59,11 @@ class _Search:
         for pair in m.pairs:  # the two like amplifiers one over the other
             if set(pair[:3]) <= set(sv.names):
                 self._from(*stacked(m, pair, *initial(sv)), None, 0)
+        for group in m.channels:
+            if {n for c in group for n in c.nodes} <= set(sv.names):
+                _best, lay, opt = self.top
+                for start in list(repeated(m, group, lay, opt)):
+                    self._from(*start, sv.evals + 1 + self.max_evals // 8, 0)
         self._kicks()
         if self.top[0].cross:  # last: does the order of a header's pins undo a crossing?
             self._partner_orders()

@@ -59,7 +59,7 @@ def build_pcb(
     No tracks or zones — footprints with pad nets; DRC on it reports the
     spec's unconnected nets, the signal for what to route next.
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -594,10 +594,10 @@ def build_project(
     writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
     ``place_captions``: Reference / Value texts move to free places.
-    ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules when the
-    spec fixes no pose, else by search; ``"rule"`` / ``"search"`` ask for one.
+    ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules if the
+    spec has no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -681,8 +681,8 @@ def build_project(
     ``VIN`` / ``SW``. ``"one"`` turns ONE label per net into a
     ``global_label``, reported in ``one_global_label`` (``sub_sheets[*]`` on a
     hierarchy). ``"all"`` / ``True`` promotes every label; ``False``
-    leaves the names disagreeing. ``"follow"`` (#159, opt-in) draws
-    no flag and renames the BOARD instead (``/sheet/NAME`` or ``Net-(D1-A)``),
+    leaves the names disagreeing. ``"follow"`` (#159; always so on
+    a sheet drawn by rule) renames the BOARD (``/sheet/NAME`` or ``Net-(D1-A)``),
     listed in ``netlist_partition.auto_names_followed``.
 
     ``bare_sheet_local_net_names`` (SR-545, default on) keeps net names

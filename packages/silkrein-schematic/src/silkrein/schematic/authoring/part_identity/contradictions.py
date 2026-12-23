@@ -79,8 +79,8 @@ def contradictions(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, s
                 or (net in alone and _misnamed(kind, roles, pads, pad)):
             out.append(f"pad {pad} is {pins[pad].name or role} and the net is {net!r}")
     out += _open_pads(pins, roles, pads, told or {}) + pin_clashes(kind, pins, told or {})
-    return out + _transistor_faults(kind, roles, pads) + _regulator_faults(kind, pins, roles, pads) \
-        + _bridge_faults(pins, pads)
+    out += _transistor_faults(kind, roles, pads) + _regulator_faults(kind, pins, roles, pads)
+    return out + _bridge_faults(pins, pads)
 
 
 def confirmed(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, str],

@@ -113,3 +113,15 @@ INP: R3.2 R4.1 U1.1
 VO: R2.2 U1.4 J2.1
 """)).drawing
     assert not {"INN", "INP"} & {n for n, *_ in d.labels}
+
+
+def test_a_net_drawn_as_a_wire_is_probed_by_its_name(tmp_path):
+    """The deck once knew the middle of a filter as ``Net-_C1-Pad1_`` alone."""
+    from silkrein.analysis.simulation import materialize_netlist
+    r = _build(written("R1 | 1k\nC1 | 100n\nR2 | 1k\nC2 | 100n",
+                       "IN: R1.1\nMID: R1.2 C1.1 R2.1\nOUT: R2.2 C2.1\nGND: C1.2 C2.2"), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    deck, _report = materialize_netlist(r["files"]["sch"], tmp_path / "work")
+    lines = {ln.split()[0]: set(ln.split()[1:3]) for ln in deck.splitlines() if ln[:1] in "RC"}
+    assert lines["R2"] == {"MID", "OUT"}
+    assert lines["C1"] == {"MID", "GND"}

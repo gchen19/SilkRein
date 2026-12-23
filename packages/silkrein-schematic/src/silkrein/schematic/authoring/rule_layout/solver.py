@@ -98,6 +98,8 @@ class Solver:
                 out.append((n, nd.osc.chip, 0.5))
             elif m.beside.get(n) in self.names:
                 out.append((n, m.beside[n], 0.5))
+            elif nd.kind == "V" and len(nd.refs) == 1 and m.serves.get(n) in self.names:
+                out.append((n, m.serves[n], 0.2))
             elif (
                 nd.kind == "V"
                 and len(nd.refs) == 1
@@ -449,7 +451,7 @@ class _Rows:
         for ly in s.order:
             for i, k in itertools.pairwise(ly):
                 self._near(i, k, 0.0)
-        for ly in s.order[1:]:  # pieces no net ties together
+        for ly in s.order:  # pieces no net ties together
             for i in ly:
                 if self.D[0, i] <= NEG / 2:
                     self._near(0, i, 0.0)

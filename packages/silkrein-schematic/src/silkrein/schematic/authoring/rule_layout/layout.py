@@ -24,6 +24,7 @@ from .rails import rails
 from .regions import regions
 from .scene import Scene
 from .search import improve
+from .shapes import half_bridges
 from .sheet import Drawing
 from .solver import Solver
 from .split_nets import name_halves
@@ -124,6 +125,10 @@ def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
     """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
     joined by name, those of ``plain`` get no rail, and a channel is ``wide`` tracks wider."""
     m = Model(source, reading)
+    if halves := half_bridges(m):
+        pairs = " and ".join(f"{a} over {b}" for a, b in halves)
+        msg = f"a bridge of transistors ({pairs}) has none here yet"
+        raise NoDrawing(msg)
     b = Builder(m, cut | m.walled())
     svs = [Solver(m, b, c, wide) for c in _components(m, b)]
     sols = [improve(sv, max_evals, deadline) for sv in svs]
@@ -136,7 +141,7 @@ def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
         draw_bank(d, m, b, x, mid)
     _finish(d, m, busy, plain)
     said = {
-        "notes_left": notes(d, m.source, m.reading),
+        "notes_left": notes(d, m.source, m.reading, m.serves),
         "regions_left": regions(d, m.source),
         "evals": sum(sv.evals for sv in svs),
         "cut": sorted(cut),

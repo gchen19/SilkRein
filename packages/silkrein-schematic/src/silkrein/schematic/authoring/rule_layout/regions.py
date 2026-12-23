@@ -68,6 +68,13 @@ def regions(d, spec):
         for gl, g in own.items():
             if g in items:
                 items[g] += d.glyph_boxes(*gl)
+        ends = defaultdict(set)
+        for q in (q for r in d.parts for q in d.pins(r) if q.net):
+            ends[q.net].add(q.ref)
+        for label in d.labels:  # the name of a net of this block alone
+            for g, rs in secs.items():
+                if ends[label[0]] and ends[label[0]] <= set(rs):
+                    items[g].append(d.label_box(*label))
         for t, at in d.notes:
             g = next(
                 (

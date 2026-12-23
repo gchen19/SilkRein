@@ -76,7 +76,8 @@ def transistor_kind(text: str) -> str | None:
     """The polarity a symbol's name or description states; ``transistor`` when it states
     two, or a type this module has no drawing rule for."""
     u = text.upper()
-    if not re.search(r"MOSFET|MOS\b|[NP]-?FET\b|[NP][- ]?CH(ANNEL)?\b|NPN|PNP|TRANSISTOR|IGBT|JFET", u):
+    if not re.search(r"MOSFET|MOS\b|[NP]-?FET\b|[NP][- ]?CH(ANNEL)?\b|NPN|PNP|TRANSISTOR|IGBT"
+                     r"|JFET", u):
         return None
     said = {k for k, rx in (("nmos", r"\bN[- ]?CH(ANNEL)?\b|\bN[- ]?(MOS|FET)"),
                             ("pmos", r"\bP[- ]?CH(ANNEL)?\b|\bP[- ]?(MOS|FET)"),
@@ -176,7 +177,8 @@ _FOOTPRINTS = [(re.compile(rx), kind) for rx, kind in (
       r"|DSUB|D-SUB|RJ\d\d|IDC|USB_|BARREL_?JACK|JST|MOLEX|PHOENIX|HIROSE|SAMTEC|SMA_|U\.?FL"
       r"|HDR|TAG-CONNECT|CARD_?SLOT|SOCKET_STRIP)"), "connector"),
     (r"^CAPACITOR_TANTALUM|:(CP_|CP$|C_ELEC|TANTALUM)", "polarized_capacitor"),
-    (r"^OSCILLATOR:|:OSCILLATOR", "ic"), (r":CRYSTAL|:RESONATOR", "crystal"), (r":SW_", "switch"), (r":R_ARRAY", "resistor_array"),
+    (r"^OSCILLATOR:|:OSCILLATOR", "ic"), (r":CRYSTAL|:RESONATOR", "crystal"), (r":SW_", "switch"),
+    (r":R_ARRAY", "resistor_array"),
     (r":MOUNTINGHOLE", "mechanical"),
 )]
 

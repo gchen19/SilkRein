@@ -12,10 +12,12 @@ from dataclasses import dataclass
 from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
+from .channels import misfits
 from .connectivity import pieces
 from .counts import metrics
-from .flow import power_flow
+from .flow import power_flow, stays
 from .rails import groups
+from .serves import rail_chips
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
@@ -127,7 +129,10 @@ def _bypass_shown(s):
     found = []
     for c in caps:
         live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
+        who = s.m.serves.get(c)
+        fed = set().union(*(rail_chips(s.d, s.reading, q.net)[1] for q in live))
         mates = [k for q in live for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
+        mates = [k for k in mates if who in (None, k.ref) and (who or not fed or k.ref in fed)]
         if not mates or any(s.wire_of(k) == s.wire_of(q) for q in live for k in mates):
             continue
         if c not in told and not _in_range(c, told):
@@ -176,12 +181,16 @@ def _wired_pulls(s):
 
 def _buses(s):
     """O7."""
-    drawn = {n for members, *_ in s.d.buses for n in members}
     if not s.m.buses:
         return None
-    return [
-        f"{', '.join(ns)} are not on a bus" for ns in s.m.buses.values() if not set(ns) <= drawn
-    ]
+    ends = [at for at, _way in s.d.bus_entries]
+    entries = {
+        n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
+        for ns in s.m.buses.values()
+        for n in ns
+    }  # a line that runs over the bus enters it and leaves it
+    off = [[n for n in ns if entries[n] < 2] for ns in s.m.buses.values()]
+    return [f"{', '.join(ns)} not on the bus" for ns in off if ns]
 
 
 def _said(s):
@@ -222,8 +231,11 @@ def _tags(s):
     for n in sorted({n for n, *_ in s.d.labels} - sought):
         ends = {q.ref for q in s.on[n] if q.ref not in s.m.two}
         inside = s.m.drv[n] and s.m.use[n]  # something here gives it and something reads it
-        if inside and len(ends) > 1 and s.pieces_of(s.on[n]) == 1 and not _header(s, n):
+        whole = s.pieces_of(s.on[n]) == 1 and not _header(s, n)
+        if inside and len(ends) > 1 and whole:
             found.append(f"{n} is wired on this sheet and carries a name as well")
+        elif whole and len(s.on[n]) > 1 and stays(s.m, n):
+            found.append(f"{n} ends on this sheet and carries a tag")
     return found
 
 
@@ -253,12 +265,33 @@ def _conventions(s):
             if (r, q.num) in s.m.strays:
                 continue
             found.append(f"{r} pin {q.num} ({s.role(q)}) is not {side}")
+    found += _off_the_edge(s)
+    unlike = misfits(s.m, s.d.body)
+    found += [f"{b} is not drawn like {a}, whose block it repeats" for a, b in unlike]
     for r in s.m.conn:
         flow = power_flow(s.m, r)
         if flow and any(q.net and q.out != _OUT[CONNECTOR.faces[flow]] for q in s.d.pins(r)):
             found.append(f"connector {r} is an {flow} and does not face {CONNECTOR.faces[flow]}")
         elif _turned_away(s, r):
             found.append(f"connector {r} does not face its circuit")
+    return found
+
+
+def _off_the_edge(s):
+    """Supply connectors with something of their own circuit on the outside."""
+    found = []
+    centre = {r: (b[0] + b[2]) / 2 for r in s.d.parts for b in [s.d.body(r)]}
+    for r in s.m.conn:
+        side = {"input": -1, "output": 1}.get(power_flow(s.m, r))
+        if not side:
+            continue
+        live = [q for q in s.d.pins(r) if q.net and s.m.c(q.net) != "G"]
+        near = {k.ref for q in live for k in s.on[q.net] if s.wire_of(k) == s.wire_of(q)}
+        near -= set(s.m.conn)
+        out = [q for q in sorted(near) if (centre[q] - centre[r]) * side > 0]
+        if out:
+            way = "left" if side < 0 else "right"
+            found.append(f"connector {r} does not stand {way} of {', '.join(out)}")
     return found
 
 

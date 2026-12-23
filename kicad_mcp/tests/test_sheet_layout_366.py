@@ -59,7 +59,7 @@ def _switch() -> dict:
              "footprint": SOT23, "mpn": "2N7002-7-F", "manufacturer": "Diodes"},
             {"ref": "Rg", "value": "100", "symbol": "Device:R", "footprint": R0402},
             {"ref": "Rpd", "value": "100k", "symbol": "Device:R", "footprint": R0402,
-             "dnp": True},
+             "dnp": True, "purpose": "Holds the gate down in reset."},
             {"ref": "Rs", "value": "330", "symbol": "Device:R", "footprint": R0402},
             {"ref": "D1", "value": "RED", "symbol": "Device:LED",
              "footprint": "LED_SMD:LED_0603_1608Metric"},
@@ -139,9 +139,8 @@ def _posed(key, value) -> dict:
     (_posed("sch_at_mm", [100.0, 60.0]), {}, "the spec places R1"),
     (_posed("sch_at_mm", [100.0, 60.0]), {"sheet_layout": "rule"}, "the spec places R1"),
     (_posed("sch_rotation_deg", 90), {}, "the spec places R1"),
-    (_posed("at_mm", [100.0, 60.0]), {}, "the spec places R1"),
-    (_posed("at_mm", [100.0, 60.0]), {"sheet_layout": "rule"}, ""),  # a legacy seed, asked over
-    (_posed("rotation_deg", 0), {}, "the spec places R1"),
+    (_posed("at_mm", [100.0, 60.0]), {}, ""),                        # so does the legacy key
+    (_posed("rotation_deg", 90), {}, ""),
     ({**_divider(), "draw": {"blocks": []}}, {}, "'draw' block"),
     (_divider(), {"sch_gd_levers": {"compact": True}}, "sch_gd_levers"),
     (_divider(), {"sch_gd_levers": {}}, "sch_gd_levers"),            # "no lever" is a choice too
@@ -153,6 +152,15 @@ def _posed(key, value) -> dict:
 def test_what_the_user_fixed_goes_to_the_search_engine(tmp_path, spec, options, reason):
     got = sheet_layout.why_not(_BuildOptions(**options), spec, tmp_path / "p.kicad_sch")
     assert (got == "") if reason == "" else (reason in got), got
+
+
+@pytest.mark.parametrize("name", ["dual_ldo_power_tree", "mosfet_gate_drive"])
+def test_the_owners_circuits_are_drawn_by_rule_as_their_files_stand(tmp_path, name):
+    """Their ``at_mm`` places the parts on the board, and no part on the sheet."""
+    folder = Path(__file__).parent / "datasets" / "hand_authored_references" / name
+    r = _build(json.loads((folder / "spec.json").read_text()), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]["reason"]
+    assert r["sheet_layout"]["rules_missed"] == []
 
 
 def test_naming_the_engine_is_a_choice(tmp_path):
@@ -292,6 +300,7 @@ def test_the_sheet_carries_what_a_searched_one_does(switch):
     assert "2N7002-7-F" in q1
     assert "(dnp yes)" in _symbol(text, "Rpd")
     assert "(dnp no)" in _symbol(text, "Rg")
+    assert '"Purpose" "Holds the gate down in reset."' in _symbol(text, "Rpd")
     assert '(title "Low side switch")' in text
     assert '(rev "B")' in text
     assert "power:PWR_FLAG" in text
@@ -528,6 +537,14 @@ def test_one_touching_text_is_a_warning_and_no_reason_to_change_the_engine(
     r = _build(_divider(), tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "rule"
     assert "the sheet has text over text x1" in r["warnings"]
+
+
+@pytest.mark.parametrize("name", ["qspi_flash", "audio_max98357", "lowside_relay"])
+def test_what_a_symbol_does_to_itself_is_no_fault_of_the_sheet(tmp_path, name):
+    """Two pin texts that touch inside KiCad's symbol, and a contact that is part of its pin."""
+    from tests._circuits_366 import circuit
+    got = _build(circuit(name), tmp_path / "o")["sheet_layout"]
+    assert got["drawn_by"] == "rule", got["reason"]
 
 
 def test_the_clock_declines_and_never_stops_the_build(searched, tmp_path, monkeypatch):

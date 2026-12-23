@@ -37,7 +37,12 @@ from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
 from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
-from silkrein.schematic.authoring.rule_layout import MAX_PARTS, MAX_SECONDS, edge_riders
+from silkrein.schematic.authoring.rule_layout import (
+    MAX_PARTS,
+    MAX_SECONDS,
+    edge_riders,
+    metrics,
+)
 from silkrein.schematic.authoring.sch import rule_bridge, sheet_reuse
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 from silkrein.schematic.authoring.sch.package_pin_numbers import partition_circuit
@@ -118,8 +123,8 @@ def _moved_warnings(report, moved) -> list[str]:
     said = [_said(r) for r in report.missed if r.id in report.by_hand]
     said += [f"{k.replace('_', ' ')} x{report.faults[k]}" for k in _FAULTS
              if k in report.by_hand]
-    return [f"{rule_bridge.shown(moved)} stands where it was put by hand, and there the sheet "
-            f"has: {'; '.join(said)}"] if said else []
+    where = f"{rule_bridge.shown(moved)} stands where it was put by hand"
+    return [f"{where}, and there the sheet has: {'; '.join(said)}"] if said else []
 
 
 def _circuit_fault(sch: Path, partition) -> str:
@@ -146,10 +151,10 @@ def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
         return wrong, [], partition
     here = sch.parent
     _scan_visual_shorts(here, bool(opts.strict_visual_short))
-    body = _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
+    _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
     found = {"wire on a pin": len(_scan_lethal_wire_on_pin(here, False)),
-             "wire over a body": body["wire_through_body"],
-             # The scan's own count takes the arrows of an LED for its body.
+             # The scan's own counts take the arrows of an LED for its body.
+             "wire over a body": metrics(drawing)["counts"].get("wire_through_body", 0),
              "wire along a body": len(edge_riders(drawing)),
              "joined nets": _scan_net_merge(here, False)["total"],
              "text over text": len(text_overlaps(sch)),

@@ -2,9 +2,11 @@
 
 ``"auto"`` (the default) gives a small sheet to the rule layout
 (:mod:`silkrein.schematic.authoring.rule_layout`) when nothing the user fixed would be lost,
-``"rule"`` asks for it also on a larger sheet and on one that only carries legacy ``at_mm``
-seeds, and ``"search"`` always takes the search engine (sch_gd), as does ``engine="sch_gd"``
-under ``"auto"``. :func:`why_not` decides from the spec and the options, before anything is
+``"rule"`` asks for it also on a larger sheet, and ``"search"`` always takes the search engine
+(sch_gd), as does ``engine="sch_gd"`` under ``"auto"``. The legacy ``at_mm`` / ``rotation_deg``
+place a part on the board; on the sheet they are only a seed of the search engine, which it is
+free to leave, so they fix nothing there (``sch_at_mm`` / ``sch_rotation_deg`` do).
+:func:`why_not` decides from the spec and the options, before anything is
 drawn. A drawing that then fails a check (:mod:`.rule_sheet_stage`) goes back to the search
 engine too.
 """
@@ -17,7 +19,6 @@ from silkrein.schematic.authoring.rule_layout import MAX_PARTS
 
 CHOICES = ("auto", "rule", "search")
 _POSES = ("sch_at_mm", "sch_rotation_deg")
-_SEEDS = ("at_mm", "rotation_deg")
 
 
 def check_sheet_layout(value: str) -> str:
@@ -36,10 +37,8 @@ def _some(refs) -> str:
 def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
     """What in the spec itself keeps the rule layout off its sheet, else an empty text."""
     parts = [p for p in spec.get("parts") or () if isinstance(p, Mapping)]
-    for keys in (_POSES, _SEEDS if asked == "auto" else ()):
-        posed = {str(p.get("ref")) for p in parts if any(p.get(k) is not None for k in keys)}
-        if posed:
-            return f"the spec places {_some(posed)} on the sheet ({' / '.join(keys)})"
+    if posed := {str(p.get("ref")) for p in parts if any(p.get(k) is not None for k in _POSES)}:
+        return f"the spec places {_some(posed)} on the sheet ({' / '.join(_POSES)})"
     for key in ("draw", "clusters", "synth_ic_symbols"):
         if spec.get(key):
             return f"the spec has a {key!r} block, which only the search engine reads"
