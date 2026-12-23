@@ -7,10 +7,12 @@ REGISTERS them on the shared ``mcp`` instance.
 from __future__ import annotations
 
 from silkrein.schematic import schematic_circuit_edit
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import mcp
 
 
 @mcp.tool()
+@records.keeps_schematic
 def add_part(
     sch_path: str,
     lib_id: str,
@@ -63,6 +65,7 @@ def add_part(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def remove_part(
     sch_path: str,
     ref: str,
@@ -99,6 +102,7 @@ def remove_part(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def connect_pins(
     sch_path: str,
     pin: str,
@@ -146,6 +150,7 @@ def connect_pins(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def rename_net(
     sch_path: str,
     old: str,

@@ -45,12 +45,19 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import generate_thermal_via_field
 from kicad_mcp.autorouter.dsn_si import FixedVia
 from kicad_mcp.manufacturing import KiCadCli
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from .util.via_pad_shorts import _pad_shorts
 
 # --- the geometric guard, hermetic (no KiCad) --------------------------------
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
 
 
 def test_pad_short_filter_drops_foreign_pads_and_keeps_own_net(tmp_path):

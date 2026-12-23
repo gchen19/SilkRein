@@ -5,9 +5,11 @@ still agree. The owner's decision of 2026-12-22 on #471 sets the shape: an index
 points, not one file everybody rewrites; one append-only file per change; a checker.
 
 Code: `silkroute.analysis.design_records` (the store and the checker),
-`silkroute.server.design_record_hooks` (the wired tools),
+`silkroute.server.design_record_hooks` (`build_project`, `verify`),
+`silkroute.server.design_record_writers` (every other wired tool),
 `silkroute.server.tools.design_records` (`check_design_records`,
-`record_design_change`). Tests: `kicad_mcp/tests/test_design_records_471.py`.
+`record_design_change`). Tests: `kicad_mcp/tests/test_design_records_471.py`,
+`kicad_mcp/tests/test_design_record_writers_471.py`.
 
 ## Before this
 
@@ -62,7 +64,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 
 | field | meaning |
 |---|---|
-| `record` | the file's stem. A known name (below), `lock.<sheet>` for a sub-sheet's lock, or a new one |
+| `record` | the file's stem. A known name (below), that name and what sets the file apart (`lock.<sheet>`, `schematic.<sheet>`, `custom_rules.<board>` for the rules beside a routed copy, `requirements_trace.<trace>` for a second trace), or a new one |
 | `kind` | `intent` or `result` |
 | `path` | relative to the project directory when under it, else absolute. `null`: in no file |
 | `hash_of` | `bytes`; `canonical_json` (sorted keys: a spec given inline and the same spec in a file hash alike); `grading_settings` (the part of a `.kicad_pro` that ERC and DRC read, because KiCad rewrites the rest on open); `fab_profile` (the catalog's data for `value`) |
@@ -74,15 +76,41 @@ Nothing existing moved or changed format. The records stay where their tools put
 
 | record | file | kind | kept by |
 |---|---|---|---|
-| `spec` | none unless `record_design_change` names one | intent | `build_project` |
-| `constraints` | `<project>.constraints.json` | intent | not wired |
-| `requirements_trace` | `<project>.trace.json` | intent | not wired |
-| `project_rules` | `<project>.kicad_pro` | intent | `build_project` |
-| `custom_rules` | `<project>.kicad_dru` | intent | `build_project`, when it writes one |
-| `fab_profile` | the catalog | intent | `build_project` |
-| `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project` |
-| `build` | `<project>.build_result.json`, with `max_rows > 0` only | result | `build_project` |
-| `erc`, `drc` | `<board>.erc.json`, `<board>.drc.json` | result | `verify` |
+| `spec` | none unless `record_design_change` names one | intent | `build_project`, `synthesize_design` |
+| `constraints` | `<project>.constraints.json` | intent | `plan_isolation_layout` |
+| `requirements_trace` | `<project>.trace.json`, or where the trace is | intent | `trace_requirements`, `record_trace_check`, `synthesize_design` |
+| `schematic`, `schematic.<sheet>` | `<sheet>.kicad_sch` | intent | `build_project`, `synthesize_design`; `add_part`, `remove_part`, `connect_pins`, `rename_net`, `move_symbol`, `rotate_symbol`, `mirror_symbol`, `refine_region`; `route_diff_pairs` when it swaps a pair on the sheet |
+| `project_rules` | `<project>.kicad_pro` | intent | `build_project`, `synthesize_design`, `ensure_project_file`, `apply_layout_rules_tool`, `generate_antenna_keepout`, `build_pcb`, `place_board` |
+| `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool` |
+| `fab_profile` | the catalog | intent | `build_project`, `synthesize_design` |
+| `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project`, `synthesize_design` |
+| `build` | `<project>.build_result.json`, with `max_rows > 0` only | result | `build_project`, `synthesize_design` |
+| `erc`, `drc` | `<board>.erc.json`, `<board>.drc.json` | result | `verify`, `design_review`, and any routing step or `synthesize_design` that wrote one |
+| `placement_plan` | `<project>.placement.json` | result | `plan_placement`, `check_placement_plan` |
+| `route` | the board the last routing step wrote | result | the routing steps, below |
+| `design_review` | none | result | `design_review` |
+| `antenna_verdict` | `<board>.antenna_verdict.json` | result | `openems_antenna_gate` |
+| `fab_package` | the bundle's `manifest.json` | result | `export_fab_package` |
+
+**The schematic is recorded by every build**, not only once a tool has edited it. The build
+is what writes a sheet most often; without its entry, an edit by hand would show only
+through an ERC that somebody had recorded. So a sheet saved in KiCad is `modified` until a
+rebuild, an edit tool, or `record_design_change(records=["schematic"])`.
+
+**`route`** has one entry, for the last of `autoroute`, `route_with_intent`,
+`cooperative_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`,
+`repair_planes`, `stitch_planes`, `route_through_waypoints`, `route_feedback`, `fanout`,
+`delete_tracks` and `strip_tracks_and_vias`. Its hash is the board's, so a board edited
+after its route was graded is `modified`. `computed_from.design` is the board the step
+read. When that board is the one the step before left, it also keeps what that step began
+with, so a chain still goes stale when the placed board changes. `errors` and
+`unconnected` are the tool's own, `null` when it graded nothing. A board whose name does
+not lead back to the project (`autoroute` to a custom `out_pcb`, `<stem>.stitched`) gets
+the origin record `autoroute` writes, and only where there is an index.
+
+A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
+again, with itself as the writer. `parity` is then `null` if the tool did not run that
+check. A report older than a file it graded is left as drift.
 
 The index does not hold a copy of the spec. `build_project` takes it inline and keeps no
 file; the entry then has its hash and no path, and the checker calls it
@@ -126,49 +154,51 @@ file; the entry then has its hash and no path, and the checker calls it
   sub-sheets, `.kicad_dru` and the grading part of `.kicad_pro` count, and a rule file
   that appears later is `added`.
 - **`no_result`**: `build` / `erc` / `drc` never recorded. `ok` says nothing about them.
+  The other results are not asked for: not every project has an antenna or is routed yet.
 - **`problems`**: a file in the index that cannot be read. The others are still checked.
 
 A project with no index is `ok: false, indexed: false`. `verify` starts no index: it is
-often run on boards this server did not build, and its result there is unchanged. `build_project` and
-`record_design_change` do. A routed board with no index of its own uses the index of the
+often run on boards this server did not build, and its result there is unchanged. The same
+holds for every tool in `design_record_writers`, with one exception: `plan_isolation_layout`
+and a trace that names its project may start one when the project has no `.kicad_pro` yet,
+because they come before the first build and their file would be `not_indexed` after it.
+`build_project`, `synthesize_design` and `record_design_change` start one. A routed board with no index of its own uses the index of the
 project its schematic belongs to.
 
 ## Writers not wired
 
-Until a writer is wired, what it writes shows as drift (`modified` / `not_indexed`), and
-`record_design_change(records=[…])` clears it. That is the safe direction: an unwired
-tool is reported, never hidden.
+What these write shows as drift or as a stale result, never as agreement, and
+`record_design_change(records=[…])` clears an intent record.
 
-| record | tools |
+| what | why it has no entry |
 |---|---|
-| `requirements_trace` | `trace_requirements`, `record_trace_check`, `synthesize_design` |
-| `constraints` | `plan_isolation_layout` (`constraints_out`), and every hand edit |
-| `project_rules` | `ensure_project_file`, `apply_layout_rules_tool` |
-| `custom_rules` | `ensure_project_file`, `generate_antenna_keepout` (`write_dru`) |
-| `erc`, `drc` | `design_review`, `synthesize_design`, and routing steps that run DRC with the default report path: they overwrite the report files `verify` indexed |
-
-Results with no entry at all yet: `autoroute`, `design_review`, `export_fab_package`
-(its `manifest.json`), `build_pcb` / `place_board`, a `plan_placement` plan, the antenna
-gate's verdict, and `verify`'s own bring-up and legibility blocks, which are in no file.
-Building through the Python library instead of the MCP tool indexes nothing.
+| the placed board (`build_pcb`, `place_board`, `sync_board_to_schematic`, the IPC tools) | the board has no record of its own; an edit shows through the `drc`, `route`, `design_review` and `fab_package` it makes stale |
+| a finishing step on a routed board (`add_copper_thieving`, `generate_rf_fence`, `generate_antenna_keepout`, coupons, panels) | in place, `route` is `modified`, which is true: the router did not grade that board. A copy is not indexed |
+| `verify`'s bring-up and legibility blocks | in no file; `design_review` records its verdict over both |
+| edits by hand, and builds through the Python library | nothing at this boundary sees them |
 
 The build status file that #498's follow-up adds beside the project is a separate
 record. It is not part of the index; a later change can point an entry at it.
 
 ## To wire another tool
 
+Under `@mcp.tool()`, add `@design_record_writers.keeps(start)`:
+
 ```python
-project = design_records.project_of(path)
-before = design_records.snapshot(project)          # before the tool writes
-...
-design_records.record_run(project, [
-    design_records.entry(project, "constraints", path=out, written_by="plan_isolation_layout"),
-], before, "plan_isolation_layout")
+def _constraints(call: dict, tool: str):           # before the tool runs
+    project = _open(dr.project_of(call["out_path"]))
+    if project is None:                            # no index: record nothing
+        return None
+
+    def entries(result: dict) -> list[dict]:       # after it
+        return [dr.entry(project, "constraints", path=result["path"], written_by=tool)]
+    return _into(project, tool, entries)
 ```
 
-Add a new conventional record to `KNOWN`. For a result, pass `computed_from`, with the
-design hashed by `design_inputs.collect` *before* the check runs. An index failure must
-not fail the tool: see `design_record_hooks`.
+`keeps` makes sure that a failure here does not fail the tool, and that a recorded tool
+called by another records nothing. Add a new record to `KNOWN`. For a result, pass
+`computed_from`, with the design hashed by `_design` in `start`, *before* the tool reads
+it.
 
 ## Limits
 
@@ -176,5 +206,8 @@ not fail the tool: see `design_record_hooks`.
   name the same `before`; each change is still true of what its tool did.
 - The index says a record changed, not whether two records contradict each other (a
   90 ohm pair in the trace and 100 ohm in the spec).
-- The board and schematic have no entry of their own. An edit to either is seen through
-  the ERC / DRC results it makes stale, so not before the first `verify`.
+- The board has no entry of its own: see "Writers not wired".
+- `route` and `fab_package` are the last ones. A second variant's package replaces the
+  first's entry; both bundles keep their own manifests.
+- `fab_package` hashes the manifest, not each gerber. The manifest has their hashes, and
+  `report_requirements_trace` checks them when it is recorded as evidence.
