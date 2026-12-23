@@ -140,6 +140,7 @@ def _posed(key, value) -> dict:
     (_posed("rotation_deg", 0), {}, "the spec places R1"),
     ({**_divider(), "draw": {"blocks": []}}, {}, "'draw' block"),
     (_divider(), {"sch_gd_levers": {"compact": True}}, "sch_gd_levers"),
+    (_divider(), {"sch_gd_levers": {}}, "sch_gd_levers"),            # "no lever" is a choice too
     (_divider(), {"lever_budget_seconds": 5.0}, "lever_budget_seconds"),
     (_divider(), {"reuse_schematic": True}, "reuse_schematic is True"),
     (_divider(), {"reuse_schematic": "search"}, "reuse_schematic is 'search'"),
@@ -222,6 +223,23 @@ def test_names_agree_with_the_board_without_a_global_label(switch):
     subprocess.run([str(KiCadCli().binary), "pcb", "drc", "--schematic-parity", "--format", "json",
                     "-o", str(report), str(out / "p.kicad_pcb")], check=False, capture_output=True)
     assert json.loads(report.read_text())["schematic_parity"] == []
+
+
+def test_a_reader_with_the_spec_finds_the_renamed_nets_on_the_board(switch, tmp_path):
+    """``DRAIN`` is drawn as wire alone, so the board calls it by KiCad's name. The graders look
+    a net up by its spec name, also on a routed copy and without the build result."""
+    from silkrein.layout.authoring.pcb.board_net_names import followed_names
+    r, out = switch
+    want = {f["spec_net"]: f["board_net"] for f in r["netlist_partition"]["auto_names_followed"]}
+    assert want["DRAIN"].startswith("Net-(")
+    assert followed_names(_switch(), out / "p.kicad_pcb") == want
+    copy_of = out / "p.routed.kicad_pcb"
+    copy_of.write_bytes((out / "p.kicad_pcb").read_bytes())
+    assert followed_names(_switch(), copy_of) == want
+    copy_of.unlink()
+    alone = tmp_path / "p.kicad_pcb"                       # without the record: not guessed
+    alone.write_bytes((out / "p.kicad_pcb").read_bytes())
+    assert "DRAIN" not in followed_names(_switch(), alone)
 
 
 def test_a_wrong_symbol_is_told_once_with_the_right_one(switch):
@@ -414,6 +432,18 @@ def _missing_a_must(*a, **k):
     rules = tuple(dataclasses.replace(r, met=False, findings=("seeded",)) if r.id == "O12" else r
                   for r in got.report.rules)
     return dataclasses.replace(got, report=dataclasses.replace(got.report, rules=rules))
+
+
+def test_a_failed_caption_pass_ships_the_sheet_and_is_tried_again(tmp_path, monkeypatch):
+    from silkrein.schematic.authoring.sch import caption_place
+    with monkeypatch.context() as m:
+        m.setattr(caption_place, "retext", _raises)
+        r = _build(_divider(), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    assert r["captions"]["applied"] is False
+    r = _build(_divider(), tmp_path)
+    assert r["captions"]["applied"] is True
+    assert _build(_divider(), tmp_path)["schematic_reuse"]["how"] == "kept"
 
 
 @pytest.mark.parametrize(("where", "name", "seeded", "reason"), [

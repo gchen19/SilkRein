@@ -155,7 +155,8 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
     with sheet_reuse.policy_of(opts):
         session = _session(opts, spec, sch_path, hand)
         kept = session.kept_result
-        if kept is not None:
+        # A sheet whose caption pass was skipped or failed is drawn again, to try it again.
+        if kept is not None and (kept["rule_sheet"]["captions"] or {}).get("applied", True):
             told = kept.pop("rule_sheet")
             captions = told["captions"] and {**told["captions"], "seconds": 0.0, "kept": True}
             return SingleSheet(_follow(opts), kept, None, told["pkg_pins"],

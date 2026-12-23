@@ -630,7 +630,7 @@ def build_project(
     same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it. Rebuilds of
     one spec are byte-stable. Still run ``render_schematic`` and eyeball it.
     ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+
-    .kicad_dru), byte-identical to a full build's; no schematic / lock / engine (``engine``
+    .kicad_dru) of a full build, nets named as in the spec; no schematic / lock / engine (``engine``
     is ``None``, schematic-side keys absent). The footprint fields and ``unconnected-(…)``
     pad nets a full build copies from its schematic are predicted from the spec (SR-1969:
     ``schematic_sync.source == "spec"``); ``schematic_sync.not_derived`` + a warning name
