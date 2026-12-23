@@ -37,8 +37,9 @@ def export_pin_map(project_path: str, format: str = "json",
     each GUESSED line; ``dtc_check``. No checker: ``ran: false``.
 
     ``format="zephyr"``: nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3
-    (others in ``unsupported``, with what is ``missing``). ``mcus[*].files``
-    is ``boards/<board>/``; ``build_target`` is for ``west build -b``.
+    (others in ``unsupported``, and why). ``mcus[*].files``
+    is ``boards/<board>/``; ``build_target`` is for ``west build -b``
+    (null + ``build_target_todo``: choose a CPU cluster).
     A pin is ``derived`` (with ``basis``) only when settled: signal from the
     net, UART direction from the far-end pin, the instance from the pin's
     function table (``check_pinmux``) when ONE function matches; on an ESP32

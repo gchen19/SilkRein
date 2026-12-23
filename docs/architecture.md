@@ -2296,6 +2296,7 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
    - `zephyr_board` writes `<board>.dts`, `-pinctrl.dtsi`, `_defconfig`, `board.yml` and `Kconfig.<board>`.
    - `zephyr_required.apply` checks every `okay` node against its binding's `required` properties (`zephyr_dts_read`, `zephyr_bindings`). It records each as `soc`, `board`, `placeholder` (only with `placeholders=True`) or `todo`.
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.
+   - `pinmux_named` compares the unit or channel a net numbers with the pin's, and reads CAN and SPI direction from the far end; `zephyr_clusters` finds parts whose build target needs a CPU cluster.
    - `zephyr_flat`, `zephyr_flat_dts` and `zephyr_flash` cover the RP2040 and ESP32 parts: coverage per part, macro names, board files, boot flash.
 
 #### Key data structures

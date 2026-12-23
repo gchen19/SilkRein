@@ -121,27 +121,38 @@ def boot_flash(mcu: dict, parts: dict, placeholders: bool = False) -> dict:
     return {**out, "todo": todo}
 
 
+#: The crystal the SoC ``.dtsi`` assumes: its pins, MHz, the property, and what
+#: another crystal means. ``xtal-freq`` is 40 MHz for all three ESP32 chips.
+_XTAL = {
+    "rp2": (("XIN",), 12, "&xosc",
+            ("&xosc and the two PLLs are set up for 12 MHz in the SoC .dtsi: clock-frequency "
+             "and the PLL dividers must change")),
+    "esp32": (("XTAL_P", "XTAL_N"), 40, "xtal-freq",
+              ("xtal-freq is 40 MHz in the SoC .dtsi: set xtal-freq of &cpu0 (and of &cpu1 "
+               "where there is one), which the clock driver reads"))}
+
+
 def crystal(mcu: dict, parts: dict) -> str | None:
-    """What is on the RP2040's ``XIN`` pin, against the 12 MHz the SoC
-    ``.dtsi`` gives ``&xosc`` — one sentence, or ``None`` for an ESP32."""
-    if mcu["family"] != "rp2":
+    """What is on the crystal pins, against the frequency the SoC ``.dtsi``
+    has — one sentence. ``None`` for an ESP32 module, whose crystal is inside:
+    its symbol has no such pin."""
+    pins, mhz, prop, change = _XTAL[mcu["family"]]
+    if mcu["family"] == "esp32" and not any(r["name"] in pins for r in mcu["pins"]):
         return None
-    for ref in sorted(_refs_on(mcu, ("XIN",))):
+    for ref in sorted(_refs_on(mcu, pins)):
         part = parts.get(ref, {})
         text = f"{part.get('value') or ''} {part.get('lib_id') or ''}"
         if ref[:1] not in ("X", "Y") and "crystal" not in text.lower():
             continue
         m = re.search(r"(\d+(?:\.\d+)?)\s*M(?:HZ)?\b", text, re.IGNORECASE)
         if m is None:
-            return (f"TODO: &xosc is 12 MHz in the SoC .dtsi; the frequency of {ref} "
+            return (f"TODO: {prop} is {mhz} MHz in the SoC .dtsi; the frequency of {ref} "
                     f"({part.get('value')}) is not read from its value")
-        if float(m.group(1)) == 12:
-            return f"&xosc: {ref} ({part.get('value')}) is the 12 MHz the SoC .dtsi has"
-        return (f"TODO: {ref} is {part.get('value')}, but &xosc and the two PLLs are set up "
-                f"for 12 MHz in the SoC .dtsi: clock-frequency and the PLL dividers must "
-                f"change")
-    return ("TODO: no crystal was found on XIN; the SoC .dtsi runs the clocks from a 12 MHz "
-            "&xosc")
+        if float(m.group(1)) == mhz:
+            return f"{prop}: {ref} ({part.get('value')}) is the {mhz} MHz the SoC .dtsi has"
+        return f"TODO: {ref} is {part.get('value')}, but {change}"
+    return (f"TODO: no crystal was found on {' / '.join(pins)}; the SoC .dtsi runs the clocks "
+            f"from {mhz} MHz ({prop})")
 
 
 def partitions_file(mcu: dict, mbyte: int) -> str:

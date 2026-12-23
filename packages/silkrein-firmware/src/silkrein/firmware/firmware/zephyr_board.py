@@ -16,6 +16,7 @@ know):
 ``Kconfig.<board>``         ``config BOARD_<BOARD>`` selecting the SoC
 ``Kconfig``                 RP2040: the boot code for its flash chip; ESP32:
                             the kernel heap its HAL needs
+``Kconfig.defconfig``       RP2040: the clock its I2C driver divides
 ==========================  ===============================================
 
 ESP32 and ESP32-S3 have two cores and Zephyr builds one image per core: the
@@ -24,7 +25,7 @@ boots (#465, :mod:`zephyr_flat_dts`).
 
 Every line is either read off the schematic, read from the vendor's files
 (:mod:`zephyr_vendor`), or a ``TODO`` comment that states what is missing.
-``board.cmake`` (flash runner), ``Kconfig.defconfig`` and the twister
+``board.cmake`` (flash runner), any other ``Kconfig.defconfig`` and the twister
 ``<board>.yaml`` are not written: nothing in a schematic fills them.
 """
 from __future__ import annotations
@@ -35,6 +36,7 @@ import textwrap
 from silkrein.firmware.firmware import zephyr as Z
 from silkrein.firmware.firmware import zephyr_flat_dts as flat_dts
 from silkrein.firmware.firmware import zephyr_periph as ZP
+from silkrein.firmware.firmware.zephyr_clusters import build_target
 from silkrein.firmware.firmware.zephyr_flash import boot_flash
 from silkrein.firmware.firmware.zephyr_flat import FAMILIES as FLAT
 
@@ -325,6 +327,9 @@ def _small_files(mcu: dict, board: str, res: dict, groups: dict,
     else:
         yml += [f"    {ln}" for ln in _hash_todo(s)]
 
+    if res["target"][1]:
+        yml += [f"    {ln}" for ln in _hash_todo({"todo": res["target"][1]})]
+
     uarts = sorted(p for p, kind in kinds.items() if kind == "uart")
     buses = sorted(p for p, kind in kinds.items() if kind != "uart")
     defconfig = [head, "CONFIG_GPIO=y"]
@@ -352,13 +357,19 @@ def _small_files(mcu: dict, board: str, res: dict, groups: dict,
            f"{_stem_of(board, res)}_defconfig": "\n".join(defconfig) + "\n"}
     if res["family"] in FLAT:
         out["Kconfig"] = f"{head}\n{flat_dts.kconfig_board(board, res)}"
+    if res["family"] == "rp2":
+        out["Kconfig.defconfig"] = f"{head}\n{flat_dts.kconfig_defaults(board)}"
     return out
 
 
-def _target(board: str, res: dict) -> str:
-    """What ``west build -b`` takes: ``brd``, or ``brd/esp32/procpu``."""
-    core = res["facts"].get("cluster")
-    return f"{board}/{res['facts']['part']['name']}/{core}" if core else board
+def _target(board: str, mcu: dict, res: dict) -> tuple[str | None, str | None]:
+    """What ``west build -b`` takes (``brd``, ``brd/esp32/procpu``), or
+    ``None`` and what has to be chosen first."""
+    facts, tree = res["facts"], res["tree"]
+    if res["family"] not in FLAT:
+        return build_target(board, mcu, facts["soc_name"]["value"], tree and tree.base)
+    core = facts.get("cluster")
+    return (f"{board}/{facts['part']['name']}/{core}" if core else board), None
 
 
 def _stem_of(board: str, res: dict) -> str:
@@ -400,6 +411,7 @@ def board_skeleton(mcu: dict, board: str, res: dict, placeholders: bool = False)
     if family in FLAT:
         res["flash"] = boot_flash(mcu, res.get("parts") or {},
                                   placeholders and res["tree"] is not None)
+    res["target"] = _target(board, mcu, res)
     small = _small_files(mcu, board, res, groups, others)
     main = f"{_stem_of(board, res)}.dts"
     names = [main]
@@ -428,7 +440,8 @@ def board_skeleton(mcu: dict, board: str, res: dict, placeholders: bool = False)
     return {
         "ref": mcu["ref"], "value": mcu["value"], "lib_id": mcu["lib_id"],
         "family": family, "recognised_by": mcu["recognised_by"],
-        "board": board, "build_target": _target(board, res),
+        "board": board, "build_target": res["target"][0],
+        **({"build_target_todo": res["target"][1]} if res["target"][1] else {}),
         "dir": root, "file": f"{root}/{main}", "dts": dts,
         "files": files, "derived": derived, "todo": todo,
         "soc": {k: facts[k] for k in ("soc_dtsi", "pinctrl_dtsi", "kconfig_soc",

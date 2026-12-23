@@ -4118,8 +4118,14 @@ flow depends on them, neither is a gate.
   S3 GPIO26 and 33-37) or to the flash supply (C3 GPIO11) are written, with a
   comment and a `check_pinmux` advisory; the part number is not decoded to
   decide whether PSRAM is fitted. Touch, RTC, DAC, RMT, I2S, SDMMC, Ethernet
-  and MCPWM are not modelled, and nothing warns that ADC2 and Wi-Fi share a
-  converter on the original ESP32.
+  and MCPWM are not modelled. On the original ESP32 a comment on the `&adc1`
+  node warns that ADC2 shares its converter with Wi-Fi; `check_pinmux` does not.
+- **Clocks.** The RP2040 gets a `Kconfig.defconfig` with
+  `I2C_DW_CLOCK_SPEED` 125: Zephyr's I2C driver counts SCL in cycles of that
+  figure, and its default of 32 would run a 100 kHz bus at about 434 kHz
+  (calculated). It is right for the SoC file's 125 MHz only. A crystal that is
+  not 12 MHz (RP2040) or 40 MHz (a bare ESP32 chip) is a TODO; the clock tree
+  is not rewritten for it.
 - **Boot flash size** comes from the flash part on the RP2040's QSPI nets, or
   from an ESP32 part number that states it (`-N8`, `-H4`, `FH4`). Otherwise it
   is a TODO, and `placeholders=True` writes a stand-in (2 MB / 4 MB) that says
@@ -4129,7 +4135,9 @@ flow depends on them, neither is a gate.
 - **Not written:** PIO programs, USB device, the RP2040's second core, the
   ESP32's second CPU image (`appcpu`), Wi-Fi / Bluetooth, PSRAM. Only the
   `procpu` target is emitted, so `build_target` is `<board>/esp32/procpu`
-  there.
+  there. A part with several CPU clusters (nRF53, nRF54, STM32H745 / 747 / 755 /
+  757) has `build_target: null` and a `build_target_todo` naming them; its files are
+  still named for no cluster, so they do not build until one is chosen.
 - **What was checked, 2026-12-23.** Every macro name the writer can spell is
   compared, both ways, with a committed list taken from Zephyr's headers
   (`tests/datasets/zephyr_pinctrl_465/`, Zephyr main at `25a34046`, 4.5.99).
@@ -4151,6 +4159,18 @@ flow depends on them, neither is a gate.
   net carries the vendor's exact signal name; since SR-2675 a net that names
   only the kind — `PWM`, `CAN`, `SENSE` — is checked against the pin's
   functions of that kind (see the Zephyr skeleton section).
+- **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
+  `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
+  that names both; they were `ok` before. A bare `ADC3` on a pad of another
+  converter is `undetermined`, because boards also count their own analog nets that
+  way; `AIN3` is compared only on parts whose inputs are called `AINn`. `ADC_CS`,
+  `ADC_DRDY`, `CAN_STBY` and the like are read as lines of an external part
+  (`undetermined`, nothing checked), from a fixed word list.
+- **CAN and SPI data direction (#465).** The far end is read for CAN as for a
+  UART: a transceiver's `TXD` (or `D`, on a part from a CAN library) makes this
+  pin TX whatever the net is called. A `MISO` net on a pin named `DI`, or the
+  reverse, is `undetermined`. Where no far-end pin name says, a chip that can put
+  either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end;
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin

@@ -9,6 +9,7 @@ What each group of tests is for:
 * **a pin is derived only when it is settled** — and then ``check_pinmux`` says
   ``ok`` about the same pin and the same function;
 * **what is not covered is refused** with what is missing;
+* **every line that is written** — ``test_zephyr_flat_content_465.py``;
 * **the output compiles** — opt-in, against a real Zephyr checkout: the C
   preprocessor and ``dtc`` on every board, then ``west build`` with the I2C,
   SPI, ADC, PWM and CAN drivers on.
@@ -406,7 +407,8 @@ def test_the_board_directory(which, tmp_path):
     own, target, selects = _FILES[which]
     sk, _ = _skeleton(BOARDS[which](), tree=ZV.find_tree(_mini_tree(tmp_path)))
     names = {k.removeprefix("boards/brd/") for k in sk["files"]}
-    assert names == own | {"brd-pinctrl.dtsi", "Kconfig", "Kconfig.brd", "board.yml"}
+    assert names == own | {"brd-pinctrl.dtsi", "Kconfig", "Kconfig.brd", "board.yml"} | (
+        {"Kconfig.defconfig"} if which == "rp2040" else set())
     assert sk["build_target"] == target and sk["file"] == f"boards/brd/{min(own)}"
     kconfig = sk["files"]["boards/brd/Kconfig.brd"]
     assert all(s in kconfig for s in selects)
@@ -628,3 +630,6 @@ def test_placeholder_skeleton_builds_with_its_drivers(which, tmp_path):
         capture_output=True, text=True, check=False, timeout=900)
     assert done.returncode == 0, (done.stdout + done.stderr)[-3000:]
     assert (tmp_path / "build/zephyr/zephyr.elf").is_file()
+    config = (tmp_path / "build/zephyr/.config").read_text(encoding="utf-8")
+    # the I2C driver's divider has to be in the clock's own MHz (its default is 32)
+    assert ("\nCONFIG_I2C_DW_CLOCK_SPEED=125\n" in config) == (which == "rp2040")

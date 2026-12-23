@@ -2,11 +2,13 @@
 the STM32 one (:mod:`zephyr_board` writes the shared parts).
 
 * ``<board>-pinctrl.dtsi``: one ``<periph>_default`` node per derived
-  peripheral, its macros grouped by pad setting. The settings are the ones
-  Zephyr's own boards use for these signals (``boards/raspberrypi/rpi_pico``,
-  ``boards/espressif/esp32_devkitc``), except two: an ESP32 input-only pin has
-  no pull resistor, so none is asked for; and an RP2040 ADC pad keeps its
-  digital input off, as the RP2040 datasheet asks (section 4.9).
+  peripheral, its macros grouped by pad setting. The settings follow Zephyr's
+  own boards (``boards/raspberrypi/rpi_pico``, ``boards/espressif/``). Known
+  differences: an ESP32 input-only pin has no pull resistor, so none is asked
+  for; an RP2040 ADC pad keeps its digital input off, as the RP2040 datasheet
+  asks (section 4.9); SPI MOSI has no ``output-low`` (``esp32_devkitc`` and
+  other boards set it) and LEDC no ``output-enable`` (``esp_wrover_kit`` sets
+  it), since the peripheral drives both pins. Not compared on hardware.
 * ``chosen``, ``&flash0`` and its partitions, ``&gpio0`` / ``&gpio1``.
 * PWM, ADC and CAN nodes.
 * the limits of the pins in use: strapping, USB, flash.
@@ -18,8 +20,8 @@ from silkrein.firmware.firmware import zephyr as Z
 from silkrein.firmware.firmware.zephyr_flash import crystal, partitions_file
 from silkrein.firmware.firmware.zephyr_flat import gpio_number
 
-__all__ = ["after_root", "chosen", "defconfig", "includes", "kconfig_board", "nodes", "pinctrl",
-           "serial_extra"]
+__all__ = ["after_root", "chosen", "defconfig", "includes", "kconfig_board", "kconfig_defaults",
+           "nodes", "pinctrl", "serial_extra"]
 
 
 def _block(text: str, indent: str = "") -> list[str]:
@@ -293,6 +295,18 @@ def kconfig_board(board: str, res: dict) -> str:
     symbol, why = stage
     return "\n".join([f"config BOARD_{board.upper()}",
                       *[f"\t# {ln}" for ln in _wrapped(why)], f"\tselect {symbol}", ""])
+
+
+def kconfig_defaults(board: str) -> str:
+    """The body of an RP2040 board's ``Kconfig.defconfig``. The I2C driver
+    counts SCL in cycles of this figure and its own default is 32, which on a
+    125 MHz clock makes a 100 kHz bus run at about 434 kHz."""
+    return "\n".join([
+        f"if BOARD_{board.upper()}", "", "if I2C_DW", "",
+        "# MHz of the clock the I2C units run from: clk_sys, 125 MHz in Zephyr's",
+        "# rp2040.dtsi. Change it with that clock. The driver's own default is 32.",
+        "config I2C_DW_CLOCK_SPEED", "\tdefault 125", "", "endif # I2C_DW", "",
+        f"endif # BOARD_{board.upper()}", ""])
 
 
 def defconfig(res: dict) -> list[str]:
