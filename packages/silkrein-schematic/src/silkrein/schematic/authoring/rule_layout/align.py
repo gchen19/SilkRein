@@ -261,7 +261,7 @@ def over_wire(d):
                 len(on) != 1
                 or on[0][1][0] != on[0][2][0]
                 or any(turn == lb[1] for lb in d.labels)
-                or any(turn == g[1] for g in d.powers)
+                or any(g[1] in (turn, pin.at) for g in d.powers)
             ):
                 continue
             end = on[0][2] if on[0][1] == turn else on[0][1]

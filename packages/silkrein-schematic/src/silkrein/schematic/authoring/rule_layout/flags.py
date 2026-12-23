@@ -71,6 +71,8 @@ def _numbers(d):
         b, pins = d.body(r), d.pins(r)
         for q in pins if len(pins) > 2 else ():
             (x, y), e = q.at, (min(max(q.at[0], b[0]), b[2]), min(max(q.at[1], b[1]), b[3]))
+            if (x - e[0]) * q.out[0] + (y - e[1]) * q.out[1] < G / 2:  # no body, only leads
+                e = (x - 2 * G * q.out[0], y - 2 * G * q.out[1])
             level = (min(x, e[0]), y - 1.7, max(x, e[0]), y - 0.1)
             out.append(level if q.out[0] else (x - 1.7, min(y, e[1]), x - 0.1, max(y, e[1])))
     return out
@@ -163,4 +165,26 @@ def flag_spot(d: Drawing, net, sc: Scene):
                     continue
                 if _room(d, sc, n, digits, (p, q, k, ux, uy)):
                     best = (cost, p, q, turn if k else rot)
-    return best[1:] if best else None
+    return best[1:] if best else _on_wire(d, n, digits)
+
+
+def _on_wire(d, n, digits):
+    """Between close parallel wires a flag has room only on its own wire: it lies there, near
+    the middle of the longest level run, as ``flag_spot`` returns it."""
+    sc = Scene(d)
+    for a, b in sorted(n.level, key=lambda w: (-abs(w[0][0] - w[1][0]), w)):
+        (x0, y), steps = min(a, b), round(abs(a[0] - b[0]) / G)
+        for i in sorted(range(1, steps - 2), key=lambda i: (abs(i - steps / 2), i)):
+            p = point((x0 + i * G, y))
+            bx = _tip_box(p, 1, 0)
+            if _clear_of_others(sc, n, bx) and not any(_touching(bx, o) for o in digits):
+                return p, p, 270
+    return None
+
+
+def _clear_of_others(sc, n, bx):
+    """Is the box empty but for the net's own wires?"""
+    held, sc.d.wires = sc.d.wires, [w for w in sc.d.wires if w[0] != n.name]
+    free = sc.clear(bx, 0.1)
+    sc.d.wires = held
+    return free

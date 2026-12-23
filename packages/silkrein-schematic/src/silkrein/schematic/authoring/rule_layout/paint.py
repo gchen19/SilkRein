@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from .builder import Builder
 from .cost import track_spread
+from .grid import G, on_segment
 from .scene import Scene
 from .solver import Solution
 
@@ -130,14 +131,27 @@ def _entry_cost(rows, foreign, slant, turn):
     return 100 * hit + 4 * sum(len(q) - 1 for q in at.values()) + meet
 
 
+def _merged(spans):
+    """The spans of one line without overlap; two that meet are one."""
+    out = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1] + 1e-6:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
 def tidy(d):
-    """Merge collinear pieces of a net so that no wire is drawn twice."""
+    """Merge collinear pieces of a net so that no wire is drawn twice. A second pass changes
+    nothing: four ends that meet stay four."""
     lines = defaultdict(list)
     for n, a, b in d.wires:
         if a[1] == b[1]:
             lines[n, "h", a[1]].append(sorted((a[0], b[0])))
         else:
             lines[n, "v", a[0]].append(sorted((a[1], b[1])))
+    lines = {line: _merged(spans) for line, spans in lines.items()}
 
     def cross(n, k, c, a, b):
         return [
@@ -148,16 +162,9 @@ def tidy(d):
 
     d.wires = []
     for (n, k, c), spans in sorted(lines.items()):
-        iv = sorted(map(list, spans))
-        out = [iv[0]]
-        for a, b in iv[1:]:
-            if a <= out[-1][1] + 1e-6:
-                out[-1][1] = max(out[-1][1], b)
-            else:
-                out.append([a, b])
         # a symbol or a name in the middle of a wire gets no junction: the wires end there
         marks = [at for m, at, *_ in d.powers + d.labels if m == n]
-        for a, b in out:
+        for a, b in spans:
             i = 0 if k == "h" else 1
             cuts = sorted(
                 {
@@ -170,6 +177,18 @@ def tidy(d):
             d.wire(n, *[(v, c) if k == "h" else (c, v) for v in cuts])
 
 
+def drop_loose(d):
+    """Take away a supply or ground symbol that stands alone, when others of the net do not."""
+    ends = {(q.net, q.at) for r in d.placed for q in d.pins(r)}
+    held = [
+        g
+        for g in d.powers
+        if g[:2] in ends or any(n == g[0] and on_segment(g[1], a, b) for n, a, b in d.wires)
+    ]
+    kept = {g[0] for g in held}
+    d.powers = [g for g in d.powers if g in held or g[0] not in kept]
+
+
 def captions(d, m):
     """A long name over a chip was laid out without room of its own; when it lies on something
     it moves to a free corner."""
@@ -179,6 +198,9 @@ def captions(d, m):
         old = d.text[r]
         w = max(d.text_box(t, 0, 0, "left")[2] for t in (r + "A", d.parts[r].value))
         x0, y0, x1, y1 = d.body(r)
+        rows = [q.at[1] for q in d.pins(r) if q.out[0]]
+        if rows and not y0 < min(rows) <= max(rows) < y1:  # a symbol of leads only
+            y0, y1 = min(y0, min(rows) - G), max(y1, max(rows) + G)
         spots = [(old[0][0], old[0][1], old[0][2])]
         spots += [
             (x, y, j)
