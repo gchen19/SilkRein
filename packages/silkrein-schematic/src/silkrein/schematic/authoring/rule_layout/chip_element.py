@@ -217,7 +217,12 @@ class _Chip:
                     for k, run in enumerate(self._runs(sg, n, ps, grp)):
                         self._supply_pins(sg, n, run, not k)
                 continue
-            far = self._bar(sg, n, ps) if len(ps) > 1 else 0
+            if self.end(n) == "label" and self._between(sg, n, ps):  # each pin says its name
+                for x1, y1, _p in ps[1:]:
+                    self._end_label(sg, n, x1, y1)
+                far = 0
+            else:
+                far = self._bar(sg, n, ps) if len(ps) > 1 else 0
             st = m.stack.get(self.ref, {}).get(p)
             if st:
                 out.append((self._string(sg, n, *st), [(x, y, far)], n, "stack"))
@@ -229,16 +234,20 @@ class _Chip:
                 out.append((f, [(x, y, far)], n, "foot"))
         return out
 
-    def _bar(self, sg, n, ps):
-        """The wire that joins the pins of one net on the top or the bottom; how far it stands out
-        from the first pin. It runs along the pin ends, or past those of other pins between them:
-        a wire over the end of a pin joins it, an open one too."""
-        ends = [sg * y for _x, y, _p in ps]
-        between = [
+    def _between(self, sg, n, ps):
+        """The other pins, ``(row, pad)``, that stand between these pins of net ``n``."""
+        return [
             (sg * y, p)
             for p, k, _t, (x, y), o in self.pins
-            if o == (0, sg) and k != n and ps[0][0] < x < ps[-1][0] and sg * y >= max(ends)
+            if o == (0, sg) and k != n and ps[0][0] < x < ps[-1][0]
         ]
+
+    def _bar(self, sg, n, ps):
+        """The wire that joins the pins of one net on the top or the bottom; how far it stands out
+        from the first pin. It runs along the pin ends, or past those of open pins between them:
+        a wire over the end of a pin joins it. No wired pin is between them (``Builder.cut``)."""
+        ends = [sg * y for _x, y, _p in ps]
+        between = [(y, p) for y, p in self._between(sg, n, ps) if y >= max(ends)]
         row = max(ends)
         if between:  # the cross of an open pin with a long number stands one step out
             row = max(y + (1 if len(p) < 2 else 2) for y, p in between)

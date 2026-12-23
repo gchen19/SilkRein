@@ -253,6 +253,25 @@ def test_a_wire_between_two_pins_runs_past_an_open_one(tmp_path, open_pin):
     _faultless(result, spec, tmp_path)
 
 
+def _around(symbol_net, up):
+    """One symbol with a supply or ground pin between two pins of net ``A``, all on a header."""
+    row, one = [("1", "A"), ("2", symbol_net), ("3", "A")], [("5", "X")]
+    nets = {"A": "K1.1 K1.3 J1.1", symbol_net: "K1.2 J1.2", "X": "K1.5 J1.3"}
+    return {"parts": [_part("K1", "RELAY", "Own:RELAY"),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x04")],
+            "nets": _nets(**nets),
+            "_lib_symbols": _symbol("RELAY", *((one, row) if up else (row, one)))}
+
+
+@pytest.mark.parametrize(("net", "up"), [("+5V", True), ("GND", False)])
+def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, net, up):
+    spec = _around(net, up)
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+    assert not result.report.faults.get("wire_on_glyph")
+    assert "A" in {n for n, *_ in result.drawing.labels}
+
+
 def test_a_supply_that_fails_with_its_rails_off_gets_a_symbol_at_each_pin(monkeypatch):
     """The last resort for a net whose drawing nobody foresaw."""
     seen, real = [], layout._draw
