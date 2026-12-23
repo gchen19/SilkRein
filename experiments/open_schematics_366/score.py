@@ -5,7 +5,8 @@
 
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
 spec's, its ERC errors, the rules missed, the faults counted. ``OUT/<id>/rule.kicad_sch`` is the
-sheet. Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early.
+sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
+Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early.
 """
 from __future__ import annotations
 
@@ -24,20 +25,24 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
     """Draw one circuit, in its own directory of ``out``."""
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     from silkrein.core.cli import find_kicad_cli
-    from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+    from silkrein.schematic.authoring.rule_layout import MAX_PARTS
+    from silkrein.schematic.authoring.sch.rule_bridge import draw_sheet, layout_spec
+    from silkrein.schematic.authoring.sch.uuids import sheet_uuid_for
     spec = json.loads((folder / "spec.json").read_text())
     said = {"id": folder.name, "parts": len({p["ref"] for p in spec["parts"]})}
     start = time.monotonic()
     try:
-        result = draw(spec, max_seconds=seconds)
-        said["seconds"] = round(time.monotonic() - start, 1)
-        report = result.report
-        if result.drawing is None:
-            return {**said, "result": "declined", "why": report.declined}
         home = out / folder.name
         home.mkdir(parents=True, exist_ok=True)
         sheet, erc = home / "rule.kicad_sch", home / "erc.json"
-        sheet.write_text(sheet_text(result.drawing))
+        for old in (sheet, erc):                 # of an earlier run
+            old.unlink(missing_ok=True)
+        drawn = draw_sheet(layout_spec(spec), sheet, sheet_uuid=sheet_uuid_for("rule"),
+                           project="rule", max_parts=MAX_PARTS, max_seconds=seconds)
+        said["seconds"] = round(time.monotonic() - start, 1)
+        report = drawn.report
+        if drawn.drawing is None:
+            return {**said, "result": "declined", "why": report.declined}
         nets = [(n["name"], [tuple(x) for x in n["nodes"]]) for n in spec["nets"]]
         same = check_netlist_partition(sheet, nets)
         subprocess.run([find_kicad_cli(), "sch", "erc", "--format", "json", "--severity-error",
@@ -46,6 +51,7 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
                                      for v in s["violations"])
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
                 "missed": [m.id for m in report.missed], "unknown_parts": len(report.unknown),
+                "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},
                 "faults": {k: v for k, v in report.faults.items() if v},
                 "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}
     except Exception as e:                       # one circuit that crashes is a result too
@@ -58,8 +64,10 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--seconds", type=float, default=120)
+    parser.add_argument("--only", nargs="+", metavar="ID")
     a = parser.parse_args()
-    folders = sorted(p.parent for p in a.circuits.glob("dev*/spec.json"))
+    folders = sorted(p.parent for p in a.circuits.glob("dev*/spec.json")
+                     if not a.only or p.parent.name in a.only)
     with ProcessPoolExecutor(a.jobs) as pool:
         for said in pool.map(partial(score, a.out, a.seconds), folders):
             print(json.dumps(said), flush=True)
