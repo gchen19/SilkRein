@@ -260,7 +260,7 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         # SR-2460: an authored sheet the planner split ships split only if sch_gd's own
         # drawing of it whole crowds its labels (``authored_split_gate``).
         circuit, auto_split_info = gate_authored_splits(
-            circuit, auto_split_info, authored, mode=split_mode,
+            circuit, auto_split_info, authored, mode=split_mode, records=rules.out,
             emit_whole=lambda c, d: _emit_schematic_multi(opts, c, spec_dict_for_gd, d))
         multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
         sheet_uuid = multi_result["root_uuid"]

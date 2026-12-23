@@ -10,7 +10,7 @@ from pathlib import Path
 PAGE = (612, 792)
 Rgb = tuple[float, float, float]
 BLACK, GREY = (0.0, 0.0, 0.0), (0.6, 0.6, 0.6)
-RED, BLUE, GREEN = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.6, 0.0)
+RED, BLUE, GREEN = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.04, 0.6, 0.0)
 
 
 class Sheet:

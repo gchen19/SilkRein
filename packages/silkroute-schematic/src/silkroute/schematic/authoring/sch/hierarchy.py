@@ -1109,7 +1109,7 @@ def build_multi_sheet_project(
             # single-sheet result.
             **_when_present(sub_result, "one_global_label", "one_hier_port", "lock_yielded_to_spec",
                             "bus_runs", "lock_nudged", "schematic_pins",  # SR-3663, #405
-                            "declared_motifs"),                             # #365
+                            "declared_motifs", "flag_body_clear"),          # #365, #26
             # SR-2432: this sheet's ``draw`` report (indices into ITS slice, whose
             # spec indices are ``draw_indices``); ``None`` when no entry names a
             # part of this sheet. Both absent when the spec has no ``draw``.

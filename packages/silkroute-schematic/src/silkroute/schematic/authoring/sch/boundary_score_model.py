@@ -99,7 +99,7 @@ class ViolationKind(str, Enum):
     # module exists to hold.
     INTER_NET_POWER_SYMBOL_OVERLAP = "inter_net_power_symbol_overlap"
     # SR-2155 — SAME-net power glyphs from DIFFERENT anchors piled up: a glyph drawn
-    # onto a PWR_FLAG (touching its drawn ink), or over a quarter of another
+    # onto a PWR_FLAG (touching its drawn ink), or over a fifth of another
     # glyph's ink. SOFT: the net is right, but the marker is illegible — the
     # flag disappears into the pile. The harmless doubled marker (the driver
     # flag stacked on its own rail glyph, a corner kiss in a GND column) stays
