@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Schematic A/B ballot</title>
+<meta name="claude:search" content="A blind A/B ballot for schematic drawings. Each page shows two drawings of the same circuit side by side with linked zoom and pan. The voter picks the better one or equally good, and says for each whether it is good enough to use. Answers save as you go.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--dim:light-dark(#5c5c5c,#a9a9a9);--line:light-dark(#d6d6d6,#383838);--red:light-dark(#d3002a,#ff4d68);--on:light-dark(#111,#f2f2f2);--onink:light-dark(#fff,#0e0e0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:1.5px solid var(--line);border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px}
+h1{font-size:20px;font-weight:800;margin:0 12px 0 0}
+#head{border-top:8px solid var(--red)}
+#dots{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+#dots button{min-height:32px;width:32px;padding:0;font-size:14px}
+#dots .done{border-color:var(--ink);text-decoration:underline;text-underline-offset:3px}#dots .cur{background:var(--red);border-color:var(--red);color:light-dark(#fff,#111)}
+#save{font-size:14px;color:var(--dim)}
+#panes{flex:1;min-height:260px;display:flex;gap:8px;padding:0 16px}
+.side{flex:1;display:flex;flex-direction:column}
+.view{flex:1;min-height:200px;position:relative;overflow:hidden;background:#f5f4ef;border:2px solid var(--line);cursor:grab;touch-action:none}
+.side.win .view{border-color:var(--red)}
+.view img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.ok{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:15px}
+.ok b{font-size:20px;margin-right:4px}.ok button{min-height:44px;padding:4px 12px}
+#vote button{flex:1 1 130px;font-size:17px}
+#why{flex:1 1 220px;font:inherit;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+dialog{border:0;border-top:8px solid var(--red);max-width:620px;padding:22px 26px;background:var(--bg);color:var(--ink);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}dialog h2{font-size:32px;line-height:1.05;margin:0 0 12px}dialog p{margin:0 0 12px}
+@media(max-width:640px){#head{gap:4px 8px}h1{flex:1}#dots{order:5;flex:1 0 100%}#panes{flex-direction:column}.view{min-height:42vh}body{height:auto}}
+</style></head><body>
+<div class="row" id="head"><h1>Schematic A/B</h1><div id="dots"></div><span id="save" role="status"></span><button id="help">How to vote</button></div>
+<div class="row" style="padding-top:0"><b id="title"></b><span style="flex:1"></span>
+<button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+<div id="panes">
+<section class="side" id="sA"><div class="view"></div><div class="ok"><b>A</b> Good enough to use? <button data-s="A" data-u="yes">Yes</button><button data-s="A" data-u="no">No</button></div></section>
+<section class="side" id="sB"><div class="view"></div><div class="ok"><b>B</b> Good enough to use? <button data-s="B" data-u="yes">Yes</button><button data-s="B" data-u="no">No</button></div></section>
+</div>
+<div class="row" id="vote"><button data-v="A">A is better</button><button data-v="TIE">Equally good</button><button data-v="B">B is better</button></div>
+<div class="row" style="padding-top:0"><button id="prev">Back</button><input id="why" maxlength="400" aria-label="What decided it, optional" placeholder="What decided it? (optional)"><button id="next">Next</button></div>
+<dialog id="intro"><h2>Which sheet would you rather work with?</h2>
+<p>Each page shows two drawings of the <b>same circuit</b> with the same connections. Use <b>your own standard</b>: what you need to read, check and build from it, not what a drawing textbook would say.</p>
+<p><b>1.</b> Pick the better sheet, or "Equally good". Two different ways to draw the same thing can both be right, so choose a side only if one really works better for you.<br><b>2.</b> For each sheet, say if it is good enough to use as it is, even if the other is nicer.</p>
+<p>Scroll or use + and − to zoom, drag to move; both sheets move together. Keys: A, T, B to vote, arrow keys to change page, F to fit.</p>
+<p>Your answers save as you go, and you can stop and come back. Where the sheets came from, what they cost and what other judges said are kept back until you finish.</p>
+<button id="start" aria-pressed="true">Start</button></dialog>
+<script>
+{
+const BALLOT = /*DATA*/;
+const $ = i => document.getElementById(i), KEY = "sch_ab_" + BALLOT.build;
+let st = {cur: 0, answers: {}, seen: false}, db = null, busy = false, again = false, tick = Date.now();
+const view = {z: 1, x: .5, y: .5}, sides = [["A", $("sA")], ["B", $("sB")]];
+const pair = () => BALLOT.pairs[st.cur];
+const ans = id => st.answers[id] || (st.answers[id] = {vote: null, okA: null, okB: null, why: "", seconds: 0, at: 0});
+const full = a => !!(a && a.vote && a.okA && a.okB);
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* the page works without it */ }
+
+const note = t => { $("save").textContent = t; };
+async function push() {
+  if (!db) return;
+  if (busy) { again = true; return; }
+  busy = true; note("Saving…");
+  try { await db.doc("answers/" + BALLOT.build).set({build: BALLOT.build, answers: JSON.parse(JSON.stringify(st.answers)), at: Date.now()}); note("Saved"); }
+  catch (e) { note("Saved in this browser only"); }
+  busy = false;
+  if (again) { again = false; push(); }
+}
+function keep(send) {
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* the shared copy still holds */ }
+  if (send) push();
+}
+function clock() {
+  const now = Date.now();
+  if (!document.hidden && !$("intro").open && now - tick < 3e5) ans(pair().id).seconds += (now - tick) / 1000;
+  tick = now;
+}
+const fitScale = () => Math.min(...sides.map(([k, el]) => {
+  const r = el.querySelector(".view").getBoundingClientRect(), p = pair()[k];
+  return Math.min(r.width / p.w, r.height / p.h);
+})) * .98;
+function place() {
+  const s = fitScale() * view.z;
+  for (const [k, el] of sides) {
+    const box = el.querySelector(".view"), img = box.querySelector("img"), p = pair()[k], r = box.getBoundingClientRect();
+    if (!img) continue;
+    Object.assign(img.style, {width: p.w * s + "px", height: p.h * s + "px", left: r.width / 2 - view.x * p.w * s + "px", top: r.height / 2 - view.y * p.h * s + "px"});
+  }
+}
+function zoom(f, k, ex, ey) {
+  const s = fitScale(), z = Math.max(.6, Math.min(6 / s, view.z * f));
+  if (k) {
+    const r = sides.find(q => q[0] === k)[1].querySelector(".view").getBoundingClientRect(), p = pair()[k];
+    view.x += (ex - r.left - r.width / 2) / (p.w * s) * (1 / view.z - 1 / z);
+    view.y += (ey - r.top - r.height / 2) / (p.h * s) * (1 / view.z - 1 / z);
+  }
+  view.z = z; place();
+}
+const fit = () => { Object.assign(view, {z: 1, x: .5, y: .5}); place(); };
+function paint() {
+  const a = ans(pair().id), n = BALLOT.pairs.filter(p => full(st.answers[p.id])).length;
+  $("dots").replaceChildren(...BALLOT.pairs.map((p, i) => {
+    const b = document.createElement("button"); b.textContent = i + 1;
+    b.className = (full(st.answers[p.id]) ? "done " : "") + (i === st.cur ? "cur" : "");
+    b.setAttribute("aria-label", "Pair " + (i + 1) + (full(st.answers[p.id]) ? ", answered" : "")); b.onclick = () => show(i); return b;
+  }));
+  $("title").textContent = n === BALLOT.pairs.length ? "All " + n + " pairs answered. Thank you: tell Claude you are done." : "Pair " + (st.cur + 1) + " of " + BALLOT.pairs.length + ", " + n + " answered";
+  document.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === a.vote));
+  document.querySelectorAll("[data-u]").forEach(b => b.setAttribute("aria-pressed", a["ok" + b.dataset.s] === b.dataset.u));
+  for (const [k, el] of sides) el.classList.toggle("win", a.vote === k);
+}
+function show(i) {
+  clock(); st.cur = Math.max(0, Math.min(BALLOT.pairs.length - 1, i));
+  for (const [k, el] of sides) {
+    const img = new Image(); img.draggable = false; img.alt = "Drawing " + k; img.src = pair()[k].src;
+    el.querySelector(".view").replaceChildren(img);
+  }
+  $("why").value = ans(pair().id).why; fit(); paint(); keep(false);
+}
+function set(field, v) { clock(); const a = ans(pair().id); a[field] = v; a.at = Date.now(); paint(); keep(true); }
+document.querySelectorAll("[data-v]").forEach(b => { b.onclick = () => set("vote", b.dataset.v); });
+document.querySelectorAll("[data-u]").forEach(b => { b.onclick = () => set("ok" + b.dataset.s, b.dataset.u); });
+$("why").onchange = e => set("why", e.target.value);
+$("prev").onclick = () => show(st.cur - 1); $("next").onclick = () => show(st.cur + 1);
+$("zin").onclick = () => zoom(1.4); $("zout").onclick = () => zoom(1 / 1.4); $("fit").onclick = fit;
+$("help").onclick = () => $("intro").showModal();
+$("start").onclick = () => $("intro").close();
+$("intro").onclose = () => { st.seen = true; tick = Date.now(); keep(false); };
+for (const [k, el] of sides) {
+  const box = el.querySelector(".view"); let d = null;
+  box.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, k, e.clientX, e.clientY); }, {passive: false});
+  box.addEventListener("pointerdown", e => { d = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => {
+    if (!d) return;
+    const s = fitScale() * view.z, p = pair()[k];
+    view.x -= (e.clientX - d[0]) / (p.w * s); view.y -= (e.clientY - d[1]) / (p.h * s); d = [e.clientX, e.clientY]; place();
+  });
+  for (const t of ["pointerup", "pointercancel"]) box.addEventListener(t, () => { d = null; });
+}
+addEventListener("keydown", e => {
+  if (e.target === $("why") || $("intro").open || e.ctrlKey || e.metaKey || e.altKey) return;
+  const act = {a: () => set("vote", "A"), b: () => set("vote", "B"), t: () => set("vote", "TIE"), f: fit, arrowright: () => show(st.cur + 1), arrowleft: () => show(st.cur - 1)}[e.key.toLowerCase()];
+  if (act) act();
+});
+addEventListener("resize", place);
+document.addEventListener("visibilitychange", () => { clock(); keep(false); });
+show(st.cur); if (!st.seen) $("intro").showModal();
+async function connect() {
+  try {
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+    if (!db) { note("Saved in this browser only"); return; }
+    const s = await db.doc("answers/" + BALLOT.build).get(), old = s.exists ? s.data().answers || {} : {};
+    let newer = false;
+    for (const p of BALLOT.pairs) {
+      const o = old[p.id], m = st.answers[p.id];
+      if (o && (!m || o.at > m.at)) st.answers[p.id] = {...o}; else if (m && m.at > (o ? o.at : 0)) newer = true;
+    }
+    $("why").value = ans(pair().id).why; paint(); keep(newer); note("Saved");
+  } catch (e) { note("Saved in this browser only"); }
+}
+connect();
+}
+</script></body></html>

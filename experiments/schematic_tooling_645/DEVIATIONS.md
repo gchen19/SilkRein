@@ -51,3 +51,7 @@ time and money to make a sheet matter too.
 11. **Effort is scored for every arm,** as medians and per cell: wall time, draw-look turns, output tokens, all tokens, dollars, and dollars per sheet that passes the gate.
    P and A of a cell run side by side with the same cap, so their times are comparable. Times of different cells are less so, since the machine is shared.
    Among pairs where the owner finds both sheets usable, the cheaper and the faster arm is reported. This is descriptive: no threshold was registered.
+12. **Limit: the judges may prefer a style, not a better sheet.** Every judged pair has the same netlist, so the judges compare only how equivalent
+   drawings look. All three are models of one vendor and may share a taste from similar training data. In the first cell they marked P down for
+   joining nets by name and for sideways clamp diodes, which is partly convention. So the owner's ballot has an "equally good" answer, and the results list every pair
+   where the panel had a preference and the owner had none. A panel win on such a pair is reported as a style preference, not as a better sheet.
