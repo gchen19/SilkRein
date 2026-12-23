@@ -34,10 +34,16 @@ def _some(refs) -> str:
     return ", ".join(refs[:6]) + (f" and {len(refs) - 6} more" if len(refs) > 6 else "")
 
 
+def pinned(spec: Mapping) -> set[str]:
+    """The parts whose symbol the spec places on the sheet."""
+    return {str(p.get("ref")) for p in spec.get("parts") or () if isinstance(p, Mapping)
+            and any(p.get(k) is not None for k in _POSES)}
+
+
 def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
     """What in the spec itself keeps the rule layout off its sheet, else an empty text."""
     parts = [p for p in spec.get("parts") or () if isinstance(p, Mapping)]
-    if posed := {str(p.get("ref")) for p in parts if any(p.get(k) is not None for k in _POSES)}:
+    if posed := pinned(spec):
         return f"the spec places {_some(posed)} on the sheet ({' / '.join(_POSES)})"
     for key in ("draw", "clusters", "synth_ic_symbols"):
         if spec.get(key):
@@ -52,6 +58,14 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
     return ""
 
 
+def seeds_left_out(spec: Mapping) -> str:
+    """What a rule-drawn sheet did not follow: the legacy poses, which the board alone takes."""
+    left = {str(p.get("ref")) for p in spec.get("parts") or ()
+            if p.get("at_mm") is not None or p.get("rotation_deg") is not None}
+    return (f"; at_mm / rotation_deg of {_some(left)} place the parts on the board alone "
+            "(sch_at_mm / sch_rotation_deg pose a symbol)") if left else ""
+
+
 def option_reason(opts) -> str:
     """The build option that only the search engine can follow, else an empty text."""
     for name, value in (("sch_gd_levers", opts.sch_gd_levers),
@@ -59,8 +73,8 @@ def option_reason(opts) -> str:
                         ("stock_library_root", opts.stock_library_root)):
         if value is not None:
             return f"{name} is set"
-    if opts.reuse_schematic is not False:
-        return f"reuse_schematic is {opts.reuse_schematic!r}"
+    if opts.reuse_schematic == "search":     # True asks to keep the sheet, not for an engine
+        return "reuse_schematic is 'search'"
     if opts.single_sheet_global_labels not in ("one", "follow"):
         return f"single_sheet_global_labels is {opts.single_sheet_global_labels!r}"
     if not opts.bare_sheet_local_net_names:
@@ -96,6 +110,16 @@ def why_not(opts, spec, sch_path: Path) -> str:
         return "sheet_layout='search' or engine='sch_gd'"
     return (option_reason(opts) or spec_reason(spec, asked=opts.sheet_layout)
             or lock_reason(opts, sch_path))
+
+
+def open_pin_reason(opts, circuit) -> str:
+    """A net on a pin its symbol types ``no_connect`` (#620). Such a spec comes this far only
+    when the caller asked for the open as a report. The rule layout would draw the part as a box
+    and join the pin, which hides that open."""
+    from silkrein.authoring.authoring.no_connect_gate import no_connect_pin_rows
+    rows = no_connect_pin_rows(circuit, opts.extra_lib_symbols, opts.stock_library_root)
+    pins = _some({f"{r['ref']}.{r['pin']}" for r in rows})
+    return f"the spec wires {pins}, which the symbol types no_connect" if rows else ""
 
 
 def several_sheets(opts, count: int) -> dict:

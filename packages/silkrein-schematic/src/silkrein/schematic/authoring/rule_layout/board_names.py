@@ -36,6 +36,12 @@ def _texts(block):
     return [block] if isinstance(block, str) else []
 
 
+def named_in_board_block(spec):
+    """The nets of ``spec`` that its ``board`` block names: all the sheet takes from it."""
+    said = set(_texts(spec.get("board") or {}))
+    return {n["name"] for n in spec.get("nets") or () if n["name"] in said}
+
+
 def board_nets(m):
     """The signal nets the board looks up by name."""
     nets = {n["name"]: n for n in m.source["nets"]}
@@ -45,7 +51,7 @@ def board_nets(m):
     found = {n for n in legs if _twin(n) in legs}
     found |= {n for pair in find_diff_pairs(sorted(legs)) for n in pair}
     found |= {n for n in names if is_ground_net(n)}
-    found |= names & set(_texts(m.source.get("board") or {}))
+    found |= names & named_in_board_block(m.source)
     return found | {n for n in names if nets[n].get("length_class")}
 
 

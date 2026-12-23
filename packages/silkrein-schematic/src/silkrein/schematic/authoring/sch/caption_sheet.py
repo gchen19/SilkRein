@@ -14,6 +14,8 @@ import re
 from dataclasses import dataclass, field
 from typing import NoReturn
 
+from silkrein.core.sexpr import unescape
+
 #: Line pitch of a two-line caption, mm (KiCad's own for 1.27 mm text).
 PITCH = 2.03
 
@@ -68,7 +70,7 @@ def parse(text: str) -> Node:
 
 
 def unquote(tok: str) -> str:
-    return re.sub(r"\\(.)", r"\1", tok[1:-1], flags=re.DOTALL) if tok.startswith('"') else tok
+    return unescape(tok[1:-1]) if tok.startswith('"') else tok
 
 
 def _nums(node: Node) -> list[float]:

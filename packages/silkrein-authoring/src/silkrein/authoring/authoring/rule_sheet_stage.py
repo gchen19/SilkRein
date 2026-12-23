@@ -36,17 +36,24 @@ from silkrein.authoring.authoring.emit_scans import (
 from silkrein.authoring.authoring.project_builder_stages import (
     _emit_schematic_single,
     _renumber_package_pins,
+    _reuse_decision,
 )
-from silkrein.authoring.authoring.sheet_layout import why_not
+from silkrein.authoring.authoring.sheet_layout import (
+    open_pin_reason,
+    pinned,
+    seeds_left_out,
+    why_not,
+)
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
-from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
+from silkrein.schematic.authoring.lockfile import lock_path_for
 from silkrein.schematic.authoring.rule_layout import (
     MAX_PARTS,
     MAX_SECONDS,
     edge_riders,
     metrics,
+    named_in_board_block,
 )
 from silkrein.schematic.authoring.sch import rule_bridge, sheet_reuse
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
@@ -205,18 +212,21 @@ def _follow(opts):
 
 
 def _session(opts, spec, sch_path: Path, hand) -> sheet_reuse.Session:
-    """The record of this sheet from the last build, keyed by all the drawing depends on."""
+    """The record of this sheet from the last build, keyed by all the drawing depends on. The
+    general key leaves the ``board`` block out; the rule layout labels the nets it names."""
     return sheet_reuse.Session(
         sch_path, spec, {}, {},
         lock_expected=lock_path_for(sch_path) if opts.preserve_edits else None,
         bridge={"sheet_layout": opts.sheet_layout, "out": str(sch_path.resolve()),
                 "project": opts.project_name, "preserve_edits": opts.preserve_edits,
-                "place_captions": opts.place_captions, "cli": sheet_reuse.cli_identity(),
+                "place_captions": opts.place_captions,
+                "board_nets": sorted(named_in_board_block(spec)),
+                "cli": sheet_reuse.cli_identity(),
                 "hand": [dict(hand.poses), hand.shift],
                 "strict": [opts.strict_visual_short, opts.strict_wire_on_body]})
 
 
-def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSheet:
+def _draw_rule(opts, circuit, spec, sch_path: Path, scope) -> SingleSheet:
     """The sheet by the rule layout, in the output directory. Raises :class:`_DroppedError`."""
     seconds = _seconds(scope)
     if seconds < _MIN_SECONDS:
@@ -241,8 +251,6 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
         lock = rule_bridge.write_lock(sch_path, drawn.drawing, circuit,
                                       preserve_edits=opts.preserve_edits)
         rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift)
-        reuse_pose.stamp(lock_path_for(sch_path), netlist_hash_for(raw_spec, circuit),
-                         raw_spec, circuit)
         result = {**sheet.sch_result, "path": str(sch_path), "bytes": sch_path.stat().st_size,
                   "lock_path": str(lock) if lock else None}
         told = {"captions": sheet.captions, "pkg_pins": sheet.pkg_pins, "block": sheet.block}
@@ -285,7 +293,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
               "work_bound": work_bound.not_run("the rule layout drew the sheet")}
     why = "a small sheet, and the spec fixes nothing on it" if opts.sheet_layout == "auto" \
         else "sheet_layout='rule'"
-    block = _block(opts, "rule", why, report)
+    block = _block(opts, "rule", why + seeds_left_out(spec), report)
     if moved:
         block["hand_placed"] = moved
     block["warnings"] = [*_open_pads(report), *_unsaid(report),
@@ -304,33 +312,48 @@ def board_options(opts, sch_path: Path):
 
 def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSheet:
     """Draw the one sheet of a build. ``raw_spec`` is the spec the netlist hash is taken of,
-    ``spec`` the dict the engines read."""
-    why = why_not(opts, spec, sch_path)
+    ``spec`` the dict the engines read. ``reuse_schematic=True`` keeps the sheet on disk when it
+    is the spec's, whichever engine drew it; a sheet it cannot keep is drawn like any other. A
+    rule-drawn one it cannot keep when the spec pins a symbol or the caller names the search."""
+    why = why_not(opts, spec, sch_path) or open_pin_reason(opts, circuit)
+    by_rule = (rule_bridge.read_mark(sch_path) or {}).get("drawn_by") == "rule"
+    decided = _reuse_decision(opts, raw_spec, circuit, sch_path,
+                              pinned=pinned(spec) if by_rule else None)
+    net_hash, reuse = decided
+    if reuse and reuse["schematic_reused"]:
+        why = "reuse_schematic=True kept the sheet on disk" + (
+            seeds_left_out(spec) if by_rule else "")
     if not why:
         try:
-            return _draw_rule(opts, copy.deepcopy(circuit), raw_spec, spec, sch_path, scope)
+            sheet = _draw_rule(opts, copy.deepcopy(circuit), spec, sch_path, scope)
+            reuse_pose.stamp(lock_path_for(sch_path), net_hash, raw_spec, circuit)
+            return replace(sheet, reuse=reuse)
         except _DroppedError as exc:
             why = f"the rule layout did not draw it: {exc}"
         except Exception as exc:  # no fault of the rule layout may cost the user the build
             why = f"the rule layout failed: {type(exc).__name__}: {exc}"
-    return _searched(opts, circuit, raw_spec, spec, sch_path, scope, why)
+    return _searched(opts, circuit, raw_spec, spec, sch_path, scope, why, decided)
 
 
-def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str) -> SingleSheet:
-    """The sheet by the search engine, step for step as before ``sheet_layout``."""
+def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str,
+              decided) -> SingleSheet:
+    """The sheet by the search engine, step for step as before ``sheet_layout``, or the one on
+    disk when it is kept (``decided``: :func:`_reuse_decision`)."""
     mark = rule_bridge.read_mark(sch_path)
     fresh = not (opts.preserve_edits and lock_path_for(sch_path).is_file())
     held = {} if fresh else rule_bridge.by_hand(sch_path).poses
     was_rule = not fresh and (mark or {}).get("drawn_by") == "rule"
+    reused = bool(decided[1] and decided[1]["schematic_reused"])
     anew = rule_bridge.handed_over(sch_path, held) \
-        if was_rule and opts.reuse_schematic is not True else contextlib.nullcontext()
+        if was_rule and not reused else contextlib.nullcontext()
     with anew:
-        sch_result, reuse = _emit_schematic_single(opts, circuit, raw_spec, spec, sch_path)
-    reused = bool(reuse and reuse["schematic_reused"])
+        sch_result, reuse = _emit_schematic_single(opts, circuit, raw_spec, spec, sch_path,
+                                                   decided)
     drawn_by = (mark or {}).get("drawn_by", "search") if reused else "search"
-    # A lock without a mark stays without one: nobody knows what was moved before.
-    if opts.sheet_layout != "search" and (fresh or mark is not None):
-        rule_bridge.stamp_mark(sch_path, drawn_by, held)
+    # A lock without a mark stays without one: nobody knows what was moved before. The lock of a
+    # kept sheet still tells what was moved on it, and its mark how far the sheet was.
+    if opts.sheet_layout != "search" and not reused and (fresh or mark is not None):
+        rule_bridge.stamp_mark(sch_path, "search", held)
     pkg_pins, compared = _renumber_package_pins(
         [sch_result["path"]], circuit, reused=reused)
     if pkg_pins:     # build_sch's own partition read the sheet before the renumber

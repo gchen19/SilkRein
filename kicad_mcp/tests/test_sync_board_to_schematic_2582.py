@@ -253,7 +253,8 @@ def built(tmp_path_factory) -> Path:
     from kicad_mcp.authoring import project_builder as pb
     from kicad_mcp.authoring.sch_gd.verification.golden import load_spec
     d = tmp_path_factory.mktemp("built_2582")
-    res = pb.build_project(load_spec("rc_lowpass"), d, project_name="p")
+    # the search engine gives the board the spec's net names (a rule-drawn sheet: "/V_IN")
+    res = pb.build_project(load_spec("rc_lowpass"), d, project_name="p", sheet_layout="search")
     assert res["netlist_partition"]["ok"] is True
     return d
 

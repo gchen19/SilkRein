@@ -275,7 +275,10 @@ class _BuildOptions:
     the lock is missing (only ``preserve_edits=False`` builds so far) or carries
     no hash (built before SR-1231), the netlist changed, a part's ``at_mm`` /
     ``rotation_deg`` changed (a redraw: ``schematic_reused["changed"]`` names
-    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once), or the spec
+    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once; on a sheet the rule
+    layout drew they move the board alone and the sheet is kept, #366), the rule layout drew
+    the sheet and the spec now has ``sch_at_mm`` / ``sch_rotation_deg`` or the caller names the
+    search engine (``sheet_layout="search"``, ``engine="sch_gd"``), or the spec
     is multi-sheet. Reported as ``schematic_reused`` / ``reason``. The hash is
     re-stamped on the lock on disk by every build that writes the schematic,
     whether or not that build wrote the lock (SR-3272).

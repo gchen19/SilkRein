@@ -409,6 +409,29 @@ def test_build_summary_keeps_warnings_verdicts_and_a_stage_that_hit(tmp_path):
     assert got["files"] == before["files"]
 
 
+def test_build_summary_keeps_what_a_caller_acts_on_of_the_sheet_blocks(tmp_path):
+    """#366: who drew the sheet, why, and what is left to do; no timing, no empty list."""
+    swap = {"ref": "Q1", "old": "Conn", "new": "Q_NMOS", "how": "own", "why": "value"}
+    missed = {"rule": "O7", "text": "t", "findings": ["f"]}
+    whole = {"asked": "auto", "drawn_by": "rule", "reason": "small", "seconds": 1.2,
+             "substitutions": [swap] * 3, "rules_missed": [missed], "hidden_pads": {"U1": ["3"]},
+             "unidentified": {}, "hand_placed": ["C1"]}
+    captions = {"applied": True, "captions": 9, "moved": 8, "overlaps_before": 4,
+                "overlaps_after": 0, "cost": 1.0, "seconds": 5.0, "unplaced": [],
+                "sheets": {"a.kicad_sch": {}}}
+    result = {**_build_result(tmp_path), "sheet_layout": whole, "captions": captions}
+    got = rd.summarize_build(result, 2)
+    assert got["sheet_layout"] == {"drawn_by": "rule", "reason": "small", "hand_placed": ["C1"],
+                                   "substitutions": [swap] * 2, "rules_missed": [missed]}
+    assert got["captions"] == {"applied": True, "overlaps_after": 0}
+    assert got["truncated"]["sheet_layout.substitutions"] == 3
+    assert {"sheet_layout.*", "captions.*"} <= set(got["omitted"])
+    on_disk = json.loads(Path(got["full_report"]["result"]).read_text())
+    assert (on_disk["sheet_layout"], on_disk["captions"]) == (whole, captions)
+    refused = {"applied": False, "reason": "kicad-cli was not found"}
+    assert rd.summarize_build({"ok": True, "captions": refused}, 2)["captions"] == refused
+
+
 def test_the_build_tail_stamps_cost_before_it_summarizes(tmp_path):
     result = _build_result(tmp_path)
     got = rd.finish_build(result, 1.5, {"runs": 1}, lambda s, st: {"build_s": s, **st}, 0)

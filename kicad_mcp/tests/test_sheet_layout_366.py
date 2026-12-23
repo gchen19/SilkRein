@@ -145,7 +145,7 @@ def _posed(key, value) -> dict:
     (_divider(), {"sch_gd_levers": {"compact": True}}, "sch_gd_levers"),
     (_divider(), {"sch_gd_levers": {}}, "sch_gd_levers"),            # "no lever" is a choice too
     (_divider(), {"lever_budget_seconds": 5.0}, "lever_budget_seconds"),
-    (_divider(), {"reuse_schematic": True}, "reuse_schematic is True"),
+    (_divider(), {"reuse_schematic": True}, ""),                     # "keep it" names no engine
     (_divider(), {"reuse_schematic": "search"}, "reuse_schematic is 'search'"),
     (_divider(), {"single_sheet_global_labels": "all"}, "single_sheet_global_labels"),
 ])
@@ -158,13 +158,11 @@ def test_what_the_user_fixed_goes_to_the_search_engine(tmp_path, spec, options, 
 def test_the_owners_circuits_are_drawn_by_rule_as_their_files_stand(tmp_path, name):
     """Their ``at_mm`` places the parts on the board, and no part on the sheet."""
     folder = Path(__file__).parent / "datasets" / "hand_authored_references" / name
-    spec = json.loads((folder / "spec.json").read_text())
-    for part in spec["parts"]:  # a short name the board stage knows only once it is registered
-        if part.get("footprint") in ("SOT-23", "SOT-23-3"):
-            part["footprint"] = "Package_TO_SOT_SMD:SOT-23"
-    r = _build(spec, tmp_path)
+    r = _build(json.loads((folder / "spec.json").read_text()), tmp_path,
+               strict_footprints=False)          # they name packages, not library footprints
     assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]["reason"]
     assert r["sheet_layout"]["rules_missed"] == []
+    assert "place the parts on the board alone" in r["sheet_layout"]["reason"]
 
 
 def test_naming_the_engine_is_a_choice(tmp_path):

@@ -408,6 +408,9 @@ def test_single_sheet_result_carries_every_key_the_old_dict_had(tmp_path):
     same = {k: v for k, v in full.items() if k not in skip}
     # the caption pass is a stage of its own (``caption_stage``), not one run by hand here
     assert same.pop("captions")["applied"] is True
+    # #366: so is the choice of the engine (``rule_sheet_stage``); a budget is the search's
+    assert same.pop("sheet_layout") == {"asked": "auto", "drawn_by": "search",
+                                        "reason": "lever_budget_seconds is set"}
     # SR-3512: the pipeline's last step asks KiCad to load the board; no stage adds that.
     assert "board_load" not in r
     r = pb._finished(board, r)

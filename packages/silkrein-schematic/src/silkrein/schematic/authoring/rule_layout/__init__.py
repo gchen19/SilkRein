@@ -20,6 +20,7 @@ clock can only refuse a drawing, never change it.
 
 from __future__ import annotations
 
+from .board_names import named_in_board_block
 from .bodies import unit_letters
 from .counts import edge_riders, metrics
 from .document import Document, shifted
@@ -44,6 +45,7 @@ __all__ = [
     "edge_riders",
     "hold",
     "metrics",
+    "named_in_board_block",
     "page",
     "sheet_text",
     "shifted",

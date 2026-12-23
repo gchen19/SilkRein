@@ -1208,7 +1208,8 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
-  `netlist_hash` plus `reuse_pose.verdict`.
+  `netlist_hash` plus `reuse_pose.verdict`. It keeps the sheet of either engine; one it cannot
+  keep goes to the engine `sheet_layout` picks (`rule_sheet_stage.single_sheet`).
 
 #### Hierarchy and partitioning
 
