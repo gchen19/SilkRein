@@ -55,3 +55,5 @@ time and money to make a sheet matter too.
    drawings look. All three are models of one vendor and may share a taste from similar training data. In the first cell they marked P down for
    joining nets by name and for sideways clamp diodes, which is partly convention. So the owner's ballot has an "equally good" answer, and the results list every pair
    where the panel had a preference and the owner had none. A panel win on such a pair is reported as a style preference, not as a better sheet.
+13. **One cell started later, with a lower cap.** The smallest circuit with Opus was not started: its two caps of $5.65 did not fit under the $34 limit for the
+   arms ($24.29 was spent at that moment). It had never run. It is run now with $4.40 per arm, before any grade or verdict of the 11 cells was read.
