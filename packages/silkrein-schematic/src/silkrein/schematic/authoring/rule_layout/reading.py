@@ -176,6 +176,7 @@ class Reading:
         d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref in d.parts:
             _stacked(d, ref)
+            _several_gates(d, ref)
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue
@@ -200,6 +201,25 @@ class Reading:
                 self.substitutions.append(
                     Substitution(ref, lib, box_id(part.value, ref), "box", why)
                 )
+
+
+def _several_gates(d, ref):
+    """Refuse a package with two or more gates in use: the layout places one gate and would leave
+    the others beside it, joined by name, their feedback too, and without a caption (O3, O5)."""
+    symbol = d.parts[ref].symbol
+    if not d.cat.is_multi_unit(symbol):
+        return
+    gates = {d.cat.pin_unit(symbol, q.num) for q in d.pins(ref)
+             if q.net and not q.type.startswith("power")} - {0}
+    if len(gates) > 1:
+        raise SeveralGates(ref, len(gates))
+
+
+class SeveralGates(ValueError):
+    """More than one gate of a package is in use."""
+
+    def __init__(self, ref, count):
+        super().__init__(f"{ref} has {count} gates in use, and the layout places only one")
 
 
 def _stacked(d, ref):

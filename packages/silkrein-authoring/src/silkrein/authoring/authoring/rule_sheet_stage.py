@@ -148,7 +148,8 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
     """The sheet by the rule layout, in the output directory. Raises :class:`_DroppedError`."""
     seconds = _seconds(scope)
     if seconds < _MIN_SECONDS:
-        raise _DroppedError("no time left for it in the build budget")
+        msg = "no time left for it in the build budget"
+        raise _DroppedError(msg)
     spec = rule_bridge.layout_spec(spec, opts.extra_lib_symbols)
     hand = rule_bridge.by_hand(sch_path) if opts.preserve_edits else rule_bridge.ByHand()
     with sheet_reuse.policy_of(opts):
@@ -202,7 +203,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     if wrong:
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
-              "sheet_uuid": uuid, "preserved_refs": sorted(hand.poses), "placed_refs": sorted(drawing.parts),
+              "sheet_uuid": uuid, "preserved_refs": sorted(hand.poses),
+              "placed_refs": sorted(drawing.parts),
               "engine": "rule", "netlist_partition": partition,
               "work_bound": work_bound.not_run("the rule layout drew the sheet")}
     why = "a small sheet, and the spec fixes nothing on it" if opts.sheet_layout == "auto" \

@@ -173,10 +173,9 @@ def _cut(d, net, tips):
 def _pieces(wires, marks, tips) -> list[set]:
     """The points of a net in groups that hang together by wire, or lie on one another."""
     out: list[tuple[set, list]] = []
-    for points, own in [({p}, []) for p in sorted({*marks, *tips})] + [
-        (set(w), [w]) for w in wires
-    ]:
-        apart = []
+    alone = [({p}, []) for p in sorted({*marks, *tips})]
+    for start, legs_of in alone + [(set(w), [w]) for w in wires]:
+        points, own, apart = start, legs_of, []
         for other, legs in out:
             touch = points & other or any(on_segment(p, *leg) for p in points for leg in legs) \
                 or any(on_segment(p, *leg) for p in other for leg in own)  # fmt: skip
@@ -199,7 +198,7 @@ def _join(d, net, glyph, named):
         marks = _marks(d, net)
         found = _pieces([(a, b) for n, a, b in d.wires if n == net], marks, set(pins))
         bare = sorted((g for g in found if not g & marks), key=lambda g: (len(g), min(g)))
-        if not bare or len(found) < 2 and not (glyph or named):
+        if not bare or (len(found) < 2 and not (glyph or named)):
             return
         piece, goals = bare[0], {p for g in found if g is not bare[0] for p in g}
         way, cost = _route(d, net, piece, goals, pins)

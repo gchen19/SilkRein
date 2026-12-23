@@ -54,14 +54,13 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
 
 def option_reason(opts) -> str:
     """The build option that only the search engine can follow, else an empty text."""
-    if opts.sch_gd_levers:
-        return "sch_gd_levers is set"
-    if opts.lever_budget_seconds is not None:
-        return "lever_budget_seconds is set"
+    for name, value in (("sch_gd_levers", opts.sch_gd_levers or None),
+                        ("lever_budget_seconds", opts.lever_budget_seconds),
+                        ("stock_library_root", opts.stock_library_root)):
+        if value is not None:
+            return f"{name} is set"
     if opts.reuse_schematic is not False:
         return f"reuse_schematic is {opts.reuse_schematic!r}"
-    if opts.stock_library_root is not None:
-        return "stock_library_root is set"
     if opts.single_sheet_global_labels not in ("one", "follow"):
         return f"single_sheet_global_labels is {opts.single_sheet_global_labels!r}"
     if not opts.bare_sheet_local_net_names:

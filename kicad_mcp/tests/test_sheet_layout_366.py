@@ -169,6 +169,32 @@ def test_a_hierarchy_stays_with_the_search_engine(tmp_path):
         "reason": "the design has 2 sheets; the rule layout draws a single one"}
 
 
+def _op_amps(gates: int) -> dict:
+    """An LM358 with ``gates`` of its two gates in use, each a follower."""
+    nodes = [(["J1", str(g)], ["U1", p], ["U1", m], ["U1", o], ["J2", str(g)])
+             for g, (p, m, o) in enumerate([("3", "2", "1"), ("5", "6", "7")][:gates], 1)]
+    strip = {"symbol": "Connector_Generic:Conn_01x02",
+             "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"}
+    return {"parts": [
+        {"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",
+         "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"},
+        {"ref": "J1", "value": "IN", **strip}, {"ref": "J2", "value": "OUT", **strip},
+        {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": C0402}],
+        "nets": [{"name": "+5V", "nodes": [["U1", "8"], ["C1", "1"]]},
+                 {"name": "GND", "nodes": [["U1", "4"], ["C1", "2"]]},
+                 *({"name": f"IN{g}", "nodes": list(n[:2])} for g, n in enumerate(nodes, 1)),
+                 *({"name": f"OUT{g}", "nodes": list(n[2:])} for g, n in enumerate(nodes, 1))]}
+
+
+@pytest.mark.parametrize(("gates", "engine"), [(1, "rule"), (2, "search")])
+def test_a_package_with_two_gates_in_use_goes_to_the_search_engine(tmp_path, gates, engine):
+    """The rule layout places one gate; it would leave the other's feedback unwired."""
+    r = _build(_op_amps(gates), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == engine, r["sheet_layout"]
+    assert ("U1 has 2 gates in use" in r["sheet_layout"]["reason"]) == (gates == 2)
+    assert r["netlist_partition"]["ok"]
+
+
 # --- what ships ---------------------------------------------------------------
 
 
@@ -304,6 +330,21 @@ def test_a_part_moved_by_hand_stays_on_a_rule_drawn_sheet(tmp_path):
     r = _build(_switch(), tmp_path, preserve_edits=False)  # and only this lets it go
     assert "hand_placed" not in r["sheet_layout"]
     assert extract_part_positions(sch)["C1"][0] != to
+
+
+def test_what_is_drawn_by_hand_on_a_rule_drawn_sheet_is_named_when_it_goes(tmp_path):
+    """Wires and labels are redrawn, as on any sheet, and the result says so (#494)."""
+    assert _build(_divider(), tmp_path)["sheet_layout"]["drawn_by"] == "rule"
+    sch = tmp_path / "p.kicad_sch"
+    wire = ('\t(wire (pts (xy 25.4 25.4) (xy 38.1 25.4))'
+            ' (uuid "0f0e0d0c-0b0a-4908-8706-050403020100"))\n')
+    head, tail = sch.read_text().rsplit(")", 1)
+    sch.write_text(head + wire + ")" + tail)
+    r = _build(_divider(), tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    assert [(d["sheet"], d["wires"], d["restored"]) for d in r["drawn_edits"]["dropped"]] == [
+        ("p.kicad_sch", 1, 0)]
+    assert "25.4 25.4" not in sch.read_text()
 
 
 def test_a_move_on_a_searched_sheet_keeps_that_engine(searched, tmp_path):
