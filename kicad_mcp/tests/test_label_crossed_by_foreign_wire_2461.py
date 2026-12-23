@@ -67,12 +67,8 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     # corrected LED branch is wider and the page centring moved the charger block.
     ("bq25622_charger", "STAT_DRV", (175.26, 144.78)),
     ("bq25622_charger", "STAT_DRV", (180.34, 144.78)),
-    # #366: two NEW ones, argued: the two specs were wired wrong (LED reversed; MCP1700
-    # pins 1/2 swapped) and the corrected circuits are drawn anew by the same emitter.
-    # dual_ldo: VDD_1V8's row through U2's stood-up VDD_3V3. mosfet: the gate net's drop
-    # to Rpd through DRAIN at the LED. Both are defects on the sheet, read on renders.
-    ("dual_ldo_power_tree", "VDD_3V3", (165.1, 95.25)),
-    ("mosfet_gate_drive", "DRAIN", (165.1, 113.03)),
+    # (dual_ldo_power_tree VDD_3V3 and mosfet_gate_drive DRAIN left with #366: the LDOs and
+    # the transistor got KiCad's own symbols, and the sheets drawn with them have no such wire.)
     # (i2c_bidir_ports INT left with SR-3564: the side comb stands R1, R2 and R3
     # on their pins' rows, INT is a wire and SCL's run passes no label.)
     ("indicator_not_anchored", "DOUT", (137.16, 114.3)),

@@ -43,9 +43,7 @@ _KIND = "wire_through_lead"
 _KNOWN: frozenset[tuple[str, tuple[float, float]]] = frozenset({
     ("bq25622", (184.15, 101.6)),          # SCL across C1's GND lead
     ("crystal_rotated", (139.7, 102.87)),  # XTAL1 across Cvcc's VCC lead
-    # #366, a corrected circuit (MCP1700 pin 1 = GND, 2 = OUT), not an emitter change:
-    # VIN_5V's row across C3's VDD_3V3 lead, in the re-picked sheet.
-    ("dual_ldo_power_tree", (124.46, 106.68)),
+    # (dual_ldo_power_tree left with #366: the sheet drawn with KiCad's LDO symbols has none.)
     ("lt8640s", (128.27, 107.95)),         # INTVCC across C7's GND lead
     ("max38641", (129.54, 113.03)),        # SW across C1's GND lead
 })

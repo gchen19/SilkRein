@@ -340,6 +340,8 @@ def test_a_pin_nobody_identifies_gets_no_side():
 # --- the corpus ----------------------------------------------------------------------
 
 _REF, _HELD = "hand_authored_references/", "held_out/"
+#: Two references as they were before they got KiCad's own symbols.
+_STRIP = "strip_symbols_366/"
 #: Every part of the dataset specs drawn with a symbol that does not express it, each read
 #: and right (2026-12-22): ``{spec: {rule: refs}}``.
 KNOWN = {
@@ -351,8 +353,8 @@ KNOWN = {
         "adp5052", "ams1117", "compensation_network", "lmr33630", "lt3045", "lt8640", "lt8640s",
         "max38641", "opamp_inverter", "regulator_with_fb_and_indicator", "tlv70033",
         "tps546c23", "tps546c25", "tps61088", "tps65263", "tps7h4012")},
-    _REF + "dual_ldo_power_tree": {"chip_as_connector": "U1 U2"},
-    _REF + "mosfet_gate_drive": {"chip_as_connector": "Q1"},
+    _STRIP + "dual_ldo_power_tree": {"chip_as_connector": "U1 U2"},
+    _STRIP + "mosfet_gate_drive": {"chip_as_connector": "Q1"},
     _REF + "tps59124": {"chip_as_connector": "Q1 Q2 Q3 Q4 U1"},
     _HELD + "bq25622_planes": {"chip_as_connector": "U1"},
     _HELD + "interf_u": {"symbol_wrong_kind": "D1 D2", "unpolarised_symbol": "C1 C4 C5 C6"},
@@ -390,7 +392,7 @@ def test_no_false_alarm_over_the_dataset_specs():
     assert offered == Counter(OFFERED)
 
 
-#: Specs with a stand-in on a strip, and ``{(rule, a replacement was proven): parts}``.
-MILD = 57
+#: Parts on a strip whose pins are not named, and ``{(rule, a replacement was proven): parts}``.
+MILD = 58
 OFFERED = {("chip_as_connector", True): 10, ("chip_as_connector", False): 40,
            ("symbol_wrong_kind", True): 9, ("unpolarised_symbol", True): 6}

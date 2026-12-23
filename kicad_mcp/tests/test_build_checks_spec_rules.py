@@ -369,7 +369,11 @@ def test_a_library_indented_with_spaces_is_read(monkeypatch, tmp_path):
 def _with_pads_swapped(name: str, *refs: str) -> dict:
     """A reference with pads 1 and 2 of ``refs`` exchanged: the mistake it was first
     committed with (#366). The specs are corrected, so the tests make it again."""
-    spec, swap = _ref(name), {"1": "2", "2": "1"}
+    return _swapped(_ref(name), *refs)
+
+
+def _swapped(spec: dict, *refs: str) -> dict:
+    swap = {"1": "2", "2": "1"}
     for net in spec["nets"]:
         net["nodes"] = [[r, swap.get(pad, pad) if r in refs else pad] for r, pad in net["nodes"]]
         if net.get("driver"):
@@ -388,8 +392,11 @@ def test_a_reversed_led_in_a_reference_is_found(name):
 
 @needs_stock
 def test_the_dual_ldo_reference_on_the_wrong_pads_is_found():
-    hits = _hits(_with_pads_swapped("dual_ldo_power_tree", "U1", "U2"), "parts.pinout_mismatch")
+    """On header strips, as the reference was: only a strip can sit on the wrong pads."""
+    path = DATASETS / "strip_symbols_366" / "dual_ldo_power_tree.spec.json"
+    hits = _hits(_swapped(json.loads(path.read_text()), "U1", "U2"), "parts.pinout_mismatch")
     assert [h["refs"] for h in hits] == [["U1"], ["U2"]]
+    assert _hits(json.loads(path.read_text()), "parts.pinout_mismatch") == []
     assert _hits(_ref("dual_ldo_power_tree"), "parts.pinout_mismatch") == []
 
 

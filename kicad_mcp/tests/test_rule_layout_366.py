@@ -31,6 +31,7 @@ from silkrein.schematic.authoring.sch_gd.verification.netlist import (
 )
 
 REFERENCES = Path(__file__).parent / "datasets" / "hand_authored_references"
+STRIPS = REFERENCES.parent / "strip_symbols_366"
 UP, DOWN, LEFT, RIGHT = (0, -1), (0, 1), (-1, 0), (1, 0)
 FAULTS = ("body_overlap", "wire_through_body", "wire_on_foreign_pin", "crossing", "glyph_on_body",
           "glyph_on_glyph", "text_on_text", "unplaced")
@@ -42,10 +43,15 @@ def _spec(name: str) -> dict:
     return json.loads((REFERENCES / name / "spec.json").read_text())
 
 
+def _strip_spec(name: str) -> dict:
+    """The same circuit with its chips on header strips, as the spec was before #366."""
+    return json.loads((STRIPS / f"{name}.spec.json").read_text())
+
+
 @functools.cache
-def _drawn(name: str):
+def _drawn(name: str, load=_spec):
     """``(drawing, report)`` of a dataset spec."""
-    result = draw(_spec(name))
+    result = draw(load(name))
     assert result.drawing is not None, result.report.declined
     return result.drawing, result.report
 
@@ -181,11 +187,13 @@ def test_a_wire_along_a_body_is_found_and_the_arrows_of_an_led_are_no_body():
 
 
 def test_a_chip_on_a_header_symbol_gets_its_own_symbol_and_keeps_its_pads():
-    _d, report = _drawn("dual_ldo_power_tree")
+    d, report = _drawn("dual_ldo_power_tree", _strip_spec)
     assert {(s.ref, s.old, s.new, s.how) for s in report.substitutions} == {
         ("U1", "Connector_Generic:Conn_01x03", "Regulator_Linear:MCP1700x-330xxTT", "stock"),
         ("U2", "Connector_Generic:Conn_01x03", "Regulator_Linear:MCP1700x-180xxTT", "stock")}
-    d, report = _drawn("mosfet_gate_drive")
+    right, _report = _drawn("dual_ldo_power_tree")
+    assert d.parts == right.parts                    # drawn as if the spec had named them
+    d, report = _drawn("mosfet_gate_drive", _strip_spec)
     assert {s.ref: s.how for s in report.substitutions} == {"U1": "box", "Q1": "stock"}
     assert {q.num: q.net for q in d.pins("U1")} == {"1": "VCC", "2": "GND", "3": "GPIO",
                                                    "4": "SENSE"}

@@ -75,10 +75,10 @@ across the inter-cluster gap, no detour).
 
 ## Files
 
-- `spec.json` — circuit definition. Uses `Connector_Generic:Conn_01x03`
-  as a placeholder LDO symbol (3 pins in a column on the symbol
-  side); swap to a real LDO symbol in KiCad if you want a fancier
-  reference render.
+- `spec.json` — circuit definition, with KiCad's own symbols for the two
+  LDOs (`Regulator_Linear:MCP1700x-330xxTT` / `-180xxTT`) since #366. The
+  sheets below were drawn before that, with the LDOs on 3-pin header strips;
+  the spec as it was then is `../../strip_symbols_366/dual_ldo_power_tree.spec.json`.
 - `initial.kicad_sch` + `initial.kicad_pro` — placer-driven
   starting point.
 - `hand_wired.kicad_sch` + `hand_wired.kicad_pro` — hand-polished
