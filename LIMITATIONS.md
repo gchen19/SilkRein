@@ -3172,13 +3172,24 @@ clauses shape the code:
 - **The `DigiKey` cell fills only for parts `resolve_circuit_mpns` or the design
   orchestrator picked from DigiKey.** `find_parts` / `resolve_supply` results
   are not stamped; copy the number into `properties["DigiKey"]` by hand. The
-  number is for one MPN: change `mpn` in the spec and the build drops it with a
-  Python warning (not in `warnings` of the result) and the BOM lists the line as
-  unfilled. An `MPN` edited in KiCad after the build is not seen: clear the
+  number is for one MPN: change `mpn` in the spec and the build drops it, says so
+  once in the result's `warnings`, and the BOM lists the line as unfilled. A
+  direct `parse_spec` call drops it silently. An `MPN` edited in KiCad after the build is not seen: clear the
   symbol's `DigiKey` field too.
-- **It is the first packaging DigiKey's API lists**, which can be a full reel.
-  The pick's `digikey_packaging` and `digikey_moq` in the resolver's report say
-  which; the build quantity is not considered.
+- **It is the packaging with the smallest minimum order in DigiKey's answer**, so
+  usually cut tape. That is not the cheapest one for a large order, and the build
+  quantity is not considered. `price_breaks` and the minimum order in a DigiKey
+  listing are that packaging's too. A number whose minimum order is above what one
+  board uses gets a warning in the build result and an entry in
+  `bom_reports["digikey"]["below_minimum_order"]`; the minimum comes from the
+  symbol's hidden `DigiKey_MOQ` property, so a number typed by hand is not
+  checked. The cell still holds the number.
+- **DigiKey's API terms were not read for this.** Its API User Agreement
+  (`developer.digikey.com/api-user-agreement`) could not be opened on 2026-12-23.
+  A web search's summary, not checked against the text, speaks of limits on
+  building a database from the data and of returning or destroying copies when
+  the agreement ends. Whether a part number may be kept in a schematic is open: a
+  person must read the agreement before a release.
 - **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
   forbid storing it, so the column holds only what a person typed.
 - **`Mount_Type` (PCBWay) is the footprint's `(attr smd|through_hole)`.** A

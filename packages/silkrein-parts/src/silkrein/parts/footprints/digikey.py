@@ -247,19 +247,34 @@ def _as_float(v) -> Optional[float]:
         return None
 
 
-def _pick_variation(product: dict) -> dict:
-    """Choose the ProductVariation we quote pricing/DK-PN from.
+def _variation_order(variation: dict) -> tuple[bool, float, bool]:
+    """Sort key: a known minimum order first, then the smallest, and a Digi-Reel
+    (a cut length on a reel, sold as a service) after its equals."""
+    moq = variation.get("MinimumOrderQuantity")
+    known = isinstance(moq, (int, float))
+    pkg = variation.get("PackageType")
+    name = str(pkg.get("Name") or "") if isinstance(pkg, dict) else ""
+    return not known, moq if known else 0, "digi-reel" in name.lower()
 
-    Prefer the first variation that carries a DigiKeyProductNumber; fall back
-    to the first variation, then to an empty dict. (Cut-tape vs reel vs tube
-    each get their own variation; first-with-a-PN is the stable default and
-    matches `_parse_search_response`'s DK-PN selection.)
+
+def _pick_variation(product: dict) -> dict:
+    """Choose the ProductVariation we quote pricing, MOQ and DK-PN from.
+
+    Cut tape, reel and tube each get their own variation, number and minimum
+    order. A top-level number in the response picks its own variation. Else it is
+    the numbered one with the smallest minimum order, so a small build is not
+    given a full reel's number (#470); on a tie, the first. With no number
+    anywhere: the first variation, then an empty dict.
     """
-    variations = product.get("ProductVariations") or []
-    for v in variations:
-        if isinstance(v, dict) and v.get("DigiKeyProductNumber"):
+    variations = [v for v in product.get("ProductVariations") or [] if isinstance(v, dict)]
+    numbered = [v for v in variations if v.get("DigiKeyProductNumber")]
+    own = product.get("DigiKeyProductNumber") or product.get("DigiKeyPartNumber")
+    for v in numbered:
+        if v["DigiKeyProductNumber"] == own:
             return v
-    return variations[0] if variations and isinstance(variations[0], dict) else {}
+    if numbered:
+        return min(numbered, key=_variation_order)
+    return variations[0] if variations else {}
 
 
 def _packaging_of(variation: dict, dk_pn: str) -> str:
@@ -348,9 +363,11 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             ),
             # MOQ of the variation we quote pricing from (cut tape vs reel
             # each carry their own; this matches the quoted StandardPricing).
+            # Unknown when ``digikey_pn`` is a number no variation has.
             minimum_order_quantity=(
                 int(var["MinimumOrderQuantity"])
                 if isinstance(var.get("MinimumOrderQuantity"), (int, float))
+                and var.get("DigiKeyProductNumber") in (None, "", dk_pn)
                 else None
             ),
             packaging=_packaging_of(var, str(dk_pn)),

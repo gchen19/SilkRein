@@ -52,26 +52,52 @@ def _spec():
     }
 
 
+def _number_warnings(spec: dict) -> list[str]:
+    return dp.number_warnings(spec, parse_spec(spec).parts)
+
+
 def _props(spec: dict) -> dict[str, dict]:
     return {p.ref: p.properties for p in parse_spec(spec).parts}
 
 
 # --- the number and the packaging it is for -----------------------------------
 
-def test_listing_names_the_packaging_of_its_own_number():
-    raw = {"Products": [{"ManufacturerProductNumber": "LM358DR", "ProductVariations": [
-        {"DigiKeyProductNumber": "296-1014-2-ND", "MinimumOrderQuantity": 2500,
-         "PackageType": {"Id": 1, "Name": "Tape & Reel (TR)"}},
-        {"DigiKeyProductNumber": "296-1014-1-ND", "MinimumOrderQuantity": 1,
-         "PackageType": {"Id": 2, "Name": "Cut Tape (CT)"}}]}]}
-    (hit,) = _parse_part_listings(raw)
-    assert (hit.digikey_pn, hit.packaging) == ("296-1014-2-ND", "Tape & Reel (TR)")
+def _variation(pn, name, moq, price):
+    return {"DigiKeyProductNumber": pn, "PackageType": {"Id": 1, "Name": name},
+            **({} if moq is None else {"MinimumOrderQuantity": moq}),
+            "StandardPricing": [{"BreakQuantity": moq or 1, "UnitPrice": price}]}
+
+
+REEL = _variation("296-1014-2-ND", "Tape & Reel (TR)", 2500, 0.05)
+CUT = _variation("296-1014-1-ND", "Cut Tape (CT)", 1, 0.4)
+DIGI_REEL = _variation("296-1014-6-ND", "Digi-Reel\u00ae", 1, 0.4)
+
+
+def _raw(*variations, **product):
+    return {"Products": [{"ManufacturerProductNumber": "LM358DR",
+                          "ProductVariations": list(variations), **product}]}
+
+
+@pytest.mark.parametrize("variations", [
+    (REEL, CUT, DIGI_REEL), (DIGI_REEL, CUT, REEL),
+    (_variation("NO-MOQ-ND", "Bulk", None, 1.0), REEL, CUT)])
+def test_listing_quotes_the_smallest_minimum_order(variations):
+    """DigiKey may list the full reel first. Number, packaging, minimum and prices
+    are all the same variation's."""
+    (hit,) = _parse_part_listings(_raw(*variations))
+    assert (hit.digikey_pn, hit.packaging) == ("296-1014-1-ND", "Cut Tape (CT)")
+    assert hit.price_breaks == [(1, 0.4)]
     assert dp.quoted_number(hit, "LM358DR") == {
-        "pn": "296-1014-2-ND", "mpn": "LM358DR", "packaging": "Tape & Reel (TR)", "moq": 2500}
-    # a top-level number that is no variation's has no known packaging
-    raw["Products"][0]["DigiKeyProductNumber"] = "OTHER-ND"
-    (hit,) = _parse_part_listings(raw)
-    assert (hit.digikey_pn, hit.packaging) == ("OTHER-ND", "")
+        "pn": "296-1014-1-ND", "mpn": "LM358DR", "packaging": "Cut Tape (CT)", "moq": 1}
+
+
+def test_a_top_level_number_keeps_its_own_packaging_and_minimum():
+    (hit,) = _parse_part_listings(_raw(CUT, REEL, DigiKeyProductNumber="296-1014-2-ND"))
+    assert (hit.digikey_pn, hit.packaging, hit.minimum_order_quantity) == (
+        "296-1014-2-ND", "Tape & Reel (TR)", 2500)
+    # one that is no variation's has no known packaging or minimum
+    (hit,) = _parse_part_listings(_raw(CUT, REEL, DigiKeyProductNumber="OTHER-ND"))
+    assert (hit.digikey_pn, hit.packaging, hit.minimum_order_quantity) == ("OTHER-ND", "", None)
 
 
 def test_resolver_records_the_number_for_exactly_its_pick():
@@ -122,8 +148,7 @@ def test_hand_set_numbers_follow_the_mpn_they_were_for():
     assert part["properties"] == own and dropped == []
     # ... and the pick's number is for another part, so it is not written
     del own["DigiKey_PN"]
-    with pytest.warns(UserWarning, match="is for MPN RC0603FR-0710KL"):
-        assert "DigiKey" not in dp.promote({**part, "properties": own}, own)
+    assert "DigiKey" not in dp.promote({**part, "properties": own}, own)
 
 
 # --- onto the symbol ----------------------------------------------------------
@@ -143,10 +168,12 @@ def test_a_number_never_outlives_its_mpn(mpn):
         del annotated["parts"][0]["mpn"]
     else:
         annotated["parts"][0]["mpn"] = mpn
-    with pytest.warns(UserWarning, match=r"R1: DigiKey number 311-10\.0KHRCT-ND is for MPN"):
-        props = _props(annotated)
+    props = _props(annotated)
     assert "DigiKey" not in props["R1"]
     assert props["C1"]["DigiKey"] == "490-10698-1-ND"
+    (note,) = _number_warnings(annotated)
+    assert note.startswith("part R1: DigiKey number 311-10.0KHRCT-ND is for MPN")
+    assert note.endswith("the number was not written")
 
 
 def test_a_hand_typed_spelling_wins_and_a_malformed_block_is_refused():
@@ -181,6 +208,30 @@ def test_circuit_to_spec_keeps_what_was_sourced():
 
 
 def test_the_design_orchestrators_pick_carries_its_number():
+    """From the candidate list through triage to the emitted spec and its symbols."""
+    from silkrein.authoring.authoring.design_orchestrator import synthesize_design
+
+    listing = {**_listing("FAKE8-OP", "FAKE8-OPCT-ND").to_dict(), "parameters": {
+        "Gain Bandwidth Product": "2 MHz", "Slew Rate": "1V/us",
+        "Voltage - Supply Span (Min)": "1.8 V", "Voltage - Supply Span (Max)": "5.5 V",
+        "Output Type": "Rail-to-Rail", "Supplier Device Package": "HSOIC-8"}}
+    res = synthesize_design(
+        {"bode_mask": {"kind": "lowpass", "cutoff_hz": 1e3, "stopband_hz": 10e3,
+                       "stopband_atten_db": 40},
+         "gain_db": 20, "signal": {"v_peak": 0.35, "f_max_hz": 1e3},
+         "constraints": {"supplies_v": [3.3]}},
+        part_selection="triage", part_candidates={"opamp": [listing]})
+    assert res["ok"]
+    opamps = [p for p in res["circuit_spec"]["parts"] if p.get("spice")]
+    assert opamps
+    for part in opamps:
+        assert part["properties"]["MPN"] == "FAKE8-OP"
+        assert part["distributor_pns"] == {"digikey": {
+            "pn": "FAKE8-OPCT-ND", "mpn": "FAKE8-OP", "packaging": "Cut Tape (CT)", "moq": 1}}
+        assert _props(res["circuit_spec"])[part["ref"]]["DigiKey"] == "FAKE8-OPCT-ND"
+
+
+def test_a_new_orchestrator_pick_replaces_the_old_number():
     from silkrein.authoring.authoring import design_orchestrator as do
 
     listing = _listing("TLV271IW5-7", "TLV271IW5-7DICT-ND").to_dict()
@@ -215,9 +266,9 @@ def test_a_mouser_number_is_never_taken_from_the_api():
 def test_a_mouser_entry_in_a_spec_is_refused_with_the_reason():
     spec = _spec()
     spec["parts"][0].update(mpn="M", distributor_pns={"mouser": {"pn": "603-M", "mpn": "M"}})
-    with pytest.warns(UserWarning, match="R1: the mouser part number was not written.*forbid"):
-        props = _props(spec)
-    assert "603-M" not in json.dumps(props)
+    assert "603-M" not in json.dumps(_props(spec))
+    (note,) = _number_warnings(spec)
+    assert re.search("R1: the mouser part number was not written.*forbid", note)
 
 
 # --- a real build -------------------------------------------------------------
@@ -226,9 +277,8 @@ def test_a_mouser_entry_in_a_spec_is_refused_with_the_reason():
 def sourced(tmp_path_factory):
     annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
     out = tmp_path_factory.mktemp("sourced_470") / "p"
-    with warnings.catch_warnings():
-        warnings.filterwarnings("error", message=".*part number was not written.*")
-        build_project(annotated, out, project_name="p")
+    res = build_project(annotated, out, project_name="p")
+    assert not [w for w in res["warnings"] if "number" in w and "not written" in w]
     return annotated, out
 
 
@@ -257,6 +307,76 @@ def test_the_sheet_reuse_key_sees_the_number(sourced):
     changed = copy.deepcopy(annotated)
     changed["parts"][0]["distributor_pns"]["digikey"]["pn"] = "311-10.0KHRTR-ND"
     assert sheet_reuse.run_key(changed, {}, {}) != sheet_reuse.run_key(annotated, {}, {})
+
+
+def test_a_dropped_number_is_named_once_in_the_build_result(tmp_path):
+    """It was a Python warning, raised at every one of a build's many parses."""
+    annotated, _ = resolve_circuit_mpns(_spec(), search_fn=_search)
+    annotated["parts"][0]["mpn"] = "RC0603FR-0711KL"
+    annotated["parts"][1]["distributor_pns"] = {"mouser": {"pn": "81-X", "mpn": "M"}}
+    with warnings.catch_warnings(record=True) as raised:
+        warnings.simplefilter("always")
+        res = build_project(annotated, tmp_path / "p", project_name="p")
+    named = [w for w in res["warnings"] if "number" in w and "not written" in w]
+    assert [w[:7] for w in named] == ["part R1", "part C1"]
+    assert not [w for w in raised if "not written" in str(w.message)]
+    board_only = build_project(annotated, tmp_path / "b", project_name="p", schematic=False)
+    assert [w for w in board_only["warnings"] if "not written" in w] == named
+
+
+def _reel_spec(moq=5000):
+    spec = _spec()
+    for part in spec["parts"][:2]:
+        part.update(value="10k", type="resistor", footprint="0603", mpn="RC0603FR-0710KL",
+                    distributor_pns={"digikey": {"pn": "311-10.0KHRTR-ND",
+                                                 "mpn": "RC0603FR-0710KL", "moq": moq}})
+    spec["parts"][2].update(mpn="NE555DR", distributor_pns={
+        "digikey": {"pn": "296-6501-1-ND", "mpn": "NE555DR", "moq": 1}})
+    return spec
+
+
+def test_minimum_order_warning_counts_the_populated_parts():
+    spec = _reel_spec()
+    assert _props(spec)["R1"]["DigiKey_MOQ"] == "311-10.0KHRTR-ND: 5000"
+    assert "DigiKey_MOQ" not in _props(spec)["U1"]
+    assert _number_warnings(spec) == [
+        ("DigiKey number 311-10.0KHRTR-ND has a minimum order of 5000; "
+         "one board uses 2 (R1, C1)")]
+    assert _number_warnings(_reel_spec(moq=2)) == []
+    spec = _reel_spec(moq=2)
+    spec["parts"][1]["dnp"] = True
+    assert _number_warnings(spec) == [
+        "DigiKey number 311-10.0KHRTR-ND has a minimum order of 2; one board uses 1 (R1)"]
+
+
+def test_minimum_order_is_only_read_for_its_own_number():
+    props = {"DigiKey_MOQ": "311-10.0KHRTR-ND: 5000"}
+    assert dp.minimum_order(props, "311-10.0KHRTR-ND") == 5000
+    for pn in ("311-10.0KHRCT-ND", ""):          # the number was edited in KiCad
+        assert dp.minimum_order(props, pn) is None
+    assert dp.minimum_order({"DigiKey_MOQ": "junk"}, "junk") is None
+
+
+def test_a_bom_number_below_its_minimum_order_is_marked(tmp_path):
+    """R1 and C1 are two lines with one number: the BOM uses two of it."""
+    from silkrein.core.cli import KiCadCli
+    try:
+        cli = KiCadCli()
+    except Exception as exc:
+        pytest.skip(f"kicad-cli unavailable: {exc}")
+    res = build_project(_reel_spec(), tmp_path / "p", project_name="p")
+    assert [w for w in res["warnings"] if "minimum order of 5000" in w]
+    bom = bv.export_variants(cli, tmp_path / "p" / "p.kicad_sch", tmp_path,
+                             ["digikey", "mouser"])
+    assert not bom["errors"], bom["errors"]
+    rep = bom["reports"]["digikey"]
+    (line,) = rep["below_minimum_order"]
+    assert sorted(line["refs"]) == ["C1", "R1"]
+    assert (line["mpn"], line["number"], line["quantity"], line["minimum"]) == (
+        "RC0603FR-0710KL", "311-10.0KHRTR-ND", 2, 5000)
+    assert [w for w in bom["warnings"] if "1 DigiKey number(s) with a minimum order above" in w
+            and "needs 5000, one board uses 2" in w]
+    assert "below_minimum_order" not in bom["reports"]["mouser"]
 
 
 def test_a_sourced_build_fills_the_digikey_bom_and_the_mouser_one_says_why_not(

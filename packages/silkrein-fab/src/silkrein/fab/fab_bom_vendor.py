@@ -33,6 +33,11 @@ DigiKey-sourced circuit writes ``DigiKey``. Nothing writes ``Mouser``: the
 Mouser API's terms forbid storing what it returns, so that column holds only
 what a person typed, and the ``mouser`` report says so (``number_source``).
 
+**Minimum orders.** A DigiKey number whose minimum order is above the quantity in
+the BOM is listed in the report (``below_minimum_order``) and warned about. The
+quantity is one board's. The minimum is the symbol's ``DigiKey_MOQ``
+property, which a build writes beside the number; a number typed by hand has none.
+
 **Mount_Type** (``pcbway``) is ``smt`` / ``tht`` from the board's footprint
 ``(attr …)``; it is empty when no board was given or the footprint says neither.
 """
@@ -160,6 +165,8 @@ def _source_props(columns: list[tuple[str, str]]) -> list[str]:
             names = _ALIASES["Footprint"] if field in ("Package", "Mount_Type") else ()
         else:
             names = _ALIASES.get(field, (field,))
+        if field == "DigiKey":
+            names = (*names, distributor_pn.MOQ_PROPERTY)
         props += [n for n in names if n not in props]
     return props
 
@@ -205,6 +212,31 @@ def _cell(row: dict, field: str, item: int) -> str:
 def _mount(refs: list[str], mounts: dict[str, str]) -> str:
     """``smt`` / ``tht`` for a line; both, ``/``-joined, when its parts differ."""
     return "/".join(sorted({mounts[r] for r in refs if mounts.get(r)}))
+
+
+def _below_minimum(rows: list[dict]) -> list[dict]:
+    """The DigiKey numbers whose minimum order is above what the whole BOM uses
+    of them, which may be more than one line."""
+    use: dict[tuple[str, int], dict] = {}
+    for i, row in enumerate(rows, start=1):
+        pn = _cell(row, "DigiKey", i)
+        minimum = distributor_pn.minimum_order(row, pn)
+        if minimum:
+            entry = use.setdefault((pn, minimum), {
+                "refs": [], "mpn": _cell(row, "MPN", i) or None, "number": pn})
+            entry["refs"] += _cell(row, "Reference", i).split(",")
+    return [{**e, "quantity": len(e["refs"]), "minimum": minimum}
+            for (_, minimum), e in use.items() if len(e["refs"]) < minimum]
+
+
+def minimum_warning(rep: dict) -> str:
+    """The one-line warning for ``rep``'s numbers below their minimum order."""
+    low = rep["below_minimum_order"]
+    shown = "; ".join(f"{','.join(u['refs'])}: {u['number']} needs {u['minimum']}, one board "
+                      f"uses {u['quantity']}" for u in low[:6])
+    more = f"; +{len(low) - 6} more" if len(low) > 6 else ""
+    return (f"{rep['file']}: {len(low)} DigiKey number(s) with a minimum order above the "
+            f"quantity ({shown}{more})")
 
 
 def _format_report(variant: str) -> dict:
@@ -261,6 +293,8 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         "columns": [{"header": h, "field": f} for h, f in cols],
         "required": list(required), "unfilled": unfilled,
         "empty_columns": fab_bom_columns.empty_columns([h for h, _ in cols], written),
+        **({"below_minimum_order": _below_minimum(rows)}
+           if any(f == "DigiKey" for _, f in cols) else {}),
         **_format_report(variant),
     }
 
@@ -323,6 +357,8 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
         out["files"].append(Path(out_dir) / rep["file"])
         if rep["unfilled"]:
             out["warnings"].append(unfilled_warning(v, rep))
+        if rep.get("below_minimum_order"):
+            out["warnings"].append(minimum_warning(rep))
         if rep["empty_columns"]:
             out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
                                    f"{', '.join(rep['empty_columns'])}")
