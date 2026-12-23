@@ -159,7 +159,8 @@ class Reading:
         return any(s.ref == ref for s in self.substitutions)
 
     def _note(self, part, new, how, hit=None):
-        why = hit.rule if hit else "parts.strip_without_pin_names"
+        why = hit.rule if hit else "parts.strip_without_pin_names" if part.strip \
+            else "nothing says which symbol it takes"
         self.substitutions.append(Substitution(part.ref, part.symbol, new, how, why))
 
     def _boxes(self, index):
@@ -167,13 +168,15 @@ class Reading:
         name, and a project symbol nobody could read."""
         own = self.spec.get("_lib_symbols") or {}
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
+        d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref, part in self.parts.items():
-            lost = part.kind == "unknown" and (part.strip or not given.get(ref))
+            guess = not given.get(ref)
+            lost = part.kind == "unknown" and (part.strip or guess)
+            lost = lost or (guess and _lacks_a_pad(d, ref))
             strip = part.strip and part.kind not in ("connector", "test_point", "mechanical")
             if lost or strip:
                 self.boxes[ref] = list(part.pins)
                 self._note(part, box_id(part.value, ref), "box")
-        d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref in d.parts:
             _stacked(d, ref)
             _several_gates(d, ref)
@@ -201,6 +204,14 @@ class Reading:
                 self.substitutions.append(
                     Substitution(ref, lib, box_id(part.value, ref), "box", why)
                 )
+
+
+def _lacks_a_pad(d, ref):
+    """Does the spec wire a pad the symbol does not have? The symbol picked for a part without
+    one is a resistor when nothing says better, also for an eight-pin isolator."""
+    if ref not in d.parts:
+        return False
+    return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
 
 
 def _several_gates(d, ref):

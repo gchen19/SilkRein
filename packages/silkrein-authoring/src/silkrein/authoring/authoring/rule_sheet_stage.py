@@ -34,6 +34,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
 from silkrein.authoring.authoring.sheet_layout import why_not
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
+from silkrein.layout.authoring.net_settings import length_class_netclass_patch
 from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
 from silkrein.schematic.authoring.rule_layout import MAX_PARTS, MAX_SECONDS
 from silkrein.schematic.authoring.sch import rule_bridge, sheet_reuse
@@ -104,6 +105,8 @@ def _faults(opts, sch: Path, circuit, captions: dict | None) -> tuple[str, dict]
         return f"the netlist was not checked: {partition.get('reason')}", partition
     if not partition.get("ok"):
         return "KiCad's netlist of the sheet is not the spec's", partition
+    if lost := partition.get("unverified_pins"):
+        return f"{lost} wired pins of the spec are not on the sheet", partition
     erc = schematic_erc(sch)
     if not erc["checked"]:
         return erc["reason"], partition
@@ -199,7 +202,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     captions = settle_captions(opts, [sch], scope.caption_seconds_left)
     build_pro_with_flag_straps(
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
-        extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name)
+        extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
+        net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
     wrong, partition = _faults(opts, sch, compared, captions)
     if wrong:
         raise _DroppedError(wrong)

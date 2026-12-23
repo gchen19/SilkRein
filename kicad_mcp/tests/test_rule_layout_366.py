@@ -194,6 +194,22 @@ def test_a_part_nobody_can_name_is_a_plain_box_and_is_reported():
     assert {q.num: q.net for q in d.pins("A1")} == {"1": "NODE_C", "2": "NODE_A", "3": "NODE_B"}
 
 
+def test_a_chip_without_a_symbol_keeps_every_wired_pad():
+    """The spec names no symbol and the footprint tells nothing: the default is a resistor, with
+    two of the isolator's four wired pads."""
+    spec = {"parts": [{"ref": "U1", "value": "digital_isolator",
+                       "footprint": "Package_DIP:DIP-8_W10.16mm"},
+                      *({"ref": f"R{i}", "value": "1k", "symbol": "Device:R", "footprint": "0603"}
+                        for i in (1, 2))],
+            "nets": [{"name": n, "nodes": [["U1", pad], [r, p]]} for n, pad, r, p in (
+                ("A", "1", "R1", "1"), ("B", "4", "R1", "2"),
+                ("C", "5", "R2", "1"), ("D", "8", "R2", "2"))]}
+    d, report = (r := draw(spec)).drawing, r.report
+    assert [(s.ref, s.old, s.how, s.why) for s in report.substitutions] == [
+        ("U1", "Device:R", "box", "nothing says which symbol it takes")]
+    assert {q.num: q.net for q in d.pins("U1") if q.net} == {"1": "A", "4": "B", "5": "C", "8": "D"}
+
+
 def test_a_wired_pad_that_the_symbol_marks_as_open_stays_on_its_net():
     """The spec grounds pad 4 of a TLV70033. KiCad takes a no-connect pin off every net, so its
     own symbol would open the net; the box keeps the pad on it."""

@@ -151,6 +151,13 @@ def test_what_the_user_fixed_goes_to_the_search_engine(tmp_path, spec, options, 
     assert (got == "") if reason == "" else (reason in got), got
 
 
+def test_naming_the_engine_is_a_choice(tmp_path):
+    r = _build(_divider(), tmp_path, engine="sch_gd")
+    assert (r["sheet_layout"]["drawn_by"], r["engine"]) == ("search", "sch_gd")
+    r = _build(_divider(), tmp_path / "rule", engine="sch_gd", sheet_layout="rule")
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+
+
 def test_the_part_limit_holds_under_auto_alone(tmp_path):
     spec = _divider()
     more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, 14)]
@@ -254,6 +261,16 @@ def test_a_wrong_symbol_is_told_once_with_the_right_one(switch):
     assert len([w for w in r["warnings"] if right in w]) == 1
     checked = [f for f in check_spec(_switch())["findings"] if right in f["message"]]
     assert [f["rule"] for f in checked] == ["parts.chip_as_connector"]
+
+
+def test_a_length_class_is_flagged_and_declared(tmp_path):
+    """ERC asks the project for the class a flag names, in the check before shipping too."""
+    spec = _divider()
+    spec["nets"][2]["length_class"] = "matched"
+    r = _build(spec, tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    assert _sheet(tmp_path).count("(netclass_flag") == 1
+    assert "undefined_netclass" not in r["schematic_erc"]["by_type"]
 
 
 def _symbol(text: str, ref: str) -> str:

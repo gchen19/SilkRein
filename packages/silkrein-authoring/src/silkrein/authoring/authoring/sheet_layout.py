@@ -3,9 +3,10 @@
 ``"auto"`` (the default) gives a small sheet to the rule layout
 (:mod:`silkrein.schematic.authoring.rule_layout`) when nothing the user fixed would be lost,
 ``"rule"`` asks for it also on a larger sheet and on one that only carries legacy ``at_mm``
-seeds, and ``"search"`` always takes the search engine (sch_gd). :func:`why_not` decides from
-the spec and the options, before anything is drawn. A drawing that then fails a check
-(:mod:`.rule_sheet_stage`) goes back to the search engine too.
+seeds, and ``"search"`` always takes the search engine (sch_gd), as does ``engine="sch_gd"``
+under ``"auto"``. :func:`why_not` decides from the spec and the options, before anything is
+drawn. A drawing that then fails a check (:mod:`.rule_sheet_stage`) goes back to the search
+engine too.
 """
 from __future__ import annotations
 
@@ -93,7 +94,7 @@ def why_not(opts, spec, sch_path: Path) -> str:
     """Why the search engine draws this single sheet; an empty text gives it to the rule
     layout."""
     if opts.sheet_layout == "search":
-        return "sheet_layout='search'"
+        return "sheet_layout='search' or engine='sch_gd'"
     return (option_reason(opts) or spec_reason(spec, asked=opts.sheet_layout)
             or lock_reason(opts, sch_path))
 

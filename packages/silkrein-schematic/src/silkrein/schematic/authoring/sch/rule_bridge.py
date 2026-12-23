@@ -95,9 +95,10 @@ def write_lock(sch_path: Path | str, drawing, circuit, *, preserve_edits: bool) 
 
 def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     """The spec as the rule layout reads it: the schematic's own poses, the caller's symbols,
-    and one entry for a package that the spec lists once per unit (the layout finds the units
-    from the nets)."""
+    one entry for a package that the spec lists once per unit (the layout finds the units from
+    the nets), and nodes on every net."""
     out = dict(schematic_view(spec))
+    out["nets"] = [{"nodes": [], **n} for n in out.get("nets") or ()]
     if extra_lib_symbols:
         out["_lib_symbols"] = {**(spec.get("_lib_symbols") or {}), **extra_lib_symbols}
     first = {}
