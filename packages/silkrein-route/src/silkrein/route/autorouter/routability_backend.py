@@ -5,6 +5,7 @@ Split out of :mod:`routability` (SR-1686); re-exported there.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -46,6 +47,10 @@ from .routability_summary import (
     _reconciled_summary,
     _sub_rule_rescued,
 )
+
+#: The layers a guide may be drawn on (#632). KRT moves a line drawn on copper to
+#: the silkscreen, and one on Edge.Cuts would be board outline to it.
+_GUIDE_LAYER = re.compile(r"User\.\d+|(?:Dwgs|Cmts|Eco[12])\.User")
 
 
 def _checkpoint_stop_report(run: _krt_run.KrtRun, stop_at: float | None,
@@ -290,6 +295,10 @@ class KiCadRoutingToolsBackend:
             return None
         if len(guide) < 2:
             return "guide_corridor needs at least 2 (x, y) points"
+        layer = options.get("guide_corridor_layer", "User.1")
+        if not _GUIDE_LAYER.fullmatch(layer):
+            return (f"guide_corridor_layer {layer!r} is not a drawing layer: it names the "
+                    "layer the guide is DRAWN on (User.1 and up), not one to route on")
         if self._script_speaks("route.py", "--guide-corridor"):
             return None
         return (f"{self.dir}/route.py has no --guide-corridor flag — this KRT "
@@ -313,9 +322,9 @@ class KiCadRoutingToolsBackend:
 
     @staticmethod
     def _erase_guide(pcb_out: Path, options: dict) -> dict:
-        """Take the drawn guide back off the routed board: it steered the run, it
-        is not part of the design. ``{}`` when there was none."""
-        if not options.get("guide_corridor"):
+        """Take the drawn guide back off the board, routed or not: it steered the
+        run, it is not part of the design. ``{}`` when there was none."""
+        if not options.get("guide_corridor") or not pcb_out.exists():
             return {}
         from .residual_route import erase_guide_corridor
         layer = options.get("guide_corridor_layer", "User.1")
@@ -624,6 +633,7 @@ class KiCadRoutingToolsBackend:
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
         run = self._run_krt_streamed(cmd, timeout_s, pcb_out, env_extra=krt_env, **stop_kw)
+        guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
         if run.timed_out and not run.restored_checkpoint:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -709,8 +719,7 @@ class KiCadRoutingToolsBackend:
         # via reads as unconnected to kicad-cli (measured: 13 on lm2662) —
         # so the routed board is refilled before anyone grades it, unless
         # the caller opts out (``options["refill"] = False``).
-        if ok:
-            stats.update(self._erase_guide(pcb_out, options))
+        stats.update(guide_stats)
         if ok and router_locks:          # SR-2106: the input's lock state ships
             from .residual_route import unlock_copper
             stats["router_locks_released"] = unlock_copper(pcb_out, router_locks)

@@ -113,6 +113,30 @@ def test_the_flags_go_with_the_line_and_the_line_does_not_ship(tmp_path, fake_kr
     assert res.stats["guide_corridor"] == {"layer": "User.2", "lines_erased": 2, "points": 3}
 
 
+@pytest.mark.parametrize("end", [
+    {"returncode": 1}, {"returncode": None, "timed_out": True}])
+def test_a_run_that_failed_leaves_no_guide_behind_either(tmp_path, fake_krt, monkeypatch, end):
+    krt, _seen = fake_krt
+    monkeypatch.setattr(krt, "_run_krt_streamed", lambda *a, **k: KrtRun(
+        stdout="", stderr="", seconds=0.0, **end))
+    krt.pth_layers_normalized = 0
+    out = tmp_path / "o" / "r.kicad_pcb"
+    res = krt.route_pcb(_board(tmp_path / "in.kicad_pcb"), out, options={"guide_corridor": GUIDE})
+    assert not res.ok
+    assert "gr_line" not in out.read_text()
+
+
+@pytest.mark.parametrize("layer", ["F.Cu", "In1.Cu", "Edge.Cuts", "F.SilkS"])
+def test_a_guide_is_not_drawn_on_a_layer_the_board_is_made_from(tmp_path, fake_krt, layer):
+    """KRT turns a line drawn on outer copper into silkscreen, where it stayed."""
+    krt, seen = fake_krt
+    out = tmp_path / "o" / "r.kicad_pcb"
+    res = krt.route_pcb(_board(tmp_path / "in.kicad_pcb"), out, options={
+        "guide_corridor": GUIDE, "guide_corridor_layer": layer})
+    assert not res.ok and layer in res.reason
+    assert seen == {} and not out.exists()
+
+
 def test_no_guide_no_flag_no_stat(tmp_path, fake_krt):
     krt, seen = fake_krt
     res = krt.route_pcb(_board(tmp_path / "in.kicad_pcb"), tmp_path / "o" / "r.kicad_pcb")
