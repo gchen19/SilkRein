@@ -153,8 +153,8 @@ def _posed(keys: str) -> dict:
 
 @_KICAD
 def test_sch_keys_draw_the_sheet_the_legacy_keys_draw(tmp_path):
-    _build(_posed("legacy"), tmp_path / "legacy")
-    _build(_posed("sch"), tmp_path / "sch")
+    _build(_posed("legacy"), tmp_path / "legacy", sheet_layout="search")
+    _build(_posed("sch"), tmp_path / "sch", sheet_layout="search")
     # #405: the sch_* keys are pins, so the sheets may differ (the legacy keys only
     # seed); the board is the same, and the pinned sheet has every symbol on its pin.
     assert _bytes(tmp_path / "legacy", ".kicad_pcb") == _bytes(tmp_path / "sch", ".kicad_pcb")
@@ -169,8 +169,8 @@ def test_sch_keys_on_every_part_leave_the_board_byte_identical(tmp_path):
     keyed = _spec()
     for p, sch, rot in zip(keyed["parts"], _SCH, _ROT, strict=True):
         p.update(sch_at_mm=sch, sch_rotation_deg=rot)
-    _build(plain, tmp_path / "plain")
-    _build(keyed, tmp_path / "keyed")
+    _build(plain, tmp_path / "plain", sheet_layout="search")
+    _build(keyed, tmp_path / "keyed", sheet_layout="search")
     assert _bytes(tmp_path / "plain", ".kicad_pcb") == _bytes(tmp_path / "keyed", ".kicad_pcb")
     # and they did reach the sheet
     assert _bytes(tmp_path / "plain", ".kicad_sch") != _bytes(tmp_path / "keyed", ".kicad_sch")

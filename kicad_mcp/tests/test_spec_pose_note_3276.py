@@ -1,5 +1,6 @@
 """SR-3276 — a rebuild after ``rotation_deg`` / ``at_mm`` changed says which fields
-turn the footprint.
+turn the footprint. That is a sheet the search engine draws: one drawn by rule (#366) does not
+read ``rotation_deg``.
 
 Agents turned a footprint with ``rotation_deg`` and got a different drawing of
 the same circuit. The rebuild is legal (SR-3278) and reports
@@ -75,11 +76,11 @@ def _pose_warnings(res: dict) -> list[str]:
 def test_turning_a_part_with_rotation_deg_says_which_field_turns_the_footprint(
         tmp_path, place_board):
     kw = {} if place_board is None else {"place_board": place_board}
-    first = _tool(tmp_path, _NE555, **kw)
+    first = _tool(tmp_path, _NE555, sheet_layout="search", **kw)
     assert first["ok"] and not _pose_warnings(first)
     drawn = (tmp_path / "t.kicad_sch").read_bytes()
 
-    second = _tool(tmp_path, _with(U1={"rotation_deg": 90}), **kw)
+    second = _tool(tmp_path, _with(U1={"rotation_deg": 90}), sheet_layout="search", **kw)
 
     assert second["ok"], second
     assert second["lock_yielded_to_spec"]["changed"] == ["U1"]
@@ -111,8 +112,8 @@ def test_a_changed_part_with_its_own_board_pose_is_reported_but_not_warned_about
     """The caller who set both ``pcb_`` fields knows them: the sheet change is
     reported, the advice is not repeated."""
     posed = {"pcb_at_mm": [100, 50], "pcb_rotation_deg": 0}
-    _tool(tmp_path, _with(U1=posed))
-    second = _tool(tmp_path, _with(U1={**posed, "rotation_deg": 90}))
+    _tool(tmp_path, _with(U1=posed), sheet_layout="search")
+    second = _tool(tmp_path, _with(U1={**posed, "rotation_deg": 90}), sheet_layout="search")
     assert second["lock_yielded_to_spec"]["changed"] == ["U1"]
     assert not _pose_warnings(second)
 
