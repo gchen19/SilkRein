@@ -202,7 +202,7 @@ def cal_board(name: str, donor: Path) -> dict:
     y0, y1 = PORT_Y, PORT_Y + CAL_OFFSET_MM
     xo, xs, xl, xt = 5.0, 14.0, 23.5, 33.5
     items = [*launch(xo, "J1", net=(1, "OPEN")), rect(xo - w, y0, xo + w, y1, 1, "open/line"),
-             # The short's line is GND copper; its vias' near edge stands on the plane.
+             # The short's line is GND copper; its bar starts on the plane.
              *launch(xs, "J2", net=(2, "GND")), rect(xs - w, y0, xs + w, y1, 2, "short/line"),
              rect(xs - 1.2, y1, xs + 1.2, y1 + 0.75, 2, "short/bar"),
              *(via(xs + dx, y1 + 0.35, f"short/via{dx}") for dx in (-0.8, 0.0, 0.8)),
