@@ -75,9 +75,10 @@ def _apart(here, old, bad):
     """A place for each text that collides; the other one stays."""
     new = list(old)
     for i in bad:
-        spots = (s for own in (True, False) for pad in _PADS for s in here.lines()
-                 if here.free(i, s, pad, own, own) and not here.meets(i, s, new[1 - i]))  # fmt: skip
-        new[i] = next(spots, old[i])
+        spots = ((s, pad, own) for own in (True, False) for pad in _PADS for s in here.lines())
+        free = (s for s, pad, own in spots
+                if here.free(i, s, pad, own, own) and not here.meets(i, s, new[1 - i]))  # fmt: skip
+        new[i] = next(free, old[i])
     return tuple(new) if tuple(new) != tuple(old) else None
 
 

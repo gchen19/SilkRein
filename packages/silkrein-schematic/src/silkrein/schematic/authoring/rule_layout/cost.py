@@ -26,7 +26,7 @@ COST = {
     "spine": 14.0,
     "label": 30.0,
     "local": 48.0,
-    "made_up": 90.0,  # by a name that nobody gave, and that tells a reader nothing
+    "made_up": 70.0,  # by a name that nobody gave, and that tells a reader nothing
     "wig": 3.0,
     "bend": 5.0,
     "vert": 0.35,
