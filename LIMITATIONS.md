@@ -1405,6 +1405,9 @@ is brittle, and what to revisit.
     came to rest like one exponential; a run of about eight time constants passes at a
     band of 1 %, one of four never does. A slow tail that begins after the end of the
     run, or one slower than the run by far and smaller than that, is not seen.
+    The means are taken over whole periods of the ripple. With fewer than about four of them
+    after the step, a ripple cannot be told from an output that still moves: the figures are
+    left out, and the reason says so.
   - `.meas` results are read from ngspice's log by their printed form. Those that gave
     no value are in `measured_failed` and in a warning; ngspice's reason is in the log.
 - **A run that ngspice gives up is a failure (#596).** "Timestep too small"
@@ -1424,9 +1427,14 @@ is brittle, and what to revisit.
 - **Outside what the part can do.** An LDO whose given dropout, scaled as a resistance to
   the high load, is more than the bench leaves between input and output has the status
   `outside_limits` and is not run. A part whose output misses its level because of a
-  number the tool assumed (a dropout, a current limit, a switch resistance, a shortest
-  on- or off-time) has the status `not_known`, and the reason names the number: it did
-  not fail. Which of several assumed numbers it was is not worked out. An output that
+  number the tool assumed (a dropout, a current limit, a switch resistance, the switching
+  frequency, a shortest on- or off-time, a light-load pulse) has the status `not_known`, and
+  the reason names the number: it did not fail. Which of several assumed numbers it was is
+  not worked out. Where the numbers given are reason enough, with every assumed one at its
+  best, it is a failure (`no_regulation`) and the reason has the level they allow. That is
+  worked out for the mean currents: a given current limit that only the ripple on top of the
+  load would reach, next to an assumed resistance that is too high as well, can still read
+  `not_known`. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
 - **The converter is one textbook circuit**: fixed-frequency peak-current-mode
@@ -1492,6 +1500,8 @@ is brittle, and what to revisit.
   zero, and its figures are read after half of `settle_s` (1 ms unless given):
   a longer soft start needs a longer `settle_s`, or the row says
   `no_regulation`. No real vendor model was run in the tests.
+- **No load, no efficiency.** With `load_low_a` 0 the low-load efficiency is left out and not
+  ranked.
 - **Efficiency** takes out the change of the energy in the output capacitor and
   the inductor. Energy held inside a vendor model is not known; a result above
   1 by more than 0.2 % is refused, and one within that reads as 1.
@@ -3968,11 +3978,17 @@ feedback divider makes one "not known", unless `feedback_voltage` is given. `com
 
 **Choosing.** Passives are taken only from the records given, the cheapest that will do for the build,
 and one part number per place: a bulk and a small bypass capacitor side by side are not
-proposed. Inductors above three times the needed inductance are passed over. Where that choice
-breaks a limit, the parts are chosen again with that limit's figure first. Mixes of two such
-choices are not looked for: two limits that only a mix would keep are "not shown". For cost, a
-price break that one part in several places would reach is not searched for, so a cost limit
-that such a pooled order alone would keep can be reported as broken.
+proposed. Inductors above three times the needed inductance are passed over. The parts of all
+places are chosen together, by an exact search: first the choices that keep every limit and
+leave nothing open, then the cheapest of those, and a limit "fails" only where no mix of the
+parts given keeps it. Within that, a part that is going away, an inductor that an overload saturates
+and a ceramic of unknown loss are taken only where nothing better is there, whatever the
+others cost. `priorities` order the solutions and do not choose the parts: with the area
+first, each solution still has its cheapest parts that keep the limits, not its smallest. That
+includes parts an application circuit gives by value; only the 1 % by which such a resistor may
+differ from the drawn value is not looked at when the parts are chosen. Where very many
+places share many parts of short stock, not every mix is looked at: a note says so, and a
+limit that only such a mix could keep is then "not shown" instead of failed.
 
 **Files.** As for `compare_parts` (above): Mouser's data is in `live_view` only. A part that
 only Mouser lists leaves its place open in the files, so their totals and order can differ from the

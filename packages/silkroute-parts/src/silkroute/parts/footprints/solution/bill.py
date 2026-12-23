@@ -15,7 +15,7 @@ from silkroute.parts.footprints.triage_attributes import extract_fields
 
 from .choose import (
     Coil,
-    Prices,
+    Picker,
     choose_capacitors,
     choose_inductor,
     choose_value,
@@ -63,6 +63,7 @@ class Line:
     notes: list[str] = field(default_factory=list)
     search: dict | None = None          # a triage_parts spec that finds the part
     counted: bool = True                # false where ``qty`` is only the least there can be
+    chosen: bool = False                # this tool took the part from those offered
 
     @property
     def name(self) -> str:
@@ -77,9 +78,9 @@ class Builder:
     """Fills the places around one regulator."""
 
     def __init__(self, c: Candidate, spec: Spec, needs: Needs, passives: dict[str, list[dict]],
-                 prices: Prices, out: Findings) -> None:
+                 picker: Picker, out: Findings) -> None:
         self.c, self.spec, self.needs, self.out = c, spec, needs, out
-        self.passives, self.prices = passives, prices
+        self.passives, self.picker = passives, picker
         self.lines = [Line("regulator", 1, GIVEN, "part", part=c.part, given=dict(c.given))]
         self.coil: Coil | None = None
         self.outside = c.internal | c.not_needed    # places with nothing on the board
@@ -88,8 +89,10 @@ class Builder:
         #: Parts of the circuit whose value is that of the example, by role: sized below for
         #: this project, whatever else of that role is on the list.
         self.again: dict[str, list[str]] = {}
-        prices.take(c.part, 1)
         self.volts = {"input_capacitor": spec.vin[1], "output_capacitor": spec.vout[1]}
+        #: Farads that the parts chosen here must keep in a place for what is stated of it,
+        #: beside those of the lines that are fixed.
+        self.wants: dict[str, float] = {}
         #: No node of the stage is above this, so a capacitor of any place holds it.
         self.highest = max(spec.vin[1], spec.vout[1]) if c.kind != "inverting" else \
             spec.vin[1] + spec.vout[1]
@@ -144,7 +147,6 @@ class Builder:
         if e.part is None:
             self._find(line)
             return line
-        self.prices.take(e.part, e.qty)
         said, has = read_value(e.value, kind_of(e.role)), _in_record(line)
         if said is not None and has is not None and not fits_value(said)(has):
             self.out.open.append(f"{line.name} is said to be {e.value}, and its listing has "
@@ -195,20 +197,21 @@ class Builder:
                 return
             line.part, why = choose_inductor(
                 self.passives.get("inductor", []), self.needs.stage, fits_value(value),
-                self.c.current_limit[1], self.prices, self.spec.limits.get("height_mm"))
+                self.c.current_limit[1], self.picker, line.qty,
+                alone=not self.several and line.qty == 1 and sum(
+                    e.role == "inductor" for e in self.c.externals) < 2)
             line.search = self._search_coil(value, value, line.qty)
         else:
             volts = self.volts.get(line.role, self.highest)
             part_class = "mlcc" if kind == "capacitor" else "resistor"
             line.part, why = choose_value(self.passives.get(part_class, []), part_class, value,
-                                          volts, line.qty, self.spec, self.prices)
+                                          volts, line.qty, self.spec, self.picker, line.role)
             line.search = self._search_value(part_class, value, volts, line.qty)
         self._settle(line, why)
 
     def _settle(self, line: Line, why: str) -> None:
         if line.part:
-            line.state, line.search = "part", None
-            self.prices.take(line.part, line.qty)
+            line.state, line.search, line.chosen = "part", None, True
         elif why:
             line.notes.append(why)
 
@@ -253,7 +256,7 @@ class Builder:
         line.search = self._search_coil(need, 3 * need)
         line.part, why = choose_inductor(
             self.passives.get("inductor", []), self.needs.stage, fits_need(need),
-            self.c.current_limit[1], self.prices, self.spec.limits.get("height_mm"))
+            self.c.current_limit[1], self.picker, 1, alone=True)
         if line.part is None:
             c = coil(self.needs.stage, need, None)
             line.notes.append(f"saturation current {number(c.peak, 'A', 'higher')} or more, rms "
@@ -399,9 +402,9 @@ class Builder:
         line = Line(role, 1, SIZED, "wanted", f"{number(need, 'F', 'higher')} effective at "
                                               f"{volts:g} V", ref, notes=[f"set by {what}"])
         best, why = choose_capacitors(self.passives.get("mlcc", []), need, volts, self.spec,
-                                      self.prices)
+                                      self.picker, role)
         if best:
-            line.part, line.qty, _ = best
+            line.part, line.qty = best
         else:
             line.search = self._spec("mlcc", 1, ("capacitance", ">=", _round(need), "F"),
                                      ("voltage_rating", ">=", _round(volts), "V"))
@@ -425,7 +428,7 @@ class Builder:
             self._asked_and_not_worked_out(role)
             if not lines or all(x.state == "unsure" for x in lines):
                 continue
-            total, printed, unknown = 0.0, 0.0, []
+            total, printed, unknown, fixed = 0.0, 0.0, [], 0.0
             for x in lines:
                 e = self._effective(x)
                 if e is None or e.farads is None:
@@ -434,12 +437,15 @@ class Builder:
                         x.notes.append(f"what it keeps in the circuit is not known: {e.why}")
                 else:
                     total += x.qty * e.farads
+                    fixed += 0.0 if x.chosen else x.qty * e.farads
                     x.notes.append(f"{number(e.farads, 'F')} effective each: {e.how}")
                     self.out.assumed += e.assumed
                 printed = None if printed is None or e is None or e.nominal is None \
                     else printed + x.qty * e.nominal
                 self._rated(x, e)
-            self._hold_capacitors(role, lines, total, printed, unknown)
+            held = self._hold_capacitors(role, lines, total, printed, unknown)
+            if held is not None and held.farads > fixed:
+                self.wants[role] = held.farads - fixed
 
     def _effective(self, x: Line) -> Effective | None:
         volts, stated = self.volts[x.role], x.given.get("effective_capacitance")
@@ -456,15 +462,16 @@ class Builder:
             self.out.fails.append(f"{x.name}: {e.why} across it")
 
     def _hold_capacitors(self, role: str, lines: list[Line], total: float,
-                         printed: float | None, unknown: list[str]) -> None:
+                         printed: float | None, unknown: list[str]) -> Demand | None:
+        """What was stated of the place, and the list was held to."""
         needs, why = self._demands(role)
         name = NAMES[role].lower()
         if not needs:
             if role == "output_capacitor" and all(x.source != SIZED for x in lines):
                 self.out.open.append(f"how much {name} it needs is not known: {why}")
-            return
+            return None
         if all(x.source == SIZED for x in lines):
-            return              # chosen for it
+            return None         # chosen for it
         most = max(needs)
         if not most.stated and not unknown and total < most.farads * (1 - 1e-6):
             # a target of this tool's own decides nothing, and is said where it is seen
@@ -474,7 +481,7 @@ class Builder:
             self.out.notes.append(self.out.unasked[-1])
         held = max((n for n in needs if n.stated), default=None)
         if held is None:
-            return
+            return None
         need, asked = held.farads, f"{number(held.farads, 'F')} for {held.what}"
         if printed is not None and printed < need * (1 - 1e-6):
             self.out.fails.append(f"the {name}s are {number(printed, 'F')} as printed, below "
@@ -483,6 +490,7 @@ class Builder:
             rest = f", and of {', '.join(unknown)} it is not known" if unknown else ""
             self.out.open.append(f"the {name}s keep {number(total, 'F')} in the circuit{rest}; "
                                  f"needed are {asked}")
+        return held
 
     # -- the rest ------------------------------------------------------------
 

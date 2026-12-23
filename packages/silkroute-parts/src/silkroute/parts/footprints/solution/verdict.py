@@ -12,7 +12,7 @@ about each other and count as equal, so the next priority decides.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from silkroute.parts.footprints.compare.words import listed, sentence
 from silkroute.parts.footprints.triage_units import _le
@@ -48,6 +48,7 @@ class Solution:
     coil: object
     checks: list[Check]
     currency: str
+    wants: dict[str, float] = field(default_factory=dict)   # see bill.Builder
 
     @property
     def status(self) -> str:

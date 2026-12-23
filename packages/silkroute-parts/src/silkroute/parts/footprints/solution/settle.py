@@ -1,48 +1,71 @@
-"""#595 — the parts chosen again where the first choice breaks a limit.
+"""#595 — the solution of one regulator with the parts that suit it best.
 
-A place takes the cheapest part that does the job. That choice is this tool's, so a limit it
-breaks is not yet out of reach: the parts are chosen once more for each broken limit, with
-its own figure first. The first solution that keeps every limit is taken. If there is none, a
-limit **fails** only where the choice made for it breaks it too, a part of unknown figure
-counted as nothing; otherwise it is *not shown*, since a mix of the choices was not looked for.
+The parts list is built once to see which parts each place could take, :mod:`.search` finds
+the best choice for all places together, and the list is built again with it. The inductor
+decides how much capacitance is needed and what the regulator's switch carries, so this is
+done for each inductance on offer, and the results are held to each other as a whole.
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from .choose import Prefer
-from .verdict import WORDS, Check, Solution, in_order
+from silkroute.parts.footprints.compare.words import listed
+
+from .choose import Picker, Prices
+from .inputs import Spec
+from .search import SUMS, Choice, Search
+from .totals import CourtyardOf, total_up
+from .verdict import STATUS, WORDS, Solution
 
 
-def _broken(s: Solution) -> list[Check]:
-    return [c for c in s.checks if c.status == "fails"]
+def _passed_over(best: Choice, cheap: Choice) -> list[str]:
+    """Why cheaper parts than these were not taken."""
+    if (cheap.score.unpriced, cheap.score.cost) >= (best.score.unpriced, best.score.cost):
+        return []
+    what = (f"the limit on the {listed([WORDS[m] for m in cheap.over])} would be broken"
+            if cheap.over else "not everything asked would be shown to be kept")
+    return [f"cheaper parts were given and are not taken: with them {what}"]
 
 
-def settle(attempt: Callable[[Prefer | None], Solution], priorities: tuple[str, ...]) -> Solution:
-    """The solution to show; ``attempt`` builds it by one preference."""
-    first = attempt(None)
-    broken = _broken(first)
-    if not broken:
-        return first
-    again: dict[str, list[Solution]] = {c.metric: [] for c in broken}
-    for unknown_first in (False, True):
-        for metric, runs in again.items():
-            runs.append(attempt(Prefer(metric, unknown_first)))
-        fits = [(m, runs[-1]) for m, runs in again.items() if not _broken(runs[-1])]
-        if fits:
-            best = in_order([s for _, s in fits], priorities)[0]
-            metric = next(m for m, s in fits if s is best)
-            best.findings.notes.append(f"its parts are chosen for the {WORDS[metric]} first, "
-                                       f"which the cheapest ones take over its limit")
-            return best
-    for c in broken:
-        other = next((s for s in again[c.metric]
-                      if all(x.metric != c.metric for x in _broken(s))), None)
-        if other is not None:
+def _not_all_seen(s: Solution, certain: set[str]) -> None:
+    """There were too many choices: a limit on a sum that this one breaks may be kept yet,
+    but for those that are ``certain`` to be broken."""
+    s.findings.notes.append("not every mix of the parts given was looked at, there are too many: "
+                            "a cheaper one may be there")
+    for c in s.checks:
+        if c.status == "fails" and c.metric in SUMS and c.metric not in certain:
             c.status = "marginal"
-            c.text += (f", with the parts chosen here; others of those given keep it, and with "
-                       f"them {_broken(other)[0].text}. A mix of the two was not looked for")
-    return first
+            c.text += ", and not every mix of the parts given was looked at"
+
+
+def settle(attempt: Callable[[Picker], Solution], spec: Spec, prices: Prices,
+           courtyard: CourtyardOf | None) -> Solution:
+    """The solution to show; ``attempt`` builds it with the parts that a picker takes."""
+    look = Picker()
+    first = attempt(look)
+    if not look.places:
+        return first
+    runs, cheap, exact, over = [], [], True, set(SUMS)
+    for sizes in sorted({o.sizes for some in look.places for o in some if o.sizes}) or [()]:
+        picker = Picker(sizes=sizes)
+        found = attempt(picker)
+        fixed = [x for x in found.lines if not x.chosen]
+        search = Search(picker.places, total_up(fixed, spec, prices, courtyard), found.wants,
+                        spec, prices)
+        cheap.append(search.cheapest())
+        exact, over = exact and search.exact, over & search.surely_over()
+        for choice in search.choices():
+            s = attempt(Picker(choice.picks, sizes))
+            runs.append(((STATUS.index(s.status), *choice.key, sizes), s, choice))
+    _, best, choice = min(runs, key=lambda r: r[0])
+    if not exact:
+        _not_all_seen(best, over)
+    if best.status == "fails":
+        if exact and choice.fails and any(len(some) > 1 for some in look.places):
+            best.findings.notes.append("no choice of the parts given keeps every limit")
+    else:
+        best.findings.notes += _passed_over(choice, min(cheap, key=lambda c: c.score))
+    return best
 
 
 __all__ = ["settle"]

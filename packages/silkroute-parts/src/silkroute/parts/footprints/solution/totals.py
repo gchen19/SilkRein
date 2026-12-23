@@ -24,14 +24,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
-from silkroute.core.pin_limits import normalize_mpn
 from silkroute.parts.footprints.triage_attributes import extract_fields
 from silkroute.parts.footprints.triage_packages import normalize_package, package_size
 from silkroute.parts.footprints.triage_size import Size, height_of, outline_of
 from silkroute.parts.footprints.triage_units import tidy
 
 from .bill import Line
-from .choose import Prices
+from .choose import Prices, number_key
 from .inputs import Spec
 
 
@@ -81,6 +80,13 @@ class Purchase:
         boards = math.floor(round(self.plan["stock_total"] * self.boards_per_piece, 6))
         return None if self.plan["stock_unknown_at"] and boards < self.enough else boards
 
+    @property
+    def money(self) -> float | None:
+        """All of the order, for the whole build."""
+        if self.plan["cost_per_board"] is None:
+            return None
+        return sum(o["qty"] * o["unit_price"] for o in self.plan["orders"])
+
 
 @dataclass
 class LineSize:
@@ -112,22 +118,23 @@ class Totals:
 
 # --- buying -----------------------------------------------------------------
 
+def purchase_of(records: list[dict], per_board: int, spec: Spec, prices: Prices,
+                lines: list[Line] | None = None) -> Purchase:
+    """One order for ``per_board`` pieces a board of the part that ``records`` are of."""
+    # two records of one part: the fuller one, in an order nobody's list can change
+    part = max(records, key=lambda p: (len(p), json.dumps(p, sort_keys=True, default=str)))
+    plan = prices.plan(part, per_board)
+    return Purchase(part, per_board, plan, lines or [], spec.build.boards / plan["need"],
+                    max(spec.build.boards, spec.limits["stock_boards"]))
+
+
 def _purchases(lines: list[Line], spec: Spec, prices: Prices) -> list[Purchase]:
     groups: dict[str, list[Line]] = {}
     for x in lines:
         if x.part and x.state == "part":
-            mpn = str(x.part["mpn"])
-            groups.setdefault(normalize_mpn(mpn) or mpn, []).append(x)
-    out = []
-    for some in groups.values():
-        # two records of one part: the fuller one, in an order nobody's list can change
-        part = max((x.part for x in some), key=lambda p: (
-            len(p), json.dumps(p, sort_keys=True, default=str)))
-        n = sum(x.qty for x in some)
-        plan = prices.plan(part, n)
-        out.append(Purchase(part, n, plan, some, spec.build.boards / plan["need"],
-                            max(spec.build.boards, spec.limits["stock_boards"])))
-    return out
+            groups.setdefault(number_key(x.part), []).append(x)
+    return [purchase_of([x.part for x in some], sum(x.qty for x in some), spec, prices, some)
+            for some in groups.values()]
 
 
 def _cost(lines: list[Line], purchases: list[Purchase], spec: Spec) -> dict:
@@ -136,11 +143,11 @@ def _cost(lines: list[Line], purchases: list[Purchase], spec: Spec) -> dict:
     money = leftover = 0.0
     known = False
     for p in purchases:
-        if p.plan["cost_per_board"] is None:
+        if p.money is None:
             missing.append(p.lines[0].name)
             continue
         known = True
-        money += sum(o["qty"] * o["unit_price"] for o in p.plan["orders"])
+        money += p.money
         leftover += p.plan["leftover_cost"]
     if not known:
         return {"cost": Total(None, True, missing), "leftover_per_board": None,
@@ -269,4 +276,4 @@ def total_up(lines: list[Line], spec: Spec, prices: Prices,
 
 
 __all__ = ["Courtyard", "CourtyardOf", "LineSize", "Purchase", "Total", "Totals", "area_of",
-           "distributors", "total_up"]
+           "distributors", "purchase_of", "total_up"]

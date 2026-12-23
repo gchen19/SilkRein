@@ -26,7 +26,7 @@ from silkroute.parts.footprints.triage_model import PartRequirement
 from silkroute.parts.footprints.triage_purchase import currency_plan, offer_currencies
 
 from .bill import Builder
-from .choose import Prices, read_passives
+from .choose import Picker, Prices, read_passives
 from .inputs import Candidate, External, Spec, read_candidate, refuse, refuse_non_finite
 from .needs import Findings, judge_regulator, needs_of
 from .report import build_model
@@ -113,34 +113,35 @@ class _Call:
                 refuse(f"limits.cost_per_board is in {code}, and the prices are in {currency}: "
                        f"give the spec a currency with rates")
             currency = code         # nothing is priced: no price is in another one
-        areas: dict[int, float | None] = {}
+        areas: dict[int, tuple[float | None, bool]] = {}
 
-        def area(part: dict) -> float | None:
+        def area(part: dict) -> tuple[float | None, bool]:
             if id(part) not in areas:
-                areas[id(part)] = area_of(part, {}, self.courtyard)[0]
+                areas[id(part)] = area_of(part, {}, self.courtyard)[:2]
             return areas[id(part)]
 
-        solutions = [settle(lambda prefer, c=c: self._solve(
-            c, passives, Prices(self.spec, currency, area, prefer), currency),
-            self.spec.priorities) for c in candidates]
+        prices = Prices(self.spec, currency, area)
+        solutions = [settle(lambda picker, c=c: self._solve(c, passives, picker, prices),
+                            self.spec, prices, self.courtyard) for c in candidates]
         return build_model(in_order(solutions, self.spec.priorities), self.spec,
                            title=self.title, withheld=withheld)
 
-    def _solve(self, c: Candidate, passives: dict[str, list[dict]], prices: Prices,
-               currency: str) -> Solution:
+    def _solve(self, c: Candidate, passives: dict[str, list[dict]], picker: Picker,
+               prices: Prices) -> Solution:
         if c.name in self.circuits:
             c = replace(c, circuit=_circuit(self.circuits[c.name], c.name))
         found = Findings()
         needs = needs_of(c, self.spec, found)
         judge_regulator(c, self.spec, needs, found)
-        builder = Builder(c, self.spec, needs, passives, prices, found)
+        builder = Builder(c, self.spec, needs, passives, picker, found)
         lines = builder.build()
         totals = total_up(lines, self.spec, prices, self.courtyard)
         found.open += [f"{p.lines[0].name} is listed as {status}" for p in totals.purchases
                        if (status := str(p.part.get("product_status") or "").strip())
                        and status.lower() != "active"]
         return Solution(c, lines, totals, needs, found, builder.coil,
-                        check_limits(self.spec, totals, currency), currency)
+                        check_limits(self.spec, totals, prices.currency), prices.currency,
+                        builder.wants)
 
 
 def _without_display_only(e: External) -> External:

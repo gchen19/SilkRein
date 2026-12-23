@@ -246,8 +246,11 @@ def test_a_limit_that_the_cheapest_parts_break_is_kept_with_others():
     asked = spec(limits={"area_mm2": 80}, priorities=["area_mm2"])
     alone, both = one(BUCK, asked, passives=given), one(BUCK, asked, passives=more)
     assert alone["status"] == both["status"] == "meets"
-    assert both["totals"]["area_mm2"] == alone["totals"]["area_mm2"]
-    assert any("chosen for the summed courtyard area first" in n for n in both["notes"])
+    # the large one still goes where there is room for it
+    cost = [s["totals"]["cost_per_board"]["value"] for s in (both, alone)]
+    assert cost[0] <= cost[1]
+    assert any("the limit on the summed courtyard area would be broken" in n
+               for n in both["notes"])
     # without the limit the cheaper one stays
     assert line(one(BUCK, passives=more), "input_capacitor")["mpn"] == "BIG-10U"
 
@@ -263,7 +266,10 @@ def test_the_other_limits_choose_again_too(metric):
                    "stock_boards": ([scarce, CAPS[1]], 5000)}[metric]
     s = one(MOD, spec(limits={metric: limit}), passives={"mlcc": some})
     assert s["fails"] == []
-    assert any("are chosen for the" in n for n in s["notes"])
+    assert {x["mpn"] for x in s["parts"]} == {"MODULE", *{
+        "part_count": ["DEAR-BIG"], "cost_per_board": ["OLD"], "stock_boards": ["CAP-10U"]}[metric]}
+    if metric == "part_count":
+        assert any("the limit on the part count would be broken" in n for n in s["notes"])
 
 
 def test_a_limit_no_choice_keeps_fails():
@@ -277,14 +283,14 @@ def test_a_limit_no_choice_keeps_fails():
     assert any("input capacitor ODD-10U" in t for t in s["not_shown"])
 
 
-def test_two_limits_that_two_choices_keep_are_not_certain_to_fail():
+def test_two_limits_that_no_mix_keeps_are_certain_to_fail():
     large = {**mlcc("LARGE", "10µF", "25V", 0.001), "courtyard_mm2": 50.0}
     dear = {**mlcc("DEAR", "10µF", "25V", 0.5), "courtyard_mm2": 2.0}
     asked = spec(limits={"area_mm2": 100, "cost_per_board": {"value": 4, "currency": "USD"}})
     s = one(MOD, asked, passives={"mlcc": [large, dear]})
-    assert s["status"] == "marginal"
-    assert any("others of those given keep it" in t and "cost per board" in t
-               for t in s["not_shown"])
+    # one LARGE in a place takes two pieces, 100 mm² beside the module's 12
+    assert s["status"] == "fails"
+    assert "no choice of the parts given keeps every limit" in s["notes"]
 
 
 def test_one_stock_serves_all_the_places_of_a_part():
