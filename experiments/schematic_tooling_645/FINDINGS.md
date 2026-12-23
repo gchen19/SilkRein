@@ -15,7 +15,7 @@ Code measured: main `35ce34b5b1b02ad8e644f623073392afd22b2237`. Rule layout read
    The old lever search should not run once the agent has given positions.
 5. **Weak callers keep the one-shot path.**
 
-`arms/sheet_tool.py` is points 1 to 3 as a working prototype (about 640 lines on top of the product's symbol, routing and netlist code, no product change).
+`arms/sheet_tool.py` is points 1 to 3 as a working prototype (about 620 lines on top of the product's symbol, routing and netlist code, no product change).
 The smallest product interface is that file format plus one tool, `draw_schematic(spec, sheet) -> report`.
 
 How sure: agent layout over the old automatic layout is well supported (27–2, below). That this interface closes the gap to a bare agent is **not known**;
@@ -29,7 +29,7 @@ both look far better than the engine the note judged. That is my reading of the 
 | Agent layout beat automatic layout in 17 of 18 | **confirmed, but pooled** | AB/RESULTS_R3.md. It counts board cells too, and "agent layout" there is already the agent working through SilkRein. Under the later judging protocol three of those wins become ties (AB/RESULTS_REJUDGE_R1_R3.md) |
 | | **better evidence exists** | `experiments/arm_e_1814/RESULTS.md`: pre-registered, schematics only, 29 sheets of 9 to 40 parts: agent 27, automatic 2. The same agent sheets lost to the human originals 8 to 20 |
 | Bare agent won all seven schematic cells in round 7 | **confirmed** | AB/RESULTS_R7.md Q1, all 3–0. The bare sheets were made in rounds 2 and 3, not in round 7 |
-| 89-part builds took 13–40 minutes, 2–4 tries | **confirmed as the arms reported it** | AB/RESULTS_R7.md Q4. Q5 of the same file says 5–40 min, on a shared machine |
+| 89-part builds took 13–40 minutes, 2–4 tries | **confirmed as the arms reported it** | AB/RESULTS_R7.md Q4. Q5 of the same file says 5–40 min, on a shared machine. One cold build took 24 min here |
 | Every SilkRein output in those rounds matched its netlist | **wrong if it includes round 7** | AB/RESULTS_R7.md Q3: Sonnet's daq_node had an open pin and a split net. True of rounds 1 and 2, which the evidence note covers |
 | Bare agents spent most of their effort on mechanics | **confirmed as self-reported** | `design/authoring_approach_evidence_2026-09-29.md` §4.2 |
 | One-shot was the only path Haiku could finish | **true for a whole project, wrong for a schematic** | AB/RESULTS_R3.md: Haiku 4.5 through SilkRein drew a netlist-exact afe4ch that beat the one-shot 3–0 (a tie when re-judged). It had no usable board |
@@ -54,9 +54,23 @@ Raw answers: `results/decisions_small.json`, `results/decisions_medium.json` (sc
 
 Shared 24-thread machine; load is beside each number. `results/latency.json`, `results/prototype_latency.json`.
 
-LATENCY_TABLE
+Seconds / one-minute load. Product at main; one process, default settings, no board placement.
 
-So the cache makes a repeat fast but not an edit: changing one position runs the whole search again. ERC, netlist, render and score together take about 5 s.
+| step | timer_555_pwm, 9 parts | lmr33630, 10 parts | rp2040_min, 40 parts | afe4ch, 42 parts | daq_node, 89 parts |
+|---|---|---|---|---|---|
+| cold build | 116 s / 16 | 1426 s / 14 | 329 s / 31 | 229 s / 65 | 1447 s / 16 |
+| rebuild, same spec (cache) | 1.0 s / 15 | 1.4 s / 20 | 2.1 s / 22 | 1.5 s / 30 | 3.0 s / 18 |
+| rebuild, one sch_at_mm changed | 113 s / 14 | 1163 s / 25 | 297 s / 21 | 218 s (refused: net_merged) / 28 | not waited for |
+| move_symbol (one part, 5.08 mm) | 3.2 s / 14 | 5.0 s / 23 | 4.1 s / 22 | 3.2 s / 29 | 0.2 s (refused: would short) / 16 |
+| render_schematic | 0.7 s / 15 | 0.8 s / 22 | 1.3 s / 22 | 1.2 s / 30 | 1.6 s / 17 |
+| score_schematic (eyeball) | 0.1 s / 15 | 0.1 s / 22 | 0.5 s / 22 | 0.3 s / 29 | 0.8 s / 17 |
+| kicad-cli erc | 2.7 s / 15 | 3.0 s / 22 | 2.5 s / 22 | 2.1 s / 29 | 2.4 s / 17 |
+| kicad-cli netlist | 0.6 s / 14 | 0.7 s / 22 | 0.4 s / 22 | 0.6 s / 29 | 0.5 s / 16 |
+
+Prototype, whole turn (draw, netlist, ERC, overlaps, render), three runs each: small, 11 parts: 4.5, 3.9, 4.5 s; 42 parts: 6.0, 4.9, 5.0 s; 89 parts: 5.0, 13.4, 7.1 s, at load 18 to 29.
+
+So the cache makes a repeat fast but not an edit: changing one position runs the whole search again. Up to 30 parts the build tries many lever
+settings, which is why a 10-part sheet can cost more than a 42-part one. ERC, netlist, render and score together take about 5 s.
 The seconds the note asks for are already there for everything except the build.
 
 ## The other tools
@@ -69,7 +83,7 @@ Read from source at these commits. Only Copper was run.
 | Konnect | `676efce43c9779f9f9e59a9181cb0746c6452650`, AGPL-3.0 (its page says it is being archived for a closed successor) | the agent gives x, y, rotation, mirror; tools wire pins | right |
 | CopperChat | `85ac835b00bcedb5749f26efa8f316c444b24c59`, GPL-3.0 | the agent places; `sch_find_space` finds room; its own router draws; KiCad's netlist is compared before and after each edit | right |
 | Backplane | `08f3beb662654e51d6201524c5090b0dc35e5550`, MIT; its rules are in BackplaneWorks/kistack `58081a5bdfb6513918524bbd16a42a7d13b6b1ca` | edits saved by KiCad, `schematic_lint` for overlaps, "loop … at least 3-5 times" | right |
-| Kelvin | `b6403f9cc951536a9a60bfd1d45b1212b7f0f8b8`, GPL-3.0-or-later | an editor with an agent interface; how `kelvin.build` arranges a sheet was **not** found | still open |
+| Kelvin | `b6403f9cc951536a9a60bfd1d45b1212b7f0f8b8`, GPL-3.0-or-later | `crates/plugins/src/build.js`: symbols packed on shelves by kind, a name or power symbol at every pin, no wires between parts | answered: a netlist drawn as labels |
 | KiCad AI Assistant | several projects use the name; none identified | – | **not verified** |
 | KiGAD, PCBCraft | no public source found | – | **not verified** |
 
