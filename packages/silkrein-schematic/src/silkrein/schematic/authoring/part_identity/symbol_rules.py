@@ -68,7 +68,8 @@ def _advice(p: PartIdentity, swap: str | None) -> str:
     """What to do about ``p``: the swap, why the obvious one is wrong, or what is missing."""
     if swap:
         proof = "its pin numbers agree with the nets and the package" \
-            if swap == p.stock.lib_id and p.stock.proven or swap.startswith("Device:") else \
+            if (swap == p.stock.lib_id and p.stock.proven) or swap.startswith("Device:") else \
+            "its pins are where the spec says they are" if swap != p.stock.lib_id else \
             "it is drawn for this package and nothing in the spec contradicts its pin numbers"
         return f'Use "symbol": "{swap}": {proof}.'
     if p.stock.lib_id and p.stock.why:
@@ -107,6 +108,28 @@ def _plain_swap(p: PartIdentity, index: StockIndex) -> str | None:
     return name if name and set(index.pins(name)) == set(nets) else None
 
 
+_TERMINALS = {"gate": "G", "drain": "D", "source": "S", "base": "B", "collector": "C",
+              "emitter": "E"}
+
+
+def by_terminals(p: PartIdentity, index: StockIndex) -> str | None:
+    """The library symbol of a transistor whose polarity and terminals are known:
+    ``Q_NMOS_GSD`` for one with the gate on pad 1, the source on 2 and the drain on 3, and
+    ``Device:Q_NMOS`` for one the spec wires by ``G``, ``D`` and ``S``."""
+    if p.kind not in OPPOSITE:
+        return None
+    pads = {pad: _TERMINALS.get(pin.role) for pad, pin in p.pins.items()}
+    if len(pads) != 3 or None in pads.values() or len(set(pads.values())) != 3:
+        return None
+    name = f"Q_{p.kind.upper()}"
+    if set(pads) == {"1", "2", "3"}:
+        lib = "Transistor_FET" if p.kind in ("nmos", "pmos") else "Transistor_BJT"
+        name = f"{lib}:{name}_{''.join(pads[q] for q in '123')}"
+    else:
+        name = f"Device:{name}"
+    return name if {pad: pin.name for pad, pin in index.pins(name).items()} == pads else None
+
+
 def _strip(p: PartIdentity, index: StockIndex) -> Violation | None:
     """A part that is not a connector on a pin-header symbol. ``None`` for a stand-in, which
     the mild rule takes."""
@@ -115,7 +138,8 @@ def _strip(p: PartIdentity, index: StockIndex) -> Violation | None:
     return _violation("parts.chip_as_connector", p,
                       f"is {p.words} ({p.evidence}) but is drawn with the pin-header symbol "
                       f"{p.symbol}, so it reads as a connector",
-                      _stock_swap(p) or _plain_swap(p, index))
+                      _stock_swap(p) or _plain_swap(p, index)
+                      or (None if p.stock.why else by_terminals(p, index)))
 
 
 def _polarity(p: PartIdentity, index: StockIndex) -> Violation:

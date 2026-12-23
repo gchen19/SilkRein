@@ -43,6 +43,7 @@ from .kinds import (
     footprint_kind,
     is_strip,
     kind_of_pins,
+    purpose_kind,
     reference_kind,
     says_led,
     strip_pads,
@@ -154,7 +155,15 @@ class _Part:
     def wired_by_name(self) -> bool:
         """The spec wires the pins by function (``["U1", "FB"]``), not by number or by a
         ball's row and column."""
-        return any(re.fullmatch(r"[A-Za-z]{3,}|[AKGDSBCE]", pad) for pad in self.pads)
+        return not any(pad.isdigit() for pad in self.pads) \
+            and any(re.fullmatch(r"[A-Za-z]{3,}|[AKGDSBCE]", pad) for pad in self.pads)
+
+    @property
+    def drawn_pads(self) -> set[str]:
+        """The pads of the symbol; the numbers of a strip mean nothing beside pins by name."""
+        if self.wired_by_name and is_strip(self.symbol):
+            return set()
+        return {*self.pins, *strip_pads(self.symbol)}
 
     @property
     def named(self) -> bool:
@@ -268,7 +277,8 @@ def _says_connector(p: _Part, _parts) -> tuple | None:
 
 def _says_value(p: _Part, _parts) -> tuple | None:
     stock, by_ref = p.stock.kind, reference_kind(p.ref)
-    if stock and (stock != "ic" or by_ref in ("ic", None)):
+    vague = stock == "transistor" and purpose_kind(p.raw.get("purpose"), by_ref)
+    if stock and not vague and (stock != "ic" or by_ref in ("ic", None)):
         how = "is" if p.stock.exact else "is of the family of"
         return (stock, .85 if p.stock.exact else .75,
                 f"its value {how} KiCad's {p.stock.named}", "")
@@ -276,6 +286,8 @@ def _says_value(p: _Part, _parts) -> tuple | None:
         return "led", .8, "its value or footprint says LED", ""
     if (word := value_words_kind(p.value)) and by_ref in ("ic", "transistor", None):
         return word, .7, f"the word in its value {p.value!r}", ""
+    if (word := purpose_kind(p.raw.get("purpose"), by_ref)):
+        return word, .75, "its purpose", ""
     return None
 
 
@@ -447,7 +459,7 @@ def _pin_from_net(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity
         said = ("nc", SURE, "not wired")
     elif kind in _TERMINALS:
         called = [q for q, n in p.pads.items() if _GATE_NET.search(n.upper())]
-        said = ("gate", SURE, f"the net's name {net!r}") \
+        said = ("gate", .7, f"the net's name {net!r}") \
             if kind in ("transistor", "nmos", "pmos") and called == [pad] \
             else ("unknown", 0.0, "the symbol does not name the pin")
     elif is_ground_net(net) or is_below_ground(net):
@@ -520,8 +532,7 @@ def identify(spec: Mapping, index: StockIndex | None = None) -> dict[str, PartId
         # a polarity in dispute does not put the names of the pins in dispute
         terms = p.stock.kind if conflict and p.stock.kind in OPPOSITE else kind
         written = {} if p.named else _written_pins(p)
-        pads = sorted({*p.pins, *p.pads, *p.declared,
-                       *strip_pads(p.symbol)}, key=pad_order)
+        pads = sorted(p.drawn_pads | {*p.pads, *p.declared}, key=pad_order)
         pins = {pad: _pin(p, terms, pad, written) for pad in pads}
         for pad, pin in pins.items():
             if pin.role in ("unknown", "bidirectional") and f"{ref}/{pad}" in drivers \

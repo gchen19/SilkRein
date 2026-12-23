@@ -9,6 +9,7 @@ is why :func:`confirmed` answers separately whether anything spoke FOR the pins.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Collection, Mapping
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
@@ -77,7 +78,7 @@ def contradictions(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, s
                 or (role == "negative_supply" and is_positive_supply(net)) \
                 or (net in alone and _misnamed(kind, roles, pads, pad)):
             out.append(f"pad {pad} is {pins[pad].name or role} and the net is {net!r}")
-    out += pin_clashes(kind, pins, told or {})
+    out += _open_pads(pins, roles, pads, told or {}) + pin_clashes(kind, pins, told or {})
     return out + _transistor_faults(kind, roles, pads) + _regulator_faults(kind, pins, roles, pads) \
         + _bridge_faults(pins, pads)
 
@@ -95,6 +96,22 @@ def confirmed(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, str],
                     and _CLASS.get(role) == _CLASS.get(pin_role(said, "", kind))):
             return True
     return False
+
+
+def _open_pads(pins: Mapping[str, StockPin], roles: Mapping[str, str], pads: Mapping[str, str],
+               told: Mapping[str, str]) -> list[str]:
+    """The net of an output that the spec wires to a pad the symbol leaves unconnected, while the
+    output itself is open. Tying such a pad to ground or to a net of the part does no harm, and
+    real boards run signals over one."""
+    idle = [q for q, p in pins.items() if q not in pads and p.type in ("output", "power_out")]
+    if not idle:
+        return []
+    more = f" and leaves its output, pad {idle[0]} ({pins[idle[0]].name}), open"
+    mine = Counter(pads.values())
+    return [f"pad {pad} is not connected inside the part ({pins[pad].name or 'NC'}) and the spec "
+            f"puts it on {pads[pad]!r}{more}" for pad, role in roles.items()
+            if role == "nc" and pad not in told and not is_ground_net(pads[pad])
+            and mine[pads[pad]] == 1]
 
 
 # --- nets named after a pin ----------------------------------------------------------
