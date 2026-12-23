@@ -1,5 +1,5 @@
 #!/bin/bash
-# #649 — build, render and compose the blind pairs. No API call. About 25 min on 4 cores.
+# #649 — build, render and compose the blind pairs. No API call. About half an hour on 4 cores.
 # usage: prepare.sh <base_tree> <head_tree> <work_dir>
 #   git worktree add --detach <base_tree> 829c4329    # main before #623
 #   git worktree add --detach <head_tree> bca17305    # its merge

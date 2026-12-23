@@ -12,7 +12,7 @@ compare. These pairs are made for the purpose.
 | head | `bca17305`, the merge of #623 |
 | circuits | the 14 hand-checked `phase_11` application circuits, and 4 small ones around saved `phase_10b` extractions (LM358, NE555, SN74LVC245, LM7805) |
 | what differs | the primary part's generated symbol. Same pin table, same netlist, same default build, no time limit |
-| pairs | see `build_log.json`: one per circuit whose two sheets differ, plus 4 identical controls, seed 649 |
+| pairs | 17, one per circuit whose two sheets differ, plus 4 identical controls, seed 649. `build_log.json` has each build's time, ERC and netlist result |
 
 ## Run it
 
