@@ -111,6 +111,36 @@ def test_a_loss_limit_is_no_temperature_limit():
     assert len(said(res)) == 1
 
 
+def ranked(*priorities: str, theta: float, parts=None, **chip) -> dict:
+    parts = parts or [ldo("A"), ldo("B", price=3.0)]
+    res = triage_parts(
+        {"part_class": "ldo", "constraints": [AMPS], "operating_point": POINT, "board": BOARD,
+         "build": BUILD, "priorities": list(priorities)}, parts,
+        part_thermal={p["mpn"]: pad(**chip) for p in parts}, board_solver=flat(theta))
+    assert res["selection_ok"] is True
+    return res
+
+
+@pytest.mark.parametrize(("theta", "text"), [
+    (200, "A would reach about 220 °C"),            # 50 °C + 0.85 W x 200 K/W
+    (5000, "A, B have no temperature at which loss and cooling balance")])
+@pytest.mark.parametrize("priorities", [
+    ("price",), ("price", "junction_temperature"), ("junction_temperature",),
+    ("junction_margin",)])
+def test_a_place_in_the_ranking_limits_no_temperature(priorities, theta, text):
+    [warning] = said(ranked(*priorities, theta=theta))
+    assert "nothing limits them" in warning
+    assert text in warning
+
+
+def test_ranked_on_a_part_is_too_hot_above_its_own_limit():
+    # 50 °C + 0.85 W x 60 K/W = 101 °C
+    assert silent(ranked("price", "junction_temperature", theta=60))
+    limit = {"junction_max": q(85, "C")}
+    [warning] = said(ranked("price", "junction_temperature", theta=60, **limit))
+    assert "(its own limit is 85 °C)" in warning
+
+
 def test_ranking_on_a_temperature_nobody_can_compute_is_no_look_at_it():
     assert "a board" in said(go(priorities=["junction_temperature"]))[0]
 
@@ -131,6 +161,27 @@ def test_a_converter_is_an_estimate_and_a_mosfet_conducts():
     fet = part("Q", **{"FET Type": "N-Channel", "Rds On (Max) @ Id, Vgs": "100mOhm @ 3A, 10V"})
     [text] = said(go("mosfet", [fet], point={
         "load_current": q(3, "A"), "gate_voltage": q(10, "V")}))
+    assert "Q loses about 0.9 W at 3 A in conduction alone" in text
+
+
+FET = part("Q", **{"FET Type": "N-Channel", "Rds On (Max) @ Id, Vgs": "100mOhm @ 3A, 10V"})
+
+
+def switched(fet=FET, amps=0.01, **point) -> dict:
+    return go("mosfet", [fet], point={"load_current": q(amps, "A"), "gate_voltage": q(10, "V"),
+                                      "frequency": q(1, "kHz"), **point})
+
+
+def test_a_small_mosfet_that_switches_loses_at_most_what_it_switches():
+    rated = {**FET, "parameters": {**FET["parameters"], "Drain to Source Voltage (Vdss)": "5V"}}
+    assert silent(switched(rated))                          # 5 V x 10 mA
+    assert silent(switched(input_voltage=q(9, "V")))        # 9 V x 10 mA
+    for res in (switched(input_voltage=q(12, "V")), switched()):
+        [text] = said(res)
+        assert "the switching loss is not known" in text
+        assert "below 0.1 W" in text
+        assert "loses about" not in text
+    [text] = said(switched(amps=3))
     assert "Q loses about 0.9 W at 3 A in conduction alone" in text
 
 

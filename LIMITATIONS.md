@@ -3648,9 +3648,15 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     of the model, shared by all parts on one board, so a tie is cautious: two parts with
     much the same pad and quite different losses are likely in the order they are shown.
   - *Not asked for.* With no limit on the junction one warning says that a part that
-    overheats is not marked down; no verdict changes. It is not said without an
+    overheats is not marked down; no verdict changes. A place in the ranking is no limit.
+    Where the parts are ranked on a temperature that a board makes known, the warning comes
+    once a part would get hotter than its own limit, or than 125 °C where none is known; a
+    part whose temperature cannot be computed does not bring it. It is not said without an
     `operating_point` or a load, nor where every part is seen to lose less than 0.1 W, as
-    it would then stand on every search. An op-amp, a comparator or a reference whose
+    it would then stand on every search. A MOSFET's switching loss is not computed: with a
+    `frequency` it is taken to be anything up to the load current times the stated supply, or
+    times the drain-source rating, so a small FET can bring the warning for very little heat,
+    which then says that the switching loss is not known. An op-amp, a comparator or a reference whose
     supply current is not listed is passed over in silence. The loss it names has the
     faults above; an RDS(on) estimate reads too low.
   - `find_alternates` does not compare these fields.
