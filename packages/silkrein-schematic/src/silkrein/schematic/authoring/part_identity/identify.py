@@ -84,7 +84,8 @@ _FAMILY = {**dict.fromkeys(TRANSISTORS, "transistor"), **dict.fromkeys(REGULATOR
 
 @dataclass(frozen=True)
 class PinIdentity:
-    """One pad: the pin's name (``""`` when nobody names it), its role and the evidence."""
+    """One pad: the pin's name (``""`` when nobody names it), its role and the evidence.
+    ``type`` is the electrical type its symbol gives it, empty where no symbol names the pin."""
 
     pad: str
     name: str
@@ -92,6 +93,7 @@ class PinIdentity:
     confidence: float
     evidence: str
     net: str | None = None
+    type: str = ""
 
 
 @dataclass(frozen=True)
@@ -436,7 +438,7 @@ def _named_pin(p: _Part, kind: str, pad: str, net: str | None, written: Mapping[
     pin = None
     if own and p.named:
         pin = PinIdentity(pad, own.name, pin_role(own.name, own.type, kind), .95,
-                          f"symbol {p.symbol}", net)
+                          f"symbol {p.symbol}", net, own.type)
     elif pad in written:
         role = pin_role(written[pad], "", kind)
         if role in ("input", "output", "unknown"):
@@ -448,7 +450,8 @@ def _named_pin(p: _Part, kind: str, pad: str, net: str | None, written: Mapping[
     elif p.wired_by_name and (role := pin_role(pad, "", kind)) != "unknown":
         pin = PinIdentity(pad, pad, role, .8, "the name the spec wires the pin by", net)
     elif stock:
-        pin = PinIdentity(pad, stock.name, by_stock, .85, f"stock symbol {p.stock.lib_id}", net)
+        pin = PinIdentity(pad, stock.name, by_stock, .85, f"stock symbol {p.stock.lib_id}", net,
+                          stock.type)
     return pin and _settled(pin, net)
 
 
@@ -459,7 +462,7 @@ def _settled(pin: PinIdentity, net: str | None) -> PinIdentity:
     word = _net_word(net)
     if word == "signal":
         return pin
-    return PinIdentity(pin.pad, pin.name, word, .7, "the net's name", net)
+    return replace(pin, role=word, confidence=.7, evidence="the net's name")
 
 
 def _net_word(net: str | None) -> str:

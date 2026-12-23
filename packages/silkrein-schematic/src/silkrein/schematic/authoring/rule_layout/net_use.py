@@ -14,12 +14,22 @@ is a wire wherever a wire will do, because a wire is what its author drew.
 from __future__ import annotations
 
 import re
-from collections import Counter
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
+from silkrein.core.authoring.sch.net_roles import is_ground_net
 
-from ..part_identity.rails import is_below_ground, is_positive_supply
+from ..part_identity.rails import is_below_ground
+from .common_net import CommonNet
+from .rail_names import (
+    Said,
+    is_rail_word,
+    negative_name,
+    only_a_signal,
+    plain,
+    said_by,
+    supply_name,
+    volts_of,
+)
 from .values import CHIPS, REGULATORS
 
 _AUTO = re.compile(r"Net-\(.+\)|unconnected-\(.+\)")
@@ -27,7 +37,8 @@ _KEY = "_class"  # on a net of the spec the layout works on
 _WIRED = frozenset({"switch", "bootstrap"})  # a node of a converter, whatever feeds it
 _LOWEST = frozenset({"ground", "negative_supply"})
 _REFERENCE = re.compile(r"[AD]?V?REF\w*[+-]?")
-_NAMED_OUT = re.compile(r"[+-]?V_?OUT\d*[+-]?")  # says nothing without the chip that makes it
+_GIVEN = frozenset({"supply", "output", "switch", "bootstrap"})  # comes out of a pin or feeds one
+_IN_LINE = frozenset({"switch", "fuse", "diode", "ferrite_bead"})  # a supply comes through it
 
 
 def is_auto_name(net) -> bool:
@@ -83,12 +94,33 @@ class _Uses:
                 self.grounds.add(n)
                 out[n] = NetUse("G", self._free("GND", self._owner(n, _LOWEST), taken))
         if not self.grounds:
-            out |= {n: NetUse("G", n) for n in self._only_return()}
+            for n in self._common():
+                self.grounds.add(n)
+                out[n] = NetUse("G", self._free("GND", "", taken) if is_auto_name(n) else n)
         for n in autos:
             if n not in out:
                 name = self._supply_name(n)
                 out[n] = NetUse("P", self._free(*name, taken)) if name else NetUse("S", n)
         return out
+
+    def _common(self):
+        """The ground of a circuit in which no net has the name of one and no unnamed net has a
+        ground pin: ``[net]`` or nothing."""
+        look = CommonNet(self.parts, self.nodes, self.does)
+        made = {n for n in self.names
+                if any(self.parts[r].kind in REGULATORS for r in self.does[n].get("output", ()))}
+        highs = {n for n in self.names if (n in made or "supply" in self.does[n])
+                 and "negative_supply" not in self.does[n]}
+        lows = sorted((n for n in self.names if "negative_supply" in self.does[n]
+                       and not self.does[n].keys() & _GIVEN),
+                      key=lambda n: (-len(self.nodes[n]), n))
+        for low in lows:
+            if between := look.between(low, highs):
+                return [between]
+        for low in lows:
+            if is_auto_name(low) and not self._between_grounds(low):
+                return [low]
+        return self._only_return() or [n for n in [look.returned()] if n]
 
     # --- the pins
     def _device(self, ref):
@@ -101,13 +133,15 @@ class _Uses:
         pin = self.parts[ref].pins.get(pad) if ref in self.parts else None
         if pin is None or not pin.name:
             return None
-        if _REFERENCE.fullmatch(name := _plain(pin.name).upper()):
+        if _REFERENCE.fullmatch(name := plain(pin.name).upper()):
             return "reference"
         if pin.role == "output" and name.startswith("-"):
             return "return"  # the low side of a supply without a ground of its own
         if "net's name" in pin.evidence or pin.role in ("unknown", "nc", "signal", "passive"):
-            return "supply" if _names_a_rail(name) else None
-        return pin.role
+            return "supply" if is_rail_word(name) else None
+        if pin.role == "input" and name.startswith("-V") and self.parts[ref].kind in REGULATORS:
+            return "return"
+        return pin.type if pin.role == "supply" and only_a_signal(pin) else pin.role
 
     def _roles(self, net):
         """``{role: [refs]}`` of the pins of the devices on a net, by their own names."""
@@ -154,15 +188,15 @@ class _Uses:
     # --- nets that nobody named
     def _is_return(self, net):
         """Ground pins are on it and nothing that gives a supply or a signal."""
-        does = set(self.does[net])
-        low = "ground" in does or ("negative_supply" in does and not self.grounds)
-        if not low or does & {"supply", "output", "switch", "bootstrap"}:
-            return False
+        does = self.does[net].keys()
+        return "ground" in does and not does & _GIVEN and not self._between_grounds(net)
+
+    def _between_grounds(self, net):
+        """A ground that one part passes on to the next is the wire between them, and one that a
+        part lifts off the ground of the sheet is the wire to that part."""
         nodes = self.nodes[net]
-        # a ground that one part passes on to the next is the wire between them, and one that a
-        # part lifts off the ground of the sheet is the wire to that part
         passed = self.grounds and len(nodes) == 2 and all(self._device(r) for r, _p in nodes)
-        return not passed and not any(self._lifted(r, net) for r, _p in nodes)
+        return passed or any(self._lifted(r, net) for r, _p in nodes)
 
     def _lifted(self, ref, net):
         """Does this part lie between the net and a ground, and is it no capacitor?"""
@@ -172,42 +206,45 @@ class _Uses:
 
     def _supply_name(self, net):
         """``(name, ref of the pin that has it)`` for a net that is drawn as a rail: three pins
-        or two devices are on it, not all of one part, and one of its pins has the name of a
-        supply. A supply that one part passes on to the next one like it is the wire between
-        them."""
-        nodes, does = self.nodes[net], set(self.does[net])
-        devices = {r for r, _p in nodes if self._device(r)}
-        few = max(len(devices), len(nodes) - 1) < 2 or len({r for r, _p in nodes}) < 2
-        if few or does & (_WIRED | {"ground"}):
+        or two devices are on it, not all of one part, and one of its pins says it is a supply. A
+        supply that one part passes on to the next one like it is the wire between them."""
+        nodes, does = self.nodes[net], self.does[net].keys()
+        pins = [(r, p) for r, p in nodes if self._device(r)]
+        few = max(len({r for r, _p in pins}), len(nodes) - 1) < 2
+        if few or len({r for r, _p in nodes}) < 2 or does & (_WIRED | {"ground"}):
             return None
-        said = [(name, ref) for ref, pad in nodes if self._device(ref)
-                and self._own(ref, pad) in ("supply", "negative_supply", "input", "output")
-                and _names_a_rail(name := _plain(self.parts[ref].pins[pad].name),
-                                  self.parts[ref].kind in REGULATORS)]
-        if not said or (len(nodes) == 2 and len(said) == 2 and said[0][0] == said[1][0]):
+        crowd = len(nodes) > 2 and not any(self.parts[r].kind == "inductor"
+                                           for r, _p in nodes if r in self.parts)
+        said = [s for r, p in pins if (s := said_by(self.parts[r], self.parts[r].pins[p],
+                                                    self._own(r, p), crowd))]
+        if len(nodes) == 2 and len(said) == 2 and said[0].name == said[1].name:
             return None
-        count = Counter(name.upper() for name, _r in said)
-        return min(said, key=lambda t: (not re.search(r"\d", t[0]), -count[t[0].upper()], t))
+        up = [s for s in said if not is_below_ground(s.name)]
+        if "negative_supply" in does or (said and not up):
+            return negative_name(said)
+        return supply_name(up, self._feeders(net)) if up or "supply" in does else None
+
+    def _feeders(self, net):
+        """What the batteries and regulators that feed a net state as their voltage, also through
+        a switch, a fuse or a diode; ``None`` for one that states none. A pin that gives the
+        supply and names its voltage speaks for itself."""
+        through = {r for r, _p in self.nodes[net]
+                   if r in self.parts and self.parts[r].kind in _IN_LINE}
+        near = {net} | {n for n, pins in self.nodes.items() if through & {r for r, _p in pins}
+                        and not is_ground_net(n) and n not in self.grounds}
+        return [volts_of(self.parts[r]) for n in sorted(near) for r, p in self.nodes[n]
+                if r in self.parts and (self.parts[r].kind == "battery" or self._makes(r, p))]
+
+    def _makes(self, ref, pad):
+        """Is this the output of a regulator, with no voltage in its name?"""
+        return self.parts[ref].kind in REGULATORS and self._own(ref, pad) == "output" \
+            and Said(plain(self.parts[ref].pins[pad].name), ref).volts is None
 
     @staticmethod
     def _free(name, ref, taken):
         """The name, with the reference of its part when another net has it already."""
-        own = f"{name}_{_plain(ref)}"
+        own = f"{name}_{plain(ref)}"
         tries = [name, own, *(f"{own}_{i}" for i in range(2, 99))]
         got = next(t for t in tries if t.upper() not in taken)
         taken.add(got.upper())
         return got
-
-
-def _plain(text):
-    """A pin name or a reference as a net can have it."""
-    return re.sub(r"[^A-Za-z0-9_.+-]", "", text)
-
-
-def _names_a_rail(name, regulator=False):
-    """Would a reader take this pin name for a supply? ``VOUT`` is one at a regulator alone, and
-    the ``+`` of a battery is no name."""
-    if _NAMED_OUT.fullmatch(name.upper()):
-        return regulator
-    rail = is_power_net(name) or is_positive_supply(name) or is_below_ground(name)
-    return rail and bool(re.search(r"\w", name))

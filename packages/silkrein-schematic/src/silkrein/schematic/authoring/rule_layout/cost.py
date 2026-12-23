@@ -11,6 +11,7 @@ from .channels import unlike
 from .elements import CLR, RAIL_H
 from .flow import power_flow
 from .grid import text_width
+from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
 from .shapes import askew, uneven
@@ -25,6 +26,7 @@ COST = {
     "spine": 14.0,
     "label": 30.0,
     "local": 48.0,
+    "made_up": 90.0,  # by a name that nobody gave, and that tells a reader nothing
     "wig": 3.0,
     "bend": 5.0,
     "vert": 0.35,
@@ -472,7 +474,8 @@ def _poses(sv, opt):
             cost += sum(1.5 if m.c(k) == "P" else 0.2 for k in o.get("low", ()))
             if n not in sv.facing and o.get("mir") != m.mirror.get(n):
                 cost += COST["mir"]
-            cost += COST["label" if n in m.conn else "local"] * len(o.get("lab", ()))
+            for k in o.get("lab", ()):
+                cost += COST["made_up" if is_auto_name(k) else "label" if n in m.conn else "local"]
     return cost
 
 

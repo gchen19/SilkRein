@@ -12,7 +12,6 @@ from .grid import snap
 
 _LAMPS = ("led", "diode")
 _NEAR = 0.005  # millimetres; the connectivity check reads positions to 0.01
-_NEAR = 0.005  # millimetres; the connectivity check reads positions to 0.01
 
 
 def off_grid(d, r):
