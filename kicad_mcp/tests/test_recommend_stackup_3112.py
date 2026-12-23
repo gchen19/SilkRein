@@ -492,7 +492,8 @@ def _cli():
 
 def _bundle(tmp: Path, name: str, **board) -> tuple[dict, dict, Path]:
     built = _call("build_project", {"spec": _small(**board),
-                                    "out_dir": str(tmp / "proj"), "project_name": name})
+                                    "out_dir": str(tmp / "proj"), "project_name": name,
+                                    "sheet_layout": "search"})   # #366: the spec's net names
     res = _call("export_fab_package", {
         "project": str(tmp / "proj" / f"{name}.kicad_pro"),
         "out_dir": str(tmp / "fab"), "include_3d": False})
