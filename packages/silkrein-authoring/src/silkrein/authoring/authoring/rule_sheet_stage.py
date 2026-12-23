@@ -273,7 +273,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    pins = spec_pins(compared, spec, drawing, supply_symbols(sch.read_text(encoding="utf-8")))
+    ours = supply_symbols(sch.read_text(encoding="utf-8"))
+    pins = spec_pins(compared, spec, drawing, ours)
     wrong, mild, partition = _faults(opts, sch, compared, pins, drawing, captions, moved)
     if wrong:
         raise _DroppedError(wrong)
@@ -287,7 +288,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     block = _block(opts, "rule", why, report)
     if moved:
         block["hand_placed"] = moved
-    block["warnings"] = [*_open_pads(report), *_unsaid(report), *_moved_warnings(report, moved), *mild]
+    block["warnings"] = [*_open_pads(report), *_unsaid(report),
+                         *_moved_warnings(report, moved), *mild]
     return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
 
 
