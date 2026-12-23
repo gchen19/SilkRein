@@ -30,10 +30,15 @@ def stop_build(out_dir: str, project_name: str = "") -> dict:
 
     Stopped while ``best_so_far`` is still null, the build is refused instead
     (``error.code: "stopped_on_request"``): a first build leaves its board and project
-    files, a rebuild leaves the old bundle. A sheet that is being drawn by the drafting rules
-    needs no pick: the best arrangement so far is finished, in seconds
-    (``sheet_layout.cut_short``). Asked when the search is already over, the
+    files, a rebuild leaves the old bundle. Asked when the search is already over, the
     build completes as usual (``search_cut_short: false``).
+
+    A sheet the drafting rules are drawing needs no pick: the best arrangement so far is
+    finished, checked and written (``sheet_layout.cut_short``). If a check drops it, the
+    rules go on for up to 20 s and the sheet is checked again. If it is dropped again, the
+    build is refused at once (same code): the message says that a rule sheet was drawn and
+    which check dropped it. The search engine is not started; a build without a stop goes
+    on to it. On a rebuild the old sheet stays.
 
     It reaches a build of this server, and one another process runs in the same
     ``out_dir`` (``how: "request_file"``, read at that build's next check).

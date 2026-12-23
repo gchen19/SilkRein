@@ -4,9 +4,13 @@
 the same steps as any other sheet (package pin numbers, captions) and then through every check
 of :func:`_faults`. Only a sheet that passes them all is moved to the output directory. A sheet
 that is declined, fails a check or raises is dropped, and the search engine draws it as it
-always did; the output directory has not been touched until then. When the time runs out, or the
-build is asked to stop (#619), the layout hands over the best sheet it has, which goes through the
-same checks; ``sheet_layout.cut_short`` then says why, and nothing is recorded for reuse. The build
+always did; the output directory has not been touched until then. When the time runs out, the
+layout hands over the best sheet it has, which goes through the same checks;
+``sheet_layout.cut_short`` then says why, and nothing is recorded for reuse.
+
+A build that is asked to stop (#619) gets the same. When that sheet fails a check, the layout goes
+on where it was for a while (``rule_layout.search.GRACE``) and the sheet is checked again. When it
+fails still, the build is refused: the search engine would start with the stop already set. The build
 result says which engine drew the sheet, and why, in ``sheet_layout``.
 
 A net that stays on the sheet carries no global label on a rule-drawn sheet (the owner's rule
@@ -37,6 +41,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
 from silkrein.authoring.authoring.sheet_layout import why_not
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
+from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
 from silkrein.schematic.authoring import rule_layout
 from silkrein.schematic.authoring.lockfile import lock_path_for, netlist_hash_for
@@ -81,7 +86,12 @@ class SingleSheet:
 
 
 class _DroppedError(Exception):
-    """The rule layout does not draw this sheet; the text says why."""
+    """The rule layout does not draw this sheet; the text says why. ``check`` is true when it had
+    drawn one that a check dropped."""
+
+    def __init__(self, why: str, *, check: bool = False):
+        super().__init__(why)
+        self.check = check
 
 
 def _said(rule) -> str:
@@ -103,12 +113,6 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         if report.cut_short:
             out["cut_short"] = report.cut_short
     return out
-
-
-def _stop_asked() -> bool:
-    """Has the build been asked to stop? Then this ends the schematic search as a whole, and the
-    result says so in ``stopped_on_request``."""
-    return build_deadline.interrupted("rule_layout")
 
 
 def _late_warning(report) -> list[str]:
@@ -255,17 +259,34 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
 
 def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     """``(sheet, what was drawn)``: finished and checked in the scratch directory of ``sch``."""
-    uuid = sheet_uuid_for(opts.project_name)
     build_status.doing("drawing the sheet by the drafting rules")
+    early = []  # the sheet a request to stop got, when it passed the checks
+
+    def accept(drawn) -> bool:
+        try:
+            early.append(_checked_sheet(opts, circuit, sch, scope, drawn))
+        except Exception:  # no good for any reason: the layout goes on, and its last sheet tells
+            build_status.doing("drawing the sheet by the drafting rules")
+        return bool(early)
+
     drawn = rule_bridge.draw_sheet(
-        spec, sch, sheet_uuid=uuid, project=opts.project_name,
+        spec, sch, sheet_uuid=sheet_uuid_for(opts.project_name), project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
-        hand=hand, asked=_stop_asked)
+        hand=hand, asked=build_deadline.asked, accept=accept)
+    sheet = early[0] if early else _checked_sheet(opts, circuit, sch, scope, drawn)
+    if drawn.report.cut_short:
+        build_deadline.ended("rule_layout", drawn.report.cut_short)
+    return sheet, drawn
+
+
+def _checked_sheet(opts, circuit, sch: Path, scope, drawn) -> SingleSheet:
+    """The sheet in ``sch`` with its captions placed, when it passes every check."""
+    uuid = sheet_uuid_for(opts.project_name)
     drawing, report, moved = drawn.drawing, drawn.report, sorted(drawn.hand.poses)
     if drawing is None:
         raise _DroppedError(report.declined)
     if wrong := _drawing_faults(report):
-        raise _DroppedError(", ".join(wrong))
+        raise _DroppedError(", ".join(wrong), check=True)
     build_status.doing("checking the sheet")
     pkg_pins, compared = _renumber_package_pins([sch], circuit)
     captions = settle_captions(opts, [sch], scope.caption_seconds_left)
@@ -275,7 +296,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
     wrong, mild, partition = _faults(opts, sch, compared, drawing, captions, moved)
     if wrong:
-        raise _DroppedError(wrong)
+        raise _DroppedError(wrong, check=True)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
               "sheet_uuid": uuid, "preserved_refs": moved,
               "placed_refs": sorted({p.ref for p in drawing.parts.values()}),
@@ -288,7 +309,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         block["hand_placed"] = moved
     block["warnings"] = [*_late_warning(report), *_open_pads(report),
                          *_moved_warnings(report, moved), *mild]
-    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
+    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block)
 
 
 def board_options(opts, sch_path: Path):
@@ -308,10 +329,27 @@ def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> Single
         try:
             return _draw_rule(opts, copy.deepcopy(circuit), raw_spec, spec, sch_path, scope)
         except _DroppedError as exc:
+            _refuse_if_stopped(str(exc), exc.check)
             why = f"the rule layout did not draw it: {exc}"
         except Exception as exc:  # no fault of the rule layout may cost the user the build
+            _refuse_if_stopped(f"{type(exc).__name__}: {exc}", False)
             why = f"the rule layout failed: {type(exc).__name__}: {exc}"
     return _searched(opts, circuit, raw_spec, spec, sch_path, scope, why)
+
+
+def _refuse_if_stopped(why: str, checked: bool) -> None:
+    """Refuse a build that was asked to stop and has no rule-drawn sheet to write. The search
+    engine is not started: the stop is set already, so it would end before its first pick."""
+    if not build_deadline.asked():
+        return
+    build_deadline.ended("rule_layout", build_deadline.REQUESTED)
+    did = f"a sheet was drawn by the drafting rules, but a check dropped it ({why})" if checked \
+        else f"the drafting rules gave no sheet ({why})"
+    msg = f"the build was stopped on request before it had a sheet to write: {did}"
+    raise SchematicBuildError(
+        "stopped_on_request", msg,
+        detail={"stopped": ["rule_layout"], "rule_sheet_drawn": checked, "dropped_by": why},
+        hint="build again without a stop: the build then goes on to the search engine")
 
 
 def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str) -> SingleSheet:

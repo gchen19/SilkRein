@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import functools
+import itertools
 import math
 from collections import defaultdict
 
@@ -24,7 +26,7 @@ from .paint import captions, draw_bank, draw_solution, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
-from .search import DEADLINE, Stop, improve
+from .search import DEADLINE, AcceptedError, Stop, improve, start_of
 from .shapes import half_bridges
 from .sheet import Drawing
 from .solver import Solver
@@ -43,50 +45,106 @@ class NoDrawing(RuntimeError):
     """The layout gives up on a spec; the message says why."""
 
 
-def lay_out(reading, source, max_evals=MAX_EVALS, stop=None):
+def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     """``(drawing, model, trace)``: draw, check the drawing against the spec, and join by name only
     the nets that came out wrong. Raises :class:`NoDrawing` when no try gives the circuit of the
     spec. Once ``stop`` (:class:`.search.Stop`) ends the search, the best arrangement so far is
-    finished and checked like any other, and a try after it is a short one."""
-    trace = {"evals": 0, "raised": []}
+    finished and checked like any other, and a try after it is a short one. With ``accept`` a
+    request to stop first asks ``accept((drawing, model, trace))`` about that drawing, and the
+    search goes on for a while when the answer is no."""
     stop = stop or Stop()
-    cut, wide, plain, apart, tried = set(), 0, set(), set(), []
-    for step in range(TRIES):
-        effort = max_evals if not step else max_evals // 3
+    tries = _Tries(reading, source, max_evals, stop)
+    if accept is not None:
+        stop.trial = functools.partial(_trial, tries, accept)
+    try:
+        return tries.run()
+    except AcceptedError as e:
+        return e.got
+
+
+def _trial(tries, accept, start):
+    """The sheet as it would be handed over now, or ``None`` when it is no good."""
+    try:
+        got = tries.now(start)
+    except NoDrawing:
+        return None
+    return got if accept(got) else None
+
+
+class _Tries:
+    """The tries of one sheet: what the next one does differently, and how each came out."""
+
+    def __init__(self, reading, source, max_evals, stop):
+        self.reading, self.source, self.max_evals, self.stop = reading, source, max_evals, stop
+        self.trace = {"evals": 0, "raised": []}
+        self.cut, self.wide, self.plain, self.apart, self.tried = set(), 0, set(), set(), []
+        self.step, self.done = 0, []  # done: the starts of the groups this try has searched
+
+    def now(self, start):
+        """The result if every search ended here, the one of the current group at ``start``."""
+        end = _Tries(self.reading, self.source, self.max_evals, self.stop.ended())
+        end.trace = {**self.trace, "raised": list(self.trace["raised"])}
+        end.cut, end.plain, end.apart = set(self.cut), set(self.plain), set(self.apart)
+        end.wide, end.tried, end.step = self.wide, list(self.tried), self.step
+        return end.run([*self.done, start])
+
+    def run(self, starts=()):
+        """Draw until a drawing is right; the first try takes the arrangements of ``starts``."""
+        for step in range(self.step, TRIES):
+            self.step, self.done = step, []
+            drawn = self._one(starts)
+            starts = ()
+            if drawn is None:
+                continue
+            bad, faults, m = drawn
+            if not bad and not any(faults.get(k) for k in FATAL):
+                break
+            if not self._change(bad, faults, m):
+                break
+        return self._best()
+
+    def _one(self, starts):
+        """One try: ``(wrong nets, faults, model)``, or ``None`` when it raised."""
+        effort = self.max_evals if not self.step else self.max_evals // 3
         try:
-            d, m, said = _draw(reading, source, effort, stop, cut, wide, plain, apart)
+            d, m, said = _draw(self.reading, self.source, effort, self.stop, self.cut, self.wide,
+                               self.plain, self.apart, starts, self.done)  # fmt: skip
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
-            trace["raised"].append(f"{type(e).__name__}: {e}")
-            if wide:  # more room did not help: join the nets of the buses by name instead
-                cut |= {n for nets in Model(source, reading).buses.values() for n in nets}
-            wide = 2
-            continue
+            self.trace["raised"].append(f"{type(e).__name__}: {e}")
+            if self.wide:  # more room did not help: join the nets of the buses by name instead
+                buses = Model(self.source, self.reading).buses
+                self.cut |= {n for nets in buses.values() for n in nets}
+            self.wide = 2
+            return None
         bad, faults = netcheck(d), metrics(d)
         hard = sum(len(faults.get(k, ())) for k in HARD)
-        trace["evals"] += said["evals"]
-        tried.append((len(bad), hard, len(cut), step, d, m, said))
-        if not bad and not any(faults.get(k) for k in FATAL):
-            break
-        if step == 0:
-            wide = 2  # first give the channels more room
-            continue
+        self.trace["evals"] += said["evals"]
+        self.tried.append((len(bad), hard, len(self.cut), self.step, d, m, said))
+        return bad, faults, m
+
+    def _change(self, bad, faults, m):
+        """Change what the next try does. False when it would be the last one again."""
+        if self.step == 0:
+            self.wide = 2  # first give the channels more room
+            return True
         more = {n for n in bad if not is_ground_net(n)}
         more |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
-        before = (set(cut), set(plain), set(apart))
+        before = (set(self.cut), set(self.plain), set(self.apart))
         symbols = {n for n in bad if m.c(n) != "S" and n not in m.lane}  # a cut does not help them
-        if more <= cut | symbols:  # the next try would be this one again: no rail for these nets,
-            apart |= symbols & plain  # and then a symbol at each single pin
-            plain |= bad
-        cut |= more
-        if (cut, plain, apart) == before:
-            break
-    if not tried:
-        raise NoDrawing(_late(stop) + trace["raised"][-1])
-    wrong, _hard, _cut, step, d, m, said = min(tried, key=lambda t: t[:4])
-    faults = metrics(d)
-    if wrong or any(faults.get(k) for k in FATAL):
-        raise NoDrawing(_late(stop) + _fault(netcheck(d), faults))
-    return d, m, {**said, **trace, "steps": step, "cut_short": stop.why}
+        if more <= self.cut | symbols:  # it would be this one again: no rail for these nets,
+            self.apart |= symbols & self.plain  # and then a symbol at each single pin
+            self.plain |= bad
+        self.cut |= more
+        return (self.cut, self.plain, self.apart) != before
+
+    def _best(self):
+        if not self.tried:
+            raise NoDrawing(_late(self.stop) + self.trace["raised"][-1])
+        wrong, _hard, _cut, step, d, m, said = min(self.tried, key=lambda t: t[:4])
+        faults = metrics(d)
+        if wrong or any(faults.get(k) for k in FATAL):
+            raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
+        return d, m, {**said, **self.trace, "steps": step, "cut_short": self.stop.why}
 
 
 def _late(stop):
@@ -137,10 +195,11 @@ def _sheet_spec(m, sols):
     return sp
 
 
-def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=()):
+def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), starts=(), done=None):  # noqa: PLR0913
     """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
     joined by name, those of ``plain`` get no rail, those of ``apart`` a symbol at each pin, and a
-    channel is ``wide`` tracks wider."""
+    channel is ``wide`` tracks wider. The first groups take the arrangements of ``starts``;
+    ``done`` gets that of each group that has one."""
     m = Model(source, reading)
     if halves := half_bridges(m):
         pairs = " and ".join(f"{a} over {b}" for a, b in halves)
@@ -148,7 +207,10 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=()):
         raise NoDrawing(msg)
     b = Builder(m, cut | m.walled(), apart)
     svs = [Solver(m, b, c, wide) for c in _components(m, b)]
-    sols = [improve(sv, max_evals, stop) for sv in svs]
+    sols, done = [], [] if done is None else done
+    for sv, start in itertools.zip_longest(svs, starts):
+        sols.append(sv.solve(*start) if start else improve(sv, max_evals, stop))
+        done.append(start_of(sols[-1]))
     busy = defaultdict(list)  # bus -> strokes
     m.d = d = Drawing(_sheet_spec(m, sols), kinds=reading.kinds)
     x, mid, taken = 24.0, 34, []

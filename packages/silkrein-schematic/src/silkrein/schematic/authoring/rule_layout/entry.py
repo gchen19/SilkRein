@@ -81,12 +81,16 @@ def draw(
     max_evals: int = MAX_EVALS,
     max_seconds: float | None = MAX_SECONDS,
     asked: Callable[[], bool] | None = None,
+    accept: Callable[[Result], bool] | None = None,
 ) -> Result:
     """Draw a circuit spec by the rules. ``max_evals`` bounds the drawings tried for each group
     of joined parts; the same spec then gives the same drawing on every machine. ``max_seconds``
     bounds the time of the search, and ``asked()``, once true, ends it too: the drawing is then
     the best found so far, finished and checked like any other, and ``report.cut_short`` says what
-    ended the search. Finishing and checking come on top. ``None`` lifts a limit."""
+    ended the search. Finishing and checking come on top. ``None`` lifts a limit.
+
+    ``accept(result)`` is asked once, about the drawing a request to stop would give. When it says
+    no, the search goes on where it was, for :data:`.search.GRACE` seconds at most."""
     start = time.monotonic()
     known: dict = {}
 
@@ -105,12 +109,17 @@ def draw(
                 "substitutions": tuple(reading.substitutions),
                 "unknown": reading.unknown,
             }
-            d, model, trace = lay_out(reading, reading.source, max_evals, stop)
+            got = lay_out(reading, reading.source, max_evals, stop, accept and (
+                lambda got: accept(_result(got, spec, start, known))))
         except (LookupError, ValueError, NoDrawing) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
-        found = _found(d, model, trace, spec)
+        return _result(got, spec, start, known)
+
+
+def _result(got, spec, start, known) -> Result:
+    d, model, trace = got
     report = Report(
         exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
@@ -120,7 +129,7 @@ def draw(
         cut_short=trace["cut_short"],
         seconds=round(time.monotonic() - start, 3),
         **known,
-        **found,
+        **_found(d, model, trace, spec),
     )
     return Result(d, report, lambda e: replace(report, **_found(e, model, trace, spec)))
 

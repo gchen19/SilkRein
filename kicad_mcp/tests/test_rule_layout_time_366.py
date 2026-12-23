@@ -18,7 +18,7 @@ from silkrein.authoring.authoring import rule_sheet_stage
 from silkrein.core import build_status, build_stop
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import cost, draw, layout, sheet_text
+from silkrein.schematic.authoring.rule_layout import cost, draw, layout, search, sheet_text
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
@@ -26,6 +26,7 @@ from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
 from silkrein.schematic.authoring.rule_layout.solver import Solver, _Rows
+from silkrein.schematic.authoring.sch_gd import build_deadline
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
@@ -235,6 +236,104 @@ def test_a_sheet_the_clock_cut_short_is_marked_and_drawn_again(tmp_path, monkeyp
     again = _build(tmp_path, _filters())
     assert again["schematic_reuse"]["how"] == "drawn"
     assert "cut_short" not in again["sheet_layout"]
+
+
+# --- cut short, dropped by a check, then what -------------------------------------------------
+
+
+def test_a_refused_drawing_lets_the_search_go_on_where_it_was():
+    """With time enough the result is that of a search nobody interrupted."""
+    spec, shown = _filters(2), []
+    whole = draw(spec, max_evals=1500, max_seconds=None)
+    went_on = draw(spec, max_evals=1500, max_seconds=None, asked=lambda: True,
+                   accept=lambda result: shown.append(result))
+    assert [r.report.cut_short for r in shown] == [REQUESTED]
+    assert shown[0].report.evaluated < whole.report.evaluated
+    assert went_on.report.cut_short == ""
+    assert sheet_text(went_on.drawing) == sheet_text(whole.drawing)
+
+
+def test_the_search_goes_on_for_a_bounded_time_and_asks_once(monkeypatch):
+    monkeypatch.setattr(search, "GRACE", 0.3)
+    shown = []
+    last = draw(_filters(), max_seconds=None, asked=lambda: True,
+                accept=lambda result: shown.append(result))
+    assert len(shown) == 1
+    assert last.report.cut_short == REQUESTED
+    assert last.report.evaluated > shown[0].report.evaluated
+
+
+def test_an_accepted_drawing_is_the_one_handed_over():
+    shown = []
+    got = draw(_filters(), asked=lambda: True, accept=lambda r: shown.append(r) or True)
+    assert len(shown) == 1
+    assert got.drawing is shown[0].drawing
+
+
+def _dropping(monkeypatch, times):
+    """Let a check drop the first ``times`` rule-drawn sheets; the list of all that were checked."""
+    seen, real = [], rule_sheet_stage._faults
+
+    def faults(*args):
+        seen.append(1)
+        return ("a made-up fault", [], {}) if len(seen) <= times else real(*args)
+
+    monkeypatch.setattr(rule_sheet_stage, "_faults", faults)
+    return seen
+
+
+@_kicad
+def test_a_stopped_sheet_that_a_check_drops_gets_a_second_chance(tmp_path, monkeypatch):
+    seen = _dropping(monkeypatch, 1)
+    monkeypatch.setattr(search, "GRACE", 1.0)
+    got = _build(tmp_path, _filters(), monkeypatch)
+    assert got["ok"], got
+    assert got["sheet_layout"]["drawn_by"] == "rule"
+    assert got["stopped_on_request"]["search_cut_short"] is True
+    assert len(seen) == 2
+
+
+@_kicad
+def test_a_stopped_sheet_that_fails_twice_is_refused_without_a_search(tmp_path, monkeypatch):
+    first = _build(tmp_path, _filters(2))
+    assert first["ok"], first
+    old = (tmp_path / "p.kicad_sch").read_bytes()
+    seen = _dropping(monkeypatch, 99)
+    monkeypatch.setattr(search, "GRACE", 0.3)
+    monkeypatch.setattr(rule_sheet_stage, "_searched", lambda *_a: pytest.fail("it searched"))
+    got = _build(tmp_path, _filters(3), monkeypatch)
+    assert got["ok"] is False
+    assert got["error"]["code"] == "stopped_on_request"
+    assert "drawn by the drafting rules" in got["error"]["message"]
+    assert "a made-up fault" in got["error"]["message"]
+    assert "search engine" in got["error"]["hint"]
+    assert len(seen) == 2
+    assert (tmp_path / "p.kicad_sch").read_bytes() == old
+
+
+@_kicad
+def test_a_sheet_the_clock_cut_short_and_a_check_dropped_leaves_the_search_its_time(
+        tmp_path, monkeypatch):
+    """The search engine starts under the deadline the budget set, not a new one, and unstopped."""
+    seen, left = _dropping(monkeypatch, 99), []
+    monkeypatch.setattr(rule_sheet_stage, "_SHARE", 0.05)
+    real = rule_sheet_stage._searched
+
+    def searched(*args):
+        scope, d = args[5], build_deadline.active()
+        left.append((d.end - scope.start - scope.search_end(), list(d.stopped),
+                     scope.search_seconds()))
+        return real(*args)
+
+    monkeypatch.setattr(rule_sheet_stage, "_searched", searched)
+    got = _build(tmp_path, _filters(), build_budget_seconds=60)
+    assert got["sheet_layout"]["drawn_by"] == "search", got
+    assert "a made-up fault" in got["sheet_layout"]["reason"]
+    ((moved, stopped, seconds),) = left
+    assert abs(moved) < 0.1
+    assert stopped == []
+    assert 0 < seconds < 57
+    assert len(seen) == 1
 
 
 # --- the bars ---------------------------------------------------------------------------------

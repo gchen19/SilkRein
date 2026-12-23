@@ -216,14 +216,37 @@ def _with_hand(result, drawing, hand: ByHand) -> Sheet:
 
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
                max_parts: int | None, max_seconds: float,
-               hand: ByHand | None = None, asked: Callable[[], bool] | None = None) -> Sheet:
+               hand: ByHand | None = None, asked: Callable[[], bool] | None = None,
+               accept: Callable[[Sheet], bool] | None = None) -> Sheet:
     """Draw ``spec`` (see :func:`layout_spec`) into the file ``out``, with the parts of ``hand``
     where they were put. The result's drawing stands where it stands on the page; without one no
-    file is written. ``asked()``, once true, ends the search like the clock does. Raises
-    ``CannotHoldError`` when a moved part cannot be wired."""
-    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked)
+    file is written. ``asked()``, once true, ends the search like the clock does; but first
+    ``accept(sheet)`` is asked about the sheet as it is then, in ``out``, and a no lets the search
+    go on for a while. An accepted sheet is returned and its file left as ``accept`` left it.
+    Raises ``CannotHoldError`` when a moved part cannot be wired."""
+    taken = []
+
+    def good(result) -> bool:
+        try:
+            sheet = _written(result, spec, out, sheet_uuid, project, hand)
+        except rule_layout.CannotHoldError:
+            return False
+        if accept(sheet):
+            taken.append(sheet)
+        return bool(taken)
+
+    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked,
+                              accept=accept and good)
+    if taken:
+        return taken[0]
     if result.drawing is None:
         return Sheet(None, result.report)
+    return _written(result, spec, out, sheet_uuid, project, hand)
+
+
+def _written(result, spec: dict, out: Path, sheet_uuid: str, project: str,
+             hand: ByHand | None) -> Sheet:
+    """The sheet of a drawing, written into the file ``out``."""
     circuit = parse_spec(spec, strict=False)
     refs = {p.ref for p in result.drawing.parts.values()}
     doc = rule_layout.Document(

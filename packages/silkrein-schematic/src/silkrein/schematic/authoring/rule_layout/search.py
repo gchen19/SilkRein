@@ -28,19 +28,33 @@ EPS = 1e-6
 
 FLOOR = 50  # this fraction of the effort every search gets, however late it starts
 ASK_EVERY = 0.2  # seconds between two looks for a request to stop
+GRACE = 20.0  # seconds a search goes on after a request when its sheet does not pass the checks
 
 DEADLINE = "deadline"
 REQUESTED = "stop_requested"
 
 
+class AcceptedError(Exception):
+    """Not a fault: the drawing made when the caller asked for one is good; ``got`` is it."""
+
+    def __init__(self, got):
+        super().__init__("the drawing was accepted")
+        self.got = got
+
+
 class Stop:
     """Whether to end early: at ``deadline``, a :func:`time.monotonic` value, or once ``asked()``
     is true. ``why`` says what ended a search (``DEADLINE``, ``REQUESTED``), and is empty as long
-    as none was ended."""
+    as none was ended.
+
+    With a ``trial`` a request does not end the search at once. ``trial(start)`` finishes the
+    sheet from the arrangement ``start`` and returns it, or ``None`` when it is no good; then the
+    search goes on where it was, for :data:`GRACE` seconds at most."""
 
     def __init__(self, deadline: float | None = None, asked: Callable[[], bool] | None = None):
         self.deadline, self.asked, self.why = deadline, asked, ""
-        self._next = float("-inf")
+        self.trial: Callable | None = None
+        self._next, self._ends_as = float("-inf"), DEADLINE
 
     def __call__(self) -> bool:
         if self.why:
@@ -51,8 +65,27 @@ class Stop:
             if self.asked():
                 self.why = REQUESTED
         if not self.why and self.deadline is not None and now > self.deadline:
-            self.why = DEADLINE
+            self.why = self._ends_as
         return bool(self.why)
+
+    def ended(self) -> Stop:
+        """One that has ended already, for the same reason."""
+        out = Stop(self.deadline)
+        out.why = self.why
+        return out
+
+    def goes_on(self, start) -> bool:
+        """A search was told to end: may it go on, because the sheet as it is now is no good?
+        Raises :class:`AcceptedError` with a good one."""
+        if self.why != REQUESTED or self.trial is None:
+            return False
+        trial, self.trial = self.trial, None
+        if (got := trial(start)) is not None:
+            raise AcceptedError(got)
+        end = time.monotonic() + GRACE
+        self.deadline = end if self.deadline is None else min(end, self.deadline)
+        self.asked, self.why, self._ends_as = None, "", REQUESTED
+        return True
 
 
 class _EndedError(Exception):
@@ -62,6 +95,11 @@ class _EndedError(Exception):
 def improve(sv: Solver, max_evals, stop: Stop | None = None):
     """The best solution found, by the time ``stop`` ends the search if it does."""
     return _Search(sv, max_evals, stop or Stop()).run()
+
+
+def start_of(s):
+    """What :meth:`.solver.Solver.solve` needs to arrive at this solution again."""
+    return s.layf, s.opt, {j: [s.key[i] for i in column] for j, column in enumerate(s.order)}
 
 
 def _columns(vals):
@@ -85,9 +123,12 @@ class _Search:
         try:
             return self._run()
         except _EndedError:
-            if self.top is None or self.best.cost < self.top[0].cost - EPS:
-                return self.best
-            return self.top[0]
+            return self._so_far()
+
+    def _so_far(self):
+        if self.top is None or self.best.cost < self.top[0].cost - EPS:
+            return self.best
+        return self.top[0]
 
     def _run(self):
         sv, m = self.sv, self.sv.m
@@ -120,7 +161,8 @@ class _Search:
 
     def _attempt(self, lay, opt, hint=None):
         """Take the neighbour when it is cheaper."""
-        if self.sv.evals > self.max_evals // FLOOR and self.stop():
+        if self.sv.evals > self.max_evals // FLOOR and self.stop() \
+                and not self.stop.goes_on(start_of(self._so_far())):
             raise _EndedError
         k = self.sv.state(lay, opt, hint)
         if self.known.get(k, NEG) >= self.best.cost - EPS:
