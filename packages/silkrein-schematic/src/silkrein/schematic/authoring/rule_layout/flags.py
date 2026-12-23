@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .grid import G, on_segment, point
+from .grid import G, on_segment, point, segment_in_box
 from .scene import Scene
 from .sheet import Drawing
 from .values import AMPLIFIERS, PLUGS
@@ -124,6 +124,8 @@ def _room(d, sc, n, digits, spot):
         return False
     if any(_touching(bx, o) for g in held if not ux or g[2] % 180 for o in d.glyph_boxes(*g)):
         return False
+    if k and any(segment_in_box(p, q, o) for g in held for o in d.glyph_boxes(*g)):
+        return False  # the stub may start at a lying symbol, but not run through it or its name
     if k and not sc.free(n.name, p, q, held, (p,)):
         return False
     return not _on_outline(d, bx)

@@ -7,16 +7,17 @@ or one of them alone. A text that lies on nothing stays.
 
 from __future__ import annotations
 
-from .counts import metrics
+from .counts import TOUCH_NUMBER, metrics
 from .grid import G, boxes_overlap
 from .scene import Scene
 
 FAULTS = ("text_on_text", "text_on_body", "text_on_pin", "text_on_cross", "wire_on_text",
-          "glyph_on_text", "source_on_body")  # fmt: skip
+          "glyph_on_text", "source_on_body", "name_on_glyph", "text_on_number",
+          "wire_on_name")  # fmt: skip
 _ROW = 1.85  # from the reference down to the value, millimetres
+_CLEAR = 0.7  # by so much a text goes up to keep off the numbers of the pins below it
 _OFF = (-1e4, -1e4, "left")  # nowhere on the sheet
 _TOUCH = -0.1  # a text and its neighbour may meet by so much, as in `counts.metrics`
-_TOUCH_NUMBER = 0.6
 _LONE = 1.5
 _PADS = (0.4, 0.1)  # daylight round a moved text: first the comfortable one
 _ROUNDS = 3
@@ -110,7 +111,7 @@ class _Place:
         numbers, scene.numbers = scene.numbers, []
         hit = not scene.clear(box, pad)
         scene.numbers = numbers
-        return hit or any(boxes_overlap(box, n, _TOUCH_NUMBER) for n in numbers)
+        return hit or any(boxes_overlap(box, n, TOUCH_NUMBER) for n in numbers)
 
     def free(self, i, spot, pad, own=False, lone=False):
         """Is there room for the text, and does it stand nearer its part than another one? A text
@@ -136,7 +137,8 @@ class _Place:
         steps = [0.0, *[s * k * G for k in (1, 2, 3) for s in (-1, 1)]]
         beside = [(x1 + 1.14, "left"), (x0 - 1.14, "right")]
         if len(self.pins) == 2 and self.pins[0].out[0]:  # a lying part: over or under it
-            return [((x0 + x1) / 2 + v, y, "") for v in steps for y in (over, under)]
+            rows = [(v, y) for v in steps for y in (over, under)] + [(0.0, over - _CLEAR)]
+            return [((x0 + x1) / 2 + v, y, "") for v, y in rows]
         if len(self.pins) <= 4:  # beside it, higher or lower when the middle is taken
             out = [(x, cy + v, j) for v in steps for x, j in beside]
             return out + self._corners(over, under)
@@ -145,13 +147,13 @@ class _Place:
         ]
 
     def _corners(self, over, under):
-        """Over the part, then under it: flush with its sides and at its upright pins, then
-        further out on the left and the right."""
+        """Over the part, then under it, last a little higher: flush with its sides and at its
+        upright pins, then further out on the left and the right."""
         x0, _y0, x1, _y1 = self.body
         ends = [(x0, "left"), (x1, "right"), (x0 - 1.3, "right"), (x1 + 1.3, "left")]
         ends += [(x + s, j) for x in sorted({q.at[0] for q in self.pins if q.out[1]})
                  for s, j in ((0.9, "left"), (-0.9, "right"))]  # fmt: skip
-        return [(x, y, j) for y in (over, under) for x, j in ends]
+        return [(x, y, j) for y in (over, under, over - _CLEAR) for x, j in ends]
 
     def lines(self):
         """Places for one text, those within the width of the part first."""

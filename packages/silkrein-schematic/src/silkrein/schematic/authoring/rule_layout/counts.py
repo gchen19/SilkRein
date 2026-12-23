@@ -5,11 +5,13 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
-from .grid import CHAR_W, boxes_overlap, on_segment, segment_in_box
+from .grid import boxes_overlap, drawn_width, on_segment, segment_in_box
 from .sheet import Drawing
 from .sources import source_boxes
 
 _ON_EDGE = 0.1  # millimetres
+_APART = 0.5  # two names with less between them read as one word
+TOUCH_NUMBER = 0.3  # by so much the box of a text may lie on the number of a pin
 
 def _away(pin, to):
     """Does ``to`` lie straight out from the pin?"""
@@ -47,6 +49,26 @@ def edge_riders(d: Drawing) -> list[tuple[str, str]]:
             if max(along, across) > _ON_EDGE:
                 out.append((net, ref))
     return out
+
+
+def _covered(d, texts, glyphs):
+    """What the name at a supply or ground symbol lies on, another symbol, its name or a wire,
+    and which text or name covers the number of a pin."""
+    names = [(f"name {n}", b) for n, _at, bs in glyphs for b in bs[1:]]
+    numbers = [(r, b) for r in d.parts for b in d.number_boxes(r)]
+    said = [(t, b) for t, b, _own in texts] + names
+    return {
+        "name_on_glyph": [
+            (n, k) for (n, _p, bs), (k, _q, cs) in itertools.combinations(glyphs, 2)
+            if any(boxes_overlap(b, cs[0]) for b in bs[1:])
+            or any(boxes_overlap(c, bs[0]) for c in cs[1:])
+            or any(boxes_overlap(b, c, -_APART) for b in bs[1:] for c in cs[1:])],
+        "wire_on_name": [
+            (n, k) for n, b in names for k, p, q in d.wires if segment_in_box(p, q, b, _ON_EDGE)],
+        "text_on_number": [
+            (t, f"number at {r}") for t, b in said for r, o in numbers
+            if boxes_overlap(b, o, TOUCH_NUMBER)],
+    }  # fmt: skip
 
 
 def metrics(d: Drawing) -> dict:
@@ -91,11 +113,12 @@ def metrics(d: Drawing) -> dict:
         for s, (x, y, j) in zip((r, d.parts[r].value), d.captions(r), strict=False):
             texts.append((f"{r}:{s}", d.text_box(s, x, y, j), r))
     texts += [(f"label {n}", d.label_box(n, at, s), None) for n, at, s in d.labels]
+    texts += [(f"bus {n}", b, None) for n, b in d.bus_labels()]
     texts += [(f"note {t[:24]}", d.note_box(t, at), None) for t, at in d.notes]
     texts += [
         (
             f"region {t}",
-            (b[0] + 1.27, b[1] + 0.9, b[0] + 1.27 + len(t) * CHAR_W * 1.35, b[1] + 2.9),
+            (b[0] + 1.27, b[1] + 0.9, b[0] + 1.27 + drawn_width(t) * 1.35, b[1] + 2.9),
             None,
         )
         for t, b in d.regions
@@ -131,6 +154,7 @@ def metrics(d: Drawing) -> dict:
             if any(segment_in_box(a, b, x) for x in bs)
             and not (k == n and at in (a, b) and not any(segment_in_box(a, b, x, 0.4) for x in bs))
         ]
+    m |= _covered(d, texts, glyphs)
     for n, b in source_boxes(d):
         m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
         m["source_on_body"] += [(n, r) for r, by in drawn if boxes_overlap(b, by)]

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .grid import CHAR_W, G, boxes_overlap, drawn_width
+from .grid import G, boxes_overlap, drawn_width
 from .net_use import is_auto_name
 from .paint import tidy
 from .scene import Scene
@@ -113,7 +113,7 @@ def _on_outline(d, box):
     """Does the box lie on a side or on the title of a dashed outline?"""
     for title, (x0, y0, x1, y1) in d.regions:
         inside = x0 < box[0] and y0 < box[1] and x1 > box[2] and y1 > box[3]
-        head = (x0, y0, x0 + 1.27 + len(title) * CHAR_W * 1.35, y0 + 2.9)
+        head = (x0, y0, x0 + 1.27 + drawn_width(title) * 1.35, y0 + 2.9)
         if boxes_overlap(box, head) or (not inside and boxes_overlap(box, (x0, y0, x1, y1))):
             return True
     return False

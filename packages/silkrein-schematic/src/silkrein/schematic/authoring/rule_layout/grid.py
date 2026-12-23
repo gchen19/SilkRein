@@ -5,16 +5,28 @@ from __future__ import annotations
 from unicodedata import east_asian_width
 
 G = 1.27  # the drawing grid
-CHAR_W = 1.15  # drawn width of one character
-_WIDE = 0.65  # by how much a Chinese or Japanese character is wider
+CHAR_W = 1.15  # drawn width of a character, on average
+_WIDE = 1.65 * CHAR_W  # of a Chinese or Japanese one
+#: Drawn width of the letters that are no average ones, in KiCad's own font at 1.27 mm.
+_LETTERS = {
+    letter: width
+    for width, letters in (
+        (0.61, "`!',.:;Iijl"), (0.73, "ft^"), (0.79, "r"), (0.85, "()[]{}\\"), (0.97, '*JTvy_ $"'),
+        (1.03, "Lksxz"), (1.09, "?AFVYce"), (1.21, "0123456789SXZ|"), (1.27, "#BCDGKPR"),
+        (1.33, "/HNOQUwµ"), (1.45, "%MWΩ"), (1.57, "&+-<=>±"), (1.63, "@"), (1.69, "m"),
+    )
+    for letter in letters
+}  # fmt: skip
 TEXT_H = 1.6  # drawn height of a text
 
 
 def drawn_width(s: str) -> float:
-    """Drawn width of a text, in millimetres."""
-    if s.isascii():
-        return len(s) * CHAR_W
-    return (len(s) + _WIDE * sum(east_asian_width(c) in "WF" for c in s)) * CHAR_W
+    """Drawn width of a text, in millimetres. A text of narrow letters counts as an average one."""
+    said = sum(
+        _LETTERS.get(c) or (_WIDE if not c.isascii() and east_asian_width(c) in "WF" else CHAR_W)
+        for c in s
+    )
+    return max(said, len(s) * CHAR_W)
 
 
 def text_width(s: str) -> float:

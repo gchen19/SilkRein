@@ -7,7 +7,7 @@ import re
 import textwrap
 from collections import defaultdict
 
-from .grid import CHAR_W, G, snap
+from .grid import G, drawn_width, snap
 from .rails import groups
 from .regions import _hull
 from .scene import Scene
@@ -209,7 +209,7 @@ def _put(d, sc, text, refs, tight=True, room=None, away=()):
     best = None
     for t in _wraps(text):
         ls = t.split("\n")
-        w, h = max(map(len, ls)) * CHAR_W, len(ls) * 2.1
+        w, h = max(map(drawn_width, ls)), len(ls) * 2.1
         ni, nj = int((x1 - x0 + 2 * w) / G / 2) + 14, int((y1 - y0 + h) / G / 2) + 14
         for i in range(-ni, ni + 1):
             for j in range(-nj, nj + 1):

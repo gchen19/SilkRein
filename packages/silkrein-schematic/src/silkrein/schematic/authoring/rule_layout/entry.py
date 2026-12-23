@@ -8,7 +8,9 @@ from dataclasses import dataclass, field, replace
 
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
+from .captions import FAULTS
 from .counts import metrics
+from .emission import with_flag_wires
 from .layout import MAX_EVALS, NoDrawing, lay_out
 from .reading import Reading, Substitution
 from .rules import Rule, check_rules
@@ -130,10 +132,11 @@ def draw(
 
 def _found(d, model, trace):
     """What the checks say of a drawing, by the names of the report's fields."""
+    counts, flagged = metrics(d)["counts"], metrics(with_flag_wires(d))["counts"]
     named = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
     return {
         "rules": check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]]),
-        "faults": metrics(d)["counts"],
+        "faults": counts | {k: flagged[k] for k in FAULTS if k in flagged},
         "notes": tuple(t for t, _at in d.notes),
         "unnamed": tuple(sorted({n["name"] for n in model.source["nets"]} - named)),
     }

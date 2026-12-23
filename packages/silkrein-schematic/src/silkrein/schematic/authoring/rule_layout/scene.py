@@ -66,6 +66,7 @@ class Scene:
         self.texts += [d.label_box(n, at, s) for n, at, s in d.labels] + [
             d.note_box(t, at) for t, at in d.notes
         ]
+        self.texts += [b for _n, b in d.bus_labels()]
 
         self.numbers = [b for r in d.parts for b in d.number_boxes(r)]
         self.sources = [b for _n, b in source_boxes(d)]

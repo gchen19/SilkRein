@@ -6,7 +6,7 @@ import itertools
 import re
 from collections import defaultdict
 
-from .grid import CHAR_W, G, snap
+from .grid import G, drawn_width, snap
 from .rails import _owners, groups
 from .scene import Scene
 
@@ -101,7 +101,7 @@ def regions(d, spec):
                 others = [b for h, rs in secs.items() if h != g for r in rs for b in cap[r]] + [
                     q for h, q in done.items()
                 ]
-                box = _grow(d, core, others, soft, len(g) * CHAR_W * 1.45)
+                box = _grow(d, core, others, soft, drawn_width(g) * 1.45)
                 if box:
                     break
             if box:

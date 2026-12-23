@@ -8,11 +8,19 @@ from __future__ import annotations
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity.rails import is_negative_supply
-from silkrein.schematic.authoring.rule_layout import draw, hold, layout, net_names, sheet_text
+from silkrein.schematic.authoring.rule_layout import (
+    draw,
+    entry,
+    hold,
+    layout,
+    net_names,
+    sheet_text,
+)
 from silkrein.schematic.authoring.rule_layout.captions import FAULTS, captions, crowded
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
-from silkrein.schematic.authoring.rule_layout.grid import CHAR_W
+from silkrein.schematic.authoring.rule_layout.emission import with_flag_wires
+from silkrein.schematic.authoring.rule_layout.grid import CHAR_W, drawn_width
 from silkrein.schematic.authoring.rule_layout.net_names import name_wire, unnamed
 from silkrein.schematic.authoring.rule_layout.paint import tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
@@ -421,3 +429,236 @@ C1 | 100nF
          "DRV: Q1.1 J1.4 C1.2")).drawing
     assert (net in {n for n, *_ in d.powers}) is arrow
     assert (net in _names(d)) is not arrow
+
+
+# --- the names at supply and ground symbols -------------------------------------
+
+
+def _as_shown(d) -> dict:
+    """The text faults of the sheet with the wires on which its flags hang."""
+    return _collisions(with_flag_wires(d))
+
+
+SPEAKER = ("""
+J1 | SPEAKER | x5
+J2 | SPK | x2
+C1 | 10uF
+R1 | 10k
+R2 | 10k
+""", """
+{0}: J1.2
+GND: J1.1 J1.4 J2.2 R1.2
+AUD: J1.5 C1.1
+AIN: C1.2 R1.1 R2.1
+AUDIO: R2.2 J2.1
+""")
+TWO_HEADERS = ("""
+J1 | OLED | x4
+J2 | SENSOR | x4
+R1 | 4.7k
+R2 | 4.7k
+""", """
+{0}: J1.2 J2.2
+GND: J1.1 J2.1
+SDA: J1.3 J2.3 R1.1
+SCL: J1.4 J2.4 R2.1
+3V3: R1.2 R2.2
+""")
+
+
+@pytest.mark.parametrize("circuit", [SPEAKER, TWO_HEADERS], ids=["speaker", "i2c"])
+@pytest.mark.parametrize("net", ["5V", "VCC", "+5V"])
+def test_no_flag_hangs_on_a_wire_through_the_name_of_a_supply(circuit, net):
+    """The symbol lies at the pin of a header with its name behind it, and the wire to the flag
+    once ran out through both."""
+    parts, nets = circuit
+    d = draw(written(parts, nets.format(net))).drawing
+    assert _as_shown(d) == {}
+
+
+def test_a_wire_to_a_flag_counts_like_any_other(monkeypatch):
+    parts, nets = SPEAKER
+    spec = written(parts, nets.format("5V"))
+    assert not {k for k, n in draw(spec).report.faults.items() if k in FAULTS and n}
+    monkeypatch.setattr(entry, "with_flag_wires", _through_the_name)
+    assert draw(spec).report.faults["wire_on_name"] > 0
+
+
+def _through_the_name(d):
+    n, name = next((g[0], bs[1]) for g in d.powers if len(bs := d.glyph_boxes(*g)) > 1)
+    y = (name[1] + name[3]) / 2
+    d.wire(n, (name[0] - 1, y), (name[2] + 1, y))
+    return d
+
+
+def _chip(nets, **pins):
+    """``U1`` with these pins, ``name=(number, type, x, y, angle)``, between a header and three
+    capacitors."""
+    spec = written("""
+U1 | CHIP | Test:CHIP
+C1 | 1uF
+C2 | 1uF
+C3 | 1uF
+J1 | POWER | x5
+R1 | 10k
+""", nets)
+    drawn = "".join(f'(pin {t} line (at {x} {y} {a}) (length 2.54) (name "{n}") (number "{k}"))'
+                    for n, (k, t, x, y, a) in pins.items())
+    spec["_lib_symbols"] = {"Test:CHIP": (
+        '(symbol "Test:CHIP" (symbol "CHIP_1_1" (rectangle (start -7.62 5.08) (end 7.62 -10.16) '
+        f"(stroke (width 0)) (fill (type none))) {drawn}))")}
+    return spec
+
+
+ROW = {"VIN": (1, "power_in", -10.16, 2.54, 0), "A": (2, "input", -10.16, 0, 0),
+       "G1": (3, "power_in", -5.08, -12.7, 90), "G2": (4, "power_in", -2.54, -12.7, 90),
+       "G3": (5, "power_in", 0, -12.7, 90), "B": (6, "input", 2.54, -12.7, 90),
+       "O": (7, "output", 10.16, 0, 180)}
+
+
+@pytest.mark.parametrize("nets", ["""
+VIN: J1.1 U1.1 C1.1 C2.1 C3.1
+AGND: J1.2 U1.3 C1.2
+DGND: J1.3 U1.4 C2.2
+PGND: J1.4 U1.5 C3.2 R1.2
+A: J1.5 U1.2
+B: U1.6 R1.1
+""", """
+VIN: J1.1 U1.1 C1.1 C2.1 C3.1
+GND_ANALOG: J1.2 U1.3 C1.2
+GND_MOTOR: J1.3 U1.4 U1.5 C2.2 C3.2 R1.2
+A: J1.5 U1.2
+B: U1.6 R1.1
+"""], ids=["three", "two_long_ones"])
+def test_named_grounds_on_neighbour_pins_stand_apart(nets):
+    d = draw(_chip(nets.strip(), **ROW)).drawing
+    grounds = {n for n, *_ in d.powers if d.is_ground(n)}
+    assert len(grounds) == nets.count("GND")
+    assert _as_shown(d) == {}
+    assert netcheck(d) == set()
+
+
+def test_the_two_grounds_of_a_converter_stand_apart():
+    if "Regulator_Switching:TPS62160DGK" not in stock_index():
+        pytest.skip("this library has no such symbol")
+    d = draw(written("""
+U1 | TPS62160 | Regulator_Switching:TPS62160DGK | Package_SO:VSSOP-8_3x3mm_P0.65mm
+L1 | 2.2uH | Device:L | Inductor_SMD:L_1210_3225Metric
+C1 | 10uF
+C2 | 22uF
+R1 | 422k
+R2 | 80.6k
+R3 | 100k
+R4 | 0
+J1 | IN | x2
+J2 | OUT | x3
+""", """
+12V: J1.1 U1.2 U1.3 C1.1
+PGND: J1.2 J2.2 U1.1 C1.2 C2.2 R4.1
+AGND: U1.4 R2.2 R4.2
+SW: U1.7 L1.1
+5V: L1.2 C2.1 R1.1 U1.6 J2.1 R3.1
+FB: R1.2 R2.1 U1.5
+PG: U1.8 R3.2 J2.3
+""")).drawing
+    assert _as_shown(d) == {}
+
+
+@pytest.mark.parametrize(("dx", "kinds"), [
+    (2, {"name_on_glyph"}), (5, set())])
+def test_two_ground_names_in_one_another_are_counted(dx, kinds):
+    d = _placed("R1 | 10k\nR2 | 10k", "AGND: R1.1\nPGND: R2.1\nB: R1.2 R2.2",
+                R1=(60, 60, 0), R2=(80, 60, 0))
+    for net, x in (("AGND", 20), ("PGND", 20 + dx)):
+        d.powers.append((net, (x * STEP, 20 * STEP), 0))
+    assert {k for k in _collisions(d) if k != "glyph_on_glyph"} == kinds
+
+
+def test_names_that_read_as_one_word_are_counted():
+    d = _placed("R1 | 10k\nR2 | 10k", "AGND: R1.1\nPGND: R2.1\nB: R1.2 R2.2",
+                R1=(60, 60, 0), R2=(80, 60, 0))
+    room = drawn_width("AGND") / 2 + drawn_width("PGND") / 2
+    for net, x in (("AGND", 0), ("PGND", room + 0.2)):
+        d.powers.append((net, (20 + x, 20), 0))
+    assert "name_on_glyph" in _collisions(d)
+
+
+def test_a_name_or_a_value_on_the_number_of_a_pin_is_counted_and_moved():
+    d = _placed("R1 | 10k\nJ1 | A | x3", "AGND: R1.1 J1.1\nB: R1.2 J1.2", R1=(60, 60, 0),
+                J1=(20, 20, 0))
+    number = d.number_boxes("J1")[1]
+    at = ((number[0] + number[2]) / 2, (number[1] + number[3]) / 2 - 3.6)
+    d.powers.append(("AGND", at, 0))
+    assert ("name AGND", "number at J1") in metrics(d)["text_on_number"]
+    d.powers.clear()
+    d.text["J1"] = ((at[0], number[1] + 0.8, "center"), (at[0], number[1] - 30, "center"))
+    assert _collisions(d)
+    captions(d, _NoBoxes)
+    assert _collisions(d) == {}
+
+
+def test_a_ground_at_the_side_of_a_chip_keeps_off_the_next_row():
+    """Four rows are enough for the symbol, but the name under it reaches the next pin."""
+    d = draw(_chip("""
+VIN: J1.1 U1.1 C1.1 C2.1 C3.1
+GND_MOTOR: J1.2 U1.7 C1.2
+GND: J1.3 U1.3 C2.2 C3.2 R1.2
+A: J1.5 U1.2
+5V: J1.4 U1.8 R1.1
+""".strip(), **{**ROW, "O": (7, "power_in", 10.16, 2.54, 180),
+                "P": (8, "power_in", 10.16, -2.54, 180)})).drawing
+    assert d.is_ground("GND_MOTOR")
+    assert _as_shown(d) == {}
+
+
+def test_a_name_starts_past_a_long_pin_number():
+    """``DSW2`` is wider than its pin, and the name on the wire once began in it."""
+    d = draw(_chip("""
+VIN: J1.1 U1.1 C1.1 C2.1 C3.1
+GND: J1.2 U1.3 C1.2 C2.2 C3.2 R1.2
+A: J1.5 U1.2 R1.1
+CARD_DETECT: U1.DSW2
+""".strip(), **{**ROW, "O": ("DSW2", "passive", 10.16, 0, 180)})).drawing
+    assert _as_shown(d) == {}
+
+
+@pytest.mark.parametrize(("text", "width"), [
+    # what KiCad's own plot of the text measures at 1.27 mm, less the space round it
+    ("WWWW", 5.8), ("MMMM", 5.8), ("V+", 2.66), ("GND_HOST", 9.9), ("10k", 3.4)])
+def test_the_drawn_width_of_a_text(text, width):
+    assert drawn_width(text) == pytest.approx(width, abs=0.45)
+    assert drawn_width(text) >= len(text) * CHAR_W
+
+
+def test_a_caption_keeps_off_the_name_of_a_bus():
+    d = _placed("R1 | 10k", "A: R1.1\nB: R1.2", R1=(40, 40, 0))
+    d.bus(["D0", "D1", "D2"], (20.32, 20.32), (20.32, 40.64))
+    (_name, box), = d.bus_labels()
+    d.text["R1"] = ((box[0] + 1, (box[1] + box[3]) / 2, "left"), (90, 90, "left"))
+    assert "text_on_text" in _collisions(d)
+    captions(d, _NoBoxes)
+    assert _collisions(d) == {}
+
+
+def test_the_value_of_a_header_rises_clear_of_the_number_beside_it():
+    d = _placed("J1 | A_LONG_HEADER_VALUE | Connector_Generic:Conn_02x05_Odd_Even",
+                "A: J1.1\nB: J1.2", J1=(40, 40, 0))
+    x0, y0, x1, y1 = d.body("J1")
+    d.text["J1"] = ((x0, y0 - 3.05, "left"), (x0, y0 - 1.0, "left"))
+    for y in (y1 + 1.9, y1 + 3.8):  # nothing fits under it
+        d.wire("A", (x0 - 40, y), (x1 + 40, y))
+    assert set(_collisions(d)) == {"text_on_number"}
+    captions(d, _NoBoxes)
+    assert _collisions(d) == {}
+
+
+def test_a_long_ground_name_stands_beside_the_body_of_its_chip():
+    """The body goes on below the pin, and half of the name once lay over its edge."""
+    d = draw(_chip("""
+VIN: J1.1 U1.1 C1.1 C2.1 C3.1
+GND_ANALOG_1: J1.2 U1.7 C1.2 C2.2 C3.2 R1.2
+A: J1.5 U1.2
+B: U1.6 R1.1
+""".strip(), **{**ROW, "O": (7, "power_in", 10.16, 2.54, 180)})).drawing
+    assert d.is_ground("GND_ANALOG_1")
+    assert metrics(d)["counts"].get("glyph_on_body", 0) == 0

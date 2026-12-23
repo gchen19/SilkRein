@@ -91,6 +91,11 @@ def _glyph_symbol(d, net):
     return power_symbol_for(net) or ("power:GND" if d.is_ground(net) else "power:VCC")
 
 
+def with_flag_wires(d):
+    """The drawing as the sheet shows it, with the wires on which the emitter hangs its flags."""
+    return _hang_drivers(d, undriven_nets(d))[0]
+
+
 def _hang_drivers(d, flags):
     """``(drawing with the wires of the flags in it, [(symbol, net, at, rotation, seed)])``: a
     small source symbol where a signal comes in from nowhere, and a PWR_FLAG on every net of

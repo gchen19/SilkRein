@@ -7,6 +7,7 @@ import itertools
 import math
 from collections import defaultdict
 
+from .counts import TOUCH_NUMBER
 from .elements import RAIL_H, Built, Element, _stub_text
 from .grid import G, text_width
 from .values import _padkey, value_num
@@ -92,14 +93,17 @@ class _Chip:
             if e == "port":
                 ext = self._side_port(sg, n, ys, x, s)
             elif e == "label":
-                ext = self._side_label(sg, n, ys[0], x, s, self._past_symbol(sg, x, ys[0], s))
+                start = max(self._past_symbol(sg, x, ys[0], s), self._past_number(sg, x, ys[0]))
+                ext = self._side_label(sg, n, ys[0], x, s, start)
             elif e == "glyph":
                 ext = self._side_supply(
                     sg, n, ys[0], x, s, ys[0] - groups[i - 1][1][-1] if i else 99
                 )
             elif e == "ground":
                 rest = groups[i + 1 :]
-                free = not rest or rest[0][1][0] - ys[-1] >= 4 or rest[0][0] is None
+                gap = rest[0][1][0] - ys[-1] if rest else 99
+                wide = self.m.half_ground(n) > s  # its name would reach the number of the next pin
+                free = gap >= (6 if wide else 4) or (not wide and rest[0][0] is None)
                 ext = self._side_ground(sg, n, ys[-1], x, s, free)
             if sg < 0:
                 self.xl = max(self.xl, -x + ext)
@@ -125,6 +129,12 @@ class _Chip:
                 return past if past <= FAR else LYING
         return s
 
+    def _past_number(self, sg, x, y):
+        """How far a long pin number (``DSW2``) sticks out over the tip of its pin."""
+        lead = sg * x - (self.box[2] if sg > 0 else -self.box[0])
+        wide = max(text_width(str(p)) for p, _n, _t, at, _o in self.pins if at == (x, y))
+        return math.ceil(max(0.0, (wide - lead) / 2 - TOUCH_NUMBER / G))
+
     def _side_label(self, sg, n, y, x, s, start):
         """A name on a stub; it begins ``start`` steps out."""
         w = _stub_text(n)
@@ -145,6 +155,9 @@ class _Chip:
 
     def _side_ground(self, sg, n, y, x, s, free):
         if free:
+            edge = self.box[2] if sg > 0 else -self.box[0]
+            if self.box[3] > y + 2:  # the name stands beside the body and keeps off it
+                s = max(s, math.ceil(self.m.half_ground(n) + 0.2 - (sg * x - edge)))
             self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
             self.dn = max(self.dn, y + self.m.gnd_h)
             return s + max(1, self.m.half_ground(n))
@@ -240,7 +253,69 @@ class _Chip:
                 f = Built()
                 f.el.append(self.b0._foot(n, self._foot_side(sg, n, grp), dx=0))
                 out.append((f, [(x, y, 0)], n, "foot"))
+        self._names_apart(sg, [(q[0], n) for n, ps in grp.items() for q in ps])
         return out
+
+    def _half_name(self, n):
+        """Half the width of the name at the symbol of a net."""
+        return self.m.half_ground(n) if self.m.c(n) == "G" else text_width(n) / 2
+
+    def _names_apart(self, sg, pins):
+        """Two grounds or supplies on neighbour pins: where their names would meet, the symbol of
+        an outer pin steps aside, and one between other pins goes further out. ``pins``: the
+        places and the nets of the wired pins of this side."""
+        first, last = min(pins, default=(0, ""))[0], max(pins, default=(0, ""))[0]
+        base = (self.box[3] if sg > 0 else -self.box[1]) + 3.5  # a symbol at the pins, no farther
+        turn = {"G": 0 if sg > 0 else 180, "P": 180 if sg > 0 else 0}
+        upright = sorted(
+            (t[2][0], i) for i, t in enumerate(self.dec)
+            if t[0] == "p" and 0 < t[2][1] * sg <= base and first <= t[2][0] <= last
+            and t[3] == turn[self.m.c(t[1])]
+        )  # fmt: skip
+        moves = []
+        for (xa, a), (xb, b) in itertools.pairwise(upright):
+            need = self._half_name(self.dec[a][1]) + self._half_name(self.dec[b][1]) + 0.5
+            if self.dec[a][1] == self.dec[b][1] or xb - xa >= need:
+                continue
+            step = math.ceil(need - (xb - xa))
+            if all(x < xb or n == self.dec[b][1] for x, n in pins):
+                moves.append((b, step, 1))
+            elif all(x > xa or n == self.dec[a][1] for x, n in pins):
+                moves.append((a, -step, 1))
+            elif self._half_name(self.dec[a][1]) + 0.2 < xb - xa:  # its lead passes the name
+                moves.append((b, 0, 4))
+            else:
+                moves = self._stairs(upright, pins)
+                break
+        for move in moves:
+            self._aside(sg, *move)
+
+    def _stairs(self, upright, pins):
+        """Every symbol of a row one storey lower than the one before, and so far to the side that
+        its name clears the lead of the next pin."""
+        ends = min(pins)[1], max(pins)[1]
+        right = ends[1] == self.dec[upright[-1][1]][1] and ends[0] != self.dec[upright[0][1]][1]
+        out, rows = [], 1
+        for x, i in reversed(upright) if right else upright:
+            n = self.dec[i][1]
+            gap = min((abs(q - x) for q, net in pins
+                       if net != n and (q < x if right else q > x)), default=99)
+            step = math.ceil(max(0, self._half_name(n) + 0.3 - gap))
+            out.append((i, step if right else -step, rows))
+            rows += math.ceil(self.m.gnd_h if self.m.c(n) == "G" else RAIL_H) + 1
+        return out
+
+    def _aside(self, sg, i, step, rows=1):
+        """Lead the symbol ``dec[i]`` some rows out and ``step`` to the side."""
+        _p, n, (x, y), turn = self.dec[i]
+        at = (x + step, y + sg * rows)
+        self.dec[i] = ("p", n, at, turn)
+        self.dec += [("w", n, (x, y), (x, at[1])), ("w", n, (x, at[1]), at)]
+        half = max(1, self._half_name(n))
+        reach = abs(at[1]) + (self.m.gnd_h if self.m.c(n) == "G" else RAIL_H)
+        self.up, self.dn = (max(self.up, reach), self.dn) if sg < 0 else (
+            self.up, max(self.dn, reach))  # fmt: skip
+        self.xl, self.xr = max(self.xl, half - at[0]), max(self.xr, half + at[0])
 
     def _supply_pins(self, sg, n, ps):
         """The supply or ground symbols of pins on the top or the bottom, and the bypass
@@ -261,7 +336,7 @@ class _Chip:
             at = [q, *at[1:]]
             self.up, self.dn = max(self.up, lie.up - q[1]), max(self.dn, q[1] + lie.dn)
             self.xr = max(self.xr, q[0] + lie.xr)
-        half = max(1, self.m.half_ground(n) if c == "G" else text_width(n) / 2)
+        half = max(1, self._half_name(n))
         for q in at:
             self.dec.append(("p", n, q, 0 if (c == "G") == (sg > 0) else 180))
             ext = abs(q[1]) + (self.m.gnd_h if c == "G" else RAIL_H)
@@ -281,7 +356,8 @@ class _Chip:
     def _end_label(self, sg, n, x, y):
         """A name at a top or bottom pin; past the symbol that stands on the pin to its left, on
         which the upright name would lie."""
-        beside = [q for k, q, at, *_ in self.dec if k == "p" and at == (x - 2, y)]
+        beside = [q for k, q, at, *_ in self.dec
+                  if k == "p" and at[1] == y and 0 < x - at[0] <= max(2, self._half_name(q) + 1.5)]
         past = max((self.m.gnd_h if self.m.c(q) == "G" else RAIL_H for q in beside), default=0)
         past = math.ceil(past)
         if past:

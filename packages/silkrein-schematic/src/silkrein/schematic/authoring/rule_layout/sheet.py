@@ -25,7 +25,7 @@ from silkrein.schematic.authoring.sch.geometry import (
 
 from ..part_identity.rails import is_ground_name
 from .bodies import UnitBox, like_pads
-from .grid import CHAR_W, TEXT_H, G, drawn_width, on_segment, point, snap
+from .grid import TEXT_H, G, drawn_width, on_segment, point, snap
 from .net_use import is_auto_name, stated_class
 from .rail_names import is_supply_name
 from .units import keep_wired
@@ -116,9 +116,11 @@ class Drawing:
         for ref, p in self.parts.items():
             off = unit_world_offsets(p, self.cat)
             if any(v != (0.0, 0.0) for v in off.values()):
-                long = max((len(q.net) for q in self.pins(ref) if q.net and q.out[0]), default=0)
+                long = max(
+                    (drawn_width(q.net) for q in self.pins(ref) if q.net and q.out[0]), default=0
+                )
                 k = p.symbol, tuple(off)
-                gap = math.ceil(2 * (long * CHAR_W + 1.27) / 2.54) * 2.54 - 5.08
+                gap = math.ceil(2 * (long + 1.27) / 2.54) * 2.54 - 5.08
                 need[k] = (max(need.get(k, (0, p))[0], gap), p)
         for gap, p in need.values():
             off = unit_world_offsets(p, self.cat)
@@ -283,6 +285,11 @@ class Drawing:
             taken.add(words[ms].upper())
         return words
 
+    def bus_labels(self) -> list:
+        """``[(name, drawn box)]`` of the names of the buses."""
+        named = ((self.bus_name(ms), at, side) for ms, _pts, at, side in self.buses)
+        return [(name, self.label_box(name, at, side)) for name, at, side in named]
+
     def bus_aliases(self) -> dict[str, tuple[str, ...]]:
         """``{alias: members}`` of the buses that are named by a common word."""
         named = ((self.bus_name(ms), ms) for ms, *_ in self.buses)
@@ -294,7 +301,7 @@ class Drawing:
         """Drawn box of a note."""
         ls = text.split("\n")
         h = len(ls) * 2.1
-        return (at[0], at[1] - h / 2, at[0] + max(map(len, ls)) * CHAR_W, at[1] + h / 2)
+        return (at[0], at[1] - h / 2, at[0] + max(map(drawn_width, ls)), at[1] + h / 2)
 
     def captions(self, ref):
         """``((x, y, justify) of the reference, (x, y, justify) of the value)``."""
@@ -318,7 +325,7 @@ class Drawing:
             return []
         out = []
         for q in self.pins(ref):
-            ((x, y), end), half = self.lead(q), len(q.num) * CHAR_W / 2
+            ((x, y), end), half = self.lead(q), drawn_width(q.num) / 2
             if q.out[0]:
                 x = (x + end[0]) / 2
                 out.append((x - half, y - 0.4 - TEXT_H, x + half, y - 0.4))

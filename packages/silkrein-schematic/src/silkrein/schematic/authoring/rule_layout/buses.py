@@ -6,7 +6,7 @@ import itertools
 import re
 from collections import defaultdict
 
-from .grid import CHAR_W, G, on_segment
+from .grid import G, drawn_width, on_segment
 
 BUS_MIN = 8  # O7: so many like signals between two parts make a bus; fewer stay wires
 
@@ -111,10 +111,10 @@ def draw_buses(d, segs, m, scene):
     for name in sorted(segs):
         members = m.buses[name]
         ss = [tuple(sorted((a, b))) for a, b in segs[name] if a != b]
+        sc = scene(d)
         d.bus(members, *_walk(ss))
         text = d.bus_name(members)
-        w = len(text) * CHAR_W
-        sc = scene(d)
+        w = drawn_width(text)
         spots = []
         for a, b in ss:
             if a[1] == b[1]:  # on a level stroke, near its middle
