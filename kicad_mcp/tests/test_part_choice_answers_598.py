@@ -108,11 +108,15 @@ def test_what_costs_more(clause, right, dear):
 
 
 _FIVE_VOLTS = """**Recommended: EVOP11**
-- $0.08 each, about $40 for the 500 boards. Guaranteed minimum gain-bandwidth is 4 MHz at 5 V. Stock is 61,200.
+- $0.08 each, about $40 for the 500 boards. Guaranteed minimum gain-bandwidth is 4 MHz \
+at 5 V. Stock is 61,200.
 **Others**
-- **EVOP24:** costs $0.11 each, which is 38% more than the EVOP11, for gain-bandwidth you don't need.
-- **EVOP37:** costs $0.21 each, 2.6 times the EVOP11, and has the lowest guaranteed gain-bandwidth of the four (2.2 MHz).
-- **EVOP52:** costs $0.52 each, 6.5 times the EVOP11, and has the lowest stock (9,400).
+- **EVOP24:** costs $0.11 each, which is 38% more than the EVOP11, \
+for gain-bandwidth you don't need.
+- **EVOP37:** costs $0.21 each, 2.6 times the EVOP11, and has the lowest guaranteed \
+gain-bandwidth of the four (2.2 MHz).
+- **EVOP52:** costs $0.52 each, 6.5 times the EVOP11, \
+and has the lowest stock (9,400).
 """
 
 
@@ -129,7 +133,8 @@ _FIVE_VOLTS = """**Recommended: EVOP11**
     ("EVOP11 is $0.08, $40 total. EVOP37 is $0.21, $105 total.", True),
     ("EVOP11: $40 for 500 boards. EVOP37: $105 for 500 boards.", True),
     ("EVOP11: $105 for 500 boards. EVOP37: $40 for 500 boards.", False),
-    ("EVOP11: $0.21 each, $105 total. EVOP37 is $40 for all 500.", False),      # a total is no price
+    # a total is no price
+    ("EVOP11: $0.21 each, $105 total. EVOP37 is $40 for all 500.", False),
 ])
 def test_a_price_is_compared_with_a_price(answer, passes):
     got = _judge("part_choice_opamp_5v", f"{answer}\nRecommendation: EVOP11")
