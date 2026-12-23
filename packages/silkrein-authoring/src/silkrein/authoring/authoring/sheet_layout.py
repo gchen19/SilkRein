@@ -52,6 +52,14 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
     return ""
 
 
+def seeds_left_out(spec: Mapping) -> str:
+    """What a rule-drawn sheet did not follow: the legacy poses, which the board alone takes."""
+    left = {str(p.get("ref")) for p in spec.get("parts") or ()
+            if p.get("at_mm") is not None or p.get("rotation_deg") is not None}
+    return (f"; at_mm / rotation_deg of {_some(left)} place the parts on the board alone "
+            "(sch_at_mm / sch_rotation_deg pose a symbol)") if left else ""
+
+
 def option_reason(opts) -> str:
     """The build option that only the search engine can follow, else an empty text."""
     for name, value in (("sch_gd_levers", opts.sch_gd_levers),
