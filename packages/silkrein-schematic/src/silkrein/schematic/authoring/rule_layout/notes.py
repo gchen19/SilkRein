@@ -290,7 +290,7 @@ def _each(d, sc, lines):
 
 def _same_job(d, spec, ref):
     """Parts that do the job of `ref` on another line: same kind of name, value and purpose, the
-    numbers and brackets apart."""
+    numbers and brackets apart. The gates of a package are always among them."""
     raw = {str(p["ref"]): p for p in spec["parts"] if str(p["ref"]) in d.parts}
 
     def norm(p):
@@ -405,9 +405,12 @@ def notes(d, spec, reading):
             all_of = _same_job(d, spec, r)
             told |= {q for q in all_of if clause(raw_purpose(spec, q)) in ("", c)}
             all_of = sorted((q for q in all_of if q in told), key=_num)
-            todo.append((f"{_span(all_of)}: {c}", all_of))
+            refs = list(dict.fromkeys(d.parts[q].ref for q in all_of))
+            todo.append((f"{_span(refs)}: {c}", all_of))
         elif p.get("criticality") == "high":
-            todo.append((f"{r}: placement critical", [r]))
+            whole = [q for q in d.parts if d.parts[q].ref == d.parts[r].ref]
+            told |= set(whole)
+            todo.append((f"{d.parts[r].ref}: placement critical", whole))
     done = {re.match(r"[^:]*", t)[0] for t, _at in d.notes}  # placed with its part already
     todo = [(t, rs) for t, rs in todo if re.match(r"[^:]*", t)[0] not in done or "bypass" in t]
     left = []

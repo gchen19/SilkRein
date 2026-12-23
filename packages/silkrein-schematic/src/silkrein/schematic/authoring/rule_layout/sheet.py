@@ -24,6 +24,7 @@ from silkrein.schematic.authoring.sch.geometry import (
 )
 from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
 
+from .bodies import UnitBox, like_pads
 from .grid import CHAR_W, TEXT_H, on_segment, point, snap
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
@@ -58,7 +59,11 @@ def _no_diagonal(what, a, b):
 @dataclass
 class Drawing:
     """The sheet under construction. ``spec`` carries its own symbols in ``_lib_symbols``; every
-    other symbol comes from the catalog, and a symbol neither knows raises ``LookupError``."""
+    other symbol comes from the catalog, and a symbol neither knows raises ``LookupError``.
+
+    ``parts`` holds what is placed: a body by its name (:mod:`.bodies`). That is the reference of
+    the part, but for the bodies of a package with several gates in use, which :attr:`units`
+    lists; there ``parts[name].ref`` is the reference and ``parts[name].unit`` the unit."""
 
     spec: dict
     wires: list = field(default_factory=list)  # (net, (x1, y1), (x2, y2))
@@ -77,10 +82,13 @@ class Drawing:
         self.cat = SymbolCatalog(preloaded=self.spec.get("_lib_symbols") or {})
         self.parts, self.net_of, self.placed = {}, {}, set()
         self.local = set()  # glyphs that stay beside their part: never drawn as a rail
+        self.units = {str(p["ref"]): p["package"] for p in self.spec["parts"] if "package" in p}
+        self._boxes, self._like = {}, {}  # of the units: drawn size, and pads that match
         for p in self.circuit.parts:
             lib = p.symbol or default_symbol_for(p.ref, p.footprint)
             self.cat.ensure(lib)
-            self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0)
+            self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0,
+                                        ref=self.units.get(p.ref, p.ref))  # fmt: skip
         _assign_extra_units(self.parts, self.circuit, self.cat)  # a gate and its supply unit
         self._supply_units()
         for n in self.spec["nets"]:
@@ -95,7 +103,7 @@ class Drawing:
         """A unit that holds supply pins is always on the sheet, also when the spec leaves them
         open: ERC asks for it."""
         for ref, p in self.parts.items():
-            if not self.cat.is_multi_unit(p.symbol):
+            if ref in self.units or not self.cat.is_multi_unit(p.symbol):
                 continue
             have = self._units(p)
             need = {
@@ -157,7 +165,21 @@ class Drawing:
 
     def body(self, ref):
         """The drawn body of a part, ``(x0, y0, x1, y1)``."""
-        return body_world_bbox(self.parts[ref], self.parts[ref].symbol, self.cat)
+        p, cat = self.parts[ref], self.cat
+        if ref in self.units:
+            if (k := (p.symbol, p.unit)) not in self._boxes:
+                self._boxes[k] = UnitBox(cat, *k)
+            cat = self._boxes[k]
+        return body_world_bbox(p, p.symbol, cat)
+
+    def slot(self, ref, pad):
+        """The pad by its place in the symbol: the gates of a package have it in common."""
+        if ref not in self.units:
+            return pad
+        p = self.parts[ref]
+        if (k := (p.symbol, p.unit)) not in self._like:
+            self._like[k] = like_pads(self.cat, *k)
+        return self._like[k].get(pad, pad)
 
     def boxed_units(self, ref):
         """Pads of the units of ``ref`` that are drawn as a box of supply pins: a wire cannot

@@ -211,7 +211,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
               "sheet_uuid": uuid, "preserved_refs": sorted(hand.poses),
-              "placed_refs": sorted(drawing.parts),
+              "placed_refs": sorted({p.ref for p in drawing.parts.values()}),
               "engine": "rule", "netlist_partition": partition,
               "work_bound": work_bound.not_run("the rule layout drew the sheet")}
     why = "a small sheet, and the spec fixes nothing on it" if opts.sheet_layout == "auto" \

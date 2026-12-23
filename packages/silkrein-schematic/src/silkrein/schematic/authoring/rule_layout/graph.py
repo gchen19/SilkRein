@@ -265,18 +265,30 @@ def _bypasses(m, strings):
             m.pincap[who if who in amps else amps[0], rail] = refs[0]
         elif own and down:
             share = min(turn[a] * len(own) // total[a], len(own) - 1)
-            m.topbank[who if who in own else own[share], a].append(refs[0])
+            at = _over(m, a, who if who in own else own[share], own)
+            m.topbank[at, a].append(refs[0])
             turn[a] += who not in own
         else:
             m.bank.append((refs[0], a, b))
     return keep
 
 
+def _over(m, rail, chosen, own):
+    """``chosen`` when its pin on the rail is on top, where a capacitor can stand; else the part
+    of ``own`` with such a pin and the fewest capacitors."""
+    top = [r for r in own if any(n == rail and o[1] < 0 for _p, n, _t, _a, o in
+                                 m.dev_pins(r, m.mirror[r])[0])]  # fmt: skip
+    if chosen in top or not top:
+        return chosen
+    return min(top, key=lambda r: len(m.topbank.get((r, rail), ())))
+
+
 # --- repeated blocks
 def _twins(m):
     """``m.twins``: nodes that play the same part in a repeated block, found by refining the
-    colours of the netlist with respect to pin numbers. ``m.section``: the block each belongs to
-    when the spec names blocks."""
+    colours of the netlist with respect to pin numbers, and in the gates of a package with respect
+    to the places of the pins. ``m.section``: the block each belongs to when the spec names
+    blocks."""
     two = set(m.two)
     rail = {n: n for n, c in m.cls.items() if c in "PG"}
     col = {r: m.kind[r] if r in two else m.d.parts[r].symbol for r in m.d.parts}
@@ -293,11 +305,13 @@ def _twins(m):
         new = {}
         for n, nn in m.nodes_of.items():
             turned = {
-                (r, p): "" if r in two and m.kind[r] not in ("D", "LED") else p for r, p in nn
+                (r, p): "" if r in two and m.kind[r] not in ("D", "LED") else m.d.slot(r, p)
+                for r, p in nn
             }
             new[n] = paint(col[n], [f"{col[r]} {turned[r, p]}" for r, p in nn])
         for r in m.d.parts:
-            new[r] = paint(col[r], [f"{'' if r in two else p} {col[n]}" for p, n in pads[r]])
+            mine = [("" if r in two else m.d.slot(r, p), n) for p, n in pads[r]]
+            new[r] = paint(col[r], [f"{p} {col[n]}" for p, n in mine])
         col = new | rail
     by = defaultdict(list)
     for n, v in m.nodes.items():

@@ -30,6 +30,7 @@ FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
 TRIES = 5
 MAX_EVALS = 14000
+GAP = 5  # grid steps between two groups
 
 
 class NoDrawing(RuntimeError):
@@ -138,16 +139,45 @@ def _draw(reading, source, max_evals, deadline, cut, wide):
 def _row(d, m, svs, sols, busy):
     """Draw the groups side by side, the largest first but for a lone supply connector, which is
     an input and stands far left. ``(where the next one would start, the middle line)``."""
-    main = sols[0].box
+    main, *rest = _channels(d, sols)
     x, oy = 24.0, 30.0
-    mid = round(oy + (main[3] - main[1]) / 2)
-    first = [s for s in sols[1:] if set(s.at) <= set(m.conn)]
-    for s in [*first, sols[0], *[s for s in sols[1:] if s not in first]]:
-        x0, y0, x1, y1 = s.box
-        y = round(oy - y0) if s is sols[0] else round(mid - (y0 + y1) / 2)
-        draw_solution(d, svs[sols.index(s)], s, x, y, busy)
-        x = math.ceil(x + x1 - x0) + 5
+    mid = round(oy + _tall(main) / 2)
+    first = [c for c in rest if set(c[0].at) <= set(m.conn)]
+    for c in [*first, main, *[c for c in rest if c not in first]]:
+        step = math.ceil(_tall(c[:1])) + GAP
+        y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
+        y = round(oy - y0) if c is main else round(mid - (y0 + y1) / 2)
+        for s in c:
+            draw_solution(d, svs[sols.index(s)], s, x, y, busy)
+            y += step
+        x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
     return x, mid
+
+
+def _tall(column):
+    """The height of alike groups, one below the other."""
+    tall = column[0].box[3] - column[0].box[1]
+    return (math.ceil(tall) + GAP) * (len(column) - 1) + tall
+
+
+def _channels(d, sols):
+    """The groups in columns. Alike circuits around the gates of one package, the channels of a
+    dual op-amp for instance, go one below the other; every other group is a column of its own."""
+    out, known = [], {}
+    for s in sols:
+        refs = [r for n in s.at for r in n.split("+") if r in d.parts]
+        size = tuple(round(b - a, 3) for a, b in zip(s.box[:2], s.box[2:], strict=True))
+        alike = (size, tuple(sorted((d.parts[r].symbol, d.parts[r].value or "") for r in refs)))
+        column = next((known[r, alike] for r in _packages(d, refs) if (r, alike) in known), None)
+        if column is None:
+            out.append(column := [])
+        column.append(s)
+        known |= {(r, alike): column for r in _packages(d, refs)}
+    return out
+
+
+def _packages(d, refs):
+    return sorted({d.units[r] for r in refs if r in d.units})
 
 
 def _finish(d, m, busy):

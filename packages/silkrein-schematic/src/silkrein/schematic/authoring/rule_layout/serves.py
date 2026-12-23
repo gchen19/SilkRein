@@ -38,7 +38,9 @@ def serves(d, spec, cap, net):
     if (said := str(p.get("decouples") or "").partition(".")[0]) in on:
         return said
     text = str(p.get("purpose") or "")
-    named = {r for r in on if re.search(rf"(?<![A-Za-z0-9_]){re.escape(r)}(?![0-9_])", text)}
+    refs = {d.parts[r].ref for r in on}  # a text names the package, not one of its gates
+    named = {r for r in refs if re.search(rf"(?<![A-Za-z0-9_]){re.escape(r)}(?![0-9_])", text)}
+    named = {r for r in on if d.parts[r].ref in named}
     if len(named) == 1:
         return named.pop()
 

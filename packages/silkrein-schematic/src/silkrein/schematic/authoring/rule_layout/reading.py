@@ -19,6 +19,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from ..part_identity import identify_parts, pin_sides
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.rails import is_below_ground, is_positive_supply
+from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import awkward, cramped
 from .sheet import Drawing
@@ -42,13 +43,15 @@ class Substitution:
 
 
 class Reading:
-    """A spec, read. ``spec``: a copy with drawable symbols. ``parts``: what each part is.
-    ``boxes``: ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts
-    nobody can identify, each with the reason."""
+    """A spec, read. ``spec``: a copy with drawable symbols, and ``source`` the spec as given;
+    in both a package with several gates in use is listed by its bodies (:mod:`.bodies`).
+    ``parts``: what each part is. ``whole``: the same for the packages. ``boxes``:
+    ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts nobody can
+    identify, each with the reason."""
 
     def __init__(self, source, index=None):
         index = stock_index() if index is None else index
-        self.spec = copy.deepcopy(source)
+        self.source, self.spec = source, copy.deepcopy(source)
         found = identify_parts(self.spec, index)
         self.violations = found.violations
         self.substitutions, self.boxes, self.parts = [], {}, found.parts
@@ -59,6 +62,7 @@ class Reading:
         self.unknown = {
             r: p.conflict or p.evidence for r, p in self.parts.items() if p.kind == "unknown"
         }
+        self.whole = self.parts
         self.kinds = {r: self.kind(r) for r in self.parts}
         self._boxes(index)
         self.kinds = {r: self.kind(r) for r in self.parts}
@@ -163,12 +167,23 @@ class Reading:
             else "nothing says which symbol it takes"
         self.substitutions.append(Substitution(part.ref, part.symbol, new, how, why))
 
+    def _bodies(self, d):
+        """List every package with several gates in use by its bodies, in all that is read. ``d``
+        is a drawing of the spec as it was; returns the one of the spec as it is now."""
+        parted = packages(d, self.spec)
+        if not parted:
+            return d
+        self.parts = identities(self.parts, parted, d)
+        self.kinds = {r: self.kind(r) for r in self.parts}
+        self.source, self.spec = split(self.source, d, parted), split(self.spec, d, parted)
+        return Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
+
     def _boxes(self, index):
         """Pick the parts that are drawn as a box: a chip on a header symbol, a part nobody can
         name, and a project symbol nobody could read."""
         own = self.spec.get("_lib_symbols") or {}
+        d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
-        d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
@@ -179,7 +194,6 @@ class Reading:
                 self._note(part, box_id(part.value, ref), "box")
         for ref in d.parts:
             _stacked(d, ref)
-            _several_gates(d, ref)
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue
@@ -212,25 +226,6 @@ def _lacks_a_pad(d, ref):
     if ref not in d.parts:
         return False
     return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
-
-
-def _several_gates(d, ref):
-    """Refuse a package with two or more gates in use: the layout places one gate and would leave
-    the others beside it, joined by name, their feedback too, and without a caption (O3, O5)."""
-    symbol = d.parts[ref].symbol
-    if not d.cat.is_multi_unit(symbol):
-        return
-    gates = {d.cat.pin_unit(symbol, q.num) for q in d.pins(ref)
-             if q.net and not q.type.startswith("power")} - {0}
-    if len(gates) > 1:
-        raise SeveralGates(ref, len(gates))
-
-
-class SeveralGates(ValueError):
-    """More than one gate of a package is in use."""
-
-    def __init__(self, ref, count):
-        super().__init__(f"{ref} has {count} gates in use, and the layout places only one")
 
 
 def _stacked(d, ref):

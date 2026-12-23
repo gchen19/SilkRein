@@ -86,7 +86,10 @@ def amp_pairs(m):
     for a, b in itertools.combinations(sorted(amps), 2):
         if m.d.parts[a].symbol != m.d.parts[b].symbol:
             continue
-        num = {r: {n: p for p, n, _t, _a, o in m.dev_pins(r)[0] if n and o[1] == 0} for r in (a, b)}
+        num = {
+            r: {n: m.d.slot(r, p) for p, n, _t, _a, o in m.dev_pins(r)[0] if n and o[1] == 0}
+            for r in (a, b)
+        }
         link = [
             (r, x, y)
             for r, x, y in m.S

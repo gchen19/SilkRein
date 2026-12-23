@@ -25,7 +25,11 @@ from silkrein.authoring.authoring.project_builder_options import _BuildOptions
 from silkrein.core import build_status
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.lockfile import extract_part_positions, lock_path_for
+from silkrein.schematic.authoring.lockfile import (
+    extract_part_positions,
+    extract_unit_poses,
+    lock_path_for,
+)
 from silkrein.schematic.authoring.rule_layout import MAX_PARTS, held
 from silkrein.schematic.authoring.sch import rule_bridge
 
@@ -194,13 +198,14 @@ def _op_amps(gates: int) -> dict:
                  *({"name": f"OUT{g}", "nodes": list(n[2:])} for g, n in enumerate(nodes, 1))]}
 
 
-@pytest.mark.parametrize(("gates", "engine"), [(1, "rule"), (2, "search")])
-def test_a_package_with_two_gates_in_use_goes_to_the_search_engine(tmp_path, gates, engine):
-    """The rule layout places one gate; it would leave the other's feedback unwired."""
+@pytest.mark.parametrize("gates", [1, 2])
+def test_a_package_is_drawn_by_rule_however_many_gates_are_in_use(tmp_path, gates):
+    """One gate and its supply pins are one body; two gates and the supply unit are three."""
     r = _build(_op_amps(gates), tmp_path)
-    assert r["sheet_layout"]["drawn_by"] == engine, r["sheet_layout"]
-    assert ("U1 has 2 gates in use" in r["sheet_layout"]["reason"]) == (gates == 2)
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    assert r["placed_refs"] == ["C1", "J1", "J2", "U1"]
     assert r["netlist_partition"]["ok"]
+    assert r["schematic_erc"]["errors"] == 0
 
 
 # --- what ships ---------------------------------------------------------------
@@ -365,6 +370,24 @@ def test_a_part_moved_by_hand_stays_on_a_rule_drawn_sheet(tmp_path):
     r = _build(_switch(), tmp_path, preserve_edits=False)  # and only this lets it go
     assert "hand_placed" not in r["sheet_layout"]
     assert extract_part_positions(sch)["C1"][0] != to
+
+
+def test_a_gate_moved_by_hand_stays_and_the_others_with_it(tmp_path):
+    """The gates of a package share a reference; the lock knows each by its unit."""
+    _build(_op_amps(2), tmp_path)
+    sch = tmp_path / "p.kicad_sch"
+    was, text = extract_unit_poses(sch), sch.read_text()
+    (x, y), _rot, _mirror = was["U1#u2"]
+    pose = next(m for m in re.finditer(r"\(at (\S+) (\S+) ", text)
+                if (float(m[1]), float(m[2])) == (x, y))
+    sch.write_text(text.replace(pose[0], f"(at {pose[1]} {round(y + 25.4, 4)} ", 1))
+    moved = extract_unit_poses(sch)
+    assert {k for k in was if was[k] != moved[k]} == {"U1#u2"}
+    r = _build(_op_amps(2), tmp_path)
+    block = r["sheet_layout"]
+    assert (block["drawn_by"], block["hand_placed"]) == ("rule", ["U1#u2"]), block
+    assert extract_unit_poses(sch) == moved
+    assert r["netlist_partition"]["ok"]
 
 
 def test_what_is_drawn_by_hand_on_a_rule_drawn_sheet_is_named_when_it_goes(tmp_path):

@@ -27,9 +27,11 @@ from ..lockfile import (
     _stamp,
     extract_part_mirrors,
     extract_part_positions,
+    extract_unit_poses,
     load_lock,
     lock_path_for,
     position_hash,
+    unit_name,
 )
 from .emit import net_intent_properties
 from .gd_bridge import _lock_frame, _refresh_lock
@@ -59,7 +61,8 @@ def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed) -> None:
 @dataclass(frozen=True)
 class ByHand:
     """What somebody changed on a sheet: ``poses``, ``{ref: ((x, y), rotation, mirror)}`` as the
-    file has them, and ``shift``, how far the sheet was moved as a whole."""
+    file has them (one gate of a package under its name in the lock, ``U1#u2``), and ``shift``,
+    how far the sheet was moved as a whole."""
 
     poses: Mapping[str, tuple] = field(default_factory=dict)
     shift: tuple[float, float] = (0.0, 0.0)
@@ -73,6 +76,9 @@ def by_hand(sch_path: Path | str) -> ByHand:
     if not prior:
         return ByHand()
     here, mirrors = extract_part_positions(sch_path), extract_part_mirrors(sch_path)
+    for name, (at, rot, mirror) in extract_unit_poses(sch_path).items():
+        if name in prior:
+            here[name], mirrors[name] = (at, rot), mirror
     dx, dy = _lock_frame(here, lock) or (0.0, 0.0)
     held = set((read_mark(sch_path) or {}).get("hand_placed") or ())
     for ref, ((x, y), rot) in here.items():
@@ -87,25 +93,35 @@ def write_lock(sch_path: Path | str, drawing, circuit, *, preserve_edits: bool) 
     """The position lock of a drawn sheet, by the rule of the search engine; its path, or
     ``None`` when none was written."""
     lock = lock_path_for(sch_path)
-    return lock if _refresh_lock(lock, drawing.parts, circuit, preserve_edits=preserve_edits) \
-        else None
+    placed = {name: drawing.parts[r] for name, r in _lock_names(drawing).items()}
+    return lock if _refresh_lock(lock, placed, circuit, preserve_edits=preserve_edits) else None
+
+
+def _lock_names(drawing) -> dict[str, str]:
+    """``{name in the lock: name in the drawing}``."""
+    return {unit_name(p.ref, p.unit) if r in drawing.units else r: r
+            for r, p in drawing.parts.items()}
 
 
 # --- the sheet ----------------------------------------------------------------
 
 def layout_spec(spec: dict, extra_lib_symbols: dict | None = None) -> dict:
     """The spec as the rule layout reads it: the schematic's own poses, the caller's symbols,
-    one entry for a package that the spec lists once per unit (the layout finds the units from
-    the nets), and nodes on every net."""
+    one entry for a package that the spec lists once per unit, with the ``units`` it lists (the
+    layout finds those it wires by itself), and nodes on every net."""
     out = dict(schematic_view(spec))
     out["nets"] = [{"nodes": [], **n} for n in out.get("nets") or ()]
     if extra_lib_symbols:
         out["_lib_symbols"] = {**(spec.get("_lib_symbols") or {}), **extra_lib_symbols}
-    first = {}
+    first, units = {}, {}
     for part in out.get("parts") or ():
-        first.setdefault(str(part.get("ref")), part)
+        ref = str(part.get("ref"))
+        first.setdefault(ref, part)
+        units.setdefault(ref, []).append(part.get("unit") or 1)
     if len(first) != len(out.get("parts") or ()):
-        out["parts"] = [{k: v for k, v in p.items() if k != "unit"} for p in first.values()]
+        out["parts"] = [{k: v for k, v in p.items() if k != "unit"}
+                        | ({"units": units[r]} if len(units[r]) > 1 else {})
+                        for r, p in first.items()]
     return out
 
 
@@ -126,14 +142,16 @@ def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
     if result.drawing is None:
         return result
     circuit = parse_spec(spec, strict=False)
+    refs = {p.ref for p in result.drawing.parts.values()}
     doc = rule_layout.Document(
         sheet_uuid=sheet_uuid, project=project, paper=sheet_paper(circuit),
         metadata=sheet_metadata(circuit), annotations=tuple(circuit.annotations or ()),
-        fields=net_intent_properties(spec.get("nets") or (), result.drawing.parts))
+        fields=net_intent_properties(spec.get("nets") or (), refs))
     drawing, doc = rule_layout.page(result.drawing, doc)
     report = result.report
     if hand is not None and (hand.poses or any(hand.shift)):
-        poses = {r: p for r, p in hand.poses.items() if r in drawing.parts}
+        names = _lock_names(drawing)
+        poses = {names[r]: p for r, p in hand.poses.items() if r in names}
         drawing = rule_layout.hold(rule_layout.shifted(drawing, *hand.shift), poses)
         report = replace(report, faults=rule_layout.metrics(drawing)["counts"])
     text = rule_layout.sheet_text(drawing, _flagged(drawing, circuit), doc)

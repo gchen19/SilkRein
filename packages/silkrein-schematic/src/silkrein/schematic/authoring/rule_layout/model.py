@@ -234,7 +234,8 @@ class Model:
         stand side by side): by name."""
         out = set()
         for r in self.dev:
-            if r in self.strip or not self.d.cat.is_multi_unit(self.d.parts[r].symbol):
+            multi = r not in self.d.units and self.d.cat.is_multi_unit(self.d.parts[r].symbol)
+            if r in self.strip or not multi:
                 continue
             pins, box = self.dev_pins(r)[0], self.d.boxed_units(r)
             for _p, n, _t, (x, _y), o in pins:

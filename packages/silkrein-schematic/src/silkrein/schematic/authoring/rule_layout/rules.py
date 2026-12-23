@@ -276,7 +276,9 @@ def _turned_away(s, ref):
 def _mirrored(s, ref, pin):
     """Two transistors that face each other: this pin points at the like pin of the other."""
     return any(
-        s.d.kinds[r] == s.d.kinds[ref] and q.num == pin.num and q.out == (-pin.out[0], 0)
+        s.d.kinds[r] == s.d.kinds[ref]
+        and s.d.slot(r, q.num) == s.d.slot(ref, pin.num)
+        and q.out == (-pin.out[0], 0)
         for r in s.m.upright
         if r != ref
         for q in s.d.pins(r)

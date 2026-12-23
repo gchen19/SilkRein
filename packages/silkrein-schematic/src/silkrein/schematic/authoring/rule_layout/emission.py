@@ -227,7 +227,8 @@ def _quiet(d, block):
     uses = {r for r, p in d.parts.items() if lib and p.symbol == lib[1]}
     if not any(d.kinds.get(r) in AMPLIFIERS for r in uses):
         return block
-    nums = {q.num for r in uses for q in d.pins(r) if q.out[1]}
+    gates = [q for r in uses if any(k.out[0] for k in d.pins(r)) for q in d.pins(r)]
+    nums = {q.num for q in gates if q.out[1]}  # supply pins drawn apart keep their names
     return re.sub(
         r'(\(pin\s+\w+\s+\w+(?:(?!\(pin\s).)*?\(name\s+")([^"]*)'
         r'("(?:(?!\(pin\s).)*?\(number\s+"([^"]*)")',
@@ -339,8 +340,11 @@ def _open_pins(d):
 
 def _part(d, ref, doc):
     cap = tuple((x, y, j or "center") for x, y, j in d.captions(ref))
+    part = d.parts[ref]
+    first = next(r for r, p in d.parts.items() if p.ref == part.ref)
+    fields = doc.fields.get(part.ref) if ref == first else None  # on one body of a package
     s = emit.emit_part_symbol(
-        d.parts[ref], doc.sheet_uuid, d.cat, prop_overrides=cap, horizontal_fields=True,
-        instance_project=doc.project, extra_properties=doc.fields.get(ref),
+        part, doc.sheet_uuid, d.cat, prop_overrides=cap, horizontal_fields=True,
+        instance_project=doc.project, extra_properties=fields,
     )
     return s.replace(" (justify center)", "")
