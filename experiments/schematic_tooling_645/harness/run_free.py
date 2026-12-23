@@ -71,6 +71,13 @@ def fixtures(names, only, look):
     return {n: p for n, p in out.items() if not only or n in only}
 
 
+def symbol_dir():
+    """KiCad's stock symbols, beside the kicad-cli in use."""
+    import shutil
+    cli = Path(shutil.which("kicad-cli") or die("kicad-cli is not on PATH")).resolve()
+    return next((p / "share/kicad/symbols" for p in cli.parents if (p / "share/kicad/symbols").is_dir()), None) or die("no stock symbols found")
+
+
 def in_order(names):
     """A fixed shuffle, so that nobody picks which circuits a look or a stage gets."""
     return sorted(names, key=lambda n: hashlib.sha256(f"645:{n}".encode()).hexdigest())

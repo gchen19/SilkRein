@@ -28,8 +28,8 @@ def main():
                 (out / f"{f}.spec.json").write_bytes(spec.read_bytes())
                 text = (P / f"arm_{arm}.md").read_text().replace("{COMMON}", common)
                 for k, v in {"OUT": out, "NAME": f, "DESC": f"{parts} parts", "MINUTES": 25 if parts <= 15 else 60 if parts <= 50 else 100,
-                             "TOOLDIR": tool, "TOOL": f"$SHEET_PY {tool / 'sheet_tool.py'}",
-                             "SYMBOLS": "$KICAD_SYMBOL_DIR"}.items():
+                             "TOOLDIR": tool, "TOOL": str(tool / 'sheet_tool.sh'),
+                             "SYMBOLS": R.symbol_dir()}.items():
                     text = text.replace("{" + k + "}", str(v))
                 (out / "PROMPT.md").write_text(text)
                 model, cap = MODELS[caller]
