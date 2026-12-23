@@ -94,7 +94,8 @@ def draw(
     sheet that takes longer is declined. ``None`` lifts a limit.
 
     ``accept(result)`` is asked once, about the drawing a request to stop would give. When it says
-    no, the search goes on where it was, for :data:`.search.GRACE` seconds at most."""
+    no, the search goes on where it was, for :data:`.search.GRACE` seconds at most; without time for
+    that (:data:`.search.WHOLE`) the refused drawing is the result."""
     start = time.monotonic()
     known: dict = {}
 

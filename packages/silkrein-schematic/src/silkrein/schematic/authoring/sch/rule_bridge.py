@@ -222,23 +222,22 @@ def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
     where they were put. The result's drawing stands where it stands on the page; without one no
     file is written. ``asked()``, once true, ends the search like the clock does; but first
     ``accept(sheet)`` is asked about the sheet as it is then, in ``out``, and a no lets the search
-    go on for a while. An accepted sheet is returned and its file left as ``accept`` left it.
+    go on for a while. When that sheet is the last, accepted or not, it is returned and its file
+    left as ``accept`` left it.
     Raises ``CannotHoldError`` when a moved part cannot be wired."""
-    taken = []
+    shown = []  # the sheet ``accept`` was asked about
 
     def good(result) -> bool:
         try:
-            sheet = _written(result, spec, out, sheet_uuid, project, hand)
+            shown[:] = [(result.drawing, _written(result, spec, out, sheet_uuid, project, hand))]
         except rule_layout.CannotHoldError:
             return False
-        if accept(sheet):
-            taken.append(sheet)
-        return bool(taken)
+        return accept(shown[0][1])
 
     result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked,
                               accept=accept and good)
-    if taken:
-        return taken[0]
+    if shown and result.drawing is shown[0][0]:
+        return shown[0][1]
     if result.drawing is None:
         return Sheet(None, result.report)
     return _written(result, spec, out, sheet_uuid, project, hand)

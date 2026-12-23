@@ -290,6 +290,21 @@ def test_the_search_goes_on_for_a_bounded_time_and_asks_once(monkeypatch):
     assert last.report.evaluated > shown[0].report.evaluated
 
 
+def test_no_time_for_a_second_finishing_ends_it_with_the_first(monkeypatch):
+    """The finishing took so long that another one would end too late after the request."""
+    monkeypatch.setattr(search, "WHOLE", 1.0)
+    shown = []
+
+    def slow(result):
+        shown.append(result)
+        time.sleep(0.6)
+
+    last = draw(_filters(), max_seconds=None, asked=lambda: True, accept=slow)
+    assert len(shown) == 1
+    assert last.drawing is shown[0].drawing
+    assert last.report.cut_short == REQUESTED
+
+
 def test_an_accepted_drawing_is_the_one_handed_over():
     shown = []
     got = draw(_filters(), asked=lambda: True, accept=lambda r: shown.append(r) or True)
@@ -336,6 +351,16 @@ def test_a_stopped_sheet_that_fails_twice_is_refused_without_a_search(tmp_path, 
     assert "search engine" in got["error"]["hint"]
     assert len(seen) == 2
     assert (tmp_path / "p.kicad_sch").read_bytes() == old
+
+
+@_kicad
+def test_a_refusal_without_time_for_a_second_sheet_checks_once(tmp_path, monkeypatch):
+    seen = _dropping(monkeypatch, 99)
+    monkeypatch.setattr(search, "WHOLE", 0.0)
+    got = _build(tmp_path, _filters(), monkeypatch)
+    assert got["error"]["code"] == "stopped_on_request"
+    assert "a made-up fault" in got["error"]["message"]
+    assert len(seen) == 1
 
 
 @_kicad

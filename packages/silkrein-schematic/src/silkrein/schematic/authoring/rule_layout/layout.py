@@ -26,7 +26,7 @@ from .paint import captions, draw_bank, draw_solution, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
-from .search import DEADLINE, AcceptedError, Stop, improve, start_of
+from .search import DEADLINE, SettledError, Stop, improve, start_of
 from .shapes import half_bridges
 from .sheet import Drawing
 from .solver import Solver
@@ -58,17 +58,17 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
         stop.trial = functools.partial(_trial, tries, accept)
     try:
         return tries.run()
-    except AcceptedError as e:
+    except SettledError as e:
         return e.got
 
 
 def _trial(tries, accept, start):
-    """The sheet as it would be handed over now, or ``None`` when it is no good."""
+    """``(the sheet as it would be handed over now, or why there is none, is it good?)``."""
     try:
         got = tries.now(start)
-    except NoDrawing:
-        return None
-    return got if accept(got) else None
+    except NoDrawing as e:
+        return e, False
+    return got, bool(accept(got))
 
 
 class _Tries:

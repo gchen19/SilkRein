@@ -29,16 +29,19 @@ EPS = 1e-6
 FLOOR = 50  # this fraction of the effort every search gets, however late it starts
 ASK_EVERY = 0.2  # seconds between two looks for a request to stop
 GRACE = 20.0  # seconds a search goes on after a request when its sheet does not pass the checks
+WHOLE = 45.0  # seconds from the request to the end of the second finishing, or there is no second
+WORTH = 2.0  # less than this is no time to go on in
 
 DEADLINE = "deadline"
 REQUESTED = "stop_requested"
 
 
-class AcceptedError(Exception):
-    """Not a fault: the drawing made when the caller asked for one is good; ``got`` is it."""
+class SettledError(Exception):
+    """Not a fault: ``got``, the drawing made when the caller asked for one, is the last. The
+    caller has accepted it, or there is no time to better it."""
 
     def __init__(self, got):
-        super().__init__("the drawing was accepted")
+        super().__init__("this drawing is the last")
         self.got = got
 
 
@@ -48,13 +51,15 @@ class Stop:
     as none was ended.
 
     With a ``trial`` a request does not end the search at once. ``trial(start)`` finishes the
-    sheet from the arrangement ``start`` and returns it, or ``None`` when it is no good; then the
-    search goes on where it was, for :data:`GRACE` seconds at most."""
+    sheet from the arrangement ``start`` and returns ``(sheet or the error, good?)``. When it is no
+    good the search goes on where it was, for :data:`GRACE` seconds at most, and only when another
+    finishing that takes as long would be done :data:`WHOLE` seconds after the request."""
 
     def __init__(self, deadline: float | None = None, asked: Callable[[], bool] | None = None):
         self.deadline, self.asked, self.why = deadline, asked, ""
         self.trial: Callable | None = None
         self._next, self._ends_as = float("-inf"), DEADLINE
+        self._since = 0.0  # when the request was seen
 
     def __call__(self) -> bool:
         if self.why:
@@ -63,7 +68,7 @@ class Stop:
         if self.asked is not None and now >= self._next:
             self._next = now + ASK_EVERY
             if self.asked():
-                self.why = REQUESTED
+                self.why, self._since = REQUESTED, now
         if not self.why and self.deadline is not None and now > self.deadline:
             self.why = self._ends_as
         return bool(self.why)
@@ -76,13 +81,18 @@ class Stop:
 
     def goes_on(self, start) -> bool:
         """A search was told to end: may it go on, because the sheet as it is now is no good?
-        Raises :class:`AcceptedError` with a good one."""
+        Raises :class:`SettledError` with a good one, and with a bad one when no time is left (or
+        the error there was instead of one)."""
         if self.why != REQUESTED or self.trial is None:
             return False
         trial, self.trial = self.trial, None
-        if (got := trial(start)) is not None:
-            raise AcceptedError(got)
-        end = time.monotonic() + GRACE
+        begun = time.monotonic()
+        got, good = trial(start)
+        now = time.monotonic()
+        room = self._since + WHOLE - now - (now - begun)
+        if good or room < WORTH:
+            raise got if isinstance(got, Exception) else SettledError(got)
+        end = now + min(GRACE, room)
         self.deadline = end if self.deadline is None else min(end, self.deadline)
         self.asked, self.why, self._ends_as = None, "", REQUESTED
         return True

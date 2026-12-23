@@ -34,10 +34,10 @@ def stop_build(out_dir: str, project_name: str = "") -> dict:
     build completes as usual (``search_cut_short: false``).
 
     A sheet the drafting rules draw needs no pick: what they have is finished, checked and
-    written (``sheet_layout.cut_short``). If a check drops it, they go on for up to 20 s
-    and it is checked again. Dropped again, the build is refused (same code) without a
-    search: the message says a rule sheet was drawn and which check dropped it; a build
-    without a stop goes on to the search. A rebuild keeps the old sheet.
+    written (``sheet_layout.cut_short``). If a check drops it and 45 s from the stop leave
+    time, they go on for up to 20 s for a second check. With no good sheet the build is
+    refused (same code) without a search; the message names the check. A build without a
+    stop goes on to the search. A rebuild keeps the old sheet.
 
     It reaches a build of this server, and one another process runs in the same
     ``out_dir`` (``how: "request_file"``, read at that build's next check).

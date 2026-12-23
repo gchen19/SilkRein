@@ -277,20 +277,27 @@ def _draw_rule(opts, circuit, spec, sch_path: Path, scope) -> SingleSheet:
 def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
     """``(sheet, what was drawn)``: finished and checked in the scratch directory of ``sch``."""
     build_status.doing("drawing the sheet by the drafting rules")
-    early = []  # the sheet a request to stop got, when it passed the checks
+    early = {}  # the sheet a request to stop got, and it checked, or what is wrong with it
 
     def accept(drawn) -> bool:
+        early["drawn"] = drawn
         try:
-            early.append(_checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds))
-        except Exception:  # no good for any reason: the layout goes on, and its last sheet tells
+            early["sheet"] = _checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds)
+        except Exception as exc:  # no good for any reason: the layout goes on if there is time
+            early["wrong"] = exc
             build_status.doing("drawing the sheet by the drafting rules")
-        return bool(early)
+        return "sheet" in early
 
     drawn = rule_bridge.draw_sheet(
         spec, sch, sheet_uuid=sheet_uuid_for(opts.project_name), project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
         hand=hand, asked=build_deadline.asked, accept=accept)
-    sheet = early[0] if early else _checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds)
+    if drawn is early.get("drawn"):  # it is the last one, and has been checked
+        if "wrong" in early:
+            raise early["wrong"]
+        sheet = early["sheet"]
+    else:
+        sheet = _checked_sheet(opts, circuit, spec, sch, scope, drawn, seconds)
     if drawn.report.cut_short:
         build_deadline.ended("rule_layout", drawn.report.cut_short)
     return sheet, drawn
