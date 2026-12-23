@@ -92,6 +92,8 @@ VARIANTS: dict[str, dict] = {
             ("Customer Reference", "Value"),
         ),
         "required": ("Quantity", "Digi-Key Part Number", "Manufacturer Part Number"),
+        # myLists cuts a longer one without a message (forum.digikey.com/t/35801)
+        "max_length": {"Reference Designator": 255},
     },
     "mouser": {
         "filename": "bom.mouser.csv",
@@ -241,6 +243,27 @@ def minimum_warning(rep: dict) -> str:
             f"quantity ({shown}{more})")
 
 
+def _too_long(spec: dict, headers: list[str], written: list[list[str]]) -> dict:
+    """The cells longer than the vendor keeps (``max_length`` of the variant)."""
+    limits = spec.get("max_length")
+    if not limits:
+        return {}
+    return {"too_long": [
+        {"line": n, "header": h, "length": len(c), "limit": limits[h]}
+        for n, cells in enumerate(written, start=1)
+        for h, c in zip(headers, cells, strict=True) if len(c) > limits.get(h, len(c))]}
+
+
+def too_long_warning(rep: dict) -> str:
+    """The one-line warning for ``rep``'s cells the vendor would cut."""
+    cut = rep["too_long"]
+    shown = "; ".join(f"part line {u['line']}, {u['header']}: {u['length']} characters, "
+                      f"{u['limit']} are kept" for u in cut[:6])
+    more = f"; +{len(cut) - 6} more" if len(cut) > 6 else ""
+    return (f"{rep['file']}: {len(cut)} cell(s) longer than the vendor keeps ({shown}{more}); "
+            f"the file has the full text and the quantities are not affected")
+
+
 def _format_report(variant: str) -> dict:
     """How far ``variant``'s format was checked; ``generic``'s is the caller's own."""
     if variant == "generic":
@@ -297,6 +320,7 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         "empty_columns": fab_bom_columns.empty_columns([h for h, _ in cols], written),
         **({"below_minimum_order": _below_minimum(rows)}
            if any(f == "DigiKey" for _, f in cols) else {}),
+        **_too_long(spec, [h for h, _ in cols], written),
         **_format_report(variant),
     }
 
@@ -361,6 +385,8 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
             out["warnings"].append(unfilled_warning(v, rep))
         if rep.get("below_minimum_order"):
             out["warnings"].append(minimum_warning(rep))
+        if rep.get("too_long"):
+            out["warnings"].append(too_long_warning(rep))
         if rep["empty_columns"]:
             out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
                                    f"{', '.join(rep['empty_columns'])}")
