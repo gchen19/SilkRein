@@ -267,7 +267,7 @@ def test_a_try_never_repeats_the_one_that_failed(monkeypatch):
     seen, real = [], layout._draw
 
     def tries(*args):
-        cut, wide, plain, _apart = args[4:]
+        cut, wide, plain = args[4:7]
         seen.append((len(cut), wide, set(plain)))
         if not cut:
             raise ValueError
