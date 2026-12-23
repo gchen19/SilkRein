@@ -10,12 +10,13 @@ from silkrein.core.authoring.sch.net_roles import is_ground_net
 from .align import align, over_wire
 from .arrange import Task, sheet_spec
 from .board_names import name_board_nets
+from .bus_names import name_buses
 from .buses import draw_buses
 from .connectivity import netcheck
 from .cost import track_spread
 from .counts import metrics
 from .hanging import hang
-from .header_names import name_pins
+from .header_names import join_facing, name_pins
 from .model import Model
 from .notes import notes
 from .oscillator_near import draw_near
@@ -94,7 +95,7 @@ def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
         x, mid = _row(d, m, svs, sols, busy)
     if m.bank:
         draw_bank(d, m, b, x, mid)
-    _finish(d, m, busy, plain)
+    _finish(d, m, busy, plain, a.named)
     said = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
@@ -159,12 +160,13 @@ def _packages(d, refs):
     return sorted({d.units[r] for r in refs if r in d.units})
 
 
-def _finish(d, m, busy, plain):
+def _finish(d, m, busy, plain, named):
     """What is drawn once every part has its place: buses, names, rails, and straight rows."""
     drop_loose(d)
+    join_facing(d, named, Scene)
     tidy(d)
     name_halves(d, Scene)
-    draw_buses(d, busy, m, Scene)
+    draw_buses(d, busy, m)
     name_pins(d, m, Scene)
     draw_near(d, m)
     name_board_nets(d, m, Scene)
@@ -174,6 +176,8 @@ def _finish(d, m, busy, plain):
     tidy(d)
     if over_wire(d):
         tidy(d)
+    captions(d, m)  # first: a symbol that turns goes round a name, never into its place
     hang(d, m.neg)
     tidy(d)
+    name_buses(d)
     captions(d, m)

@@ -89,6 +89,7 @@ def metrics(d: Drawing) -> dict:
         for s, (x, y, j) in zip((r, d.parts[r].value), d.captions(r), strict=False):
             texts.append((f"{r}:{s}", d.text_box(s, x, y, j), r))
     texts += [(f"label {n}", d.label_box(n, at, s), None) for n, at, s in d.labels]
+    texts += [(f"bus {n}", bx, None) for n, bx in d.bus_labels()]
     texts += [(f"note {t[:24]}", d.note_box(t, at), None) for t, at in d.notes]
     texts += [
         (

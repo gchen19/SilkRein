@@ -189,11 +189,13 @@ class _Search:
         """Headers whose wires go round something, or cross: beside their partner, facing it."""
         sv, m = self.sv, self.sv.m
         best, _lay, opt = self.top
+        sv.most = best.cross * 6 // 5  # a few more do not matter where many wires cross
         back = turned_back(sv, best, opt)
         if best.cross < CROSSED and not back:
             return
         best.cost += back
         sv.fronts, self.known = True, {}
+        sv.labs = {(n, k) for n, o in opt.items() for k in o.get("lab", ())}
         bundles = partners(m, sv.names)
         spare, end = self.max_evals // max(10, 3 * len(bundles)), sv.evals + self.max_evals // 2
         self.max_evals = sv.evals + spare

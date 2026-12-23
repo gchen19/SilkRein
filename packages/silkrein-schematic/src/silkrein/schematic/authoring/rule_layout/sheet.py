@@ -72,7 +72,7 @@ class Drawing:
     text: dict = field(default_factory=dict)  # ref -> ((x, y, justify) of the name, of the value)
     notes: list = field(default_factory=list)  # (text, (x, y))
     regions: list = field(default_factory=list)  # (title, (x0, y0, x1, y1))
-    buses: list = field(default_factory=list)  # (members, points, label point, label side)
+    buses: list = field(default_factory=list)  # (members, points, label point or None, label side)
     bus_entries: list = field(default_factory=list)  # (wire end, (dx, dy) to the bus)
     kinds: dict = field(default_factory=dict)  # ref -> what the part is, from the identity
     ends: tuple = ()  # points where the emitter hangs a flag or a source symbol
@@ -248,6 +248,14 @@ class Drawing:
         p = self._bus_word(members)
         clash = any(set(ms) != set(members) and self._bus_word(ms) == p for ms, *_ in self.buses)
         return f"{{{p}}}" if p and not clash else "{" + " ".join(members) + "}"
+
+    def bus_labels(self):
+        """``[(name of a bus, box of the text)]`` of the buses that have their name already."""
+        return [
+            (self.bus_name(ms), self.label_box(self.bus_name(ms), at, side))
+            for ms, _pts, at, side in self.buses
+            if at
+        ]
 
     def _bus_word(self, members):
         """What the names start with, else the first two parts that have all the nets."""

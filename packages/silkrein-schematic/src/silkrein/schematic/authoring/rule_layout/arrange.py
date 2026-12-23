@@ -51,22 +51,22 @@ def arrange(task, named=frozenset(), loose=False, before=None, share=1.0):
     m = Model(task.source, task.reading, loose)
     b = Builder(m, task.cut | named | m.walled())
     svs = [Solver(m, b, c, task.wide) for c in groups_of(m, b)]
-    start = _where(before, named) if before else None
+    start = _where(before, named | set(m.busof)) if before else None
     effort = round(task.max_evals * share)
     sols = [improve(sv, effort, task.deadline, start) for sv in svs]
     tried = sum(sv.evals for sv in svs) + (before.evals if before else 0)
     return Arrangement(m, b, svs, sols, frozenset(named), loose, tried)
 
 
-def _where(before, named):
-    """``({node: column}, {node: options})`` of an arrangement, without the names that end every
-    wire of a net anyway."""
+def _where(before, done):
+    """``({node: column}, {node: options})`` of an arrangement. The nets of ``done`` keep no name
+    at a single part: each of their wires ends in one anyway, or runs into a bus."""
     lay, opt = {}, {}
     for s in before.sols:
         lay |= s.at
         for n, o in s.opt.items():
             opt[n] = {k: v for k, v in o.items() if k != "lab"}
-            if lab := tuple(k for k in o.get("lab", ()) if k not in named):
+            if lab := tuple(k for k in o.get("lab", ()) if k not in done):
                 opt[n]["lab"] = lab
     return lay, opt
 

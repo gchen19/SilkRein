@@ -330,7 +330,7 @@ class Builder:
             bus = self.m.busof.get(n)
             el.ports.append((bus or n, "L" if sg < 0 else "R", sg * half, 0))
             if bus:
-                el.tap[bus, 0] = n
+                el.tap[bus, 0, "L" if sg < 0 else "R"] = n
             return None
         w = 0
         if e == "label":

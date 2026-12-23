@@ -89,6 +89,9 @@ def _by_name(sv, n, o):
     for k in sorted(sv.node_nets(n)):
         if m.c(k) != "S" or k not in level or k in sv.tapped:
             continue
+        # while headers turn to their partner a new name would hide a wire that goes round its own
+        if sv.fronts and (n, k) not in sv.labs:
+            continue
         far = set(m.drv[k] | m.use[k]) | {r for r, *_ in m.ud[k]}
         hung = any(v.kind == "V" and k in (v.nets[0], v.nets[-1]) for v in m.nodes.values())
         if len(far) > 1 and (n in m.conn or not hung):

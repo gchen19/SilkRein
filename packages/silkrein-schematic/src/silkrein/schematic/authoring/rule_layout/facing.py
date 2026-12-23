@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 
 FEW = 2  # so many wires between a header and one other part are a bundle
 BACK = 16.0  # the price of a wire that leaves a header away from everything it goes to
+MORE = 48.0  # and, on top of its usual price, of a crossing that turning the headers adds
 _FLIPS = {(False, False): None, (True, False): "y", (False, True): "x", (True, True): "xy"}
 
 
@@ -59,8 +60,9 @@ def astray(m, s, opt, bundle):
 
 
 def turned_back(sv, s, opt):
-    """The price of the wires that have to go round their own header."""
-    out = 0.0
+    """The price of the wires that have to go round their own header, and of more crossings than
+    ``sv.most``: wires that go round it one inside the other are no tangle."""
+    out = MORE * max(0, s.cross - sv.most)
     for h in sv.names:
         if h in sv.m.conn:
             for n, (face, _y) in _level(sv.m, h, opt[h]).items():

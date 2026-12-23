@@ -80,7 +80,7 @@ def regions(d, spec):
             if g:
                 items[g].append(d.note_box(t, at))
         soft = [b for bs in items.values() for b in bs] + [d.label_box(*q) for q in d.labels]
-        soft += [d.label_box(d.bus_name(ms), at, sd) for ms, _p, at, sd in d.buses]
+        soft += [bx for _name, bx in d.bus_labels()]
         done = {}
         for g in sorted(items, key=lambda g: -len(items[g])):
             if len(secs[g]) < 2:

@@ -30,6 +30,8 @@ class Solver:
         self.m, self.b, self.names, self.wide = m, b, list(names), wide
         self.evals = 0
         self.fronts = False  # whether a wire that goes round its own header costs extra
+        # and while it does: so many crossings are free, and these (node, net) may have a name
+        self.most, self.labs = 0, set()
         self.power = defaultdict(set)  # net -> inductor / fuse / bead that meets a device pin on it
         for r, a, c in m.S:
             if m.kind[r] in ("L", "F", "FB") and r in self.names:

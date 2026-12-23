@@ -54,7 +54,10 @@ def track_spread(sv, s, c):
         pre = 0.0
         if n in sv.m.buses:
             w = max(text_width(q) for q in sv.m.buses[n]) + 3
-            lt, rt = (any(s.els[i].tap.get((n, dy)) for i, dy in side) for side in s.chan[c][n])
+            lt, rt = (
+                any(s.els[i].tap.get((n, dy, q)) for i, dy in side)
+                for side, q in zip(s.chan[c][n], "RL", strict=True)
+            )
             pre, nxt = w if lt else 0.0, w if rt else 0.0
         else:
             nxt = 0.0

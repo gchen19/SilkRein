@@ -8,22 +8,29 @@ from __future__ import annotations
 
 import collections
 import functools
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
 from silkrein.schematic.authoring.rule_layout.align import over_wire
+from silkrein.schematic.authoring.rule_layout.bus_names import name_buses
 from silkrein.schematic.authoring.rule_layout.buses import loose_bundles
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.emission import _hang_drivers
 from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _touching
+from silkrein.schematic.authoring.rule_layout.grid import segment_in_box
+from silkrein.schematic.authoring.rule_layout.header_names import join_facing
 from silkrein.schematic.authoring.rule_layout.layout import _beside
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.paint import drop_loose, tidy
 from silkrein.schematic.authoring.rule_layout.rails import _join_two
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.scene import Scene
+from silkrein.schematic.authoring.rule_layout.search import _Search
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
@@ -253,20 +260,6 @@ def test_a_part_does_not_walk_away_from_a_part_at_its_pin():
     assert not netcheck(d)
 
 
-def test_a_symbol_that_goes_leaves_its_wire_joined():
-    """The upright wire between two symbols is further out than the short lead of one of them."""
-    d = Drawing({"parts": [_header("J1", 3), _header("J2", 3)],
-                 "nets": _nets({"+5V": "J1.1 J2.1", "GND": "J1.3 J2.3"})})
-    d.place("J1", (0, 0), 0, "y")
-    d.place("J2", (0, 25.4), 0, "y")
-    for ref, lead in (("J1", 5.08), ("J2", 2.54)):
-        x, y = next(q.at for q in d.pins(ref) if q.net == "+5V")
-        d.wire("+5V", (x, y), (x + lead, y))
-        d.power("+5V", (x + lead, y))
-    assert _join_two(d, {"J1": "", "J2": ""}, {"GND"})
-    assert "+5V" not in netcheck(d)
-
-
 def test_a_symbol_that_stands_alone_goes_unless_it_is_the_only_one():
     d, pin = _pull_up_beside_its_wire()
     d.power("+5V", pin, 0)
@@ -283,3 +276,159 @@ def test_wires_around_the_outside_of_a_group_get_room():
     sv = SimpleNamespace(m=SimpleNamespace(buses={}))
     s = SimpleNamespace(L=2, tracks={0: ("A", "B", "C"), 1: ("D",), 2: ()})
     assert _beside(sv, s) == (5, 0)
+
+
+def _two_rows(n):
+    """Two headers of two rows, joined pin to pin: half of the nets leave on each side."""
+    nets = {w: f"J1.{i + 3} J2.{i + 3}" for i, w in enumerate(WORDS[:2 * n - 2])}
+    symbol = f"Connector_Generic:Conn_02x{n:02d}_Odd_Even"
+    return {"parts": [_part("J1", "J1", symbol), _part("J2", "J2", symbol)],
+            "nets": _nets({"GND": "J1.1 J2.1", "+5V": "J1.2 J2.2", **nets})}
+
+
+def _parallel(headers, n):
+    """The same pins of several headers joined."""
+    refs = [f"J{k + 1}" for k in range(headers)]
+
+    def ends(pin):
+        return " ".join(f"{r}.{pin}" for r in refs)
+
+    nets = {w: ends(i + 2) for i, w in enumerate(WORDS[:n])}
+    return {"parts": [_header(r, n + 2) for r in refs],
+            "nets": _nets({"+5V": ends(1), **nets, "GND": ends(n + 2)})}
+
+
+def _board_with_headers():
+    """A module with its pins on both sides and four headers."""
+    signals = {"SCL": "A1.24 J1.3", "SDA": "A1.23 J1.4", "S1": "A1.5 J2.1", "S2": "A1.13 J2.2",
+               "S3": "A1.8 J2.3", "S4": "A1.10 J2.4", "AIN0": "A1.19 J3.2", "AIN1": "A1.20 J3.3",
+               "MOSI": "A1.14 J4.1", "MISO": "A1.15 J4.2", "SCK": "A1.16 J4.3", "CS": "A1.9 J4.4",
+               "DC": "A1.11 J4.5", "RESET": "A1.6 J4.6"}
+    return {"parts": [_part("A1", "Arduino_Nano_v3.x", "MCU_Module:Arduino_Nano_v3.x"),
+                      _header("J1", 4), _header("J2", 6), _header("J3", 4), _header("J4", 8)],
+            "nets": _nets({"GND": "A1.4 A1.29 J1.1 J2.6 J3.4 J4.8",
+                           "+5V": "A1.27 J1.2 J2.5 J3.1 J4.7", **signals})}
+
+
+def _entered(d):
+    """How many wires of each net run into a bus."""
+    at = {p for p, _way in d.bus_entries}
+    return collections.Counter(n for n, *ends in d.wires for p in ends if p in at)
+
+
+def test_a_bus_takes_the_pins_of_both_sides_of_a_part():
+    result = draw(_two_rows(5), max_evals=1000, max_seconds=600)
+    d = result.drawing
+    assert not result.report.joined_by_name, "the first drawing has every net right"
+    assert [len(members) for members, *_ in d.buses] == [8]
+    assert _entered(d) == dict.fromkeys(WORDS[:8], 2)
+
+
+def test_every_net_of_a_bus_runs_in_it_at_every_part():
+    d = draw(_parallel(5, 8), max_evals=1000, max_seconds=600).drawing
+    assert [len(members) for members, *_ in d.buses] == [8]
+    assert _entered(d) == dict.fromkeys(WORDS[:8], 5)
+
+
+def test_turning_headers_adds_no_name_and_no_tangle(monkeypatch):
+    seen, face = [], _Search._face
+
+    def watched(self):
+        was = self.top
+        face(self)
+        seen.append((was, self.top))
+
+    monkeypatch.setattr(_Search, "_face", watched)
+    d = draw(_board_with_headers(), max_evals=4000, max_seconds=600).drawing
+    assert not {n for n, many in collections.Counter(n for n, *_ in d.labels).items() if many > 1}
+
+    def names(top):
+        return {(node, n) for node, o in top[2].items() for n in o.get("lab", ())}
+
+    for was, now in seen:
+        assert names(now) == names(was)
+        assert now[0].cross <= was[0].cross * 6 // 5
+
+
+def _face_to_face(*between):
+    """Two headers opposite each other, a name at each pin, and a third one that needs it too."""
+    d = Drawing({"parts": [_header(r, 4) for r in ("J1", "J2", "J3")],
+                 "nets": _nets({"ANT": "J1.1 J2.1 J3.1", "BEL": "J1.2 J2.2", "CUP": "J1.3",
+                                "DOG": "J3.3"})})
+    d.place("J1", (0, 0), 0, "y")
+    d.place("J2", (50.8, 0))
+    d.place("J3", (50.8, 50.8))
+    for r in ("J1", "J2", "J3"):
+        for q in d.pins(r):
+            if q.net in ("ANT", "BEL"):
+                d.label(q.net, q.at, "right" if q.out[0] > 0 else "left")
+    for net, *points in between:
+        d.wire(net, *points)
+    return d
+
+
+def test_pins_that_face_each_other_are_wired_though_their_net_has_a_name():
+    d = _face_to_face()
+    join_facing(d, {"ANT", "BEL"}, Scene)
+    assert len(d.wires) == 2
+    assert collections.Counter(n for n, *_ in d.labels) == {"ANT": 2}, "one more at the third"
+    assert not netcheck(d)
+
+
+def test_a_name_stays_where_something_stands_between_the_pins():
+    d = _face_to_face(("CUP", (25.4, -25.4), (25.4, 25.4)))
+    join_facing(d, {"ANT", "BEL"}, Scene)
+    assert len(d.wires) == 1
+    assert len(d.labels) == 5
+
+
+def test_a_ground_that_turns_takes_no_name_its_place():
+    path = Path(__file__).parents[2] / "experiments/sealed_large_1777/fixtures"
+    spec = json.loads((path / "one_air_max_root_blk1/spec.json").read_text())
+    result = draw(spec, max_evals=500, max_seconds=600)
+    assert 180 not in {g[2] % 360 for g in result.drawing.powers}
+    assert not [k for k in result.report.faults if "text" in k]
+
+
+def _crowded_bus():
+    """An upright bus with a wire of another net close over it and one across its lower end."""
+    d = Drawing({"parts": [_header("J1", 8), _header("J2", 8)],
+                 "nets": _nets({w: f"J1.{i + 1} J2.{i + 1}" for i, w in enumerate(WORDS[:8])})})
+    d.place("J1", (-50.8, 0))
+    d.place("J2", (50.8, 0))
+    d.buses.append((tuple(WORDS[:8]), ((0, 0), (0, 5.08)), None, "right"))
+    for y in (-1.27, 6.35):
+        d.wire("X", (-12.7, y), (-1.27, y))
+        d.wire("X", (1.27, y), (12.7, y))
+    return d
+
+
+def test_the_name_of_a_bus_stands_clear():
+    d = _crowded_bus()
+    name_buses(d)
+    (_members, points, at, _side), = d.buses
+    (_name, box), = d.bus_labels()
+    assert at in points
+    assert not any(segment_in_box(a, b, box) for _n, a, b in d.wires)
+    assert not metrics(d).get("wire_on_text")
+
+
+def test_a_name_of_a_bus_under_a_wire_is_a_fault():
+    d = _crowded_bus()
+    members, points, *_ = d.buses[0]
+    d.buses[0] = (members, points, (0, 0), "right")
+    assert metrics(d)["wire_on_text"] == [("bus {J1_J2}", "X")]
+
+
+def test_a_symbol_that_goes_leaves_its_wire_joined():
+    """The upright wire between two symbols is further out than the short lead of one of them."""
+    d = Drawing({"parts": [_header("J1", 3), _header("J2", 3)],
+                 "nets": _nets({"+5V": "J1.1 J2.1", "GND": "J1.3 J2.3"})})
+    d.place("J1", (0, 0), 0, "y")
+    d.place("J2", (0, 25.4), 0, "y")
+    for ref, lead in (("J1", 5.08), ("J2", 2.54)):
+        x, y = next(q.at for q in d.pins(ref) if q.net == "+5V")
+        d.wire("+5V", (x, y), (x + lead, y))
+        d.power("+5V", (x + lead, y))
+    assert _join_two(d, {"J1": "", "J2": ""}, {"GND"})
+    assert "+5V" not in netcheck(d)

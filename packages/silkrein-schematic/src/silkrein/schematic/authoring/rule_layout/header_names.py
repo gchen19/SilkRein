@@ -1,7 +1,9 @@
-"""The name of a net at a numbered header pin, which says nothing by itself."""
+"""The name of a net at a numbered header pin, which says nothing by itself, and names that two
+pins facing each other do not need."""
 
 from __future__ import annotations
 
+import itertools
 import re
 
 from .grid import CHAR_W, G
@@ -63,3 +65,19 @@ def name_pins(d, m, scene):
                 if sc.clear((bx[0] - pad, bx[1], bx[2] + pad, bx[3])):
                     d.label(n, p, sd)
                     break
+
+
+def join_facing(d, named, scene):
+    """Wire the pins of a net of ``named`` that look at each other over free ground: it got its
+    name for the sake of its long way elsewhere. One name stays on the wire while other pieces of
+    the net need it."""
+    for net in sorted(named):
+        right = sorted(lb for lb in d.labels if lb[0] == net and lb[2] == "right")
+        left = sorted(lb for lb in d.labels if lb[0] == net and lb[2] == "left")
+        for one, two in itertools.product(right, left):
+            (x0, y0), (x1, y1) = one[1], two[1]
+            if y0 == y1 and x0 < x1 and scene(d).free(net, one[1], two[1]):
+                d.wire(net, one[1], two[1])
+                d.labels.remove(two)
+        if sum(lb[0] == net for lb in d.labels) == 1:
+            d.labels = [lb for lb in d.labels if lb[0] != net]
