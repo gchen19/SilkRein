@@ -10,7 +10,7 @@
     "C": "IPC7351-Least_v2.zip"
    },
    "licence": "none stated in the repository or the files; only the pad numbers of the parts below are quoted",
-   "independence": "Written by PCB Libraries from the standard, before KiCad's generator. It shares the standard with the calculator, not code or data."
+   "independence": "Written by PCB Libraries, before KiCad's generator. It shares the standard with the calculator, not code or data. The files date from June 2008 and IPC-7351B from June 2010, so the lands follow the original standard or revision A."
   },
   "goal_table_source": {
    "what": "T. Hausherr, 'The CAD Library' (articles as one PDF, 2011), pages 70, 71 and 80: the IPC-7351B goals at A, B and C for chips, gull-wing leads and QFN. Read by eye; every goal equals FILLET_GOALS.",
@@ -52,7 +52,15 @@
     {"name": "PLCC127P990X990X457-20", "lead_form": "j_lead", "lead_span": [9.78, 10.03], "terminal_width": [0.33, 0.53], "pitch_mm": 1.27, "dims": "JEDEC MS-018; inner span not comparable", "inner_span": [7.37, 8.38], "viewer_zgx": {"A": [11.2, 5.8, 0.65], "B": [10.8, 6.0, 0.65], "C": [10.4, 6.2, 0.6]}, "heel_compared": "", "x_compared": true},
     {"name": "SOJ127P866X356-28", "lead_form": "j_lead", "lead_span": [8.51, 8.81], "terminal_width": [0.38, 0.51], "pitch_mm": 1.27, "dims": "overall span and lead width assumed; inner span not comparable", "inner_span": [6.2, 7.2], "viewer_zgx": {"A": [9.95, 4.45, 0.65], "B": [9.55, 4.65, 0.65], "C": [9.15, 4.85, 0.6]}, "heel_compared": "", "x_compared": true}
   ],
-  "viewer_level_steps": {
+ "kicad_j_lead": {
+   "what": "KiCad's stock J-lead land, a known disagreement: its PLCC generator uses the toe goal for the outer edge and the heel goal for the inner one",
+   "file": "Package_LCC.pretty/PLCC-20_9.0x9.0mm_P1.27mm.kicad_mod",
+   "library": "KiCad 10.0.9",
+   "generator": "kicad-footprint-generator c3da03384b9bb0c7439bb2e0af7b58159c567ece, src/generators/package/PLCC/footprint.py, calcPadDetails",
+   "package": "PLCC127P990X990X457-20",
+   "stock_zgx": [10.05, 6.65, 0.6]
+ },
+ "viewer_level_steps": {
     "what": "Mean change of [Z, G, X] from A to B and from B to C over every part of the family in the viewer data. It needs no package dimensions.",
     "families": [
       {"family": "gull wing, heel not pulled back (flat packs, CQFP, 0.80 and 1.00 mm rectangular QFP, 2.5 mm SOIC)", "goal_class": "gull_wing", "parts": 51, "a_minus_b": [0.399, -0.199, 0.043], "b_minus_c": [0.402, -0.198, 0.043]},

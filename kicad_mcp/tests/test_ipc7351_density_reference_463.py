@@ -4,14 +4,15 @@ not KiCad.
 ``data/ipc7351_density_reference_463.json`` holds the numbers, where each came
 from (repository, commit, licence) and how independent it is. The main source is
 a set of footprints extracted from PCB Libraries' IPC-7351 viewer, which has all
-three levels. It is the same standard worked out by other people, not another
-standard: agreement says the goals and the arithmetic here are right.
+three levels. Its files are from June 2008. IPC-7351B came out in June 2010, so the
+lands follow the original standard or revision A. Agreement says the goals and the
+arithmetic here are right; it is not a check against another standard.
 
 What was measured, on 22 packages at three levels, with the calculator unrounded
 and at the viewer's placement tolerance (0.10 mm; found from the viewer's own
 land widths):
 
-* outer span Z: within 0.068 mm at every level, all 22 packages;
+* outer span Z: within 0.068 mm in all 66 package-levels;
 * inner span G: within 0.068 mm in the 37 package-levels that can be compared;
 * land width X: within 0.026 mm, 21 packages, after the viewer's rule that a land
   is never wider than the pitch less 0.20 mm.
@@ -30,6 +31,7 @@ gull-wing goals tested here. Pull-back no-lead has level steps only.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -39,6 +41,7 @@ REF = json.loads((Path(__file__).parent / "data" / "ipc7351_density_reference_46
                  .read_text(encoding="utf-8"))
 ROWS = {r["name"]: r for r in REF["viewer_rows"]}
 STEPS = {f["goal_class"]: f for f in REF["viewer_level_steps"]["families"]}
+KICAD_J_LEAD = REF["kicad_j_lead"]
 LIBREPCB = {r["name"]: r for r in REF["librepcb_rows"]}
 
 VIEWER_PLACE_TOL = 0.10
@@ -163,6 +166,59 @@ def test_j_lead_heel_is_the_outer_edge():
             [(lp.z_max_mm - s) / 2 for s in reversed(row["lead_span"])], abs=1e-4)
 
 
+def test_kicad_stock_plcc_is_a_known_disagreement():
+    """KiCad's PLCC generator puts the toe goal outside and the heel goal inside. So
+    the stock land is 0.70 mm shorter on both spans at B. The viewer's outer span
+    sides with the calculator; its inner span is 1.35 mm shorter than ours."""
+    assert KICAD_J_LEAD["package"] == "PLCC127P990X990X457-20"
+    row = ROWS[KICAD_J_LEAD["package"]]
+    lp = _calc(row, "B")
+    z, g, x = KICAD_J_LEAD["stock_zgx"]
+    assert lp.z_max_mm - z == pytest.approx(0.70)
+    assert lp.g_min_mm - g == pytest.approx(0.70)
+    assert lp.x_max_mm == pytest.approx(x)
+    vz, vg, _ = row["viewer_zgx"]["B"]
+    assert abs(lp.z_max_mm - vz) == pytest.approx(0.05)
+    assert abs(z - vz) == pytest.approx(0.75)
+    assert lp.g_min_mm - vg == pytest.approx(1.35)
+    # The stock numbers are the same formula with the two goals exchanged.
+    goals = FILLET_GOALS["j_lead"].at("B")
+    swap = 2 * (goals.heel - goals.toe)
+    assert (lp.z_max_mm - swap, lp.g_min_mm - swap) == pytest.approx((z, g))
+
+
+def test_stock_plcc_table_matches_installed_library():
+    path = Path("/usr/share/kicad/footprints") / KICAD_J_LEAD["file"]
+    if not path.is_file():
+        pytest.skip("KiCad's stock footprint library is not installed")
+    m = re.search(r'\(pad "4" smd \w+\s*\(at (-?[\d.]+) (-?[\d.]+)\)\s*'
+                  r'\(size ([\d.]+) ([\d.]+)\)', path.read_text())
+    assert m, "no left-side pad 4 found"
+    centre, _, length, width = map(float, m.groups())
+    assert [2 * abs(centre) + length, 2 * abs(centre) - length, width] == pytest.approx(
+        KICAD_J_LEAD["stock_zgx"])
+
+
+def test_inner_spans_that_are_not_compared_are_far_off():
+    """The size of the gaps left out of the inner-span check, as LIMITATIONS.md
+    states them."""
+    gap = {(n, d): _raw(r, d).g_min_mm - r["viewer_zgx"][d][1]
+           for n, r in ROWS.items() for d in "ABC" if d not in r["heel_compared"]}
+    assert len(gap) == 29
+    assert gap["SOIC127P600X175-8", "A"] == pytest.approx(-1.075, abs=0.001)
+    for d in "ABC":
+        assert gap["PLCC127P990X990X457-20", d] == pytest.approx(1.360, abs=0.001)
+        assert gap["SOJ127P866X356-28", d] == pytest.approx(1.540, abs=0.001)
+    assert max(map(abs, gap.values())) == pytest.approx(1.540, abs=0.001)
+
+
+def test_width_of_a_fine_pitch_qfp_without_the_viewers_cap():
+    row = ROWS["QFP40P1600X1600X160-128"]
+    x = _raw(row, "A").x_max_mm
+    assert x == pytest.approx(0.323, abs=0.001)
+    assert _capped(row, x) == pytest.approx(row["viewer_zgx"]["A"][2])
+
+
 # --- LibrePCB: a second generator --------------------------------------------
 
 
@@ -198,7 +254,7 @@ def test_librepcb_0402_uses_a_smaller_toe():
     ("LQFP50P900X900X140-48", "QFP50P900X900X160-48")])
 def test_librepcb_so_and_qfp_follow_another_method(name, viewer):
     """Not a check of this calculator: the same package's outer span moves 0.10 mm
-    a level in LibrePCB and 0.35 to 0.40 mm in the 7351B viewer."""
+    a level in LibrePCB and 0.35 to 0.40 mm in the 2008 viewer (IPC-7351 / 7351A)."""
     ours, theirs = LIBREPCB[name]["zgx"], ROWS[viewer]["viewer_zgx"]
     for hi, lo in ("AB", "BC"):
         assert ours[hi][0] - ours[lo][0] == pytest.approx(0.10, abs=0.005)

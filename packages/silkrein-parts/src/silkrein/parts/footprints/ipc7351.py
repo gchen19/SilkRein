@@ -30,10 +30,15 @@ the public KiCad footprint generator that builds KiCad's stock library
 ipc_7351b.yaml`` and ``ipc7351B_2terminal.yaml``); no table is copied from the
 standard's text. F = 0.10 mm and P = 0.05 mm are that generator's defaults, and
 Z / G / X are rounded to the same grid with the same nearest rounding, so a
-density-B result is directly comparable with a stock KiCad footprint.
+density-B result is directly comparable with a stock KiCad footprint. J leads are
+the exception: KiCad's PLCC generator (``src/generators/package/PLCC/footprint.py``)
+puts the toe goal outside and the heel goal inside, the other way round from here.
+For a PLCC-20 at B the outer and the inner span here are both 0.70 mm larger than
+KiCad's stock land (Z 10.75 against 10.05, G 7.35 against 6.65). The viewer below
+sides with this module on the outer span (10.80).
 
 Levels A and C have no stock counterpart. They are checked against pads
-extracted from PCB Libraries' IPC-7351 viewer, which has all three levels
+extracted from PCB Libraries' IPC-7351 viewer of 2008, which has all three levels
 (``kicad_mcp/tests/data/ipc7351_density_reference_463.json`` gives the source,
 the inputs and the measured agreement). That viewer uses P = 0.10 mm, rounds the
 land length and centre spacing instead of Z and G, pulls the heel back near the
