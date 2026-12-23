@@ -338,6 +338,7 @@ _BUILD_DROP = (
     "spec_check.findings",
     "placement", "strict_defaults", "stackup.solder_mask", "stackup.catalog_match",
     "sub_sheets[].parts", "sub_sheets[].part_roles", "sub_sheets[].one_global_label",
+    "sub_sheets[].one_hier_port",
     "sub_sheets[].lever_selection", "sub_sheets[].schematic_reuse",
     "sub_sheets[].file_uuid", "sub_sheets[].instance_uuid",
 )

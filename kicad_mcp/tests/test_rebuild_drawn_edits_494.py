@@ -49,7 +49,8 @@ def refined(tmp_path_factory):
         pytest.skip("kicad-cli not on PATH")
     spec = json.loads(_SPEC.read_text())
     out = tmp_path_factory.mktemp("p494")
-    first = build_project(copy.deepcopy(spec), out, project_name="p")
+    first = build_project(copy.deepcopy(spec), out, project_name="p",
+                          sheet_layout="search")
     sch = out / "p.kicad_sch"
     emitted = _glyph_rotations(sch)
     rep = SR.refine_region(str(sch), -1000, -1000, 1000, 1000, apply=True)
@@ -90,13 +91,15 @@ def test_a_rebuild_names_the_refinement_it_redrew(refined):
 
     # The SAME spec: the edited sheet is not the recorded one, so it is not kept —
     # the recorded combo is drawn again and the refinement goes. Named.
-    same = build_project(copy.deepcopy(spec), out, project_name="p")
+    same = build_project(copy.deepcopy(spec), out, project_name="p",
+                          sheet_layout="search")
     assert same["schematic_reuse"]["how"] == "pinned"
     assert _glyph_rotations(sch) == emitted, "the rebuild kept the refinement after all"
     _assert_named(same, moved, after_refine, emitted)
 
     # The record now names the redrawn sheet: an untouched rebuild reports nothing.
-    again = build_project(copy.deepcopy(spec), out, project_name="p")
+    again = build_project(copy.deepcopy(spec), out, project_name="p",
+                          sheet_layout="search")
     assert again["schematic_reuse"]["how"] == "kept"
     assert "drawn_edits" not in again
 
@@ -104,7 +107,8 @@ def test_a_rebuild_names_the_refinement_it_redrew(refined):
     assert SR.refine_region(str(sch), -1000, -1000, 1000, 1000, apply=True)["n_moves"]
     spec2 = copy.deepcopy(spec)
     next(p for p in spec2["parts"] if p["ref"] == "R1")["value"] = "220"
-    rebuilt = build_project(spec2, out, project_name="p")
+    rebuilt = build_project(spec2, out, project_name="p",
+                          sheet_layout="search")
     assert rebuilt["schematic_reuse"]["how"] == "searched"
     assert _glyph_rotations(sch) == emitted
     _assert_named(rebuilt, moved, after_refine, emitted)

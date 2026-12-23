@@ -84,7 +84,7 @@ def describe_circuit(spec: dict) -> dict:
       "rotation_deg"?, "pcb_at_mm"?: [x, y], "pcb_rotation_deg"?, "layer"?}, ...],
       "nets": [{"name", "nodes": [[ref, pad], ...]}, ...]}``
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /

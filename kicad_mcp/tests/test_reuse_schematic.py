@@ -306,16 +306,18 @@ def test_a_legacy_pose_does_not_cost_a_rule_drawn_sheet(tmp_path, change):
     """#366: the rule layout does not read ``at_mm`` / ``rotation_deg``, so on its sheet they
     move the board alone. The same change is a redraw once the search engine, which starts from
     them, would draw the sheet."""
-    r1 = _build(tmp_path, spec_buck())
+    r1 = _build(tmp_path, spec_buck(), sheet_layout="auto")
     assert r1["sheet_layout"]["drawn_by"] == "rule", r1["sheet_layout"]
     sch, pcb = _h(r1["files"]["sch"]), _h(r1["files"]["pcb"])
-    r = _build(tmp_path, _posed(**change), reuse_schematic=True)
+    r = _build(tmp_path, _posed(**change), reuse_schematic=True,
+               sheet_layout="auto")
     assert r["schematic_reused"]["schematic_reused"] is True
     assert (r["sheet_layout"]["drawn_by"], _h(r["files"]["sch"])) == ("rule", sch)
     assert "place the parts on the board alone" in r["sheet_layout"]["reason"]
     if "rotation_deg" in change:                                     # place_board sets at_mm
         assert _h(r["files"]["pcb"]) != pcb
-    clean = _build(tmp_path / "clean", _posed(**change))             # what a redraw would give
+    # what a redraw would give
+    clean = _build(tmp_path / "clean", _posed(**change), sheet_layout="auto")
     assert _h(clean["files"]["sch"]) == sch
     r = _build(tmp_path, spec_buck(), reuse_schematic=True, sheet_layout="search")
     assert r["schematic_reused"]["changed"] == ["U1"]
@@ -324,8 +326,9 @@ def test_a_legacy_pose_does_not_cost_a_rule_drawn_sheet(tmp_path, change):
 
 def test_a_symbol_pinned_since_costs_a_rule_drawn_sheet(tmp_path):
     """``sch_at_mm`` does pose the symbol: it is the search engine's sheet from there on."""
-    _build(tmp_path, spec_buck())
-    r = _build(tmp_path, _posed(sch_at_mm=[152.4, 101.6]), reuse_schematic=True)
+    _build(tmp_path, spec_buck(), sheet_layout="auto")
+    r = _build(tmp_path, _posed(sch_at_mm=[152.4, 101.6]), reuse_schematic=True,
+               sheet_layout="auto")
     assert r["schematic_reused"]["changed"] == ["U1"]
     assert r["sheet_layout"]["drawn_by"] == "search"
     assert "sch_at_mm" in r["sheet_layout"]["reason"]
