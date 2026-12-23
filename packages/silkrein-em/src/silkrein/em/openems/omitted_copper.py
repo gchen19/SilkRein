@@ -43,6 +43,7 @@ from silkrein.core.analysis.pdn_parse import (
     pad_rect_of,
     zone_copper_polygons,
 )
+from silkrein.core.analysis.pdn_parse import copper_layers_on as _on
 from silkrein.core.copper_raster import bezier_points, circle_points
 
 from .export_geometry import (
@@ -58,7 +59,6 @@ from .export_geometry import (
     is_multilayer_pad,
     multilayer_pad_is_turned,
 )
-from .export_geometry import copper_layers_on as _on
 
 #: kind -> (what the line says before the names, after them, what to do about it).
 KINDS = {

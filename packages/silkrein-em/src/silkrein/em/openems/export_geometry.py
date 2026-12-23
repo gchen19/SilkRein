@@ -16,12 +16,19 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.analysis.analysis.pdn import detect_stale_fills
+from silkrein.core.analysis.pdn_parse import copper_layers_on
 
 # Default via barrel radius (mm) — only for boards that omit size AND drill.
 _DEFAULT_VIA_RADIUS_MM = 0.15
 # Via barrel plating thickness (mm) — barrel outer radius = drill/2 + plating.
 # Matches analysis.pdn.DEFAULT_VIA_PLATING_UM (25 µm, IPC Class 2).
 _VIA_PLATING_MM = 0.025
+# Drawing priorities of a through-hole pad (#659, .tht_pads): over the pours (10) and a
+# keepout's cut (15), its clearance under every other carve (20), its metal over them and
+# under tracks, SMD pads and vias (30), which so keep their cells inside it.
+PRIO_THT_CARVE = 19
+PRIO_THT_LAND = 28
+PRIO_THT_BARREL = 29
 # Anti-pad clearance fallback (mm) when a pour carries no (connect_pads
 # (clearance …)) AND the project file yields no netclass clearance —
 # KiCad's zone-clearance UI default.
@@ -304,27 +311,11 @@ def _disc_inside_polygon(cx, cy, r, xs, ys, eps=1e-6) -> bool:
     return True
 
 
-def copper_layers_on(names, modelled) -> tuple[str, ...]:
-    """The layers of ``modelled`` a file's layer names stand for (#659): ``*.Cu`` is
-    every copper layer, ``F&B.Cu`` the two outer ones."""
-    out: list[str] = []
-    for name in (str(n).strip('"') for n in names):
-        out += {"*.Cu": list(modelled), "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
-    return tuple(ly for ly in modelled if ly in out)
-
-
 def is_multilayer_pad(pad, modelled) -> bool:
     """Is this a pad for :mod:`.tht_pads` (#659)? The SMD stage draws a pad that names
     one modelled copper layer and no other; this is the rest."""
     cu = [ly for ly in pad.layers if ly.endswith(".Cu")]
     return bool(cu) and ("*.Cu" in cu or len(cu) != 1 or cu[0] not in modelled)
-
-
-def disc_land(pad) -> bool:
-    """Is the pad's land a disc: a round pad, or an oval as long as it is wide?"""
-    w, h = pad.size_mm
-    return pad.copper is None and (
-        pad.shape == "circle" or (pad.shape == "oval" and abs(w - h) < 1e-6))
 
 
 def slot_drill(pad) -> bool:
@@ -335,8 +326,10 @@ def multilayer_pad_is_turned(pad) -> bool:
     """Is it off the quarter turns in a way that shows? A disc and a custom pad's
     polygons are drawn at any angle; a rectangle and a slot are not."""
     off = (pad.rot_deg or 0.0) % 90.0
+    w, h = pad.size_mm
+    disc = pad.shape == "circle" or (pad.shape == "oval" and abs(w - h) < 1e-6)
     return min(off, 90.0 - off) > 1e-6 and (
-        slot_drill(pad) or not (disc_land(pad) or pad.copper is not None))
+        slot_drill(pad) or not (disc or pad.copper is not None))
 
 
 def _via_radius_mm(via) -> float:
@@ -726,7 +719,7 @@ def _crop_stitch_points(
     name_to_id = {n: i for i, n in pcb["net_names"].items()}
     zones = pcb["zones"]
     tracks = pcb["tracks"]
-    pads = pcb["pads"]
+    pads = pcb.get("all_pads") or pcb["pads"].values()      # a repeated number too (#659)
 
     def _edge_samples():
         pts: set = set()
@@ -761,7 +754,7 @@ def _crop_stitch_points(
                                t.end[0], t.end[1]) <= \
                     r_mm + t.width_mm / 2.0 + guard_mm:
                 return True
-        for pad in pads.values():
+        for pad in pads:
             if pad.net_id == net_id:
                 continue
             cu = copper_layers_on(pad.layers, layer_z)

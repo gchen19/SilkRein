@@ -17,6 +17,7 @@ from .run_board import (
 from .run_ports import (
     simulate_ports,
 )
+from .tht_pads import port_beside_pad
 
 # ---------------------------------------------------------------------------
 # Port auto-placement: name a net → derive its ports → run.
@@ -174,7 +175,9 @@ def auto_ports(
     centres — the real-board convention, :func:`pad_ports`), or ``"both"``
     (union, with a pad port dropped when an open end already sits within
     0.1 mm of it — a routed trace usually terminates exactly at the pad
-    centre, and double-porting one launch would short two ports together).
+    centre, and double-porting one launch would short two ports together). With
+    ``"both"``, an open end in a through-hole pad is moved out along its track
+    (``moved_from`` on the port, #659): the pad's barrel would short a port there.
     """
     if anchor not in ("open_ends", "pads", "both"):
         raise ValueError("anchor must be 'open_ends', 'pads', or 'both'")
@@ -200,6 +203,10 @@ def auto_ports(
                 continue
             ports.append(p)
         ports.sort(key=lambda e: (e["at"][0], e["at"][1]))
+    if anchor == "both":           # pads are drawn then, a through-hole one with its barrel
+        pcb = _parse_pcb(pcb_path)
+        sig_id = _resolve_net_id(pcb["net_names"], signal_net)
+        ports = [port_beside_pad(pcb, sig_id, p) for p in ports]
     for p in ports:
         p["ref_layer"] = ref_layer
         p["z0"] = z0

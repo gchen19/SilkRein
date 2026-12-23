@@ -13,8 +13,13 @@ import pytest
 from silkrein.em.openems import antenna_estimate as est
 from silkrein.em.openems import export_stages as stages
 from silkrein.em.openems import mesh as mesh_mod
-from silkrein.em.openems.export_geometry import _crop_stitch_points
-from silkrein.em.openems.tht_pads import draw_tht_pads
+from silkrein.em.openems.export_geometry import (
+    PRIO_THT_BARREL,
+    PRIO_THT_CARVE,
+    PRIO_THT_LAND,
+    _crop_stitch_points,
+)
+from silkrein.em.openems.tht_pads import draw_tht_pads, plan_tht_pads
 
 ROOT = Path(__file__).resolve().parents[2]
 TAG = (ROOT / "experiments" / "asset_tag_ble_2026-07-25" / "boards" / "tag_pcb_antenna"
@@ -27,17 +32,27 @@ SOME_TRACK = '(segment (start 9.5 11) (end 10.5 11) (width 0.2) (layer "F.Cu") (
 
 
 def _pad(shape="rect", *, at=AT, size=(1.6, 1.0), drill="0.6", kind="thru_hole", angle=0,
-         layers='"*.Cu"', net='(net 1 "SIG")', number="1", offset="", local=(0, 0)):
+         layers='"*.Cu"', net='(net 1 "SIG")', number="1", offset="", local=(0, 0),
+         more=""):
     return (f'(footprint "t:P" (layer "F.Cu") (at {at[0]} {at[1]}) '
             f'(property "Reference" "J1" (at 0 0) (layer "F.SilkS")) '
             f'(pad "{number}" {kind} {shape} (at {local[0]} {local[1]} {angle}) '
-            f'(size {size[0]} {size[1]}) (drill {drill} {offset}) (layers {layers}) {net}))')
+            f'(size {size[0]} {size[1]}) (drill {drill} {offset}) (layers {layers}) {more} {net}))')
 
 
-def _pour(layer, net=2, *, filled=False, box=(0, 0, 20, 12)):
+def _pour(layer, net=2, *, filled=False, box=(0, 0, 20, 12), hole=None):
+    """A zone; ``filled`` saves a fill as big as its outline, ``hole`` one with a box cut out
+    (as KiCad writes it: one ring with a slit)."""
+    def pts(*xy):
+        return "(pts " + " ".join(f"(xy {x} {y})" for x, y in xy) + ")"
     x0, y0, x1, y1 = box
-    ring = f"(pts (xy {x0} {y0}) (xy {x1} {y0}) (xy {x1} {y1}) (xy {x0} {y1}))"
+    ring = pts((x0, y0), (x1, y0), (x1, y1), (x0, y1))
     fill = f'(filled_polygon (layer "{layer}") {ring})' if filled else ""
+    if hole:
+        a, b, c, d = hole
+        fill = f'(filled_polygon (layer "{layer}") ' + pts(
+            (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, b), (a, b), (a, d), (c, d), (c, b),
+            (x0, b)) + ")"
     name = {1: "SIG", 2: "GND"}[net]
     return (f'(zone (net {net}) (net_name "{name}") (layer "{layer}") '
             f'(connect_pads (clearance 0.3)) (polygon {ring}) {fill})')
@@ -63,18 +78,22 @@ def _board(tmp_path, *items, inner=()):
     return pcb
 
 
-def _draw(pcb, *, region=None, draw_pads=True, pour_geometry="auto", sheet=False):
+def _draw(pcb, *, region=None, draw_pads=True, sheet=False, honor=True, tracks=False):
     """The stage alone, on a recorder: ``(result, primitives, builder)``."""
     inputs = stages._export_inputs(pcb, region_mm=region, margin_mm=0.0,
-                                   pour_geometry=pour_geometry, warnings=[])
+                                   pour_geometry="auto", warnings=[])
     rec = est._Recorder()
     b = stages._CsxBuilder(
         csx=rec, np=np, layer_z=inputs.layer_z, net_names=inputs.pcb["net_names"],
         zones=inputs.pcb["zones"], fill_mode=inputs.fill_mode, region_mm=region,
-        metal_prio=stages._PRIO_VIA, lossy_copper=sheet, copper_conductivity_s_per_m=None,
-        layer_t_mm={}, net_fallback_clearance_mm=inputs.net_fallback_clearance_mm)
+        metal_prio=stages._PRIO_VIA if honor else stages._PRIO_METAL,
+        lossy_copper=sheet, copper_conductivity_s_per_m=None, layer_t_mm={},
+        net_fallback_clearance_mm=inputs.net_fallback_clearance_mm)
     b.diel_props = [(zb, zt, rec.AddMaterial("sub", eps)) for eps, zb, zt in inputs.dielectrics]
-    return draw_tht_pads(b, inputs.pcb, draw_pads), rec.prims, b
+    b.tht = plan_tht_pads(b, inputs.pcb, draw_pads)
+    if tracks:
+        stages._draw_tracks(b, inputs.pcb["tracks"])
+    return draw_tht_pads(b), rec.prims, b
 
 
 def _box(prim):
@@ -100,6 +119,7 @@ def _split(prims, layer_z):
     ({}, "poly", (0.8, 0.5)),
     ({"angle": 90}, "poly", (0.5, 0.8)),
     ({"angle": 180, "shape": "roundrect"}, "poly", (0.8, 0.5)),
+    ({"shape": "roundrect", "more": "(roundrect_rratio 0.5)"}, "poly", (0.8, 0.5)),
     ({"angle": 270, "shape": "oval"}, "poly", (0.5, 0.8)),
     ({"shape": "oval", "size": (1.2, 1.2)}, "cylinder", (0.6, 0.6)),
     ({"shape": "circle", "size": (1.2, 1.2)}, "cylinder", (0.6, 0.6)),
@@ -116,7 +136,10 @@ def test_a_pad_has_its_land_on_every_layer_and_one_barrel(tmp_path, pad, shape, 
     assert barrel["r"] == pytest.approx(0.3 + PLATING) and barrel["at"] == pytest.approx(AT)
     z = [v for pair in b.layer_z.values() for v in pair]
     assert barrel["z"] == pytest.approx((min(z), max(z)))
-    assert {p["priority"] for p in prims} == {stages._PRIO_VIA}
+    # under tracks, SMD pads and vias, over everything that cuts a pour
+    assert {p["priority"] for p in lands} == {PRIO_THT_LAND}
+    assert (stages._PRIO_ANTIPAD < PRIO_THT_LAND < barrel["priority"] == PRIO_THT_BARREL
+            < stages._PRIO_VIA)
     assert (got["pads"], got["lands"], got["barrels"]) == (
         1, 4, [pytest.approx((*AT, 0.325))])
 
@@ -201,11 +224,11 @@ def test_a_foreign_pour_drawn_as_its_outline_is_cleared(tmp_path):
     _, _, [gap] = _split(prims, b.layer_z)
     assert gap["z"] == pytest.approx(b.layer_z["B.Cu"])      # the pad's own pour is not cut
     assert _box(gap) == pytest.approx((8.9, 5.2, 11.1, 6.8))
-    assert gap["priority"] == stages._PRIO_ANTIPAD and got["carves"] == 1
+    assert gap["priority"] == PRIO_THT_CARVE and got["carves"] == 1
 
 
 def test_a_saved_fill_has_the_gap_already(tmp_path):
-    got, prims, b = _draw(_board(tmp_path, _pad(), _pour("B.Cu", filled=True)))
+    got, prims, b = _draw(_board(tmp_path, _pad(), _pour("B.Cu", hole=(8.9, 5.2, 11.1, 6.8))))
     assert b.fill_mode and got["carves"] == 0 and b.n_carve_hints == 1
     assert _split(prims, b.layer_z)[2] == []
 
@@ -226,6 +249,174 @@ def test_a_barrel_through_a_layer_it_has_no_land_on_is_cleared(tmp_path):
     assert gap["r"] == pytest.approx(barrel["r"] + 0.3) and got["pads"] == 1
 
 
+# --- the review's cases -----------------------------------------------------------
+
+def _solid(rings, x, y):
+    """Is the point in the copper of ``rings``? Even-odd, a ring at a time."""
+    hit = np.zeros(x.shape, bool)
+    for ring in rings:
+        inside = np.zeros(x.shape, bool)
+        for (ax, ay), (bx, by) in zip(ring, [*ring[1:], ring[0]], strict=True):
+            if ay != by:
+                inside ^= ((ay > y) != (by > y)) & (x < ax + (y - ay) * (bx - ax) / (by - ay))
+        hit |= inside
+    return hit
+
+
+def test_no_land_reaches_into_a_foreign_fill():
+    """The box of an oval land did, on 25 pad-layers of this board."""
+    _, prims, b = _draw(SOLAR)
+    pcb = stages._export_inputs(SOLAR, region_mm=None, margin_mm=0.0, pour_geometry="auto",
+                                warnings=[]).pcb
+    assert b.fill_mode
+    names = {z: ly for ly, z in b.layer_z.items()}
+    seen = shorted = 0
+    for land in _split(prims, b.layer_z)[0]:
+        x0, y0, x1, y1 = _box(land)
+        x, y = np.meshgrid(np.linspace(x0, x1, 60), np.linspace(y0, y1, 60))
+        mine = (_solid([land["pts"]], x, y) if land["shape"] == "poly"
+                else np.hypot(x - land["at"][0], y - land["at"][1]) <= land["r"])
+        for z in pcb["zones"]:
+            if land["name"] != "metal_" + stages._sanitize(b.net_names[z.net_id]):
+                seen += 1
+                shorted += bool((mine & _solid(z.fills.get(names[land["z"]], []), x, y)).any())
+    assert seen > 100 and shorted == 0
+
+
+TWICE = (_pad(number="SH", at=(4, 4))[:-1]
+         + ' (pad "SH" thru_hole rect (at 6 2) (size 1.6 1.0) (drill 0.6) (layers "*.Cu") '
+           '(net 1 "SIG")))')
+
+
+@pytest.mark.parametrize("pads", [_pad(), TWICE], ids=["pin", "repeated"])
+def test_a_fill_without_a_hole_for_the_pin_is_stale(tmp_path, pads):
+    """``*.Cu`` is every layer, and a number used twice is two pads."""
+    from silkrein.analysis.analysis.pdn import _parse_pcb, detect_stale_fills
+    pcb = _board(tmp_path, pads, _pour("B.Cu", filled=True))
+    assert {r["kind"] for r in detect_stale_fills(_parse_pcb(pcb))} == {"pad"}
+    got, _, b = _draw(pcb)
+    assert not b.fill_mode and got["carves"] == len(b.tht.sites)
+
+
+def test_a_layer_without_a_saved_fill_is_cleared_beside_one_with(tmp_path):
+    """Two zones, one never filled: that one is drawn as its outline."""
+    got, prims, b = _draw(_board(tmp_path, _pad(), _pour("F.Cu"),
+                                 _pour("B.Cu", hole=(8.9, 5.2, 11.1, 6.8))))
+    [gap] = _split(prims, b.layer_z)[2]
+    assert b.fill_mode and got["carves"] == 1
+    assert gap["z"] == pytest.approx(b.layer_z["F.Cu"])
+
+
+def test_a_pour_between_the_corners_is_cleared(tmp_path):
+    got, prims, b = _draw(_board(tmp_path, _pad(size=(4.0, 4.0)),
+                                 _pour("B.Cu", box=(0, 6.6, 20, 7.0))))
+    [gap] = _split(prims, b.layer_z)[2]
+    assert got["carves"] == 1 and _box(gap) == pytest.approx((7.7, 6.6, 12.3, 7.0))
+
+
+def test_a_cut_leaves_the_pads_own_pour_alone(tmp_path):
+    """Its own pour ends where the foreign one begins, under one corner of the pad."""
+    own, other = _pour("B.Cu", net=1, box=(0, 0, 10.5, 12)), _pour("B.Cu", box=(10.6, 0, 20, 12))
+    _, prims, b = _draw(_board(tmp_path, _pad(), own, other))
+    [gap] = _split(prims, b.layer_z)[2]
+    assert _box(gap) == pytest.approx((10.6, 5.2, 11.1, 6.8))
+
+
+def test_a_cut_does_not_take_the_pads_own_track(tmp_path):
+    """Without keepouts honoured a track is drawn below the carves, and this one leaves
+    through the pad's clearance without being in the pour itself."""
+    pcb = _board(tmp_path, _pad(), _pour("F.Cu", box=(10.7, 5.3, 20, 12)),
+                 '(segment (start 10.6 6) (end 10.6 1) (width 0.4) (layer "F.Cu") (net 1))',
+                 '(segment (start 10 6) (end 5 6) (width 0.4) (layer "F.Cu") (net 1))')
+    _, prims, _ = _draw(pcb, honor=False, tracks=True)
+    [gap] = [_box(p) for p in prims if not p["metal"]]
+    drawn = [p for p in prims if p["name"] == "metal_SIG" and _box(p)[1] < 7
+             and p["priority"] not in {PRIO_THT_LAND, PRIO_THT_BARREL}]
+    met = {round(_box(p)[1], 3): _box(p)[2] > gap[0] and _box(p)[3] > gap[1] for p in drawn}
+    assert met == {1.0: True, 5.8: False}
+    for p in drawn:
+        assert p["priority"] == (
+            stages._PRIO_VIA if _box(p)[1] < 2 else stages._PRIO_METAL)
+
+
+@pytest.mark.parametrize(("more", "layers"), [
+    ("", {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}),
+    ("(remove_unused_layers no)", {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}),
+    ("(remove_unused_layers yes)", {"In2.Cu"}),
+    ("(remove_unused_layers yes) (keep_end_layers yes)", {"F.Cu", "In2.Cu", "B.Cu"}),
+    ("(remove_unused_layers) (keep_end_layers)", {"F.Cu", "In2.Cu", "B.Cu"}),
+])
+def test_removed_unused_lands_are_not_drawn(tmp_path, more, layers):
+    pcb = _board(tmp_path, _pad(more=more), _pour("In1.Cu"), _pour("In2.Cu", net=1),
+                 inner=("In1.Cu", "In2.Cu"))
+    _, prims, b = _draw(pcb)
+    lands, [barrel], [gap] = _split(prims, b.layer_z)
+    assert {p["z"] for p in lands} == {b.layer_z[ly] for ly in layers}
+    assert gap["z"] == pytest.approx(b.layer_z["In1.Cu"])
+    if "In1.Cu" not in layers:                   # the plane comes up to the hole
+        assert gap["r"] == pytest.approx(barrel["r"] + 0.3)
+
+
+def _mounting_hole(at, net='(net 1 "SIG")'):
+    """KiCad's ``MountingHole_3.2mm_M3_Pad_Via``: eight vias in the ring, all pad 1."""
+    ring = "".join(
+        f'(pad "1" thru_hole circle (at {2.4 * math.cos(k * math.pi / 4):.6f} '
+        f'{2.4 * math.sin(k * math.pi / 4):.6f}) (size 0.8 0.8) (drill 0.5) '
+        f'(layers "*.Cu" "*.Mask") {net})' for k in range(8))
+    return (f'(footprint "t:H" (layer "F.Cu") (at {at[0]} {at[1]}) '
+            '(property "Reference" "H1" (at 0 0) (layer "F.SilkS")) '
+            f'(pad "1" thru_hole circle (at 0 0) (size 6.4 6.4) (drill 3.2) '
+            f'(layers "*.Cu" "*.Mask") {net}) {ring})')
+
+
+@pytest.mark.parametrize("sheet", [False, True])
+def test_the_vias_in_a_mounting_hole_are_its_land(tmp_path, sheet):
+    got, prims, b = _draw(_board(tmp_path, _mounting_hole((12, 6)), _pour("B.Cu")), sheet=sheet)
+    lands, barrels, carves = _split(prims, b.layer_z)
+    assert (len(lands), len(barrels), len(carves)) == (2, 9, 1)
+    assert got["hidden"] == 16 and got["pads"] == 9
+
+
+def test_two_pads_at_one_place_are_drawn_once(tmp_path):
+    got, prims, b = _draw(_board(tmp_path, _pad(), _pad(), _pour("B.Cu")))
+    lands, barrels, carves = _split(prims, b.layer_z)
+    assert (len(lands), len(barrels), len(carves)) == (2, 1, 1) and got["pads"] == 2
+
+
+def test_crop_stitching_sees_every_pad_of_a_number(tmp_path):
+    inputs = stages._export_inputs(
+        _board(tmp_path, TWICE, _pour("F.Cu"), _pour("B.Cu")), region_mm=None, margin_mm=0.0,
+        pour_geometry="auto", warnings=[])
+    sites = [p["at"] for p in _crop_stitch_points(
+        inputs.pcb, (4.0, 4.0, 14.0, 6.0), ["GND"], inputs.layer_z, pitch_mm=0.5)]
+    assert sites and all(math.dist(s, at) > 0.5 for s in sites for at in ((4, 4), (10, 6)))
+
+
+# --- ports -------------------------------------------------------------------------
+
+LINE = '(segment (start 4 6) (end 10 6) (width 0.8) (layer "F.Cu") (net 1))'
+
+
+def test_an_automatic_port_stands_beside_the_pin_and_not_in_it(tmp_path):
+    from silkrein.em.openems.run_nets import auto_ports
+    pcb = _board(tmp_path, _pad(), LINE, _pour("B.Cu"))
+    def at(anchor):
+        return [p["at"] for p in auto_ports(pcb, "SIG", anchor=anchor) if p["at"][1] == 6.0]
+    assert at("open_ends") == [[4.0, 6.0], [10.0, 6.0]]         # no pad is drawn then
+    [first, second] = at("both")
+    assert first == [4.0, 6.0] and 8.4 < second[0] < 8.8 and second[1] == 6.0
+
+
+def test_a_port_given_inside_a_pin_is_refused(tmp_path):
+    from silkrein.em.openems.tht_pads import port_in_pad
+    _, _, b = _draw(_board(tmp_path, _pad(), LINE, _pour("B.Cu")))
+    z = {"z_bottom": b.layer_z["B.Cu"][1], "z_top": b.layer_z["F.Cu"][0]}
+    why = port_in_pad({"at": (10.0, 6.0), **z}, b.tht.sites)
+    assert "J1.1" in why and "shorts" in why
+    assert port_in_pad({"at": (8.0, 6.0), **z}, b.tht.sites) is None
+    assert port_in_pad({"at": (10.0, 6.0), "gap_mm": 0.2, **z}, b.tht.sites) is None
+
+
 # --- against the copper it lies in ------------------------------------------------
 
 TRACK = '(segment (start 5 6) (end 15 6) (width 3) (layer "F.Cu") (net 1))'
@@ -235,20 +426,10 @@ def test_a_land_inside_its_own_track_keeps_its_edges_and_is_not_drawn(tmp_path):
     pcb = _board(tmp_path, _pad(), TRACK)
     got, prims, b = _draw(pcb)
     lands, barrels, _ = _split(prims, b.layer_z)
-    assert (got["covered"], len(lands), len(barrels)) == (1, 1, 1)
+    assert (got["hidden"], len(lands), len(barrels)) == (1, 1, 1)
     assert {9.2, 10.8} <= {round(x, 6) for x in b.edges_x}
     # the cover is a sheet when copper is lossy, and the land is not: draw it
-    assert _draw(pcb, sheet=True)[0]["covered"] == 0
-
-
-def test_a_via_in_the_land_does_not_draw_its_pad_again(tmp_path):
-    pcb = _board(tmp_path, _pad(), '(via (at 10.45 6) (size 0.5) (drill 0.3) '
-                                   '(layers "F.Cu" "B.Cu") (net 1))')
-    inputs = stages._export_inputs(pcb, region_mm=None, margin_mm=0.0, pour_geometry="auto",
-                                   warnings=[])
-    _, _, b = _draw(pcb)
-    via = stages._draw_vias(b, inputs.pcb, 0.2)
-    assert via["vias"] == 1 and via["via_pads"] == 0 and b.n_via_pads_covered == 2
+    assert _draw(pcb, sheet=True)[0]["hidden"] == 0
 
 
 def test_crop_stitching_keeps_off_a_through_hole_pad(tmp_path):
@@ -333,7 +514,7 @@ def test_a_via_and_a_round_pad_of_its_size_are_the_same_metal(tmp_path):
     pad = _pad("circle", size=(1.2, 1.2))
     def prims(item):
         got = est._record_board(_board(tmp_path, item), 2.4e9, [])[2]
-        return sorted((p["at"], p["z"], p["r"], p["priority"])
+        return sorted((p["at"], p["z"], p["r"])
                       for p in got if p["shape"] == "cylinder")
     assert prims(via) == prims(pad)
 
@@ -341,10 +522,10 @@ def test_a_via_and_a_round_pad_of_its_size_are_the_same_metal(tmp_path):
 def test_the_export_draws_it_and_lists_the_barrel(tmp_path):
     pytest.importorskip("CSXCAD")
     from silkrein.em.openems.export import export_to_csxcad
-    pcb = _board(tmp_path, _pad(), _pour("B.Cu", filled=True))
+    pcb = _board(tmp_path, _pad(), _pour("B.Cu", hole=(8.9, 5.2, 11.1, 6.8)))
     model = export_to_csxcad(pcb, draw_pads=True)
     assert model.via_barrels_mm == [pytest.approx((*AT, 0.325))]
-    assert model.summary["tht_pads"] == {"pads": 1, "lands": 2, "covered": 0, "carves": 0,
+    assert model.summary["tht_pads"] == {"pads": 1, "lands": 2, "hidden": 0, "carves": 0,
                                          "barrels": 1}
     assert model.summary["omitted_copper"]["counts"] == {}
     bare = export_to_csxcad(pcb)
@@ -381,3 +562,32 @@ def test_the_engine_keeps_every_land_and_barrel(tmp_path):
     model, unused = _unused(tmp_path, _board(tmp_path, *items),
                             {"at": [7.0, 6.0], "width_mm": 0.5, "axis": "x"}, resolution_mm=0.5)
     assert len(model.via_barrels_mm) == 3 and unused == []
+
+
+VIA_IN = ('(via (at 13.5 6) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1))')
+SMD = ('(footprint "t:Q" (layer "F.Cu") (at 14 6) (property "Reference" "U1" (at 0 0) '
+       '(layer "F.SilkS")) (pad "9" smd rect (at 0 0) (size 3 3) (layers "F.Cu") '
+       '(net 1 "SIG")) (pad "10" thru_hole circle (at 0.8 0) (size 0.6 0.6) (drill 0.3) '
+       '(layers "*.Cu") (net 1 "SIG")))')
+
+
+@pytest.mark.openems
+@pytest.mark.parametrize("lossy", [False, True])
+@pytest.mark.parametrize("filled", [False, True])
+@pytest.mark.parametrize("items", [
+    [_mounting_hole((14, 6))],
+    [_pad("circle", at=(14, 6), size=(3, 3), drill="1.0"), VIA_IN],
+    [_pad(at=(14, 6), size=(3, 3), drill="1.0"),
+     '(segment (start 14 6) (end 14.6 6.4) (width 0.3) (layer "F.Cu") (net 1))'],
+    [SMD], [_pad(at=(14, 6)), _pad(at=(14, 6))],
+], ids=["mounting_hole", "via_in_land", "jog_in_land", "thermal_pad", "twice"])
+def test_the_engine_has_nothing_to_drop(tmp_path, items, filled, lossy):
+    """At the antenna gate's settings a dropped primitive refuses the board."""
+    pytest.importorskip("openEMS")
+    (tmp_path / "sim").mkdir()
+    line = '(segment (start 4 6) (end 14 6) (width 0.8) (layer "F.Cu") (net 1))'
+    ground = _pour("B.Cu", hole=(10.4, 2.4, 17.6, 9.6)) if filled else _pour("B.Cu")
+    kw = {"copper_conductivity_s_per_m": 5.8e7} if lossy else {}
+    _, unused = _unused(tmp_path, _board(tmp_path, line, *items, ground, _pour("F.Cu")),
+                        {"at": [7.0, 6.0], "width_mm": 0.8, "axis": "y"}, resolution_mm=0.5, **kw)
+    assert unused == []

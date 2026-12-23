@@ -101,6 +101,19 @@ class _Pad:
                                    # 2 solid, 3 thermal on through-hole only
     thermal_gap_mm: float | None = None           # override of the zone's
     thermal_bridge_width_mm: float | None = None  # override of the zone's
+    # #659: ``(remove_unused_layers yes)`` — no land on a layer where nothing of its net
+    # meets the pad; ``(keep_end_layers yes)`` spares the outer two.
+    drops_unused_lands: bool = False
+    keeps_end_lands: bool = False
+
+
+def copper_layers_on(names, modelled) -> tuple[str, ...]:
+    """The layers of ``modelled`` a file's layer names stand for (#659): ``*.Cu`` is
+    every copper layer, ``F&B.Cu`` the two outer ones."""
+    out: list[str] = []
+    for name in (str(n).strip('"') for n in names):
+        out += {"*.Cu": list(modelled), "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
+    return tuple(ly for ly in modelled if ly in out)
 
 
 def pad_rect_of(pad) -> PadRect:
@@ -865,6 +878,11 @@ def _pad_connection(fp: list, pad: list) -> dict:
                     and sexpr.tag_of(c) == "zone_connect" and len(c) > 1), None)
     if connect is not None:
         out["zone_connect"] = int(_num(connect[1]))
+    for key, name in (("remove_unused_layers", "drops_unused_lands"),
+                      ("keep_end_layers", "keeps_end_lands")):
+        node = sexpr.first(pad, key)          # KiCad 7 wrote the bare token
+        if node is not None:
+            out[name] = len(node) == 1 or str(sexpr._sym(node[1]) or node[1]) == "yes"
     for key in ("thermal_gap", "thermal_bridge_width"):
         val = sexpr.value_of(pad, key)
         if val is not None:

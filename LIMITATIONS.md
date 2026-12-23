@@ -878,9 +878,11 @@ is brittle, and what to revisit.
   track, via or other copper meets (a chip antenna's no-connect land).
   Plated through-hole pads are drawn since #659, land and barrel, so a library antenna
   grounded through one (the TI SWRA117D footprint) is solved with its short; a verdict
-  recorded before that names them as left out. Their lands are drawn on every layer the
-  pad lists, also where the file says `remove_unused_layers`, and an oval or rounded
-  land is its rectangle. On a board where
+  recorded before that names them as left out. Lands have their real outline (a
+  trapezoid is its box, a KiCad pad stack its outer land everywhere) and are left off the
+  layers `remove_unused_layers` takes them from; a via's lands are not (it is drawn with
+  one on every layer). A vertical port in a through-hole pad that joins both of its
+  layers is refused: the barrel shorts it. On a board where
   `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
   meet the port or copper joined to it; anything else left out is a warning. ⚠ A
   text's place is estimated from its character size, good to about a character at

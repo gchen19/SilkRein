@@ -154,7 +154,7 @@ from .export_stages import (  # the stages (SR-1671); the constants are re-expor
 )
 from .mask_coat import add_board_coats
 from .omitted_copper import census as omitted_census
-from .tht_pads import draw_tht_pads
+from .tht_pads import draw_tht_pads, plan_tht_pads
 
 #: How the export draws copper (SR-1613 / SR-1822) — recorded in
 #: ``summary["loss_model"]["copper_geometry"]`` and named in the gate caveat.
@@ -192,6 +192,9 @@ class ExportedModel:
     #: ``(x, y, radius)`` of every via barrel drawn, for the mesher's check that
     #: a line crosses each (:func:`~.mesh.pin_vias`).
     via_barrels_mm: list = field(default_factory=list)
+    #: Where a through-hole pad's barrel stands (#659): no port can stand there too
+    #: (:func:`.tht_pads.port_in_pad`).
+    tht_sites: list = field(default_factory=list)
 
 
 def export_to_csxcad(
@@ -352,9 +355,10 @@ def export_to_csxcad(
         inputs.bbox, pcb_path, warnings)
     if inputs.masks and not solder_mask:
         mask_summary["reason"] = "solder_mask=None: the declared mask was left out"
+    b.tht = plan_tht_pads(b, pcb, draw_pads)
     n_traces, n_track_carves, n_track_carve_default = _draw_tracks(b, pcb["tracks"])
     n_pads_drawn, n_pad_carves = _draw_pads(b, pcb, draw_pads)
-    tht = draw_tht_pads(b, pcb, draw_pads)                           # #659
+    tht = draw_tht_pads(b)                                           # #659
     n_pours, n_fill_islands, n_fill_vertices, pour_census_zones = _draw_pours(b)
     keepouts = [k for k in pcb.get("keepouts", []) if k.blocks_copperpour]
     n_keepout_carves, keepout_census = _carve_keepouts(b, keepouts, honor_copper_keepouts, warnings)
@@ -413,4 +417,5 @@ def export_to_csxcad(
         copper_sheet_z_mm=dict(b.sheet_z),
         mask_z_mm=mask_z,
         via_barrels_mm=via["barrels"] + tht["barrels"],
+        tht_sites=b.tht.sites,
     )

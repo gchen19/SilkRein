@@ -299,7 +299,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         _export_inputs,
         _resolve_loss,
     )
-    from .tht_pads import draw_tht_pads
+    from .tht_pads import draw_tht_pads, plan_tht_pads
     inputs = _export_inputs(pcb_path, region_mm=None, margin_mm=0.0,
                             pour_geometry="auto", warnings=warnings)
     loss = _resolve_loss(copper_conductivity_s_per_m=None, loss_tangent="stackup",
@@ -313,9 +313,10 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         layer_t_mm=loss.layer_t_mm,
         net_fallback_clearance_mm=inputs.net_fallback_clearance_mm)
     _add_substrate(b, inputs.dielectrics, loss, inputs.bbox, f_eval_hz=f0_hz, n_poles=8)
+    b.tht = plan_tht_pads(b, pcb, True)
     _draw_tracks(b, pcb["tracks"])
     _draw_pads(b, pcb, True)
-    draw_tht_pads(b, pcb, True)
+    draw_tht_pads(b)
     _draw_pours(b)
     _carve_keepouts(b, [k for k in pcb.get("keepouts", []) if k.blocks_copperpour], True,
                     warnings)
@@ -379,7 +380,7 @@ def _posts(prim: dict) -> list[tuple]:
 
 def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
     """The recorded copper by layer, and the vias, on the sheet planes."""
-    from .export_stages import _PRIO_VIA
+    from .export_geometry import PRIO_THT_LAND
     layers = {n: {"name": n, "z_mm": planes[n], "base": [], "carve": [], "top": []}
               for n in layer_z}
 
@@ -402,7 +403,7 @@ def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
             continue
         polys = ([{"outer": _octagon(p["at"], p["r"]), "holes": []}]
                  if p["shape"] == "cylinder" else split_keyholes(p["pts"]))
-        role = "carve" if not p["metal"] else "top" if p["priority"] >= _PRIO_VIA else "base"
+        role = "carve" if not p["metal"] else "top" if p["priority"] >= PRIO_THT_LAND else "base"
         layers[name][role] += polys
     return list(layers.values()), vias
 
