@@ -100,6 +100,7 @@ def emit_power_symbol(
     instance_project: str = "",
     show_value: Optional[bool] = None,
     value_at: tuple[float, float] | None = None,
+    value_deg: int = 0,
 ) -> str:
     """Emit a power-symbol instance (``#PWR...``) anchored at ``pos``.
 
@@ -112,7 +113,8 @@ def emit_power_symbol(
     The Value text is placed along the glyph's extent for ``rotation_deg``
     (:func:`power_value_text_anchor`), so it lands past the arrow tip inside
     the box the placers and the scorer reserve for it. ``outward`` only
-    positions the hidden Reference.
+    positions the hidden Reference. ``value_deg`` is the text's own angle, which KiCad adds
+    to the glyph's: 90 reads level at a lying glyph.
     """
     pwr_ref = f"#PWR_{seed}"
     is_flag = lib_id.endswith("PWR_FLAG")
@@ -152,7 +154,7 @@ def emit_power_symbol(
         f"\t\t\t(effects (font (size 1.27 1.27)) (hide yes))\n"
         f"\t\t)\n"
         f'\t\t(property "Value" "{escape(net_name)}"\n'
-        f"\t\t\t(at {val_anchor[0]:.4f} {val_anchor[1]:.4f} 0)\n"
+        f"\t\t\t(at {val_anchor[0]:.4f} {val_anchor[1]:.4f} {value_deg})\n"
         f"\t\t\t(effects (font (size 1.27 1.27)){value_hide})\n"
         f"\t\t)\n"
         f'\t\t(pin "1" (uuid "{deterministic_uuid(f"pwrpin/{seed}")}"))\n'

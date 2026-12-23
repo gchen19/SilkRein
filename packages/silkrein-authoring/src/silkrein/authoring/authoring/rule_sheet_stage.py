@@ -13,6 +13,7 @@ O12), so the board takes the sheet's names, as under ``single_sheet_global_label
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import tempfile
 from dataclasses import dataclass, replace
@@ -52,6 +53,9 @@ _FAULTS = ("unplaced", "body_overlap", "wire_through_body", "wire_on_foreign_pin
            "glyph_on_body", "bus_through_body")
 #: The share of a build budget one drawing may take, so that the search engine keeps a chance.
 _SHARE = 0.4
+#: So many touching texts are told in a warning; more cost the sheet. The search engine ships
+#: sheets with some, so one is no reason to change the engine.
+_TOUCHES = 2
 _MIN_SECONDS = 2.0
 
 
@@ -86,32 +90,60 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["rules_missed"] = [{"rule": r.id, "text": r.text, "findings": list(r.findings)}
                                for r in report.missed]
         out["seconds"] = round(report.seconds, 1)
+        out["hidden_pads"] = {r: list(pads) for r, pads in report.hidden.items()}
+        out["unidentified"] = dict(report.unknown)
     return out
+
+
+def _open_pads(report) -> list[str]:
+    """A warning for each part with pads that neither the spec nor the sheet mentions."""
+    return [f"{ref}: the spec wires nothing to {'pad' if len(pads) == 1 else 'pads'} "
+            f"{', '.join(pads)}, and the sheet draws {ref} as a box without "
+            f"{'it' if len(pads) == 1 else 'them'}" for ref, pads in report.hidden.items()]
 
 
 # --- the checks -----------------------------------------------------------------
 
 def _drawing_faults(report) -> list[str]:
-    """What the layout itself says is wrong with its drawing."""
-    out = [f"rule {_said(r)}" for r in report.missed if r.id in MUST_RULES]
-    return out + [f"{k} x{report.faults[k]}" for k in _FAULTS if report.faults.get(k)]
+    """What the layout itself says is wrong with its drawing, but for what a part moved by hand
+    brought about: its owner put it there."""
+    out = [f"rule {_said(r)}" for r in report.missed
+           if r.id in MUST_RULES and r.id not in report.by_hand]
+    return out + [f"{k} x{report.faults[k]}" for k in _FAULTS
+                  if report.faults.get(k) and k not in report.by_hand]
 
 
-def _faults(opts, sch: Path, circuit, drawing, captions: dict | None) -> tuple[str, dict]:
-    """``(what is wrong with the finished sheet, KiCad's netlist report)``. The first is empty
-    when the sheet can ship. A check that could not look has not passed."""
-    partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
+def _moved_warnings(report, moved) -> list[str]:
+    """What the parts moved by hand cost the drawing."""
+    said = [_said(r) for r in report.missed if r.id in report.by_hand]
+    said += [f"{k.replace('_', ' ')} x{report.faults[k]}" for k in _FAULTS
+             if k in report.by_hand]
+    return [f"{', '.join(sorted(moved))} stands where it was put by hand, and there the sheet "
+            f"has: {'; '.join(said)}"] if said else []
+
+
+def _circuit_fault(sch: Path, partition) -> str:
+    """What KiCad says is wrong with the circuit of the sheet, else an empty text."""
     if not partition.get("checked"):
-        return f"the netlist was not checked: {partition.get('reason')}", partition
+        return f"the netlist was not checked: {partition.get('reason')}"
     if not partition.get("ok"):
-        return "KiCad's netlist of the sheet is not the spec's", partition
+        return "KiCad's netlist of the sheet is not the spec's"
     if lost := partition.get("unverified_pins"):
-        return f"{lost} wired pins of the spec are not on the sheet", partition
+        return f"{lost} wired pins of the spec are not on the sheet"
     erc = schematic_erc(sch)
     if not erc["checked"]:
-        return erc["reason"], partition
-    if erc["errors"]:
-        return f"KiCad's ERC has errors: {erc['errors_by_type']}", partition
+        return erc["reason"]
+    return f"KiCad's ERC has errors: {erc['errors_by_type']}" if erc["errors"] else ""
+
+
+def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
+            moved) -> tuple[str, list[str], dict]:
+    """``(what is wrong with the finished sheet, warnings, KiCad's netlist report)``. The first
+    is empty when the sheet can ship. A check that could not look has not passed. With parts
+    ``moved`` by hand on it, what only looks bad is a warning."""
+    partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
+    if wrong := _circuit_fault(sch, partition):
+        return wrong, [], partition
     here = sch.parent
     _scan_visual_shorts(here, bool(opts.strict_visual_short))
     body = _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
@@ -122,7 +154,12 @@ def _faults(opts, sch: Path, circuit, drawing, captions: dict | None) -> tuple[s
              "joined nets": _scan_net_merge(here, False)["total"],
              "text over text": len(text_overlaps(sch)),
              "caption over something": (captions or {}).get("overlaps_after", 0)}
-    return ", ".join(f"{k} x{n}" for k, n in found.items() if n), partition
+    hard = ("wire on a pin", "joined nets") if moved else tuple(
+        k for k in found if not k.startswith("text over") or found[k] > _TOUCHES)
+    said = {k: f"{k} x{n}" for k, n in found.items() if n}
+    mild = [s for k, s in said.items() if k not in hard]
+    return ", ".join(s for k, s in said.items() if k in hard), (
+        [f"the sheet has {', '.join(mild)}"] if mild else []), partition
 
 
 # --- the rule layout ------------------------------------------------------------
@@ -169,12 +206,11 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
                                told["block"])
         with tempfile.TemporaryDirectory(prefix="silkrein_rule_sheet_") as td:
             sch = Path(td, sch_path.name)
-            sheet = _finished_sheet(opts, circuit, spec, sch, scope, seconds, hand)
+            sheet, drawn = _finished_sheet(opts, circuit, spec, sch, scope, seconds, hand)
             sch_path.write_bytes(sch.read_bytes())
-        sheet, drawing = sheet
-        lock = rule_bridge.write_lock(sch_path, drawing, circuit,
+        lock = rule_bridge.write_lock(sch_path, drawn.drawing, circuit,
                                       preserve_edits=opts.preserve_edits)
-        rule_bridge.stamp_mark(sch_path, "rule", hand.poses)
+        rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift)
         reuse_pose.stamp(lock_path_for(sch_path), netlist_hash_for(raw_spec, circuit),
                          raw_spec, circuit)
         result = {**sheet.sch_result, "path": str(sch_path), "bytes": sch_path.stat().st_size,
@@ -188,13 +224,14 @@ def _draw_rule(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSh
 
 
 def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
-    """``(sheet, drawing)``: drawn, finished and checked in the scratch directory of ``sch``."""
+    """``(sheet, what was drawn)``: finished and checked in the scratch directory of ``sch``."""
     uuid = sheet_uuid_for(opts.project_name)
     build_status.doing("drawing the sheet by the drafting rules")
-    drawing, report = _parts_of(rule_bridge.draw_sheet(
+    drawn = rule_bridge.draw_sheet(
         spec, sch, sheet_uuid=uuid, project=opts.project_name,
         max_parts=None if opts.sheet_layout == "rule" else MAX_PARTS, max_seconds=seconds,
-        hand=hand))
+        hand=hand)
+    drawing, report, moved = drawn.drawing, drawn.report, sorted(drawn.hand.poses)
     if drawing is None:
         raise _DroppedError(report.declined)
     if wrong := _drawing_faults(report):
@@ -206,25 +243,28 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    wrong, partition = _faults(opts, sch, compared, drawing, captions)
+    wrong, mild, partition = _faults(opts, sch, compared, drawing, captions, moved)
     if wrong:
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
-              "sheet_uuid": uuid, "preserved_refs": sorted(hand.poses),
+              "sheet_uuid": uuid, "preserved_refs": moved,
               "placed_refs": sorted(drawing.parts),
               "engine": "rule", "netlist_partition": partition,
               "work_bound": work_bound.not_run("the rule layout drew the sheet")}
     why = "a small sheet, and the spec fixes nothing on it" if opts.sheet_layout == "auto" \
         else "sheet_layout='rule'"
     block = _block(opts, "rule", why, report)
-    if hand.poses:
-        block["hand_placed"] = sorted(hand.poses)
-    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions,
-                       block), drawing
+    if moved:
+        block["hand_placed"] = moved
+    block["warnings"] = [*_open_pads(report), *_moved_warnings(report, moved), *mild]
+    return SingleSheet(_follow(opts), result, None, pkg_pins, compared, captions, block), drawn
 
 
-def _parts_of(result):
-    return result.drawing, result.report
+def board_options(opts, sch_path: Path):
+    """The options of a build that draws no sheet: beside a rule-drawn one the board keeps the
+    names that sheet gave it."""
+    mark = rule_bridge.read_mark(sch_path) if sch_path.is_file() else None
+    return _follow(opts) if (mark or {}).get("drawn_by") == "rule" else opts
 
 
 # --- the stage ------------------------------------------------------------------
@@ -247,8 +287,12 @@ def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str) ->
     """The sheet by the search engine, step for step as before ``sheet_layout``."""
     mark = rule_bridge.read_mark(sch_path)
     fresh = not (opts.preserve_edits and lock_path_for(sch_path).is_file())
-    held = () if fresh else rule_bridge.by_hand(sch_path).poses
-    sch_result, reuse = _emit_schematic_single(opts, circuit, raw_spec, spec, sch_path)
+    held = {} if fresh else rule_bridge.by_hand(sch_path).poses
+    was_rule = not fresh and (mark or {}).get("drawn_by") == "rule"
+    anew = rule_bridge.handed_over(sch_path, held) \
+        if was_rule and opts.reuse_schematic is not True else contextlib.nullcontext()
+    with anew:
+        sch_result, reuse = _emit_schematic_single(opts, circuit, raw_spec, spec, sch_path)
     reused = bool(reuse and reuse["schematic_reused"])
     drawn_by = (mark or {}).get("drawn_by", "search") if reused else "search"
     # A lock without a mark stays without one: nobody knows what was moved before.
@@ -261,5 +305,9 @@ def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str) ->
     captions = settle_captions(opts, [sch_result["path"]], scope.caption_seconds_left,
                                reused=reused)
     after = _follow(opts) if drawn_by == "rule" else opts
-    return SingleSheet(after, sch_result, reuse, pkg_pins, compared, captions,
-                       _block(opts, drawn_by, why))
+    block = _block(opts, drawn_by, why)
+    if was_rule and drawn_by == "search" and opts.sheet_layout != "search":
+        block["warnings"] = [
+            f"the last build drew this sheet by rule; the search engine drew it anew, because {why}"
+            + (f". Only {', '.join(sorted(held))}, moved by hand, kept the place" if held else "")]
+    return SingleSheet(after, sch_result, reuse, pkg_pins, compared, captions, block)

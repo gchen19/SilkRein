@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
+from .board_names import name_places
 from .buses import families
 from .elements import Node
 from .flow import signal_flow
@@ -39,6 +40,7 @@ def build_nodes(m):
     m.pairs = amp_pairs(m)
     m.buses = families(m)
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
+    m.name_at = name_places(m)
     for b, ns in m.buses.items():
         m.cls[b] = "S"
         m.nodes_of[b] = [q for n in ns for q in m.nodes_of[n]]

@@ -18,6 +18,7 @@ same answer on the same symbol libraries.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
@@ -28,10 +29,13 @@ from silkrein.parts.authoring.stock_symbols import (
     StockPin,
     pads_by_ref,
     parse_pins,
+    part_numbers,
     properties_of,
     stock_index,
+    variant_volts,
 )
 
+from .contradictions import clash, contradictions
 from .kinds import (
     KINDS,
     OPPOSITE,
@@ -39,6 +43,7 @@ from .kinds import (
     footprint_kind,
     is_strip,
     kind_of_pins,
+    purpose_kind,
     reference_kind,
     says_led,
     strip_pads,
@@ -46,7 +51,7 @@ from .kinds import (
     value_words_kind,
 )
 from .pin_names import PASSIVES, REGULATORS, ROLES, name_role, norm, pin_role
-from .rails import is_below_ground, is_positive_supply, rail_volts
+from .rails import is_below_ground, is_lower, is_positive_supply, rail_volts
 from .stock_match import StockMatch, match_stock
 
 #: Below this a kind or a role is reported as ``unknown``.
@@ -98,6 +103,8 @@ class PartIdentity:
     stock: StockMatch = field(default_factory=StockMatch)
     pins: Mapping[str, PinIdentity] = field(default_factory=dict)
     flow: str = "unknown"
+    given: bool = True                  # the spec names the symbol; else it is the default
+    against: tuple[str, ...] = ()       # what the spec says against the pins of its own symbol
 
     @property
     def words(self) -> str:
@@ -120,7 +127,14 @@ class _Part:
     pads: dict[str, str]
     pins: dict[str, StockPin]
     text: str
-    stock: StockMatch
+    stock: StockMatch = field(default_factory=StockMatch)
+    alone: frozenset[str] = frozenset()     # its nets with no other chip or transistor on them
+
+    @property
+    def told(self) -> dict[str, str]:
+        """``{pad: name}`` as the author gives them, declared or in the pin list."""
+        said = {pad: str(pin.get("name") or "") for pad, pin in self.declared.items()}
+        return {**_written_pins(self), **{pad: name for pad, name in said.items() if name}}
 
     @property
     def value(self) -> str:
@@ -141,7 +155,15 @@ class _Part:
     def wired_by_name(self) -> bool:
         """The spec wires the pins by function (``["U1", "FB"]``), not by number or by a
         ball's row and column."""
-        return any(re.fullmatch(r"[A-Za-z]{3,}|[AKGDSBCE]", pad) for pad in self.pads)
+        return not any(pad.isdigit() for pad in self.pads) \
+            and any(re.fullmatch(r"[A-Za-z]{3,}|[AKGDSBCE]", pad) for pad in self.pads)
+
+    @property
+    def drawn_pads(self) -> set[str]:
+        """The pads of the symbol; the numbers of a strip mean nothing beside pins by name."""
+        if self.wired_by_name and is_strip(self.symbol):
+            return set()
+        return {*self.pins, *strip_pads(self.symbol)}
 
     @property
     def named(self) -> bool:
@@ -182,10 +204,19 @@ def _read(spec: Mapping, index: StockIndex) -> dict[str, _Part]:
         lib_id = given or default_symbol_for(ref, str(raw.get("footprint") or ""))
         own = pads.get(ref, {})
         pins, text = _symbol(lib_id, blocks, index)
-        mpn = raw.get("mpn") or (raw.get("properties") or {}).get("MPN")
-        out[ref] = _Part(raw, ref, lib_id, bool(given), own, pins, text,
-                         match_stock(raw.get("value"), mpn, raw.get("footprint"), own, index))
+        out[ref] = _Part(raw, ref, lib_id, bool(given), own, pins, text)
+    on = Counter(net for p in out.values() if reference_kind(p.ref) not in _BESIDE
+                 for net in set(p.pads.values()))
+    for p in out.values():
+        mpn = p.raw.get("mpn") or (p.raw.get("properties") or {}).get("MPN")
+        p.alone = frozenset(net for net in p.pads.values() if on[net] == 1)
+        p.stock = match_stock(p.raw.get("value"), mpn, p.raw.get("footprint"), p.pads, index,
+                              told=p.told, alone=p.alone)
     return out
+
+
+#: The parts that can share a net called ``GATE`` or ``VOUT`` with the one it is named after.
+_BESIDE = PASSIVES | {"diode", "led", "connector", "test_point", "mechanical"}
 
 
 # --- kind --------------------------------------------------------------------------
@@ -221,6 +252,10 @@ def _says_symbol(p: _Part, _parts) -> tuple | None:
 def _conflict(p: _Part, drawn: str, said: str) -> str:
     """What the value or the reference says against the symbol, or ``""``."""
     stock = p.stock.kind if p.stock.exact else None
+    if {drawn, stock} in ({"opamp", "comparator"}, {"diode", "led"}) \
+            and not says_led("", p.value, p.footprint):
+        return f"{said} is {KINDS[drawn]} and its value {p.value} is {KINDS[stock]} " \
+               f"(KiCad's {p.stock.named})"
     if (drawn in OPPOSITE and stock == OPPOSITE[drawn]) \
             or (stock in _FAMILY and drawn in _FAMILY and _FAMILY[stock] != _FAMILY[drawn]):
         return (f"{said} is {KINDS[drawn]} and its value {p.value} is {KINDS[stock]} "
@@ -234,14 +269,16 @@ def _conflict(p: _Part, drawn: str, said: str) -> str:
 def _says_connector(p: _Part, _parts) -> tuple | None:
     if footprint_kind(p.footprint) == "connector":
         return "connector", .9, f"footprint {p.footprint}", ""
-    if reference_kind(p.ref) == "connector" and not p.stock.kind:
+    if reference_kind(p.ref) == "connector" and not p.stock.kind \
+            and footprint_kind(p.footprint) is None:
         return "connector", .9, f"reference {p.ref}", ""
     return None
 
 
 def _says_value(p: _Part, _parts) -> tuple | None:
     stock, by_ref = p.stock.kind, reference_kind(p.ref)
-    if stock and (stock != "ic" or by_ref in ("ic", None)):
+    vague = stock == "transistor" and purpose_kind(p.raw.get("purpose"), by_ref)
+    if stock and not vague and (stock != "ic" or by_ref in ("ic", None)):
         how = "is" if p.stock.exact else "is of the family of"
         return (stock, .85 if p.stock.exact else .75,
                 f"its value {how} KiCad's {p.stock.named}", "")
@@ -249,6 +286,8 @@ def _says_value(p: _Part, _parts) -> tuple | None:
         return "led", .8, "its value or footprint says LED", ""
     if (word := value_words_kind(p.value)) and by_ref in ("ic", "transistor", None):
         return word, .7, f"the word in its value {p.value!r}", ""
+    if (word := purpose_kind(p.raw.get("purpose"), by_ref)):
+        return word, .75, "its purpose", ""
     return None
 
 
@@ -278,8 +317,14 @@ def _two_rails(p: _Part, nets: list[str]) -> bool:
         return False                    # a stand-in called ``LOAD`` may have two supplies
     rails = {n for n in nets if is_positive_supply(n)}
     volts = {rail_volts(n) for n in rails} - {None}
+    if not _POWER_PACKAGE.search(p.footprint.upper()):
+        return False                    # a sensor has a core and an I/O supply
     return len(nets) <= 6 and len(rails) == len(volts) == 2 and any(map(is_ground_net, nets)) \
         and all(n in rails or is_ground_net(n) for n in nets)
+
+
+#: The packages linear regulators come in. A supply pair on another one is a chip's own.
+_POWER_PACKAGE = re.compile(r"(^|:)(SOT|SC-|TO-|TO_|D2?PAK|TO|DFN|WDFN|$)")
 
 
 def _says_footprint(p: _Part, _parts) -> tuple | None:
@@ -292,10 +337,16 @@ def _says_reference(p: _Part, _parts) -> tuple | None:
     return by_ref and (by_ref, .8 if by_ref in PASSIVES else SURE, f"reference {p.ref}", "")
 
 
+def _says_header(p: _Part, _parts) -> tuple | None:
+    """A header symbol somebody chose, on a part nothing else identifies."""
+    header = p.given and p.symbol.startswith("Connector:") and is_strip(p.symbol)
+    return ("connector", SURE, f"its symbol {p.symbol}", "") if header else None
+
+
 #: The sources of a part's kind, the strongest first. Each answers ``(kind, confidence,
 #: evidence, conflict)`` or nothing.
 _KIND_SOURCES = (_says_type, _says_symbol, _says_connector, _says_value, _says_nets,
-                 _says_footprint, _says_reference)
+                 _says_footprint, _says_reference, _says_header)
 
 
 def _kind(p: _Part, parts: Mapping[str, _Part]) -> tuple[str, float, str, str]:
@@ -350,7 +401,8 @@ def _pin_of_kind(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity 
     side = {"1": "positive", "2": "negative"}.get(pad)
     if side and p.symbol.startswith("Device:C_Polarized"):
         return PinIdentity(pad, "", side, .95, f"symbol {p.symbol}", net)
-    if side and footprint_kind(p.footprint) == kind and not is_ground_net(p.pads.get("1")):
+    if side and footprint_kind(p.footprint) == kind \
+            and not is_lower(p.pads.get("1"), p.pads.get("2")):
         return PinIdentity(pad, "", side, .75, "pad 1 of the footprint is the + side", net)
     return None
 
@@ -407,7 +459,7 @@ def _pin_from_net(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity
         said = ("nc", SURE, "not wired")
     elif kind in _TERMINALS:
         called = [q for q, n in p.pads.items() if _GATE_NET.search(n.upper())]
-        said = ("gate", SURE, f"the net's name {net!r}") \
+        said = ("gate", .7, f"the net's name {net!r}") \
             if kind in ("transistor", "nmos", "pmos") and called == [pad] \
             else ("unknown", 0.0, "the symbol does not name the pin")
     elif is_ground_net(net) or is_below_ground(net):
@@ -480,8 +532,7 @@ def identify(spec: Mapping, index: StockIndex | None = None) -> dict[str, PartId
         # a polarity in dispute does not put the names of the pins in dispute
         terms = p.stock.kind if conflict and p.stock.kind in OPPOSITE else kind
         written = {} if p.named else _written_pins(p)
-        pads = sorted({*p.pins, *p.pads, *p.declared,
-                       *strip_pads(p.symbol)}, key=pad_order)
+        pads = sorted(p.drawn_pads | {*p.pads, *p.declared}, key=pad_order)
         pins = {pad: _pin(p, terms, pad, written) for pad in pads}
         for pad, pin in pins.items():
             if pin.role in ("unknown", "bidirectional") and f"{ref}/{pad}" in drivers \
@@ -495,8 +546,33 @@ def identify(spec: Mapping, index: StockIndex | None = None) -> dict[str, PartId
                 for pad, pin in pins.items()}
         out[ref] = PartIdentity(
             ref, kind, confidence, evidence, p.symbol, p.value, p.footprint, is_strip(p.symbol),
-            _symbol_says(p), conflict, p.stock, pins)
+            _symbol_says(p), conflict, p.stock, pins, given=p.given,
+            against=tuple(_against_own(p, kind, index)))
     return {ref: _with_flow(part, out) for ref, part in out.items()}
+
+
+def _against_own(p: _Part, kind: str, index: StockIndex) -> list[str]:
+    """What the spec, and KiCad's own symbol of the part in this package, say against the pin
+    numbers of the symbol the spec names. Empty for a symbol that names no pins."""
+    if not p.given or not p.pads or kind == "connector" or is_strip(p.symbol):
+        return []
+    own = p.symbol.partition(":")[2]
+    if not p.named:
+        other = p.stock.lib_id and p.symbol != p.stock.lib_id and p.symbol in index \
+            and len(p.pins) > 2 and part_numbers(own)
+        return [f"it is KiCad's symbol of the {own}, another part"] if other else []
+    drawn = _symbol_says(p) or kind
+    if p.stock.lib_id in (None, p.symbol):
+        return contradictions(drawn, p.pins, p.pads, p.told, p.alone)
+    pins, volts = p.stock.pin_map, (variant_volts(p.symbol), variant_volts(p.stock.lib_id))
+    out = [f"pad {pad} is {pins[pad].name} on KiCad's {p.stock.lib_id} and {q.name} on this one"
+           for pad, q in p.pins.items() if pad in pins and pad in p.pads
+           and clash(pin_role(q.name, q.type, drawn),
+                     pin_role(pins[pad].name, pins[pad].type, p.stock.kind or drawn),
+                     p.stock.kind or drawn)]
+    if None not in volts and volts[0] != volts[1] and p.symbol in index:
+        out.append(f"it is the {volts[0]} variant and the value {p.value} is the {volts[1]} one")
+    return out or contradictions(drawn, p.pins, p.pads, p.told, p.alone)
 
 
 def _flow_word(net: str | None) -> str | None:

@@ -30,6 +30,7 @@ from silkrein.authoring.authoring.unread_sheets import unread_warnings
 #: ``error`` finding does): each names a key, a pin or a part that is wrong as written.
 LOUD_RULES = frozenset({"spec.unknown_key", "parts.polarity_suspect",
                         "parts.pinout_mismatch", "parts.symbol_wrong_polarity",
+                        "parts.symbol_wrong_pins",
                         "parts.chip_as_connector"})
 
 

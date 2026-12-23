@@ -17,15 +17,16 @@ from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.parts.authoring.stock_symbols import stock_index
 
 from ..part_identity import identify_parts, pin_sides
+from ..part_identity.conventions import convention_for
 from ..part_identity.kinds import TRANSISTORS
+from ..part_identity.pin_names import pin_role
 from ..part_identity.rails import is_below_ground, is_positive_supply
+from ..part_identity.symbol_rules import by_terminals
 from .box import box_id
 from .box_need import awkward, cramped
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
-_TERMINALS = {"gate": "G", "drain": "D", "source": "S", "base": "B", "collector": "C",
-              "emitter": "E"}  # fmt: skip
 _BULK = 4e-6  # farads; from here on a capacitor serves the rail, not one pin
 
 
@@ -52,6 +53,7 @@ class Reading:
         found = identify_parts(self.spec, index)
         self.violations = found.violations
         self.substitutions, self.boxes, self.parts = [], {}, found.parts
+        self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
         if self._swap(index):
             self.parts = identify_parts(self.spec, index).parts
         for raw in self.spec.get("parts") or ():
@@ -70,9 +72,15 @@ class Reading:
         return "ic" if ref in self.boxes and kind not in CHIPS else kind
 
     def open_violations(self):
-        """The symbol rules the spec breaks and the drawing does not mend."""
-        mended = {s.ref for s in self.substitutions}
+        """The symbol rules the spec breaks and the drawing does not mend. A box names the pins
+        of a chip; it is no picture of a transistor or an amplifier."""
+        mended = {s.ref for s in self.substitutions if s.how == "stock" or self._a_box(s.ref)}
         return [v for v in self.violations if not set(v.refs) <= mended]
+
+    def _a_box(self, ref):
+        """Does a reader expect a part of this kind as a box?"""
+        rule = convention_for(self.parts[ref])
+        return rule is None or rule.shape == "box"
 
     # --- the pins
     def pin(self, ref, pad):
@@ -149,7 +157,7 @@ class Reading:
             hit = why.get(part.ref)
             new = hit and hit.replacement
             if not new and part.strip:
-                new = _by_terminals(part, index)
+                new = by_terminals(part, index) or _amplifier(part, index)
             if new and new not in libs:
                 self._note(part, new, "stock", hit)
                 raw["symbol"] = new
@@ -168,6 +176,7 @@ class Reading:
         name, and a project symbol nobody could read."""
         own = self.spec.get("_lib_symbols") or {}
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
+        given_types = {str(p.get("ref")): _declared_types(p) for p in self.spec.get("parts") or ()}
         d = Drawing(copy.deepcopy(self.spec), kinds=self.kinds)
         for ref, part in self.parts.items():
             guess = not given.get(ref)
@@ -176,9 +185,15 @@ class Reading:
             strip = part.strip and part.kind not in ("connector", "test_point", "mechanical")
             if lost or strip:
                 self.boxes[ref] = list(part.pins)
+                said = given_types.get(ref) or {}
+                self.types[ref] = {q: t for q, t in said.items() if t in PIN_TYPES}
                 self._note(part, box_id(part.value, ref), "box")
         for ref in d.parts:
-            _stacked(d, ref)
+            if (joined := _stacked(d, ref)) and ref not in self.boxes:
+                boxed = self.parts[ref].kind in CHIPS  # a connector is never a box
+                if not boxed or d.cat.is_multi_unit(d.parts[ref].symbol):
+                    raise StackedPins(ref, d.parts[ref].symbol, *joined)
+                self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
             _several_gates(d, ref)
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
@@ -186,24 +201,44 @@ class Reading:
             lib = d.parts[ref].symbol
             tied = [q.num for q in d.pins(ref) if q.net and q.type == "no_connect"]
             if tied and not d.cat.is_multi_unit(lib):  # KiCad leaves such a pin off its net
-                self.boxes[ref] = [q.num for q in d.pins(ref)]
-                self.substitutions = [s for s in self.substitutions if s.ref != ref]
-                why = f"the spec wires pad {', '.join(tied)}, which the symbol marks as open"
-                self.substitutions.append(
-                    Substitution(ref, lib, box_id(part.value, ref), "box", why)
+                self._box_for(
+                    d, ref, f"the spec wires pad {', '.join(tied)}, which the symbol marks as open"
                 )
                 continue
             if (lib in index and lib not in own) or d.cat.is_multi_unit(lib):
                 continue
             hidden = lib in own and cramped(d, ref, own[lib])
             if hidden or awkward(d, ref, self):
-                self.boxes[ref] = [q.num for q in d.pins(ref)]
-                why = (
-                    "its pin names cannot be read" if hidden else "its pins stand against the flow"
+                self._box_for(
+                    d,
+                    ref,
+                    "its pin names cannot be read" if hidden else "its pins stand against the flow",
                 )
-                self.substitutions.append(
-                    Substitution(ref, lib, box_id(part.value, ref), "box", why)
-                )
+
+    def _box_for(self, d, ref, why):
+        """Draw a part as a box that keeps the names and the electrical types of its symbol. KiCad
+        leaves a ``no_connect`` pin off its net, so one that the spec wires has no type left."""
+        pins, was = d.pins(ref), d.parts[ref].symbol
+        self.boxes[ref] = [q.num for q in pins]
+        self.types[ref] = {q.num: "passive" if q.net and q.type == "no_connect" else q.type
+                           for q in pins}  # fmt: skip
+        self.substitutions = [s for s in self.substitutions if s.ref != ref]
+        self.substitutions.append(
+            Substitution(ref, was, box_id(self.parts[ref].value, ref), "box", why)
+        )
+
+
+PIN_TYPES = frozenset({
+    "input", "output", "bidirectional", "tri_state", "passive", "free", "unspecified", "power_in",
+    "power_out", "open_collector", "open_emitter", "no_connect",
+})  # fmt: skip
+
+
+def _declared_types(raw):
+    """``{pad: type}`` of ``parts[].pins``."""
+    pins = raw.get("pins")
+    return {str(pad): pin.get("type") for pad, pin in pins.items() if isinstance(pin, dict)} \
+        if isinstance(pins, dict) else {}
 
 
 def _lacks_a_pad(d, ref):
@@ -234,35 +269,50 @@ class SeveralGates(ValueError):
 
 
 def _stacked(d, ref):
-    """Refuse a symbol that puts two pins on one point when the spec gives them different nets."""
+    """Two pins that the symbol puts on one point and the spec on different nets, or ``None``."""
     seen = {}
     for q in d.pins(ref):
         other = seen.setdefault(q.at, q)
         if other.net != q.net:
-            raise StackedPins(ref, d.parts[ref].symbol, other, q)
+            return other, q
+    return None
+
+
+def joined_pads(ref, symbol, a, b):
+    """What a symbol that puts pins ``a`` and ``b`` on one point does to the spec."""
+    nets = [q.net or "no net" for q in (a, b)]
+    return (
+        f"{symbol} joins the pads {a.num} and {b.num} of {ref}, and the spec puts them on "
+        f"{nets[0]} and {nets[1]}"
+    )
 
 
 class StackedPins(ValueError):
     """The symbol joins two pads that the spec keeps apart."""
 
     def __init__(self, ref, symbol, a, b):
-        nets = [q.net or "no net" for q in (a, b)]
-        super().__init__(
-            f"{symbol} joins the pads {a.num} and {b.num} of {ref}, and the spec puts them on "
-            f"{nets[0]} and {nets[1]}"
-        )
+        super().__init__(joined_pads(ref, symbol, a, b))
 
 
-def _by_terminals(part, index):
-    """The library symbol of a transistor whose terminals are known: ``Q_NMOS_GSD`` for one with
-    the gate on pad 1, the source on 2 and the drain on 3."""
-    if part.kind not in TRANSISTORS:
+def _amplifier(part, index):
+    """A library triangle with the pins of a single amplifier the spec names pad by pad. Such
+    symbols differ in their pin numbers alone, and the sheet shows the value of the spec."""
+    want = {pad: p.role for pad, p in part.pins.items()}
+    need = ["inverting", "negative_supply", "noninverting", "output", "supply"]
+    low = {"ground": "negative_supply"}
+    want = {pad: low.get(role, role) for pad, role in want.items()}
+    if part.kind not in ("opamp", "comparator") or sorted(want.values()) != need:
         return None
-    pads = {pad: _TERMINALS.get(p.role) for pad, p in part.pins.items()}
-    if sorted(pads) != ["1", "2", "3"] or None in pads.values() or len(set(pads.values())) != 3:
-        return None
-    order = "".join(pads[p] for p in "123")
-    lib = "Transistor_FET" if part.kind in ("nmos", "pmos") else "Transistor_BJT"
-    name = f"{lib}:Q_{part.kind.upper()}_{order}"
-    drawn = {pad: p.name for pad, p in index.pins(name).items()}
-    return name if drawn == pads else None
+    library = "Comparator:" if part.kind == "comparator" else "Amplifier_Operational:"
+    return next(
+        (
+            name
+            for name in index
+            if name.startswith(library)
+            and index.pads(name) == want.keys()
+            and {pad: pin_role(p.name, p.type, part.kind) for pad, p in index.pins(name).items()}
+            == want
+            and len({p.unit for p in index.pins(name).values()}) == 1
+        ),
+        None,
+    )

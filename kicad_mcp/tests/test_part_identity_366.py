@@ -204,6 +204,8 @@ SEEDED = {
     "parts.symbol_wrong_polarity": _spec(
         "Q1", {"G": "GATE", "D": "OUT", "S": "+12V"}, value="AO3401A", footprint="SOT-23",
         symbol="Device:Q_NMOS"),
+    "parts.symbol_wrong_pins": _spec("Q1", FET, value="2N7002", footprint="SOT-23",
+                                     symbol="Transistor_FET:Q_NMOS_GDS"),
     "parts.anonymous_symbol": {**_spec("Q1", FET, value="2N7002", footprint="SOT-23",
                                        symbol="Mine:BOX"),
                                "_lib_symbols": {"Mine:BOX": BOX.format(
@@ -216,6 +218,7 @@ SEEDED = {
 }
 FIX = {"parts.chip_as_connector": "Regulator_Linear:MCP1700x-330xxTT",
        "parts.symbol_wrong_kind": "Device:LED", "parts.symbol_wrong_polarity": "Device:Q_PMOS",
+       "parts.symbol_wrong_pins": "Transistor_FET:2N7002",
        "parts.anonymous_symbol": "Transistor_FET:2N7002",
        "parts.unpolarised_symbol": "Device:C_Polarized"}
 

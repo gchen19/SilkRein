@@ -78,6 +78,9 @@ CONVENTIONS: Mapping[str, Convention] = MappingProxyType({
     "pmos": Convention({"gate": "left", "source": "up", "drain": "down"}, _FET_WHY
                        + ", so the source is up, at the supply, and the drain down",
                        ("source", "drain"), True, "transistor"),
+    "transistor": Convention({"gate": "left", "base": "left"},
+                             "gate or base at the left; which way its current runs, a part of "
+                             "unknown polarity does not say", None, False, "transistor"),
     "npn": Convention({"base": "left", "collector": "up", "emitter": "down"},
                       "base at the left; the collector is the higher node",
                       ("collector", "emitter"), True, "transistor"),

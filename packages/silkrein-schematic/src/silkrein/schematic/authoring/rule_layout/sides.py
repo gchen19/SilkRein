@@ -252,4 +252,5 @@ class _Sides:
                     side = "R" if len(lay["R"]) < len(lay["L"]) else "L"
                 lay[side].append((p, None))
         value = self.m.d.parts[self.ref].value
-        return BoxPlan(self.ref, value, self.pads, *(lay[s] for s in "LRUD"), names=names)
+        return BoxPlan(self.ref, value, self.pads, *(lay[s] for s in "LRUD"), names=names,
+                       types=reading.types.get(self.ref))  # fmt: skip

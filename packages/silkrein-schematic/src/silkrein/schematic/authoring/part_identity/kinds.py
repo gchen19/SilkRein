@@ -30,7 +30,10 @@ KINDS: dict[str, str] = {
 TRANSISTORS = frozenset({"nmos", "pmos", "npn", "pnp", "transistor"})
 OPPOSITE = {"nmos": "pmos", "pmos": "nmos", "npn": "pnp", "pnp": "npn"}
 
-STRIP = re.compile(r"^Connector_Generic[A-Za-z_]*:Conn_(\d+)x(\d+)(?:_|$)")
+#: The symbols that draw numbered pins in one or two columns: KiCad's generic ones, its pin
+#: header, socket and plug forms, and its screw terminals.
+STRIP = re.compile(r"^(?:Connector_Generic[A-Za-z_]*:Conn|Connector:(?:Conn|Screw_Terminal))"
+                   r"_(\d+)x(\d+)(?:_|$)")
 
 _LIBRARY = [(re.compile(rx), kind) for rx, kind in (
     (r"Regulator_Linear$", "linear_regulator"),
@@ -49,8 +52,9 @@ _DEVICE = [(re.compile(rx), kind) for rx, kind in (
     (r"R_Pack|R_Network", "resistor_array"), (r"R(_|$)|Thermistor|Varistor", "resistor"),
     (r"C_Polarized", "polarized_capacitor"), (r"C(_|$)", "capacitor"),
     (r"L(_|$)", "inductor"), (r"FerriteBead", "ferrite_bead"),
-    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal", "crystal"),
+    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal|Resonator", "crystal"),
     (r"(Poly)?[Ff]use", "fuse"), (r"Battery", "battery"), (r"Transformer", "transformer"),
+    (r"RotaryEncoder", "switch"), (r"VoltageDivider", "resistor_array"),
     (r"Q_(NMOS|NIGBT)|NMOS", "nmos"), (r"Q_PMOS|PMOS", "pmos"), (r"Q_NPN|NPN", "npn"),
     (r"Q_PNP|PNP", "pnp"), (r"Q_(SCR|Triac)", "thyristor"), (r"Q_", "transistor"),
 )]
@@ -58,7 +62,8 @@ _NOT_ONE_TRANSISTOR = re.compile(r"IGBT|DARLINGTON ARRAY|JFET|DEPLETION")
 
 
 def is_strip(lib_id: str) -> bool:
-    """The generic pin-header symbol: one or two columns of numbered pins."""
+    """A pin-header symbol: one or two columns of numbered pins. It says of no part what it is,
+    a header or a chip somebody had no symbol for."""
     return bool(STRIP.match(lib_id or ""))
 
 
@@ -71,10 +76,10 @@ def transistor_kind(text: str) -> str | None:
     """The polarity a symbol's name or description states; ``transistor`` when it states
     two, or a type this module has no drawing rule for."""
     u = text.upper()
-    if not re.search(r"MOSFET|MOS\b|[NP][- ]?CH(ANNEL)?\b|NPN|PNP|TRANSISTOR|IGBT|JFET", u):
+    if not re.search(r"MOSFET|MOS\b|[NP]-?FET\b|[NP][- ]?CH(ANNEL)?\b|NPN|PNP|TRANSISTOR|IGBT|JFET", u):
         return None
-    said = {k for k, rx in (("nmos", r"\bN[- ]?CH(ANNEL)?\b|NMOS"),
-                            ("pmos", r"\bP[- ]?CH(ANNEL)?\b|PMOS"),
+    said = {k for k, rx in (("nmos", r"\bN[- ]?CH(ANNEL)?\b|\bN[- ]?(MOS|FET)"),
+                            ("pmos", r"\bP[- ]?CH(ANNEL)?\b|\bP[- ]?(MOS|FET)"),
                             ("npn", r"NPN"), ("pnp", r"PNP")) if re.search(rx, u)}
     if len(said) == 1 and not _NOT_ONE_TRANSISTOR.search(u):
         return said.pop()
@@ -129,6 +134,18 @@ _WORDS = {"LDO": "linear_regulator", "OPAMP": "opamp", "OPA": "opamp",
           "MCU": "mcu"}
 
 
+def purpose_kind(purpose: str | None, by_reference: str | None) -> str | None:
+    """The kind the opening words of a part's ``purpose`` give it (``Low-side N-MOSFET. …``),
+    when they fit its reference: what follows may speak of the parts around it."""
+    opening = re.split(r"[.,;:(]", str(purpose or ""), maxsplit=1)[0]
+    if re.search(r"stand-?in|placeholder", opening, re.IGNORECASE):
+        return None
+    if by_reference == "transistor":
+        said = transistor_kind(opening)
+        return said if said in OPPOSITE else None
+    return value_words_kind(opening) if by_reference in ("ic", None) else None
+
+
 def value_words_kind(value: str | None) -> str | None:
     """The kind a part's VALUE spells as a word of its own: ``LDO_3V3``, ``MCU``."""
     words = re.split(r"[^A-Z]+", re.sub(r"OP[- ]AMP", "OPAMP", str(value or "").upper()))
@@ -159,7 +176,7 @@ _FOOTPRINTS = [(re.compile(rx), kind) for rx, kind in (
       r"|DSUB|D-SUB|RJ\d\d|IDC|USB_|BARREL_?JACK|JST|MOLEX|PHOENIX|HIROSE|SAMTEC|SMA_|U\.?FL"
       r"|HDR|TAG-CONNECT|CARD_?SLOT|SOCKET_STRIP)"), "connector"),
     (r"^CAPACITOR_TANTALUM|:(CP_|CP$|C_ELEC|TANTALUM)", "polarized_capacitor"),
-    (r":CRYSTAL", "crystal"), (r":SW_", "switch"), (r":R_ARRAY", "resistor_array"),
+    (r"^OSCILLATOR:|:OSCILLATOR", "ic"), (r":CRYSTAL|:RESONATOR", "crystal"), (r":SW_", "switch"), (r":R_ARRAY", "resistor_array"),
     (r":MOUNTINGHOLE", "mechanical"),
 )]
 

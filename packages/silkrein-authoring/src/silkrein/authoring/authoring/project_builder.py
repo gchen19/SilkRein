@@ -53,7 +53,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
-from silkrein.authoring.authoring.rule_sheet_stage import single_sheet
+from silkrein.authoring.authoring.rule_sheet_stage import board_options, single_sheet
 from silkrein.authoring.authoring.sch_pins_note import pins_refusal
 from silkrein.authoring.authoring.schematic_overrides import with_schematic_overrides
 from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet_layout
@@ -346,6 +346,7 @@ def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_rul
     not written, so the project file lists only the root. SR-3447: also the build an
     outline that cannot fit gets, before any schematic is drawn."""
     sheet_uuid = _board_only_sheet_uuid(opts)
+    opts = board_options(opts, rules.sch_path)                                # #366
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None,
                              spec_dict=spec_dict_for_gd)
     iso_report = _grade_board_only(

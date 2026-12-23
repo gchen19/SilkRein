@@ -20,8 +20,10 @@ def box_id(value, ref):
 class BoxPlan:
     """Role-sided box for an IC the catalog can only draw as a one-sided connector strip."""
 
-    def __init__(self, ref, value, pads, left, right, top, bottom, gaps=None, names=None):
+    def __init__(self, ref, value, pads, left, right, top, bottom, gaps=None, names=None,
+                 types=None):  # fmt: skip
         self.ref, self.value, self.pads, self.names = ref, value, pads, names or {}
+        self.types = types or {}  # pad -> KiCad's electrical type, where a symbol or the spec says
         self.side = {
             "L": list(left),
             "R": list(right),
@@ -33,13 +35,14 @@ class BoxPlan:
     def changed(self, side, row):
         """The same box with the pins of one side in another order, evenly spaced."""
         rows = {**self.side, side: row}
-        return BoxPlan(self.ref, self.value, self.pads, *(rows[s] for s in "LRUD"), {}, self.names)
+        return BoxPlan(self.ref, self.value, self.pads, *(rows[s] for s in "LRUD"), {}, self.names,
+                       self.types)  # fmt: skip
 
     def spaced(self, gaps):
         """The same box with other gaps between some pins."""
         rows = (self.side[s] for s in "LRUD")
         gaps = {**self.gaps, **gaps}
-        return BoxPlan(self.ref, self.value, self.pads, *rows, gaps, self.names)
+        return BoxPlan(self.ref, self.value, self.pads, *rows, gaps, self.names, self.types)
 
     def name(self, pad, net):
         """The function name shown inside the box: the real pin name when it is known, else the
@@ -134,7 +137,7 @@ class BoxPlan:
                 f'\t\t(symbol "{name}_1_1"',
                 *(
                     pin(
-                        "passive",
+                        self.types.get(p, "passive"),
                         f"(at {mm(x)} {mm(-y)} {way[o]}) (length 2.54)",
                         self.name(p, n),
                         p,

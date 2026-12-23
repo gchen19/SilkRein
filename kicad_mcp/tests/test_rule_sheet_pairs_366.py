@@ -1,0 +1,115 @@
+"""#366: the board of a rule-drawn sheet still has its differential pairs, by name.
+
+A net that is drawn as wire alone gets KiCad's own name on the board, and a pair is found by its
+two names. So a pair, and every net the ``board`` block names, carries its name on the sheet.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+
+import pytest
+from silkrein.core.analysis.length_match import find_diff_pairs
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.rule_layout import draw
+
+from tests._circuits_366 import written
+from tests.test_sheet_layout_366 import _build
+
+pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
+                                reason="KiCad's symbol libraries are not installed")
+
+PARTS = """
+J1 | USB | x4
+J2 | HOST | x4
+R1 | 22
+R2 | 22
+"""
+NETS = """
+VBUS: J1.1 J2.1
+GND: J1.4 J2.4
+USB_D_P: J1.3 R1.1
+USB_D_N: J1.2 R2.1
+MCU_D_P: R1.2 J2.3
+MCU_D_N: R2.2 J2.2
+"""
+
+
+def _usb() -> dict:
+    spec = written(PARTS, NETS)
+    for part in spec["parts"]:
+        part.pop("sheet")
+    spec["board"] = {"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+                     "impedance_targets": [{"pair": ["USB_D_P", "USB_D_N"], "zdiff": 90},
+                                           {"pair": ["MCU_D_P", "MCU_D_N"], "zdiff": 90}]}
+    return spec
+
+
+@pytest.fixture(scope="module")
+def usb(tmp_path_factory):
+    out = tmp_path_factory.mktemp("usb")
+    return _build(_usb(), out), out
+
+
+def test_the_pairs_are_found_on_the_default_board(usb):
+    r, out = usb
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    names = set(re.findall(r'\(net \d+ "([^"]+)"\)', (out / "p.kicad_pcb").read_text()))
+    assert sorted(find_diff_pairs(sorted(names))) == [
+        ("/MCU_D_P", "/MCU_D_N"), ("/USB_D_P", "/USB_D_N")]
+    assert r["netlist_partition"]["ok"]
+
+
+def test_kicad_sees_the_pair_too(usb, tmp_path):
+    """One track on a leg, and a rule that speaks of pairs only."""
+    _r, out = usb
+    for f in out.glob("p.kicad_*"):
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    board = tmp_path / "p.kicad_pcb"
+    text = board.read_text()
+    number = re.search(r'\(net (\d+) "/USB_D_P"\)', text)[1]
+    track = (f'\t(segment (start 200 200) (end 230 200) (width 0.2) (layer "F.Cu") (net {number})'
+             ' (uuid "00000000-0000-4000-8000-000000000001"))\n')
+    end = text.rstrip().rindex(")")
+    board.write_text(text[:end] + track + ")\n")
+    (tmp_path / "p.kicad_dru").write_text(
+        '(version 1)\n(rule "pair" (condition "A.inDiffPair(\'*\')")'
+        " (constraint track_width (min 5mm)))\n")
+    report = tmp_path / "drc.json"
+    subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "-o", str(report), str(board)],
+                   check=False, capture_output=True)
+    said = json.loads(report.read_text())["violations"]
+    assert [v["type"] for v in said if "rule 'pair'" in v["description"]] == ["track_width"]
+
+
+def test_the_names_are_no_miss_of_the_tag_rule_and_a_plain_net_gets_none():
+    spec = _usb()
+    spec["nets"][2]["name"], spec["nets"][3]["name"] = "LINE_A", "LINE_B"
+    spec["board"] = {"impedance_targets": [{"net": "MCU_D_P", "z0": 50}]}
+    result = draw(spec)
+    assert result.report.missed == ()
+    named = {n for n, *_ in result.drawing.labels}
+    assert {"MCU_D_P", "MCU_D_N"} <= named
+
+
+def test_the_inputs_of_an_amplifier_are_no_pair():
+    d = draw(written("""
+U1 | LM321 | Amplifier_Operational:LM321 | Package_TO_SOT_SMD:SOT-23-5
+R1 | 1k
+R2 | 10k
+R3 | 1k
+R4 | 10k
+J1 | IN | x3
+J2 | OUT | x2
+C1 | 100nF
+""", """
++5V: U1.5 C1.1 J1.3
+GND: U1.2 C1.2 R4.2 J2.2
+A: J1.1 R1.1
+B: J1.2 R3.1
+INN: R1.2 R2.1 U1.3
+INP: R3.2 R4.1 U1.1
+VO: R2.2 U1.4 J2.1
+""")).drawing
+    assert not {"INN", "INP"} & {n for n, *_ in d.labels}

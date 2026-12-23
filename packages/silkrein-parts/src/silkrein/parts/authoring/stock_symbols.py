@@ -224,8 +224,17 @@ def _stands_for(name: str, key: str) -> bool:
 def _filter_allows(pattern: str, package: str) -> bool:
     """``SOIC*3.9x4.9mm*P1.27mm*`` allows the bare ``SOIC-8`` as well as the full name."""
     pattern = pattern.rpartition(":")[2]
-    head = re.split(r"[*?]", pattern, maxsplit=1)[0]
-    return fnmatchcase(package, pattern) or (len(head) >= 3 and package.startswith(head))
+    head = pattern.partition("*")[0]
+    if _NUMBERED.match(package) and not re.search(r"\d", pattern):
+        return False                    # ``SOT*``: which one, it does not say
+    if fnmatchcase(package, pattern):
+        return True
+    sized = not _NUMBERED.match(package) or re.search(r"\d", head)
+    return len(head) >= 3 and bool(sized) and fnmatchcase(package, head + "*")
+
+
+#: Families whose number names the package: a SOT-23 is no small SOT-223.
+_NUMBERED = re.compile(r"(SOT|SC|SOD|TO|DO|TSOT)[-_]?\d")
 
 
 def package_name(footprint: str) -> str:
@@ -260,6 +269,17 @@ def voltage_variants(lib_ids: list[str], base: str, value: str) -> list[str]:
     tails = {lib_id: lib_id.partition(":")[2].upper().partition(base)[2] for lib_id in lib_ids}
     return [lib_id for lib_id in lib_ids
             if says.search(re.sub(r"(?<=\d)[.VP](?=\d)", "", tails[lib_id]))]
+
+
+def variant_volts(lib_id: str) -> str | None:
+    """The voltage variant a symbol's name states: ``AMS1117-3.3`` and ``MCP1700x-330xxTT`` →
+    ``3.3``, ``LM2596S-ADJ`` → ``ADJ``; ``None`` when it states none."""
+    m = re.search(r"[-_](ADJ|\d{1,2}(?:\.\d+)?|\d{3})(?=V?(?:[xX_-]|$))",
+                  lib_id.partition(":")[2])
+    if m is None or m[1] == "ADJ":
+        return m and m[1]
+    volts = float(m[1]) / (100 if len(m[1]) == 3 and m[1].isdigit() else 1)
+    return f"{volts:g}"
 
 
 _INDEX: dict[tuple, StockIndex] = {}

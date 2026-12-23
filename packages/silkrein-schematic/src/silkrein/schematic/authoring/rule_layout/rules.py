@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
+from .board_names import board_nets
 from .connectivity import pieces
 from .counts import metrics
 from .flow import power_flow
@@ -214,8 +215,8 @@ def _output_rails(s):
 
 def _tags(s):
     """O12."""
-    found = []
-    for n in sorted({n for n, *_ in s.d.labels}):
+    found, sought = [], board_nets(s.m)
+    for n in sorted({n for n, *_ in s.d.labels} - sought):
         ends = {q.ref for q in s.on[n] if q.ref not in s.m.two}
         inside = s.m.drv[n] and s.m.use[n]  # something here gives it and something reads it
         if inside and len(ends) > 1 and s.pieces_of(s.on[n]) == 1 and not _header(s, n):
