@@ -40,6 +40,8 @@ DEFINITIONS = {
 }
 #: More stored energy than this share of the input is no steady state.
 MOST_STORED = 0.25
+#: Below this share of the input the output's energy is the solver's leakage, and no load.
+LEAST_LOAD = 1e-6
 #: The whole window's ripple against one period's from which on the periods are not alike.
 UNEVEN = 2.0
 
@@ -141,7 +143,7 @@ def efficiency(t, p_in, p_out, stored, at: Steady) -> dict:
     e_out = integral(t, p_out, at.start, at.end)
     rise = float(np.interp(at.end, t, stored) - np.interp(at.start, t, stored))
     used = e_in - rise
-    if e_out <= 0:
+    if e_out <= LEAST_LOAD * max(e_in, 0.0):
         return missing("1", "the load takes no energy in this phase")
     if e_in <= 0 or used <= 0 or abs(rise) > MOST_STORED * e_in:
         return missing("1", f"{rise:.3g} J went into the output capacitor and the inductor, "

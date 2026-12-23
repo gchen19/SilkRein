@@ -61,13 +61,20 @@ def violations(p: Values, bench: dict) -> list[str]:
             f"{p['dropout_current_a']:g} A)"]
 
 
-def suspects(p: Values, bench: dict, waves: dict) -> list[str]:
-    """Which assumed numbers can be why the output is not where it belongs; none where a
-    number that was given is reason enough."""
-    limit, most = p["output_current_limit_a"], bench["load_high_a"]
-    if "output_current_limit_a" in p.given and limit < most:
+def certain(p: Values, bench: dict) -> str | None:
+    """Why the output is too low whatever the assumed numbers really are. A given dropout is
+    held to the bench before the run (:func:`violations`)."""
+    limit, most = p.given.get("output_current_limit_a", math.inf), bench["load_high_a"]
+    if limit >= most:
+        return None
+    return f"the given output_current_limit_a of {limit:g} A is below the load of {most:g} A"
+
+
+def suspects(p: Values, bench: dict, waves: dict, sides: frozenset[str]) -> list[str]:
+    """Which assumed numbers can be why the output is ``low``; none makes it ``high``."""
+    if "low" not in sides:
         return []
-    room, drop = headroom(p, bench)
+    limit, (room, drop) = p["output_current_limit_a"], headroom(p, bench)
     met = float(waves["iin"].max()) - p["quiescent_current_a"] >= 0.98 * limit
     return [k for k, hit in (("dropout_v", room < drop), ("output_current_limit_a", met))
             if hit and k in p.assumed]
@@ -102,5 +109,5 @@ def subckt(name: str, p: Values, bench: dict) -> list[str]:
     ]
 
 
-__all__ = ["LDO", "PARAMS", "UNCHECKED", "check", "headroom", "loop_gains",
-           "subckt", "suspects", "violations"]
+__all__ = ["LDO", "PARAMS", "UNCHECKED", "certain", "check", "headroom",
+           "loop_gains", "subckt", "suspects", "violations"]

@@ -49,11 +49,13 @@ def _edges(bench: Bench, t: np.ndarray, w: dict[str, np.ndarray]) -> np.ndarray 
 
 
 class Failed(Exception):
-    """The run finished and has no figures: ``status`` and a reason."""
+    """The run finished and has no figures: ``status`` and a reason. ``sides``: where the output
+    was, ``low`` or ``high``, when it was not where it belongs."""
 
-    def __init__(self, status: str, reasons: list[str]) -> None:
+    def __init__(self, status: str, reasons: list[str],
+                 sides: frozenset[str] = frozenset()) -> None:
         super().__init__("; ".join(reasons))
-        self.status, self.reasons = status, reasons
+        self.status, self.reasons, self.sides = status, reasons, sides
 
 
 def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Steady, Steady]:
@@ -63,23 +65,28 @@ def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Stead
              ((times.step + times.back) / 2, times.back),
              ((times.back + times.end) / 2, times.end))
     found = tuple(steady_window(t, out, a, b, edges, target) for a, b in spans)
-    wrong = []
+    wrong, sides = [], set()
     for word, (a, b) in zip(("before the step", "at the high load"), spans[:2], strict=True):
         level = mean(t, out, a, b)
         if abs(level - target) > band / 100 * target:
             wrong.append(f"never reaches regulation {word}: the output is {level:.4g} V on "
                          f"average, not {target:g} V +/-{band:g} %")
+            sides.add("low" if level < target else "high")
     if wrong:
-        raise Failed("no_regulation", wrong)
+        raise Failed("no_regulation", wrong, frozenset(sides))
     return found
 
 
-def on_assumptions(found: Failed, suspects: list[str], p: Values) -> Failed:
-    """A part is not said to fail because of a number that this tool made up."""
-    loop = [k for k in ("crossover_hz", "loop_zero_hz") if k in p.assumed]
-    if found.status != "no_regulation" or not suspects:
-        if found.status == "no_regulation" and loop:
-            found.reasons.append(f"its loop is an assumed one ({', '.join(loop)})")
+def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
+                   p: Values) -> Failed:
+    """A part is not said to fail because of a number that this tool made up, and is said to
+    where the numbers that were given are reason enough (``certain``)."""
+    if found.status != "no_regulation":
+        return found
+    if not suspects:
+        loop = [k for k in ("crossover_hz", "loop_zero_hz") if k in p.assumed]
+        if certain or loop:
+            found.reasons.append(certain or f"its loop is an assumed one ({', '.join(loop)})")
         return found
     said = ", ".join(f"{k} {p.assumed[k]['value']:g} {p.assumed[k]['unit']}" for k in suspects)
     return Failed("not_known", [*found.reasons, (

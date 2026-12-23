@@ -221,11 +221,12 @@ def _measure(bench: Bench, c: Candidate, times: Times, result: dict) -> tuple[di
     except rows.Failed as exc:
         if c.numbers is None:
             raise
-        model = linear if bench.kind == linear.LDO else switchers
-        some = model.suspects(c.numbers, bench.numbers(), w)
+        model, b = linear if bench.kind == linear.LDO else switchers, bench.numbers()
+        why = model.certain(c.numbers, b) if "low" in exc.sides else None
+        some = [] if why else model.suspects(c.numbers, b, w, exc.sides)
         # what decided it is not called unchecked as well
         c.values.not_checked = [k for k in c.values.not_checked if k not in some]
-        raise rows.on_assumptions(exc, some, c.numbers) from exc
+        raise rows.on_assumptions(exc, why, some, c.numbers) from exc
     if c.numbers is not None:
         c.notes += [f"{c.name}: {n}" for n in (
             rows.pass_limit(c.numbers, bench, w, metrics) if bench.kind == linear.LDO

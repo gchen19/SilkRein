@@ -7,6 +7,7 @@ file ngspice wrote has all points. The keys of the curves do not change (``time_
 """
 from __future__ import annotations
 
+import math
 import re
 from itertools import pairwise
 from pathlib import Path
@@ -16,7 +17,15 @@ import numpy as np
 from . import curves
 from . import figures as fig
 from .request import refuse
-from .waveform import Steady, as_waves, crop, mean, rising_edges, steady_window
+from .waveform import (
+    Steady,
+    as_waves,
+    crop,
+    find_cycles,
+    mean,
+    rising_edges,
+    steady_window,
+)
 
 #: Bytes a default result may take, as the server sends it.
 SHORT_BYTES = 90_000
@@ -33,6 +42,8 @@ _FAILED = re.compile(
     re.IGNORECASE)
 _HEADING = re.compile(r"Measurements for ", re.IGNORECASE)
 _MOVES = "the output still moves at the end of the run"
+_SLOW = ("the output goes up and down slowly, and the run has too few periods of that after the "
+         "step to tell a ripple from an output that still moves")
 TRAN_DEFINITIONS = {
     "min / max": "lowest and highest sample of the run, and when",
     "mean / rms": "over time, not over samples, for the whole run",
@@ -41,11 +52,12 @@ TRAN_DEFINITIONS = {
                  "twice as much; no value when that half is not steady"),
     "frequency_hz": "periods per second there, counted at the middle level",
     "after_step": ("with step_at_s. level_before is the mean of the tenth of the run before the "
-                   "step, level_after that of the last tenth. overshoot is the highest sample "
+                   "step, level_after that of the last tenth, or of the whole ripple "
+                   "periods that hold it. overshoot is the highest sample "
                    "above the higher level, undershoot the lowest below the lower one. settling "
                    "is the time until the output stays within settle_band_pct of the change "
                    "(of the level, when the change is under 1 % of it) around level_after. All "
-                   "but level_before are left out when the last three tenths of the run show "
+                   "but level_before are left out when the last three of these spans show "
                    "more than a tenth of the band still to come"),
 }
 
@@ -92,17 +104,30 @@ def _periodic(t: np.ndarray, y: np.ndarray) -> dict:
                              if k not in ("note", "pulses_skipped")}}
 
 
-def _to_come(t: np.ndarray, y: np.ndarray, step: float, end: float, ripple: float) -> float:
+def _swing(t: np.ndarray, y: np.ndarray, step: float, end: float) -> tuple[float | None, bool]:
+    """``(the period of the ripple, does the output go up and down at all?)`` in the last half
+    after the step. No period where fewer than two whole ones are there."""
+    ct, cv = crop(t, y, (step + end) / 2, end)
+    middle, arm = float(cv.max() + cv.min()) / 2, 0.15 * float(np.ptp(cv))
+    if arm == 0:
+        return None, False
+    up = rising_edges(ct, cv, middle, middle - arm)
+    cycles = find_cycles(up)
+    if cycles.count >= 2:
+        return (cycles.end - cycles.start) / cycles.count, True
+    return None, bool(up.size and rising_edges(ct, -cv, -middle, -middle - arm).size)
+
+
+def _to_come(t: np.ndarray, y: np.ndarray, span: float, end: float, ripple: float) -> float:
     """How far the output has still to go at the end of a run, in V.
 
-    From the means of the last three tenths after the step: what an exponential that moves by
-    ``a`` and then by ``b`` still does is b²/(a - b). The movement of the last tenth alone says
-    little: a run of two time constants hardly moves there, and has 14 % of the way to go."""
-    marks = [end - k * 0.1 * (end - step) for k in (3, 2, 1, 0)]
+    From the means of the last three spans: what an exponential that moves by ``a`` and then by
+    ``b`` still does is b²/(a - b). The movement of the last span alone says little: a run of
+    two time constants hardly moves there, and has 14 % of the way to go."""
+    marks = [end - k * span for k in (3, 2, 1, 0)]
     m = [mean(t, y, a, b) for a, b in pairwise(marks)]
     a, b = abs(m[1] - m[0]), abs(m[2] - m[1])
-    # periods cut by the ends of a tenth move its mean a little; what goes back and forth ends
-    # between the two
+    # what goes back and forth ends between the two
     if b <= 0.05 * ripple or (m[1] - m[0]) * (m[2] - m[1]) <= 0:
         return b
     return b * b / (a - b) if b < 0.99 * a else 100 * b
@@ -111,15 +136,20 @@ def _to_come(t: np.ndarray, y: np.ndarray, step: float, end: float, ripple: floa
 def _after_step(t: np.ndarray, y: np.ndarray, step: float, band_pct: float) -> dict:
     end = float(t[-1])
     level = mean(t, y, max(float(t[0]), step - 0.1 * (end - float(t[0]))), step)
-    last = end - 0.1 * (end - step)
+    tenth = 0.1 * (end - step)
+    period, swings = _swing(t, y, step, end)
+    # whole periods, so that a slow ripple does not move the mean of a span
+    span = tenth if period is None else math.ceil(tenth / period) * period
+    room = 3 * span <= end - step
+    last = end - (span if room else tenth)
     final = mean(t, y, last, end)
     change = abs(final - level)
     band = band_pct / 100 * (change if change > 0.01 * abs(level) else abs(level))
-    _, tail = crop(t, y, last, end)
-    ripple = float(np.ptp(tail))
-    moving = _to_come(t, y, step, end, ripple) > max(0.1 * band, 0.05 * ripple)
-    at = Steady(last, end, mean=None if moving else final, ripple=ripple,
-                reason=_MOVES if moving else None)
+    ripple = float(np.ptp(crop(t, y, last, end)[1]))
+    moving = not room or _to_come(t, y, span, end, ripple) > max(0.1 * band, 0.05 * ripple)
+    slow = swings and (period is None or period > tenth)
+    reason = None if not moving else _SLOW if slow else _MOVES
+    at = Steady(end - tenth, end, mean=None if moving else final, ripple=ripple, reason=reason)
     _, after = crop(t, y, step, end)
     over = max(float(after.max()) - max(final, level), 0.0)
     under = max(min(final, level) - float(after.min()), 0.0)
@@ -213,9 +243,10 @@ def _warn(out: dict, *more: str) -> None:
 
 
 def _still_moving(metrics: dict) -> list[str]:
-    return [f"{probe}: {_MOVES}; a longer run gives the level, the settling time and the overshoot"
-            for probe, m in metrics.items()
-            if _MOVES in str((m.get("after_step") or {}).get("settling", {}).get("reason"))]
+    said = {p: str((m.get("after_step") or {}).get("settling", {}).get("reason"))
+            for p, m in metrics.items()}
+    return [f"{p}: {why}; a longer run gives the level, the settling time and the overshoot"
+            for p, text in said.items() for why in (_MOVES, _SLOW) if why in text]
 
 
 def summarize(result: dict, *, full_data: bool = False, step_at_s: float | None = None,

@@ -156,24 +156,59 @@ def check(p: Values, bench: dict) -> None:
         p.assumed["light_load_peak_a"]["decides"] += [*_HIGH, "efficiency_high_load"]
 
 
-def suspects(p: Values, bench: dict, waves: dict) -> list[str]:
-    """Which assumed numbers can be why the output is not where it belongs; none where a
-    number that was given is reason enough."""
-    limit, amps = p["peak_current_limit_a"], _inductor_a(bench)
-    if "peak_current_limit_a" in p.given and limit < amps:
-        return []
-    high, low = (p[k] + bench["l_dcr_ohm"] for k in ("rds_on_high_ohm", "rds_on_low_ohm"))
-    # the share of the period that the main switch needs, with the drops of the resistances
-    vin, vout = bench["vin_v"], bench["vout_v"]
+def _ceiling(bench: dict, high: float, low: float, off_share: float,
+             limit: float = math.inf) -> float:
+    """The highest mean output, in V, that these numbers let the bench reach at the high load.
+    ``off_share``: the least share of the period that the main switch is off. ``limit``: the
+    most inductor current. 0 where the current alone is not enough."""
+    vin, load, dcr = bench["vin_v"], bench["load_high_a"], bench["l_dcr_ohm"]
+    if limit < load:
+        return 0.0
     if bench["kind"] == BUCK:
-        share = (vout + low * amps) / max(vin + (low - high) * amps, 1e-9)
-    else:
-        share = 1 - (vin - low * amps) / (vout + (high - low) * amps)
-    period = 1 / p["switching_frequency_hz"]
-    dropped = share > 0.98 * (1 - p["min_off_time_s"] / period)
-    hits = {"peak_current_limit_a": float(waves["il"].max()) >= 0.98 * limit,
-            "rds_on_high_ohm": dropped, "rds_on_low_ohm": dropped, "min_off_time_s": dropped,
-            "min_on_time_s": share * period < p["min_on_time_s"]}
+        return (1 - off_share) * (vin - high * load) - (off_share * low + dcr) * load
+    # a boost: more current through the inductor lifts the output until the drops, which
+    # grow with its square, take more than it brings
+    lift, loss = vin - (high - low) * load, dcr + low
+    amps = min(limit, load / off_share if off_share else math.inf,
+               lift / (2 * loss) if loss else math.inf)
+    return math.inf if math.isinf(amps) else (lift - loss * max(amps, load)) * max(
+        amps, load) / load
+
+
+def certain(p: Values, bench: dict) -> str | None:
+    """Why the output is too low whatever the assumed numbers really are: with each of them at
+    its best, the given ones still do not let it reach the band."""
+    given = p.given
+    off = given.get("min_off_time_s", 0.0) * given.get("switching_frequency_hz", 0.0)
+    limit = given.get("peak_current_limit_a", math.inf)
+    if limit < bench["load_high_a"]:
+        return (f"the given peak_current_limit_a of {limit:g} A is below the load of "
+                f"{bench['load_high_a']:g} A")
+    most = _ceiling(bench, given.get("rds_on_high_ohm", 0.0), given.get("rds_on_low_ohm", 0.0),
+                    off, limit)
+    if most >= bench["vout_v"] * (1 - bench["regulation_band_pct"] / 100):
+        return None
+    return (f"the numbers given for the part and the bench let the output reach at most "
+            f"{max(most, 0):.4g} V at {bench['load_high_a']:g} A, whatever the others are")
+
+
+def suspects(p: Values, bench: dict, waves: dict, sides: frozenset[str]) -> list[str]:
+    """Which assumed numbers can be why the output is ``low`` or ``high``."""
+    off = p["min_off_time_s"] * p["switching_frequency_hz"]
+    dropped = 0.98 * _ceiling(bench, p["rds_on_high_ohm"], p["rds_on_low_ohm"],
+                              off) < bench["vout_v"]
+    met = float(waves["il"].max()) >= 0.98 * p["peak_current_limit_a"]
+    hits = {"peak_current_limit_a": met, "rds_on_high_ohm": dropped, "rds_on_low_ohm": dropped,
+            "min_off_time_s": dropped,
+            # it sets what the off-time takes, and the ripple on top of a current that was given
+            "switching_frequency_hz": (dropped and off > 0)
+            or (met and "peak_current_limit_a" in p.given)} if "low" in sides else {}
+    if "high" in sides:
+        # one pulse is more than the capacitor takes; which of the two sets its length?
+        vin, vout = bench["vin_v"], bench["vout_v"]
+        across = vin - vout if bench["kind"] == BUCK else vin
+        by_time = across * p["min_on_time_s"] / bench["l_h"] >= p["light_load_peak_a"]
+        hits |= {"min_on_time_s": by_time, "light_load_peak_a": not by_time}
     return [k for k, hit in hits.items() if hit and k in p.assumed]
 
 
@@ -259,6 +294,6 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
     return [*lines, f".ends {name}"]
 
 
-__all__ = ["BOOST", "BUCK", "MODES", "ON_TIME", "PARAMS", "UNCHECKED", "check", "duty",
-           "for_mode", "from_on_time", "loop_gains", "pulse_period", "subckt",
+__all__ = ["BOOST", "BUCK", "MODES", "ON_TIME", "PARAMS", "UNCHECKED", "certain",
+           "check", "duty", "for_mode", "from_on_time", "loop_gains", "pulse_period", "subckt",
            "suspects"]
