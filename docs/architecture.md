@@ -573,7 +573,7 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      `.kicad_dru`, the isolation rules, the board keep-out corridors, and the
      post-route impedance audit.
    - The arm itself is the `_fr_route` closure handed to `route_with_engine`.
-   - Since [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338)
+   - Since [gchen19/SilkRein#338](https://github.com/gchen19/SilkRein/issues/338)
      `orchestrator.autoroute` reads any of the three sets its caller leaves `None`
      off the board's own project (`ar/board_constraints.reads_board_constraints`),
      so a non-MCP caller (authoring, layout recipes, `router_bench`, a backend's
@@ -1603,7 +1603,7 @@ The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps 
       and never trades up a tier.
    7. `resnap` re-seats the output and input caps and pull-ups on the settled converter.
    8. `guards` runs the pad-short guard, the half-bridge clearance nudge and enclosure heights.
-   9. `cascade_reseat` ([gchen19/SilkRoute-public#162](https://github.com/gchen19/SilkRoute-public/issues/162), opt-in) runs next.
+   9. `cascade_reseat` ([gchen19/SilkRein#162](https://github.com/gchen19/SilkRein/issues/162), opt-in) runs next.
    10. `cascade_guard` (SR-3528 keep-outs) runs last and has the final word.
 4. **Scoring.** `board_score.score_board` (252-line function) produces tiered `Violation` lists in
    this order: `constraint_violations` > `courtyard_overlaps` > `off_board_parts` >
@@ -2355,8 +2355,8 @@ already exists.
    analysis and route may import only core. `route_through_waypoints` and every
    library caller of `orchestrator.autoroute` (`route_pcb` backends, the
    routability oracle, scripts) routed without them. Fixed in
-   [gchen19/SilkRoute-public#335](https://github.com/gchen19/SilkRoute-public/issues/335)
-   and [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338):
+   [gchen19/SilkRein#335](https://github.com/gchen19/SilkRein/issues/335)
+   and [gchen19/SilkRein#338](https://github.com/gchen19/SilkRein/issues/338):
    the readers live in `core/board_route_rules.py`, and `orchestrator.autoroute`
    reads any set its caller leaves `None` (`route/autorouter/board_constraints.py`).
 4. **The IPC DRC delta compares whole violation JSON and never refills [I].**
@@ -2365,13 +2365,13 @@ already exists.
    report opens added and removed that did not change. The routers already use a
    canonicaliser; IPC does not.
 5. **Gates that pass wrong boards** (both have open issues):
-   - [gchen19/SilkRoute-public#67](https://github.com/gchen19/SilkRoute-public/issues/67)
+   - [gchen19/SilkRein#67](https://github.com/gchen19/SilkRein/issues/67)
      (priority:high): an eval passes a board with an open net.
    - The layout-ruler-guard has no crystal-distance or connector-to-edge ruler, and
      its decoupling ruler reads only the nearest capacitor (0 of 3 planted far-cap
      moves caught). The placer has stages for all three now; no gate watches them.
 6. **Emitters write values into KiCad files with no escaping**
-   ([gchen19/SilkRoute-public#106](https://github.com/gchen19/SilkRoute-public/issues/106),
+   ([gchen19/SilkRein#106](https://github.com/gchen19/SilkRein/issues/106),
    68 f-string sites). A quote in a part value corrupts the file.
 
 ### 7.2 Packaging: make the package split pay off
@@ -2453,12 +2453,12 @@ ship as separate wheels:
     (`layer0_invariants/legibility.py:68`): implement them or remove them;
   - score the frame that actually ships, so the three ship guards can collapse;
   - hierarchy:
-    [gchen19/SilkRoute-public#167](https://github.com/gchen19/SilkRoute-public/issues/167),
-    [gchen19/SilkRoute-public#153](https://github.com/gchen19/SilkRoute-public/issues/153);
+    [gchen19/SilkRein#167](https://github.com/gchen19/SilkRein/issues/167),
+    [gchen19/SilkRein#153](https://github.com/gchen19/SilkRein/issues/153);
   - the extractor matches KiCad on 0 of 16 hand-drawn projects:
-    [gchen19/SilkRoute-public#174](https://github.com/gchen19/SilkRoute-public/issues/174);
-  - op-amp motif misfires: [gchen19/SilkRoute-public#191](https://github.com/gchen19/SilkRoute-public/issues/191),
-    [gchen19/SilkRoute-public#198](https://github.com/gchen19/SilkRoute-public/issues/198), [gchen19/SilkRoute-public#199](https://github.com/gchen19/SilkRoute-public/issues/199).
+    [gchen19/SilkRein#174](https://github.com/gchen19/SilkRein/issues/174);
+  - op-amp motif misfires: [gchen19/SilkRein#191](https://github.com/gchen19/SilkRein/issues/191),
+    [gchen19/SilkRein#198](https://github.com/gchen19/SilkRein/issues/198), [gchen19/SilkRein#199](https://github.com/gchen19/SilkRein/issues/199).
   - Lever selection is 82 % of build CPU, and 529 of about 1,380 test files touch
     this package; that is the gate train's ~60 minutes.
 - **Route:**
@@ -2482,7 +2482,7 @@ ship as separate wheels:
   - re-run the datasheet-extraction bench on the current model;
   - mesh→STEP is still a stub.
 - **CI:** KiCad 10.0.8 turns 21 default-tier tests red
-  ([gchen19/SilkRoute-public#100](https://github.com/gchen19/SilkRoute-public/issues/100));
+  ([gchen19/SilkRein#100](https://github.com/gchen19/SilkRein/issues/100));
   CI stays pinned to 10.0.0 (`KICAD_DRIFT_DESELECT`) until that is resolved.
 
 ### 7.5 Docs debt (cheap, do alongside)

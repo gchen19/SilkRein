@@ -1,8 +1,8 @@
-# SilkRein — `kicad_mcp`
+# SilkRein
 
 **An MCP server that lets AI agents design, verify, source, and manufacture real PCBs through KiCad 10.**
 
-`kicad_mcp` exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
+SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
@@ -30,7 +30,7 @@ every step about structured verification deltas instead of raw file diffs.
 ### See it work
 
 Seven toy problems, each recorded live against the MCP server over stdio. Every
-tool call, argument and number on screen is what `kicad_mcp` returned on
+tool call, argument and number on screen is what the server returned on
 KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna demo makes no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
@@ -45,7 +45,7 @@ gerbers, drill, BOM, P&P and STEP with KiCad's DRC re-run first.
 [transcript](docs/demos/blinker/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving kicad_mcp: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
+  <a href="docs/demos/blinker/blinker.mp4"><img src="docs/demos/blinker/blinker.gif" alt="An agent driving SilkRein: a 555 LED blinker is sized, refused for parts off the board, placed, checked, autorouted to zero unconnected and exported as a fab package" width="800"></a>
 </p>
 
 **A filter held to its Bode mask.** The spec: at most 3 dB down at 1 kHz, at
@@ -57,7 +57,7 @@ passed. ([MP4](docs/demos/filter/filter.mp4) ·
 [transcript](docs/demos/filter/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving kicad_mcp: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
+  <a href="docs/demos/filter/filter.mp4"><img src="docs/demos/filter/filter.gif" alt="An agent driving SilkRein: a 2nd-order filter fails its Bode mask in ngspice, the architect derives order 3, and the rebuilt filter passes" width="800"></a>
 </p>
 
 **Decoupling a rail to a target impedance.** An ESP32-C3 pulls 0.5 A bursts
@@ -67,12 +67,12 @@ when its radio transmits; 50 mV of ripple makes Z_target 100 mΩ up to 100 MHz.
 100 nF + 10 nF fixes the high end but rings: an anti-resonance at 11.5 MHz,
 107 mΩ. Adding 1 µF caps between them passes with a 37 mΩ peak. The model is
 lumped: it does not see that the placer left the caps 8–12 mm from the module
-([#242](https://github.com/gchen19/SilkRoute-public/issues/242)).
+([#242](https://github.com/gchen19/SilkRein/issues/242)).
 ([MP4](docs/demos/pdn_ac/pdn_ac.mp4) ·
 [transcript](docs/demos/pdn_ac/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving kicad_mcp: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
+  <a href="docs/demos/pdn_ac/pdn_ac.mp4"><img src="docs/demos/pdn_ac/pdn_ac.gif" alt="An agent driving SilkRein: an ESP32-C3 rail's impedance is swept three times; a lone bulk cap and a 100 nF/10 nF mix exceed the target, a 1 µF/100 nF mix passes" width="800"></a>
 </p>
 
 **IR drop on a 5 V LED-strip splitter.** Three outputs draw 1 A each, and every
@@ -83,12 +83,12 @@ on shared copper. Rebuilt on 4 layers with a +5V plane, the worst is 15 mV. Then
 `check_via_ampacity_tool` finds that the input reaches the plane through one
 0.4 mm via carrying all 3 A, rising +87 °C. The fix moved the bottleneck, and
 no tool adds current-sized vias yet
-([#259](https://github.com/gchen19/SilkRoute-public/issues/259)).
+([#259](https://github.com/gchen19/SilkRein/issues/259)).
 ([MP4](docs/demos/pdn_dc/pdn_dc.mp4) ·
 [transcript](docs/demos/pdn_dc/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving kicad_mcp: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
+  <a href="docs/demos/pdn_dc/pdn_dc.mp4"><img src="docs/demos/pdn_dc/pdn_dc.gif" alt="An agent driving SilkRein: a routed 2-layer 5 V splitter misses its IR-drop budget, a 4-layer rebuild with a power plane passes, and a via check finds the input via over its current rating" width="800"></a>
 </p>
 
 **A 2.4 GHz antenna, judged on the board file.** The agent first emits the
@@ -107,7 +107,7 @@ hand nearby. ([MP4](docs/demos/antenna/antenna.mp4) ·
 [transcript](docs/demos/antenna/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving kicad_mcp: an untuned inverted-F is refused by a gate that solves the emitted board file; the antenna is then tuned with openEMS and the gate passes it" width="800"></a>
+  <a href="docs/demos/antenna/antenna.mp4"><img src="docs/demos/antenna/antenna.gif" alt="An agent driving SilkRein: an untuned inverted-F is refused by a gate that solves the emitted board file; the antenna is then tuned with openEMS and the gate passes it" width="800"></a>
 </p>
 
 **What a slot in the ground plane costs, and the fix.** One 0.6 mm trace on
@@ -122,7 +122,7 @@ and wins back 7.6 dB at 10 GHz. The model is bare copper, with no solder mask.
 [transcript](docs/demos/return_path/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving kicad_mcp: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
+  <a href="docs/demos/return_path/return_path.mp4"><img src="docs/demos/return_path/return_path.gif" alt="An agent driving SilkRein: a trace is solved over a solid ground, a slotted ground, and the slot under a stitched top pour; 4 mm via pitch leaves two notches above 8 GHz, and 2.5 mm removes them" width="800"></a>
 </p>
 
 **A chip antenna, held to its vendor's rules.** `find_antennas` lists the
@@ -139,7 +139,7 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
 [transcript](docs/demos/chip_antenna/transcript.jsonl))
 
 <p align="center">
-  <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving kicad_mcp: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
+  <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving SilkRein: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
 </p>
 
 ---
@@ -148,7 +148,7 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
 
 KiCad 10 has no schematic IPC, no scriptable netlist import, and a deprecated
 `pcbnew` SWIG binding. The one stable, scriptable interface is the
-S-expression file format itself. So `kicad_mcp` takes a deliberate stance:
+S-expression file format itself. So SilkRein takes a deliberate stance:
 
 - **Emit files directly** for everything KiCad won't do over IPC — schematics,
   projects, the whole spec→bundle pipeline. The `.kicad_sch` / `.kicad_pcb`
@@ -563,8 +563,8 @@ Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
 
 ```bash
-git clone https://github.com/gchen19/SilkRoute-public.git SilkRoute
-cd SilkRoute
+git clone https://github.com/gchen19/SilkRein.git
+cd SilkRein
 ```
 
 The repo is a [uv](https://docs.astral.sh/uv/) workspace, so the quickest setup is

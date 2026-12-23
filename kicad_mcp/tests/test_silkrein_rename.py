@@ -67,13 +67,14 @@ def test_plugins_of_both_entry_point_groups_are_asked_for(monkeypatch):
     (f"from {OLD}.core import x", "from silkrein.core import x"),
     ("SilkRoute designs boards", "SilkRein designs boards"),
     ("gchen19/KiCadRoutingTools-" + OLD, "gchen19/KiCadRoutingTools-" + OLD),
-    ("gchen19/SilkRoute-public", "gchen19/SilkRoute-public"),
+    ("gchen19/SilkRoute-public", "gchen19/SilkRein"),
+    ("gchen19/SilkRoute/issues", "gchen19/SilkRoute/issues"),
     (f"refs/{OLD}-claims/7", f"refs/{OLD}-claims/7"),
     (f"/tmp/{OLD}-openems.lock", f"/tmp/{OLD}-openems.lock"),
     (f"/tmp/{OLD}-openems-solver-job.lock", f"/tmp/{OLD}-openems-solver-job.lock"),
     (f"/tmp/{OLD}-freerouting.lock", f"/tmp/{OLD}-freerouting.lock"),
     (f'b"{OLD} mouser rate window"', f'b"{OLD} mouser rate window"'),
-    (f"github.com/gchen19/{OLD}-public/issues/1", f"github.com/gchen19/{OLD}-public/issues/1"),
+    (f"github.com/gchen19/{OLD}-public/issues/1", "github.com/gchen19/SilkRein/issues/1"),
 ])
 def test_what_the_script_renames_and_keeps(line, want):
     assert _script().rename_line(line) == want

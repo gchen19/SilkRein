@@ -28,6 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 W, H = 1280, 720
+REPO_URL = "github.com/gchen19/SilkRein"
 BG, INK, MUTED, RULE, PANEL = "#F4F2EC", "#1B2621", "#5F6B66", "#D8D4C8", "#FFFFFF"
 LOG_BG, LOG_DIM, LOG_TOOL, LOG_RES = "#16211C", "#8FA39A", "#7ED6A8", "#E8C170"
 ACCENT = "#2E7D57"            # soldermask green: titles and badges
@@ -66,7 +67,7 @@ class Movie:
     # -- layout pieces -------------------------------------------------------
     def header(self, d: ImageDraw.ImageDraw) -> None:
         d.text((28, 20), "SilkRein", font=F("b", 24), fill=ACCENT)
-        d.text((28 + d.textlength("SilkRein ", font=F("b", 24)), 20), "kicad_mcp",
+        d.text((28 + d.textlength("SilkRein ", font=F("b", 24)), 20), "MCP server for KiCad",
                font=F("s", 24), fill=INK)
         d.text((W - 28, 26), self.subtitle, font=F("r", 16), fill=MUTED, anchor="ra")
         d.line((28, 64, W - 28, 64), fill=RULE, width=1)
@@ -177,6 +178,8 @@ class Movie:
             fh.write(f"file '{tmp / f'f{len(self.frames) - 1:04d}.png'}'\n")
         mp4, gif = self.dir / f"{self.demo}.mp4", self.dir / f"{self.demo}.gif"
         ff = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst)]
+        secs = sum(s for _, s in self.frames)
+        ff += ["-t", f"{secs:.3f}"]     # newer ffmpeg holds the repeated last frame twice
         subprocess.run([*ff, "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "22",
                         "-movflags", "+faststart", str(mp4)], check=True)
         gif_filter = ("fps=8,scale=960:-1:flags=lanczos,split[a][b];"
@@ -185,7 +188,6 @@ class Movie:
         subprocess.run([*ff, "-vf", gif_filter, str(gif)], check=True)
         (self.poster or self.frames[-1][0]).save(self.dir / f"{self.demo}-poster.png")
         shutil.rmtree(tmp)
-        secs = sum(s for _, s in self.frames)
         print(f"{self.demo}: {len(self.frames)} frames, {secs:.0f} s; "
               f"gif {gif.stat().st_size / 1e6:.1f} MB, mp4 {mp4.stat().st_size / 1e6:.1f} MB")
 
@@ -268,7 +270,7 @@ def blinker() -> Movie:
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("Make a 9 V LED blinker that flashes about twice a second, with through-hole parts on "
                     "a 40 × 30 mm two-layer board. Route it, check it, and give me a fab package.",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
 
     m.hold(m.frame(1, short, kv_panel([
         ("template", "ne555_astable", None), ("supply", f'{tmpl["vcc"]:g} V', None),
@@ -349,7 +351,7 @@ def blinker() -> Movie:
         y += 50 if i == 0 else 46
         if i == 0:
             d.line((100, y - 12, W - 100, y - 12), fill=RULE, width=2)
-    d.text((W // 2, 560), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 560), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 610), "Reproduce: docs/demos/record_blinker.py  ·  transcript: docs/demos/blinker/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -448,7 +450,7 @@ def filter_demo() -> Movie:
     m.hold(m.prompt(f'Design an anti-alias low-pass: no more than {mask["ripple_db"]:g} dB down at '
                     f'{mask["cutoff_hz"] / 1e3:g} kHz, at least {need:g} dB down by {mask["stopband_hz"] / 1e3:g} kHz, '
                     "unity gain, on ±5 V rails. Prove it in simulation on the schematic you actually build.",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     st = f2["stages"][0]["components"]
     m.hold(m.frame(2, short, kv_panel([
         ("topology", "Sallen-Key, unity gain", None), ("order", "2 (Butterworth)", None),
@@ -510,7 +512,7 @@ def filter_demo() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 420), f"ERC {erc['error_count']} errors  ·  corner {corner:.0f} Hz  ·  every number from ngspice "
            "on the schematic that was built", font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_filter.py  ·  transcript: docs/demos/filter/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -588,7 +590,7 @@ def pdn_ac() -> Movie:
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("The ESP32-C3 on this board pulls 0.5 A bursts when its radio transmits. Keep its 3.3 V "
                     "rail within 50 mV of ripple up to 100 MHz. Choose the decoupling and check it on the "
-                    "board you build.", "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "board you build.", "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     m.hold(m.frame(2, short, zf_panel([cur[2]], zt, marks=[(a1["peak"]["freq_hz"], a1["peak"]["z_ohm"], SERIES[1],
                    f'{a1["peak"]["z_ohm"] * 1e3:.0f} mΩ', True)]),
                    "analyze_ac_pdn: the LDO's output cap alone",
@@ -632,7 +634,7 @@ def pdn_ac() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 450), "Lumped R-L-C per cap from package defaults; valid below the plane cavity modes; "
            "blind to placement (#242)", font=F("r", 18), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_ac.py  ·  transcript: docs/demos/pdn_ac/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -711,7 +713,7 @@ def pdn_dc() -> Movie:
                   sub="Every call and number below is from a real run; playback is sped up."), 3.0)
     m.hold(m.prompt("A 5 V LED-strip splitter: one input, three strip outputs drawing 1 A each. Keep every "
                     "output within 2 % (100 mV) of the input on the board itself, and route it.",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     m.hold(m.frame(3, short, img("two.png"), "build_project → autoroute → render_pcb",
                    "Two layers. build_project put +5V in its HighCurrent_Power class (0.5 mm tracks) and "
                    "Freerouting connected everything. Connected is not the same as delivered."), 4.5)
@@ -767,7 +769,7 @@ def pdn_dc() -> Movie:
             d.line((100, y - 14, W - 100, y - 14), fill=RULE, width=2)
     d.text((W // 2, 450), "Budget 100 mV (2 % of 5 V)  ·  3 A total  ·  via budget +10 °C",
            font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_pdn_dc.py  ·  transcript: docs/demos/pdn_dc/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -902,7 +904,7 @@ def antenna() -> Movie:
     m.hold(m.prompt("Add a 2.4 GHz PCB antenna to a small two-layer board with a 40 × 30 mm ground. It must "
                     "cover the whole ISM band, 2.400 to 2.4835 GHz, with |S11| below −10 dB. Include the "
                     "losses and the solder mask, and prove it on the board file.",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     m.hold(m.frame(2, short, kv_panel([
         ("solver", "openEMS available", None), ("wavelength", f'{setup["result"]["lambda0_mm"]:.1f} mm in air', None),
         ("air needed", f'{setup["result"]["required_margin_mm"]:.1f} mm per side', None),
@@ -975,7 +977,7 @@ def antenna() -> Movie:
     d.text((W // 2, 470), "Simulated in free space: no enclosure, hand or battery. Not a lab measurement.",
            font=F("r", 19), fill=MUTED, anchor="ma")
     d.text((W // 2, 500), "|S11| dip: read off each gate's own sweep.", font=F("r", 19), fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_antenna.py  ·  transcript: docs/demos/antenna/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -1041,7 +1043,7 @@ def return_path() -> Movie:
     m.hold(m.prompt("A 50 Ω trace has to cross a 10 mm slot in the ground plane under it. How much signal "
                     "does that cost up to 10 GHz, and can a ground pour on the top layer, stitched down "
                     "on both sides of the slot, win it back?",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     m.hold(m.frame(4, short, plot(["solid"], [mark(solid, SERIES[0])]), "openems_simulate_net: the reference board",
                    f"First the trace over a solid plane: {abs(at(solid)):.1f} dB of loss at {f_top:.0f} GHz over "
                    f"29 mm of FR4. The solver finds its ports at the resistor pads. {mins[4]:.0f} minutes."), 5.0)
@@ -1097,7 +1099,7 @@ def return_path() -> Movie:
            font=F("r", 19), fill=MUTED, anchor="ma")
     d.text((W // 2, 492), f"Solve time: {mins[4]:.0f}, {mins[8]:.0f}, {mins[12]:.0f} and {mins[16]:.0f} minutes", font=F("r", 19),
            fill=MUTED, anchor="ma")
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_return_path.py  ·  transcript: docs/demos/return_path/transcript.jsonl",
            font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)
@@ -1206,7 +1208,7 @@ def chip_antenna() -> Movie:
     m.hold(m.prompt(f"Put a 2.4 GHz chip antenna on a {evb['length']:g} × {evb['width']:g} mm two-layer board, "
                     "and keep as much of the board free for parts as you can. Check it against the vendor's "
                     "layout rules before it goes to fab.",
-                    "Next: the MCP tool calls the agent made, and what kicad_mcp returned."), 6.0)
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.0)
     m.hold(m.frame(1, short, lines_panel([
         (f'{"part":<20} {"keepout":>9}  {"vendor test board":>17}', MUTED),
         *((f'{p["mpn"]:<20} {p["clearance_area_mm2"]:>6.1f} mm²  {evb_of(p):>17}',
@@ -1250,7 +1252,7 @@ def chip_antenna() -> Movie:
         d.text((W // 2, y), text, font=F("s" if col != INK else "r", 22 if col != INK else 20), fill=col,
                anchor="ma")
         y += 34
-    d.text((W // 2, 540), "github.com/gchen19/SilkRoute-public", font=F("s", 24), fill=ACCENT, anchor="ma")
+    d.text((W // 2, 540), REPO_URL, font=F("s", 24), fill=ACCENT, anchor="ma")
     d.text((W // 2, 590), "Reproduce: docs/demos/record_chip_antenna.py  ·  transcript: "
            "docs/demos/chip_antenna/transcript.jsonl", font=F("r", 17), fill=MUTED, anchor="ma")
     m.hold(base, 6.0)

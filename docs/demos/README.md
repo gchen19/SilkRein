@@ -35,7 +35,8 @@ Freerouting too, and both PDN demos build their boards from `pdn_board.py`. `ant
 Freerouting as well. Run `openems_antenna_selftest` first, and record these two
 on an otherwise idle machine, one at a time: each solve takes minutes. The renderer
 needs `ffmpeg` and the Inter and DejaVu Sans Mono fonts (`apt install ffmpeg
-fonts-inter fonts-dejavu-core`).
+fonts-inter fonts-dejavu-core`). Pillow also needs `libfribidi`, or text is
+drawn without kerning.
 
 ```bash
 kicad_mcp/.venv/bin/python docs/demos/record_blinker.py   # ~70 s, Freerouting included
