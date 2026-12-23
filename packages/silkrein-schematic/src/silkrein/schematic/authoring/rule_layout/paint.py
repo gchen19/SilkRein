@@ -211,7 +211,7 @@ def draw_bank(d, m, b, x, y):
         X = x + 4
         if i < len(pr):
             c, a, z = pr[i]
-            el, half = b._vpart(c, a, True, m.c(z) == "G" and i >= len(nr))
+            el, half = b._vpart(c, a, True, m.c(z) != "G" or i >= len(nr))
             el.draw(d, X, y - half)
             w = max(w, el.xr)
         if i < len(nr):

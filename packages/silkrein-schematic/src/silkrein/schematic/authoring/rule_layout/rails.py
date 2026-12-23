@@ -142,32 +142,32 @@ def _join_two(d, group, plain):
             if stay:
                 best = (wire, path, stay, h if stay is g else g)
     if best:
-        net, end, x = best[2][0], best[3][1], best[1][1][0]
-        if not any(
-            q[0] == end for q in sc.pins
-        ):  # the lead of the glyph that goes ends at the new wire
-            d.wires = [
-                (
-                    n,
-                    *(
-                        (x, p[1])
-                        if n == net
-                        and p == end
-                        and a[1] == b[1]
-                        and min(a[0], b[0]) <= x <= max(a[0], b[0])
-                        else p
-                        for p in (a, b)
-                    ),
-                )
-                for n, a, b in d.wires
-            ]
-            d.wires = [w for w in d.wires if w[1] != w[2]]
-        d.wire(net, *list(best[1][1:3]))
-        for p in (best[1][0], best[1][3]):
-            if p != end and p[0] != x:
-                d.wire(net, p, (x, p[1]))
-        d.powers.remove(best[3])
+        _join(d, sc, best)
     return bool(best)
+
+
+def _join(d, sc, best):
+    """Draw what :func:`_join_two` found: the upright wire, and a level one from each glyph that
+    does not stand on it. Where nothing but the end of a lead was under the glyph that goes, the
+    lead ends at the new wire instead."""
+    _wire, path, stay, gone = best
+    net, end, x = stay[0], gone[1], path[1][0]
+    on_pin = any(q[0] == end for q in sc.pins)
+    if not on_pin:
+
+        def cut(p, a, b):
+            level = a[1] == b[1] and min(a[0], b[0]) <= x <= max(a[0], b[0])
+            return (x, p[1]) if p == end and level else p
+
+        d.wires = [(n, cut(a, a, b), cut(b, a, b)) if n == net else (n, a, b)
+                   for n, a, b in d.wires]  # fmt: skip
+        d.wires = [w for w in d.wires if w[1] != w[2]]
+    held = on_pin or any(n == net and _touch(end, end, a, b) for n, a, b in d.wires)
+    d.wire(net, *path[1:3])
+    for p in (path[0], path[3]):
+        if p[0] != x and (p != end or held):
+            d.wire(net, p, (x, p[1]))
+    d.powers.remove(gone)
 
 
 def _drop_spare(d, group):
