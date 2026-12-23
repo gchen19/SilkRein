@@ -12,13 +12,14 @@ from __future__ import annotations
 import functools
 import itertools
 import random
+import time
 
 import pytest
 from silkrein.authoring.authoring import rule_sheet_stage
 from silkrein.core import build_status, build_stop
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import cost, draw, layout, search, sheet_text
+from silkrein.schematic.authoring.rule_layout import clock, cost, draw, layout, search, sheet_text
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
@@ -185,6 +186,20 @@ def test_a_request_is_looked_for_now_and_then_only():
     stop = Stop(asked=lambda: asked.append(1))
     assert not any(stop() for _ in range(1000))
     assert len(asked) < 10
+
+
+def test_a_sheet_that_cannot_be_finished_in_time_is_declined(monkeypatch):
+    monkeypatch.setattr(clock, "LEAST", -1.0)
+    report = draw(_filters(), max_seconds=0).report
+    assert report.declined == "the time ran out before the drawing was finished"
+    assert draw(_filters(2), max_evals=100, max_seconds=None).drawing is not None
+
+
+def test_many_parts_do_not_overrun_the_clock():
+    """It took over a minute: every four nets were tried as a bridge, with no look at the clock."""
+    begun = time.monotonic()
+    draw(_filters(50), max_parts=None, max_seconds=1)
+    assert time.monotonic() - begun < 30
 
 
 # --- a build ----------------------------------------------------------------------------------

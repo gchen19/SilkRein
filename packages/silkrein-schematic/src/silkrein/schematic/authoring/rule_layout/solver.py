@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from .builder import Builder
+from .clock import check
 from .cost import price
 from .elements import CLR, LANE, Element
 from .model import Model
@@ -181,6 +182,7 @@ class Solver:
     def solve(self, layf, opt, hint=None):
         """Rows, tracks and cost for one state. ``layf`` gives every node its column as any
         number, ``hint`` an explicit order: ``{column: [element keys]}``."""
+        check()
         self.evals += 1
         s = Solution()
         columns = {v: i for i, v in enumerate(sorted(set(layf.values())))}

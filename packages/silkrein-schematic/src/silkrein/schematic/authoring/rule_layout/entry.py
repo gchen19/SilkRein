@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
+from . import clock
 from .counts import metrics
 from .layout import MAX_EVALS, NoDrawing, lay_out
 from .reading import Reading, Substitution
@@ -67,6 +68,8 @@ def _refused(spec, max_parts):
 
 
 def _reason(error):
+    if isinstance(error, clock.OutOfTimeError):
+        return "the time ran out before the drawing was finished"
     if isinstance(error, NoDrawing):
         return f"no arrangement was free of faults: {error}"
     if isinstance(error, LookupError):  # without the folders of this machine
@@ -87,7 +90,8 @@ def draw(
     of joined parts; the same spec then gives the same drawing on every machine. ``max_seconds``
     bounds the time of the search, and ``asked()``, once true, ends it too: the drawing is then
     the best found so far, finished and checked like any other, and ``report.cut_short`` says what
-    ended the search. Finishing and checking come on top. ``None`` lifts a limit.
+    ended the search. Finishing and checking come on top, within the limit of :mod:`.clock`: a
+    sheet that takes longer is declined. ``None`` lifts a limit.
 
     ``accept(result)`` is asked once, about the drawing a request to stop would give. When it says
     no, the search goes on where it was, for :data:`.search.GRACE` seconds at most."""
@@ -101,7 +105,7 @@ def draw(
     if why:
         return declined(why)
     stop = Stop(None if max_seconds is None else start + max_seconds, asked)
-    with symbol_snapshot():
+    with symbol_snapshot(), clock.limit(start, max_seconds):
         try:
             reading = Reading(spec)
             known = {
@@ -111,7 +115,7 @@ def draw(
             }
             got = lay_out(reading, reading.source, max_evals, stop, accept and (
                 lambda got: accept(_result(got, spec, start, known))))
-        except (LookupError, ValueError, NoDrawing) as e:
+        except (LookupError, ValueError, NoDrawing, clock.OutOfTimeError) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 
+from .clock import check
 from .grid import G
 
 
@@ -53,6 +54,7 @@ class Scene:
     """What is on the sheet besides the glyphs that may move."""
 
     def __init__(self, d, flagged=False):
+        check()
         self.d = d
         self.bodies = {r: d.body(r) for r in d.parts}
         self.pins = [(q.at, q.net, q.ref, q.out) for r in d.parts for q in d.pins(r)]
@@ -84,6 +86,7 @@ class Scene:
         """May a new wire of ``net`` run from ``a`` to ``b``? ``moving`` glyphs are ignored;
         ``touch``: points where it may meet its own net; ``mine(point)``: that point is on copper
         this wire joins anyway."""
+        check()
         if a == b:
             return True
         solid = [(bx, 0.1) for bx in self.bodies.values()] + [(bx, 0.2) for bx in self.texts]
