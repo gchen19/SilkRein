@@ -20,7 +20,8 @@ PINS = SpecPins({("U1", "1"): "X", ("U2", "1"): "X", ("U2", "2"): "Y", ("U1", "3
                 {("U1", "1"): "output", ("U2", "1"): "output", ("U2", "2"): "input",
                  ("U1", "3"): "output"},
                 {("U1", "1"): ("U1", 0, 0), ("U2", "1"): ("U2", 0, 0), ("U2", "2"): ("U2", 0, 5),
-                 ("U1", "3"): ("U1", 0, 0)})
+                 ("U1", "3"): ("U1", 0, 0)}, {})
+PINS = SpecPins(PINS.nets, PINS.types, PINS.places, PINS.types)     # drawn as the spec has them
 
 
 def _row(kind, *items):
@@ -50,10 +51,11 @@ def test_what_the_drawing_does_is_not_excused(row):
 def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(others, own):
     """Where nothing makes the supply it is our PWR_FLAG that is missing."""
     pads = {("U1", str(i)): kind for i, kind in enumerate(["power_in", *others], 1)}
-    pins = SpecPins(dict.fromkeys(pads, "VCC"), pads, {at: at for at in pads})
+    pins = SpecPins(dict.fromkeys(pads, "VCC"), pads, {at: at for at in pads}, pads)
     row = _row("power_pin_not_driven", "Symbol U1 Pin 1 [VCC, Power input, Line]")
     assert circuit_errors([row], pins) == (
-        ["only a plain output feeds U1 pin 1 (power input) on 'VCC'"] if own else [])
+        ["the net 'VCC' has no power output for U1 pin 1 (power input); U1 pin 2 is an output"]
+        if own else [])
     ours = _row("power_pin_not_driven", "Symbol #PWR_p0 Pin 1 [Power input, Line]")
     assert circuit_errors([ours], pins) == []
 
@@ -101,3 +103,38 @@ def test_a_flag_under_the_sheet_reaches_a_net_that_shows_no_name(tmp_path, monke
     assert any(n == "VCC" for n, *_ in d.wires)
     monkeypatch.setattr(emission, "flag_spot", lambda *_a: None)
     assert _erc(tmp_path, sheet_text(d)) == []
+
+
+def _boxed_driver(kind: str) -> dict:
+    """U2 is a chip on a header strip: the sheet draws it as a box, with the types the spec
+    declares, where the strip has passive pins. Its pin 3 is the only driver of net X."""
+    chip = [(n, s, k, *at) for n, s, k, *at in (
+        ("1", "GND", "power_in", -10.16, 2.54, 0), ("2", "SDA", "input", -10.16, 0, 0),
+        ("3", "VDD", "power_in", 10.16, 2.54, 180), ("4", "OUT", "output", 10.16, 0, 180))]
+    strip = {**_part("U2", "Connector_Generic:Conn_01x04", "XYZ9"), "pins": {
+        "1": {"name": "VDD", "type": "power_in"}, "2": {"name": "VSS", "type": "power_in"},
+        "3": {"name": "DOUT", "type": kind}, "4": {"name": "DIN", "type": "input"}}}
+    return _spec([_part("U1", "my:CHIP"), strip], {"my:CHIP": _own("CHIP", chip)},
+                 VCC="U1.3 U2.1", GND="U1.1 U2.2", X="U1.2 U2.3", Q="U1.4 U2.4")
+
+
+@needs_kicad
+@pytest.mark.parametrize("kind", ["unspecified", "open_collector"])
+def test_an_error_that_our_box_makes_is_not_the_circuits(kind, tmp_path):
+    """The error names U1 pin 2 alone; what makes it is the type our box gives U2 pin 3."""
+    drawn_by, r = _built(_boxed_driver(kind), tmp_path)
+    assert drawn_by == "search", r["warnings"]
+    assert "ERC has errors" in r["sheet_layout"]["reason"]
+
+
+@needs_kicad
+def test_two_gates_of_one_package_tied_together_are_the_circuits_matter(tmp_path):
+    """Both outputs stand at the same place of their units."""
+    spec = _spec([_part("U1", "Amplifier_Operational:LM358"),
+                  _part("J1", "Connector_Generic:Conn_01x05", "", "PinHeader_1x05")],
+                 VCC="U1.8 J1.1", GND="U1.4 J1.2", A="U1.3 J1.3", B="U1.5 J1.4",
+                 OUT="U1.1 U1.2 U1.6 U1.7 J1.5")
+    drawn_by, r = _built(spec, tmp_path)
+    assert (drawn_by, r["schematic_erc"]["errors_by_type"]) == ("rule", {"pin_to_pin": 1}), (
+        r["sheet_layout"]["reason"])
+    assert any("unless a symbol gives a pin the wrong type" in w for w in r["warnings"])

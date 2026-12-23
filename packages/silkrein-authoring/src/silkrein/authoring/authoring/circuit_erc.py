@@ -26,29 +26,42 @@ _TYPES = {"Input": "input", "Output": "output", "Bidirectional": "bidirectional"
 
 @dataclass(frozen=True)
 class SpecPins:
-    """The net of every wired pin of a spec, and its type by the symbol the spec names."""
+    """The net of every wired pin of a spec, its type by the symbol the spec names, and its type
+    on the sheet, where the part may have another symbol."""
 
     nets: Mapping[tuple[str, str], str]
     types: Mapping[tuple[str, str], str]
     places: Mapping[tuple[str, str], tuple]     # where the symbol has the pin
+    drawn: Mapping[tuple[str, str], str]
+
+    def on(self, net: str) -> list[tuple[str, str]]:
+        return [at for at, name in self.nets.items() if name == net]
+
+    def as_given(self, net: str) -> bool:
+        """Has every pin of the net on the sheet the type that the spec's symbol gives it? One we
+        drew with another type may be what drives the net on another drawing."""
+        return all(self.types.get(at) is not None and self.types[at] == self.drawn.get(at)
+                   for at in self.on(net))
 
 
-def spec_pins(circuit, spec: Mapping) -> SpecPins:
-    """``circuit`` is the parsed ``spec``."""
+def spec_pins(circuit, spec: Mapping, drawing) -> SpecPins:
+    """``circuit`` is the parsed ``spec``, ``drawing`` the sheet made from it."""
     cat = SymbolCatalog(preloaded=spec.get("_lib_symbols") or {})
     nets = {(ref, str(pad)): n.name for n in circuit.nets for ref, pad in n.nodes}
     types, places = {}, {}
     for part in circuit.parts:
         for pad, (kind, at) in _drawn_pins(cat, part.symbol).items():
             types[part.ref, pad], places[part.ref, pad] = kind, (part.ref, *at)
-    return SpecPins(nets, types, places)
+    drawn = {(drawing.parts[r].ref, q.num): q.type for r in drawing.parts for q in drawing.pins(r)}
+    return SpecPins(nets, types, places, drawn)
 
 
 def _drawn_pins(cat: SymbolCatalog, symbol: str | None) -> dict[str, tuple]:
     """``{pad: (type, place)}``; none for a symbol nobody has, and then nothing is excused."""
     try:
         cat.ensure(symbol)
-        return {pad: (cat.pin_type(symbol, pad), cat.pin_local(symbol, pad))
+        return {pad: (cat.pin_type(symbol, pad),
+                      (cat.pin_unit(symbol, pad), *cat.pin_local(symbol, pad)))
                 for pad in cat.pin_numbers(symbol)}
     except (LookupError, ValueError, AttributeError, TypeError):
         return {}
@@ -59,11 +72,13 @@ def circuit_errors(rows: Iterable[Mapping], pins: SpecPins) -> list[str]:
     return [said for row in rows if (said := _own(row, pins))]
 
 
-def _fed_by_an_output(net: str, pins: SpecPins) -> bool:
-    """Does an output make the net, and no supply? On any other net it is our PWR_FLAG that is
-    missing."""
-    on = {pins.types.get(at) for at, name in pins.nets.items() if name == net}
-    return "output" in on and "power_out" not in on
+def _outputs(net: str, pins: SpecPins) -> list[str]:
+    """The outputs that feed a net with no power output on it. On a net without them it is our
+    PWR_FLAG that is missing."""
+    on = pins.on(net)
+    if "power_out" in {pins.types.get(at) for at in on}:
+        return []
+    return [f"{ref} pin {pad}" for ref, pad in on if pins.types.get((ref, pad)) == "output"]
 
 
 def _own(row: Mapping, pins: SpecPins) -> str:
@@ -80,9 +95,11 @@ def _own(row: Mapping, pins: SpecPins) -> str:
     apart = len({pins.places[at] for at, _said in found}) == len(found)
     if kind == "pin_to_pin" and len(found) == 2 and len(nets) == 1 and apart:
         return f"{names[0]} and {names[1]} are both on {nets.pop()!r}"
-    if kind == "pin_not_driven" and len(found) == 1:
-        return f"nothing drives {names[0]} on {nets.pop()!r}"
-    if kind == "power_pin_not_driven" and len(found) == 1 \
-            and _fed_by_an_output(net := nets.pop(), pins):
-        return f"only a plain output feeds {names[0]} on {net!r}"
+    if len(found) != 1 or not pins.as_given(net := nets.pop()):
+        return ""
+    if kind == "pin_not_driven":
+        return f"nothing drives {names[0]} on {net!r}"
+    if kind == "power_pin_not_driven" and (fed := _outputs(net, pins)):
+        return (f"the net {net!r} has no power output for {names[0]}; {' and '.join(fed)} "
+                f"{'is an output' if len(fed) == 1 else 'are outputs'}")
     return ""

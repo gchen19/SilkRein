@@ -149,7 +149,7 @@ def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
     if len(own) != erc["errors"]:
         return f"KiCad's ERC has errors: {erc['errors_by_type']}", []
     said = (f"KiCad's ERC has {len(own)} error(s) that lie in the circuit and not in its "
-            f"drawing: {'; '.join(own)}")
+            f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(own)}")
     return "", [said] if own else []
 
 
@@ -261,8 +261,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    wrong, mild, partition = _faults(opts, sch, compared, spec_pins(compared, spec), drawing,
-                                     captions, moved)
+    pins = spec_pins(compared, spec, drawing)
+    wrong, mild, partition = _faults(opts, sch, compared, pins, drawing, captions, moved)
     if wrong:
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
