@@ -13,6 +13,7 @@ from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.rail_names import is_supply_name
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 
 from tests._circuits_366 import written
@@ -325,3 +326,21 @@ A: U2.5 J2.1 R1.1
 B: U2.6 J2.2
 """))
     assert all(abs(v / 1.27 - round(v / 1.27)) < 1e-6 for q in d.pins("C2") for v in q.at)
+
+
+# --- what a name alone says ---------------------------------------------------
+
+@pytest.mark.parametrize(("net", "supply"), [
+    ("+5V", True), ("3V3", True), ("+3V3_USB", True), ("VCC", True), ("VCC_5V", True),
+    ("VIN", True), ("+VBAT", True), ("+BATT", True), ("-12V", True), ("5V_NEG", True),
+    ("V+", True), ("+24", True),
+    # the pins that want a capacitor are named so, and a node of the author's as well
+    ("BIAS", False), ("AREF", False), ("VCAP", False), ("LDOCAP", False), ("DEC1", False),
+    ("VRH", False), ("VRL", False),
+    # a sign alone
+    ("+IN", False), ("-IN", False), ("+TRIGGER", False), ("-FAULT", False), ("+OUT", False),
+    # about a supply, and the ground
+    ("+3V3_PG", False), ("12V_SENSE", False), ("VCC_EN", False), ("0V", False), ("0V0", False),
+    ("GND", False), ("", False)])
+def test_which_names_say_supply(net, supply):
+    assert is_supply_name(net) is supply

@@ -13,15 +13,27 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
+from silkrein.core.authoring.sch.net_roles import is_power_net
 
-from ..part_identity.rails import VOLTS, is_below_ground, is_positive_supply, rail_volts
+from ..part_identity.rails import (
+    VOLTS,
+    is_below_ground,
+    is_ground_name,
+    is_negative_supply,
+    only_about_a_rail,
+    rail_volts,
+)
 from .values import REGULATORS
 
 ANY = "V+"  # a positive supply of which no pin says more
 ANY_NEGATIVE = "V-"
 _VOLTAGE = re.compile(rf"[+-]?{VOLTS}")
 _SIGNED = re.compile(r"V(?:S|CC|DD|EE|SS|BAT)?[+-]|[+-](?:V(?:S|CC|DD|DC|BAT)|BATT?)")
+#: What a sign may stand before on the sheet (``+5V_USB``, ``-VDC``, ``+BATT``). ``+IN`` and
+#: ``-FAULT`` are signals.
+_AFTER_SIGN = re.compile(
+    rf"[+-](?:\w*{VOLTS}|\d+(?:\.\d+)?(?!\w)|V|(?:BATT?|PWR|POWER|HV|SYS)\d*(?![A-Z0-9]))")
+_VOLTAGES = re.compile(rf"(?:_{VOLTS}|_\d+P\d+)+")  # behind a name: VCC_5V, VIN_5V_3P3
 _OUT = re.compile(r"V?_?OUT\d*|VO\d*")
 _READ = re.compile(r"[AP]?V(?:BUS|BAT|IN|S|SYS|M|MON)\d*")  # may be a signal
 _NEGATIVE = re.compile(  # these regulate below ground
@@ -35,14 +47,30 @@ def plain(text):
     return re.sub(r"[^A-Za-z0-9_.+-]", "", re.split(r"[/(]", text)[0] or text)
 
 
+def is_supply_name(net):
+    """Does the name alone say that the net is a supply, above ground (``+5V``, ``3V3``, ``VIN``)
+    or under it (``-12V``, ``5V_NEG``)? The name of a pin that wants a capacitor (``BIAS``,
+    ``AREF``, ``VCAP``) says nothing of a supply, and neither does a sign alone (``+IN``)."""
+    up = (net or "").strip().upper()
+    if not up or is_ground_name(up) or only_about_a_rail(up):
+        return False
+    if up[0] in "+-":
+        return bool(_AFTER_SIGN.match(up))
+    stem = _VOLTAGES.sub("", up)
+    return is_power_net(stem) or bool(_VOLTAGE.fullmatch(up) or _SIGNED.fullmatch(up)) \
+        or is_negative_supply(up)
+
+
 def is_rail_word(name):
     """Would a reader take this pin name for a supply? A sign alone is no evidence."""
     up = name.upper()
+    if is_ground_name(up):
+        return False
     if _VOLTAGE.fullmatch(up) or _SIGNED.fullmatch(up):
         return True
     if re.search(r"^[+-]|[+-]$", up) or _OUT.fullmatch(up) or not re.search(r"\w", up):
         return False
-    return is_power_net(name) or is_positive_supply(name) or is_below_ground(name)
+    return is_supply_name(name) or is_below_ground(name)
 
 
 def only_a_signal(pin):
@@ -82,7 +110,7 @@ def said_by(part, pin, role, crowd):
     regulator gives its name."""
     name = plain(pin.name)
     if role in ("supply", "negative_supply"):
-        return Said(name, part.ref) if is_rail_word(name) and not is_ground_net(name) else None
+        return Said(name, part.ref) if is_rail_word(name) and not is_ground_name(name) else None
     if role in ("output", "input") and part.kind in REGULATORS:
         return _of_regulator(part, name, role, crowd)
     if role in ("output", "bidirectional") and _VOLTAGE.fullmatch(name.upper()):
@@ -126,7 +154,7 @@ def supply_name(said, feeders):
 
 def negative_name(said):
     """``(name, ref)`` for a rail under ground. ``VSS`` would be read as the ground."""
-    low = [s for s in said if is_below_ground(s.name) and not is_ground_net(s.name)]
+    low = [s for s in said if is_below_ground(s.name) and not is_ground_name(s.name)]
     best = min(low, key=lambda s: (s.name, s.ref), default=None)
     if best:
         return best.name, best.ref

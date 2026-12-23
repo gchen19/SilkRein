@@ -6,19 +6,20 @@ import copy
 import re
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, rail_role
+from silkrein.core.authoring.sch.net_roles import rail_role
 
 from ..part_identity.kinds import TRANSISTORS
-from ..part_identity.rails import is_below_ground
+from ..part_identity.rails import is_below_ground, is_ground_name
 from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
 from .grid import G, text_width
-from .net_use import is_supply_name
+from .net_use import FLAG_CLASH
 from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
 from .poses import turns
+from .rail_names import is_supply_name
 from .sheet import Drawing
 from .sides import plan_sides
 from .split_nets import halves
@@ -97,7 +98,7 @@ class Model:
     @staticmethod
     def below(n):
         """Is this supply a rail under ground?"""
-        return is_below_ground(n) and not is_ground_net(n)
+        return is_below_ground(n) and not is_ground_name(n)
 
     def is_supply(self, n):
         """Is this net a supply? Every one of class ``P``, which is drawn as a rail; and one that
@@ -110,13 +111,13 @@ class Model:
         return (self.types[n] <= _IDLE and is_supply_name(n)) or self._feeds_a_chip(n)
 
     def _sent(self):
-        """Nets that the pin of a module gives as an ``output`` and no supply pin takes. A supply
-        symbol there needs a flag, and KiCad calls a flag on an output an error."""
+        """Nets that a pin of a module drives and no supply pin takes. A supply symbol there
+        needs a flag, and KiCad calls a flag beside such a pin an error."""
         kinds = defaultdict(set)
         for r in self.dev:
             for q in self.d.pins(r):
                 kinds[q.net].add(q.type)
-        return {n for n in kinds if "output" in kinds[n] and "power_in" not in kinds[n]}
+        return {n for n in kinds if FLAG_CLASH & kinds[n] and "power_in" not in kinds[n]}
 
     def _feeds_a_chip(self, n):
         """A supply pin of a chip, at most its enable pin as well, and a capacitor to ground."""

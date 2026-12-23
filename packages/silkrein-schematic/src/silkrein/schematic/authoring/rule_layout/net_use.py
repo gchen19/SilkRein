@@ -3,16 +3,19 @@
 A name somebody chose is believed: ``GND`` is a ground and ``+5V`` a supply. Two kinds of net
 need the roles of the pins as well. A net nobody named has KiCad's own name (``Net-(U2-GND)``),
 which says nothing: it is ground when ground pins are on it, and it never appears on a supply
-symbol under that name. And a name may contradict every pin on its net: ``VSSA`` on a reference
-pin with a capacitor to ``GND`` is no ground.
+symbol under that name. And a name may say something else than the pins on its net: ``VSSA`` on a
+reference pin with a capacitor to ``GND`` is no ground, ``V+`` at the input of an amplifier no
+supply, and ``GND_HOST_SIDE`` on a ground pin is a ground whatever else it says.
 
 :func:`net_uses` gives such a net its class (``G`` a ground, ``P`` a supply, ``S`` a signal) and
 the name it is drawn under; every other net is read by its name as before. A net without a name
 is a wire wherever a wire will do, because a wire is what its author drew.
 
-Every step of the layout asks one place. Before the model is built it is ``is_ground`` and
-``is_supply`` of the drawing or of the reading: the stated class, else the name
-(:func:`is_supply_name`). From then on it is the class in the model, and its ``is_supply``.
+The other nets are asked twice, and the answers may differ. What is read before the model is
+built (symbols, boxes, what a capacitor serves) asks ``is_ground`` and ``is_supply`` of the
+drawing or of the reading: the stated class, else the name alone
+(:func:`.rail_names.is_supply_name`). The model weighs the pins and the parts on the net as well.
+Its class, and its ``is_supply``, decide how the net is drawn.
 """
 
 from __future__ import annotations
@@ -20,13 +23,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
-
-from ..part_identity.rails import is_below_ground, is_negative_supply, is_positive_supply
+from ..part_identity.rails import is_below_ground, is_ground_name
 from .common_net import CommonNet
 from .rail_names import (
     Said,
     is_rail_word,
+    is_supply_name,
     negative_name,
     only_a_signal,
     plain,
@@ -42,19 +44,18 @@ _WIRED = frozenset({"switch", "bootstrap"})  # a node of a converter, whatever f
 _LOWEST = frozenset({"ground", "negative_supply"})
 _REFERENCE = re.compile(r"[AD]?V?REF\w*[+-]?")
 _GIVEN = frozenset({"supply", "output", "switch", "bootstrap"})  # comes out of a pin or feeds one
+_EITHER = re.compile(r"VS?[+-]")  # a supply of an amplifier, or the two inputs of one
+_GROUND_WORD = re.compile(r"(?<![A-Z0-9])[A-Z]?GND[A-Z]?\d*(?![A-Z0-9])")  # in GND_HOST_SIDE
+_POWER_PINS = frozenset({"power_in", "power_out"})
+#: Types of pins that KiCad lets nobody join to a ``power_out``, which a PWR_FLAG has.
+FLAG_CLASH = frozenset({"output", "tri_state", "open_collector", "open_emitter"})
+_DRIVES = FLAG_CLASH | {"bidirectional"}
 _IN_LINE = frozenset({"switch", "fuse", "diode", "ferrite_bead"})  # a supply comes through it
 
 
 def is_auto_name(net) -> bool:
     """Is this a name KiCad gives a net that nobody named?"""
     return bool(_AUTO.fullmatch(net or ""))
-
-
-def is_supply_name(net) -> bool:
-    """Does the name alone say that the net is a supply, above ground (``+5V``, ``3V3``, ``VIN``)
-    or under it (``-12V``, ``5V_NEG``)?"""
-    return bool(net) and not is_ground_net(net) and (
-        is_power_net(net) or is_positive_supply(net) or is_negative_supply(net))
 
 
 def stated_class(net):
@@ -96,9 +97,13 @@ class _Uses:
         """Every use, the ground of the most pins first: it is the one called ``GND``."""
         out = {n: NetUse(c, n) for n in self.names if (c := self._gainsaid(n))}
         self.grounds = {n for n in self.names if out.get(n, NetUse("G", n)).cls == "G"
-                        and is_ground_net(n)}
-        autos = sorted((n for n in self.names if is_auto_name(n)),
-                       key=lambda n: (-len(self.nodes[n]), n))
+                        and is_ground_name(n)}
+        busiest = sorted(self.names, key=lambda n: (-len(self.nodes[n]), n))
+        autos = [n for n in busiest if is_auto_name(n)]
+        for n in busiest:
+            if n not in out and n not in autos and (cls := self._besides(n)):
+                out[n] = NetUse(cls, n)
+                self.grounds |= {n} if cls == "G" else set()
         taken = {n.upper() for n in self.names}
         for n in autos:
             if self._is_return(n):
@@ -170,7 +175,7 @@ class _Uses:
     def _gainsaid(self, net):
         """The class of a net that is called a ground and is none: it only reaches supply and
         reference pins of chips, a header, and capacitors to the ground of the sheet."""
-        if not is_ground_net(net):
+        if not is_ground_name(net):
             return None
         chip = []
         for ref, pad in self.nodes[net]:
@@ -180,14 +185,44 @@ class _Uses:
             if part.kind in CHIPS:
                 chip.append(self._own(ref, pad))
             elif part.kind in ("capacitor", "polarized_capacitor"):
-                if not any(q.net != net and is_ground_net(q.net) for q in part.pins.values()):
+                if not any(q.net != net and is_ground_name(q.net) for q in part.pins.values()):
                     return None
             elif part.kind != "connector" or self._own(ref, pad):
                 return None
         if not chip or not set(chip) <= {"supply", "bias", "reference"}:
             return None
-        real = any(is_ground_net(n) and self.does[n].get("ground") for n in self.names if n != net)
+        real = any(is_ground_name(n) and self.does[n].get("ground") for n in self.names if n != net)
         return ("P" if set(chip) == {"supply"} else "S") if real else None
+
+    def _besides(self, net):
+        """The class of a net whose name says less than its pins, or ``None``: ``V+`` where no pin
+        takes or gives a supply is the input or a node of an amplifier, and a net on ground pins
+        that is called neither a ground nor a supply is a ground all the same."""
+        if _EITHER.fullmatch(net.upper()):
+            return None if self._powers(net) else "S"
+        if self.does[net].keys() & _GIVEN \
+                or is_ground_name(net) or is_supply_name(net) or is_below_ground(net):
+            return None
+        word = _GROUND_WORD.search(net.upper())
+        if self._driven(net):
+            return "S" if word or "ground" in self.does[net] else None
+        if "ground" not in self.does[net]:  # a power pin that does not say which it is
+            return "G" if word and self._powers(net) else None
+        return "G" if word or self._is_return(net) else "S"
+
+    def _driven(self, net):
+        """Is there a pin on the net that can pull it up and down, as the GPIO that switches the
+        ground of a sensor?"""
+        return any(self.parts[r].pins[p].type in _DRIVES and self._own(r, p) != "ground"
+                   for r, p in self.nodes[net] if r in self.parts and p in self.parts[r].pins)
+
+    def _powers(self, net):
+        """Does a chip take its supply from the net, or a regulator or a battery feed it?"""
+        if self.does[net].keys() & {"supply", "negative_supply"}:
+            return True
+        parts = [(self.parts[r], p) for r, p in self.nodes[net] if r in self.parts]
+        return any(part.kind == "battery" or part.kind in REGULATORS
+                   or (p in part.pins and part.pins[p].type in _POWER_PINS) for part, p in parts)
 
     def _only_return(self):
         """In a circuit without any ground: the one net that the ground pins of two chips or
@@ -224,6 +259,9 @@ class _Uses:
         few = max(len({r for r, _p in pins}), len(nodes) - 1) < 2
         if few or len({r for r, _p in nodes}) < 2 or does & (_WIRED | {"ground"}):
             return None
+        types = {q.type for r, p in nodes if r in self.parts and (q := self.parts[r].pins.get(p))}
+        if FLAG_CLASH & types and "power_in" not in types:
+            return None  # the flag of a supply symbol would be an error beside this pin
         crowd = len(nodes) > 2 and not any(self.parts[r].kind == "inductor"
                                            for r, _p in nodes if r in self.parts)
         said = [s for r, p in pins if (s := said_by(self.parts[r], self.parts[r].pins[p],
@@ -242,7 +280,7 @@ class _Uses:
         through = {r for r, _p in self.nodes[net]
                    if r in self.parts and self.parts[r].kind in _IN_LINE}
         near = {net} | {n for n, pins in self.nodes.items() if through & {r for r, _p in pins}
-                        and not is_ground_net(n) and n not in self.grounds}
+                        and not is_ground_name(n) and n not in self.grounds}
         return [volts_of(self.parts[r]) for n in sorted(near) for r, p in self.nodes[n]
                 if r in self.parts and (self.parts[r].kind == "battery" or self._makes(r, p))]
 

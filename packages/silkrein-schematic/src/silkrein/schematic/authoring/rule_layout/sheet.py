@@ -12,7 +12,6 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
@@ -24,9 +23,11 @@ from silkrein.schematic.authoring.sch.geometry import (
     unit_world_offsets,
 )
 
+from ..part_identity.rails import is_ground_name
 from .bodies import UnitBox, like_pads
 from .grid import CHAR_W, TEXT_H, G, drawn_width, on_segment, point, snap
-from .net_use import is_auto_name, is_supply_name, stated_class
+from .net_use import is_auto_name, stated_class
+from .rail_names import is_supply_name
 from .units import keep_wired
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
@@ -127,7 +128,7 @@ class Drawing:
     # --- queries
     def is_ground(self, net):
         """Is this net a ground?"""
-        return self.classes[net] == "G" if net in self.classes else is_ground_net(net)
+        return self.classes[net] == "G" if net in self.classes else is_ground_name(net)
 
     def is_supply(self, net):
         """Is this net a supply, as far as its name or its stated class says?"""

@@ -22,7 +22,27 @@ _NEGATIVE_RAIL = re.compile(
     rf"-?(?:A?VEE|V_?NEG|VGL|VNN|VBB)\d*(?:_{VOLTS})?|(?:-|[NM]|NEG_?|MINUS_?){VOLTS}[AD]?"
     rf"|{VOLTS}(?:-|N|_?NEG|_?MINUS)|-V(?:CC|DD|SS?)?"
     r"|(?:[AD]?V(?:CC|DD|SS?)?|VBATT?)(?:-|_?NEG|_?MINUS)")
+#: ``0V``, ``0V0``, ``0.0V``, ``0V_ISO``: the return of a circuit whose author writes voltages.
+#: ``0V9`` is the supply of a processor core, and ``0V_SENSE`` watches a ground and is none.
+_ZERO = re.compile(r"[+-]?0+(?:[.P]0+)?V0*(?:DC|[AD])?(?:_[A-Z]\w*)?")
+#: Words behind the name of a rail that make it a signal: it reports on the rail or acts on it.
+_ABOUT = frozenset((
+    "ADC", "ALERT", "DET", "DETECT", "DIV", "EN", "ENA", "ENABLE", "FAULT", "FB", "FLT", "GOOD",
+    "MEAS", "MON", "NEN", "NOK", "OK", "PG", "PGOOD", "POK", "READY", "SENSE", "SNS", "STAT",
+    "STATUS", "TRIP", "UVLO", "VFB", "VSENSE", "VSNS"))
 _VOLTAGE = re.compile(r"(\d+)(?:[.P](\d+))?V(\d*)")
+
+
+def is_ground_name(net: str | None) -> bool:
+    """``net`` is named like the return of the circuit: a ground name, or zero volts."""
+    return is_ground_net(net) or (
+        bool(net) and bool(_ZERO.fullmatch(net.strip().upper())) and not only_about_a_rail(net))
+
+
+def only_about_a_rail(net: str) -> bool:
+    """``net`` is the name of a rail with a word that makes it a signal: ``+3V3_PG``,
+    ``12V_SENSE``."""
+    return bool(_ABOUT & set(re.split(r"[^A-Z0-9]+", net.upper())[1:]))
 
 
 def is_below_ground(net: str) -> bool:
@@ -38,7 +58,7 @@ def is_negative_supply(net: str) -> bool:
 def is_positive_supply(net: str) -> bool:
     """``net`` is named like a rail above ground: a supply name, or a bare ``5V``."""
     from silkrein.schematic.authoring.sch_gd.bypass_bank import _is_supply_name
-    return bool(net) and not is_ground_net(net) and not is_below_ground(net) \
+    return bool(net) and not is_ground_name(net) and not is_below_ground(net) \
         and (_is_supply_name(net) or bool(re.fullmatch(VOLTS, net.upper())))
 
 
@@ -47,7 +67,7 @@ def is_lower(a: str | None, b: str | None) -> bool:
     nothing, a supply?"""
     def level(net: str | None) -> float:
         net = net or ""
-        return -1 if is_below_ground(net) else 0 if is_ground_net(net) else \
+        return -1 if is_below_ground(net) else 0 if is_ground_name(net) else \
             1 if is_positive_supply(net) else .5
     volts = [rail_volts(n or "") for n in (a, b)]
     if level(a) == level(b) == 1 and None not in volts:

@@ -5,9 +5,8 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .pin_names import name_role
+from .rails import is_ground_name
 
 if TYPE_CHECKING:
     from .identify import PartIdentity
@@ -24,7 +23,7 @@ _FAR = 4                                               # parts in line, seen fro
 def _flow_word(net: str | None) -> str | None:
     """``VIN`` came in through the connector it is on, ``VOUT`` goes out."""
     said = name_role(net, True)
-    if said is None or said[1] < 1.0 or is_ground_net(net):
+    if said is None or said[1] < 1.0 or is_ground_name(net):
         return None
     return {"supply_in": "input", "input": "input", "output": "output"}.get(said[0])
 
@@ -46,7 +45,7 @@ def _behind(nets: set[str], parts: Mapping[str, PartIdentity]) -> set[str]:
     for q in parts.values():
         ends = {pin.net for pin in q.pins.values()}
         if q.kind in _IN_LINE and len(ends) == 2 and ends & nets:
-            out |= {n for n in ends if n and not is_ground_net(n)}
+            out |= {n for n in ends if n and not is_ground_name(n)}
     return out
 
 

@@ -13,18 +13,19 @@ import copy
 import re
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.parts.authoring.stock_symbols import stock_index
 
 from ..part_identity import identify_parts, pin_sides
 from ..part_identity.conventions import convention_for
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
+from ..part_identity.rails import is_ground_name
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import awkward, cramped, off_grid
-from .net_use import is_supply_name, net_uses, with_uses
+from .net_use import net_uses, with_uses
+from .rail_names import is_supply_name
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -138,7 +139,7 @@ class Reading:
         return pin_sides(self.parts[ref])
 
     def _is_ground(self, net):
-        return self.classes[net] == "G" if net in self.classes else is_ground_net(net)
+        return self.classes[net] == "G" if net in self.classes else is_ground_name(net)
 
     def _is_supply(self, net):
         return self.classes[net] == "P" if net in self.classes else is_supply_name(net)

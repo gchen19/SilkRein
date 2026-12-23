@@ -22,7 +22,7 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, rail_role
+from silkrein.core.authoring.sch.net_roles import rail_role
 from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for
 from silkrein.parts.authoring.stock_symbols import (
     StockIndex,
@@ -60,7 +60,7 @@ from .pin_names import (
     pin_role,
     split_index,
 )
-from .rails import is_below_ground, is_lower, is_positive_supply, rail_volts
+from .rails import is_below_ground, is_ground_name, is_lower, is_positive_supply, rail_volts
 from .stock_match import StockMatch, match_stock
 
 #: Below this a kind or a role is reported as ``unknown``.
@@ -282,7 +282,7 @@ def _says_frequency(p: _Part, _parts) -> tuple | None:
     """``X1`` or ``Y1`` with the value ``16MHz`` and two signals: a crystal. With a supply it is
     an oscillator module, which this does not name."""
     clock = re.match(r"(X|Y|XTAL)\d", p.ref) and re.search(r"\d\s*[KM]?HZ", p.value.upper())
-    live = {net for net in p.pads.values() if not is_ground_net(net)}
+    live = {net for net in p.pads.values() if not is_ground_name(net)}
     if not clock or len(live) != 2 or any(map(is_positive_supply, live)):
         return None
     return "crystal", .8, f"its value {p.value} is a frequency", ""
@@ -341,8 +341,8 @@ def _two_rails(p: _Part, nets: list[str]) -> bool:
     volts = {rail_volts(n) for n in rails} - {None}
     if not _POWER_PACKAGE.search(p.footprint.upper()):
         return False                    # a sensor has a core and an I/O supply
-    return len(nets) <= 6 and len(rails) == len(volts) == 2 and any(map(is_ground_net, nets)) \
-        and all(n in rails or is_ground_net(n) for n in nets)
+    return len(nets) <= 6 and len(rails) == len(volts) == 2 and any(map(is_ground_name, nets)) \
+        and all(n in rails or is_ground_name(n) for n in nets)
 
 
 #: The packages linear regulators come in. A supply pair on another one is a chip's own.
@@ -384,8 +384,8 @@ def _written_pins(p: _Part) -> dict[str, str]:
     if not re.search(r"\bpins?\s*\d", text, re.IGNORECASE):
         return {}
     names = {pad: name for pad, name in _PIN_LIST.findall(text) if pad in p.pads}
-    wrong = any((is_ground_net(names[q]) and is_positive_supply(p.pads[q]))
-                or (is_positive_supply(names[q]) and is_ground_net(p.pads[q])) for q in names)
+    wrong = any((is_ground_name(names[q]) and is_positive_supply(p.pads[q]))
+                or (is_positive_supply(names[q]) and is_ground_name(p.pads[q])) for q in names)
     return {} if wrong else names
 
 
@@ -468,7 +468,7 @@ def _settled(pin: PinIdentity, net: str | None) -> PinIdentity:
 def _net_word(net: str | None) -> str:
     if net is None:
         return "nc"
-    if is_ground_net(net):
+    if is_ground_name(net):
         return "ground"
     if is_below_ground(net):
         return "negative_supply"
@@ -485,7 +485,7 @@ def _pin_from_net(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity
         said = ("gate", .7, f"the net's name {net!r}") \
             if kind in ("transistor", "nmos", "pmos") and called == [pad] \
             else ("unknown", 0.0, "the symbol does not name the pin")
-    elif is_ground_net(net) or is_below_ground(net):
+    elif is_ground_name(net) or is_below_ground(net):
         said = (_net_word(net), .9, "the net's name")
     elif kind in REGULATORS:
         said = _regulator_pin(p, net)

@@ -15,12 +15,11 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.parts.authoring.stock_symbols import StockIndex, described, stock_index
 
 from .identify import PartIdentity, pad_order
 from .kinds import KINDS, OPPOSITE, TRANSISTORS, footprint_kind, reference_kind
-from .rails import is_below_ground, is_lower
+from .rails import is_below_ground, is_ground_name, is_lower
 
 #: Each rule and its severity in ``check_spec``. None refuses a build.
 RULES: dict[str, str] = {
@@ -103,7 +102,7 @@ def _plain_swap(p: PartIdentity, index: StockIndex) -> str | None:
             "ferrite_bead": "Device:FerriteBead", "fuse": "Device:Fuse",
             "crystal": "Device:Crystal"}.get(p.kind)
     if p.kind == "crystal" and set(nets) == {"1", "2", "3", "4"} \
-            and is_ground_net(nets["2"]) and is_ground_net(nets["4"]):
+            and is_ground_name(nets["2"]) and is_ground_name(nets["4"]):
         name = "Device:Crystal_GND24"
     return name if name and set(index.pins(name)) == set(nets) else None
 
@@ -217,7 +216,7 @@ def _reversed(p: PartIdentity) -> Violation | None:
     plus, minus = (next((q.net for q in p.pins.values() if q.role == role), None)
                    for role in ("positive", "negative"))
     if p.kind != "polarized_capacitor" or not plus or not minus or not is_lower(plus, minus) \
-            or not (is_ground_net(plus) or is_below_ground(plus)):
+            or not (is_ground_name(plus) or is_below_ground(plus)):
         return None
     return Violation(
         "parts.symbol_wrong_polarity", (p.ref,),

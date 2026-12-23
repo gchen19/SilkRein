@@ -173,10 +173,14 @@ LAMP: R1.2 D1.2
 
 @pytest.mark.parametrize(("net", "turn"), [
     ("+5V", 0), ("5V", 0), ("3V3", 0), ("-12V", 180), ("5V_NEG", 180), ("MINUS_5V", 180),
-    ("RDY", None), ("NEG5V_DET", None), ("VIN-", None)])
-def test_every_step_agrees_on_what_a_supply_is(net, turn):
+    ("+5V_USB", 0), ("VIN_12V", 0), ("RDY", None), ("NEG5V_DET", None), ("VIN-", None),
+    ("BIAS", None), ("AREF", None), ("VCAP", None), ("LDOCAP", None), ("+IN", None),
+    ("-IN", None), ("+TRIGGER", None), ("-FAULT", None), ("+3V3_PG", None), ("V+", None),
+    ("V-", None)])
+def test_a_name_that_says_it_all_is_read_alike_at_every_step(net, turn):
     """The class in the model, the drawing, the reading and the symbols on the sheet once asked
-    four questions: ``5V`` was laid out as a signal and got the arrow of a supply."""
+    four questions: ``5V`` was laid out as a signal and got the arrow of a supply. A net on
+    supply pins only is still read by its name in the early steps and by its pins in the model."""
     spec = _between(net)
     reading = Reading(spec)
     m = Model(reading.source, reading)
@@ -186,6 +190,223 @@ def test_every_step_agrees_on_what_a_supply_is(net, turn):
     assert {t for n, _at, t in d.powers if n == net} == ({turn} if supply else set())
     assert net not in {n for n, *_ in d.labels} or not supply
     assert (net in m.neg) == (turn == 180)
+
+
+def _is_above(d, high, low) -> bool:
+    """Is every pin on the net ``high`` of a two-pin part over the one on ``low``?"""
+    at = [{q.net: q.at[1] for q in d.pins(r)} for r in d.parts if len(d.pins(r)) == 2]
+    both = [y for y in at if {high, low} <= y.keys()]
+    return bool(both) and all(y[high] < y[low] for y in both)
+
+
+def _only(d, *grounds):
+    """These nets are the grounds of the sheet, every symbol at one of them included."""
+    turned = {t for n, _at, t in d.powers if n in grounds}
+    return {n for n, what in _classes(d).items() if what == "ground"} == set(grounds) \
+        and turned <= {0, 90, 270}
+
+
+@pytest.mark.parametrize("net", ["BIAS", "AREF", "VCAP"])
+def test_the_node_that_biases_a_transistor_is_a_wire(net, tmp_path):
+    """``BIAS`` is the name of a pin that wants a capacitor as well, and says nothing of a
+    supply: the base of Q1 once hung on a supply symbol."""
+    d, _report = _drawn(written("""
+Q1 | MMBT3904 | Transistor_BJT:MMBT3904 | Package_TO_SOT_SMD:SOT-23
+R1 | 100k
+R2 | 22k
+R3 | 4.7k
+R4 | 1k
+C1 | 1uF
+C2 | 1uF
+J1 | POWER | x2
+J2 | AUDIO | x3
+""", f"""
++9V: J1.1 R1.1 R3.1
+GND: J1.2 R2.2 R4.2 J2.3
+IN: J2.1 C1.1
+{net}: C1.2 R1.2 R2.1 Q1.1
+COLLECTOR: Q1.3 R3.2 C2.1
+EMITTER: Q1.2 R4.1
+OUT: C2.2 J2.2
+"""))
+    assert _classes(d) == {"+9V": "supply", "GND": "ground"}
+    assert _erc(d, tmp_path) == []
+
+
+ZERO = {
+    "divider": ("""
+R1 | 10k
+R2 | 1k
+C1 | 100nF
+J1 | POWER | x2
+J2 | OUT | x2
+""", """
+24V: J1.1 R1.1
+{0}: J1.2 R2.2 C1.2 J2.2
+OUT: R1.2 R2.1 C1.1 J2.1
+""", "OUT"),
+    "lamp": ("""
+J1 | IN | x2
+J2 | SW | x2
+R1 | 1k
+R2 | 10k
+R3 | 100k
+D1 | LED | Device:LED | LED_SMD:LED_0603_1608Metric
+Q1 | MMBT3904 | Transistor_BJT:MMBT3904 | Package_TO_SOT_SMD:SOT-23
+C1 | 10uF
+""", """
+12V: J1.1 R1.1 C1.1
+{0}: J1.2 J2.2 Q1.2 R3.2 C1.2
+LED_A: R1.2 D1.2
+LED_K: D1.1 Q1.3
+BASE: Q1.1 R2.2 R3.1
+CTRL: J2.1 R2.1
+""", "12V"),
+    "amplifier": ("""
+Q1 | BC547 | Transistor_BJT:BC547 | Package_TO_SOT_THT:TO-92_Inline
+R1 | 100k
+R2 | 22k
+R3 | 4.7k
+R4 | 1k
+C1 | 1uF
+C2 | 1uF
+C3 | 10uF
+J1 | POWER | x2
+J2 | AUDIO | x3
+""", """
+9V: J1.1 R1.1 R3.1 C3.1
+{0}: J1.2 R2.2 R4.2 C3.2 J2.3
+IN: J2.1 C1.1
+BASE: C1.2 R1.2 R2.1 Q1.2
+COLLECTOR: Q1.1 R3.2 C2.1
+EMITTER: Q1.3 R4.1
+OUT: C2.2 J2.2
+""", "9V"),
+}
+
+
+@pytest.mark.parametrize("name", ZERO)
+@pytest.mark.parametrize("zero", ["0V", "0V0"])
+def test_zero_volts_is_the_ground(name, zero, tmp_path):
+    """No pin of these circuits says so. The sheet once stood on its head or was given up."""
+    parts, nets, high = ZERO[name]
+    d, _report = _drawn(written(parts, nets.format(zero)))
+    assert _only(d, zero)
+    assert _is_above(d, high, zero)
+    assert _erc(d, tmp_path) == []
+
+
+AMPLIFIER = """
+U1 | MCP6001 | Amplifier_Operational:MCP6001-OT | Package_TO_SOT_SMD:SOT-23-5
+R1 | 10k
+R2 | 10k
+R3 | 10k
+R4 | 10k
+C1 | 100nF
+C2 | 10pF
+J1 | POWER | x2
+J2 | SIGNAL | x4
+"""
+
+
+@pytest.mark.parametrize("nets", ["""
+V+: J2.1 R1.1
+V-: J2.2 R3.1
+INP: R1.2 R2.1 U1.3 C2.1
+INN: R3.2 R4.1 U1.4
+""", """
+INP: J2.1 R1.1
+INN: J2.2 R3.1
+V+: R1.2 R2.1 U1.3 C2.1
+V-: R3.2 R4.1 U1.4
+"""], ids=["inputs", "nodes"])
+def test_the_two_inputs_of_an_amplifier_are_no_supplies(nets, tmp_path):
+    """``V+`` is a supply only where a pin takes or gives one."""
+    d, _report = _drawn(written(AMPLIFIER, nets.strip() + """
+VCC: J1.1 U1.5 C1.1
+GND: J1.2 U1.2 C1.2 R2.2 J2.3 C2.2
+OUT: U1.1 R4.2 J2.4
+"""))
+    assert _classes(d) == {"VCC": "supply", "GND": "ground"}
+    assert _erc(d, tmp_path) == []
+
+
+@pytest.mark.parametrize("source", ["BT1 | 9V | Device:Battery", "chip"])
+def test_v_plus_is_a_supply_where_a_battery_or_a_chip_says_so(source):
+    parts, nets = "R1 | 10k\nR2 | 10k\nJ2 | OUT | x2\n", "MID: R1.2 R2.1 J2.1\n"
+    if source == "chip":
+        parts += "J1 | POWER | x2\n" + AMPLIFIER.splitlines()[1]
+        nets += "V+: J1.1 U1.5 R1.1\nGND: J1.2 U1.2 R2.2 J2.2\nOUT: U1.1 U1.4\n"
+        nets = nets.replace("J2.1", "U1.3 J2.1")
+    else:
+        parts += source
+        nets += "V+: BT1.1 R1.1\nGND: BT1.2 R2.2 J2.2\n"
+    d, _report = _drawn(written(parts, nets))
+    assert _classes(d) == {"V+": "supply", "GND": "ground"}
+
+
+def test_a_ground_pin_makes_a_ground_of_a_long_name(tmp_path):
+    """The two sides of an isolator. Each ground once had the arrow of a supply, upwards."""
+    host, field = "GND_HOST_SIDE_DIGITAL", "GND_FIELD_SIDE_ISOLATED"
+    d, _report = _drawn(written("""
+U1 | ADuM1201 | Isolator:ADuM1201AR | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+C1 | 100nF
+C2 | 100nF
+J1 | HOST | x4
+J2 | FIELD | x4
+""", f"""
+3V3: J1.1 U1.1 C1.1
+{host}: J1.2 U1.4 C1.2
+5V: J2.1 U1.8 C2.1
+{field}: J2.2 U1.5 C2.2
+TXD: J1.3 U1.3
+RXD: J1.4 U1.2
+ISO_TXD: J2.3 U1.6
+ISO_RXD: J2.4 U1.7
+"""))
+    assert _only(d, host, field)
+    assert _is_above(d, "3V3", host)
+    assert _is_above(d, "5V", field)
+    assert _erc(d, tmp_path) == []
+
+
+def test_a_ferrite_between_two_long_ground_names_lifts_neither():
+    d, _report = _drawn(written("""
+U1 | MCP1700T-3302E | Regulator_Linear:MCP1700x-330xxTT | Package_TO_SOT_SMD:SOT-23
+U2 | MCP3201 | Analog_ADC:MCP3201 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+C1 | 1uF
+C2 | 1uF
+C3 | 100nF
+FB1 | 600R | Device:FerriteBead | Inductor_SMD:L_0603_1608Metric
+J1 | IN | x2
+J2 | SPI | x4
+""", """
+VIN: J1.1 U1.3 C1.1
+GND_POWER_INPUT: J1.2 U1.1 C1.2 C2.2 FB1.1
+GND_ANALOG_FRONTEND: FB1.2 U2.4 C3.2 U2.3 J2.4
++3V3: U1.2 C2.1 U2.8 U2.1 C3.1
+AIN: U2.2 J2.1
+SCK: U2.7 J2.2
+CS: U2.5 J2.3
+"""))
+    assert _only(d, "GND_POWER_INPUT", "GND_ANALOG_FRONTEND")
+
+
+def test_a_ground_that_a_gpio_switches_is_a_wire():
+    d, _report = _drawn(written("""
+U1 | ATmega328P-A | MCU_Microchip_ATmega:ATmega328P-A | Package_QFP:TQFP-32_7x7mm_P0.8mm
+U2 | MCP6001 | Amplifier_Operational:MCP6001-OT | Package_TO_SOT_SMD:SOT-23-5
+C1 | 100nF
+J1 | POWER | x2
+J2 | IO | x3
+""", """
+VCC: J1.1 U1.4 U1.6 U1.18 C1.1 U2.5
+GND: J1.2 U1.3 U1.5 U1.21 C1.2 J2.3
+SENSOR_GND: U1.1 U2.2
+OUT: U2.1 U2.4 J2.1
+IN: U2.3 J2.2
+"""))
+    assert _classes(d) == {"VCC": "supply", "GND": "ground"}
 
 
 def _dev_board(net, kind):
@@ -217,8 +438,10 @@ IN: U1.5 J2.3
     return spec
 
 
-@pytest.mark.parametrize("net", ["3V3", "+3V3"])
-@pytest.mark.parametrize(("kind", "supply"), [("output", False), ("power_out", True)])
+@pytest.mark.parametrize("net", ["3V3", "+3V3", "Net-(J1-Pin_1)"])
+@pytest.mark.parametrize(("kind", "supply"), [
+    ("output", False), ("tri_state", False), ("open_collector", False), ("open_emitter", False),
+    ("power_out", True)])
 def test_a_module_that_calls_its_supply_an_output_gets_no_supply_symbol(
         net, kind, supply, tmp_path):
     """The symbol needs a flag, and KiCad calls a flag on an output pin an error: the sheet would
@@ -226,11 +449,37 @@ def test_a_module_that_calls_its_supply_an_output_gets_no_supply_symbol(
     spec = _dev_board(net, kind)
     reading = Reading(spec)
     m = Model(reading.source, reading)
-    d, _report = _drawn(spec)
+    d, report = _drawn(spec)
     assert m.strip == ["U1"]
+    named, net = not net.startswith("Net-("), report.renamed.get(net, net)
     assert (m.c(net) == "P", m.is_supply(net)) == (supply, supply)
     assert (net in {n for n, *_ in d.powers}) == supply
-    assert (net in {n for n, *_ in d.labels}) == (not supply)
+    assert (net in {n for n, *_ in d.labels}) == (named and not supply)
+    assert _erc(d, tmp_path) == []
+
+
+@pytest.mark.parametrize("symbol", ["Reference_Voltage:LT1790-2.5", "Connector_Generic:Conn_01x06"])
+def test_a_reference_that_nobody_named_feeds_a_wire(symbol, tmp_path):
+    """KiCad's own symbol types ``Vout`` as an output, also where the spec has a header strip."""
+    if symbol.startswith("Ref") and symbol not in stock_index():
+        pytest.skip("this library has no such symbol")
+    d, _report = _drawn(written(f"""
+U1 | LT1790-2.5 | {symbol} | Package_TO_SOT_SMD:TSOT-23-6
+U2 | MCP6001 | Amplifier_Operational:MCP6001-OT | Package_TO_SOT_SMD:SOT-23-5
+C1 | 100nF
+C2 | 1uF
+R1 | 10k
+R2 | 10k
+J1 | POWER | x2
+J2 | IO | x4
+""", """
++5V: J1.1 U1.4 U2.5 C1.1
+GND: J1.2 U1.1 U1.2 C1.2 C2.2 U2.2 J2.4 R2.2
+Net-(U1-Vout): U1.6 C2.1 R1.1 J2.1
+Net-(U2-+): R1.2 R2.1 U2.3
+OUT: U2.1 U2.4 J2.2
+"""))
+    assert _classes(d) == {"+5V": "supply", "GND": "ground"}
     assert _erc(d, tmp_path) == []
 
 

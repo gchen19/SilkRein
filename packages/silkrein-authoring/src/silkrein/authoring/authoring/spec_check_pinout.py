@@ -29,7 +29,7 @@ from silkrein.parts.authoring.stock_symbols import (
     voltage_variants,
 )
 from silkrein.schematic.authoring.part_identity.kinds import is_strip
-from silkrein.schematic.authoring.part_identity.rails import is_positive_supply
+from silkrein.schematic.authoring.part_identity.rails import is_ground_name, is_positive_supply
 
 
 def _rails(lib_id: str, index: StockIndex) -> tuple[frozenset, frozenset] | None:
@@ -78,7 +78,7 @@ def _row(part, pads: Mapping[str, str], lib_id: str, rails: tuple, index: StockI
          ) -> dict | None:
     ground, supply = rails
     hot = sorted(p for p in ground if is_positive_supply(pads.get(p, "")))
-    cold = sorted(p for p in supply if is_ground_net(pads.get(p)))
+    cold = sorted(p for p in supply if is_ground_name(pads.get(p)))
     if not hot or not cold:
         return None
     pins = index.pins(lib_id)
