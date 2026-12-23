@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .connectivity import netcheck
 from .counts import metrics
-from .grid import G
+from .grid import G, on_segment
 
 FAR = 16 * G  # longest slide
 
@@ -260,7 +261,7 @@ def over_wire(d):
             if (
                 len(on) != 1
                 or on[0][1][0] != on[0][2][0]
-                or any(turn == lb[1] for lb in d.labels)
+                or any(lb[0] == pin.net and on_segment(lb[1], *lead[0][1:]) for lb in d.labels)
                 or any(g[1] in (turn, pin.at) for g in d.powers)
             ):
                 continue
@@ -276,7 +277,7 @@ def over_wire(d):
                 list(d.notes),
                 set(d.local),
             )
-            was, caps, p = _bad(d), d.captions(r), d.parts[r]
+            was, caps, p = (_bad(d), netcheck(d)), d.captions(r), d.parts[r]
             d.place(r, (p.at_mm[0] + dx, p.at_mm[1]), p.rotation_deg, p.mirror)
             d.text[r] = tuple((x + dx, y, j) for x, y, j in caps)
             d.wires = [w for w in d.wires if w != lead[0]]
@@ -289,7 +290,8 @@ def over_wire(d):
                 for t, at in d.notes
             ]
             d.local = {(_r(at[0] + dx), at[1]) if at == glyph[0][1] else at for at in d.local}
-            if _bad(d) > was:
+            # another pin may have hung on the lead that is gone
+            if _bad(d) > was[0] or not netcheck(d) <= was[1]:
                 d.wires, d.powers, d.parts, d.text, d.notes, d.local = save
                 continue
             moved = True

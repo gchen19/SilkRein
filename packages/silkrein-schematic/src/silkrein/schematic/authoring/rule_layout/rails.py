@@ -143,31 +143,30 @@ def _join_two(d, group, plain):
                 best = (wire, path, stay, h if stay is g else g)
     if best:
         net, end, x = best[2][0], best[3][1], best[1][1][0]
-        if not any(
-            q[0] == end for q in sc.pins
-        ):  # the lead of the glyph that goes ends at the new wire
-            d.wires = [
-                (
-                    n,
-                    *(
-                        (x, p[1])
-                        if n == net
-                        and p == end
-                        and a[1] == b[1]
-                        and min(a[0], b[0]) <= x <= max(a[0], b[0])
-                        else p
-                        for p in (a, b)
-                    ),
-                )
-                for n, a, b in d.wires
-            ]
-            d.wires = [w for w in d.wires if w[1] != w[2]]
+        cut = end not in {q[0] for q in sc.pins} and _cut_lead(d, net, end, x)
         d.wire(net, *list(best[1][1:3]))
         for p in (best[1][0], best[1][3]):
-            if p != end and p[0] != x:
+            if p[0] != x and not (cut and p == end):
                 d.wire(net, p, (x, p[1]))
         d.powers.remove(best[3])
     return bool(best)
+
+
+def _cut_lead(d, net, end, x):
+    """End the lead of a glyph that goes at the new upright wire; False when the lead does not
+    come by there, and a wire has to go on from it."""
+    out, cut = [], False
+    for n, a, b in d.wires:
+        by = min(a[0], b[0]) <= x <= max(a[0], b[0])
+        if n == net and end in (a, b) and a[1] == b[1] and by:
+            ends = [(x, p[1]) if p == end else p for p in (a, b)]
+            cut = True
+        else:
+            ends = [a, b]
+        if ends[0] != ends[1]:
+            out.append((n, *ends))
+    d.wires = out
+    return cut
 
 
 def _drop_spare(d, group):

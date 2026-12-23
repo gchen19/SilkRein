@@ -22,6 +22,7 @@ from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _
 from silkrein.schematic.authoring.rule_layout.layout import _beside
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.paint import drop_loose, tidy
+from silkrein.schematic.authoring.rule_layout.rails import _join_two
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
@@ -231,6 +232,39 @@ def test_a_part_does_not_walk_away_from_a_symbol_at_its_pin():
     over_wire(d)
     held = [q.at for q in d.pins("R1")] + [p for _n, *ends in d.wires for p in ends]
     assert all(g[1] in held for g in d.powers)
+
+
+def test_a_part_does_not_walk_away_from_a_name_at_its_pin():
+    d, pin = _pull_up_beside_its_wire()
+    d.label("+5V", pin, "left")
+    assert not over_wire(d)
+
+
+def test_a_part_does_not_walk_away_from_a_part_at_its_pin():
+    d = Drawing({"parts": [_r("R1"), _r("R2")],
+                 "nets": _nets({"+5V": "R1.1 R2.2", "GND": "R1.2", "OUT": "R2.1"})})
+    d.place("R1", (0, 7.62), 0)
+    d.place("R2", (0, 0), 0)
+    (x, y), = {q.at for r in ("R1", "R2") for q in d.pins(r) if q.net == "+5V"}
+    d.wire("+5V", (x, y), (x + 5.08, y))
+    d.wire("+5V", (x + 5.08, y), (x + 5.08, y - 5.08))
+    d.power("GND", next(q.at for q in d.pins("R1") if q.net == "GND"), 0)
+    assert not over_wire(d)
+    assert not netcheck(d)
+
+
+def test_a_symbol_that_goes_leaves_its_wire_joined():
+    """The upright wire between two symbols is further out than the short lead of one of them."""
+    d = Drawing({"parts": [_header("J1", 3), _header("J2", 3)],
+                 "nets": _nets({"+5V": "J1.1 J2.1", "GND": "J1.3 J2.3"})})
+    d.place("J1", (0, 0), 0, "y")
+    d.place("J2", (0, 25.4), 0, "y")
+    for ref, lead in (("J1", 5.08), ("J2", 2.54)):
+        x, y = next(q.at for q in d.pins(ref) if q.net == "+5V")
+        d.wire("+5V", (x, y), (x + lead, y))
+        d.power("+5V", (x + lead, y))
+    assert _join_two(d, {"J1": "", "J2": ""}, {"GND"})
+    assert "+5V" not in netcheck(d)
 
 
 def test_a_symbol_that_stands_alone_goes_unless_it_is_the_only_one():
