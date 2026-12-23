@@ -3122,6 +3122,8 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
+  - a **Mouser part number** is never carried to a symbol or a BOM
+    (`authoring/distributor_pn.py`, #470), even through such a wrapper.
 - **§6 — call limits ("number of calls assigned to you").** Enforced per API
   key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
   (constructor-overridable to the key's actual quota), counted over every
@@ -3154,6 +3156,34 @@ clauses shape the code:
 - **ToS dated 2013-03-11.** §9 lets Mouser change terms by posting to
   `mouser.com/apihome`; re-check the archived copy against canonical before
   relying on specific limits.
+
+---
+
+## Vendor BOM variants — formats and distributor numbers (#470)
+
+- **Two formats of six are checked.** `jlcpcb` against JLCPCB's two help pages,
+  `pcbway` against the README and the upload file of PCBWay's own KiCad plug-in
+  (read 2026-12-23). `digikey` and `mouser` are not: their sites could not be
+  opened. `lcsc` is not: no LCSC page was looked at. `generic` is the
+  caller's. No vendor template file was opened and nothing was uploaded. Each
+  `bom_reports[variant]` has the pages, the date and what is open
+  (`format_checked`, `format_note`, `format_basis`; source:
+  `fab_bom_formats.py`).
+- **The `DigiKey` cell fills only for parts `resolve_circuit_mpns` or the design
+  orchestrator picked from DigiKey.** `find_parts` / `resolve_supply` results
+  are not stamped; copy the number into `properties["DigiKey"]` by hand. The
+  number is for one MPN: change `mpn` in the spec and the build drops it with a
+  Python warning (not in `warnings` of the result) and the BOM lists the line as
+  unfilled. An `MPN` edited in KiCad after the build is not seen: clear the
+  symbol's `DigiKey` field too.
+- **It is the first packaging DigiKey's API lists**, which can be a full reel.
+  The pick's `digikey_packaging` and `digikey_moq` in the resolver's report say
+  which; the build quantity is not considered.
+- **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
+  forbid storing it, so the column holds only what a person typed.
+- **`Mount_Type` (PCBWay) is the footprint's `(attr smd|through_hole)`.** A
+  footprint that declares neither is left empty; PCBWay's plug-in writes `tht`
+  there.
 
 ---
 

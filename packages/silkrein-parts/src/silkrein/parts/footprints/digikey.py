@@ -192,6 +192,9 @@ class PartListing:
     price_breaks: list[tuple[int, float]] = None  # type: ignore[assignment]
     quantity_available: Optional[int] = None
     minimum_order_quantity: Optional[int] = None
+    # The packaging ``digikey_pn`` is for ("Cut Tape (CT)", "Tape & Reel (TR)"),
+    # empty when the response does not say (#470).
+    packaging: str = ""
     product_status: str = ""
     datasheet_url: str = ""
     photo_url: str = ""
@@ -223,6 +226,7 @@ class PartListing:
             ],
             "quantity_available": self.quantity_available,
             "minimum_order_quantity": self.minimum_order_quantity,
+            "packaging": self.packaging,
             "product_status": self.product_status,
             "datasheet_url": self.datasheet_url,
             "photo_url": self.photo_url,
@@ -256,6 +260,14 @@ def _pick_variation(product: dict) -> dict:
         if isinstance(v, dict) and v.get("DigiKeyProductNumber"):
             return v
     return variations[0] if variations and isinstance(variations[0], dict) else {}
+
+
+def _packaging_of(variation: dict, dk_pn: str) -> str:
+    """``variation``'s ``PackageType`` name, when ``dk_pn`` is its number."""
+    pkg = variation.get("PackageType")
+    if not dk_pn or variation.get("DigiKeyProductNumber") != dk_pn or not isinstance(pkg, dict):
+        return ""
+    return str(pkg.get("Name") or "")
 
 
 def _parse_part_listings(raw: dict) -> list[PartListing]:
@@ -341,6 +353,7 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
                 if isinstance(var.get("MinimumOrderQuantity"), (int, float))
                 else None
             ),
+            packaging=_packaging_of(var, str(dk_pn)),
             product_status=str(status_str or ""),
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),

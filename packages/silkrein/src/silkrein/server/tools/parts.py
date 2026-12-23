@@ -932,7 +932,9 @@ def resolve_circuit_mpns(
 
     Returns ``{ok, annotated_circuit, report}``: ``annotated_circuit`` is the
     input with ``mpn``/``manufacturer``/``unit_price``/``stock``/``package``/
-    ``datasheet_url`` added per resolved part; ``report`` has the picks, the
+    ``datasheet_url``/``distributor_pns`` (DigiKey's number, for exactly that
+    MPN; ``build_project`` writes it to the symbol) added per resolved part;
+    ``report`` has the picks, the
     unresolved list, the skipped design-dependent refs, and the total unit
     BOM cost.
     """

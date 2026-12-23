@@ -53,6 +53,7 @@ from typing import Optional
 from silkrein.authoring.authoring.design_architect import THRESHOLDS, decide_architecture
 from silkrein.authoring.authoring.digital_path import size_digital_filter_path
 from silkrein.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
+from silkrein.parts.authoring.distributor_pn import quoted_number, stamp
 
 __all__ = ["synthesize_design"]
 
@@ -219,6 +220,7 @@ def _triage_requirement(requirement: dict, candidates: Optional[list],
         stock=best.get("quantity_available"),
         lifecycle=best.get("product_status"),
         datasheet_url=best.get("datasheet_url"),
+        distributor_number=quoted_number(best, best.get("mpn")),
         verdict=tri["ranked"][0]["evaluation"]["status"],
         rationale=tri.get("rationale"),
     )
@@ -314,6 +316,7 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         if sel.get("package"):
             props["Package"] = sel["package"]
         part["properties"] = props
+        stamp(part, sel.get("distributor_number"))
         if fp_key and pins_used.get(part["ref"], set()) <= pads:
             part["footprint"] = fp_key
             if sym:
