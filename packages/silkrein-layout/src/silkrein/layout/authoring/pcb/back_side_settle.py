@@ -22,7 +22,8 @@ companion is seated and turned toward its pin with the pads it will have.
 flip, which needs the final XY: the part becomes ``layer="B.Cu"`` at the
 back-side pose that fills the envelope it was packed in
 (``footprint_geom.back_pose_in_place``, the pose ``apply_to`` gave it). The
-envelope does not move, so nothing that was cleared is disturbed.
+envelope does not move. A back-side part may already lie there (#634);
+``enclosure_side_first`` then runs the cascade again.
 
 For a chip passive a back-side part has the same pads and the same envelope
 as a front-side one, so every late flip before SR-3513 places byte-identically.

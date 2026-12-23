@@ -249,3 +249,64 @@ def test_a_locked_part_past_the_polygon_is_the_outline_checks_finding(tmp_path):
     assert res["placement"]["legal"] is False
     assert res["placement"]["locked_off_board"]["pads_off_board"] == 1
     assert "footprints_in_keepout" not in res["placement"]           # said once
+
+
+# --- what the first version got wrong ------------------------------------------
+
+def _board(n, board, connectors=0):
+    """``n`` 0805s, a SOIC-8 and ``connectors`` 1x04 headers with that role."""
+    spec = _spec(n, board)
+    spec["parts"].append({"ref": "U1", "value": "IC", "symbol": "Connector_Generic:Conn_01x08",
+                          "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"})
+    spec["parts"] += [
+        {"ref": f"J{i}", "value": "H", "symbol": "Connector_Generic:Conn_01x04",
+         "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+         "role": "connector"} for i in range(1, connectors + 1)]
+    return spec
+
+
+def _corner_holes(w, h, inset):
+    return {"size_mm": [w, h], "mounting_holes": [
+        {"at_mm": [x, y], "diameter_mm": 3.2} for x in (inset, w - inset)
+        for y in (inset, h - inset)]}
+
+
+def test_a_connector_moves_along_its_edge_off_a_corner_hole():
+    """The placer puts a connector on the edge itself, so it may move it."""
+    board = _corner_holes(40, 32, 4)
+    _c, placed, boxes = _place(_board(10, board, connectors=1))
+    x0, y0, x1, y1 = boxes["J1"]
+    for hole in board["mounting_holes"]:
+        hx, hy = hole["at_mm"]
+        assert math.hypot(max(x0 - hx, 0, hx - x1), max(y0 - hy, 0, hy - y1)) >= 1.6
+    assert x0 < 1.0                                         # still at the left edge
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_connectors_leave_the_notch(flip):
+    outline = [[0, 0], [40, 0], [40, 34], [18, 34], [18, 16], [0, 16]]
+    if flip:
+        outline = [[x, 34 - y] for x, y in outline]
+    _c, placed, boxes = _place(_board(10, {"outline_polygon": outline}, connectors=2))
+    assert placed.score.off_board_parts == []
+    low, high = (18, 34) if flip else (0, 16)
+    for ref in ("J1", "J2"):
+        x0, y0, _x1, y1 = boxes[ref]
+        assert x0 >= 18 or (y0 >= low and y1 <= high)
+
+
+@pytest.mark.parametrize("size, notch", [(100, 70), (200, 150)])
+def test_parts_get_out_of_a_notch_wider_than_the_near_search(size, notch):
+    """The packer starts in the top left corner, which is not there."""
+    outline = [[notch, 0], [size, 0], [size, size], [0, size], [0, notch], [notch, notch]]
+    _c, placed, boxes = _place(_board(8, {"outline_polygon": outline}))
+    assert all(x0 >= notch or y0 >= notch for x0, y0, _x1, _y1 in boxes.values())
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("size, inset, n", [(44, 5, 100), (36, 6, 70)])
+def test_parts_pushed_off_a_hole_do_not_end_up_on_each_other(size, inset, n):
+    """At 35 to 40 % full the legalizer ran out of sweeps with parts stacked."""
+    _c, placed, _boxes = _place(_board(n, _corner_holes(size, size, inset)))
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)

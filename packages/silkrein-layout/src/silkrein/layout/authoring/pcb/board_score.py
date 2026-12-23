@@ -304,9 +304,9 @@ def score_board(
     ``back_refs`` (SR-2926) names the parts on B.Cu. When given, a courtyard
     overlap counts only between two parts on the same side, which is what
     KiCad's ``courtyards_overlap`` grades: a decoupler under a BGA on the back
-    does not collide with the BGA. A through-hole part counts on both sides
-    (#634, :mod:`.two_sides`): KiCad reports its leads against a part under it as
-    a short or a hole clearance. ``None`` means every part is on one side.
+    does not collide with the BGA. A part with holes, or copper on the other
+    side, counts on both (#634, :mod:`.two_sides`): KiCad reports those against a
+    part under it as a short or a hole clearance. ``None`` means every part is on one side.
 
     ``keepouts`` (SR-3528) is the circuit's :class:`~.keepout_field.KeepoutField`
     when the caller has one (the placer's carries the board's own rule areas);
@@ -350,7 +350,7 @@ def score_board(
     # infeasible user constraint (neither can move): it is hoisted to the
     # constraint tier instead, never reported here.
     plist = list(parts)
-    sides = None if back_refs is None else side_map(plist, back_refs)
+    sides = None if back_refs is None else side_map(plist, back_refs, vias=False)
     for i in range(len(plist)):
         a = plist[i]
         ra = rects[a.ref]

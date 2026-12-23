@@ -200,7 +200,8 @@ def test_a_part_that_needs_flipping_only_in_pass_two_gets_a_third_pass(passes):
 
 def _stub(flipped):
     return SimpleNamespace(report={"enclosure": {"flipped_to_bottom": list(flipped),
-                                                 "unresolved": []}})
+                                                 "unresolved": []}},
+                           score=SimpleNamespace(courtyard_overlaps=[]))
 
 
 def test_the_decided_set_only_grows_and_the_reruns_are_bounded():

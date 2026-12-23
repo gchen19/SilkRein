@@ -14,6 +14,7 @@ from silkrein.layout.authoring.pcb import footprint_geom as geom
 from silkrein.layout.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from silkrein.layout.authoring.pcb.board_score import score_board
 from silkrein.layout.authoring.pcb.companion_infer import _seat_is_legal
+from silkrein.layout.authoring.pcb.decap_underside_score import annotate_rescore
 from silkrein.layout.authoring.pcb.placement_check import check_placement
 from silkrein.layout.authoring.pcb.placer_companions import _placed_obstacle_aabbs
 from silkrein.layout.authoring.pcb.placer_envelope_guard import resolve_envelope_overlaps
@@ -26,7 +27,7 @@ from silkrein.layout.authoring.pcb.placer_refine import (
     _courtyard_overlap_measure,
     _min_cross_net_pad_gap,
 )
-from silkrein.layout.authoring.pcb.two_sides import in_the_way, side_map
+from silkrein.layout.authoring.pcb.two_sides import in_the_way, side_map, sides_taken
 
 from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
 
@@ -179,4 +180,117 @@ def test_kicad_accepts_the_two_sided_board(tmp_path):
     kinds = {v["type"] for v in json.loads(out.read_text())["violations"]}
     assert not kinds & {"courtyards_overlap", "shorting_items", "clearance",
                         "hole_clearance", "pth_inside_courtyard", "solder_mask_bridge"}, kinds
-    assert check_placement(pcb)["ok"]
+    assert check_placement(pcb)["legal"]
+
+# --- what the first version got wrong ------------------------------------------
+
+SMA = "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount"
+TAG = "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical"
+SWITCH = "Button_Switch_SMD:SW_SPDT_PCM12"
+QFN = "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"
+BGA = ("Package_BGA:BGA-100_11.0x11.0mm_Layout10x10_P1.0mm_"
+       "Ball0.5mm_Pad0.4mm_NSMD")
+SOIC = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+DIP = "Package_DIP:DIP-16_W7.62mm"
+R0402 = "Resistor_SMD:R_0402_1005Metric"
+
+
+@pytest.mark.parametrize("fp, there, with_vias", [
+    (R0805, "F", "F"), (SOIC, "F", "F"),
+    (HEADER, "FB", "FB"),
+    (TAG, "FB", "FB"), (SWITCH, "FB", "FB"),    # locating holes without a pad number
+    (SMA, "FB", "FB"),                          # pads and a courtyard on B.Cu, no hole
+    (QFN, "F", "FB"),                           # an exposed pad takes vias
+    (BGA, "F", "FB"),                           # so does a ball grid
+])
+def test_the_sides_a_footprint_takes(fp, there, with_vias):
+    part = _circuit({"X1": fp}).parts[0]
+    assert sides_taken(part, vias=False) == frozenset(there)
+    assert sides_taken(part) == frozenset(with_vias)
+
+
+def _kicad_errors(circuit, placement, tmp_path):
+    pcb = tmp_path / "b.kicad_pcb"
+    build_pcb(placement.apply_to(circuit), pcb)
+    report = check_placement(pcb)
+    return report["errors"], report["drc"]
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+@pytest.mark.parametrize("fp", [TAG, SMA, SWITCH])
+def test_back_parts_stay_off_a_front_part_that_reaches_through(fp, tmp_path):
+    back = [f"R{i}" for i in range(1, 21)]
+    circuit = _circuit({"X1": fp, **dict.fromkeys(back, R0402)}, back)
+    placement = place_board(circuit)
+    assert not _over(_rects(circuit, placement), ["X1"], back)
+    errors, drc = _kicad_errors(circuit, placement, tmp_path)
+    assert errors == 0, drc
+
+
+def test_through_hole_parts_with_back_parts_only_are_placed_as_before():
+    """Nothing may overlap here, so there is nothing to lay under anything. The
+    first version packed the resistors over the DIPs: 1864 mm² for 1225."""
+    back = [f"R{i}" for i in range(1, 21)]
+    fps = {"U1": DIP, "U2": DIP, "U3": DIP, **dict.fromkeys(back, R0805)}
+    circuit = _circuit(fps, back)
+    placement = place_board(circuit)
+    assert side_map(circuit.parts) is None
+    assert _area(placement) < 1300.0
+    assert placement.score.lex_tuple() == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("fp", [DIP, QFN, BGA])
+def test_back_parts_go_round_a_part_that_takes_both_sides(fp):
+    back = [f"R{i}" for i in range(1, 9)]
+    front = [f"R{i}" for i in range(9, 17)]
+    fps = {"U1": fp, **dict.fromkeys([*back, *front], R0805)}
+    circuit, flat = _circuit(fps, back), _circuit(fps)
+    placement = place_board(circuit)
+    rects = _rects(circuit, placement)
+    assert not _over(rects, ["U1"], [*back, *front])
+    assert _over(rects, back, front)
+    assert _area(placement) < _area(place_board(flat))
+    assert placement.score.lex_tuple() == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("n, fp", [(12, "Resistor_SMD:R_0603_1608Metric"), (10, R0805),
+                                   (30, R0402)])
+def test_back_parts_stay_off_the_decouplers_under_a_bga(n, fp):
+    """The caps go in after the rest is placed; their room has to be kept."""
+    back = [f"R{i}" for i in range(1, n + 1)]
+    caps = {"C1": "D5", "C2": "E6", "C3": "F5", "C4": "G6"}
+    circuit = parse_spec({"board": {"layers": 4}, "parts": [
+        {"ref": "U1", "value": "IC", "footprint": BGA},
+        *({"ref": c, "value": "100n", "footprint": "Capacitor_SMD:C_0402_1005Metric",
+           "decouples": f"U1.{ball}", "layer": "B.Cu"} for c, ball in caps.items()),
+        *({"ref": r, "value": "1k", "footprint": fp, "layer": "B.Cu"} for r in back)],
+        "nets": [
+            {"name": "VCC", "nodes": [["U1", b] for b in caps.values()]
+             + [[c, "1"] for c in caps]},
+            {"name": "GND", "nodes": [["U1", "D4"], ["U1", "E5"]] + [[c, "2"] for c in caps]},
+            {"name": "A", "nodes": [[r, "1"] for r in back]},
+            {"name": "B", "nodes": [[r, "2"] for r in back]}]}, strict=False)
+    placement = place_board(circuit)
+    assert placement.report["decouplers_under"]["placed"] == 4
+    placed = {p.ref: p for p in placement.apply_to(circuit).parts}
+    rects = {r: geom.courtyard_rect_world(p, at=p.pcb_at_mm, rot_deg=p.pcb_rotation_deg or 0.0)
+             for r, p in placed.items()}
+    assert not _over(rects, caps, back)
+    assert placement.score.lex_tuple() == (0, 0, 0, 0)
+
+    # and the score would have said so: a resistor put on a cap is an overlap
+    placement.positions["R1"] = placement.positions["C1"]
+    annotate_rescore(placement, circuit, BoardPlacerConfig())
+    assert ["C1", "R1"] in [sorted(v.refs) for v in placement.score.courtyard_overlaps]
+
+
+def test_a_part_turned_over_for_height_does_not_land_on_a_back_part():
+    front, back = [f"C{i}" for i in range(1, 6)], [f"R{i}" for i in range(1, 9)]
+    circuit = _circuit(dict.fromkeys([*front, *back], R0805), back)
+    heights = {**dict.fromkeys([*front, *back], 0.5), "C3": 2.0}
+    placement = place_board(circuit, part_heights=heights, enclosure={
+        "internal_size_mm": [70, 70, 6.0], "standoff_height_mm": 3.5,
+        "top_clearance_mm": 0.5, "bottom_clearance_mm": 0.5})
+    assert "C3" in placement.report["enclosure"]["flipped_to_bottom"]
+    assert placement.score.lex_tuple() == (0, 0, 0, 0)
+    assert not _over(_rects(circuit, placement), ["C3"], back)
