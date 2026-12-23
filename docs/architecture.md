@@ -999,6 +999,12 @@ a docstring.
 - `_emit_schematic_multi` (l.510) → `sch.hierarchy:build_multi_sheet_project`, which calls
   `build_sch` once per sub-sheet (`hierarchy.py` l.1019) and then `_build_root_sch` (l.1102).
 - `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282).
+- `rule_sheet_stage.single_sheet` picks the engine of a single sheet (`sheet_layout.why_not` decides
+  from the spec, the options and the lock). The rule layout draws in a scratch directory
+  (`sch.rule_bridge:draw_sheet` → `rule_layout:draw`), the sheet goes through the pin renumber, the
+  captions and every check, and only then to `out_dir`; any miss falls back to
+  `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
+  moved by hand. The board of a rule-drawn sheet follows its net names (#159).
 - `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
   `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
   `sch.sheet_reuse:record_captions/placed_captions`.
@@ -2047,7 +2053,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `schematic=False` goes to `_board_only_build`.
    - Otherwise `outline_error_first` checks first whether the requested outline can hold the placement (SR-3447). It returns a board-only early refusal if not.
 7. **Schematic emission (calls into silkrein.schematic).**
-   - **Single sheet** (`_emit_schematic_single`, `stages.py:581`):
+   - **Single sheet** (`rule_sheet_stage.single_sheet`, #366): by the drafting rules, or by the search
+     engine (`_emit_schematic_single`, `stages.py:581`), which goes:
      - `_reuse_decision` hashes the netlist (`lockfile.netlist_hash_for`) and compares it with the lock (SR-1231/3272/3311).
      - The global-label promotion mode is resolved (`"one"` by default, SR-1797).
      - `build_sch(spec_dict, engine="sch_gd", preserve_edits, lever_budget_seconds, sch_gd_levers, global_nets/one_global_nets)` runs inside the `sheet_reuse.policy` context (SR-3275).
