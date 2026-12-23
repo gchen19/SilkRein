@@ -12,7 +12,7 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 239, the 19
+     ``_install_structured_errors``). Not every tool: of today's 255, the 35
      openEMS tools and 32 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkrein.server.tools.<domain>``, ``silkrein.em.openems.server``).
@@ -107,6 +107,17 @@ from silkrein.server.tools.analysis import (
     extract_chip_thermal_data_tool,
     rank_thermal_via_arrays_tool,
     verify_boot_sequence_tool,
+)
+from silkrein.server.tools.antenna import (
+    antenna_to_touchstone,
+    apply_antenna_match,
+    check_antenna_proximity,
+    check_rf_coexistence,
+    find_match_network,
+    plan_rf_frontend,
+    rf_link_budget,
+    route_rf_chain,
+    tune_antenna_match,
 )
 from silkrein.server.tools.authoring import (
     build_pcb,

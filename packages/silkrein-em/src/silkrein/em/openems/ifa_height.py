@@ -28,9 +28,16 @@ from .ifa_coverage import series_element_for_x
 #: it was measured at (SR-2192, the A board: 0.6 mm trace on 1.6 mm FR4,
 #: 20 × 35 mm counterpoise). Used for the FIRST height step only; from the
 #: second height point on the slope is the secant measured on this board.
-#: A reactance per unit length goes as ω, so the prior scales with f0.
+#: A reactance per unit length goes as ω, so the prior scales with f0 —
+#: inside :data:`X_PER_MM_PRIOR_RANGE_HZ` only.
 X_PER_MM_PRIOR_OHM = -11.0
 X_PER_MM_PRIOR_F0_HZ = 2.44175e9
+#: Where the prior may be stepped on (#515): the 2.4 GHz ISM band, the one
+#: band it was measured in. On the LTE mid board at 1.94 GHz X at the dip RISES
+#: with height, +4 to +6 Ω/mm against a scaled prior of −8.74
+#: (``design/openems_515_dxdh_lte_mid.md``), so the ω scaling is not a law
+#: across bands; above 2.5 GHz nothing has been measured.
+X_PER_MM_PRIOR_RANGE_HZ = (2.4e9, 2.5e9)
 #: How far X at the dip may sit from zero before the height steps: 50 ± j10
 #: is −20 dB on a 50 Ω port, well inside any bar a brief states.
 X_TOL_OHM_DEFAULT = 10.0
@@ -54,8 +61,20 @@ COVERAGE_HEIGHT_STEP_FRAC = 0.25
 
 
 def prior_slope_ohm_per_mm(f0_hz: float) -> float:
-    """The sweep's −11 Ω/mm scaled to ``f0_hz``."""
+    """The sweep's −11 Ω/mm scaled to ``f0_hz``. Arithmetic only: whether it
+    may be stepped on is :func:`prior_out_of_range`'s answer (#515)."""
     return X_PER_MM_PRIOR_OHM * float(f0_hz) / X_PER_MM_PRIOR_F0_HZ
+
+
+def prior_out_of_range(f0_hz: float) -> str | None:
+    """Why the prior slope says nothing at ``f0_hz`` (#515), or ``None``
+    inside :data:`X_PER_MM_PRIOR_RANGE_HZ`."""
+    lo, hi = X_PER_MM_PRIOR_RANGE_HZ
+    if lo <= float(f0_hz) <= hi:
+        return None
+    return (f"the height's effect on X is measured only at "
+            f"{lo / 1e9:g}-{hi / 1e9:g} GHz, and {float(f0_hz) / 1e9:g} GHz is "
+            f"outside that")
 
 
 def x_at_res(resonance: dict | None) -> float | None:
@@ -135,8 +154,9 @@ def height_step(points: list, *, f0_hz: float, bounds: tuple,
     :data:`_MAX_HEIGHT_STEP_FRAC` of the current height and clamped to
     ``bounds``. Returns ``{next_height_mm, …}`` with ``next_height_mm`` of
     ``None`` and a ``detail`` when the step cannot be taken: X already
-    within tolerance, a flat or wrong-signed measured slope, or a bound
-    that has already been visited.
+    within tolerance, no measured slope and an ``f0_hz`` the prior was not
+    measured at (#515, ``slope_from`` ``"none"``), a flat or wrong-signed
+    measured slope, or a bound that has already been visited.
 
     With ``height_steps`` (the tuner always passes them) the measured slope
     is the last graded step's own secant (:func:`step_slope`, #115), not
@@ -152,6 +172,13 @@ def height_step(points: list, *, f0_hz: float, bounds: tuple,
     meas = (measured_slope(points) if height_steps is None
             else step_slope(height_steps))
     if meas is None:
+        unmeasured = prior_out_of_range(f0_hz)
+        if unmeasured:
+            return {**out, "slope_ohm_per_mm": None, "slope_from": "none",
+                    "next_height_mm": None,
+                    "detail": f"no height step: {unmeasured}. X at the dip is "
+                              f"{x:+.1f} Ω — the series element that cancels it "
+                              f"is {series_element_for_x(f0_hz, x)['note']}"}
         slope, src = prior_slope_ohm_per_mm(f0_hz), "prior"
     else:
         slope, src = meas["slope_ohm_per_mm"], "measured"
@@ -404,6 +431,7 @@ def height_check(best: dict, *, x_tol_ohm: float, f0_hz: float,
               f"{len([s for s in height_steps if s.get('next_height_mm') is not None])} "
               f"step(s)")
     slope = law.get("slope_ohm_per_mm")
+    no_prior = prior_out_of_range(f0_hz)
     out = {
         "name": "series_reactance_zeroed_at_the_dip",
         "pass": bool(ok or waived),
@@ -411,6 +439,7 @@ def height_check(best: dict, *, x_tol_ohm: float, f0_hz: float,
                     f"X at the dip = {x:+.1f} Ω (tol {x_tol_ohm:g} Ω)")
                    + f"; {walked}"
                    + (f"; slope measured {slope:+.2f} Ω/mm" if slope is not None
+                      else f"; {no_prior}" if no_prior
                       else f"; slope prior {prior_slope_ohm_per_mm(f0_hz):+.2f} Ω/mm, "
                            f"not yet measured")
                    + (" — waived: the objective is met at the bar on the kept "
@@ -437,12 +466,22 @@ def height_hint(best: dict | None, *, x_tol_ohm: float, f0_hz: float) -> dict | 
         return None
     el = series_element_for_x(f0_hz, x)
     h = (best.get("dims") or {}).get("height_mm")
+    series = {k: el.get(k) for k in ("kind", "value", "unit", "note")}
+    unmeasured = prior_out_of_range(f0_hz)
+    if unmeasured:
+        return {
+            "knob": None, "x_at_res_ohm": round(x, 3), "x_tol_ohm": x_tol_ohm,
+            "height_mm": h, "height_suggested_mm": None, "series_cancel": series,
+            "note": (f"X at the dip is {x:+.1f} Ω and neither the arm nor the tap "
+                     f"zeroes it; no height is suggested because {unmeasured}. "
+                     f"Add {el['note']} at the port"),
+        }
     dh = -x / prior_slope_ohm_per_mm(f0_hz)
     return {
         "knob": "height_mm", "x_at_res_ohm": round(x, 3), "x_tol_ohm": x_tol_ohm,
         "height_mm": h,
         "height_suggested_mm": (round(float(h) + dh, 2) if h is not None else None),
-        "series_cancel": {k: el.get(k) for k in ("kind", "value", "unit", "note")},
+        "series_cancel": series,
         "note": (f"X at the dip is {x:+.1f} Ω and neither the arm nor the tap "
                  f"zeroes it; height_mm is the knob (about "
                  f"{prior_slope_ohm_per_mm(f0_hz):+.1f} Ω/mm at this frequency) — "

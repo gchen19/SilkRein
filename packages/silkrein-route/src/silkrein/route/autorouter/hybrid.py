@@ -259,7 +259,8 @@ def route_hybrid(
                     or f"{second} produced no board"}
         result = {**b, **base, "ok": True, "stage": f"{second}_finished_around_{first}",
                   "pcb_out": str(out_pcb), "route_secs": round(time.time() - t0, 1)}
-        return _grade_final(result, pcb, out_pcb, cli, verify, work, allow_plane_layer_routing)
+        return _grade_final(result, pcb, out_pcb, cli, verify, work,
+                            allow_plane_layer_routing, first_planes=a.get("plane_layers"))
 
 
 def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual: list[str],
@@ -314,15 +315,17 @@ def _first_is_final(a: dict, a_out: Path, pcb: Path, out_pcb: Path, base: dict, 
 
 
 def _grade_final(result: dict, pcb: Path, out_pcb: Path, cli, verify: bool, work: Path,
-                 allow_plane_layer_routing: bool) -> dict:
+                 allow_plane_layer_routing: bool, first_planes: dict | None = None) -> dict:
     """Grade against the caller's board and re-read the plane-layer block
-    (stage B's own was counted against stage A's board)."""
+    (stage B's own was counted against stage A's board; ``first_planes`` is
+    stage A's, whose copper is on the board too)."""
     from .engines import _copy_sidecars, _warn_plane_tracks, grade_routed
-    from .plane_layers import detect_plane_layers, plane_layer_report
+    from .plane_layers import detect_plane_layers, plane_layer_report, stages_verdict
     _copy_sidecars(pcb, out_pcb)
     if verify:
         result.update(grade_routed(pcb, out_pcb, cli, workdir=work))
     result["plane_layers"] = plane_layer_report(
-        detect_plane_layers(pcb), pcb, out_pcb, allow_routing=allow_plane_layer_routing)
+        detect_plane_layers(pcb), pcb, out_pcb, allow_routing=allow_plane_layer_routing,
+        **stages_verdict(first_planes, result.get("plane_layers")))
     _warn_plane_tracks(result)
     return result

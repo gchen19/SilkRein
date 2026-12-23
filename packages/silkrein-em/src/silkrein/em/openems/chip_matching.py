@@ -72,6 +72,8 @@ _UNITS = {"pf": 1e-12, "nf": 1e-9, "ph": 1e-12, "nh": 1e-9, "uh": 1e-6}
 _ELEMENT = re.compile(
     r"(?P<value>\d+(?:\.\d+)?)\s*(?P<unit>pF|nF|pH|nH|uH)\s+(?P<role>series|shunt)\b"
     r"\s*(?:\((?P<mpn>[^)]*)\))?", re.IGNORECASE)
+#: What may stand between two elements of a caller's network string.
+_SEPARATOR = re.compile(r"[,;+\n]|->|→|\b(?:and|then)\b", re.IGNORECASE)
 _SWEEP_N_RESONANCE = 301
 _TUNE_E_SERIES = "E24"
 
@@ -96,6 +98,27 @@ def parse_evb_values(text: str | None) -> list[dict]:
             "mpn": (m.group("mpn") or "").strip() or None,
         })
     return out
+
+
+def _parse_strict(text: str) -> list[dict]:
+    """:func:`parse_evb_values` for a network the CALLER wrote: whatever is
+    left once the elements and their separators are taken out is refused by
+    name, so ``"0 ohm series, 2.7 nH shunt"`` is not graded as the shunt alone."""
+    els = parse_evb_values(text)
+    if not els:
+        msg = (f"matching {text!r} parses to no element — expected e.g. "
+               f"'1.0 pF series, 2.7 nH shunt, 3.9 nH series' (source to antenna)")
+        raise ValueError(msg)
+    left = [t.strip() for t in _SEPARATOR.split(_ELEMENT.sub(";", text)) if t.strip()]
+    if left:
+        msg = (f"matching {text!r}: cannot read {', '.join(map(repr, left))}; each element is "
+               "'<value> <pF|nF|pH|nH|uH> <series|shunt>' (leave out a 0 ohm or empty slot)")
+        raise ValueError(msg)
+    zero = [e["label"] for e in els if not e["value_si"] > 0]
+    if zero:
+        msg = f"matching {text!r}: {', '.join(zero)} is not a part value"
+        raise ValueError(msg)
+    return els
 
 
 def _topology(elements: list) -> str:
@@ -162,8 +185,9 @@ def network_from_catalog(entry: Any) -> dict | None:
 def resolve_network(entry: Any, matching: Any) -> tuple:
     """``(network or None, reason)`` for a ``matching`` argument:
     ``None``/``False``/``"none"`` → not requested; ``"catalog"`` → the entry's
-    EVB network; a string → parsed like ``evb_values`` (source → antenna); a
-    list of elements or ``{"elements": […]}`` → the caller's network."""
+    EVB network; a string → parsed like ``evb_values`` (source → antenna), with
+    anything that is not an element refused rather than skipped; a list of
+    elements or ``{"elements": […]}`` → the caller's network."""
     if matching is None or matching is False or (
             isinstance(matching, str) and matching.strip().lower() in ("", "none", "off")):
         return None, "not requested (matching=None)"
@@ -174,11 +198,7 @@ def resolve_network(entry: Any, matching: Any) -> tuple:
                           "— nothing to apply")
         return net, None
     if isinstance(matching, str):
-        els = parse_evb_values(matching)
-        if not els:
-            msg = (f"matching {matching!r} parses to no element — expected e.g. "
-                   f"'1.0 pF series, 2.7 nH shunt, 3.9 nH series' (source to antenna)")
-            raise ValueError(msg)
+        els = _parse_strict(matching)
         return {"source": "caller (parsed)", "order": ORDER_DEFAULT,
                 "topology": _topology(els), "elements": els, "ideal": True}, None
     els = matching.get("elements") if isinstance(matching, dict) else matching

@@ -1,6 +1,6 @@
 # How SilkRein works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 239 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 255 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkrein            MCP server: 239 tools, structured errors, path policy, profiles
+L4  silkrein            MCP server: 255 tools, structured errors, path policy, profiles
       │
 L3  silkrein-authoring  build_project and its stages, design synthesis, review
       │
@@ -510,8 +510,8 @@ lines) [V]
   `deadline_headroom_s`) becomes one of two adapters:
   - `ExternalDsnBackend` reuses `orchestrator.autoroute`;
   - `ExternalPcbBackend` runs the router in a scratch copy with the board's sidecars.
-- There are built-in specs for Topola, GridLess and Trouting (pinned commit, run through
-  `trouting_planes_shim.py`). User specs come from `$SILKREIN_ROUTERS` via
+- There are built-in specs for Topola, GridLess and Trouting (pinned commit, told the plane
+  layers with `--plane-layers`, by their user names where renamed). User specs come from `$SILKREIN_ROUTERS` via
   `load_user_specs`. Nothing is ever downloaded.
 - `external_arm.route_external` grades the result like the KRT arm.
 
@@ -2013,7 +2013,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 220 decorated tools. `openems.server.register` adds 19 more, for **239 registered tools**. That matches the 239 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 220 decorated tools. `openems.server.register` adds 35 more, for **255 registered tools**. That matches the 255 distinct tools in the 18 groups of `evals/tool_groups.json`.
 
 ---
 

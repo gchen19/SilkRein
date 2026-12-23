@@ -100,6 +100,9 @@ RECIPE_DEFAULTS: dict[str, Any] = {
     # its feed on a 0.5 mm pad. simulate_ports' own default leaves SMD pads
     # undrawn; a gate that did would solve a disconnected arm.
     "draw_pads": True,
+    # A short or stitching via no mesh line crosses is not in the solve; the 0.78 mm
+    # cell of a sub-GHz verdict is wide enough to miss a 0.3 mm drill.
+    "pin_via_lines": True,
     # SR-1095: the run length is measured, not assumed. The engine's own rule
     # is ≥3× the excitation; 4× leaves a resonator room to ring down after
     # the source stops. `nr_timesteps` is the floor, this is what raises it.
@@ -643,6 +646,17 @@ def _fallback_caveat(loss_model: dict | None) -> str | None:
             f"loss those primitives would have carried")
 
 
+def _surroundings_caveat(bodies: dict | None) -> str:
+    """What the solve had around the board, and what a simulation is worth."""
+    if not bodies:
+        return ("FDTD in free space: not the enclosure, not a hand, not a coin "
+                "cell - a simulated resonance is a design aid, not a VNA")
+    names = ", ".join(sorted({b["name"].partition(".")[0] for b in bodies["drawn"]}))
+    return (f"FDTD with these bodies around the board: {names} - simple shapes and "
+            "typical materials, and the parts on the board are not drawn - a "
+            "simulated resonance is a design aid, not a VNA")
+
+
 def _dropped_copper(health: dict, pcb_path, antenna_ref: str, *,
                     matched: bool) -> tuple[list[str], list[str]]:
     """``(reasons, warnings)`` for the primitives openEMS discarded (SR-2624).
@@ -894,10 +908,11 @@ def antenna_gate(
         # SR-3305: the solder mask the solve drew over the board (the stackup's
         # declared one, as an effective-medium coat) or why it drew none.
         "solder_mask": sim.get("solder_mask"),
+        "bodies": sim.get("bodies"),              # None = free space
+        **({"farfield": sim["farfield"]} if sim.get("farfield") else {}),
         # Caveats a reader must carry with the number (SR-767 acceptance).
         "caveats": [
-            ("FDTD in free space: not the enclosure, not a hand, not a coin "
-             "cell - a simulated resonance is a design aid, not a VNA"),
+            _surroundings_caveat(sim.get("bodies")),
             _loss_caveat(loss_model),
             _conductor_caveat(loss_model),
             *_geometry_caveat(loss_model),
@@ -909,10 +924,19 @@ def antenna_gate(
         "recorded_at": time.time(),
     })
     if write_verdict:
-        report["zin_path"] = str(write_zin_sidecar(pcb_path, antenna_ref, zf,
-                                                   z0=z0))
-        report["verdict_path"] = str(write_verdict_sidecar(pcb_path, report))
+        _record_verdict(report, pcb_path, antenna_ref, zf, z0)
     return report
+
+
+def _record_verdict(report: dict, pcb_path, antenna_ref: str, zf: dict, z0: float) -> None:
+    """Write the sidecars fab reads, unless something surrounded the board: they
+    are keyed on the board alone, so a housed result must not stand in for it."""
+    if report["bodies"]:
+        report["warnings"].append(
+            "solved with bodies around the board: not recorded as the board's verdict")
+        return
+    report["zin_path"] = str(write_zin_sidecar(pcb_path, antenna_ref, zf, z0=z0))
+    report["verdict_path"] = str(write_verdict_sidecar(pcb_path, report))
 
 
 #: SR-2304: the largest CFL floor, as a fraction of the radiator's narrowest

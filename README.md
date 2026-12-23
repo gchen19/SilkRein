@@ -6,7 +6,7 @@
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**239 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**255 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -197,6 +197,7 @@ it ships with the result instead of being summarized away.
 | **Simulate** (SPICE) | `spice_simulate`, `spice_compare_candidates`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
 | **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `extract_chip_thermal_data_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
 | **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_emit_chip_antenna_board`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
+| **Antennas in products** (#612): a fast estimate with its measured error, flex / monopole / slot / NFC / metal-frame antennas, the match from a VNA file, housing and battery and hand, two radios on one board, the RF front end of a spec | `antenna_estimate`, `openems_synthesize_antenna`, `design_nfc_coil`, `openems_frame_antenna`, `frame_antenna_states`, `find_match_network`, `tune_antenna_match`, `apply_antenna_match`, `antenna_to_touchstone`, `openems_antenna_in_product`, `openems_antenna_isolation`, `check_antenna_proximity`, `check_rf_coexistence`, `rf_link_budget`, `plan_rf_frontend`, `route_rf_chain` |
 | **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet`, `extract_electrical_characteristics`, `save_electrical_characteristics`, `extract_characteristic_curves`, `compare_parts`, `compare_solutions`, `record_part_selection`, `check_part_selections` |
 | **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
 | **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
@@ -507,7 +508,7 @@ SilkRein/
 │   │                          #     schematic edit tools
 │   ├── silkrein-layout/      # L2  board emission, board placer, recipes, BGA escape,
 │   │                          #     board craft, schematic↔board sync
-│   ├── silkrein-em/          # L2  openEMS FDTD + antenna synthesis (+ its 18 tools)
+│   ├── silkrein-em/          # L2  openEMS FDTD + antenna synthesis (+ its tools)
 │   ├── silkrein-firmware/    # L2  pin maps, pinmux checks, Zephyr board skeletons
 │   ├── silkrein-fab/         # L2  fab package, gerber inspection, panels, quoting,
 │   │                          #     copper balance/thieving, enclosures
@@ -657,7 +658,7 @@ Server environment knobs:
 | `KICAD_MCP_OFFLOAD` | Long tool calls run on a bounded worker-thread pool so the event loop stays responsive (default on; `0` = inline). |
 | `KICAD_MCP_MAX_WORKERS` | Size of that worker pool. |
 | `KICAD_MCP_PROTECT_STDOUT` | Serve the stdio transport on a private duplicate of fd 1 and point fd 1 at stderr, so an engine that redirects stdout into its log (openEMS, for the length of a solve), a stray `print()` or a child process cannot swallow or corrupt the protocol (SR-2257; default on, `0` = the SDK's bare `sys.stdout`). |
-| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
+| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
 exceptions.

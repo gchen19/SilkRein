@@ -1,5 +1,5 @@
 {
-  "_doc": "Train/held-out split of evals/paid/tool_selection_cases.py (#3181). Written by case_split.py --record; a test fails when a case is missing here or maps differently from what is recorded.",
+  "_doc": "Train/held-out split of evals/paid/tool_selection_cases.py (SR-3181). Written by case_split.py --record; a test fails when a case is missing here or maps differently from what is recorded.",
   "salt": "3181-v6819",
   "heldout_fraction": 0.3,
   "cases": {
@@ -10,6 +10,12 @@
     "ana_power_loop": {"profile": "analysis", "split": "train"},
     "ana_thermal": {"profile": "analysis", "split": "heldout"},
     "ana_voltage_domains": {"profile": "analysis", "split": "train"},
+    "ant_coexistence": {"profile": "antenna", "split": "heldout"},
+    "ant_dipole_on_flex": {"profile": "antenna", "split": "train"},
+    "ant_in_housing": {"profile": "antenna", "split": "train"},
+    "ant_match_from_vna": {"profile": "antenna", "split": "heldout"},
+    "ant_metal_frame": {"profile": "antenna", "split": "train"},
+    "ant_quick_estimate": {"profile": "antenna", "split": "train"},
     "auth_add_part": {"profile": "authoring", "split": "train"},
     "auth_board_only": {"profile": "authoring", "split": "heldout"},
     "auth_build_bundle": {"profile": "authoring", "split": "train"},

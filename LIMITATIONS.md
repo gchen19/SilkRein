@@ -767,6 +767,20 @@ is brittle, and what to revisit.
   i.e. an absorbing boundary resting on the ground plane.
   `openems_antenna_setup_check` refuses all of these pre-solve (pure math), and
   refuses rather than warns because each failure is silent.
+- **Product antenna tools (#612).** Housing, battery, flex, metal frame, two
+  radios, matching from a VNA file, coexistence, the BLE front end. What each
+  covers and its measured error: `design/antenna_product_tools_2026-12-22.md`.
+  ⚠ **No VNA or chamber correlation exists for any of them.** They agree with
+  theory and with a second solver, which is consistency, not accuracy.
+  ⚠ **Coupling from a switcher or clock into an antenna is an input** to
+  `check_rf_coexistence`, not a prediction; without it `coexistence_ok` is
+  `null`, which means unknown.
+  ⚠ Housings are boxes, slabs and cylinders in lossy materials; shifts between
+  cases on one mesh are the result, absolute frequencies are not.
+  ⚠ `openems_frame_antenna` is a concept tool: square corners, a solid chassis,
+  no hand. Its plastics carry the right loss at one frequency only.
+  ⚠ `ble_soc_antenna` part values are marked "verify": the vendor's reference
+  schematic was not reachable when they were entered.
 - **Antenna keepout rules (SR-583 slice C).** `analysis/antenna_rules.py`, enrolled
   into `check_rf_structure_layout` / `check_rf_structure_layout_tool`. These
   **invert** every other RF rule here: A2 demands a continuous reference plane,
@@ -1883,6 +1897,11 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     shim monkeypatched `Board.find_planes` to the same effect. Only the
     layers' price changes: which net taps which pour is still Trouting's
     own reading.
+  - Trouting knows a renamed layer by its user name (`(4 "In1.Cu" power
+    "GND")` is `GND`), so the adapter passes that name (#611; until then it
+    exited 1 and the arm was lost). A user name with a comma or an outer space
+    cannot go through the option: that layer is not priced, and
+    `stats["prepared"]["plane_layers_not_named"]` lists it.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).
@@ -1892,8 +1911,9 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
-  - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN
-    restriction as Freerouting, and ignores it: 102 signal segments on a
+  - **Topola:** its DSN reader takes no `use_layer`, so the adapter removes
+    the SR-1824 per-class restriction and the result says `restricted: false`
+    (#616; it said `true` before): 102 signal segments on a
     plane layer on max38641 (both reps) and on lmr33630 (one rep of two),
     and 32 on solar_charger.
   - **A user-declared router:** gets the DSN restriction if it speaks DSN
@@ -1901,6 +1921,12 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   KiCad's DRC does not flag a track that splits a pour, because the pour
   refills around it. The adapter's `plane_layers` report is the only count.
+- **A renamed copper layer goes by its user name in the DSN (#616).** pcbnew
+  exports `(4 "In1.Cu" power "GND")` as `(layer GND …)`, so code that compares a
+  layer with DSN text, or writes one into it, translates it with
+  `plane_layers.board_layer_names`. Results speak the canonical names. Two
+  layers with the same user name cannot be told apart in a DSN: the limit is not
+  complete there, and `plane_layers` says `restricted: false` with the reason.
 - **The plane veto, and what it leaves (SR-3323, SR-147).** `selection_key` puts an arm
   with signal tracks on a plane layer into the same veto tier as an arm with
   DRC errors, unless `allow_plane_layer_routing` is set. The census row
