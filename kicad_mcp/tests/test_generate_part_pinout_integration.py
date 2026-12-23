@@ -29,6 +29,14 @@ from kicad_mcp.extraction.generate_part import (
     _estimate_ball_count, _should_run_pinout_pass,
 )
 
+from ._no_network import lcsc_has_no_match
+
+
+@pytest.fixture(autouse=True)
+def _offline():
+    with lcsc_has_no_match():
+        yield
+
 
 # --- _estimate_ball_count helper -----------------------------------------
 
@@ -73,8 +81,9 @@ def _make_soic_extraction() -> FootprintExtraction:
         body_mm=BodyDimensions(width=3.9, length=4.9, height=1.27),
         pitch_mm=1.27,
         pads=[
-            Pad(number=str(i), position_mm=[0.0, 0.0], size_mm=[1.5, 0.6],
-                shape="roundrect") for i in range(1, 9)
+            Pad(number=str(i), position_mm=[
+                    -2.7 if i < 5 else 2.7, 1.27 * (i - 2.5 if i < 5 else 6.5 - i)],
+                size_mm=[1.5, 0.6], shape="roundrect") for i in range(1, 9)
         ],
         pins=[
             Pin(number=str(i), name=f"P{i}", function="unclassified")
@@ -140,10 +149,13 @@ def test_should_run_when_ball_grid_unparseable_and_pins_empty():
     assert _should_run_pinout_pass(ext) is True
 
 
-def test_should_skip_when_ball_grid_unparseable_but_pins_nonempty():
-    """Malformed ball_grid + ANY pins → skip (no estimator → no trigger)."""
+def test_pin_count_decides_when_ball_grid_is_unparseable():
+    """Malformed ball_grid: ``pin_count`` still says that one pin of 128 is not
+    a pinout (#576; this used to skip the second pass)."""
     ext = _make_empty_bga_extraction(rows="GARBAGE")
     ext.pins = [Pin(number="A1", name="x", function="unclassified")]
+    assert _should_run_pinout_pass(ext) is True
+    ext.pin_count = 1
     assert _should_run_pinout_pass(ext) is False
 
 

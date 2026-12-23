@@ -1,5 +1,5 @@
 {
-  "_comment": "TPS61088 10-A synchronous boost (SLVSCN0). Datasheet-faithful typical-application circuit. U1 footprint = HAND-AUTHORED genuine 'RHL0020A' (footprints/RHL0020A.kicad_mod) from the datasheet package outline + land pattern (RHL0020A, 3.5x4.5mm VQFN): UNLIKE a uniform QFN it has only 2 pins per SHORT edge (1,20 bottom; 10,11 top) and 8 per LONG edge (2-9 left, 12-19 right) + center thermal pad 21 (PGND). (An earlier draft used the generic QFN-20 — WRONG body size + uniform 5/side ring; corrected 2026-06-16.) Provenance: datasheet.pdf (co-located), pinout p3, package outline/land pattern p32-33.",
+  "_comment": "TPS61088 10-A synchronous boost (SLVSCN0). Datasheet-faithful typical-application circuit. U1 footprint = HAND-AUTHORED genuine 'RHL0020A' (footprints/RHL0020A.kicad_mod) from the datasheet package outline + land pattern (RHL0020A, 3.5x4.5mm VQFN): UNLIKE a uniform QFN it has only 2 pins per SHORT edge (1,20 top; 10,11 bottom) and 8 per LONG edge (2-9 left, 12-19 right) + center thermal pad 21 (PGND). (An earlier draft used the generic QFN-20 — WRONG body size + uniform 5/side ring; corrected 2026-06-16.) Provenance: datasheet.pdf (co-located), pinout p3, package outline/land pattern p32-33.",
   "board": { "layers": 2, "fab_profile": "jlcpcb_2layer" },
   "parts": [
     { "ref": "U1", "value": "TPS61088", "footprint": "RHL0020A" },

@@ -5,10 +5,10 @@ Composes the pin layout + S-expression emitter into a single
 ``build_symbol_from_extraction(extraction, out_path) → SymbolBuildResult``
 entry point.
 
-Pin numbers from the extraction's ``pads[]`` must match the extraction's
-``pins[]`` numbers — that's how KiCad ties a schematic net to a PCB pad.
-The orchestrator cross-checks this and refuses to emit a symbol whose pin
-numbers don't fully cover the footprint's pad numbers.
+A pin and a pad belong together only by number. :mod:`.symbol_pads` settles the
+pin list against the pads first: the exposed pad gets a pin, a pad nobody named
+gets a placeholder, and a pin with no pad refuses the build when the caller
+passed the numbers on the footprint it goes with.
 
 The reference-designator prefix (``U`` for ICs, ``Q`` for transistors,
 ``D`` for diodes, etc.) is inferred from the package family when not
@@ -16,25 +16,39 @@ specified — see :func:`infer_ref_prefix`.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
 from silkrein.parts.extraction.generate import _footprint_name, _normalize_family
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.symbol_pads import settle_pins_against_pads
 from silkrein.parts.symbols import (
     BANKED_LAYOUT_MIN_PINS,
     BANKED_MULTI_UNIT_MIN_PINS,
     PinSpec,
     Symbol,
     default_properties,
-    infer_unit_partition,
+    is_converter,
     lay_out,
     lay_out_banked,
     lay_out_banked_units,
+    lay_out_by_role,
     lay_out_units,
+    natural_pin_key,
     plan_banked_units,
+    plan_units,
     write_symbol_library,
+)
+from silkrein.parts.symbols.banking import BankingReport
+from silkrein.parts.symbols.device_layout import lay_out_device
+from silkrein.parts.symbols.layout import SymbolLayout, with_types
+from silkrein.parts.symbols.multi_unit import UnitPlan
+from silkrein.parts.symbols.pin_functions import (
+    is_open_collector_family,
+    is_reserved_name,
+    normalize_function,
 )
 
 # Reference-designator prefix per canonicalized package family / family prefix.
@@ -133,17 +147,21 @@ class SymbolBuildResult:
     kicad_sym_bytes: Optional[bytes] = None
     error: Optional[str] = None
     warnings: list[str] = field(default_factory=list)
-    # Role-banking report (SR-87 session 1). None when the legacy alternate-L/R
-    # layout ran (small parts / explicit-partition multi-unit path /
-    # banking="off"); otherwise the BankingReport.to_dict() payload —
-    # including ``other_pins``, the pins no bank rule matched (they land in a
-    # visible "other" bank, never silently mixed into another bank). The
-    # banked MULTI-UNIT path (SR-87 session 2) also fills it; its
-    # ``banks["units"]`` lists the bank→unit plan.
+    # What each pin was taken for (SR-87): BankingReport.to_dict() of the banked
+    # layouts, or of the converter layout, whose banks are roles ("vin", "fb").
+    # ``other_pins`` are the pins no rule matched; ``units`` the bank→unit plan
+    # of the banked multi-unit path. None when neither layout ran (other small
+    # parts, a unit partition, banking="off").
     banks: Optional[dict] = None
     # Number of KiCad units in the emitted symbol (1 = single-unit; >1 for
     # explicit / auto-inferred / banked multi-unit emission).
     unit_count: int = 1
+    # Pads the extraction names no pin for. Each has a placeholder pin and a
+    # warning, except on a BGA, whose pad list may count depopulated balls (#574).
+    uncovered_pads: list[str] = field(default_factory=list)
+    # number -> datasheet name, for pins drawn under another name: an op-amp's
+    # IN1- is drawn as "-". Look a pin up by number, or through this.
+    pin_renames: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -156,6 +174,8 @@ class SymbolBuildResult:
             "error": self.error,
             "banks": self.banks,
             "unit_count": self.unit_count,
+            "uncovered_pads": list(self.uncovered_pads),
+            "pin_renames": dict(self.pin_renames),
         }
 
 
@@ -172,6 +192,7 @@ def build_symbol_from_extraction(
     auto_units: bool = True,
     banking: str = "auto",
     multi_unit: str = "auto",
+    footprint_pad_numbers: Sequence[str] | None = None,
 ) -> SymbolBuildResult:
     """Emit a ``.kicad_sym`` library containing one symbol for ``extraction``.
 
@@ -193,30 +214,36 @@ def build_symbol_from_extraction(
     unit per op-amp + one unit for the shared power pins). Each inner
     list contains the pin numbers belonging to that unit. Every pin from
     the extraction must appear in exactly one unit; pin numbers not
-    covered get a warning + are dropped.
+    covered get a warning + are dropped, and are listed in ``uncovered_pads``.
+    A pin this builder added itself (the exposed pad) goes to the last unit.
 
     When ``units`` is omitted AND ``auto_units=True`` (the default),
-    :func:`kicad_mcp.symbols.infer_unit_partition` runs against
-    ``extraction.pins`` and auto-detects multi-unit chips (op-amps /
-    comparators). Explicit ``units`` always wins. Pass ``auto_units=False``
+    :func:`silkrein.parts.symbols.plan_units` recognises op-amps, comparators,
+    gates, optocouplers and channel arrays. An op-amp is drawn as KiCad's
+    triangle with pins named ``+`` and ``-``; ``pin_renames`` keeps the
+    datasheet's names. Explicit ``units`` always wins. Pass ``auto_units=False``
     to force single-unit emission even when the chip would auto-partition
     cleanly.
 
     ``banking`` (SR-87 session 1) selects the single-unit pin layout:
 
-    - ``"auto"`` (default): role-banked layout
-      (:func:`kicad_mcp.symbols.lay_out_banked` — power top, ground bottom,
-      control/analog left, ports in contiguous runs, visible gaps between
-      banks) when the part has ≥ ``BANKED_LAYOUT_MIN_PINS`` pins; the legacy
-      alternate-L/R layout below that (byte-identical to pre-SR-87 output for
-      small parts).
-    - ``"on"`` / ``"off"``: force banked / legacy regardless of pin count.
+    - ``"auto"`` (default): a part with a ground, a supply input and a switch
+      node, output rail or feedback pin is drawn by role
+      (:func:`~silkrein.parts.symbols.lay_out_by_role`: VIN and EN left, SW,
+      VOUT and FB right, GND at the bottom). Any other part with ≥
+      ``BANKED_LAYOUT_MIN_PINS`` pins gets the banked layout; a smaller one
+      gets supplies on top, grounds at the bottom, inputs left, outputs right.
+    - ``"on"``: the banked layout whatever the part.
+    - ``"off"``: supplies top, grounds bottom, signals alternating left and
+      right by pin number.
 
-    Explicit / auto-inferred multi-unit emission ignores ``banking`` — the
-    unit partition already groups pins by role. When the banked layout runs,
-    the result's ``banks`` field carries the classification report; pins no
-    rule matched are listed in ``banks["other_pins"]`` and warned about,
-    never silently mixed in.
+    The result's ``banks`` field carries the role or bank report; pins no rule
+    matched are listed in ``banks["other_pins"]`` and warned about, never
+    silently mixed in.
+
+    ``footprint_pad_numbers`` are the pad numbers on the emitted footprint. With
+    them the symbol must match: a pin that has no pad gives ``ok=False``. Without
+    them the extraction's own ``pads[]`` are used and such a pin only warns.
 
     ``multi_unit`` (SR-87 session 2) selects the banked MULTI-UNIT emission
     for large parts — banks split across separately-placeable KiCad units
@@ -224,15 +251,15 @@ def build_symbol_from_extraction(
 
     - ``"auto"`` (default): banked multi-unit when the part has ≥
       ``BANKED_MULTI_UNIT_MIN_PINS`` pins AND banking isn't ``"off"`` AND
-      the bank plan yields ≥2 meaningful units. Smaller parts keep the
-      session-1 behavior byte-identically.
+      the bank plan yields ≥2 meaningful units and the part is not drawn by
+      role.
     - ``"on"``: force the bank→unit split regardless of pin count (falls
       back to single-unit with a warning when the plan degenerates).
     - ``"off"``: never split by bank (explicit ``units`` and the op-amp/74xx
       auto-partition are unaffected — they're a different mechanism).
 
     Precedence: explicit ``units`` > ``auto_units`` topology inference >
-    banked multi-unit > single-unit (banked or legacy) layout.
+    converter by role > banked multi-unit > single-unit layout.
 
     Returns :class:`SymbolBuildResult` with structured outcome — never raises
     on extraction-shape problems; only on filesystem / programming errors.
@@ -283,116 +310,53 @@ def build_symbol_from_extraction(
             warnings=warnings,
         )
 
-    # Cross-check pin numbers against pad numbers — pin numbers MUST be a
-    # subset of pad numbers, otherwise KiCad's footprint-to-symbol binding
-    # breaks. The extractor sometimes returns more pads than pins (BGAs
-    # with depopulated balls listed in pads), so we check direction
-    # "pins ⊆ pads", not equality.
-    pad_numbers = {str(p.number) for p in extraction.pads}
-    if pad_numbers:  # pads may be empty for BGAs that ship ball_grid only
-        pin_numbers = {ps.number for ps in pin_specs}
-        orphans = pin_numbers - pad_numbers
-        if orphans:
-            warnings.append(
-                f"{len(orphans)} symbol pin(s) have no matching footprint "
-                f"pad: {sorted(orphans)[:5]}{'…' if len(orphans) > 5 else ''}. "
-                f"KiCad will flag these as ERC errors when the schematic is "
-                f"netted to the board."
-            )
+    settled = settle_pins_against_pads(extraction, pin_specs, footprint_pad_numbers)
+    warnings.extend(settled.warnings)
+    if settled.error:
+        return SymbolBuildResult(
+            ok=False, error=settled.error, warnings=warnings,
+            uncovered_pads=settled.uncovered_pads)
+    if not settled.pins:
+        return SymbolBuildResult(
+            ok=False, error="no pin entry has a pad on this footprint", warnings=warnings)
 
-    # Multi-unit partition: explicit `units` kwarg wins; otherwise try
-    # auto-inference when `auto_units` is enabled. Falls through to
-    # single-unit emission when neither produces a partition.
-    effective_units: Optional[list[list[str]]] = units
-    if effective_units is None and auto_units:
-        inferred = infer_unit_partition(extraction.pins)
-        if inferred is not None:
-            effective_units = inferred
-            warnings.append(
-                f"auto-detected multi-unit topology: {len(inferred)} units "
-                f"(use auto_units=False to opt out)"
-            )
-
-    unit_layouts: Optional[list] = None
-    banks_report: Optional[dict] = None
-    if effective_units is not None:
-        try:
-            partitioned, drop_warnings = _partition_pins_by_unit(pin_specs, effective_units)
-            warnings.extend(drop_warnings)
-            unit_layouts = lay_out_units(partitioned)
-            layout = unit_layouts[0]    # for property-y-coord sizing
-        except ValueError as exc:
-            return SymbolBuildResult(
-                ok=False, error=f"multi-unit layout failed: {exc}",
-                warnings=warnings,
-            )
-    elif _wants_banked_multi_unit(pin_specs, banking, multi_unit, warnings):
-        try:
-            unit_layouts, report = lay_out_banked_units(pin_specs)
-            layout = unit_layouts[0]    # for property-y-coord sizing
-            banks_report = report.to_dict()
-            warnings.append(
-                f"banked multi-unit layout: {len(unit_layouts)} units "
-                f"({', '.join(u['role'] for u in banks_report['units'])}); "
-                f"use multi_unit='off' to force a single body"
-            )
-            if report.other_pins:
-                warnings.append(
-                    f"{len(report.other_pins)} pin(s) matched no bank rule "
-                    f"and landed in the visible 'other' bank: "
-                    f"{report.other_pins[:8]}"
-                    f"{'…' if len(report.other_pins) > 8 else ''}"
-                )
-        except ValueError as exc:
-            return SymbolBuildResult(
-                ok=False, error=f"banked multi-unit layout failed: {exc}",
-                warnings=warnings,
-            )
-    else:
-        use_banked = banking == "on" or (
-            banking == "auto" and len(pin_specs) >= BANKED_LAYOUT_MIN_PINS
-        )
-        try:
-            if use_banked:
-                layout, report = lay_out_banked(pin_specs)
-                banks_report = report.to_dict()
-                if report.other_pins:
-                    warnings.append(
-                        f"{len(report.other_pins)} pin(s) matched no bank rule "
-                        f"and landed in the visible 'other' bank: "
-                        f"{report.other_pins[:8]}"
-                        f"{'…' if len(report.other_pins) > 8 else ''}"
-                    )
-            else:
-                layout = lay_out(pin_specs)
-        except ValueError as exc:
-            return SymbolBuildResult(
-                ok=False, error=f"layout failed: {exc}", warnings=warnings,
-            )
+    try:
+        drawn = _draw(
+            settled.pins, extraction.part_number, units=units, auto_units=auto_units,
+            banking=banking, multi_unit=multi_unit, added=settled.added)
+    except ValueError as exc:
+        return SymbolBuildResult(
+            ok=False, error=f"layout failed: {exc}", warnings=warnings,
+            uncovered_pads=settled.uncovered_pads)
+    warnings.extend(drawn.warnings)
+    warnings.extend(_reserved_warning(settled.pins))
+    if drawn.renamed:
+        named = ", ".join(f"{n} ({name})" for n, name in drawn.renamed.items())
+        warnings.append(
+            f"op-amp pins are drawn as KiCad draws them (+, -, V+, V-, unnamed output), not "
+            f"under the datasheet's names. Wire them by number: {named}")
+    layouts = drawn.layouts
 
     fam_canon = _normalize_family(extraction.package_family)
     sym_name = _footprint_name(extraction, fam_canon)
     chosen_ref = ref_prefix or infer_ref_prefix(extraction)
 
-    # For property text placement, use the LARGEST unit's body height so
-    # Reference/Value land above whichever unit is biggest.
-    body_half_h_for_props = (
-        max(u.body_half_height for u in unit_layouts) if unit_layouts
-        else layout.body_half_height
-    )
+    # Reference / Value go above and below whichever unit is tallest.
+    tallest = max(layouts, key=lambda u: u.body_half_height)
     props = default_properties(
         name=extraction.part_number or sym_name,
         ref_prefix=chosen_ref,
-        body_half_height=body_half_h_for_props,
+        body_half_height=tallest.body_half_height,
+        layout=tallest,
         footprint_lib_name=footprint_lib_name,
         datasheet_url=datasheet_url,
         description=description or f"Extracted {extraction.part_number} ({fam_canon})",
     )
     sym = Symbol(
         name=sym_name,
-        layout=layout,
+        layout=layouts[0],
         properties=props,
-        units=unit_layouts,
+        units=layouts if len(layouts) > 1 else None,
     )
 
     written = write_symbol_library([sym], out_path)
@@ -400,12 +364,108 @@ def build_symbol_from_extraction(
         ok=True, path=written,
         symbol_name=sym_name,
         ref_prefix=chosen_ref,
-        pin_count=len(pin_specs),
+        pin_count=sum(len(u.pins) for u in layouts),
         kicad_sym_bytes=written.read_bytes(),
         warnings=warnings,
-        banks=banks_report,
-        unit_count=len(unit_layouts) if unit_layouts else 1,
+        banks=drawn.report.to_dict() if drawn.report else None,
+        unit_count=len(layouts),
+        uncovered_pads=settled.uncovered_pads + drawn.dropped,
+        pin_renames=drawn.renamed,
     )
+
+
+@dataclass
+class _Drawn:
+    layouts: list[SymbolLayout]
+    report: BankingReport | None = None
+    warnings: list[str] = field(default_factory=list)
+    renamed: dict[str, str] = field(default_factory=dict)
+    dropped: list[str] = field(default_factory=list)
+
+
+def _draw(
+    pins: list[PinSpec], part_number: str, *,
+    units: list[list[str]] | None, auto_units: bool, banking: str, multi_unit: str,
+    added: set[str],
+) -> _Drawn:
+    """Type the pins over the whole part, then pick the layout and run it.
+
+    Raises ``ValueError`` when the pins or ``units`` cannot be laid out.
+    """
+    plan = plan_units(pins) if units is None and auto_units else None
+    pins = _typed(pins, part_number, plan)
+
+    if units is not None:
+        partitioned, warnings, dropped = _partition_pins_by_unit(pins, units, added)
+        return _Drawn(lay_out_units(partitioned, directed=True), warnings=warnings, dropped=dropped)
+
+    converter = banking == "auto" and is_converter(pins)
+    if plan is not None:
+        device = lay_out_device(pins, plan, by_role=converter)
+        note = (f"auto-detected multi-unit topology: {len(plan.units)} units "
+                f"(use auto_units=False to opt out)")
+        return _Drawn(device.units, renamed=device.renamed,
+                      warnings=[note] if len(plan.units) > 1 else [])
+
+    if converter and multi_unit != "on":
+        layout, report = lay_out_by_role(pins)
+        return _Drawn([layout], report, _other_pins_warning(report, "role"))
+
+    warnings = []
+    if _wants_banked_multi_unit(pins, banking, multi_unit, warnings):
+        unit_layouts, report = lay_out_banked_units(pins)
+        warnings.append(
+            f"banked multi-unit layout: {len(unit_layouts)} units "
+            f"({', '.join(u['role'] for u in report.units)}); "
+            f"use multi_unit='off' to force a single body")
+        return _Drawn(unit_layouts, report, warnings + _other_pins_warning(report, "bank"))
+    if banking == "on" or (banking == "auto" and len(pins) >= BANKED_LAYOUT_MIN_PINS):
+        layout, report = lay_out_banked(pins)
+        return _Drawn([layout], report, warnings + _other_pins_warning(report, "bank"))
+    return _Drawn([lay_out(pins, directed=banking == "auto")], warnings=warnings)
+
+
+def _typed(pins: list[PinSpec], part_number: str, plan: UnitPlan | None) -> list[PinSpec]:
+    """Every pin with its KiCad type; see :func:`~silkrein.parts.symbols.layout.with_types`.
+
+    The outputs of a dual op-amp or of two gates may share a name and are still two
+    signals. A family that only pulls down is ``open_collector`` whatever the
+    pin table's word for "output" was: tying two LM393 outputs is correct.
+    """
+    outputs = {n for n, role in plan.roles.items() if role == "out"} if plan else set()
+    if plan and plan.kind == "logic":
+        outputs = {unit[0] for unit in plan.units[:-1]}     # a gate's output comes first
+    typed = with_types(pins, separate=outputs)
+    if plan and plan.kind == "opamp":
+        as_type = {"out": "output", "+": "input", "-": "input", "v+": "power_in", "v-": "power_in"}
+        typed = [
+            replace(p, electrical_type=as_type[plan.roles[p.number]])
+            if p.number in plan.roles and p.electrical_type in ("passive", "bidirectional")
+            else p for p in typed]
+    if is_open_collector_family(part_number):
+        typed = [replace(p, electrical_type="open_collector")
+                 if p.electrical_type == "output" else p for p in typed]
+    return typed
+
+
+def _reserved_warning(pins: list[PinSpec]) -> list[str]:
+    reserved = [f"{p.number}:{p.name}" for p in pins
+                if is_reserved_name(p.name) or normalize_function(p.function) == "reserved"]
+    if not reserved:
+        return []
+    more = "…" if len(reserved) > 8 else ""
+    note = (f"{len(reserved)} reserved pin(s) {reserved[:8]}{more}: ERC cannot tell whether one "
+            f"is tied wrongly. Connect each as the datasheet says")
+    return [note]
+
+
+def _other_pins_warning(report: BankingReport, kind: str) -> list[str]:
+    if not report.other_pins:
+        return []
+    more = "…" if len(report.other_pins) > 8 else ""
+    note = (f"{len(report.other_pins)} pin(s) matched no {kind} rule and landed in the "
+            f"visible 'other' bank: {report.other_pins[:8]}{more}")
+    return [note]
 
 
 def _wants_banked_multi_unit(
@@ -445,14 +505,16 @@ def _wants_banked_multi_unit(
 def _partition_pins_by_unit(
     pin_specs: list[PinSpec],
     units: list[list[str]],
-) -> tuple[list[list[PinSpec]], list[str]]:
+    added: set[str],
+) -> tuple[list[list[PinSpec]], list[str], list[str]]:
     """Split ``pin_specs`` into per-unit lists using the ``units`` partition.
 
     ``units`` is a list of pin-number lists — one inner list per unit. Each
     pin number must appear in exactly one unit. Pins from ``pin_specs``
-    that don't appear in any unit get dropped with a warning.
+    that don't appear in any unit get dropped with a warning, except the
+    ``added`` ones the caller cannot have known about: those join the last unit.
 
-    Returns ``(partitioned, warnings)`` where ``partitioned[i]`` is the
+    Returns ``(partitioned, warnings, dropped)`` where ``partitioned[i]`` is the
     list of :class:`PinSpec` for unit i+1.
 
     Raises ``ValueError`` on structural problems (empty unit list, empty
@@ -485,13 +547,14 @@ def _partition_pins_by_unit(
 
     partitioned = [[by_number[str(n)] for n in unit] for unit in units]
     warnings: list[str] = []
-    uncovered = sorted(set(by_number) - seen)
+    partitioned[-1].extend(by_number[n] for n in by_number if n in added - seen)
+    uncovered = sorted(set(by_number) - seen - added, key=natural_pin_key)
     if uncovered:
         warnings.append(
             f"{len(uncovered)} pin(s) not assigned to any unit and dropped: "
             f"{uncovered[:5]}{'…' if len(uncovered) > 5 else ''}"
         )
-    return partitioned, warnings
+    return partitioned, warnings, uncovered
 
 
 __all__ = [

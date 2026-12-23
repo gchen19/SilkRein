@@ -7,14 +7,18 @@ Nothing in the pipeline compared "what package did we source?" against "what
 land did we put on the board?" — ERC and DRC are both blind to it, because an
 SMD land under a THT part is perfectly legal geometry.
 
-Two levels of comparison, deliberately separated because they have very
+Three levels of comparison, deliberately separated because they have very
 different false-positive rates:
 
 * **mount class** — ``tht`` vs ``smd``. Always checked. A disagreement is an
   unambiguous error: the part physically cannot be assembled onto that land.
-* **package family + size** — ``SOIC-8`` vs ``DIP-8``, ``0402`` vs ``0805``.
+* **pin count** — ``8-SOIC`` vs ``SOIC-14``. Always checked when both names
+  state one (#575); a wrong count is an error like a wrong mount. Names whose
+  number is a code (``TO-252-3``) are left out: vendors count the tab or not.
+* **package family + size** — ``SOIC-8`` vs ``MSOP-8``, ``0402`` vs ``0805``.
   Only checked under ``strict_package``, because library naming is not
   perfectly normalized and a "mismatch" here is often just vocabulary drift.
+  Two vendors' names for one package (MSOP / VSSOP) agree.
 
 Both sides route through the *existing* vocabulary rather than inventing a
 second one: :func:`kicad_mcp.footprints.triage.normalize_package` canonicalizes
@@ -38,7 +42,9 @@ from typing import Any, Callable, NamedTuple, Optional
 from silkrein.core import sexpr
 from silkrein.core.lib_id_policy import LibIdRefused
 from silkrein.parts.footprints.library import mount_from_pads
+from silkrein.parts.footprints.package_reference import PackageSpec, parse_package_name
 from silkrein.parts.footprints.triage import normalize_package
+from silkrein.parts.package_family import family_classes, find_packages, same_family
 
 MOUNT_THT = "tht"
 MOUNT_SMD = "smd"
@@ -401,7 +407,7 @@ class PartMountCheck:
     footprint_mount_source: str = "unknown"
     footprint_package: Optional[str] = None
     verdict: str = "unknown"          # agree | mount_mismatch | package_mismatch | unknown
-    severity: Optional[str] = None    # error (mount) | warning (package)
+    severity: Optional[str] = None    # error (mount, pin count) | warning (package)
     reason: str = ""
 
     def to_dict(self) -> dict:
@@ -532,6 +538,40 @@ def default_package_lookup(mpn: str, manufacturer: Optional[str] = None) -> dict
 
 # --- the check ------------------------------------------------------------
 
+#: Kinds of package whose name states the number of leads.
+_COUNTED = frozenset({"so", "msop", "tssop", "ssop", "tvsop", "tsop", "qfn", "dfn", "qfp",
+                      "dip", "bga", "csp", "lga", "lcc", "sot23"})
+
+
+def _counted_pins(spec: PackageSpec | None) -> int | None:
+    if spec is None or not family_classes(spec.family) & _COUNTED:
+        return None
+    return spec.pins
+
+
+def _pin_count_conflict(chk: PartMountCheck) -> tuple[int, int] | None:
+    """``(package's pins, footprint's pins)`` when both names say and differ."""
+    named = next((n for n in find_packages(chk.package or "") if n.pins), None)
+    package = parse_package_name(chk.package_normalized or "")
+    want = _counted_pins(package) or (
+        _counted_pins(PackageSpec(named.family, named.pins)) if named else None)
+    leaf = str(chk.footprint or "").split(":", 1)[-1]
+    land = parse_package_name(leaf)
+    got = _counted_pins(land) or (3 if leaf.upper() == "SOT-23" else None)
+    if want is None or got is None or want == got:
+        return None
+    # A few vendors count the exposed pad as a pin.
+    return None if land and land.has_ep and want == got + 1 else (want, got)
+
+
+def _same_package(want: str, got: str) -> bool:
+    if want == got:
+        return True
+    if want in _CHIP_CODES or got in _CHIP_CODES:
+        return False
+    spec = parse_package_name(want)
+    return bool(same_family(want, got, spec.pins if spec else None))
+
 
 def _check_one(rec: dict, *, strict_package: bool) -> PartMountCheck:
     chk = PartMountCheck(
@@ -589,10 +629,20 @@ def _check_one(rec: dict, *, strict_package: bool) -> PartMountCheck:
         )
         return chk
 
+    pins = _pin_count_conflict(chk)
+    if pins is not None:
+        chk.verdict = "package_mismatch"
+        chk.severity = "error"
+        chk.reason = (
+            f"MPN {chk.mpn or '?'} comes in {chk.package!r} with {pins[0]} pins but "
+            f"footprint {chk.footprint!r} is for {pins[1]}"
+        )
+        return chk
+
     if strict_package and chk.package_normalized and chk.footprint_package:
         want = chk.package_normalized.upper()
         got = chk.footprint_package.upper()
-        if want != got:
+        if not _same_package(want, got):
             chk.verdict = "package_mismatch"
             chk.severity = "warning"
             chk.reason = (

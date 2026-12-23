@@ -14,7 +14,6 @@ with ``--dry-run`` (an estimate; nothing is called) and ``--max-usd``.
 """
 from __future__ import annotations
 
-import base64
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -22,7 +21,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from silkrein.core import pin_limits as PL
-from silkrein.parts.extraction.billed_request import ask, output_format
+from silkrein.parts.extraction.billed_request import ask, output_format, unsent
+from silkrein.parts.extraction.extractor import document_message
 from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
@@ -196,11 +196,7 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
             "effort": DEFAULT_EXTRACTION_EFFORT, "format": output_format(PinLimitExtraction)},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": [
-            {"type": "document", "source": {
-                "type": "base64", "media_type": "application/pdf",
-                "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-            {"type": "text", "text": _prompt(part_number_hint, package_hint)}]}],
+        "messages": document_message(pdf_bytes, _prompt(part_number_hint, package_hint)),
     }
 
 
@@ -229,7 +225,7 @@ def extract_pin_limits(pdf_path: Path | str, *, client: Any = None,
                                  part_number_hint=part_number_hint,
                                  package_hint=package_hint)
     except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        return unsent(e)
     out, parsed = ask(client, request, PinLimitExtraction)
     out["sliced_pages"] = [p + 1 for p in pages] if pages is not None else None
     if parsed is None:

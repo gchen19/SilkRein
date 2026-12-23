@@ -44,17 +44,6 @@ TOKENS_PER_PAGE = 2500
 PROMPT_TOKENS = 1200
 TYPICAL_OUTPUT = 6000
 DEFAULT_CACHE_DIR = Path("~/.cache/silkroute/pin_limits")
-# $/MTok for a cached prompt token, by model; the others are in bench_cost. A model not
-# here pays the full input price: too much, never too little.
-CACHE_READ = {
-    "claude-opus-5-5": 0.20,
-    "claude-sonnet-5-5": 0.10,
-    "claude-haiku-5-5": 0.01,
-    "claude-fable-5-2": 0.20,
-    "claude-opus-4-8": 0.50,
-}
-#: Writing a prompt token to the five-minute cache, against the input price.
-CACHE_WRITE_FACTOR = 1.25
 _PKG_SUFFIX = re.compile(r"_[A-Za-z]*\d+[A-Za-z]*$|_(qfn|son|soic|sot|dip|bga|to)\w*$",
                          re.IGNORECASE)
 
@@ -97,8 +86,7 @@ def prices(model: str) -> tuple[float, float, float, float]:
     if known is None:
         msg = f"no price on file for {model}"
         raise ValueError(msg)
-    p_in, p_out = known
-    return p_in, p_out, CACHE_READ.get(model, p_in), p_in * CACHE_WRITE_FACTOR
+    return known
 
 
 def estimate(job: dict, model: str, max_tokens: int) -> dict:

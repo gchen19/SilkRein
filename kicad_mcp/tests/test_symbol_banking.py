@@ -132,7 +132,7 @@ def test_negation_decorations_normalized():
     ("PA0", "digital_io", "bidirectional"),
     ("PA1", "unclassified", "bidirectional"), # port default
     ("NRST", "unclassified", "input"),        # control default
-    ("AIN0", "unclassified", "passive"),      # analog default
+    ("AIN0", "unclassified", "input"),        # named an input: a floating one is a fault (#574)
     ("FROB", "unclassified", "passive"),      # other default
 ])
 def test_banked_electrical_types(name, function, etype):
@@ -373,7 +373,8 @@ def test_build_symbol_rejects_bad_banking_value(tmp_path: Path):
 
 def test_other_bank_warned_in_build_result(tmp_path: Path):
     ext, _ = load_fixture("pmic20_nc_ep.json")
-    res = build_symbol_from_extraction(ext, tmp_path / "p.kicad_sym")
+    # A PMIC is drawn by role unless asked for banks (#574).
+    res = build_symbol_from_extraction(ext, tmp_path / "p.kicad_sym", banking="on")
     assert res.ok and res.banks is not None
     assert len(res.banks["other_pins"]) == 6
     assert any("'other' bank" in w for w in res.warnings)

@@ -1137,15 +1137,6 @@ wheels = [
 ]
 
 [[package]]
-name = "future"
-version = "1.0.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a7/b2/4140c69c6a66432916b26158687e821ba631a4c9273c474343badf84d3ba/future-1.0.0.tar.gz", hash = "sha256:bd2968309307861edae1458a4f8a4f3598c03be43b97521076aebf5d94c07b05", size = 1228490, upload-time = "2024-02-21T11:52:38.461Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/da/71/ae30dadffc90b9006d77af76b393cb9dfbfc9629f339fc1574a1c52e6806/future-1.0.0-py3-none-any.whl", hash = "sha256:929292d34f5872e70396626ef385ec22355a1fae8ad29e1a734c3e43f9fbc216", size = 491326, upload-time = "2024-02-21T11:52:35.956Z" },
-]
-
-[[package]]
 name = "gerbonara"
 version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1670,7 +1661,6 @@ source = { editable = "kicad_mcp" }
 dependencies = [
     { name = "anyio" },
     { name = "jsonschema" },
-    { name = "kicadmodtree" },
     { name = "mcp" },
     { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1727,7 +1717,6 @@ requires-dist = [
     { name = "gerbonara", marker = "extra == 'gerber'", specifier = ">=1.0" },
     { name = "jsonschema", specifier = ">=4.20.0" },
     { name = "kicad-python", marker = "extra == 'ipc'", specifier = ">=0.9.3" },
-    { name = "kicadmodtree", specifier = ">=1.1.2" },
     { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.7" },
     { name = "mcp", specifier = ">=1.0.0,<2" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
@@ -1765,16 +1754,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/92/7c/82795b9d93f9630d6
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fa/6e/70ff6b5065ef8f00d7b08ce9fe4ce1d0f0f32b1d616fffe98f18b4004351/kicad_python-0.9.3-py3-none-any.whl", hash = "sha256:9d8d9229866a8697595fa1f113d2b6d4e79e0289eeafbfa950286124dab1b152", size = 724364, upload-time = "2026-12-01T22:59:45.039Z" },
 ]
-
-[[package]]
-name = "kicadmodtree"
-version = "1.1.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "future" },
-    { name = "pyyaml" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c0/b0/045d0ec00308130201091dcfa4a27af732b76fd92bf3408cbbc58e223d1d/KicadModTree-1.1.2.tar.gz", hash = "sha256:5dd9d8f45b5e2646b0d5412111b5ed12308fb9b8ad4b32640a3ab6545fb0eca2", size = 44931, upload-time = "2020-10-06T08:20:14.771Z" }
 
 [[package]]
 name = "kiwisolver"

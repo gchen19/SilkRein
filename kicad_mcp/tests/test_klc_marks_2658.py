@@ -68,7 +68,7 @@ CASES = {
     "sot23": (lambda: G.sot23(
         name="sot23", pin12_span_mm=1.9, row_span_mm=2.2, pad_length_mm=1.0,
         pad_width_mm=0.6, body_length_mm=2.9, body_width_mm=1.3),
-        (-1.45, -0.65, 1.45, 0.65)),
+        (-0.65, -1.45, 0.65, 1.45)),
     "to220": (lambda: G.to220(
         name="to220", pitch_mm=2.54, pad_diameter_mm=1.9,
         drill_diameter_mm=1.1, body_length_mm=10.0, body_width_mm=4.6),
@@ -186,17 +186,19 @@ def test_silk_pin1_mark_is_readable_and_clear_of_pads(emitted, name):
     if len(pads) >= 3:
         assert OS.has_orientation_mark(silk), f"{name}: no readable pin-1 mark"
     elif name == "twopad_0603":
-        assert silk == [], "an unpolarized passive gets no silk mark"
+        # its body outline only (#573): the same on either end
+        assert silk, "no body outline"
+        assert {(-x, y) for x, y in silk} == set(silk), "an unpolarized passive gets no mark"
 
 
 def test_a_silk_mark_is_not_added_when_the_generator_draws_its_own():
     """bga() draws its own A1 triangle (SR-2549); the shared helper must not add a
     second mark of any kind."""
     fp = G.bga(name="b", rows=3, cols=3, pitch_mm=1.0, ball_diameter_mm=0.5)
-    from KicadModTree import Polygon, Text
-    silk = [n for n in fp.serialize()
-            if getattr(n, "layer", None) == "F.SilkS" and not isinstance(n, Text)]
-    assert [type(n) for n in silk] == [Polygon]
+    from silkrein.parts.footprints.writer import Line, Pad, Polygon, Text
+    silk = [n for n in fp.nodes if not isinstance(n, Pad | Text) and n.layer == "F.SilkS"]
+    # The body outline (#573) is lines; the mark is the one polygon.
+    assert [type(n) for n in silk if not isinstance(n, Line)] == [Polygon]
 
 
 def test_triangle_keeps_clearance_from_every_pad():

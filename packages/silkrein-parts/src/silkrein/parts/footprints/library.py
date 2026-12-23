@@ -6,7 +6,7 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from KicadModTree import Footprint, KicadFileHandler, Pad
+from silkrein.parts.footprints.writer import Footprint, Pad
 
 
 def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None = None) -> Path:
@@ -18,34 +18,11 @@ def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None =
     pretty = Path(pretty_dir)
     pretty.mkdir(parents=True, exist_ok=True)
 
-    base = filename or getattr(fp, "name", None) or _infer_name(fp)
+    base = filename or fp.name
     if not base.endswith(".kicad_mod"):
         base += ".kicad_mod"
     out = pretty / base
-    _FileHandler(fp).writeFile(str(out))
-    return out
-
-
-class _FileHandler(KicadFileHandler):
-    """KicadModTree's writer plus the pad property it has no field for: a pad
-    with a ``kicad_property`` attribute gets ``(property <value>)`` (SR-3051)."""
-
-    def _serialize_Pad(self, node):  # KicadModTree dispatches on this name
-        out = super()._serialize_Pad(node)
-        prop = getattr(node, "kicad_property", None)
-        if prop:
-            out.append(["property", prop])
-        return out
-
-
-def _infer_name(fp: Footprint) -> str:
-    # KicadModTree's Footprint stores the name on construction; access via attribute
-    # lookups that vary across versions.
-    for attr in ("name", "_name"):
-        val = getattr(fp, attr, None)
-        if val:
-            return str(val)
-    raise ValueError("Footprint has no discoverable name; pass filename explicitly.")
+    return fp.write(out)
 
 
 def mount_from_pads(pads: Iterable[tuple[str, str]]) -> str | None:
@@ -91,9 +68,8 @@ def attr_from_pads(pads: Iterable[tuple[str, str]]) -> str | None:
 
 
 def mount_type(fp: Footprint) -> str | None:
-    """:func:`mount_from_pads` of a KicadModTree footprint's own pads."""
-    return mount_from_pads(
-        (str(n.number), n.type) for n in fp.serialize() if isinstance(n, Pad))
+    """:func:`mount_from_pads` of a drawn footprint's own pads."""
+    return mount_from_pads((n.number, n.type) for n in fp.of(Pad))
 
 
 def with_mount_attr(fp: Footprint) -> Footprint:
@@ -106,14 +82,14 @@ def with_mount_attr(fp: Footprint) -> Footprint:
     if not fp.attribute:
         mount = mount_type(fp)
         if mount:
-            fp.setAttribute(mount)
+            fp.attribute = mount
     return fp
 
 
 def upgrade_saved_footprint(mod_path: Path | str) -> str | None:
     """Rewrite one legacy ``(module …)`` ``.kicad_mod`` as ``(footprint …)``.
 
-    KicadModTree writes the KiCad-5 ``(module …)`` form, which the authoring
+    Some libraries still come in the KiCad-5 ``(module …)`` form, which the authoring
     layer refuses (``FootprintResolutionError``); ``kicad-cli fp upgrade`` is
     the authoritative converter (the form differs by more than its head token).
     It runs on a private copy, because it rewrites a whole directory and the

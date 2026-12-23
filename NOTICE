@@ -27,7 +27,14 @@ full list with per-file attribution. In summary:
 * KiCad demo projects and KiCad's standard symbol libraries: test fixtures
   derived from them, under the terms stated in THIRD_PARTY_NOTICES.md.
 
-KiCad, Freerouting, ngspice, openEMS and the Java runtime are separate
-programs. This software invokes them as external processes; they are installed
-or downloaded separately, under their own licenses, and are not distributed
-with it.
+KiCad, Freerouting, ngspice, easyeda2kicad (AGPL-3.0, optional) and the Java
+runtime are separate programs. This software invokes them as external processes;
+they are installed or downloaded separately, under their own licenses, and are
+not distributed with it.
+
+This software also imports libraries that are installed separately, are not
+distributed with it and are under copyleft licenses: the openEMS and CSXCAD
+Python bindings (GPL-3.0-or-later and LGPL-3.0-or-later, optional) and Open
+CASCADE (LGPL-2.1 with an exception, optional). A distribution that includes
+them has to meet those licenses as well; see "Copyleft libraries" in
+THIRD_PARTY_NOTICES.md.

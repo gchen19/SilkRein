@@ -205,12 +205,11 @@ def test_unknown_primitive_kind_warns(tmp_path):
 
 def test_generated_hotrod_comb_reaches_the_board(tmp_path):
     """The bundled VQFN-HR-10 generator draws pad 8 as a custom comb."""
-    from KicadModTree import KicadFileHandler
 
     from kicad_mcp.footprints import generators as G
 
     mod = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    KicadFileHandler(G.vqfn_hr10_rpa()).writeFile(str(mod))
+    G.vqfn_hr10_rpa().write(mod)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     (_x, _y, _opts, prims), = entry[KEY]["8"]
     pts = sexpr.first(sexpr.loads(prims)[1], "pts")[1:]

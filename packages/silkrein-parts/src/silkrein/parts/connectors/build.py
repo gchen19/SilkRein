@@ -185,6 +185,8 @@ def _validation_warnings(mod_path: Path, *, run_kicad_drc: bool) -> list[str]:
     if run_kicad_drc:
         try:
             drc = run_drc(mod_path)
+            if not drc.checked:
+                warnings.append(f"kicad-cli pcb drc did not check this footprint: {drc.error}")
             warnings += [f"kicad-cli pcb drc [{v.kind}]: {v.description}"
                          for v in drc.hard_violations()]
         except FileNotFoundError:

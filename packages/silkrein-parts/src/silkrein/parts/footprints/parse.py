@@ -189,7 +189,7 @@ def parse_kicad_mod(path: Path | str, *, text: str | None = None) -> Footprint:
     """
     root = sexpr.load(path) if text is None else sexpr.loads(text)
     root_tag = sexpr.tag_of(root)
-    # Modern KiCad emits "(footprint ...)" but the KicadModTree library still
+    # Modern KiCad emits "(footprint ...)" but older libraries still
     # produces the older "(module ...)" wrapper. Accept both — pad / fp_line
     # children are identical between the two formats.
     if root_tag not in ("footprint", "module"):

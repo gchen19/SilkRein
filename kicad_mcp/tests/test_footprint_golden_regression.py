@@ -35,8 +35,6 @@ from typing import Callable, Optional
 
 import pytest
 
-from KicadModTree import KicadFileHandler
-
 from kicad_mcp.footprints import generators as G
 from kicad_mcp.footprints.diff import diff_footprint
 from tests import _withheld_data
@@ -45,10 +43,10 @@ HAND_REFS = Path(__file__).parent / "datasets" / "hand_authored_references"
 
 
 def _emit(fp, tmp_path: Path) -> Path:
-    """Serialize a KicadModTree Footprint to a temp ``.kicad_mod`` file so it
+    """Serialize a generated footprint to a temp ``.kicad_mod`` file so it
     can be re-parsed by the diff comparator (which reads the on-disk S-expr)."""
     out = tmp_path / "generated.kicad_mod"
-    KicadFileHandler(fp).writeFile(str(out))
+    fp.write(out)
     return out
 
 

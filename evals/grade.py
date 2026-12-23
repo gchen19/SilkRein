@@ -1708,34 +1708,23 @@ def _fp_metrics(fp) -> dict:
     split out before anything is measured, so paste-split vendor pads and a
     thermal slug do not distort the pad count or the pitch vote.
     """
-    from kicad_mcp.footprints.diff import (
-        _axis_pitch, _combined_extent, _graphic_extent, _pin_sites,
-        _split_thermal_ep,
-    )
+    from kicad_mcp.footprints.diff import measure_package
 
-    signal, ep = _split_thermal_ep(fp.pads)
-    sites = _pin_sites(signal)
-    pts = [s.position for s in sites.values()]
-    axes = [p for p in (_axis_pitch(pts, 0), _axis_pitch(pts, 1))
-            if p is not None]
-    pin1 = sites.get("1")
+    drawn = measure_package(fp)
 
     def pair(v):
         return [round(v[0], 4), round(v[1], 4)] if v else None
 
     return {
         "name": fp.name,
-        "pad_count": len(sites),
-        "exposed_pad": bool(ep),
-        # The package pitch is the SMALLEST periodic pad spacing: on a dual-row
-        # part the other axis is the lead span (5.8 mm on a TSSOP-20), which is
-        # a real dimension but not the pitch. Both are reported.
-        "pitch_mm": round(min(axes), 4) if axes else None,
-        "pitch_axes_mm": [round(a, 4) for a in sorted(axes)],
-        "pad_span_mm": pair(_combined_extent(signal)) if signal else None,
-        "body_mm": pair(_graphic_extent(fp, "F.Fab")),
-        "courtyard_mm": pair(_graphic_extent(fp, "F.CrtYd")),
-        "pin1_position_mm": pair(pin1.position) if pin1 else None,
+        "pad_count": drawn.pins,
+        "exposed_pad": drawn.lands > drawn.pins,
+        "pitch_mm": round(drawn.pitch_mm, 4) if drawn.pitch_mm else None,
+        "pitch_axes_mm": sorted({round(p, 4) for p in drawn.pitches_mm}),
+        "pad_span_mm": pair(drawn.span_mm),
+        "body_mm": pair(drawn.body_mm),
+        "courtyard_mm": pair(drawn.courtyard_mm),
+        "pin1_position_mm": pair(drawn.pin1_mm),
     }
 
 

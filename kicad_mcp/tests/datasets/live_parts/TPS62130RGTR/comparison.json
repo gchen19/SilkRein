@@ -1,0 +1,487 @@
+{
+ "part": "TPS62130",
+ "order_code": "TPS62130RGTR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "QFN-16_L3.0-W3.0-P0.50-TL-EP1.7.kicad_mod",
+   "footprint": {
+    "pad_objects": 17,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17"
+    ],
+    "npth": [],
+    "truth_pad_count": 17,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.097,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "2",
+      "dx": -0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "3",
+      "dx": -0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "4",
+      "dx": -0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "9",
+      "dx": 0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "10",
+      "dx": 0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "11",
+      "dx": 0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "12",
+      "dx": 0.1,
+      "dy": 0.0,
+      "dw": 0.25,
+      "dh": 0.04
+     },
+     {
+      "number": "13",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "14",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "15",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": -0.1,
+      "dw": 0.04,
+      "dh": 0.25
+     },
+     {
+      "number": "17",
+      "dx": -0.0,
+      "dy": 0.0,
+      "dw": 0.02,
+      "dh": 0.02
+     }
+    ],
+    "max_centre_error_mm": 0.1
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS62130RGTR",
+     "Footprint": "lcsc:QFN-16_L3.0-W3.0-P0.50-TL-EP1.7",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS62130RGTR",
+     "LCSC Part": "C43590"
+    },
+    "pin_count": 17,
+    "truth_pin_count": 17,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "17",
+      "truth": "Exposed Thermal Pad",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "1",
+      "name": "SW",
+      "truth": "output",
+      "cad": "power_in"
+     },
+     {
+      "number": "2",
+      "name": "SW",
+      "truth": "output",
+      "cad": "power_in"
+     },
+     {
+      "number": "3",
+      "name": "SW",
+      "truth": "output",
+      "cad": "power_in"
+     }
+    ],
+    "type_unspecified": [
+     "4",
+     "5",
+     "7",
+     "8",
+     "9",
+     "13",
+     "14"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 21,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17"
+    ],
+    "npth": [],
+    "truth_pad_count": 17,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.061,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": -0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "2",
+      "dx": -0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "3",
+      "dx": -0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "4",
+      "dx": -0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "9",
+      "dx": 0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "10",
+      "dx": 0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "11",
+      "dx": 0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "12",
+      "dx": 0.062,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.01
+     },
+     {
+      "number": "13",
+      "dx": 0.0,
+      "dy": -0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "14",
+      "dx": 0.0,
+      "dy": -0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "15",
+      "dx": 0.0,
+      "dy": -0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": -0.062,
+      "dw": 0.01,
+      "dh": 0.225
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.062
+   },
+   "symbol": {
+    "symbol": "TPS62130",
+    "properties": {
+     "Value": "TPS62130",
+     "Footprint": "Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias"
+    },
+    "pin_count": 17,
+    "truth_pin_count": 17,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "6",
+      "truth": "AGND",
+      "cad": "GND"
+     },
+     {
+      "number": "10",
+      "truth": "AVIN",
+      "cad": "VIN"
+     },
+     {
+      "number": "11",
+      "truth": "PVIN",
+      "cad": "VIN"
+     },
+     {
+      "number": "12",
+      "truth": "PVIN",
+      "cad": "VIN"
+     },
+     {
+      "number": "15",
+      "truth": "PGND",
+      "cad": "GND"
+     },
+     {
+      "number": "16",
+      "truth": "PGND",
+      "cad": "GND"
+     },
+     {
+      "number": "17",
+      "truth": "Exposed Thermal Pad",
+      "cad": "GND"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "2",
+      "name": "SW",
+      "truth": "output",
+      "cad": "passive"
+     },
+     {
+      "number": "3",
+      "name": "SW",
+      "truth": "output",
+      "cad": "passive"
+     },
+     {
+      "number": "11",
+      "name": "PVIN",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "12",
+      "name": "PVIN",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "15",
+      "name": "PGND",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "16",
+      "name": "PGND",
+      "truth": "power_in",
+      "cad": "passive"
+     },
+     {
+      "number": "17",
+      "name": "Exposed Thermal Pad",
+      "truth": "power_in",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C43590",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "ok": true,
+   "finding": "Footprint: numbering correct; pads 0.25 mm longer, centres 0.1 mm further out than printed. Exposed pad matches.",
+   "proof": "p.41"
+  },
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Symbol: the three SW pins, printed as outputs, typed power_in; 7 of 17 pins 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "ok": true,
+   "finding": "VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm: within 0.062 mm, exposed pad exact. Stock symbol TPS62130: pin functions correct; repeated SW/VIN/GND pins typed passive by KiCad's stacked-pin convention, supply pins renamed VIN/GND.",
+   "proof": "p.41, p.3"
+  }
+ ]
+}
