@@ -1497,6 +1497,9 @@ is brittle, and what to revisit.
   mean. Between one and two times the difference is taken for the solver's: its time steps
   miss a switching instant by a few ns. A real unevenness of that size is only in
   `whole_window_v`.
+- **The full waveforms stay on disk.** Each part's folder keeps every point (`out.dat`), and
+  nothing removes it. A long run at a high switching frequency left 168 MB for one part; the
+  tool refuses a run of more than 1.5 million points, not a full disk.
 - **An op-amp is two poles, a slew limit and clamps.** Checked against the
   limits given: supply span, input common mode (at the non-inverting input),
   output swing and output current. A limit that was not given is in
