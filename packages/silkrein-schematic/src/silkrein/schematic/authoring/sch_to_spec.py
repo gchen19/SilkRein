@@ -27,6 +27,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.authoring.netlist_partition import export_netlist
 from silkrein.core.legacy_schematic import is_legacy_schematic
+from silkrein.core.schematic_upgrade import current_format_text
 
 from .sch.sheets_block import sheets_block_from_netlist
 from .sch_extractor import (
@@ -200,7 +201,7 @@ def _file_symbols(sch: Path, blocks: dict[str, str], conflicts: set[str],
     another of the same ``lib_id`` on the sheet) gets the id ``<lib>:<lib_name>``
     and its block is renamed to match, so two variants stay two symbols.
     """
-    embedded = _extract_lib_symbol_blocks(sch.read_text()) if lib_symbols else {}
+    embedded = _extract_lib_symbol_blocks(current_format_text(sch)) if lib_symbols else {}
     out: dict[str, tuple[str, int]] = {}
     for sym in sexpr.load(sch)[1:]:
         if not isinstance(sym, list) or sexpr.tag_of(sym) != "symbol":

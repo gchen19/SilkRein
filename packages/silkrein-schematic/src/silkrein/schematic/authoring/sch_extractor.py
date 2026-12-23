@@ -34,6 +34,7 @@ from typing import Any, Optional
 
 import sexpdata
 from silkrein.core import sexpr
+from silkrein.core.schematic_upgrade import current_format_text
 from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
 from .sch.emit import (
@@ -1024,7 +1025,7 @@ def extract_spec(sch_path: Path | str) -> dict:
             "junction_count": len(junctions),
             "net_purpose_count": len(net_purposes),
         },
-        "_lib_symbols": _extract_lib_symbol_blocks(raw),
+        "_lib_symbols": _extract_lib_symbol_blocks(current_format_text(sch_path)),
         "parts": [
             {
                 "ref": p["ref"],
