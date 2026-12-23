@@ -205,6 +205,35 @@ CASES: list[dict] = [
     {"id": "rf_fence", "profile": "rf",
      "prompt": "Put a via fence along the RF feed on /work/rf/rf.kicad_pcb.",
      "accept": ["generate_rf_fence"], "confusable": ["stitch_planes"]},
+    # --- antenna ----------------------------------------------------------
+    {"id": "ant_quick_estimate", "profile": "antenna",
+     "prompt": "Roughly where does the antenna AE1 on /work/tag/tag.kicad_pcb resonate? "
+               "It should be at 2.44 GHz. A quick answer with its error is fine; I'll run "
+               "the long solve later.",
+     "accept": ["antenna_estimate"], "confusable": ["openems_antenna_gate"]},
+    {"id": "ant_match_from_vna", "profile": "antenna",
+     "prompt": "I measured my u.FL antenna on the VNA: /work/ble/ant.s1p. Pick the pi "
+               "network parts that match it to 50 ohm from 2.40 to 2.48 GHz.",
+     "accept": ["tune_antenna_match"],
+     "confusable": ["synthesize_matching_network", "find_match_network"]},
+    {"id": "ant_dipole_on_flex", "profile": "antenna",
+     "prompt": "Design a 2.45 GHz dipole on a polyimide flex that sticks to the inside of "
+               "a 1.5 mm ABS wall, and write it to /work/flex/ant.kicad_pcb.",
+     "accept": ["openems_synthesize_antenna"], "confusable": ["openems_synthesize_ifa"]},
+    {"id": "ant_in_housing", "profile": "antenna",
+     "prompt": "How far does the 2.44 GHz antenna AE1 on /work/tag/tag.kicad_pcb shift when "
+               "I put the board in a 2 mm ABS case with a battery under it, compared with "
+               "the bare board?",
+     "accept": ["openems_antenna_in_product"],
+     "confusable": ["antenna_estimate", "openems_antenna_gate"]},
+    {"id": "ant_metal_frame", "profile": "antenna",
+     "prompt": "My phone is 150 x 72 x 8 mm with a metal rim. Simulate the bottom edge of "
+               "the rim as an antenna, with two cuts and a switched tuner.",
+     "accept": ["openems_frame_antenna"], "confusable": ["frame_antenna_states"]},
+    {"id": "ant_coexistence", "profile": "antenna",
+     "prompt": "The board has BLE, a GPS L1 receiver, a 32 MHz crystal and a 2.2 MHz buck. "
+               "Which harmonics land in a receive band?",
+     "accept": ["check_rf_coexistence"], "confusable": ["openems_antenna_isolation"]},
     # --- analysis ---------------------------------------------------------
     {"id": "ana_thermal", "profile": "analysis",
      "prompt": "How hot will U1 get on /work/buck/buck.kicad_pcb dissipating 1.5 W?",

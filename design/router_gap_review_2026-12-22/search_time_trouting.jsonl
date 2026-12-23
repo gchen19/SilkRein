@@ -1,0 +1,4 @@
+{"board": "d3:0203_MOD-MPU9150_mod-mpu9150", "engine": "trouting", "wall": 3.7, "ok": true, "prof": ["astar 0.28 calls 150 bigwin 0.05 proc 0.53 work 1408075"]}
+{"board": "d3:0400_laptimer58_Chickadee", "engine": "trouting", "wall": 8.3, "ok": true, "prof": ["astar 3.27 calls 350 bigwin 1.87 proc 4.37 work 13783715"]}
+{"board": "ml:arf154_arf154", "engine": "trouting", "wall": 20.1, "ok": true, "prof": ["astar 10.24 calls 850 bigwin 6.28 proc 13.23 work 42188406"]}
+{"board": "x:rp2040_min", "engine": "trouting", "wall": 27.3, "ok": true, "prof": ["astar 18.63 calls 1150 bigwin 12.05 proc 22.12 work 71143086"]}

@@ -137,11 +137,20 @@ def _decap_only() -> dict:
                      {"name": "GND", "nodes": [["C1", "2"]]}]}
 
 
+def _mcu_net(pin: str) -> dict:
+    """R1-R2 with SIG on a STM32G031K8Tx pin: 21 is typed ``no_connect``, 23 is not."""
+    return _with(_flat(), lambda s: s["parts"].append(
+        {"ref": "U1", "value": "STM32G031K8", "symbol": "MCU_ST_STM32G0:STM32G031K8Tx",
+         "footprint": "Package_QFP:LQFP-32_7x7mm_P0.8mm"})
+        or _net(s, "SIG")["nodes"].append(["U1", pin]))
+
+
 SEEDED = {
     "structure.parse_error": (
         _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": []})), _flat()),
     "structure.pad_on_two_nets": (
         _with(_flat(), lambda s: _net(s, "N2")["nodes"].append(["R1", "2"])), _flat()),
+    "structure.no_connect_pin": (_mcu_net("21"), _mcu_net("23")),
     "structure.multi_unit_sheet_conflict": (
         _with(_chain(), lambda s: s["parts"].extend([
             {"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",

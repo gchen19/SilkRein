@@ -182,6 +182,14 @@ class ExportedModel:
     copper_sheet_z_mm: dict[str, float] = field(default_factory=dict)
     # SR-3305: the z mesh lines the solder-mask coat needs (one per coated side).
     mask_z_mm: list[float] = field(default_factory=list)
+    # Bodies around the board (:mod:`.bodies`): what the air box must clear and
+    # the lines the mesher adds for them. Empty = the board in free space.
+    body_extent_mm: dict = field(default_factory=dict)
+    body_lines_mm: dict = field(default_factory=dict)
+    body_metal_faces_mm: dict = field(default_factory=dict)
+    #: ``(x, y, radius)`` of every via barrel drawn, for the mesher's check that
+    #: a line crosses each (:func:`~.mesh.pin_vias`).
+    via_barrels_mm: list = field(default_factory=list)
 
 
 def export_to_csxcad(
@@ -393,4 +401,5 @@ def export_to_csxcad(
         warnings=warnings,
         copper_sheet_z_mm=dict(b.sheet_z),
         mask_z_mm=mask_z,
+        via_barrels_mm=via["barrels"],
     )
