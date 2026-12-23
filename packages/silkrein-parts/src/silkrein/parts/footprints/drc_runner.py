@@ -314,7 +314,7 @@ def run_drc(
         kept = pcb_path if (keep_artifacts or work_dir is not None) else None
         cli = KiCadCli()        # FileNotFoundError when kicad-cli is missing
         try:
-            result = cli.drc(pcb_path, schematic_parity=False)
+            result = cli.drc(pcb_path, schematic_parity=False, rules_from=pcb_path)
         except (*TOOL_FAILURES, ValueError) as e:
             return _unchecked(f"kicad-cli pcb drc did not run: {type(e).__name__}: {e}",
                               pcb_path=kept)

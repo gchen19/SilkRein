@@ -62,7 +62,8 @@ class PdfText:
         try:
             out = subprocess.run(
                 [exe, "-layout", "-f", page, "-l", page, str(self.path), "-"],
-                capture_output=True, timeout=_PDFTOTEXT_TIMEOUT_S, check=False)
+                capture_output=True, stdin=subprocess.DEVNULL,
+                timeout=_PDFTOTEXT_TIMEOUT_S, check=False)
         except (OSError, subprocess.TimeoutExpired):
             return ""
         return out.stdout.decode("utf-8", "replace")
