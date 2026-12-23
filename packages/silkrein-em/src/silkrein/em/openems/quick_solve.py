@@ -96,9 +96,10 @@ def solve_case(pcb_path: Path | str, ports: list[dict], *, f0_hz: float,
     :func:`read_sweep`'s figures plus efficiency and gain at ``f0_hz`` (or at the
     frequencies ``farfield`` lists).
 
-    Returns ``{ok, ...figures, efficiency, health, warnings, cells, wall_s, sim}``;
-    ``sim`` is the raw :func:`~.run_ports.simulate_ports` result, ``warnings`` what it
-    says of this run.
+    Returns ``{ok, ...figures, efficiency, health, warnings, caveats, cells, wall_s,
+    sim}``; ``sim`` is the raw :func:`~.run_ports.simulate_ports` result, ``warnings``
+    what it says of this run, ``caveats`` what holds for every run with this loss
+    model (#662; the antenna gate lists it there too).
     ``ok: False`` carries ``error`` instead. ``healthy: False`` marks a run the antenna
     gate would refuse as a bad rig, for ``health_reasons`` (``dropped`` names geometry
     the mesh did not hold): do not use its figures."""
@@ -121,9 +122,11 @@ def solve_case(pcb_path: Path | str, ports: list[dict], *, f0_hz: float,
     if dropped:
         out["dropped"] = dropped               # geometry the mesh did not hold
     reasons = _unusable(sim, z0)
+    loss_note = (sim.get("loss_model") or {}).get("caveat")
     return {**out, "healthy": not reasons, "health": health.get("verdict"),
             "health_reasons": reasons, "warnings": [
-                w for w in sim.get("warnings") or [] if NETLESS_NOTE not in w],
+                w for w in sim.get("warnings") or [] if NETLESS_NOTE not in w and w != loss_note],
+            "caveats": [loss_note] if loss_note else [],
             "cells": sim["mesh"].get("estimated_cells"),
             "cell_mm": sim["mesh"].get("resolution_mm"),
             "wall_s": round(time.monotonic() - t0, 1), "sim": sim}
