@@ -134,15 +134,21 @@ def launch(x: float, ref: str, *, y_port: float = PORT_Y, sign: int = 1,
 
     The connector stands behind the plane, over the ground plane. Each ground pad
     reaches the plane through two vias just outside it.
+
+    Copper is drawn over every pad and a little past it. The gate gives each pad a
+    solder-mask coat, and openEMS drops a coat that the pad's own mask opening
+    removes completely; the gate then refuses the run as a bad rig (see
+    PREREGISTRATION.md). Pads inside larger copper get no coat of their own.
     """
     yc = y_port - sign * 1.525
     fp = place("U.FL_Hirose_U.FL-R-SMT-1_Vertical", ref, "U.FL-R-SMT-1", (x, yc),
                90 if sign > 0 else 270, {"1": net, "2": (2, "GND")},
                {"MPN": "U.FL-R-SMT-1(10)", "Manufacturer": "Hirose"})
-    rows = [fp]
+    y_back, y_front = sorted((y_port - sign * 0.575, y_port + sign * 1.0))
+    rows = [fp, rect(x - 0.55, y_back, x + 0.55, y_front, net[0], f"{ref}/signal")]
     for side in (-1, 1):
-        a, b = sorted((x + side * 1.475, x + side * 2.75))
-        rows.append(rect(a, yc - 1.1, b, yc + 1.1, 2, f"{ref}/gnd{side}"))
+        a, b = sorted((x + side * 0.95, x + side * 2.75))
+        rows.append(rect(a, yc - 1.15, b, yc + 1.15, 2, f"{ref}/gnd{side}"))
         rows += [via(x + side * 2.45, yc + dy, f"{ref}/via{side}{dy}") for dy in (-0.7, 0.7)]
     return rows
 

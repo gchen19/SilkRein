@@ -1,6 +1,6 @@
 {
  "ifa_a_tuned": {
-  "board_sha256": "a1b3539e7397aa56129cd18fc9ba9cbd8321776a63add4dd794a88594675d084",
+  "board_sha256": "bf9920dfd4ef6c659e0f71eb14d7052144ecceb429247889845b44cbe7196d70",
   "drc": {
    "errors": 0,
    "unconnected": 0,
@@ -17,11 +17,11 @@
   "files": {
    "ifa_a_tuned-bom-jlcpcb.csv": "38eef7959cd99df4432dc2721a954d8bcb6e44c29f1e33ef5f3b4c081d409401",
    "ifa_a_tuned-cpl-jlcpcb.csv": "f403fa848858547c5879e5caa69daf054bac4a24892cbb7ec0dc1e9e70156bd6",
-   "ifa_a_tuned-gerbers.zip": "b2f1346eaada352877254a013f33d9518dd7f17b3d31f1894435716ba4947ab3"
+   "ifa_a_tuned-gerbers.zip": "9fb4e46952bc908a807011ea12e06be31ab35bca14e99f28ecd2cd39d5d30346"
   }
  },
  "ifa_b_mid": {
-  "board_sha256": "39562c06c0aa23c92f7d24d29e42aaa778b2c776182fc90309baf5dbf1294378",
+  "board_sha256": "30fe2cc43b1463c6839fb6e34e18bc09bc8451ba6ac9c6ada60a6944902e0b97",
   "drc": {
    "errors": 0,
    "unconnected": 0,
@@ -38,11 +38,11 @@
   "files": {
    "ifa_b_mid-bom-jlcpcb.csv": "38eef7959cd99df4432dc2721a954d8bcb6e44c29f1e33ef5f3b4c081d409401",
    "ifa_b_mid-cpl-jlcpcb.csv": "30ccb3f7b67c81fd0589b365a149856b3805f1ef502e26af9782a369173ae888",
-   "ifa_b_mid-gerbers.zip": "54e4b714eda3085ac160fbd612ddb417c23e9037f07fc29147f23c8cd453a513"
+   "ifa_b_mid-gerbers.zip": "23876a674aa09c2c465dedfef4577ee2baf775e44a5e26417af51d72db9ad693"
   }
  },
  "ifa_c_untuned": {
-  "board_sha256": "c55979c2b732511cb9218520e590310824f643d59680ea796dfbd758e51e88a8",
+  "board_sha256": "9afcabe1f30b820018784cf5021d7862c0aaa94c46ca120b99d2ab9b4725e682",
   "drc": {
    "errors": 0,
    "unconnected": 0,
@@ -59,11 +59,11 @@
   "files": {
    "ifa_c_untuned-bom-jlcpcb.csv": "38eef7959cd99df4432dc2721a954d8bcb6e44c29f1e33ef5f3b4c081d409401",
    "ifa_c_untuned-cpl-jlcpcb.csv": "68628504915f8c8aefd73b80ddc65234d1513c0d3e11ac07959064ed1110c80f",
-   "ifa_c_untuned-gerbers.zip": "ea57392514c1b340b9b2eff342d8a4aa563f2e19c53c89b660a260a1293a2ed1"
+   "ifa_c_untuned-gerbers.zip": "8916c6f9713caac43d9a328149ad64e8ebd09f168a96f26b5ac4e3cf770618e3"
   }
  },
  "cal_oslt": {
-  "board_sha256": "9e7e3a4f577ab7a844e04f64c0a62deef9a5729da0632e94428b6fbff3d7c90b",
+  "board_sha256": "8e4b39e663a1be1b8aa5ac8bcc44dc4f4982bc6250baf9239e8d56e6352f0425",
   "drc": {
    "errors": 0,
    "unconnected": 0,
@@ -80,7 +80,7 @@
   "files": {
    "cal_oslt-bom-jlcpcb.csv": "8236f4253198a79d7caaf286cb6cceca88be4961d89057e6abe5c6c5e1fa8036",
    "cal_oslt-cpl-jlcpcb.csv": "aaa8a70fbadfe69681d5efdceb6a5bfbcd8176f32702cbf002433b4dcc165ee7",
-   "cal_oslt-gerbers.zip": "991cd91acac5425ee3b3c3cb5a2e458187f422fd8be379f1f64976c0679d22a8"
+   "cal_oslt-gerbers.zip": "78f239feebf52879fbba93a986aa1154bcb40c7a8ee5fdbec85223fc6857f9ab"
   }
  }
 }

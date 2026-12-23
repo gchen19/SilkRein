@@ -77,7 +77,7 @@ def etch(d: float):
             new = line
             if ("(fp_poly" in line or "(gr_poly" in line) and '"F.Cu"' in line:
                 x1, y1, x2, y2 = box(POLY.search(line))
-                if not (12 < y1 and y2 < 14.6):       # the U.FL's ground copper
+                if not (12 < y1 and y2 < 14.7):       # the U.FL's ground copper
                     new = POLY.sub(strip, line)
             elif '(pad "' in line and "(size 0.6 0.6)" in line:
                 new = line.replace("(size 0.6 0.6)", f"(size {0.6 - 2 * d:g} 0.6)")
