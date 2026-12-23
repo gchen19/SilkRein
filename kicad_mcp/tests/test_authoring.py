@@ -302,7 +302,8 @@ def test_build_project_erc_passes(cli: KiCadCli, tmp_path: Path):
 def test_build_project_drc_still_passes(cli: KiCadCli, tmp_path: Path):
     """PCB side of the bundle still runs DRC and flags the expected VOUT."""
     from kicad_mcp.authoring import build_project
-    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="divider")
+    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="divider",
+                        sheet_layout="search")
     pcb = Path(res["files"]["pcb"])
     drc = cli.drc(pcb, report_path=tmp_path / "drc.json", schematic_parity=False)
     assert drc.returncode == 0
@@ -571,7 +572,8 @@ def test_sch_reference_and_value_clear_body(tmp_path: Path):
     caption pass moves the texts (``test_caption_place.py``).
     """
     from kicad_mcp.authoring import build_project
-    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d", place_captions=False)
+    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d", place_captions=False,
+                        sheet_layout="search")
     sch_text = Path(res["files"]["sch"]).read_text()
 
     import re
@@ -1030,7 +1032,8 @@ def test_build_project_soic8_without_explicit_symbol(cli: KiCadCli, tmp_path: Pa
             {"name": "VOUT", "nodes": [["U1", "1"], ["R1", "1"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="soic_demo")
+    # The rule layout draws a real LM358, and KiCad warns of its open second amplifier.
+    res = build_project(spec, tmp_path, project_name="soic_demo", sheet_layout="search")
     assert res["part_count"] == 3
 
     erc = cli.erc(res["files"]["sch"], report_path=tmp_path / "erc.json")
