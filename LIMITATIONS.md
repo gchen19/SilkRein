@@ -3933,7 +3933,9 @@ heat, no EMI, no layout.
   other circuits on the board share. No assembly cost, tax, shipping or reel fee.
 - **"Parts with one distributor"** counts the distributors in the data given: a part found by
   a DigiKey search alone has one. It says nothing about second sources or manufacturers.
-- **Stock** is that of the listings, for this circuit alone.
+- **Stock** is that of the listings, for this circuit alone. Where one vendor of a part gives no
+  figure and no order at the others covers the build, the stock is not known: "not shown", and
+  no failure.
 
 **Sizing**, for what neither the caller's list nor the saved circuit gives:
 
@@ -3996,8 +3998,12 @@ others cost. `priorities` order the solutions and do not choose the parts: with 
 first, each solution still has its cheapest parts that keep the limits, not its smallest. That
 includes parts an application circuit gives by value; only the 1 % by which such a resistor may
 differ from the drawn value is not looked at when the parts are chosen. Where very many
-places share many parts of short stock, not every mix is looked at: a note says so, and a
-limit that only such a mix could keep is then "not shown" instead of failed.
+places share many parts, not every mix is looked at, so that the answer takes seconds: a note
+says so, the parts are then a good choice and perhaps not the best one, and a limit that only
+another mix could keep is "not shown" instead of failed. An inductor for which every
+place finds its part goes before a cheaper one that leaves a place open. A height, a
+courtyard, a footprint or an effective capacitance given beside a place counts for whichever part
+is chosen there.
 
 **Files.** As for `compare_parts` (above): Mouser's data is in `live_view` only. A part that
 only Mouser lists leaves its place open in the files, so their totals and order can differ from the

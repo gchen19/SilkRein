@@ -113,12 +113,13 @@ class _Call:
                 refuse(f"limits.cost_per_board is in {code}, and the prices are in {currency}: "
                        f"give the spec a currency with rates")
             currency = code         # nothing is priced: no price is in another one
-        areas: dict[int, tuple[float | None, bool]] = {}
+        areas: dict[tuple, tuple[float | None, bool]] = {}
 
-        def area(part: dict) -> tuple[float | None, bool]:
-            if id(part) not in areas:
-                areas[id(part)] = area_of(part, {}, self.courtyard)[:2]
-            return areas[id(part)]
+        def area(part: dict, given: dict) -> tuple[float | None, bool]:
+            key = id(part), given.get("courtyard_mm2"), given.get("footprint")
+            if key not in areas:
+                areas[key] = area_of(part, given, self.courtyard)[:2]
+            return areas[key]
 
         prices = Prices(self.spec, currency, area)
         solutions = [settle(lambda picker, c=c: self._solve(c, passives, picker, prices),

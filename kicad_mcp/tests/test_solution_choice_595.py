@@ -243,7 +243,7 @@ def _every(asked, passives):
     """``(status, cost)`` of each solution that any choice of the parts makes."""
     call = surface._Call(asked, [BUCK], passives, None, None, None)
     c, given = call.candidates[0], call.passives
-    prices = Prices(call.spec, "USD", lambda part: area_of(part, {}, None)[:2])
+    prices = Prices(call.spec, "USD", lambda part, given: area_of(part, given, None)[:2])
     look = Picker()
     call._solve(c, given, look, prices)
     out = []

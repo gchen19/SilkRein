@@ -197,7 +197,7 @@ class Builder:
                 return
             line.part, why = choose_inductor(
                 self.passives.get("inductor", []), self.needs.stage, fits_value(value),
-                self.c.current_limit[1], self.picker, line.qty,
+                self.c.current_limit[1], self.picker, line.qty, line.given,
                 alone=not self.several and line.qty == 1 and sum(
                     e.role == "inductor" for e in self.c.externals) < 2)
             line.search = self._search_coil(value, value, line.qty)
@@ -205,7 +205,8 @@ class Builder:
             volts = self.volts.get(line.role, self.highest)
             part_class = "mlcc" if kind == "capacitor" else "resistor"
             line.part, why = choose_value(self.passives.get(part_class, []), part_class, value,
-                                          volts, line.qty, self.spec, self.picker, line.role)
+                                          volts, line.qty, self.spec, self.picker, line.role,
+                                          line.given)
             line.search = self._search_value(part_class, value, volts, line.qty)
         self._settle(line, why)
 
@@ -256,7 +257,7 @@ class Builder:
         line.search = self._search_coil(need, 3 * need)
         line.part, why = choose_inductor(
             self.passives.get("inductor", []), self.needs.stage, fits_need(need),
-            self.c.current_limit[1], self.picker, 1, alone=True)
+            self.c.current_limit[1], self.picker, 1, line.given, alone=True)
         if line.part is None:
             c = coil(self.needs.stage, need, None)
             line.notes.append(f"saturation current {number(c.peak, 'A', 'higher')} or more, rms "

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from silkrein.core.pin_limits import normalize_mpn
@@ -53,12 +53,12 @@ def number_key(part: dict) -> str:
 
 
 class Prices:
-    """What pieces of a part cost for the build, and ``area``: its area in mm² as the totals
-    count it, and whether that is a courtyard."""
+    """What pieces of a part cost for the build, and ``area``: the area in mm² that a part has
+    with what is given beside it, as the totals count it, and whether that is a courtyard."""
 
     def __init__(self, spec: Spec, currency: str,
-                 area: Callable[[dict], tuple[float | None, bool]] = lambda _part: (None, False),
-                 ) -> None:
+                 area: Callable[[dict, dict], tuple[float | None, bool]] =
+                 lambda _part, _given: (None, False)) -> None:
         self.spec, self.currency, self.area = spec, currency, area
         self._plans: dict[tuple[int, int], tuple[dict, dict]] = {}
 
@@ -84,6 +84,7 @@ class Option:
     sizes: tuple = ()               # what the sizing of the other places goes by, if any
     role: str = ""
     keeps: float = 0.0              # µF that are effective in the place, as far as is known
+    given: dict = field(default_factory=dict)       # the caller's sizes for the place
 
 
 class Picker:
@@ -138,8 +139,8 @@ def coil(stage: Stage, nominal: float, part: dict | None) -> Coil:
 
 
 def choose_inductor(records: list[dict], stage: Stage, fits: Callable[[float], bool],
-                    current_limit: float | None, picker: Picker, qty: int, *, alone: bool,
-                    ) -> tuple[dict | None, str]:
+                    current_limit: float | None, picker: Picker, qty: int, given: dict, *,
+                    alone: bool) -> tuple[dict | None, str]:
     """``(record, why none)``. ``fits`` says whether a nominal inductance will do. The
     saturation current must reach the peak at the lowest inductance; of those that do, one
     that also reaches the regulator's current limit is preferred. ``alone``: the only inductor,
@@ -163,7 +164,7 @@ def choose_inductor(records: list[dict], stage: Stage, fits: Callable[[float], b
             else:
                 short = current_limit is not None and c.saturation < current_limit
                 good.append(Option(part, qty, behind=short, open=short and alone,
-                                   sizes=(c.nominal, c.low) if alone else ()))
+                                   sizes=(c.nominal, c.low) if alone else (), given=given))
     best = picker.pick(good)
     return (best.part, "") if best else (None, _why(missed, "inductors", len(records)))
 
@@ -208,9 +209,11 @@ def choose_capacitors(records: list[dict], need: float, volts: float, spec: Spec
 
 
 def choose_value(records: list[dict], part_class: str, value: float, volts: float,
-                 qty: int, spec: Spec, picker: Picker, role: str) -> tuple[dict | None, str]:
+                 qty: int, spec: Spec, picker: Picker, role: str, given: dict,
+                 ) -> tuple[dict | None, str]:
     """A capacitor or a resistor of one value. A capacitor's rating must be above ``volts``;
-    one whose loss is known goes before one whose loss is not."""
+    one whose loss is known goes before one whose loss is not. ``given`` is what the caller
+    says of the place, whatever part it takes."""
     good = []
     name, unit = ("capacitance", "F") if part_class == "mlcc" else ("resistance", "ohm")
     for part in records:
@@ -223,9 +226,10 @@ def choose_value(records: list[dict], part_class: str, value: float, volts: floa
             rated = number_of(fields, "voltage_rating", "V")
             if rated is None or rated < volts:
                 continue
-            farads = effective(part, volts, spec.ambient, spec.targets.bias_left).farads
+            farads = effective(part, volts, spec.ambient, spec.targets.bias_left,
+                               given.get("effective_capacitance")).farads
         good.append(Option(part, qty, behind=farads is None, role=role,
-                           keeps=qty * (farads or 0) * 1e6))
+                           keeps=qty * (farads or 0) * 1e6, given=given))
     best = picker.pick(good)
     what = "capacitors" if part_class == "mlcc" else "resistors"
     if best:

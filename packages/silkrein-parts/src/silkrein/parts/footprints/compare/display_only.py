@@ -10,7 +10,7 @@ first, and what is saved is computed again from what is left.
   exactly that number: then it stays as a bare part number.
 * A merged candidate falls back to what the other vendors say, which the merge left in
   ``without_display_only``. A merged record without that key keeps only what names another
-  vendor as its source.
+  vendor as its source, and its part number where an offer that is kept has it, or none has.
 
 A record that says nothing of its vendor cannot be recognised here.
 """
@@ -70,9 +70,18 @@ def _own_parameters(candidate: dict) -> dict:
     return out
 
 
-def _rebuilt(candidate: dict, offers: list[dict]) -> dict:
+def _kept_number(candidate: dict, offers: list[dict]) -> str | None:
+    """The part number, unless of all the offers only one that is not kept has it."""
+    named = next((o["mpn"] for o in offers if o.get("mpn")), None)
+    if named or any(o.get("mpn") for o in candidate.get("vendor_offers") or ()):
+        return named
+    return candidate.get("mpn")
+
+
+def _rebuilt(candidate: dict, offers: list[dict], number: str) -> dict:
     """A merged candidate from the offers that may be kept."""
-    out = {k: offers[0].get(k) for k in _FROM_OFFER if offers[0].get(k) is not None}
+    out = {"mpn": number}
+    out.update({k: offers[0].get(k) for k in _FROM_OFFER if offers[0].get(k) is not None})
     out.update({k: candidate[k] for k in _CALLERS_OWN if k in candidate})
     return {**out, "parameters": _own_parameters(candidate), "vendor_offers": offers,
             "sources": sorted({str(o.get("source")) for o in offers}), "display_only": False}
@@ -83,7 +92,8 @@ def without_display_only(candidate: dict, known: Collection[str] = ()) -> dict |
     ``known`` are the normalised part numbers the caller has from elsewhere."""
     if not holds_display_only(candidate):
         out = {k: v for k, v in candidate.items() if k != "without_display_only"}
-    elif offers := [o for o in candidate.get("vendor_offers") or () if not _marked(o)]:
+    elif (offers := [o for o in candidate.get("vendor_offers") or () if not _marked(o)]) and (
+            number := _kept_number(candidate, offers)):
         rest = candidate.get("without_display_only")
         if isinstance(rest, dict):
             out = {**{k: v for k, v in candidate.items() if k != "without_display_only"},
@@ -91,9 +101,9 @@ def without_display_only(candidate: dict, known: Collection[str] = ()) -> dict |
             out = {k: v for k, v in out.items()
                    if v is not None or k not in ("parameter_sources", "parameter_conflicts")}
         else:
-            out = _rebuilt(candidate, offers)
+            out = _rebuilt(candidate, offers, number)
         if holds_display_only(out):         # a hand-made remainder that does not hold up
-            out = _rebuilt({}, offers)
+            out = _rebuilt({}, offers, number)
     else:
         key = normalize_mpn(str(candidate.get("mpn") or ""))
         name = next((n for n in known if key and normalize_mpn(n) == key), None)

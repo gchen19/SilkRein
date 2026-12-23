@@ -74,11 +74,13 @@ class Purchase:
     @property
     def boards(self) -> int | None:
         """How many boards the stock is enough for. ``None`` where a vendor gives none and
-        the others' is not enough."""
+        the others' is not enough, or no order of theirs covers the build."""
         if self.plan["stock_total"] is None:
             return None
         boards = math.floor(round(self.plan["stock_total"] * self.boards_per_piece, 6))
-        return None if self.plan["stock_unknown_at"] and boards < self.enough else boards
+        unknown = self.plan["stock_unknown_at"] and not (
+            self.plan["covered"] and boards >= self.enough)
+        return None if unknown else boards
 
     @property
     def money(self) -> float | None:
@@ -221,20 +223,21 @@ def area_of(part: dict, given: dict, courtyard: CourtyardOf | None,
     return outline.value, False, f"only its outline: {why}"
 
 
-def _height(line: Line) -> Size:
-    own = line.given.get("height_mm")
+def height_in(part: dict | None, given: dict) -> Size:
+    """The height of a part in its place. ``given`` is what the caller says beside it."""
+    own = given.get("height_mm")
     if own is not None:
         return Size(float(own), "caller", True, "as given")
-    if not line.part:
+    if not part:
         return Size(None, "unknown", False, "no part is chosen")
-    return height_of(line.part)
+    return height_of(part)
 
 
 def _sizes(lines: list[Line], courtyard: CourtyardOf | None) -> list[LineSize]:
     out = []
     for x in lines:
         area, exact, how = area_of(x.part or {}, x.given, courtyard)
-        out.append(LineSize(area, exact, how, _height(x)))
+        out.append(LineSize(area, exact, how, height_in(x.part, x.given)))
     return out
 
 
@@ -276,4 +279,4 @@ def total_up(lines: list[Line], spec: Spec, prices: Prices,
 
 
 __all__ = ["Courtyard", "CourtyardOf", "LineSize", "Purchase", "Total", "Totals", "area_of",
-           "distributors", "purchase_of", "total_up"]
+           "distributors", "height_in", "purchase_of", "total_up"]
