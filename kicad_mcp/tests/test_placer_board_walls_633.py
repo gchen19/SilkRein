@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import math
 import warnings
+from pathlib import Path
 
 import pytest
 from silkrein.core.authoring.board_spec_model import MountingHole
+from silkrein.core.constraints import Constraint, Constraints
 from silkrein.layout.authoring.pcb import footprint_geom as geom
 from silkrein.layout.authoring.pcb.board_placer import place_board
 from silkrein.layout.authoring.pcb.board_score import score_board
@@ -18,6 +20,8 @@ from silkrein.layout.authoring.pcb.board_walls import hole_outline, off_board
 from silkrein.layout.authoring.pcb.keepout_field import KeepoutField, depth_in
 from silkrein.layout.authoring.pcb.placer_keepouts import (
     keepout_field,
+    placed_intrusions,
+    placement_keepout_verdict,
     resolve_intrusions,
     unresolved_warning,
 )
@@ -310,3 +314,69 @@ def test_parts_pushed_off_a_hole_do_not_end_up_on_each_other(size, inset, n):
     """At 35 to 40 % full the legalizer ran out of sweeps with parts stacked."""
     _c, placed, _boxes = _place(_board(n, _corner_holes(size, size, inset)))
     assert placed.score.lex_tuple() == (0, 0, 0, 0)
+
+
+def _box_gap(a, b):
+    return math.hypot(max(a[0] - b[2], b[0] - a[2], 0), max(a[1] - b[3], b[1] - a[3], 0))
+
+
+@pytest.mark.parametrize("w, h, inset, n", [(50, 40, 4, 2), (100, 80, 4, 4), (100, 80, 5, 5)])
+def test_connectors_side_by_side_make_room_for_a_hole_together(w, h, inset, n):
+    """One moved by itself had no way past its neighbour and went inboard."""
+    board = _corner_holes(w, h, inset)
+    _c, placed, boxes = _place(_board(10, board, connectors=n))
+    for i in range(1, n + 1):
+        x0, y0, x1, y1 = boxes[f"J{i}"]
+        assert min(x0, y0, w - x1, h - y1) < 1.0             # on an edge
+        for hole in board["mounting_holes"]:
+            assert _box_gap((*hole["at_mm"], *hole["at_mm"]), boxes[f"J{i}"]) >= 1.6
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
+
+
+def test_a_connector_without_room_on_its_edge_is_named():
+    board = _corner_holes(24, 24, 6)
+    with pytest.warns(UserWarning, match=r"connector edge: no room .* for J1"):
+        place_board(parse_spec(_board(0, board, connectors=1)))
+
+
+def test_a_softly_anchored_part_is_not_pushed_off_the_board():
+    """It has no keep-in box of its own; connectors moved out of the notch squeezed
+    this one past the left edge."""
+    outline = [[0, 0], [50, 0], [50, 20], [37.5, 20], [37.5, 40], [12.5, 40], [12.5, 20], [0, 20]]
+    soft = Constraints(version=1, path=Path("."), fixed={
+        "U1": Constraint(ref="U1", x_mm=4.7, y_mm=11.9, lock=False)})
+    circuit = parse_spec(_board(10, {"outline_polygon": outline}, connectors=2))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        placed = place_board(circuit, constraints=soft)
+    assert placed.score.off_board_parts == [] and placed.score.courtyard_overlaps == []
+    assert placed.positions["U1"][0] > 3.0
+
+
+def test_a_notch_does_not_part_a_decoupler_from_its_ic():
+    outline = [[20, 0], [50, 0], [50, 40], [0, 40], [0, 16], [20, 16]]
+    spec = _board(40, {"outline_polygon": outline})
+    spec["parts"] += [{"ref": f"C{i}", "value": "100n", "symbol": "Device:C",
+                       "footprint": "Capacitor_SMD:C_0603_1608Metric",
+                       "decouples": "U1.8"} for i in (1, 2)]
+    _c, placed, boxes = _place(spec)
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
+    assert max(_box_gap(boxes[c], boxes["U1"]) for c in ("C1", "C2")) < 5.0
+
+
+@pytest.mark.parametrize("footprint, clear, on", [
+    ("Capacitor_THT:CP_Radial_D18.0mm_P7.50mm", [10.3, 12.5], [12.0, 14.0]),
+    ("Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", [10.9, 16.3], [11.2, 17.6]),
+])
+def test_a_hole_in_the_empty_corner_of_a_courtyards_box_is_no_finding(footprint, clear, on):
+    """KiCad compares the drawn courtyard, and reports nothing there."""
+    for hole, rows in ((clear, 0), (on, 1)):
+        circuit = parse_spec({"parts": [
+            {"ref": "C1", "value": "x", "footprint": footprint, "pcb_at_mm": [14, 20],
+             "symbol": "Connector_Generic:Conn_01x08"}], "nets": [],
+            "board": {"size_mm": [40, 40],
+                      "mounting_holes": [{"at_mm": hole, "diameter_mm": 2.2}]}}, strict=False)
+        assert len(placed_intrusions(circuit)) == 1          # by the box, both
+        report = {"legal": True}
+        assert len(placement_keepout_verdict(report, circuit)) == rows
+        assert report["legal"] is (rows == 0)

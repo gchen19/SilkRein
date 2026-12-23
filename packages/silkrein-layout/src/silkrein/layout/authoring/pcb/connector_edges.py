@@ -248,7 +248,7 @@ def _column(connectors, cfg, clearance_mm: float) -> tuple[float, float]:
     return length, width
 
 
-def _requested_model(refs, cands, cfg, clearance_mm, interior_boxes, expl):
+def _requested_model(refs, cands, cfg, clearance_mm, interior_boxes, expl, lost=None):
     """``(key, realise)`` inside a requested outline: ``key(assign, policy)``
     ranks an assignment (strip overflow, interior shortfall, −interior area,
     worst strip fill) and ``realise(order, cands, assign, policy)`` →
@@ -271,6 +271,7 @@ def _requested_model(refs, cands, cfg, clearance_mm, interior_boxes, expl):
         strips = _strips(refs, assign, cands, gap)
         pads = _pads(strips, gap, margin, margin)
         spans = _spans(strips, pads, w, h, policy)
+        spans = {e: spans[e] - (lost or {}).get(e, 0.0) for e in EDGES}
         over = sum(max(0.0, strips[e][1] - spans[e]) for e in EDGES)
         rw, rh = w - pads["left"] - pads["right"], h - pads["top"] - pads["bottom"]
         area = max(rw, 0.0) * max(rh, 0.0)
@@ -287,14 +288,17 @@ def _requested_model(refs, cands, cfg, clearance_mm, interior_boxes, expl):
     return key, realise
 
 
-def _plan_requested(refs, cands, cfg, clearance_mm, interior_boxes, expl, col_len):
+def _plan_requested(refs, cands, cfg, clearance_mm, interior_boxes, expl, col_len, lost=None):
     """Arrangement inside a requested outline (the column does not fit it)."""
-    key, realise = _requested_model(refs, cands, cfg, clearance_mm, interior_boxes, expl)
+    key, realise = _requested_model(
+        refs, cands, cfg, clearance_mm, interior_boxes, expl, lost)
     k, assign, policy = _assignments(refs, cands, key)
     pos, region = realise(refs, cands, assign, policy)
     return (assign, policy, pos, region, k[0] == 0.0 and k[1] == 0.0,
             (f"the one-column connector strip is {col_len:.1f} mm long and the "
-             f"requested outline is {expl[3] - expl[1]:g} mm tall"),
+             f"requested outline is {expl[3] - expl[1]:g} mm tall"
+             + (f", {lost['left']:.1f} mm of it beside a mounting hole or a notch"
+                if lost and lost["left"] else "")),
             {"column_length_mm": round(col_len, 3),
              "strip_overflow_mm": k[0], "interior_shortfall": k[1]})
 
@@ -360,22 +364,23 @@ def _plan_free(refs, cands, cfg, interior_dims, col_len, col_w):
 
 def plan_connector_edges(
     connectors, *, cfg, clearance_mm: float, interior_dims: tuple[float, float],
-    interior_boxes: list[tuple[float, float]], expl,
+    interior_boxes: list[tuple[float, float]], expl, lost: dict[str, float] | None = None,
 ) -> EdgePlan | None:
     """Decide whether the connectors leave the left-edge column, and where to.
 
     ``interior_dims`` is the packed interior block ``(w, h)``; ``interior_boxes``
     the interior parts' courtyard half-sizes; ``expl`` the requested outline
-    rect or ``None``. Returns ``None`` to keep the historical column.
+    rect or ``None``; ``lost`` the length of each of its edges that mounting holes
+    and notches take (#633). Returns ``None`` to keep the historical column.
     """
     if not connectors or (expl is None and len(connectors) < 2):
         return None
     col_len, col_w = _column(connectors, cfg, clearance_mm)
-    if expl is not None and col_len <= (expl[3] - expl[1]) + 1e-9:
+    if expl is not None and col_len <= (expl[3] - expl[1]) - (lost or {}).get("left", 0.0) + 1e-9:
         return None                          # the column fits: leave it alone
     refs = [c.ref for c in connectors]
     cands = _candidates(connectors, clearance_mm)
-    got = (_plan_requested(refs, cands, cfg, clearance_mm, interior_boxes, expl, col_len)
+    got = (_plan_requested(refs, cands, cfg, clearance_mm, interior_boxes, expl, col_len, lost)
            if expl is not None else
            _plan_free(refs, cands, cfg, interior_dims, col_len, col_w))
     if got is None:
@@ -413,7 +418,7 @@ def apply_edge_plan(plan: EdgePlan, connectors, rotations, box_half, offsets, ha
 
 
 def seat_connectors(connectors, interior_boxes, *, cfg, expl, clearance_mm: float,
-                    pack, interior_dims, tables) -> EdgePlan | None:
+                    pack, interior_dims, tables, lost=None) -> EdgePlan | None:
     """The cascade's whole connector step when the column is not kept: plan the
     edges, write the rotations / boxes into ``tables`` (``rotations, box_half,
     offsets, half``), and — against a requested outline — re-pack the interior
@@ -421,7 +426,7 @@ def seat_connectors(connectors, interior_boxes, *, cfg, expl, clearance_mm: floa
     touched."""
     plan = plan_connector_edges(
         connectors, cfg=cfg, clearance_mm=clearance_mm, interior_dims=interior_dims,
-        interior_boxes=interior_boxes, expl=expl)
+        interior_boxes=interior_boxes, expl=expl, lost=lost)
     if plan is None:
         return None
     apply_edge_plan(plan, connectors, *tables)

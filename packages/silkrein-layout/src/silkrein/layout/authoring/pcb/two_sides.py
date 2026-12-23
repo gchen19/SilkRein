@@ -9,13 +9,15 @@ counted as a courtyard overlap in the score.
 * :func:`side_map` says which refs of a placement never meet. The legalizer, the
   grid-snap repair, the pad-short / clearance / envelope guards, the refine and
   the score ask it before they compare two parts.
-* :func:`pack_by_side` packs the interior parts of each side on their own, and
-  keeps that only when the block gets smaller.
+* :func:`pack_by_side` packs the interior parts of each side on their own.
+* :class:`Packings` has the board placed that way and with all parts packed
+  together, and keeps the better of the two finished boards.
 
 A part takes BOTH sides (:func:`sides_taken`) when
 
-* it is there: a drilled pad, numbered or not (a locating peg), or copper or a
-  courtyard on the other side (an edge-mount connector); or
+* it is there: a drilled pad, numbered or not (a locating peg), a cut-out in the
+  board (a reverse-mount LED), or copper or a courtyard on the other side (an
+  edge-mount connector); or
 * its vias are: a ball array fans out through the board, and an exposed pad takes
   a via field. Only the placer keeps that room; the score does not, because a
   decoupler under a ball grid is a good place for it.
@@ -31,6 +33,8 @@ and its placement does not change.
 """
 from __future__ import annotations
 
+import warnings
+from contextlib import contextmanager
 from functools import lru_cache
 
 from silkrein.core import sexpr
@@ -43,15 +47,16 @@ FRONT, BACK, BOTH = frozenset("F"), frozenset("B"), frozenset("FB")
 
 @lru_cache(maxsize=512)
 def _reaches_across(source_text: str) -> bool:
-    """Does the footprint drawn (front-side) in ``source_text`` have a hole, or
-    copper or a courtyard on the back? The catalog entry cannot say: it leaves
-    out pads without a number, which is what locating pegs are, and pad layers."""
+    """Does the footprint drawn (front-side) in ``source_text`` have a hole or a
+    cut-out in the board, or copper or a courtyard on the back? The catalog entry
+    cannot say: it leaves out pads without a number, which is what locating pegs
+    are, and pad layers."""
     root = sexpr.loads(source_text)
     for pad in sexpr.find_all(root, "pad"):
         layers = {str(x) for x in (sexpr.first(pad, "layers") or [None])[1:]}
         if str(pad[2]) in ("thru_hole", "np_thru_hole") or layers & {"B.Cu", "*.Cu"}:
             return True
-    return any(str(sexpr.value_of(node, "layer")) == "B.CrtYd" for node in root
+    return any(str(sexpr.value_of(node, "layer")) in ("B.CrtYd", "Edge.Cuts") for node in root
                if isinstance(node, list) and str(node[0]).startswith("fp_"))
 
 
@@ -60,8 +65,9 @@ def _vias_come_through(cat: dict) -> bool:
     the usual one)? The rules are ``board_craft``'s."""
     from .board_craft import _thermal, array_geometry
     from .decap_underside import _Pad
-    pads = {str(n): _Pad(str(n), tuple(at), tuple(size)) for n, at, size in cat["pads"]
-            if str(n)}
+    # the largest land of a number: a DFN's exposed pad can share its with small tabs
+    pads = {str(n): _Pad(str(n), tuple(at), tuple(size))
+            for n, at, size in sorted(cat["pads"], key=lambda p: p[2][0] * p[2][1]) if str(n)}
     lands = list(pads.values())
     return bool(_thermal(lands)) or (len(lands) >= 8 and array_geometry(lands)[2])
 
@@ -124,23 +130,80 @@ def back_refs(parts) -> frozenset:
 # --- the interior pack ----------------------------------------------------------
 
 
-def pack_by_side(pack_interior, cfg, *, clusters, order, by_ref, box_half, **kw):
-    """``pack_interior`` (the cascade's ``_pack_interior``), with the parts that are
-    only on the back laid under the ones that are only on the front.
+class Packings:
+    """The one or two boards ``place_board`` makes of a circuit, and the better one.
+
+    Which pack ends in the better board shows only when the board is done: a
+    smaller block can be the taller one, and not go into a requested outline, or
+    end larger once the connectors and decouplers are seated. So when
+    :func:`pack_by_side` had a block to offer, the cascade runs again with all parts
+    packed together. The board with fewer constraint violations, overlaps and
+    parts off it is kept, then the smaller one (when no outline was requested),
+    then the lower score. Every other board is made once, as before #634.
+
+    Only what the kept board warned about is raised."""
+
+    def __init__(self, parts, cfg):
+        back = back_refs(parts) | frozenset(cfg.backside_relocate_refs or ())
+        self.two_sided = 0 < len(back) < len(parts)
+        self.by_side, self.split = True, False
+        self.made: list = []                    # (key, placement, its warnings)
+
+    def boards(self):
+        """Yields once per board to make; the caller hands it to :meth:`add`."""
+        yield
+        if self.split:
+            self.by_side = False
+            yield
+
+    def pack(self, pack_interior, cfg, **kw):
+        """The interior pack of the board being made."""
+        whole = pack_interior(cfg, **{k: v for k, v in kw.items() if k != "by_ref"})
+        under = pack_by_side(whole, pack_interior, cfg, **kw) if self.by_side else None
+        self.split |= under is not None
+        return under or whole
+
+    @contextmanager
+    def heard(self):
+        """Holds back the warnings of the board being made, on a two-sided one."""
+        self._said: list = []
+        if not self.two_sided:
+            yield
+            return
+        with warnings.catch_warnings(record=True) as self._said:
+            warnings.simplefilter("always")
+            yield
+
+    def add(self, placement, *, fitted: bool) -> None:
+        x0, y0, x1, y1 = placement.outline_bbox
+        lex = placement.score.lex_tuple()
+        key = (lex[:3], round((x1 - x0) * (y1 - y0), 3) if fitted else 0.0,
+               placement.score.acceptance_key())
+        self.made.append((key, placement, self._said))
+
+    def best(self):
+        _key, placement, said = min(self.made, key=lambda m: m[0])
+        for w in said:
+            warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
+        return placement
+
+
+def pack_by_side(whole, pack_interior, cfg, *, clusters, order, by_ref, box_half, **kw):
+    """The interior packed with the parts that are only on the back laid under the ones
+    that are only on the front, or ``None`` when no two may overlap or that block
+    is no smaller than ``whole``, the pack of all parts together.
 
     The front is packed as if the back-only parts were not there. They then go
     to the first free place from the top left, in the order their own pack
-    has them, clear of every part that takes both sides. The answer has
-    ``pack_interior``'s shape, and is the plain pack of all parts together when
-    no two may overlap or laying them under each other does not save room."""
+    has them, clear of every part that takes both sides. The answer has the
+    shape of ``pack_interior`` (the cascade's ``_pack_interior``)."""
     def pack(groups):
         return pack_interior(cfg, clusters={n: refs for n, refs in groups.items() if refs},
                              order=[n for n in order if groups[n]], box_half=box_half, **kw)
 
-    whole = pack_interior(cfg, clusters=clusters, order=order, box_half=box_half, **kw)
     sides = side_map([by_ref[r] for refs in clusters.values() for r in refs])
     if sides is None:
-        return whole
+        return None
     under = {r for r, taken in sides.sides.items() if taken == BACK}
     packed, origins, dims = pack({n: [r for r in refs if r not in under]
                                   for n, refs in clusters.items()})
@@ -161,7 +224,7 @@ def pack_by_side(pack_interior, cfg, *, clusters, order, by_ref, box_half, **kw)
     boxes = [_box(at, box_half[r]) for r, at in seats.items()]
     dims = (max(dims[0], *(b[2] for b in boxes)), max(dims[1], *(b[3] for b in boxes)))
     if dims[0] * dims[1] >= whole[2][0] * whole[2][1]:
-        return whole
+        return None
     return packed, origins, dims
 
 

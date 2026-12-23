@@ -91,7 +91,13 @@ from .placer_lock_frame import seat_column_then_frame
 from .placer_refine import _refine, refine_verdict_histogram
 from .placer_rel_anchor import _apply_relative_anchors
 from .placer_types import BoardPlacement, BoardPlacerConfig
-from .two_sides import back_refs, pack_by_side
+from .placer_walls import (
+    bring_caps_back,
+    clear_the_walls,
+    edge_losses,
+    torn_off,
+)
+from .two_sides import Packings, back_refs
 
 if TYPE_CHECKING:
     from silkrein.core.constraints import Constraints
@@ -492,6 +498,8 @@ class _CascadePass:
     #: SR-3528 — the rule areas that bar footprints (None: the circuit has none),
     #: and what the snap stage and the final guard had to do about them.
     keepouts = keepout_report = None
+    #: #634 — ``Packings.pack``, the interior pack of the board being made.
+    pack = None
 
     def __init__(self, circuit, cfg, switcher_keepouts, constraints, enclosure,
                  part_heights, board_thickness_mm):
@@ -724,7 +732,7 @@ class _CascadePass:
                     _degree[_r] = _degree.get(_r, 0) + 1
             order = by_function.order if by_function else _cluster_order(
                 clusters, circuit.nets, _cluster_of(clusters))
-            pack = partial(pack_by_side, _pack_interior, clusters=clusters, order=order,
+            pack = partial(self.pack, _pack_interior, clusters=clusters, order=order,
                            by_ref=by_ref, box_half=box_half, degree=_degree,
                            flow_rank=flow_rank)
             packed, cl_origins, interior_dims = pack(cfg)
@@ -740,7 +748,7 @@ class _CascadePass:
                 connectors, [box_half[p.ref] for p in interior], cfg=cfg, expl=expl,
                 clearance_mm=geom.COURTYARD_CLEARANCE_MM + self.channel,
                 pack=pack, interior_dims=interior_dims,
-                tables=(rotations, box_half, offsets, half))
+                tables=(rotations, box_half, offsets, half), lost=edge_losses(self))
             if edge_plan is not None:
                 packed, cl_origins, (interior_x0, interior_y0) = edge_plan.interior
                 positions.update(edge_plan.positions)
@@ -950,6 +958,14 @@ class _CascadePass:
                 regions[ref] = (keep_edge, _part_center_half(
                     by_ref[ref], rotations.get(ref, by_ref[ref].rotation_deg))[1])
 
+        def snap_caps(held):
+            _snap_decouplers(parts, by_ref, positions, rotations, half, cfg,
+                             skip=anchored | held, outline=expl,
+                             inset_mm=cfg.edge_anchor_inset_mm,
+                             box_half=box_half, offsets=offsets)
+
+        seated = clear_the_walls(self, fixed)              # #633
+
         # F: legalize courtyard overlaps (connectors + hard anchors pinned; region-
         # constrained parts clamped back inside their keep-in box each sweep).
         def run(held):
@@ -962,11 +978,9 @@ class _CascadePass:
             # from the pin they decouple. Re-snap them to the IC's new pose and
             # legalize once more. Scoped to the wedged case, so every board that
             # legalizes cleanly is byte-identical.
-            if wedged and decoupled:
-                _snap_decouplers(parts, by_ref, positions, rotations, half, cfg,
-                                 skip=anchored | held, outline=expl,
-                                 inset_mm=cfg.edge_anchor_inset_mm,
-                                 box_half=box_half, offsets=offsets)
+            # #633: a hole or a notch parts them the same way.
+            if decoupled and (wedged or torn_off(self, seated)):
+                snap_caps(held)
                 _legalize(parts, positions, box_half, cfg, fixed=held,
                           clamp_regions=regions, offsets=offsets, keepouts=ko)
 
@@ -1015,6 +1029,7 @@ class _CascadePass:
             shallow_two_pad=True,
             blocked=cascade_blocker(self))
         cascade_snap(self, snapped, fixed)
+        bring_caps_back(self, lambda: snap_caps(fixed), anchored | fixed)      # #633
         if self.edge_plan is not None:
             # SR-1899: only on a board whose connectors left the column.
             self.edge_plan.detail["settled"] = settle_against_connectors(
@@ -1441,25 +1456,34 @@ def place_board(
     # caller.
     # SR-3519: and again when the enclosure flipped a part whose pads move, with
     # that part on the back from the start (``enclosure_side_first``).
+    # #634: and all of it once more with a two-sided board's parts packed the other
+    # way; the better board counts (``two_sides.Packings``).
     side = SideFirst(cfg, circuit, enclosure)
     while True:
-        placement = None
-        for run_cfg in (side.cfg, replace(side.cfg, global_place=False)):
-            p = _CascadePass(circuit, run_cfg, switcher_keepouts, constraints, enclosure,
-                             part_heights, board_thickness_mm)
-            p.setup()
-            p.partition()
-            p.seed()
-            p.companions()
-            p.legalize()
-            p.outline_refine()
-            p.resnap()
-            p.guards()
-            cascade_reseat(p)   # #162: opt-in; before the guard that has the last word
-            cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
-            placement, done = _keep_or_fall_back(placement, p.result(), run_cfg, p.expl)
-            if done:
-                break
+        packings = Packings(circuit.parts, side.cfg)
+        for _board in packings.boards():
+            placement = None
+            with packings.heard():
+                for run_cfg in (side.cfg, replace(side.cfg, global_place=False)):
+                    p = _CascadePass(circuit, run_cfg, switcher_keepouts, constraints, enclosure,
+                                     part_heights, board_thickness_mm)
+                    p.pack = packings.pack
+                    p.setup()
+                    p.partition()
+                    p.seed()
+                    p.companions()
+                    p.legalize()
+                    p.outline_refine()
+                    p.resnap()
+                    p.guards()
+                    cascade_reseat(p)   # #162: opt-in; before the guard with the last word
+                    cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
+                    placement, done = _keep_or_fall_back(
+                        placement, p.result(), run_cfg, p.expl)
+                    if done:
+                        break
+            packings.add(placement, fitted=p.expl is None)
+        placement = packings.best()
         if side.settled(placement):
             return placement
 

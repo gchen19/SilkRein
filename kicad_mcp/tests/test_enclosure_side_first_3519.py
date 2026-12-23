@@ -67,14 +67,15 @@ def _same_board(a, b) -> bool:
 
 @pytest.fixture
 def passes(monkeypatch):
-    """How many cascade passes ``place_board`` ran (``_CascadePass.setup`` calls)."""
+    """How many passes ``place_board`` took to settle the sides (``SideFirst.settled``
+    calls). A pass makes one board, or two when it has parts on both sides (#634)."""
     count = [0]
-    setup = placer_cascade._CascadePass.setup
+    settled = esf.SideFirst.settled
 
-    def counting(self):
+    def counting(self, placement):
         count[0] += 1
-        return setup(self)
-    monkeypatch.setattr(placer_cascade._CascadePass, "setup", counting)
+        return settled(self, placement)
+    monkeypatch.setattr(esf.SideFirst, "settled", counting)
     return count
 
 
@@ -210,10 +211,11 @@ def test_the_decided_set_only_grows_and_the_reruns_are_bounded():
     Past the bound the last board is returned, ``settled: False``."""
     circuit = _circuit()
     side = esf.SideFirst(BoardPlacerConfig(), circuit, _ENCLOSURE)
-    assert side.settled(_stub(["U1", "C2"])) is False          # C2 is a chip: not decided
-    assert side.cfg.backside_relocate_refs == frozenset({"U1"})
+    # C2 is a chip and could stay as it is, but the next pass may put it over U1 (#634)
+    assert side.settled(_stub(["U1", "C2"])) is False
+    assert side.cfg.backside_relocate_refs == frozenset({"U1", "C2"})
     assert side.settled(_stub(["U2"])) is False
-    assert side.cfg.backside_relocate_refs == frozenset({"U1", "U2"})
+    assert side.cfg.backside_relocate_refs == frozenset({"U1", "C2", "U2"})
     # a fake mirrored part flipping every pass hits the bound
     side._parts["X"] = side._parts["U1"]
     for _ in range(esf.MAX_RERUNS - 2):

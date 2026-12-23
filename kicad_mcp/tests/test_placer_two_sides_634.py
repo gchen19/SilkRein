@@ -8,9 +8,12 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import warnings
+from types import SimpleNamespace
 
 import pytest
 from silkrein.layout.authoring.pcb import footprint_geom as geom
+from silkrein.layout.authoring.pcb import placer_cascade
 from silkrein.layout.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from silkrein.layout.authoring.pcb.board_score import score_board
 from silkrein.layout.authoring.pcb.companion_infer import _seat_is_legal
@@ -27,7 +30,7 @@ from silkrein.layout.authoring.pcb.placer_refine import (
     _courtyard_overlap_measure,
     _min_cross_net_pad_gap,
 )
-from silkrein.layout.authoring.pcb.two_sides import in_the_way, side_map, sides_taken
+from silkrein.layout.authoring.pcb.two_sides import Packings, in_the_way, side_map, sides_taken
 
 from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
 
@@ -45,6 +48,9 @@ def _circuit(fps: dict, back=(), board=None, at=None):
     return parse_spec({"parts": parts, "board": board or {"layers": 2}, "nets": [
         {"name": n, "nodes": [[r, p] for r in fps]} for n, p in (("A", "1"), ("B", "2"))]},
         strict=False)
+
+
+TWELVE = {f"R{i}": R0805 for i in range(1, 13)}
 
 
 def _loose(n, back=()):
@@ -186,6 +192,8 @@ def test_kicad_accepts_the_two_sided_board(tmp_path):
 
 SMA = "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount"
 TAG = "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical"
+SLIMSTACK = "Connector_Molex:Molex_SlimStack_502430-2610_2x13_P0.40mm_Vertical"
+VSON = "Package_SON:VSON-10-1EP_3x3mm_P0.5mm_EP1.65x2.4mm"
 SWITCH = "Button_Switch_SMD:SW_SPDT_PCM12"
 QFN = "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"
 BGA = ("Package_BGA:BGA-100_11.0x11.0mm_Layout10x10_P1.0mm_"
@@ -200,6 +208,8 @@ R0402 = "Resistor_SMD:R_0402_1005Metric"
     (HEADER, "FB", "FB"),
     (TAG, "FB", "FB"), (SWITCH, "FB", "FB"),    # locating holes without a pad number
     (SMA, "FB", "FB"),                          # pads and a courtyard on B.Cu, no hole
+    (SLIMSTACK, "FB", "FB"),                    # a cut-out in the board under it
+    (VSON, "F", "FB"),                          # an exposed pad numbered like its tabs
     (QFN, "F", "FB"),                           # an exposed pad takes vias
     (BGA, "F", "FB"),                           # so does a ball grid
 ])
@@ -217,7 +227,7 @@ def _kicad_errors(circuit, placement, tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
-@pytest.mark.parametrize("fp", [TAG, SMA, SWITCH])
+@pytest.mark.parametrize("fp", [TAG, SMA, SWITCH, SLIMSTACK])
 def test_back_parts_stay_off_a_front_part_that_reaches_through(fp, tmp_path):
     back = [f"R{i}" for i in range(1, 21)]
     circuit = _circuit({"X1": fp, **dict.fromkeys(back, R0402)}, back)
@@ -294,3 +304,78 @@ def test_a_part_turned_over_for_height_does_not_land_on_a_back_part():
     assert "C3" in placement.report["enclosure"]["flipped_to_bottom"]
     assert placement.score.lex_tuple() == (0, 0, 0, 0)
     assert not _over(_rects(circuit, placement), ["C3"], back)
+
+
+# --- the better of the two finished boards -------------------------------------
+
+@pytest.fixture
+def boards_made(monkeypatch):
+    """How the interior of each board ``place_board`` made was packed."""
+    made = []
+    setup = placer_cascade._CascadePass.setup
+
+    def counting(self):
+        made.append("by side" if self.pack.__self__.by_side else "together")
+        return setup(self)
+    monkeypatch.setattr(placer_cascade._CascadePass, "setup", counting)
+    return made
+
+
+def test_a_two_sided_board_is_made_both_ways_and_any_other_once(boards_made):
+    place_board(_circuit(TWELVE))
+    assert boards_made == ["by side"]
+    place_board(_circuit(TWELVE, TWELVE))
+    assert boards_made == ["by side"] * 2
+    place_board(_circuit(TWELVE, list(TWELVE)[:6]))
+    assert boards_made == ["by side"] * 3 + ["together"]
+
+
+def _board(lex, box, hpwl=1.0):
+    return SimpleNamespace(outline_bbox=box, score=SimpleNamespace(
+        lex_tuple=lambda: lex, acceptance_key=lambda: (lex, hpwl)))
+
+
+@pytest.mark.parametrize("fitted, by_side, together, better", [
+    # a legal board beats a smaller one; then the smaller; and a tie is by side
+    (True, _board((0, 1, 0, 0), (0, 0, 5, 5)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 1),
+    (True, _board((0, 0, 0, 0), (0, 0, 9, 9)), _board((0, 0, 0, 1), (0, 0, 8, 9)), 1),
+    (True, _board((0, 0, 0, 0), (0, 0, 9, 9)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 0),
+    # in a requested outline the size says nothing
+    (False, _board((0, 0, 0, 1), (0, 0, 9, 9)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 1),
+])
+def test_which_board_is_kept_and_only_its_warnings(fitted, by_side, together, better):
+    packings = Packings(_circuit(TWELVE, ["R1"]).parts, BoardPlacerConfig())
+    packings.split = True
+    boards = [by_side, together]
+    for i, _ in enumerate(packings.boards()):
+        with packings.heard():
+            warnings.warn(f"board {i}", stacklevel=1)
+        packings.add(boards[i], fitted=fitted)
+    with pytest.warns(UserWarning) as said:
+        assert packings.best() is boards[better]
+    assert [str(w.message) for w in said] == [f"board {better}"]
+
+
+def test_a_block_that_is_smaller_but_taller_does_not_spoil_a_requested_outline(monkeypatch):
+    fps = {"R1": R0402, "R2": R0402, "R3": "Resistor_SMD:R_1206_3216Metric", "R4": R0805,
+           "U1": QFN, "U2": QFN}
+    circuit = _circuit(fps, ["R2", "R3", "R4"], board={"size_mm": [17, 9]})
+    assert place_board(circuit).score.lex_tuple() == (0, 0, 0, 0)
+    # with that block alone it does not fit
+    monkeypatch.setattr(Packings, "boards", lambda self: iter([None]))
+    assert len(place_board(circuit).score.courtyard_overlaps) == 1
+
+
+def test_parts_turned_over_for_height_are_decided_together():
+    """Only the SOIC is mirrored by the flip. Deciding it alone packed the tall
+    resistors over it, and each re-run turned a few more of them over onto it."""
+    tall, low = [f"R{i}" for i in range(1, 7)], [f"R{i}" for i in range(7, 13)]
+    circuit = _circuit({"U1": SOIC, **dict.fromkeys([*tall, *low], R0805)})
+    placement = place_board(circuit, enclosure={
+        "internal_size_mm": [70, 70, 6.0], "standoff_height_mm": 3.5,
+        "top_clearance_mm": 0.5, "bottom_clearance_mm": 0.5},
+        part_heights={"U1": 1.7, **dict.fromkeys(tall, 2.0), **dict.fromkeys(low, 0.4)})
+    side = placement.report["enclosure"]["side_first"]
+    assert side["decided"] == sorted([*tall, "U1"])
+    assert side["settled"] and side["passes"] == 2
+    assert placement.score.lex_tuple() == (0, 0, 0, 0)
