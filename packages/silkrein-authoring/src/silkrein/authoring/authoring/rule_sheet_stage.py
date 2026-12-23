@@ -20,8 +20,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from silkrein.authoring.authoring import reuse_pose
-from silkrein.authoring.authoring.build_checks import schematic_erc
+from silkrein.authoring.authoring.build_checks import erc_error_rows, schematic_erc
 from silkrein.authoring.authoring.caption_stage import settle_captions
+from silkrein.authoring.authoring.circuit_erc import circuit_errors, spec_pins
 from silkrein.authoring.authoring.emit_scans import (
     _scan_lethal_wire_on_body,
     _scan_lethal_wire_on_pin,
@@ -127,27 +128,39 @@ def _moved_warnings(report, moved) -> list[str]:
     return [f"{where}, and there the sheet has: {'; '.join(said)}"] if said else []
 
 
-def _circuit_fault(sch: Path, partition) -> str:
-    """What KiCad says is wrong with the circuit of the sheet, else an empty text."""
+def _circuit_fault(sch: Path, partition, pins) -> tuple[str, list[str]]:
+    """``(what KiCad says is wrong with the sheet, warnings)``. An ERC error that the circuit
+    itself has (:mod:`.circuit_erc`) is a warning: the search engine's sheet would have it too."""
     if not partition.get("checked"):
-        return f"the netlist was not checked: {partition.get('reason')}"
+        return f"the netlist was not checked: {partition.get('reason')}", []
     if not partition.get("ok"):
-        return "KiCad's netlist of the sheet is not the spec's"
+        return "KiCad's netlist of the sheet is not the spec's", []
     if lost := partition.get("unverified_pins"):
-        return f"{lost} wired pins of the spec are not on the sheet"
+        return f"{lost} wired pins of the spec are not on the sheet", []
+    return _erc_fault(sch, pins)
+
+
+def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
+    """The same two, of KiCad's ERC."""
     erc = schematic_erc(sch)
     if not erc["checked"]:
-        return erc["reason"]
-    return f"KiCad's ERC has errors: {erc['errors_by_type']}" if erc["errors"] else ""
+        return erc["reason"], []
+    own = circuit_errors(erc_error_rows(sch), pins) if erc["errors"] else []
+    if len(own) != erc["errors"]:
+        return f"KiCad's ERC has errors: {erc['errors_by_type']}", []
+    said = (f"KiCad's ERC has {len(own)} error(s) that lie in the circuit and not in its "
+            f"drawing: {'; '.join(own)}")
+    return "", [said] if own else []
 
 
-def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
+def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
             moved) -> tuple[str, list[str], dict]:
     """``(what is wrong with the finished sheet, warnings, KiCad's netlist report)``. The first
     is empty when the sheet can ship. A check that could not look has not passed. With parts
     ``moved`` by hand on it, what only looks bad is a warning."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
-    if wrong := _circuit_fault(sch, partition):
+    wrong, told = _circuit_fault(sch, partition, pins)
+    if wrong:
         return wrong, [], partition
     here = sch.parent
     _scan_visual_shorts(here, bool(opts.strict_visual_short))
@@ -164,7 +177,7 @@ def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
     said = {k: f"{k} x{n}" for k, n in found.items() if n}
     mild = [s for k, s in said.items() if k not in hard]
     return ", ".join(s for k, s in said.items() if k in hard), (
-        [f"the sheet has {', '.join(mild)}"] if mild else []), partition
+        told + ([f"the sheet has {', '.join(mild)}"] if mild else [])), partition
 
 
 # --- the rule layout ------------------------------------------------------------
@@ -248,7 +261,8 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
         circuit, sch.with_suffix(".kicad_pro"), sheet_uuid=uuid,
         extra_lib_symbols=opts.extra_lib_symbols, project_name=opts.project_name,
         net_settings=length_class_netclass_patch(None, circuit))     # ERC asks for the classes
-    wrong, mild, partition = _faults(opts, sch, compared, drawing, captions, moved)
+    wrong, mild, partition = _faults(opts, sch, compared, spec_pins(compared, spec), drawing,
+                                     captions, moved)
     if wrong:
         raise _DroppedError(wrong)
     result = {"ok": True, "part_count": len(circuit.parts), "net_count": len(circuit.nets),
