@@ -513,10 +513,10 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
 
 
 def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path, *,
-                    seeded: bool = True) -> tuple[str, dict | None]:
+                    pinned=None) -> tuple[str, dict | None]:
     """Stage 5b-i — SR-1231: fingerprint the netlist and decide whether the schematic already
     on disk was built from it. Returns ``(netlist_hash, reuse)``; ``reuse`` is ``None`` unless
-    ``reuse_schematic`` was asked for. ``seeded``: see :func:`.reuse_pose.verdict`."""
+    ``reuse_schematic`` was asked for. ``pinned``: see :func:`.reuse_pose.verdict`."""
     reuse_schematic = opts.reuse_schematic
     from silkrein.schematic.authoring.lockfile import lock_path_for as _lock_path_for
     from silkrein.schematic.authoring.lockfile import netlist_hash_for as _netlist_hash_for
@@ -539,7 +539,8 @@ def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path, *,
             _reuse = {"schematic_reused": False,
                       "reason": "netlist changed since the schematic was emitted"}
         else:
-            _reuse = reuse_pose.verdict(_lp, spec, circuit, seeded=seeded)   # SR-3311: the poses
+            _reuse = reuse_pose.verdict(_lp, spec, circuit, pinned=pinned,       # SR-3311
+                                        asked=opts.sheet_layout)
     return _net_hash, _reuse
 
 
