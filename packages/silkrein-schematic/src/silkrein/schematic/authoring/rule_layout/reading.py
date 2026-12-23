@@ -15,10 +15,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
+from silkrein.parts.authoring.pcb.pin_pad_map import footprint_pad_names
 from silkrein.parts.authoring.stock_symbols import stock_index
 
 from ..part_identity import identify_parts, pin_sides
 from ..part_identity.conventions import convention_for
+from ..part_identity.identify import pad_order
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
 from ..part_identity.rails import is_below_ground, is_positive_supply
@@ -161,6 +163,9 @@ class Reading:
             new = hit and hit.replacement
             if not new and part.strip:
                 new = by_terminals(part, index) or _amplifier(part, index)
+            if not new and not part.given and part.pins.keys() <= {"1", "2"}:
+                new = _USUAL.get(part.kind)
+                new = None if new == part.symbol or new not in index else new
             if new and new not in libs:
                 self._note(part, new, "stock", hit)
                 raw["symbol"] = new
@@ -171,6 +176,7 @@ class Reading:
 
     def _note(self, part, new, how, hit=None):
         why = hit.rule if hit else "parts.strip_without_pin_names" if part.strip \
+            else "the spec names no symbol" if how == "stock" \
             else "nothing says which symbol it takes"
         self.substitutions.append(Substitution(part.ref, part.symbol, new, how, why))
 
@@ -196,10 +202,10 @@ class Reading:
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
-            lost = lost or (guess and _lacks_a_pad(d, ref))
+            lost = lost or (guess and (_lacks_a_pad(d, ref) or _not_what_it_is(part)))
             strip = part.strip and part.kind not in ("connector", "test_point", "mechanical")
             if lost or strip:
-                self.boxes[ref] = list(part.pins)
+                self.boxes[ref] = _all_pads(part) if guess else list(part.pins)
                 said = given_types.get(ref) or {}
                 self.types[ref] = {q: t for q, t in said.items() if t in PIN_TYPES}
                 self._note(part, box_id(part.value, ref), "box")
@@ -287,6 +293,15 @@ PIN_TYPES = frozenset({
 })  # fmt: skip
 
 
+#: What a symbol that nobody asked for may stand for (``default_symbol_for``).
+_GUESSED = {
+    "Device:R": {"resistor"}, "Device:C": {"capacitor", "polarized_capacitor"},
+    "Device:L": {"inductor"}, "Device:D": {"diode", "led"},
+}  # fmt: skip
+#: KiCad's symbol of a two-pin part whose kind is known and whose symbol was only guessed.
+_USUAL = {"diode": "Device:D", "led": "Device:LED", "ferrite_bead": "Device:FerriteBead"}
+
+
 def _declared_types(raw):
     """``{pad: type}`` of ``parts[].pins``."""
     pins = raw.get("pins")
@@ -300,6 +315,19 @@ def _lacks_a_pad(d, ref):
     if ref not in d.parts:
         return False
     return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
+
+
+def _not_what_it_is(part):
+    """Does the symbol guessed for a part draw something else: a resistor for a chip? A connector
+    is never a box."""
+    fits = _GUESSED.get(part.symbol)
+    return fits is not None and part.kind not in fits | {"connector", "test_point", "mechanical"}
+
+
+def _all_pads(part):
+    """The pads the spec speaks of, and the others that the footprint is known to have."""
+    more = {p for p in footprint_pad_names(part) or () if p} - part.pins.keys()
+    return [*part.pins, *sorted(more, key=pad_order)]
 
 
 def _facing(d, ref):

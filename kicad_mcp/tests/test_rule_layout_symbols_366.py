@@ -214,6 +214,32 @@ def test_a_chip_whose_symbol_the_spec_leaves_out_is_drawn(case, tmp_path):
                                            for n in spec["nets"]])["ok"]
 
 
+def _unnamed(ref, value="XYZ9", footprint="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", wired=2):
+    """The drawing of a part without a symbol, wired to a header."""
+    spec = _spec([_part("J1", "Connector_Generic:Conn_01x08", "", "PinHeader_1x08")],
+                 **{f"N{i}": f"{ref}.{i} J1.{i}" for i in range(1, wired + 1)})
+    spec["parts"].append({"ref": ref, "value": value, "footprint": footprint})
+    return draw(spec).drawing
+
+
+@pytest.mark.parametrize(("ref", "footprint", "pads"), [
+    ("U1", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", 2), ("U1", "SOIC-8", 8), ("U1", "", 2),
+    ("SW1", "", 2), ("Q1", "", 2)])
+def test_a_part_without_a_symbol_is_no_resistor_unless_something_says_so(ref, footprint, pads):
+    d = _unnamed(ref, footprint=footprint)
+    assert d.parts[ref].symbol.startswith("rule_layout:")
+    assert len(d.pins(ref)) >= pads
+    assert {q.num: q.net for q in d.pins(ref) if q.net} == {"1": "N1", "2": "N2"}
+
+
+@pytest.mark.parametrize(("ref", "value", "symbol"), [
+    ("R1", "10k", "Device:R"), ("C1", "100nF", "Device:C"), ("L1", "10uH", "Device:L"),
+    ("D1", "1N4148", "Device:D"), ("LED1", "red", "Device:LED"),
+    ("FB1", "600R", "Device:FerriteBead"), ("TVS1", "SMAJ5", "Device:D")])
+def test_a_part_whose_reference_says_what_it_is_has_that_symbol(ref, value, symbol):
+    assert _unnamed(ref, value, "").parts[ref].symbol == symbol
+
+
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
     """The bar over a name has no width, a small font has a small one, and two grounds on one
     point read as one."""
