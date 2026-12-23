@@ -24,10 +24,10 @@ def _kids(node, head):
     return [c for c in node if isinstance(c, list) and c and str(c[0]) == head]
 
 
-def _xy(path, layer: str) -> list[tuple[float, float]]:
+def _xy(path, layer: str, kinds=("fp_line", "fp_rect", "fp_poly")) -> list[tuple[float, float]]:
     """Line / rect / polygon points drawn on ``layer``."""
     out = []
-    for kind in ("fp_line", "fp_rect", "fp_poly"):
+    for kind in kinds:
         for n in _kids(sexpr.load(path), kind):
             if str(_kids(n, "layer")[0][1]) == layer:
                 pts = _kids(n, "start") + _kids(n, "end")
@@ -108,7 +108,8 @@ def test_a1_marks_survive_a_depopulated_a1(tmp_path):
     half = 2.0
     fab = _xy(res["path"], "F.Fab")
     assert (-half, -half) not in fab and (half, half) in fab    # chamfered at A1
-    silk = _bbox(_xy(res["path"], "F.SilkS"))
+    # The mark is the polygon; the lines are the body outline (#573).
+    silk = _bbox(_xy(res["path"], "F.SilkS", kinds=("fp_poly",)))
     assert silk[2] < -half and silk[3] < -half                  # off the body
 
 

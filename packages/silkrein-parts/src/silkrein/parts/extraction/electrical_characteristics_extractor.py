@@ -12,7 +12,6 @@ was available when it was written (see the #462 PR).
 """
 from __future__ import annotations
 
-import base64
 import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -22,7 +21,8 @@ from pydantic import BaseModel, Field
 from silkrein.core.pin_limits import find_cached
 from silkrein.parts.datasheets.resolvers import ti_ldo_families
 from silkrein.parts.extraction import electrical_characteristics as EC
-from silkrein.parts.extraction.billed_request import ask, output_format
+from silkrein.parts.extraction.billed_request import ask, output_format, unsent
+from silkrein.parts.extraction.extractor import document_message
 from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
@@ -216,11 +216,7 @@ def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
             "format": output_format(ECExtraction)},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": [
-            {"type": "document", "source": {
-                "type": "base64", "media_type": "application/pdf",
-                "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-            {"type": "text", "text": prompt}]}],
+        "messages": document_message(pdf_bytes, prompt),
     }
 
 
@@ -247,7 +243,7 @@ def extract_electrical_characteristics(
         request = request_params(pdf_bytes, model=model, max_tokens=max_tokens,
                                  part_number_hint=part_number_hint)
     except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        return unsent(e)
     out, parsed = ask(client, request, ECExtraction)
     out["sliced_pages"] = [p + 1 for p in pages] if pages is not None else None
     if parsed is None:

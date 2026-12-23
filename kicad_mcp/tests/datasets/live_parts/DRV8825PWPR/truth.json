@@ -1,0 +1,1066 @@
+{
+ "part": "DRV8825PWPR",
+ "order_code": "DRV8825PWPR",
+ "status": "active",
+ "status_page": 25,
+ "datasheet": {
+  "title": "DRV8825 Stepper Motor Controller IC",
+  "doc_number": "SLVSA73F",
+  "revision": "F (July 2014)",
+  "pages": 36
+ },
+ "package": {
+  "code": "PWP",
+  "drawing_number": "PWP0028V (4230409/A 01/2024)",
+  "name": "PowerPAD TSSOP (HTSSOP), 28-pin, 4.4 x 9.7 mm, 0.65 mm pitch, 1.2 mm max height",
+  "pin_count": 28,
+  "order_code_page": 25,
+  "outline_pages": [
+   33
+  ],
+  "land_pattern_pages": [
+   34
+  ],
+  "stencil_pages": [
+   35
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top and bottom (upper view is the top view, 1 top-left; lower view with the thermal pad is the bottom view, 1 bottom-left)",
+  "dims": [
+   {
+    "symbol": "overall_width",
+    "meaning": "lead tip to lead tip",
+    "min": 6.2,
+    "nom": null,
+    "max": 6.6,
+    "page": 33,
+    "note": "TYP"
+   },
+   {
+    "symbol": "body_length",
+    "meaning": "body length along pin rows",
+    "min": 9.6,
+    "nom": null,
+    "max": 9.8,
+    "page": 33,
+    "note": "NOTE 3"
+   },
+   {
+    "symbol": "body_width",
+    "meaning": "body width",
+    "min": 4.3,
+    "nom": null,
+    "max": 4.5,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "pitch",
+    "meaning": "lead pitch (26X, basic)",
+    "min": null,
+    "nom": 0.65,
+    "max": null,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "row_span",
+    "meaning": "first to last lead in a row (2X, basic)",
+    "min": null,
+    "nom": 8.45,
+    "max": null,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "lead_width",
+    "meaning": "lead width (28X)",
+    "min": 0.17,
+    "nom": null,
+    "max": 0.3,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "height",
+    "meaning": "max height",
+    "min": null,
+    "nom": null,
+    "max": 1.2,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "standoff",
+    "meaning": "standoff",
+    "min": 0.05,
+    "nom": null,
+    "max": 0.15,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "lead_thickness",
+    "meaning": "lead thickness TYP, reference",
+    "min": null,
+    "nom": 0.15,
+    "max": null,
+    "page": 33,
+    "note": "(0.15) TYP"
+   },
+   {
+    "symbol": "foot_length",
+    "meaning": "lead foot length",
+    "min": 0.5,
+    "nom": null,
+    "max": 0.75,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "gauge_plane",
+    "meaning": "gage plane offset (basic)",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "coplanarity",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.1,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "exposed_pad_width",
+    "meaning": "thermal pad X",
+    "min": 2.24,
+    "nom": null,
+    "max": 2.94,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "exposed_pad_length",
+    "meaning": "thermal pad Y",
+    "min": 4.92,
+    "nom": null,
+    "max": 5.62,
+    "page": 33,
+    "note": ""
+   },
+   {
+    "symbol": "tab_width",
+    "meaning": "tab on each short edge of the thermal pad (2X), reference",
+    "min": null,
+    "nom": 0.6,
+    "max": null,
+    "page": 33,
+    "note": "NOTE 5: features may differ or may not be present"
+   },
+   {
+    "symbol": "tab_length",
+    "meaning": "tab projection (2X), reference",
+    "min": null,
+    "nom": 0.23,
+    "max": null,
+    "page": 33,
+    "note": "NOTE 5"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 34,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.9,
+    "y": -4.225,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -2.9,
+    "y": -3.575,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -2.9,
+    "y": -2.925,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -2.9,
+    "y": -2.275,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": -2.9,
+    "y": -1.625,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": -2.9,
+    "y": -0.975,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -2.9,
+    "y": -0.325,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -2.9,
+    "y": 0.325,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": -2.9,
+    "y": 0.975,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "10",
+    "x": -2.9,
+    "y": 1.625,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "11",
+    "x": -2.9,
+    "y": 2.275,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "12",
+    "x": -2.9,
+    "y": 2.925,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "13",
+    "x": -2.9,
+    "y": 3.575,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "14",
+    "x": -2.9,
+    "y": 4.225,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "15",
+    "x": 2.9,
+    "y": 4.225,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "16",
+    "x": 2.9,
+    "y": 3.575,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "17",
+    "x": 2.9,
+    "y": 2.925,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "18",
+    "x": 2.9,
+    "y": 2.275,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "19",
+    "x": 2.9,
+    "y": 1.625,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "20",
+    "x": 2.9,
+    "y": 0.975,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "21",
+    "x": 2.9,
+    "y": 0.325,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "22",
+    "x": 2.9,
+    "y": -0.325,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "23",
+    "x": 2.9,
+    "y": -0.975,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "24",
+    "x": 2.9,
+    "y": -1.625,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "25",
+    "x": 2.9,
+    "y": -2.275,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "26",
+    "x": 2.9,
+    "y": -2.925,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "27",
+    "x": 2.9,
+    "y": -3.575,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "28",
+    "x": 2.9,
+    "y": -4.225,
+    "w": 1.5,
+    "h": 0.45,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "EP",
+    "x": 0,
+    "y": 0,
+    "w": 3.4,
+    "h": 9.7,
+    "shape": "roundrect",
+    "corner_radius": null,
+    "note": "thermal pad copper, solder-mask defined; mask opening 2.94 x 5.62 (NOTE 9: size of metal pad may vary due to creepage requirement). The drawing gives it no number"
+   }
+  ],
+  "exposed_pad": {
+   "number": "EP",
+   "copper_w": 3.4,
+   "copper_h": 9.7,
+   "mask_w": 2.94,
+   "mask_h": 5.62,
+   "note": "Solder-mask-defined pad; metal outside the mask opening is covered by solder mask. Not numbered in the datasheet"
+  },
+  "thermal_vias": {
+   "count": 24,
+   "drill": 0.2,
+   "positions": [
+    [
+     -1.3,
+     -4.2
+    ],
+    [
+     0,
+     -4.2
+    ],
+    [
+     1.3,
+     -4.2
+    ],
+    [
+     -1.3,
+     -3.0
+    ],
+    [
+     0,
+     -3.0
+    ],
+    [
+     1.3,
+     -3.0
+    ],
+    [
+     -1.3,
+     -1.8
+    ],
+    [
+     0,
+     -1.8
+    ],
+    [
+     1.3,
+     -1.8
+    ],
+    [
+     -1.3,
+     -0.6
+    ],
+    [
+     0,
+     -0.6
+    ],
+    [
+     1.3,
+     -0.6
+    ],
+    [
+     -1.3,
+     0.6
+    ],
+    [
+     0,
+     0.6
+    ],
+    [
+     1.3,
+     0.6
+    ],
+    [
+     -1.3,
+     1.8
+    ],
+    [
+     0,
+     1.8
+    ],
+    [
+     1.3,
+     1.8
+    ],
+    [
+     -1.3,
+     3.0
+    ],
+    [
+     0,
+     3.0
+    ],
+    [
+     1.3,
+     3.0
+    ],
+    [
+     -1.3,
+     4.2
+    ],
+    [
+     0,
+     4.2
+    ],
+    [
+     1.3,
+     4.2
+    ]
+   ],
+   "optional": true,
+   "note": "Dia 0.2 TYP, 3 columns x 8 rows; the rows at y=+/-3.0 and +/-4.2 lie outside the mask opening, under solder mask. NOTE 10: vias are optional depending on application; vias under paste should be filled, plugged or tented"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -2.9,
+     "y": -4.225,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -3.575,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -2.925,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -2.275,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -1.625,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -0.975,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": -0.325,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 0.325,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 0.975,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 1.625,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 2.275,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 2.925,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 3.575,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": -2.9,
+     "y": 4.225,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 4.225,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 3.575,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 2.925,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 2.275,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 1.625,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 0.975,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": 0.325,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -0.325,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -0.975,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -1.625,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -2.275,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -2.925,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -3.575,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 2.9,
+     "y": -4.225,
+     "w": 1.5,
+     "h": 0.45,
+     "count": 1
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "w": 2.94,
+     "h": 5.62,
+     "count": 1
+    }
+   ],
+   "coverage_pct": null,
+   "page": 35,
+   "note": "No coverage percentage printed. Pad opening by stencil thickness: 0.1 = 3.29 x 6.28; 0.125 = 2.94 x 5.62 (shown); 0.15 = 2.68 x 5.13; 0.175 = 2.48 x 4.75"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the crossing of the two printed SYMM axes. x = +/-5.8/2 = +/-2.9; y = -4.225 + 0.65*i (i = 0..13), span 13*0.65 = 8.45 as in the outline. Pads 28X 1.5 x 0.45, R0.05 TYP. Vias x = 0, +/-1.3; y = +/-0.6 then steps of 1.2 to +/-4.2. Numbers 1, 14, 15, 28 are printed; the others are interpolated. View is not labelled; numbering agrees with the outline top view and the pinout on page 3. Solder mask pads: 0.05 MAX (NSMD, preferred) or 0.05 MIN (SMD) all around.",
+  "alternate": {
+   "drawing_number": "PWP0028C (4223582/A 03/2017)",
+   "outline_pages": [
+    30
+   ],
+   "land_pattern_pages": [
+    31
+   ],
+   "stencil_pages": [
+    32
+   ],
+   "summary": "Same leads and lands (28X 1.5 x 0.45, 0.65 pitch, 5.8 column spacing) and same copper 3.4 x 9.7. Different: mask and paste opening 3.1 x 5.18; package thermal pad 2.4-3.1 x 4.48-5.18; tabs 2X 0.95 MAX x 0.2 MAX; lead width 0.19-0.30; 24 vias of 0.2 at x = 0, +/-1.2 (same rows). Pad opening by stencil: 0.1 = 3.47 x 5.79; 0.125 = 3.10 x 5.18; 0.15 = 2.83 x 4.73; 0.175 = 2.62 x 4.38",
+   "mask_w": 3.1,
+   "mask_h": 5.18
+  }
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.2,
+  "page": 33
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "CP1",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "CP2",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "VCP",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'High-side gate drive voltage'",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "VMA",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Bridge A power supply'",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "AOUT1",
+   "type": "output",
+   "evidence": "I/O: O. 'Bridge A output 1'",
+   "page": 4
+  },
+  {
+   "number": "6",
+   "name": "ISENA",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Bridge A ground / Isense'",
+   "page": 4
+  },
+  {
+   "number": "7",
+   "name": "AOUT2",
+   "type": "output",
+   "evidence": "I/O: O. 'Bridge A output 2'",
+   "page": 4
+  },
+  {
+   "number": "8",
+   "name": "BOUT2",
+   "type": "output",
+   "evidence": "I/O: O. 'Bridge B output 2'",
+   "page": 4
+  },
+  {
+   "number": "9",
+   "name": "ISENB",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Bridge B ground / Isense'",
+   "page": 4
+  },
+  {
+   "number": "10",
+   "name": "BOUT1",
+   "type": "output",
+   "evidence": "I/O: O. 'Bridge B output 1'",
+   "page": 4
+  },
+  {
+   "number": "11",
+   "name": "VMB",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Bridge B power supply'",
+   "page": 3
+  },
+  {
+   "number": "12",
+   "name": "AVREF",
+   "type": "input",
+   "evidence": "I/O: I. 'Bridge A current set reference input'",
+   "page": 3
+  },
+  {
+   "number": "13",
+   "name": "BVREF",
+   "type": "input",
+   "evidence": "I/O: I. 'Bridge B current set reference input'",
+   "page": 3
+  },
+  {
+   "number": "14",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Device ground'",
+   "page": 3
+  },
+  {
+   "number": "15",
+   "name": "V3P3OUT",
+   "type": "power_out",
+   "evidence": "I/O: O. '3.3-V regulator output'",
+   "page": 3
+  },
+  {
+   "number": "16",
+   "name": "nRESET",
+   "type": "input",
+   "evidence": "I/O: I. 'Reset input'",
+   "page": 3
+  },
+  {
+   "number": "17",
+   "name": "nSLEEP",
+   "type": "input",
+   "evidence": "I/O: I. 'Sleep mode input'",
+   "page": 3
+  },
+  {
+   "number": "18",
+   "name": "nFAULT",
+   "type": "open_collector",
+   "evidence": "I/O: OD (open-drain output). 'Fault. Logic low when in fault condition (overtemp, overcurrent)'",
+   "page": 3
+  },
+  {
+   "number": "19",
+   "name": "DECAY",
+   "type": "input",
+   "evidence": "I/O: I. 'Decay mode'",
+   "page": 3
+  },
+  {
+   "number": "20",
+   "name": "DIR",
+   "type": "input",
+   "evidence": "I/O: I. 'Direction input'",
+   "page": 3
+  },
+  {
+   "number": "21",
+   "name": "nENBL",
+   "type": "input",
+   "evidence": "I/O: I. 'Enable input'",
+   "page": 3
+  },
+  {
+   "number": "22",
+   "name": "STEP",
+   "type": "input",
+   "evidence": "I/O: I. 'Step input'",
+   "page": 3
+  },
+  {
+   "number": "23",
+   "name": "NC",
+   "type": "no_connect",
+   "evidence": "I/O: -. 'No connect. Leave this pin unconnected.'",
+   "page": 3
+  },
+  {
+   "number": "24",
+   "name": "MODE0",
+   "type": "input",
+   "evidence": "I/O: I. 'Microstep mode 0'",
+   "page": 3
+  },
+  {
+   "number": "25",
+   "name": "MODE1",
+   "type": "input",
+   "evidence": "I/O: I. 'Microstep mode 1'",
+   "page": 3
+  },
+  {
+   "number": "26",
+   "name": "MODE2",
+   "type": "input",
+   "evidence": "I/O: I. 'Microstep mode 2'",
+   "page": 3
+  },
+  {
+   "number": "27",
+   "name": "nHOME",
+   "type": "open_collector",
+   "evidence": "I/O: OD (open-drain output). 'Home position. Logic low when at home state of step table'",
+   "page": 4
+  },
+  {
+   "number": "28",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Device ground'",
+   "page": 3
+  },
+  {
+   "number": "EP",
+   "name": "GND (PPAD)",
+   "type": "power_in",
+   "evidence": "Not in the pin table and not numbered; the pinout figure prints 'GND (PPAD)' on the pad. Number EP assigned by the reader.",
+   "page": 3
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "GND",
+  "evidence": "Pinout prints 'GND (PPAD)' (page 3); Section 11.3.2: 'For proper operation, this pad must be thermally connected to copper on the PCB to dissipate heat.'",
+  "page": 23
+ },
+ "application": null,
+ "uncertain": [
+  {
+   "path": "package.drawing_number",
+   "reason": "Two PWP drawings are printed (PWP0028C and PWP0028V, different exposed pads) and nothing in the PDF says which applies to DRV8825PWPR. The newer, PWP0028V, is used; PWP0028C is in land_pattern.alternate."
+  },
+  {
+   "path": "pins[28].number",
+   "reason": "The datasheet gives the thermal pad no number; EP is used."
+  },
+  {
+   "path": "pins[0,1,2].type",
+   "reason": "CP1, CP2 and VCP are charge-pump capacitor pins; column says I/O. Judgement call (passive is also defensible)."
+  },
+  {
+   "path": "pins[5,8].type",
+   "reason": "ISENA and ISENB are bridge grounds / current-sense pins; column says I/O. Judgement call (passive or power_in is also defensible)."
+  },
+  {
+   "path": "land_pattern.paste.coverage_pct",
+   "reason": "Not printed on the stencil page."
+  },
+  {
+   "path": "application",
+   "reason": "Null because this is not a DC/DC part; a typical application schematic is on page 18."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "Two PWP drawings are printed and neither is tied to the order code; the newer PWP0028V is used, the older is under land_pattern.alternate."
+  ]
+ }
+}

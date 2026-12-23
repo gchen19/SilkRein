@@ -69,84 +69,66 @@ def generate_part(
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) for
     ``part_number`` — agent says "make me an LM7805" and gets both files.
 
-    Five-tier resolution (cheapest first):
-      1. **Checkpoint hit** — a prior extraction is cached in
-         ``tests/datasets/phase_10b/extraction_checkpoints/`` — zero API
-         cost; the .kicad_mod + .kicad_sym are emitted in milliseconds.
-      2. **Local PDF** — the corpus has a matching ``datasheet.pdf`` (e.g.
-         hand-dropped via ``populate_corpus`` or a prior fetch). Calls the
-         extractor once (~$0.50, ~30s), saves a fresh checkpoint, builds.
-      3. **Fetch + extract** — no local PDF: resolve the manufacturer's URL
-         and download. If ``manufacturer`` is omitted, the part-number
-         prefix is used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, ON
-         Semi ``MMBT``/``NCP``, Diodes ``BAT``, etc.).
-      4. **LCSC / EasyEDA fallback** — when tier 3 fails (no manufacturer
-         resolver, fetch error, extraction failure), search LCSC's catalog
-         and convert the EasyEDA model via easyeda2kicad. Free, fast, no
-         API key. Covers the long tail (Microchip / Infineon / AMD / Maxim
-         parts that the URL resolver can't reach).
-      5. **DigiKey + Ultra Librarian fallback — OFF by default.** Demoted:
-         a live cross-backend eval found DigiKey returns 0 usable CAD (its
-         /media "EDA Models" link is a gated Ultra Librarian portal page, not
-         a bundle — and linking a UL account doesn't change the API result).
-         DigiKey is a *selection-metadata* source (use the ``find_parts``
-         tool), not a CAD source. Pass ``allow_digikey_fallback=True`` to
-         opt back in for a specific part.
+    A part a database already has comes first; a part built from its datasheet
+    comes after. Sources, in the order they are asked:
+      1. **``ul_bundle``** — an Ultra Librarian export (dir or .zip) you chose
+         for this part. UL has no download API: log in, export the part as a
+         KiCad bundle, pass its path.
+      2. **KiCad's stock libraries** (``allow_kicad_lib``) — free, local. Taken
+         only when the part number proves the package (``NE555DR`` is KiCad's
+         ``NE555D`` on a reel); otherwise ``warnings`` name the candidates.
+      3. **``ul_dir``** — a folder of UL exports, searched by part number.
+      4. **Checkpoint** — an earlier extraction of this part. Zero API cost.
+      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
+         Free, no key; community CAD, so compare it with the datasheet.
+      6. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
+         (~$0.50, ~30s), saved as a checkpoint.
+      7. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
+         PDF first. If ``manufacturer`` is omitted, the part-number prefix is
+         used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, …).
+      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
+         returned 0 usable CAD in a live test; use ``find_parts`` for metadata.
 
-    Set ``allow_extract=False`` to refuse the API-token-spending tiers
-    entirely (read-only / cache-only use). Set ``allow_fetch=False`` to
-    refuse PDF downloads but still allow the LCSC fallback. Set
-    ``allow_lcsc_fallback=False`` to disable tier 4; set
-    ``allow_digikey_fallback=True`` to re-enable the (CAD-useless) tier 5.
+    A source that fails is recorded and the next one is asked: the reasons are
+    in ``warnings``, or in ``error`` when none works.
 
-    **Ultra Librarian local bundles** (``ul_bundle`` / ``ul_dir``) — tier
-    3.5, ahead of LCSC/DigiKey. UL has no scriptable download API, so log
-    into your UL account, export a part as a KiCad bundle, and point this
-    here: ``ul_bundle="/path/to/ul_BQ25622RYKR.zip"`` (a dir or .zip for
-    *this* part), or ``ul_dir="/path/to/ul_exports"`` (a standing folder
-    scanned for a sub-dir/.zip whose name contains the MPN). A hand-exported,
-    account-verified UL bundle beats a generic auto-convert; no key, no
-    network. ``ul_bundle`` wins if both are given.
+    **Check ``verification`` before you use the part.** ``status`` is
+    ``"confirmed"`` (it agrees with an independent reference) or
+    ``"unconfirmed"`` (nothing to compare with, or something needs a look:
+    compare it with the datasheet); ``reasons`` say why. A ``"contradicted"``
+    part is never served: the next source is asked.
 
-    **BGA pinout second-pass** (``allow_pinout_pass=True`` default):
-    when the footprint extractor returns a ``ball_grid`` (BGA / WLCSP)
-    but fewer pin entries than the grid implies, a second LLM pass via
-    ``extract_pinout_table`` reads the pin-assignment table and merges
-    the resulting pins. Only fires for BGAs and only on tiers 2 / 3
-    (where extraction runs); LCSC / DigiKey already ship symbols with
-    pin names. Adds ~$0.20-0.50 to the call cost when triggered.
+    Set ``allow_extract=False`` to refuse the API-token-spending steps
+    (6, 7). Set ``allow_fetch=False`` to refuse PDF downloads but still allow
+    LCSC. For a part built from the datasheet, set ``allow_kicad_lib=False``
+    and ``allow_lcsc_fallback=False``.
 
-    **KiCad built-in libraries** (``allow_kicad_lib=True`` default) are a free,
-    local tier 1.5 — when KiCad's installed stock libraries already have the
-    part as a complete symbol+footprint (AMS1117, NE555P, ATmega328P, …), it's
-    adopted with zero network/API cost before any extraction. Generic
-    symbol-only hits (e.g. LM358) fall through. Set ``allow_kicad_lib=False``
-    to skip.
+    **Pinout second pass** (``allow_pinout_pass=True`` default): when an
+    extraction has fewer pins than the package, or pins without names, a second
+    LLM pass reads the pin table (~$0.20-0.50 when triggered).
 
-    **Role-banked symbol layout** (``banking="auto"`` default): mid-size
-    parts (≥12 pins) get a KLC-style banked pinout — power rails top, ground
-    bottom, control/debug/clock + analog on the left, IO ports in contiguous
-    numeric runs, unmatched pins in a visible "other" bank — instead of the
-    single dense alternating-L/R column. Small parts keep the legacy layout.
-    Pass ``banking="on"`` / ``"off"`` to force it regardless of pin count. The
-    classification report is returned in the ``banks`` field (per-bank side
-    assignments, port groups, and any ``other_pins`` no rule matched).
+    **Symbol layout** (``banking="auto"`` default): a converter is drawn by role
+    (input and control left, switch node, output and feedback right, ground
+    bottom), an op-amp or comparator as KiCad's triangles, other parts from 12
+    pins in banks (rails top, ground bottom, control and analog left, IO ports in
+    numeric runs, the rest in "other"). ``"on"`` forces banks; ``"off"`` gives the
+    alternating left/right layout. The
+    classification report is returned in ``banks`` (per-bank side assignments,
+    port groups, and any ``other_pins`` no rule matched).
 
-    **Banked multi-unit symbols** (``multi_unit="auto"`` default, SR-87 session
-    2): large parts (≥64 pins) split their banks across separately-placeable
-    KiCad units — control/analog unit, IO port units (whole ports packed to a
-    48-pin ceiling; oversized flat groups paginate), and a dedicated power
-    unit last with supply pins kept ``power_in``. Pass ``multi_unit="on"`` /
-    ``"off"`` to force either behavior; the unit plan is returned in
-    ``banks["units"]``.
+    **Banked multi-unit symbols** (``multi_unit="auto"`` default, SR-87): large
+    parts (≥64 pins) split their banks across separately-placeable KiCad units —
+    control/analog, IO ports (48-pin ceiling), and a dedicated power unit last
+    with supply pins kept ``power_in``. ``"on"`` / ``"off"`` force it; the unit
+    plan is in ``banks["units"]``.
 
-    Returns a dict with: ``ok``, ``source`` (``"checkpoint" | "kicad_builtin"
-    | "local_pdf" | "fetched_pdf" | "ultralibrarian" | "lcsc" | "digikey"``), ``kicad_mod_path``,
-    ``kicad_sym_path``, ``family_canonical``, ``ref_prefix``, ``tokens``,
-    ``estimated_cost_usd``, ``banks``, ``warnings``, ``error``. Both files are
-    immediately usable in KiCad — drop the .pretty into a project's
-    footprint search path and add the .kicad_sym to the symbol library
-    table.
+    Returns a dict with: ``ok``, ``source`` (``"ultralibrarian" |
+    "kicad_builtin" | "checkpoint" | "lcsc" | "local_pdf" | "fetched_pdf" |
+    "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
+    ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
+    ``banks``, ``warnings``, ``error``. Both files are immediately usable in
+    KiCad — drop the .pretty into a project's footprint search path and add the
+    .kicad_sym to the symbol library table.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(
@@ -849,8 +831,8 @@ def generate_part_from_mouser(
     One call that (1) confirms the MPN is a real, orderable Mouser part and reads
     its verified manufacturer + datasheet URL + package + live stock, then (2)
     runs ``generate_part`` with that verified manufacturer to produce the
-    ``.kicad_mod`` / ``.kicad_sym`` (CAD comes from LCSC/UL/generators, NOT from
-    Mouser — Mouser serves no CAD). Saves a round of guessing the manufacturer
+    ``.kicad_mod`` / ``.kicad_sym`` (CAD comes from KiCad/LCSC/the datasheet, NOT
+    from Mouser — Mouser serves no CAD). Saves a round of guessing the manufacturer
     and avoids generating a part that isn't actually buyable.
 
     **ToS NOTICE** (§4): the Mouser-sourced fields (price/stock/datasheet URL)
@@ -990,27 +972,26 @@ def resolve_circuit_mpns(
 def resolve_circuit_footprints(
     circuit: dict,
     pretty_dir: str,
-    backend: str = "lcsc",
+    backend: str | None = None,
     validate: bool = True,
 ) -> dict:
     """Resolve a 11c-annotated circuit's parts to REAL footprints (Phase 11d).
 
     Phase 11c selects concrete MPNs but the emitted board still carries GENERIC
     catalog land patterns. This fetches each MPN-carrying part's real
-    ``.kicad_mod`` (LCSC by default — the free, no-key CAD source), adapts it
-    into the PCB emitter's footprint catalog, and rewrites that part's
-    ``footprint`` to the owned-library key. A downstream
+    ``.kicad_mod`` (KiCad's stock libraries, then LCSC; ``backend`` names one),
+    registers it to be emitted verbatim (holes, slots, silk, keepouts), and
+    rewrites that part's ``footprint`` to the owned-library key. A downstream
     ``build_project(annotated_circuit-derived spec, strict_footprints=True)``
     then emits the real lands (the entries are registered for this process).
 
     ``circuit`` is the 11c ``annotated_circuit`` shape (parts carrying ``mpn``/
     ``manufacturer``/``package``). ``pretty_dir`` is the user-owned ``.pretty``
     library the fetched footprints + provenance land in. Parts with no MPN
-    (design-dependent / unresolved), a fetch miss, a thru-hole footprint (the
-    emitter is SMD-only in V1), or a validation failure FALL BACK to the
-    generic catalog and are reported per part — never a silent substitution.
+    (design-dependent / unresolved), a fetch miss or a validation failure FALL
+    BACK to the generic catalog and are reported per part — never a silent substitution.
 
-    LCSC needs no API key. Costs one CAD fetch per resolvable part. Returns
+    Needs no API key. Costs one CAD fetch per resolvable part. Returns
     ``{ok, annotated_circuit, report}``: ``annotated_circuit`` has resolved
     parts' ``footprint`` rewritten to owned keys; ``report`` lists the resolved
     land patterns (key, real name, pad count, .pretty path) and every fallback

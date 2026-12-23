@@ -420,7 +420,7 @@ def circuit_to_spec(
     use_real_footprints: bool = False,
     footprint_pretty_dir: Optional[str] = None,
     footprint_fetch_fn=None,
-    footprint_backend: str = "lcsc",
+    footprint_backend: str | None = None,
     validate_footprints: bool = True,
     use_real_symbols: bool = False,
     symbol_match_fn=None,

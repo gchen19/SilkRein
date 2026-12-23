@@ -11,8 +11,9 @@ import time
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
+from silkrein.parts.extraction.model_reply import NO_SDK, STOPPED_EARLY
 
-__all__ = ["ask", "output_format"]
+__all__ = ["ask", "output_format", "unsent"]
 
 _COUNTS = ("input_tokens", "output_tokens", "cache_read_input_tokens",
            "cache_creation_input_tokens")
@@ -24,6 +25,12 @@ def output_format(schema: type[BaseModel]) -> dict:
     off at ``max_tokens`` would raise and leave a billed call without its cost."""
     from anthropic import transform_schema
     return {"type": "json_schema", "schema": transform_schema(schema)}
+
+
+def unsent(e: Exception) -> dict:
+    """The report of a request that ``e`` stopped before it was sent."""
+    sdk = isinstance(e, ImportError) and e.name == "anthropic"
+    return {"ok": False, "error": NO_SDK if sdk else f"{type(e).__name__}: {e}"}
 
 
 def _send(client: Any, request: dict) -> Any:
@@ -69,8 +76,8 @@ def ask(client: Any, request: dict, schema: type[BaseModel]) -> tuple[dict, Any]
             "wall_seconds": round(time.monotonic() - started, 2),
             "model_reported": getattr(response, "model", None),
             **{k: getattr(response.usage, k, 0) or 0 for k in _COUNTS}}
-    parsed = None if stop == "refusal" else _parsed(response, schema)
+    parsed = None if stop in STOPPED_EARLY else _parsed(response, schema)
     if parsed is None:
-        out["error"] = ("no usable structured output: the model refused, was "
-                        f"cut off or answered off-schema (stop_reason {stop or '?'})")
+        why = STOPPED_EARLY.get(stop, "the reply was cut off or is off-schema")
+        out["error"] = f"no usable structured output: {why} (stop_reason {stop or '?'})"
     return out, parsed

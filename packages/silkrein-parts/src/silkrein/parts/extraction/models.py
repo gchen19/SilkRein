@@ -56,10 +56,61 @@ class Pad(BaseModel):
 
 
 class ExposedPad(BaseModel):
-    """Thermal / exposed pad — present on QFN-EP, DFN-EP, power TO-220, etc."""
+    """Thermal / exposed pad: the copper land under a QFN-EP, DFN-EP, HTSSOP,
+    LQFP-EP, or the tab of a surface-mount power package. Never a mounting hole
+    (use :class:`MechanicalHole`) and not the metal tab of a vertical TO-220,
+    which has no land."""
     size_mm: list[float] = Field(min_length=2, max_length=2)
     position_mm: list[float] = Field(min_length=2, max_length=2)
     thermal_via_recommended: Optional[bool] = Field(default=None)
+    number: str | None = Field(
+        default=None,
+        description="Pad number the datasheet gives it (e.g. '9', 'EP'). Null: pin_count + 1.",
+    )
+    net_hint: str | None = Field(
+        default=None,
+        description=(
+            "What the datasheet says the pad connects to, in its words or as a pin "
+            "name ('GND', 'VIN', 'float'). Null when it does not say."
+        ),
+    )
+
+
+class Keepout(BaseModel):
+    """An area the datasheet says to keep clear (antenna, inductor, creepage slot,
+    connector mating). Same frame as the pads: mm, top view, +Y down."""
+    name: str = Field(description="What it is for, e.g. 'antenna keepout'.")
+    polygon_mm: list[list[float]] = Field(
+        min_length=3, description="Outline as [x, y] corners, in order, at least 3.",
+    )
+    layers: list[str] = Field(
+        default_factory=lambda: ["*.Cu"],
+        description="KiCad copper layers: ['*.Cu'] for all, or e.g. ['F.Cu'].",
+    )
+    no_tracks: bool = Field(default=True)
+    no_vias: bool = Field(default=True)
+    no_pads: bool = Field(default=True)
+    no_copperpour: bool = Field(default=True)
+    no_footprints: bool = Field(
+        default=False, description="True when no other component may sit there.",
+    )
+    max_height_mm: float | None = Field(
+        default=None, description="Component height limit in the area, if that is the rule.",
+    )
+    source_page: int | None = Field(default=None, description="1-indexed datasheet page.")
+
+
+class MechanicalHole(BaseModel):
+    """A mounting hole, locating peg or slot that is not a numbered pin."""
+    position_mm: list[float] = Field(min_length=2, max_length=2)
+    drill_mm: list[float] = Field(
+        min_length=1, max_length=2, description="[diameter], or [width, height] of a slot.",
+    )
+    plated: bool = Field(default=False)
+    pad_size_mm: list[float] | None = Field(
+        default=None, description="Copper size around a plated hole; null when unplated.",
+    )
+    number: str = Field(default="", description="Pad number if it has one, else ''.")
 
 
 class BallGrid(BaseModel):
@@ -89,10 +140,14 @@ class Pin(BaseModel):
     )
     function: str = Field(
         description=(
-            "Function class. Use 'unclassified' when the datasheet doesn't "
-            "specify (positively scored). Common values: 'power_in', "
-            "'power_out', 'ground', 'digital_io', 'analog_io', 'clock', "
-            "'reset', 'enable', 'nc', 'unclassified'."
+            "Function class; the vocabulary is silkrein.parts.symbols.pin_functions. "
+            "Give the direction the datasheet states: 'power_in', 'power_out', "
+            "'ground', 'digital_in', 'digital_out', 'digital_io' (truly both "
+            "ways), 'open_drain', 'open_emitter', 'tri_state', 'analog_in', "
+            "'analog_out', 'analog_io', 'passive', 'clock_in', 'clock_out', "
+            "'reset_in', 'reset_out', 'enable', 'exposed_pad', 'reserved', 'nc'. "
+            "Use 'unclassified' when the datasheet doesn't specify (positively "
+            "scored)."
         ),
     )
     confidence: str = Field(
@@ -416,7 +471,14 @@ class FootprintExtraction(BaseModel):
         description="Every pad. For BGAs optional if ball_grid is populated.",
     )
     exposed_pad: Optional[ExposedPad] = Field(
-        default=None, description="Present for QFN-EP / DFN-EP / power TO-220; null otherwise.",
+        default=None,
+        description="The copper land under the package (QFN-EP, DFN-EP, HTSSOP); null otherwise.",
+    )
+    keepouts: list[Keepout] = Field(
+        default_factory=list, description="Areas the datasheet says to keep clear.",
+    )
+    mechanical_holes: list[MechanicalHole] = Field(
+        default_factory=list, description="Mounting holes, pegs and slots that are not pins.",
     )
     ball_grid: Optional[BallGrid] = Field(
         default=None, description="BGA / WLCSP only; null for non-BGA packages.",

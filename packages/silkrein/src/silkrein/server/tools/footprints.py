@@ -269,12 +269,12 @@ def check_mount_agreement(
 
     **Catches:** mount-class disagreement (``tht`` vs ``smd``) between the
     MPN's package and the footprint actually assigned — always checked,
-    reported as ``severity: "error"``. Under ``strict_package=True`` it also
-    reports package-family/size drift (``SOIC-8`` vs ``DIP-8``, ``0402`` vs
-    ``0805``) as ``severity: "warning"``; that is off by default because KiCad
-    library naming is not fully normalized and the false-positive rate is real.
+    reported as ``severity: "error"``, as is a pin-count mismatch. Under
+    ``strict_package=True`` it also reports package-family/size drift
+    (``SOIC-8`` vs ``DIP-8``, ``0402`` vs ``0805``) as ``severity: "warning"``;
+    that is off by default because KiCad library naming is not normalized.
 
-    **Does NOT catch:** pin-count or pinout mismatch, pad-size adequacy,
+    **Does NOT catch:** pinout mismatch, pad-size adequacy,
     thermal-pad presence, height/keep-out violations, or a wrong-but-same-mount
     part. It also cannot judge a part with no MPN and no package — those land
     in ``unknown``, never in ``mismatches``. A clean result means "nothing
@@ -311,18 +311,22 @@ def fetch_footprint(
     backend: str | None = None,
     manufacturer: str | None = None,
     timestamp: str | None = None,
+    ul_bundle: str | None = None,
 ) -> dict:
-    """Fetch a footprint by part number from an external backend into a .pretty library.
+    """Fetch a footprint by part number from a part database into a .pretty library.
 
-    Dispatches to a registered FootprintBackend (Phase 10d). When ``backend``
-    is omitted, tries the default order (lcsc → digikey → ultralibrarian) and
-    adopts the first success. Results land as owned outputs in ``pretty_dir``
+    When ``backend`` is omitted, tries the default order (kicad_builtin → lcsc →
+    digikey → ultralibrarian) and adopts the first footprint. Results land as
+    owned outputs in ``pretty_dir``
     (a ``.pretty`` library) alongside a ``<part>.provenance.json`` sidecar
     recording source + part + timestamp.
 
-    Backends: ``lcsc`` (no key — EasyEDA), ``digikey`` / ``ultralibrarian``
+    Backends: ``kicad_builtin`` (KiCad's installed libraries, offline; only
+    when the part number proves the package), ``lcsc`` (no key — EasyEDA
+    community CAD, exact part number only), ``digikey`` / ``ultralibrarian``
     (need DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor
-    integration, or pass a pre-downloaded bundle path). (``snapeda`` is
+    integration). ``ul_bundle`` is the path of an Ultra Librarian export (dir or
+    .zip) for this part: it is asked first and needs no key or network. (``snapeda`` is
     retired — an unverified stub, no longer registered; see SR-251.)
 
     ``timestamp`` is recorded verbatim in provenance; omit for a reproducible
@@ -332,6 +336,7 @@ def fetch_footprint(
     result = _fetch_footprint(
         part_number, pretty_dir,
         backend=backend, manufacturer=manufacturer, timestamp=timestamp,
+        extra={"ul_bundle": ul_bundle} if ul_bundle else None,
     )
     return result.to_dict()
 

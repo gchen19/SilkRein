@@ -368,11 +368,11 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Characteristic curves** | `extract_characteristic_curves` | Partial — plots drawn as lines, with their labels and conditions, to a cached file and a check image per plot; raster plots and plots with two y axes are refused by name | none (needs poppler) |
 | **Part comparison** | `compare_parts`, `record_part_selection`, `check_part_selections` | Partial — up to 12 parts side by side as one offline HTML page, a CSV and JSON: why each part lost, what would change that, every value with its condition and source; a record of the choice, and a check that the design still uses it. Mouser data is shown in the result only, never saved | none |
 | **Whole-solution comparison** | `compare_solutions` | Partial — regulators with the parts around each (your list, a saved application circuit, or sized from ripple, load step and DC bias): cost per board at the build quantity, summed courtyards, tallest part, part count, stock in boards; what is unknown makes a total "at least". Sizing is a first pass, not a loop or thermal design | none |
-| **Circuit → real MPNs / footprints** | `resolve_circuit_mpns`, `resolve_circuit_footprints` | Full (LLM-backed netlist resolve) | LCSC default (no key) |
+| **Circuit → real MPNs / footprints** | `resolve_circuit_mpns`, `resolve_circuit_footprints` | Full (LLM-backed netlist resolve) | KiCad libraries, then LCSC (no key) |
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 
 **CAD-footprint backends** (behind `fetch_footprint` / `generate_part`,
-registry order `lcsc → digikey → ultralibrarian`):
+registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 | Backend | Status | Auth / dep |
 |---|---|---|
@@ -389,8 +389,8 @@ registry order `lcsc → digikey → ultralibrarian`):
   parametric families: chip 2-pad (0201–1210), SOD, DO-214, SOIC/SOP/TSSOP/SSOP/
   MSOP/POWERSO, TO-92, SOT-23, TO-220/247, TO-252/263/268 (DPAK/D2PAK/D3PAK),
   LQFP/TQFP/PQFP, DIP, QFN/DFN/LGA, and BGA/WLCSP (geometry only — signal→ball
-  mapping is caller-supplied). Built via `KicadModTree`, optional `kicad-cli`
-  DRC gate.
+  mapping is caller-supplied). Written by our own `.kicad_mod` writer, optional
+  `kicad-cli` DRC gate.
 - **Symbol generators** — single-unit, role-banked (power top / ground bottom /
   control left / ports right for ≥12-pin parts), and multi-unit for **op-amp and
   74xx** topologies (other multi-block parts emit as a single unit).
@@ -400,8 +400,11 @@ registry order `lcsc → digikey → ultralibrarian`):
 - **Datasheet → part extraction** (`generate_part`, `extract_datasheet_layout`)
   — an Anthropic-LLM pipeline turns a datasheet PDF into a `FootprintExtraction`
   (dims/pads), a symbol, and (Phase 11a) a circuit netlist draft. `generate_part`
-  is a 5-tier cascade, cheapest first: checkpoint → KiCad built-in → local PDF →
-  fetch+extract → Ultra Librarian bundle → LCSC → DigiKey. Needs `[extract]` +
+  asks its sources in this order: a given Ultra Librarian bundle → KiCad built-in →
+  downloaded UL folder → checkpoint → LCSC → local PDF → fetch+extract → DigiKey
+  (opt-in). Every part is then compared with an independent footprint and reported
+  as `confirmed`, `unconfirmed` or `contradicted`
+  ([how](design/footprint_symbol_methodology_570.md)). Needs `[extract]` +
   `ANTHROPIC_API_KEY`.
 
 ### 3D CAD
@@ -595,7 +598,7 @@ own only works after `uv sync`.
 
 Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
 `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
-`anyio`, `sexpdata`, `KicadModTree`, `networkx`, `numpy`.
+`anyio`, `sexpdata`, `networkx`, `numpy`.
 
 Optional extras:
 
@@ -790,3 +793,11 @@ and [`NOTICE`](NOTICE).
 Upstream projects whose code or algorithms were ported into `kicad_mcp` keep
 their own licenses; they are listed with per-file attribution in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+SilkRein also imports copyleft libraries that are installed separately:
+openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
+exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
+a separate program. A plain install needs none of them, and running SilkRein
+yourself is unaffected. If you **redistribute it together with them**, or **host
+it for other people with the `lcsc` extra**, their terms apply: see
+[Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).
