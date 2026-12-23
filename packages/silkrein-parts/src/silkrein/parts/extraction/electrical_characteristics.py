@@ -100,7 +100,7 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "gain_bandwidth_hz": ("Hz", "value", "gain-bandwidth product (GBW, GBP)"),
     "slew_rate_v_per_us": ("V/us", "value", "slew rate (SR)"),
     "input_noise_density_nv_sqrthz": (
-        "V/sqrtHz", "value", "input voltage noise density (en), at the flat-band frequency"),
+        "V/sqrtHz", "value", "input voltage noise density (en), a row for each frequency"),
     "input_offset_voltage": ("V", "value", "input offset voltage (VOS), its magnitude"),
     "input_bias_current": ("A", "value", "input bias current (IB), its magnitude"),
     "input_offset_current": ("A", "value", "input offset current (IOS), its magnitude"),
@@ -171,7 +171,9 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "current_limit": ("A", "value", "a load switch's current limit"),
     # any
     "quiescent_current": (
-        "A", "value", "quiescent / supply current (IQ, IS, IDD) of the whole part"),
+        "A", "value", ("quiescent / supply current (IQ, IS, IDD, a regulator's IQ into VIN) of "
+                       "the whole part, without a load: not switching, and switching at no "
+                       "load; not in shutdown")),
     "quiescent_current_per_channel": (
         "A", "value", "supply current where the row says per amplifier, channel or comparator"),
     "psrr_db": ("dB", "value", "power-supply rejection ratio (PSRR)"),

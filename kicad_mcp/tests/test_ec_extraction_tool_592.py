@@ -182,6 +182,37 @@ def test_a_table_header_left_out_is_said(world, cache):
     assert any(w.startswith("rows 0, 1 do not say at which supply") for w in saved["warnings"])
 
 
+def _noise(typ, freq, quantity="input_noise_density_nv_sqrthz", **more):
+    return {"quantity": quantity, "parameter": "Input voltage noise density", "symbol": "en",
+            "typ": typ, "unit": "nV/√Hz", "conditions": f"f = {freq} kHz", **more}
+
+
+def _left_out(*rows):
+    return [(r["row"], r["quantity"]) for r in T._unlabelled(
+        EC.table_from_dict({"format": EC.EC_FORMAT, "mpn": "X", "parameters": list(rows)}
+                           ).parameters)]
+
+
+def test_a_row_without_the_quantity_of_its_like_is_said(world, cache):
+    """The paid run of 2026-12-23 read both noise rows of two parts, and labelled one."""
+    rows = [_noise(30, 1, None, page=None), _noise(27, 10, page=None)]
+    saved = save(cache, world.pdf, rows)
+    assert [(r["row"], r["quantity"]) for r in saved["number_check"]["quantity_left_out"]] == [
+        (0, "input_noise_density_nv_sqrthz")]
+    held = json.loads(Path(saved["table_path"]).read_text())
+    assert any("triage does not see this one" in n for n in held["notes"])
+
+
+def test_only_a_like_row_is_said_to_lack_its_quantity():
+    left, given = _noise(30, 1, None), _noise(27, 10)
+    assert _left_out(left, given) == [(0, given["quantity"])]
+    assert _left_out({**left, "parameter": "INPUT  voltage noise density"}, given) != []
+    assert _left_out(left) == [] and _left_out(_noise(30, 1), given) == []
+    assert _left_out({**left, "symbol": "in"}, given) == []             # another symbol
+    assert _left_out({**left, "unit": "µVPP"}, given) == []             # another measure
+    assert _left_out({**left, "parameter": "Input current noise density"}, given) == []
+
+
 def test_a_row_of_an_unknown_quantity_is_said(world, cache):
     saved = save(cache, get(cache)["pdf_path"], [ROWS[0], {**ROWS[1], "quantity": "gbw_hz"}])
     assert saved["ok"] and saved["quantities"] == ["input_offset_voltage"]

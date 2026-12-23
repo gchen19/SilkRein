@@ -230,11 +230,30 @@ def _not_stated(rows: list[dict]) -> dict[str, list[int]]:
     return out
 
 
+def _unlabelled(rows: list[dict]) -> list[dict]:
+    """Rows without a ``quantity`` that have the name and the symbol of a row with one, and
+    a unit that suits it: the noise at 1 kHz beside the noise at 10 kHz. Triage does not
+    read them."""
+    def name(r: dict) -> tuple[str, str]:
+        return " ".join(r["parameter"].casefold().split()), (r.get("symbol") or "").casefold()
+
+    known: dict[tuple[str, str], set[str]] = {}
+    for r in rows:
+        if r["quantity"] in EC.QUANTITIES:
+            known.setdefault(name(r), set()).add(r["quantity"])
+    return [{"row": i, "parameter": r["parameter"], "quantity": q}
+            for i, r in enumerate(rows) if r["quantity"] is None
+            for q in sorted(known.get(name(r), ()))
+            if not EC.validate_table({"format": EC.EC_FORMAT, "mpn": "X",
+                                      "parameters": [{**r, "quantity": q}]})]
+
+
 def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
     """Is each row's min / typ / max, and each number in its conditions (the text's and
     ``measured_at``'s), printed on the page the row names? The sign is not compared.
     ``conditions_disagree`` lists where the two tell different things, and
-    ``conditions_not_stated`` the rows without a supply or ambient (:func:`header_gaps`).
+    ``conditions_not_stated`` the rows without a supply or ambient (:func:`header_gaps`),
+    and ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`).
 
     This finds a number that is not on the page. It does not find a printed number
     put in the wrong row, column or unit, or with the wrong sign."""
@@ -248,6 +267,7 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
                             for i, r, where, v in wanted
                             if not _on_page(where, v, printed[r["page"]])],
             "conditions_disagree": _disagree(rows), "conditions_not_stated": _not_stated(rows),
+            "quantity_left_out": _unlabelled(rows),
             "rows_without_page": [i for i, r in enumerate(rows) if not r.get("page")]}
 
 
@@ -257,6 +277,9 @@ def _check_lines(check: dict) -> list[str]:
               f"{m['page']}") for m in check["not_on_page"]]
     lines += [(f"{m['parameter']}: measured_at gives {m['condition']} as {m['measured_at']}, "
                f"its conditions as {m['conditions']}") for m in check["conditions_disagree"]]
+    lines += [(f"{m['parameter']} (row {m['row']}): has no quantity, and a row of the same name "
+               f"is {m['quantity']}, so triage does not see this one")
+              for m in check["quantity_left_out"]]
     if check["rows_without_page"]:
         lines.append(f"{len(check['rows_without_page'])} rows name no page, so their numbers "
                      "were not looked up")

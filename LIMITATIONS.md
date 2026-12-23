@@ -3698,16 +3698,23 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 electrical-characteristics pages; the calling agent fills in the rows and
 `save_electrical_characteristics` checks and stores them for `triage_parts`.
 
-- **The paid model pass was run once on the benchmark** (2026-12-23,
-  `python -m silkrein.parts.extraction.ec_bench`, claude-opus-5-5 asked for): ten parts,
-  146 truth rows, $2.21 measured ($0.12 to $0.33 a part). It found 142 rows. In those, all
-  203 min / typ / max values and all 142 units are right, and none is invented. Of the
-  conditions that triage compares, 356 are right, 0 wrong, 5 left out and 7 extra. Weakest are
-  the conditions in words: 559 of 694 numbers are there, and only 28 rows have every one.
-  The 4 rows missed are the noise density at 1 kHz of TLV9001 and TLV9062, and TPS62840's
-  quiescent current in its DLC package (2).
-  The estimate before the run was $1.63 typical, a quarter too low, and $6.83 at worst. One run
-  does not show how much a second one would differ.
+- **The paid model pass was run once on the benchmark** (2026-12-23, `python -m
+  silkrein.parts.extraction.ec_bench`, claude-opus-5-5 asked for): ten parts, 146 truth rows,
+  $2.21 measured ($0.12 to $0.33 a part), where the estimate said $1.63 typical and $6.83 at
+  worst. One run does not show how much a second one would differ. It found 142 rows. In
+  those, all 203 min / typ / max values and all 142 units are right, and none is invented. Of
+  the conditions that triage compares, 356 are right, 0 wrong, 5 left out and 7 extra; the 7
+  are input common-mode values, such as "(V–) – 0.1 V < VCM", that the truth leaves out.
+  Weakest are the conditions in words: 559 of 694 numbers are there, and only 28 rows have
+  every one. Nearly all of the rest stand once in the table's header (`CIN = COUT = 1 µF`,
+  `RL = 10 kOhm`), and were not repeated in each row.
+- **The 4 rows it missed were read, and had no `quantity`**, so triage does not see them: the
+  noise density at 1 kHz of TLV9001 and TLV9062 beside the one at 10 kHz, and TPS62840's current
+  into VIN when it does not switch. The instructions were part of the cause ("at the flat-band
+  frequency", "of the whole part") and now ask for the key on every row that measures the
+  quantity. `quantity_left_out` in the number check names a row without the key of a row of the
+  same name and symbol: that finds the two noise rows, not TPS62840's. No paid run has been made
+  with the new instructions.
 - **A paid request is sent once.** One that times out or meets an overloaded server is not
   repeated, as it may have been billed. An answer that is cut off or does not parse reports its
   cost; when the connection breaks, `usd` is null and the error gives the worst case.
