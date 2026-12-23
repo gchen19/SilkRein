@@ -186,12 +186,19 @@ def _in_range(ref, text):
 
 
 def _wired_feedback(s):
-    """O5."""
+    """O5. Of an output that its own chip taps, the tie has to be a wire; the rest of its net may
+    go by name."""
     nets = {n for n, pins in s.on.items() for q in pins if s.role(q) == "feedback"}
     nets = {n for n in nets | _feedback_nets(s) if s.m.c(n) == "S" and len(s.on[n]) > 1}
-    if not nets:
+    taps = {(r, n): pads for (r, n), pads in s.m.taps.items() if s.m.c(n) == "S"}  # no rail
+    if not (nets or taps):
         return None
     found = [f"{n} is joined by name" for n in sorted(nets) if s.pieces_of(s.on[n]) > 1]
+    found += [
+        f"{ref} pins {', '.join((*gives, *reads))} on {n} are joined by name"
+        for (ref, n), (gives, reads) in sorted(taps.items())
+        if n not in nets and len({s.piece[ref, p] for p in (*gives, *reads)}) > 1
+    ]
     return found + [f"{n} runs over {r}" for n, r in s.over if n in nets]
 
 

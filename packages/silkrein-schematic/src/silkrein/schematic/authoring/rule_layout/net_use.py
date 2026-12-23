@@ -21,6 +21,7 @@ Its class, and its ``is_supply``, decide how the net is drawn.
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 
 from ..part_identity.rails import is_below_ground, is_ground_name
@@ -50,7 +51,6 @@ _POWER_PINS = frozenset({"power_in", "power_out"})
 #: Types of pins that KiCad lets nobody join to a ``power_out``, which a PWR_FLAG has.
 FLAG_CLASH = frozenset({"output", "tri_state", "open_collector", "open_emitter"})
 _DRIVES = FLAG_CLASH | {"bidirectional"}
-_OWN_GROUND = re.compile(r"GND|0V")
 _IN_LINE = frozenset({"switch", "fuse", "diode", "ferrite_bead"})  # a supply comes through it
 
 
@@ -62,11 +62,6 @@ def is_auto_name(net) -> bool:
 def left_open(net) -> bool:
     """Is this KiCad's name for the pins that a sheet leaves open?"""
     return net.startswith("unconnected-(") and is_auto_name(net)
-
-
-def is_own_ground(net) -> bool:
-    """Is this the ground of the board itself? It has its symbol whatever drives it."""
-    return bool(_OWN_GROUND.fullmatch(net.strip().upper()))
 
 
 def stated_class(net):
@@ -107,6 +102,7 @@ class _Uses:
     def found(self):
         """Every use, the ground of the most pins first: it is the one called ``GND``."""
         out = {n: NetUse(c, n) for n in self.names if (c := self._gainsaid(n))}
+        made = any(is_ground_name(n) and self._made(n) for n in self.names)
         self.grounds = {n for n in self.names if out.get(n, NetUse("G", n)).cls == "G"
                         and is_ground_name(n)}
         busiest = sorted(self.names, key=lambda n: (-len(self.nodes[n]), n))
@@ -120,7 +116,7 @@ class _Uses:
             if self._is_return(n):
                 self.grounds.add(n)
                 out[n] = NetUse("G", self._free("GND", self._owner(n, _LOWEST), taken))
-        if not self.grounds:
+        if not (self.grounds or made):  # one that an output makes is the common net already
             for n in self._common():
                 self.grounds.add(n)
                 out[n] = NetUse("G", self._free("GND", "", taken) if is_auto_name(n) else n)
@@ -133,7 +129,8 @@ class _Uses:
     def _common(self):
         """The ground of a circuit in which no net has the name of one and no unnamed net has a
         ground pin: ``[net]`` or nothing."""
-        look = CommonNet(self.parts, self.nodes, self.does)
+        driven = {n for n in self.names if self._types(n) & FLAG_CLASH}
+        look = CommonNet(self.parts, self.nodes, self.does, driven)
         made = {n for n in self.names
                 if any(self.parts[r].kind in REGULATORS for r in self.does[n].get("output", ()))}
         highs = {n for n in self.names if (n in made or "supply" in self.does[n])
@@ -178,6 +175,11 @@ class _Uses:
                 out.setdefault(role, []).append(ref)
         return out
 
+    def _types(self, net):
+        """The electrical types of the pins on a net."""
+        return {self.parts[r].pins[p].type for r, p in self.nodes[net]
+                if r in self.parts and p in self.parts[r].pins}
+
     def _owner(self, net, roles):
         """The part whose pin says what the net is."""
         return min((r for role in roles for r in self.does[net].get(role, ())), default="")
@@ -206,16 +208,27 @@ class _Uses:
         return ("P" if set(chip) == {"supply"} else "S") if real else None
 
     def _made(self, net):
-        """Is this a second ground that an output gives, as a splitter or a follower makes one half
-        way between the supplies? A symbol would need a flag there, and KiCad calls a flag on an
-        output an error, so it is a wire with its name."""
-        types = {self.parts[r].pins[p].type for r, p in self.nodes[net]
-                 if r in self.parts and p in self.parts[r].pins}
-        if is_own_ground(net) or "output" not in types or types & _POWER_PINS \
-                or self.does[net].keys() & (_LOWEST | {"supply"}):
+        """Is this a ground that an output gives, as a splitter or a follower makes one half way
+        between the supplies? Whatever it is called, and be it the only ground of the circuit: its
+        symbol would need a flag, and KiCad calls a flag on an output an error, so it is a wire
+        with its name. A ground that a chip also has a ground or supply pin on is the ground of
+        the board, and the output is strapped to it, unless the output is that of a follower."""
+        if self._followed(net):
+            return True
+        types = self._types(net)
+        if not types & FLAG_CLASH or types & _POWER_PINS:
             return False
-        return any(is_own_ground(n) or (is_ground_name(n) and self.does[n].keys() & _LOWEST)
-                   for n in self.names)
+        return not any(self.parts[r].kind in CHIPS
+                       for role in (*_LOWEST, "supply") for r in self.does[net].get(role, ()))
+
+    def _followed(self, net):
+        """Is an output on the net tied to the minus input of its own chip, whose lower supply is
+        another net? The loop is a wire (O5), and between two ground symbols there is none."""
+        on = defaultdict(set)  # part -> what its pins on the net do, one without a name too
+        for ref, pad in self.nodes[net]:
+            if ref in self.parts and pad in self.parts[ref].pins:
+                on[ref].add(self.parts[ref].pins[pad].role)
+        return any({"output", "inverting"} <= does and not does & _LOWEST for does in on.values())
 
     def _besides(self, net):
         """The class of a net whose name says less than its pins, or ``None``: ``V+`` where no pin
@@ -280,7 +293,8 @@ class _Uses:
         nodes, does = self.nodes[net], self.does[net].keys()
         pins = [(r, p) for r, p in nodes if self._device(r)]
         few = max(len({r for r, _p in pins}), len(nodes) - 1) < 2
-        if few or len({r for r, _p in nodes}) < 2 or does & (_WIRED | {"ground"}):
+        if few or len({r for r, _p in nodes}) < 2 or does & (_WIRED | {"ground"}) \
+                or self._followed(net):
             return None
         types = {q.type for r, p in nodes if r in self.parts and (q := self.parts[r].pins.get(p))}
         if FLAG_CLASH & types and "power_in" not in types:

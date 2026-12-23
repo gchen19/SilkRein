@@ -18,6 +18,7 @@ from .net_use import FLAG_CLASH
 from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
+from .own_taps import own_taps
 from .poses import turns
 from .rail_names import is_supply_name
 from .sheet import Drawing
@@ -39,7 +40,8 @@ class Model:
         self.source, self.reading = source, reading
         spec, self.boxes = reading.spec, reading.boxes
         self.whole = spec["nets"]
-        spec = halves(spec, self.boxes, reading.kinds)
+        self.taps = own_taps(spec["nets"], reading.role)
+        spec = halves(spec, self.boxes, reading.kinds, self.taps)
         self.spec = copy.deepcopy(spec)
         self.d = d = Drawing(copy.deepcopy(spec), kinds=reading.kinds)
         self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}

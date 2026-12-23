@@ -16,10 +16,10 @@ _STORES = ("capacitor", "polarized_capacitor", "battery")
 
 class CommonNet:
     """Finds the common net. ``nodes``: ``{net: [(ref, pad)]}``; ``does``: ``{net: {role: refs}}``
-    of the pins of the devices on it."""
+    of the pins of the devices on it. ``driven``: the nets with an output on them."""
 
-    def __init__(self, parts, nodes, does):
-        self.parts, self.nodes, self.does = parts, nodes, does
+    def __init__(self, parts, nodes, does, driven=frozenset()):
+        self.parts, self.nodes, self.does, self.driven = parts, nodes, does, driven
         self.on = {}  # part -> its nets
         for net, pins in nodes.items():
             for ref, _pad in pins:
@@ -35,7 +35,8 @@ class CommonNet:
 
     def _free(self, net):
         """Three pins or more are on the net, and no chip makes it."""
-        return len(self.nodes[net]) > 2 and not _MADE & self.does[net].keys()
+        return len(self.nodes[net]) > 2 and net not in self.driven \
+            and not _MADE & self.does[net].keys()
 
     def between(self, low, highs):
         """The net between the negative supply ``low`` and the positive ones, or ``None`` where

@@ -12,12 +12,13 @@ from .values import CHIPS, PLUGS
 HALF = "\u200b"  # ends the name of the second half of a net that passes through a part
 
 
-def halves(spec, boxes, kinds):
+def halves(spec, boxes, kinds, taps=()):
     """A net with pins on the left and on the right side of one chip (an ESD array the line runs
     through) is laid out as two nets, before and after the part; both halves carry the net's
     name. Otherwise one of them has to loop round the part. Where no connector is on the net no
     line runs through, as at the threshold and the trigger of a timer: a net that nobody named is
-    then drawn in one piece."""
+    then drawn in one piece. Nor does it at a chip that taps its own output (``taps``, of
+    :mod:`.own_taps`): the net turns back there, and that turn is a wire."""
     spec = copy.deepcopy(spec)
     d = Drawing(copy.deepcopy(spec))
     two = {r for r in d.parts if len(d.pins(r)) == 2}
@@ -27,7 +28,7 @@ def halves(spec, boxes, kinds):
         if d.is_ground(name) or d.is_supply(name) or len({r for r, _p in nn}) < 3:
             continue
         for r in sorted({r for r, _p in nn} - two - set(boxes)):
-            if kinds.get(r) not in CHIPS | {"diode"}:
+            if kinds.get(r) not in CHIPS | {"diode"} or (r, name) in taps:
                 continue
             side = {q.num: q.out[0] for q in d.pins(r) if q.net == name}
             if set(side.values()) != {1, -1}:

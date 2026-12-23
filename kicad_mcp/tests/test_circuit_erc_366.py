@@ -230,17 +230,20 @@ def test_a_second_ground_that_an_output_makes_is_a_wire_with_its_name(tmp_path):
 
 @needs_kicad
 @pytest.mark.parametrize("net", ["GND", "AGND"])
-def test_an_error_that_only_our_ground_symbol_makes_costs_the_sheet(net, tmp_path):
-    """The one ground of the board keeps its symbol although a plain output drives it."""
+def test_the_one_ground_is_a_wire_too_when_a_plain_output_makes_it(net, tmp_path):
+    """No pin reads it as a supply. A ground symbol there would be the only thing that KiCad finds
+    wrong, and the sheet of the search engine has that error as well."""
     pins = [("1", "OUT", "output", 10.16, 0, 180), ("2", "IN", "passive", -10.16, 0, 0)]
     spec = _spec([_part("U1", "my:DRIVER"), _part("R1", "Device:R"),
                   _part("J1", "Connector_Generic:Conn_01x02", "", "PinHeader_1x02")],
                  {"my:DRIVER": _own("DRIVER", pins)}, A="U1.2 J1.1", **{net: "U1.1 J1.2 R1.1"},
                  B="R1.2")
-    assert net in {n for n, *_ in draw(spec).drawing.powers}
+    d = draw(spec).drawing
+    assert net not in {n for n, *_ in d.powers}
+    assert net in {n for n, *_ in d.labels}
     drawn_by, r = _built(spec, tmp_path)
-    assert drawn_by == "search"
-    assert "ERC has errors" in r["sheet_layout"]["reason"]
+    assert drawn_by == "rule", r["sheet_layout"]["reason"]
+    assert r["schematic_erc"]["errors_by_type"] == {}
 
 
 @needs_kicad
