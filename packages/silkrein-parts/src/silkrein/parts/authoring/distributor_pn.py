@@ -45,7 +45,7 @@ from typing import Any
 SPEC_KEY = "distributor_pns"
 
 #: Said with a DigiKey number that was found and not written.
-NOT_KEPT = ("DigiKey part numbers are in this report only, not in the spec: DigiKey's API "
+NOT_KEPT = ("DigiKey's numbers for these picks are in this report only: DigiKey's API "
             "agreement (3.2 iv) forbids passing its data to third parties, and a schematic "
             "gets shared. keep_digikey_numbers=True writes them, for a project that stays "
             "inside your organisation")
@@ -123,6 +123,8 @@ def drop_stale(part: dict, old_mpn: str | None, new_mpn: str,
                if _text(props.get(name)) and _text(props[name]) != _text(new_pn)]
     if dropped:
         gone = {d["property"] for d in dropped}
+        if any(minimum_order(props, d["value"]) for d in dropped):
+            gone.add(MOQ_PROPERTY)
         part["properties"] = {k: v for k, v in props.items() if k not in gone}
     return dropped
 

@@ -751,8 +751,9 @@ def export_fab_package(
     from a *sourced* circuit (issue SR-316). The intended flow is
     ``resolve_circuit_mpns`` (picks an MPN + manufacturer per part) →
     ``annotate_lcsc_part_numbers`` (stamps the LCSC C-code) → ``build_project``
-    (writes those onto the symbols) → ``export_fab_package``. The first step
-    also gives the ``DigiKey`` property; a Mouser number is never stored
+    (writes those onto the symbols) → ``export_fab_package``. With
+    ``keep_digikey_numbers=True`` the first step also gives the ``DigiKey``
+    property; a Mouser number is never stored
     (:mod:`silkrein.parts.authoring.distributor_pn`). Building from a
     generic, un-sourced circuit still succeeds; those columns just ship blank.
 

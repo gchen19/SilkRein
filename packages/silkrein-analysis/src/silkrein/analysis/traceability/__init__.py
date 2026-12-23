@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from silkrein.analysis.traceability import design_inputs, model
+from silkrein.analysis.traceability import design_inputs, display_only, model
 from silkrein.analysis.traceability.doorstop_import import import_doorstop
 from silkrein.analysis.traceability.exports import to_csv, to_html
 from silkrein.analysis.traceability.junit import to_junit
@@ -55,6 +55,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "TraceError",
     "design_inputs",
+    "display_only",
     "evaluate",
     "import_doorstop",
     "import_reqif",

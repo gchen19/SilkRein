@@ -169,8 +169,8 @@ holds for every tool in `design_record_writers`, with one exception: `plan_isola
 and a trace that names its project may start one when the project has no `.kicad_pro` yet,
 because they come before the first build and their file would be `not_indexed` after it.
 `build_project`, `synthesize_design`, `record_part_selection` and `record_design_change`
-start one. On a board this server did not build, the check then lists its rule files as
-`not_indexed` until somebody names them. A routed board with no index of its own uses the
+start one. On a board this server did not build, the check then lists its schematic and
+rule files as `not_indexed` until somebody names them. A routed board with no index of its own uses the
 index of the project its schematic belongs to.
 
 ## Writers not wired

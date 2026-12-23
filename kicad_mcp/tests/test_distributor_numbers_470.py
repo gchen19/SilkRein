@@ -144,6 +144,14 @@ def test_a_new_pick_without_a_number_drops_the_old_number():
     assert spec == before                               # the input is not mutated
 
 
+def test_the_minimum_order_goes_with_its_number():
+    spec = _spec()
+    spec["parts"][0].update(mpn="OLD", properties={"DigiKey": "OLD-ND", "Note": "x",
+                                                   "DigiKey_MOQ": "OLD-ND: 2500"})
+    annotated, _ = resolve_circuit_mpns(spec, search_fn=_search)
+    assert annotated["parts"][0]["properties"] == {"Note": "x"}
+
+
 def test_hand_set_numbers_follow_the_mpn_they_were_for():
     def resolve(part_extra):
         spec = _spec()

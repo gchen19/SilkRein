@@ -236,7 +236,9 @@ def record_trace_check(
         warnings.append("no design file named (parameters, design_files, trace project): "
                         "a later design edit cannot stale this check")
     if not ev["artifacts"]:
-        warnings.append("no file retained (save_result=False, no artifacts): only the "
+        why = ("Mouser's API terms forbid storing the result"
+               if save_result and tr.display_only.holds(result) else "save_result=False")
+        warnings.append(f"no file retained ({why}, no artifacts): only the "
                         "result hash is kept and it cannot be re-checked later")
     return {"ok": True, "trace_path": str(path), "check_id": check["id"],
             "outcome": ev["verdict"]["outcome"], "verdict": ev["verdict"],

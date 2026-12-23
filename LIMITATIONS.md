@@ -3437,10 +3437,17 @@ clauses shape the code:
   legal advice. Enforced: DigiKey's part numbers stay out of a schematic by default
   (above). **Kept on purpose, for internal use** (project owner's
   decision, 2026-12-23), and so not enforced: what else ends up in files where DigiKey gave it:
-  `resolve_circuit_mpns` (`unit_price`, `stock` in the circuit), `compare_parts` and
-  `compare_solutions` (page, CSV and JSON), the reasons in a recorded part selection, the
-  `.provenance.json` beside a footprint fetched through DigiKey (its part number), and a
-  supply cassette in record mode. Keep those files inside your organisation, and delete them if
+
+  - `resolve_circuit_mpns`: `unit_price`, `stock`, `package`, `manufacturer` and
+    `datasheet_url` in the circuit. A build writes the last two to the symbols.
+  - `compare_parts` and `compare_solutions` (page, CSV and JSON), and the reasons in a
+    recorded part selection.
+  - `record_trace_check`: the whole tool result, under `<trace>.evidence/`.
+  - A part or footprint fetched through DigiKey: its part number in `.provenance.json`, in
+    `catalog.json`, in the file names, and in the `.fetch_scratch` folder beside the library.
+  - A supply cassette in record mode.
+
+  Keep those files inside your organisation, and delete them if
   your agreement with DigiKey ends. The DigiKey answers under `evals/cassettes/` are
   invented, and say so.
 - **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
@@ -4018,7 +4025,8 @@ of triage above holds here too. What is particular to the page, the files and th
   project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
 - **In the design-record index (#471) as `part_selection.<slot>`, an intent.** The MCP tool
   `record_part_selection` writes the entry, and starts the index of a project that has none:
-  on a board this server did not build, `check_design_records` then calls its rule files
+  on a board this server did not build, `check_design_records` then calls its schematic and
+  rule files
   `not_indexed` until `record_design_change` names them. The library function
   `record_selection` writes no entry; such a record shows as `not_indexed`.
 - **`check_design_records` runs `check_part_selections` when a selection is recorded**, and

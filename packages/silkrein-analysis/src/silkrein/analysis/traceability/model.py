@@ -37,6 +37,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from silkrein.analysis.traceability import display_only
 from silkrein.analysis.traceability.verdicts import pass_refusal
 from silkrein.core import result_marker
 from silkrein.core.fab_artifact import FabArtifact, sha256_file
@@ -532,7 +533,9 @@ def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
     ``save_result`` the dict itself is written under :func:`evidence_dir` and
     listed as the first artifact, so the numbers in the trace can be re-read
     and its hash re-checked later. A pass the result does not support is
-    refused (:mod:`.verdicts`, #589).
+    refused (:mod:`.verdicts`, #589). A result with data that may not be stored
+    (Mouser's) is not written, and only a true/false is read from that data
+    (:mod:`.display_only`).
 
     ``design_inputs`` (SR-2644): the design files the check was run against,
     hashed now so the report can say the design changed since. ``"auto"``
@@ -557,6 +560,10 @@ def record_check(trace: dict, trace_path: Path | str, *, tool: str, result: Any,
     verdict = _verdict(tool, result, verdict_field, pass_when)
     numbers = {path: _scalar(read_field(result, path), path)
                for path in dict.fromkeys(key_fields)}
+    for path, value in ((verdict_field, verdict["value"]), *numbers.items()):
+        if why := display_only.refusal(result, path, value):
+            raise TraceError(why)
+    save_result = save_result and not display_only.holds(result)
 
     number = 1 + max((int(c["id"].split("-")[1]) for c in trace["checks"]), default=0)
     check_id = f"CHK-{number:04d}"

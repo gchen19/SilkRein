@@ -220,6 +220,7 @@ def _record_pick(sel: dict, best: dict, status: str, rationale: str | None,
         lifecycle=best.get("product_status"),
         datasheet_url=best.get("datasheet_url"),
         distributor_number=quoted_number(best, best.get("mpn")),
+        **({"display_only": True} if best.get("display_only") else {}),
         verdict=status,
         rationale=rationale,
     )
