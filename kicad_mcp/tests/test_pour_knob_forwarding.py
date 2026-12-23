@@ -65,8 +65,8 @@ def test_pour_knob_defaults_match_build_pcb():
     2-layer board's ground pour resolves to solid, asked for or not (#324), and
     an asked-for pour on a board with more layers resolves to ``build_pcb``'s
     default."""
-    from silkroute.authoring.authoring import ground_pour_default as gpd
-    from silkroute.authoring.authoring.project_builder_options import _BuildOptions
+    from silkrein.authoring.authoring import ground_pour_default as gpd
+    from silkrein.authoring.authoring.project_builder_options import _BuildOptions
 
     from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
     proj = inspect.signature(build_project).parameters
@@ -153,8 +153,8 @@ def test_copper_clearance_reaches_recipe_pours(tmp_path: Path, shape):
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 def test_the_filled_pour_keeps_the_gap_asked_for(tmp_path: Path):
     """The oracle: after KiCad's refill, no GND fill is nearer than that to a VCC pad."""
-    from silkroute.authoring.authoring.return_path_sites import SiteChecker
-    from silkroute.core.cli import KiCadCli
+    from silkrein.authoring.authoring.return_path_sites import SiteChecker
+    from silkrein.core.cli import KiCadCli
 
     def gap(name, **kw) -> float:
         pcb = _build(tmp_path / name, name, generate_stitching=True, **kw)

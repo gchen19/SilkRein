@@ -5,10 +5,10 @@ import random
 from itertools import product
 
 import pytest
-from silkroute.parts.footprints.solution import search, surface
-from silkroute.parts.footprints.solution.choose import Picker, Prices
-from silkroute.parts.footprints.solution.totals import area_of
-from silkroute.parts.footprints.solution.verdict import STATUS
+from silkrein.parts.footprints.solution import search, surface
+from silkrein.parts.footprints.solution.choose import Picker, Prices
+from silkrein.parts.footprints.solution.totals import area_of
+from silkrein.parts.footprints.solution.verdict import STATUS
 
 from tests._solutions_595 import (
     CAPS,

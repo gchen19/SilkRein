@@ -9,9 +9,9 @@ import shutil
 
 import numpy as np
 import pytest
-from silkroute.analysis.spice_compare import compare as cmp
-from silkroute.analysis.spice_compare import linear, result, rows, switchers
-from silkroute.analysis.spice_compare.benches import Times, read_bench
+from silkrein.analysis.spice_compare import compare as cmp
+from silkrein.analysis.spice_compare import linear, result, rows, switchers
+from silkrein.analysis.spice_compare.benches import Times, read_bench
 
 needs_ngspice = pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice not on PATH")
 

@@ -48,7 +48,7 @@ from kicad_mcp.authoring.recipes.compiler import compile_recipes
 from kicad_mcp.footprints.parse import parse_kicad_mod
 
 ROOT = Path(kicad_mcp.__file__).parent.parent
-LIB = ROOT / "../packages/silkroute-layout/src/silkroute/layout/authoring/recipes/library"
+LIB = ROOT / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
 FX = ROOT / "tests/datasets/hand_authored_references"
 NAMES = sys.argv[1:] or sorted(
     {p.stem for p in LIB.glob("*.json")}

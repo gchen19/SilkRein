@@ -11,8 +11,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.server import instructions
-from silkroute.server.tools import electrical_characteristics, part_selection, parts, spice
+from silkrein.server import instructions
+from silkrein.server.tools import electrical_characteristics, part_selection, parts, spice
 
 REPO = Path(__file__).resolve().parents[2]
 SKILL = REPO / ".claude" / "skills" / "choose-part" / "SKILL.md"

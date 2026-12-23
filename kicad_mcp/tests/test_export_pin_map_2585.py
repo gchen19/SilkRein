@@ -525,7 +525,7 @@ def test_the_tool_is_registered_grouped_and_documented():
         assert word in tool.description, word
     groups = json.loads((REPO / "evals" / "tool_groups.json").read_text())["groups"]
     assert "export_pin_map" in {t for g in groups.values() for t in g["tools"]}
-    assert server.export_pin_map.__module__ == "silkroute.server.tools.firmware"
+    assert server.export_pin_map.__module__ == "silkrein.server.tools.firmware"
 
 
 @needs_cli

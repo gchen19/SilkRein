@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from silkroute.parts.footprints import mouser_rate as rate
+from silkrein.parts.footprints import mouser_rate as rate
 
 from kicad_mcp.footprints.mouser import MouserBackend, MouserRateLimitError
 

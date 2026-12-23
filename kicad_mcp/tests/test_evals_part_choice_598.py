@@ -9,8 +9,8 @@ from importlib import import_module
 from pathlib import Path
 
 import pytest
-from silkroute.server.tools.part_selection import compare_parts
-from silkroute.server.tools.parts import find_parts_all, triage_parts
+from silkrein.server.tools.part_selection import compare_parts
+from silkrein.server.tools.parts import find_parts_all, triage_parts
 
 EVALS = Path(__file__).resolve().parents[2] / "evals"
 sys.path[:0] = [str(EVALS), str(EVALS / "paid")]

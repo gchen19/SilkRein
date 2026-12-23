@@ -60,7 +60,7 @@ def test_threshold_and_kill_switch(staleness_on, monkeypatch):
 def test_stamp_shapes(staleness_on, monkeypatch):
     _fake(monkeypatch, behind_main=165)
     d = sp.stamp({"ok": True, "warnings": ["w1"]})
-    assert d["server_staleness"].startswith("kicad-mcp server code is 165")
+    assert d["server_staleness"].startswith("silkrein server code is 165")
     assert d["warnings"][0].startswith("server_staleness: ") and d["warnings"][1] == "w1"
     assert sp.stamp("10.0.1").splitlines()[1] == "10.0.1"
     assert sp.stamp(7) == 7

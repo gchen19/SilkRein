@@ -14,11 +14,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from silkroute.analysis import spice_models
-from silkroute.analysis.spice_compare import compare as cmp
-from silkroute.analysis.spice_compare import curves, switchers
-from silkroute.analysis.spice_compare.benches import read_bench
-from silkroute.server import server
+from silkrein.analysis import spice_models
+from silkrein.analysis.spice_compare import compare as cmp
+from silkrein.analysis.spice_compare import curves, switchers
+from silkrein.analysis.spice_compare.benches import read_bench
+from silkrein.server import server
 
 pytestmark = pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice not on PATH")
 
@@ -115,7 +115,7 @@ def test_each_part_has_its_own_deck_with_its_own_numbers(bucks):
     text = {n: p.read_text() for n, p in decks.items()}
     assert text["slow"] != text["forced"] != text["skips"]
     for t in text.values():
-        assert t.lower().count(".subckt silkroute_buck") == 1
+        assert t.lower().count(".subckt silkrein_buck") == 1
 
 
 def test_the_order_of_the_candidates_changes_nothing(tmp_path):
@@ -301,7 +301,7 @@ def test_a_library_that_does_not_load_fails_its_own_row_only(cache, body, said):
 
 
 def test_out_dir_and_a_library_stay_in_the_workspace(monkeypatch, tmp_path):
-    from silkroute.core import workspace
+    from silkrein.core import workspace
     root = tmp_path / "ws"
     root.mkdir()
     monkeypatch.setenv(workspace.ENV_VAR, str(root))

@@ -3,7 +3,7 @@ which vendor, which packaging, which minimum order, which currency."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.triage_purchase import break_price, currency_plan
+from silkrein.parts.footprints.triage_purchase import break_price, currency_plan
 
 from kicad_mcp.footprints.digikey import _parse_part_listings
 from kicad_mcp.footprints.supply import _merge_candidates

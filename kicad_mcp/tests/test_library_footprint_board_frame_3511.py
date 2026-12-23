@@ -30,7 +30,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from silkroute.parts.authoring.pcb import board_frame
+from silkrein.parts.authoring.pcb import board_frame
 
 from kicad_mcp.analysis.pdn import _parse_pcb
 from kicad_mcp.authoring.pcb_writer import build_pcb

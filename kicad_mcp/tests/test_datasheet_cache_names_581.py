@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.core import pin_limits as PL
-from silkroute.parts.extraction import electrical_characteristics as EC
+from silkrein.core import pin_limits as PL
+from silkrein.parts.extraction import electrical_characteristics as EC
 
 DOT, NO_DOT = "LT1763-5.0", "LT1763-50"
 
@@ -29,10 +29,10 @@ def _refuse(*_a, **_kw):
 def kind(request):
     """``(suffix, write, read, a table, its text, its value)`` of one table format."""
     if request.param == "pin_limits":
-        X = pytest.importorskip("silkroute.parts.extraction.pin_limit_extractor")
+        X = pytest.importorskip("silkrein.parts.extraction.pin_limit_extractor")
         return (PL.FILE_SUFFIX, PL.save_limits, X.datasheet_limits, _limits, PL.limits_json,
                 lambda t: t.pins[0]["abs_max"]["max"])
-    X = pytest.importorskip("silkroute.parts.extraction.electrical_characteristics_extractor")
+    X = pytest.importorskip("silkrein.parts.extraction.electrical_characteristics_extractor")
     return (EC.FILE_SUFFIX, EC.save_ec, X.datasheet_characteristics, _characteristics,
             EC.ec_json, lambda t: t.parameters[0]["typ"])
 
@@ -69,7 +69,7 @@ def test_an_alias_is_the_part_and_a_broken_file_is_not_extracted_again(kind, tmp
 
 
 def test_the_plan_of_a_run_counts_the_same_files_as_cached(tmp_path):
-    R = pytest.importorskip("silkroute.parts.extraction.pin_limits_run")
+    R = pytest.importorskip("silkrein.parts.extraction.pin_limits_run")
     pdfs = []
     for i, mpn in enumerate((DOT, NO_DOT)):
         pdf = tmp_path / f"{i}.pdf"

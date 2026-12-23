@@ -2,8 +2,8 @@
 made up; the parameter names are DigiKey's."""
 from __future__ import annotations
 
-from silkroute.authoring.authoring.solution_area import courtyard_of
-from silkroute.parts.footprints.solution.surface import compare_solutions
+from silkrein.authoring.authoring.solution_area import courtyard_of
+from silkrein.parts.footprints.solution.surface import compare_solutions
 
 DAY = "2026-12-20T09:00:00+00:00"
 

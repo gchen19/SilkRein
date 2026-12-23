@@ -20,9 +20,9 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.analysis import spice_deck_audit as audit
-from silkroute.analysis import spice_deck_edit as edit
-from silkroute.analysis import spice_models as sm
+from silkrein.analysis import spice_deck_audit as audit
+from silkrein.analysis import spice_deck_edit as edit
+from silkrein.analysis import spice_models as sm
 
 from kicad_mcp.simulation import (
     SpiceBackend,
@@ -567,7 +567,7 @@ def test_a_title_that_starts_with_a_resistor(tmp_path):
 
 def _ideal(tmp_path, params: str) -> dict:
     return simulate(_follower(
-        tmp_path, f"XU1 IN OUT VCC 0 OUT silkroute_ideal_opamp {params}", ""),
+        tmp_path, f"XU1 IN OUT VCC 0 OUT silkrein_ideal_opamp {params}", ""),
         OP, models=["opamp_ideal"])
 
 
@@ -639,7 +639,7 @@ def test_a_relative_include_still_names_the_same_file(tmp_path):
 @pytest.mark.parametrize("in_deck", [True, False])
 def test_a_relative_include_over_temperature(tmp_path, in_deck):
     """The decks lay in ``.spice_tolerance/t_25C/run`` and still lie three deep."""
-    from silkroute.analysis.spice_error_terms import over_temperature
+    from silkrein.analysis.spice_error_terms import over_temperature
 
     from kicad_mcp.spice_tolerance import worst_case
     _write(tmp_path / "ops.lib", OPAMPS)

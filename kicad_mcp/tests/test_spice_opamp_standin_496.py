@@ -16,8 +16,8 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.analysis import spice_error_terms as et
-from silkroute.analysis import spice_opamp_standin as so
+from silkrein.analysis import spice_error_terms as et
+from silkrein.analysis import spice_opamp_standin as so
 
 from kicad_mcp import spice_tolerance as st
 from kicad_mcp.simulation import (
@@ -86,7 +86,7 @@ def test_kicad_stand_in_is_reported_with_its_offset(tmp_path):
 def test_stand_in_reads_instance_parameters():
     body = ("* t\nXU1 a b c d e kicad_builtin_opamp VOFF=0 GAIN=100k\n"
             ".subckt inner a b\nXU9 a b c d e kicad_builtin_opamp\n.ends\n"
-            "XU2 a b c d e silkroute_ideal_opamp\nR1 a 0 1k\n")
+            "XU2 a b c d e silkrein_ideal_opamp\nR1 a 0 1k\n")
     found = {s["ref"]: s for s in so.stand_ins(body)}
     assert set(found) == {"U1", "U2"}          # XU9 is inside a subckt
     assert found["U1"]["assumes"]["vos_v"] == 0.0
@@ -111,7 +111,7 @@ def test_ideal_stand_in_gain_101(tmp_path, temp):
     fid = res["model_fidelity"]
     assert fid["rebound_to_ideal"] == {"kicad_builtin_opamp": ["U1"]}
     [s] = fid["stand_ins"]
-    assert s["subckt"] == "silkroute_ideal_opamp" and s["assumes"]["vos_v"] == 0.0
+    assert s["subckt"] == "silkrein_ideal_opamp" and s["assumes"]["vos_v"] == 0.0
 
 
 @requires_ngspice
@@ -136,7 +136,7 @@ def test_ideal_dual_keeps_kicad_pin_order(tmp_path):
     assert res["ok"], res
     for net in ("oa", "ob"):
         assert res["data"][net] == pytest.approx(CLOSED_FORM, rel=CLOSED_FORM_REL)
-    assert res["model_fidelity"]["stand_ins"][0]["subckt"] == "silkroute_ideal_opamp_dual"
+    assert res["model_fidelity"]["stand_ins"][0]["subckt"] == "silkrein_ideal_opamp_dual"
 
 
 @requires_ngspice
@@ -157,7 +157,7 @@ def test_ideal_quad_keeps_kicad_pin_order(tmp_path):
 
 def test_opamp_ideal_is_listed():
     assert "opamp_ideal" in AVAILABLE_MODELS
-    assert ".subckt silkroute_ideal_opamp " in so.library_text()
+    assert ".subckt silkrein_ideal_opamp " in so.library_text()
 
 
 @requires_ngspice

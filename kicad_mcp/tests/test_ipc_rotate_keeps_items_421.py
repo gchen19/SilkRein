@@ -28,7 +28,7 @@ from kipy.board_types import (
     Pad,
 )
 from kipy.geometry import Angle, Vector2
-from silkroute.core import footprint_items
+from silkrein.core import footprint_items
 
 from kicad_mcp import ipc
 

@@ -8,10 +8,10 @@ import shutil
 
 import numpy as np
 import pytest
-from silkroute.analysis import simulation
-from silkroute.analysis.spice_compare import curves, result
-from silkroute.analysis.spice_netlist_parts import gave_up
-from silkroute.server import server
+from silkrein.analysis import simulation
+from silkrein.analysis.spice_compare import curves, result
+from silkrein.analysis.spice_netlist_parts import gave_up
+from silkrein.server import server
 
 ngspice = pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice not on PATH")
 

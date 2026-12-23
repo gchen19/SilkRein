@@ -8,14 +8,14 @@ from __future__ import annotations
 import copy
 
 import pytest
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.extraction import electrical_characteristics_extractor as X
-from silkroute.parts.footprints.alternates import find_alternates
-from silkroute.parts.footprints.supply import find_parts_all
-from silkroute.parts.footprints.triage import package_size, triage_parts
-from silkroute.parts.footprints.triage_attributes import extract_fields
-from silkroute.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
-from silkroute.parts.footprints.triage_directions import (
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics_extractor as X
+from silkrein.parts.footprints.alternates import find_alternates
+from silkrein.parts.footprints.supply import find_parts_all
+from silkrein.parts.footprints.triage import package_size, triage_parts
+from silkrein.parts.footprints.triage_attributes import extract_fields
+from silkrein.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
+from silkrein.parts.footprints.triage_directions import (
     AT_LEAST,
     AT_MOST,
     NEEDS_CONSTRAINT,
@@ -23,9 +23,9 @@ from silkroute.parts.footprints.triage_directions import (
     better_direction,
     magnitude,
 )
-from silkroute.parts.footprints.triage_model import _UNIT_IN_NAME, Constraint
-from silkroute.parts.footprints.triage_units import parse_range
-from silkroute.parts.footprints.triage_vocabulary import class_vocabulary
+from silkrein.parts.footprints.triage_model import _UNIT_IN_NAME, Constraint
+from silkrein.parts.footprints.triage_units import parse_range
+from silkrein.parts.footprints.triage_vocabulary import class_vocabulary
 
 ALWAYS = {"package"}        # a special priority with tests of its own
 _TEMP = ("-40°C ~ 125°C (TJ)", "0°C ~ 70°C (TA)")
@@ -661,7 +661,7 @@ def test_no_key_a_class_reads_is_hinted_as_another_field():
         for s in cmap["fields"]:
             for a in s.attributes:
                 owners.setdefault(a, set()).add(s.field)
-    from silkroute.parts.footprints.triage_vocabulary import _field_for_key
+    from silkrein.parts.footprints.triage_vocabulary import _field_for_key
     for cls in CLASS_ATTRIBUTE_MAPS:
         fields = class_vocabulary(cls)["fields"]
         for key, owner in owners.items():
@@ -677,7 +677,7 @@ def test_the_unverified_names_are_marked_and_every_new_class_is():
 
 
 def test_the_tool_and_the_error_name_every_class():
-    from silkroute.server.tools import parts
+    from silkrein.server.tools import parts
     doc = parts.triage_parts.__doc__ or parts.triage_parts.fn.__doc__
     err = triage_parts({"part_class": "thyristor"}, [])
     assert set(err["part_classes"]) == set(CLASS_ATTRIBUTE_MAPS)

@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.solution.circuit import _role
-from silkroute.parts.footprints.solution.stage import stage_of
+from silkrein.parts.footprints.solution.circuit import _role
+from silkrein.parts.footprints.solution.stage import stage_of
 
 from tests._solutions_595 import (
     CAPS,
@@ -416,7 +416,7 @@ def test_a_cost_limit_in_another_currency_needs_no_price_in_it():
 
 
 def test_an_error_in_what_is_saved_keeps_what_is_shown(monkeypatch):
-    from silkroute.parts.footprints.solution import surface
+    from silkrein.parts.footprints.solution import surface
     plain = surface._Call.compare
 
     def broken(self, candidates, passives, *, withheld):

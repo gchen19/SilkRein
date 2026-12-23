@@ -6,12 +6,12 @@ import json
 import shutil
 
 import pytest
-from silkroute.analysis import design_records as dr
-from silkroute.parts.footprints.compare import selection as S
-from silkroute.parts.footprints.compare.surface import compare_parts
-from silkroute.server.tools import authoring, core
-from silkroute.server.tools.design_records import check_design_records, record_design_change
-from silkroute.server.tools.part_selection import record_part_selection
+from silkrein.analysis import design_records as dr
+from silkrein.parts.footprints.compare import selection as S
+from silkrein.parts.footprints.compare.surface import compare_parts
+from silkrein.server.tools import authoring, core
+from silkrein.server.tools.design_records import check_design_records, record_design_change
+from silkrein.server.tools.part_selection import record_part_selection
 
 from tests._compare_parts import TABLES, amps, spec
 
@@ -253,7 +253,7 @@ def test_an_index_that_names_a_file_outside_the_workspace_is_not_used(
 
 def test_an_index_that_could_not_be_read_at_the_start_is_not_written(
         saved, project, monkeypatch):
-    from silkroute.server import design_record_hooks as hooks
+    from silkrein.server import design_record_hooks as hooks
 
     def fails(_project):
         msg = "no space"

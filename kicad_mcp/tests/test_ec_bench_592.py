@@ -8,13 +8,13 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.datasheets.fetcher import FetchResult
-from silkroute.parts.extraction import ec_bench as B
-from silkroute.parts.extraction import ec_table_tool as T
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.extraction import electrical_characteristics_extractor as X
-from silkroute.parts.footprints.triage import triage_parts
-from silkroute.parts.footprints.triage_conditions import read_conditions
+from silkrein.parts.datasheets.fetcher import FetchResult
+from silkrein.parts.extraction import ec_bench as B
+from silkrein.parts.extraction import ec_table_tool as T
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics_extractor as X
+from silkrein.parts.footprints.triage import triage_parts
+from silkrein.parts.footprints.triage_conditions import read_conditions
 
 from tests._text_pdf import make_pdf
 

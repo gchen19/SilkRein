@@ -167,7 +167,7 @@ library item it stays under CC BY-SA 4.0
 ## Datasheet facts
 
 Recipes, specs, READMEs and tables in this repository (for example
-`packages/silkroute-parts/src/silkroute/parts/footprints/data/chip_antennas.json`
+`packages/silkrein-parts/src/silkrein/parts/footprints/data/chip_antennas.json`
 and `kicad_mcp/tests/datasets/hand_authored_references/*/README.md`) record
 facts read from manufacturers' datasheets (pin numbers, dimensions, ratings,
 recommended values), each with the document and page it came from, and quote

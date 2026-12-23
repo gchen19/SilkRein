@@ -5,9 +5,9 @@ engagement list, so each case states the engagement it audits."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd._util import _catalog_for
-from silkroute.schematic.authoring.sch_gd.motif_audit import (
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd._util import _catalog_for
+from silkrein.schematic.authoring.sch_gd.motif_audit import (
     audit_layer2,
     looks_like_opamp,
 )

@@ -7,7 +7,7 @@ from kicad_mcp.tools import authoring
 
 # SR-2971: Freerouting's pass-cap memo is box-wide history keyed on the DSN — a board
 # routed before runs capped and leaves its finish more time. Comparisons pin it off.
-os.environ["SILKROUTE_FR_PASS_CAPS"] = "off"
+os.environ["SILKREIN_FR_PASS_CAPS"] = "off"
 spec_path, out, name = sys.argv[1], os.path.abspath(sys.argv[2]), sys.argv[3]
 t = time.time()
 r = authoring.build_project(json.load(open(spec_path)), out, project_name=name,

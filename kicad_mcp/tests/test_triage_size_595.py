@@ -4,7 +4,7 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.parts.footprints.triage import triage_parts
+from silkrein.parts.footprints.triage import triage_parts
 
 from tests._solutions_595 import inductor, part
 
@@ -120,7 +120,7 @@ def test_the_vocabulary_names_the_two():
 
 
 def test_a_comparison_of_parts_shows_what_was_asked_of_their_size():
-    from silkroute.parts.footprints.compare.surface import compare_parts
+    from silkrein.parts.footprints.compare.surface import compare_parts
     r = compare_parts({"part_class": "ldo", "priorities": ["height_mm"], "constraints": [
         {"field": "height_mm", "op": "<=", "value": 1.2, "unit": "mm"}]},
         [ldo("LOW", height="1.00mm"), ldo("NONE")])
@@ -132,7 +132,7 @@ def test_a_comparison_of_parts_shows_what_was_asked_of_their_size():
 
 
 def test_a_comparison_says_what_an_area_is():
-    from silkroute.parts.footprints.compare.surface import compare_parts
+    from silkrein.parts.footprints.compare.surface import compare_parts
     body = ldo("BODY", "Module")
     body["parameters"]["Size / Dimension"] = "4.00mm x 4.00mm"
     r = compare_parts({"part_class": "ldo", "priorities": ["area_mm2"], "constraints": [

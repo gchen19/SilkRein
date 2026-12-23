@@ -6,10 +6,10 @@ import math
 from pathlib import Path
 
 import pytest
-from silkroute.parts.footprints.solution.choose import e96
-from silkroute.parts.footprints.solution.circuit import read_circuit, read_value
-from silkroute.parts.footprints.solution.derating import class_two_share, effective
-from silkroute.parts.footprints.solution.stage import cannot, stage_of
+from silkrein.parts.footprints.solution.choose import e96
+from silkrein.parts.footprints.solution.circuit import read_circuit, read_value
+from silkrein.parts.footprints.solution.derating import class_two_share, effective
+from silkrein.parts.footprints.solution.stage import cannot, stage_of
 
 from tests._solutions_595 import (
     CAPS,
@@ -254,7 +254,7 @@ def test_the_divider_that_is_given_is_checked():
 
 
 def test_courtyards_of_kicads_library_are_read():
-    from silkroute.parts.authoring.library_footprint import (
+    from silkrein.parts.authoring.library_footprint import (
         FootprintResolutionError,
         register_library_footprint,
     )

@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import lever_budget
-from silkroute.schematic.authoring.sch_gd.lever_budget import SearchBudget, prior_pass_seconds
+from silkrein.schematic.authoring.sch_gd import lever_budget
+from silkrein.schematic.authoring.sch_gd.lever_budget import SearchBudget, prior_pass_seconds
 
 from kicad_mcp.authoring.sch_gd import registry as reg
 from kicad_mcp.authoring.sch_gd.glue import run_on_spec

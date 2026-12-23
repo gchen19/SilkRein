@@ -18,9 +18,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.extraction import electrical_characteristics_extractor as X
-from silkroute.parts.footprints.triage import triage_parts
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics_extractor as X
+from silkrein.parts.footprints.triage import triage_parts
 
 DATA = Path(__file__).parent / "data" / "electrical_characteristics"
 OPAMP = DATA / "EXAMPLEOPA321.electrical_characteristics.json"
@@ -174,7 +174,7 @@ class _Client:
 @pytest.fixture
 def no_pypdf(monkeypatch, tmp_path):
     """The extractor's PDF steps replaced: pages 4 and 5 (0-indexed 3, 4)."""
-    slicer = types.ModuleType("silkroute.parts.extraction.pdf_slicer")
+    slicer = types.ModuleType("silkrein.parts.extraction.pdf_slicer")
     slicer.slice_to_pages = lambda path, pages: b"%PDF-sliced"
     slicer.slice_datasheet = lambda path: b"%PDF-whole"
     monkeypatch.setitem(sys.modules, slicer.__name__, slicer)

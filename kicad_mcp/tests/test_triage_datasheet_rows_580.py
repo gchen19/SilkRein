@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from silkroute.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics as EC
 
 from kicad_mcp.footprints.triage import Quantity, triage_parts
 

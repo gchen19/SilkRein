@@ -14,17 +14,17 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.parts import datasheets
-from silkroute.parts.datasheets import fetcher
-from silkroute.parts.datasheets.resolvers import _ti_candidates
-from silkroute.parts.extraction import bench_cost
-from silkroute.parts.extraction import ec_table_tool as T
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.extraction import electrical_characteristics_extractor as X
-from silkroute.parts.footprints import supply
-from silkroute.parts.footprints.triage import triage_parts
-from silkroute.parts.footprints.triage_conditions import CONDITION_UNITS
-from silkroute.server import server
+from silkrein.parts import datasheets
+from silkrein.parts.datasheets import fetcher
+from silkrein.parts.datasheets.resolvers import _ti_candidates
+from silkrein.parts.extraction import bench_cost
+from silkrein.parts.extraction import ec_table_tool as T
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics_extractor as X
+from silkrein.parts.footprints import supply
+from silkrein.parts.footprints.triage import triage_parts
+from silkrein.parts.footprints.triage_conditions import CONDITION_UNITS
+from silkrein.server import server
 
 from tests import _fake_anthropic
 from tests._fake_anthropic import streamed

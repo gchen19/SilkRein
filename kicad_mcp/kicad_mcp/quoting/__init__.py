@@ -1,14 +1,14 @@
-"""Moved to ``silkroute.fab.quoting`` (SR-3092, epic SR-3084).
+"""Moved to ``silkrein.fab.quoting`` (SR-3092, epic SR-3084).
 
 Every module in this directory is now an alias of its moved file. This package stays a
 real one, so ``kicad_mcp.quoting.<module>`` keeps resolving through those aliases
 to the one moved module; its names are re-exported from
-``silkroute.fab.quoting``, so ``from kicad_mcp.quoting import X``
+``silkrein.fab.quoting``, so ``from kicad_mcp.quoting import X``
 hands back the same objects.
 """
-from silkroute.fab import quoting as _impl
-from silkroute.fab.quoting import *
-from silkroute.fab.quoting import __all__
+from silkrein.fab import quoting as _impl
+from silkrein.fab.quoting import *
+from silkrein.fab.quoting import __all__
 
 # The old package also defined names outside ``__all__`` and bound its loaded
 # submodules as attributes; bind every one the moved package has, so
@@ -20,4 +20,4 @@ from kicad_mcp import _mirror_package  # noqa: E402
 
 # Setting or deleting a name here (a monkeypatch) does the same to the moved
 # package, so code that reads the name there sees it.
-_mirror_package(__name__, "silkroute.fab.quoting")
+_mirror_package(__name__, "silkrein.fab.quoting")

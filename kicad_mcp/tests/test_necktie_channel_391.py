@@ -6,7 +6,7 @@ pin the geometry: the channel, the refusals, and the detour round a pad.
 """
 from __future__ import annotations
 
-from silkroute.layout.authoring.pcb.necktie_channel import carve_tie_channel, tie_path_candidates
+from silkrein.layout.authoring.pcb.necktie_channel import carve_tie_channel, tie_path_candidates
 
 _POWER = [(0.0, 0.0), (10.0, 0.0), (10.0, 6.0), (0.0, 6.0)]   # iso half at x > 11.5
 _STAR = (4.5, 1.3, 5.5, 2.7)                                # star pad box, centre (5, 2)

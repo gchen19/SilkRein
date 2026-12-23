@@ -12,10 +12,10 @@ import os
 import sys
 import time
 
-import kicad_mcp  # noqa: F401 — puts the silkroute packages on the path
-from silkroute.parts.authoring.pcb.spec_parse import parse_spec
-from silkroute.schematic.authoring.sch_gd.selection import _build_candidate
-from silkroute.parts.authoring.symbol_text import symbol_snapshot
+import kicad_mcp  # noqa: F401 — puts the silkrein packages on the path
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.schematic.authoring.sch_gd.selection import _build_candidate
+from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 for case in sys.argv[1:]:

@@ -3,10 +3,10 @@ the rail, fixed or adjustable, and says which kind each one is."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.alternates import find_alternates
-from silkroute.parts.footprints.digikey_parametric import build_parameter_filter_requests
-from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
-from silkroute.parts.footprints.triage import Constraint, triage_parts
+from silkrein.parts.footprints.alternates import find_alternates
+from silkrein.parts.footprints.digikey_parametric import build_parameter_filter_requests
+from silkrein.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
+from silkrein.parts.footprints.triage import Constraint, triage_parts
 
 CLASSES = ("buck", "ldo")
 MODES = ("lexicographic", "weighted", "pareto")

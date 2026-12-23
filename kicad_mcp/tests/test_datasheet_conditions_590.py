@@ -7,9 +7,9 @@ from __future__ import annotations
 import math
 
 import pytest
-from silkroute.parts.extraction import electrical_characteristics as EC
-from silkroute.parts.extraction import electrical_characteristics_extractor as X
-from silkroute.parts.footprints import triage_conditions as TC
+from silkrein.parts.extraction import electrical_characteristics as EC
+from silkrein.parts.extraction import electrical_characteristics_extractor as X
+from silkrein.parts.footprints import triage_conditions as TC
 
 INF = math.inf
 

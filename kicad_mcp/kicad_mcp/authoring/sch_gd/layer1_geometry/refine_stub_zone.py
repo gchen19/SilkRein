@@ -1,5 +1,5 @@
-# silkroute: alias of silkroute.schematic.authoring.sch_gd.layer1_geometry.refine_stub_zone
-"""Moved to ``silkroute.schematic.authoring.sch_gd.layer1_geometry.refine_stub_zone``
+# silkrein: alias of silkrein.schematic.authoring.sch_gd.layer1_geometry.refine_stub_zone
+"""Moved to ``silkrein.schematic.authoring.sch_gd.layer1_geometry.refine_stub_zone``
 (SR-3090, epic SR-3084).
 
 This name stays importable until v1.0: importing it hands back the moved
@@ -8,6 +8,6 @@ either name patches the one module.
 """
 import sys
 
-from silkroute.schematic.authoring.sch_gd.layer1_geometry import refine_stub_zone as _impl
+from silkrein.schematic.authoring.sch_gd.layer1_geometry import refine_stub_zone as _impl
 
 sys.modules[__name__] = _impl

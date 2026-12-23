@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 import pytest
-from silkroute.analysis.spice_compare import (
+from silkrein.analysis.spice_compare import (
     curves,
     figures,
     opamp,
@@ -17,10 +17,10 @@ from silkroute.analysis.spice_compare import (
     switchers,
     vendor,
 )
-from silkroute.analysis.spice_compare.benches import Times, plan, read_bench
-from silkroute.analysis.spice_compare.compare import compare_candidates, read_candidate
-from silkroute.analysis.spice_compare.decks import deck
-from silkroute.analysis.spice_compare.waveform import (
+from silkrein.analysis.spice_compare.benches import Times, plan, read_bench
+from silkrein.analysis.spice_compare.compare import compare_candidates, read_candidate
+from silkrein.analysis.spice_compare.decks import deck
+from silkrein.analysis.spice_compare.waveform import (
     as_waves,
     find_cycles,
     integral,

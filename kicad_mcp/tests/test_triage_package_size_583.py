@@ -3,7 +3,7 @@ known size is the same measure: the nominal outline, leads included."""
 from __future__ import annotations
 
 import pytest
-from silkroute.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
+from silkrein.parts.footprints.supply import DEFAULT_SUPPLY_ORDER, _merge_candidates
 
 from kicad_mcp.footprints.triage import (
     extract_fields,

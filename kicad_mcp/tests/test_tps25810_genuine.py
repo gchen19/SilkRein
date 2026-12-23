@@ -178,8 +178,8 @@ def _d1_recipe() -> dict:
     wiring used)."""
     import json
     p = (Path(__file__).parent.parent
-         / ("../packages/silkroute-layout/src/"
-            "silkroute/layout/authoring/recipes/library/tps25810.json"))
+         / ("../packages/silkrein-layout/src/"
+            "silkrein/layout/authoring/recipes/library/tps25810.json"))
     rec = json.loads(p.read_text())
     for k in ("intent_ref", "gold_ref", "intent_gap_mm"):
         rec.pop(k, None)

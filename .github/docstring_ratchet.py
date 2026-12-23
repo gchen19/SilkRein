@@ -26,7 +26,7 @@ the debt alone, but it may not add to it:
 
 The ledger is measured from the registered server (``mcp.list_tools()``,
 the SR-719 canary's method), so it sees what the client sees: the server sends
-``silkroute.server.tool_descriptions.as_sent(docstring)`` on every Python, and
+``silkrein.server.tool_descriptions.as_sent(docstring)`` on every Python, and
 that text is measured as it is, relative indentation included. A registered
 description that is not already ``as_sent`` is itself a violation — it would
 go out longer on Python 3.12 than on 3.13 (#500). Run from the
@@ -115,10 +115,10 @@ def tool_descriptions() -> dict[str, str]:
 
 
 def as_sent(desc: str) -> str:
-    """The server's own measure (``silkroute.server.tool_descriptions``)."""
+    """The server's own measure (``silkrein.server.tool_descriptions``)."""
     if str(REPO_ROOT / "kicad_mcp") not in sys.path:
         sys.path.insert(0, str(REPO_ROOT / "kicad_mcp"))
-    from silkroute.server.tool_descriptions import as_sent as _as_sent
+    from silkrein.server.tool_descriptions import as_sent as _as_sent
 
     return _as_sent(desc)
 

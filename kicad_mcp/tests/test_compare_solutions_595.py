@@ -255,7 +255,7 @@ def test_what_may_be_needed_is_listed_as_unknown():
 
 
 def test_a_place_without_a_part_says_what_to_look_for():
-    from silkroute.parts.footprints.triage import triage_parts
+    from silkrein.parts.footprints.triage import triage_parts
     b = solution(compare([BUCK], spec(limits={"height_mm": 3}), {}), "BUCK")
     coil = line(b, "inductor")
     assert coil["state"] == "wanted"
@@ -427,7 +427,7 @@ def test_the_files_have_the_solutions_and_escape_texts(tmp_path):
 
 
 def test_a_saved_solution_comparison_is_no_part_selection(tmp_path):
-    from silkroute.parts.footprints.compare.selection import record_selection
+    from silkrein.parts.footprints.compare.selection import record_selection
     r = compare([BUCK, MOD], out_dir=tmp_path)
     got = record_selection(r["files"]["json"], "BUCK", project_path=tmp_path / "x.kicad_pro",
                            refs=["U1"], decided_by="a test")
@@ -490,7 +490,7 @@ def test_resistors_are_chosen_by_value():
 # --- the MCP tool -----------------------------------------------------------
 
 def test_the_tool_passes_everything_on(tmp_path):
-    from silkroute.server.tools.part_selection import compare_solutions
+    from silkrein.server.tools.part_selection import compare_solutions
     r = compare_solutions(spec(), [BUCK, MOD], passives=PASSIVES, out_dir=str(tmp_path),
                           name="two", title="Two ways to 3.3 V")
     assert r["verdict"]["best"] == ["BUCK"]
@@ -499,7 +499,7 @@ def test_the_tool_passes_everything_on(tmp_path):
 
 
 def test_a_circuits_file_stays_in_the_workspace(tmp_path, monkeypatch):
-    from silkroute.core.path_policy import guard_kwargs
+    from silkrein.core.path_policy import guard_kwargs
     monkeypatch.setenv("KICAD_MCP_WORKSPACE_ROOT", str(tmp_path / "work"))
     (tmp_path / "work").mkdir()
     (tmp_path / "secret.json").write_text("{}")

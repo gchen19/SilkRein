@@ -5,7 +5,7 @@ WT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WT / "kicad_mcp"))
 import kicad_mcp
 assert str(WT) in kicad_mcp.__path__[0]
-from silkroute.layout.authoring.pcb.placement_check import check_placement
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 rows = []
 for pcb in sorted((WT / "experiments/authoring_ab_1792").rglob("*.kicad_pcb")):
     t = time.time(); g = check_placement(pcb, run_drc=False); tg = time.time() - t

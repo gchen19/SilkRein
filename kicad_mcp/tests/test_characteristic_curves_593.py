@@ -11,13 +11,13 @@ import shutil
 from pathlib import Path
 
 import pytest
-from silkroute.parts.extraction import characteristic_curves as C
-from silkroute.parts.extraction import curves_tool
-from silkroute.parts.extraction.curve_reader import page as page_mod
-from silkroute.parts.extraction.curve_reader.reader import read_plots
-from silkroute.parts.extraction.curve_reader.surroundings import conditions_of
-from silkroute.parts.extraction.curve_reader.text import title_unit
-from silkroute.parts.footprints.triage_conditions import Asked, gaps
+from silkrein.parts.extraction import characteristic_curves as C
+from silkrein.parts.extraction import curves_tool
+from silkrein.parts.extraction.curve_reader import page as page_mod
+from silkrein.parts.extraction.curve_reader.reader import read_plots
+from silkrein.parts.extraction.curve_reader.surroundings import conditions_of
+from silkrein.parts.extraction.curve_reader.text import title_unit
+from silkrein.parts.footprints.triage_conditions import Asked, gaps
 
 from tests._plot_pdf import (
     BLACK,

@@ -10,15 +10,15 @@ from html.parser import HTMLParser
 from unittest.mock import patch
 
 import pytest
-from silkroute.parts.footprints.compare.model import build_model
-from silkroute.parts.footprints.compare.page import inline_json, render_page
-from silkroute.parts.footprints.compare.scales import scale_for
-from silkroute.parts.footprints.compare.surface import compare_parts
-from silkroute.parts.footprints.compare.table_csv import render_csv, safe
-from silkroute.parts.footprints.compare.words import numbers_in, show, tidy_numbers
-from silkroute.parts.footprints.mouser import MouserBackend
-from silkroute.parts.footprints.supply_dates import date_of, now_utc
-from silkroute.parts.footprints.triage_surface import triage_parts
+from silkrein.parts.footprints.compare.model import build_model
+from silkrein.parts.footprints.compare.page import inline_json, render_page
+from silkrein.parts.footprints.compare.scales import scale_for
+from silkrein.parts.footprints.compare.surface import compare_parts
+from silkrein.parts.footprints.compare.table_csv import render_csv, safe
+from silkrein.parts.footprints.compare.words import numbers_in, show, tidy_numbers
+from silkrein.parts.footprints.mouser import MouserBackend
+from silkrein.parts.footprints.supply_dates import date_of, now_utc
+from silkrein.parts.footprints.triage_surface import triage_parts
 
 from tests._compare_parts import AMPS, DAY, TABLES, amps, listing, merged, noise, q, spec
 
@@ -259,7 +259,7 @@ def test_a_live_search_stamps_its_listings_and_a_merge_keeps_each_date():
     from tests.test_mouser_backend import _one_part_response
 
     for name, call in (("search_parts", "TPS62840"), ("search_part_numbers", ["TPS62840"])):
-        with patch("silkroute.parts.footprints.mouser._http_post_json",
+        with patch("silkrein.parts.footprints.mouser._http_post_json",
                    return_value=_one_part_response()):
             got, _ = getattr(MouserBackend(api_key="k"), name)(call)
         assert got, name
@@ -605,7 +605,7 @@ def test_values_are_written_with_prefixes():
 
 
 def test_the_tool_compares_and_writes(tmp_path):
-    from silkroute.server.tools.part_selection import compare_parts as tool
+    from silkrein.server.tools.part_selection import compare_parts as tool
 
     res = tool(spec(), amps(), str(tmp_path), electrical_characteristics_dir=str(TABLES))
     assert res["ok"] is True

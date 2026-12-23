@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
-from silkroute.analysis.analysis.clamp_rating import rate, vrwm_from_part_number
+from silkrein.analysis.analysis.clamp_rating import rate, vrwm_from_part_number
 
 from kicad_mcp.analysis.connector_protection import check_connector_protection
 from kicad_mcp.analysis.graph import NetGraph

@@ -11,11 +11,11 @@ from hashlib import sha256
 
 import numpy as np
 import pytest
-from silkroute.analysis import simulation, spice_models
-from silkroute.analysis.spice_compare import compare as cmp
-from silkroute.analysis.spice_compare import figures, overlay, ranking, result, rows
-from silkroute.analysis.spice_compare.benches import Times, plan, read_bench
-from silkroute.analysis.spice_compare.waveform import Steady
+from silkrein.analysis import simulation, spice_models
+from silkrein.analysis.spice_compare import compare as cmp
+from silkrein.analysis.spice_compare import figures, overlay, ranking, result, rows
+from silkrein.analysis.spice_compare.benches import Times, plan, read_bench
+from silkrein.analysis.spice_compare.waveform import Steady
 
 needs_ngspice = pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice not on PATH")
 
