@@ -52,20 +52,25 @@ def _edges(bench: Bench, t: np.ndarray, w: dict[str, np.ndarray]) -> np.ndarray 
 
 class Failed(Exception):
     """The run finished and has no figures: ``status`` and a reason. ``sides``: where the output
-    was, ``low`` or ``high``, when it was not where it belongs. ``longer``: the times that would
-    let it get there, when it was still on its way in each phase that it missed."""
+    was, ``low`` or ``high``, when it was not where it belongs. ``longer``: the times to make
+    longer, when it was still moving at the end of each phase that it missed. ``nearer``: did it
+    come nearer in all of them?"""
 
     def __init__(self, status: str, reasons: list[str], sides: frozenset[str] = frozenset(),
-                 longer: tuple[str, ...] = ()) -> None:
+                 longer: tuple[str, ...] = (), *, nearer: bool = True) -> None:
         super().__init__("; ".join(reasons))
         self.status, self.reasons = status, reasons
-        self.sides, self.longer = sides, longer
+        self.sides, self.longer, self.nearer = sides, longer, nearer
 
 
-def _on_its_way(t, y, start: float, end: float, target: float, band_v: float,
-                edges: np.ndarray | None) -> bool:
-    """Does ``y`` still move towards ``target`` at the end of a phase, fast enough to get there?
-    What is left is worked out from the means of three equal parts, as for one exponential."""
+def _still_moving(t, y, start: float, end: float, target: float, band_v: float,
+                  edges: np.ndarray | None, *, short: bool) -> str | None:
+    """Is ``y`` at the end of a phase still on a way that may lead to ``target``? "nearer" or
+    "away", as it came or went; else ``None``. Read from the means of three equal
+    parts. One that comes nearer has to be fast enough, as for one exponential. One that goes
+    away counts where it does so ever more slowly, as before the loop turns it round after a
+    load step. In a phase that is ``short``, less than the loop needs, any movement counts:
+    there the loop has hardly begun to act."""
     inside = [] if edges is None else edges[(edges >= start) & (edges <= end)]
     bounds = inside if len(inside) > 9 else np.linspace(start, end, 25)    # whole periods
     means = np.asarray([mean(t, y, a, b) for a, b in pairwise(bounds)])
@@ -77,12 +82,16 @@ def _on_its_way(t, y, start: float, end: float, target: float, band_v: float,
     loose = 2 * float(rest.std()) / each ** 0.5     # what such a mean moves by without a cause
     side = 1 if target > first else -1
     before, now, gap = side * (mid - first), side * (last - mid), side * (target - last)
-    if gap <= band_v:
-        return before + now > loose                 # it came into the band during the phase
+    if before + now < -max(loose, 0.01 * abs(gap)):
+        return "away" if short or now > 0.9 * before else None      # a steady fall is no trough
+    if short and max(abs(before), abs(now), before + now) > max(loose, 1e-3 * abs(gap)):
+        return "nearer" if now > 0 else "away"
+    if gap <= band_v:                               # it came into the band during the phase
+        return "nearer" if before + now > loose else None
     if now <= max(loose, 0.01 * gap):
-        return False
+        return None
     slower = now / before if before > now else 1.0
-    return slower == 1 or now * slower / (1 - slower) >= gap - band_v
+    return "nearer" if slower == 1 or now * slower / (1 - slower) >= gap - band_v else None
 
 
 def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Steady, Steady]:
@@ -92,7 +101,7 @@ def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Stead
              ((times.step + times.back) / 2, times.back),
              ((times.back + times.end) / 2, times.end))
     found = tuple(steady_window(t, out, a, b, edges, target) for a, b in spans)
-    wrong, sides, longer = [], set(), []
+    wrong, sides, longer = [], set(), {}
     for word, key, (a, b) in zip(("before the step", "at the high load"), ("settle_s", "high_s"),
                                  spans[:2], strict=True):
         level = mean(t, out, a, b)
@@ -100,11 +109,13 @@ def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Stead
             wrong.append(f"never reaches regulation {word}: the output is {level:.4g} V on "
                          f"average, not {target:g} V +/-{band:g} %")
             sides.add("low" if level < target else "high")
-            if _on_its_way(t, out, a, b, target, band / 100 * target, edges):
-                longer.append(key)
+            if way := _still_moving(t, out, a, b, target, band / 100 * target, edges,
+                                    short=key in times.short):
+                longer[key] = way
     if wrong:
         raise Failed("no_regulation", wrong, frozenset(sides),
-                     tuple(longer) if len(longer) == len(wrong) else ())
+                     tuple(longer) if len(longer) == len(wrong) else (),
+                     nearer="away" not in longer.values())
     return found
 
 
@@ -112,12 +123,14 @@ def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
                    p: Values | None) -> Failed:
     """A part is not said to fail because of a number that this tool made up, nor because the
     run was too short, and is said to where the numbers that were given are reason enough
-    (``certain``). ``p`` is ``None`` for a vendor's model."""
+    (``certain``). ``p`` is ``None`` for a vendor's model. An output that goes away may do so
+    for want of time or because of an assumed number; then both are named."""
     if found.status != "no_regulation":
         return found
-    if found.longer and not certain:
-        why = ("it still moves towards that when the phase ends, so the run is too short to say "
-               f"whether it gets there: give a longer {' and '.join(found.longer)}")
+    again = f"give a longer {' and '.join(found.longer)}"
+    if found.longer and not certain and (found.nearer or not suspects):
+        why = ("the output still moves when the phase ends, so the run is too short to say "
+               f"whether it gets there: {again}")
         return Failed("too_short", [
             *(r.replace("never reaches", "has not reached") for r in found.reasons), why])
     if not suspects:
@@ -128,7 +141,9 @@ def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
     said = ", ".join(f"{k} {p.assumed[k]['value']:g} {p.assumed[k]['unit']}" for k in suspects)
     return Failed("not_known", [*found.reasons, (
         f"that hangs on what was assumed and not given for this part: {said}. Whether the part "
-        f"regulates here is not known without it")])
+        f"regulates here is not known without it"),
+        *([f"the output still moves when the phase ends: {again} as well"]
+          if found.longer else [])])
 
 
 def outside(bench: Bench, times: Times, w: dict[str, np.ndarray], said: list[str],

@@ -69,7 +69,7 @@ FLAT = {"kind": "ldo", "vin_v": 5, "vout_v": 3.3, "load_low_a": 0.01, "load_high
         "cout_f": 1e-6}
 
 
-def _judged(high):
+def _judged(high, suspects=(), p=None, **more):
     """What is said of an output that has the shape ``high(x)``, x from 0 to 1, in the second
     half of the high load, and its level before."""
     b = read_bench(FLAT)
@@ -77,10 +77,10 @@ def _judged(high):
     out = np.full(t.size, 3.3)
     part = (t >= 1.5) & (t <= 2)
     out[part] = high((t[part] - 1.5) / 0.5)
-    times = Times(step=1, back=2, end=4, max_step=1e-4)
+    times = Times(step=1, back=2, end=4, max_step=1e-4, **more)
     with pytest.raises(rows.Failed) as found:
         rows._regulated(b, t, out, None, times)
-    return rows.on_assumptions(found.value, None, [], None)
+    return rows.on_assumptions(found.value, None, list(suspects), p)
 
 
 def test_an_output_that_still_rises_is_a_run_that_is_too_short():
@@ -102,6 +102,84 @@ def test_an_output_that_will_not_get_there_is_a_failure(high):
     said = _judged(high)
     assert said.status == "no_regulation"
     assert "never reaches" in said.reasons[0]
+
+
+SHORT = {"short": frozenset({"high_s"})}
+
+
+@pytest.mark.parametrize("fall", [
+    lambda x: 2.9 + 0.2 * (1 - x) ** 2,                 # the trough is where the phase ends
+    lambda x: 2.9 + 0.2 * (1.3 - x) ** 2,               # or somewhat later
+    lambda x: 2.9 + 0.2 * (0.5 - x) ** 2])              # or earlier
+def test_an_output_that_ends_in_the_trough_of_the_step_says_nothing_yet(fall):
+    said = _judged(fall)
+    assert said.status == "too_short"
+    assert "give a longer high_s" in said.reasons[-1]
+
+
+@pytest.mark.parametrize("high", [
+    lambda x: 2.9 - 0.1 * x,                            # the loop has not begun to act
+    lambda x: 2.9 + 0.01 * x])
+def test_in_a_phase_shorter_than_the_loop_needs_any_movement_counts(high):
+    assert _judged(high, **SHORT).status == "too_short"
+    assert _judged(high).status == "no_regulation"
+
+
+def test_an_output_that_rests_is_a_failure_in_a_short_phase_too():
+    for high in (lambda x: np.full(x.shape, 2.9),
+                 lambda x: 2.9 + 0.05 * np.sin(2 * np.pi * 20 * x)):
+        assert _judged(high, **SHORT).status == "no_regulation"
+
+
+def test_a_fall_beside_an_assumed_number_names_both():
+    p, _ = _numbers(FLAT)
+    said = _judged(lambda x: 2.9 + 0.2 * (1 - x) ** 2, ["dropout_v"], p)
+    assert said.status == "not_known"
+    assert "dropout_v" in said.reasons[1]
+    assert "longer high_s" in said.reasons[-1]
+    # one that comes nearer needs time alone
+    assert _judged(lambda x: 3.3 - 0.6 * np.exp(-x), ["dropout_v"], p).status == "too_short"
+
+
+def test_a_given_time_is_short_against_what_the_part_needs():
+    # 16 / (2 pi 2 kHz) = 1.27 ms for a buck and 24 / (2 pi 2 kHz) = 1.91 ms for an LDO
+    ldo = {"crossover_hz": 2e4, "loop_zero_hz": 2e3}
+    for high_s, short in ((None, False), (1.8e-3, True), (2e-3, False)):
+        p, b = _numbers({**FLAT, **({"high_s": high_s} if high_s else {})}, **ldo)
+        assert ("high_s" in plan(b, [p])[0].short) is short
+    p, b = _numbers({**FLAT, "settle_s": 1e-5}, **ldo)
+    assert plan(b, [p])[0].short == {"settle_s"}
+
+
+HEALTHY = {
+    "buck": ({"kind": "buck", "vin_v": 12, "vout_v": 3.3, "load_low_a": 0.1, "load_high_a": 3,
+              "l_h": 4.7e-6, "cout_f": 44e-6, "recover_s": 1e-4}, "forced_pwm",
+             {"switching_frequency_hz": 5e5, "min_on_time_s": 5e-8, "min_off_time_s": 1e-7,
+              "rds_on_high_ohm": 0.05, "rds_on_low_ohm": 0.03, "peak_current_limit_a": 6,
+              "crossover_hz": 2e4, "loop_zero_hz": 2e3}),
+    "ldo": ({"kind": "ldo", "vin_v": 5, "vout_v": 1.2, "load_low_a": 0.001, "load_high_a": 0.45,
+             "cout_f": 4.7e-6}, None,
+            {"dropout_v": 0.3, "dropout_current_a": 0.5, "output_current_limit_a": 0.6,
+             "crossover_hz": 2e4, "loop_zero_hz": 2e3, "quiescent_current_a": 2e-5})}
+
+
+@needs_ngspice
+@pytest.mark.parametrize("kind", HEALTHY)
+def test_a_healthy_part_does_not_fail_for_a_short_step(tmp_path, kind):
+    bench, mode, given = HEALTHY[kind]
+    for i, high_s in enumerate((5e-6, 1e-5, 2e-5, 2.6e-5)):     # the trough is at some 25 us
+        row = _row({**bench, "high_s": high_s}, tmp_path / str(i), mode, **given)
+        assert row["status"] == "too_short", (high_s, row["reasons"])
+        assert "give a longer high_s" in row["reasons"][-1]
+    assert _row(bench, tmp_path / "own", mode, **given)["status"] == "ok"
+
+
+@needs_ngspice
+def test_a_part_that_cannot_carry_the_load_fails_in_a_short_step_too(tmp_path):
+    bench, _, given = HEALTHY["ldo"]
+    row = _row({**bench, "high_s": 2e-5}, tmp_path, **{**given, "output_current_limit_a": 0.3})
+    assert row["status"] == "no_regulation"
+    assert "is below the load of 0.45 A" in row["reasons"][-1]
 
 
 def test_numbers_that_make_it_certain_need_no_longer_run():

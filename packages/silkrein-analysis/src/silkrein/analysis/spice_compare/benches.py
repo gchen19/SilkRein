@@ -63,6 +63,7 @@ class Times:
     end: float
     max_step: float
     ready: float = 0.0      # the output is not expected to be there before this
+    short: frozenset[str] = frozenset()     # the times given that are less than this part's own
 
     @property
     def points(self) -> float:
@@ -224,7 +225,9 @@ def plan(bench: Bench, parts: list[Values | None]) -> list[Times]:
             # the step falls just after a clock edge for every part
             period = 1 / p["switching_frequency_hz"]
             lead = math.ceil(lead / period) * period
-        out.append(Times(lead, lead + high, lead + high + back, step, ready))
+        short = frozenset(k for k, need in zip(("settle_s", "high_s"), phases, strict=False)
+                          if v[k] and v[k] < need)
+        out.append(Times(lead, lead + high, lead + high + back, step, ready, short))
     return out
 
 

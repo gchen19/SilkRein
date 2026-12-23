@@ -1439,10 +1439,17 @@ is brittle, and what to revisit.
   too; one that meets it at rest is `outside_limits`. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
-- **A phase that ends too soon.** An output that misses its level and still moves towards it
+- **A phase that ends too soon.** An output that misses its level and is still on its way
   when the phase ends has the status `too_short`, and the reason names `settle_s` or `high_s`.
-  Whether it would arrive is read from the last half of the phase, as if it came nearer like one
-  exponential: a rise that stops later, or one hidden in uneven pulses, is judged wrongly. A
+  That is read from the last half of the phase. One that comes nearer has to be fast enough to
+  arrive, as if it followed one exponential: a rise that stops later, or one hidden in uneven
+  pulses, is judged wrongly. One that still falls after the load step counts if it falls ever
+  more slowly, as in the trough before the loop has answered; one that slows down on its way to a
+  wrong level looks the same, and is `no_regulation` only once `high_s` is long enough for it to
+  rest there. Where the time given is less than this tool would take for the part, any movement
+  counts: at the high load that is about 2.5 / `loop_zero_hz` or 40 periods for a switcher, 3.8 /
+  `loop_zero_hz` for an LDO, and 0.5 ms for a vendor's model. An output that falls and also hangs
+  on an assumed number is `not_known`, and the reason names both. A
   start-up gets the soft start or the time that the capacitor takes to charge at the current
   limit, whichever is longer; a limit nobody gave is assumed there too.
 - **The converter is one textbook circuit**: fixed-frequency peak-current-mode
