@@ -150,8 +150,10 @@ def _plain(block):
 def against_the_flow(d, ref, reading, block):
     """Is this a plain rectangle of the project whose pins stand in the order of the package, where
     that order fights the drawing: one net leaves on both sides, or the chip is fed from the right,
-    or what it feeds leaves on the left? An amplifier, a regulator, a transistor and a symbol that
-    draws more than that is a picture its reader knows."""
+    or what it feeds leaves on the left? It goes by the drawing being a plain rectangle: a symbol
+    that draws more is a picture its reader knows. A part recognised as an amplifier, a regulator
+    or a transistor keeps its symbol too, but a regulator or a comparator of the project that
+    nobody recognises is a rectangle like any other."""
     kind = reading.parts[ref].kind
     if kind in REGULATORS | AMPLIFIERS | TRANSISTORS or not _plain(block):
         return False
