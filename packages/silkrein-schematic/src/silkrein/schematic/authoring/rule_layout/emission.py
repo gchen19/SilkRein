@@ -6,6 +6,7 @@ import copy
 import itertools
 import re
 from collections import Counter, defaultdict
+from dataclasses import replace
 
 from silkrein.core import sexpr
 from silkrein.core.authoring.sch.net_roles import is_ground_net
@@ -13,6 +14,7 @@ from silkrein.schematic.authoring.sch import emit
 from silkrein.schematic.authoring.sch.power_symbols import emit_power_symbol, power_symbol_for
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
+from .document import Document, on_page, remarks
 from .flags import flag_spot, source_spot
 from .grid import CHAR_W, G, point, snap
 from .scene import Scene
@@ -119,13 +121,16 @@ def _split(wires, net, p):
     return out
 
 
-def sheet_text(drawing: Drawing, flags=None) -> str:
+def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str:
     """The sheet. ``flags`` are the nets that get a PWR_FLAG; by default the ones that need one
-    (:func:`undriven_nets`)."""
+    (:func:`undriven_nets`). ``drawing`` is written where it stands; :func:`page` first moves it
+    to the middle of its page."""
+    doc = doc or Document(deterministic_uuid(SHEET_SEED), paper=_paper(drawing))
     d, extra, left = _hang_drivers(
         drawing, undriven_nets(drawing) if flags is None else sorted(flags)
     )
-    sheet = deterministic_uuid(SHEET_SEED)
+    sheet, own = doc.sheet_uuid, {"instance_project": doc.project}
+    title = emit.emit_title_block(doc.metadata)
     bank = _flag_bank(d, left)
     lines = [
         *_notes(d),
@@ -140,18 +145,20 @@ def sheet_text(drawing: Drawing, flags=None) -> str:
         *_labels(d),
         *(
             emit_power_symbol(
-                _glyph_symbol(n), n, at, rot, deterministic_uuid(f"p/{i}/{n}"), sheet, f"p{i}"
+                _glyph_symbol(n), n, at, rot, deterministic_uuid(f"p/{i}/{n}"), sheet, f"p{i}",
+                **own,
             )
             for i, (n, at, rot) in enumerate(d.powers)
         ),
         *(
-            emit_power_symbol(FLAG, n, at, 0, deterministic_uuid(f"f/{i}"), sheet, f"f{i}")
+            emit_power_symbol(FLAG, n, at, 0, deterministic_uuid(f"f/{i}"), sheet, f"f{i}", **own)
             for i, (n, at) in enumerate(bank)
         ),
-        *(_part(d, r, sheet) for r in d.parts),
+        *remarks(d, doc, doc.paper),
+        *(_part(d, r, doc) for r in d.parts),
         *(
             emit_power_symbol(
-                lib, n, at, rot, deterministic_uuid(f"x/{s}"), sheet, s, show_value=False
+                lib, n, at, rot, deterministic_uuid(f"x/{s}"), sheet, s, show_value=False, **own
             )
             for lib, n, at, rot, s in extra
         ),
@@ -166,13 +173,20 @@ def sheet_text(drawing: Drawing, flags=None) -> str:
         '\t(generator "silkrein_rule_layout")',
         '\t(generator_version "1.0")',
         f'\t(uuid "{sheet}")',
-        f'\t(paper "{_paper(d)}")',
+        f'\t(paper "{doc.paper}")',
+        *([title] if title else []),
         "\t(lib_symbols",
         *_symbols(d, {x[0] for x in extra} | ({FLAG} if bank else set())),
         "\t)",
     ]
     tail = ["\t(sheet_instances", '\t\t(path "/" (page "1"))', "\t)", ")"]
     return "\n".join([*head, *lines, *tail]) + "\n"
+
+
+def page(drawing: Drawing, doc: Document) -> tuple[Drawing, Document]:
+    """The drawing where it stands on its page, and ``doc`` with the size of that page."""
+    d, paper = on_page(drawing, doc.paper)
+    return d, replace(doc, paper=paper)
 
 
 def _quoted(names):
@@ -323,9 +337,10 @@ def _open_pins(d):
     return out
 
 
-def _part(d, ref, sheet):
+def _part(d, ref, doc):
     cap = tuple((x, y, j or "center") for x, y, j in d.captions(ref))
     s = emit.emit_part_symbol(
-        d.parts[ref], sheet, d.cat, prop_overrides=cap, horizontal_fields=True
+        d.parts[ref], doc.sheet_uuid, d.cat, prop_overrides=cap, horizontal_fields=True,
+        instance_project=doc.project, extra_properties=doc.fields.get(ref),
     )
     return s.replace(" (justify center)", "")

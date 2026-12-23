@@ -16,7 +16,7 @@ def _away(pin, to):
     return dx * ox + dy * oy > 0 and dx * oy == dy * ox
 
 
-def _between(box, pins):
+def solid_body(box, pins):
     """The body of a two-pin part as a wire meets it: no further along its axis than its pins.
     The arrows of an LED stick out past them."""
     if len(pins) != 2:
@@ -40,7 +40,7 @@ def metrics(d: Drawing) -> dict:
         (a, b) for i, a in enumerate(rs) for b in rs[i + 1 :] if boxes_overlap(bodies[a], bodies[b])
     ]
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
-    solid = {r: _between(bodies[r], d.pins(r)) for r in bodies}
+    solid = {r: solid_body(bodies[r], d.pins(r)) for r in bodies}
     # a lead that goes straight away from its own pin meets no body, only the box of an LED's arrows
     leads = {
         (q.ref, *ends)

@@ -11,6 +11,7 @@ the convention of its kind. The order of the work: :mod:`.reading` (what the par
 get another symbol), :mod:`.model` and :mod:`.graph` (what lies, what hangs, which rails are
 drawn), :mod:`.search` over :mod:`.solver` and :mod:`.cost` (where everything goes), :mod:`.paint`
 and the finishing passes, :mod:`.rules` (the check), :mod:`.emission` (the file).
+:mod:`.held` puts a part back where somebody moved it on the finished sheet.
 
 Nothing here writes a file, changes its input or keeps state between calls. The same spec gives
 the same drawing on every machine and hash seed: the effort is counted in drawings tried, and the
@@ -19,8 +20,11 @@ clock can only refuse a drawing, never change it.
 
 from __future__ import annotations
 
-from .emission import sheet_text, undriven_nets
+from .counts import metrics
+from .document import Document, shifted
+from .emission import page, sheet_text, undriven_nets
 from .entry import MAX_PARTS, MAX_SECONDS, Report, Result, draw
+from .held import CannotHoldError, hold
 from .reading import Substitution
 from .rules import Rule
 from .sheet import Drawing
@@ -28,12 +32,18 @@ from .sheet import Drawing
 __all__ = [
     "MAX_PARTS",
     "MAX_SECONDS",
+    "CannotHoldError",
+    "Document",
     "Drawing",
     "Report",
     "Result",
     "Rule",
     "Substitution",
     "draw",
+    "hold",
+    "metrics",
+    "page",
+    "shifted",
     "sheet_text",
     "undriven_nets",
 ]
