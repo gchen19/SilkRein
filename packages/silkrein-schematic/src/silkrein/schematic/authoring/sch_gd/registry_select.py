@@ -98,9 +98,10 @@ RESCUE_WEIGHS_FOLD_CANDIDATES = True
 
 def _swept_out() -> bool:
     """SR-3114: has the running selection refused a candidate for its work bound?
-    #498: or has an open build deadline stopped it?"""
+    #498: or has an open build deadline stopped it, or #619 the caller?"""
     sweep = work_bound.sweep()
-    return bool(sweep is not None and sweep.hit) or build_deadline.cut_short()
+    return (bool(sweep is not None and sweep.hit)
+            or build_deadline.interrupted("lever_search"))
 
 
 def _cleanest_fold_candidate(ctx, spec, chosen, pool):
@@ -304,6 +305,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
             continue
         if t is not None:
             runs.append(t)
+    build_deadline.refuse_without_pick()                      # #619
     if not runs:
         # "budget gone before any base candidate built" is NOT "this design cannot
         # build" — memoizing the former would poison the memo with {} for every

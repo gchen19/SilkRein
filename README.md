@@ -1,5 +1,9 @@
 # SilkRein
 
+<p align="center">
+  <img src="logo/silkrein-social-preview.png" alt="SilkRein logo: a tangled ratsnest from a chip is plaited into an S-shaped ribbon of four red traces ending in gold pads" width="800">
+</p>
+
 **An MCP server that lets AI agents design, verify, source, and manufacture real PCBs through KiCad 10.**
 
 SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
