@@ -5,7 +5,7 @@
 
 Reads ``docs/demos/<demo>/transcript.jsonl`` (written by ``record_<demo>.py``)
 and writes ``<demo>.gif``, ``<demo>.mp4`` and ``<demo>-poster.png`` beside it.
-Needs Pillow, ffmpeg and the Inter + DejaVu Sans Mono fonts
+Needs Pillow, cairosvg, ffmpeg and the Inter + DejaVu Sans Mono fonts
 (``apt install fonts-inter fonts-dejavu-core``).
 
 Every number on screen is read from the transcript. Captions state the agent's
@@ -14,6 +14,7 @@ server's own.
 """
 from __future__ import annotations
 
+import io
 import json
 import math
 import re
@@ -24,11 +25,13 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import cairosvg
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 W, H = 1280, 720
 REPO_URL = "github.com/gchen19/SilkRein"
+LOGO = HERE.parents[1] / "logo" / "svg"
 # Colours come from the SilkRein logo: cream, ink, slate, crimson, gold and copper.
 # Crimson is the name and the address only, so it is never read as a failure.
 BG, INK, MUTED, RULE, PANEL = "#F2EFE6", "#1F2A2B", "#5F6B7C", "#D8D4C8", "#FFFFFF"
@@ -52,6 +55,19 @@ def F(kind: str, size: int) -> ImageFont.FreeTypeFont:
     return _font_cache[key]
 
 
+def mark(kind: str, size: int) -> Image.Image:
+    """The logo from ``logo/svg`` (``small``: the plain S, up to 32 px; ``logo``: the plait, from 48 px).
+
+    ``size`` is the whole tile. The tile is ``BG``, so its empty margin is trimmed off.
+    """
+    png = cairosvg.svg2png(url=str(LOGO / f"silkrein-{kind}-light.svg"), output_width=size, output_height=size)
+    im = Image.new("RGB", (size, size), BG)
+    tile = Image.open(io.BytesIO(png)).convert("RGBA")
+    im.paste(tile, mask=tile)
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, BG)).convert("L")
+    return im.crop(diff.point(lambda v: 255 * (v > 8)).getbbox())   # the tile's soft corners are not artwork
+
+
 def fit(im: Image.Image, bw: int, bh: int) -> Image.Image:
     s = min(bw / im.width, bh / im.height)
     return im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
@@ -69,9 +85,12 @@ class Movie:
         self.poster: Image.Image | None = None
 
     # -- layout pieces -------------------------------------------------------
-    def header(self, d: ImageDraw.ImageDraw) -> None:
-        d.text((28, 20), "SilkRein", font=F("b", 24), fill=BRAND)
-        d.text((28 + d.textlength("SilkRein ", font=F("b", 24)), 20), "MCP server for KiCad",
+    def header(self, d: ImageDraw.ImageDraw, base: Image.Image) -> None:
+        s = mark("small", 32)
+        base.paste(s, (28, 36 - s.height // 2))
+        x = 28 + s.width + 14
+        d.text((x, 20), "SilkRein", font=F("b", 24), fill=BRAND)
+        d.text((x + d.textlength("SilkRein ", font=F("b", 24)), 20), "MCP server for KiCad",
                font=F("s", 24), fill=INK)
         d.text((W - 28, 26), self.subtitle, font=F("r", 16), fill=MUTED, anchor="ra")
         d.line((28, 64, W - 28, 64), fill=RULE, width=1)
@@ -122,7 +141,7 @@ class Movie:
               verdict: tuple[str, bool] | None = None) -> Image.Image:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
-        self.header(d)
+        self.header(d, base)
         self.log(d, upto, short)
         box = (576, 80, W - 28, 598)
         d.rounded_rectangle(box, 12, fill=PANEL, outline=RULE)
@@ -146,7 +165,10 @@ class Movie:
     def card(self, lines, sub: str | None = None) -> Image.Image:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
-        d.text((W // 2, 150), "SilkRein", font=F("b", 64), fill=BRAND, anchor="ma")
+        s, name = mark("logo", 176), F("b", 64)
+        x = (W - s.width - 28 - int(d.textlength("SilkRein", font=name))) // 2   # logo and name, centred as one
+        base.paste(s, (x, 178 - s.height // 2))
+        d.text((x + s.width + 28, 178), "SilkRein", font=name, fill=BRAND, anchor="lm")
         y = 290
         for txt, font, col in lines:
             for ln in textwrap.wrap(txt, 64 if font.size < 30 else 44):
@@ -160,7 +182,7 @@ class Movie:
     def prompt(self, text: str, footer: str) -> Image.Image:
         base = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(base)
-        self.header(d)
+        self.header(d, base)
         d.text((80, 116), "The prompt", font=F("s", 20), fill=INK)
         d.rounded_rectangle((80, 156, W - 80, 520), 18, fill=PANEL, outline=RULE)
         y = 190
@@ -337,7 +359,7 @@ def blinker() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "Nine tool calls, one board", font=F("b", 36), fill=INK, anchor="ma")
     rows = [("Step", "Tool", "Signal"),
             ("Size the timer", "synthesize_from_template", f'{tmpl["freq_hz"]} Hz, {tmpl["duty_high"]:.0%} duty'),
@@ -500,7 +522,7 @@ def filter_demo() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "Two attempts, one verified filter", font=F("b", 36), fill=INK, anchor="ma")
     rows = [("Attempt", "How it was sized", "At 5 kHz (need ≥ 40 dB)", "Verdict"),
             ("1", "agent's guess: order 2", f"{o2_5k:.1f} dB", "fail"),
@@ -620,7 +642,7 @@ def pdn_ac() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "Three builds, one rail that holds", font=F("b", 36), fill=INK, anchor="ma")
     rows = [("Decoupling on +3V3 (with the 10 µF)", "Worst |Z| (target 100 mΩ)", "Verdict")]
     for k in (2, 4, 6):
@@ -755,7 +777,7 @@ def pdn_dc() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "Two builds, three checks", font=F("b", 36), fill=INK, anchor="ma")
     rows = [("Build", "Check", "Result", "Verdict"),
             ("2 layers", "analyze_pdn", f'worst {worst2["voltage_drop_mv"]:.0f} mV', "fail"),
@@ -954,7 +976,7 @@ def antenna() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "The gate's verdicts", font=F("b", 36), fill=INK, anchor="ma")
     def checks(g, n):
         """(text, met) for each row of the table, for one gate call."""
@@ -1083,7 +1105,7 @@ def return_path() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "One trace, four boards", font=F("b", 36), fill=INK, anchor="ma")
     db = lambda v: f"{v:.1f} dB".replace("-", "−")
     low = lambda r: db(min(r["s_db"]["S21"]))
@@ -1241,7 +1263,7 @@ def chip_antenna() -> Movie:
 
     base = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(base)
-    m.header(d)
+    m.header(d, base)
     d.text((W // 2, 96), "What the rules stage proves, and what it doesn't", font=F("b", 34), fill=INK, anchor="ma")
     lines = [("Checked, in under a second", GOOD),
              ("the keepout, mounting location, board size, feed impedance and matching slots,", INK),
