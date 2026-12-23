@@ -184,6 +184,33 @@ Net-(J1-Pin_2): J1.2 U1.4 C2.2 R5.2 R1.1 J2.3""" + SIGNALS)
     assert "Net-(C1-Pad2)" not in _uses(halved)
 
 
+def test_a_signal_on_the_supply_connector_is_no_common_net():
+    parts = """
+U1 | MCP6001 | Amplifier_Operational:MCP6001-OT | Package_TO_SOT_SMD:SOT-23-5
+R1 | 10k
+C1 | 100nF
+J1 | IN | x3
+J2 | OUT | x2
+"""
+    through = written(parts, """
+Net-(J1-Pin_1): J1.1 U1.5 C1.1
+Net-(J1-Pin_2): J1.2 J2.1 R1.1 U1.3
+Net-(J1-Pin_3): J1.3 U1.2 C1.2 R1.2
+Net-(U1--): U1.4 U1.1 J2.2
+""")
+    assert _uses(through) == {
+        "Net-(J1-Pin_1)": ("P", "V+"), "Net-(J1-Pin_3)": ("G", "GND")}
+    returned = written(parts, """
+Net-(J1-Pin_1): J1.1 U1.5
+Net-(J1-Pin_2): J1.2 J2.2 R1.1
+Net-(J1-Pin_3): J1.3 U1.2
+Net-(U1-+): U1.3 R1.2
+Net-(U1--): U1.4 U1.1 J2.1
+""")
+    assert _uses(returned) == {"Net-(J1-Pin_1)": ("P", "V+"), "Net-(J1-Pin_2)": ("G", "GND"),
+                               "Net-(J1-Pin_3)": ("P", "V-")}
+
+
 # --- regulators ---------------------------------------------------------------
 
 ADJUSTABLE = written("""

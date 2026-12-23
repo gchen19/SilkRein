@@ -53,7 +53,8 @@ class CommonNet:
             return True
         plugs = self._kinds(net, "connector")
         feeds = any(low in self.on[r] and self.on[r] & highs for r in plugs)
-        return feeds and any(low not in self.on[r] for r in plugs)
+        busier = len(self.nodes[net]) > len(self.nodes[low])  # than the low end, so it is no signal
+        return feeds and busier and any(low not in self.on[r] for r in plugs)
 
     def _divided(self, net, low, highs):
         far = {n for r in self._kinds(net, "resistor") for n in self.on[r]}
