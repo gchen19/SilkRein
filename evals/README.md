@@ -130,6 +130,11 @@ verdict on the same answer; the four answers are now among the grader's test cas
 says little about how often an agent gets it right, no agent called `compare_parts`, and one
 noticed from the tables' `origin` that the parts were written for an eval.
 
+`triage_parts` got in the way, too: in `opamp_1v8` and `ldo_heat` the agent asked it to rank on
+`unit_price`, was told only that the field is unknown, left the priority out and got the dearer
+part first. Both chose by price themselves. The tool now names the field that was meant
+(`price`), and warns when its default order puts a dearer part before a cheaper one.
+
 ## Scorecard layers (P1 + P2)
 
 - **L0_process** — transcript assertions: mandatory tools called

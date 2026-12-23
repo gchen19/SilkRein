@@ -9,7 +9,6 @@ from dataclasses import replace
 from typing import Any, NamedTuple, Optional
 
 from silkrein.parts.extraction.electrical_characteristics import (
-    QUANTITIES,
     merge_same_part,
 )
 from silkrein.parts.footprints.triage_attributes import (
@@ -63,7 +62,9 @@ from silkrein.parts.footprints.triage_thermal import (
 from silkrein.parts.footprints.triage_units import _same
 from silkrein.parts.footprints.triage_vocabulary import (
     known_fields,
+    misplaced_key_hint,
     unknown_constraint_error,
+    unknown_ranking_error,
     vocabulary_extras,
 )
 from silkrein.parts.footprints.triage_warnings import condition_warnings, range_warnings
@@ -166,16 +167,42 @@ def _order_survivors(survivors: list[dict], req: PartRequirement,
 
 
 def _ranking_problem(req: PartRequirement, ranking: str, weights: dict | None,
-                     with_datasheets: bool) -> str | None:
+                     with_datasheets: bool) -> dict | None:
     """What is wrong with the priorities, ``ranking`` or ``weights``, if anything."""
+    unknown = unknown_ranking_error(req, None, with_datasheets, _SPECIAL_PRIORITIES)
+    if unknown:
+        return unknown
     known = known_fields(req.part_class, with_datasheets) | set(_SPECIAL_PRIORITIES)
-    unknown_pri = [p for p in req.priorities if p not in known]
-    if unknown_pri:
-        listed = [p for p in unknown_pri if p in QUANTITIES]
-        return ("priorities name unknown fields: " + ", ".join(unknown_pri)
-                + (f". Only a datasheet table gives {', '.join(listed)}" if listed else ""))
-    return validate_ranking(ranking, weights, known) or undirected_error(
+    problem = validate_ranking(ranking, weights, known)
+    if problem:
+        # a mode that takes no weights is the first thing to say
+        named = ranking in ("weighted", "pareto") and unknown_ranking_error(
+            req, weights, with_datasheets, _SPECIAL_PRIORITIES)
+        return named or {"ok": False, "error": problem}
+    problem = undirected_error(
         req, [*req.priorities, *(k for k, w in (weights or {}).items() if w > 0)])
+    return {"ok": False, "error": problem} if problem else None
+
+
+def _default_order_warning(req: PartRequirement, ranking: str, priorities: list[str],
+                           survivors: list[dict]) -> list[str]:
+    """With no priorities the constraint fields rank first, though every part listed meets
+    them. Say so where that puts a dearer part before a cheaper one (#598)."""
+    if req.priorities or ranking != "lexicographic" or "price" not in priorities[1:]:
+        return []
+    # the price triage ranks on: at the build's quantity where there is a build
+    priced = [(e["candidate"].get("unit_price"), e) for e in survivors
+              if e["evaluation"].status == survivors[0]["evaluation"].status]
+    if not priced or priced[0][0] is None:
+        return []
+    least, cheapest = min((x for x in priced if x[0] is not None), key=lambda x: x[0])
+    if not least < priced[0][0]:
+        return []
+    return [(
+        "no priorities were given, so the parts are ranked on the constraint fields before "
+        f"price: {cheapest['listing'].get('mpn')} costs less than "
+        f"{survivors[0]['listing'].get('mpn')} and has the same status. For the cheapest "
+        'part that does the job give priorities ["price"]')]
 
 
 def _price_asked(req: PartRequirement, weights: dict | None) -> bool:
@@ -399,7 +426,7 @@ def triage_parts(
         req = spec if isinstance(spec, PartRequirement) \
             else PartRequirement.from_dict(spec)
     except ValueError as exc:
-        return {"ok": False, "error": f"invalid spec: {exc}"}
+        return {"ok": False, "error": f"invalid spec: {exc}{misplaced_key_hint(spec)}"}
     if req.part_class not in CLASS_ATTRIBUTE_MAPS:
         known = ", ".join(sorted(CLASS_ATTRIBUTE_MAPS))
         return {"ok": False,
@@ -414,7 +441,7 @@ def triage_parts(
     ranking_error = _ranking_problem(req, ranking, weights,
                                      electrical_characteristics is not None)
     if ranking_error:
-        return {"ok": False, "error": ranking_error}
+        return ranking_error
 
     src = (source or "digikey").strip().lower()
     if src not in VALID_SOURCES:
@@ -481,7 +508,8 @@ def triage_parts(
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
                 *range_warnings(req, survivors),
                 *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
-                *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems]
+                *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
+                *_default_order_warning(req, ranking, priorities, survivors)]
     if inspect is not None:
         inspect(Judged(req, entries, survivors, winners, priorities, currency, warnings))
 

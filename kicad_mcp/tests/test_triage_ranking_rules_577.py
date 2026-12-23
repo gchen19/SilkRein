@@ -111,7 +111,9 @@ def test_a_build_and_a_currency_have_defaults_and_round_trip():
 
 def test_an_unknown_priority_and_an_unused_weight():
     res = triage_parts({"part_class": "ldo", "priorities": ["bogus"]}, [])
-    assert res["error"] == "priorities name unknown fields: bogus"
+    assert res["error"].startswith(
+        "priorities name unknown fields: bogus (fields: package, stock, price,")
+    assert "did_you_mean" not in res
     # a weight of 0 ranks on nothing, so it needs no direction
     assert triage_parts({"part_class": "ldo"}, [], ranking="weighted",
                         weights={VOUT: 0, "price": 1})["ok"]

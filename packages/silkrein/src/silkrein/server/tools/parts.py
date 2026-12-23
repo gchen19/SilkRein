@@ -490,7 +490,7 @@ def triage_parts(
          "constraints": [{"field": "dropout_voltage", "op": "<=",
           "value": 300, "unit": "mV"}],
          "package_ceiling": "SOT-23-5",
-         "priorities": ["dropout_voltage", "stock"],
+         "priorities": ["price", "dropout_voltage"],
          "build": {"boards": 500, "qty_per_board": 2},
          "operating_point": {"load_current": {"value": 300, "unit": "mA"}}}
 

@@ -10,6 +10,7 @@ that no field reads was dropped without a word. Here:
   it reads (in the order tried);
 * :func:`unknown_constraint_error` — a constraint whose field no source can
   supply is refused, with the vocabulary attached;
+* :func:`unknown_ranking_error` — the same for a priority or a weight;
 * :func:`unrecognised_parameters` — every candidate parameter key no field
   reads, with the nearest field where one is close.
 """
@@ -101,6 +102,60 @@ def unknown_constraint_error(req: PartRequirement,
             "unknown_fields": unknown,
             **({"did_you_mean": hints} if hints else {}),
             "vocabulary": vocab}
+
+
+def unknown_ranking_error(req: PartRequirement, weights: Any, with_datasheets: bool,
+                          special: tuple[str, ...]) -> dict | None:
+    """The same for a priority or a weight. ``special``: what can be ranked on beside the
+    class's fields. An agent told only that ``unit_price`` is unknown gave up on the price and
+    got a ranking on the constraints (#598)."""
+    known = known_fields(req.part_class, with_datasheets) | set(special)
+    named = {"priorities": req.priorities, "weights": weights if isinstance(weights, dict) else ()}
+    for what, names in named.items():
+        unknown = [str(n) for n in names if n not in known]
+        if not unknown:
+            continue
+        fields = class_vocabulary(req.part_class)["fields"]
+        listed = [n for n in unknown if n in QUANTITIES]
+        hints = {n: near for n in unknown if n not in QUANTITIES
+                 and (near := _nearest_ranked(n, fields, special)) is not None}
+        guess = f". Did you mean {', '.join(dict.fromkeys(hints.values()))}?" if hints else ""
+        table = f". Only a datasheet table gives {', '.join(listed)}" if listed else ""
+        return {"ok": False,
+                "error": f"{what} name unknown fields: {', '.join(unknown)}{guess}{table} "
+                         f"(fields: {', '.join([*special, *fields])})",
+                "unknown_fields": unknown,
+                **({"did_you_mean": hints} if hints else {}),
+                "vocabulary": class_vocabulary(req.part_class)}
+    return None
+
+
+#: What else people call the things that every part is ranked on.
+_RANKED_NAMES = {
+    "price": r"(?:unit|piece|total|lowest|low|min|best)?_?(?:price|cost)s?(?:_(?:per|at|each|usd|eur)\w*)?",
+    "stock": r"(?:in_?)?stock(?:_\w+)?|availability|inventory|quantity_available",
+    "package": r"package_\w+|case(?:_size)?|footprint",
+    "lifecycle": r"life_?cycle(?:_\w+)?|(?:part|product)_status|status"}
+
+
+def _nearest_ranked(name: str, fields: dict[str, list[str]],
+                    special: tuple[str, ...]) -> str | None:
+    plain = re.sub(r"\W+", "_", name.strip().lower()).strip("_")
+    for field in special:
+        if re.fullmatch(_RANKED_NAMES.get(field, field), plain):
+            return field
+    return _nearest_field(name, fields)
+
+
+def misplaced_key_hint(spec: Any) -> str:
+    """For a spec refused for an unknown key: a field is no key, it goes in a constraint."""
+    if not isinstance(spec, dict) or spec.get("part_class") not in CLASS_ATTRIBUTE_MAPS:
+        return ""
+    known = known_fields(spec["part_class"], with_datasheets=True)
+    fields = sorted(str(k) for k in spec if k in known)
+    return "" if not fields else (
+        f". {', '.join(fields)}: a field is limited in constraints, "
+        f'[{{"field": "{fields[0]}", "op": "<=", "value": ..., "unit": ...}}]')
 
 
 def unrecognised_parameters(part_class: str, candidates: list[dict]) -> list[dict]:
