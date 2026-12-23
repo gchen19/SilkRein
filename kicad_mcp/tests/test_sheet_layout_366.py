@@ -55,7 +55,7 @@ def _switch() -> dict:
              "footprint": SOT23, "mpn": "2N7002-7-F", "manufacturer": "Diodes"},
             {"ref": "Rg", "value": "100", "symbol": "Device:R", "footprint": R0402},
             {"ref": "Rpd", "value": "100k", "symbol": "Device:R", "footprint": R0402,
-             "dnp": True},
+             "dnp": True, "purpose": "Holds the gate down in reset."},
             {"ref": "Rs", "value": "330", "symbol": "Device:R", "footprint": R0402},
             {"ref": "D1", "value": "RED", "symbol": "Device:LED",
              "footprint": "LED_SMD:LED_0603_1608Metric"},
@@ -295,6 +295,7 @@ def test_the_sheet_carries_what_a_searched_one_does(switch):
     assert "2N7002-7-F" in q1
     assert "(dnp yes)" in _symbol(text, "Rpd")
     assert "(dnp no)" in _symbol(text, "Rg")
+    assert '"Purpose" "Holds the gate down in reset."' in _symbol(text, "Rpd")
     assert '(title "Low side switch")' in text
     assert '(rev "B")' in text
     assert "power:PWR_FLAG" in text

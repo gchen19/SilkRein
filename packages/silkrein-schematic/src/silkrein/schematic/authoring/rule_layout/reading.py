@@ -56,8 +56,6 @@ class Reading:
         self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
         if self._swap(index):
             self.parts = identify_parts(self.spec, index).parts
-        for raw in self.spec.get("parts") or ():
-            raw.pop("purpose", None)  # read; the drawing prints notes from the spec itself
         self.unknown = {
             r: p.conflict or p.evidence for r, p in self.parts.items() if p.kind == "unknown"
         }
