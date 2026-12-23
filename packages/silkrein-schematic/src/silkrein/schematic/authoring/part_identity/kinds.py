@@ -30,7 +30,10 @@ KINDS: dict[str, str] = {
 TRANSISTORS = frozenset({"nmos", "pmos", "npn", "pnp", "transistor"})
 OPPOSITE = {"nmos": "pmos", "pmos": "nmos", "npn": "pnp", "pnp": "npn"}
 
-STRIP = re.compile(r"^Connector_Generic[A-Za-z_]*:Conn_(\d+)x(\d+)(?:_|$)")
+#: The symbols that draw numbered pins in one or two columns: KiCad's generic ones, its pin
+#: header, socket and plug forms, and its screw terminals.
+STRIP = re.compile(r"^(?:Connector_Generic[A-Za-z_]*:Conn|Connector:(?:Conn|Screw_Terminal))"
+                   r"_(\d+)x(\d+)(?:_|$)")
 
 _LIBRARY = [(re.compile(rx), kind) for rx, kind in (
     (r"Regulator_Linear$", "linear_regulator"),
@@ -49,8 +52,9 @@ _DEVICE = [(re.compile(rx), kind) for rx, kind in (
     (r"R_Pack|R_Network", "resistor_array"), (r"R(_|$)|Thermistor|Varistor", "resistor"),
     (r"C_Polarized", "polarized_capacitor"), (r"C(_|$)", "capacitor"),
     (r"L(_|$)", "inductor"), (r"FerriteBead", "ferrite_bead"),
-    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal", "crystal"),
+    (r"D_Bridge", "ic"), (r"D(_|$)", "diode"), (r"LED", "led"), (r"Crystal|Resonator", "crystal"),
     (r"(Poly)?[Ff]use", "fuse"), (r"Battery", "battery"), (r"Transformer", "transformer"),
+    (r"RotaryEncoder", "switch"), (r"VoltageDivider", "resistor_array"),
     (r"Q_(NMOS|NIGBT)|NMOS", "nmos"), (r"Q_PMOS|PMOS", "pmos"), (r"Q_NPN|NPN", "npn"),
     (r"Q_PNP|PNP", "pnp"), (r"Q_(SCR|Triac)", "thyristor"), (r"Q_", "transistor"),
 )]
@@ -58,7 +62,8 @@ _NOT_ONE_TRANSISTOR = re.compile(r"IGBT|DARLINGTON ARRAY|JFET|DEPLETION")
 
 
 def is_strip(lib_id: str) -> bool:
-    """The generic pin-header symbol: one or two columns of numbered pins."""
+    """A pin-header symbol: one or two columns of numbered pins. It says of no part what it is,
+    a header or a chip somebody had no symbol for."""
     return bool(STRIP.match(lib_id or ""))
 
 
@@ -159,7 +164,7 @@ _FOOTPRINTS = [(re.compile(rx), kind) for rx, kind in (
       r"|DSUB|D-SUB|RJ\d\d|IDC|USB_|BARREL_?JACK|JST|MOLEX|PHOENIX|HIROSE|SAMTEC|SMA_|U\.?FL"
       r"|HDR|TAG-CONNECT|CARD_?SLOT|SOCKET_STRIP)"), "connector"),
     (r"^CAPACITOR_TANTALUM|:(CP_|CP$|C_ELEC|TANTALUM)", "polarized_capacitor"),
-    (r":CRYSTAL", "crystal"), (r":SW_", "switch"), (r":R_ARRAY", "resistor_array"),
+    (r"^OSCILLATOR:|:OSCILLATOR", "ic"), (r":CRYSTAL|:RESONATOR", "crystal"), (r":SW_", "switch"), (r":R_ARRAY", "resistor_array"),
     (r":MOUNTINGHOLE", "mechanical"),
 )]
 

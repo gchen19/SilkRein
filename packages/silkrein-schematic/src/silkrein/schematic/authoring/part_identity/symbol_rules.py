@@ -20,13 +20,14 @@ from silkrein.parts.authoring.stock_symbols import StockIndex, described, stock_
 
 from .identify import PartIdentity, pad_order
 from .kinds import KINDS, OPPOSITE, TRANSISTORS, footprint_kind, reference_kind
-from .rails import is_positive_supply
+from .rails import is_below_ground, is_lower
 
 #: Each rule and its severity in ``check_spec``. None refuses a build.
 RULES: dict[str, str] = {
     "parts.chip_as_connector": "warning",
     "parts.symbol_wrong_kind": "warning",
     "parts.symbol_wrong_polarity": "warning",
+    "parts.symbol_wrong_pins": "warning",
     "parts.anonymous_symbol": "warning",
     "parts.unpolarised_symbol": "warning",
     "parts.connector_as_chip": "warning",
@@ -66,7 +67,10 @@ def _who(p: PartIdentity) -> str:
 def _advice(p: PartIdentity, swap: str | None) -> str:
     """What to do about ``p``: the swap, why the obvious one is wrong, or what is missing."""
     if swap:
-        return f'Use "symbol": "{swap}": its pin numbers agree with the nets and the package.'
+        proof = "its pin numbers agree with the nets and the package" \
+            if swap == p.stock.lib_id and p.stock.proven or swap.startswith("Device:") else \
+            "it is drawn for this package and nothing in the spec contradicts its pin numbers"
+        return f'Use "symbol": "{swap}": {proof}.'
     if p.stock.lib_id and p.stock.why:
         return (f"KiCad has {p.stock.lib_id} ({described(p.stock.pin_map)}), but it does not "
                 f"fit this part as wired: {p.stock.why}. Do not swap it in; check the pinout in "
@@ -146,11 +150,20 @@ def _drawn_wrong(p: PartIdentity, index: StockIndex) -> Violation | None:
     if p.kind == "polarized_capacitor" and drawn in (None, "capacitor") \
             and p.symbol.startswith("Device:C"):
         return _unpolarised(p)
-    if drawn is None and p.symbol.startswith("Device:") and p.kind in _NOT_A_RESISTOR:
+    if not p.given and p.symbol.startswith("Device:") and p.kind in _NOT_A_RESISTOR:
         return _violation("parts.symbol_wrong_kind", p,
                           f"is {p.words} ({p.evidence}) but names no \"symbol\", so it is drawn "
                           f"as {p.symbol}", _stock_swap(p) or _plain_swap(p, index))
     return None
+
+
+def _wrong_pins(p: PartIdentity) -> Violation | None:
+    """A named symbol whose pin numbers are not the part's: it draws a different circuit."""
+    if not p.against:
+        return None
+    return _violation("parts.symbol_wrong_pins", p,
+                      f"is drawn with {p.symbol}, whose pins are not the part's as wired: "
+                      f"{'; '.join(p.against)}", _stock_swap(p))
 
 
 def _same_pins(index: StockIndex, a: str, b: str) -> bool:
@@ -164,8 +177,7 @@ def _unpolarised(p: PartIdentity) -> Violation:
     swap fits unless the nets say that pad 1 is the lower side."""
     pad1, pad2 = (p.pins[q].net if q in p.pins else None for q in ("1", "2"))
     fault = f"is a polarised capacitor ({p.evidence}) but its symbol {p.symbol} shows no polarity"
-    if (is_ground_net(pad1) or is_positive_supply(pad2 or "")) and pad1 != pad2 \
-            and not is_ground_net(pad2) and not is_positive_supply(pad1 or ""):
+    if is_lower(pad1, pad2):
         swap = None
         advice = (f"Device:C_Polarized would put its + side, pin 1, on {pad1!r} and its - side on "
                   f"{pad2!r}: check which pad is + before you use it.")
@@ -174,6 +186,20 @@ def _unpolarised(p: PartIdentity) -> Violation:
         advice = (f'Use "symbol": "{swap}": its pin 1 is the + side, as pad 1 of the footprint is.')
     return Violation("parts.unpolarised_symbol", (p.ref,), f"{_who(p)} {fault}. {advice}", p.kind,
                      p.evidence, swap, None if swap else "Device:C_Polarized")
+
+
+def _reversed(p: PartIdentity) -> Violation | None:
+    """A polarised capacitor whose + side is on the lower of two nets that say so."""
+    plus, minus = (next((q.net for q in p.pins.values() if q.role == role), None)
+                   for role in ("positive", "negative"))
+    if p.kind != "polarized_capacitor" or not plus or not minus or not is_lower(plus, minus) \
+            or not (is_ground_net(plus) or is_below_ground(plus)):
+        return None
+    return Violation(
+        "parts.symbol_wrong_polarity", (p.ref,),
+        f"{_who(p)} is a polarised capacitor with its + side on {plus!r} and its - side on "
+        f"{minus!r}, which is higher. Turn it round, or it fails when the board is powered.",
+        p.kind, p.evidence)
 
 
 def _anonymous(p: PartIdentity, block: str) -> Violation | None:
@@ -210,8 +236,9 @@ def symbol_violations(parts: Mapping[str, PartIdentity], spec: Mapping,
     for p in parts.values():
         if not any(pin.net for pin in p.pins.values()):
             continue                                            # a logo, a fiducial, a hole
-        if reference_kind(p.ref) == "connector":
-            hit = _connector(p, footprint_kind(p.footprint) == "connector")
+        plug = footprint_kind(p.footprint) == "connector"
+        if p.kind == "connector" or (plug and reference_kind(p.ref) == "connector"):
+            hit = _connector(p, plug and reference_kind(p.ref) == "connector")
         elif p.strip:
             hit = None if p.kind in _STILL else _strip(p, index)
             if hit is None and p.kind in _CHIPS and not spec.get("synth_ic_symbols"):
@@ -219,7 +246,8 @@ def symbol_violations(parts: Mapping[str, PartIdentity], spec: Mapping,
         elif p.symbol.startswith("kicad_mcp_synth:"):
             hit = None
         else:
-            hit = _drawn_wrong(p, index) or _anonymous(p, blocks.get(p.symbol, ""))
+            hit = _drawn_wrong(p, index) or _wrong_pins(p) or _reversed(p) \
+                or _anonymous(p, blocks.get(p.symbol, ""))
         if hit:
             out.append(hit)
     if plain:
