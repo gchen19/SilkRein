@@ -25,7 +25,7 @@ import os
 
 async def main():
     calls = json.load(open("/home/user/calls.json"))
-    env = dict(os.environ, KICAD_MCP_TOOL_PROFILE="analysis,rf")
+    env = {"KICAD_MCP_TOOL_PROFILE": "analysis,rf", **os.environ}
     p = StdioServerParameters(command="/opt/silkrein/venv/bin/python", args=["-m", "kicad_mcp.server"], env=env)
     out = []
     async with stdio_client(p) as (r, w):
@@ -48,13 +48,14 @@ asyncio.run(main())
 '''
 
 
-def call(board: Path, calls: list[dict], timeout: float = 3600) -> dict:
+def call(board: Path, calls: list[dict], timeout: float = 3600, extra_ro: dict | None = None,
+         env: dict | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="tools_") as tmp:
         home = Path(tmp)
         shutil.copytree(board, home / "board")
         (home / "calls.json").write_text(json.dumps(calls))
         (home / "client.py").write_text(CLIENT)
-        r = subprocess.run([*bwrap(home, "silkrein"), "/opt/silkrein/venv/bin/python",
+        r = subprocess.run([*bwrap(home, "silkrein", extra_ro=extra_ro, env=env), "/opt/silkrein/venv/bin/python",
                             "/home/user/client.py"], capture_output=True, text=True,
                            timeout=timeout, check=False)
         f = home / "out.json"

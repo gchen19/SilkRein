@@ -42,10 +42,15 @@ def _done(runs: Path) -> dict[str, dict]:
     return {p.parent.name: json.loads(p.read_text()) for p in runs.glob("*/meta.json")}
 
 
-def execute(schedule: dict, fixtures: Path, runs: Path, key: str, max_usd: float) -> int:
+def execute(schedule: dict, fixtures: Path, runs: Path, key: str, max_usd: float,
+            dev_cfg: dict | None = None, spent: float | None = None) -> int:
+    """Run what is left of ``schedule``. Only ``dev_loop.py`` passes ``dev_cfg`` and ``spent``."""
+    cfg = dev_cfg or CONFIG
     runs.mkdir(parents=True, exist_ok=True)
-    lock, cap = threading.Lock(), CONFIG["max_usd_per_session"]
-    state = {"spent": sum(m["cost_usd"] or 0 for m in _done(runs).values()), "running": 0, "stop": ""}
+    lock, cap = threading.Lock(), cfg["max_usd_per_session"]
+    if spent is None:
+        spent = sum(m["cost_usd"] or 0 for m in _done(runs).values())
+    state = {"spent": spent, "running": 0, "stop": ""}
     todo = [r for r in schedule["sessions"] if not (runs / r["session"]).exists()]
     print(f"{len(todo)} to run, ${state['spent']:.2f} already spent, cap ${max_usd:.2f}", flush=True)
 
@@ -67,8 +72,8 @@ def execute(schedule: dict, fixtures: Path, runs: Path, key: str, max_usd: float
                 continue
             meta = {}
             try:
-                meta = run(fixtures / schedule["stage"] / row["board"] / row["variant"], row["arm"],
-                           runs / row["session"], key, row["session"])
+                meta = run(fixtures / row.get("stage", schedule["stage"]) / row["board"] / row["variant"], row["arm"],
+                           runs / row["session"], key, row["session"], dev_cfg)
             except Exception as exc:  # noqa: BLE001 - one broken session must not end the batch
                 print(f"{row['session']} harness error: {type(exc).__name__}: {exc}", flush=True)
             with lock:
@@ -79,7 +84,7 @@ def execute(schedule: dict, fixtures: Path, runs: Path, key: str, max_usd: float
                       f"answered={meta.get('answered')} ${meta.get('cost_usd', cap):.2f} "
                       f"{meta.get('wall_s')}s total=${state['spent']:.2f}", flush=True)
 
-    threads = [threading.Thread(target=worker) for _ in range(CONFIG["parallel"])]
+    threads = [threading.Thread(target=worker) for _ in range(cfg["parallel"])]
     for t in threads:
         t.start()
     for t in threads:

@@ -194,3 +194,6 @@ Approved by the repository owner. No full-run session had been started.
    - Not perfectly blind: stage 0 ran the tools on all 32 defects, and its totals by half and the
      kinds of fault the tools flag or miss were reported to the owner, who develops SilkRein.
 3. **Stage 3 has not been approved or started.** The decision rule, hashes and scoring are unchanged.
+4. **Held-out exposure.** The agent that built the free replay printed two stage 0 helper scripts of development boards that also held call
+   setups for held-out boards b2 and b8 (some part references, net names and limits). No held-out fixture or key was opened and nothing from
+   them is in the kit. Whoever runs the later test should prefer b3, b5 and new boards, or say why not.

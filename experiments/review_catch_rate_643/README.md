@@ -3,6 +3,7 @@
 Does SilkRein help an agent find board faults that ERC and DRC miss, compared with a bare agent and
 with kicad-happy? Rules, decision criteria and hashes: [`PREREGISTRATION.md`](PREREGISTRATION.md).
 Pilot, 2026-12-23: all arms at the ceiling, tools unused, full run not started: [`PILOT.md`](PILOT.md).
+To improve SilkRein with a small development set: [`ITERATING.md`](ITERATING.md).
 The boards and the answer key stay outside the repository until the results are published.
 
 `REVIEW_EVAL_HOME` names the directory outside the checkout that holds the pinned tools (`opt/`), the
