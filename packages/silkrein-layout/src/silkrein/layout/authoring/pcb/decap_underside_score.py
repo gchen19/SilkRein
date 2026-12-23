@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from . import two_sides
 from .back_side_settle import parts_as_placed
 from .board_score import BoardScore, score_board
 
@@ -76,7 +77,8 @@ def annotate_rescore(placement, circuit, cfg, switcher_keepouts=None) -> None:
     placement.score = rescore_with_underside(
         inner, parts_as_placed(placement, circuit.parts),   # SR-3513
         placement.positions, placement.rotations,
-        placement.outline_bbox, circuit.nets, refs, placement.backside_refs,
+        placement.outline_bbox, circuit.nets, refs,
+        placement.backside_refs | two_sides.back_refs(circuit.parts),      # #634
         switcher_keepouts=switcher_keepouts, edge_tolerance_mm=cfg.edge_tolerance_mm)
     under["hpwl_without_underside"] = round(inner.hpwl, 3)
     under["blind_spots"] = [b for b in under.get("blind_spots") or ()

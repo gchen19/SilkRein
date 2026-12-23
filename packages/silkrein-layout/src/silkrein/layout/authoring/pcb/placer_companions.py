@@ -16,6 +16,7 @@ from .placer_anchor_geom import (
     _pin_local_target,
 )
 from .placer_constraints import _part_center_half, _part_reach, _part_rect, _rects_overlap
+from .two_sides import in_the_way
 
 
 def _place_output_cap_row(rel, by_ref, positions, rotations, half, cfg, nets, *,
@@ -218,9 +219,11 @@ _CLUSTER_BACKOFF_MAX_MM = 6.0
 def _placed_obstacle_aabbs(by_ref, positions, rotations, exclude):
     """Courtyard AABBs ``(x0,y0,x1,y1)`` of every placed part NOT in ``exclude`` —
     the obstacle set a re-snap row must clear (the IC's courtyard already covers its
-    body + exposed pad, so landing a cap outside every courtyard ⇒ DRC-clean)."""
+    body + exposed pad, so landing a cap outside every courtyard ⇒ DRC-clean).
+    ``exclude`` is the row itself; a part that shares no side with it is no
+    obstacle (#634)."""
     out = []
-    for ref, pos in positions.items():
+    for ref, pos in in_the_way(positions, exclude, by_ref).items():
         if ref in exclude or ref not in by_ref:
             continue
         # SR-1901: the real box, which is not centred on a pin-1-origin part.

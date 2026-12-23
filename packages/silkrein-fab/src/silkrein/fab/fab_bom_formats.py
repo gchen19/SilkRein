@@ -7,12 +7,13 @@ does not count, and neither does another project's exporter. ``basis`` lists
 each source with ``access``:
 
 ``"read"``     the page itself was opened on ``date``;
+``"screen"``   a person uploaded a file we wrote and sent a picture of the screen;
 ``"search"``   the page could not be opened; a web search on ``date`` quoted it;
 ``"third_party"``  another project's published code or notes, opened on ``date``.
 
 ``states`` is what that source says, in our words. LCSC's is the only vendor
 template file that was opened (it is not in this repository), and no file was
-uploaded to any vendor; ``not_checked`` says what that leaves open.
+uploaded to any vendor but Mouser; ``not_checked`` says what that leaves open.
 """
 from __future__ import annotations
 
@@ -88,19 +89,24 @@ FORMATS: dict[str, dict] = {
                        "after the upload",
     },
     "mouser": {
-        "checked": False,
-        "required_by_vendor": [],
+        "checked": True,
+        "required_by_vendor": [["Mouser Part Number", "Mfr Part Number"]],
         "basis": [
+            {"url": "https://www.mouser.com/bomtool/", "access": "screen", "date": _READ_ON,
+             "states": "the mapping screen after an upload of a three-part file: a Mouser or "
+                       "a manufacturer part number must be selected. The choices are Mouser "
+                       "Part Number, Mfr Part Number, Customer Part # (cut at 21 characters), "
+                       "Mfr Name, Quantity 1 to 5, Description, Package Type and Pb Free. A "
+                       "header of 'Quantity' or 'Manufacturer' was left unset; the ones "
+                       "written now were selected"},
             {"url": "https://www.mouser.com/create-bom/",
              "access": "search", "date": _READ_ON,
-             "states": "one part number and one quantity per line; a Mouser Part Number or a "
-                       "Manufacturer Part Number column must be mapped, either is enough; "
-                       ".xls, .xlsx or .csv under 4 MB"},
+             "states": "one part number and one quantity per line; .xls, .xlsx or .csv "
+                       "under 4 MB"},
         ],
-        "not_checked": "mouser.com refuses automated reading: the headers come from no page we "
-                       "read, and the quoted rules are a search result's text. It also spoke of "
-                       "a sample template; a person who looked on 2026-12-23 found none. An "
-                       "account can also have a limit on the number of lines",
+        "not_checked": "the steps after the mapping screen. There is no choice for reference "
+                       "designators: leave that column unset. An account can also have a "
+                       "limit on the number of lines",
     },
     "pcbway": {
         "checked": True,
@@ -129,7 +135,7 @@ def note(variant: str) -> str:
     fmt = FORMATS[variant]
     if fmt["checked"]:
         pages = " and ".join(f"{b['url']} ({b['date']})" for b in fmt["basis"]
-                             if b["access"] == "read")
+                             if b["access"] in ("read", "screen"))
         return f"required columns read at {pages}; not checked: {fmt['not_checked']}"
     return f"not checked against a page the vendor publishes: {fmt['not_checked']}"
 
