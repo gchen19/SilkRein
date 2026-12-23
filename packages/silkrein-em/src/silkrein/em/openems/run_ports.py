@@ -30,7 +30,7 @@ from .run_board import (
     _new_fdtd,
     _require_backend,
 )
-from .tht_pads import refuse_ports_in_pads
+from .tht_ports import refuse_ports_in_pads
 from .workdir import manages_sim_workdir
 
 # ---------------------------------------------------------------------------

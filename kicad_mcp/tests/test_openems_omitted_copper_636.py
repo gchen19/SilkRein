@@ -195,10 +195,12 @@ def test_the_census_reaches_the_model_and_moves_nothing_it_draws(tmp_path):
         prims = [(p.GetName(), q.GetPriority(), str(q.GetBoundBox()))
                  for p in m.csx.GetAllProperties() for q in p.GetAllPrimitives()]
         return m, (prims, m.metal_edges_x, m.metal_edges_y)
-    # a via inside the ground pour makes its fill stale, which does redraw the pour
+    # a via inside the ground pour, or a pad inside the no-net one (the pour is laid beside
+    # them for that), makes the fill stale, which does redraw the pours
     kinds = [k for k in ITEMS if k != "unnetted_via"]
     clean, base = drawn(IFA)
-    model, same = drawn(_board(tmp_path, *(ITEMS[k](GROUND) for k in kinds)))
+    model, same = drawn(_board(tmp_path, *(
+        ITEMS[k](GROUND if k != "unnetted_zone" else (GROUND[0] + 5, GROUND[1])) for k in kinds)))
     assert same == base
     assert clean.summary["omitted_copper"] == {"items": [], "counts": {}}
     assert model.summary["omitted_copper"]["counts"] == Counter(KIND.get(k, k) for k in kinds)

@@ -358,7 +358,6 @@ def export_to_csxcad(
     b.tht = plan_tht_pads(b, pcb, draw_pads)
     n_traces, n_track_carves, n_track_carve_default = _draw_tracks(b, pcb["tracks"])
     n_pads_drawn, n_pad_carves = _draw_pads(b, pcb, draw_pads)
-    tht = draw_tht_pads(b)                                           # #659
     n_pours, n_fill_islands, n_fill_vertices, pour_census_zones = _draw_pours(b)
     keepouts = [k for k in pcb.get("keepouts", []) if k.blocks_copperpour]
     n_keepout_carves, keepout_census = _carve_keepouts(b, keepouts, honor_copper_keepouts, warnings)
@@ -367,6 +366,7 @@ def export_to_csxcad(
     n_stitch_vias, stitch_census = (
         _draw_crop_stitching(b, pcb, stitch_crop_nets, stitch_pitch_mm, warnings)
         if stitch_crop_nets and region_mm is not None else (0, {}))
+    tht = draw_tht_pads(b)                                  # #659: last, see there
 
     _export_warnings(
         warnings, n_track_carves=n_track_carves, n_track_carve_default=n_track_carve_default,

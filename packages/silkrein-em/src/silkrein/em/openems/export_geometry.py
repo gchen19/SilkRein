@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.analysis.analysis.pdn import detect_stale_fills
-from silkrein.core.analysis.pdn_parse import copper_layers_on
+from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
 # Default via barrel radius (mm) — only for boards that omit size AND drill.
 _DEFAULT_VIA_RADIUS_MM = 0.15
@@ -26,7 +26,7 @@ _VIA_PLATING_MM = 0.025
 # Drawing priorities of a through-hole pad (#659, .tht_pads): over the pours (10) and a
 # keepout's cut (15), its clearance under every other carve (20), its metal over them and
 # under tracks, SMD pads and vias (30), which so keep their cells inside it.
-PRIO_THT_CARVE = 19
+PRIO_THT_CARVE = 18
 PRIO_THT_LAND = 28
 PRIO_THT_BARREL = 29
 # Anti-pad clearance fallback (mm) when a pour carries no (connect_pads
@@ -671,11 +671,11 @@ def _dist_point_seg(px, py, ax, ay, bx, by) -> float:
 def _pad_within(pad, px: float, py: float, reach_mm: float) -> bool:
     """Is ``(px, py)`` within ``reach_mm`` of ``pad``? A ``custom`` pad by its
     copper, anchor and primitives (#310); any other by the disc of its larger
-    side round its position."""
+    side round its shape, which a drill offset puts beside its hole (#659)."""
     if pad.copper is not None:
         return pad.copper.distance(px, py) <= reach_mm
-    w, h = pad.size_mm
-    return math.hypot(px - pad.world_at[0], py - pad.world_at[1]) <= max(w, h) / 2.0 + reach_mm
+    rect = pad_rect_of(pad)
+    return math.hypot(px - rect.cx, py - rect.cy) <= max(rect.w, rect.h) / 2.0 + reach_mm
 
 
 def _crop_stitch_points(

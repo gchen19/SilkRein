@@ -291,6 +291,8 @@ EXEMPT = {
         "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_tht_pads_659.py::test_the_engine_keeps_every_land_and_barrel":
         "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_tht_pads_659.py::test_the_engine_has_nothing_to_drop":
+        "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_1613_conductor_fallback.py::test_live_coarse_solve_has_zero_fallback_and_the_control_does_not":
         "a mechanism test of the engine LOG (the conducting-sheet fallback "
         "census) on a deliberately 300-step run: it reads no figure off the "

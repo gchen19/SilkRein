@@ -19,6 +19,7 @@ from silkrein.em.openems.export_geometry import (
     PRIO_THT_LAND,
     _crop_stitch_points,
 )
+from silkrein.em.openems.primitive_cover import Prim, covered, needed
 from silkrein.em.openems.tht_pads import draw_tht_pads, plan_tht_pads
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +41,8 @@ def _pad(shape="rect", *, at=AT, size=(1.6, 1.0), drill="0.6", kind="thru_hole",
             f'(size {size[0]} {size[1]}) (drill {drill} {offset}) (layers {layers}) {more} {net}))')
 
 
-def _pour(layer, net=2, *, filled=False, box=(0, 0, 20, 12), hole=None):
+def _pour(layer, net=2, *, filled=False, box=(0, 0, 20, 12), hole=None, priority=0,
+          clearance=0.3):
     """A zone; ``filled`` saves a fill as big as its outline, ``hole`` one with a box cut out
     (as KiCad writes it: one ring with a slit)."""
     def pts(*xy):
@@ -55,7 +57,8 @@ def _pour(layer, net=2, *, filled=False, box=(0, 0, 20, 12), hole=None):
             (x0, b)) + ")"
     name = {1: "SIG", 2: "GND"}[net]
     return (f'(zone (net {net}) (net_name "{name}") (layer "{layer}") '
-            f'(connect_pads (clearance 0.3)) (polygon {ring}) {fill})')
+            f'(priority {priority}) (connect_pads (clearance {clearance})) '
+            f'(polygon {ring}) {fill})')
 
 
 def _board(tmp_path, *items, inner=()):
@@ -392,6 +395,73 @@ def test_crop_stitching_sees_every_pad_of_a_number(tmp_path):
     assert sites and all(math.dist(s, at) > 0.5 for s in sites for at in ((4, 4), (10, 6)))
 
 
+def _area(ring):
+    x, y = np.array(ring).T
+    return abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))) / 2
+
+
+@pytest.mark.parametrize(("pad", "area", "gone"), [
+    # a corner cut off, one left square; the other corners rounded
+    ({"shape": "roundrect", "size": (2, 2), "more": "(roundrect_rratio 0) (chamfer_ratio 0.25) "
+      "(chamfer top_left)"}, 4 - 0.125, (-0.9, -0.9)),
+    ({"shape": "roundrect", "size": (2, 2), "angle": 90, "more": "(roundrect_rratio 0) "
+      "(chamfer_ratio 0.25) (chamfer top_left)"}, 4 - 0.125, (-0.9, 0.9)),
+    ({"shape": "roundrect", "size": (2, 2), "more": "(roundrect_rratio 0.2) (chamfer_ratio 0.25)"
+      " (chamfer top_right bottom_left)"}, 4 - 0.25 - 0.5 * (4 - math.pi) * 0.16, (0.9, -0.9)),
+    # rect_delta 0.8 0: the left side is 0.8 longer than the right
+    ({"shape": "trapezoid", "size": (2, 2), "more": "(rect_delta 0.8 0)"}, 4, (0.9, -0.9)),
+])
+def test_a_cut_corner_and_a_slope_are_drawn(tmp_path, pad, area, gone):
+    _, prims, b = _draw(_board(tmp_path, _pad(**pad)))
+    lands = _split(prims, b.layer_z)[0]
+    assert len(lands) == 2
+    for p in lands:
+        assert _area(p["pts"]) == pytest.approx(area, rel=0.002)
+        x, y = np.array([AT[0] + gone[0]]), np.array([AT[1] + gone[1]])
+        assert not _solid([p["pts"]], x, y)[0]
+
+
+def test_a_pad_stack_has_the_land_of_each_layer(tmp_path):
+    stack = ('(padstack (mode front_inner_back) (layer "Inner" (shape circle) (size 1 1)) '
+             '(layer "B.Cu" (shape rect) (size 1.4 0.9)))')
+    _, prims, b = _draw(_board(tmp_path, _pad("circle", size=(2.4, 2.4), more=stack),
+                               inner=("In1.Cu", "In2.Cu")))
+    half = {ly: (_box(p)[2] - AT[0], _box(p)[3] - AT[1]) for p in _split(prims, b.layer_z)[0]
+            for ly, z in b.layer_z.items() if p["z"] == z}
+    assert half == {"F.Cu": pytest.approx((1.2, 1.2)), "In1.Cu": pytest.approx((0.5, 0.5)),
+                    "In2.Cu": pytest.approx((0.5, 0.5)), "B.Cu": pytest.approx((0.7, 0.45))}
+
+
+def test_a_pour_that_only_grazes_a_pad_does_not_keep_its_land(tmp_path):
+    """Two planes split beside the pin: KiCad fills round the hole, whoever is near."""
+    gnd = '(net 2 "GND")'
+    pcb = _board(tmp_path, _pad("circle", size=(1.7, 1.7), net=gnd, more="(remove_unused_layers "
+                                "yes) (keep_end_layers yes)"),
+                 _pour("In1.Cu", net=2, box=(0, 0, 9.3, 12)),
+                 _pour("In1.Cu", net=1, box=(9.6, 0, 20, 12)), inner=("In1.Cu", "In2.Cu"))
+    _, prims, b = _draw(pcb)
+    assert {p["z"] for p in _split(prims, b.layer_z)[0]} == {b.layer_z["F.Cu"], b.layer_z["B.Cu"]}
+
+
+@pytest.mark.parametrize("filled", [False, True])
+def test_a_zone_under_the_pads_own_pour_does_not_cut_it(tmp_path, filled):
+    """The pour of higher priority is the copper there; the other is only an outline."""
+    own = _pour("B.Cu", net=1, priority=1, box=(7, 3, 13, 9), filled=filled)
+    got, _, b = _draw(_board(tmp_path, _pad(), own, _pour("B.Cu")))
+    assert got["carves"] == 0 and b.fill_mode is filled
+    low = _pour("B.Cu", net=1, box=(7, 3, 13, 9))
+    assert _draw(_board(tmp_path, _pad(), low, _pour("B.Cu", priority=1)))[0]["carves"] == 1
+
+
+def test_a_stitch_keeps_off_a_land_beside_its_hole(tmp_path):
+    pad = _pad("oval", at=(12, 6), size=(1.8, 1.1), drill="0.75", offset="(offset 0.4 0)")
+    inputs = stages._export_inputs(_board(tmp_path, pad, _pour("F.Cu"), _pour("B.Cu")),
+                                   region_mm=None, margin_mm=0.0, pour_geometry="auto", warnings=[])
+    sites = [p["at"] for p in _crop_stitch_points(
+        inputs.pcb, (3, 3.3, 13.5, 8.7), ["GND"], inputs.layer_z, pitch_mm=2.7)]
+    assert (13.2, 3.6) in sites and not any(x == 13.2 and abs(y - 6) < 0.5 for x, y in sites)
+
+
 # --- ports -------------------------------------------------------------------------
 
 LINE = '(segment (start 4 6) (end 10 6) (width 0.8) (layer "F.Cu") (net 1))'
@@ -404,17 +474,107 @@ def test_an_automatic_port_stands_beside_the_pin_and_not_in_it(tmp_path):
         return [p["at"] for p in auto_ports(pcb, "SIG", anchor=anchor) if p["at"][1] == 6.0]
     assert at("open_ends") == [[4.0, 6.0], [10.0, 6.0]]         # no pad is drawn then
     [first, second] = at("both")
-    assert first == [4.0, 6.0] and 8.4 < second[0] < 8.8 and second[1] == 6.0
+    assert first == [4.0, 6.0] and 8.8 < second[0] < 8.9 and second[1] == 6.0
 
 
 def test_a_port_given_inside_a_pin_is_refused(tmp_path):
-    from silkrein.em.openems.tht_pads import port_in_pad
+    from silkrein.em.openems.tht_ports import port_in_pad
     _, _, b = _draw(_board(tmp_path, _pad(), LINE, _pour("B.Cu")))
     z = {"z_bottom": b.layer_z["B.Cu"][1], "z_top": b.layer_z["F.Cu"][0]}
     why = port_in_pad({"at": (10.0, 6.0), **z}, b.tht.sites)
     assert "J1.1" in why and "shorts" in why
     assert port_in_pad({"at": (8.0, 6.0), **z}, b.tht.sites) is None
     assert port_in_pad({"at": (10.0, 6.0), "gap_mm": 0.2, **z}, b.tht.sites) is None
+
+
+def test_a_port_on_the_land_is_fine_where_the_plane_has_none(tmp_path):
+    from silkrein.em.openems.tht_ports import port_in_pad
+    pad = _pad("circle", size=(4.4, 4.4), drill="2.2",
+               more="(remove_unused_layers yes) (keep_end_layers yes)")
+    _, _, b = _draw(_board(tmp_path, pad, _pour("In1.Cu"), inner=("In1.Cu",)))
+    z = {"z_bottom": b.layer_z["In1.Cu"][1], "z_top": b.layer_z["F.Cu"][0]}
+    assert port_in_pad({"at": (8.2, 6.0), **z}, b.tht.sites) is None
+    assert port_in_pad({"at": (9.5, 6.0), **z}, b.tht.sites)
+    assert port_in_pad({"at": (8.2, 6.0), **z, "z_bottom": 0.035}, b.tht.sites)   # to B.Cu
+
+
+def _ports(tmp_path, *items, clearance=0.3):
+    from silkrein.em.openems.run_nets import auto_ports
+    pcb = tmp_path / "p.kicad_pcb"
+    # the helper's own stub of track is on this net too, and has two ends of its own
+    pcb.write_text(_board(tmp_path, *items, _pour("B.Cu", clearance=clearance)).read_text()
+                   .replace(SOME_TRACK, ""))
+    return auto_ports(pcb, "SIG", anchor="both")
+
+
+def test_a_moved_port_is_past_the_planes_own_clearance_and_round_the_bend(tmp_path):
+    [_, wide] = _ports(tmp_path, _pad(), LINE, clearance=1.0)
+    assert 8.1 < wide["at"][0] < 8.25 and wide["moved_from"] == [10.0, 6.0]
+    jog = ['(segment (start 4 6.5) (end 9.5 6.5) (width 0.4) (layer "F.Cu") (net 1))',
+           '(segment (start 9.5 6.5) (end 10 6) (width 0.3) (layer "F.Cu") (net 1))']
+    [_, bent] = _ports(tmp_path, _pad(), *jog)
+    assert bent["at"][1] == 6.5 and 8.8 < bent["at"][0] < 8.95
+    assert (bent["width_mm"], bent["axis"]) == (0.4, "y")
+
+
+def test_ports_do_not_pass_each_other(tmp_path):
+    link = '(segment (start 8 6) (end 10.54 6) (width 0.4) (layer "F.Cu") (net 1))'
+    pins = [_pad("circle", at=(x, 6), size=(1.7, 1.7), drill="1.0") for x in (8, 10.54)]
+    ports = _ports(tmp_path, pins[0], pins[1].replace('"J1"', '"J2"'), link, clearance=0.5)
+    assert [p["at"][0] for p in ports] == [8.0, 10.54]        # left there, to be refused
+
+
+def test_the_quick_estimate_refuses_a_port_in_a_pin(tmp_path):
+    pcb = _board(tmp_path, _pad(), LINE, _pour("B.Cu"))
+    port = {"at": [10.0, 6.0], "width_mm": 0.8, "axis": "y"}
+    with pytest.raises(est.EstimateRefused, match="pad J1"):
+        est.board_model(pcb, port, f0_hz=2.4e9)
+    est.board_model(pcb, {**port, "at": [7.0, 6.0]}, f0_hz=2.4e9)
+
+
+def test_a_pin_on_the_arm_is_not_ground_to_the_quick_estimate(tmp_path):
+    arm = '(segment (start 2 6) (end 18 6) (width 0.8) (layer "F.Cu") (net 1))'
+    port = {"at": [2.6, 6.0], "width_mm": 0.8, "axis": "y"}
+    def length(*items):
+        pcb = _board(tmp_path, arm, _pour("B.Cu", box=(0, 0, 4, 12)), *items)
+        model = est.board_model(pcb, port, f0_hz=2.4e9)
+        assert not est._is_routed(model)
+        return est.closed_form_resonance(model, 2.4e9)["length_mm"]
+    # a header beside it, 21 pads: 42 lands and no more tracks than before
+    header = [_pad("circle", at=(1 + 0.9 * k, 10), size=(0.8, 0.8), drill="0.4",
+                   net='(net 2 "GND")').replace('"J1"', f'"J{k + 2}"') for k in range(21)]
+    assert length(_pad(at=(17, 6)), *header) == pytest.approx(length(), abs=0.3)
+
+
+# --- what lies under what ---------------------------------------------------------
+
+def _rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+@pytest.mark.parametrize(("covers", "yes"), [
+    ([_rect(-1, -1, 3, 3)], True), ([_rect(0, 0, 2, 2)], True), ([], False),
+    ([_rect(-1, -1, 1.2, 3), _rect(1.0, -1, 3, 3)], True),           # two, neither alone
+    ([_rect(-1, -1, 0.99, 3), _rect(1.01, -1, 3, 3)], True),         # a gap no mesh sees
+    ([_rect(-1, -1, 0.9, 3), _rect(1.1, -1, 3, 3)], False),
+    ([_rect(-1, -1, 1.8, 3)], False), ([_rect(5, 5, 9, 9)], False),
+    # a frame: as one ring with a slit, the way KiCad writes a hole
+    ([[(-1, -1), (3, -1), (3, 3), (-1, 3), (-1, 0.5), (0.5, 0.5), (0.5, 1.5), (1.5, 1.5),
+       (1.5, 0.5), (-1, 0.5)]], False),
+])
+def test_a_shape_is_covered_by_the_others_together(covers, yes):
+    assert covered(_rect(0, 0, 2, 2), covers) is yes
+
+
+def test_of_shapes_that_cover_one_another_enough_stay():
+    a, b, c = (Prim(5, 0, 1, r) for r in (_rect(0, 0, 2, 2), _rect(0, 0, 2, 2),
+                                          _rect(0.5, 0.5, 1, 1)))
+    assert sorted(needed([a, b, c], [])) == [False, False, True]
+    assert needed([a], [Prim(6, 0, 1, _rect(-1, -1, 3, 3))]) == [False]
+    assert needed([a], [Prim(5, 0, 1, _rect(-1, -1, 3, 3))]) == [True]   # as high: undecided
+    # a sheet is no cover for a slab, nor a slab for a barrel
+    assert needed([a], [Prim(6, 0.5, 0.5, _rect(-1, -1, 3, 3))]) == [True]
+    assert needed([a], [Prim(6, 0, 0.5, _rect(-1, -1, 3, 3))]) == [True]
 
 
 # --- against the copper it lies in ------------------------------------------------
@@ -424,12 +584,10 @@ TRACK = '(segment (start 5 6) (end 15 6) (width 3) (layer "F.Cu") (net 1))'
 
 def test_a_land_inside_its_own_track_keeps_its_edges_and_is_not_drawn(tmp_path):
     pcb = _board(tmp_path, _pad(), TRACK)
-    got, prims, b = _draw(pcb)
-    lands, barrels, _ = _split(prims, b.layer_z)
+    got, prims, b = _draw(pcb, tracks=True)
+    lands, barrels, _ = _split([p for p in prims if p["priority"] != stages._PRIO_VIA], b.layer_z)
     assert (got["hidden"], len(lands), len(barrels)) == (1, 1, 1)
     assert {9.2, 10.8} <= {round(x, 6) for x in b.edges_x}
-    # the cover is a sheet when copper is lossy, and the land is not: draw it
-    assert _draw(pcb, sheet=True)[0]["hidden"] == 0
 
 
 def test_crop_stitching_keeps_off_a_through_hole_pad(tmp_path):
@@ -571,6 +729,16 @@ SMD = ('(footprint "t:Q" (layer "F.Cu") (at 14 6) (property "Reference" "U1" (at
        '(layers "*.Cu") (net 1 "SIG")))')
 
 
+WIDE = '(segment (start 14 6) (end 18 6) (width 2.2) (layer "F.Cu") (net 1))'
+CUSTOM = (_pad("custom", at=(14, 6), size=(1.2, 1.2), drill="0.7").replace('(net 1 "SIG")))', (
+    '(options (clearance outline) (anchor circle)) (primitives (gr_poly (pts (xy -0.6 -0.6) '
+    '(xy 0.6 -0.6) (xy 0.6 0.6) (xy -0.6 0.6)) (width 0.2) (fill yes)) (gr_circle '
+    '(center 0 0) (end 0.4 0) (width 0.1) (fill yes))) (net 1 "SIG")))')))
+KEEPOUT = ('(zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") (keepout (tracks allowed) '
+           '(vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) '
+           '(polygon (pts (xy 10.9 2.9) (xy 17.1 2.9) (xy 17.1 9.1) (xy 10.9 9.1))))')
+
+
 @pytest.mark.openems
 @pytest.mark.parametrize("lossy", [False, True])
 @pytest.mark.parametrize("filled", [False, True])
@@ -580,14 +748,24 @@ SMD = ('(footprint "t:Q" (layer "F.Cu") (at 14 6) (property "Reference" "U1" (at
     [_pad(at=(14, 6), size=(3, 3), drill="1.0"),
      '(segment (start 14 6) (end 14.6 6.4) (width 0.3) (layer "F.Cu") (net 1))'],
     [SMD], [_pad(at=(14, 6)), _pad(at=(14, 6))],
-], ids=["mounting_hole", "via_in_land", "jog_in_land", "thermal_pad", "twice"])
+    [WIDE, _pad("circle", at=(14, 6), size=(1.8, 1.8), drill="1.0")],
+    [_pad("circle", at=(14, 6), size=(0.8, 0.8), drill="0.4"),
+     '(via (at 14 6) (size 0.8) (drill 0.4) (layers "F.Cu" "B.Cu") (net 1))'],
+    [_pad("circle", at=(11 + 1.1 * i, 4 + 1.1 * j), size=(0.6, 0.6), drill="0.3").replace(
+        '"J1"', f'"J{i}{j}"') for i in range(4) for j in range(4)],
+    [_pad(at=(12.6 + 1.6 * i, 6), size=(2.4, 3), drill="0.6", number=str(i)) for i in (0, 1)]
+    + [_pad("circle", at=(13.4, 6), size=(0.6, 0.6), drill="0.3", number="V")],
+    [CUSTOM], [KEEPOUT, _pad(at=(14, 6), size=(6, 6), drill="3.2")],
+], ids=["mounting_hole", "via_in_land", "jog_in_land", "thermal_pad", "twice", "wide_tracks",
+        "via_on_the_hole", "thermal_vias", "via_between_lands", "custom", "keepout"])
 def test_the_engine_has_nothing_to_drop(tmp_path, items, filled, lossy):
     """At the antenna gate's settings a dropped primitive refuses the board."""
     pytest.importorskip("openEMS")
     (tmp_path / "sim").mkdir()
-    line = '(segment (start 4 6) (end 14 6) (width 0.8) (layer "F.Cu") (net 1))'
+    width = 2.2 if WIDE in items else 0.8
+    line = f'(segment (start 4 6) (end 14 6) (width {width}) (layer "F.Cu") (net 1))'
     ground = _pour("B.Cu", hole=(10.4, 2.4, 17.6, 9.6)) if filled else _pour("B.Cu")
     kw = {"copper_conductivity_s_per_m": 5.8e7} if lossy else {}
     _, unused = _unused(tmp_path, _board(tmp_path, line, *items, ground, _pour("F.Cu")),
-                        {"at": [7.0, 6.0], "width_mm": 0.8, "axis": "y"}, resolution_mm=0.5, **kw)
+                        {"at": [7.0, 6.0], "width_mm": width, "axis": "y"}, resolution_mm=0.5, **kw)
     assert unused == []

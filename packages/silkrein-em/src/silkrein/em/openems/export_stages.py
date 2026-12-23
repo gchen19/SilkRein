@@ -32,7 +32,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _DEFAULT_VIA_RADIUS_MM,
     _EPS0,
     _FALLBACK_COPPER_MM,
-    PRIO_THT_LAND,
     _build_z_stack,
     _clip_pcb_to_region,
     _covering_copper,
@@ -555,8 +554,7 @@ def _draw_tracks(b: _CsxBuilder, tracks):
         z_bot, z_top = layer_z[t.layer]
         clearance, used_default = _track_carve_clearance(t)
         prio = b.prio_on(t.layer, *corners)
-        if (clearance is None and prio < PRIO_THT_LAND
-                and b.tht.swallows(t.layer, t.net_id, *corners)):
+        if clearance is None and b.tht.hides(t.layer, prio, *corners):
             b.share(*corners)           # #659: it would own no cell under the land
             continue
         if clearance is not None:
@@ -583,7 +581,7 @@ def _draw_tracks(b: _CsxBuilder, tracks):
                 # reconstruction is not drawn — but its edges are where the
                 # fill's boundary runs along the trace, and they are the
                 # mesh lines that keep that boundary on-grid.
-                if b.tht.swallows(t.layer, t.net_id, *carve):
+                if b.tht.hides(t.layer, _PRIO_ANTIPAD, *carve):
                     pass                  # #659: under the land, it cuts nothing
                 elif not fill_mode:
                     diel.AddLinPoly(np.array(carve), "z", z_bot,
@@ -650,6 +648,8 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
                 if carve is None:
                     continue
                 carve = b.share(*carve)
+                if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
+                    continue
                 if not b.fill_mode:
                     diel.AddLinPoly(np.array(carve), "z", z_bot, z_top - z_bot,
                                     priority=_PRIO_ANTIPAD)
@@ -659,6 +659,8 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
         prio = _PRIO_VIA
     for poly in polys:
         corners = b.share([x for x, _ in poly], [y for _, y in poly])
+        if b.tht.hides(layer, prio, *corners):
+            continue
         p.AddLinPoly(np.array(corners), "z", *b.copper_extent(layer, z_bot, z_top),
                      priority=prio)
         b.coat(layer, corners)
@@ -728,8 +730,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool):
             clearance, _pad_used_default = _carve_clearance(
                 [(cx, cy)], layer, pad.net_id)
             prio = b.prio_on(layer, *corners)
-            if (clearance is None and prio < PRIO_THT_LAND
-                    and b.tht.swallows(layer, pad.net_id, *corners)):
+            if clearance is None and b.tht.hides(layer, prio, *corners):
                 b.share(*corners)
                 b.n_pads_covered += 1     # #659: as above, under a through-hole land
                 continue
@@ -740,7 +741,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool):
                 diel = _adjacent_gap_prop(z_bot, z_top)
                 if diel is not None:
                     carve = b.share(*carve)
-                    if b.tht.swallows(layer, pad.net_id, *carve):
+                    if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
                         pass              # #659: under the land, it cuts nothing
                     elif not fill_mode:
                         diel.AddLinPoly(np.array(carve), "z", z_bot,
@@ -799,6 +800,8 @@ def _draw_pours(b: _CsxBuilder):
                     fill_xs.update(xs)
                     fill_ys.update(ys)
                     pts = np.array([xs, ys])
+                if b.tht.hides(layer, _PRIO_METAL, *pts):
+                    continue              # #659: an island under a through-hole land
                 p.AddLinPoly(pts, "z", *b.copper_extent(layer, z_bot, z_top),
                              priority=_PRIO_METAL)
                 b.coat(layer, pts)
@@ -873,7 +876,7 @@ def _carve_keepouts(b: _CsxBuilder, keepouts, honor_copper_keepouts: bool, warni
             for layer in layers:
                 z_bot, z_top = layer_z[layer]
                 diel = _adjacent_gap_prop(z_bot, z_top)
-                if diel is None:
+                if diel is None or b.tht.hides(layer, _PRIO_KEEPOUT, *pts):
                     continue
                 diel.AddLinPoly(pts, "z", z_bot, z_top - z_bot,
                                 priority=_PRIO_KEEPOUT)
@@ -936,8 +939,10 @@ def _draw_graphics(b: _CsxBuilder, graphic_polys, warnings: list):
         mat = _make_copper(f"metal_graphic_{gi}", layers[0])
         pts = np.array([xs, ys])
         for layer in layers:
-            mat.AddLinPoly(pts, "z", *b.copper_extent(layer, *layer_z[layer]),
-                           priority=b.prio_on(layer, xs, ys))
+            prio = b.prio_on(layer, xs, ys)
+            if b.tht.hides(layer, prio, xs, ys):
+                continue
+            mat.AddLinPoly(pts, "z", *b.copper_extent(layer, *layer_z[layer]), priority=prio)
             b.coat(layer, pts)
         n_graphics += 1
         graphic_census.append({
@@ -1042,7 +1047,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             # Fill mode (SR-712): the fill has the real anti-pad hole (and the
             # real thermal relief on same-net pours, which the outline path
             # never modeled); the cylinder is only drawn on the outline path.
-            if b.tht.swallows_disc(ap["layer"], v.net_id, v.at, ap["radius_mm"]):
+            if b.tht.hides_disc(ap["layer"], _PRIO_ANTIPAD, v.at, ap["radius_mm"]):
                 pass                      # #659: under the land, it cuts nothing
             elif not fill_mode:
                 diel.AddCylinder([v.at[0], v.at[1], ap["z_bot"]],
