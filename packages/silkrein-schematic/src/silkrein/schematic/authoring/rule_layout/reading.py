@@ -23,7 +23,7 @@ from ..part_identity.pin_names import pin_role
 from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .box import box_id
-from .box_need import awkward, cramped
+from .box_need import awkward, cramped, off_grid
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -195,6 +195,8 @@ class Reading:
                     raise StackedPins(ref, d.parts[ref].symbol, *joined)
                 self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
             _several_gates(d, ref)
+            if ref not in self.boxes and (pads := off_grid(d, ref)):
+                self._box_for(d, ref, f"its symbol has pad {', '.join(pads)} off the drawing grid")
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue

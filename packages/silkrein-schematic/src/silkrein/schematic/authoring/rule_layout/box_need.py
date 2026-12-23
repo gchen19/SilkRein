@@ -1,5 +1,5 @@
-"""Which of the spec's own symbols are redrawn as a box: those whose pin names cannot be read, and
-those whose pins stand against the flow of the drawing."""
+"""Which of the spec's own symbols are redrawn as a box: those whose pin names cannot be read,
+those whose pins stand against the flow of the drawing, and those drawn off its grid."""
 
 from __future__ import annotations
 
@@ -8,7 +8,20 @@ import re
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
 
+from .grid import snap
+
 _LAMPS = ("led", "diode")
+_NEAR = 0.005  # millimetres; the connectivity check reads positions to 0.01
+
+
+def off_grid(d, r):
+    """The wired pads of a part that no wire on the drawing grid can reach: a symbol drawn in
+    another pitch. Empty for a two-pin part and for one of several units, which are no box."""
+    d.place(r, (0, 0))
+    pins = d.pins(r)
+    if len(pins) < 3 or d.cat.is_multi_unit(d.parts[r].symbol):
+        return []
+    return [q.num for q in pins if q.net and any(abs(v - snap(v)) > _NEAR for v in q.at)]
 
 
 def cramped(d, r, block):
