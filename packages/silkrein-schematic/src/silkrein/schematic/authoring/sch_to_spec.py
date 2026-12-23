@@ -213,7 +213,8 @@ def _file_symbols(sch: Path, blocks: dict[str, str], conflicts: set[str],
         variant = _lit(sym, "lib_name")
         if variant and variant in embedded:
             lib = lib_id.split(":", 1)[0] if ":" in lib_id else ""
-            sid = f"{lib}:{variant}" if lib else variant
+            # A KiCad 5.99 sheet writes the library into the lib_name too.
+            sid = variant if ":" in variant or not lib else f"{lib}:{variant}"
             block = embedded[variant].replace(f'(symbol "{variant}"', f'(symbol "{sid}"', 1)
         if block is not None and blocks.setdefault(sid, block) != block:
             conflicts.add(sid)

@@ -75,6 +75,21 @@ def test_the_spec_of_an_old_sheet_carries_its_symbols(old_sheet):
 
 
 @needs_cli
+def test_a_variant_named_with_its_library_keeps_one_library_in_its_id(old_sheet):
+    """KiCad 5.99 wrote ``(lib_name "mine:Part_1")``; KiCad cannot load ``mine:mine:Part_1``."""
+    text = old_sheet.read_text()
+    start, end = text.index('    (symbol "mine:Part" '), text.index("  )\n\n  (wire")
+    block = text[start:end]
+    variant = block.replace('"mine:Part"', '"mine:Part_1"').replace('"Part_1_1"', '"Part_1_1_1"')
+    head, placed = text.replace(block, block + variant).rsplit('(symbol (lib_id "mine:Part")', 1)
+    old_sheet.write_text(f'{head}(symbol (lib_name "mine:Part_1") (lib_id "mine:Part"){placed}')
+    spec = sch_to_spec(old_sheet)["spec"]
+    assert {p["ref"]: p["symbol"] for p in spec["parts"]} == {
+        "X1": "mine:Part", "X2": "mine:Part_1"}
+    assert set(spec["_lib_symbols"]) == {"mine:Part", "mine:Part_1"}
+
+
+@needs_cli
 def test_the_drawing_reader_reads_them_too(old_sheet):
     assert set(extract_spec(old_sheet)["_lib_symbols"]) == {"mine:Part"}
 

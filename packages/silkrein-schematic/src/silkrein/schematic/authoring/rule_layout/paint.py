@@ -123,6 +123,8 @@ def _entry_cost(rows, foreign, slant, turn):
             at[end].add(tap)
             points[sg < 0].add(end)
     ends = points[0] | points[1]
+    if not ends:  # only the bus itself passes here, and it has no slant
+        return 0
     hit = sum(1 for r in foreign if min(ends) <= r <= max(ends))
     meet = len(points[0] & points[1]) * (1 if turn[0] != turn[1] else 0.7)
     return 100 * hit + 4 * sum(len(q) - 1 for q in at.values()) + meet
