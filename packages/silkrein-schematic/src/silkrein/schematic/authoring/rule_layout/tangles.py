@@ -3,7 +3,7 @@
 Names are the last means. A name spares a wire only when every end of the net has it, so a net
 is named as a whole, and a bundle of nets between the same parts together. Each name has a high
 price: it is taken where a wire goes a long way round or crosses many others, and an ordinary
-small sheet keeps its wires.
+small sheet keeps its wires. A pull-up of such a net stays wired to one of its pins (:mod:`.pulls`).
 """
 
 from __future__ import annotations
@@ -31,15 +31,13 @@ MISSES = 3  # bundles that may fail before the search for names ends
 
 def untangle(task):
     """The best arrangement: with wires, with a bus for a bundle, and with names. Every search
-    ends when ``task.stop`` says so, and none starts after that; ``task.found`` is the best one
-    all the while."""
+    ends when ``task.stop`` says so, and none starts after that; ``task`` knows the best one all
+    the while, and the one that is being searched for."""
     best = first(task)
     if task.stop.why:
         return best
     if loose_bundles(best.m) and _load(best) >= SHEET and not task.ended():
-        new = again(task, best, best.named, True, SHARE)
-        best = _better(best, new, BUS_GAIN)
-        task.found = best.found
+        best = again(task, best, best.named, True, SHARE, BUS_GAIN)
     missed = set()
     for _round in range(ROUNDS):
         load = _load(best, detail=True)
@@ -51,19 +49,11 @@ def untangle(task):
             break
         more = bundles[bundle]
         ends = sum(len(_parts(best.m, n)) for n in more)
-        new = again(task, best, best.named | more, best.loose, SHARE)
-        if (got := _better(best, new, PRICE * ends)) is best:
+        got = again(task, best, best.named | more, best.loose, SHARE, PRICE * ends)
+        if got is best:
             missed.add(bundle)
         best = got
-        task.found = best.found
     return best
-
-
-def _better(old, new, margin):
-    """The new arrangement when it is cheaper by more than ``margin``, else the old one."""
-    keep = new if new.cost + margin < old.cost else old
-    keep.evals = new.evals
-    return keep
 
 
 def _parts(m, net):
@@ -72,14 +62,21 @@ def _parts(m, net):
 
 def _bundles(a, load):
     """``{parts: nets}`` of the heavy nets that run between the same chips and connectors, the
-    heaviest bundle first. A net has no room for its name where pins stand closer than names."""
-    by, close = defaultdict(set), _close(a.m)
+    heaviest bundle first. A net has no room for its name where pins stand closer than names, and
+    a feedback is always wired (O5)."""
+    by, never = defaultdict(set), _close(a.m) | _feedback(a.m)
     for n, w in load.items():
-        if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in close:
+        if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in never:
             by[frozenset(_parts(a.m, n) & set(a.m.dev))].add(n)
     by = {k: v for k, v in by.items() if len(k) > 1}
     order = sorted(by, key=lambda k: (-sum(load[n] for n in by[k]), sorted(k)))
     return {k: frozenset(by[k]) for k in order}
+
+
+def _feedback(m):
+    """The signals on a feedback pin, and those of the parts that close a loop."""
+    pins = {n for n, on in m.nodes_of.items() if any(m.reading.role(*q) == "feedback" for q in on)}
+    return pins | {n for loop in m.fb.values() for n in loop[:2]}
 
 
 def _close(m):

@@ -13,10 +13,19 @@ from .values import CHIPS, PLUGS
 HALF = "\u200b"  # ends the name of the second half of a net that passes through a part
 
 
+_SUPPLY = {"power_in", "power_out"}
+
+
+def real(net):
+    """The name that both halves of a split net have on the sheet."""
+    return net.rstrip(HALF)
+
+
 def halves(spec, boxes, kinds):
     """A net with pins on the left and on the right side of one chip (an ESD array the line runs
     through) is laid out as two nets, before and after the part; both halves carry the net's
-    name. Otherwise one of them has to loop round the part."""
+    name. Otherwise one of them has to loop round the part. Not a net with a supply pin on it: that
+    one gets symbols or a rail, whatever it is called."""
     spec = copy.deepcopy(spec)
     d = Drawing(copy.deepcopy(spec))
     two = {r for r in d.parts if len(d.pins(r)) == 2}
@@ -24,6 +33,8 @@ def halves(spec, boxes, kinds):
     for n in spec["nets"]:
         name, nn = n["name"], [(r, str(p)) for r, p in n["nodes"]]
         if is_ground_net(name) or is_power_net(name) or len({r for r, _p in nn}) < 3:
+            continue
+        if any(q.net == name and q.type in _SUPPLY for r in d.parts for q in d.pins(r)):
             continue
         for r in sorted({r for r, _p in nn} - two - set(boxes)):
             if kinds.get(r) not in CHIPS | {"diode"}:
@@ -53,13 +64,13 @@ def halves(spec, boxes, kinds):
 def name_halves(d, sc):
     """Both halves of a split net get their real name; a half that shows none yet gets it on its
     longest free level run."""
-    split = {n for n, *_ in d.wires + d.labels if n.endswith(HALF)}
+    split = {n for n, *_ in d.wires + d.labels + d.powers if n.endswith(HALF)}
     for h in sorted(split):
-        real = h[:-1]
-        for n in (real, h):
-            if any(k == n for k, *_ in d.labels):
+        for n in (real(h), h):
+            if any(k == n for k, *_ in d.labels + d.powers):
                 continue
-            if at := longest_run(d, sc(d), n, real):
+            if at := longest_run(d, sc(d), n, real(h)):
                 d.label(n, *at)
-    d.wires = [(n.rstrip(HALF), a, b) for n, a, b in d.wires]
-    d.labels = [(n.rstrip(HALF), at, sd) for n, at, sd in d.labels]
+    d.wires = [(real(n), a, b) for n, a, b in d.wires]
+    d.labels = [(real(n), at, sd) for n, at, sd in d.labels]
+    d.powers = [(real(n), at, rot) for n, at, rot in d.powers]

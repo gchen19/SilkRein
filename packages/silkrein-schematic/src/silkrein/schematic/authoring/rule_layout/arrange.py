@@ -9,9 +9,11 @@ from dataclasses import dataclass, field, replace
 from .box import box_id
 from .builder import Builder
 from .model import Model
-from .search import Stop, improve, start_of
+from .pulls import APART, kept_wired
+from .search import Stop, improve, redo, start_of
 from .shapes import half_bridges
 from .solver import Solver
+from .split_nets import real
 
 
 class NoDrawing(RuntimeError):
@@ -22,30 +24,40 @@ class NoDrawing(RuntimeError):
 class Found:
     """What a try could be drawn from now: the nets joined by name, whether a bundle may be any
     bus, and ``starts``, one :func:`.search.start_of` for each group whose search is done.
-    ``whole``: every group has one, and a search that still runs can only better them. ``near``:
-    the starts of another try, from which the groups without one are searched on."""
+    ``near``: the starts of another arrangement, from which the groups without one are searched
+    on."""
 
     named: frozenset = frozenset()
     loose: bool = False
     starts: tuple = ()
-    whole: bool = False
     near: tuple = ()
 
     def also(self, start):
         """This, and the group whose search runs drawn as it is at ``start``."""
-        return self if self.whole or start is None else replace(self, starts=(*self.starts, start))
+        return self if start is None else replace(self, starts=(*self.starts, start))
 
     def once_more(self):
         """For the next try of a sheet whose time is up: the same names, and the same places."""
         return Found(self.named, self.loose, near=(*self.near, *self.starts))
 
 
+@dataclass(frozen=True)
+class Rival:
+    """A further search of a whole sheet: what it has ``found``, its ``effort``, and the ``margin``
+    by which it has to be cheaper than the arrangement there is."""
+
+    found: Found
+    effort: int
+    margin: float
+
+
 @dataclass
 class Task:
     """What a try starts from. The nets of ``cut`` came out wrong before and are joined by name,
     those of ``apart`` get a symbol at each pin; a channel is ``wide`` tracks wider. ``stop`` ends
-    all searches of the sheet together. ``found`` is what there is already, and is kept up to
-    date."""
+    all searches of the sheet together. ``found`` is what there is already, and ``rival`` the
+    further search that runs, if one does; both are kept up to date. The nets of ``bare`` are
+    joined by name at every pin, those of their pull-ups too."""
 
     reading: object
     source: dict
@@ -55,6 +67,14 @@ class Task:
     wide: int = 0
     apart: frozenset = frozenset()
     found: Found = Found()
+    rival: Rival | None = None
+    bare: frozenset = frozenset()
+
+    def now(self, start):
+        """``(found, rival)`` with the group whose search runs drawn as it is at ``start``."""
+        if self.rival is None:
+            return self.found.also(start), None
+        return self.found, replace(self.rival, found=self.rival.found.also(start))
 
     def ended(self):
         """Is it time to end, and no time to go on in?"""
@@ -83,33 +103,54 @@ class Arrangement:
     @property
     def found(self):
         """What it takes to draw it again."""
-        return Found(self.named, self.loose, tuple(map(start_of, self.sols)), True)
+        return Found(self.named, self.loose, tuple(map(start_of, self.sols)))
 
 
 def first(task):
     """The first arrangement of a try: ``task.found`` as far as it goes, and a search for the
-    groups after it. ``task.found`` grows with every group."""
-    found = task.found
+    groups after it. ``task.found`` grows with every group. A ``task.rival`` that ran when the
+    sheet was asked for is weighed against it."""
+    rival, task.rival = task.rival, None
+
+    def tell(found):
+        task.found = found
+
+    best = _arranged(task, task.found, task.max_evals, tell)
+    return _weighed(task, best, rival) if rival else best
+
+
+def again(task, best, named, loose, share, margin):
+    """Search the sheet once more, from the arrangement ``best`` on and with ``share`` of the
+    effort: with the nets of ``named`` joined by name, and any bundle as a bus when ``loose``.
+    The new arrangement when it is cheaper by more than ``margin``, else ``best``."""
+    start = Found(frozenset(named), loose, near=best.found.starts)
+    return _weighed(task, best, Rival(start, round(task.max_evals * share), margin))
+
+
+def _weighed(task, best, rival):
+    """The arrangement of the ``rival`` when it is so much cheaper, else ``best``."""
+
+    def tell(found):
+        task.rival = replace(rival, found=found)
+
+    tell(rival.found)
+    new = _arranged(task, rival.found, rival.effort, tell)
+    keep = new if new.cost + rival.margin < best.cost else best
+    keep.evals = best.evals + new.evals
+    task.found, task.rival = keep.found, None
+    return keep
+
+
+def _arranged(task, found, effort, tell):
+    """The arrangement that begins as ``found``, with a search for every group it has no start of.
+    ``tell`` hears after each group what there is now."""
     m, b, svs = _groups(task, found.named, found.loose)
     near = _where(found.near, found.named | set(m.busof)) if found.near else None
     sols = []
     for sv, start in itertools.zip_longest(svs, found.starts):
-        sols.append(sv.solve(*start) if start else improve(sv, task.max_evals, task.stop, near))
-        task.found = replace(found, starts=tuple(map(start_of, sols)))
-    out = Arrangement(m, b, svs, sols, found.named, found.loose, sum(sv.evals for sv in svs))
-    task.found = out.found
-    return out
-
-
-def again(task, before, named, loose, share):
-    """Search the sheet once more, from the arrangement ``before`` on and with ``share`` of the
-    effort: with the nets of ``named`` joined by name, and any bundle as a bus when ``loose``."""
-    m, b, svs = _groups(task, named, loose)
-    start = _where(before.found.starts, named | set(m.busof))
-    effort = round(task.max_evals * share)
-    sols = [improve(sv, effort, task.stop, start) for sv in svs]
-    tried = sum(sv.evals for sv in svs) + before.evals
-    return Arrangement(m, b, svs, sols, frozenset(named), loose, tried)
+        sols.append(redo(sv, start) if start else improve(sv, effort, task.stop, near))
+        tell(replace(found, starts=tuple(map(start_of, sols))))
+    return Arrangement(m, b, svs, sols, found.named, found.loose, sum(sv.evals for sv in svs))
 
 
 def _groups(task, named, loose):
@@ -119,7 +160,12 @@ def _groups(task, named, loose):
         pairs = " and ".join(f"{a} over {b}" for a, b in halves)
         msg = f"a bridge of transistors ({pairs}) has none here yet"
         raise NoDrawing(msg)
-    b = Builder(m, task.cut | named | m.walled(), task.apart)
+    cut, apart = ({n for n in m.cls if real(n) in nets} for nets in (task.cut, task.apart))
+    b = Builder(m, cut | named | m.walled(), apart)
+    if kept := kept_wired(m, b.cut - task.bare):
+        m = Model(task.source, task.reading, loose, kept)
+        named = {n + APART if n in kept else n for n in b.cut}
+        b = Builder(m, named, apart)
     return m, b, [Solver(m, b, c, task.wide) for c in groups_of(m, b)]
 
 

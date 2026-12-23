@@ -8,6 +8,9 @@ from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 
+from .pulls import APART
+from .split_nets import real
+
 BUS_MIN = 8  # O7: so many like signals between two parts make a bus; fewer stay wires
 
 
@@ -46,6 +49,8 @@ def _between(m):
                 sides[n].add(o[1])
     ends = {}
     for n, c in m.cls.items():
+        if n.endswith(APART):  # joined by name
+            continue
         if c == "S" and not is_ground_net(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
     return ends
@@ -129,4 +134,5 @@ def draw_buses(d, segs, m):
     rest of the sheet is drawn."""
     for name in sorted(segs):
         strokes = [tuple(sorted((a, b))) for a, b in segs[name] if a != b]
-        d.buses.append((tuple(m.buses[name]), tuple(walk(strokes)), None, "right"))
+        members = tuple(dict.fromkeys(map(real, m.buses[name])))
+        d.buses.append((members, tuple(walk(strokes)), None, "right"))

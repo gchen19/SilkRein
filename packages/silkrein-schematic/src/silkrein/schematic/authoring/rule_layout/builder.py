@@ -45,7 +45,7 @@ class Builder:
         clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
         for n, c in m.cls.items():
             nn = m.nodes_of[n]
-            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked:
+            if c != "S" or len(nn) < 2 or n in self.cut or n in clocked or n in m.kept:
                 continue
             devs = {r for r, _ in nn if r in m.dev}
             others = {r for r, _ in nn if r in m.two}

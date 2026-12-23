@@ -9,17 +9,25 @@ from __future__ import annotations
 import collections
 import functools
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, layout, search, sheet_text, tangles
+from silkrein.schematic.authoring.rule_layout import (
+    draw,
+    entry,
+    layout,
+    search,
+    sheet_text,
+    tangles,
+)
 from silkrein.schematic.authoring.rule_layout.align import over_wire
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.bus_names import name_buses
 from silkrein.schematic.authoring.rule_layout.buses import loose_bundles
-from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.emission import _hang_drivers
 from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _touching
@@ -583,3 +591,222 @@ def test_capacitors_over_a_chip_stand_on_the_grid_whatever_their_ground_is_calle
     result = draw(spec)
     assert result.drawing is not None, result.report.declined
     assert not netcheck(result.drawing)
+
+
+# --- what stays on a wire though its net is joined by name ------------------------------------
+
+
+def _pulled(pins, pulls=6):
+    """Parts that share ten signals, each in an order of its own; some of them have a pull-up.
+    ``pins``: for each part the pins the signals are on."""
+    nets = {w: " ".join(p[i] for p in pins) + (f" R{i + 1}.2" if i < pulls else "")
+            for i, w in enumerate(WORDS[:10])}
+    return nets, [_r(f"R{i + 1}") for i in range(pulls)], " ".join(f"R{i + 1}.1"
+                                                                  for i in range(pulls))
+
+
+def _pulled_headers():
+    """Three headers and no chip."""
+    orders = ([5, 9, 2, 7, 0, 3, 8, 1, 6, 4], [1, 4, 8, 0, 6, 9, 3, 7, 2, 5],
+              [7, 2, 5, 9, 1, 8, 4, 0, 3, 6])
+    nets, parts, up = _pulled([[f"J{k}.{i + 3}" for i in o] for k, o in enumerate(orders, 1)])
+    heads = [_part(r, r, "Connector_Generic:Conn_02x06_Odd_Even", "x") for r in ("J1", "J3")]
+    return {"parts": [*heads, _header("J2", 12), *parts],
+            "nets": _nets({"GND": "J1.1 J2.1 J3.1", "+3V3": f"J1.2 J2.2 J3.2 {up}", **nets})}
+
+
+def _pulled_chip():
+    """A chip and two headers."""
+    orders = ([7, 19, 4, 1, 6, 9, 2, 8, 5, 3], [11, 4, 7, 10, 9, 8, 6, 5, 3, 12],
+              [8, 12, 4, 6, 5, 10, 9, 3, 7, 11])
+    nets, parts, up = _pulled([[f"{r}.{p}" for p in o]
+                               for r, o in zip(("U1", "J1", "J2"), orders, strict=True)])
+    return {"parts": [_part("U1", "74HC245", "74xx:74HC245",
+                            "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"),
+                      _part("J1", "J1", "Connector_Generic:Conn_02x06_Odd_Even", "x"),
+                      _header("J2", 12), *parts],
+            "nets": _nets({"GND": "U1.10 J1.1 J2.1", "+3V3": f"U1.20 J1.2 J2.2 {up}", **nets})}
+
+
+@pytest.mark.parametrize("spec", [_pulled_headers, _pulled_chip])
+def test_a_pull_up_is_wired_to_a_pin_of_a_net_that_is_joined_by_name(spec):
+    """The owner's rule O6. Each resistor stood alone with a name at its end."""
+    result = draw(spec(), max_seconds=600)
+    named = set(result.report.joined_by_name)
+    assert named & set(WORDS[:6]), "no net with a pull-up is named: the test shows nothing"
+    assert not netcheck(result.drawing)
+    assert next(r for r in result.report.rules if r.id == "O6").met is True
+    assert "\u200b" not in sheet_text(result.drawing) + "".join(named)
+    piece, _find, _names = pieces(result.drawing)
+    for i, w in enumerate(WORDS[:6]):  # by our own reading, not the rule's
+        ends = [q for r in result.drawing.parts for q in result.drawing.pins(r) if q.net == w]
+        own = piece[f"R{i + 1}", "2"]
+        assert any(piece[q.ref, q.num] == own for q in ends if q.ref[0] != "R"), w
+
+
+def test_a_pull_up_that_only_a_name_joins_to_a_connector_is_told():
+    """O6 looked at nets with a chip alone."""
+    result = draw({"parts": [_header("J1", 3), _header("J2", 3), _r("R1")],
+                   "nets": _nets({"+5V": "J1.1 J2.1 R1.1", "GND": "J1.3 J2.3",
+                                  "ANT": "J1.2 J2.2 R1.2"})})
+    d = result.drawing
+    assert next(r for r in result.report.rules if r.id == "O6").met is True
+    end = next(q for q in d.pins("R1") if q.net == "ANT")
+    d.wires = [w for w in d.wires if w[0] != "ANT"]
+    for r in ("J1", "J2", "R1"):
+        d.label("ANT", next(q.at for q in d.pins(r) if q.net == "ANT"))
+    assert end.at in [at for _n, at, _s in d.labels]
+    told = next(r for r in result.check(d).rules if r.id == "O6")
+    assert told.findings == ("R1 is joined to ANT by name",)
+
+
+def test_a_pull_up_that_cannot_be_wired_is_joined_by_name_in_the_next_try(monkeypatch):
+    """The nets that came out wrong first keep their resistors wired, and lose that wire only
+    when they are wrong again."""
+    seen, real = [], layout.netcheck
+
+    def wrong_at_first(d):
+        seen.append(d)
+        return {"ANT"} if len(seen) < 4 else real(d)
+
+    monkeypatch.setattr(layout, "netcheck", wrong_at_first)
+    result = draw({"parts": [_header("J1", 3), _header("J2", 3), _r("R1")],
+                   "nets": _nets({"+5V": "J1.1 J2.1 R1.1", "GND": "J1.3 J2.3",
+                                  "ANT": "J1.2 J2.2 R1.2"})})
+    assert result.drawing is not None, result.report.declined
+    ends = [sum(n == "ANT" for n, *_ in d.labels) for d in seen]
+    assert ends[2:4] == [2, 3]
+
+
+def test_a_feedback_gets_no_name():
+    """The owner's rule O5: a sheet that breaks it is dropped as a whole."""
+    spec = {"parts": [_part("U1", "LM2596T-ADJ", "Regulator_Switching:LM2596T-ADJ"),
+                      _header("J1", 4), _r("R1"), _r("R2")],
+            "nets": _nets({"+12V": "U1.1 J1.1", "GND": "U1.3 U1.5 J1.4 R2.2", "SW": "U1.2 J1.2",
+                           "OUT_ADJ": "R1.1 J1.3", "FB": "U1.4 R1.2 R2.1 J1.2"})}
+    spec["nets"][2]["nodes"] = [["U1", "2"]]
+    model = Model(*_source(spec))
+    load = dict.fromkeys(("FB", "OUT_ADJ"), 1e6)
+    assert "FB" in model.cls
+    assert all("FB" not in ns for ns in tangles._bundles(SimpleNamespace(m=model), load).values())
+
+
+# --- a net that runs through a part ------------------------------------------------------------
+
+
+def _arrays(ground="GND"):
+    """Eight lines from a header through an array of diodes to a chip."""
+    def pin(num, name, x, y, turn):
+        return (f'(pin passive line (at {x} {y} {turn}) (length 2.54) (name "{name}") '
+                f'(number "{num}"))')
+    rows = [round(10.16 - 2.54 * i, 2) for i in range(9)]
+    drawn = [pin(i + 1, f"IO{i + 1}", -10.16, y, 0) for i, y in enumerate(rows[:8])]
+    drawn += [pin(16 - i, f"IO{i + 1}", 10.16, y, 180) for i, y in enumerate(rows[:8])]
+    drawn.append(pin(17, "GND", -10.16, rows[8], 0).replace("passive", "power_in"))
+    symbol = f"""(symbol "Own:ARRAY" (pin_names (offset 0.5)) (in_bom yes) (on_board yes)
+  (property "Reference" "U" (at 0 16 0)) (property "Value" "ARRAY" (at 0 14 0))
+  (symbol "ARRAY_0_1" (rectangle (start -7.62 12.7) (end 7.62 -12.7)
+    (stroke (width 0.254) (type default)) (fill (type background)))
+    (circle (center 0 0) (radius 1) (stroke (width 0.254) (type default)) (fill (type none))))
+  (symbol "ARRAY_1_1" {" ".join(drawn)}))"""
+    lines = {f"LINE{i}": f"J1.{i + 2} U1.{i + 1} U1.{16 - i} U2.{i + 2}" for i in range(8)}
+    return {"parts": [{**_part("U1", "ARRAY", "Own:ARRAY", "x"), "kind": "ic"}, _header("J1", 10),
+                      _part("U2", "74HC245", "74xx:74HC245",
+                            "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm")],
+            "nets": _nets({ground: "J1.1 U1.17 U2.10", "+5V": "J1.10 U2.20", **lines}),
+            "_lib_symbols": {"Own:ARRAY": symbol}}
+
+
+def test_a_net_that_runs_through_a_part_has_one_name_also_on_a_bus():
+    """Both buses carry the names of the spec; one had a hidden mark behind each of them."""
+    result = draw(_arrays())
+    assert result.drawing is not None, result.report.declined
+    assert [len(members) for members, *_ in result.drawing.buses] == [8, 8]
+    assert "\u200b" not in sheet_text(result.drawing)
+    assert next(r for r in result.report.rules if r.id == "O7").met is True
+
+
+@pytest.mark.parametrize("ground", ["GND_D", "GND_DIG", "GND_ANALOG", "RETURN"])
+def test_a_supply_pin_keeps_its_net_in_one_piece(ground):
+    """A ground on both sides of a part whose name nobody knows as one: its symbols carried
+    another name on one side, and the sheet was refused."""
+    pins = [("1", "X1", "input", -10.16, 2.54, 0), ("2", "X2", "input", -10.16, 0, 0),
+            ("3", "Y2", "input", 10.16, 0, 180), ("4", "Y1", "input", 10.16, 2.54, 180)]
+    drawn = " ".join(f'(pin {t} line (at {x} {y} {turn}) (length 2.54) (name "{n}") '
+                     f'(number "{num}"))' for num, n, t, x, y, turn in pins)
+    symbol = f"""(symbol "Own:CHIP" (pin_names (offset 0.5)) (in_bom yes) (on_board yes)
+  (property "Reference" "U" (at 0 10 0)) (property "Value" "CHIP" (at 0 8 0))
+  (symbol "CHIP_0_1" (rectangle (start -7.62 5.08) (end 7.62 -2.54)
+    (stroke (width 0.254) (type default)) (fill (type background)))
+    (circle (center 0 0) (radius 1) (stroke (width 0.254) (type default)) (fill (type none))))
+  (symbol "CHIP_1_1" {drawn}))"""
+    spec = {"parts": [{**_part("U1", "CHIP", "Own:CHIP", "x"), "kind": "ic"}, _header("J1", 4),
+                      _part("U2", "ATtiny202", "MCU_Microchip_ATtiny:ATtiny202-SS",
+                            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"),
+                      _part("C1", "100nF", "Device:C", "Capacitor_SMD:C_0402_1005Metric")],
+            "nets": _nets({"+5V": "U1.1 U1.4 J1.1 U2.1 C1.1", "SIG": "U2.4 J1.2",
+                           ground: "U1.2 U1.3 J1.3 U2.8 C1.2"}),
+            "_lib_symbols": {"Own:CHIP": symbol}}
+    result = draw(spec)
+    assert result.drawing is not None, result.report.declined
+    assert not netcheck(result.drawing)
+    assert not any(n.endswith("\u200b") for n, *_ in result.drawing.powers)
+
+
+# --- a stop while a further search runs ---------------------------------------------------------
+
+
+def _crossed_headers():
+    """Three headers on ten nets in mixed order."""
+    orders = ([8, 2, 0, 7, 6, 9, 5, 1, 4, 3], [3, 5, 7, 2, 1, 9, 8, 4, 6, 0],
+              [9, 7, 6, 8, 2, 5, 0, 3, 4, 1])
+    nets, parts, up = _pulled([[f"J{k}.{i + 3}" for i in o] for k, o in enumerate(orders, 1)], 1)
+    heads = [_header(f"J{k}", 12) for k in (1, 2, 3)]
+    return {"parts": [*heads, *parts],
+            "nets": _nets({"GND": "J1.1 J2.1 J3.1", "+3V3": f"J1.2 J2.2 J3.2 {up}", **nets})}
+
+
+class _LookedAt(search.Stop):
+    """Ends the search at one look at the clock, for one of the two reasons."""
+
+    ends, why_then, looks = None, DEADLINE, 0
+
+    def __call__(self):
+        type(self).looks += 1
+        if not self.why and self.ends is not None and type(self).looks > self.ends:
+            self.why, self._since, type(self).ends = self.why_then, time.monotonic(), None
+        return bool(self.why)
+
+
+def _cost_at(monkeypatch, look, why):
+    """The crossings and names of the sheet when the search ends at this ``look``, and the looks
+    at which the further searches began."""
+    began, real = [], tangles.again
+
+    def counted(*args):
+        began.append(_LookedAt.looks)
+        return real(*args)
+
+    monkeypatch.setattr(tangles, "again", counted)
+    monkeypatch.setattr(entry, "Stop", _LookedAt)
+    monkeypatch.setattr(_LookedAt, "ends", look)
+    monkeypatch.setattr(_LookedAt, "looks", 0)
+    monkeypatch.setattr(_LookedAt, "why_then", why)
+    result = draw(_crossed_headers(), max_evals=1500, max_seconds=None,
+                  accept=(lambda _r: True) if why == REQUESTED else None)
+    monkeypatch.setattr(tangles, "again", real)
+    assert not netcheck(result.drawing)
+    return (result.report.faults.get("crossing", 0), result.report.joined_by_name), \
+        began, _LookedAt.looks
+
+
+def test_a_request_gives_as_good_a_sheet_as_the_clock(monkeypatch):
+    """The search that runs counts for both. The request gave the sheet as it was before that
+    search, however much better the new one was."""
+    _whole, began, looks = _cost_at(monkeypatch, None, DEADLINE)
+    late = began[0] + ([*began, looks][1] - began[0]) * 9 // 10
+    by_clock, _began, _looks = _cost_at(monkeypatch, late, DEADLINE)
+    asked, _began, _looks = _cost_at(monkeypatch, late, REQUESTED)
+    before, _began, _looks = _cost_at(monkeypatch, began[0], DEADLINE)
+    assert by_clock[0] < before[0], "the search has found nothing yet: the test shows nothing"
+    assert asked == by_clock

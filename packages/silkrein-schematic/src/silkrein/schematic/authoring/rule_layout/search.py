@@ -116,6 +116,20 @@ def start_of(s):
     return s.at, s.opt, {j: [s.key[i] for i in column] for j, column in enumerate(s.order)}
 
 
+def redo(sv, start):
+    """The solution at ``start``, priced like one whose search ended there."""
+    return _with_backs(sv, sv.solve(*start))
+
+
+def _with_backs(sv, s):
+    """The solution with the price of headers that turn their back, which only the last step of
+    the search adds: a search that ended before it is compared with whole ones."""
+    if not sv.fronts:
+        sv.most = _bearable(s.cross)
+        s.cost += turned_back(sv, s, s.opt)
+    return s
+
+
 def _bearable(cross):
     """So many crossings a turned header may leave: a few more do not matter where many wires
     cross."""
@@ -146,20 +160,12 @@ class _Search:
         try:
             return self._run()
         except _EndedError:
-            return self._with_backs(self._so_far())
+            return _with_backs(self.sv, self._so_far())
 
     def _so_far(self):
         if self.top is None or self.best.cost < self.top[0].cost - EPS:
             return self.best
         return self.top[0]
-
-    def _with_backs(self, s):
-        """The solution with the price of headers that turn their back, which only the last step
-        of the search adds: a search that ended before it is compared with whole ones."""
-        if not self.sv.fronts:
-            self.sv.most = _bearable(s.cross)
-            s.cost += turned_back(self.sv, s, s.opt)
-        return s
 
     def _run(self):
         self._descend(self.max_evals)

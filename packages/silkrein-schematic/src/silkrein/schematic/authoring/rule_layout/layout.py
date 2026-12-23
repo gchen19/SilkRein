@@ -28,7 +28,7 @@ from .regions import regions
 from .scene import Scene
 from .search import DEADLINE, SettledError, Stop
 from .sheet import Drawing
-from .split_nets import name_halves
+from .split_nets import name_halves, real
 from .tangles import untangle
 from .underside import place_under
 
@@ -73,6 +73,7 @@ class _Tries:
         self.reading, self.source, self.max_evals, self.stop = reading, source, max_evals, stop
         self.trace = {"evals": 0, "raised": []}
         self.cut, self.wide, self.plain, self.apart, self.tried = set(), 0, set(), set(), []
+        self.bare = set()
         self.step, self.task = 0, None  # the task of this try, which knows what is found
 
     def now(self, start):
@@ -80,15 +81,17 @@ class _Tries:
         end = _Tries(self.reading, self.source, self.max_evals, self.stop.ended())
         end.trace = {**self.trace, "raised": list(self.trace["raised"])}
         end.cut, end.plain, end.apart = set(self.cut), set(self.plain), set(self.apart)
-        end.wide, end.tried, end.step = self.wide, list(self.tried), self.step
-        return end.run(self.task.found.also(start))
+        end.bare, end.wide, end.tried, end.step = set(self.bare), self.wide, list(self.tried), \
+            self.step  # fmt: skip
+        return end.run(*self.task.now(start))
 
-    def run(self, found=None):
-        """Draw until a drawing is right; the first try takes what is ``found`` already."""
+    def run(self, found=None, rival=None):
+        """Draw until a drawing is right; the first try takes what is ``found`` already, and the
+        ``rival`` that a further search had."""
         for step in range(self.step, TRIES):
             self.step = step
-            drawn = self._one(found or self._anew())
-            found = None
+            drawn = self._one(found or self._anew(), rival)
+            found = rival = None
             if drawn is None:
                 continue
             bad, faults, m = drawn
@@ -102,11 +105,12 @@ class _Tries:
         """What a try begins with: nothing, but once the search has ended all of the last try."""
         return self.task.found.once_more() if self.task and self.stop.why else Found()
 
-    def _one(self, found):
+    def _one(self, found, rival):
         """One try: ``(wrong nets, faults, model)``, or ``None`` when it raised."""
         effort = self.max_evals if not self.step else self.max_evals // 3
         self.task = Task(self.reading, self.source, effort, self.stop, frozenset(self.cut),
-                         self.wide, frozenset(self.apart), found)  # fmt: skip
+                         self.wide, frozenset(self.apart), found, rival,
+                         frozenset(self.bare))  # fmt: skip
         try:
             d, m, said = _draw(self.reading, self.source, effort, self.stop, self.cut, self.wide,
                                self.plain, self.apart, self.task)  # fmt: skip
@@ -130,13 +134,15 @@ class _Tries:
             return True
         more = {n for n in bad if not is_ground_net(n)}
         more |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
-        before = (set(self.cut), set(self.plain), set(self.apart))
+        stuck = more & set(m.kept)  # their resistors are joined by name as well
+        before = (set(self.cut), set(self.plain), set(self.apart), set(self.bare))
         symbols = {n for n in bad if m.c(n) != "S" and n not in m.lane}  # a cut does not help them
-        if more <= self.cut | symbols:  # it would be this one again: no rail for these nets,
+        if more <= self.cut | symbols and not stuck:  # it would be this one again: no rail for it,
             self.apart |= symbols & self.plain  # and then a symbol at each single pin
             self.plain |= bad
         self.cut |= more
-        return (self.cut, self.plain, self.apart) != before
+        self.bare |= stuck
+        return (self.cut, self.plain, self.apart, self.bare) != before
 
     def _best(self):
         if not self.tried:
@@ -179,7 +185,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), task=
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
         "evals": a.evals,
-        "cut": sorted(cut | a.named),
+        "cut": sorted(cut | set(map(real, a.named))),
     }
     return d, m, said
 

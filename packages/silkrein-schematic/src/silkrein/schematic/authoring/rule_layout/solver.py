@@ -307,10 +307,10 @@ class Solver:
         return out
 
     def _names(self, at, opt):
-        """Nets some device takes by label: the wired rest shows the name once, on its outermost
-        hanging part."""
+        """Nets some device takes by label, and those that are cut in two: the wired rest shows
+        the name once, on its outermost hanging part."""
         m, out, lone = self.m, {}, 0
-        for n in sorted({n for r in self.names for n in opt[r].get("lab", ())}):
+        for n in sorted({*m.kept, *(n for r in self.names for n in opt[r].get("lab", ()))}):
             rest = [
                 r for r in self.names if n in self.node_nets(r) and n not in opt[r].get("lab", ())
             ]
@@ -327,7 +327,7 @@ class Solver:
                 lone += out[v] != n
             elif len(rest) == 1 and m.nodes[rest[0]].kind == "S" and rest[0] not in out:
                 out[rest[0]] = n
-            elif rest and not ts:
+            elif rest and not ts and n not in m.kept:
                 lone += 1
         return out, lone
 

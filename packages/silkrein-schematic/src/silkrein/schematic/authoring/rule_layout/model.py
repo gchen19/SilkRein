@@ -17,6 +17,7 @@ from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
 from .poses import turns
+from .pulls import cut_off
 from .sheet import Drawing
 from .sides import plan_sides
 from .split_nets import halves
@@ -31,12 +32,15 @@ _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_
 class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
-    def __init__(self, source, reading, loose=False):
-        """``loose``: a bundle may be a bus whatever its nets are called."""
+    def __init__(self, source, reading, loose=False, kept=None):
+        """``loose``: a bundle may be a bus whatever its nets are called. ``kept``: the nets that
+        :func:`.pulls.cut_off` cuts in two."""
         self.source, self.reading, self.loose = source, reading, loose
         spec, self.boxes = reading.spec, reading.boxes
         self.whole = spec["nets"]
         spec = halves(spec, self.boxes, reading.kinds)
+        self.kept = kept or {}
+        spec["nets"] = cut_off(spec["nets"], self.kept)
         self.spec = copy.deepcopy(spec)
         self.d = d = Drawing(copy.deepcopy(spec), kinds=reading.kinds)
         self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}

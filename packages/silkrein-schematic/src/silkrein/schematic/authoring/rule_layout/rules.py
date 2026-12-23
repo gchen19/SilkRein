@@ -19,7 +19,9 @@ from .counts import metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
 from .notes import wire_leads_to, wire_shows
+from .pulls import pulls
 from .rails import groups
+from .split_nets import real
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
@@ -197,18 +199,13 @@ def _wired_feedback(s):
 
 def _wired_pulls(s):
     """O6."""
-    pulls = []
-    for r in s.m.two:
-        ends = s.m.p2[r].nets
-        if s.m.kind[r] != "R" or sorted(s.m.c(n) == "S" for n in ends) != [False, True]:
-            continue
-        pulls += [q for q in s.d.pins(r) if s.m.c(q.net) == "S"]
-    found = []
-    for q in pulls:
-        chips = [k for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
-        if chips and all(s.wire_of(k) != s.wire_of(q) for k in chips):
+    pulled, found = pulls(s.m), []
+    for q in (q for r, n in pulled.items() for q in s.d.pins(r) if q.net == real(n)):
+        ends = [k for k in s.on[q.net] if k.ref in s.m.dev]
+        ends = [k for k in ends if s.d.kinds.get(k.ref) in CHIPS] or ends
+        if ends and all(s.wire_of(k) != s.wire_of(q) for k in ends):
             found.append(f"{q.ref} is joined to {q.net} by name")
-    return found if pulls else None
+    return found if pulled else None
 
 
 def _buses(s):
@@ -216,12 +213,13 @@ def _buses(s):
     if not s.m.buses:
         return None
     ends = [at for at, _way in s.d.bus_entries]
+    buses = [list(dict.fromkeys(map(real, ns))) for ns in s.m.buses.values()]
     entries = {
         n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
-        for ns in s.m.buses.values()
+        for ns in buses
         for n in ns
     }  # a line that runs over the bus enters it and leaves it
-    off = [[n for n in ns if entries[n] < 2] for ns in s.m.buses.values()]
+    off = [[n for n in ns if entries[n] < 2] for ns in buses]
     return [f"{', '.join(ns)} not on the bus" for ns in off if ns]
 
 
