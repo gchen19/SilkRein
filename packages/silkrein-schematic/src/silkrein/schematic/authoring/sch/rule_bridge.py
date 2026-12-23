@@ -58,11 +58,15 @@ def read_mark(sch_path: Path | str) -> dict | None:
     return mark if isinstance(mark, dict) else None
 
 
-def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0)) -> None:
-    """Put the mark on the lock of a sheet. Nothing happens without a lock."""
+def stamp_mark(sch_path: Path | str, drawn_by: str, hand_placed, shift=(0.0, 0.0),
+               cut_short: str = "") -> None:
+    """Put the mark on the lock of a sheet. Nothing happens without a lock. ``cut_short``: what
+    ended the search for it early, for a build that keeps the sheet."""
     mark = {"drawn_by": drawn_by, "hand_placed": sorted(hand_placed)}
     if any(shift):
         mark["shift"] = [round(float(v), 4) for v in shift]
+    if cut_short:
+        mark["cut_short"] = cut_short
     _stamp(lock_path_for(sch_path), {LOCK_KEY: mark})
 
 

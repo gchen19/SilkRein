@@ -259,7 +259,8 @@ def _draw_rule(opts, circuit, spec, sch_path: Path, scope) -> SingleSheet:
             sch_path.write_bytes(sch.read_bytes())
         lock = rule_bridge.write_lock(sch_path, drawn.drawing, circuit,
                                       preserve_edits=opts.preserve_edits)
-        rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift)
+        rule_bridge.stamp_mark(sch_path, "rule", drawn.hand.poses, drawn.hand.shift,
+                               drawn.report.cut_short)
         result = {**sheet.sch_result, "path": str(sch_path), "bytes": sch_path.stat().st_size,
                   "lock_path": str(lock) if lock else None}
         told = {"captions": sheet.captions, "pkg_pins": sheet.pkg_pins, "block": sheet.block}
@@ -415,6 +416,12 @@ def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str,
                                reused=reused)
     after = _follow(opts) if drawn_by == "rule" else opts
     block = _block(opts, drawn_by, why)
+    if reused and (early := (mark or {}).get("cut_short")):
+        block["cut_short"] = early
+        by = "a stop request" if early == build_deadline.REQUESTED else "the clock"
+        said = (f"the sheet that was kept had its search cut short by {by}: it is the best found "
+                "then. Build without reuse_schematic=True for a full search.")
+        block["warnings"] = [said]
     if was_rule and drawn_by == "search" and opts.sheet_layout != "search":
         block["warnings"] = [
             f"the last build drew this sheet by rule; the search engine drew it anew, because {why}"

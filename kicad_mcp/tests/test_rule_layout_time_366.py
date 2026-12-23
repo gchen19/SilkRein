@@ -407,6 +407,23 @@ def test_a_sheet_the_clock_cut_short_and_a_check_dropped_leaves_the_search_its_t
     assert len(seen) == 1
 
 
+@_kicad
+@pytest.mark.parametrize("stopped", [False, True])
+def test_a_kept_sheet_still_says_that_it_was_cut_short(tmp_path, monkeypatch, stopped):
+    with monkeypatch.context() as m:
+        assert _build(tmp_path, _filters(), m)["sheet_layout"]["cut_short"] == REQUESTED
+    with monkeypatch.context() as m:
+        kept = _build(tmp_path, _filters(), m if stopped else None, reuse_schematic=True)
+    assert kept["schematic_reused"]["schematic_reused"] is True
+    assert kept["sheet_layout"]["cut_short"] == REQUESTED
+    assert any("cut short by a stop request" in w for w in kept["warnings"])
+    assert not [w for w in kept["warnings"] if "complete build" in w]
+    whole = _build(tmp_path, _filters())
+    assert "cut_short" not in whole["sheet_layout"]
+    again = _build(tmp_path, _filters(), reuse_schematic=True)
+    assert "cut_short" not in again["sheet_layout"]
+
+
 # --- the bars ---------------------------------------------------------------------------------
 
 
