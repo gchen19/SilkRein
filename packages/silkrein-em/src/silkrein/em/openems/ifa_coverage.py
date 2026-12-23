@@ -34,6 +34,32 @@ import numpy as np
 #: Below this fraction of the band uncovered the band counts as covered —
 #: one interpolated edge sitting a hair inside the band is not a gap.
 _COVERED_EPS = 1e-6
+#: A band edge this close to an end of the sweep, relative to it, is swept: the
+#: float noise of a sweep asked for exactly the band (#636).
+_SWEEP_EDGE_TOL = 1e-9
+#: What :func:`sweep_gap` always says; the gate reads "measure again" off it.
+SWEEP_GAP_MARK = "does not cover the declared band"
+
+
+def unswept_spans(sweep_hz, band_hz) -> list[list[float]]:
+    """The parts of ``band_hz`` outside ``sweep_hz`` (#636), low part first."""
+    s0, s1 = (float(v) for v in sweep_hz)
+    lo, hi = float(min(band_hz)), float(max(band_hz))
+    below = [lo, min(hi, s0)] if lo < s0 * (1.0 - _SWEEP_EDGE_TOL) else None
+    above = [max(lo, s1), hi] if hi > s1 * (1.0 + _SWEEP_EDGE_TOL) else None
+    return [span for span in (below, above) if span]
+
+
+def sweep_gap(sweep_hz, band_hz) -> str | None:
+    """One sentence naming the part of the declared band a sweep leaves out, or
+    ``None`` when it holds all of it (#636)."""
+    spans = unswept_spans(sweep_hz, band_hz)
+    if not spans:
+        return None
+    lo, hi = float(min(band_hz)), float(max(band_hz))
+    missed = " and ".join(f"{a / 1e9:.5g}-{b / 1e9:.5g}" for a, b in spans)
+    return (f"the sweep {sweep_hz[0] / 1e9:.5g}-{sweep_hz[1] / 1e9:.5g} GHz {SWEEP_GAP_MARK} "
+            f"{lo / 1e9:.5g}-{hi / 1e9:.5g} GHz: {missed} GHz not swept")
 
 
 def _cross(f0: float, s0: float, f1: float, s1: float, bar: float) -> float:
@@ -121,7 +147,7 @@ def band_coverage(freq_hz, s11_db, *, bar_db: float,
         "bar_db": bar,
         "declared": declared,
         "sweep_hz": [float(f[0]), float(f[-1])],
-        "band_clipped_by_sweep": bool(lo < f[0] - 1e-9 or hi > f[-1] + 1e-9),
+        "band_clipped_by_sweep": bool(unswept_spans([f[0], f[-1]], [lo, hi])),
     }
     in_band = (f >= lo) & (f <= hi)
     n_in = int(np.count_nonzero(in_band))

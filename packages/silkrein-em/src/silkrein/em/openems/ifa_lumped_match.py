@@ -42,10 +42,12 @@ resonance (the matched ``f_res`` is tracked at the antenna's, SR-2251).
 """
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
 from silkrein.core import sexpr
+from silkrein.core.analysis.pdn_parse import _net_tables
 
 from .chip_matching import cascade_input_impedance
 from .ifa_coverage import band_coverage
@@ -54,6 +56,7 @@ __all__ = [
     "BUILDABLE_0402",
     "MATCH_PROPERTY",
     "apply_lumped_match",
+    "board_match_findings",
     "gate_match_view",
     "grade_network_on_sweep",
     "l_match_candidates",
@@ -120,6 +123,11 @@ ROBUST_Z_DIRECTIONS = 12
 #: flags only C r9: worst point -5.94 dB at a -6 bar, against -10.00 at -10 for
 #: B r4 (no slack: n = 6, one refusal). It warns and never refuses, because the
 #: bare antenna covered less of the band on every one of them.
+
+#: #636: how far a part's Value may sit from the emitter's own record of it and
+#: still be the same part. :func:`label_of` writes three digits, which moves a
+#: value by 0.5 % at most; the nearest two stock parts are 1 % apart.
+VALUE_TOL_FRAC = 0.006
 _PAD = 0.6          # 0402 pad, square
 _PITCH = 1.0        # pad-centre pitch
 _CAVEAT = ("ideal lumped elements (no ESR, no SRF, no pad parasitics) at the "
@@ -844,7 +852,8 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
 
     series = [(i, e) for i, e in enumerate(elements) if e["role"] == "series"]
     shunts = [(i, e) for i, e in enumerate(elements) if e["role"] == "shunt"]
-    shunt_at_antenna = bool(elements) and elements[0]["role"] == "series"
+    # A shunt alone sits on the strip: with no series part nothing joins RF_IN to it.
+    shunt_at_antenna = bool(elements) and (not series or elements[0]["role"] == "series")
     # The series element across the port plane: axis along y. KiCad rotates a
     # footprint's local frame by −rot (y down), so rot 270 puts pad 1 (local
     # −x) at −y, the source side, and pad 2 at +y on the strip. Pad 2 spans
@@ -884,34 +893,103 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
 def match_network_from_board(pcb_path, antenna_ref: str) -> dict | None:
     """The match network a board carries for ``antenna_ref`` — footprints
     whose ``Antenna_Match_Of`` property names it — as ``{elements, parts,
-    source}`` in source → antenna order, or ``None`` when it carries none."""
-    from silkrein.core import sexpr
+    source}`` in source → antenna order, or ``None`` when it carries none or
+    one that cannot be graded (:func:`board_match_findings` says which)."""
+    return board_match_findings(pcb_path, antenna_ref)["network"]
 
+
+def board_match_findings(pcb_path, antenna_ref: str) -> dict:
+    """``{network, warnings, problems, untagged}`` of the match ``pcb_path`` carries (#636).
+
+    A part's Value and its do-not-populate attribute are what gets ordered, so
+    they win over the emitter's record (``Antenna_Match_Value_SI`` / ``_Kind``),
+    which stands in only for a Value that is a part number. Where the parts sit is
+    read off the nets on their pads, and must be what the record says; where the board
+    does not show the antenna's net, the tags alone are graded. ``warnings`` say so, and
+    where the values differ. With ``problems`` the match cannot be graded: ``network`` is
+    ``None``, and that is not a board without one. ``untagged`` is :func:`_untagged`."""
     from .chip_antenna_static import _property
-    doc = sexpr.load(pcb_path)
-    found = []
-    for fp in sexpr.find_all(doc, "footprint"):
-        if _property(fp, MATCH_PROPERTY) != antenna_ref:
-            continue
-        role = (_property(fp, "Antenna_Match_Role") or "").lower()
-        kind = (_property(fp, "Antenna_Match_Kind") or "").upper()
+    from .match_board import feed_parts
+    from .match_tuner import DNP
+    found: list[tuple] = []
+    warnings: list[str] = []
+    problems: list[str] = []
+    start, rows = feed_parts(sexpr.load(pcb_path), antenna_ref)
+    tagged = [r for r in rows if r["match_of"] == antenna_ref]
+    for row in tagged:
+        fp = row["fp"]
         try:
-            value = float(_property(fp, "Antenna_Match_Value_SI") or "nan")
-            order = int(_property(fp, "Antenna_Match_Order") or len(found))
-        except ValueError:
+            element, note = _board_element(fp)
+            order = int(_property(fp, "Antenna_Match_Order") or (-1 if start else len(found)))
+            if start and row["part"] != DNP:
+                _check_place(row, (_property(fp, "Antenna_Match_Role") or "").lower(), antenna_ref)
+        except ValueError as exc:
+            problems.append(f"{row['ref']}: {exc}")
             continue
-        if role not in ("series", "shunt") or kind not in ("L", "C") or not value > 0:
-            continue
-        found.append((order, {
-            "role": role, "kind": kind, "value_si": value,
-            "label": _property(fp, "Value") or label_of(kind, value),
-            "ref": _property(fp, "Reference"),
-            "source": _property(fp, "Antenna_Match_Source"),
-        }))
-    if not found:
+        warnings += [note] if note else []
+        if row["part"] != DNP:
+            found.append((order, row, element))
+    if tagged and not start:
+        warnings.append(f"no pad of {antenna_ref} is on a signal net: where its match parts "
+                        f"({_some([r['ref'] for r in tagged])}) sit is not checked")
+    untagged = _untagged([r for r in rows if r["match_of"] != antenna_ref and r["part"] != DNP],
+                         antenna_ref)
+    warnings += untagged["warnings"]
+    if any(order < 0 for order, *_ in found):       # tagged by hand: the nets say it
+        found.sort(key=lambda t: -t[1]["place"])
+    else:
+        found.sort(key=lambda t: t[0])
+    if start and not problems and (out := _out_of_order(found)):
+        problems.append(out)
+    return {"network": None if problems else _network([e for *_, e in found if e]),
+            "warnings": warnings, "problems": problems, "untagged": untagged}
+
+
+def _untagged(rows: list[dict], antenna_ref: str) -> dict:
+    """``{warnings, elements}`` of the fitted parts on the feed no tag names: one warning
+    with all of them, and the network their L / C / R parts would make, source to antenna."""
+    from .match_tuner import DNP, JUMPER
+    said = _some([f"{r['ref']} ({r['value']}) on {r['net']!r}" for r in rows])
+    els = [(r["role"], r["part"] or DNP) for r in sorted(rows, key=lambda r: -(r["place"] or 0))
+           if r["lcr"]]
+    return {"warnings": [(f"on the feed and not read as the board's match, for want of the "
+                          f"properties {MATCH_PROPERTY} ({antenna_ref}) and Antenna_Match_Role "
+                          f"(series or shunt): {said}")] if rows else [],
+            "elements": [{"role": role, "kind": part.kind, "value_si": part.value_si}
+                         for role, part in els if (role, part) != ("series", JUMPER)]}
+
+
+def _some(names: list[str], shown: int = 6) -> str:
+    more = f" and {len(names) - shown} more" if len(names) > shown else ""
+    return ", ".join(names[:shown]) + more
+
+
+def _check_place(row: dict, role: str, antenna_ref: str) -> None:
+    """#636: a tagged part's recorded role must be what the nets on its pads make it."""
+    nets = " and ".join(repr(n) if n else "no net" for n in row["nets"]) or "no pads"
+    if row["net"] is None:
+        msg = (f"tagged as a match part of {antenna_ref} and not on its feed: it is between "
+               f"{nets}")
+        raise ValueError(msg)
+    if row["role"] != role:
+        msg = (f"tagged as {role} in the match of {antenna_ref}, and its pads ({nets}) make it "
+               f"{row['role'] or 'neither series nor shunt'}")
+        raise ValueError(msg)
+
+
+def _out_of_order(found: list[tuple]) -> str | None:
+    """Why the parts, in their recorded order (source to antenna), are not a chain on the
+    board's nets: a shunt moved to the other side, or two series parts side by side."""
+    for (_, a, _), (_, b, _) in itertools.pairwise(found):
+        if b["place"] > a["place"] or (b["place"] == a["place"] and a["role"] == "series"):
+            return (f"{a['ref']} and {b['ref']} are not one after the other, from the source to "
+                    "the antenna, on the board's nets as the match records them")
+    return None
+
+
+def _network(els: list[dict]) -> dict | None:
+    if not els:
         return None
-    found.sort(key=lambda t: t[0])
-    els = [e for _, e in found]
     return {"source": "board", "order": "source_to_antenna",
             "topology": ("l" if len(els) == 2 else
                          (els[0]["role"] if len(els) == 1 else "ladder")),
@@ -921,32 +999,83 @@ def match_network_from_board(pcb_path, antenna_ref: str) -> dict | None:
             "ideal": True}
 
 
+def _recorded_value(fp) -> tuple[str, float] | None:
+    """``(kind, SI value)`` as the emitter wrote them, or ``None``."""
+    from .chip_antenna_static import _property
+    kind = (_property(fp, "Antenna_Match_Kind") or "").upper()
+    try:
+        value = float(_property(fp, "Antenna_Match_Value_SI") or "nan")
+    except ValueError:
+        return None
+    return (kind, value) if kind in ("L", "C") and 0 < value < math.inf else None
+
+
+def _board_element(fp) -> tuple[dict | None, str | None]:
+    """``(element, warning)`` of one tagged part; no element for one that is open or
+    a jumper. ``ValueError`` when the match cannot be graded with it."""
+    from .chip_antenna_static import _property
+    from .match_board import is_dnp
+    from .match_tuner import DNP, read_value
+    ref, text = _property(fp, "Reference"), (_property(fp, "Value") or "").strip()
+    role = (_property(fp, "Antenna_Match_Role") or "").lower()
+    if role not in ("series", "shunt"):
+        msg = f"Antenna_Match_Role {role!r} is not 'series' or 'shunt'"
+        raise ValueError(msg)
+    record = _recorded_value(fp)
+    part = DNP if is_dnp(fp) else read_value(
+        text, hint=record[0] if record else str(ref)[:1].upper())
+    if part is not None and not part.counts:
+        return None, _left_out(ref, role, part.kind, recorded=record is not None,
+                               said="DNP" if is_dnp(fp) else text)
+    if part is None and record is None:
+        msg = f"neither its Value {text!r} nor Antenna_Match_Value_SI gives an L or a C"
+        raise ValueError(msg)
+    used, note = record, None
+    if part is None:
+        note = (f"{ref}: its Value {text!r} is not an inductance or a capacitance; graded as "
+                f"{label_of(*record)}, the board's Antenna_Match_Value_SI")
+    elif record is None or part.kind != record[0] or (
+            abs(part.value_si - record[1]) > VALUE_TOL_FRAC * record[1]):
+        used = (part.kind, part.value_si)
+        note = (f"{ref}: its Value is {text!r} and its Antenna_Match_Value_SI says "
+                f"{label_of(*record) if record else 'nothing readable'}; graded with the Value")
+    return {"role": role, "kind": used[0], "value_si": used[1],
+            "label": label_of(*used) if part is None else text, "ref": ref}, note
+
+
+def _left_out(ref: str | None, role: str, kind: str, *, recorded: bool,
+              said: str) -> str | None:
+    """What to say of a part that is not fitted or a 0R. ``apply_antenna_match``
+    blanks the record of one it wrote on purpose: nothing to say."""
+    if role == "series" and kind == "DNP":
+        msg = f"in series with the antenna and not fitted ({said}): the feed is open"
+        raise ValueError(msg)
+    if role == "shunt" and kind == "0R":
+        msg = "a 0R from the feed to ground: the feed is shorted"
+        raise ValueError(msg)
+    if not recorded:
+        return None
+    return (f"{ref} is not fitted ({said}): left out of the graded match" if kind == "DNP" else
+            f"{ref} is a 0R: a through in the graded match")
+
+
 def behind_plane_nets(pcb_path, antenna_ref: str) -> list:
     """Nets that only the match parts touch — on the emitted board, ``RF_IN``
     (SR-2624). The gate's port sits at the network's reference plane and the
     parts are cascaded on its sweep, not solved, so copper on these nets is
     behind the measured one-port: modelled as a floating stub at most."""
-    from silkrein.core import sexpr
-
     from .chip_antenna_static import _property
-
-    def pad_nets(fp) -> set:
-        out = set()
-        for pad in sexpr.find_all(fp, "pad"):
-            net = sexpr.first(pad, "net")
-            if net is not None and len(net) > 2:
-                out.add(str(net[2]).strip('"'))
-        return out
-
+    from .match_board import is_ground_name, pad_nets
     doc = sexpr.load(pcb_path)
+    names = _net_tables(doc)[0]
     match_nets: set = set()
     antenna_nets: set = set()
     for fp in sexpr.find_all(doc, "footprint"):
         if _property(fp, MATCH_PROPERTY) == antenna_ref:
-            match_nets |= pad_nets(fp)
+            match_nets.update(pad_nets(fp, names))
         elif _property(fp, "Reference") == antenna_ref:
-            antenna_nets |= pad_nets(fp)
-    return sorted(match_nets - antenna_nets - {"GND"})
+            antenna_nets.update(pad_nets(fp, names))
+    return sorted(n for n in match_nets - antenna_nets if n and not is_ground_name(n))
 
 
 def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: float,

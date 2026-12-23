@@ -313,7 +313,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         net_fallback_clearance_mm=inputs.net_fallback_clearance_mm)
     _add_substrate(b, inputs.dielectrics, loss, inputs.bbox, f_eval_hz=f0_hz, n_poles=8)
     _draw_tracks(b, pcb["tracks"])
-    _draw_pads(b, pcb, True, warnings)
+    _draw_pads(b, pcb, True)
     _draw_pours(b)
     _carve_keepouts(b, [k for k in pcb.get("keepouts", []) if k.blocks_copperpour], True,
                     warnings)
@@ -474,20 +474,23 @@ def board_model(pcb_path: Path | str, port: dict, *, f0_hz: float,
                 bodies: list | None = None) -> dict:
     """The board, its surroundings and its port as plain numbers.
 
-    ``{layers, vias, dielectrics, bodies, port, bbox_mm, warnings, drawn}``;
+    ``{layers, vias, dielectrics, bodies, port, bbox_mm, warnings, drawn, omitted}``;
     :mod:`.emerge_worker` documents the shapes. Raises
     :class:`EstimateRefused` when the port is not on copper."""
     from .export_geometry import _copper_sheet_planes
+    from .omitted_copper import census
+    from .quick_solve import NETLESS_NOTE
     warnings: list[str] = []
     inputs, loss, prims = _record_board(Path(pcb_path), f0_hz, warnings)
     # The exporter's note on net-named ports; this port is a place, not a net.
-    warnings = [w for w in warnings if "drawn as netless metal" not in w]
+    warnings = [w for w in warnings if NETLESS_NOTE not in w]
     planes = _copper_sheet_planes(inputs.layer_z)
     layers, vias = _layers(prims, inputs.layer_z, planes)
     solids, drawn = _neutral_bodies(bodies, inputs, f0_hz)
     return {"layers": layers, "vias": vias, "dielectrics": _slabs(inputs, loss, planes),
             "bodies": solids, "port": _neutral_port(port, inputs, planes, layers),
-            "bbox_mm": list(inputs.bbox), "warnings": warnings, "drawn": drawn}
+            "bbox_mm": list(inputs.bbox), "warnings": warnings, "drawn": drawn,
+            "omitted": census(inputs.omitted)}
 
 
 def _over(outline: list, pours: list, near_mm: float) -> bool:
@@ -884,8 +887,9 @@ def _quick_sweep(r: dict) -> dict:
     if not r["ok"]:
         return {"ok": False, "error": r["error"]}
     if not r["healthy"]:
-        why = (f"dropped {r['dropped']} from its mesh" if r.get("dropped")
-               else f"did not decay ({r['health']})")
+        why = (f"dropped {r['dropped']} from its mesh" if r.get("dropped") else
+               "is not one to grade: " + "; ".join(r["health_reasons"])
+               if r.get("health_reasons") else f"did not decay ({r['health']})")
         return {"ok": False, "refused": "unhealthy_run",
                 "error": f"the quick openEMS run {why}; run {GATE}"}
     z, far = r["sim"]["z_in_freq_ohm"], (r.get("farfield") or [{}])[0]
@@ -893,7 +897,7 @@ def _quick_sweep(r: dict) -> dict:
             "efficiency": {k: far.get(k) for k in
                            ("radiation_efficiency", "total_efficiency")},
             "size": {"cells": r["cells"], "cell_mm": r["cell_mm"]},
-            "copper": "5.8e7 S/m sheet"}
+            "copper": "5.8e7 S/m sheet", "warnings": r.get("warnings") or []}
 
 
 #: name -> ``(status, solve)``; ``solve`` takes the request and returns a sweep.
@@ -1019,7 +1023,35 @@ def _reading(sweep: dict, elements: list, req: dict, error: dict | None) -> dict
         **({"bare": {"f_dip_hz": own.get("f_hz"), "resonance_kind": own.get("kind"),
                      "s11_at_f0_db": bare["s11"]["at_f0_db"],
                      "worst_in_band_db": bare["s11"]["in_band_max_db"]}} if elements else {}),
-        **decide(f, z, elements, req, error)}
+        **_decide(f, z, elements, req, error)}
+
+
+def _decide(f: np.ndarray, z: np.ndarray, elements: list, req: dict,
+            error: dict | None) -> dict:
+    """:func:`decide`, unless the figures are not of this board (#636): it carries a match
+    that cannot be graded, or the model left out copper of the antenna. Then neither
+    call is clear."""
+    why = [*req.get("left_out_of_antenna", [])]
+    if req.get("match_problems"):
+        why.append("the figures are without the board's match, which cannot be graded: "
+                   + "; ".join(req["match_problems"]))
+    if not why:
+        return decide(f, z, elements, req, error)
+    return {"decision": TOO_CLOSE, "worst_in_band_db_range": None, "why": "; ".join(why)}
+
+
+def _left_out_of_antenna(model: dict, req: dict, antenna_ref: str) -> list[str]:
+    """The antenna gate's reasons for copper of the antenna the model has not (#636)."""
+    if not model["omitted"]["counts"]:
+        return []
+    from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
+
+    from .omitted_copper import gate_view
+    rules = antenna_keepout_report(req["pcb"], antenna_ref=antenna_ref)
+    view = gate_view(model["omitted"], req["pcb"], antenna_ref,
+                     port={"signal_layer": "F.Cu", **req["port"]},
+                     radiator_bbox=(rules.get("geometry") or {}).get("radiator_bbox"))
+    return [r.removeprefix("rig failure: ") for r in view["reasons"]]
 
 
 def _figure(name: str, value: Any) -> float:
@@ -1085,7 +1117,7 @@ def _match_of_another(pcb: Path, antenna_ref: str) -> list[str]:
 def _request(pcb_path: Any, antenna_ref: str, f0_hz: float, band_hz: Any, bar_db: float,
              port: dict | None, timeout_s: float) -> dict:
     """Every input checked and settled, or refused."""
-    from .ifa_lumped_match import match_network_from_board
+    from .ifa_lumped_match import board_match_findings
     from .ifa_result_view import port_from_board
     pcb, f0, bar = _board_file(pcb_path), _figure("f0_hz", f0_hz), _figure("s11_max_db", bar_db)
     if not 1e8 <= f0 <= 1e11:
@@ -1113,14 +1145,17 @@ def _request(pcb_path: Any, antenna_ref: str, f0_hz: float, band_hz: Any, bar_db
                    "line over ground, or {'at', 'gap_mm', 'width_mm', 'direction'} across a gap")
             raise EstimateRefused(msg)
     _check_port(port)
-    net, warnings = match_network_from_board(pcb, antenna_ref), []
+    match = board_match_findings(pcb, antenna_ref)
+    warnings = [*match["warnings"], *(f"the board's match is not in these figures: {p}"
+                                      for p in match["problems"])]
     if others := _match_of_another(pcb, antenna_ref):
         warnings.append(f"the board's match parts belong to {others}, not to {antenna_ref!r}: "
                         "this estimate is without them")
     return {"pcb": pcb, "f0_hz": f0, "band_hz": band, "band_declared": band_hz is not None,
             "bar_db": bar, "port": port, "port_source": source,
             "z0": float(port.get("z0", 50.0)), "timeout_s": limit, "warnings": warnings,
-            "elements": (net or {}).get("elements") or [], "quick": {}}
+            "elements": (match["network"] or {}).get("elements") or [],
+            "match_problems": match["problems"], "quick": {}}
 
 
 def _check_port(port: Any) -> None:
@@ -1197,6 +1232,7 @@ def antenna_estimate(
         req = _request(pcb_path, antenna_ref, f0_hz, band_hz, s11_max_db, port, timeout_s)
         name, passed_over = _pick_engine(engine, bodies)
         model = board_model(req["pcb"], req["port"], f0_hz=req["f0_hz"], bodies=bodies)
+        req["left_out_of_antenna"] = _left_out_of_antenna(model, req, antenna_ref)
         try:
             form = closed_form_resonance(model, req["f0_hz"])
         except NoOpenArm:                    # a loop, a slot, a patch: the solvers take it
@@ -1228,5 +1264,6 @@ def antenna_estimate(
         "band_declared": req["band_declared"], "s11_max_db": req["bar_db"],
         "match": "board" if req["elements"] else "none",
         "port": req["port"], "port_source": req["port_source"],
-        "bodies": model["drawn"], "warnings": req["warnings"] + model["warnings"],
+        "bodies": model["drawn"], "warnings": list(dict.fromkeys(
+            [*req["warnings"], *model["warnings"], *sweep.get("warnings", [])])),
         "is_verdict": False, "next": GATE}
