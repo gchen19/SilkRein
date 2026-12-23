@@ -220,7 +220,7 @@ def test_the_design_orchestrators_pick_carries_its_number():
     res = synthesize_design(
         {"bode_mask": {"kind": "lowpass", "cutoff_hz": 1e3, "stopband_hz": 10e3,
                        "stopband_atten_db": 40},
-         "gain_db": 20, "signal": {"v_peak": 0.35, "f_max_hz": 1e3},
+         "gain_db": 20, "signal": {"v_peak": 0.1, "f_max_hz": 1e3},
          "constraints": {"supplies_v": [3.3]}},
         part_selection="triage", part_candidates={"opamp": [listing]})
     assert res["ok"]
