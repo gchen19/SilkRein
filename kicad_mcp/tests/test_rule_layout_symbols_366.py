@@ -433,6 +433,27 @@ def test_a_hidden_supply_pin_does_not_join_the_net_of_its_name(tmp_path):
     assert _boxes(_spec(parts, {"my:CHIP": body}, VDD="U1.3 J1.1 C1.1", **nets)) == {}
 
 
+@needs_cli
+@pytest.mark.parametrize(("pin", "libs"), [("VDD", ("A", "B")), ("VDD", ("A", "A")),
+                                           ("GND", ("A", "B"))])
+def test_two_hidden_supply_pins_of_one_name_do_not_join_their_nets(tmp_path, pin, libs):
+    """No net is called like the pins, but KiCad joins the two pins all the same."""
+    pins = [("1", "GND", "power_in", 0, 10.16, 270), ("2", "SDA", "input", -10.16, 0, 0),
+            ("3", "VDD", "power_in", 0, -10.16, 90), ("4", "OUT", "output", 10.16, 0, 180)]
+    own = {f"my:{k}": _own(k, pins).replace(f'(name "{pin}"', f'(hide yes) (name "{pin}"', 1)
+           for k in libs}
+    rails = ({"+3V3": "U1.3 J1.1", "+1V8": "U2.3 J1.4", "GND": "U1.1 U2.1 J1.2"} if pin == "VDD"
+             else {"AGND": "U1.1 J1.1", "DGND": "U2.1 J1.4", "+5V": "U1.3 U2.3 J1.2"})
+    parts = [_part("U1", f"my:{libs[0]}"), _part("U2", f"my:{libs[1]}"),
+             _part("J1", "Connector_Generic:Conn_01x05", "", "PinHeader_1x05")]
+    spec = _spec(parts, own, **rails, S="U1.4 U2.2", T="U1.2 J1.3", W="U2.4 J1.5")
+    assert all("hidden pin" in _boxes(spec)[r] for r in ("U1", "U2"))
+    sheet = tmp_path / "s.kicad_sch"
+    sheet.write_text(sheet_text(draw(spec).drawing))
+    assert check_netlist_partition(sheet, [(n["name"], [tuple(q) for q in n["nodes"]])
+                                           for n in spec["nets"]])["ok"]
+
+
 def test_of_pins_on_one_point_the_sheet_shows_one_number(tmp_path):
     twice = [*_SIDES, ("5", "GND", "power_in", 10.16, 2.54, 180)]
     block = _own("CHIP", twice)

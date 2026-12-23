@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
@@ -233,20 +234,28 @@ class Reading:
 
     def _joined_by_name(self, d):
         """Box the chips whose symbol hides a supply pin that KiCad would join, by the pin's name,
-        to another net than the spec's."""
-        nets = {n["name"] for n in self.spec.get("nets") or ()}
-        for ref in [r for r in d.parts if r not in self.boxes]:
-            hidden = hidden_supplies(d.cat.block(d.parts[ref].symbol))
-            wrong = next(((q.num, q.name) for q in d.pins(ref) if q.num in hidden
-                          and q.name != q.net and q.name in nets), None)  # fmt: skip
-            if wrong is None:
-                continue
-            why = (f"KiCad joins its hidden pin {wrong[0]} to the net {wrong[1]}, and the spec has "
-                   "it on another")  # fmt: skip
-            if self.parts[ref].kind not in CHIPS or d.cat.is_multi_unit(d.parts[ref].symbol):
-                msg = f"{ref} ({d.parts[ref].symbol}): {why}"
-                raise ValueError(msg)
-            self._box_for(d, ref, why)
+        to another net than the spec's: the net of that name, or that of a like pin elsewhere."""
+        hidden = {ref: [q for q in d.pins(ref) if q.num in names]
+                  for ref in d.parts if ref not in self.boxes
+                  if (names := hidden_supplies(d.cat.block(d.parts[ref].symbol)))}  # fmt: skip
+        fixed = {r for r in hidden
+                 if self.parts[r].kind not in CHIPS or d.cat.is_multi_unit(d.parts[r].symbol)}
+        named = {n["name"] for n in self.spec.get("nets") or ()}
+        for refs in (sorted(hidden.keys() - fixed), sorted(fixed)):
+            nets = defaultdict(set)  # name of a hidden pin -> the nets the spec has it on
+            for q in (q for r in hidden if r not in self.boxes for q in hidden[r]):
+                nets[q.name].add(q.net)
+            for ref in refs:
+                wrong = next((q for q in hidden[ref] if q.name != q.net
+                              and (q.name in named or len(nets[q.name]) > 1)), None)  # fmt: skip
+                if wrong is None:
+                    continue
+                why = (f"KiCad joins its hidden pin {wrong.num} to the net {wrong.name}, and the "
+                       "spec has it on another")  # fmt: skip
+                if ref in fixed:
+                    msg = f"{ref} ({d.parts[ref].symbol}): {why}"
+                    raise ValueError(msg)
+                self._box_for(d, ref, why)
 
     def _good(self, d, ref, own, index):
         """Is the symbol of the part one to draw as it is: KiCad's own, or a picture of the part
