@@ -7,8 +7,6 @@ import re
 import textwrap
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .grid import CHAR_W, G, snap
 from .rails import groups
 from .regions import _hull
@@ -127,7 +125,7 @@ def _bypass(d, spec, reading, served):
     for c in sorted(d.parts, key=_num):
         said = str(raw[c].get("decouples") or "")
         role = reading.capacitor_role(c)
-        ends = [q for q in d.pins(c) if q.net and not is_ground_net(q.net)]
+        ends = [q for q in d.pins(c) if q.net and not d.is_ground(q.net)]
         if not ends or not (said or role):
             continue
         me = ends[0]
@@ -343,7 +341,7 @@ def _from_comment(d, spec):
             for r, _p in net["nodes"]
             if letter(d.kinds.get(r)) == "C"
             and r in d.parts
-            and any(is_ground_net(q.net or "") for q in d.pins(r))
+            and any(d.is_ground(q.net or "") for q in d.pins(r))
         ]
         if len(caps) == 1:
             t = re.sub(r"\b([A-Z]{4,})\b", lambda q: q[1].lower(), m[2]).strip()

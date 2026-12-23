@@ -20,11 +20,11 @@ from ..part_identity import identify_parts, pin_sides
 from ..part_identity.conventions import convention_for
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
-from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
-from .box_need import awkward, cramped
+from .box_need import awkward, cramped, off_grid
+from .net_use import is_supply_name, net_uses, with_uses
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -44,16 +44,23 @@ class Substitution:
 
 
 class Reading:
-    """A spec, read. ``spec``: a copy with drawable symbols, and ``source`` the spec as given;
-    in both a package with several gates in use is listed by its bodies (:mod:`.bodies`).
-    ``parts``: what each part is. ``whole``: the same for the packages. ``boxes``:
-    ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts nobody can
-    identify, each with the reason."""
+    """A spec, read. ``spec``: a copy with drawable symbols, and ``source`` the spec as given,
+    but for the names its nets are drawn under (``renamed``: ``{name in the spec: name on the
+    sheet}``); in both a package with several gates in use is listed by its bodies
+    (:mod:`.bodies`). ``parts``: what each part is. ``whole``: the same for the packages.
+    ``boxes``: ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts
+    nobody can identify, each with the reason."""
 
     def __init__(self, source, index=None):
         index = stock_index() if index is None else index
-        self.source, self.spec = source, copy.deepcopy(source)
-        found = identify_parts(self.spec, index)
+        found = identify_parts(source, index)
+        uses = net_uses(source, found.parts)
+        self.classes = {u.name: u.cls for u in uses.values()}
+        self.renamed = {n: u.name for n, u in uses.items() if u.name != n}
+        self.source = with_uses(source, uses)
+        self.spec = copy.deepcopy(self.source)
+        if self.renamed:
+            found = identify_parts(self.spec, index)
         self.violations = found.violations
         self.substitutions, self.boxes, self.parts = [], {}, found.parts
         self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
@@ -113,7 +120,7 @@ class Reading:
             part.kind == "ic"
             and role == "output"
             and bool(re.match(r"V_?OUT", (part.pins[pad].net or "").upper()))
-            and any(p.role == "input" and is_positive_supply(p.net or "") for p in pins)
+            and any(p.role == "input" and self._is_supply(p.net or "") for p in pins)
         )
 
     def name(self, ref, pad):
@@ -130,6 +137,12 @@ class Reading:
         """``{pad: "left" | "right" | "up" | "down"}`` by the convention of the part's kind."""
         return pin_sides(self.parts[ref])
 
+    def _is_ground(self, net):
+        return self.classes[net] == "G" if net in self.classes else is_ground_net(net)
+
+    def _is_supply(self, net):
+        return self.classes[net] == "P" if net in self.classes else is_supply_name(net)
+
     def capacitor_role(self, ref):
         """``bulk`` or ``bypass`` for a capacitor from a supply to ground, ``pin_bypass`` for one
         on a pin that only wants a capacitor, else ``None``."""
@@ -137,13 +150,12 @@ class Reading:
         if part is None or part.kind not in ("capacitor", "polarized_capacitor"):
             return None
         nets = [p.net for p in part.pins.values() if p.net]
-        live = [n for n in nets if not is_ground_net(n)]
+        live = [n for n in nets if not self._is_ground(n)]
         if len(nets) != 2 or len(live) != 1:
-            return "bypass" if live and all(is_positive_supply(n) or is_below_ground(n)
-                                            for n in live) else None  # fmt: skip
+            return "bypass" if live and all(map(self._is_supply, live)) else None
         on = {self.role(r, q.pad) for r, p in self.parts.items() for q in p.pins.values()
               if q.net == live[0]}  # fmt: skip
-        if is_positive_supply(live[0]) or is_below_ground(live[0]) or "supply" in on:
+        if self._is_supply(live[0]) or "supply" in on:
             return "bulk" if value_num(part.value) >= _BULK else "bypass"
         return "pin_bypass" if "bias" in on else None
 
@@ -207,6 +219,8 @@ class Reading:
                 if not boxed or d.cat.is_multi_unit(d.parts[ref].symbol):
                     raise StackedPins(ref, d.parts[ref].symbol, *joined)
                 self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
+            if ref not in self.boxes and (pads := off_grid(d, ref)):
+                self._box_for(d, ref, f"its symbol has pad {', '.join(pads)} off the drawing grid")
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue

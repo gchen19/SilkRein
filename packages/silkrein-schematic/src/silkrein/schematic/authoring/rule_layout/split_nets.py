@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import copy
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
-
 from .board_names import longest_run
 from .sheet import Drawing
 from .values import CHIPS, PLUGS
@@ -23,7 +21,7 @@ def halves(spec, boxes, kinds):
     more = []
     for n in spec["nets"]:
         name, nn = n["name"], [(r, str(p)) for r, p in n["nodes"]]
-        if is_ground_net(name) or is_power_net(name) or len({r for r, _p in nn}) < 3:
+        if d.is_ground(name) or d.is_supply(name) or len({r for r, _p in nn}) < 3:
             continue
         for r in sorted({r for r, _p in nn} - two - set(boxes)):
             if kinds.get(r) not in CHIPS | {"diode"}:
@@ -37,7 +35,7 @@ def halves(spec, boxes, kinds):
             for q in nn:
                 if q[0] in two and any(
                     d.net_of.get((q[0], k.num)) != name
-                    and is_ground_net(k.net or "") | is_power_net(k.net or "")
+                    and (d.is_ground(k.net or "") or d.is_supply(k.net or ""))
                     for k in d.pins(q[0])
                 ):
                     before.add(q)  # a pull or shunt part stays before it

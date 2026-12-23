@@ -9,13 +9,11 @@ from __future__ import annotations
 
 import re
 
-from ..part_identity.rails import is_below_ground, is_negative_supply, is_positive_supply
 from .grid import CHAR_W, G, boxes_overlap, drawn_width
+from .net_use import is_auto_name
 from .paint import tidy
 from .scene import Scene
 
-_BY_KICAD = re.compile(r"(?:Net|unconnected)-\(")  # KiCad made this name, nobody gave it
-_IDLE = {"passive", "power_in", "power_out", "unspecified", "free"}  # no pin type of a signal
 _PAD = 0.25  # millimetres round a name
 _REACH = 2 * G  # how far a name may stand out over the end of its wire
 
@@ -23,7 +21,7 @@ _REACH = 2 * G  # how far a name may stand out over the end of its wire
 def name_author_nets(d, m):
     """Give every net with a name of its author's that name on the sheet, where there is room."""
     for net in unnamed(d, [n["name"] for n in m.source["nets"] if m.c(n["name"]) != "G"]):
-        if _is_rail(m, net) and _arrow(d, net, net in m.neg or is_below_ground(net)):
+        if m.is_supply(net) and _arrow(d, net, m.below(net)):
             continue
         name_wire(d, net)
     tidy(d)
@@ -34,7 +32,7 @@ def unnamed(d, nets):
     shown = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
     said = {q.net for r in d.parts if _names_shown(d, r) for q in d.pins(r)
             if q.net and _says(q.name, q.net)}  # fmt: skip
-    return sorted(n for n in {*nets} - shown - said if not _BY_KICAD.match(n))
+    return sorted(n for n in {*nets} - shown - said if not is_auto_name(n))
 
 
 def _names_shown(d, ref):
@@ -52,26 +50,6 @@ def _says(pin_name, net):
 
     words = [plain(w) for w in re.split(r"[/ ,()]", str(pin_name))]
     return bool(plain(net)) and plain(net) in [*words, plain(str(pin_name))]
-
-
-def _is_rail(m, net):
-    """Is this a supply that the layout wired like a signal? By its name where no pin gives or
-    reads a signal, or by what is on it."""
-    if m.output_name(net):
-        return False
-    if m.types[net] <= _IDLE and (is_negative_supply(net) or is_positive_supply(net)):
-        return True
-    return _feeds_a_chip(m, net)
-
-
-def _feeds_a_chip(m, net):
-    """A supply pin of a chip, at most its enable pin as well, and a capacitor to ground."""
-    pins = [(r, p) for r, p in m.nodes_of[net] if r in m.dev]
-    roles = {m.reading.role(r, p) for r, p in pins if r not in m.conn}
-    stores = any(m.kind[r] == "C" and m.c(m.other(r, net)) == "G"
-                 for r, _p in m.nodes_of[net] if r in m.two)  # fmt: skip
-    return stores and "supply" in roles and roles <= {"supply", "enable"} \
-        and m.types[net] <= _IDLE | {"input"}
 
 
 def _arrow(d, net, below):

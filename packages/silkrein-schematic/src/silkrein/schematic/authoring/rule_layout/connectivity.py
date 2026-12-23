@@ -6,7 +6,7 @@ judge.
 
 from __future__ import annotations
 
-from .grid import G
+_STEPS = 100  # per millimetre: KiCad joins what meets on one point and nothing beside it
 
 
 def pieces(d):
@@ -22,7 +22,7 @@ def pieces(d):
         return a
 
     def key(q):
-        return (round(q[0] / G * 2), round(q[1] / G * 2))
+        return (round(q[0] * _STEPS), round(q[1] * _STEPS))
 
     pts = {}
     for r in d.parts:

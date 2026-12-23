@@ -49,11 +49,18 @@ def _not_checked(reason: str, *, unexpected: bool = False) -> dict:
     return {"checked": False, "reason": reason, **({"unexpected": True} if unexpected else {})}
 
 
+#: KiCad's checks for units of a package that are on no sheet.
+_UNIT_CHECKS = frozenset({"missing_unit", "missing_power_pin", "missing_input_pin",
+                          "missing_bidi_pin"})
+
+
 def _erc_counts(report: dict) -> dict:
     rows = [v for sheet in report["sheets"] for v in sheet.get("violations") or ()
             if not v.get("excluded")]
     sev = Counter(v.get("severity") for v in rows)
-    return {"checked": True, "errors": sev["error"], "warnings": sev["warning"],
+    units = sorted({v.get("description") or "" for v in rows if v.get("type") in _UNIT_CHECKS})
+    return {**({"missing_units": units} if units else {}),
+            "checked": True, "errors": sev["error"], "warnings": sev["warning"],
             "by_type": dict(sorted(Counter(v.get("type") for v in rows).items())),
             "errors_by_type": dict(sorted(Counter(
                 v.get("type") for v in rows if v.get("severity") == "error").items()))}
@@ -61,7 +68,8 @@ def _erc_counts(report: dict) -> dict:
 
 def schematic_erc(root_sch: Path | str) -> dict:
     """``kicad-cli sch erc`` on the emitted root sheet (KiCad follows its sub-sheets):
-    ``{checked, errors, warnings, by_type, errors_by_type}``, or ``{checked: False,
+    ``{checked, errors, warnings, by_type, errors_by_type}``, with ``missing_units``, KiCad's
+    own words on units that are on no sheet, when there are any; or ``{checked: False,
     reason}`` when KiCad gave no report. The report goes to a scratch directory, and
     the ``.kicad_prl`` kicad-cli leaves beside a sheet it opens is removed. Never
     raises."""

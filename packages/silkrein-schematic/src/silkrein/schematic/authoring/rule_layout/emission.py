@@ -9,7 +9,6 @@ from collections import Counter
 from dataclasses import replace
 
 from silkrein.core import sexpr
-from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.schematic.authoring.sch import emit
 from silkrein.schematic.authoring.sch.power_symbols import (
     emit_power_symbol,
@@ -17,8 +16,9 @@ from silkrein.schematic.authoring.sch.power_symbols import (
 )
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
+from .board_names import longest_run
 from .document import Document, on_page, remarks
-from .flags import flag_spot
+from .flags import flag_spot, tag_spot
 from .grid import G, drawn_width, on_segment, point, snap
 from .scene import Scene
 from .sheet import Drawing
@@ -28,6 +28,7 @@ from .values import AMPLIFIERS
 SHEET_SEED = "rule_layout/sheet"
 FLAG = "power:PWR_FLAG"
 PORT = "rule_layout:SOURCE"
+FEED = "rule_layout:SUPPLY_SOURCE"  # the same drawing, for a supply
 _FONT = "(effects (font (size 1.27 1.27)))"
 _PORT_BLOCK = (
     f'\t(symbol "{PORT}"\n\t\t(pin_numbers (hide yes))\n\t\t(pin_names (offset 0) (hide yes))\n'
@@ -49,6 +50,8 @@ _PORT_BLOCK = (
     '\t\t(symbol "SOURCE_1_1"\n\t\t\t(pin output line (at 0 0 180) (length 0)\n'
     f'\t\t\t\t(name "" {_FONT}) (number "1" {_FONT})))\n\t)'
 )
+_FEED_BLOCK = _PORT_BLOCK.replace("SOURCE", "SUPPLY_SOURCE").replace("pin output", "pin power_out")
+_OWN = {PORT: _PORT_BLOCK, FEED: _FEED_BLOCK}
 _PAPER = (("A4", 297, 210), ("A3", 420, 297), ("A2", 594, 420), ("A1", 841, 594))
 _STROKE = "(stroke (width 0) (type default))"
 _LABEL_POSE = {
@@ -84,17 +87,17 @@ def _level_name(d, net, at, rot):
     return {"value_at": ((x0 + x1) / 2, (y0 + y1) / 2), "value_deg": 90}
 
 
-def _glyph_symbol(net):
-    return power_symbol_for(net) or ("power:GND" if is_ground_net(net) else "power:VCC")
+def _glyph_symbol(d, net):
+    return power_symbol_for(net) or ("power:GND" if d.is_ground(net) else "power:VCC")
 
 
 def _hang_drivers(d, flags):
     """``(drawing with the wires of the flags in it, [(symbol, net, at, rotation, seed)])``: a
     small source symbol where a signal comes in from nowhere, and a PWR_FLAG on every net of
-    ``flags``."""
+    ``flags``, or a source symbol where there is no room for one."""
     extra, loose = [], []
     for n in fed_nets(d):
-        at = None if n in flags or is_ground_net(n) else source_spot(d, n)  # one driver on a net
+        at = None if n in flags or d.is_ground(n) else source_spot(d, n)  # one driver on a net
         if at is None:
             loose.append(n)
         else:
@@ -103,7 +106,9 @@ def _hang_drivers(d, flags):
     out.wires = list(d.wires)
     left = []
     for n in sorted({*flags, *loose}):
-        got = flag_spot(out, n, Scene(out))
+        got, symbol = flag_spot(out, n, Scene(out)), FLAG
+        if got is None:
+            got, symbol = tag_spot(out, n, Scene(out)), FEED if n in flags else PORT
         if got is None:
             left.append(n)
             continue
@@ -111,7 +116,7 @@ def _hang_drivers(d, flags):
         out.wire(n, p, q)
         out.wires = _split(out.wires, n, p)
         out.ends = (*out.ends, q)
-        extra.append((FLAG, n, q, rot, f"f{len(extra)}"))
+        extra.append((symbol, n, q, rot, f"f{len(extra)}"))
     return out, extra, left
 
 
@@ -168,7 +173,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         *_labels(d),
         *(
             emit_power_symbol(
-                _glyph_symbol(n), n, at, rot, deterministic_uuid(f"p/{i}/{n}"), sheet, f"p{i}",
+                _glyph_symbol(d, n), n, at, rot, deterministic_uuid(f"p/{i}/{n}"), sheet, f"p{i}",
                 show_value=n in d.named_grounds or None, **_level_name(d, n, at, rot), **own,
             )
             for i, (n, at, rot) in enumerate(d.powers)
@@ -228,18 +233,28 @@ def _flag_bank(d, nets):
         if any(m == n for m, *_ in d.powers):
             d.powers = [*d.powers, (n, a, 0)]
         else:
+            if all(m != n for m, *_ in d.labels):  # the wire has to say the name as well
+                d.labels = [*d.labels, _name_on(d, n)]
             d.labels = [*d.labels, (n, a, "left")]
     return out
+
+
+def _name_on(d, net):
+    """A label on the wires of a net without one: with room where there is some."""
+    if at := longest_run(d, Scene(d), net, net):
+        return (net, *at)
+    return (net, next((a for m, a, _b in d.wires if m == net), None) or next(
+        q.at for r in d.parts for q in d.pins(r) if q.net == net), "right")
 
 
 def _symbols(d, extra):
     """The symbol copies the sheet carries."""
     for n, *_ in d.powers:
-        d.cat.ensure(_glyph_symbol(n))
-    for lib in sorted(extra - {PORT}):
+        d.cat.ensure(_glyph_symbol(d, n))
+    for lib in sorted(extra - set(_OWN)):
         d.cat.ensure(lib)
     blocks = [_quiet(d, b) for b in d.cat.all_blocks()]
-    return [*blocks, *([_PORT_BLOCK] if PORT in extra else [])]
+    return [*blocks, *(_OWN[lib] for lib in sorted(extra & set(_OWN)))]
 
 
 def _quiet(d, block):

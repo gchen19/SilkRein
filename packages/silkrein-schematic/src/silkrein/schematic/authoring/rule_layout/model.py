@@ -6,12 +6,15 @@ import copy
 import re
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
+from silkrein.core.authoring.sch.net_roles import is_ground_net, rail_role
 
+from ..part_identity.kinds import TRANSISTORS
+from ..part_identity.rails import is_below_ground
 from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
 from .grid import G, text_width
+from .net_use import is_supply_name
 from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
@@ -24,6 +27,7 @@ from .values import AMPLIFIERS, PASSIVE2, PLUGS, letter, value_num
 FILTER_OHMS = 47.0  # a resistor in a supply line up to this value filters; above, it is a load
 _SIGNAL_NAMES = {"switch", "boot", "feedback", "comp", "gate_hi", "gate_lo"}
 _FED = ("supply", "drain", "source", "collector", "emitter")  # pins that may sit on a rail
+_IDLE = {"passive", "power_in", "power_out", "unspecified", "free"}  # no pin type of a signal
 _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_A; not VOUT_5V
 
 
@@ -67,11 +71,7 @@ class Model:
         self.cls = {n: self._class(n, nn) for n, nn in self.nodes_of.items()}
         for n in [n for n, c in self.cls.items() if c == "P" and self._is_signal(n)]:
             self.cls[n] = "S"
-        self.neg = {
-            n
-            for n, c in self.cls.items()
-            if c == "P" and re.search(r"^-|-$|VEE|VNEG|^VSS", n.upper())
-        }
+        self.neg = {n for n, c in self.cls.items() if c == "P" and self.below(n)}
         self.osc = {r: o for r, o in oscillators(self).items() if drawable(self, o)}
         self.dev = [r for r in self.dev if r not in self.osc]
         self.flow = directions(self)
@@ -87,12 +87,41 @@ class Model:
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
-        if is_ground_net(n):
+        if n in self.d.classes:
+            return self.d.classes[n]
+        if self.d.is_ground(n):
             return "G"
         return "P" if self._is_supply(n, nn) else "S"
 
+    @staticmethod
+    def below(n):
+        """Is this supply a rail under ground?"""
+        return is_below_ground(n) and not is_ground_net(n)
+
+    def is_supply(self, n):
+        """Is this net a supply? Every one of class ``P``, which is drawn as a rail; and one that
+        is wired like a signal because no rail is worth it: by its name, where no pin gives or
+        reads a signal, or by what is on it."""
+        if self.c(n) != "S" or n in self.d.classes:
+            return self.c(n) == "P"
+        if self.output_name(n) or self._is_reference(n, self.nodes_of[n]):
+            return False
+        return (self.types[n] <= _IDLE and is_supply_name(n)) or self._feeds_a_chip(n)
+
+    def _feeds_a_chip(self, n):
+        """A supply pin of a chip, at most its enable pin as well, and a capacitor to ground."""
+        nn = self.nodes_of[n]
+        roles = {self.reading.role(r, p) for r, p in nn if r in self.dev and r not in self.conn}
+        stores = any(self.kind[r] == "C" and self.c(self.other(r, n)) == "G"
+                     for r, _p in nn if r in self.two)  # fmt: skip
+        return (stores and "supply" in roles and roles <= {"supply", "enable"}
+                and self.types[n] <= _IDLE | {"input"})  # fmt: skip
+
+    def _is_reference(self, n, nn):
+        return "REF" in n.upper() and not all(r in self.two for r, _ in nn)
+
     def _is_supply(self, n, nn):
-        types, named = self.types[n], is_power_net(n)
+        types, named = self.types[n], is_supply_name(n)
         if "output" in types or rail_role(n)[0] in _SIGNAL_NAMES:
             return False
         if self.output_name(n):  # O11: a rail only where a regulator makes it
@@ -105,8 +134,7 @@ class Model:
         stores = any(self.kind[r] in ("C", "L") for r, _ in nn if r in self.two)
         if types == {"input"} and chips and not stores:
             return False  # signal inputs are all that reads it, whatever its name
-        reference = "REF" in n.upper() and not all(r in self.two for r, _ in nn)
-        return (named and not reference) or self._feeds(n, nn)
+        return (named and not self._is_reference(n, nn)) or self._feeds(n, nn)
 
     def _through_resistor(self, nn):
         """One pin behind one resistor: the lamp of a display, no supply."""
@@ -156,18 +184,18 @@ class Model:
     def _is_signal(self, n):
         """VIN at an amplifier or a transistor: the name says supply, but it only runs through a
         part into an input."""
-        nn = self.nodes_of[n]
-        if not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(
+        nn, stated = self.nodes_of[n], n in self.d.classes
+        if stated or not re.match(r"V_?(IN|SIG|I)(?![A-Z0-9])", n.upper()) or any(
             r in self.dev and r not in self.conn for r, _p in nn
         ):
             return False
         parts = [r for r, _p in nn if r in self.two]
         for r in parts:
             far = self.other(r, n)
-            if self.kind[r] not in "RC" or is_ground_net(far) or self.cls[far] != "S":
+            if self.kind[r] not in "RC" or self.d.is_ground(far) or self.cls[far] != "S":
                 return False
             hold = any(
-                self.kind[q] == "R" and is_ground_net(self.other(q, far))
+                self.kind[q] == "R" and self.d.is_ground(self.other(q, far))
                 for q, _p in self.nodes_of[far]
                 if q in self.two
             )
@@ -197,7 +225,9 @@ class Model:
             | {
                 "supply"
                 for r, _p in nn
-                if r in self.two and self.kind[r] == "C" and is_ground_net(self.other(r, n) or "")
+                if r in self.two
+                and self.kind[r] == "C"
+                and self.d.is_ground(self.other(r, n) or "")
             }
         )
 
@@ -266,6 +296,11 @@ class Model:
     def is_q(self, ref):
         """Is this a part whose current runs down the page: a transistor or a shunt reference?"""
         return ref in self.upright
+
+    def is_transistor(self, ref):
+        """Is this a transistor, whichever way it is drawn?"""
+        part = self.reading.parts[ref]
+        return bool(TRANSISTORS & {part.kind, part.symbol_kind})
 
     def is_amp(self, ref):
         """Is this an amplifier, or a part with a negative supply?"""

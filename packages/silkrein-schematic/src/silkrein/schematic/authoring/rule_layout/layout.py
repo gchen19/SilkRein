@@ -6,8 +6,6 @@ import copy
 import math
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .align import align, over_wire
 from .board_names import name_board_nets
 from .box import box_id
@@ -82,7 +80,7 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
         if step == 0:
             wide = 2  # first give the channels more room
             continue
-        more = {n for n in bad if not is_ground_net(n)}
+        more = {n for n in bad if not d.is_ground(n)}
         more |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
         if more <= cut:  # the next try would be this one again: a glyph at every pin instead
             plain |= bad

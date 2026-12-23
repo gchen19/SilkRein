@@ -85,7 +85,7 @@ def test_a_colliding_name_reserves_its_room_and_the_sheet_is_drawn_again(monkeyp
     tries, faults = [], iter((1, 1))  # asked twice for each drawing
 
     def one(*args):
-        tries.append(args[5:])
+        tries.append((args[5], args[-1]))  # the room for wires, and the chips with their own
         return real(*args)
 
     real = layout._draw

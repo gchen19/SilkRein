@@ -82,8 +82,8 @@ def _apart(here, old, bad):
 
 
 def _texts(d, ref):
-    """What is written at a part: a package of several units also shows the letter of one, which
-    the name of a gate's own body (`U1B`) has already."""
+    """What is written at a part: a package of several units also shows the letter of one. The
+    name of a gate's own body (``U1B``) has it already."""
     unit = "A" if ref not in d.units and d.cat.is_multi_unit(d.parts[ref].symbol) else ""
     return ref + unit, d.parts[ref].value or ""
 

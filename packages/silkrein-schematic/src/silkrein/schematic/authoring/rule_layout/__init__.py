@@ -21,7 +21,6 @@ clock can only refuse a drawing, never change it.
 from __future__ import annotations
 
 from .board_names import named_in_board_block
-from .bodies import unit_letters
 from .counts import edge_riders, metrics
 from .document import Document, shifted
 from .emission import page, sheet_text, undriven_nets
@@ -30,6 +29,7 @@ from .held import CannotHoldError, hold
 from .reading import Substitution
 from .rules import Rule
 from .sheet import Drawing
+from .units import listed_units, unit_letters
 
 __all__ = [
     "MAX_PARTS",
@@ -44,6 +44,7 @@ __all__ = [
     "draw",
     "edge_riders",
     "hold",
+    "listed_units",
     "metrics",
     "named_in_board_block",
     "page",

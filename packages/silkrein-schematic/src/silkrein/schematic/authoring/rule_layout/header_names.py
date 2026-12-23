@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .grid import CHAR_W, G, drawn_width
+from .net_use import is_auto_name
 
 _NUMBERED = re.compile(r"(?:Pin_?)?\w{0,2}\d*|~?", re.IGNORECASE)
 
@@ -33,7 +34,7 @@ def name_pins(d, m, scene):
                 or m.cls.get(n) != "S"
                 or q.out[1]
                 or not _NUMBERED.fullmatch(q.name or "")
-                or n.startswith("Net-")
+                or is_auto_name(n)
                 or any(k == n for k, *_ in d.labels)
                 or any(n in ms for ms, *_ in d.buses)
             ):

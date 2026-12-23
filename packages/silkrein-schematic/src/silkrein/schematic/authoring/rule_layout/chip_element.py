@@ -406,6 +406,9 @@ def lying_cap(b0, cap, rail, sg):
     rot, (cx, cy), half, bx = p.pose(p.pins[p.nets.index(rail)], False)
     wide = max(text_width(cap), text_width(p.value)) / 2
     x = math.ceil(max(half + 1, text_width(rail) / 2 + 0.8 + wide))
+    named = b0.m.half_ground(gnd)
+    # under the chip the value stands below the part, and so does the name of the ground
+    out = math.ceil(wide + named + 0.3) if named and sg > 0 else half
 
     def draw(d, X, Y):
         d.place(cap, mm(X + x - cx, Y - cy), rot)
@@ -413,14 +416,16 @@ def lying_cap(b0, cap, rail, sg):
         a, v = (y - 3.05, y - 1.2) if sg < 0 else (y + 1.2, y + 3.05)
         d.text[cap] = (((X + x) * G, a, ""), ((X + x) * G, v, ""))
         d.wire(rail, mm(X, Y), mm(X + x - half, Y))
-        d.power(gnd, mm(X + x + half, Y), 0)
-        d.local.add(mm(X + x + half, Y))
+        if out > half:
+            d.wire(gnd, mm(X + x + half, Y), mm(X + x + out, Y))
+        d.power(gnd, mm(X + x + max(half, out), Y), 0)
+        d.local.add(mm(X + x + max(half, out), Y))
 
     return Element(
         3.2 - bx[1] if sg < 0 else 1,
         b0.m.gnd_h if sg < 0 else bx[3] + 3.2,
         1,
-        x + max(half + max(1, b0.m.half_ground(gnd)), wide),
+        x + max(half, out) + max(1, named, wide - half),
         [],
         draw,
     )
@@ -446,7 +451,7 @@ def bank_row(b0, caps, n, ps, beside=None):
     lead = (
         math.ceil(max(el.xl for el, _h in made))
         if beside
-        else max(0, *[el.xl - 2 for el, _h in made])
+        else math.ceil(max(0, *[el.xl - 2 for el, _h in made]))  # the name under a ground is wide
     )
     step = (
         lead + math.ceil(max(el.xr for el, _h in made)) + (1 if beside else 2)

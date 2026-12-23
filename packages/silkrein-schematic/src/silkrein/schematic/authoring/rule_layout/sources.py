@@ -5,11 +5,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
 from .grid import on_segment
 
 _LONG = 2.286  # how far the symbol reaches out from the end of the wire
+_UNFED = {"input", "unspecified"}  # an input that shares its net with these alone has no driver
 _HALF = 0.5  # half its height, less the empty strip that the box of a name has over the letters
 
 
@@ -24,8 +23,8 @@ def pin_types(d):
 
 
 def fed_nets(d) -> list[str]:
-    """The nets with nothing but inputs on them."""
-    return sorted(n for n, k in pin_types(d).items() if k == {"input"})
+    """The nets with an input on them and nothing that could drive it."""
+    return sorted(n for n, k in pin_types(d).items() if "input" in k <= _UNFED)
 
 
 def source_spot(d, net):
@@ -47,7 +46,7 @@ def source_boxes(d) -> list:
     """``[(net, drawn box)]`` of the sources that this drawing will get."""
     out = []
     for n in fed_nets(d):
-        spot = None if is_ground_net(n) else source_spot(d, n)
+        spot = None if d.is_ground(n) else source_spot(d, n)
         if spot:
             (x, y), rot = spot
             x0, x1 = (x, x + _LONG) if rot else (x - _LONG, x)

@@ -6,9 +6,7 @@ import itertools
 import re
 from collections import defaultdict
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net
-
-from .grid import CHAR_W, G
+from .grid import CHAR_W, G, on_segment
 
 BUS_MIN = 8  # O7: so many like signals between two parts make a bus; fewer stay wires
 
@@ -47,7 +45,7 @@ def families(m):
                 sides[n].add(o[1])
     ends = {}
     for n, c in m.cls.items():
-        if c == "S" and not is_ground_net(n) and n not in hung and sides[n] == {0}:
+        if c == "S" and not m.d.is_ground(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
     pairs = defaultdict(set)
     for n, rs in ends.items():
@@ -113,9 +111,9 @@ def draw_buses(d, segs, m, scene):
     for name in sorted(segs):
         members = m.buses[name]
         ss = [tuple(sorted((a, b))) for a, b in segs[name] if a != b]
+        d.bus(members, *_walk(ss))
         text = d.bus_name(members)
         w = len(text) * CHAR_W
-        d.bus(members, *_walk(ss))
         sc = scene(d)
         spots = []
         for a, b in ss:
@@ -132,6 +130,8 @@ def draw_buses(d, segs, m, scene):
         ends = {p for s in ss for p in s}
         best = None
         for _c, at in sorted(spots):
+            if any(on_segment(at, a, b) for _n, a, b in d.wires):
+                continue  # KiCad would join the name to the wire that crosses there
             tail = min(((abs(p[1] - at[1]), p) for p in ends if p[0] == at[0]), default=(0, at))
             if any(
                 a[1] == b[1] == at[1] and min(a[0], b[0]) <= at[0] <= max(a[0], b[0]) for a, b in ss

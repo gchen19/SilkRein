@@ -34,6 +34,8 @@ class Report:
     notes: tuple[str, ...] = ()  # written on the sheet
     joined_by_name: tuple[str, ...] = ()  # nets no wire could be drawn for
     unnamed: tuple[str, ...] = ()  # nets whose name the sheet does not show: KiCad names them
+    renamed: Mapping[str, str] = field(default_factory=dict)  # net of the spec -> name on the sheet
+    left_out: Mapping[str, Mapping] = field(default_factory=dict)  # ref -> {unit: pads}, not drawn
     faults: Mapping[str, int] = field(default_factory=dict)  # drawing faults left, by kind
     retries: tuple[str, ...] = ()  # errors an earlier try ran into
     evaluated: int = 0  # drawings tried
@@ -104,16 +106,18 @@ def draw(
                 "kinds": {r: p.kind for r, p in reading.whole.items()},
                 "substitutions": tuple(reading.substitutions),
                 "unknown": reading.unknown,
+                "renamed": reading.renamed,
             }
             d, model, trace = lay_out(reading, reading.source, max_evals, deadline)
         except (LookupError, ValueError, OutOfTime, NoDrawing) as e:
             return declined(_reason(e))
         except Exception as e:  # a fault of the layout must not cost the caller the sheet
             return declined(f"internal error, please report it: {type(e).__name__}: {e}")
-        found = _found(d, model, trace, spec)
+        found = _found(d, model, trace)
     report = Report(
         exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
+        left_out=d.left_out,
         joined_by_name=tuple(trace["cut"]),
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],
@@ -121,15 +125,15 @@ def draw(
         **known,
         **found,
     )
-    return Result(d, report, lambda e: replace(report, **_found(e, model, trace, spec)))
+    return Result(d, report, lambda e: replace(report, **_found(e, model, trace)))
 
 
-def _found(d, model, trace, spec):
+def _found(d, model, trace):
     """What the checks say of a drawing, by the names of the report's fields."""
     named = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
     return {
         "rules": check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]]),
         "faults": metrics(d)["counts"],
         "notes": tuple(t for t, _at in d.notes),
-        "unnamed": tuple(sorted({n["name"] for n in spec["nets"]} - named)),
+        "unnamed": tuple(sorted({n["name"] for n in model.source["nets"]} - named)),
     }

@@ -99,6 +99,9 @@ def _block(opts, drawn_by: str, reason: str, report=None) -> dict:
         out["seconds"] = round(report.seconds, 1)
         out["hidden_pads"] = {r: list(pads) for r, pads in report.hidden.items()}
         out["unidentified"] = dict(report.unknown)
+        out["renamed_nets"] = dict(report.renamed)
+        out["units_left_out"] = {r: {u: list(p) for u, p in units.items()}
+                                 for r, units in report.left_out.items()}
     return out
 
 
@@ -107,6 +110,12 @@ def _open_pads(report) -> list[str]:
     return [f"{ref}: the spec wires nothing to {'pad' if len(pads) == 1 else 'pads'} "
             f"{', '.join(pads)}, and the sheet draws {ref} as a box without "
             f"{'it' if len(pads) == 1 else 'them'}" for ref, pads in report.hidden.items()]
+
+
+def _missing_units(erc) -> list[str]:
+    """KiCad's own words on the units that are not on the sheet, as warnings."""
+    return [f"{said} (the spec wires none of their pins, so they are not on the sheet)"
+            for said in erc.get("missing_units", ())]
 
 
 # --- the checks -----------------------------------------------------------------
@@ -129,18 +138,22 @@ def _moved_warnings(report, moved) -> list[str]:
     return [f"{where}, and there the sheet has: {'; '.join(said)}"] if said else []
 
 
-def _circuit_fault(sch: Path, partition) -> str:
-    """What KiCad says is wrong with the circuit of the sheet, else an empty text."""
+def _circuit_fault(sch: Path, partition, left_out) -> tuple[str, list[str]]:
+    """``(what KiCad says is wrong with the circuit of the sheet, warnings)``; the first is empty
+    when nothing is. That the units ``left_out`` are missing is told and is no fault: the spec
+    does not say what they are wired to."""
     if not partition.get("checked"):
-        return f"the netlist was not checked: {partition.get('reason')}"
+        return f"the netlist was not checked: {partition.get('reason')}", []
     if not partition.get("ok"):
-        return "KiCad's netlist of the sheet is not the spec's"
+        return "KiCad's netlist of the sheet is not the spec's", []
     if lost := partition.get("unverified_pins"):
-        return f"{lost} wired pins of the spec are not on the sheet"
+        return f"{lost} wired pins of the spec are not on the sheet", []
     erc = schematic_erc(sch)
     if not erc["checked"]:
-        return erc["reason"]
-    return f"KiCad's ERC has errors: {erc['errors_by_type']}" if erc["errors"] else ""
+        return erc["reason"], []
+    errors = {k: n for k, n in erc["errors_by_type"].items()
+              if k != "missing_power_pin" or not left_out}
+    return f"KiCad's ERC has errors: {errors}" if errors else "", _missing_units(erc)
 
 
 def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
@@ -149,7 +162,8 @@ def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
     is empty when the sheet can ship. A check that could not look has not passed. With parts
     ``moved`` by hand on it, what only looks bad is a warning."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
-    if wrong := _circuit_fault(sch, partition):
+    wrong, told = _circuit_fault(sch, partition, drawing.left_out)
+    if wrong:
         return wrong, [], partition
     here = sch.parent
     _scan_visual_shorts(here, bool(opts.strict_visual_short))
@@ -166,7 +180,7 @@ def _faults(opts, sch: Path, circuit, drawing, captions: dict | None,
     said = {k: f"{k} x{n}" for k, n in found.items() if n}
     mild = [s for k, s in said.items() if k not in hard]
     return ", ".join(s for k, s in said.items() if k in hard), (
-        [f"the sheet has {', '.join(mild)}"] if mild else []), partition
+        [*told, *([f"the sheet has {', '.join(mild)}"] if mild else [])]), partition
 
 
 # --- the rule layout ------------------------------------------------------------
