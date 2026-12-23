@@ -462,19 +462,20 @@ def cold_selector(monkeypatch):
 def test_selection_stops_at_its_bound_and_every_report_says_so(
         name, tmp_path, monkeypatch, cold_selector):
     spec = G.load_spec("ferrite_bead_pi")
-    free = _build(spec, tmp_path / "free")
+    search = {"sheet_layout": "search"}
+    free = _build(spec, tmp_path / "free", **search)
     row = free["work_bound"]["stages"][name]
     assert not row["hit"] and free["lever_selection"]["reason"] == "selected"
     _limit(monkeypatch, name, 2)
     assert row["count"] > 2
     cold_selector()
-    res = _build(spec, tmp_path / "a")
+    res = _build(spec, tmp_path / "a", **search)
     hit = _hit(res, name)
     assert hit["limit"] == 2 and hit["count"] >= 2
     assert res["lever_selection"]["reason"] == "work_bound"
     assert res["ok"] and res["netlist_partition"]["ok"]
     # warm: the pick is memoised, the report is not lost with the search
-    again = _build(spec, tmp_path / "b")
+    again = _build(spec, tmp_path / "b", **search)
     assert again["work_bound"] == res["work_bound"]
     assert again["lever_selection"] == res["lever_selection"]
     assert _sheets(tmp_path / "a") == _sheets(tmp_path / "b")

@@ -596,7 +596,7 @@ def build_project(
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
-    A build can take many minutes: see ``build_status`` and ``stop_build``. A
+    A build can take minutes: see ``build_status`` and ``stop_build``. A
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
     ``place_captions``: Reference / Value texts move to free places.

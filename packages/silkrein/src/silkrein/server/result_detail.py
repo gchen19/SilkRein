@@ -16,7 +16,7 @@ form. In the summary form of every tool:
 * a DRC / ERC report gains ``counts``: the totals by type, severity and net,
   taken before the cut;
 * blocks that only explain the verdict are left out and named in ``omitted``
-  (``a[].b`` = that key of every item);
+  (``a[].b`` = that key of every item, ``a.*`` = the keys of ``a`` that are not there);
 * ``full_report`` maps a label to the JSON file that holds everything. kicad-cli
   already writes its reports; for the other tools the complete result is
   written beside the tool's own output (``{"not_written": reason}`` where
@@ -329,7 +329,7 @@ _BUILD_CUT = (
     "lethal_wire_on_body.items", "lethal_other.items", "scans_unchecked",
     "netclass_pad_conflicts",
     "cross_sheet_nets", "root_rail_decisions", "stackup.assumed", "schematic_overrides",
-    "captions.unplaced", "sheet_layout.substitutions",
+    "captions.unplaced", "sheet_layout.substitutions", "sheet_layout.rules_missed",
 )
 #: per-sheet search diagnostics and the placer's full report: they explain a
 #: result, the verdict keys and ``warnings`` state it (#366: ``spec_check.counts`` stays,
@@ -338,9 +338,29 @@ _BUILD_DROP = (
     "spec_check.findings",
     "placement", "strict_defaults", "stackup.solder_mask", "stackup.catalog_match",
     "sub_sheets[].parts", "sub_sheets[].part_roles", "sub_sheets[].one_global_label",
+    "sub_sheets[].one_hier_port",
     "sub_sheets[].lever_selection", "sub_sheets[].schematic_reuse",
-    "sub_sheets[].file_uuid", "sub_sheets[].instance_uuid", "captions.sheets",
+    "sub_sheets[].file_uuid", "sub_sheets[].instance_uuid",
 )
+#: #366: of these blocks only what a caller acts on, and only where there is something to say
+#: (an empty list is left out). Hidden pads are warnings; the rest is timing and counting.
+_BUILD_KEEP = {
+    "sheet_layout": ("drawn_by", "reason", "substitutions", "rules_missed", "hand_placed",
+                     "unidentified", "cut_short"),
+    "captions": ("applied", "reason", "overlaps_after", "unplaced"),
+}
+
+
+def _keep(result: dict, blocks: dict, omitted: list) -> None:
+    """Cut each block to the keys named for it that hold something; ``<block>.*`` is recorded."""
+    for name, keys in blocks.items():
+        block = result.get(name)
+        if not isinstance(block, dict):
+            continue
+        kept = {k: block[k] for k in keys if block.get(k) not in (None, [], {})}
+        if len(kept) < len(block):
+            result[name] = kept
+            omitted.append(f"{name}.*")
 
 
 def _drop_unhit_stages(block, path: str, omitted: list) -> None:
@@ -364,6 +384,7 @@ def summarize_build(result: dict, max_rows: int) -> dict:
     omitted: list = []
     _cut(out, _BUILD_CUT, max_rows, truncated)
     _drop(out, _BUILD_DROP, omitted)
+    _keep(out, _BUILD_KEEP, omitted)
     bound = out.get("work_bound")
     _drop_unhit_stages(bound, "work_bound", omitted)
     for name, block in ((bound or {}).get("sheets") or {}).items():

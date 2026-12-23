@@ -19,7 +19,7 @@ from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .document import Document, on_page, remarks
 from .flags import flag_spot, source_spot
-from .grid import CHAR_W, G, point, snap
+from .grid import CHAR_W, G, on_segment, point, snap
 from .scene import Scene
 from .sheet import Drawing
 from .values import AMPLIFIERS
@@ -134,6 +134,24 @@ def _split(wires, net, p):
     return out
 
 
+def _cut_where_joined(d):
+    """The wires of the drawing, each ended where another wire or a name joins it, as KiCad
+    writes them itself. KiCad connects a wire in its middle too; a reader that follows the wire
+    ends of a file does not."""
+    wires = d.wires
+    on = {n: set() for n, *_ in wires}
+    joints = d.junctions()
+    for n, a, b in wires:
+        on[n] |= {p for p in joints if p in (a, b) or on_segment(p, a, b)}
+    for n, at, *_ in (*d.labels, *d.powers):
+        if n in on:
+            on[n].add(at)
+    for n, points in on.items():
+        for p in sorted(points):
+            wires = _split(wires, n, p)
+    return wires
+
+
 def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str:
     """The sheet. ``flags`` are the nets that get a PWR_FLAG; by default the ones that need one
     (:func:`undriven_nets`). ``drawing`` is written where it stands; :func:`page` first moves it
@@ -153,7 +171,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         *_open_pins(d),
         *(
             emit.emit_wire_segment(a, b, deterministic_uuid(f"w/{i}/{n}"))
-            for i, (n, a, b) in enumerate(d.wires)
+            for i, (n, a, b) in enumerate(_cut_where_joined(d))
         ),
         *_labels(d),
         *(
