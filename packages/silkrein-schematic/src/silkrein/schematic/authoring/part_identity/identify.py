@@ -414,6 +414,8 @@ def _pin_from_net(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity
         said = (_net_word(net), .9, "the net's name")
     elif kind in REGULATORS:
         said = _regulator_pin(p, net)
+    elif kind == "ic" and (end := _converter_end(p, net)):
+        said = (end, .7, "the chip turns VIN into VOUT")
     elif is_positive_supply(net):
         said = ("supply", .75, "the net's name")
     else:
@@ -423,6 +425,15 @@ def _pin_from_net(p: _Part, kind: str, pad: str, net: str | None) -> PinIdentity
 
 _TERMINALS = TRANSISTORS | {"diode", "led", "shunt_reference", "polarized_capacitor", "thyristor"}
 _GATE_NET = re.compile(r"GATE|DRV[HL]|(?<![A-Z])[HL]O(?![A-Z])")
+
+
+def _converter_end(p: _Part, net: str) -> str | None:
+    """``input`` or ``output`` for the two power ends of a chip that is on a net called ``VIN``
+    and on one called ``VOUT``: a charge pump, say, whose kind nothing gives away."""
+    ends = {n: said[0] for n in p.pads.values() if n and (said := name_role(n, True))
+            and said[1] == 1.0 and re.match(r"V_?(IN|OUT)", n.upper())}
+    return {"supply_in": "input", "output": "output"}.get(ends.get(net)) \
+        if len(set(ends.values())) == 2 else None
 
 
 def _signal_pin(kind: str, net: str) -> tuple[str, float, str]:

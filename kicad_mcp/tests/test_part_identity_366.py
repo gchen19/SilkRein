@@ -157,6 +157,15 @@ def test_a_written_list_the_nets_deny_is_not_believed():
     assert _roles(_part(spec, "U1")) == {"1": "output", "2": "ground", "3": "input"}
 
 
+def test_a_chip_on_vin_and_vout_turns_one_into_the_other():
+    pads = {"1": "VIN", "2": "CAPP", "3": "GND", "4": "CAPM", "5": "VOUT"}
+    pins = _part(_spec("U1", pads, value="PUMP", symbol=_strip(5)), "U1").pins
+    assert (pins["1"].role, pins["5"].role) == ("input", "output")
+    pads["1"] = "+5V"  # a load of VOUT, for all anybody can tell
+    pins = _part(_spec("U1", pads, value="PUMP", symbol=_strip(5)), "U1").pins
+    assert (pins["1"].role, pins["5"].role) == ("supply", "supply")
+
+
 def test_a_remark_in_the_pin_list_says_which_end_of_a_net_a_chip_is():
     """A stand-in's pin is called after its net; ``(filtered input)`` tells who drives it."""
     said = "Radio IC. Pin 1=RF_OUT (filtered input), 2=GND"
