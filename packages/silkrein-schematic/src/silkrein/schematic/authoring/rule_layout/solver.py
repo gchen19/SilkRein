@@ -4,7 +4,6 @@ the wires between two columns."""
 from __future__ import annotations
 
 import itertools
-import math
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -476,27 +475,40 @@ class _Rows:
         self._tie(a, c, float(round(min(max(want, lo), hi))))
 
     def _keep_apart(self):
-        s, D, buf, least = self.s, self.D, self.buf, {}
+        s, least = self.s, {}
         for a, c, *_r, ms in s.links:
             if ms is not None:
                 least[a, c] = max(ms, least.get((a, c), 0))
         for ly in s.order:
-            for i, k in itertools.combinations(ly, 2):
-                sep = least[i, k] if (i, k) in least else self._gap(i, k)
-                D[i, k] = max(D[i, k], math.ceil(sep - 1e-6))
-            for k in ly if len(ly) > 2 else ():  # closure inside the column
-                np.maximum(D, np.add(D[:, k : k + 1], D[k : k + 1, :], out=buf), out=D)
+            if len(ly) < 2:
+                continue
+            at = {i: k for k, i in enumerate(ly)}
+            sep = self._gaps(ly)
+            for (a, c), ms in least.items():
+                if a in at and at.get(c, -1) > at[a]:
+                    sep[at[a], at[c]] = ms
+            D = np.where(np.tri(len(ly), dtype=bool), NEG, np.ceil(sep - 1e-6))
+            np.fill_diagonal(D, 0)
+            for k in range(len(ly)) if len(ly) > 2 else ():  # closure inside the column
+                np.maximum(D, D[:, k : k + 1] + D[k : k + 1, :], out=D)
+            self.D[np.ix_(ly, ly)] = D
 
-    def _gap(self, i, k):
-        """Least distance of two elements of one column that no wire of their own joins."""
-        a, c = self.s.els[i], self.s.els[k]
-        both = a.dn + c.up
-        rows = a.row and c.row and both < 1
-        if self.s.key[i][0] == self.s.key[k][0]:
-            return both + (LANE if rows and a.net != c.net else 0)
-        if rows:
-            return both + LANE
-        return both + (0.3 if a.dn < 1.2 and c.up < 1.2 and not a.row and not c.row else CLR)
+    def _gaps(self, ly):
+        """Least distance of every two elements of one column that no wire of their own joins, by
+        their places in the column."""
+        els, first = [self.s.els[i] for i in ly], {}
+        up, dn = np.array([e.up for e in els]), np.array([e.dn for e in els])
+        row = np.array([e.row for e in els])
+        node, net = (
+            np.array([first.setdefault(v, len(first)) for v in vs])
+            for vs in ([self.s.key[i][0] for i in ly], [("net", e.net) for e in els])
+        )
+        both = dn[:, None] + up
+        rows = row[:, None] & row & (both < 1)
+        near = ~row[:, None] & ~row & (dn[:, None] < 1.2) & (up < 1.2)
+        own = np.where(rows & (net[:, None] != net), LANE, 0.0)
+        other = np.where(rows, LANE, np.where(near, 0.3, CLR))
+        return both + np.where(node[:, None] == node, own, other)
 
     # --- wishes
     def _late(self, link):
@@ -543,22 +555,29 @@ class _Rows:
 
     def _wire_pairs(self):
         """Every two ports that a straight wire could join, the most wanted first."""
-        s, m, nodes = self.s, self.m, self.m.nodes
+        s, nodes = self.s, self.m.nodes
         place = {i: x / max(1, len(ly) - 1) for ly in s.order for x, i in enumerate(ly)}
         for ch, nets in s.chan.items():
             for n, (lt, rt) in nets.items():
                 for (i, dy), (k, dk) in itertools.product(lt, rt):
                     ends = s.key[i][0], s.key[k][0]
-                    # a loop part meets the outer one of its peers
-                    loop = any(q in m.fb and self.sv.loop(q) for q in ends)
+                    loop, w = self._worth(n, ends)
                     far = abs(place[i] - place[k]) if loop else 0
-                    w = self._weight(n, ends, loop)
                     w += 0.5 * any(
                         nodes[q].kind == "O" and n == held(nodes[q].osc, s.opt[q])
                         for q in ends
                         if q in nodes
                     )
                     yield -w, len(lt) + len(rt), ch, n, far, i, k, dy, dk
+
+    def _worth(self, n, ends):
+        """``(does a loop part meet the outer one of its peers here, weight)``: the same in every
+        arrangement."""
+        known = self.sv.__dict__.setdefault("_worth", {})
+        if (n, ends) not in known:
+            loop = any(q in self.m.fb and self.sv.loop(q) for q in ends)
+            known[n, ends] = loop, self._weight(n, ends, loop)
+        return known[n, ends]
 
     def _weight(self, n, ends, loop):
         """How much a straight wire between two nodes is worth."""
