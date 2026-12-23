@@ -34,10 +34,16 @@ def _some(refs) -> str:
     return ", ".join(refs[:6]) + (f" and {len(refs) - 6} more" if len(refs) > 6 else "")
 
 
+def pinned(spec: Mapping) -> set[str]:
+    """The parts whose symbol the spec places on the sheet."""
+    return {str(p.get("ref")) for p in spec.get("parts") or () if isinstance(p, Mapping)
+            and any(p.get(k) is not None for k in _POSES)}
+
+
 def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
     """What in the spec itself keeps the rule layout off its sheet, else an empty text."""
     parts = [p for p in spec.get("parts") or () if isinstance(p, Mapping)]
-    if posed := {str(p.get("ref")) for p in parts if any(p.get(k) is not None for k in _POSES)}:
+    if posed := pinned(spec):
         return f"the spec places {_some(posed)} on the sheet ({' / '.join(_POSES)})"
     for key in ("draw", "clusters", "synth_ic_symbols"):
         if spec.get(key):

@@ -20,9 +20,11 @@ A lock stamped before SR-3311 has no ``spec_poses``. Nothing says which poses it
 sheet was drawn from, so it is redrawn ONCE (the reason says so); that build
 stamps the lock and the next one reuses.
 
-The rule layout (#366) draws only sheets without ``sch_at_mm`` / ``sch_rotation_deg`` and
-does not read the legacy poses, so on a sheet it drew, and would draw again, a changed pose
-changes the board alone: such a sheet is kept (``seeded=False``).
+A sheet the rule layout drew (#366) followed no pose at all: ``at_mm`` / ``rotation_deg``
+place its parts on the board alone, so a changed one keeps the sheet. The poses in the lock
+say nothing about such a sheet, so :func:`verdict` does not compare them: it is redrawn when
+the spec pins a symbol (``sch_at_mm`` / ``sch_rotation_deg``, whatever their values) or the
+caller names the search engine, and by the search engine in both cases.
 """
 from __future__ import annotations
 
@@ -44,27 +46,47 @@ def _sheet_parts(spec, circuit):
     return circuit.parts
 
 
-def verdict(lock_path: Path | str, spec, circuit, *, seeded: bool = True) -> dict:
+def _some(refs) -> str:
+    return ", ".join(refs[:_SHOWN]) + (
+        f" and {len(refs) - _SHOWN} more" if len(refs) > _SHOWN else "")
+
+
+def _of_rule_sheet(pinned, asked: str) -> dict:
+    """:func:`verdict` on a sheet the rule layout drew."""
+    if pinned:
+        return {"schematic_reused": False,
+                "reason": f"the spec places {_some(pinned)} on the sheet (sch_at_mm / "
+                          "sch_rotation_deg), and the rule layout, which drew the sheet on "
+                          "disk, follows no such place, so the schematic was redrawn",
+                "changed": pinned}
+    if asked == "search":
+        return {"schematic_reused": False,
+                "reason": "the rule layout drew the sheet on disk, and sheet_layout='search' or "
+                          "engine='sch_gd' asks for one of the search engine"}
+    return {"schematic_reused": True, "reason": REUSED}
+
+
+def verdict(lock_path: Path | str, spec, circuit, *, pinned=None, asked: str = "auto") -> dict:
     """The ``schematic_reused`` block once the netlist hash has matched: reused,
     or not — with ``changed``, the refs whose ``at_mm`` / ``rotation_deg`` differ
-    from the ones the sheet on disk was drawn from. ``seeded=False``: the poses of this spec
-    did not reach the drawing and would not reach the next one."""
+    from the ones the sheet on disk was drawn from. ``pinned`` is given for a sheet the rule
+    layout drew: the refs this spec places on the sheet; ``asked`` is ``sheet_layout``."""
     have = lockfile.read_spec_poses(lock_path)
     if have is None:
         return {"schematic_reused": False,
                 "reason": "lock carries no spec_poses (written by an older build), so nothing "
                           "says which at_mm / rotation_deg the schematic was drawn "
                           "from; redrawn once"}
+    if pinned is not None:
+        return _of_rule_sheet(sorted(pinned), asked)
     now = lockfile.spec_pose_keys(_sheet_parts(spec, circuit))
     changed = sorted(ref for ref in set(have) | set(now)
-                     if seeded and have.get(ref) != now.get(ref))
+                     if have.get(ref) != now.get(ref))
     if not changed:
         return {"schematic_reused": True, "reason": REUSED}
-    shown = ", ".join(changed[:_SHOWN]) + (
-        f" and {len(changed) - _SHOWN} more" if len(changed) > _SHOWN else "")
     return {"schematic_reused": False,
             "reason": "at_mm / rotation_deg changed since the schematic was emitted, "
-                      f"on: {shown}. They pose the symbol on the sheet, so the "
+                      f"on: {_some(changed)}. They pose the symbol on the sheet, so the "
                       "schematic was redrawn (pcb_at_mm / pcb_rotation_deg move only "
                       "the footprint)",
             "changed": changed}

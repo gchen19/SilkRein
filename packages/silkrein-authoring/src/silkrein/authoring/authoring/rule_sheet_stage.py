@@ -33,7 +33,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _renumber_package_pins,
     _reuse_decision,
 )
-from silkrein.authoring.authoring.sheet_layout import seeds_left_out, why_not
+from silkrein.authoring.authoring.sheet_layout import pinned, seeds_left_out, why_not
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
@@ -280,11 +280,12 @@ def board_options(opts, sch_path: Path):
 def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSheet:
     """Draw the one sheet of a build. ``raw_spec`` is the spec the netlist hash is taken of,
     ``spec`` the dict the engines read. ``reuse_schematic=True`` keeps the sheet on disk when it
-    is the spec's, whichever engine drew it; a sheet it cannot keep is drawn like any other."""
+    is the spec's, whichever engine drew it; a sheet it cannot keep is drawn like any other. A
+    rule-drawn one it cannot keep when the spec pins a symbol or the caller names the search."""
     why = why_not(opts, spec, sch_path)
     by_rule = (rule_bridge.read_mark(sch_path) or {}).get("drawn_by") == "rule"
     decided = _reuse_decision(opts, raw_spec, circuit, sch_path,
-                              seeded=bool(why) or not by_rule)
+                              pinned=pinned(spec) if by_rule else None)
     net_hash, reuse = decided
     if reuse and reuse["schematic_reused"]:
         why = "reuse_schematic=True kept the sheet on disk" + (
