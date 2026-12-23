@@ -47,19 +47,54 @@ The gate ran unchanged on the exact files in `boards/`, with the call the demo u
 commit, the hash of the product source and of the solver library. Full sweeps are in
 `predictions/raw/`.
 
-@@NOMINAL@@
+| board | resonance GHz | worst in-band dB | best in-band dB | -10 dB bandwidth MHz | verdict |
+|---|---|---|---|---|---|
+| ifa_a_tuned | 2.4243 | -18.85 | -31.59 | 327 | PASS |
+| ifa_b_mid | 2.5529 | -11.02 | -16.74 | 400 | PASS |
+| ifa_c_untuned | 2.7286 | -6.34 | -8.48 | 444 | FAIL |
 
 ### Sensitivity
 
 Each row is the same board file with one property changed, and a full solve. These are
 frozen too, and are context, not criteria.
 
-@@SENS@@
+| board | changed | resonance GHz | worst in-band dB | -10 dB bandwidth MHz | band at -10 dB | gate |
+|---|---|---|---|---|---|---|
+| ifa_a_tuned | as_ordered | 2.4431 | -19.88 | 304 | yes | PASS |
+| ifa_a_tuned | er_4.2 | 2.4431 | -21.34 | 345 | yes | PASS |
+| ifa_a_tuned | h_0.63 | 2.4902 | -11.65 | 257 | yes | FAIL |
+| ifa_a_tuned | etch_in_0.05 | 2.4149 | -17.59 | 317 | yes | PASS |
+| ifa_a_tuned | mask_none | 2.4494 | -19.93 | 344 | yes | PASS |
+| ifa_b_mid | as_ordered | 2.5686 | -9.15 | 344 | no | FAIL |
+| ifa_b_mid | er_4.2 | 2.5718 | -10.35 | 424 | yes | PASS |
+| ifa_b_mid | er_4.6 | 2.5310 | -11.81 | 377 | yes | PASS |
+| ifa_b_mid | h_0.63 | 2.6251 | -6.37 | 225 | no | FAIL |
+| ifa_b_mid | h_0.83 | 2.5404 | -12.01 | 412 | yes | PASS |
+| ifa_b_mid | etch_in_0.05 | 2.5435 | -11.25 | 386 | yes | PASS |
+| ifa_b_mid | etch_out_0.05 | 2.5467 | -10.64 | 364 | yes | PASS |
+| ifa_b_mid | mask_none | 2.5843 | -9.76 | 416 | no | FAIL |
+| ifa_b_mid | mask_x2 | 2.5216 | -12.62 | 384 | yes | PASS |
+| ifa_c_untuned | as_ordered | 2.7474 | -5.34 | 327 | no | FAIL |
+| ifa_c_untuned | er_4.2 | 2.7569 | -6.13 | 475 | no | FAIL |
+| ifa_c_untuned | h_0.63 | 2.8196 | -3.91 | 0 | no | FAIL |
+| ifa_c_untuned | etch_in_0.05 | 2.7161 | -6.49 | 439 | no | FAIL |
+| ifa_c_untuned | mask_none | 2.7694 | -5.82 | 455 | no | FAIL |
 
 Thickness: the fab's 0.8 mm is the finished board, +-0.1 mm, so with two 35 um copper layers the
 laminate is 0.63 to 0.83 mm. Etch: every outer copper edge moved by 0.05 mm, so a 0.6 mm trace
 becomes 0.5 or 0.7 mm; the fab allows +-20 %. Mask: none, and twice the declared
 thickness. "As ordered" is what the fab states for this build, er 4.5 and 0.73 mm.
+
+How to read it:
+
+- A stays in band and C stays out in every row. B passes in six of its nine rows and in the
+  frozen prediction, and fails as ordered, at the thin end of the thickness tolerance and
+  without mask.
+- A at 0.63 mm covers the band, but the gate refuses it on a static rule: the board no longer
+  has the thickness the antenna was drawn for.
+- Moving the copper edges in or out both lower B's dip, by 0.4 and 0.2 %. A real effect
+  would change sign, so a shift of that size is within what the mesh does.
+- er 4.6, 0.83 mm, etch outward and double mask were solved on B only, to save solver time.
 
 ## Measurement
 
@@ -121,6 +156,9 @@ heading and is called exploratory.
   8.8 and 3.7 dB from the bar. The per-design errors are reported so that both can be seen.
 - **The launch moves the prediction.** With it, the dips of A and C are 0.6 to 0.7 % below the
   2.4400 and 2.7474 GHz recorded in the demo for the same antennas without a launch.
+- **Thickness alone can use up the 3 %.** At the thin end of the fab's tolerance the dips move
+  up by 2.7 % (A), 2.8 % (B) and 3.3 % (C). Board thickness is measured and reported, and is
+  not used to correct anything.
 - **The cable is not in the model.** The ground plane, 39 x 29.5 mm, is about a quarter
   wavelength, so current on the cable's outside can move the resonance. The sleeves and the
   touch test limit and show this; they do not remove it.

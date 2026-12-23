@@ -23,14 +23,18 @@ Three units per design are needed; the other two are spares for bad joints.
       declares plus copper. If the fab asks, 0.8 mm finished is right.) Outer copper **1 oz**. Leave the material brand at the default and
       write down what it says.
 - [ ] Solder mask **green**, silkscreen white. Vias **tented**.
-- [ ] Surface finish **ENIG**. It only touches the connector and resistor pads.
+- [ ] Surface finish **ENIG**, or lead-free HASL if the assembly form does not offer ENIG at
+      0.8 mm (the fab's pages disagree). The **same finish on all four**. It only touches the
+      connector and resistor pads.
 - [ ] **Impedance control: no.** With it the fab may change trace widths or the build.
 - [ ] Order number: **specify a location** (`JLCJLCJLCJLC` is on the silkscreen, over the
       ground plane).
 - [ ] Confirm production file: **yes**. Reject any change to copper, outline or mask opening.
 - [ ] No castellations, no edge plating, no gold fingers. Electrical test: the default.
 
-## Assembly, top side only
+## Assembly, top side only, "economic"
+
+The fab lists 0.8-1.6 mm, single boards from 10 x 10 mm and 2-50 pieces, no rails needed.
 
 - [ ] U.FL connector: Hirose U.FL-R-SMT-1(10), LCSC C88373. One per antenna board, five on a
       calibration board. LCSC marks it "not recommended for new designs"; it was in stock
@@ -54,6 +58,23 @@ Boards can also be bought bare and soldered by hand; the package files are the s
 - [ ] Low-density foam block, about 100 mm high, at least 100 x 100 mm.
 - [ ] If you do not have them: a VNA to 3.6 GHz (3.4 GHz is the minimum), SMA calibration kit,
       SMA torque wrench. A NanoVNA-H or -H4 does not reach this band with usable range.
+
+## Price, as far as it is known
+
+Read from public pages on 2026-12-23, US dollars, before shipping, duty and tax. No quote was
+requested.
+
+| item | price |
+|---|---|
+| bare boards, 2 layers, five of a design | from 2 per design; the finish may add to it |
+| assembly: set-up 8.18, stencil 1.53, one extended part 3.07 | 12.78 per design, 51.12 for four |
+| solder joints, 0.0016 each | under 1 in total |
+| U.FL connectors (at least 25) and resistors | not found; see the quote |
+| pigtail, FIT0833 | about 4.90 each, 20 for four; some sellers pack two |
+| ferrite sleeve | about 0.85-1.85 each |
+
+So about 60 for the boards before connectors, finish and shipping. The VNA, calibration kit and
+torque wrench are not counted.
 
 ## When the boards arrive
 

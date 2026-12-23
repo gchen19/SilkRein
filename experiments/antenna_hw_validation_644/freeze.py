@@ -91,7 +91,8 @@ def nominal_row(name: str, d: dict) -> str:
 
 def sensitivity_row(name: str, variant: str, v: dict) -> str:
     return (f"| {name} | {variant} | {v['resonance_hz'] / 1e9:.4f} | {v['in_band_max_db']:.2f} | "
-            f"{v['bandwidth_hz'] / 1e6:.0f} | {'PASS' if v['passed'] else 'FAIL'} |")
+            f"{v['bandwidth_hz'] / 1e6:.0f} | {'yes' if v['in_band_max_db'] <= -10 else 'no'} | "
+            f"{'PASS' if v['passed'] else 'FAIL'} |")
 
 
 def main() -> None:
