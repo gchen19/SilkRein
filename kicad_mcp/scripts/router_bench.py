@@ -37,6 +37,8 @@ Engines (``--engines``, comma-separated):
                 ``$SILKREIN_ROUTERS`` adds; binaries are found through their
                 env vars (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` +
                 ``TROUTING_PYTHON``) — see ``autorouter/external.py``.
+* ``tool:<engine>`` the MCP tool ``autoroute(engine=…)`` with its defaults (#658):
+                what an agent gets. ``tool:freerouting`` includes the KRT finish.
 * ``trouting_then_fr`` and the other two-stage pipelines of
                 ``autorouter/hybrid.py`` (SR-3389), as ``autoroute(engine=…)``
                 runs them; ``--fr-jar`` picks the Freerouting of an FR stage.
@@ -52,6 +54,10 @@ Real boards (#141): ``--corpus pcbworld-d3 --subset pr50`` adds PCBWorld's D3
 eval boards as ``d3:<id>`` (``router_bench_corpus.py``: fetched + converted to
 KiCad 10 at bench time, never committed); the report then adds a clean-pass
 table per tier, with ``any`` (virtual best) and the human ``reference``.
+
+Four layers and up (#658): ``--corpus pcbench-4l`` adds 15 real boards with poured
+inner layers as ``ml:<id>``. The BGA fixtures ``bga100_stm32f103``,
+``bga216_stm32f429_sdram`` and ``ufbga81_stm32u073_hdi`` are boards by name.
 
 ``--reuse-pre`` skips the build when ``<work>/<board>/pre.kicad_pcb`` exists
 (add an engine to an existing sweep without a 4-minute sch_gd rebuild).
@@ -101,6 +107,14 @@ LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/l
 FIXTURE_BOARDS: dict[str, Path] = {
     "solar_charger": PKG.parent / "solar_charger" / "solar_charger.kicad_pcb",
 }
+#: #658: the BGA fixtures of SR-2549, built board-only from their specs with the planes
+#: a BGA board carries, and placed by today's placer.
+SPEC_BOARDS: dict[str, Path] = {
+    n: PKG / "tests/datasets/bga_2549" / f"{n}.spec.json"
+    for n in ("bga100_stm32f103", "bga216_stm32f429_sdram", "ufbga81_stm32u073_hdi")
+}
+SPEC_BUILD_KW = {"schematic": False, "generate_pours": True, "pour_power_planes": True,
+                 "pour_thermal": False}
 
 
 # --------------------------------------------------------------------------
@@ -178,8 +192,10 @@ def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
     Returns the context every engine arm and the grader need."""
     if name in FIXTURE_BOARDS:
         return _build_pre_fixture(name, work, cli, reuse=reuse)
-    if name.startswith(corpus.PREFIX):
+    if corpus.corpus_of(name):
         return _build_pre_corpus(name, work, cli, reuse=reuse)
+    if name in SPEC_BOARDS:
+        return _build_pre_spec(name, work, cli, reuse=reuse)
     from render_nogold_placements import _load
     from render_nogold_wiring import _route_plan
 
@@ -223,15 +239,33 @@ def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
     return ctx
 
 
+def _build_pre_spec(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
+    """#658: a :data:`SPEC_BOARDS` entry. There is no human routing to compare with."""
+    src = work / name / "build" / f"{name}.kicad_pcb"
+    t0 = time.time()
+    if not (reuse and src.exists()):
+        res = build_project(json.loads(SPEC_BOARDS[name].read_text()), src.parent,
+                            project_name=name, **SPEC_BUILD_KW)
+        src = Path(res["files"]["pcb"])
+    secs = round(time.time() - t0, 1)
+    ctx = _build_pre_fixture(name, work, cli, reuse=reuse, src=src)
+    return ctx | {"tier": "bga", "build_secs": secs}
+
+
 def _build_pre_corpus(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
-    """#141: a ``d3:<id>`` board of the PCBWorld D3 corpus — converted to KiCad 10
-    on first use (:mod:`router_bench_corpus`), then stripped like a fixture. The
+    """A board of a real-board corpus (``d3:<id>``, #141; ``ml:<id>``, #658) —
+    converted to KiCad 10 on first use (:mod:`router_bench_corpus`), then stripped like a fixture. The
     human routing it came with is graded too, as ``reference``."""
     src, entry = corpus.resolve_board(name)
     ctx = _build_pre_fixture(name, work, cli, reuse=reuse, src=src,
                              bdir=work / entry["id"])
     ctx["tier"] = entry["tier"]
-    ctx["reference"] = _drc_census(cli, src, src)
+    ref = src
+    if "(zone" in src.read_text(errors="replace"):   # #658: pours, so refill like a grade
+        ref = work / entry["id"] / "reference.kicad_pcb"
+        _copy_pair(src, ref)
+        cli.refill_zones(ref, rules_from=src)
+    ctx["reference"] = _drc_census(cli, ref, src)
     return ctx
 
 
@@ -468,6 +502,26 @@ def route_ext(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, name: str
     return d
 
 
+def route_tool(pre: Path, routed: Path, ctx: dict, timeout_s: float, *, engine: str) -> dict:
+    """#658: the MCP tool ``autoroute(engine=…)`` as an agent calls it: its defaults,
+    the derived rules, the plane policy and, for Freerouting, the KRT finish. Only the
+    placement check is lowered to a warning: a corpus board's human placement may
+    overlap courtyards, and the bench measures the routers."""
+    from silkrein.server.tools.routing import autoroute as autoroute_tool
+    t0 = time.time()
+    out = autoroute_tool(str(pre), out_pcb=str(routed), engine=engine, timeout_s=timeout_s,
+                         route_nets=ctx["route_nets"], verify=False,
+                         placement_preflight="warn")
+    planes = out.get("plane_layers") or {}
+    d = {"ok": bool(out.get("ok")) and routed.exists(), "stage": out.get("stage"),
+         "reason": out.get("reason"), "route_secs": round(time.time() - t0, 1),
+         "engine_version": f"tool {engine}",
+         "signal_segments_on_plane_layers": planes.get("signal_segments_on_plane_layers")}
+    if routed.exists() and pre.with_suffix(".kicad_pro").exists():
+        shutil.copy(pre.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    return d
+
+
 def route_hybrid_arm(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
                      name: str, jar: Path | None = None) -> dict:
     """SR-3389: a two-stage pipeline (``autorouter.hybrid.HYBRIDS``) exactly as
@@ -507,7 +561,10 @@ def engine_table(a) -> dict:
         pre, routed, ctx, a.timeout, name=n))(n) for n in registered_engines()}
     hyb = {n: (lambda n: lambda pre, routed, ctx: route_hybrid_arm(
         pre, routed, ctx, a.timeout, name=n, jar=a.fr_jar))(n) for n in HYBRIDS}
-    return ext | hyb | {
+    tool = {f"tool:{n}": (lambda n: lambda pre, routed, ctx: route_tool(
+        pre, routed, ctx, a.timeout, engine=n))(n)
+        for n in ("freerouting", "krt", "best", *registered_engines(), *HYBRIDS)}
+    return ext | hyb | tool | {
         "fr": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout),
         "fr_jar": lambda pre, routed, ctx: route_fr(pre, routed, ctx, a.timeout, jar=a.fr_jar),
         # SR-1454: `fr_jar` ALREADY runs the pre-pass (null == on), so the only
@@ -543,7 +600,8 @@ def run(a) -> int:
     # `pgrep -f "[j]ava.*freerouting"` this replaces matched the caller's own
     # shell — `--fr-jar .../freerouting-X.jar` puts both words on the command
     # line — so the `fr_jar` engine refused every documented invocation of itself.
-    if any(e in ("fr", "fr_jar", "fr_fanout", "fr_nofanout") for e in a.engines) \
+    if any(e in ("fr", "fr_jar", "fr_fanout", "fr_nofanout", "tool:freerouting", "tool:best")
+           for e in a.engines) \
             and (busy := freerouting_busy()):
         print("refusing: another Freerouting process is running on this box "
               "(shared resource — see the silkroute-machine skill):\n" + busy,
@@ -641,6 +699,9 @@ def clean_pass_table(rows: list[dict]) -> list[str]:
         bs = [b for b, r in built.items() if tier in ("all", r["tier"])]
         cells = []
         for col in cols:
+            if col == "reference" and not any(built[b].get("reference") for b in bs):
+                cells.append("-")                # no human routing in this tier
+                continue
             if col == "reference":
                 n = sum(_reference_clean(built[b]) for b in bs)
             elif col == "any":
@@ -714,7 +775,8 @@ def report(paths: list[Path]) -> int:
 
 
 def _board_dir(work: Path, board: str) -> Path:
-    return work / board.removeprefix(corpus.PREFIX)
+    of = corpus.corpus_of(board)
+    return work / (board.removeprefix(of.prefix) if of else board)
 
 
 def regrade(rows_path: Path, work: Path, out: Path) -> int:
@@ -734,8 +796,9 @@ def regrade(rows_path: Path, work: Path, out: Path) -> int:
             if r.get("event") == "built":
                 bdir = _board_dir(work, b)
                 r["baseline"] = load(bdir / "pre.drc.json") or r["baseline"]
-                if b.startswith(corpus.PREFIX):
-                    ref = load(corpus.converted_dir(b) / "board.drc.json")
+                if of := corpus.corpus_of(b):
+                    ref = load(bdir / "reference.drc.json") \
+                        or load(corpus.converted_dir(b, corpus=of) / "board.drc.json")
                     r["reference"] = ref or r.get("reference")
                 base[b] = r["baseline"]
             elif "engine" in r and r.get("ok"):
@@ -755,10 +818,11 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="build + route + grade")
     r.add_argument("boards", nargs="*")
-    r.add_argument("--corpus", choices=[corpus.CORPUS], default=None,
-                   help="#141: add a real-board corpus's boards (d3:<id>)")
-    r.add_argument("--subset", default="pr50",
-                   help="corpus subset: pr50 | all | a | b | c (router_bench_corpus.py)")
+    r.add_argument("--corpus", choices=list(corpus.CORPORA), default=None,
+                   help="add a real-board corpus's boards (d3:<id>, #141; ml:<id>, #658)")
+    r.add_argument("--subset", default=None,
+                   help="corpus subset: all | a | b | c, and pr50 for pcbworld-d3 "
+                        "(router_bench_corpus.py); default: the corpus's own")
     r.add_argument("--engines", default="fr,krt_pin")
     r.add_argument("--reps", type=int, default=1)
     r.add_argument("--out", type=Path, required=True)
@@ -777,7 +841,7 @@ def main(argv=None) -> int:
     if a.cmd == "run":
         a.engines = [e.strip() for e in a.engines.split(",") if e.strip()]
         if a.corpus:
-            a.boards += [corpus.PREFIX + i for i in corpus.subset(corpus.load_manifest(), a.subset)]
+            a.boards += corpus.bench_names(corpus.CORPORA[a.corpus], a.subset)
         if not a.boards:
             ap.error("name boards, or pass --corpus")
         return run(a)
