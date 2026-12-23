@@ -99,7 +99,7 @@ def root(tmp_path: Path) -> Path:
     for d, name in analyze.DESIGNS.items():
         got = analyze.read_sweep(F, antenna(F_RES[d]))
         row = {"resonance_hz": got["f_res_hz"], "in_band_max_db": got["worst_db"],
-               "passed": got["worst_db"] <= -10}
+               "bandwidth_hz": got["bw_hz"], "passed": got["worst_db"] <= -10}
         designs[name] = {**row, "as_ordered": row}
     (root / "predictions.json").write_text(json.dumps({"designs": designs}))
     (root / "board.kicad_pcb").write_text("a board\n")

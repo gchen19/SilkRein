@@ -107,14 +107,20 @@ heading and is called exploratory.
 
 ## Threats, known before the measurement
 
-- **The verdict on B is close to a coin toss.** The gate passes it at -11.02 dB, 1.0 dB from the
-  bar, and with its dip 4.6 % above 2.44 GHz against a 5 % limit. B was chosen by geometry, not to be
-  borderline. The sensitivity table shows which ordinary tolerances flip it. So a wrong B alone
-  would make the outcome NOT SUPPORTED without showing the solver to be far off, and a
-  right B is weak evidence. The per-design errors are reported so that both can be seen.
-- **The laminate in the file is not quite the one ordered.** The demo declares 0.8 mm and er 4.4;
-  the fab states about 0.73 mm and er 4.5, and FR-4 varies by batch. The primary prediction is for
-  the file, because that is what a user of the gate gets.
+- **B may well come out "wrong" because of the laminate, not the solver.** The files declare the
+  demo's 0.8 mm and er 4.4. The fab states er 4.5 and a finished 0.8 mm, so about 0.73 mm of
+  laminate. The gate passes B at -11.02 dB on the first and refuses it at -9.15 dB on the
+  second. If the boards are as the fab states and the gate is accurate, B measures as a fail
+  against a frozen pass, and the outcome is NOT SUPPORTED. The primary prediction stays with the
+  file, because the file is what the gate was given, and it was not switched after this was
+  seen. The "as ordered" comparison is frozen beside it as secondary. Resonance is not at issue:
+  the two differ by 0.6 to 0.8 %.
+- **The verdict on B is fragile in any case.** It is 1.0 dB from the bar, with its dip 4.6 % above
+  2.44 GHz against the gate's 5 % limit. B was chosen by geometry, not to be borderline. A wrong
+  B alone does not show the solver to be far off, and a right B is weak evidence. A and C are
+  8.8 and 3.7 dB from the bar. The per-design errors are reported so that both can be seen.
+- **The launch moves the prediction.** With it, the dips of A and C are 0.6 to 0.7 % below the
+  2.4400 and 2.7474 GHz recorded in the demo for the same antennas without a launch.
 - **The cable is not in the model.** The ground plane, 39 x 29.5 mm, is about a quarter
   wavelength, so current on the cable's outside can move the resonance. The sleeves and the
   touch test limit and show this; they do not remove it.

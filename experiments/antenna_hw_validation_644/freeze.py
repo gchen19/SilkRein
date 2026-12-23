@@ -16,7 +16,7 @@ import subprocess
 
 import numpy as np
 
-from analyze import DESIGNS, HERE, sha256
+from analyze import DESIGNS, HERE, WINDOW_HZ, read_sweep, sha256
 
 RAW = HERE / "predictions" / "raw"
 FROZEN = ["predictions.json", "PREREGISTRATION.md", "PROTOCOL.md", "analyze.py"]
@@ -44,13 +44,21 @@ def commit_source_hash(commit: str) -> str:
     return h.hexdigest()
 
 
+def sweep(run: dict) -> tuple[np.ndarray, np.ndarray]:
+    """The graded sweep as ``(Hz, S11)``, inside the analysis window."""
+    z = run["zin"]["antennas"]["AE1"]
+    f, zin = np.array(z["freq_hz"]), np.array(z["re"]) + 1j * np.array(z["im"])
+    keep = (f >= WINDOW_HZ[0]) & (f <= WINDOW_HZ[1])
+    return f[keep], ((zin - 50) / (zin + 50))[keep]
+
+
 def summary(run: dict) -> dict:
     v = run["verdict"]
-    edges = v["coverage"]["edges_at_bar_hz"]
     return {"resonance_hz": v["resonance"]["f_hz"], "resonance_kind": v["resonance"]["kind"],
             "resonance_s11_db": v["resonance"].get("s11_db"),
             "in_band_max_db": v["s11"]["in_band_max_db"], "in_band_min_db": v["coverage"]["min_db"],
-            "bandwidth_hz": v["s11"]["bandwidth_at_bar_hz"], "band_edges_hz": edges,
+            "bandwidth_hz": read_sweep(*sweep(run))["bw_hz"] or 0.0,
+            "gate_in_band_bandwidth_hz": v["s11"]["bandwidth_at_bar_hz"],
             "passed": v["passed"], "reasons": v["reasons"], "engine": v["engine_health"]["verdict"],
             "solved_file_sha256": run["solved_file_sha256"]}
 
@@ -76,15 +84,14 @@ def variants(d: dict) -> list[tuple[str, dict]]:
 
 
 def nominal_row(name: str, d: dict) -> str:
-    lo, hi = d["band_edges_hz"] or (0, 0)
     return (f"| {name} | {d['resonance_hz'] / 1e9:.4f} | {d['in_band_max_db']:.2f} | "
-            f"{d['in_band_min_db']:.2f} | {(d['bandwidth_hz'] or 0) / 1e6:.0f} "
-            f"({lo / 1e9:.3f}-{hi / 1e9:.3f}) | {'PASS' if d['passed'] else 'FAIL'} |")
+            f"{d['in_band_min_db']:.2f} | {d['bandwidth_hz'] / 1e6:.0f} | "
+            f"{'PASS' if d['passed'] else 'FAIL'} |")
 
 
 def sensitivity_row(name: str, variant: str, v: dict) -> str:
     return (f"| {name} | {variant} | {v['resonance_hz'] / 1e9:.4f} | {v['in_band_max_db']:.2f} | "
-            f"{(v['bandwidth_hz'] or 0) / 1e6:.0f} | {'PASS' if v['passed'] else 'FAIL'} |")
+            f"{v['bandwidth_hz'] / 1e6:.0f} | {'PASS' if v['passed'] else 'FAIL'} |")
 
 
 def main() -> None:
@@ -102,9 +109,8 @@ def main() -> None:
         mine = {k.partition("__")[2]: r for k, r in runs.items() if k.startswith(name)}
         one({r["board_sha256"] for r in mine.values()} | {board}, f"the board file {name}")
         one({mine["nominal"]["solved_file_sha256"], board}, f"the solved file {name}")
-        z = mine["nominal"]["zin"]["antennas"]["AE1"]
-        f, zin = np.array(z["freq_hz"]), np.array(z["re"]) + 1j * np.array(z["im"])
-        s_db = 20 * np.log10(np.abs((zin - 50) / (zin + 50)))
+        f, s = sweep(mine["nominal"])
+        s_db = 20 * np.log10(np.abs(s))
         band = (f >= 2.4e9) & (f <= 2.4835e9)
         designs[name] = {
             "board_sha256": board, **summary(mine["nominal"]),
@@ -129,7 +135,7 @@ def main() -> None:
     for name, d in designs.items():
         for k, v in {"nominal": d, "as_ordered": d["as_ordered"], **d["sensitivity"]}.items():
             print(f"{name:14s} {k:14s} {v['resonance_hz'] / 1e9:.4f} GHz  {v['in_band_max_db']:7.2f} dB  "
-                  f"bw {(v['bandwidth_hz'] or 0) / 1e6:5.0f} MHz  {'PASS' if v['passed'] else 'FAIL'}  "
+                  f"bw {v['bandwidth_hz'] / 1e6:5.0f} MHz  {'PASS' if v['passed'] else 'FAIL'}  "
                   f"{v['engine']}")
 
 

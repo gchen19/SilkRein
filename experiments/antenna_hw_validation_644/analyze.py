@@ -179,7 +179,8 @@ def resonance(f: np.ndarray, s_db: np.ndarray) -> float | None:
 
 
 def bandwidth_hz(f: np.ndarray, s_db: np.ndarray, f_dip: float | None) -> float | None:
-    """Width of the span at or below -10 dB around the dip; ``None`` if there is none."""
+    """Width of the span at or below -10 dB around the dip; ``None`` if there is none.
+    The gate's own figure is for the span in the band, so it has none for board C."""
     if f_dip is None:
         return None
     k = int(np.argmin(np.abs(f - f_dip)))
@@ -331,7 +332,7 @@ def evaluate(sweeps: dict, units: dict, predictions: dict, parasitics: float = 1
                 "unit": unit, "design": d, "connections": len(got), "f_res_hz": f_res,
                 "error_pct": 100 * (f_res - p["resonance_hz"]) / p["resonance_hz"],
                 "worst_db": median([r["worst_db"] for r in got]),
-                "bw_hz": [r["bw_hz"] for r in got],
+                "bw_hz": float(np.median([r["bw_hz"] or 0.0 for r in got])),
                 "spread_pct": 100 * (max(r["f_res_hz"] or math.inf for r in got)
                                      - min(r["f_res_hz"] or math.inf for r in got))
                 / p["resonance_hz"] if all(r["f_res_hz"] for r in got) else math.inf})
@@ -346,6 +347,7 @@ def evaluate(sweeps: dict, units: dict, predictions: dict, parasitics: float = 1
         predicted = predictions["designs"][board]["passed"]
         designs[d] = {"worst_db": worst, "measured_pass": worst <= BAR_DB, "predicted_pass": predicted,
                       "right": (worst <= BAR_DB) == predicted, "split": len(set(passes)) > 1,
+                      "bw_hz": float(np.median([u["bw_hz"] for u in us])),
                       "median_error_pct": median([abs(u["error_pct"]) for u in us])}
     error = median([abs(u["error_pct"]) for u in by_unit]) if by_unit else math.inf
     c1 = error <= MAX_MEDIAN_ERROR_PCT
@@ -392,18 +394,21 @@ def report(root: Path, r: dict, units: dict, predictions: dict, secondary: dict,
          "yes" if r["verdicts_ok"] else "no"]])
     out += ["## Designs", ""]
     out += _table(["design", "gate resonance GHz", "gate worst in-band dB", "gate", "measured worst dB",
-                   "measured", "gate right", "units split", "median abs. error %"], [
+                   "measured", "gate right", "units split", "median abs. error %",
+                   "gate -10 dB bandwidth MHz", "measured MHz"], [
         [d, f"{p[d]['resonance_hz'] / 1e9:.4f}", f"{p[d]['in_band_max_db']:.2f}",
          _verdict(v["predicted_pass"]), f"{v['worst_db']:.2f}", _verdict(v["measured_pass"]),
          "yes" if v["right"] else "**no**", "**yes**" if v["split"] else "no",
-         _num(v["median_error_pct"], ".2f", none="no dip")] for d, v in r["designs"].items()])
+         _num(v["median_error_pct"], ".2f", none="no dip"),
+         f"{p[d]['bandwidth_hz'] / 1e6:.0f}", f"{v['bw_hz'] / 1e6:.0f}"]
+        for d, v in r["designs"].items()])
     out += ["## Units", "", "Medians over the primary sessions. `spread` is the largest minus the",
             "smallest resonance over the re-connections.", ""]
     out += _table(["unit", "connections", "resonance GHz", "error %", "worst in-band dB", "verdict",
-                   "spread %"], [
+                   "-10 dB bandwidth MHz", "spread %"], [
         [u["unit"], u["connections"], _num(u["f_res_hz"], ".4f", 1e9, "no dip"),
          _num(u["error_pct"], "+.2f", none="no dip"), f"{u['worst_db']:.2f}",
-         _verdict(u["worst_db"] <= BAR_DB),
+         _verdict(u["worst_db"] <= BAR_DB), f"{u['bw_hz'] / 1e6:.0f}",
          _num(u["spread_pct"], ".2f", none="no dip") + (" (unstable)" if u["spread_pct"] > 1 else "")]
         for u in r["units"]])
     out += ["## Problems", "", *([f"- {x}" for x in r["problems"]] or ["None."]), ""]
