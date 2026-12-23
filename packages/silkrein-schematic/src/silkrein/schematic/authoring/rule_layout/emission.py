@@ -60,7 +60,9 @@ _LABEL_POSE = {
 
 def undriven_nets(d: Drawing) -> list[str]:
     """Nets KiCad's rule check would call an undriven supply: a supply input pin or a supply
-    symbol is on them and no pin that gives a supply."""
+    symbol is on them and no pin that gives a supply. A net with an output on it is none of them:
+    a flag states that a supply feeds the net, and KiCad rightly reports two sources that fight.
+    When a supply pin reads such a net, KiCad says that its driver is a plain output."""
     kinds = _pin_types(d)
     glyphs = {n for n, *_ in d.powers}
     named = {n for n, *_ in d.labels}
@@ -69,7 +71,7 @@ def undriven_nets(d: Drawing) -> list[str]:
         n
         for n in glyphs | set(kinds)
         if ("power_in" in kinds[n] or n in glyphs)
-        and "power_out" not in kinds[n]
+        and not kinds[n] & {"power_out", "output"}
         and (n in glyphs or n in named or n in wired)
     )
 

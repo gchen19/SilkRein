@@ -27,6 +27,13 @@ _FED = ("supply", "drain", "source", "collector", "emitter")  # pins that may si
 _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_A; not VOUT_5V
 
 
+def drives_alone(types):
+    """Is a net with pins of these electrical ``types`` made by an output, and read by no supply
+    pin? A virtual ground is one: it is drawn as the signal it is, for a ground symbol would ask
+    for a supply that drives it, and that supply would fight the output."""
+    return "output" in types and not types & {"power_in", "power_out"}
+
+
 class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
@@ -87,7 +94,7 @@ class Model:
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
-        if is_ground_net(n):
+        if is_ground_net(n) and not drives_alone(self.types[n]):
             return "G"
         return "P" if self._is_supply(n, nn) else "S"
 
