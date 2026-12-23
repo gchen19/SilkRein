@@ -137,8 +137,8 @@ def test_a_symbol_that_draws_more_than_a_rectangle_keeps_its_pins(more):
     assert _boxes(spec) == {}
 
 
-@pytest.mark.parametrize("more", ["", "(circle (center 0 0) (radius 2) (stroke (width 0) "
-                                      "(type default)) (fill (type none)))"])
+@pytest.mark.parametrize("more", [
+    "", "(circle (center 0 0) (radius 2) (stroke (width 0) (type default)) (fill (type none)))"])
 def test_package_order_on_a_plain_rectangle_is_no_miss(more):
     """A shunt reference with all of its pins on the sides, as a rectangle and as a picture."""
     pins = [("1", "K", "passive", -10.16, 2.54, 0), ("2", "REF", "input", -10.16, 0, 0),
@@ -188,6 +188,30 @@ def test_a_box_leaves_a_signal_nobody_knows_where_its_symbol_has_it():
                       lambda n: "output" if n == "2" else "passive")
     assert known["L"] == ["1", "3", "4"]
     assert known["R"] == ["2", "8", "7", "6", "5"]
+
+
+@needs_cli
+@pytest.mark.parametrize("case", ["one", "two", "pins"])
+def test_a_chip_whose_symbol_the_spec_leaves_out_is_drawn(case, tmp_path):
+    """The symbol guessed for it has two pins, and the nets are on eight."""
+    chip = {"value": "XYZ9", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}
+    if case == "pins":
+        chip["pins"] = {"1": {"name": "VDD", "type": "power_in"}, "3": {"name": "OUT",
+                                                                       "type": "output"}}
+    head = _part("J1", "Connector_Generic:Conn_01x08", "", "PinHeader_1x08")
+    ends = {f"N{i}": f"U1.{i} J1.{i}" for i in range(1, 9)}
+    if case == "two":
+        ends = {f"N{i}": f"U1.{i} {'U2' if i < 5 else 'J1'}.{i}" for i in range(1, 9)}
+        ends |= {f"M{i}": f"U2.{i} J1.{i - 4}" for i in range(5, 9)}
+    spec = _spec([head], **ends)
+    spec["parts"] += [{"ref": r, **chip} for r in ("U1", "U2")[:2 if case == "two" else 1]]
+    result = draw(spec)
+    assert result.drawing is not None, result.report.declined
+    text = sheet_text(result.drawing)
+    sheet = tmp_path / "s.kicad_sch"
+    sheet.write_text(text)
+    assert check_netlist_partition(sheet, [(n["name"], [tuple(q) for q in n["nodes"]])
+                                           for n in spec["nets"]])["ok"]
 
 
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():

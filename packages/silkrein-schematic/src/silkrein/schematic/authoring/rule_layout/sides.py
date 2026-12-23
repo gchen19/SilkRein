@@ -135,16 +135,19 @@ class _Sides:
 
     def _own_place(self, n):
         """Where the symbol of the spec has the first pin of a signal that nothing places: no pin
-        says what it does, and it runs to connectors alone. ``None`` for any other signal, and for
-        a header strip, whose order says nothing of the chip."""
+        says what it does, and it runs to connectors alone. ``None`` for any other signal, for a
+        header strip, whose order says nothing of the chip, and where the spec names no symbol:
+        the one guessed for the part may lack the pin."""
         m = self.m
-        symbol = m.d.parts[self.ref].symbol
+        symbol = next((p.get("symbol") for p in m.d.spec["parts"] if p["ref"] == self.ref), None)
         if m.cls[n] != "S" or self.pin_role[n] - {None} or self._two_pin(n) or self._peers(n) \
-                or is_strip(symbol):  # fmt: skip
+                or not symbol or is_strip(symbol):  # fmt: skip
             return None
         pins = m.d.pins(self.ref)
         middle = sum(q.at[0] for q in pins) / len(pins)
-        first = min((q for q in pins if q.net == n), key=lambda q: _padkey(q.num))
+        first = min((q for q in pins if q.net == n), key=lambda q: _padkey(q.num), default=None)
+        if first is None:
+            return None
         return "R" if (first.out[0] or first.at[0] - middle) > 0 else "L", first.at[1]
 
     def _leads_out(self, n):
