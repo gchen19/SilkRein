@@ -394,10 +394,10 @@ def route_krt(
     :data:`KRT_FALLBACK_SHARE` (none below :data:`KRT_FALLBACK_MIN_S`). If it
     is killed after KRT wrote the board, that board comes back (``partial``).
     If it is killed before any write, a second run with
-    :data:`KRT_FALLBACK_ENV` (rescue + terminal escalation off) gets the
-    reserve, and ITS board comes back. Either way the board is graded by
-    KiCad's DRC like any other, so ``unconnected_after`` is honest, and the
-    result carries ``timed_out`` / ``partial`` / ``timeout_fallback`` /
+    :data:`KRT_FALLBACK_ENV` (rescue + terminal escalation off, on top of the
+    caller's ``krt_env``) gets the reserve, and ITS board comes back. Either way
+    the board is graded by KiCad's DRC like any other, so ``unconnected_after``
+    is honest, and the result carries ``timed_out`` / ``partial`` / ``timeout_fallback`` /
     ``krt_progress`` (the phase the full run was in when it was cut). With no
     board at all the result is ``ok: False``, ``stage: "krt_timed_out"``.
 
@@ -436,7 +436,7 @@ def route_krt(
     out_pcb.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     reserve = KRT_FALLBACK_SHARE * timeout_s
-    if not timeout_fallback or reserve < KRT_FALLBACK_MIN_S or opts.get("krt_env"):
+    if not timeout_fallback or reserve < KRT_FALLBACK_MIN_S:
         reserve = 0.0
     primary_s = round(timeout_s - reserve, 1)
     primary_opts = {**opts, **_reserve_follows_main_pass(timeout_s, reserve)}
@@ -453,10 +453,11 @@ def route_krt(
                     f"off for the {round(reserve, 1)}s reserve, stopped and written "
                     f"the moment its main pass ends"),
             "primary_budget_s": primary_s, "budget_s": round(reserve, 1),
-            "env": dict(KRT_FALLBACK_ENV),
+            # #632: the caller's own KRT knobs stay on, bar the two this run is about
+            "env": {**(opts.get("krt_env") or {}), **KRT_FALLBACK_ENV},
             "primary_progress": primary_stats.get("krt_progress"),
         }
-        fb_opts = {**opts, "krt_env": dict(KRT_FALLBACK_ENV)}
+        fb_opts = {**opts, "krt_env": dict(fallback["env"])}
         if fb_opts.get("checkpoint_stop"):
             # SR-2566: the fallback's job is A board — the main pass's, written
             # the moment it ends, not a second run of the passes that cut the first

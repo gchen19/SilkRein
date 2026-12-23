@@ -275,6 +275,54 @@ class KiCadRoutingToolsBackend:
                 cmd += [flag, str(options[key])]
         return cmd
 
+    def _bus_refusal(self, options: dict) -> str | None:
+        """Why ``options["bus"]`` cannot be served, or ``None``."""
+        if not options.get("bus") or self._script_speaks("route.py", "--bus"):
+            return None
+        return (f"{self.dir}/route.py has no --bus flag — this KRT "
+                f"checkout ({self.version}) predates bus routing; "
+                "update the submodule or drop options['bus'].")
+
+    def _guide_refusal(self, options: dict) -> str | None:
+        """Why ``options["guide_corridor"]`` cannot be served, or ``None`` (#632)."""
+        guide = options.get("guide_corridor")
+        if not guide:
+            return None
+        if len(guide) < 2:
+            return "guide_corridor needs at least 2 (x, y) points"
+        if self._script_speaks("route.py", "--guide-corridor"):
+            return None
+        return (f"{self.dir}/route.py has no --guide-corridor flag — this KRT "
+                f"checkout ({self.version}) predates guide corridors; update the "
+                "submodule or drop options['guide_corridor'].")
+
+    @staticmethod
+    def _draw_guide(pcb_out: Path, options: dict) -> list[str]:
+        """Draw ``options["guide_corridor"]`` on the board KRT is about to route and
+        return the flags that make KRT follow it (#632: the line was drawn and
+        the flags never sent, so KRT ignored it)."""
+        if not options.get("guide_corridor"):
+            return []
+        from .residual_route import add_guide_corridor
+        layer = options.get("guide_corridor_layer", "User.1")
+        add_guide_corridor(pcb_out, options["guide_corridor"], layer=layer)
+        flags = ["--guide-corridor", "--guide-corridor-layer", layer]
+        if options.get("guide_corridor_spacing") is not None:
+            flags += ["--guide-corridor-spacing", str(options["guide_corridor_spacing"])]
+        return flags
+
+    @staticmethod
+    def _erase_guide(pcb_out: Path, options: dict) -> dict:
+        """Take the drawn guide back off the routed board: it steered the run, it
+        is not part of the design. ``{}`` when there was none."""
+        if not options.get("guide_corridor"):
+            return {}
+        from .residual_route import erase_guide_corridor
+        layer = options.get("guide_corridor_layer", "User.1")
+        gone = erase_guide_corridor(pcb_out, options["guide_corridor"], layer)
+        return {"guide_corridor": {"layer": layer, "lines_erased": gone,
+                                   "points": len(options["guide_corridor"])}}
+
     def _supports_polarity_swap_nets(self) -> bool:
         """Whether this KRT speaks the 0.18.x polarity CLI.
 
@@ -349,7 +397,8 @@ class KiCadRoutingToolsBackend:
         # a capability the checkout cannot serve must not advertise True.
         return BackendCapabilities(
             native_format="kicad_pcb", full_board=True, per_net=True,
-            guide_corridor=True, diff_pair=True, plane_stitch=True,
+            guide_corridor=self._script_speaks("route.py", "--guide-corridor"),
+            diff_pair=True, plane_stitch=True,
             diagnose=True, respects_locked=True, teardrops=True,
             bus_routing=self._script_speaks("route.py", "--bus"),
             ac_couple_match=self._script_speaks(
@@ -375,8 +424,13 @@ class KiCadRoutingToolsBackend:
         route only the residual around it). ``options``: ``grid_step`` (0.05),
         ``max_ripup`` (8),
         ``clearance``/``track_width`` (else auto-read from the board's Default
-        netclass), ``guide_corridor`` (list of (x,y) mm points) +
-        ``guide_corridor_layer`` ("User.1").
+        netclass), ``guide_corridor`` (list of (x,y) mm points: a line the routed
+        nets follow between their pads) + ``guide_corridor_layer`` ("User.1")
+        + ``guide_corridor_spacing`` (mm between waypoints; default: the points
+        given). A guide steers EVERY net of the run, so give ``nets`` too; it is
+        best effort (KRT skips a waypoint it cannot reach), a line already on
+        that layer steers as well, and the drawn guide is taken off the
+        routed board again (#632).
 
         SI / power options (SR-310 lane 2, all optional):
         ``impedance`` (target single-ended Z0 in Ω → per-layer width from the
@@ -442,12 +496,9 @@ class KiCadRoutingToolsBackend:
         # named reason. Without this the opt-in flag reaches argparse as an
         # `unrecognized arguments` hard error surfaced in ``reason`` — the
         # version-guard gap the lane-1 review flagged.
-        if options.get("bus") and not self._script_speaks("route.py", "--bus"):
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=f"{self.dir}/route.py has no --bus flag — this KRT "
-                       f"checkout ({self.version}) predates bus routing; "
-                       "update the submodule or drop options['bus'].")
+        # #632: and a guide corridor, likewise.
+        if (why := self._bus_refusal(options) or self._guide_refusal(options)) is not None:
+            return AutorouterResult(ok=False, backend=self.name, reason=why)
         # SR-1609: upstream 0.22's route.py has no --stitch-planes (the flag was
         # fork-only, and passing it is an argparse hard error). The pinned fork
         # line carries the standalone stitch_planes.py, so the option is served
@@ -471,10 +522,7 @@ class KiCadRoutingToolsBackend:
         if locked_nets is not None:
             from .residual_route import lock_for_router
             router_locks = lock_for_router(pcb_out, exclude_nets=nets)  # route nets stay free
-        if options.get("guide_corridor"):
-            from .residual_route import add_guide_corridor
-            add_guide_corridor(pcb_out, options["guide_corridor"],
-                               layer=options.get("guide_corridor_layer", "User.1"))
+        guide_flags = self._draw_guide(pcb_out, options)
 
         clearance = options.get("clearance")
         track_width = options.get("track_width")
@@ -529,7 +577,7 @@ class KiCadRoutingToolsBackend:
             cmd += ["--add-teardrops"]
         if options.get("stitch_planes") and not post_stitch:
             cmd += ["--stitch-planes"]
-        cmd += self._bus_flags(options)
+        cmd += self._bus_flags(options) + guide_flags
         cmd += self._project_writeback_flags("route.py", options)
         cmd += self._escalation_flags(options)
         # SR-1824: signal tracks stay off the board's plane layers unless the
@@ -661,6 +709,8 @@ class KiCadRoutingToolsBackend:
         # via reads as unconnected to kicad-cli (measured: 13 on lm2662) —
         # so the routed board is refilled before anyone grades it, unless
         # the caller opts out (``options["refill"] = False``).
+        if ok:
+            stats.update(self._erase_guide(pcb_out, options))
         if ok and router_locks:          # SR-2106: the input's lock state ships
             from .residual_route import unlock_copper
             stats["router_locks_released"] = unlock_copper(pcb_out, router_locks)
