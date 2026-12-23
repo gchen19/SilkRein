@@ -67,8 +67,8 @@ def option_reason(opts) -> str:
                         ("stock_library_root", opts.stock_library_root)):
         if value is not None:
             return f"{name} is set"
-    if opts.reuse_schematic is not False:
-        return f"reuse_schematic is {opts.reuse_schematic!r}"
+    if opts.reuse_schematic == "search":     # True asks to keep the sheet, not for an engine
+        return "reuse_schematic is 'search'"
     if opts.single_sheet_global_labels not in ("one", "follow"):
         return f"single_sheet_global_labels is {opts.single_sheet_global_labels!r}"
     if not opts.bare_sheet_local_net_names:

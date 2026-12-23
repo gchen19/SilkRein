@@ -103,6 +103,32 @@ def test_a_part_moved_by_hand_stays_beside_its_neighbours_when_the_circuit_grows
     assert "Q1" in stayed or "Rg" in stayed, (before, after)
 
 
+def test_a_kept_sheet_is_still_the_rule_layouts_when_it_must_be_redrawn(tmp_path):
+    """``reuse_schematic=True`` keeps the sheet, hand-made changes and all; when the circuit
+    changes the same engine draws it, and what was moved stays where it was put."""
+    _build(_switch(), tmp_path)
+    sch = tmp_path / "p.kicad_sch"
+    _move_all(sch, -25.4, -12.7)
+    spec = _switch()
+    spec["parts"][4]["value"] = "331"
+    _build(spec, tmp_path)                                      # now the mark holds the shift
+    _move(sch, "C1", 7.62, 5.08)
+    put, text = _places(tmp_path), sch.read_text()
+    for _ in range(2):
+        r = _build(spec, tmp_path, reuse_schematic=True)
+        assert r["schematic_reused"]["schematic_reused"] is True
+        assert (r["sheet_layout"]["drawn_by"], r["engine"]) == ("rule", "rule")
+        assert "kept the sheet" in r["sheet_layout"]["reason"]
+        assert sch.read_text() == text
+    spec["parts"][4]["value"] = "332"
+    r = _build(spec, tmp_path, reuse_schematic=True)
+    assert "netlist changed" in r["schematic_reused"]["reason"]
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    assert r["sheet_layout"]["hand_placed"] == ["C1"]
+    assert _places(tmp_path) == put
+    assert _disagreements(tmp_path) == []
+
+
 # --- one part -----------------------------------------------------------------
 
 @pytest.mark.parametrize(("dx", "dy"), [(0, 1.27), (0, -1.27), (1.27, 0), (2.54, 0)])

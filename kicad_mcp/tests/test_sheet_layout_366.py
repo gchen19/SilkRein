@@ -145,7 +145,7 @@ def _posed(key, value) -> dict:
     (_divider(), {"sch_gd_levers": {"compact": True}}, "sch_gd_levers"),
     (_divider(), {"sch_gd_levers": {}}, "sch_gd_levers"),            # "no lever" is a choice too
     (_divider(), {"lever_budget_seconds": 5.0}, "lever_budget_seconds"),
-    (_divider(), {"reuse_schematic": True}, "reuse_schematic is True"),
+    (_divider(), {"reuse_schematic": True}, ""),                     # "keep it" names no engine
     (_divider(), {"reuse_schematic": "search"}, "reuse_schematic is 'search'"),
     (_divider(), {"single_sheet_global_labels": "all"}, "single_sheet_global_labels"),
 ])

@@ -19,6 +19,10 @@ it, so the key is the pose the drawing is a function of. ``pcb_at_mm`` /
 A lock stamped before SR-3311 has no ``spec_poses``. Nothing says which poses its
 sheet was drawn from, so it is redrawn ONCE (the reason says so); that build
 stamps the lock and the next one reuses.
+
+The rule layout (#366) draws only sheets without ``sch_at_mm`` / ``sch_rotation_deg`` and
+does not read the legacy poses, so on a sheet it drew, and would draw again, a changed pose
+changes the board alone: such a sheet is kept (``seeded=False``).
 """
 from __future__ import annotations
 
@@ -40,10 +44,11 @@ def _sheet_parts(spec, circuit):
     return circuit.parts
 
 
-def verdict(lock_path: Path | str, spec, circuit) -> dict:
+def verdict(lock_path: Path | str, spec, circuit, *, seeded: bool = True) -> dict:
     """The ``schematic_reused`` block once the netlist hash has matched: reused,
     or not — with ``changed``, the refs whose ``at_mm`` / ``rotation_deg`` differ
-    from the ones the sheet on disk was drawn from."""
+    from the ones the sheet on disk was drawn from. ``seeded=False``: the poses of this spec
+    did not reach the drawing and would not reach the next one."""
     have = lockfile.read_spec_poses(lock_path)
     if have is None:
         return {"schematic_reused": False,
@@ -51,7 +56,8 @@ def verdict(lock_path: Path | str, spec, circuit) -> dict:
                           "says which at_mm / rotation_deg the schematic was drawn "
                           "from; redrawn once"}
     now = lockfile.spec_pose_keys(_sheet_parts(spec, circuit))
-    changed = sorted(ref for ref in set(have) | set(now) if have.get(ref) != now.get(ref))
+    changed = sorted(ref for ref in set(have) | set(now)
+                     if seeded and have.get(ref) != now.get(ref))
     if not changed:
         return {"schematic_reused": True, "reason": REUSED}
     shown = ", ".join(changed[:_SHOWN]) + (
