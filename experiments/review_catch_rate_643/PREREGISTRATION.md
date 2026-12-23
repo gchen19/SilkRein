@@ -170,3 +170,27 @@ shown: a true gain of 20 points would be missed about 7 times in 10.
   are switched off in the project files.
 - One model, one effort level, one run per defect: run-to-run variation is not measured on defects.
 - The judges and the reviewers are models from the same vendor.
+
+## Amendments
+
+### 2026-12-23, after the pilot and before any full-run session
+
+Approved by the repository owner. No full-run session had been started.
+
+1. **Prompt.** One sentence was added to [`prompt.md`](prompt.md), the same for every arm: "Other
+   tools, skills or plugins may also be installed; use any that help." Reason: in the pilot the
+   agents almost never opened the tools under test ([`PILOT.md`](PILOT.md)), and the prompt named
+   only the common ones. The sentence names no tool and does not tell the agent to use one. The
+   pilot ran without it, so the pilot says nothing about its effect.
+   SHA-256 of the new prompt: `910270a7527969aa816337b2c52856b8e63e3b0fa6c35c4b5c55ece73c682a85`.
+2. **Development and held-out boards.** The owner asked for a smaller set to improve SilkRein with.
+   One board of each kind was drawn at random (seed 643) for development; the other four boards
+   (16 defects) are held out. The two pilot boards also go to development.
+   - Development boards may be used freely, with any model, and never support a claim.
+   - Held-out boards are not run, opened or tuned on until a claim is tested.
+   - Once SilkRein has been changed using the development boards, the registered 8-board run can
+     no longer test the changed version. That needs a new pre-registration on the held-out boards
+     and more new ones. The registered run would still be valid for the pinned commit only.
+   - Not perfectly blind: stage 0 ran the tools on all 32 defects, and its totals by half and the
+     kinds of fault the tools flag or miss were reported to the owner, who develops SilkRein.
+3. **Stage 3 has not been approved or started.** The decision rule, hashes and scoring are unchanged.
