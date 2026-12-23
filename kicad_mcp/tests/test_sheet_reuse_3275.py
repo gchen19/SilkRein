@@ -44,6 +44,7 @@ def _spec(name: str = "rc_filter_masked") -> dict:
 
 
 def _build(spec, out, **kw) -> dict:
+    kw.setdefault("sheet_layout", "search")      # #366: the cache of the search engine
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return build_project(copy.deepcopy(spec), out_dir=out, project_name="t", **kw)
@@ -383,10 +384,11 @@ def test_the_mcp_tool_reports_the_verdict_and_takes_the_override(tmp_path):
     out = str(tmp_path / "tool")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        hows = [authoring.build_project(case["spec"], out, **case["kwargs"],
+        kw = {**case["kwargs"], "sheet_layout": "search"}               # #366, as in _build
+        hows = [authoring.build_project(case["spec"], out, **kw,
                                         preserve_edits=False)["schematic_reuse"]["how"]
                 for _ in range(2)]
-        forced = authoring.build_project(case["spec"], out, **case["kwargs"],
+        forced = authoring.build_project(case["spec"], out, **kw,
                                          preserve_edits=False, reuse_schematic="search")
     assert hows == ["searched", "kept"]
     assert forced["schematic_reuse"]["how"] == "searched" and forced["pipeline_runs"] >= 1
