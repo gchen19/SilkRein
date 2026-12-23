@@ -43,6 +43,13 @@ KINDS = ("pwm", "adc", "can")
 _PWM = re.compile(r"TIM(\d+)_CH(\d)(N?)")
 _ADC = re.compile(r"ADC(\d+)_IN([PN]?)(\d+)")
 _CAN = re.compile(r"(FD)?CAN(\d*)_(RX|TX)")
+# #465 — the RP2040's PWM slices and bare ADC inputs; the ESP32 family's LEDC
+# channels, ADC units (1-based, Zephyr labels them from adc0) and CAN controller
+_SLICE = re.compile(r"PWM(\d+)_([AB])")
+_BARE_ADC = re.compile(r"ADC(\d)")
+_LEDC = re.compile(r"LEDC_CH(\d+)")
+_ESP_ADC = re.compile(r"ADC([12])_CH(\d+)")
+_TWAI = re.compile(r"TWAI_(RX|TX)")
 _OTHER_TIMER = re.compile(r"(LP)?TIM\d*_(ETR|BKIN\d?|BKIN\d?_COMP\d|OUT|IN\d)")
 
 
@@ -85,7 +92,38 @@ def _timer_fn(_m: re.Match, part: str) -> dict:
         f"skeleton writes timer channels (TIMn_CHm) only")}
 
 
-_READERS = ((_PWM, _pwm_fn), (_ADC, _adc_fn), (_CAN, _can_fn), (_OTHER_TIMER, _timer_fn))
+def _slice_fn(m: re.Match, part: str) -> dict:
+    ch = 2 * int(m.group(1)) + "AB".index(m.group(2))
+    return {"kind": "pwm", "peripheral": "pwm", "signal": f"ch{ch}", "channel": ch,
+            "complementary": False, "function": part}
+
+
+def _bare_adc_fn(m: re.Match, part: str) -> dict:
+    ch = int(m.group(1))
+    return {"kind": "adc", "peripheral": "adc", "signal": f"in{ch}", "channel": ch,
+            "function": part}
+
+
+def _ledc_fn(m: re.Match, part: str) -> dict:
+    ch = int(m.group(1))
+    return {"kind": "pwm", "peripheral": "ledc0", "signal": f"ch{ch}", "channel": ch,
+            "complementary": False, "function": part}
+
+
+def _esp_adc_fn(m: re.Match, part: str) -> dict:
+    ch = int(m.group(2))
+    return {"kind": "adc", "peripheral": f"adc{int(m.group(1)) - 1}", "signal": f"in{ch}",
+            "channel": ch, "function": part}
+
+
+def _twai_fn(m: re.Match, part: str) -> dict:
+    return {"kind": "can", "peripheral": "twai", "signal": m.group(1).lower(),
+            "function": part}
+
+
+_READERS = ((_PWM, _pwm_fn), (_ADC, _adc_fn), (_CAN, _can_fn), (_OTHER_TIMER, _timer_fn),
+            (_SLICE, _slice_fn), (_BARE_ADC, _bare_adc_fn), (_LEDC, _ledc_fn),
+            (_ESP_ADC, _esp_adc_fn), (_TWAI, _twai_fn))
 
 
 def classify(function: str) -> dict | None:
@@ -191,7 +229,11 @@ _WRITERS = {"pwm": _pwm, "adc": _adc, "can": _can}
 
 def nodes(groups: dict[str, list], parts: dict, family: str = "stm32") -> list[str]:
     """The devicetree for every derived timer / ADC / CAN peripheral, in
-    peripheral-kind then instance order. nRF PWM / SAADC: SR-2675."""
+    peripheral-kind then instance order. nRF PWM / SAADC: SR-2675; RP2040 and
+    ESP32: #465."""
+    if family in ("rp2", "esp32"):
+        from silkrein.firmware.firmware.zephyr_flat_dts import nodes as flat_nodes
+        return flat_nodes(groups, parts, family)
     if family == "nrf":
         from silkrein.firmware.firmware.zephyr_nrf_periph import nodes as nrf_nodes
         return nrf_nodes(groups, parts)

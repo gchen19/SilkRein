@@ -4815,19 +4815,20 @@ flow depends on them, neither is a gate.
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
   the SPI chip select (a `cs-gpios` GPIO in Zephyr) are listed with their
   `<&gpioN n FLAGS>` spec and left to the firmware author.
-- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table and,
-  since #465, the C header and the Linux overlay below; the `zephyr` format
-  refuses them by name, and for RP2040 / ESP32 the refusal lists what is
-  `missing` (RP2040: a pinctrl writer and the header-name reader — its
-  function table is already built in; ESP32: a pin-function table for its
-  GPIO matrix, and the writer).
+- The `zephyr` format covers Nordic nRF, STM32, RP2040, ESP32, ESP32-S3 and
+  ESP32-C3 (#465). Every other MCU (RP2350, ESP32-S2, -C6, ESP8266, AVR, ...)
+  gets the json/csv table, the C header and the Linux overlay below; `zephyr`
+  refuses it by name and says what is `missing` (RP2350: its own function
+  table, whose header has different macros and which has two CPU types;
+  another ESP32: that chip's pin limits; ESP8266: Zephyr has no such SoC).
 
 ## Firmware handoff — a C header and a Linux devicetree fragment (#465)
 
 - **One grouping feeds both** (`firmware/pin_groups.py`). A pin's peripheral
-  is the Zephyr skeleton's verdict on nRF / STM32 (`zephyr_derive.derive`,
-  so `derived` means the same thing in all three outputs), `check_pinmux`'s
-  `resolved` function on another family with a table (RP2040), and otherwise
+  is the Zephyr skeleton's verdict on every part the skeleton covers
+  (`zephyr_derive.derive`, so `derived` means the same thing in all three
+  outputs), `check_pinmux`'s
+  `resolved` function on another part with a table, and otherwise
   only what the net NAME says (`how: "named"`, not checked against the pin).
   A row whose net names the kind but not the instance (`DISPLAY_SPI_CS`)
   joins the one instance of that kind whose nets share its stem
@@ -4999,6 +5000,53 @@ flow depends on them, neither is a gate.
   the sheet. The file layout changed from SR-2585's single
   `<project>_<ref>.zephyr.dts`.
 
+## Firmware handoff — the Zephyr skeleton for RP2040 and ESP32 (#465)
+
+- **Same rule as STM32: a pin is written only when `check_pinmux` leaves one
+  function.** RP2040 instances come from the built-in function-select table.
+  On an ESP32 the GPIO matrix routes any signal to any pin that can drive it
+  (`firmware/esp32_matrix.py`), so **the instance comes from the net name**
+  (`UART1_TX`, `I2C0_SDA`), or from the chip when it has only one such unit
+  (the ESP32-C3's I2C and SPI). `SENSOR_SDA` on an ESP32 or -S3 stays a TODO
+  naming `i2c0` and `i2c1`; `LED_PWM` stays a TODO for the LEDC channel.
+- **ESP32 pin limits that are checked:** input-only pads (GPIO34-39 of the
+  original ESP32) cannot transmit; ADC inputs are fixed pads; units the chip
+  lacks are violations; a pad of the module's or chip's own SPI flash
+  (GPIO6-11 / 27-32 / 12-17) is never given a function. Strapping pads,
+  USB pads and pads that some parts give to flash or PSRAM (ESP32 GPIO16/17,
+  S3 GPIO26 and 33-37) or to the flash supply (C3 GPIO11) are written, with a
+  comment and a `check_pinmux` advisory; the part number is not decoded to
+  decide whether PSRAM is fitted. Touch, RTC, DAC, RMT, I2S, SDMMC, Ethernet
+  and MCPWM are not modelled. On the original ESP32 a comment on the `&adc1`
+  node warns that ADC2 shares its converter with Wi-Fi; `check_pinmux` does not.
+- **Clocks.** The RP2040 gets a `Kconfig.defconfig` with
+  `I2C_DW_CLOCK_SPEED` 125: Zephyr's I2C driver counts SCL in cycles of that
+  figure, and its default of 32 would run a 100 kHz bus at about 434 kHz
+  (calculated). It is right for the SoC file's 125 MHz only. A crystal that is
+  not 12 MHz (RP2040) or 40 MHz (a bare ESP32 chip) is a TODO; the clock tree
+  is not rewritten for it.
+- **Boot flash size** comes from the flash part on the RP2040's QSPI nets, or
+  from an ESP32 part number that states it (`-N8`, `-H4`, `FH4`). Otherwise it
+  is a TODO, and `placeholders=True` writes a stand-in (2 MB / 4 MB) that says
+  so. The RP2040 gets one code partition over the whole flash (GUESSED); an
+  ESP32 gets Zephyr's own default partition file for the size. An RP2040
+  flash the second-stage list does not know gets the slow generic `03h` reads.
+- **Not written:** PIO programs, USB device, the RP2040's second core, the
+  ESP32's second CPU image (`appcpu`), Wi-Fi / Bluetooth, PSRAM. Only the
+  `procpu` target is emitted, so `build_target` is `<board>/esp32/procpu`
+  there. A part with several CPU clusters (nRF53, nRF54, STM32H745 / 747 / 755 /
+  757) has `build_target: null` and a `build_target_todo` naming them; its files are
+  still named for no cluster, so they do not build until one is chosen.
+- **What was checked, 2026-12-23.** Every macro name the writer can spell is
+  compared, both ways, with a committed list taken from Zephyr's headers
+  (`tests/datasets/zephyr_pinctrl_465/`, Zephyr main at `25a34046`, 4.5.99).
+  Against that checkout the four test boards pass the C preprocessor and
+  `dtc` 1.7.0. With `placeholders=True` they build `samples/hello_world` with
+  `west build` and SDK 1.0.1, with the I2C and SPI drivers on, and ADC, PWM
+  and CAN where the board has such a net. CI has no Zephyr, so those tests are opt-in
+  (`KICAD_MCP_ZEPHYR_BASE`). **No image was run on hardware**, and no other
+  Zephyr release was tried.
+
 ## Firmware handoff — `check_pinmux` checks names, against a table whose source it reports (SR-2586)
 
 - **A net's required function is its NAME, read by SR-2585's `net_signal`.**
@@ -5010,6 +5058,18 @@ flow depends on them, neither is a gate.
   net carries the vendor's exact signal name; since SR-2675 a net that names
   only the kind — `PWM`, `CAN`, `SENSE` — is checked against the pin's
   functions of that kind (see the Zephyr skeleton section).
+- **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
+  `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
+  that names both; they were `ok` before. A bare `ADC3` on a pad of another
+  converter is `undetermined`, because boards also count their own analog nets that
+  way; `AIN3` is compared only on parts whose inputs are called `AINn`. `ADC_CS`,
+  `ADC_DRDY`, `CAN_STBY` and the like are read as lines of an external part
+  (`undetermined`, nothing checked), from a fixed word list.
+- **CAN and SPI data direction (#465).** The far end is read for CAN as for a
+  UART: a transceiver's `TXD` (or `D`, on a part from a CAN library) makes this
+  pin TX whatever the net is called. A `MISO` net on a pin named `DI`, or the
+  reverse, is `undetermined`. Where no far-end pin name says, a chip that can put
+  either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end;
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
@@ -5076,7 +5136,8 @@ flow depends on them, neither is a gate.
   tests against the pico-sdk's BSD-3 `io_bank0.h` FUNCSEL list (committed
   under `tests/datasets/rp2040_funcsel_2667/`). Not in it: F0 JTAG and F8's
   USB external-PHY muxing (undocumented in the datasheet table), and QSPI
-  pins. RP2350 has no built-in table and stays `unchecked`. A TABLE's
+  pins. RP2350 has no built-in table and stays `unchecked`. ESP32, -S3 and
+  -C3 have one too, made from GPIO-matrix limits (#465, above). A TABLE's
   `SPIn_RX` / `SPIn_TX` are read as MISO / MOSI, which is the RP2040 as SPI
   controller; as a peripheral they swap, and every SPI data row decided that
   way carries a `note` saying so — including a `violation` for MOSI on an
