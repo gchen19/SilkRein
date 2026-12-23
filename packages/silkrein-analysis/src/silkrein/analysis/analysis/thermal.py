@@ -85,6 +85,7 @@ from pathlib import Path
 from silkrein.analysis.analysis import pdn as _pdn
 from silkrein.core import sexpr
 from silkrein.core.analysis.board_stackup import copper_thickness_map_m
+from silkrein.core.analysis.net_lookup import roll_up
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.pad_copper import PadCopper
@@ -1085,7 +1086,12 @@ def analyze_thermal(
         **stack.provenance,
     }
     if max_junction_c is not None:
-        out["all_within_budget"] = all(r.get("within_budget", True) for r in results)
+        # A part the loop above skipped was not checked (#636).
+        solved = {r["ref"] for r in results}
+        out["not_checked"] = [{"ref": e["ref"], "why": "skipped, see warnings"}
+                              for e in entries if e["ref"] not in solved]
+        out["all_within_budget"] = roll_up(
+            (r["within_budget"] for r in results), complete=not out["not_checked"])
     return out
 
 
