@@ -1,7 +1,8 @@
 """ERC errors that the circuit itself has, whatever the drawing (#366).
 
 Two outputs that the spec puts on one net fight on every sheet of that spec, and an input that
-nothing drives is undriven on each. Refusing a sheet for such an error gains nothing: the next
+nothing drives is undriven on each. A supply input that a plain output feeds is an error with a
+PWR_FLAG on the net and without one. Refusing a sheet for such an error gains nothing: the next
 engine draws the same pins on the same nets. An error counts as the circuit's own only when every
 pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. One
 that names a flag, a supply symbol, a wire or a label is a fault of the drawing.
@@ -18,7 +19,8 @@ _PIN = re.compile(r"Symbol (\S+) Pin (\S+) \[(?:.*, )?([^,\]]+), [^,\]]+\]$", re
 #: KiCad's words for the types of the pins that can be in such an error.
 _TYPES = {"Input": "input", "Output": "output", "Bidirectional": "bidirectional",
           "Tri-state": "tri_state", "Passive": "passive", "Unspecified": "unspecified",
-          "Power output": "power_out", "Open collector": "open_collector",
+          "Power output": "power_out", "Power input": "power_in",
+          "Open collector": "open_collector",
           "Open emitter": "open_emitter"}
 
 
@@ -57,6 +59,13 @@ def circuit_errors(rows: Iterable[Mapping], pins: SpecPins) -> list[str]:
     return [said for row in rows if (said := _own(row, pins))]
 
 
+def _fed_by_an_output(net: str, pins: SpecPins) -> bool:
+    """Does an output make the net, and no supply? On any other net it is our PWR_FLAG that is
+    missing."""
+    on = {pins.types.get(at) for at, name in pins.nets.items() if name == net}
+    return "output" in on and "power_out" not in on
+
+
 def _own(row: Mapping, pins: SpecPins) -> str:
     kind, found = row.get("type"), []
     for item in row.get("items") or ():
@@ -73,4 +82,7 @@ def _own(row: Mapping, pins: SpecPins) -> str:
         return f"{names[0]} and {names[1]} are both on {nets.pop()!r}"
     if kind == "pin_not_driven" and len(found) == 1:
         return f"nothing drives {names[0]} on {nets.pop()!r}"
+    if kind == "power_pin_not_driven" and len(found) == 1 \
+            and _fed_by_an_output(net := nets.pop(), pins):
+        return f"only a plain output feeds {names[0]} on {net!r}"
     return ""

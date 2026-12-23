@@ -45,6 +45,19 @@ def test_what_the_drawing_does_is_not_excused(row):
     assert circuit_errors([row], PINS) == []
 
 
+@pytest.mark.parametrize(("others", "own"), [
+    (["output"], True), (["output", "power_out"], False), (["passive"], False), ([], False)])
+def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(others, own):
+    """Where nothing makes the supply it is our PWR_FLAG that is missing."""
+    pads = {("U1", str(i)): kind for i, kind in enumerate(["power_in", *others], 1)}
+    pins = SpecPins(dict.fromkeys(pads, "VCC"), pads, {at: at for at in pads})
+    row = _row("power_pin_not_driven", "Symbol U1 Pin 1 [VCC, Power input, Line]")
+    assert circuit_errors([row], pins) == (
+        ["only a plain output feeds U1 pin 1 (power input) on 'VCC'"] if own else [])
+    ours = _row("power_pin_not_driven", "Symbol #PWR_p0 Pin 1 [Power input, Line]")
+    assert circuit_errors([ours], pins) == []
+
+
 def _two_outputs(kind="output"):
     pins = [(n, s, k, *at) for n, s, k, *at in (
         ("1", "GND", "power_in", -10.16, 2.54, 0), ("2", "IN", "passive", -10.16, 0, 0),
