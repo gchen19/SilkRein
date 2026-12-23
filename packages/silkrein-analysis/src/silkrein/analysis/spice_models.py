@@ -61,6 +61,7 @@ import shutil
 import zipfile
 from pathlib import Path
 from typing import Any, Callable, Optional
+from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 from silkrein.analysis.spice_deck_edit import (
@@ -281,6 +282,29 @@ def _http_get_bytes(url: str, timeout_s: int = 60) -> bytes:
         return resp.read()
 
 
+def public_url(url: str) -> str:
+    """``url`` without what may be a secret: user and password, query, fragment (#596)."""
+    try:
+        at = urlsplit(url)
+    except ValueError:
+        return "a malformed URL"
+    return urlunsplit((at.scheme, at.netloc.rpartition("@")[2], at.path, "", ""))
+
+
+def _fetch_error(url: str, exc: Exception) -> str:
+    said, shown = str(exc), public_url(url)
+    if shown != url:                    # an exception may quote any part of the address
+        said = "its text is left out, since the address has a query or a password"
+    return f"fetch failed for {shown}: {type(exc).__name__}: {said}"
+
+
+def _same_url(url: str | None, prov: dict) -> bool:
+    """Is a kept copy from ``url``? Without a url, any copy will do."""
+    if url is None or "url_sha256" not in prov:
+        return url in (None, prov.get("origin"))
+    return _sha256_bytes(url.encode()) == prov["url_sha256"]
+
+
 def _extract_model_payload(data: bytes, origin: str) -> tuple[bytes, str]:
     """``(model_bytes, filename)`` from a raw download.
 
@@ -289,7 +313,8 @@ def _extract_model_payload(data: bytes, origin: str) -> tuple[bytes, str]:
     extension order in :data:`_MODEL_EXTENSIONS`, require a ``.subckt`` or
     ``.model`` inside for ambiguous extensions like ``.txt``.
     """
-    name = origin.rstrip("/").rsplit("/", 1)[-1] or "model.lib"
+    # not the query: a signed link has its key there, and decks name the file
+    name = urlsplit(origin).path.rstrip("/").rsplit("/", 1)[-1] or "model.lib"
     if not data.startswith(b"PK\x03\x04"):
         return data, name
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
@@ -305,7 +330,7 @@ def _extract_model_payload(data: bytes, origin: str) -> tuple[bytes, str]:
             if ".subckt" in text or ".model" in text:
                 return payload, Path(member).name
         raise ValueError(
-            f"archive from {origin} contains no recognizable SPICE model "
+            f"archive from {public_url(origin)} contains no recognizable SPICE model "
             f"(members: {members[:20]})"
         )
 
@@ -422,7 +447,7 @@ def fetch_vendor_model(
             # url is the one the copy came from.
             source_changed = (
                 _sha256_bytes(Path(lib_path).read_bytes()) != prov.get("sha256")
-                if lib_path is not None else url not in (None, prov.get("origin"))
+                if lib_path is not None else not _same_url(url, prov)
             )
             if cached_file.is_file() and not source_changed:
                 return {
@@ -441,8 +466,9 @@ def fetch_vendor_model(
         src = Path(lib_path)
         data = src.read_bytes()
         source, origin, filename = "file", str(src), src.name
+        resolved_url: Optional[str] = None
     else:
-        resolved_url: Optional[str] = url
+        resolved_url = url
         source, note = "url", None
         if resolved_url is None:
             found = supply_resolver(mpn, manufacturer=manufacturer)
@@ -466,11 +492,12 @@ def fetch_vendor_model(
             return {
                 "ok": False,
                 "mpn": mpn,
-                "error": f"fetch failed for {resolved_url}: "
-                         f"{type(exc).__name__}: {exc}",
-                "origin": resolved_url,
+                "error": _fetch_error(resolved_url, exc),
+                "origin": public_url(resolved_url),
             }
-        origin = resolved_url if note is None else f"{resolved_url} ({note})"
+        origin = public_url(resolved_url)
+        if note is not None:
+            origin = f"{origin} ({note})"
 
     # One folder per content: a deck that ran with revision A of a model keeps
     # including A after revision B is cached under the same MPN (#586).
@@ -491,6 +518,7 @@ def fetch_vendor_model(
         "manufacturer": manufacturer,
         "source": source,
         "origin": origin,
+        **({"url_sha256": _sha256_bytes(resolved_url.encode())} if resolved_url else {}),
         "file": f"{dest.parent.name}/{safe_name}",
         "sha256": sha,
         "fetched_at": timestamp,

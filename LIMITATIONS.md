@@ -1434,9 +1434,17 @@ is brittle, and what to revisit.
   best, it is a failure (`no_regulation`) and the reason has the level they allow. That is
   worked out for the mean currents: a given current limit that only the ripple on top of the
   load would reach, next to an assumed resistance that is too high as well, can still read
-  `not_known`. An output that
+  `not_known`. An op-amp that meets a limit only on the way from one level to the other, which
+  hangs on an assumed slew rate, bandwidth, phase margin or output resistance, is `not_known`
+  too; one that meets it at rest is `outside_limits`. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
+- **A phase that ends too soon.** An output that misses its level and still moves towards it
+  when the phase ends has the status `too_short`, and the reason names `settle_s` or `high_s`.
+  Whether it would arrive is read from the last half of the phase, as if it came nearer like one
+  exponential: a rise that stops later, or one hidden in uneven pulses, is judged wrongly. A
+  start-up gets the soft start or the time that the capacitor takes to charge at the current
+  limit, whichever is longer; a limit nobody gave is assumed there too.
 - **The converter is one textbook circuit**: fixed-frequency peak-current-mode
   control with a PI loop, an ideal comparator and resistive switches. A part
   with constant on-time control (given by `on_time_s`), voltage mode,
@@ -1467,7 +1475,9 @@ is brittle, and what to revisit.
   unless `min_off_time_s` is 0,
   undervoltage lockout, hiccup after an overload. An LDO's noise and PSRR are
   not computed. Soft start is a linear ramp of the reference. An on-time is
-  never shorter than a fiftieth of the period, whatever `min_on_time_s` says.
+  never shorter than a fiftieth of the period, or than half of the one that the bench needs
+  where that is less, whatever `min_on_time_s` says. In forced PWM without `startup` the run
+  starts with the inductor current that the low load takes.
 - **Pulse skipping has one form**: each pulse ends at `light_load_peak_a` and
   the switch then waits for the output to fall. Parts that lower the clock
   frequency instead, or send fixed bursts, differ in ripple and in rate. At a
@@ -1494,12 +1504,14 @@ is brittle, and what to revisit.
   `.control`, a backquote, a `file=` or a part outside a `.subckt` is refused,
   so an encrypted model or one split over files does not run. A `lib_path` that is not a
   file fails the row, even if a library for that part number was kept from an earlier
-  call; `library` in the row has the origin and the SHA-256 of the file that ran. The parts around
+  call; `library` in the row has the origin and the SHA-256 of the file that ran. The origin of a
+  `url` is without its user name, password, query and fragment, which may be a key; where the
+  query says which file it is, only the SHA-256 tells it. The parts around
   it (feedback divider, bootstrap capacitor, compensation) must be given in
   `model.parts`. `EN` is tied to the input by the bench. Its supply ramps from
   zero, and its figures are read after half of `settle_s` (1 ms unless given):
-  a longer soft start needs a longer `settle_s`, or the row says
-  `no_regulation`. No real vendor model was run in the tests.
+  a longer soft start needs a longer `settle_s`, or the row says `too_short`, or
+  `no_regulation` if the output has not begun to rise or stands still. No real vendor model was run in the tests.
 - **No load, no efficiency.** With `load_low_a` 0 the low-load efficiency is left out and not
   ranked.
 - **Efficiency** takes out the change of the energy in the output capacitor and

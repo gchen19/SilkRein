@@ -2,7 +2,7 @@
 
 STYLE = """
 :root{color-scheme:light dark}
-body{--bg:#fff;--ink:#191919;--ink2:#666;--line:#dcdcdc;--s1:#257de0;--s2:#f47230;--s3:#00b894;
+body{--bg:#fff;--ink:#191919;--ink2:#6b6b6b;--line:#dcdcdc;--s1:#257de0;--s2:#f47230;--s3:#00b894;
 --s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;background:var(--bg);
 color:var(--ink);font:14px/1.45 system-ui,sans-serif;margin:0 auto;padding:20px;max-width:1240px}
 @media (prefers-color-scheme:dark){body{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#3a3a3a;

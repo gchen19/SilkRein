@@ -6,7 +6,7 @@ import re
 import subprocess
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from silkrein.analysis import simulation
 from silkrein.analysis.spice_deck_edit import new_run_dir
@@ -212,7 +212,7 @@ def _measure(bench: Bench, c: Candidate, times: Times, result: dict) -> tuple[di
     if bench.kind == opamp.OPAMP:
         outside = opamp.violations(c.values, bench.numbers(), w)
         if outside:
-            raise rows.Failed("outside_limits", outside)
+            raise rows.outside(bench, times, w, outside, c.values, c.numbers)
         return rows.opamp_metrics(bench, times, w, c.numbers), w
     nominal = c.numbers["switching_frequency_hz"] if c.numbers and bench.kind != linear.LDO \
         else None
@@ -220,7 +220,7 @@ def _measure(bench: Bench, c: Candidate, times: Times, result: dict) -> tuple[di
         metrics = rows.converter_metrics(bench, times, w, nominal)
     except rows.Failed as exc:
         if c.numbers is None:
-            raise
+            raise rows.on_assumptions(exc, None, [], None) from exc
         model, b = linear if bench.kind == linear.LDO else switchers, bench.numbers()
         why = model.certain(c.numbers, b) if "low" in exc.sides else None
         some = [] if why else model.suspects(c.numbers, b, w, exc.sides)
@@ -313,9 +313,18 @@ def _with_curves(result: dict, waves: dict[str, dict | None]) -> dict:
     return result
 
 
+def ngspice_takes(path: PurePath) -> bool:
+    """Can ngspice read a file name in this folder? A drive's colon and Windows' separators do
+    not matter to it."""
+    name = path.as_posix()
+    if re.fullmatch(r"[A-Za-z]:", path.drive):
+        name = name[2:]
+    return re.search(r"[^A-Za-z0-9_./~+-]", name) is None
+
+
 def _check_folder(out_dir) -> Path:
     root = Path(out_dir).expanduser().absolute()
-    if re.search(r"[^A-Za-z0-9_./~+-]", str(root)):
+    if not ngspice_takes(root):
         refuse(f"out_dir {str(root)!r} has a space or another character that ngspice cannot "
                "take in a file name; use letters, digits, _ - + and .")
     return root

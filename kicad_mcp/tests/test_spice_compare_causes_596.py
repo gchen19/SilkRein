@@ -131,8 +131,8 @@ def test_an_assumed_resistance_that_starves_a_boost_is_named():
 
 @needs_ngspice
 def test_an_assumed_on_time_that_lifts_the_output_is_named(tmp_path):
-    # each 50 ns pulse brings 2.9 A into 1 uH, which is 3.6 uC for the 10 uF: 0.36 V
-    b = {**BUCK, **SPACE, "vin_v": 60, "vout_v": 1.2, "l_h": 1e-6, "cout_f": 10e-6,
+    # each 50 ns pulse brings 3.7 A into 1 uH, which is 5.8 uC for the 10 uF: 0.58 V
+    b = {**BUCK, **SPACE, "vin_v": 75, "vout_v": 1.2, "l_h": 1e-6, "cout_f": 10e-6,
          "load_high_a": 0.5}
     row = _row(b, tmp_path, "forced_pwm", switching_frequency_hz=1e6, rds_on_high_ohm=0.1,
                rds_on_low_ohm=0.1)

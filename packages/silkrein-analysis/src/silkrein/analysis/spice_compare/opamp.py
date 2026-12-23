@@ -102,6 +102,22 @@ def violations(p: Values, bench: dict, waves: dict[str, np.ndarray]) -> list[str
     return out
 
 
+def suspects(p: Values, bench: dict, edge_s: float) -> list[str]:
+    """Which assumed numbers can be why the output passed a limit on its way from one level to
+    the other. None where those that were given are reason enough: at half the rate that they
+    allow, the load's capacitance alone takes the limit current."""
+    names = ("gbw_hz", "slew_v_per_s", "phase_margin_deg",
+             *(("output_resistance_ohm",) if bench["load_f"] > 0 else ()))
+    limit = p.given.get("output_current_limit_a")
+    if limit is not None and not {"gbw_hz", "slew_v_per_s"} & set(p.assumed):
+        swing = bench["gain"] * (bench["input_high_v"] - bench["input_low_v"])
+        rate = min(p["slew_v_per_s"], swing / edge_s,
+                   swing * 2 * math.pi * p["gbw_hz"] / (bench["gain"] + bench["inverting"]))
+        if 0.5 * rate * bench["load_f"] >= limit:
+            return []
+    return [k for k in names if k in p.assumed]
+
+
 def subckt(name: str, p: Values, bench: dict) -> list[str]:
     """``.subckt <name> inp inn vcc vee out`` from checked numbers."""
     k = math.tan(math.radians(90 - p["phase_margin_deg"]))
@@ -139,4 +155,4 @@ def subckt(name: str, p: Values, bench: dict) -> list[str]:
 
 
 __all__ = ["LIMITS", "OPAMP", "PARAMS", "UNCHECKED", "check", "subckt", "supply_violations",
-           "violations"]
+           "suspects", "violations"]

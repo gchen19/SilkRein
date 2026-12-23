@@ -175,6 +175,19 @@ def _ceiling(bench: dict, high: float, low: float, off_share: float,
         amps, load) / load
 
 
+def charging_s(p: Values, bench: dict) -> float:
+    """How long the output capacitor takes to charge at start-up with the inductor current at
+    its limit: a boost passes on only the rectifier's share of that, least at the end."""
+    b = {**bench, **p.values}
+    most = p["peak_current_limit_a"] - _ripple_a(b) / 2
+    start = 0.0
+    if bench["kind"] == BOOST:
+        most, start = most * bench["vin_v"] / bench["vout_v"], bench["vin_v"]
+    if most < bench["load_high_a"]:
+        return 0.0                          # it does not regulate, however long it has
+    return bench["cout_f"] * (bench["vout_v"] - start) / (most - bench["load_low_a"])
+
+
 def certain(p: Values, bench: dict) -> str | None:
     """Why the output is too low whatever the assumed numbers really are: with each of them at
     its best, the given ones still do not let it reach the band."""
@@ -195,10 +208,18 @@ def certain(p: Values, bench: dict) -> str | None:
 def suspects(p: Values, bench: dict, waves: dict, sides: frozenset[str]) -> list[str]:
     """Which assumed numbers can be why the output is ``low`` or ``high``."""
     off = p["min_off_time_s"] * p["switching_frequency_hz"]
-    dropped = 0.98 * _ceiling(bench, p["rds_on_high_ohm"], p["rds_on_low_ohm"],
-                              off) < bench["vout_v"]
+    high, low = p["rds_on_high_ohm"], p["rds_on_low_ohm"]
+    dropped = 0.98 * _ceiling(bench, high, low, off) < bench["vout_v"]
     met = float(waves["il"].max()) >= 0.98 * p["peak_current_limit_a"]
-    hits = {"peak_current_limit_a": met, "rds_on_high_ohm": dropped, "rds_on_low_ohm": dropped,
+    # a given limit may be enough for the load and not for what assumed resistances take as well
+    mean = p["peak_current_limit_a"] - _ripple_a({**bench, **p.values}) / 2
+    starved = met and "peak_current_limit_a" in p.given and (
+        0.98 * _ceiling(bench, high, low, off, mean) < bench["vout_v"]
+        and _ceiling(bench, p.given.get("rds_on_high_ohm", 0.0),
+                     p.given.get("rds_on_low_ohm", 0.0), off, mean)
+        >= bench["vout_v"] * (1 - bench["regulation_band_pct"] / 100))
+    hits = {"peak_current_limit_a": met, "rds_on_high_ohm": dropped or starved,
+            "rds_on_low_ohm": dropped or starved,
             "min_off_time_s": dropped,
             # it sets what the off-time takes, and the ripple on top of a current that was given
             "switching_frequency_hz": (dropped and off > 0)
@@ -236,12 +257,19 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
     t = 1 / p["switching_frequency_hz"]
     kp, ki = loop_gains(p, bench)
     pwm = mode == "forced_pwm"
-    lim, se, rise = p["peak_current_limit_a"], p["slope_compensation_a_per_s"], t / 500
+    lim, se = p["peak_current_limit_a"], p["slope_compensation_a_per_s"]
     low = -p["negative_current_limit_a"] if pwm else 0.0
-    ton, toff = max(p["min_on_time_s"], t / 50), p["min_off_time_s"]
-    first = 0.0 if bench["startup"] else (
-        bench["load_low_a"] if kind == BUCK else _inductor_a({**bench, "load_high_a":
-                                                              bench["load_low_a"]}))
+    # the clock's pulse, the shortest there is: well inside the on-time that the bench needs
+    on = duty(kind, bench["vin_v"], bench["vout_v"]) * t
+    wide = min(t / 50, on / 2)
+    rise, slow = wide / 10, wide / 8 / 1e3
+    ton, toff = max(p["min_on_time_s"], wide), p["min_off_time_s"]
+    first = 0.0 if bench["startup"] else _inductor_a({**bench, "load_high_a":
+                                                      bench["load_low_a"]})
+    if pwm and not bench["startup"]:
+        # the peak that the low load takes, in the terms of the comparator: at no load a loop
+        # that starts at rest asks for no pulse, and stays there
+        first += _ripple_a({**bench, **p.values}) / 2 + se * on
     ref = (f"PWL(0 0 {_n(p['soft_start_s'])} {_n(bench['vout_v'])})" if bench["startup"]
            else f"DC {_n(bench['vout_v'])}")
     floor = "" if pwm else f" && I(Vsen)>={_n(p['light_load_peak_a'])}"
@@ -258,7 +286,7 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
             f"V(out)+{hi}*I(Vsen))")
     lines = [
         f".subckt {name} vin sw out",
-        f"Vclk clk 0 PULSE(0 1 {_n(t)} {_n(rise)} {_n(rise)} {_n(t / 50)} {_n(t)})",
+        f"Vclk clk 0 PULSE(0 1 {_n(t)} {_n(rise)} {_n(rise)} {_n(wide)} {_n(t)})",
         f"Vblk blk 0 PULSE(0 1 {_n(t)} {_n(rise)} {_n(rise)} {_n(ton)} {_n(t)})",
         maxed,
         f"Vrmp rmp 0 PULSE(0 {_n(t)} {_n(t)} {_n(0.99 * t)} {_n(0.01 * t)} 0 {_n(t)})",
@@ -275,10 +303,10 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
          f"(I(Vsen)+{_n(se)}*V(rmp)>=V(cmd){floor})))) ? 1 : 0"),
         "Bq q0 0 V=V(rst)>0.5 ? 0 : (V(set)>0.5 ? 1 : (V(q)>0.5 ? 1 : 0))",
         "Rq q0 q 1k",
-        f"Cq q 0 {_n(t / 400 / 1e3)}",
+        f"Cq q 0 {_n(slow)}",
         f"Bz z0 0 V=V(q)>0.5 ? 0 : (I(Vsen)<={_n(low)} ? 1 : (V(z)>0.5 ? 1 : 0))",
         "Rz z0 z 1k",
-        f"Cz z 0 {_n(t / 400 / 1e3)}",
+        f"Cz z 0 {_n(slow)}",
         ".ic v(z)=1",
         f"Bsw swi 0 V={node}",
     ]
@@ -295,5 +323,5 @@ def subckt(kind: str, name: str, p: Values, bench: dict, *, mode: str) -> list[s
 
 
 __all__ = ["BOOST", "BUCK", "MODES", "ON_TIME", "PARAMS", "UNCHECKED", "certain",
-           "check", "duty", "for_mode", "from_on_time", "loop_gains", "pulse_period", "subckt",
-           "suspects"]
+           "charging_s", "check", "duty", "for_mode", "from_on_time", "loop_gains", "pulse_period",
+           "subckt", "suspects"]

@@ -217,7 +217,8 @@ def plan(bench: Bench, parts: list[Values | None]) -> list[Times]:
         if p is None and bench.kind in CONVERTERS:
             ready = lead / 2
         elif bench.startup:
-            ready = 1.2 * p["soft_start_s"]
+            model = linear if bench.kind == linear.LDO else switchers
+            ready = 1.2 * max(p["soft_start_s"], model.charging_s(p, bench.numbers()))
             lead += ready
         if bench.kind in (switchers.BUCK, switchers.BOOST) and p is not None:
             # the step falls just after a clock edge for every part

@@ -61,6 +61,16 @@ def violations(p: Values, bench: dict) -> list[str]:
             f"{p['dropout_current_a']:g} A)"]
 
 
+def charging_s(p: Values, bench: dict) -> float:
+    """How long the output capacitor takes to charge at start-up, at the least current that is
+    left for it: near the end, where the dropout resistance holds it back."""
+    room, _ = headroom(p, bench)
+    most = min(p["output_current_limit_a"], room * p["dropout_current_a"] / p["dropout_v"])
+    if most < bench["load_high_a"]:
+        return 0.0                          # it does not regulate, however long it has
+    return bench["cout_f"] * bench["vout_v"] / (most - bench["load_low_a"])
+
+
 def certain(p: Values, bench: dict) -> str | None:
     """Why the output is too low whatever the assumed numbers really are. A given dropout is
     held to the bench before the run (:func:`violations`)."""
@@ -109,5 +119,5 @@ def subckt(name: str, p: Values, bench: dict) -> list[str]:
     ]
 
 
-__all__ = ["LDO", "PARAMS", "UNCHECKED", "certain", "check", "headroom",
+__all__ = ["LDO", "PARAMS", "UNCHECKED", "certain", "charging_s", "check", "headroom",
            "loop_gains", "subckt", "suspects", "violations"]

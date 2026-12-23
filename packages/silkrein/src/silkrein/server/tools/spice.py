@@ -119,7 +119,7 @@ def spice_compare_candidates(
     A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
     each with its ``fidelity`` (vendor | from_datasheet | generic) and the assumed
     numbers it hangs on. ``ranking`` never crosses fidelities. ``status`` other than ok
-    (no_regulation, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
+    (no_regulation, too_short, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
     gets decks, full waveforms and ``overlay.html``.
     """
     return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)

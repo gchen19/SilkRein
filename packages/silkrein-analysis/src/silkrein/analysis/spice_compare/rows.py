@@ -1,11 +1,13 @@
 """#596 — the figures of one finished run, and how far each can be trusted."""
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 
 from . import figures as fig
 from . import opamp, switchers
-from .benches import Bench, Times, output_levels
+from .benches import Bench, Times, edge_s, output_levels
 from .linear import LDO
 from .request import Values
 from .waveform import Steady, as_waves, mean, rising_edges, steady_window
@@ -50,12 +52,37 @@ def _edges(bench: Bench, t: np.ndarray, w: dict[str, np.ndarray]) -> np.ndarray 
 
 class Failed(Exception):
     """The run finished and has no figures: ``status`` and a reason. ``sides``: where the output
-    was, ``low`` or ``high``, when it was not where it belongs."""
+    was, ``low`` or ``high``, when it was not where it belongs. ``longer``: the times that would
+    let it get there, when it was still on its way in each phase that it missed."""
 
-    def __init__(self, status: str, reasons: list[str],
-                 sides: frozenset[str] = frozenset()) -> None:
+    def __init__(self, status: str, reasons: list[str], sides: frozenset[str] = frozenset(),
+                 longer: tuple[str, ...] = ()) -> None:
         super().__init__("; ".join(reasons))
-        self.status, self.reasons, self.sides = status, reasons, sides
+        self.status, self.reasons = status, reasons
+        self.sides, self.longer = sides, longer
+
+
+def _on_its_way(t, y, start: float, end: float, target: float, band_v: float,
+                edges: np.ndarray | None) -> bool:
+    """Does ``y`` still move towards ``target`` at the end of a phase, fast enough to get there?
+    What is left is worked out from the means of three equal parts, as for one exponential."""
+    inside = [] if edges is None else edges[(edges >= start) & (edges <= end)]
+    bounds = inside if len(inside) > 9 else np.linspace(start, end, 25)    # whole periods
+    means = np.asarray([mean(t, y, a, b) for a, b in pairwise(bounds)])
+    each = means.size // 3
+    means = means[-3 * each:]
+    first, mid, last = means.reshape(3, each).mean(axis=1)
+    at = np.arange(means.size)
+    rest = means - np.polyval(np.polyfit(at, means, 2), at)
+    loose = 2 * float(rest.std()) / each ** 0.5     # what such a mean moves by without a cause
+    side = 1 if target > first else -1
+    before, now, gap = side * (mid - first), side * (last - mid), side * (target - last)
+    if gap <= band_v:
+        return before + now > loose                 # it came into the band during the phase
+    if now <= max(loose, 0.01 * gap):
+        return False
+    slower = now / before if before > now else 1.0
+    return slower == 1 or now * slower / (1 - slower) >= gap - band_v
 
 
 def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Steady, Steady]:
@@ -65,26 +92,36 @@ def _regulated(bench: Bench, t, out, edges, times: Times) -> tuple[Steady, Stead
              ((times.step + times.back) / 2, times.back),
              ((times.back + times.end) / 2, times.end))
     found = tuple(steady_window(t, out, a, b, edges, target) for a, b in spans)
-    wrong, sides = [], set()
-    for word, (a, b) in zip(("before the step", "at the high load"), spans[:2], strict=True):
+    wrong, sides, longer = [], set(), []
+    for word, key, (a, b) in zip(("before the step", "at the high load"), ("settle_s", "high_s"),
+                                 spans[:2], strict=True):
         level = mean(t, out, a, b)
         if abs(level - target) > band / 100 * target:
             wrong.append(f"never reaches regulation {word}: the output is {level:.4g} V on "
                          f"average, not {target:g} V +/-{band:g} %")
             sides.add("low" if level < target else "high")
+            if _on_its_way(t, out, a, b, target, band / 100 * target, edges):
+                longer.append(key)
     if wrong:
-        raise Failed("no_regulation", wrong, frozenset(sides))
+        raise Failed("no_regulation", wrong, frozenset(sides),
+                     tuple(longer) if len(longer) == len(wrong) else ())
     return found
 
 
 def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
-                   p: Values) -> Failed:
-    """A part is not said to fail because of a number that this tool made up, and is said to
-    where the numbers that were given are reason enough (``certain``)."""
+                   p: Values | None) -> Failed:
+    """A part is not said to fail because of a number that this tool made up, nor because the
+    run was too short, and is said to where the numbers that were given are reason enough
+    (``certain``). ``p`` is ``None`` for a vendor's model."""
     if found.status != "no_regulation":
         return found
+    if found.longer and not certain:
+        why = ("it still moves towards that when the phase ends, so the run is too short to say "
+               f"whether it gets there: give a longer {' and '.join(found.longer)}")
+        return Failed("too_short", [
+            *(r.replace("never reaches", "has not reached") for r in found.reasons), why])
     if not suspects:
-        loop = [k for k in ("crossover_hz", "loop_zero_hz") if k in p.assumed]
+        loop = [k for k in ("crossover_hz", "loop_zero_hz") if p and k in p.assumed]
         if certain or loop:
             found.reasons.append(certain or f"its loop is an assumed one ({', '.join(loop)})")
         return found
@@ -92,6 +129,26 @@ def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
     return Failed("not_known", [*found.reasons, (
         f"that hangs on what was assumed and not given for this part: {said}. Whether the part "
         f"regulates here is not known without it")])
+
+
+def outside(bench: Bench, times: Times, w: dict[str, np.ndarray], said: list[str],
+            p: Values, model: Values | None) -> Failed:
+    """An op-amp's run that met a limit. It says nothing of the part where only the passage from
+    one level to the other met it, and an assumed number sets how fast that is."""
+    t = w["time"]
+    still = np.zeros(t.size, dtype=bool)
+    for start, end in pairwise((0.0, times.step, times.back, times.end)):
+        still |= (t >= (start + end) / 2) & (t <= end)
+    b = bench.numbers()
+    resting = opamp.violations(p, b, {k: x[still] if k != "inp" else x for k, x in w.items()})
+    some = [] if model is None or resting else opamp.suspects(model, b, edge_s(bench))
+    if not some:
+        return Failed("outside_limits", said)
+    named = ", ".join(k if model[k] is None else f"{k} {model.assumed[k]['value']:g} "
+                      f"{model.assumed[k]['unit']}" for k in some)
+    return Failed("not_known", [*said, (
+        f"only while the output moves, and how fast it moves hangs on what was assumed and not "
+        f"given for this part: {named}. Whether the part stays inside is not known without it")])
 
 
 def _startup(bench: Bench, t, out, times: Times, before: Steady) -> dict:
@@ -245,5 +302,5 @@ def with_fidelity(metrics: dict, parts: tuple[Values | None, Values]) -> tuple[d
 
 
 __all__ = ["DATASHEET", "FIDELITY", "GENERIC", "VENDOR", "Failed", "converter_metrics",
-           "current_limits", "metric_units", "on_assumptions", "opamp_metrics", "pass_limit",
-           "waves_of", "with_fidelity"]
+           "current_limits", "metric_units", "on_assumptions", "opamp_metrics", "outside",
+           "pass_limit", "waves_of", "with_fidelity"]
