@@ -54,11 +54,12 @@ def _owners(d, group):
     }, find
 
 
-def rails(d, spec):
-    """Join the symbols of each supply and ground of a block by a drawn rail where that is worth its
-    wire."""
+def rails(d, spec, plain=()):
+    """Join the symbols of each supply and ground of a block by a drawn rail where that is worth
+    its wire. The nets of ``plain`` keep a symbol at each place."""
     group = groups(spec)
-    for net in sorted({g[0] for g in d.powers}, key=lambda n: (not is_ground_net(n), n)):
+    nets = {g[0] for g in d.powers} - set(plain)
+    for net in sorted(nets, key=lambda n: (not is_ground_net(n), n)):
         before = (list(d.wires), list(d.powers))
         for down in (True, False):
             for _ in range(12):
@@ -80,7 +81,7 @@ def rails(d, spec):
                     break
         if not is_ground_net(net) and _two_styles(d, net, group, before):
             d.wires, d.powers = before
-    while _join_two(d, group):
+    while _join_two(d, group, plain):
         pass
     _drop_spare(d, group)
 
@@ -106,7 +107,7 @@ def _two_styles(d, net, group, before):
     return False
 
 
-def _join_two(d, group):
+def _join_two(d, group, plain):
     """Two glyphs of one net, one above the other (two inputs that share a source): one upright
     wire between their leads and one glyph less, when that wire is short and touches nothing."""
     own, find = _owners(d, group)
@@ -115,6 +116,7 @@ def _join_two(d, group):
         (xa, ya), (xb, yb) = g[1], h[1]
         if (
             g[0] != h[0]
+            or g[0] in plain
             or g[1] in d.local
             or h[1] in d.local
             or own[g] != own[h]

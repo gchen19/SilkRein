@@ -8,6 +8,7 @@ wired to stays off the sheet, and KiCad's rule check names it without an error.
 from __future__ import annotations
 
 import collections
+import dataclasses
 import functools
 import json
 import subprocess
@@ -17,10 +18,13 @@ import pytest
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.lockfile import extract_unit_poses
-from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+from silkrein.schematic.authoring.rule_layout import draw, layout, sheet_text
 from silkrein.schematic.authoring.rule_layout.bodies import unit_letters
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.rails import rails
+from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Amplifier_Operational:LM358" not in stock_index(),
@@ -226,3 +230,62 @@ def test_the_file_says_reference_and_unit(tmp_path):
     assert {"U1#u1", "U1#u2", "U1#u3", "R1#u1"} <= set(poses)
     assert "U1A" not in sheet.read_text()
     assert [unit_letters(u) for u in (1, 26, 27, 53)] == ["A", "Z", "AA", "BA"]
+
+
+# --- what else the circuits with gates needed -----------------------------------
+
+
+def test_two_pins_that_point_at_each_other_make_a_box():
+    """A project symbol of a dual slide potentiometer has the ends of its tracks face to face:
+    a wire from one runs into the other."""
+    lib = "local:Slide_Dual"
+    pins = {1: (-11.43, 0, 0), 2: (-7.62, 5.08, 270), 3: (-2.54, 0, 180),
+            4: (2.54, 0, 0), 5: (7.62, 5.08, 270), 6: (11.43, 0, 180)}
+    block = f'(symbol "{lib}" (symbol "Slide_Dual_1_1" ' + "".join(
+        f"(rectangle (start {x - 2.54} -1.27) (end {x + 2.54} 1.27) (stroke (width 0)) "
+        "(fill (type none)))" for x in (-7.62, 7.62)) + "".join(
+        f'(pin passive line (at {x} {y} {turn}) (length 2.54) (name "~") (number "{n}"))'
+        for n, (x, y, turn) in pins.items()) + "))"
+    ends = " ".join(f"J1.{i} VR1.{i}|" for i in range(1, 7)).split("|")
+    spec = {"parts": [_part("VR1", "Slide_Dual", lib), _header("J1", 6)],
+            "nets": _nets(**{f"N{i}": e for i, e in enumerate(ends[:6], 1)}),
+            "_lib_symbols": {lib: block}}
+    result = draw(spec, max_evals=1000, max_seconds=600)
+    assert result.drawing is not None, result.report.declined
+    assert [s.why for s in result.report.substitutions] == [
+        "its pins 3 and 4 point at each other"]
+
+
+def test_a_try_never_repeats_the_one_that_failed(monkeypatch):
+    """After a wider try fails as well, the next one joins the nets of a bus by name, or gives a
+    ground that came out open a symbol at every pin."""
+    spec = {"parts": [_header("J1", 9), _header("J2", 9)],
+            "nets": _nets(**{f"D{i}": f"J1.{i + 1} J2.{i + 1}" for i in range(8)},
+                          GND="J1.9 J2.9")}
+    seen, real = [], layout._draw
+
+    def tries(*args):
+        cut, wide, plain = args[4:]
+        seen.append((len(cut), wide, set(plain)))
+        if not cut:
+            raise ValueError
+        return real(*args)
+
+    monkeypatch.setattr(layout, "_draw", tries)
+    monkeypatch.setattr(layout, "netcheck", lambda d: set() if len(d.powers) > 1 else {"GND"})
+    monkeypatch.setattr(layout, "rails", lambda d, _spec, plain: (
+        None if plain else d.powers.__delitem__(slice(1, None))))
+    layout.lay_out(Reading(spec), spec, 200)
+    assert seen == [(0, 0, set()), (0, 2, set()), (8, 2, set()), (8, 2, {"GND"})]
+
+
+def test_a_plain_net_keeps_its_symbols():
+    spec = {"parts": [_c("C1"), _c("C2")], "nets": _nets(GND="C1.2 C2.2", A="C1.1", B="C2.1")}
+    left = {}
+    for plain in ((), ("GND",)):
+        d = Drawing(spec, kinds={"C1": "capacitor", "C2": "capacitor"})
+        d.parts["C2"] = dataclasses.replace(d.parts["C2"], at_mm=(12.7, 0.0))
+        d.powers = [("GND", q.at, 0) for r in d.parts for q in d.pins(r) if q.num == "2"]
+        rails(d, spec, plain)
+        left[plain] = len(d.powers)
+    assert left == {(): 1, ("GND",): 2}

@@ -42,13 +42,15 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
     the nets that came out wrong. Raises :class:`NoDrawing` when no try gives the circuit of the
     spec, and :class:`.search.OutOfTime` at ``deadline``."""
     trace = {"evals": 0, "raised": []}
-    cut, wide, tried = set(), 0, []
+    cut, wide, plain, tried = set(), 0, set(), []
     for step in range(TRIES):
         effort = max_evals if not step else max_evals // 3
         try:
-            d, m, said = _draw(reading, source, effort, deadline, cut, wide)
+            d, m, said = _draw(reading, source, effort, deadline, cut, wide, plain)
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             trace["raised"].append(f"{type(e).__name__}: {e}")
+            if wide:  # more room did not help: join the nets of the buses by name instead
+                cut |= {n for nets in Model(source, reading).buses.values() for n in nets}
             wide = 2
             continue
         bad, faults = netcheck(d), metrics(d)
@@ -59,9 +61,12 @@ def lay_out(reading, source, max_evals=MAX_EVALS, deadline=None):
             break
         if step == 0:
             wide = 2  # first give the channels more room
-        else:
-            cut |= {n for n in bad if not is_ground_net(n)}
-            cut |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
+            continue
+        more = {n for n in bad if not is_ground_net(n)}
+        more |= {n for n, _q in faults.get("wire_on_foreign_pin", ())}
+        if more <= cut:  # the next try would be this one again: a glyph at every pin instead
+            plain |= bad
+        cut |= more
     if not tried:
         raise NoDrawing(trace["raised"][-1])
     wrong, _hard, _cut, step, d, m, said = min(tried, key=lambda t: t[:4])
@@ -113,8 +118,9 @@ def _sheet_spec(m, sols):
     return sp
 
 
-def _draw(reading, source, max_evals, deadline, cut, wide):
-    """One try: ``(drawing, model, {what the report wants to know})``."""
+def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
+    """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
+    joined by name, those of ``plain`` get no rail, and a channel is ``wide`` tracks wider."""
     m = Model(source, reading)
     b = Builder(m, cut | m.walled())
     svs = [Solver(m, b, c, wide) for c in _components(m, b)]
@@ -126,7 +132,7 @@ def _draw(reading, source, max_evals, deadline, cut, wide):
         x, mid = _row(d, m, svs, sols, busy)
     if m.bank:
         draw_bank(d, m, b, x, mid)
-    _finish(d, m, busy)
+    _finish(d, m, busy, plain)
     said = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
@@ -180,13 +186,13 @@ def _packages(d, refs):
     return sorted({d.units[r] for r in refs if r in d.units})
 
 
-def _finish(d, m, busy):
+def _finish(d, m, busy, plain):
     """What is drawn once every part has its place: buses, names, rails, and straight rows."""
     tidy(d)
     name_halves(d, Scene)
     draw_buses(d, busy, m, Scene)
     name_pins(d, m, Scene)
-    rails(d, m.source)
+    rails(d, m.source, plain)
     tidy(d)
     align(d, m.cls)
     tidy(d)

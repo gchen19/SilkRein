@@ -210,11 +210,14 @@ class Reading:
             if (lib in index and lib not in own) or d.cat.is_multi_unit(lib):
                 continue
             hidden = lib in own and cramped(d, ref, own[lib])
-            if hidden or awkward(d, ref, self):
+            facing = _facing(d, ref)
+            if hidden or facing or awkward(d, ref, self):
                 self.boxes[ref] = [q.num for q in d.pins(ref)]
                 why = (
-                    "its pin names cannot be read" if hidden else "its pins stand against the flow"
-                )
+                    "its pin names cannot be read" if hidden else
+                    f"its pins {' and '.join(facing)} point at each other" if facing else
+                    "its pins stand against the flow"
+                )  # fmt: skip
                 self.substitutions.append(
                     Substitution(ref, lib, box_id(part.value, ref), "box", why)
                 )
@@ -226,6 +229,18 @@ def _lacks_a_pad(d, ref):
     if ref not in d.parts:
         return False
     return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
+
+
+def _facing(d, ref):
+    """Two level pins on different nets that point at each other: a wire from one runs into the
+    other. A dual potentiometer drawn as one part has them."""
+    pins = d.pins(ref)
+    right = [a for a in pins if a.out == (1, 0)]
+    return next(
+        ((a.num, b.num) for a in right for b in pins
+         if b.out == (-1, 0) and a.at[1] == b.at[1] and a.at[0] < b.at[0] and a.net != b.net),
+        (),
+    )  # fmt: skip
 
 
 def _stacked(d, ref):
