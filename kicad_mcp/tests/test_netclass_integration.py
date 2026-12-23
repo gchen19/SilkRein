@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 
 import pytest
+from silkrein.layout.authoring.pcb.board_net_names import followed_names
 
 from kicad_mcp.authoring import build_project, parse_spec
 from kicad_mcp.authoring.circuit_to_netgraph import (
@@ -104,6 +105,12 @@ def _net_settings(tmp_path: Path, spec: dict, name: str = "proj") -> dict:
     return json.loads((tmp_path / f"{name}.kicad_pro").read_text())
 
 
+def _on_board(tmp_path: Path, spec: dict, net: str, name: str = "proj") -> str:
+    """The board's name of a net: the one its sheet gives it (#366)."""
+    names = followed_names(parse_spec(spec), tmp_path / f"{name}.kicad_pcb")
+    return names.get(net, net)
+
+
 def test_pro_carries_derived_classes(tmp_path: Path):
     pro = _net_settings(tmp_path, _with_board(
         USB_LINK, {"layers": 4, "fab_profile": "jlcpcb_4layer"}))
@@ -113,7 +120,7 @@ def test_pro_carries_derived_classes(tmp_path: Path):
     assert names[0] == "Default"
     assert {"HighCurrent_Power", "DiffPair_USB", "Ground", "Power"} <= set(names)
     patterns = {p["pattern"]: p["netclass"] for p in ns["netclass_patterns"]}
-    assert patterns["USB_DP"] == "DiffPair_USB"
+    assert patterns[_on_board(tmp_path, USB_LINK, "USB_DP")] == "DiffPair_USB"
     assert patterns["GND"] == "Ground"
     assert patterns["+5V"] == "HighCurrent_Power"
 
@@ -147,7 +154,8 @@ def test_power_only_board_still_gets_power_ground(tmp_path: Path):
     assert "Ground" in names and "Power" in names
     patterns = {p["pattern"]: p["netclass"] for p in pro["net_settings"]["netclass_patterns"]}
     assert patterns["GND"] == "Ground"
-    assert patterns["VIN"] == "Power" and patterns["VOUT"] == "Power"
+    assert patterns["VIN"] == "Power"
+    assert patterns[_on_board(tmp_path, PLAIN, "VOUT")] == "Power"
 
 
 # --- canary -----------------------------------------------------------------

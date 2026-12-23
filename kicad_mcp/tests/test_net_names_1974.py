@@ -358,7 +358,7 @@ def test_a_board_only_rebuild_is_held_to_the_schematic_beside_it(tmp_path):
     reads that schematic anyway, so the names are compared — and a spec whose net
     was renamed since is caught, still without an ``ok``."""
     spec = load_spec("rc_lowpass")
-    pb.build_project(spec, tmp_path, project_name="p")
+    pb.build_project(spec, tmp_path, project_name="p", sheet_layout="search")
     same = pb.build_project(spec, tmp_path, project_name="p", schematic=False)
     rep = same["netlist_partition"]
     assert rep["checked"] is False and "ok" not in rep

@@ -22,6 +22,7 @@ from silkrein.schematic.authoring.lockfile import (
 from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 
+from tests._circuits_366 import circuit
 from tests.test_sheet_layout_366 import (
     C0402,
     R0402,
@@ -264,3 +265,19 @@ def test_a_changed_value_does_not_change_the_engine(tmp_path):
     r = _build(spec, tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
     assert text_overlaps(tmp_path / "p.kicad_sch") == []
+
+
+def test_reuse_schematic_draws_a_changed_circuit_by_the_same_engine(tmp_path):
+    """``reuse_schematic=True`` once gave a changed circuit to the search engine, which kept the
+    places of the rule-drawn sheet and joined two nets."""
+    spec = circuit("opamp_noninv_filter")
+    first = _build(spec, tmp_path)
+    kept = _build(spec, tmp_path, reuse_schematic=True)
+    assert kept["schematic_reused"]["schematic_reused"] is True
+    assert kept["sheet_layout"]["drawn_by"] == first["sheet_layout"]["drawn_by"] == "rule"
+    spec["parts"][1]["value"] = "47k"
+    redrawn = _build(spec, tmp_path, reuse_schematic=True)
+    assert redrawn["schematic_reused"]["schematic_reused"] is False
+    assert "netlist changed" in redrawn["schematic_reused"]["reason"]
+    assert redrawn["sheet_layout"]["drawn_by"] == "rule"
+    assert redrawn["netlist_partition"]["ok"] is True
