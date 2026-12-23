@@ -38,13 +38,22 @@ def test_fixture_cache_key_follows_the_board_file(tmp_path, monkeypatch):
 
 class _Cli:
     """Stands in for kicad-cli: the census is not what is under test here."""
+    def __init__(self):
+        self.refilled = []
+
+    def refill_zones(self, pcb, **kw):
+        self.refilled.append(Path(pcb))
+
     def drc(self, pcb, **kw):
         return type("R", (), {"report": {"unconnected_items": [{}] * 3, "violations": []}})()
 
 
 def test_build_pre_strips_the_routing_and_keeps_the_board(tmp_path):
-    ctx = RB.build_pre("solar_charger", tmp_path, _Cli(), reuse=False)
+    cli = _Cli()
+    ctx = RB.build_pre("solar_charger", tmp_path, cli, reuse=False)
     pre = Path(ctx["pre"])
+    # #658: the baseline counts what the pours do; the routed board stays unfilled
+    assert cli.refilled and pre not in cli.refilled
     txt, src = pre.read_text(), SOLAR.read_text()
     assert "(segment" not in txt and "(via" not in txt and "(arc" not in txt
     assert txt.count("\n\t(footprint") == src.count("\n\t(footprint") == 115
