@@ -744,7 +744,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # left KNOWN_LETHAL_CARRIERS (shipped (0, 0, 3, 11)), so this floor now sees it.
     # SR-3437: (3, 11) -> (3, 10), the side comb wires ILIM, PG and SET.
     # SR-3292: (3, 10) -> (3, 6), the trunk pass labels ILIM (judged a tie, clean controls).
-    "lt3045": (3, 6),
+    # #443: (3, 6) -> (3, 5), the side comb's slots past U1's pin-name strip.
+    "lt3045": (3, 5),
     # SR-1429 on the MERGE: (1, 9), measured — one SOFT inter_net_label_overlap
     # (0.61 mm², the GND glyph touching a second 'VIN' label at 149.6,87.8) that
     # main's own ruler prices and its carrier xfail was masking. The row is
@@ -761,7 +762,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # (0, 5, 4, 7) -> (0, 2, 4, 9) once annotation_over_annotation priced HARD;
     # blind-judged for the new sheet (Opus, both orders).
     # #438: (4, 9) -> (3, 8): SW and VIN read outward past longer GND stubs.
-    "lt8640": (3, 8),
+    # #443: (3, 8) -> (3, 6), the fb_divider lane seat R3 past U1's pin-name strip.
+    "lt8640": (3, 6),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 7),  # #443: (3, 9) -> (3, 7), the strip caption repair
@@ -878,7 +880,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-3441: (2, 19) -> (1, 14), the side comb's rich plan wires BOOT, AVIN, COMP,
     # FB, PMB_CLK, PMB_DATA and RT.
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
-    "tps546c23": (1, 13),
+    # #443: (1, 13) -> (1, 9), the side comb planned again past the strip it draws.
+    "tps546c23": (1, 9),
     # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
     "tps546c25": (7, 18),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
@@ -886,7 +889,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
     # #443: (2, 12) -> (2, 11), the strip caption repair.
-    "tps56a37": (2, 11),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
+    # #443: (2, 11) -> (2, 10), the fb_divider lane pattern past U1's strip.
+    "tps56a37": (2, 10),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was
@@ -939,7 +943,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "tps65263": (5, 16),
     # SR-3138: (3, 13) -> (3, 8). The SR-599 rescue adds fb_divider again (lane seats).
     # #438: (3, 8) -> (3, 7): an SW label reads outward past a longer GND stub.
-    "tps7h4012": (3, 7),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
+    # #443: (3, 7) -> (3, 6), the fb_divider lane seats past U1's pin-name strip.
+    "tps7h4012": (3, 6),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "transimpedance_amp": (0, 2),  # SR-2382: (4, 4) -> (4, 2), supply flags turned sideways
     # SR-2326/SR-2352: (31, 14) -> (19, 15), C2 resolves to U2, not the jack, and
