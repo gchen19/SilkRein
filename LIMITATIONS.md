@@ -3347,6 +3347,8 @@ clauses shape the code:
     `display_only` and slip past — don't wrap the method.)
   - `compare_parts` takes Mouser's data out before it judges what it saves, and
     `record_part_selection` works from that file only (#597, "Comparing parts" below).
+  - a **Mouser part number** is never carried to a symbol or a BOM
+    (`authoring/distributor_pn.py`, #470), even through such a wrapper.
 - **§6 — call limits ("number of calls assigned to you").** Enforced per API
   key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
   (constructor-overridable to the key's actual quota), counted over every
@@ -3379,6 +3381,45 @@ clauses shape the code:
 - **ToS dated 2013-03-11.** §9 lets Mouser change terms by posting to
   `mouser.com/apihome`; re-check the archived copy against canonical before
   relying on specific limits.
+
+---
+
+## Vendor BOM variants — formats and distributor numbers (#470)
+
+- **Two formats of six are checked.** `jlcpcb` against JLCPCB's two help pages,
+  `pcbway` against the README and the upload file of PCBWay's own KiCad plug-in
+  (read 2026-12-23). `digikey` and `mouser` are not: their sites could not be
+  opened. `lcsc` is not: no LCSC page was looked at. `generic` is the
+  caller's. No vendor template file was opened and nothing was uploaded. Each
+  `bom_reports[variant]` has the pages, the date and what is open
+  (`format_checked`, `format_note`, `format_basis`; source:
+  `fab_bom_formats.py`).
+- **The `DigiKey` cell fills only for parts `resolve_circuit_mpns` or the design
+  orchestrator picked from DigiKey.** `find_parts` / `resolve_supply` results
+  are not stamped; copy the number into `properties["DigiKey"]` by hand. The
+  number is for one MPN: change `mpn` in the spec and the build drops it, says so
+  once in the result's `warnings`, and the BOM lists the line as unfilled. A
+  direct `parse_spec` call drops it silently. An `MPN` edited in KiCad after the build is not seen: clear the
+  symbol's `DigiKey` field too.
+- **It is the packaging with the smallest minimum order in DigiKey's answer**, so
+  usually cut tape. That is not the cheapest one for a large order, and the build
+  quantity is not considered. `price_breaks` and the minimum order in a DigiKey
+  listing are that packaging's too. A number whose minimum order is above what one
+  board uses gets a warning in the build result and an entry in
+  `bom_reports["digikey"]["below_minimum_order"]`; the minimum comes from the
+  symbol's hidden `DigiKey_MOQ` property, so a number typed by hand is not
+  checked. The cell still holds the number.
+- **DigiKey's API terms were not read for this.** Its API User Agreement
+  (`developer.digikey.com/api-user-agreement`) could not be opened on 2026-12-23.
+  A web search's summary, not checked against the text, speaks of limits on
+  building a database from the data and of returning or destroying copies when
+  the agreement ends. Whether a part number may be kept in a schematic is open: a
+  person must read the agreement before a release.
+- **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
+  forbid storing it, so the column holds only what a person typed.
+- **`Mount_Type` (PCBWay) is the footprint's `(attr smd|through_hole)`.** A
+  footprint that declares neither is left empty; PCBWay's plug-in writes `tht`
+  there.
 
 ---
 

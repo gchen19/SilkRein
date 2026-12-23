@@ -32,6 +32,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from silkrein.parts.authoring import distributor_pn
+
 
 class ToSComplianceError(RuntimeError):
     """Raised when a search backend's licensing terms forbid this operation.
@@ -107,6 +109,10 @@ class MpnChoice:
     lifecycle: Optional[str]
     query: str
     candidates_considered: int
+    # DigiKey's number for exactly this MPN, and the packaging it buys (#470).
+    digikey_pn: str | None = None
+    digikey_packaging: str | None = None
+    digikey_moq: int | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -115,6 +121,9 @@ class MpnChoice:
             "stock": self.stock, "package": self.package,
             "datasheet_url": self.datasheet_url, "lifecycle": self.lifecycle,
             "query": self.query, "candidates_considered": self.candidates_considered,
+            "digikey_pn": self.digikey_pn,
+            "digikey_packaging": self.digikey_packaging,
+            "digikey_moq": self.digikey_moq,
         }
 
 
@@ -126,6 +135,8 @@ class MpnReport:
     skipped_design_dependent: list[str] = field(default_factory=list)  # refs
     total_unit_cost: float = 0.0
     currency: str = "USD"
+    # hand-set distributor numbers removed because the MPN changed (#470)
+    dropped_distributor_numbers: list[dict] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -140,6 +151,7 @@ class MpnReport:
             "resolved_count": len(self.resolved),
             "total_unit_cost": round(self.total_unit_cost, 4),
             "currency": self.currency,
+            "dropped_distributor_numbers": self.dropped_distributor_numbers,
         }
 
 
@@ -213,6 +225,9 @@ def resolve_circuit_mpns(
     SECRET). Returns ``(annotated_circuit, report)``: a copy of ``circuit``
     whose parts gain ``mpn``/``manufacturer``/``unit_price``/``stock``/
     ``package``/``datasheet_url`` when resolved, plus an :class:`MpnReport`.
+    A DigiKey pick also gains ``distributor_pns`` (DigiKey's number for exactly
+    that MPN, :mod:`silkrein.parts.authoring.distributor_pn`), which
+    ``build_project`` writes to the symbol's ``DigiKey`` property.
     Design-dependent parts and search misses are left generic and reported.
     """
     if search_fn is None:
@@ -292,7 +307,15 @@ def resolve_circuit_mpns(
             query=query,
             candidates_considered=len(candidates),
         )
+        quoted = distributor_pn.quoted_number(best, choice.mpn)
+        if quoted:
+            choice.digikey_pn = quoted["pn"]
+            choice.digikey_packaging = quoted.get("packaging")
+            choice.digikey_moq = quoted.get("moq")
         report.resolved.append(choice)
+        report.dropped_distributor_numbers += distributor_pn.drop_stale(
+            new_part, part.get("mpn"), choice.mpn, choice.digikey_pn)
+        distributor_pn.stamp(new_part, quoted)
         if isinstance(choice.unit_price, (int, float)):
             report.total_unit_cost += choice.unit_price
             report.currency = choice.currency

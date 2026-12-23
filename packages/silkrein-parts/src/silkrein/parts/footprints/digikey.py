@@ -279,7 +279,8 @@ def _parse_packagings(product: dict) -> list[dict]:
     DigiKey sells one MPN under several part numbers, each with its own price
     breaks and minimum order. The first row is what the listing quotes, so a
     reel DigiKey happens to list first does not hide the cut tape. A Digi-Reel
-    has the cut tape's breaks plus a fee, so the fee decides between equals.
+    has the cut tape's breaks plus a fee, so the fee decides between equals, and the
+    name where no fee is given. A stated minimum order goes before a guessed one.
     Stock is the packaging's own figure where the response has one, else the
     product's. Variations without a DigiKey part number are used only when no
     other has one.
@@ -299,10 +300,11 @@ def _parse_packagings(product: dict) -> list[dict]:
         stock = _as_int(v.get("QuantityAvailableforPackageType"))
         kind = v.get("PackageType")
         smallest = moq or (breaks[0][0] if breaks else 1)
-        keyed.append(((not breaks, smallest, _as_float(v.get("DigiReelFee")) or 0.0), {
+        name = str((kind.get("Name") if isinstance(kind, dict) else kind) or "")
+        service = _as_float(v.get("DigiReelFee")) or 0.0, "digi-reel" in name.lower()
+        keyed.append(((not breaks, smallest, moq is None, *service), {
             "source_pn": str(v.get("DigiKeyProductNumber") or ""),
-            "packaging": str((kind.get("Name") if isinstance(kind, dict)
-                              else kind) or ""),
+            "packaging": name,
             "unit_price": breaks[0][1] if breaks else None,
             "price_breaks": [{"qty": q, "unit_price": p} for q, p in breaks],
             "quantity_available": (
@@ -328,10 +330,13 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             continue
         packagings = _parse_packagings(p)
         quoted = packagings[0] if packagings else {}
+        # The quoted packaging's own number: a number is stored with its packaging,
+        # minimum order and price (#470). A number of the product is used only when
+        # no packaging has one.
         dk_pn = (
-            p.get("DigiKeyProductNumber")
-            or p.get("DigiKeyPartNumber")
-            or quoted.get("source_pn") or ""
+            quoted.get("source_pn")
+            or p.get("DigiKeyProductNumber")
+            or p.get("DigiKeyPartNumber") or ""
         )
         mpn = (
             p.get("ManufacturerProductNumber")

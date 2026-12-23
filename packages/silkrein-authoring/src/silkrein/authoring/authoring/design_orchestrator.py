@@ -59,6 +59,7 @@ from silkrein.authoring.authoring.filter_synth_opamp_select import (
     triage_across_currencies,
 )
 from silkrein.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
+from silkrein.parts.authoring.distributor_pn import quoted_number, stamp
 
 __all__ = ["synthesize_design"]
 
@@ -218,6 +219,7 @@ def _record_pick(sel: dict, best: dict, status: str, rationale: str | None,
         stock=best.get("quantity_available"),
         lifecycle=best.get("product_status"),
         datasheet_url=best.get("datasheet_url"),
+        distributor_number=quoted_number(best, best.get("mpn")),
         verdict=status,
         rationale=rationale,
     )
@@ -442,6 +444,7 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         if sel.get("package"):
             props["Package"] = sel["package"]
         part["properties"] = props
+        stamp(part, sel.get("distributor_number"))
         if fp_key and pins_used.get(part["ref"], set()) <= pads:
             part["footprint"] = fp_key
             if sym:
