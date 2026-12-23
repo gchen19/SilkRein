@@ -45,7 +45,7 @@ from silkrein.core.analysis.length_match import (  # noqa: F401
     _delay_keys,
     _delay_summary,
     _fallback_eps_eff,
-    _find_diff_pairs,
+    find_diff_pairs,
     _line_delay_ps,
     _net_geometry,
     _resolve_geometry,
@@ -363,7 +363,7 @@ def _diff_pairs_report(nets_report: list[dict], names: list[str], stackup: list,
     the lines' own delays and, with ``diff_spacing_mm``, its Zdiff."""
     report_by_net = {r["net"]: r for r in nets_report}
     diff_report: list[dict] = []
-    for pos, neg in _find_diff_pairs(names):
+    for pos, neg in find_diff_pairs(names):
         rp, rn = report_by_net.get(pos), report_by_net.get(neg)
         if rp is None or rn is None:
             continue

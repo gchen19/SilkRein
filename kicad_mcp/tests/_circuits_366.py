@@ -607,6 +607,24 @@ VLOAD: Q1.3 J2.1
 PGATE: Q1.1 R1.2 Q2.3
 EN: J3.1 R2.1 Q2.1
 """),
+    "two_grounds": ("""
+U1 | ADS1110 | Connector_Generic:Conn_01x06 | Package_TO_SOT_SMD:SOT-23-6 | ADC. Pin 1=VIN+, 2=AGND, 3=SCL, 4=SDA, 5=VDD, 6=VIN-
+R1 | 10k
+R2 | 0
+C1 | 100nF
+C2 | 10nF
+C3 | 10uF
+J1 | HOST | x4
+J2 | IN | x2
+""", """
++5V: J1.1 U1.5 C1.1 C3.1
+DGND: J1.2 R2.1 C3.2
+AGND: U1.2 U1.6 C1.2 C2.2 J2.2 R2.2
+SCL: J1.3 U1.3
+SDA: J1.4 U1.4
+SENSE: J2.1 R1.1
+AIN: R1.2 U1.1 C2.1
+"""),
 }
 
 

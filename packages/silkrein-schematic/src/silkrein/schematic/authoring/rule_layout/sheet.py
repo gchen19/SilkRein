@@ -87,6 +87,9 @@ class Drawing:
             for ref, pad in n["nodes"]:
                 self.net_of[ref, str(pad)] = n["name"]
         self._part_units()
+        grounds = {n["name"] for n in self.spec["nets"] if is_ground_net(n["name"])}
+        # one plain GND needs no name; of two grounds, or of AGND, only the name says which it is
+        self.named_grounds = grounds if grounds != {"GND"} else set()
 
     def _units(self, p):
         return {int(getattr(p, "unit", 1) or 1), *map(int, getattr(p, "extra_units", ()) or ())}
@@ -252,6 +255,23 @@ class Drawing:
         x = max(top) + 2.0 if top else x0  # a chip: above the body, clear of the top pins
         return (x, y0 - 3.0, "left"), (x, y0 - 1.2, "left")
 
+    def number_boxes(self, ref):
+        """Drawn boxes of the pin numbers of a part: over the lead of a level pin, and left of an
+        upright one."""
+        if re.search(r"\(pin_numbers\s*\(?hide", self.cat.block(self.parts[ref].symbol)):
+            return []
+        x0, y0, x1, y1 = self.body(ref)
+        out = []
+        for q in self.pins(ref):
+            (x, y), half = q.at, len(q.num) * CHAR_W / 2
+            if q.out[0]:
+                x = (x + min(max(x, x0), x1)) / 2
+                out.append((x - half, y - 0.4 - TEXT_H, x + half, y - 0.4))
+            else:
+                y = (y + min(max(y, y0), y1)) / 2
+                out.append((x - 0.4 - TEXT_H, y - half, x - 0.4, y + half))
+        return out
+
     @staticmethod
     def text_box(s, x, y, just):
         """Drawn box of a caption."""
@@ -270,9 +290,8 @@ class Drawing:
             "down": (x - TEXT_H - 0.4, y, x - 0.4, y + w),
         }[side]
 
-    @staticmethod
-    def glyph_boxes(net, at, rot):
-        """Drawn box of a rail glyph and of its net name (ground shows no name). At rotation 0 a
+    def glyph_boxes(self, net, at, rot):
+        """Drawn box of a rail glyph and of its net name (a lone GND shows none). At rotation 0 a
         supply points up and a ground down."""
         g = is_ground_net(net)
         dx, dy = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[rot % 360]
@@ -282,7 +301,7 @@ class Drawing:
         far = (x + dx * 2.54, y + dy * 2.54)
         hx, hy = (1.27, 0) if dx == 0 else (0, 1.27)
         box = (min(x, far[0]) - hx, min(y, far[1]) - hy, max(x, far[0]) + hx, max(y, far[1]) + hy)
-        if g:
+        if g and net not in self.named_grounds:
             return [box]
         w = len(net) * CHAR_W
         c = (x + dx * (3.6 if dx == 0 else 3.0 + w / 2), y + dy * 3.6)

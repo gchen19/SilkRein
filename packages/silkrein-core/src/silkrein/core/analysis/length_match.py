@@ -191,7 +191,7 @@ def _fallback_eps_eff(geo: dict, width_mm: float) -> float:
     return geo["eps_r"]
 
 
-def _find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
+def find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
     """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
     names = set(net_names)
     paired: set[str] = set()
@@ -245,7 +245,7 @@ def analyze_length_match(
 
     if groups is None:
         groups = {f"{p}/{n}": [p, n]
-                  for p, n in _find_diff_pairs(list(name_to_id))}
+                  for p, n in find_diff_pairs(list(name_to_id))}
     elif isinstance(groups, list):
         groups = {f"group{i}": g for i, g in enumerate(groups)}
 

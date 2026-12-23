@@ -143,3 +143,21 @@ def test_a_net_that_runs_over_an_open_pad_does_no_harm(nets):
     assert _regulator(nets) == []
 
 
+
+
+# --- grounds -------------------------------------------------------------------
+
+def _names_shown(d) -> set[str]:
+    """The names of the supply and ground symbols a reader can see."""
+    out = set()
+    for block in sheet_text(d).split("\n\t(symbol\n")[1:]:
+        value = re.search(r'\(property "Value" "([^"]+)".*?(?=\(property|\Z)', block, re.DOTALL)
+        if '(property "Reference" "#PWR' in block and "hide" not in value[0]:
+            out.add(value[1])
+    return out
+
+
+def test_two_grounds_show_their_names_and_a_single_one_does_not():
+    """Two grounds with one symbol and no name read as one net: a short on paper."""
+    assert {"DGND", "AGND"} <= _names_shown(_drawn("two_grounds")[0])
+    assert "GND" not in _names_shown(_drawn("pfet_named")[0])

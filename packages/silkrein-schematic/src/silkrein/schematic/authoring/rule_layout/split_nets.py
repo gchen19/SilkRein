@@ -6,7 +6,7 @@ import copy
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
 
-from .grid import CHAR_W, G
+from .board_names import longest_run
 from .sheet import Drawing
 from .values import CHIPS, PLUGS
 
@@ -59,24 +59,7 @@ def name_halves(d, sc):
         for n in (real, h):
             if any(k == n for k, *_ in d.labels):
                 continue
-            best = None
-            for k, a, b in d.wires:
-                if k == n and a[1] == b[1]:
-                    x0, x1 = sorted((a[0], b[0]))
-                    w = len(real) * CHAR_W
-                    for i in range(int((x1 - x0) / G) + 1):
-                        at = (round(x0 + i * G, 4), a[1])
-                        for side, over in (("right", at[0] + w - x1), ("left", x0 - at[0] + w)):
-                            free = sc(d).clear(d.label_box(real, at, side))
-                            c = (
-                                not free,
-                                max(0, over),
-                                abs(at[0] - (x0 + x1 + (w if side == "left" else -w)) / 2),
-                                side,
-                            )
-                            if best is None or c < best[0]:
-                                best = (c, at, side)
-            if best:
-                d.label(n, best[1], best[2])
+            if at := longest_run(d, sc(d), n, real):
+                d.label(n, *at)
     d.wires = [(n.rstrip(HALF), a, b) for n, a, b in d.wires]
     d.labels = [(n.rstrip(HALF), at, sd) for n, at, sd in d.labels]

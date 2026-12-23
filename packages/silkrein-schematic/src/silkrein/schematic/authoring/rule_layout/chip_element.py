@@ -7,7 +7,7 @@ import itertools
 import math
 from collections import defaultdict
 
-from .elements import GND_H, RAIL_H, Built, Element, _stub_text
+from .elements import RAIL_H, Built, Element, _stub_text
 from .grid import G, text_width
 from .values import _padkey, value_num
 
@@ -110,7 +110,8 @@ class _Chip:
         self.ports.append((bus or n, "L" if sg < 0 else "R", x + sg * s, yp))
         if bus:
             self.tap[bus, yp] = n
-        return s
+        named = not bus and self.m.name_at.get(n) == self.ref
+        return s + (text_width(n) + 1 if named else 0)
 
     def _side_label(self, sg, n, y, x, s):
         w = _stub_text(n)
@@ -132,10 +133,10 @@ class _Chip:
     def _side_ground(self, sg, n, y, x, s, free):
         if free:
             self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
-            self.dn = max(self.dn, y + GND_H)
-            return s + 1
+            self.dn = max(self.dn, y + self.m.gnd_h)
+            return s + max(1, self.m.half_ground(n))
         self.dec += [("w", n, (x, y), (x + sg, y)), ("p", n, (x + sg, y), 270 if sg < 0 else 90)]
-        return 3
+        return 1 + 2.4 + text_width(n) if self.m.half_ground(n) else 3
 
     # --- the reference and the value
     def _captions(self):
@@ -246,10 +247,10 @@ class _Chip:
             at = [q, *at[1:]]
             self.up, self.dn = max(self.up, lie.up - q[1]), max(self.dn, q[1] + lie.dn)
             self.xr = max(self.xr, q[0] + lie.xr)
-        half = 1 if c == "G" else max(1, text_width(n) / 2)
+        half = max(1, self.m.half_ground(n) if c == "G" else text_width(n) / 2)
         for q in at:
             self.dec.append(("p", n, q, 0 if (c == "G") == (sg > 0) else 180))
-            ext = abs(q[1]) + (GND_H if c == "G" else RAIL_H)
+            ext = abs(q[1]) + (self.m.gnd_h if c == "G" else RAIL_H)
             if sg < 0:
                 self.up = max(self.up, ext)
             else:
@@ -396,9 +397,9 @@ def lying_cap(b0, cap, rail, sg):
 
     return Element(
         3.2 - bx[1] if sg < 0 else 1,
-        GND_H if sg < 0 else bx[3] + 3.2,
+        b0.m.gnd_h if sg < 0 else bx[3] + 3.2,
         1,
-        x + max(half + 1, wide),
+        x + max(half + max(1, b0.m.half_ground(gnd)), wide),
         [],
         draw,
     )

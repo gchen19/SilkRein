@@ -69,6 +69,8 @@ class Scene:
             d.note_box(t, at) for t, at in d.notes
         ]
 
+        self.numbers = [b for r in d.parts for b in d.number_boxes(r)]
+
     def free(self, net, a, b, moving=(), touch=(), mine=None):
         """May a new wire of ``net`` run from ``a`` to ``b``? ``moving`` glyphs are ignored;
         ``touch``: points where it may meet its own net; ``mine(point)``: that point is on copper
@@ -123,6 +125,7 @@ class Scene:
         return not (
             any(over(o) for o in self.bodies.values())
             or any(over(o) for o in self.texts)
+            or any(over(o) for o in self.numbers)
             or any(over(flat(a, b)) for a, b in lines)
             or any(over(d.note_box(*n)) for n in d.notes)
             or any(over(o) for g in d.powers for o in d.glyph_boxes(*g))
