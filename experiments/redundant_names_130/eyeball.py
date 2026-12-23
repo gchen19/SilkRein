@@ -30,8 +30,8 @@ importlib.import_module("kicad_mcp")
 def main():
     from kicad_mcp.render_dir import category_render_dir
     from PIL import Image, ImageDraw
-    from silkroute.core.rendering import render_schematic
-    from silkroute.schematic.authoring.sch.redundant_names import redundant_names_of_sch
+    from silkrein.core.rendering import render_schematic
+    from silkrein.schematic.authoring.sch.redundant_names import redundant_names_of_sch
 
 
     out = category_render_dir("schematic", sys.argv[1])

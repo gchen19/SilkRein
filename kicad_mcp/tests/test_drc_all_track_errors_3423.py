@@ -25,7 +25,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.core import cli as cli_mod
+from silkrein.core import cli as cli_mod
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 NETS = ["", "A", "B", "C", "E"]
@@ -139,7 +139,7 @@ def test_the_drc_surfaces_have_no_second_argv():
 def test_the_krt_shim_adds_the_flag_to_krts_own_drc_argv(tmp_path, monkeypatch):
     """SR-3436: KiCadRoutingTools spells its own ``pcb drc`` argv, without the flag;
     the wrapper on its PATH adds it, once, and leaves every other call alone."""
-    from silkroute.core import drc_canon_shim as shim
+    from silkrein.core import drc_canon_shim as shim
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text("(kicad_pcb\n\t(version 20241229)\n)\n")
     seen: list[list[str]] = []
@@ -173,7 +173,7 @@ def test_run_drc_names_both_pads_under_a_via_once_each(tmp_path, refill):
                   refill_zones=refill)
     assert _pairs(res.report, "shorting_items") == [
         sorted([VIA, "Pad 1 [A] of P1 on F.Cu"]), sorted([VIA, "Pad 1 [B] of P2 on F.Cu"])]
-    assert not any(v.get("silkroute_note") for v in res.report["violations"])
+    assert not any(v.get("silkrein_note") for v in res.report["violations"])
     assert res.track_shorts["shorts"] == 0 and res.track_shorts["already_reported"] == 2
     assert "--all-track-errors" in res.command
 

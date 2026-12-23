@@ -17,8 +17,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from silkroute.authoring.authoring import board_load_check
-from silkroute.core.cli import find_kicad_cli
+from silkrein.authoring.authoring import board_load_check
+from silkrein.core.cli import find_kicad_cli
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_project
@@ -209,7 +209,7 @@ def test_the_load_check_leaves_the_bundle_as_it_was(tmp_path):
 def test_no_kicad_cli_is_not_checked_and_not_a_failure(tmp_path, monkeypatch):
     def _missing():
         raise FileNotFoundError("kicad-cli")
-    monkeypatch.setattr("silkroute.core.cli.find_kicad_cli", _missing)
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", _missing)
     monkeypatch.setattr(lf, "_quote", _old_quote)             # even for a bad board
     result = _build(tmp_path)
     assert result["ok"] is True

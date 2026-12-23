@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.schematic.authoring.sch import sheet_reuse
+from silkrein.schematic.authoring.sch import sheet_reuse
 
 import kicad_mcp.authoring.authored_split_gate as gate
 import kicad_mcp.authoring.sch.cluster_sheet_planner as planner_mod

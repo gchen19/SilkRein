@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silkrein-firmware"
+# Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
+# packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
+version = "0.1.0"
+description = "SilkRein L2 — firmware handoff: pin maps, pinmux, Zephyr devicetree."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "silkrein-core ~= 0.1.0",
+    "silkrein-parts ~= 0.1.0",
+    "silkrein-schematic ~= 0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.uv.sources]
+silkrein-core = { workspace = true }
+silkrein-parts = { workspace = true }
+silkrein-schematic = { workspace = true }

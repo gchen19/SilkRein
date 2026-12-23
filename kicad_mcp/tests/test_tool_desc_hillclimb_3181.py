@@ -202,7 +202,7 @@ def test_descriptions_come_from_each_miss_surface():
 
 def test_tool_source_finds_the_docstring_to_edit():
     src = hc.tool_source("stitch_planes")
-    assert src["path"] == "packages/silkroute/src/silkroute/server/tools/routing.py"
+    assert src["path"] == "packages/silkrein/src/silkrein/server/tools/routing.py"
     line = (REPO / src["path"]).read_text().splitlines()[src["line"] - 1]
     assert line.startswith("def stitch_planes(")
     assert hc.tool_source("no_such_tool") is None

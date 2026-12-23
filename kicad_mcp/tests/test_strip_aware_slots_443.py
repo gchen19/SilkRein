@@ -19,11 +19,11 @@ from __future__ import annotations
 import json
 
 import pytest
-from silkroute.schematic.authoring.sch import pin_label_strip as pls
-from silkroute.schematic.authoring.sch_gd import side_comb as sc
-from silkroute.schematic.authoring.sch_gd.layer2_templates import fb_lane
-from silkroute.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch import pin_label_strip as pls
+from silkrein.schematic.authoring.sch_gd import side_comb as sc
+from silkrein.schematic.authoring.sch_gd.layer2_templates import fb_lane
+from silkrein.schematic.authoring.sch_gd.pin_label_strip import text_intrusions
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 from tests.test_side_comb_3437 import _item, _labels, _sheet
 
@@ -61,8 +61,8 @@ def test_a_seat_in_the_span_starts_past_the_strip_on_the_row_pitch():
 
 def _clear_build_caches() -> None:
     """The switch is not part of any build cache's key."""
-    from silkroute.schematic.authoring.sch_gd import build_memo
-    from silkroute.schematic.authoring.sch_gd.verification import emit_cache
+    from silkrein.schematic.authoring.sch_gd import build_memo
+    from silkrein.schematic.authoring.sch_gd.verification import emit_cache
     emit_cache.clear()
     build_memo.clear()
 
@@ -92,7 +92,7 @@ def test_side_strip_names_every_pin_of_the_edge_but_the_ones_the_emission_wires(
     every other pin of the FB edge on a net is counted, a glyph on a glyph net."""
     from types import SimpleNamespace as NS
 
-    from silkroute.schematic.authoring.sch import geometry as g
+    from silkrein.schematic.authoring.sch import geometry as g
     rows = {"1": 100.0, "2": 102.54, "3": 105.08, "4": 107.62, "5": 120.0}
     nets = [NS(name="FB", nodes=[("U1", "1"), ("R1", "1")]),
             NS(name="COMP", nodes=[("U1", "2"), ("R3", "1")]),
@@ -144,7 +144,7 @@ def test_a_plan_is_made_again_past_the_strip_its_own_trial_draws(monkeypatch):
     search builds the trial, reads each pin's name reach off it and plans again."""
     from types import SimpleNamespace
 
-    from silkroute.schematic.authoring.sch_gd import open_lanes as ol
+    from silkrein.schematic.authoring.sch_gd import open_lanes as ol
     res, circuit = _sheet(monkeypatch)
     sheet = sc._Sheet(_labels(res, {"SIG"}), circuit)
     (hub, side, rows), = sheet.sides()
@@ -180,8 +180,8 @@ def test_pin_name_reach_reads_a_glyph_on_an_l_stub():
     import re
     import uuid
 
-    from silkroute.core import sexpr
-    from silkroute.schematic.authoring.sch.obstacle_pool_parser_build import (
+    from silkrein.core import sexpr
+    from silkrein.schematic.authoring.sch.obstacle_pool_parser_build import (
         build_pool_from_sch,
     )
     n = itertools.count(1)

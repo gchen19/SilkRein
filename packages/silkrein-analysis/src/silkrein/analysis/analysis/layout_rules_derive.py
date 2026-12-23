@@ -1,0 +1,259 @@
+"""The patch model and ``derive_layout_rules``: net-class assignment from the netlist, with the USB
+heuristic.
+
+Split out of :mod:`layout_rules` (SR-1682); re-exported there.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from silkrein.analysis.analysis.graph import NetGraph
+
+from .layout_rules_classes import (
+    DIFF_PAIR_CLASS,
+    DIFF_PAIR_USB_CLASS,
+    GROUND_CLASS,
+    HIGH_CURRENT_POWER_CLASS,
+    POWER_CLASS,
+    NetClassDefinition,
+    _current_driven_class,
+    _rail_is_high_current,
+    _width_tier,
+    default_class_template,
+)
+from .layout_rules_switcher import (
+    SwitcherKeepout,
+)
+
+# --- patch model -----------------------------------------------------------
+
+
+@dataclass
+class NetClassAssignment:
+    """One pattern→class mapping for ``netclass_patterns``.
+
+    ``pattern`` is a literal net name (not a glob) — picked from the
+    annotated ``NetGraph``, so every assignment corresponds to a net that
+    actually exists. ``rationale`` explains why this net ended up in the
+    class, for review.
+    """
+    pattern: str
+    netclass: str
+    rationale: str
+
+
+@dataclass
+class LayoutRulesPatch:
+    """Reviewable patch for ``net_settings`` in a ``.kicad_pro`` file.
+
+    ``classes`` holds every class the patch introduces plus the ``Default``
+    class KiCad requires. ``assignments`` maps individual net names to
+    classes via literal ``netclass_patterns`` entries.
+
+    Call :func:`apply_layout_rules_to_pro` to merge this into an existing
+    ``.kicad_pro`` file. The function returns a structural diff so agents
+    can see exactly what changed.
+    """
+    classes: list[NetClassDefinition]
+    assignments: list[NetClassAssignment]
+    # Human-readable one-line summary per net, keyed by pattern. Useful for
+    # printing a table in the MCP response without re-scanning assignments.
+    rationale: dict[str, str] = field(default_factory=dict)
+    # Diagnostic counts — how many nets the rules considered vs. classified.
+    summary: dict[str, int] = field(default_factory=dict)
+    # Phase 12d V1: switching-regulator keep-out *guidance* (not geometric
+    # zones — see module docstring). Populated by attaching the result of
+    # :func:`derive_switcher_keepouts`, or left empty for LDO-only designs.
+    switcher_keepouts: list["SwitcherKeepout"] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        """JSON-friendly projection for MCP responses."""
+        return {
+            "classes": [c.to_kicad_dict() for c in self.classes],
+            "assignments": [
+                {
+                    "pattern": a.pattern,
+                    "netclass": a.netclass,
+                    "rationale": a.rationale,
+                }
+                for a in self.assignments
+            ],
+            "summary": dict(self.summary),
+            "switcher_keepouts": [k.to_dict() for k in self.switcher_keepouts],
+        }
+
+
+# --- derivation ------------------------------------------------------------
+
+
+def derive_layout_rules(
+    graph: NetGraph,
+    *,
+    currents: Optional[dict[str, float]] = None,
+    copper_thickness_m: float = 35e-6,        # pdn.DEFAULT_COPPER_THICKNESS_M (1 oz)
+    external: bool = True,
+    allowed_temp_rise_c: float = 10.0,        # pdn.DEFAULT_ALLOWED_TEMP_RISE_C
+    ampacity_model: str = "ipc2221",
+    fab_floor_mm: float = 0.0,
+) -> LayoutRulesPatch:
+    """Walk the annotated ``NetGraph`` and pick a net class per net.
+
+    Class selection ladder (first match wins, most specific first):
+
+    1. Ground nets → ``Ground`` class.
+    2. High-current power rails (``+BATT``/``VBUS``/``+VDC``/``+VSYS``/``+5V``)
+       → ``HighCurrent_Power``. Rationale: these carry the bulk load current
+       in typical designs and benefit from wider traces + looser clearance.
+    3. Other power rails → ``Power``.
+    4. Differential pairs tagged by 12a's ``signal_class == "diff_pair"``
+       → ``DiffPair_USB`` if the partner match came from a USB polarity
+       token (``D+/D-``, ``DP/DM``, ``USB_D*``), else generic ``DiffPair``.
+    5. Everything else stays on the ``Default`` class — no explicit
+       assignment is written. This keeps the patch minimal; agents can add
+       more classes (e.g. analog-sensitive signals) in later passes.
+
+    **Current-driven width (Phase 16 B′.1).** ``currents`` maps a net name to
+    the steady-state current it carries (amperes). For each non-diff-pair net
+    with a current, the track width is sized from the IPC-2221 ampacity curve
+    (``trace_min_width_mm`` — the width that holds ΔT ≤ ``allowed_temp_rise_c``
+    for that current on ``copper_thickness_m`` copper, ``external`` layer),
+    floored by the net's name-based class width and ``fab_floor_mm`` and bucketed
+    up to a shared ``Current_<w>mm`` class. This *overrides* the name-based class
+    for that net — a 5 A rail gets a wide trace whatever its name. Power/ground
+    nets *without* a current keep the name-based width but are flagged
+    "current not specified" in their rationale (honest, not silently wrong).
+    ``currents`` ``None``/empty ⇒ byte-identical to the name-based derivation.
+
+    The patch always includes the ``Default`` class definition so callers
+    can review (and tune) the baseline at the same time.
+    """
+    currents = currents or {}
+    classes_used: dict[str, NetClassDefinition] = {
+        "Default": default_class_template(),
+    }
+    assignments: list[NetClassAssignment] = []
+    rationale: dict[str, str] = {}
+    counts = {
+        "total": 0,
+        "ground": 0,
+        "power_high_current": 0,
+        "power": 0,
+        "diff_pair_usb": 0,
+        "diff_pair": 0,
+        "default": 0,
+        "unnamed_skipped": 0,
+        "current_driven": 0,
+        "width_not_current_verified": 0,
+    }
+
+    for net_name, tags in graph.net_tags.items():
+        counts["total"] += 1
+
+        # Skip unnamed / placeholder nets — they churn between netlist
+        # exports and are invisible to the router anyway.
+        if tags.kind == "unnamed" or not net_name or net_name.startswith("<unnamed"):
+            counts["unnamed_skipped"] += 1
+            continue
+
+        cls: Optional[NetClassDefinition] = None
+        why: str = ""
+
+        if tags.kind == "ground":
+            cls = GROUND_CLASS
+            why = "ground net — wider track for copper pour integrity"
+        elif tags.kind == "power":
+            if _rail_is_high_current(net_name):
+                cls = HIGH_CURRENT_POWER_CLASS
+                voltage_hint = (
+                    f" ({tags.voltage_nominal_v:g}V nominal)"
+                    if tags.voltage_nominal_v is not None else ""
+                )
+                why = (
+                    f"high-current rail{voltage_hint} — battery/USB supply, "
+                    f"widen track + loosen clearance"
+                )
+                counts["power_high_current"] += 1
+            else:
+                cls = POWER_CLASS
+                voltage_hint = (
+                    f" ({tags.voltage_nominal_v:g}V)"
+                    if tags.voltage_nominal_v is not None else ""
+                )
+                why = f"power rail{voltage_hint}"
+                counts["power"] += 1
+        elif tags.signal_class == "diff_pair":
+            partner = tags.diff_partner or ""
+            if _looks_like_usb(net_name, partner):
+                cls = DIFF_PAIR_USB_CLASS
+                why = f"USB diff pair (partner: {partner}) — 90Ω controlled impedance"
+                counts["diff_pair_usb"] += 1
+            else:
+                cls = DIFF_PAIR_CLASS
+                why = f"differential pair (partner: {partner})"
+                counts["diff_pair"] += 1
+
+        # Phase 16 B′.1: current-driven width overrides the name-based class for
+        # any non-diff-pair net whose current is known (diff pairs keep their
+        # controlled-impedance geometry). Power/ground rails without a current
+        # are flagged so the name-based width is honestly "not current-verified".
+        cur = currents.get(net_name)
+        if cur and cur > 0 and tags.signal_class != "diff_pair":
+            from silkrein.analysis.analysis.pdn import (
+                trace_min_width_mm,  # lazy: keeps numpy off the hot path
+            )
+            amp_w = trace_min_width_mm(
+                cur, copper_thickness_m=copper_thickness_m, external=external,
+                allowed_temp_rise_c=allowed_temp_rise_c, ampacity_model=ampacity_model)
+            base_w = cls.track_width if cls is not None else default_class_template().track_width
+            tier = _width_tier(max(amp_w, base_w, fab_floor_mm))
+            cls = classes_used.get(f"Current_{tier:.2f}mm") or _current_driven_class(tier)
+            why = (f"carries {cur:g} A → ≥{amp_w:.3f} mm "
+                   f"({ampacity_model.upper()} ΔT≤{allowed_temp_rise_c:g}°C); "
+                   f"track {tier:.2f} mm")
+            counts["current_driven"] += 1
+        elif cls is not None and cls.name in (
+            POWER_CLASS.name, GROUND_CLASS.name, HIGH_CURRENT_POWER_CLASS.name,
+        ):
+            why += " · width name-based (current not specified)"
+            counts["width_not_current_verified"] += 1
+
+        if cls is None:
+            counts["default"] += 1
+            continue
+
+        if tags.kind == "ground":
+            counts["ground"] += 1
+
+        classes_used.setdefault(cls.name, cls)
+        assignments.append(NetClassAssignment(
+            pattern=net_name, netclass=cls.name, rationale=why,
+        ))
+        rationale[net_name] = why
+
+    # Sort classes for deterministic output; put Default last since it's the
+    # catch-all and humans read specific classes first.
+    non_default = sorted(
+        (c for c in classes_used.values() if c.name != "Default"),
+        key=lambda c: (c.priority, c.name),
+    )
+    ordered_classes = non_default + [classes_used["Default"]]
+    assignments.sort(key=lambda a: (a.netclass, a.pattern))
+
+    return LayoutRulesPatch(
+        classes=ordered_classes,
+        assignments=assignments,
+        rationale=rationale,
+        summary=counts,
+    )
+
+
+# --- USB detection heuristic ----------------------------------------------
+
+_USB_POLARITY_TOKENS = ("D+", "D-", "DP", "DM", "USB_D", "USBD")
+
+
+def _looks_like_usb(name_a: str, name_b: str) -> bool:
+    """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
+    both = f"{name_a}|{name_b}".upper()
+    return any(tok.upper() in both for tok in _USB_POLARITY_TOKENS)

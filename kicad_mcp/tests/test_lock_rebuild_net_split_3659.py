@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkroute.schematic.authoring.sch.lock_wire_square import labels_on_copper
+from silkrein.schematic.authoring.sch.lock_wire_square import labels_on_copper
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.sch_gd.ir import LabelGlyph, WireSeg

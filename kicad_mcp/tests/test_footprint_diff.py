@@ -316,7 +316,7 @@ def test_generate_part_vendor_tier_is_reference_is_source(tmp_path: Path):
         symbol_path=sym_path,
         raw_metadata={"lcsc_id": "C123", "matched_name": "TEST"},
     )
-    with patch("silkroute.parts.footprints.LCSCBackend", return_value=fake_lcsc):
+    with patch("silkrein.parts.footprints.LCSCBackend", return_value=fake_lcsc):
         result = generate_part(
             "FIDELITY_TEST_PART",
             out_dir=tmp_path / "out",

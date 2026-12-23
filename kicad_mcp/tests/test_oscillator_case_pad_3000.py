@@ -199,7 +199,7 @@ def _hit(a, b):
 
 def _group(seen):
     """Bodies, caption boxes and wire boxes of the drawn oscillator."""
-    from silkroute.schematic.authoring.sch.oscillator_case_pad import _seg_box, _text_box
+    from silkrein.schematic.authoring.sch.oscillator_case_pad import _seg_box, _text_box
 
     from kicad_mcp.authoring.sch.geometry import body_world_bbox
     entry = next(e for e in seen["_l2_engaged"] if e["template"] == "oscillator")
@@ -239,7 +239,7 @@ def _toy(side: str, swap: bool, gap: float, damp: bool = False):
     """The pose on a bare chip: two OSC pins ``gap`` apart on one edge."""
     from types import SimpleNamespace
 
-    from silkroute.schematic.authoring.sch.oscillator_case_pad import pose_case_pad
+    from silkrein.schematic.authoring.sch.oscillator_case_pad import pose_case_pad
 
     from kicad_mcp.authoring.pcb.spec_model import PartSpec
     from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
@@ -316,7 +316,7 @@ def test_the_pose_connects_the_spec_and_turns_the_case_pad_away(side, swap, gap,
 def test_every_flag_and_glyph_of_the_group_has_its_own_room(side, damp, gap):
     """rp2040_min: Y1's value planned on its own GND glyph, moved by the ship repair onto
     the place the XOUT flag then needed; rp2350a: XTAL_R's flag on C2, XOUT's on SWCLK."""
-    from silkroute.schematic.authoring.sch.oscillator_case_pad import _gnd_box, _seg_box, _text_box
+    from silkrein.schematic.authoring.sch.oscillator_case_pad import _gnd_box, _seg_box, _text_box
     _m, _chip, parts, _catalog, pose = _toy(side, False, gap, damp)
     nets, tips = _bonds(_m, _chip, parts, _catalog, pose)
     texts = {f"{r}/{i}": _text_box((pose.positions[r][0][0] + h[0],
@@ -469,7 +469,7 @@ def test_a_later_motif_may_not_draw_through_the_group():
     """usb2514b: por_rc's HUB_RST column through the crystal's caps."""
     from types import SimpleNamespace
 
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.reserved import enters_reserved
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.reserved import enters_reserved
 
     from kicad_mcp.authoring.sch_gd.ir import LocalLayout, WireSeg
     ctx = SimpleNamespace(reserved_so_far=[(10.0, 10.0, 30.0, 30.0)], part_at={},
@@ -487,7 +487,7 @@ def test_a_free_resistor_steps_off_the_reserved_box():
     """lan8720a: R9 (a strap pull-down the solver had put there) stood on C1."""
     import dataclasses
 
-    from silkroute.schematic.authoring.sch_gd.layer2_templates.reserved import step_off_reserved
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.reserved import step_off_reserved
 
     from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
 

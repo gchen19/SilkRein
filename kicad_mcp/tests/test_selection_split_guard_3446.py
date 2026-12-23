@@ -27,12 +27,12 @@ import copy
 import math
 
 import pytest
-from silkroute.schematic.authoring.sch_gd import glue
-from silkroute.schematic.authoring.sch_gd import lever_wire_first as lw
-from silkroute.schematic.authoring.sch_gd import registry_frames as rf
-from silkroute.schematic.authoring.sch_gd import ship_guard as sg
-from silkroute.schematic.authoring.sch_gd import ship_lethal_guard as slg
-from silkroute.schematic.authoring.sch_gd.verification import golden
+from silkrein.schematic.authoring.sch_gd import glue
+from silkrein.schematic.authoring.sch_gd import lever_wire_first as lw
+from silkrein.schematic.authoring.sch_gd import registry_frames as rf
+from silkrein.schematic.authoring.sch_gd import ship_guard as sg
+from silkrein.schematic.authoring.sch_gd import ship_lethal_guard as slg
+from silkrein.schematic.authoring.sch_gd.verification import golden
 
 S = slg.SPEC_NET_SPLIT
 M = slg.SPEC_NET_MERGE
@@ -52,7 +52,7 @@ def _drop_pin(res, spec) -> tuple[str, str]:
     """Open R1.1, the EN pull-up's end of VIN ``{U1.1, C1.1, R1.1}``: delete
     every wire with an end on its tip, and any label or power glyph anchored
     there."""
-    from silkroute.schematic.authoring.sch.geometry import pin_world_position
+    from silkrein.schematic.authoring.sch.geometry import pin_world_position
     ref, pad = "R1", "1"
     tip = pin_world_position(res.parts[ref], str(pad), res.catalog)
 
@@ -144,7 +144,7 @@ def test_shipped_not_worse_refuses_an_alternative_that_opens_a_net(monkeypatch):
 def _scripted(monkeypatch, lethal_of):
     monkeypatch.setattr(slg, "shipped_lethal_kinds",
                         lambda spec, res, circuit=None: lethal_of[res])
-    monkeypatch.setattr("silkroute.parts.authoring.pcb.spec_parse.parse_spec",
+    monkeypatch.setattr("silkrein.parts.authoring.pcb.spec_parse.parse_spec",
                         lambda spec, strict=False: None)
 
     def ship(c):
@@ -168,7 +168,7 @@ def test_the_ship_guard_does_not_trade_an_open_for_a_short_or_another_open(monke
 
 
 def test_shipped_partition_counts_reads_kicad_clis_split(monkeypatch, tmp_path):
-    import silkroute.core.authoring.netlist_partition as np_
+    import silkrein.core.authoring.netlist_partition as np_
     monkeypatch.setattr(np_, "check_netlist_partition", lambda p, nets: {
         "checked": True, "merged": [], "split": [{"spec_net": "A"}, {"spec_net": "B"}]})
     assert slg.shipped_partition_counts({"nets": []}, tmp_path / "s") == (0, 2)
@@ -185,8 +185,8 @@ def test_selection_does_not_ship_a_planted_open(monkeypatch, blind):
     """With the split count blinded (what selection had before SR-3446) the pick
     is the planted combo; with it, the pick's open is seen against ``{}`` and the
     whole-pick floor falls back. The control proves the plant reaches the pick."""
-    from silkroute.schematic.authoring.sch_gd.layer1_geometry import same_ink
-    from silkroute.schematic.authoring.sch_gd.registry_select import select_lever_combo_registry
+    from silkrein.schematic.authoring.sch_gd.layer1_geometry import same_ink
+    from silkrein.schematic.authoring.sch_gd.registry_select import select_lever_combo_registry
     # SR-3535: both arms on the vertex count. The plant leaves two dangling wire
     # ends (HARD). With crossings counted on the drawn line tlv70033's ``{}``
     # ships (0,0,0,3) instead of (0,2,0,3), so the lex alone refuses the planted

@@ -76,8 +76,8 @@ def test_register_rule_less_recipe_derives_and_reports(library):
     assert r["n_transcribed"] == 0 and r["n_derived"] == r["derived_added"] >= 1
     written = json.loads((library / "toy_buck_x.json").read_text())
     assert all(c.get("derived") for c in written["layout_considerations"])
-    real_lib = Path(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                            "silkroute/layout/authoring/recipes/library")
+    real_lib = Path(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                            "silkrein/layout/authoring/recipes/library")
     assert not (real_lib / "toy_buck_x.json").exists()
 
 
@@ -104,8 +104,8 @@ def test_register_rejects_bad_schema_and_bad_name(library):
 
 
 def test_library_has_tps62130_with_ten_transcribed_rules():
-    p = Path(__file__).parents[1] / ("../packages/silkroute-layout/src/"
-                                     "silkroute/layout/authoring/recipes/library/tps62130.json")
+    p = Path(__file__).parents[1] / ("../packages/silkrein-layout/src/"
+                                     "silkrein/layout/authoring/recipes/library/tps62130.json")
     d = json.loads(p.read_text())
     assert d["part_match"]["value_regex"] == "TPS6213[0-3]"
     rules = d["layout_considerations"]

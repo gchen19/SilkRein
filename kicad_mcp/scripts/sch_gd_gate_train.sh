@@ -100,8 +100,9 @@ set -u
 # On 11-01 six trains plus ad-hoc xdist runs took load 6 -> 25-48 on 24 cores
 # and stretched the nightly openems-solver job 5h41m -> 6h40m of its 7h limit.
 # Re-exec once under nice 10; CI (GITHUB_ACTIONS) keeps full priority, and
-# SILKROUTE_NO_NICE=1 opts out. tests/conftest.py does the same for -n runs.
-if [ -z "${GITHUB_ACTIONS:-}" ] && [ "${SILKROUTE_NO_NICE:-0}" != 1 ] \
+# SILKREIN_NO_NICE=1 opts out. tests/conftest.py does the same for -n runs.
+_NO_NICE=${SILKREIN_NO_NICE:-${SILKROUTE_NO_NICE:-0}}  # legacy-name: the old variable still works
+if [ -z "${GITHUB_ACTIONS:-}" ] && [ "$_NO_NICE" != 1 ] \
    && [ -z "${_GATE_TRAIN_NICED:-}" ] && command -v nice >/dev/null 2>&1; then
   _GATE_TRAIN_NICED=1 exec nice -n 10 bash "$0" "$@"
 fi

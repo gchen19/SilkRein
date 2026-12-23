@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 import pytest
-from silkroute.em.openems.chip_board_tool import openems_emit_chip_antenna_board
+from silkrein.em.openems.chip_board_tool import openems_emit_chip_antenna_board
 
 from kicad_mcp.openems.server import openems_chip_antenna_check
 

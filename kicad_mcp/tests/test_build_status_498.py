@@ -4,7 +4,7 @@ The owner's decision: no default time limit; a stop is reported with its reason;
 caller can ask a running build for its stage, its counts, its best result so far and the
 files already on disk. What these hold:
 
-* the record (``silkroute.core.build_status``): stages, counts, one file replaced
+* the record (``silkrein.core.build_status``): stages, counts, one file replaced
   atomically, silent when nothing is recording, never in the way of a build;
 * a status whose process is gone reads ``dead``, one that cannot be checked says so;
 * through the MCP tools: a build answers while it runs, a killed first build leaves the
@@ -27,8 +27,8 @@ import time
 from pathlib import Path
 
 import pytest
-from silkroute.core import build_status, inflight
-from silkroute.schematic.authoring.sch_gd import open_lanes, search_stops, work_bound
+from silkrein.core import build_status, inflight
+from silkrein.schematic.authoring.sch_gd import open_lanes, search_stops, work_bound
 
 _TREE = Path(__file__).resolve().parents[1]
 _RC = Path(__file__).parent / "data" / "build_latency_3260" / "rc_filter_masked.json"
@@ -235,7 +235,7 @@ def test_the_tool_has_no_default_budget_and_keeps_its_signature():
     params = inspect.signature(authoring.build_project).parameters
     assert params["build_budget_seconds"].default is None
     assert list(params)[:3] == ["spec", "out_dir", "project_name"]
-    from silkroute.authoring.authoring.project_builder import build_project
+    from silkrein.authoring.authoring.project_builder import build_project
     assert inspect.signature(build_project).parameters["build_budget_seconds"].default is None
 
 
@@ -281,8 +281,8 @@ def test_a_build_answers_while_it_runs(tmp_path):
 def test_a_refused_first_build_names_the_files_it_left(tmp_path, monkeypatch):
     """A schematic refusal used to leave nothing. The board-first files are there now,
     and the refusal says so."""
-    from silkroute.authoring.authoring import project_builder
-    from silkroute.core.sch_build_error import SchematicBuildError
+    from silkrein.authoring.authoring import project_builder
+    from silkrein.core.sch_build_error import SchematicBuildError
 
     from kicad_mcp.tools import authoring
 
@@ -302,7 +302,7 @@ def test_a_refused_first_build_names_the_files_it_left(tmp_path, monkeypatch):
 
 @_kicad
 def test_the_board_first_write_changes_no_file(tmp_path):
-    from silkroute.authoring.authoring.project_builder import build_project
+    from silkrein.authoring.authoring.project_builder import build_project
     build_project(_rc(), tmp_path / "plain", project_name="rc")
     build_project(_rc(), tmp_path / "first", project_name="rc", board_first=True)
     for ext in ("kicad_sch", "kicad_pcb", "kicad_pro"):
@@ -389,7 +389,7 @@ def test_a_memoised_lane_search_still_says_it_stopped(monkeypatch):
 
 
 def test_a_candidate_that_does_not_build_is_counted(monkeypatch):
-    from silkroute.schematic.authoring.sch_gd import registry_frames
+    from silkrein.schematic.authoring.sch_gd import registry_frames
 
     def _broken(*_a):
         raise RuntimeError

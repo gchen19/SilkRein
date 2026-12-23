@@ -86,7 +86,7 @@ def test_the_standalone_tools_still_count(tmp_path):
 
 
 def test_every_check_the_rubric_names_is_one_verify_runs():
-    summary = pytest.importorskip("silkroute.server.verify_summary")
+    summary = pytest.importorskip("silkrein.server.verify_summary")
     process = SOC["rubric"]["process"]
     named = [t.partition(":")[2] for t in
              [*process["must_call"][2], *process["after_last"][0]["call"]] if ":" in t]

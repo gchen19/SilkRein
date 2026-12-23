@@ -2,9 +2,9 @@
 
 **Item 2.** A ``trapezoid`` pad with ``(rect_delta dx dy)`` has one pair of
 sides ``delta / 2`` longer at each corner than ``(size w h)`` says. The guard
-and the audit read its four corners (``silkroute.core.pad_copper``, SR-3530);
+and the audit read its four corners (``silkrein.core.pad_copper``, SR-3530);
 the BOX readers still took the ``(size w h)`` rectangle and so left that copper
-outside. They now take :func:`silkroute.core.pad_rect.trapezoid_bound` — the
+outside. They now take :func:`silkrein.core.pad_rect.trapezoid_bound` — the
 smallest rectangle at the pad's angle that holds the trapezoid — and the
 recipe grader's pad polygon is the four corners themselves.
 
@@ -13,7 +13,7 @@ recipe grader's pad polygon is the four corners themselves.
 stencil, panelize, DFT, the placement reader, the thermal envelope.
 
 The reference for every reader here is the emitted file read through
-``silkroute.core.pad_copper`` (SR-3530, DRC-measured in SR-3503);
+``silkrein.core.pad_copper`` (SR-3530, DRC-measured in SR-3503);
 ``test_the_trapezoid_reading_is_what_kicad_plots`` checks that reference, and
 the bound, against the polygon ``kicad-cli pcb export svg`` draws.
 """
@@ -25,8 +25,8 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
-from silkroute.core import sexpr
-from silkroute.core.pad_rect import (
+from silkrein.core import sexpr
+from silkrein.core.pad_rect import (
     PadRect,
     file_pad_rect,
     pad_rect_delta,
@@ -135,7 +135,7 @@ def test_only_a_trapezoid_has_a_delta_and_no_delta_is_the_size():
 def test_pad_rect_of_is_the_trapezoids_bound(kind, side, frot, own):
     """``pdn_parse.pad_rect_of``: the thermal extent, the antenna radiator and
     keep-out boxes, the openEMS port and region boxes, the escape obstacles."""
-    from silkroute.core.analysis.pdn_parse import _parse_pads, pad_rect_of
+    from silkrein.core.analysis.pdn_parse import _parse_pads, pad_rect_of
     text = _text(kind, side, frot, own)
     copper, bound = _want_box(text, frot + own)
     pad = _parse_pads(sexpr.loads(text))[("Q1", "1")]
@@ -148,7 +148,7 @@ def test_pad_rect_of_is_the_trapezoids_bound(kind, side, frot, own):
 
 
 def test_pad_rect_of_without_a_delta_is_the_rectangle_it_was():
-    from silkroute.core.analysis.pdn_parse import _parse_pads, pad_rect_of
+    from silkrein.core.analysis.pdn_parse import _parse_pads, pad_rect_of
     pad = _parse_pads(sexpr.loads(_text("off_smd", "F", 90)))[("Q1", "1")]
     assert pad.rect_delta_mm == (0.0, 0.0)
     assert pad_rect_of(pad) == file_pad_rect((*pad.world_at, 0.0), (0.0, 0.0, 90.0),
@@ -161,9 +161,9 @@ def test_pad_rect_of_without_a_delta_is_the_rectangle_it_was():
 @pytest.mark.parametrize("side, frot, own", _CASES, ids=_IDS)
 def test_the_3d_hull_the_silk_audit_the_panel_and_the_grader_hold_the_trapezoid(
         tmp_path, kind, side, frot, own):
-    from silkroute.fab.authoring.panelize import _pad_rects
-    from silkroute.layout.authoring.pcb.orientation_audit import _read_parts
-    from silkroute.parts.threed.heights import iter_pcb_footprints
+    from silkrein.fab.authoring.panelize import _pad_rects
+    from silkrein.layout.authoring.pcb.orientation_audit import _read_parts
+    from silkrein.parts.threed.heights import iter_pcb_footprints
 
     from kicad_mcp.authoring.recipes.ground_truth_runner import pad_world_poly, parse_pcb
     text = _text(kind, side, frot, own)
@@ -197,7 +197,7 @@ def test_the_3d_hull_the_silk_audit_the_panel_and_the_grader_hold_the_trapezoid(
 
 @pytest.mark.parametrize("frot, own", [(0, 0), (90, 0), (45, 0), (0, 90)])
 def test_the_stub_generators_ic_pad_box_holds_a_trapezoid(tmp_path, frot, own):
-    from silkroute.layout.authoring.recipes.hot_loop_stubs import _ic_pad_geometry
+    from silkrein.layout.authoring.recipes.hot_loop_stubs import _ic_pad_geometry
     for kind in ("trap_dx", "trap_dy"):
         text = _text(kind, "F", frot, own)
         bound = _want_box(text, frot + own)[1]
@@ -227,8 +227,8 @@ def test_the_catalog_model_holds_a_trapezoid(tmp_path):
     """``library_footprint``'s entry — what the placer, the stitcher's via
     rule and the pad-clash test read before a board file exists — carries a
     trapezoid as the box that holds it; the file's pad is emitted verbatim."""
-    from silkroute.parts.authoring.library_footprint import build_catalog_entry
-    from silkroute.parts.footprints.parse import parse_kicad_mod
+    from silkrein.parts.authoring.library_footprint import build_catalog_entry
+    from silkrein.parts.footprints.parse import parse_kicad_mod
     mod = tmp_path / "TrapProbe.kicad_mod"
     mod.write_text(_MOD)
     entry = build_catalog_entry("t:TrapProbe", mod)
@@ -244,7 +244,7 @@ def test_the_catalog_model_holds_a_trapezoid(tmp_path):
     # against the same pads placed on a board and read through SR-3530
     board = _board(['  (footprint "t:TrapProbe" (layer "F.Cu") (at 0 0)\n'
                     + "\n".join(_MOD.splitlines()[2:-1]) + ")"])
-    from silkroute.core.pad_copper import iter_file_pad_copper
+    from silkrein.core.pad_copper import iter_file_pad_copper
     for _fp_node, pad, copper in iter_file_pad_copper(sexpr.loads(board)):
         num = str(pad[1])
         (pos,) = [p for n, p, _s in entry["pads"] if n == num]
@@ -311,8 +311,8 @@ def test_the_trapezoid_reading_is_what_kicad_plots(tmp_path):
 @pytest.mark.parametrize("side, frot, own", _CASES, ids=_IDS)
 def test_the_placement_reader_puts_the_copper_on_the_shape_and_the_node_on_the_hole(
         kind, side, frot, own):
-    from silkroute.layout.authoring.pcb.board_craft_copper import in_pad
-    from silkroute.layout.authoring.pcb.placement_board import _read_part
+    from silkrein.layout.authoring.pcb.board_craft_copper import in_pad
+    from silkrein.layout.authoring.pcb.placement_board import _read_part
     text = _text(kind, side, frot, own)
     copper = _copper(text)["Q1"]
     doc = sexpr.loads(text)
@@ -353,7 +353,7 @@ def bound_point(rect: PadRect, ox: float, oy: float) -> tuple[float, float]:
 
 
 def test_a_pad_without_an_offset_reads_as_before_in_the_placement_reader():
-    from silkroute.layout.authoring.pcb.placement_board import _read_part
+    from silkrein.layout.authoring.pcb.placement_board import _read_part
     plain = _fp("off_smd", "F", 90).replace(" (drill (offset 0.3 0.2))", "")
     (fp,) = sexpr.find_all(sexpr.loads(_board([plain])), "footprint")
     (pad,) = _read_part(fp, {2: "C"}, {"C": 2}).pads
@@ -365,7 +365,7 @@ def test_a_pad_without_an_offset_reads_as_before_in_the_placement_reader():
 
 @pytest.mark.parametrize("side, frot, own", _CASES, ids=_IDS)
 def test_the_stencil_review_reads_the_aperture_over_the_copper(tmp_path, side, frot, own):
-    from silkroute.analysis.analysis.stencil import _parse_board, _point_in_pad
+    from silkrein.analysis.analysis.stencil import _parse_board, _point_in_pad
     text = _text("off_smd", side, frot, own).replace(
         '(net 0 "")', '(layers (0 "F.Cu" signal) (2 "B.Cu" signal))\n  (net 0 "")')
     pcb = tmp_path / "s.kicad_pcb"
@@ -387,12 +387,12 @@ def test_the_stencil_review_reads_the_aperture_over_the_copper(tmp_path, side, f
 
 
 def test_the_stencil_review_measures_chip_span_and_panes_on_the_copper(tmp_path):
-    from silkroute.analysis.analysis.stencil import (
+    from silkrein.analysis.analysis.stencil import (
         _check_window_pane,
         _parse_board,
         classify_chip_package,
     )
-    from silkroute.core.authoring.board_spec import get_fab_profile
+    from silkrein.core.authoring.board_spec import get_fab_profile
     pads = "\n".join(
         f'    (pad "{n}" smd rect (at {x} 0) (size 0.9 0.95) (drill (offset {ox} 0))'
         f' (layers "F.Cu" "F.Paste" "F.Mask") (net 2 "C"))'
@@ -425,7 +425,7 @@ def test_the_stencil_review_measures_chip_span_and_panes_on_the_copper(tmp_path)
 def test_the_panel_keep_off_is_the_pads_copper(side, frot, own):
     """``panelize._pad_rects`` turned the size by the FOOTPRINT's angle and
     ignored the drill offset; it is ``file_pad_rect`` now."""
-    from silkroute.fab.authoring.panelize import _pad_rects
+    from silkrein.fab.authoring.panelize import _pad_rects
     text = _text("off_smd", side, frot, own)
     copper = _copper(text)["Q1"]
     (r,) = _pad_rects(SimpleNamespace(tree=sexpr.loads(text), bbox=(0.0, 0.0, 0.0, 0.0)))
@@ -436,7 +436,7 @@ def test_the_panel_keep_off_is_the_pads_copper(side, frot, own):
 @pytest.mark.parametrize("side, frot, own", _CASES, ids=_IDS)
 def test_a_probe_lands_on_a_surface_pads_copper_and_a_through_pads_hole(
         tmp_path, side, frot, own):
-    from silkroute.layout.authoring.pcb.dft import read_probe_geometry
+    from silkrein.layout.authoring.pcb.dft import read_probe_geometry
     hole = file_pad_rect((*_AT, frot), (1.2, 0.3, frot + own), (0.0, 0.0))
     for kind, on_copper in (("off_smd", True), ("off_xy", False)):
         text = _text(kind, side, frot, own)
@@ -451,7 +451,7 @@ def test_a_probe_lands_on_a_surface_pads_copper_and_a_through_pads_hole(
 
 
 def test_the_thermal_envelope_and_the_exposed_pad_are_where_the_metal_is(tmp_path):
-    from silkroute.analysis.analysis.thermal_geometry import (
+    from silkrein.analysis.analysis.thermal_geometry import (
         _iter_pads,
         thermal_geometry_from_footprint,
     )
@@ -479,7 +479,7 @@ def test_the_board_side_thermal_envelope_uses_the_copper_centre():
     as the footprint reader: both from the copper's centre."""
     from tests.util.product_tree import product_files
     (path,) = [p for r, p in product_files().items()
-               if str(r).endswith("analysis/thermal.py") and "silkroute" in str(p)]
+               if str(r).endswith("analysis/thermal.py") and "silkrein" in str(p)]
     src = path.read_text()
     assert "p.world_at[0], p.world_at[1], p.layers" not in src
     assert "r.cx, r.cy, p.layers" in src

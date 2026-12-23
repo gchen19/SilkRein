@@ -123,7 +123,7 @@ def test_a_board_that_cannot_be_kept_is_not_replaced(tmp_path, synth, monkeypatc
 
     def full(*a, **kw):
         raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
-    monkeypatch.setattr("silkroute.em.openems.ifa_keep.shutil.copy2", full)
+    monkeypatch.setattr("silkrein.em.openems.ifa_keep.shutil.copy2", full)
     r = synth(0.60, 5.0, detail="full")
     assert "No space left" in r["board"]["error"] and "not written" in r["board"]["error"]
     assert "replaced_board" not in r
