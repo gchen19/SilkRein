@@ -182,3 +182,57 @@ def test_declines_sallen_key_inp_stage():
         "rc_lowpass matched the Sallen-Key +IN stage — bootstrap guard (e) inert"
     assert len(prim.detect(_ctx_for(FIXTURE))) == 1, \
         "guard (e) over-fired: the plain rc_lowpass fixture stopped matching"
+
+
+# --- #56: a crystal's feedback R and its load cap are not a filter -----------
+
+def _crystal_spec(across: bool):
+    """U1 with R1 from pin OSCO to OSCI and C1 from OSCI to GND: with Y1 between
+    the two nets when ``across``, without it otherwise (an ordinary RC)."""
+    from types import SimpleNamespace
+    parts = [SimpleNamespace(ref=r, symbol=s, value=v, unit=1) for r, s, v in (
+        ("U1", "", "MCU"), ("R1", "Device:R", "1M"), ("C1", "Device:C", "18p"),
+        *((("Y1", "Device:Crystal", "8MHz"),) if across else ()))]
+    nets = [("OSCI", [("U1", "1"), ("R1", "1"), ("C1", "1")]),
+            ("OSCO", [("U1", "2"), ("R1", "2")]),
+            ("GND", [("U1", "3"), ("C1", "2")])]
+    if across:
+        nets[0][1].append(("Y1", "1"))
+        nets[1][1].append(("Y1", "2"))
+    return SimpleNamespace(parts=parts, nets=[SimpleNamespace(name=n, nodes=m) for n, m in nets])
+
+
+def test_a_crystals_feedback_resistor_and_load_cap_are_declined(monkeypatch):
+    from types import SimpleNamespace
+
+    from silkrein.schematic.authoring.sch_gd.layer2_templates import rc_lowpass as rl
+    # The detector is out of the picture on purpose: the guard holds without it.
+    monkeypatch.setattr(rl, "detect_oscillator_motifs", lambda *_a: [])
+
+    def matches(across):
+        c = _crystal_spec(across)
+        sym = {p.ref: p.symbol for p in c.parts}
+        return rl.RcLowpassPrimitive().detect(
+            SimpleNamespace(circuit=c, catalog=None, symbol_of=sym.get))
+
+    assert [m.member_refs for m in matches(False)] == [("R1", "C1")]     # the control
+    assert matches(True) == []
+
+
+def test_the_held_out_carriers_keep_their_crystals_resistor():
+    """``kit`` R125 + C107 across Y101 and ``interf_u`` R1 + C2 at X1."""
+    import json
+    from types import SimpleNamespace
+
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.rc_lowpass import (
+        RcLowpassPrimitive,
+    )
+    held = Path(__file__).parent / "datasets" / "held_out"
+    for name, pair in (("kit", {"R125", "C107"}), ("interf_u", {"R1", "C2"})):
+        circuit = parse_spec(json.loads((held / name / "spec.json").read_text()), strict=False)
+        sym = {p.ref: p.symbol for p in circuit.parts}
+        got = RcLowpassPrimitive().detect(
+            SimpleNamespace(circuit=circuit, catalog=SymbolCatalog(), symbol_of=sym.get))
+        assert not any(pair & set(m.member_refs) for m in got), (name, got)

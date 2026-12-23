@@ -7,14 +7,18 @@ Three surfaces, parallel to ``kicad_mcp.footprints``:
   - :mod:`.generators` — parametric S-expression emitter for KiCad v10's
     ``.kicad_sym`` format. Renders :class:`Symbol` (composed from a layout
     plus properties) into text + writes to disk.
-  - Per-pin function-to-electrical-type mapping is the bridge between the
-    Phase 10b extractor's loose taxonomy (``power_in`` / ``analog_io`` /
-    ``unclassified``) and KiCad's strict pin types.
+  - :mod:`.pin_functions` — the function vocabulary, and the one rule set that
+    turns a pin's function and name into a KiCad pin type.
+  - :mod:`.banking`, :mod:`.role_layout`, :mod:`.device_layout` — the layouts
+    for big parts, power converters, and op-amps.
+  - :mod:`.symbol_pins`, :mod:`.adopted_types` — read a symbol file's pins back,
+    and type the untyped pins of a downloaded one.
 
 The orchestrator at :mod:`kicad_mcp.extraction.symbol_build` composes these
 into ``build_symbol_from_extraction(extraction) → SymbolBuildResult`` —
 the schematic-side analog of the footprint dispatcher.
 """
+from silkrein.parts.symbols.adopted_types import settle_adopted_symbol_types
 from silkrein.parts.symbols.banking import (
     BANK_RULES,
     BANKED_LAYOUT_MIN_PINS,
@@ -51,7 +55,10 @@ from silkrein.parts.symbols.layout import (
     natural_pin_key,
 )
 from silkrein.parts.symbols.library_text import SymbolLibraryMergeError
-from silkrein.parts.symbols.multi_unit import infer_unit_partition
+from silkrein.parts.symbols.multi_unit import infer_unit_partition, plan_units
+from silkrein.parts.symbols.pin_functions import electrical_type, normalize_function
+from silkrein.parts.symbols.role_layout import is_converter, lay_out_by_role
+from silkrein.parts.symbols.symbol_pins import read_symbol_pins
 
 __all__ = [
     "BANKED_LAYOUT_MIN_PINS",
@@ -76,13 +83,20 @@ __all__ = [
     "SymbolProperty",
     "classify_pin",
     "default_properties",
+    "electrical_type",
     "infer_unit_partition",
+    "is_converter",
     "lay_out",
+    "lay_out_by_role",
     "lay_out_units",
     "merge_into_library",
     "merge_library_files",
     "natural_pin_key",
+    "normalize_function",
+    "plan_units",
+    "read_symbol_pins",
     "render_library",
     "render_symbol",
+    "settle_adopted_symbol_types",
     "write_symbol_library",
 ]

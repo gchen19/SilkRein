@@ -162,11 +162,9 @@ def test_range_means_the_span_must_cover_the_whole_window():
     assert _span("range", [1.0, 9.0], span=(V(3.0), V(4.0))) == "fails"
 
 
-def test_ge_reads_the_span_top_le_the_span_bottom_eq_membership():
-    assert _span(">=", 5.0) == "meets" and _span(">=", 5.5) == "meets"
-    assert _span(">=", 6.0) == "marginal" and _span(">=", 6.2) == "fails"
-    assert _span("<=", 2.0) == "meets" and _span("<=", 1.8) == "meets"
-    assert _span("<=", 1.7) == "marginal" and _span("<=", 1.5) == "fails"
+def test_eq_is_membership_and_a_one_sided_op_never_passes_a_span():
+    # Constraint refuses these on supply_voltage_v; the check is the backstop (#578)
+    assert _span(">=", 5.0) == "marginal" and _span("<=", 2.0) == "marginal"
     assert _span("==", 3.3) == "meets" and _span("==", 1.8) == "meets"
     assert _span("==", 5.9) == "marginal" and _span("==", 9.0) == "fails"
 

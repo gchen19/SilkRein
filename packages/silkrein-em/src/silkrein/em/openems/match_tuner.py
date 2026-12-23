@@ -30,6 +30,7 @@ from __future__ import annotations
 import itertools
 import math
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -54,6 +55,7 @@ __all__ = [
     "make_part",
     "pad_capacitance_pf",
     "parse_part",
+    "read_value",
     "remove_network",
     "search",
     "slot_role",
@@ -121,13 +123,43 @@ def pad_capacitance_pf(h_mm: float, eps_r: float) -> float:
 # values
 # ---------------------------------------------------------------------------
 
-_EMPTY = {"DNP", "DNF", "DNM", "DNI", "NC", "N/C", "NF", "NM", "NP", "OPEN", "NOPOP", "NO POP",
-          "NOT FITTED", "DO NOT FIT", "DO NOT INSTALL", "DO NOT PLACE", "DO NOT POPULATE"}
-_SAYS_EMPTY = re.compile(r"(?<![A-Z])(?:DN[PFMI]|NO ?POP|NOT FITTED|DO NOT \w+)(?![A-Z])",
-                         re.IGNORECASE)
-_ZERO = re.compile(r"0+(?:\.0+)?\s*(?:R0*|OHMS?|Ω)?(?:[\s/,].*)?", re.IGNORECASE)
-_VALUE = re.compile(r"(?P<whole>\d+(?:\.\d+)?|\.\d+)\s*(?P<prefix>[pnu])(?P<frac>\d*)\s*"
-                    r"(?P<unit>[FH]?)(?:[\s/,±].*)?", re.IGNORECASE)
+#: What the text of a Value says (#636). One value with nothing but separators beside it
+#: is looked for first, then what the rest of the text makes of it:
+#:
+#: =============================================  =====================================
+#: ``3nH``, ``3,0 nH``, ``3n0``, ``3nH Q=30``,     the value: the rest holds no second
+#: ``0402 3nH 5%``, ``3nH LQG15HS3N0S02D``        one, digits in a part number are none
+#: ``0R``, ``0 ohm 0402``, ``0R jumper``          a jumper, by the same rule
+#: ``DNP``, ``NC``, ``3nH NC``, ``10k (DNS)``     not fitted
+#: ``LQW15AN3N0B00D``, ``744 784 030``            a part number: no value is read off it
+#: blank, ``TBD``, ``IND``, ``10R``, ``8.2``,     refused: it names no part, or a value that
+#: ``3nH/8.2nH``, ``3nH or DNP``, ``8.2nHJ``      is not cleanly one L or C
+#: =============================================  =====================================
+_NUM = r"(?:\d+(?:\.\d+|,\d{1,2})?|\.\d+)"       # '1,000' could be either: it is refused
+_END = r"(?=$|[\s/,;:()\[\]_|@±+-])"
+#: After a dash only with its unit: '0402-8.2nH' is a value, 'HK1005-3N3' a part number.
+_VALUE = re.compile(
+    rf"(?:(?<![^\s/,;:()\[\]_|@=])(?<!\d,)|(?<=[A-Z0-9]-)(?={_NUM}\s*[PNU][FH]))"
+    rf"(?P<whole>{_NUM}(?:E[+-]?\d+)?)\s*(?P<prefix>[PNU])(?P<frac>\d{{0,3}})\s*"
+    rf"(?P<unit>[FH]?){_END}", re.IGNORECASE)
+_ZERO = re.compile(rf"0+(?:[.,]0+)?(?![.,]?\d)[\s-]*(?:R0*|OHMS?|Ω)?{_END}", re.IGNORECASE)
+_TOLERANCE = re.compile(r"(?:±|\+/?-)\s*[\d.,]+\s*[PNU]?[FH]?", re.IGNORECASE)
+#: Any other number with a unit of a part: '8.2nHJ', '8n2', '12n', '10R'; not the '10NH' or
+#: '3N0' inside a part number (LQG15HS10NH02D, 0402CS-3N0XJLW), nor the size '1005M'.
+_ANY_VALUE = (r"(?<![A-Z0-9.])(?<!\d,)(?:[LC]?\.?\d[\d.,]*[\s-]*(?:[PNU][FH]|NANO|PICO|MICRO)|"
+              r"(?<![A-Z0-9]-)[LC]?\d{1,3}[PNU]\d{0,3}[A-Z]?(?![A-Z0-9])|"
+              r"(?!\d{4}M(?![A-Z0-9]))\d+\s*(?:[RKM]|OHMS?|Ω|M?[FH])(?![A-Z0-9]))")
+#: … or a number that shares the value's unit: '3.0/8.2nH', '3nH/8.2'; '/0402' is a size.
+_BARE = r"(?:\d{1,2}|\d*\.\d+)"
+_SECOND = re.compile(rf"{_ANY_VALUE}|^{_BARE}\s*[/-]\s*$|^\s*/\s*{_BARE}\s*$", re.IGNORECASE)
+#: No part number: no digit in it, a short or a decimal number, or a value.
+_NO_PART = re.compile(rf"^\D*$|^\d{{1,3}}$|\d[.,]\d|{_ANY_VALUE}", re.IGNORECASE)
+_NOT_FITTED = re.compile(
+    r"(?<![A-Z0-9])(?:DN[FILMPS]|D\.N\.P\.?|N[./]?C\.?|N[FMPS]|OPEN|EMPTY|NONE|REMOVED|"
+    r"(?:DO[ _-]?NOT|NOT?|UN)[ _-]?(?:ASSEMBLED?|FIT(?:TED)?|INSTALL(?:ED)?|LOAD(?:ED)?|"
+    r"MOUNT(?:ED)?|PLACED?|POP(?:ULATED?)?|STUFF(?:ED)?|USED?))(?![A-Z0-9])", re.IGNORECASE)
+_UNDECIDED = re.compile(r"\?|(?<![A-Z0-9])(?:TB[ACD]|N/?A|XX+|TUNE|SELECT|VAL(?:UE)?|OR|WAS|"
+                        r"NOT DN[FILMPS])(?![A-Z0-9])", re.IGNORECASE)
 _SCALE = {"p": 1e-12, "n": 1e-9, "u": 1e-6}
 
 
@@ -137,32 +169,52 @@ def make_part(kind: str, value_si: float) -> Part:
     return Part(kind, value_si, f"{shown}{unit}")
 
 
+def read_value(text: object, *, hint: str | None = None) -> Part | None:
+    """What a footprint's Value says, by the table above: a :class:`Part`, or
+    ``None`` for a part number. ``hint`` (``L`` / ``C``, a reference designator's
+    letter) settles a value written without F or H. ``ValueError`` for the rest."""
+    raw = unicodedata.normalize("NFKC", str(text)).replace("μ", "u").strip()
+    found = _VALUE.search(raw) or _ZERO.match(raw)        # before the words: '3 NF' is 3 nF
+    rest = f"{raw[:found.start()]} {raw[found.end():]}" if found else raw
+    rest = _TOLERANCE.sub(" ", rest)
+    if not _UNDECIDED.search(rest):
+        if _NOT_FITTED.search(rest):
+            return DNP
+        if found and not _SECOND.search(rest):
+            return _value_part(found, text, hint) if found.re is _VALUE else JUMPER
+        if not found and not _NO_PART.search(raw):
+            return None
+    msg = (f"cannot read part value {str(text)!r}; write one value, e.g. '2.7nH' or '1.2pF', "
+           "'0R' or 'DNP'")
+    raise ValueError(msg)
+
+
 def parse_part(text: object, *, hint: str | None = None) -> Part:
     """``"2.7nH"``, ``"2n7"``, ``"1.2 pF C0G"``, ``"0R"``, ``"DNP"`` → a
-    :class:`Part`. ``hint`` (``L`` / ``C``, a reference designator's letter)
-    settles a value written without F or H. ``ValueError`` on anything else."""
-    raw = str(text).strip().replace("µ", "u").replace("μ", "u")
-    if raw.upper() in _EMPTY:
-        return DNP
-    if _SAYS_EMPTY.search(raw):
-        msg = (f"part value {str(text)!r} names a value and says it is not fitted: write one, "
-               "'DNP' or the value")
-        raise ValueError(msg)
-    m = _VALUE.fullmatch(raw)                  # before the jumper: '0 pF' is not one
-    if m is None and _ZERO.fullmatch(raw):
-        return JUMPER
-    if m is None or (m["frac"] and "." in m["whole"]):
+    :class:`Part`: :func:`read_value` for a value somebody passes, where a part
+    number, or a value that is said not to be fitted, is refused as well."""
+    part = read_value(text, hint=hint)
+    if part is None:
         msg = (f"cannot read part value {str(text)!r}; write e.g. '2.7nH', '1.2pF', "
                "'0R' or 'DNP'")
         raise ValueError(msg)
-    prefix = m["prefix"].lower()
-    kind = {"F": "C", "H": "L"}.get(m["unit"].upper())
-    if kind is None:
-        kind = hint or ("C" if prefix == "p" else None)
-        if kind not in ("L", "C"):
-            msg = f"part value {str(text)!r} has no unit: is it F or H?"
-            raise ValueError(msg)
-    value = float(f"{m['whole']}.{m['frac']}" if m["frac"] else m["whole"])
+    if part is DNP and re.search(r"\d", str(text)):
+        msg = (f"part value {str(text)!r} names a value and says it is not fitted: write one, "
+               "'DNP' or the value")
+        raise ValueError(msg)
+    return part
+
+
+def _value_part(m: re.Match, text: object, hint: str | None) -> Part:
+    prefix, whole, frac = m["prefix"].lower(), m["whole"].replace(",", "."), m["frac"]
+    if frac and not whole.isdigit():
+        msg = f"cannot read part value {str(text)!r}: it has two decimal points"
+        raise ValueError(msg)
+    kind = {"F": "C", "H": "L"}.get(m["unit"].upper()) or ("C" if prefix == "p" else hint)
+    if kind not in ("L", "C"):
+        msg = f"part value {str(text)!r} has no unit: is it F or H?"
+        raise ValueError(msg)
+    value = float(f"{whole}.{frac}" if frac else whole)
     if not value > 0:
         msg = f"part value {str(text)!r} is zero; use '0R' for a jumper or 'DNP' for none"
         raise ValueError(msg)

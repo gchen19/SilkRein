@@ -19,6 +19,15 @@ from kicad_mcp.extraction import (
 )
 from kicad_mcp.extraction.models import BodyDimensions
 
+from ._no_network import lcsc_has_no_match
+
+
+@pytest.fixture(autouse=True)
+def _offline():
+    with lcsc_has_no_match():
+        yield
+
+
 _BANKING_FIXTURES = Path(__file__).parent / "datasets" / "symbol_banking"
 
 
@@ -139,7 +148,7 @@ def test_generate_part_emits_footprint_lib_linkage(tmp_path: Path):
 def test_generate_part_emits_modern_footprint_format(tmp_path: Path):
     """SR-564: the emitted ``.kicad_mod`` must be a ``(footprint …)`` block.
 
-    KicadModTree writes the KiCad-5 ``(module …)`` form, which
+    Some sources write the KiCad-5 ``(module …)`` form, which
     ``authoring/library_footprint.build_catalog_entry`` refuses — so a
     "successfully generated" part was unusable by ``build_project``
     (FootprintResolutionError). SR-494 fixed this for the LCSC backend only;
@@ -176,12 +185,16 @@ def _write_mcu_checkpoint(corpus_root: Path) -> str:
     QFN geometry fields the footprint dispatcher needs are filled in."""
     data = json.loads((_BANKING_FIXTURES / "mcu48_qfn.json").read_text())
     pins = [Pin(**p) for p in data["pins"]]
-    per = max(1, len(pins) // 4)
-    pads = []
-    for i, p in enumerate(pins):
+    per = 12
+    # Pin 49 is the exposed pad: in the middle, not on top of pin 37.
+    pads = [Pad(number=pins[48].number, position_mm=[0.0, 0.0],
+                size_mm=[4.0, 4.0], shape="rect")]
+    for i, p in enumerate(pins[:48]):
         side, k = i // per, i % per
         off = (k - (per - 1) / 2) * 0.5
-        pos = {0: [-3.0, off], 1: [off, -3.0], 2: [3.0, off]}.get(side, [off, 3.0])
+        # 3.4 mm out: at 3.0 the rows' last pads overlapped in the corners.
+        # Counter-clockwise from the top of the left side, as a QFN is numbered.
+        pos = {0: [-3.4, off], 1: [off, 3.4], 2: [3.4, -off]}.get(side, [-off, -3.4])
         pads.append(Pad(number=p.number, position_mm=pos,
                         size_mm=[0.3, 0.3], shape="rect"))
     ext = FootprintExtraction(

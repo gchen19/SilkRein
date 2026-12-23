@@ -49,8 +49,8 @@ from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark,
 
 # --- BOM variant specs ------------------------------------------------------
 
-# Fields + labels passed to ``kicad-cli sch export bom`` per variant. Chosen
-# to match each vendor's documented SMT-assembly upload format.
+# Fields + labels passed to ``kicad-cli sch export bom`` per variant. What each
+# vendor layout was checked against: :mod:`silkrein.fab.fab_bom_formats`.
 
 _BOM_VARIANT_SPECS: dict[str, dict] = {
     "raw": {
@@ -65,9 +65,12 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
         # JLCPCB SMT assembly expects: Comment, Designator, Footprint, LCSC Part #.
         # Our group-by merges identical parts so Designators collapse into a
         # comma-separated list (what JLCPCB ingests).
+        # LCSC is in the group: a line carries ONE part number, so two parts of
+        # one value with different codes, or one without, are separate lines (#470).
         "fields": "Reference,Value,Footprint,LCSC",
         "labels": "Designator,Comment,Footprint,LCSC Part #",
-        "group_by": "Value,Footprint",
+        "group_by": "Value,Footprint,LCSC",
+        "required": ("Designator", "Comment", "Footprint", "LCSC Part #"),
         "exclude_dnp": True,
         "filename": "bom.jlcpcb.csv",
     },
@@ -75,7 +78,8 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
         # LCSC's order-upload template is richer — include manufacturer fields.
         "fields": "Reference,Value,Footprint,Manufacturer,MPN,LCSC,QUANTITY",
         "labels": "Reference,Value,Footprint,Manufacturer,Mfr Part Number,LCSC Part #,Quantity",
-        "group_by": "Value,Footprint",
+        "group_by": "Value,Footprint,Manufacturer,MPN,LCSC",
+        "required": ("Reference", "Mfr Part Number", "LCSC Part #", "Quantity"),
         "exclude_dnp": True,
         "filename": "bom.lcsc.csv",
     },
@@ -140,9 +144,9 @@ class FabPackage:
     # SR-2789 — 3D export with on_escaping_models="strip": the (model …) nodes
     # left out of board.<fmt>. ``None`` = not asked (refuse) or no 3D export.
     stripped_models: list | None = None
-    # #470 — per-variant report of the digikey / mouser / pcbway / generic
-    # BOMs (:mod:`silkrein.fab.fab_bom_vendor`): rows, columns, the lines
-    # with an empty required column, whether the format was checked.
+    # #470 — per-variant report of every vendor and generic BOM
+    # (:mod:`silkrein.fab.fab_bom_vendor`): rows, the lines with an empty
+    # required column, what the format was checked against and what not.
     bom_reports: dict | None = None
 
     @property
@@ -385,15 +389,27 @@ def _export_panel(
 
 
 def _export_vendor_boms(pkg: FabPackage, cli: KiCadCli, sch: Path, out: Path,
-                        variants: list[str], bom_columns) -> None:
-    """The #470 variants (:mod:`silkrein.fab.fab_bom_vendor`) into ``pkg``."""
+                        variants: list[str], bom_columns, pcb: Path) -> None:
+    """The #470 variants (:mod:`silkrein.fab.fab_bom_vendor`) into ``pkg``, and
+    a report on every vendor BOM, the ``jlcpcb`` / ``lcsc`` ones included."""
     from silkrein.fab import fab_bom_vendor
 
-    res = fab_bom_vendor.export_variants(cli, sch, out, variants, bom_columns)
+    reports: dict = {}
+    exported = {f.path for f in pkg.file_by_category("bom")}
+    for variant in dict.fromkeys(variants):
+        spec = _BOM_VARIANT_SPECS.get(variant, {})
+        if "required" in spec and spec["filename"] in exported:
+            rep = fab_bom_vendor.report_written(out / spec["filename"], variant, spec["required"],
+                                                spec["labels"].split(",")[0])
+            reports[variant] = rep
+            if rep["unfilled"]:
+                pkg.warnings.append(fab_bom_vendor.unfilled_warning(variant, rep))
+    res = fab_bom_vendor.export_variants(cli, sch, out, variants, bom_columns, pcb)
     pkg.warnings += res["warnings"]
     pkg.errors += res["errors"]
-    if res["reports"]:
-        pkg.bom_reports = res["reports"]
+    reports.update(res["reports"])
+    if reports:
+        pkg.bom_reports = reports
     for path in res["files"]:
         _record(pkg, path, "bom")
 
@@ -725,8 +741,9 @@ def export_fab_package(
     ``"mouser"`` / ``"pcbway"`` (#470) add distributor and assembler layouts,
     and ``"generic"`` writes ``bom.generic.csv`` from ``bom_columns``
     (``{header: field}``, see :func:`silkrein.fab.fab_bom_vendor.parse_columns`).
-    Their lines with an empty required column (no distributor number for an
-    MPN) are listed in ``FabPackage.bom_reports`` and warned about.
+    A vendor BOM's lines with an empty required column (no distributor number
+    for an MPN) are listed in ``FabPackage.bom_reports`` and warned about; the
+    report also says how far that vendor's format was checked.
 
     The vendor variants' ``Manufacturer`` / ``Mfr Part Number`` / ``LCSC
     Part #`` columns are read from the schematic symbols' ``Manufacturer`` /
@@ -734,7 +751,10 @@ def export_fab_package(
     from a *sourced* circuit (issue SR-316). The intended flow is
     ``resolve_circuit_mpns`` (picks an MPN + manufacturer per part) →
     ``annotate_lcsc_part_numbers`` (stamps the LCSC C-code) → ``build_project``
-    (writes those onto the symbols) → ``export_fab_package``. Building from a
+    (writes those onto the symbols) → ``export_fab_package``. With
+    ``keep_digikey_numbers=True`` the first step also gives the ``DigiKey``
+    property; a Mouser number is never stored
+    (:mod:`silkrein.parts.authoring.distributor_pn`). Building from a
     generic, un-sourced circuit still succeeds; those columns just ship blank.
 
     ``jlc_catalog=True`` (opt-in: needs network or an on-disk snapshot)
@@ -933,7 +953,7 @@ def export_fab_package(
                 if variant == "jlcpcb" and jlc_catalog:
                     _apply_jlc_bom_enrichment(pkg, spec_file, jlc_lookup)
                 _record(pkg, spec_file, "bom")
-    _export_vendor_boms(pkg, cli, sch, out, requested_variants, bom_columns)
+    _export_vendor_boms(pkg, cli, sch, out, requested_variants, bom_columns, pcb)
 
     # --- PDF fab drawings ---------------------------------------------------
     pcb_pdf = out / "pcb.pdf"

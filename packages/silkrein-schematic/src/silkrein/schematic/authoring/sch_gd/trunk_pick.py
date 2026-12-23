@@ -108,3 +108,11 @@ def drop_same_net_label_at(labels: list, net: str, xy, tol: float = 1e-3) -> int
     if gone:
         labels[:] = keep
     return gone
+
+
+def named_at(labels, net: str, xy) -> bool:
+    """True when a label of ``net`` is already written at ``xy`` (the serializer's
+    ``%.4f``)."""
+    key = (f"{xy[0]:.4f}", f"{xy[1]:.4f}")
+    return any(lab.net == net and (f"{lab.at[0]:.4f}", f"{lab.at[1]:.4f}") == key
+               for lab in labels)

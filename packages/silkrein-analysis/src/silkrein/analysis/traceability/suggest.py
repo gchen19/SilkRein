@@ -25,7 +25,7 @@ KIND_CHECKS: dict[str, tuple[tuple[str, str], ...]] = {
     "length_match": (("analyze_length_match_tool", "skew within a matched group"),),
     "return_path": (
         ("analyze_reference_plane_continuity_tool", "reference-plane gaps under a net"),
-        ("analyze_reference_plane_crossings_tool", "plane-split crossings"),
+        ("analyze_reference_plane_crossings_tool", "plane-split crossings (verdict: no_crossings)"),
     ),
     "signal_integrity": (
         ("analyze_reflection_tool", "reflection / termination"),

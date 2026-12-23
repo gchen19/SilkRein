@@ -4681,3 +4681,31 @@ def test_only_rf_layout_rules_declares_a_deliverable_3321():
         p.stem for p in SCENARIO_DIR.glob("*.json")
         if "deliverable" in json.loads(p.read_text()))
     assert declared == ["rf_layout_rules"]
+
+
+@pytest.mark.parametrize(("lib_id", "pads", "exposed", "pitch", "body"), [
+    ("Package_SO:SO-4_4.4x3.6mm_P2.54mm", 4, False, 2.54, [4.4, 3.6]),
+    ("Package_SO:SO-4_4.4x2.3mm_P1.27mm", 4, False, 1.27, None),
+    ("Package_DIP:DIP-4_W7.62mm", 4, False, 2.54, None),
+    ("Package_TO_SOT_SMD:SOT-223-3_TabPin2", 3, False, 2.3, None),
+    ("Package_TO_SOT_SMD:SOT-223", 4, False, 2.3, None),
+    ("Package_TO_SOT_SMD:SOT-89-3", 3, False, 1.5, None),
+    ("Package_TO_SOT_SMD:TO-252-3_TabPin2", 3, False, 2.28, None),
+    ("Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm", 8, True, 1.27, [3.9, 4.9]),
+])
+def test_footprint_metrics_of_short_and_tabbed_packages_575(lib_id, pads, exposed, pitch, body):
+    """Four leads are two pairs and no row of three, and a tab may share a lead's
+    number: both read as another pin count and pitch than the datasheet's."""
+    from silkrein.parts.footprints.package_reference import footprint_roots
+
+    from kicad_mcp.footprints.parse import parse_kicad_mod
+
+    path = next((p for root in footprint_roots() if (
+        p := root / f"{lib_id.replace(':', '.pretty/')}.kicad_mod").is_file()), None)
+    if path is None:
+        pytest.skip(f"no {lib_id} on this machine")
+    got = grade._fp_metrics(parse_kicad_mod(path))
+    assert (got["pad_count"], got["exposed_pad"]) == (pads, exposed)
+    assert got["pitch_mm"] == pytest.approx(pitch, abs=0.01)
+    if body:
+        assert got["body_mm"] == pytest.approx(body, abs=0.1)

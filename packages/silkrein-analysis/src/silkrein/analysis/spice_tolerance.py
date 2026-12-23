@@ -50,7 +50,7 @@ from typing import Any, NoReturn
 
 from silkrein.analysis import simulation
 from silkrein.analysis import spice_error_terms as error_terms_mod
-from silkrein.core.component_values import parse_value
+from silkrein.core.component_values import DEVICE_LINE, parse_value
 from silkrein.core.component_values import report_warnings as component_values_warnings
 
 #: Stated defaults, ± percent, used when neither ``tolerances`` nor
@@ -100,15 +100,16 @@ def _fmt(value: float) -> str:
 def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
     """``({ref: value_token}, {ref: why_skipped})`` for top-level R/L/C lines.
 
+    The first line is the title, whatever it says.
     Lines inside a ``.subckt`` are not candidates (a model's internals are not
     BOM parts). A ref that appears on more than one device line anywhere is
-    skipped: the mutator rewrites the FIRST match, which may not be the one
-    the caller means."""
+    skipped: the mutator rewrites one of them, which may not be the one the
+    caller means."""
     found: dict[str, str] = {}
     skipped: dict[str, str] = {}
     seen: dict[str, int] = {}
     depth = 0
-    for raw in netlist.splitlines():
+    for raw in netlist.splitlines()[1:]:
         line = raw.strip()
         if not line or line.startswith(("*", "+")):
             continue
@@ -121,7 +122,7 @@ def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
             continue
         if line.startswith("."):
             continue
-        m = simulation._COMPONENT_LINE.match(line)
+        m = DEVICE_LINE.match(line)
         if not m:
             continue
         ref = m.group("ref").upper()
@@ -362,9 +363,8 @@ class _Runner:
     def __init__(self, source, *, analysis, measure, sources, probes, models,
                  directives, out_dir, backend, timeout_s):
         src = Path(source)
-        self.work = Path(out_dir) if out_dir else src.parent / ".spice_tolerance"
-        self.work.mkdir(parents=True, exist_ok=True)
-        self.netlist, self.values = simulation.materialize_netlist(src, self.work)
+        self.work, self.netlist, self.values, directives = simulation._open_run(
+            src, out_dir, ".spice_tolerance", directives, point="run")
         self.analysis = (analysis if isinstance(analysis, simulation.SpiceAnalysis)
                          else simulation.SpiceAnalysis(
                              kind=analysis["kind"],

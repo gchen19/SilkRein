@@ -17,6 +17,8 @@ from kicad_mcp.extraction import (
     build_footprint_from_extraction,
 )
 from kicad_mcp.footprints import save_to_pretty, sod
+from kicad_mcp.footprints.parse import parse_kicad_mod
+from kicad_mcp.footprints.validate import find_silk_over_pads
 
 
 # --- helpers --------------------------------------------------------------
@@ -24,7 +26,7 @@ from kicad_mcp.footprints import save_to_pretty, sod
 
 def _parse_pads(kicad_mod_text: str) -> list[dict]:
     pat = re.compile(
-        r"\(pad\s+(\S+)\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)"
+        r'\(pad\s+"([^"]*)"\s+(\w+)\s+(\w+)\s+\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?\)\s+\(size\s+(-?[\d.]+)\s+(-?[\d.]+)\)'
     )
     return [
         {
@@ -68,7 +70,8 @@ def test_sod123_two_pads_polarized(tmp_path: Path):
 
 
 def test_sod_emits_cathode_bar_silkscreen(tmp_path: Path):
-    """Default cathode_bar=True draws an extra F.SilkS line on the -X side."""
+    """Default cathode_bar=True draws a bracket around the cathode pad: a bar beyond
+    its outer edge (drawn across the pad until #573) and two arms."""
     fp_with = sod(
         name="D_with_bar", body_length_mm=2.7, body_width_mm=1.6,
         pad_length_mm=1.2, pad_width_mm=0.9, pad_pitch_mm=2.62,
@@ -81,8 +84,8 @@ def test_sod_emits_cathode_bar_silkscreen(tmp_path: Path):
     )
     text_with = save_to_pretty(fp_with, tmp_path, filename="with").read_text()
     text_without = save_to_pretty(fp_without, tmp_path, filename="without").read_text()
-    # The bar adds exactly one F.SilkS line entry.
-    assert _count_silk_lines(text_with) == _count_silk_lines(text_without) + 1
+    assert _count_silk_lines(text_with) == _count_silk_lines(text_without) + 3
+    assert find_silk_over_pads(parse_kicad_mod(tmp_path / "with.kicad_mod")) == []
 
 
 def test_sod_cathode_pin_number_override(tmp_path: Path):
@@ -205,11 +208,12 @@ def test_dispatch_uses_pin_K_as_cathode_marker(tmp_path: Path):
     assert by_num["1"]["x"] > 0
 
 
-def test_dispatch_rejects_sod_without_body_dimensions(tmp_path: Path):
-    """Missing body_mm should produce a structured DispatchError → ok=False."""
+def test_sod_without_body_dimensions_is_drawn_from_its_pads(tmp_path: Path):
+    """The copper is known, so a missing body is a warning about the outline, not a
+    refusal (#573)."""
     e = _bna_extraction()
     e.body_mm = None  # type: ignore[assignment]
     out_path = tmp_path / "x.pretty" / "x.kicad_mod"
     result = build_footprint_from_extraction(e, out_path, run_kicad_drc=False)
-    assert result.ok is False
-    assert "SOD dispatch needs body_mm" in (result.error or "")
+    assert result.ok, result.error
+    assert any("no body size" in w for w in result.warnings)

@@ -32,6 +32,7 @@ from silkrein.core.authoring.pcb.spec_model import (
 from silkrein.core.authoring.ratings import parse_part_ratings
 from silkrein.core.authoring.sch.pose import parse_sch_pose
 from silkrein.core.lib_id_policy import LibIdRefused
+from silkrein.parts.authoring import distributor_pn
 from silkrein.parts.authoring import library_footprint as _library_footprint
 from silkrein.parts.authoring.pcb.cluster_parse import parse_clusters
 from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
@@ -111,7 +112,10 @@ def _promote_sourcing_props(part: dict, props: dict) -> dict:
     An explicit ``properties[<Target>]`` always wins — a hand-set field (or one
     the design orchestrator already stamped) is never overwritten. ``LCSC``
     needs no promotion: ``annotate_lcsc_part_numbers`` writes it straight into
-    ``properties`` already. Returns a NEW dict; ``props`` is not mutated.
+    ``properties`` already. ``distributor_pns`` (#470) becomes the ``DigiKey``
+    property, only while the final ``MPN`` is the one the number was quoted for
+    (:func:`silkrein.parts.authoring.distributor_pn.promote`). Returns a NEW
+    dict; ``props`` is not mutated.
     """
     merged = dict(props)
     for src, target in _SOURCING_PROP_MAP.items():
@@ -123,7 +127,7 @@ def _promote_sourcing_props(part: dict, props: dict) -> dict:
         val = str(val).strip()
         if val:
             merged[target] = val
-    return merged
+    return distributor_pn.promote(part, merged)
 
 
 def _parse_pin_labels(raw, idx: int) -> dict[str, str]:

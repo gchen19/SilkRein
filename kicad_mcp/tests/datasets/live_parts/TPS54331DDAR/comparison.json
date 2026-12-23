@@ -1,0 +1,255 @@
+{
+ "part": "TPS54331",
+ "order_code": "TPS54331DDAR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP.kicad_mod",
+   "footprint": {
+    "pad_objects": 13,
+    "numbers": [
+     "",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [
+     ""
+    ],
+    "rms_mm": 0.146,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.005,
+      "dy": -0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "2",
+      "dx": 0.005,
+      "dy": -0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "3",
+      "dx": -0.005,
+      "dy": -0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "4",
+      "dx": -0.005,
+      "dy": -0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "5",
+      "dx": -0.005,
+      "dy": 0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "6",
+      "dx": -0.005,
+      "dy": 0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "7",
+      "dx": 0.005,
+      "dy": 0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "8",
+      "dx": 0.005,
+      "dy": 0.155,
+      "dw": 0.102,
+      "dh": -0.259
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": -1.792,
+      "dh": -0.53
+     }
+    ],
+    "max_centre_error_mm": 0.155
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS54331DDAR",
+     "Footprint": "lcsc:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS54331DDAR",
+     "LCSC Part": "C90761"
+    },
+    "pin_count": 9,
+    "truth_pin_count": 9,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "9",
+      "truth": "PowerPAD",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "8",
+      "name": "PH",
+      "truth": "output",
+      "cad": "power_in"
+     }
+    ],
+    "type_unspecified": [
+     "1",
+     "3",
+     "4",
+     "5",
+     "6"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 11,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ],
+    "npth": [],
+    "truth_pad_count": 9,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.165,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": -0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": -0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": -0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.175,
+      "dw": 0.1,
+      "dh": -0.65
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.01,
+      "dh": 0.01
+     }
+    ],
+    "max_centre_error_mm": 0.175
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C90761",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "ok": true,
+   "finding": "Footprint: numbering correct; lead rows 0.155 mm closer to the centre and pads 0.26 mm shorter than printed. Exposed pad is about the mask opening (3.0 x 2.13), not the 4.89 x 2.94 copper.",
+   "proof": "p.37"
+  },
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Symbol: PH (switch node, printed as output) typed power_in; 5 of 9 pins 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "ok": true,
+   "finding": "Texas_HSOP-8-1EP: numbering correct, exposed pad matches; lead rows 0.175 mm closer to the centre and pads 0.65 mm shorter than TI prints. No stock symbol for this part.",
+   "proof": "p.37"
+  }
+ ]
+}

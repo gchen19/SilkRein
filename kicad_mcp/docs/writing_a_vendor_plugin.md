@@ -38,10 +38,12 @@ class MyVendorBackend:
 
 - Each **candidate** is a `triage_parts`-shaped dict — at least `mpn`, plus any
   of `manufacturer`, `description`, `unit_price`, `currency`, `price_breaks`,
-  `quantity_available`, `minimum_order_quantity`, `product_status`,
-  `datasheet_url`, `product_url`, `parameters` (the `ParameterText → value`
-  map), and `source` (your `name`). `find_parts_all` merges + ranks these
-  alongside every other source.
+  `quantity_available`, `minimum_order_quantity`, `packaging`, `lead_time`,
+  `product_status`, `datasheet_url`, `product_url`, `parameters` (the
+  `ParameterText → value` map), and `source` (your `name`). `find_parts_all`
+  merges + ranks these alongside every other source. Leave out what you do not
+  know: a value that differs from another vendor's is listed in
+  `parameter_conflicts` and the least favourable of them is judged.
 - **`meta`** carries per-source diagnostics — `returned`, `total`, and on
   failure an `error` string. **Never raise** on a network/parse error; surface
   it in `meta` (the fan-out also guards, but a clean `meta` reads better).
@@ -56,7 +58,9 @@ If your source can filter by typed constraints (flash size, frequency, …),
 set `capabilities().parametric = True` and honor `query.filters` (a list of
 `triage.Constraint`) against `query.part_class`. `find_parts_all` then marks
 your source `filtered: "server"`. Backends that don't are filtered client-side
-after the merge — either way the caller's intent is met. The
+after the merge — either way the caller's intent is met. A part you filter out
+yourself is not in the merge, so another vendor's listing of it cannot be
+refused on your value; returning it lets the pass after the merge do so. The
 `CatalogFileBackend` (`kicad_mcp/footprints/catalog_backend.py`) is a worked
 example.
 

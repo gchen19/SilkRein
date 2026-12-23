@@ -13,25 +13,34 @@ are left out) and re-shaped in Python:
 - ``pcbway``  → ``bom.pcbway.csv``  (PCBWay assembly BOM)
 - ``generic`` → ``bom.generic.csv``, columns from the caller's ``bom_columns``
 
-**Formats.** The vendors' sites were not reachable when these were written
-(#470), so no column header below has been checked against a published
-template; each spec carries ``format_checked: False`` and the report says so.
-The headers are the vendors' own field names as commonly written; DigiKey's
-and Mouser's upload tools map columns on upload, and ``generic`` covers any
-template that disagrees without a code change.
+**Formats.** :mod:`silkrein.fab.fab_bom_formats` records, per variant, which
+page the columns were read on, on what day, and what could not be opened. Every
+report carries it (``format_checked`` / ``format_note`` / ``format_basis``).
+``generic`` covers a template that disagrees without a code change.
 
 **Unfilled cells.** Each variant names its ``required`` columns; a row with
 one of them empty is listed in the report (``unfilled``: refs, MPN, missing
-headers) and summarised in a warning, never written silently. A column empty on every
+headers) and summarised in a warning, never written silently. For ``digikey``
+and ``mouser`` that includes the distributor's own number, so an MPN without
+one is named even where the vendor would match on the MPN. A column empty on every
 line is listed in ``empty_columns`` and warned about too. ``generic``'s
 sources are resolved against the schematic's fields, any case, and one that
 matches none is refused (:mod:`silkrein.fab.fab_bom_columns`).
 
-**Distributor numbers** are read from symbol properties. No SilkRein stage
-writes them yet, so these names are a convention: ``DigiKey`` (also
-``DigiKey_PN``, ``Digi-Key_PN``, ``DigiKey Part Number``, ``Digi-Key Part
-Number``) and ``Mouser`` (also ``Mouser_PN``, ``Mouser Part Number``); the
-first non-empty one wins.
+**Distributor numbers** are read from symbol properties, in the spellings of
+:data:`silkrein.parts.authoring.distributor_pn.PROPERTY_ALIASES`. A build writes
+``DigiKey`` for a spec that has the numbers, which
+``resolve_circuit_mpns(keep_digikey_numbers=True)`` puts there. Nothing writes ``Mouser``: the
+Mouser API's terms forbid storing what it returns, so that column holds only
+what a person typed, and the ``mouser`` report says so (``number_source``).
+
+**Minimum orders.** A DigiKey number whose minimum order is above the quantity in
+the BOM is listed in the report (``below_minimum_order``) and warned about. The
+quantity is one board's. The minimum is the symbol's ``DigiKey_MOQ``
+property, which a build writes beside the number; a number typed by hand has none.
+
+**Mount_Type** (``pcbway``) is ``smt`` / ``tht`` from the board's footprint
+``(attr …)``; it is empty when no board was given or the footprint says neither.
 """
 from __future__ import annotations
 
@@ -40,7 +49,9 @@ import tempfile
 from pathlib import Path
 
 from silkrein.core.cli import KiCadCli
-from silkrein.fab import fab_bom_columns
+from silkrein.fab import fab_bom_columns, fab_bom_formats
+from silkrein.layout.authoring.pcb import footprint_attrs
+from silkrein.parts.authoring import distributor_pn
 
 # Logical source field → the symbol properties read for it, first non-empty wins.
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -52,18 +63,22 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "LCSC": ("LCSC",),
     "Description": ("Description",),
     "Datasheet": ("Datasheet",),
-    "DigiKey": ("DigiKey", "DigiKey_PN", "Digi-Key_PN", "DigiKey Part Number",
-                "Digi-Key Part Number"),
-    "Mouser": ("Mouser", "Mouser_PN", "Mouser Part Number"),
+    **distributor_pn.PROPERTY_ALIASES,
 }
 # Fields computed per BOM line rather than read from a property.
-_DERIVED = ("Quantity", "Item", "Package")
+_DERIVED = ("Quantity", "Item", "Package", "Mount_Type")
 # Always exported: kicad-cli groups only on exported fields, and these are
 # what makes two symbols the same BOM line.
 _BASE = ("Reference", "Value", "Footprint", "MPN")
 
-_NOT_CHECKED = ("not checked against the vendor's published template — "
-                "the vendor site was not reachable when this was written")
+# Where a variant's distributor number can come from (#470).
+_NUMBER_SOURCE = {
+    "digikey": "the symbol's DigiKey property: typed by hand, or written by a build whose parts "
+               "came from resolve_circuit_mpns(keep_digikey_numbers=True). DigiKey's API "
+               "agreement (3.2 iv) forbids passing numbers from its API to third parties",
+    "mouser": "only what a person typed into the symbol's Mouser property: Mouser's API terms "
+              "(section 4) forbid storing what the API returns, so no build step writes it",
+}
 
 VARIANTS: dict[str, dict] = {
     "digikey": {
@@ -76,9 +91,9 @@ VARIANTS: dict[str, dict] = {
             ("Reference Designator", "Reference"),
             ("Customer Reference", "Value"),
         ),
-        "required": ("Digi-Key Part Number", "Manufacturer Part Number"),
-        "format_checked": False,
-        "format_note": _NOT_CHECKED,
+        "required": ("Quantity", "Digi-Key Part Number", "Manufacturer Part Number"),
+        # myLists cuts a longer one without a message (forum.digikey.com/t/35801)
+        "max_length": {"Reference Designator": 255},
     },
     "mouser": {
         "filename": "bom.mouser.csv",
@@ -90,31 +105,25 @@ VARIANTS: dict[str, dict] = {
             ("Reference Designator", "Reference"),
             ("Description", "Value"),
         ),
-        "required": ("Mouser Part Number", "Manufacturer Part Number"),
-        "format_checked": False,
-        "format_note": _NOT_CHECKED,
+        "required": ("Mouser Part Number", "Manufacturer Part Number", "Quantity"),
     },
     "pcbway": {
         "filename": "bom.pcbway.csv",
         "columns": (
-            ("Item #", "Item"),
             ("Designator", "Reference"),
-            ("Qty", "Quantity"),
+            ("Quantity", "Quantity"),
+            ("Value", "Value"),
+            ("Footprint", "Package"),
+            ("MPN", "MPN"),
             ("Manufacturer", "Manufacturer"),
-            ("Mfg Part #", "MPN"),
-            ("Description / Value", "Value"),
-            ("Package/Footprint", "Package"),
+            ("Mount_Type", "Mount_Type"),
         ),
-        "required": ("Mfg Part #", "Manufacturer"),
-        "format_checked": False,
-        "format_note": _NOT_CHECKED,
+        "required": ("Designator", "Quantity", "Footprint", "MPN"),
     },
     "generic": {
         "filename": "bom.generic.csv",
         "columns": None,            # from the call's ``bom_columns``
         "required": None,           # every mapped column
-        "format_checked": None,     # the caller's format, not a vendor's
-        "format_note": "columns from the bom_columns argument",
     },
 }
 
@@ -123,8 +132,8 @@ def parse_columns(bom_columns) -> list[tuple[str, str]]:
     """``{"Header": "field", ...}`` or ``[["Header", "field"], ...]`` → pairs.
 
     ``field`` is a logical field (``Reference``, ``Quantity``, ``Item``,
-    ``Value``, ``Footprint``, ``Package``, ``Manufacturer``, ``MPN``,
-    ``LCSC``, ``DigiKey``, ``Mouser``, ``Description``, ``Datasheet``) or any
+    ``Value``, ``Footprint``, ``Package``, ``Mount_Type``, ``Manufacturer``,
+    ``MPN``, ``LCSC``, ``DigiKey``, ``Mouser``, ``Description``, ``Datasheet``) or any
     other symbol property name. Sources are resolved later, against the
     schematic (:func:`silkrein.fab.fab_bom_columns.resolve_columns`). Raises ``ValueError`` on an
     empty map, a non-string entry or a repeated header.
@@ -157,9 +166,11 @@ def _source_props(columns: list[tuple[str, str]]) -> list[str]:
     props: list[str] = list(_BASE)
     for _, field in columns:
         if field in _DERIVED:
-            names = _ALIASES["Footprint"] if field == "Package" else ()
+            names = _ALIASES["Footprint"] if field in ("Package", "Mount_Type") else ()
         else:
             names = _ALIASES.get(field, (field,))
+        if field == "DigiKey":
+            names = (*names, distributor_pn.MOQ_PROPERTY)
         props += [n for n in names if n not in props]
     return props
 
@@ -202,8 +213,84 @@ def _cell(row: dict, field: str, item: int) -> str:
     return ""
 
 
+def _mount(refs: list[str], mounts: dict[str, str]) -> str:
+    """``smt`` / ``tht`` for a line; both, ``/``-joined, when its parts differ."""
+    return "/".join(sorted({mounts[r] for r in refs if mounts.get(r)}))
+
+
+def _below_minimum(rows: list[dict]) -> list[dict]:
+    """The DigiKey numbers whose minimum order is above what the whole BOM uses
+    of them, which may be more than one line."""
+    use: dict[tuple[str, int], dict] = {}
+    for i, row in enumerate(rows, start=1):
+        pn = _cell(row, "DigiKey", i)
+        minimum = distributor_pn.minimum_order(row, pn)
+        if minimum:
+            entry = use.setdefault((pn, minimum), {
+                "refs": [], "mpn": _cell(row, "MPN", i) or None, "number": pn})
+            entry["refs"] += _cell(row, "Reference", i).split(",")
+    return [{**e, "quantity": len(e["refs"]), "minimum": minimum}
+            for (_, minimum), e in use.items() if len(e["refs"]) < minimum]
+
+
+def minimum_warning(rep: dict) -> str:
+    """The one-line warning for ``rep``'s numbers below their minimum order."""
+    low = rep["below_minimum_order"]
+    shown = "; ".join(f"{','.join(u['refs'])}: {u['number']} needs {u['minimum']}, one board "
+                      f"uses {u['quantity']}" for u in low[:6])
+    more = f"; +{len(low) - 6} more" if len(low) > 6 else ""
+    return (f"{rep['file']}: {len(low)} DigiKey number(s) with a minimum order above the "
+            f"quantity ({shown}{more})")
+
+
+def _too_long(spec: dict, headers: list[str], written: list[list[str]]) -> dict:
+    """The cells longer than the vendor keeps (``max_length`` of the variant)."""
+    limits = spec.get("max_length")
+    if not limits:
+        return {}
+    return {"too_long": [
+        {"line": n, "header": h, "length": len(c), "limit": limits[h]}
+        for n, cells in enumerate(written, start=1)
+        for h, c in zip(headers, cells, strict=True) if len(c) > limits.get(h, len(c))]}
+
+
+def too_long_warning(rep: dict) -> str:
+    """The one-line warning for ``rep``'s cells the vendor would cut."""
+    cut = rep["too_long"]
+    shown = "; ".join(f"part line {u['line']}, {u['header']}: {u['length']} characters, "
+                      f"{u['limit']} are kept" for u in cut[:6])
+    more = f"; +{len(cut) - 6} more" if len(cut) > 6 else ""
+    return (f"{rep['file']}: {len(cut)} cell(s) longer than the vendor keeps ({shown}{more}); "
+            f"the file has the full text and the quantities are not affected")
+
+
+def _format_report(variant: str) -> dict:
+    """How far ``variant``'s format was checked; ``generic``'s is the caller's own."""
+    if variant == "generic":
+        return {"format_checked": None, "format_note": "columns from the bom_columns argument"}
+    source = _NUMBER_SOURCE.get(variant)
+    return {**fab_bom_formats.stamp(variant), **({"number_source": source} if source else {})}
+
+
+def report_written(path: Path, variant: str, required: tuple[str, ...], refs: str) -> dict:
+    """The report of a BOM kicad-cli wrote itself (``jlcpcb`` / ``lcsc``), read
+    back from ``path``; ``refs`` is the header of its designator column."""
+    with path.open(newline="", encoding="utf-8-sig") as fh:
+        rows = list(csv.DictReader(fh))
+    unfilled = []
+    for row in rows:
+        missing = [h for h in required if not (row.get(h) or "").strip()]
+        if missing:
+            unfilled.append({
+                "refs": [r.strip() for r in (row.get(refs) or "").split(",") if r.strip()],
+                "missing": missing})
+    return {"file": path.name, "rows": len(rows), "required": list(required),
+            "unfilled": unfilled, **_format_report(variant)}
+
+
 def write_variant(rows: list[dict], variant: str, out_dir: Path,
-                  columns: list[tuple[str, str]] | None = None) -> dict:
+                  columns: list[tuple[str, str]] | None = None,
+                  mounts: dict[str, str] | None = None) -> dict:
     """Write one variant's CSV from the wide rows; return its report."""
     spec = VARIANTS[variant]
     cols = list(spec["columns"] or columns or ())
@@ -215,13 +302,15 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         w = csv.writer(fh)
         w.writerow([h for h, _ in cols])
         for i, row in enumerate(rows, start=1):
-            cells = [_cell(row, f, i) for _, f in cols]
+            refs = _cell(row, "Reference", i).split(",")
+            cells = [_mount(refs, mounts or {}) if f == "Mount_Type" else _cell(row, f, i)
+                     for _, f in cols]
             w.writerow(cells)
             written.append(cells)
             missing = [h for (h, _), c in zip(cols, cells, strict=True)
                        if h in required and not c]
             if missing:
-                unfilled.append({"refs": _cell(row, "Reference", i).split(","),
+                unfilled.append({"refs": refs,
                                  "mpn": _cell(row, "MPN", i) or None,
                                  "missing": missing})
     return {
@@ -229,11 +318,15 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         "columns": [{"header": h, "field": f} for h, f in cols],
         "required": list(required), "unfilled": unfilled,
         "empty_columns": fab_bom_columns.empty_columns([h for h, _ in cols], written),
-        "format_checked": spec["format_checked"], "format_note": spec["format_note"],
+        **({"below_minimum_order": _below_minimum(rows)}
+           if any(f == "DigiKey" for _, f in cols) else {}),
+        **_too_long(spec, [h for h, _ in cols], written),
+        **_format_report(variant),
     }
 
 
-def _warning(variant: str, rep: dict) -> str:
+def unfilled_warning(variant: str, rep: dict) -> str:
+    """The one-line warning for ``rep``'s unfilled rows."""
     shown = "; ".join(f"{','.join(u['refs'])}: {', '.join(u['missing'])}"
                       for u in rep["unfilled"][:6])
     more = f"; +{len(rep['unfilled']) - 6} more" if len(rep["unfilled"]) > 6 else ""
@@ -250,8 +343,9 @@ def _generic_columns(bom_columns, sch: Path) -> list[tuple[str, str]]:
 
 
 def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str],
-                    bom_columns=None) -> dict:
+                    bom_columns=None, pcb: Path | None = None) -> dict:
     """Write each requested variant of :data:`VARIANTS` into ``out_dir``.
+    ``pcb`` is the board ``Mount_Type`` is read from.
 
     Returns ``{"files": [Path], "reports": {variant: report}, "warnings": [...],
     "errors": [...]}``. A bad ``bom_columns`` or a failed kicad-cli run is an
@@ -281,12 +375,18 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
     except RuntimeError as exc:
         out["errors"].append(f"export_bom[{','.join(wanted)}]: {exc}")
         return out
+    mounts = (footprint_attrs.mount_types(Path(pcb).read_text(encoding="utf-8"))
+              if pcb is not None and Path(pcb).is_file() else {})
     for v in wanted:
-        rep = write_variant(rows, v, out_dir, columns)
+        rep = write_variant(rows, v, out_dir, columns, mounts)
         out["reports"][v] = rep
         out["files"].append(Path(out_dir) / rep["file"])
         if rep["unfilled"]:
-            out["warnings"].append(_warning(v, rep))
+            out["warnings"].append(unfilled_warning(v, rep))
+        if rep.get("below_minimum_order"):
+            out["warnings"].append(minimum_warning(rep))
+        if rep.get("too_long"):
+            out["warnings"].append(too_long_warning(rep))
         if rep["empty_columns"]:
             out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
                                    f"{', '.join(rep['empty_columns'])}")

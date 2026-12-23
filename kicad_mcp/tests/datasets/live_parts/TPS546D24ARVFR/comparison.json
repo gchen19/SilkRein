@@ -1,0 +1,445 @@
+{
+ "part": "TPS546D24ARVFR",
+ "order_code": "TPS546D24ARVFR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "LQFN-40_L7.0-W5.0-P0.50-BL-EP.kicad_mod",
+   "footprint": {
+    "pad_objects": 41,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29",
+     "30",
+     "31",
+     "32",
+     "33",
+     "34",
+     "35",
+     "36",
+     "37",
+     "38",
+     "39",
+     "40",
+     "41"
+    ],
+    "npth": [],
+    "truth_pad_count": 41,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "7",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "8",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "9",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "10",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "11",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "12",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "13",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "14",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "15",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "16",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "17",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "18",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "19",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "20",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "21",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "22",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "23",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "24",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "25",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "26",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "27",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "28",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "29",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "30",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "31",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "32",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "33",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "34",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "35",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "36",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "37",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "38",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "39",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "40",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "41",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS546D24ARVFR",
+     "Footprint": "lcsc:LQFN-40_L7.0-W5.0-P0.50-BL-EP",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS546D24ARVFR",
+     "LCSC Part": "C507280"
+    },
+    "pin_count": 41,
+    "truth_pin_count": 41,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "41",
+      "truth": "Thermal pad",
+      "cad": "EP"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16",
+     "17",
+     "18",
+     "19",
+     "20",
+     "21",
+     "22",
+     "23",
+     "24",
+     "25",
+     "26",
+     "27",
+     "28",
+     "29",
+     "30",
+     "31",
+     "32",
+     "33",
+     "34",
+     "35",
+     "36",
+     "37",
+     "38",
+     "39",
+     "40",
+     "41"
+    ]
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C507280",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches. Exposed pad 3.30 x 5.30 mm against 3.3 x 5.3 mm printed copper.",
+   "proof": "p.177"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "41 of 41 pins typed 'unspecified'.",
+   "proof": "p.3-5"
+  },
+  {
+   "source": "stock",
+   "ok": null,
+   "finding": "KiCad 10.0.9 has no footprint or symbol for this part.",
+   "proof": ""
+  }
+ ]
+}

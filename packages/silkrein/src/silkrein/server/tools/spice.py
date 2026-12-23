@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.analysis import spice_error_terms, spice_models, spice_tolerance
+from silkrein.analysis.spice_compare.compare import compare_candidates
+from silkrein.analysis.spice_compare.result import summarize, summarize_sweep
 from silkrein.parts.footprints.supply import resolve_supply
 from silkrein.server.mcp_app import (
     mcp,
@@ -36,80 +38,91 @@ def spice_simulate(
     models: list | None = None,
     directives: list | None = None,
     timeout_s: int = 60,
+    full_data: bool = False,
+    step_at_s: float | None = None,
+    settle_band_pct: float = 1.0,
 ) -> dict:
-    """Run a SPICE simulation via ngspice.
+    """Run ngspice on a ``.kicad_sch`` / ``.kicad_pro`` / ``.cir``.
 
-    ``source`` is a ``.kicad_sch`` / ``.kicad_pro`` / ``.cir`` path. ``analysis``
-    is ``{"kind": "op"|"ac"|"tran"|"dc"|"noise", ...params}``:
+    ``analysis``: ``{"kind": "op"}``; ``ac``: ``start_hz, stop_hz,
+    points_per_decade=10, sweep="dec"|"oct"|"lin"``; ``tran``: ``step_s, stop_s,
+    tstart_s=0`` (+ ``fourier={freq_hz, probe}``: THD); ``dc``: ``source_ref,
+    start_v, stop_v, step_v``; ``noise``: ac's + ``source_ref``, output =
+    ``probes[0]``.
 
-    Values follow the SCHEMATIC convention: M is mega, m is milli,
-    ``4k7`` is 4.7k — in a schematic and in a ``.cir`` alike. They are
-    respelled for ngspice (``1M`` → ``1Meg``); the result's ``values`` lists
-    ``normalized`` (respellings that changed what is simulated), ``unparsed``
-    (R/L/C, passed verbatim) and ``mismatched`` (netlist ≠ drawn Value).
+    M is mega, m is milli, ``4k7`` is 4.7k, in a ``.cir`` too; ``values``
+    lists what was respelled, unread or mismatched.
 
-    * ``op``: no params.
-    * ``ac``: ``start_hz``, ``stop_hz``, ``points_per_decade=10``,
-      ``sweep="dec"|"oct"|"lin"``.
-    * ``tran``: ``step_s``, ``stop_s``, ``tstart_s=0``. Optional
-      ``fourier={"freq_hz", "probe"}`` adds a THD block (``thd_pct`` +
-      per-harmonic table).
-    * ``dc``: ``source_ref``, ``start_v``, ``stop_v``, ``step_v``.
-    * ``noise``: ``source_ref`` (the input reference),
-      ``start_hz``, ``stop_hz``, ``points_per_decade=10``,
-      ``sweep="dec"|"oct"|"lin"``. ``probes[0]`` names the observed output
-      node. Returns integrated RMS ``inoise_total`` / ``onoise_total`` plus
-      per-frequency ``inoise_spectrum`` / ``onoise_spectrum`` (V/√Hz).
+    ``sources``: ``{ref, net_pos, net_neg, dc_v, ac_mag_v, ac_phase_deg, pulse,
+    sin}``. ``probes``: nets. ``models``: a generic name (``opamp``,
+    ``opamp_dual``, ``opamp_quad``, ``diode``, ``npn``, ``pnp``, ``nmos``,
+    ``pmos``; device lines name ``kicad_builtin_opamp`` (in+ in- vcc vee out),
+    ``Dgen``, ``Qnpn``, ``Qpnp``, ``Mnmos``, ``Mpmos``) or a vendor model
+    ``{mpn, lib_path | url, subckt, ref, nodes: {port: net}, fallback}``, which
+    replaces the line of ``ref`` (``add: true`` appends it). ``directives``:
+    extra SPICE lines; shell and writes outside the run are refused.
 
-    ``sources``: ``{ref, net_pos, net_neg, dc_v, ac_mag_v, ac_phase_deg,
-    pulse, sin}`` test stimuli. ``probes``: the nets to record.
+    Returns ``{ok, metrics, data, model_fidelity, artifacts}`` with ``time_s`` |
+    ``freq_hz`` | ``sweep_v``. ``metrics`` per probe: first, last, min, max with
+    where; tran: mean, rms, ripple, frequency; with ``step_at_s``: overshoot,
+    undershoot, settling. ``measured``: ``.meas``. Curves are shortened to keep
+    the result under 100 kB (``curves.reduced``; extremes stay; every point is
+    in ``artifacts.data``); ``full_data=True`` returns all, up to 2 MB. op:
+    ``data: {node: V}``; ac: ``magnitude_db``, ``phase_deg``; noise:
+    ``inoise_total``, ``onoise_total``, spectra.
 
-    ``models`` mixes generic and vendor entries:
-
-    * **str** — friendly generic-model names (``"opamp"``, ``"opamp_dual"``,
-      ``"opamp_quad"``, ``"diode"``, ``"npn"``, ``"pnp"``, ``"nmos"``,
-      ``"pmos"``). The device line must reference the model: op-amps
-      instantiate via ``X<ref> in+ in- vcc vee out kicad_builtin_opamp``;
-      semiconductors reference ``Dgen`` / ``Qnpn`` / ``Qpnp`` / ``Mnmos`` /
-      ``Mpmos``.
-    * **dict** — a *vendor* SPICE model (issue SR-97): ``{"mpn": "TLV9062",
-      "lib_path": "/path/model.lib"`` (or ``"url": …``, or neither to try
-      the part-supply metadata leg), ``"subckt": …, "ref": "U1",
-      "nodes": {"IN+": "0", "IN-": "FB", "VCC": "VCC", "VEE": "VEE",
-      "OUT": "VOUT"}, "fallback": {"model": "opamp", "nodes": {…}}}``.
-      Models are cached by MPN and dry-run through a compat probe
-      (PSpice-flavored ones get ``ngbehavior=psa``); broken ones fail
-      with the ngspice diagnostic, or fall back to the declared generic. ``nodes`` maps
-      *subckt port names* → circuit nets and is validated against the
-      parsed ``.subckt`` header — pin order is never guessed.
-
-    ``directives``: extra SPICE lines (``.include``, ``.subckt``,
-    ``.model``) spliced verbatim; ``shell``/``cd``/``load``, code loading
-    and writes outside the run dir are refused.
-
-    Results carry ``model_fidelity`` (``overall:
-    generic|vendor|mixed`` + per-device records). Returns one of:
-
-    * op: ``{"ok", "kind":"op", "data":{node:v, ...}, "artifacts":{...}}``
-    * ac: ``{"ok", "freq_hz", "data":{probe:{"magnitude_db","phase_deg"}}, ...}``
-    * tran: ``{"ok", "time_s", "data":{probe:[v_t, ...]}, ...}`` (+ ``fourier``)
-    * dc: ``{"ok", "sweep_v", "data":{probe:[v_sweep, ...]}, ...}``
-    * noise: ``{"ok", "inoise_total", "onoise_total", "freq_hz",
-      "data":{"inoise_spectrum", "onoise_spectrum"}, ...}``
-
-    A model-less connector / test point / hole / fiducial is left out,
-    listed in ``excluded_from_sim``. On failure: ``{"ok": False,
-    "errors", "log_tail", "artifacts"}``; ``errors`` names the part.
+    ``excluded_from_sim``: parts without a model. A failure, also of a run that
+    stops early, is ``{ok: false, errors, log_tail}``. To compare parts:
+    ``spice_compare_candidates``.
     """
-    return simulation.simulate(
-        source,
-        analysis,
-        sources=sources or [],
-        probes=probes or [],
-        models=models or [],
-        directives=directives or [],
-        timeout_s=timeout_s,
-    )
+    stop = analysis.get("stop_s") if analysis.get("kind") == "tran" else None
+    return summarize(
+        simulation.simulate(
+            source,
+            analysis,
+            sources=sources or [],
+            probes=probes or [],
+            models=models or [],
+            directives=directives or [],
+            timeout_s=timeout_s,
+        ),
+        full_data=full_data, step_at_s=step_at_s, settle_band_pct=settle_band_pct, stop_s=stop)
+
+
+@mcp.tool()
+def spice_compare_candidates(
+    bench: dict,
+    candidates: list,
+    out_dir: str,
+    timeout_s: float = 60,
+) -> dict:
+    """Put up to 8 parts through one SPICE bench: one row of figures per part and an
+    overlay plot. Use it to choose between parts; simulated, not measured.
+
+    ``bench``: ``kind`` buck | boost: ``vin_v, vout_v, load_low_a, load_high_a, l_h,
+    cout_f`` (+ ``cout_esr_ohm, l_dcr_ohm, load_edge_s, startup``); ldo: the same
+    without ``l_h``; opamp: ``vcc_v, vee_v, input_low_v, input_high_v`` (+ ``gain,
+    configuration, vref_v, load_ohm, load_f``). Plain numbers, the unit is in the key.
+    ``cout_f`` is what the capacitor has left at its DC bias.
+
+    ``candidates``: ``{name, mpn, source, mode, parameters}``. ``parameters`` are
+    datasheet numbers, each a number or ``{value, source}``: ``switching_frequency_hz`` or
+    ``on_time_s``, ``min_on_time_s, min_off_time_s, rds_on_high_ohm, rds_on_low_ohm,
+    peak_current_limit_a, light_load_peak_a, quiescent_current_a, switching_charge_c,
+    crossover_hz, soft_start_s, vin_min_v, vin_max_v, load_max_a``; ldo: ``dropout_v,
+    dropout_current_a, output_current_limit_a``; opamp: ``gbw_hz, slew_v_per_s,
+    phase_margin_deg, supply_min_v, common_mode_from_vcc_v, output_high_from_vcc_v
+    (-1.5 = VCC - 1.5 V), output_current_limit_a``. ``mode``: pulse_skipping |
+    forced_pwm. A vendor model instead: ``model={lib_path | url, subckt, nodes: {port:
+    net}, parts}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT.
+
+    A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
+    each with its ``fidelity`` (vendor | from_datasheet | generic) and the assumed
+    numbers it hangs on. ``ranking`` never crosses fidelities. ``status`` other than ok
+    (no_regulation, too_short, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
+    gets decks, full waveforms and ``overlay.html``.
+    """
+    return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)
 
 
 @mcp.tool()
@@ -122,20 +135,26 @@ def spice_sweep_parameter(
     models: list | None = None,
     directives: list | None = None,
     timeout_s: int = 60,
+    full_data: bool = False,
 ) -> dict:
     """Phase 7a — run a SPICE analysis over a parameter sweep.
 
-    Equivalent to ngspice's ``.step``, implemented at the Python layer so each
-    sweep point's ``simulate()`` return shape is reused verbatim.
+    Equivalent to ngspice's ``.step``; each point is a ``spice_simulate`` result,
+    shortened so that all points together stay small (``full_data`` as there).
 
     ``parameter`` is one of:
 
     * ``{"kind": "component", "ref": "R1", "values": ["1k", "10k", "100k"]}``
       — rewrites the component's value in the SPICE netlist between
-      iterations. Works for R / L / C and DC-only sources whose value lives
-      in the fourth field. Values follow the SCHEMATIC convention (SR-2615):
-      M is mega, m is milli, ``4k7`` is 4.7k; each point's ``netlist_value``
-      is the SPICE spelling written (``"1M"`` → ``1Meg``).
+      iterations, for R / L / C and a DC-only source line. On a subcircuit
+      part (``"ref": "U1", "values": ["OPA", "OPB"]``) it swaps the model
+      name and keeps the nodes, so the candidates must share a port order; a
+      mismatch is a failure. Define them in ``directives``, or as vendor
+      ``models`` entries with ``subckt`` and no ``nodes`` (each point loads
+      only its own). Other device lines are refused. Values follow the
+      SCHEMATIC convention (SR-2615): M is mega, m is milli, ``4k7`` is
+      4.7k; each point's ``netlist_value`` is the SPICE spelling written
+      (``"1M"`` → ``1Meg``).
     * ``{"kind": "source", "ref": "V1", "field": "dc_v",
       "values": [0.5, 1.0, 2.0]}`` — varies an injected source's ``dc_v`` /
       ``ac_mag_v`` / ``ac_phase_deg`` per iteration. The source must be
@@ -145,7 +164,7 @@ def spice_sweep_parameter(
     "failures":[...], "values"}`` — ``values`` as in ``spice_simulate``,
     plus the swept values that were respelled or could not be read.
     """
-    return simulation.sweep_parameter(
+    return summarize_sweep(simulation.sweep_parameter(
         source,
         analysis=analysis,
         parameter=parameter,
@@ -154,7 +173,7 @@ def spice_sweep_parameter(
         models=models or [],
         directives=directives or [],
         timeout_s=timeout_s,
-    )
+    ), full_data=full_data)
 
 
 def _over_temperature(fn, source: str, temperatures_c: list | None, **kw) -> dict:

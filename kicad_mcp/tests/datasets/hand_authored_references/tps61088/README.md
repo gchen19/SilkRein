@@ -31,10 +31,13 @@ See `design/datasheet_corpus_expansion_2026-06-16.md`.
 - `spec.json` — datasheet-faithful circuit. U1 = the hand-authored RHL0020A.
 - `footprints/RHL0020A.kicad_mod` — **HAND-AUTHORED** from the datasheet package
   outline + land pattern (RHL0020A, 3.5×4.5 mm VQFN): the **non-uniform** pin
-  layout — 2 pins per SHORT edge (1,20 bottom; 10,11 top), 8 per LONG edge (2-9
+  layout — 2 pins per SHORT edge (1,20 top; 10,11 bottom), 8 per LONG edge (2-9
   left, 12-19 right), center thermal pad 21 (PGND). DRC-clean, topology-faithful,
   **not fab-exact**. (Replaced an earlier generic `QFN-20` stand-in, which had the
   wrong body size *and* a uniform 5/side ring — corrected 2026-06-16.)
+  Until #573 the pads were mirrored: drawn with Y up, while KiCad's Y points down.
+  U1 in both `good_placement*` boards was corrected with it; the other parts are
+  still where the scaffold put them.
 - `good_placement.*` — the scaffold project (generated).
 - Recipe: `kicad_mcp/authoring/recipes/library/tps61088.json` (DRAFT, provenance-tagged).
 

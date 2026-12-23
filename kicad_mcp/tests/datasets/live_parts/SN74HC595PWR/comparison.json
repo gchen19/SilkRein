@@ -1,0 +1,386 @@
+{
+ "part": "SN74HC595PWR",
+ "order_code": "SN74HC595PWR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "TSSOP-16_L5.0-W4.4-P0.65-LS6.4-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 16,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16"
+    ],
+    "npth": [],
+    "truth_pad_count": 16,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.03,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.001
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "2",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "3",
+      "dx": 0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "4",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "5",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "6",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "7",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "8",
+      "dx": 0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "9",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "10",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "11",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "12",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "13",
+      "dx": -0.03,
+      "dy": 0.004,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "14",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "15",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     },
+     {
+      "number": "16",
+      "dx": -0.03,
+      "dy": -0.006,
+      "dw": 0.231,
+      "dh": -0.107
+     }
+    ],
+    "max_centre_error_mm": 0.031
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "SN74HC595PWR",
+     "Footprint": "lcsc:TSSOP-16_L5.0-W4.4-P0.65-LS6.4-BL",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "SN74HC595PWR",
+     "LCSC Part": "C273642"
+    },
+    "pin_count": 16,
+    "truth_pin_count": 16,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "TSSOP-16_4.4x5mm_P0.65mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 16,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13",
+     "14",
+     "15",
+     "16"
+    ],
+    "npth": [],
+    "truth_pad_count": 16,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.038,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "2",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "3",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "4",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "5",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "6",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "7",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "8",
+      "dx": 0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "9",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "10",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "11",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "12",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "13",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "14",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "15",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     },
+     {
+      "number": "16",
+      "dx": -0.038,
+      "dy": 0.0,
+      "dw": -0.025,
+      "dh": -0.05
+     }
+    ],
+    "max_centre_error_mm": 0.038
+   },
+   "symbol": {
+    "symbol": "74HC595",
+    "properties": {
+     "Value": "74HC595",
+     "Footprint": ""
+    },
+    "pin_count": 16,
+    "truth_pin_count": 16,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C273642",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.03 mm closer in on average, pads 0.23 mm longer, 0.11 mm narrower.",
+   "proof": "p.38"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "16 of 16 pins typed 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.04 mm closer in on average, pads 0.03 mm shorter, 0.05 mm narrower.",
+   "proof": "p.38"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.3"
+  }
+ ]
+}

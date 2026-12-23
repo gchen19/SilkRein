@@ -27,7 +27,8 @@ Schema (one entry per registered part):
         "datasheet": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
         "ref_prefix": "U",
         "source": "checkpoint",
-        "added_iso": "2026-05-20T15:23:45Z"
+        "added_iso": "2026-05-20T15:23:45Z",
+        "verification": {"status": "unconfirmed", "reasons": [...]}
       },
       ...
     }
@@ -75,6 +76,9 @@ class CatalogEntry:
     ref_prefix: str = "U"
     source: str = ""   # "checkpoint" / "local_pdf" / "fetched_pdf" / "lcsc"
     added_iso: Optional[str] = None
+    # ``GeneratePartResult.verification``: was the part confirmed against
+    # anything? None for an entry written before #576.
+    verification: dict | None = None
 
     def to_dict(self) -> dict:
         # Skip None entries for JSON cleanliness; readers should default

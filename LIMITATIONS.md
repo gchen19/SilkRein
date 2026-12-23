@@ -369,7 +369,20 @@ is brittle, and what to revisit.
   2s2p board needs a hand-derived sheet-conductance-equivalent scalar (0.42);
   (4) TI states its JESD51 board in a referenced app note rather than the
   table, so `jedec_board` comes back `None` and the tool warns instead of
-  assuming. **The JEDEC cross-check is the only gate in the thermal work that
+  assuming; (5) **a value belongs to the package column it is printed under
+  (#585)**: "N/A", "TBD" and dashes go to `not_given`, footnotes and revision
+  notes are never read, and a package the datasheet does not list — or packages
+  that differ when none is named — gives no composable figure. The package must
+  be spelled as the table spells it: TPS62840 prints only the code `YBG`, so
+  asking for "DSBGA" finds nothing and lists the codes. One package in two pin
+  counts is two packages ("SOIC-8", "SOIC-14"). When two tables give one
+  package different figures (LM317's legacy and new die), the larger is used,
+  low-confidence, and the reason names the other; (6) ADI's
+  one-row-per-package table (`Package Type  θJA  θJC` in the heading) is not
+  read, and the result says no metrics were found; (7) without a bottom value
+  the fallback is still θJC(top), low-confidence: on a wafer-level package that
+  is about 1 K/W and flatters the part, where θJB (20 K/W on TPS62743) is
+  nearer the board path. **The JEDEC cross-check is the only gate in the thermal work that
   scores against a measurement** rather than another model. See
   `design/thermal_617_chip_data_2026-07-26.md`.
 - **Heat enters through the lead frame when there is no exposed pad (issue
@@ -463,8 +476,9 @@ is brittle, and what to revisit.
   pad-centred port sheet only at a staircased corner (measured: total
   reflection at the driven port); `export_to_csxcad(draw_pads=True)` now
   draws SMD pads as axis-aligned rectangles (opt-in, auto-enabled by
-  `simulate_net(anchor="pads")`; non-90° pads skipped with a warning; same
-  anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
+  `simulate_net(anchor="pads")`; non-90° pads skipped with a warning, and
+  since #636 so is every other kind of copper left out, see the antenna gate
+  below; same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
   solar through-line gate now passes hard (S21 ≈ 0 dB flat, τ +19 % of the
   launch-corrected closed form) after five more measured traps, each with
   a durable guard: (5) **transitive cluster-merge destroys forced
@@ -851,6 +865,32 @@ is brittle, and what to revisit.
   synthesized IFA (`gr_poly` copper, no footprint) reports them `skipped` and
   is graded by the sweep alone. See
   `design/openems_767_antenna_gate_2026-08-22.md`.
+  **What the solve leaves out (#636).** The export does not draw through-hole pads
+  (nor their barrels), SMD pads at angles other than 0/90°, all but the last SMD pad
+  of a part that uses one pad number twice, Bezier curves, text on a copper layer,
+  or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
+  is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
+  the antenna's own footprint, or lies inside the radiator's box or its keepout, the
+  gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
+  counts only by where it lies, and another part's repeated pad never does (a u.FL
+  numbers both shield lands 2), nor does a pad of the antenna with no net that no
+  track, via or other copper meets (a chip antenna's no-connect land). A library antenna grounded through a plated pad
+  (the TI SWRA117D footprint) therefore cannot PASS as it stands. On a board where
+  `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
+  meet the port or copper joined to it; anything else left out is a warning. ⚠ A
+  text's place is estimated from its character size, good to about a character at
+  its ends; tables and dimensions on copper are neither drawn nor counted.
+  **A PASS is for the whole band (#636).** A sweep that stops short of `band_hz` is
+  refused, before the solve when the window (0.55–1.45 × f0 by default) cannot hold
+  it. The match a board carries is read from each part's Value and its DNP
+  attribute, not from the emitter's hidden properties; a part number falls back to them
+  with a warning. A Value that cannot be read, or a part whose pads' nets do not put it
+  where its tags say, refuses with `refused_on: "rig"`, and the bare sweep stays usable
+  for a tune. Where no pad of `antenna_ref` has a signal net the tags alone are graded,
+  with a warning. Fab reads a PASS as stale when its band is narrower than the spec's
+  `band_hz`, its sweep was clipped, or the board's match is not the one graded. Two-pad
+  parts on the feed without `Antenna_Match_Of` and `Antenna_Match_Role` are only named;
+  if they are exactly the caller's graded match, the PASS stands.
 - **Crosstalk spacing is stackup-driven, not width-driven (Phase 16 C).** The
   "route aggressors ≥ 3·W away" rule of thumb is geometry-dependent — the
   coupled-line coupling coefficient `k = A·e^(−B·s/h)` contains spacing/**height**
@@ -1221,7 +1261,7 @@ is brittle, and what to revisit.
   (not part-accurate), the author supplies the `Sim.Pins` node-order map
   (unvalidated against the subckt), and `PartSpec.spice` does **not**
   round-trip through `extract_spec`.
-- ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
+- ~~**No parameter sweeps.**~~ **DONE**: `sweep_parameter(source, analysis, parameter, …)` loops `simulate()` across a component value (R/L/C netlist rewrite), a subcircuit's model name (#586, below) or an injected source's field (`dc_v` / `ac_mag_v` / `ac_phase_deg`). Returns per-point results in the same shape `simulate()` returns. Equivalent to ngspice's `.step`; Python-layer implementation so per-iteration artifacts stay separately diffable. Tool: `spice_sweep_parameter`.
 - **The generic op-amp stand-in (#496).** A part with no vendor model runs as
   KiCad's `kicad_builtin_opamp`: input offset **10 mV**, open-loop gain 20 k,
   GBW 400 kHz, 10 ohm out, output clamped to its supply pins by `N=0.01`
@@ -1233,14 +1273,42 @@ is brittle, and what to revisit.
   (same pins, `VOFF=0`, gain 1e6, GBW 10 MHz, a clamp that does not vary with
   `.temp`) so `error_terms`' `vos_v` is the only offset. A `directives`
   `.subckt` that redefines one the deck already defines is renamed and the
-  top-level instances are pointed at it (`model_fidelity.overrides`); an
-  instance *inside* another subckt (the KiCad dual's own `X1`) keeps the
-  library definition, and a `.model` redefinition is still ignored by ngspice.
+  top-level instances are pointed at it (`model_fidelity.overrides`), and so are
+  the other subckts pasted into `directives`. An instance *inside* a subckt of
+  the deck or a library (the KiCad dual's own `X1`) keeps the library
+  definition; when only such instances use the name, the override would change
+  nothing and the run fails (#586). A `.model` redefinition cannot be applied that way:
+  ngspice ignores it, and the run now fails and names it (#586). So does a
+  parameter the stand-in does not have (`SR=`, `GBW=`); it models no slew rate.
   A result with a non-finite value, a node or branch above 1e6 (V / A), or —
   `op` only — a KiCad stand-in clamp current above 10 mA is `ok: False` with
   the values under `nonphysical`. `dc` / `tran` series are held only to the
   1e6 bound, so a KiCad stand-in warmed to 29-31 C can still return a wrong
   sweep: use `opamp_ideal` or a vendor model above room temperature.
+- **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
+  ngspice has one name space per deck. Two vendor libraries that each bring a
+  different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
+  deck: the run fails and names both definitions. It fails only when the circuit
+  reaches the name, judged by the words on the lines on the way, so a node that
+  shares the name can cause a refusal that was not needed. Global `.param` /
+  `.func` names are shared too, and there the last one wins without a word: that
+  is how a corner file overrides a deck, but two libraries that use one name for
+  different values also run with one value. Files are not rewritten for you; the
+  exception is a library pasted into `directives`, whose subckts keep their own
+  `CORE` beside the deck's. Simulate the candidates in separate runs, or sweep
+  them, where each point loads only the libraries its netlist uses; a board that
+  needs both parts at once needs a library copy with one of the names changed.
+  A sweep over an `X` line swaps the name and keeps the nodes, so all candidates
+  must share a port order (an R / L / C line that puts a model name before its
+  value is refused too). Another port count, or the same port names in another
+  order, is a failed point; ports with *different* names (`IN+` against `1`)
+  cannot be compared and only warn. So does a sweep in which no point defines
+  the model the netlist names: its candidates are compared with each other. A candidate with another pinout goes through
+  `models=[{ref, nodes, ...}]`, one run each. Q / M / J / E / G lines cannot be
+  swept. A `.lib`'s `.if` branches are not compared with each other. Each call
+  without an `out_dir` keeps its files in a new folder
+  (`.spice_tmp/<source>-NNN`, likewise `.spice_sweep` and `.spice_tolerance`)
+  and nothing deletes them: a 5000-run Monte Carlo leaves 5000 decks per call.
 - **Tolerance analysis (`spice_monte_carlo` / `spice_worst_case`, SR-2587,
   #467) — what it does not cover.** (1) *What varies*: top-level R / L / C
   device lines with a plain numeric value, and — since #467, only when
@@ -1358,6 +1426,152 @@ is brittle, and what to revisit.
   `.include` from its operand is not reassembled by the scan, but ngspice does
   not reassemble it either: ngspice-42 stops on it with `Error: .include
   filename missing` (fatal) and reads no file.
+- **`spice_simulate` and `spice_sweep_parameter` return short curves (#596).**
+  A result above 90 kB keeps the lowest and highest sample of each of a few
+  hundred equal spans, so a spike stays and the shape between two extremes is
+  lost: do not integrate, differentiate or Fourier-transform a curve with
+  `curves.reduced: true`. Every point is in the file `artifacts.data` names;
+  `full_data=True` returns all of them up to 2 MB and shortens above that, with
+  a warning. The points of a sweep share the 90 kB; with many points their
+  figures alone can pass it. The library function `simulation.simulate`
+  returns every point, as before.
+  - `ripple_v` and `frequency_hz` read the last half of the run and count the
+    crossings of its middle level. A waveform with two humps a period, or one
+    that carries a slower wave, gives the rate of the crossings. `ripple_v` is the
+    mean over the periods, so one odd period moves it little; `whole_window_v`
+    beside it does not average.
+  - With `step_at_s`, a level, a settling time and an overshoot are given only when
+    what is still to come at the end of the run is small against the band (a tenth of
+    it). It is worked out from the last three tenths after the step as if the output
+    came to rest like one exponential; a run of about eight time constants passes at a
+    band of 1 %, one of four never does. A slow tail that begins after the end of the
+    run, or one slower than the run by far and smaller than that, is not seen.
+    The means are taken over whole periods of the ripple. With fewer than about four of them
+    after the step, a ripple cannot be told from an output that still moves: the figures are
+    left out, and the reason says so.
+  - `.meas` results are read from ngspice's log by their printed form. Those that gave
+    no value are in `measured_failed` and in a warning; ngspice's reason is in the log.
+- **A run that ngspice gives up is a failure (#596).** "Timestep too small"
+  goes to stderr with exit code 0 and a file that ends early; such a run used
+  to come back as a finished one. `spice_monte_carlo`, `spice_worst_case` and
+  the sweep go through the same check. A deck that used to "pass" this way
+  now returns `ok: false`.
+
+### Comparing candidates (`spice_compare_candidates`, #596)
+
+- **Simulated, not measured.** Nothing here was compared with a bench, with a
+  datasheet's scope picture or with a vendor's own model: this repository
+  holds none. The tests hold the models to hand calculations: buck and boost
+  ripple within 5 %, pulse-skipping frequency within 3 %, efficiency from
+  conduction loss within 0.3 points, an LDO load step within 2 % and an op-amp
+  overshoot within 3 % of their closed forms.
+- **Outside what the part can do.** An LDO whose given dropout, scaled as a resistance to
+  the high load, is more than the bench leaves between input and output has the status
+  `outside_limits` and is not run. A part whose output misses its level because of a
+  number the tool assumed (a dropout, a current limit, a switch resistance, the switching
+  frequency, a shortest on- or off-time, a light-load pulse) has the status `not_known`, and
+  the reason names the number: it did not fail. Which of several assumed numbers it was is
+  not worked out. Where the numbers given are reason enough, with every assumed one at its
+  best, it is a failure (`no_regulation`) and the reason has the level they allow. That is
+  worked out for the mean currents: a given current limit that only the ripple on top of the
+  load would reach, next to an assumed resistance that is too high as well, can still read
+  `not_known`. An op-amp that meets a limit only on the way from one level to the other, which
+  hangs on an assumed slew rate, bandwidth, phase margin or output resistance, is `not_known`
+  too; one that meets it at rest is `outside_limits`. An output that
+  does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
+  when nothing discharges the capacitor, has no settling time.
+- **A phase that ends too soon.** An output that misses its level and is still on its way
+  when the phase ends has the status `too_short`, and the reason names `settle_s` or `high_s`.
+  That is read from the last half of the phase. One that comes nearer has to be fast enough to
+  arrive, as if it followed one exponential: a rise that stops later, or one hidden in uneven
+  pulses, is judged wrongly. One that still falls after the load step counts if it falls ever
+  more slowly, as in the trough before the loop has answered; one that slows down on its way to a
+  wrong level looks the same, and is `no_regulation` only once `high_s` is long enough for it to
+  rest there. Where the time given is less than this tool would take for the part, any movement
+  counts: at the high load that is about 2.5 / `loop_zero_hz` or 40 periods for a switcher, 3.8 /
+  `loop_zero_hz` for an LDO, and 0.5 ms for a vendor's model. An output that falls and also hangs
+  on an assumed number is `not_known`, and the reason names both. A
+  start-up gets the soft start or the time that the capacitor takes to charge at the current
+  limit, whichever is longer; a limit nobody gave is assumed there too.
+- **The converter is one textbook circuit**: fixed-frequency peak-current-mode
+  control with a PI loop, an ideal comparator and resistive switches. A part
+  with constant on-time control (given by `on_time_s`), voltage mode,
+  hysteretic or multiphase control has its frequency at this bench's input and
+  output and *not* its transient behaviour. Droop, overshoot and settling
+  follow `crossover_hz`, which datasheets seldom state: left out, it is a
+  tenth of the switching frequency and the figure is `generic`. It can be
+  read back from a datasheet's load-step figure (droop is roughly
+  ΔI / (2π · crossover · Cout)).
+- **`peak_current_limit_a` is the high-side (peak) limit.** Some parts, boosts
+  among them, state a *valley* limit instead; the peak is that plus the
+  ripple current, and the tool cannot tell which of the two it was given.
+- **Fidelity is about the numbers, not the topology.** `from_datasheet` says
+  that no number the figure hangs on was assumed by the tool. That a number
+  came from the datasheet, and at which condition, is the caller's word
+  (`source`); nothing checks it. What each figure is said to hang on is a table with a
+  few conditions, not a sensitivity analysis of your bench. It was set by halving and
+  doubling each assumed number on ten benches, and leaves out what moved a figure by less
+  than the scatter from the place of the pulses, up to 4 %. Numbers the bench assumed
+  (`bench.…`) are named and do not make a figure generic, because they are the
+  same for every part.
+- **Not modelled:** dead time and body diodes, switching and gate loss unless
+  `switching_charge_c` is given (so efficiency reads high), inductor
+  saturation and core loss, a capacitor's loss of capacitance at DC bias (give
+  `cout_f` as what is left at `vout_v`), input-capacitor and layout
+  inductance, the feedback divider's current, temperature and self-heating,
+  spread-spectrum, minimum-frequency (audio) modes, 100 % duty operation
+  unless `min_off_time_s` is 0,
+  undervoltage lockout, hiccup after an overload. An LDO's noise and PSRR are
+  not computed. Soft start is a linear ramp of the reference. An on-time is
+  never shorter than a fiftieth of the period, or than half of the one that the bench needs
+  where that is less, whatever `min_on_time_s` says. In forced PWM without `startup` the run
+  starts with the inductor current that the low load takes.
+- **Pulse skipping has one form**: each pulse ends at `light_load_peak_a` and
+  the switch then waits for the output to fall. Parts that lower the clock
+  frequency instead, or send fixed bursts, differ in ripple and in rate. At a
+  very low load the pulses are far apart: with fewer than three in the window
+  the low-load figures are left out with a reason, and `settle_s`, `high_s`
+  and `recover_s` make the run longer.
+- **Ripple is the mean of one period, unless the periods differ.** When all of them together
+  span more than twice that, as when a part leaves out pulses because of its shortest
+  on-time, the span is the figure and is what is ranked; `per_period_v` and a note give the
+  mean. Between one and two times the difference is taken for the solver's: its time steps
+  miss a switching instant by a few ns. A real unevenness of that size is only in
+  `whole_window_v`.
+- **The full waveforms stay on disk.** Each part's folder keeps every point (`out.dat`), and
+  nothing removes it. A long run at a high switching frequency left 168 MB for one part; the
+  tool refuses a run of more than 1.5 million points, not a full disk.
+- **An op-amp is two poles, a slew limit and clamps.** Checked against the
+  limits given: supply span, input common mode (at the non-inverting input),
+  output swing and output current. A limit that was not given is in
+  `not_checked` and in a warning, and is not a pass. Input bias current,
+  noise, CMRR, PSRR, crossover distortion, input-stage phase reversal and
+  output impedance over frequency are not modelled; output swing does not
+  depend on the load. `common_mode_from_vcc_v` and `common_mode_from_vee_v` count upwards
+  from the rail, so "VCC - 1.5 V" is -1.5. A value more than 0.5 V beyond its rail is
+  refused as a sign the wrong way round; leave the limit out for inputs that do go
+  further above VCC.
+- **A vendor model** must be definitions only: a file with `.include`, `.lib`,
+  `.control`, a backquote, a `file=` or a part outside a `.subckt` is refused,
+  so an encrypted model or one split over files does not run. A `lib_path` that is not a
+  file fails the row, even if a library for that part number was kept from an earlier
+  call; `library` in the row has the origin and the SHA-256 of the file that ran. The origin of a
+  `url` is without its user name, password, query and fragment, which may be a key; where the
+  query says which file it is, only the SHA-256 tells it. The parts around
+  it (feedback divider, bootstrap capacitor, compensation) must be given in
+  `model.parts`. `EN` is tied to the input by the bench. Its supply ramps from
+  zero, and its figures are read after half of `settle_s` (1 ms unless given):
+  a longer soft start needs a longer `settle_s`, or the row says `too_short`, or
+  `no_regulation` if the output has not begun to rise or stands still. No real vendor model was run in the tests.
+- **No load, no efficiency.** With `load_low_a` 0 the low-load efficiency is left out and not
+  ranked.
+- **Efficiency** takes out the change of the energy in the output capacitor and
+  the inductor. Energy held inside a vendor model is not known; a result above
+  1 by more than 0.2 % is refused, and one within that reads as 1.
+- **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
+  the output voltage, or 1 ns) tie, and
+  generic figures are not ranked at all. One bench is one operating point: a
+  part that loses here can win at another input, output or load.
 
 ---
 
@@ -1882,7 +2096,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 ### `schematic_to_spec` — an existing schematic as a spec (#157)
 
 - **`nets_from="kicad"` (default) is KiCad's netlist, so it needs kicad-cli** and carries nothing the netlist does not: no coordinates, no `net_style` / `direction`, no intent properties, no notes or graphics. Measured on 11 hierarchical KiCad demos (2 to 73 sheet instances, up to 3 levels, 3,738 parts): parts and net partition equal KiCad's on 11/11 (`experiments/hier_corpus_157/results.md`).
-- **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 0 of 16 demos (11 hierarchical, 5 flat) matched KiCad's netlist. It reads no buses or bus entries and no `(mirror …)`; it unions wire END points only; it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
+- **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 1 of 16 demos (11 hierarchical, 5 flat; KiCad 10.0.9's) matched KiCad's netlist, and 1,692 of their 3,534 nets. It was 0 of 16 and 1,053 nets until #571 read `(mirror …)` and joined a label anywhere along a wire. It reads no buses or bus entries; it joins two wires at their END points only, so a junction in the middle of a wire is not seen (KiCad splits the wire there when it saves); it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
 - **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
 - **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
 - **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
@@ -1945,6 +2159,9 @@ We adopted the direct-emit path. Much cleaner surface.
 - **Letter-numbered discretes on numbered footprints (SR-1922).** KiCad's generic `Device:Q_NMOS`/`Q_PMOS` number their pins `G`/`D`/`S` and `Device:Q_NPN`/`Q_PNP` `B`/`C`/`E`; `SOT-23` numbers its pads `1`/`2`/`3`. Until SR-1922 the board bound a node to a pad of the same name, so such a part shipped with every pad on net 0 and `ok: True` (33 nodes in 8 spec files of the test corpus). `build_pcb` now binds each node's symbol pin to a pad (`pcb/pin_pad_map.py`): the part's `pin_map` (`{"G": "1", "S": "2", "D": "3"}`) first, then — on a 3-pad SOT-23 / SOT-323 / SOT-416 / SC-70 / SC-75 only — the JEDEC transistor pinout `G=1 S=2 D=3` / `B=1 E=2 C=3`, **warned per part** because it is an assumption about the part. A node neither resolves stays off the board, but is warned per part and listed under `result["pin_pad_map"]["unresolved"]`; it does not refuse (several fixtures still carry nodes their footprint lacks). Since SR-2282 `build_project` numbers the SCHEMATIC the same way (`sch/package_pin_numbers.py`, from the same rule): the part is pointed at a `lib_symbols` copy named like KiCad's old package-numbered symbols (`Device:Q_NMOS_GSD`, `Device:Q_NPN_BEC`; `<name>_<pin><pad>_…` when the pads are not 1..n) whose pin NUMBERS are the pads and whose pin names, geometry and drawing are unchanged, so `--schematic-parity` is clean and *Update PCB from Schematic* keeps the nets (`result["package_pin_numbers"]` lists what was renumbered). ⚠ The copy's name is not in KiCad's 10.x `Device` library, so *Update Symbols from Library* cannot refresh it (the `lib_symbol_issues` lookup warning is already ignored in every emitted project), and a sheet REUSED from disk (`reuse_schematic`) is never rewritten — one written before SR-2282 keeps its letters. `build_sch` alone (no board) still emits the letters.
 - **Footprint catalog extended (Phase 4a polish).** Originally 4 passive sizes (0402/0603/0805/1206). Now also covers SOIC-8/14/16, TSSOP-20/28, and QFN-16/20/32/48 (with exposed pad). Pad geometry computed inline from IPC-7351 density-B params mirroring `footprints/generators.py`. `build_pcb` accepts multi-pin specs cleanly; `build_project` still needs `symbol="..."` on the PartSpec for non-passive parts (`DEFAULT_SYMBOL_FOR_FOOTPRINT` only maps the four passive families — a reasonable default for a multi-pin IC doesn't exist).
 - **Static families: the courtyard covers the body; the land is not KiCad's stock land (SR-2657).** A static catalog family is a pad list plus, since SR-2657, its nominal package body (`pcb/static_bodies.py`, the table SR-2608 draws on `F.Fab`), stamped on the entry as `body_bbox`. The courtyard the emitter writes and the placer keeps apart is `union(pads, body) + 0.25 mm` (not rounded to KiCad's 0.01 mm drafting grid: that 5 um step on 0603 / 1206 / 2512 moved placements, e.g. a recipe board's rubric 0.894 -> 0.876, for no containment gain). Before, it was the pad union + 0.25 mm, so a TSSOP-28 / DFN-14 / HTSSOP-44 body overhung its own courtyard and a neighbour could sit on the package with `courtyards_overlap` passing; SOIC / SOT-23 / SC-70 / SON-8 / TSSOP-20 courtyards were also 0.2-0.5 mm short of KiCad's stock ones in y. The courtyard heights now equal the stock footprints' (SOIC-8 5.40, SOT-23 3.40, TSSOP-28 10.20, HTSSOP-44 14.50). What still differs from stock, measured in the SR-2657 PR table and not changed there: SOIC / TSSOP lands sit ~0.35 mm further out (toe-heavy, still landing the foot); QFN perimeter pads are 0.7 mm long against stock 0.8-0.875 mm; SC-70's courtyard is body + 0.25 (2.50) where stock draws 2.20; the generic `SON-8` is a 2x2 mm land, not TI DLC's 1.5x2 mm VSON-HR. **SOT-223 and TO-220 are KiCad's stock lands since SR-2715** (they were a centred strip with no body until then): `SOT-223` is `SOT-223-3_TabPin2` pad for pad, with the tab a second aperture of pad "2" (so `unconnected_items` on an unrouted board counts one more ratsnest edge on that net); `TO-220` is the through-hole `TO-220-3_Vertical` land, origin on pad 2 rather than KiCad's pad 1. Both courtyards equal stock (8.80 x 7.20, 10.50 x 4.90). A horizontal (tab-down) TO-220 still needs a library footprint id. HTSSOP-44 was laid out at 0.5 mm pitch until SR-2657 (a 10.5 mm pin span on a 14 mm body); it is now TI DDW0044G at 0.635 mm (SNVSCU9B p54-55).
+- **Calculated land patterns (`footprints/ipc7351.py`, #463): what each density level was checked against.** Level B equals KiCad's stock lands for chips, gull-wing and no-lead packages, but **not for J leads**: KiCad's PLCC generator puts the toe goal on the outer edge and the heel goal on the inner one, this calculator the other way round (a J lead's heel is its outer edge). For a PLCC-20 at B both spans are 0.70 mm larger than the stock land's (outer 10.75 against 10.05 mm, inner 7.35 against 6.65). KiCad's stock SOJ lands were not compared. Levels A and C, and B again, are checked against lands extracted from PCB Libraries' IPC-7351 viewer (`tests/data/ipc7351_density_reference_463.json` has the source, commit, licence and inputs). Its files are from June 2008, before IPC-7351B (June 2010), so they follow the original standard or revision A; the goals agree. The table has 22 packages at three levels, 66 cases. The outer span is within 0.068 mm in all 66. The inner span is within 0.068 mm in the 37 cases that can be compared, of which gull-wing at level A is only two, both 17.2 mm QFPs. In the other 29 it differs by up to 1.08 mm (SOIC-8 at A), 1.36 mm (PLCC-20) and 1.54 mm (SOJ-28). The width is within 0.026 mm for 21 packages, but only after the viewer's cap (pitch less 0.20 mm), which the calculator does not have: a 0.40 mm pitch QFP at A gets 0.32 mm here (unrounded) and 0.20 mm in the viewer. This shows the goals and the arithmetic are right for that standard; it does not test the standard itself. Several inputs (overall tolerances the JEDEC outline gives as basic, some terminal lengths) are assumed and marked so in the table. **No such check exists for:** SOT at A and C (no source of known origin found; it uses the gull-wing goals), pull-back no-lead (level steps only, within 0.07 mm), and the inner edge of J-lead lands (level steps only; the inner edge itself matches neither KiCad nor the viewer). LibrePCB is not a check for SO and QFP: it uses another method, and its level A lands are 0.55 mm (SOIC-8) and 0.9 mm (LQFP-48) shorter overall.
+- **What the calculator does not do that the IPC viewer does (#463).** It does not pull a gull-wing heel back near the body: on low SOIC, TSSOP and QFP packages its lands reach further under the body, by up to 0.54 mm a side (SOIC-8 at A). KiCad's stock lands do the same. Secondary sources (Hausherr's articles, landforge) say IPC-7351B allows smaller heel goals when the leads sit close to the body; these are not applied. It does not cap a land's width at the pitch less 0.20 mm: it only warns below 0.10 mm. Its placement tolerance is KiCad's 0.05 mm, where the viewer uses 0.10 mm; with the default rounding, lands come out up to 0.05 mm a side shorter than the viewer's.
+- **A no-lead package's pads decide between two rows and four sides (#463, #573).** An extracted DFN, or any QFN-family name, is built with every listed pad where, and as large as, it was read; an off-centre exposed pad, pads of different sizes, rows of unequal distance, an odd pin count and 3 + 2 + 3 + 2 pins are all built so. Before, a DFN-8 came out with two pads on each of four sides. A quarter-turned drawing is turned to KiCad's pose, with a warning; a mirrored one is not mirrored back, and only gets a warning. A DFN or SON with pads on four sides gets a warning too (KiCad has one real one, a 1 x 1 mm DFN-6, among 175). A lead that stands off its row is named, but a whole row that is off centre is not. Which body side lies across the rows is worked out from the pads and affects `F.Fab` and the courtyard only.
 - **A back-side part is stored the way KiCad's flip stores it (SR-3506).** KiCad does not mirror a `B.Cu` footprint when it reads one — a pad is at `footprint_at + R(-rot)·(x, y)` on either side — so what puts a land pattern on the back is the flip, which is in the file: every footprint-local `y` negated, pad and text angles negated, side layers swapped. Until SR-3506 a `"layer": "B.Cu"` part was written with the front-side offsets, i.e. the pattern seen through the board: pads 1, 2, 3 … clockwise from the mount side, the mirror image of the package (KiCad's own `lib_footprint_mismatch` flagged every back-side library part; DRC errors and the netlist comparison saw nothing). The convention now, in `silkrein/parts/authoring/pcb/back_side.py`: a back-side part's `rotation_deg` is the angle the file stores, and its local geometry is the front-side footprint with `y` negated — what KiCad's default left-right flip makes of the front-side footprint at `180 - rotation_deg`. **`catalog_entry(part)` returns a back-side part's entry in that frame; a `FOOTPRINT_CATALOG[...]` subscript is always the front-side footprint**, so anything that places a part's pads goes through `catalog_entry(part)` or `footprint_geom`. Measured against KiCad 10's `FOOTPRINT::Flip` on 604 stock library footprints and the 32 catalog families, at five rotations: pads and graphics identical. What is left: (1) a library footprint's **keep-out zones and KiCad 10 `point` items** are copied in footprint-local coordinates on either side, where a board file stores them in board coordinates (they land at the board origin; not new, SR-3506 only moves their layers); (2) the **designators of a catalog-emitted footprint** (Reference / Value) keep the emitter's own offsets and are not mirrored — only a library footprint's own texts follow the flip, and their angle can differ from KiCad's by the 180° KiCad folds upright text through; (3) a part the **placer moves to the back after packing it** (`side="opposite"`, `relocate_backside`, the enclosure head-room flip) is a back-side part in the placer too (SR-3513, `pcb/back_side_settle.py`). An `opposite` companion and a relocated part are known before anything is packed, so they go through the whole cascade as `B.Cu` parts — placed exactly as a part the spec puts on the back. The enclosure flip needs the final XY: there the part takes the back-side pose that fills the packed envelope exactly (`footprint_geom.back_pose_in_place` — for a chip passive the packed pose itself) and is scored as it is emitted. Before SR-3513 all three were packed, guarded and scored with front-side pads and mirrored afterwards: 1.9 mm off on a SOT-23-6, 3.81 mm on a SOIC-8, the reported HPWL up to 3.4 mm from the emitted board's, and a chiral `opposite` companion turned to face its pin ended with another pad facing it. `BoardPlacement.back_posed_refs` names those parts; read their pads at `placement.positions` through `back_side_settle.parts_as_placed`. Since SR-3519 the enclosure flip is **decided before the board is packed** (`pcb/enclosure_side_first.py`): when a pass flips a part whose pads the flip moves, `place_board` runs the cascade again with that part on the back from the start (`backside_relocate_refs`), so the board equals the one a spec declaring it on `B.Cu` gets — a cap seated 2.0 mm from pin 1 of a SOIC-8 was 5.8 mm from it once the IC was flipped in place (a `relative_anchor_violation`) and is 1.995 mm from it again. A board with no flip, or where only chip passives flip, takes one pass and is unchanged. A part decided once stays on the back in later passes even if the re-pack moves it clear of the height zone that flipped it (un-flipping can oscillate; the back has the head room); a pass that flips a further chiral part decides it too and runs again, at most `MAX_RERUNS` (3) re-runs, after which the last board is returned with that part turned in place and `report["enclosure"]["side_first"]["settled"]` false. Costs: a flipped board takes 2-4 cascade passes (0.23 -> 0.57 s on the SR-3513 fixture with refine), and a warning a stage raises is raised by every pass. The opt-in `loop_orient_trial` / `cluster_rotation` searches read each trial through `parts_as_placed` since SR-3519. Which companions to re-seat rather than re-packing the whole board, weighed against board area and PDN / EM impact, is SR-3602; (4) the recipe binder reads the IC's edges in the stored frame (SR-3513), so on a back-side IC a QFN's N and S rows are where the file has them. A `side_hint` is a board-frame octant: one transcribed from a datasheet figure (drawn from the mount side) names the opposite row on a back-side IC at rotation 0, and is dropped with the "points away from the pin's package edge" warning rather than kept unreachable.
 - **~~Pad shapes don't rotate with the footprint (multi-pin parts at 90°/270°)~~ — FIXED (Phase 16 A1).** The emitter wrote each pad as `(at px py)` with **no angle**, on the assumption that the outer footprint `(at fx fy frot)` rotates everything. That is true for pad *positions* but **not** pad *shapes*: KiCad orients a pad's rectangle from the pad's own angle, so an angle-less pad stays axis-aligned even when the footprint is rotated. For a coarse-symmetry passive (0402/0603) it's invisible — the pads are far apart — but a fine-pitch multi-pin part (SOIC/TSSOP/QFN) at **90° or 270°** had its 1.27 mm-pitch row of 1.55 mm-long pads collapse onto each other → 12 `clearance` (actual 0.000 mm) + `solder_mask_bridge` DRC **errors** per SOIC-8 (0°/180° were fine because the long axis stays on the same world axis). The earlier "renders correctly" verification was misleading — the *plot* path rotates pad shapes for display, but DRC's pad-polygon generation does not. **Fix:** `_emit_pad` now writes `(at px py angle)` with `angle = footprint_rotation mod 360`, mirroring real KiCad-saved boards (a -90° footprint stores its pads at angle 270 with the local offset left un-rotated — verified against `solar_charger.kicad_pcb`). The angle is omitted at 0° so every unrotated footprint stays byte-identical. Now DRC-clean at 0/45/90/180/270/-90°. NB: the pad *offset* is still left un-rotated (KiCad transforms it) — only the angle is added; pre-rotating the offset would double-transform. This also closes a latent hole in the placer's refine `rotate` move, which freely rotates ICs to 90°/270°. *Genuinely* per-pad differing angles (one beveled QFN corner) remain unsupported — not a practical limitation.
 - **Fab stackup catalog: what is and is not published (SR-2553).** `analysis/data/fab_stackups.json` holds the fabs' own tables as retrieved 2026-11-09 (JLCPCB `jlcpcb.com/impedance` + capabilities page; OSH Park's 2/4/6-layer service pages). The solder mask each fab publishes (SR-3120: JLCPCB's two thicknesses and dk 3.8; OSH Park's one thickness and the 1 MHz dk of the datasheet it links) was read from the same pages on 2026-12-01 and is its own section below. Blind spots, all visible in the data rather than papered over: (1) **JLCPCB publishes no loss tangent and no frequency for its dielectric constants** — entries emit the repo's generic FR4 `0.02`, listed under `assumed` on the build result and in `list_fab_profiles`; (2) only the **1.6 mm / 1 oz outer / 0.5 oz inner** JLC tables are transcribed — the other thicknesses and copper weights are rendered by script on that page and were not retrieved, so `inner_copper_weight_oz=1.0` on a JLC profile re-weights the 0.5 oz table (the build result says `modified_by: ["copper_weight_oz"]` and `catalog_match: nearest`) instead of switching to JLC's 1 oz table, whose prepreg heights differ; (3) JLCPCB has **no per-layer table for 2-layer boards** — the 1.53 mm core is derived from 1.6 mm minus copper; (4) OSH Park's 4-layer core row has no dk and its 6-layer centre core has neither dk nor df (assumed from the same pages, flagged); (5) a gap with **two prepreg plies** (JLC06161H-2116) is merged into one dielectric with the series dielectric constant, because the board model has one dielectric per copper gap; (6) `jlcpcb_hdi_6layer`, `pcbway_hdi_multilayer`, `jlcpcb_multilayer` and `generic_2layer` have **no catalog entry** and still emit the generic 0.1 mm-prepreg table — `stackup.source` reads `generic` and `validate_against_fab` reports `no_catalog` (SR-2556). (7) **`jlcpcb_4layer` defaults to JLC04161H-3313, and JLCPCB builds JLC04161H-7628 when an order names no stackup** — the build result carries `stackup.order_note` saying to select the -3313, and since SR-2555 `export_fab_package` carries it into the bundle (`manifest.json` `stackup`, `STACKUP_ORDER_NOTE.txt`, a `stackup:` warning). **The name is not stored in the project**: the bundle reads it back by comparing the board file's `(stackup)` with the catalog, so a board whose layers equal no published entry (the generic table, a hand-made board, anything `controlled_impedance` back-solved) is reported `determined: false` with the nearest entry — never as that entry — and with no `fab_profile` argument the fab itself is inferred from the match (a generic 2-layer board reads as `JLC-2L-1.6`). The note's impedance figures are the repo's closed-form model, not the fab's calculator; the -7628 is `board.fab_stackup: "JLC04161H-7628"`, and making it the default moves the hot-loop gates (plane depth 0.1 → 0.21 mm), which is SR-2567. A stackup comparison is on copper/dielectric heights (0.5 µm) and dielectric constant (0.005); loss tangent is not compared. The controlled-impedance back-solve still moves dielectric heights off the catalog entry (`modified_by: ["controlled_impedance"]`, a `stackup` warning) — `board.impedance_solve: "width"` (SR-2555) holds the published stackup and solves each single-ended width instead. Its limits: bare copper (no solder mask, which takes 0.3-2.8 ohm off a 50 ohm outer line), reference layers assumed solid and adjacent, one width per net (solved for the target's layer only), and a cross-section outside the models' validated range (`analysis.line_models.LIMITS`: a cavity beyond 20:1, dielectric constants more than 1.2:1 apart across it, w/h outside 0.03..40) is refused as `outside_model_range`. Since SR-3037 every reader (`analyze_impedance`, the coupons, the order note, the differential width solve, the height back-solve's read-back) uses the same models as this solve — Hammerstad-Jensen on the outer layers, a 2-D boundary-element stripline at the trace's real offset on the inner ones — so the record's `analysis_z0_ohm` equals `achieved_z0_ohm` and every catalog inner layer is solved (they were all refused before). Against an independent 2-D finite-difference solver the readers are within 1.1 % on every catalog layer for 0.09-0.5 mm traces (Z0; the bare outer-layer `eps_eff` / delay is Hammerstad-Jensen's thick-strip form since SR-3164, within 0.9 % — it was the thin-conductor form, 1.3-8.1 % high, so outer-layer `delay_ps` dropped 0.4-3.3 % at 50 ohm); before, they read up to +174 % (centred stripline on JLC04161H-1080 In2) and -91 % (IPC-2141A microstrip, 0.5 mm on 0.076 mm prepreg). The inner-layer trace is taken to sit in the dielectric toward the TOP of the board (right for In1 of a 4-layer, where that is the prepreg; on the mirrored layer the copper is really embedded in the prepreg below it — a second-order effect on a 4.1/4.6 pair).
@@ -2971,6 +3188,22 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **Spec input reads pin names from the symbol library.** A symbol that does
   not resolve leaves names empty and pins are classified by net name alone.
 
+## Emissions — nothing estimates them, and most of it will not be attempted (#469)
+
+- **No tool compares a board with a CISPR 32 or FCC Part 15 limit.** The connector check, the
+  plane checks, the hot-loop grades and `check_rf_coexistence` are layout and planning aids. A
+  clean result from all of them says nothing about passing an emissions test.
+- **What is defensible, with its expected error:** `design/emissions_estimate_469.md`. In short:
+  buck input ripple into a LISN up to harmonic 7 may be shown as a number (-4 to +6 dB on 14
+  published harmonics of two boards, both at a duty cycle of 0.11 and at no other). The formula
+  reads zero where harmonic number times duty is whole, such as harmonic 2 of a 2:1 buck, and a
+  real converter does not, so only the highest value over a range of duty may be shown. Loop area,
+  hot-loop overshoot and plane-split crossings may only rank two layouts. Cable common mode,
+  switching-node common mode and any radiated level in dBuV/m are not attempted, because the cable
+  and the enclosure are not in a board file.
+- **`find_reference_plane_crossings` severity does not rank a dense board.** On `solar_charger` it
+  calls 435 of 450 crossings `high`.
+
 ## Requirements trace — what the JSON file does and does not prove (SR-2591)
 
 `trace_requirements` / `record_trace_check` / `report_requirements_trace` keep
@@ -2988,6 +3221,20 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
+  says `ok: true` when every candidate fails; read `selection_ok`, which is
+  true when the best part meets every constraint (a marginal one does not).
+  `record_trace_check` refuses a pass read off the bare `ok` of the tools in
+  `traceability/verdicts.py` (triage, the part and supply
+  searches, the routers, `design_review`, `check_pinmux`, `synthesize_design`), off an `ok` that
+  stands beside a false or null verdict field (`all_within_budget`, `passed`,
+  `drc_clean`, … — `VERDICT_FIELDS` there), and off a result that carries an
+  `error` and no `ok: true`. The report judges a pass off that table
+  in an older trace `inconclusive`; it holds no result to check for the other
+  two. **Not covered:** both lists are kept by hand, so a tool in neither
+  whose result shows its failure under another field name or as a non-empty list,
+  and a true field that answers another question, such as
+  `counts.candidates >= 1`.
 - **`.len()` of a cut list is read from the result's `truncated` block
   (#208).** `verify` cuts its lists to 5 rows by default (#165), and
   other tools do under `max_rows`. `drc.report.violations.len()` on such a
@@ -3135,9 +3382,12 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
   batched ≤10 MPNs/call (Mouser allows a `|`-joined list), so a known set costs
   `ceil(N/10)` calls.
 - **`price_bom_mouser`** — live BOM sourcing rollup
-  (`authoring/mouser_sourcing.py`): per-line unit+extended cost at `build_qty`,
-  total, not-found / out-of-stock flags, lead times, alternates. Batches via the
-  exact lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
+  (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
+  over, their cost, stock, lead time and alternates; a total; not-found /
+  out-of-stock / unpriced flags. One MPN is one order, from the cheapest listing
+  whose stock covers it, minimum order included (#588). Prices in several
+  currencies are not added up without `currency` rates. Batches via the exact
+  lookup. **Returns `display_only: True`; do NOT persist into a spec / fab
   package** (§4).
 - **`generate_part_from_mouser`** — datasheet bridge: validate the MPN on Mouser
   (confirm it's buyable, read verified manufacturer + datasheet URL + package),
@@ -3158,7 +3408,7 @@ clauses shape the code:
 
 - **§4 — no caching / recording / storing of any returned content; no
   "database of business listing information".** Mouser price/stock must NOT be
-  persisted to disk. Enforced two ways:
+  persisted to disk. Enforced three ways:
   - the registry/provenance path is structurally safe — `fetch()` returns
     `ok=False` + empty metadata, so `adopt_artifact` → `write_provenance` never
     run on Mouser data;
@@ -3169,6 +3419,10 @@ clauses shape the code:
     circuit spec. Treat `search_parts()` results as display-time; re-query live.
     (Guard reads `search_fn.__self__`; a `partial`/`lambda` wrapper would hide
     `display_only` and slip past — don't wrap the method.)
+  - `compare_parts` takes Mouser's data out before it judges what it saves, and
+    `record_part_selection` works from that file only (#597, "Comparing parts" below).
+  - a **Mouser part number** is never carried to a symbol or a BOM
+    (`authoring/distributor_pn.py`, #470), even through such a wrapper.
 - **§6 — call limits ("number of calls assigned to you").** Enforced per API
   key (`footprints/mouser_rate.py`, #255): 30/min + 1000/day by default
   (constructor-overridable to the key's actual quota), counted over every
@@ -3204,6 +3458,165 @@ clauses shape the code:
 
 ---
 
+## Generated and adopted parts — what the checks prove (#573–#576)
+
+Method: `design/footprint_symbol_methodology_570.md`.
+
+**Verification**
+- `verification: confirmed` means the lands agree with a KiCad footprint of the part
+  number or the package, that the footprint's own pin-1 or cathode mark is at the right
+  pad, and that a DIP's rows fit its body. It never covers pin names against the datasheet.
+- A tab or exposed pad under another number than KiCad's (onsemi's DPAK tab is 4, KiCad's
+  is 2) is `unconfirmed`, for a person to check. So is a DIP without a body size, a drilled
+  part whose body sits elsewhere against its holes, and lands of an SOIC under the name of
+  a TSSOP.
+- Every warning of the consistency check holds a part at `unconfirmed`, unless KiCad's own
+  footprint has every land in the same place. A footprint a user drew does not settle it.
+- The tab and the middle lead of a DPAK, D2PAK or SOT-223 on two nets is a question, never a
+  refusal. A BSP75N really has the two apart. Packages whose tab is an outer lead, SOT-89-5
+  and tab packages with seven or more leads are not asked about.
+- The names for small and odd packages (SOT-583, SOT-883, DFN1006-3, PowerPAK, TDSON, LFPAK)
+  and 31 NXP outline codes come from a table in `package_reference.py`. The NXP codes were
+  written from memory and not checked against NXP's list.
+- A leaded body that differs from the reference by up to 0.9 mm and 25 % per side is only
+  noted, because vendors draw it with or without mould flash.
+- A footprint without a pin-1 or cathode mark is not checked for one. A few correct KiCad
+  footprints (some PLCC-4 LEDs, eDIP-12B) stay `unconfirmed` because of theirs.
+- There is no package reference for DirectFET, vendor-code package names or TO-220 with
+  four or more leads, nor for a bare part number sold in several packages. Those parts
+  are at best `unconfirmed`.
+- The footprint DRC uses the fab profile `jlcpcb_hdi_6layer` (0.0889 mm clearance). A
+  clean result does not mean that a cheaper fab accepts the footprint.
+
+**Footprints**
+- An exposed pad's paste is windowed at about 65 %. Thermal vias are drawn only when
+  `thermal_via_recommended` is set.
+- A part is turned to KiCad's pose (leads left, tab right), never mirrored, and the build
+  says so. Check the rotation in the placement file, not against the datasheet drawing.
+- Leads that share the slug's land (PowerPAK SO-8, TDSON-8) become one land under the
+  lowest number, with a warning. A plain `SO-8` reading without pin names is refused.
+- A mirrored ball grid or LGA is a warning, not a refusal. Four Bosch LGAs that really run
+  clockwise get it too.
+- A lead lost from the pads, the pin count and the pin table at once shows only against the
+  package name, or as an empty place in a row or opposite another lead. A package with leads
+  that are really cut off (MSOP-12-16, a BM83's pads 51 to 55) gets the same question. A
+  package with one row shows nothing.
+- A lead off its row or its pitch is a warning. In a part with three leads, and in some with
+  four, it is not seen.
+- Rows of lands that do not suit the body, a ball field larger than its package and a pin 1
+  that is not at the end of its row are warnings. Two correct stock footprints
+  (`MPS_QFN-18_2x3mm`, `LGA-28_5.2x3.8mm`) get the last one.
+- Which side of a body runs along the leads is worked out from the lands. The outline is
+  crosswise for about 300 of 2,295 non-square stock footprints, mostly inductors, transformers and
+  modules; the build warns, and the copper is not affected.
+- An SSO-8 whose last lead is cut off is refused.
+- A diode whose reading names neither end gets its mark at pad 1 and a warning.
+- A slotted plated hole becomes a round hole of the larger size, with a review reason.
+- A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
+- `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- LCSC parts are EasyEDA community drawings, often turned against KiCad's. The
+  verification says so when it finds it; check the rotation in the placement file.
+
+**Symbols**
+- Pin types guessed from names alone match KiCad's for about 60 % of the pins of its stock
+  symbols (measured without processors), so ERC is only as good as the directions the
+  extraction gives.
+- An adopted symbol gets a type only where the part's names settle it. SDO, OUT, SW, VBAT
+  and VREF stay `unspecified`; ERC warns about them, and an input fed only by such a pin
+  reports `power_pin_not_driven` although the circuit is right.
+- Two outputs with one name (both `OUT`) in a part drawn as one body count as one node, so a
+  short between them is not reported.
+- Logic whose names carry no gate index, decoders and transceivers are drawn as one body.
+- A pin called VCC or GND that was read as another kind of pin keeps its type, with a warning.
+- Contacts of analog switches and multiplexers are passive, so ERC does not check them.
+- An exposed pad whose net the datasheet reading does not state is passive, so ERC does not
+  check it. Reserved pins are passive too. The warnings name both.
+- An output is open-collector only when declared or in the listed families. Any other
+  comparator counts as push-pull, so a wired-OR of it gives a false `pin_to_pin` error.
+- A second pin of one supply or switch output is passive, as in KiCad's libraries.
+- Op-amp pins carry KiCad's names (`+`, `-`, `V+`, `V-`, unnamed output). Wire them by
+  number, or look the datasheet's name up in `pin_renames`.
+
+**Datasheet input**
+- Finding the pages and the package variant needs a text layer. A scanned datasheet gets its
+  first 5 and last 12 pages and a review reason.
+- KiCad's libraries name the wrong package for a few parts (THVD1450DR, some DAC855x). They are
+  caught only for TI and LTC order codes in the tables of `mpn_match.py`.
+- Two or more exposed pads without printed numbers are numbered in reading order, with a
+  review reason.
+- When a model reply breaks off midway, its output tokens are not known, so the reported
+  cost is too low by that much.
+- A base part number with several packages is not guessed: all drawings are sent, up to
+  a page limit, the result says so, and the part is `unconfirmed`. Give the full order code.
+- Checkpoints written before #576 have no `pages_sent`; their `source_page` counts the
+  pages of the excerpt.
+- The request schema was checked against the documented limits, not against the live API.
+- Entries registered before #576 keep the KiCad library id as their catalog id, so
+  registering such a part again adds a second row.
+
+---
+
+## Vendor BOM variants — formats and distributor numbers (#470)
+
+- **Four formats of six are checked, none by an upload.** Read 2026-12-23: `jlcpcb`
+  against JLCPCB's two help pages, `pcbway` against the README and the upload file of
+  PCBWay's own KiCad plug-in, `lcsc` against LCSC's BOM page and its template file,
+  `digikey` against what DigiKey's staff wrote on its forum and its KiCad add-on
+  (www.digikey.com refuses automated reading, so today's upload screen was not seen).
+  `mouser` is not checked: mouser.com refuses automated reading too. `generic` is the
+  caller's. Each `bom_reports[variant]` has the pages, the date and what is open
+  (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
+- **DigiKey's myLists cuts long reference lists.** Its users report 255 characters, with
+  no message. `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an
+  entry in `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on
+  the bag prints Customer Reference, where we write the value, not the designators.
+- **The `DigiKey` cell is empty unless you ask for the numbers.**
+  `resolve_circuit_mpns(keep_digikey_numbers=True)` writes them to the circuit and a
+  build then to the symbols. Without it they are only in the report the call returns,
+  as they are in the design orchestrator's `part_selection`, `find_parts` and
+  `resolve_supply`; copy one into `properties["DigiKey"]` by hand if you may. The
+  number is for one MPN: change `mpn` in the spec and the build drops it, says so
+  once in the result's `warnings`, and the BOM lists the line as unfilled. A
+  direct `parse_spec` call drops it silently. An `MPN` edited in KiCad after the build is not seen: clear the
+  symbol's `DigiKey` field too.
+- **It is the packaging with the smallest minimum order in DigiKey's answer**, so
+  usually cut tape. That is not the cheapest one for a large order, and the build
+  quantity is not considered. `price_breaks` and the minimum order in a DigiKey
+  listing are that packaging's too. A number whose minimum order is above what one
+  board uses gets a warning in the build result and an entry in
+  `bom_reports["digikey"]["below_minimum_order"]`; the minimum comes from the
+  symbol's hidden `DigiKey_MOQ` property, so a number typed by hand is not
+  checked. The cell still holds the number.
+- **DigiKey's API agreement limits what may be kept, and only part of that is
+  enforced.** The API User Agreement (`developer.digikey.com/api-user-agreement`; the
+  project owner supplied its text on 2026-12-23) allows internal purchasing use (§1,
+  §3.1). It forbids passing the data to third parties (§3.2 iv), building your own
+  database from it (§5.1 e) and bulk download (§5.1 d), wants it attributed (§5.1 b,
+  c), and wants it deleted when the agreement ends (§7, §9). This is our reading, not
+  legal advice. Enforced: DigiKey's part numbers stay out of a schematic by default
+  (above). **Kept on purpose, for internal use** (project owner's
+  decision, 2026-12-23), and so not enforced: what else ends up in files where DigiKey gave it:
+
+  - `resolve_circuit_mpns`: `unit_price`, `stock`, `package`, `manufacturer` and
+    `datasheet_url` in the circuit. A build writes the last two to the symbols.
+  - `compare_parts` and `compare_solutions` (page, CSV and JSON), and the reasons in a
+    recorded part selection.
+  - `record_trace_check`: the whole tool result, under `<trace>.evidence/`.
+  - A part or footprint fetched through DigiKey: its part number in `.provenance.json`, in
+    `catalog.json`, in the file names, and in the `.fetch_scratch` folder beside the library.
+  - A supply cassette in record mode.
+
+  Keep those files inside your organisation, and delete them if
+  your agreement with DigiKey ends. The DigiKey answers under `evals/cassettes/` are
+  invented, and say so.
+- **The `Mouser` cell never fills from a search.** Mouser's API terms (§4, above)
+  forbid storing it, so the column holds only what a person typed.
+- **`Mount_Type` (PCBWay) is the footprint's `(attr smd|through_hole)`.** A
+  footprint that declares neither is left empty; PCBWay's plug-in writes `tht`
+  there.
+
+---
+
 ## Pluggable part-search backends + parametric filtering (epic SR-335)
 
 Part *search* is a registry (`footprints/supply_backends.py`) that
@@ -3229,14 +3642,705 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
 - **Parametric class coverage is data, not exhaustive.** `triage_parts`'
-  `CLASS_ATTRIBUTE_MAPS` covers `ldo/buck/mlcc/resistor/opamp/adc` (SR-12) plus
-  `mcu/wireless_soc/wifi_module/cellular_module` (SR-331). The wireless classes'
-  DigiKey `ParameterText` names are the well-known stable ones but were **not**
-  re-captured from a live payload — a name that has since drifted lands the
-  constraint `marginal` ("missing field"), never a silent pass. Verify against
-  a live search before trusting a wireless parametric result.
+  `CLASS_ATTRIBUTE_MAPS` (`footprints/triage_classes.py`) covers 18 classes; an
+  unknown `part_class` lists them. Only the `opamp` and `adc` DigiKey
+  `ParameterText` names were captured from a live payload; for the older `ldo`,
+  `buck`, `mlcc` and `resistor` names (SR-12) no capture is recorded. The names of
+  `mcu/wireless_soc/wifi_module/cellular_module` (SR-331), of all of
+  `inductor/boost/buck_boost/power_module/comparator/voltage_reference/load_switch/mosfet`,
+  and of a few fields of the older classes (a buck's quiescent current and
+  temperature range, an op-amp's noise density and input range, #591) are **not
+  checked**, nor are the texts they are expected to hold (`11A (Ta), 52A (Tc)`,
+  `3.7A (Switch)`). `class_vocabulary` lists them as `unverified_fields`. A name
+  that is wrong lands the constraint `marginal` ("missing field"), never a silent
+  pass. Verify against a live search before trusting such a result.
+- **What the new classes' fields do and do not say (#591).** An inductor's
+  `saturation_current` is not comparable between makers that define it at another
+  inductance drop, and that drop is not read. A MOSFET's `drain_current` is the figure
+  at 25 °C ambient as listed, or one without a mark; `drain_current_case` is never used
+  for it. Voltages, currents and charges of a MOSFET are compared by size, so N- and
+  P-channel parts rank together unless `channel_type` is constrained, and positive and
+  negative regulators do as well (a warning says so). `Voltage - Input` limits of a
+  negative regulator keep their sign. An `operating_temperature` marked `(TJ)` is the
+  junction's and is judged as it stands, with a note. A listed gate threshold is a
+  maximum, so a wanted minimum is `marginal` at best. A tolerance in nH or pF is not
+  converted to %, and is unknown to a ranking. A light-load mode is compared by
+  meaning, not by its words; where the text does not tell ("PWM/PFM" against a wanted
+  forced PWM), the check is `marginal`. An output or gate rating with two signs is read
+  by its smaller side: `-10 to +20 mA` is 10 mA, `+6V, -4V` is 4 V. A gate rating that is
+  enough on one side only is `marginal` and names both, since the side a circuit drives
+  is not known. A negative figure alone under MIN (an offset of -5 mV) is an error of that
+  size. Hyphens and spaces are not compared (`Open Drain`, `Open-Drain`). Inductor and MOSFET packages with no size in
+  the name or the size parameter are of unknown size.
+- **A supply current counts for the whole package (#591).** `60µA (x4 Channels)` is
+  240 µA, and `quiescent_current_per_channel` is the figure for one. Without that mark
+  a listing's figure is taken as the package's, which it may not be: the check's note
+  and `field_sources[...].basis` say so. A datasheet row given per amplifier for a
+  part whose number of channels is not known is `marginal`. Where vendors give different
+  numbers of channels, the one that makes the current larger counts. A filter's power budget
+  counts one whole package per stage, as the emitter places them, so a dual whose
+  second half is unused counts in full.
+- **A number in a constraint needs its unit (#591).** `output_current >= 300` is
+  refused, for it may be mA or A; it was read as 300 A. A name that says the unit
+  (`gain_bandwidth_hz`, `supply_voltage_v`) or a quantity with one usual unit (%, dB, °C)
+  needs none. A bare number for `input_noise_density_nv_sqrthz` is in nV/√Hz.
+  `resistance == 10000` is refused as well, and so is such a number in a filter of
+  `find_parts_all` or a requirement of `find_alternates`. Where a listing gives a
+  tolerance in pF or nH, a bare number for it, which means %, is `marginal`.
+- **A switching frequency given as a range is one the board can set (#591).** `100kHz ~
+  2.2MHz` meets `== 500 kHz`. A listing does not tell a range the board sets from a
+  spread between parts, so a wide tolerance passes the same way. `find_alternates` does
+  not know the frequency a board runs at: a second part whose range overlaps the
+  original's and does not cover it is `unknown`, and only one with no common frequency
+  fails.
+- **A loss compared at different conditions is named, not corrected (#591).** With no
+  `operating_point`, `rds_on` at a 10 V gate ranks against one at 4.5 V, and an
+  efficiency at 5 V in against one at 12 V. `warnings` names the parts at each
+  condition and the key to state; state it, and a value given elsewhere is `marginal`.
+  The warning reads one value per part, the one that was ranked. A rejection or a noise
+  given at different frequencies is named the same way.
+- **Efficiency, thermal resistance and the like come only from a datasheet table
+  (#591).** `class_vocabulary` lists them as `datasheet_fields`, and a constraint on
+  one without `electrical_characteristics_dir` is refused. Efficiency is mostly
+  printed as a curve; `extract_characteristic_curves` reads those (#593), and triage takes
+  only a converter's loss from them: a constraint on `efficiency_pct` still needs a
+  table's row. A row whose `quantity` is unknown is
+  skipped and named in `datasheet.problems`; any other fault still refuses its table.
+  The extractor sends the pages of the electrical table only, so limits, thermal
+  resistance and temperature ranges printed on another page are missing. Its prompt
+  for the quantities of #591 has not been tried on a model.
+- **`triage_parts` prices one piece unless the spec has a `build` (#579).** Without
+  one, `price_basis` says so, and the ranking is run again for builds of 10, 100,
+  1,000 and 10,000 pieces, with their minimum orders and stock. One piece is taken
+  from the vendor offer that keeps to the stock floor; when that offer is in a
+  currency without a rate, price is refused or left out, as for any mixed list.
+  Where another part wins, `price_basis.best_at_quantity` lists the winner at each
+  such quantity, and `warnings` names each other winner once, at the smallest of the
+  four it wins. A quantity no part could fill is not listed. If that was not checked
+  (a vendor offer in a currency without a rate), the warning says why. With one, the
+  need is priced as it stands: a split fills from the cheapest vendor first, one
+  packaging each, rather than searching for the best split. Whether the need can be
+  bought counts every offer: `price` is unknown when only an offer without one can
+  fill it, and the stock check is `marginal` when only an offer with unknown stock
+  could.
+- **`triage_parts`, `price_bom_mouser` and `estimate_pcba_cost` price an order by the
+  same rules (#579, #588)**, so the same limits hold. None looks for a cheaper order
+  by buying *up* to the next price break, and none knows an *order multiple*: a
+  reel-only part needed at 3,500 with a 3,000 minimum is priced as 3,500 pieces, not
+  two reels. Exchange rates come from the caller; none is fetched. The two BOM tools
+  do not split a line over several listings; it is flagged short instead.
+- **What `estimate_pcba_cost` takes for one order (#588).** BOM lines that share an
+  LCSC number, an MPN (in any case; `LM358-DR` and `LM358DR` count as two parts, as
+  `SMBJ5.0A` and `SMBJ50A` are), or (with neither) value and footprint; one MPN
+  under two LCSC numbers, or at two stated prices, is two orders, and a line that
+  gives only that MPN joins the one with the lowest LCSC number. It sees a
+  hand-filled line's stock only if the line gives `stock`. A line priced as another
+  part, because the distributor search had no priced offer for its MPN, has
+  `other_part` set and is named in a warning; a line with only a value is priced as
+  the best keyword match, named in `priced_mpn` alone.
+- **Only DigiKey listings carry several packagings (`packagings`, #579, #588).** They
+  come from `ProductVariations`: the listing itself quotes the smallest minimum order
+  (`max_moq` without a `build` reads that one), and a build or a BOM line picks among
+  all of them. Elsewhere a reel is known only as a listing's minimum order. The
+  per-packaging stock (`QuantityAvailableforPackageType`), the packaging name and the
+  Digi-Reel fee are read under the names the V4 API is understood to use, which were
+  not checked against a live response; without the first, the product's stock counts
+  for each packaging. Packagings of one part are never added up as separate stocks.
+  The Digi-Reel fee only breaks a tie with cut tape and is in no cost.
+- **A Mouser price such as `1,234` can be read two ways (#588).** The other prices
+  of the listing decide, then its currency: comma decimal for EUR and similar,
+  dot for the rest. A listing whose only price is like that, in a locale that
+  writes its currency the other way (euro prices in English), is misread.
+- **Values are matched to your operating point only if you state one (#580, #590).**
+  Without an `operating_point` in the spec, a table that gives a typical value or a
+  supply span at several conditions that disagree is `marginal` and names each row, and
+  a guaranteed min / max takes the worst row, even one outside your temperature range.
+  With one, the row given there is read. A value given elsewhere, or that does not say
+  where, is `marginal` at best; no value is scaled from one condition to another.
+  Distributors state few conditions, so most of their figures are then `marginal`, and
+  `selection_ok` is false for a part that has nothing better. Temperature decides only
+  when you state `ambient`, and ambient and junction temperature are read alike:
+  self-heating is added only in the computed fields below (#594). Load, gain and other conditions outside supply,
+  input, output, load current, common mode, gate voltage, frequency and temperature are
+  shown, not compared. A condition in words or relative to another pin (`VIN = VOUT +
+  0.3 V`, `VCM < (V+) - 1.4 V`) is not read and counts as not stated, even in a table
+  of your own unless its row has `measured_at`. The same holds for a list of values
+  (`VS = 1.8 V, 5 V`), and the check says that the condition is in a form that is not
+  read. An op-amp's common mode counts from its negative rail, so one given on split
+  supplies is moved by half the supply. A supply given as two rails (`VCC = +15 V, VEE =
+  -15 V`) is not read either: state it rail to rail (`±15 V`, or `measured_at` with 30 V).
+  A typical passes a check, with a note that
+  nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
+  slew, noise, offset, supply current, an op-amp's output current), whether it comes
+  from the listing or the datasheet; elsewhere a value that is only typical (a
+  regulator's accuracy or output current) is `marginal`. So is a typical given at your
+  supply when a guaranteed limit at no stated supply, or at another one, fails; a limit at
+  another frequency or temperature is not held against it. An adjustable regulator's
+  dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
+  state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
+  whose own supply, output voltage, load, gate or temperature rating does not cover the
+  point is named in `warnings` and is not ruled out: state the limit as a constraint for
+  that. The load is held against a MOSFET's drain current and an inductor's saturation and
+  heating current as they are listed, not against a peak. A key that no field of the class
+  depends on is named there too. The units after a distributor's `@`
+  are taken at their word: `@ 500mA` is the load (a MOSFET's drain current), and a bare
+  voltage is the supply only for an op-amp or a comparator, and the gate voltage for a
+  MOSFET. A `range` with only one of its two limits in the table fails when that limit
+  is outside it. If that limit passes but another row's typical does not (1.5 MHz at
+  1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of one
+  MPN, equally reviewed, are read as one table with all their rows, and `warnings`
+  names them.
+- **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
+  compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
+  a leadless part). A courtyard is larger for every package. A name that fixes no
+  size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
+  one: it ranks after the known ones and the reason says "unknown" (`weighted`
+  scores it level with the largest known one, so MPN order can put it before that
+  one). SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
+  (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
+  (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
+  that width. A width or a lead count that is not in the table is unknown.
+  A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
+  the check says so. With no size and no width such a name is read as the usual
+  body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
+- **Listings are merged by part number alone (#581).** `find_parts_all` joins
+  `parameters` over vendors and judges the least favourable where they differ
+  (`parameter_conflicts`), but it does not check that the maker is the same: two
+  makers' parts under one number become one candidate, and each `vendor_offers`
+  row gives its `mpn` and `manufacturer`. Punctuation and case are ignored but for a
+  decimal point (`SMBJ5.0A` is not `SMBJ50A`). Listings in several currencies are
+  not compared by price in the merge: the preferred source's comes first, and
+  `triage_parts` picks the cheapest once the spec gives `currency` rates. Only DigiKey's parameter names are read, so a
+  vendor that names a parameter otherwise contributes no value and no conflict.
+  A parametric source that drops a part itself (a catalog, a plugin) takes its
+  value out of the merge; DigiKey's own listings are kept only if its first,
+  unfiltered page held them. DigiKey's lead-time key is unverified against a
+  live payload, so an empty `lead_time` may mean the key is named otherwise.
+- **A regulator's `output_voltage` is read from three DigiKey parameters (#582).**
+  With neither a maximum nor an output type the voltage is taken as fixed, and the
+  row's `output` says that is assumed. A datasheet table found by a shorter part number (a
+  family's) does not replace a listed output voltage. Where one vendor says fixed and another
+  adjustable, the check names both and a datasheet's `output_voltage` is not read. An adjustable part with no maximum is
+  `marginal` above its reference. Headroom is not checked: the span is what the
+  part can be set to, not what it can hold from your input. A list of several
+  outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
+  `triage_parts` searches by itself, the rail's voltage is one of the keywords,
+  which favours fixed parts: to compare adjustable ones, search for them with
+  `find_parts_all` and pass both lists. `find_alternates` with a `requirement`
+  does not compare how high the original's output goes; for a part in another
+  package that needs other feedback resistors it says so in `parameters.note`
+  and does not reject it.
+- **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
+  pass the filter's own `opamp_check` with the numbers its listing publishes. A
+  figure the listing leaves out (a supply limit, slew, noise) is named in the
+  selection's `unverified` and in `warnings`, and the part is still picked; a supply
+  minimum is enforced without its maximum. Distributors publish no rail-to-rail
+  *input*, CMRR or unity-gain stability: an input range that decides the check is
+  named the same way, the other two are not. Listings rarely say at which supply
+  bandwidth, slew or noise was measured: a pick whose figures are not given for the
+  design's supply is `marginal` and names them there (#590). An unstated `signal.v_peak` is taken as
+  1 V, less where the output would come within 0.1 V of a rail, and warns; state it,
+  because it decides the output swing, slew and noise. The output swing uses 1 V of
+  headroom for a part not listed as rail-to-rail and 50 mV for one that is, not the
+  part's own figure at your load. 1 V is not enough for every part (an LM358 stops
+  about 1.5 V under V+), so an output that comes within 2 V of a rail is named in
+  `unverified`. The SNR counts the output noise of the op-amps and resistors up to
+  ten times the corner (for a high-pass, up to 1,000 times), `noise_to_hz` in the
+  check, and agrees with ngspice there. Wideband noise past that is left out: a
+  second-order Sallen-Key measured over 100 times the corner reads about 8 dB lower.
+  1/f noise is not modelled. Listings do not publish an op-amp's input current
+  noise, so the SNR leaves it out and reads about 1 dB high for a bipolar part; a
+  pick with a stated `snr_db` names this in `unverified`. A part whose listing says
+  obsolete, or that has no stock, is refused; a listing that gives neither figure is
+  not. No part is picked when the filter's resistors alone miss a stated `snr_db`;
+  the impedances are not rescaled. No DC error target can be stated: offset and bias
+  current are only compared with 1 % of the signal peak, in the selection's
+  `advisory`.
+- **`synthesize_power_tree` checks heat for linear stages only (#587).** The loss is
+  taken at the source's `v_max` and the source current at `v_min`, for the
+  budgeted load. A linear stage is held to typical θJA figures with a 0.70
+  derating, not to your board or part, and its ground current's own loss is left
+  out. A switcher's loss comes from one assumed efficiency per topology at every
+  load, so it can read half the real one; it is warned about, never checked, and
+  `ok` stays true. Heat per candidate part is `triage_parts`' work, below.
+- **A power-tree requirement goes into `triage_parts` as it is (#594), but not all of
+  it can be asked there.** It wants a junction at or below 125 °C and within the part's
+  own limit, on the `board` you pass to `synthesize_power_tree`; without a board no part
+  meets it. The package it used to name as a ceiling is gone: only a `package_ceiling`
+  you set yourself is passed on. What only a datasheet table can answer (an LDO's
+  minimum input, PSRR, a switcher's efficiency) stands beside the requirement in
+  `datasheet_constraints`, because a listing would leave every part `marginal` on it: add
+  those constraints when you pass tables. Integrated output noise has no field in triage and
+  is in `not_in_requirement`. An inverting converter is asked for as `buck_boost` with a
+  negative output, which also returns non-inverting parts; those fail on the output
+  voltage where it is listed. `synthesize_design` passes no board.
+  The source's voltage goes in as its nominal and a tolerance. One that is uneven, or wider
+  than ±10 %, goes in as a range: a switcher's efficiency then has to be known at both
+  ends, and `not_in_requirement` says that the nominal voltage is no longer asked for.
+- **`power_loss`, `junction_temperature` and `junction_margin` are computed before there
+  is a layout (#594).** They say which part runs cooler, not what a thermocouple will
+  read. The limits:
+  - *Board.* One part on a rectangular board in still air, spread by the solver of
+    `rank_thermal_via_arrays` with its ±25 % band. Neighbours that heat the same copper,
+    airflow, a heat sink and the enclosure are not in it, nor is time: pulsed loads are
+    out of scope, so state the average load. The vias you state are taken for every
+    candidate, whether or not they fit under its pad. Thickness (1.6 mm) and copper
+    coverage (85 %) are assumed unless stated, and listed in `thermal.model.assumed`.
+  - *Heat path.* Only through an exposed pad. A part without one, or whose pad size or
+    θJC(bottom) is not given, has no temperature: it is `marginal`, however hot a SOT-23
+    is likely to get. It fails only if it would be too hot with its whole outline
+    soldered down and no resistance inside, which no real part reaches. Listings give
+    neither figure: pass them in `part_thermal`, or a footprint and a datasheet to read
+    them from. The θJA of a datasheet is shown and never used.
+  - *Switchers.* An efficiency curve must be given for your input and output voltage and
+    cover your load; there is no interpolation between two curves, and on a rail with a
+    tolerance the curve of its nominal voltage stands for the rail. An output range is
+    judged at its two ends and needs a curve for each; the voltages between are taken to be
+    no worse. A curve for another switching frequency than yours is not used, and one that
+    does not say its frequency is `marginal` when you state one. When you state none, the
+    curve's own is named in the notes and not held against the part. A curve is of a
+    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
+    It includes the inductor and what else was on the test board. State `inductor_dcr`
+    to take the copper loss off; core loss stays in, so the part reads too hot, and
+    without the DCR it can pass but never fail on it. Without a curve the loss is an estimate from
+    RDS(on) and supply current that names what it lacks and never passes. A controller
+    with external FETs gets no figure, and `power_module` is taken as one body with its
+    inductor.
+  - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
+    0.5 %/K is assumed above the temperature the value is given for, and such a part does
+    not pass; a value for a hot junction does. A supply current that is typical or given
+    elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
+    pass. An LDO's ground current at load is not known to triage: the no-load figure is
+    used, which is too low for a bipolar part.
+  - *A figure from another condition* neither passes a part nor rejects it, unless the part
+    is known to lose more here than there, as a FET does with less gate drive. A resistance
+    given for a hotter part than yours is taken to be at least what a drift of 1.2 %/K
+    leaves of it: steeper than any FET we know of, but an assumption.
+  - *Several channels.* The load you state is one channel's. The loss of a dual FET, load
+    switch or regulator is that of one channel, and with a load such a part is `marginal`.
+    How many there are is read from the listing; a part that says nothing counts as one.
+  - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
+    supply times load, the most it can be, and that share never fails a part.
+  - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.
+    `junction_max` is taken at its word, so give the recommended maximum and not the
+    absolute one. Above 217 °C, where solder melts, a part fails without a limit too.
+  - *Ties.* Two parts tie when their temperatures are closer than the larger of the two
+    half bands. That is not transitive: A may tie with B and B with C while A is cooler
+    than C. For ranking the coolest part and all that tie with it form a group, then the
+    coolest of the rest, and so on; `thermal.ties` lists every tied pair. The band is one
+    of the model, shared by all parts on one board, so a tie is cautious: two parts with
+    much the same pad and quite different losses are likely in the order they are shown.
+  - *Not asked for.* With no limit on the junction one warning says that a part that
+    overheats is not marked down; no verdict changes. A place in the ranking is no limit.
+    Where the parts are ranked on a temperature that a board makes known, the warning comes
+    once a part would get hotter than its own limit, or than 125 °C where none is known; a
+    part whose temperature cannot be computed does not bring it. It is not said without an
+    `operating_point` or a load, nor where every part is seen to lose less than 0.1 W, as
+    it would then stand on every search. A MOSFET's switching loss is not computed: with a
+    `frequency` it is taken to be anything up to the load current times the stated supply, or
+    times the drain-source rating, so a small FET can bring the warning for very little heat,
+    which then says that the switching loss is not known. An op-amp, a comparator or a reference whose
+    supply current is not listed is passed over in silence. The loss it names has the
+    faults above; an RDS(on) estimate reads too low.
+  - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
   — it contributes at most one ID-only candidate. Unchanged by this epic.
+
+## Datasheet tables an agent can make (#592)
+
+`extract_electrical_characteristics` finds a part's datasheet and its
+electrical-characteristics pages; the calling agent fills in the rows and
+`save_electrical_characteristics` checks and stores them for `triage_parts`.
+
+- **The paid model pass was run once on the benchmark** (2026-12-23, `python -m
+  silkrein.parts.extraction.ec_bench`, claude-opus-5-5 asked for): ten parts, 146 truth rows,
+  $2.21 measured ($0.12 to $0.33 a part), where the estimate said $1.63 typical and $6.83 at
+  worst. One run does not show how much a second one would differ. It found 142 rows. In
+  those, all 203 min / typ / max values and all 142 units are right, and none is invented. Of
+  the conditions that triage compares, 356 are right, 0 wrong, 5 left out and 7 extra; the 7
+  are input common-mode values, such as "(V–) – 0.1 V < VCM", that the truth leaves out.
+  Weakest are the conditions in words: 559 of 694 numbers are there, and only 28 rows have
+  every one. Nearly all of the rest stand once in the table's header (`CIN = COUT = 1 µF`,
+  `RL = 10 kOhm`), and were not repeated in each row.
+- **The 4 rows it missed were read, and had no `quantity`**, so triage does not see them: the
+  noise density at 1 kHz of TLV9001 and TLV9062 beside the one at 10 kHz, and TPS62840's current
+  into VIN when it does not switch. The instructions were part of the cause ("at the flat-band
+  frequency", "of the whole part") and now ask for the key on every row that measures the
+  quantity. `quantity_left_out` in the number check names a row without the key of a row of the
+  same name and symbol: that finds the two noise rows, not TPS62840's.
+- **A second paid run on those three parts** (2026-12-23, $0.71) labelled all four rows, again
+  with no wrong or invented value. It also labelled TPS62840's soft-start current limit (0.225 A)
+  as its switch current limit (1.2 A), which makes triage fail the part for a 0.9 A need
+  that it meets. The instructions now leave out a part that starts up or is shut down; no paid run has
+  been made since. The runs differ in how much of the header they repeat: every condition was
+  there in 10 of TLV9062's 14 rows in the first, in 3 of 15 in the second.
+- **A paid request is sent once.** One that times out or meets an overloaded server is not
+  repeated, as it may have been billed. An answer that is cut off or does not parse reports its
+  cost; when the connection breaks, `usd` is null and the error gives the worst case.
+- **The benchmark's truth was checked by an agent, not by a person.** Each value was
+  read from the rendered page and again from the page text. The files say so and are
+  `reviewed: false`. All ten datasheets are from one maker (TI), so a score says
+  nothing about another maker's table layout. Only rows that measure one of the
+  quantities in `ec_bench.SCOPE` are in them: most of #591's (an amplifier's input
+  range and output swing, on-resistance, switching frequency) are not scored. Their
+  `measured_at` was made from the rows' conditions text and is held to it by a test;
+  it was not read from the datasheets again.
+- **The number check finds a number that is not on the page, and nothing else.** On
+  the ten truth tables it raised no false alarm (0 of 1,650 numbers, the structured
+  conditions included). With mistakes put in the rows' values and conditions text on
+  purpose it caught 82 % of single wrong digits and 77 to 78 % of
+  values ten times too large or small; the rest happened to be printed elsewhere on
+  the page. It cannot see a value copied from another row (0 % caught), a typical
+  put in the `max` column, a wrong unit, or a wrong sign: numbers are compared without
+  one. A page that is a scan has no text, so
+  every number on it is listed. A `measured_at` that differs from the row's own
+  conditions text is listed as well, where that text is plain enough to read.
+- **The keyless route was tried on five datasheets** (TLV9062, OPA333, OPA2350,
+  TPS62840, TLV755P), from part number to a `triage_parts` verdict. Every value the
+  agent filled in was right (84 of 84), but the same agent had read those pages
+  before, so this shows the path works, not how often a fresh reader errs. It left
+  the table-wide conditions ("at TA = 25 C, RL = 10 kOhm") out of its rows: half the
+  numbers in the truth's conditions were missing. Saving now names the rows that state
+  no supply or no temperature; any other condition left out is not noticed. The route
+  was tried again with structured conditions and an operating point on two of the parts
+  (TLV9062 at 1.8 V, TLV755P at 3.3 V out), by one agent.
+- **A row has one set of conditions for its min, typ and max.** Many tables give limits
+  over the full temperature range and typicals at 25 °C. In one row, the typical then
+  counts as given over the whole range; only separate rows keep them apart. The truth of
+  OPA2350, whose TYP column is at 5 V by a footnote, does so in the rows that have a limit
+  too, and says it in its `notes`.
+- **Page finding was right for all ten truth parts, with one sort of waste.** Where a
+  datasheet has one table per variant (LM358B: pages 6 to 14), up to ten table pages
+  are returned, about 75 kB of text, and nothing says which one is the part's own.
+  Table pages past the tenth are left out and named in `warnings`; in a long datasheet
+  (LM4040-N) the part's own table can be one of them. Pass `pages` to choose. When no
+  page has both a table heading and a MIN TYP MAX header, the first ten pages come
+  back.
+- **Some rows cannot become a triage field.** CMRR or PSRR in µV/V does not convert
+  to dB, nor accuracy in mV to %: leave `quantity` null. A signed current (-10 / -35
+  nA) must be written as its magnitude. A misprinted unit (`nV/√/Hz`) has to be put
+  right by hand.
+- **No URL pattern for MPS, Renesas, ROHM, Richtek or Torex.** Their sites could not
+  be reached to check one, and none was guessed. For these a distributor link,
+  `datasheet_url` or `pdf_path` is needed. ADI's site refused the download when it
+  was tried, though it has a pattern.
+- **The distributors' datasheet links are read under unchecked names.** DigiKey's
+  `DatasheetUrl` and Mouser's `DataSheetUrl` are the documented fields; no live
+  response was available to confirm them. A link can also lead to another part's
+  datasheet: `warnings` and the saved table's notes say so when the PDF never prints
+  the part number, or its family, as a word of its own. What the family is follows from
+  the shape of the number, with TI's package codes and LDO voltages known by rule. A
+  datasheet that only prints the family with a placeholder (`REF30xx`) is named wrongly,
+  and one that mentions the part in passing is not named.
+- **A datasheet URL is refused when it is local.** Only `http(s)` to a public address
+  is opened, on every redirect too. Behind a proxy a host name is not looked up here,
+  so the proxy decides; a name whose address changes between the check and the
+  connection is not caught. A host with an encoded character (`%31`) or a user name is
+  refused, whatever it stands for.
+- **A paid table does not answer to its family's name.** The part number the datasheet
+  prints is kept as an alias only when it is longer than the one asked for. Another order
+  code of the same part is therefore extracted, and paid for, again, unless you add the
+  alias to the file. `save_electrical_characteristics` takes the aliases it is given.
+
+## Characteristic curves read from a datasheet (#593)
+
+`extract_characteristic_curves` reads plots that are drawn as lines into numbers
+(`kicad_mcp.curves/1`), without a model. `value_at` reads a value off a stored curve.
+
+- **Triage reads one kind of curve**: a converter's efficiency against load, from the
+  directory given as `curves_dir`, for its loss and junction temperature (#594).
+  `compare_parts` (#597) draws the others and takes no value from them. A curve that
+  states no input or no output voltage, or whose label is not known, gives no loss and is
+  named in `warnings`; so is every curve used that nobody has reviewed. So is a figure whose
+  title names another member of the family (`TPS62932`, `TPS62933F` for a `TPS62933`), and an
+  efficiency plot over an x axis nobody knows. A title that names no part is taken for ours,
+  though the datasheet may be a family's. A curve read off a
+  plot is taken as up to 0.7 points of efficiency wrong, one read by a person or a model as
+  1.0: the first is the largest error found on four plots, the second a round number. The
+  curve is of a typical part, and the loss from it is one too: it can pass a temperature
+  limit, with the board model's band on top, and no spread between parts is added.
+- **Accuracy was checked on four plots.** On plots drawn from known data the error
+  stays under 0.5 points of efficiency, log axes and dashed curves included. On one
+  efficiency plot each of ADP2114, MCP16301, TPS62130 and LT3470, 65 points read by hand
+  before the extractor existed differ from it by 0.08 points on average and 0.70 at
+  most, on a stretch where 1 mA is worth half a point
+  (`kicad_mcp/tests/datasets/characteristic_curves_593.json`). The hand reading was
+  done by a model on rendered pages, not by a person. The rules were tuned on about
+  thirty datasheet pages of eight makers, these four among them, so a new layout can
+  still fail.
+- **A plot that is a picture is not read.** It is listed in `not_read` with its page and
+  caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
+  runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
+  page whose drawing is over the size limit. Pictures under 45 points a side are taken
+  for logos and not listed. A plot without a frame line on its left and lower side is not
+  seen; its caption is listed if it has "efficiency" or "vs" in it, and otherwise nothing
+  says that it is missing.
+- **Not every way to number an axis is read.** Tick labels with a unit other than %
+  (`200mW`), a factor at the end of an axis (`×10⁻³`), and powers of ten whose exponent
+  is not raised (`10-1`) are refused. When only positive ones are there (`100 101 102`),
+  nothing tells them from the numbers 100, 101 and 102, and they are read as those.
+- **A second axis is found by its numbers or its title on the right**, and an efficiency
+  plot that speaks of a loss is refused for it. One with neither is not found, and its
+  curves are read on the left axis.
+- **Curves drawn as filled shapes are not read** (some TI plots draw each dash as a
+  small filled box). The warnings count the shapes, and the labels they belong to are
+  `missing`.
+- **A label told apart only by the colour of its letters is not matched** (Richtek's
+  plots, for one). All its curves are stored without a label and the labels are
+  `missing`. Two entries with the same colour and dash are treated the same way.
+- **`matched_by: "position"` can be wrong.** The label then only stands nearest to its
+  curve, clearly nearer than to the others. Each such match is named in `warnings`;
+  the check image shows whether it is right. Labels by letter with a key elsewhere
+  (`A: VIN = 2.4V`) are not resolved.
+- **A legend or caption between two plots can be nobody's.** Where it stands about as near
+  to one as to the other it is taken for neither, and `warnings` says so.
+- **A level curve can be lost in the grid.** A grey or black one, exactly on a gridline and
+  across the whole plot, is taken for the grid; a coloured one is not. A warning names
+  such a line where it differs from the rest of the grid. Where dashes or strokes of one
+  look meet or cross, the curve is left open there: it comes in pieces, or with a gap.
+  Curves drawn dash by dash that run closer together than their dashes are long come in
+  pieces too.
+- **Where a curve has no value.** Outside its ends, in a gap (it left the frame, or a
+  label covers it), where it goes straight up or down, and anywhere on a curve that
+  runs back along x. The spaces of a dashed line up to 12 points are drawn over.
+- **Conditions are as good as the words.** They come from the label, the plot's own
+  texts, its caption and the page's "unless otherwise noted" line, the nearer first.
+  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
+  `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
+  that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
+  for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
+  keeps the page's temperature or voltages out. So does `3.3 V in PFM Mode`: a separate
+  "in" or "out" names the voltage only at the end of the words, before a comma, semicolon,
+  colon, bracket or full stop, or before "to" and a number, so `12 V IN Efficiency` is not
+  read either. A condition stated elsewhere on the page is not found.
+- **Units in a symbol font are mended by rule.** A tick `10P` is 10 µ where the axis fits
+  only so; an axis in `PA`, `qC` or, for a resistance, `mW` is in µA, °C or mΩ. Every
+  mend is in `warnings`.
+- **Pages are found by the word "efficiency"** beside a figure's caption or axis, or by
+  `caption`. At most ten are read at a time, and the others named. A page whose text
+  has no usable characters needs `pages`.
+- **Every plot is `reviewed: false`** until a person changes the file. The check image
+  repeats its colours after ten curves.
+
+
+## Comparing parts and recording the choice (#597)
+
+`compare_parts` judges as `triage_parts` does and adds no opinion of its own; every limit
+of triage above holds here too. What is particular to the page, the files and the record:
+
+- **What is saved has no Mouser data, and is computed without it.** Such data is taken out
+  first and the parts are judged again, so no rank, reason or "values differ" in a file
+  depends on it. A part that only Mouser lists is in no file, not even by name, unless a
+  datasheet table, curves or `part_thermal` of exactly that number were given. The full
+  comparison is `live_view` in the tool's result, for the reader of that result only.
+  - A record typed in by hand that does not say where it is from **cannot be recognised**
+    as Mouser's. Neither can a figure copied into the spec, such as a price limit.
+  - Free text (`title`, `reason`, `decided_by`) is refused when it names Mouser. Once data
+    was left out it is also refused for any figure that the saved comparison lacks, even
+    one of your own ("board 17"), as a rounded price cannot be told from it. A figure in
+    words ("about a third of a dollar") is not caught, nor one that the files happen to
+    have for something else. `title` and `name` may not have a part number that only
+    Mouser lists; the record cannot know such a number and does not look for it.
+  - Nothing is written when any text in the files has the word "mouser": this also refuses
+    a datasheet table or a file name with it.
+- **What you add to a record is taken for the part's, not for one vendor's.** With listings of
+  one part from several vendors, a `height_mm`, `area_mm2`, `courtyard_mm2`, `footprint`,
+  `pins`, `effective_capacitance` or `dc_bias_curve` on one of them counts for all, in
+  `compare_solutions` too. Two that differ, if only in how they are written (9.5 uF and
+  9500 nF), are refused.
+- **"Not published" is said only of a reviewed datasheet table or a fully reviewed curve
+  file that lacks the value.** Everything else is "unknown". A table that a person marked
+  reviewed and that is not complete makes "not published" wrong.
+- **What would change the order is about one value at a time**, with every other part as it
+  is. For a part that misses limits the page says where it would rank if it just met them;
+  where a limit is a package, a text, a stock or price limit or a computed temperature it
+  says only which one is in the way. A pair of values that would do it together is not looked for.
+  "No single value of X's" means just that: a value better than X's might still do it.
+- **Curves share axes only at equal stated conditions** (to four digits), and not when they
+  leave out one that decides the quantity, such as an efficiency's input voltage. A
+  temperature that no curve states does not keep them apart; the chart says "temperature
+  not stated". Curves are typical values. At most 8 curves in a chart and 8 charts; what
+  is not drawn is listed.
+- **A retrieval date is the time of the live search.** Records from before #597, recorded
+  cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
+  A distributor's own cache may be older than the date.
+- **Area** is the package outline with leads, from its name; no courtyard and no parts around it.
+  **Height** is there only when a listing, a datasheet table or the record gives it. Both can be
+  limited and ranked (`area_mm2`, `height_mm`; next section).
+- **A second comparison of the same `name` replaces the first.** `replaced` and a warning say
+  so. A record keeps the SHA-256 of the file it was made from but no copy: if that file is
+  replaced, `check_part_selections` warns as long as it lies beside the record, and says
+  nothing if it lies elsewhere.
+- **At most 12 parts.** The table scrolls sideways; it was looked at in Chromium only.
+- **The record is a statement, not evidence.** `decided_by` is stored as the caller gave
+  it; nobody checks that this person or agent decided. The file is not signed. `replaces`
+  names the one record before, not the whole history.
+- **`check_part_selections` compares part numbers only**, without case and punctuation, and
+  reads them from the symbol's part number property. One that stands only in the symbol's Value
+  (all of `solar_charger`) is `unknown`.
+  A different ending counts as changed. A part with several units is `changed` when any unit
+  carries another number; a unit without one is passed over if another has it. A reference that was renumbered shows as missing or
+  as changed. Whether price, stock or the requirement moved since is not checked. Reading a
+  project needs `kicad-cli`; the board (`.kicad_pcb`) is not looked at.
+- **In the design-record index (#471) as `part_selection.<slot>`, an intent.** The MCP tool
+  `record_part_selection` writes the entry, and starts the index of a project that has none:
+  on a board this server did not build, `check_design_records` then calls its schematic and
+  rule files
+  `not_indexed` until `record_design_change` names them. The library function
+  `record_selection` writes no entry; such a record shows as `not_indexed`.
+- **`check_design_records` runs `check_part_selections` when a selection is recorded**, and
+  so needs `kicad-cli` and an existing schematic for that part. Without them it is not `ok`
+  and says that nothing was compared: a choice recorded before the first build reads so
+  until the build. It judges only the part number, not whether the reasons still hold, and
+  a record kept in another folder is reported as not compared. Of a routed copy that has an
+  index of its own, the records of the project it came from are not looked at.
+
+## The guide to choosing a part, and its eval (#598)
+
+**The guide** (`.claude/skills/choose-part/SKILL.md`) is followed or not; nothing enforces
+it. A client that is not Claude Code, or runs outside this checkout, does not get the skill,
+only the one line in the server instructions. Its calls are run by the tests as printed, on
+recorded data, but for the two that need a real datasheet: those were run by hand once.
+
+- **Triage says that it left heat out, and still chooses.** Without `board` and a limit on
+  the junction a part that would reach 180 °C is `selection_ok: true`; one warning per call
+  says that no temperature was judged and which part loses the most. When it is silent stands
+  with the junction temperature (#594).
+- **`decided_by` is not checked.** An agent that writes a person's name there is caught by the
+  eval's grader, not by the tool.
+
+**The eval** (`evals/scenarios/part_choice_*.json`, `evals/part_choice.py`):
+
+- **No model has been run on it.** Everything known about it comes from scripted answers. The
+  cost in the scenario files is computed from the size of the tool list and a guess of the
+  number of turns, not measured.
+- **It tests the tools and the server instructions, not the skill**: the harness runs the agent
+  outside the checkout.
+- **The grader reads by patterns, not by understanding.** It looks for a labelled
+  recommendation or a sentence that recommends, and for the words of the real cause beside the
+  part's number. About 210 written answers, right and wrong, are its tests; a correct answer in
+  words it does not know fails, and an answer with the right words for a wrong thought passes.
+  Of the last 30 answers written before its patterns were adjusted to them it misread six:
+  six of twenty right ones failed, none of ten wrong ones passed. An earlier 71, by another
+  writer, it misread in 21 cases (12 of 44 and 9 of 27). All of them are read now, which says
+  nothing about the next one. A price counts as the reason against a part when the answer
+  gives it and a lower one for the part it recommends, whatever else it says.
+  English only. Read the transcript of a failed run before you count it.
+- **The parts are invented**, so a model cannot know them, and there are four on each list.
+  Three traps and one control say nothing about other traps (a wrong package, a second
+  source, errata).
+- The heat scenario hands over the thermal figures and the 1.8 V one the datasheet tables: that
+  an agent reads them correctly out of a PDF is not tested here.
+
+## Whole solutions: `compare_solutions`, `height_mm` and `area_mm2` (#595)
+
+A regulator is compared with the parts it needs around it. The sizing is a first pass that
+makes cost, area and height comparable. **It is no design**: no loop stability, no
+heat, no EMI, no layout.
+
+**`height_mm` and `area_mm2` in `triage_parts`** (every class; `<=` or a priority):
+
+- A height that the source does not call a maximum, and a body whose leads may stick out,
+  can fail a limit and never pass it. Neither limit has a tolerance band.
+- `area_mm2` is the package outline, not the courtyard. A name that fixes no size (`Module`)
+  or only suggests a usual one (`QFN-16`) has no area: marginal under a limit, last in a ranking.
+- An inductor's "Size / Dimension" is taken for its whole outline, though terminals may stick out.
+
+**Totals.** What is unknown is never 0:
+
+- A total with an unknown part in it says "at least" (a stock: "at most"). It can break a
+  limit and not keep one, and ranks after every known total, whatever its figure. An
+  incomplete solution that would in fact be the best is therefore not first; the reason says so.
+- **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
+  board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
+  one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
+  the KiCad libraries installed here; a project's own library is not searched, so give
+  `courtyard_mm2`. Without a footprint, a package whose name fixes its size (`0805`,
+  `SOT-23-6`) takes the built-in one, and any other part counts with its outline, "at least".
+- **Height** is above the board, without solder; parts on the other side are not told apart.
+- **Cost** is for parts only. `cost_per_board` includes the pieces left over from minimum
+  orders, and `of_which_leftover` says how much that is; nothing is taken off for parts that
+  other circuits on the board share. No assembly cost, tax, shipping or reel fee.
+- **"Parts with one distributor"** counts the distributors in the data given: a part found by
+  a DigiKey search alone has one. It says nothing about second sources or manufacturers.
+- **Stock** is that of the listings, for this circuit alone. Where one vendor of a part gives no
+  figure and no order at the others covers the build, the stock is not known: "not shown", and
+  no failure.
+
+**Sizing**, for what neither the caller's list nor the saved circuit gives:
+
+- Ideal switches and continuous conduction, over the whole input and output range at the
+  lowest frequency and full load. Light load, dropout, slope compensation, minimum on-time
+  and duty limits are not looked at. A listing's single frequency is taken for the lowest,
+  though the real one can be 10 to 20 % lower; `assumed` says so. A range of frequencies is
+  not guessed at.
+- **What nobody states is assumed, and named in `assumed`:** 30 % ripple current, output ripple
+  1 % of the output, input ripple 2 % of the lowest input, 85 % efficiency for all but a buck, 20 %
+  tolerance, a loop crossover at a tenth of the frequency (or a quarter of the
+  right-half-plane zero), 10 kΩ below in a divider. An assumption does not make a solution
+  "marginal": read the list.
+- **DC bias loss is assumed unless a curve is given.** For a class II ceramic the share left
+  follows Johnson's equation with 20 % left at the rated voltage, which is this tool's figure
+  and not a maker's. Two real parts of one value, rating and dielectric can differ by more
+  than a factor of two. Give `dc_bias_curve` or `effective_capacitance`. Ageing is not counted.
+- Ripple counts capacitance only: no ESR or ESL, so electrolytic and polymer capacitors are
+  not sized. An ESR range that a regulator needs is not checked.
+- The load step has the loop answer in 1 / (2π crossover). It is an estimate, not a simulation.
+- The saturation current is held to the peak at the lowest inductance, as the listing gives
+  it: makers define it at 10, 20 or 30 % drop, and it falls with heat.
+- A divider goes by a reference against ground. **For a part like the LM317, whose reference
+  is across the upper resistor, the sized divider is wrong**: give both resistors and no
+  `feedback_voltage`; the result then says that the divider is not shown to fit.
+  Where no `feedback_voltage` is given, the lowest output of the listing stands for it.
+- **What is on a list is held to what is stated**: the datasheet's minimum, and each ripple or
+  load step in `targets`. A ripple target of this tool's own only gives a
+  warning, so such a list can rank first on cost. A load step is not
+  worked out for an LDO, nor a ripple for a module whose inductor is not known; asked for,
+  it is then "not shown".
+- A listed rectifier diode is held to its rated voltage and mean current, as the listing prints
+  them: no margin, no heat, no surge, no recovery. "3A (Per Diode)" is not read. Of several diodes, or
+  one beside a synchronous switch, only the voltage is checked.
+- Compensation is never sized. Whether a part needs it, a bootstrap or a bypass capacitor is
+  "not known" unless `not_needed`, `internal`, a value or an application circuit says it, and
+  each such place makes the totals "at least". Other parts a datasheet may ask for (soft
+  start, enable, input filter) are only known from an application circuit.
+- Losses and junction temperatures (#594) are not computed here. For an LDO a note gives the
+  heat at the highest input. Judge the regulator with `triage_parts` and a `board`.
+- One output. Of a part with several, the application circuit is listed and not sized.
+
+**Application circuits** are a language model's reading of a figure, and the maker's example
+for other voltages. A value it marks as depending on the design is sized again for the parts
+above, and otherwise listed as wanted. A capacitor sized again is sized for the whole need: small
+ones of fixed value beside it are not taken off. Roles come from words ("output_bulk"); what is not
+recognised is "other", as is a divider that does not say it is the feedback's
+("resistor_divider_top"): a feedback divider may then be added a second time. That the example
+shows no diode or bootstrap capacitor is taken to mean that none is needed; that it shows no
+feedback divider makes one "not known", unless `feedback_voltage` is given. `compare_solutions` does not run the extraction, which needs a key.
+
+**Choosing.** Passives are taken only from the records given, the cheapest that will do for the build,
+and one part number per place: a bulk and a small bypass capacitor side by side are not
+proposed. Inductors above three times the needed inductance are passed over. The parts of all
+places are chosen together, by an exact search: first the choices that keep every limit and
+leave nothing open, then the cheapest of those, and a limit "fails" only where no mix of the
+parts given keeps it. Within that, a part that is going away, an inductor that an overload saturates
+and a ceramic of unknown loss are taken only where nothing better is there, whatever the
+others cost. `priorities` order the solutions and do not choose the parts: with the area
+first, each solution still has its cheapest parts that keep the limits, not its smallest. That
+includes parts an application circuit gives by value; only the 1 % by which such a resistor may
+differ from the drawn value is not looked at when the parts are chosen. Where very many
+places share many parts, not every mix is looked at, so that the answer takes seconds: a note
+says so, the parts are then a good choice and perhaps not the best one, and a limit that only
+another mix could keep is "not shown" instead of failed. An inductor for which every
+place finds its part goes before a cheaper one that leaves a place open. A height, a
+courtyard, a footprint or an effective capacitance given beside a place counts for whichever part
+is chosen there.
+
+**Files.** As for `compare_parts` (above): Mouser's data is in `live_view` only. A part that
+only Mouser lists leaves its place open in the files, so their totals and order can differ from the
+live ones. A solution's `name`, and the `value`, `ref` and `footprint` of an external part, are
+stored as given; one that has a withheld part number is refused, or dropped with the part it
+belongs to, but one that quotes a price is not. `record_part_selection` does not take a solution
+comparison.
 
 ## Wireless module / dev-kit index is curated, not live (SR-333)
 
@@ -3963,19 +5067,20 @@ flow depends on them, neither is a gate.
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
   the SPI chip select (a `cs-gpios` GPIO in Zephyr) are listed with their
   `<&gpioN n FLAGS>` spec and left to the firmware author.
-- Other MCU families (RP2040, ESP32, AVR, ...) get the json/csv table and,
-  since #465, the C header and the Linux overlay below; the `zephyr` format
-  refuses them by name, and for RP2040 / ESP32 the refusal lists what is
-  `missing` (RP2040: a pinctrl writer and the header-name reader — its
-  function table is already built in; ESP32: a pin-function table for its
-  GPIO matrix, and the writer).
+- The `zephyr` format covers Nordic nRF, STM32, RP2040, ESP32, ESP32-S3 and
+  ESP32-C3 (#465). Every other MCU (RP2350, ESP32-S2, -C6, ESP8266, AVR, ...)
+  gets the json/csv table, the C header and the Linux overlay below; `zephyr`
+  refuses it by name and says what is `missing` (RP2350: its own function
+  table, whose header has different macros and which has two CPU types;
+  another ESP32: that chip's pin limits; ESP8266: Zephyr has no such SoC).
 
 ## Firmware handoff — a C header and a Linux devicetree fragment (#465)
 
 - **One grouping feeds both** (`firmware/pin_groups.py`). A pin's peripheral
-  is the Zephyr skeleton's verdict on nRF / STM32 (`zephyr_derive.derive`,
-  so `derived` means the same thing in all three outputs), `check_pinmux`'s
-  `resolved` function on another family with a table (RP2040), and otherwise
+  is the Zephyr skeleton's verdict on every part the skeleton covers
+  (`zephyr_derive.derive`, so `derived` means the same thing in all three
+  outputs), `check_pinmux`'s
+  `resolved` function on another part with a table, and otherwise
   only what the net NAME says (`how: "named"`, not checked against the pin).
   A row whose net names the kind but not the instance (`DISPLAY_SPI_CS`)
   joins the one instance of that kind whose nets share its stem
@@ -4147,6 +5252,53 @@ flow depends on them, neither is a gate.
   the sheet. The file layout changed from SR-2585's single
   `<project>_<ref>.zephyr.dts`.
 
+## Firmware handoff — the Zephyr skeleton for RP2040 and ESP32 (#465)
+
+- **Same rule as STM32: a pin is written only when `check_pinmux` leaves one
+  function.** RP2040 instances come from the built-in function-select table.
+  On an ESP32 the GPIO matrix routes any signal to any pin that can drive it
+  (`firmware/esp32_matrix.py`), so **the instance comes from the net name**
+  (`UART1_TX`, `I2C0_SDA`), or from the chip when it has only one such unit
+  (the ESP32-C3's I2C and SPI). `SENSOR_SDA` on an ESP32 or -S3 stays a TODO
+  naming `i2c0` and `i2c1`; `LED_PWM` stays a TODO for the LEDC channel.
+- **ESP32 pin limits that are checked:** input-only pads (GPIO34-39 of the
+  original ESP32) cannot transmit; ADC inputs are fixed pads; units the chip
+  lacks are violations; a pad of the module's or chip's own SPI flash
+  (GPIO6-11 / 27-32 / 12-17) is never given a function. Strapping pads,
+  USB pads and pads that some parts give to flash or PSRAM (ESP32 GPIO16/17,
+  S3 GPIO26 and 33-37) or to the flash supply (C3 GPIO11) are written, with a
+  comment and a `check_pinmux` advisory; the part number is not decoded to
+  decide whether PSRAM is fitted. Touch, RTC, DAC, RMT, I2S, SDMMC, Ethernet
+  and MCPWM are not modelled. On the original ESP32 a comment on the `&adc1`
+  node warns that ADC2 shares its converter with Wi-Fi; `check_pinmux` does not.
+- **Clocks.** The RP2040 gets a `Kconfig.defconfig` with
+  `I2C_DW_CLOCK_SPEED` 125: Zephyr's I2C driver counts SCL in cycles of that
+  figure, and its default of 32 would run a 100 kHz bus at about 434 kHz
+  (calculated). It is right for the SoC file's 125 MHz only. A crystal that is
+  not 12 MHz (RP2040) or 40 MHz (a bare ESP32 chip) is a TODO; the clock tree
+  is not rewritten for it.
+- **Boot flash size** comes from the flash part on the RP2040's QSPI nets, or
+  from an ESP32 part number that states it (`-N8`, `-H4`, `FH4`). Otherwise it
+  is a TODO, and `placeholders=True` writes a stand-in (2 MB / 4 MB) that says
+  so. The RP2040 gets one code partition over the whole flash (GUESSED); an
+  ESP32 gets Zephyr's own default partition file for the size. An RP2040
+  flash the second-stage list does not know gets the slow generic `03h` reads.
+- **Not written:** PIO programs, USB device, the RP2040's second core, the
+  ESP32's second CPU image (`appcpu`), Wi-Fi / Bluetooth, PSRAM. Only the
+  `procpu` target is emitted, so `build_target` is `<board>/esp32/procpu`
+  there. A part with several CPU clusters (nRF53, nRF54, STM32H745 / 747 / 755 /
+  757) has `build_target: null` and a `build_target_todo` naming them; its files are
+  still named for no cluster, so they do not build until one is chosen.
+- **What was checked, 2026-12-23.** Every macro name the writer can spell is
+  compared, both ways, with a committed list taken from Zephyr's headers
+  (`tests/datasets/zephyr_pinctrl_465/`, Zephyr main at `25a34046`, 4.5.99).
+  Against that checkout the four test boards pass the C preprocessor and
+  `dtc` 1.7.0. With `placeholders=True` they build `samples/hello_world` with
+  `west build` and SDK 1.0.1, with the I2C and SPI drivers on, and ADC, PWM
+  and CAN where the board has such a net. CI has no Zephyr, so those tests are opt-in
+  (`KICAD_MCP_ZEPHYR_BASE`). **No image was run on hardware**, and no other
+  Zephyr release was tried.
+
 ## Firmware handoff — `check_pinmux` checks names, against a table whose source it reports (SR-2586)
 
 - **A net's required function is its NAME, read by SR-2585's `net_signal`.**
@@ -4158,6 +5310,18 @@ flow depends on them, neither is a gate.
   net carries the vendor's exact signal name; since SR-2675 a net that names
   only the kind — `PWM`, `CAN`, `SENSE` — is checked against the pin's
   functions of that kind (see the Zephyr skeleton section).
+- **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
+  `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
+  that names both; they were `ok` before. A bare `ADC3` on a pad of another
+  converter is `undetermined`, because boards also count their own analog nets that
+  way; `AIN3` is compared only on parts whose inputs are called `AINn`. `ADC_CS`,
+  `ADC_DRDY`, `CAN_STBY` and the like are read as lines of an external part
+  (`undetermined`, nothing checked), from a fixed word list.
+- **CAN and SPI data direction (#465).** The far end is read for CAN as for a
+  UART: a transceiver's `TXD` (or `D`, on a part from a CAN library) makes this
+  pin TX whatever the net is called. A `MISO` net on a pin named `DI`, or the
+  reverse, is `undetermined`. Where no far-end pin name says, a chip that can put
+  either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end;
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
@@ -4224,7 +5388,8 @@ flow depends on them, neither is a gate.
   tests against the pico-sdk's BSD-3 `io_bank0.h` FUNCSEL list (committed
   under `tests/datasets/rp2040_funcsel_2667/`). Not in it: F0 JTAG and F8's
   USB external-PHY muxing (undocumented in the datasheet table), and QSPI
-  pins. RP2350 has no built-in table and stays `unchecked`. A TABLE's
+  pins. RP2350 has no built-in table and stays `unchecked`. ESP32, -S3 and
+  -C3 have one too, made from GPIO-matrix limits (#465, above). A TABLE's
   `SPIn_RX` / `SPIn_TX` are read as MISO / MOSI, which is the RP2040 as SPI
   controller; as a peripheral they swap, and every SPI data row decided that
   way carries a `note` saying so — including a `violation` for MOSI on an

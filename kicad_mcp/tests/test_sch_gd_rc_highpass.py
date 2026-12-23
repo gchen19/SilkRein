@@ -103,9 +103,13 @@ def test_fixture_is_clean():
     # line (HARD ``label_struck_by_own_wire``). This sheet carries 1, each
     # confirmed against the kicad-cli SVG ink; they are the carrier SR-2209
     # clears. More of them, or any other LETHAL/HARD, still fails.
-    struck = sum(v["kind"] == "label_struck_by_own_wire" for v in d["violations"])
-    assert struck <= 1, f"struck labels grew: {struck}"
-    lex = (lex[0], lex[1] - struck, *lex[2:])
+    struck = [v["items"][0] for v in d["violations"] if v["kind"] == "label_struck_by_own_wire"]
+    assert len(struck) <= 1, f"struck labels grew: {struck}"
+    # #559 counts the other half of that one line: V_IN's text runs on over C1's
+    # lead. Only a lead through the label already struck is that same defect.
+    leads = [v["items"][1] for v in d["violations"] if v["kind"] == "lead_through_label"]
+    assert leads in ([], struck), f"a lead through another label: {leads}"
+    lex = (lex[0], lex[1] - len(struck) - len(leads), *lex[2:])
     assert lex[:2] == (0, 0), f"motif fixture carries lethal/HARD: {lex}"
 
 

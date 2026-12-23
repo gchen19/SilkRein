@@ -42,74 +42,94 @@ channel block is a single pin (< 2), so they emit as one crowded unit.
 The detector is conservative: returns ``None`` when the topology
 doesn't unambiguously match a multi-unit pattern. Caller falls back
 to single-unit emission in that case.
+
+Every pin handed in comes back in some unit. A pin the topology does not
+explain (an unreadable label, an offset-null, the exposed pad) goes to the
+shared unit; it used to vanish from the symbol, leaving a pad no net could
+reach (#574).
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 from typing import Optional, Sequence
 
 from silkrein.parts.symbols.layout import natural_pin_key
+from silkrein.parts.symbols.pin_functions import (
+    is_exposed_pad_name,
+    is_ground_name,
+    normalize_function,
+)
+
+#: A pin the topology does not explain may ride in the shared unit, but more
+#: than this many and the part is probably something else.
+_MAX_UNEXPLAINED = 2
 
 
-def infer_unit_partition(pins: Sequence) -> Optional[list[list[str]]]:   # type: ignore[no-untyped-def]
-    """Infer a multi-unit partition from pin function classifications.
+@dataclass(frozen=True)
+class UnitPlan:
+    """How a part splits into units, and what each pin does in one."""
+    kind: str                       # "opamp" | "logic" | "optocoupler" | "array"
+    units: list[list[str]]
+    #: Op-amps only: number -> "out", "+", "-", "v+" or "v-", for the pins whose
+    #: role the name settles.
+    roles: dict[str, str] = field(default_factory=dict)
 
-    ``pins`` is the extractor's ``FootprintExtraction.pins`` list (or any
-    iterable of objects with ``.number``, ``.name``, ``.function``).
-    Untyped here on purpose so this module doesn't pull pydantic at import
-    time — extraction depends on pydantic; symbols should be importable
-    without it.
 
-    Returns a list of pin-number lists — one inner list per unit — when
-    the topology matches a recognized multi-unit pattern. Returns ``None``
-    when there's no obvious partition (single op-amp; MCU; mixed-signal
-    chip with random functions; insufficient classification info).
+def plan_units(pins: Sequence) -> UnitPlan | None:   # type: ignore[type-arg]
+    """Recognise the part from its pin functions and names, or return None.
 
-    Currently recognized patterns:
-      - **Op-amp / comparator family** (≥2 op-amps): exactly N
-        ``analog_out`` pins, 2N ``analog_in`` pins, 2 power pins
-        (``power_in`` + ``ground``), and NOTHING else classified. Each
-        output is paired with the 2 nearest inputs by natural pin-number
-        distance, giving N op-amp units. Power pins become the (N+1)th
-        unit.
+    A single op-amp gives a plan with one unit, because it is drawn like the gates
+    of a dual one. ``pins`` is any iterable of objects with ``.number``,
+    ``.name`` and ``.function``; this module does not import pydantic.
     """
     if not pins:
         return None
 
-    # Normalize ambiguous-direction tags into in/out using NAME hints.
-    # Both extractor outputs commonly need this:
-    #   - analog_io  → analog_out / analog_in   (op-amp OUT*/IN* naming)
-    #   - digital_io → digital_out / digital_in (74xx NY/NA naming)
-    normalized = _normalize_io_by_name(pins)
+    opamp = _plan_opamp(pins)
+    if opamp is not None:
+        return opamp
 
+    normalized = _normalize_io_by_name(pins)
     by_fn: dict[str, list] = {}
     for p in normalized:
-        fn = (getattr(p, "function", None) or "unclassified").lower()
-        by_fn.setdefault(fn, []).append(p)
+        by_fn.setdefault(p.function, []).append(p)
 
-    if _is_opamp_topology(by_fn):
-        return _partition_opamp(by_fn)
-
-    if _is_logic_gate_topology(by_fn):
-        return _partition_logic_gates(by_fn)
-
+    gates = _partition_logic_gates(by_fn) if _is_logic_gate_topology(by_fn) else None
+    if gates is not None:
+        kind, units = "logic", gates
     # Optocouplers before the generic array heuristic: an opto's roles
     # (anode/cathode vs collector/emitter) are semantic, not a shared
     # stem + channel suffix, so it needs its own grouping.
-    if _is_optocoupler_topology(normalized):
-        return _partition_optocoupler(normalized)
-
+    elif _is_optocoupler_topology(normalized):
+        kind, units = "optocoupler", _partition_optocoupler(normalized)
     # Generic catch-all: N identical channel blocks (regulators, drivers,
     # transistor / diode arrays). Tried last — most permissive.
-    if _is_channel_array_topology(normalized):
-        return _partition_channel_array(normalized)
+    elif _is_channel_array_topology(normalized):
+        kind, units = "array", _partition_channel_array(normalized)
+    else:
+        return None
+    return UnitPlan(kind, _cover_every_pin(units, pins))
 
-    return None
+
+def infer_unit_partition(pins: Sequence) -> Optional[list[list[str]]]:   # type: ignore[no-untyped-def]
+    """The pin numbers of each unit when ``pins`` is a recognised multi-unit part.
+
+    None when there is no obvious partition (a single op-amp, an MCU, a
+    mixed-signal chip). Every pin number given is in exactly one unit; supplies
+    and pins no channel claims are in the last one.
+    """
+    plan = plan_units(pins)
+    return plan.units if plan is not None and len(plan.units) > 1 else None
 
 
-_NAME_LOOKS_LIKE_ANALOG_OUTPUT = re.compile(r"\bOUT\d*\b|\bO\d+\b", re.I)
-_NAME_LOOKS_LIKE_ANALOG_INPUT = re.compile(r"\bIN\d*[+\-]?\b|\bI\d+\b", re.I)
+def _cover_every_pin(units: list[list[str]], pins: Sequence) -> list[list[str]]:
+    """Append pins no unit claimed to the last (shared) unit."""
+    claimed = {n for unit in units for n in unit}
+    left = [p.number for p in pins if p.number not in claimed]
+    return [*units[:-1], [*units[-1], *left]] if left else units
+
 
 # 74xx logic naming: outputs are "Y", "1Y", "2Y", ..., "nY" universally
 # (TI / NXP / ON Semi / Diodes all follow this). Inputs are letter-suffixed
@@ -134,140 +154,153 @@ class _Pin:
 
 
 def _normalize_io_by_name(pins) -> list:
-    """Return a copy of ``pins`` where ambiguous ``*_io`` classifications
-    are split into ``*_in`` / ``*_out`` using NAME hints.
+    """Return a copy of ``pins`` with canonical functions, where a coarse
+    ``digital_io`` / ``unclassified`` on a 74xx-style name (``1A``, ``2Y``) is
+    split into ``digital_in`` / ``digital_out``.
 
-    Two name conventions, both universal in their domain:
-      - **Op-amp**: ``analog_io`` with name ``OUT[n]`` → ``analog_out``;
-        name ``IN[n][+/-]`` → ``analog_in``.
-      - **74xx logic**: ``digital_io`` with name ``[n]Y[n]`` →
-        ``digital_out``; name ``[n][A-X excl I,Y][n]`` → ``digital_in``.
-
-    Pins that don't match a known naming pattern keep their original
-    classification; the topology check upstream then rejects the chip
-    rather than mis-partition.
+    Pins that don't match a known naming pattern keep their classification; the
+    topology check upstream then rejects the chip rather than mis-partition.
     """
     out: list = []
     for p in pins:
-        fn = (getattr(p, "function", None) or "unclassified").lower()
+        fn = normalize_function(getattr(p, "function", None))
         name = (getattr(p, "name", None) or "").strip()
-        if fn == "analog_io" and name:
-            if _NAME_LOOKS_LIKE_ANALOG_OUTPUT.search(name):
-                out.append(_Pin(p.number, name, "analog_out"))
-                continue
-            if _NAME_LOOKS_LIKE_ANALOG_INPUT.search(name):
-                out.append(_Pin(p.number, name, "analog_in"))
-                continue
-        elif fn == "digital_io" and name:
+        if is_exposed_pad_name(name):
+            fn = "exposed_pad"
+        elif fn in ("digital_io", "unclassified") and name:
             if _NAME_LOOKS_LIKE_LOGIC_OUTPUT.match(name):
-                out.append(_Pin(p.number, name, "digital_out"))
-                continue
-            if _NAME_LOOKS_LIKE_LOGIC_INPUT.match(name):
-                out.append(_Pin(p.number, name, "digital_in"))
-                continue
-        out.append(p)
+                fn = "digital_out"
+            elif _NAME_LOOKS_LIKE_LOGIC_INPUT.match(name) and (
+                    fn == "digital_io" or name[0].isdigit()):
+                fn = "digital_in"
+        # An open-drain or tri-state gate output groups like any other.
+        elif fn in ("open_drain", "tri_state"):
+            fn = "digital_out"
+        out.append(_Pin(p.number, name, fn))
     return out
 
 
 # --- op-amp / comparator detection ----------------------------------------
 
 
-# Function names that should be the ONLY classifications present on an
-# op-amp / comparator. Any other functions (clock, reset, enable, …) means
-# this isn't a plain op-amp chip and we shouldn't auto-partition.
-_OPAMP_ALLOWED_FUNCTIONS = frozenset({
-    "analog_out", "analog_in", "power_in", "ground",
-})
+_CHANNEL = r"(?P<{0}>\d|[A-D])?"
+_OPAMP_OUT = re.compile(
+    _CHANNEL.format("pre") + r"V?(OUT|(?<=\d)O|O(?=\d))" + _CHANNEL.format("post"))
+_OPAMP_IN = re.compile(
+    _CHANNEL.format("pre") + r"(V?IN|(?<=\d)I|I(?=\d))?" + _CHANNEL.format("post"))
+_OPAMP_IN_LETTER = re.compile(
+    _CHANNEL.format("pre") + r"V?IN(?P<mid>\d|[A-D])?(?P<sign>[PNM])" + _CHANNEL.format("post"))
+_OPAMP_OUTPUT_WORDS = frozenset({
+    "analog_out", "digital_out", "open_drain", "open_emitter", "tri_state"})
+_OPAMP_COARSE = frozenset({"analog_io", "unclassified"})
+_SUPPLY_WORDS = frozenset({"power_in", "ground"})
 
 
-def _is_opamp_topology(by_fn: dict[str, list]) -> bool:
-    """True iff the pin distribution matches a multi-op-amp chip:
-    N ≥ 2 outputs, exactly 2N inputs, exactly 2 power pins, nothing else."""
-    outs = by_fn.get("analog_out", [])
-    ins = by_fn.get("analog_in", [])
-    pwr_in = by_fn.get("power_in", [])
-    gnd = by_fn.get("ground", [])
-
-    n_out = len(outs)
-    n_in = len(ins)
-    n_pwr = len(pwr_in) + len(gnd)
-
-    # Single op-amp (N=1) emits cleanly as a single-unit symbol —
-    # KiCad's stock convention is one body with V+ on top, V- on bottom.
-    # Only enable auto-partition for genuinely multi-unit chips.
-    if n_out < 2:
-        return False
-
-    if n_in != 2 * n_out:
-        return False
-
-    # Must have exactly V+ + V- — anything else (e.g. an extra reference
-    # pin) isn't a plain op-amp.
-    if n_pwr != 2:
-        return False
-
-    # No other classified functions allowed. ``unclassified`` is fine because
-    # the extractor sometimes can't read every pin label; we treat unclassified
-    # the same as "not present" here.
-    other = sum(
-        len(v) for k, v in by_fn.items()
-        if k not in _OPAMP_ALLOWED_FUNCTIONS and k != "unclassified"
-    )
-    return other == 0
+def _opamp_name(raw: str) -> str:
+    """``raw`` with markup, typographic minus signs and words for a polarity
+    reduced to ``+`` / ``-``, ``IN`` and ``OUT``."""
+    name = re.sub(r"[_^~]\{([^}]*)\}", r"\1", raw.upper())
+    name = name.translate(str.maketrans("\u2212\u2013\u2014", "---"))
+    name = re.sub(r"NON-?\s*INVERTING", "+", name)
+    name = re.sub(r"INVERTING", "-", name)
+    return re.sub(r"[\s_()/]|(?<=IN|UT)PUT", "", name)
 
 
-def _partition_opamp(by_fn: dict[str, list]) -> list[list[str]]:
-    """Pair each output with its 2 nearest inputs by pin-number distance.
+def _opamp_input(name: str) -> tuple[str | None, str | None]:
+    """``(polarity, channel)`` when ``name`` is an op-amp input's."""
+    signs = re.findall(r"[+\-]", name)
+    m = _OPAMP_IN.fullmatch(re.sub(r"[+\-]", "", name)) if len(signs) == 1 else None
+    if m:
+        return signs[0], m["pre"] or m["post"]
+    if m := _OPAMP_IN_LETTER.fullmatch(name):
+        return "+" if m["sign"] == "P" else "-", m["pre"] or m["mid"] or m["post"]
+    return None, None
 
-    Algorithm:
-      1. Sort outputs by natural pin order (so unit numbering matches
-         a sensible left-to-right reading of the chip's pinout).
-      2. For each output, find the 2 unused inputs with the smallest
-         natural-pin-key distance to that output's pin number.
-      3. Pin numbers are typically interleaved on op-amp chips
-         (LM358 SOIC-8: 1=OUT1, 2=IN1-, 3=IN1+, 5=IN2+, 6=IN2-, 7=OUT2),
-         so distance-based pairing matches the datasheet's grouping.
-      4. Power pins (V+ / V-) become the last unit.
 
-    The 2 nearest-input heuristic is what makes this robust across
-    pinout variants (DIP vs SOIC vs MSOP often re-order pins).
+def _opamp_supply(name: str, fn: str) -> str | None:
+    """``+`` or ``-`` when the pin is a supply."""
+    if fn not in _SUPPLY_WORDS and fn != "unclassified":
+        return None
+    if fn == "ground" or is_ground_name(name):
+        return "-"
+    named = re.fullmatch(r"V\+|[AD]?V(CC|DD)\+?|\+?VS\+?", name)
+    return "+" if named or fn == "power_in" else None
+
+
+def _opamp_pin(p) -> tuple[str | None, str | None, str | None]:   # type: ignore[no-untyped-def]
+    """``(role, polarity, channel)`` of a pin read as an op-amp's.
+
+    ``role`` is ``"out"``, ``"in"``, ``"supply"``, ``"extra"`` (allowed, but no
+    part of a gate) or None: a pin no op-amp has.
     """
-    outs = sorted(by_fn["analog_out"], key=lambda p: natural_pin_key(p.number))
-    ins = list(by_fn["analog_in"])
-    pwr_in = by_fn.get("power_in", [])
-    gnd = by_fn.get("ground", [])
+    fn = normalize_function(getattr(p, "function", None))
+    raw = getattr(p, "name", None) or ""
+    if is_exposed_pad_name(raw) or fn in ("nc", "exposed_pad", "reserved"):
+        return "extra", None, None
+    name = _opamp_name(raw)
+    sign, channel = _opamp_input(name)
+    if fn == "analog_in" or (sign and fn in _OPAMP_COARSE):
+        return "in", sign, channel
+    m = _OPAMP_OUT.fullmatch(name)
+    if fn in _OPAMP_OUTPUT_WORDS or (m and fn in _OPAMP_COARSE):
+        return "out", None, (m["pre"] or m["post"]) if m else None
+    if supply := _opamp_supply(name, fn):
+        return "supply", supply, None
+    return ("extra" if fn == "unclassified" else None), None, None
 
-    units: list[list[str]] = []
-    used_in_numbers: set[str] = set()
 
-    for out in outs:
-        out_key = natural_pin_key(out.number)
-        # Compute distance from each unused input to this output. The
-        # natural-pin-key is a tuple — convert to an int by taking the
-        # last digit-component so we can compute simple absolute deltas.
-        # Pin numbers are always numeric for op-amps (no BGA designators),
-        # so int(p.number) is safe.
-        available = [
-            (abs(_pin_distance(out.number, ip.number)), ip)
-            for ip in ins if ip.number not in used_in_numbers
-        ]
-        available.sort(key=lambda t: (t[0], natural_pin_key(t[1].number)))
-        chosen = [ip for _, ip in available[:2]]
-        unit = [out.number, *(ip.number for ip in chosen)]
-        units.append(unit)
-        used_in_numbers.update(ip.number for ip in chosen)
+def _plan_opamp(pins: Sequence) -> UnitPlan | None:   # type: ignore[type-arg]
+    """An op-amp or comparator: N outputs, 2N analog inputs, two supplies.
 
-    # Power unit — V+ first, V- second by convention.
-    power_unit = [p.number for p in pwr_in] + [p.number for p in gnd]
-    units.append(power_unit)
-    return units
+    An extra signal pin (a clock, an enable) means it is something else.
+    """
+    read = [(p, *_opamp_pin(p)) for p in pins]
+    if any(role is None for _, role, _, _ in read):
+        return None
+    outs = sorted((p for p, role, _, _ in read if role == "out"),
+                  key=lambda p: natural_pin_key(p.number))
+    ins = [p for p, role, _, _ in read if role == "in"]
+    supplies = sorted(((sign != "+", natural_pin_key(p.number), p)
+                       for p, role, sign, _ in read if role == "supply"), key=lambda s: s[:2])
+    unexplained = [p for p, role, _, _ in read if role == "extra"
+                   and normalize_function(getattr(p, "function", None)) == "unclassified"
+                   and not is_exposed_pad_name(p.name or "")]
+    if (not outs or len(ins) != 2 * len(outs) or len(supplies) != 2
+            or len(unexplained) > _MAX_UNEXPLAINED):
+        return None
+
+    polarity = {p.number: sign for p, role, sign, _ in read if role == "in" and sign}
+    if len(outs) == 1 and sorted(polarity.values()) != ["+", "-"]:
+        return None                 # one output and two inputs is not yet an op-amp
+
+    channel = {p.number: ch for p, _, _, ch in read}
+    gates = _pair_by_channel(outs, ins, channel) or _greedy_distance_pairing(outs, ins, 2)
+    roles = {p.number: "out" for p in outs} | polarity
+    negative = [p.number for low, _, p in supplies if low]
+    if len(negative) == 1:
+        roles |= {p.number: "v-" if low else "v+" for low, _, p in supplies}
+    supply_unit = [p.number for _, _, p in supplies]
+    units = [[*gates[0], *supply_unit]] if len(gates) == 1 else [*gates, supply_unit]
+    return UnitPlan("opamp", _cover_every_pin(units, pins), roles)
+
+
+def _pair_by_channel(
+    outs: list, ins: list, channel: dict[str, str | None],
+) -> list[list[str]] | None:
+    """Gates by the channel their names carry; None when the names do not settle it."""
+    named = [channel[o.number] for o in outs]
+    if None in named or len(set(named)) != len(named):
+        return None
+    gates = [[o.number, *(i.number for i in ins if channel[i.number] == channel[o.number])]
+             for o in outs]
+    return gates if all(len(g) == 3 for g in gates) else None
 
 
 # --- 74xx logic gate detection -------------------------------------------
 
 
 _LOGIC_ALLOWED_FUNCTIONS = frozenset({
-    "digital_out", "digital_in", "power_in", "ground", "nc",
+    "digital_out", "digital_in", "power_in", "ground", "nc", "exposed_pad", "reserved",
 })
 _LOGIC_MAX_INPUTS_PER_GATE = 8       # 74HC30 is the widest mainstream chip
 
@@ -305,98 +338,64 @@ def _is_logic_gate_topology(by_fn: dict[str, list]) -> bool:
         len(v) for kk, v in by_fn.items()
         if kk not in _LOGIC_ALLOWED_FUNCTIONS and kk != "unclassified"
     )
-    return other == 0
+    return other == 0 and len(by_fn.get("unclassified", [])) <= _MAX_UNEXPLAINED
 
 
-def _partition_logic_gates(by_fn: dict[str, list]) -> list[list[str]]:
-    """Group inputs / outputs into K-input gates.
+def _partition_logic_gates(by_fn: dict[str, list]) -> list[list[str]] | None:
+    """One unit per gate and one for the supplies, or None when the names say the
+    pins are not gates.
 
-    74xx pin names universally carry the gate index as a leading digit
-    (``1A``, ``1Y``, ``2A``, ``2Y``, …); when every signal name follows
-    that convention, group strictly by name-prefix gate index. That
-    matches the datasheet exactly even when the chip's pin numbers
-    aren't sequential (e.g. 74HC10 triple 3-input has gate 1 = pins
-    1, 2, 13, 12 — not contiguous).
+    The gate index in front of the names (``1A``, ``1Y``) decides, because pin
+    numbers do not: gate 1 of a 74HC10 is pins 1, 2, 13 and 12. ``A1`` / ``Y1`` and
+    ``INA`` / ``OUTA`` are left to the channel arrays. Pins are paired by distance
+    only when their names tell nothing apart, A, B and Y on every gate. Counts that
+    divide evenly prove nothing: a CD4511's seven inputs and seven segments, or an
+    RS-485 driver and receiver, are no gates.
 
-    When the name convention isn't consistent (single-gate chips with
-    just ``A``/``B``/``Y``, or extractor missed reading some names),
-    fall back to distance-based greedy pairing — each output grabs its
-    K nearest inputs by pin number.
-
-    NC pins land in the power unit alongside V+ / V- (matches KiCad's
-    stock convention for chips like 74HC20 that have unused pins).
+    NC pins go to the supply unit, as in KiCad's 74HC20.
     """
-    n_out = len(by_fn["digital_out"])
-    n_in = len(by_fn["digital_in"])
-    k = n_in // n_out
-
-    outs = list(by_fn["digital_out"])
-    ins = list(by_fn["digital_in"])
-
-    by_gate = _group_by_gate_index_prefix(outs, ins, k, n_out)
-    if by_gate is not None:
-        units = by_gate
-    else:
+    outs, ins = by_fn["digital_out"], by_fn["digital_in"]
+    k = len(ins) // len(outs)
+    units = _group_by_gate_index(outs, ins, k)
+    if units is None:
+        # Triple 3-input gates have no gate whose pins lie side by side.
+        if len(_told_apart(outs)) > 1 or len(_told_apart(ins)) > k or k == 3:
+            return None
         units = _greedy_distance_pairing(outs, ins, k)
 
-    # Power + NC pins all live in the last unit.
-    power = (
-        [p.number for p in by_fn.get("power_in", [])]
-        + [p.number for p in by_fn.get("ground", [])]
-        + [p.number for p in by_fn.get("nc", [])]
-    )
-    units.append(power)
-    return units
+    shared = [p.number for fn in ("power_in", "ground", "nc") for p in by_fn.get(fn, [])]
+    return [*units, shared]
 
 
-_GATE_INDEX_PREFIX_RE = re.compile(r"^(\d+)[A-Z]\d*$", re.I)
+def _bare_name(p) -> str:   # type: ignore[no-untyped-def]
+    """``1~{OE}``, ``/1OE`` and ``1OE#`` are all ``1OE``."""
+    name = re.sub(r"[_^~]\{([^}]*)\}", r"\1", (getattr(p, "name", None) or "").upper())
+    return re.sub(r"[\s~/#*]", "", name)
 
 
-def _group_by_gate_index_prefix(
-    outs: list, ins: list, k: int, n_gates: int,
-) -> Optional[list[list[str]]]:
-    """When every input/output name has a gate-index prefix (``1A``,
-    ``2Y``, …), return a partition keyed by that index. Returns ``None``
-    if the convention isn't consistent — caller falls back to
-    distance-based pairing."""
+def _told_apart(pins: list) -> set[str]:
+    """The distinct names of ``pins``; one that repeats the pin's number is none."""
+    return {"" if _bare_name(p) == str(p.number).upper() else _bare_name(p) for p in pins}
 
-    def gate_index_of(p) -> Optional[int]:
-        m = _GATE_INDEX_PREFIX_RE.match((getattr(p, "name", None) or "").strip())
-        return int(m.group(1)) if m else None
 
-    by_gate: dict[int, dict] = {}
-    for p in outs + ins:
-        idx = gate_index_of(p)
-        if idx is None:
-            return None
-        slot = by_gate.setdefault(idx, {"out": None, "ins": []})
-        if p in outs:
-            if slot["out"] is not None:    # two outputs sharing index 1 — bail
+def _group_by_gate_index(outs: list, ins: list, k: int) -> list[list[str]] | None:
+    """Gates by the index in front of every name: one output and ``k`` inputs each.
+    None when a name has no index or the gates differ."""
+    by_gate: dict[int, tuple[list[str], list[str]]] = {}
+    for pins, side in ((outs, 0), (ins, 1)):
+        for p in pins:
+            m = re.fullmatch(r"(\d+)[A-Z]+\d*[+\-]?", _bare_name(p))
+            if m is None:
                 return None
-            slot["out"] = p
-        else:
-            slot["ins"].append(p)
-
-    # Every gate must have exactly 1 output + K inputs.
-    if len(by_gate) != n_gates:
+            by_gate.setdefault(int(m[1]), ([], []))[side].append(p.number)
+    if any(len(o) != 1 or len(i) != k for o, i in by_gate.values()):
         return None
-    for slot in by_gate.values():
-        if slot["out"] is None or len(slot["ins"]) != k:
-            return None
-
-    # Sort gates by index for stable ordering.
-    units: list[list[str]] = []
-    for idx in sorted(by_gate):
-        slot = by_gate[idx]
-        ins_sorted = sorted(slot["ins"], key=lambda p: natural_pin_key(p.number))
-        units.append([slot["out"].number, *(ip.number for ip in ins_sorted)])
-    return units
+    return [[*o, *sorted(i, key=natural_pin_key)] for _, (o, i) in sorted(by_gate.items())]
 
 
 def _greedy_distance_pairing(outs: list, ins: list, k: int) -> list[list[str]]:
-    """Fallback: each output (sorted by pin number) grabs its K nearest
-    unused inputs by pin-number distance. Same heuristic as the op-amp
-    partition. Used when name-based grouping can't be applied."""
+    """Each output, by pin number, takes its K nearest unused inputs. Only for pins
+    whose names do not say which gate they belong to."""
     outs_sorted = sorted(outs, key=lambda p: natural_pin_key(p.number))
     units: list[list[str]] = []
     used: set[str] = set()
@@ -509,6 +508,7 @@ def _partition_optocoupler(pins: list) -> list[list[str]]:
 
 
 _ARRAY_MIN_CHANNELS = 2
+_SEQUENTIAL = frozenset({"clock", "clock_in", "reset", "reset_in"})
 # Octal is the widest mainstream array (ULN2803, 8-ch resistor/diode nets);
 # beyond that a "K-channel" match is far more likely to be an MCU port.
 _ARRAY_MAX_CHANNELS = 8
@@ -520,6 +520,11 @@ _ARRAY_MAX_LEFTOVER = 1
 
 
 def _channel_array_partition(pins: list) -> Optional[list[list[str]]]:
+    """The channels of an array, lettered A to D or, on a hex or octal part, A to H."""
+    return _split_into_channels(pins, "D") or _split_into_channels(pins, "H")
+
+
+def _split_into_channels(pins: list, last: str) -> list[list[str]] | None:
     """Core of the generic array heuristic. Returns a per-channel partition
     when the signal pins form K≥2 identical blocks, else ``None``.
 
@@ -529,7 +534,9 @@ def _channel_array_partition(pins: list) -> Optional[list[list[str]]]:
     ``IN1`` / ``OUT1`` (tagged ``power_in`` / ``power_out`` by the
     extractor) stay per-channel while a bare ``VCC`` / ``GND`` is shared.
     A match requires every channel to carry the exact same set of stems
-    (identical blocks) and each block to hold ≥2 pins."""
+    (identical blocks) and each block to hold ≥2 pins. ``last`` is the highest
+    letter read as a channel: past D it also ends words (GATE, SENSE), so there
+    the letters must run from A without a gap."""
     channeled: dict[str, list] = {}   # channel -> list[(stem, pin)]
     shared: list = []                 # supply / common / NC — replicated
     leftover: list = []               # non-power signal with no channel
@@ -548,7 +555,7 @@ def _channel_array_partition(pins: list) -> Optional[list[list[str]]]:
         if name.upper() in _POWER_NAMES:
             shared.append(p)
             continue
-        split = _split_channel_suffix(name)
+        split = _split_channel_suffix(name, last)
         if split is not None:
             stem, ch = split
             channeled.setdefault(ch, []).append((stem, p))
@@ -557,13 +564,17 @@ def _channel_array_partition(pins: list) -> Optional[list[list[str]]]:
         else:
             leftover.append(p)
 
-    if not channeled:
-        return None
-    if len(leftover) > _ARRAY_MAX_LEFTOVER:
+    # Flip-flops stay whole: which preset belongs to which half is not this
+    # heuristic's to say.
+    sequential = any(
+        normalize_function(getattr(p, "function", None)) in _SEQUENTIAL for p in pins)
+    if not channeled or sequential or len(leftover) > _ARRAY_MAX_LEFTOVER:
         return None
 
     k = len(channeled)
     if k < _ARRAY_MIN_CHANNELS or k > _ARRAY_MAX_CHANNELS:
+        return None
+    if last > "D" and sorted(channeled) != list("ABCDEFGH"[:k]):
         return None
 
     # Every channel must be the same identical block of size >= 2.
@@ -625,25 +636,29 @@ def _is_power_or_common(p) -> bool:
 
 
 # A trailing channel index is either a run of digits (``IN1``, ``OUT12``)
-# or a single ``A``-``D`` letter (``OUTA``, ``INB``). The stem must be
+# or a single letter (``OUTA``, ``INB``). The stem must be
 # non-empty so a bare ``1`` or ``A`` isn't split into an empty role.
 _CHANNEL_DIGIT_SUFFIX = re.compile(r"^(?P<stem>.*\D)(?P<ch>\d+)$")
-_CHANNEL_LETTER_SUFFIX = re.compile(r"^(?P<stem>.+?)(?P<ch>[A-D])$", re.I)
+# ``1B``, ``1IN+``: the channel comes first. Without this a ULN2803's 1B..8B and
+# 1C..8C split into a unit of all bases and a unit of all collectors.
+_CHANNEL_DIGIT_PREFIX = re.compile(r"^(?P<ch>\d+)(?P<stem>[A-Z][A-Z+\-]*)$", re.I)
 
 
-def _split_channel_suffix(name: str) -> Optional[tuple[str, str]]:
-    """Split ``name`` into ``(stem, channel)`` by stripping a trailing
-    channel index. Digit suffixes win over letter suffixes (``OUT1`` →
-    ``OUT`` / ``1``). Returns ``None`` when the name carries no channel
+def _split_channel_suffix(name: str, last: str = "D") -> tuple[str, str] | None:
+    """Split ``name`` into ``(stem, channel)`` by stripping a trailing channel
+    index, a number or a letter up to ``last``. Digit suffixes win over letter
+    suffixes (``OUT1`` → ``OUT`` / ``1``). Returns ``None`` when the name carries no channel
     index (``IN``, ``GND``, a bare ``A``)."""
     if not name:
         return None
     m = _CHANNEL_DIGIT_SUFFIX.match(name)
     if m:
         return m.group("stem").upper(), m.group("ch")
-    m = _CHANNEL_LETTER_SUFFIX.match(name)
+    m = _CHANNEL_DIGIT_PREFIX.match(name)
     if m:
-        return m.group("stem").upper(), m.group("ch").upper()
+        return m.group("stem").upper(), m.group("ch")
+    if len(name) > 1 and "A" <= name[-1].upper() <= last:
+        return name[:-1].upper(), name[-1].upper()
     return None
 
 
@@ -654,21 +669,24 @@ def _channel_sort_key(ch: str):
 
 
 def _pin_distance(a: str, b: str) -> int:
-    """Absolute distance between two pin numbers.
-
-    Op-amp pin numbers are always pure integers (no BGA designators), so
-    a direct int subtraction is the right metric. Falls back to a coarse
-    string-comparison-based distance for non-numeric pin numbers so the
-    function doesn't crash on weird input — but op-amp topology check
-    upstream should prevent that case from ever firing.
-    """
+    """Absolute distance between two pin numbers; for ball designators the row and
+    column steps added. Never ``hash()``: that is salted per process, so one
+    datasheet gave different units on each run."""
     try:
         return abs(int(a) - int(b))
     except (TypeError, ValueError):
-        # Lex distance is a poor proxy but better than crashing.
-        return abs(hash(a) - hash(b)) % 1000
+        def ball(n: str) -> tuple[int, int]:
+            row, col = re.sub(r"\d", "", str(n)).upper(), re.sub(r"\D", "", str(n))
+            place = 0
+            for ch in row:
+                place = place * 26 + ord(ch) - 64
+            return place, int(col or 0)
+        (ra, ca), (rb, cb) = ball(a), ball(b)
+        return abs(ra - rb) + abs(ca - cb)
 
 
 __all__ = [
+    "UnitPlan",
     "infer_unit_partition",
+    "plan_units",
 ]

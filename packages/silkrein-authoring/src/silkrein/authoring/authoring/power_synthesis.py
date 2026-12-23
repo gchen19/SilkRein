@@ -13,12 +13,11 @@ rail, Iq + I_active, analog-clean flag, split/negative-rail needs) — derive:
    documented, overridable headroom policy; totals surfaced for source and
    thermal sizing.
 3. a **regulator per rail** from an explicit LDO-vs-switcher decision table:
-   real dissipation watts ``(Vin−Vout)·I`` checked against package-realistic
+   real dissipation watts ``(Vin_max−Vout)·I`` checked against package-realistic
    θJA limits, noise-sensitive analog → LDO (LDO-post-switcher when the drop
    is large), an efficiency floor for meaningful currents. Every decision
-   carries its rationale and a plain-dict part requirement in the SR-89
-   interchange shape (``part_class`` / ``constraints`` / ``package_ceiling``
-   / ``availability`` / ``priorities``) — no import of the triage engine.
+   carries its rationale and a plain-dict part requirement that goes into
+   ``triage_parts`` unchanged (:mod:`.power_synth_requirement`, #594).
 4. a **round-trip verification** (the free oracle): the synthesized power
    delivery is built into the ``describe_project``-shaped circuit that
    ``analysis/power_tree.py`` walks, the extractor runs on it, and the
@@ -151,6 +150,7 @@ from silkrein.authoring.authoring.power_synth_policy import (
     T_AMBIENT_C,
     T_JUNCTION_MAX_C,
     THERMAL_DERATING,
+    junction_c,
     package_usable_w,
 )
 from silkrein.authoring.authoring.power_synth_rails import (
@@ -162,6 +162,10 @@ from silkrein.authoring.authoring.power_synth_rails import (
     _pick_target,
     _rail_name,
     derive_rails,
+)
+from silkrein.authoring.authoring.power_synth_requirement import (
+    _PART_CLASS,
+    stage_requirement,
 )
 from silkrein.authoring.authoring.power_synth_sequencing import (
     _chain_stages,
@@ -185,11 +189,12 @@ from silkrein.authoring.authoring.power_synth_spec import (
 from silkrein.authoring.authoring.power_synth_stages import (
     _EXPECTED_KIND_GUESS,
     _LINEAR_KINDS,
-    _PART_CLASS,
+    _max_drop,
     _pick_package,
     _pre_window,
     _rail_name_intermediate,
-    _requirement,
     _select_stages,
     _stage,
+    stage_thermal,
+    thermal_warning,
 )

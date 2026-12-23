@@ -83,18 +83,18 @@ def test_boxes_only_and_own_net_are_not_counted():
 
 def test_refine_gate_refuses_a_move_that_raises_the_count():
     r = _RefinePass.__new__(_RefinePass)
-    # SR-2125: the count is (glyph-on-label, label-inside-body); neither may rise.
-    r.cur_gol, r.n_gol_vetoes = (0, 0), 0
-    assert r._gol_holds(True, (0, 0))
-    assert not r._gol_holds(True, (1, 0))
+    # SR-2125: the count is (glyph-on-label, label-inside-body, #559 text past its box).
+    r.cur_gol, r.n_gol_vetoes = (0, 0, 0), 0
+    assert r._gol_holds(True, (0, 0, 0))
+    assert not r._gol_holds(True, (1, 0, 0))
     assert r.n_gol_vetoes == 1
-    assert not r._gol_holds(False, (0, 0))  # a failed gate stays failed, uncounted
+    assert not r._gol_holds(False, (0, 0, 0))  # a failed gate stays failed, uncounted
     assert r.n_gol_vetoes == 1
-    r.cur_gol = (2, 0)                      # the CURRENT count, not the pass start
-    assert r._gol_holds(True, (1, 0)) and r._gol_holds(True, (2, 0))
-    assert not r._gol_holds(True, (1, 1))   # a label pushed into a body: refused
-    # pass 1 (cap nudges) gates the glyph slot only — see its call site (SR-2125)
-    assert r._gol_holds(True, (2, 1), slots=1)
+    r.cur_gol = (2, 0, 0)                   # the CURRENT count, not the pass start
+    assert r._gol_holds(True, (1, 0, 0)) and r._gol_holds(True, (2, 0, 0))
+    assert not r._gol_holds(True, (1, 1, 0))   # a label pushed into a body: refused
+    # pass 1 (cap nudges) does not gate label-inside-body — see its call site (SR-2125)
+    assert r._gol_holds(True, (2, 1, 0), slots=(0, 2))
 
 
 def test_glyph_pass_gate_refuses_a_lethal_slot_trade_for_a_glyph_on_label():
