@@ -112,7 +112,7 @@ def run_poppler(tool: str, *args: str | Path) -> bytes:
     """What ``tool`` writes to stdout. Its own words on failure are shortened."""
     try:
         done = subprocess.run([poppler(tool), *map(str, args)], capture_output=True,
-                              check=False, timeout=TIMEOUT_S)
+                              stdin=subprocess.DEVNULL, check=False, timeout=TIMEOUT_S)
     except subprocess.TimeoutExpired:
         msg = f"{tool} took more than {TIMEOUT_S} s"
         raise PageError(msg) from None
