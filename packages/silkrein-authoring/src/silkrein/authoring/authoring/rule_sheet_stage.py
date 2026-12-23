@@ -31,6 +31,7 @@ from silkrein.authoring.authoring.emit_scans import (
 from silkrein.authoring.authoring.project_builder_stages import (
     _emit_schematic_single,
     _renumber_package_pins,
+    _reuse_decision,
 )
 from silkrein.authoring.authoring.sheet_layout import seeds_left_out, why_not
 from silkrein.core import build_status
@@ -277,6 +278,12 @@ def board_options(opts, sch_path: Path):
 def single_sheet(opts, circuit, raw_spec, spec, sch_path: Path, scope) -> SingleSheet:
     """Draw the one sheet of a build. ``raw_spec`` is the spec the netlist hash is taken of,
     ``spec`` the dict the engines read."""
+    if opts.reuse_schematic is True:
+        _hash, kept = _reuse_decision(opts, raw_spec, circuit, sch_path)
+        if not kept["schematic_reused"]:     # nothing to keep: a build like any other
+            sheet = single_sheet(replace(opts, reuse_schematic=False), circuit, raw_spec, spec,
+                                 sch_path, scope)
+            return replace(sheet, reuse=kept)
     why = why_not(opts, spec, sch_path)
     if not why:
         try:

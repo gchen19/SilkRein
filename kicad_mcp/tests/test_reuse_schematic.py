@@ -25,6 +25,8 @@ def _h(p) -> str:
 
 
 def _build(out, spec, **kw):
+    """A sheet of the search engine; ``test_rule_sheet_rebuild_366.py`` has the rule-drawn one."""
+    kw.setdefault("sheet_layout", "search")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return build_project(spec, out_dir=out, project_name="t", place_board=True,
