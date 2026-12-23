@@ -19,7 +19,7 @@ compare. These pairs are made for the purpose.
 ```bash
 ./prepare.sh <base_tree> <head_tree> <work_dir>        # builds, renders, composes; no API call
 DRY=1 ./judge.sh <work_dir>/pairs <key_file>           # the estimate; no API call
-./judge.sh <work_dir>/pairs <key_file>                 # paid, about $0.025 a pair, capped at $3 per order
+./judge.sh <work_dir>/pairs <key_file>                 # paid, about $0.025 a pair, capped at $3 per order and batch; this set is one batch
 ```
 
 ## Reading it (fixed before any ballot was bought)

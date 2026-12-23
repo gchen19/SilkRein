@@ -13,11 +13,13 @@ def same(a, b):
 
 
 root = Path(sys.argv[1])
+sides = {side: {p.name for p in (root / side).glob("*.png")} for side in ("base", "head")}
+if sides["base"] != sides["head"] or not sides["base"]:
+    raise SystemExit(f"a sheet is missing on one side: only base {sorted(sides['base'] - sides['head'])}, "
+                     f"only head {sorted(sides['head'] - sides['base'])}, {len(sides['base'])} base sheets")
 shutil.rmtree(root / "changed", ignore_errors=True)
 for base in sorted((root / "base").glob("*.png")):
     head = root / "head" / base.name
-    if not head.exists():
-        raise SystemExit(f"{base.stem}: no head render")
     if same(base, head):
         print(f"{base.stem}: identical on both sides, not a pair")
         continue

@@ -1,6 +1,7 @@
 #!/bin/bash
 # #649 — judge the composed pairs: Opus in both orders, then the tally. PAID, about $0.025 a pair.
 # usage: judge.sh <pairs_dir> <key_file>        DRY=1 prints the estimate and sends nothing
+# The $3 cap holds for each judge_api.py call, so per order AND per batch. This set is one batch: $6 at most.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); H=$HERE/../../harness
 PY=${PY:-$ROOT/.venv/bin/python}; P=$(cd "$1" && pwd); OUT=$(dirname "$P")
