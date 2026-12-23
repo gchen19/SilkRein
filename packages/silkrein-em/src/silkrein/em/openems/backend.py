@@ -14,12 +14,13 @@ from pathlib import Path
 from typing import Optional
 
 _INSTALL_HINT = (
-    "openEMS Python bindings (CSXCAD + openEMS) not importable. Build from "
-    "source — the openEMS docs' `brew install openems` is broken (no formula in "
-    "the tapped repo). See design/openems_provisioning.md (box-local install + "
-    "fresh-venv binding recipe) and design/phase_7c_openems_scope.md for the "
-    "full source-build recipe (`./update_openEMS.sh <prefix> --python "
-    "--disable-GUI` with the venv active)."
+    "openEMS Python bindings (CSXCAD + openEMS) not importable. Build them "
+    "with `.github/provision_openems.sh PREFIX VENV_PYTHON` (a pinned source build; "
+    "then put PREFIX/lib on LD_LIBRARY_PATH) — the openEMS docs' "
+    "`brew install openems` is broken (no formula in the tapped repo). "
+    "See design/openems_provisioning.md (box-local install + fresh-venv binding "
+    "recipe) and design/phase_7c_openems_scope.md for the full source-build recipe "
+    "(`./update_openEMS.sh <prefix> --python --disable-GUI` with the venv active)."
 )
 
 

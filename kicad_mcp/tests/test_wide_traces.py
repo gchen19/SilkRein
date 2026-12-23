@@ -5,14 +5,13 @@ D3 captured ``wide_nets`` but deferred them ("needs a per-net width override").
 This realizes them: each ``wide_net`` → a dedicated ``Wide_<NET>`` class at the
 requested (or defaulted) width in the emitted ``.kicad_pro``; Freerouting honours
 net-class width (verified), so the routed SW/VOUT land wide. Demonstrated on the
-TPS61235 boost (real RWL0009A footprint): SW 0.2→0.4 mm, VOUT 0.3→0.6 mm, with a
-56–65 % drop in trace DC resistance vs the narrow build.
+TPS61235 boost (real RWL0009A footprint): VOUT 0.2→0.6 mm, with a lower DC
+resistance from the IC to its output capacitors than the narrow build.
 """
 from __future__ import annotations
 
 import json
-import math
-from collections import Counter
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -128,14 +127,59 @@ def test_no_recipe_no_wide_classes(tmp_path):
     assert not any(n.startswith("Wide_") for n in cls)
 
 
+# --- #617: a stamped escape never shorts the board --------------------------
+
+
+def _segments(pcb, net):
+    from kicad_mcp.analysis.pdn import _parse_pcb
+    board = _parse_pcb(pcb)
+    nid = {v: k for k, v in board["net_names"].items()}.get(net)
+    return [t for t in board["tracks"] if t.net_id == nid]
+
+
+def _drc_errors(pcb, tmp_path):
+    from kicad_mcp.cli import KiCadCli
+    rep = KiCadCli().drc(pcb, report_path=tmp_path / f"{pcb.stem}.drc.json",
+                         schematic_parity=False).report
+    return [(v["type"], [i["description"] for i in v["items"]])
+            for v in rep["violations"] if v["severity"] == "error"]
+
+
+def test_the_emitted_board_has_no_error_from_a_stamped_escape(tmp_path):
+    """No router: the escapes are ``(type fix)``, so what is stamped is shipped.
+
+    SW's only straight way to L1 crosses U1's VOUT pad. It was stamped there, a
+    short on the board before any router ran; it is refused now, and VOUT's run
+    moves off the SW bar it was 0.04 mm from."""
+    if shutil.which("kicad-cli") is None:
+        pytest.skip("kicad-cli not available")
+    _register()
+    res = build_project(_SPEC, tmp_path / "b", project_name="tps61235",
+                        place_board=True, layout_recipes=["tps61235"],
+                        wide_net_escapes=True)
+    pcb = Path(res["files"]["pcb"])
+    rep = res["layout_recipes"]
+    assert rep["wide_net_escapes_stamped"] == 1
+    assert rep["wide_net_escapes_refused"] == [
+        {"net": "SW", "blocked_by": "U1 pad 9 [VOUT]"}]
+    assert _segments(pcb, "SW") == []
+    assert {t.width_mm for t in _segments(pcb, "VOUT")} == {0.6}
+    assert _drc_errors(pcb, tmp_path) == []
+
+
 # --- end-to-end: routed traces are wider + lower-resistance -----------------
 
 
 @pytest.mark.freerouting
 def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
+    """The router's own VOUT copper is wide, and the rail's resistance drops.
+
+    No VOUT or SW pour here: with them the pours carry both nets and Freerouting
+    draws neither. Until #617 this test read the stamped escapes alone, and SW's
+    was the one through U1's VOUT pad."""
+    from kicad_mcp.analysis.pdn import analyze_pdn
     from kicad_mcp.autorouter.freerouting import FreeroutingJarBackend
     from kicad_mcp.autorouter.orchestrator import autoroute
-    from kicad_mcp.analysis.pdn import _parse_pcb
 
     be = FreeroutingJarBackend()
     ok, why = be.available()
@@ -143,12 +187,11 @@ def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
         pytest.skip(f"Freerouting not available: {why}")
     _register()
 
-    wide = library_recipe("tps61235")
-    # "narrow" = same recipe with no widening — the wide nets kept at the 0.2 mm
-    # default. They are still declared (not dropped) so the wide-net escape stamps
-    # for them too: on a fine-pitch package even a narrow VOUT/SW can't exit the
-    # pin row unaided, so without the escape the baseline wouldn't route at all and
-    # there'd be nothing to compare against.
+    recipe = library_recipe("tps61235")
+    wide = replace(recipe, pours=[p for p in recipe.pours if p.net_role == "PGND"],
+                   wide_nets=[replace(w, inner_layer=False, min_vias=0)
+                              for w in recipe.wide_nets])
+    # "narrow" = the same recipe with the wide nets kept at the 0.2 mm default
     narrow = replace(wide, wide_nets=[replace(w, width_mm=0.2)
                                       for w in wide.wide_nets])
 
@@ -156,26 +199,27 @@ def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
         b = build_project(_SPEC, tmp_path / tag, project_name="tps61235",
                           place_board=True, layout_recipes=[recipe],
                           wide_net_escapes=True)
-        out = tmp_path / f"{tag}.routed.kicad_pcb"
-        r = autoroute(Path(b["files"]["pcb"]), be, options={"passes": 10},
-                      out_pcb=out, timeout_s=400)
+        src = Path(b["files"]["pcb"])
+        out = tmp_path / tag / "routed.kicad_pcb"
+        shutil.copy(src.with_suffix(".kicad_pro"), out.with_suffix(".kicad_pro"))
+        r = autoroute(src, be, options={"passes": 10}, out_pcb=out, timeout_s=400)
         assert r.get("ok"), r
-        return _parse_pcb(out)
+        assert _drc_errors(out, tmp_path / tag) == []
+        ends = {(t.start, t.end) for t in _segments(src, "VOUT")}
+        drawn = [t for t in _segments(out, "VOUT")
+                 if (t.start, t.end) not in ends and (t.end, t.start) not in ends]
+        return out, drawn
 
-    def net_stats(pcb, net):
-        nid = {v: k for k, v in pcb["net_names"].items()}.get(net)
-        segs = [t for t in pcb["tracks"] if t.net_id == nid]
-        widths = Counter(round(t.width_mm, 3) for t in segs)
-        ohm = sum(math.hypot(t.end[0]-t.start[0], t.end[1]-t.start[1]) / t.width_mm
-                  for t in segs)   # ∝ DC resistance (Σ length/width)
-        return widths, ohm
+    def milliohms(pcb, sink):
+        res = analyze_pdn(pcb, {"net": "VOUT", "source": {"ref": "U1", "pad": "9"},
+                                "sinks": [{"ref": sink, "pad": "1", "current_a": 1.0}]})
+        return res["worst"]["voltage_drop_mv"]     # at 1 A, mV are milliohms
 
-    wp, np_ = route("wide", wide), route("narrow", narrow)
-    for net, want_wide in (("SW", 0.4), ("VOUT", 0.6)):
-        ww, wr = net_stats(wp, net)
-        nw, nr = net_stats(np_, net)
-        # the wide build routes this net predominantly at its wide width...
-        assert max(ww, key=ww.get) >= want_wide - 1e-6, (net, ww)
-        assert max(ww, key=ww.get) > max(nw, key=nw.get), (net, ww, nw)
-        # ...and at lower DC resistance than the narrow build
-        assert wr < nr, (net, wr, nr)
+    (wide_pcb, wide_vout), (narrow_pcb, narrow_vout) = (
+        route("wide", wide), route("narrow", narrow))
+    assert max(t.width_mm for t in wide_vout) == pytest.approx(0.6)
+    assert max(t.width_mm for t in narrow_vout) == pytest.approx(0.2)
+    for cap in ("C3", "C4"):
+        got = milliohms(wide_pcb, cap), milliohms(narrow_pcb, cap)
+        print(cap, got)
+        assert got[0] < got[1], (cap, got)

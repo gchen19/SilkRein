@@ -488,7 +488,10 @@ class _BuildOptions:
     the wide power traces (VOUT/SW) it otherwise leaves at 0 segments on a
     fine-pitch package. Unlike ``pin_escape_stubs`` (full-perimeter, measured
     negative), this is the proven targeted-dogleg shape generalized from the SW
-    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. Off by
+    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. A net with
+    no run clear of the other nets' pads and the no-track rule areas gets no
+    escape and is named in ``layout_recipes.wide_net_escapes_refused`` with what
+    blocks it (#617): the router or a pour has to carry it. Off by
     default (byte-identical); only acts with ``layout_recipes`` + ``wide_nets``
     and needs ``kicad-cli``.
 
