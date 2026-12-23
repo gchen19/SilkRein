@@ -1,0 +1,499 @@
+"""A chip, a transistor or a connector as elements: its symbol with what is wired to each pin."""
+
+from __future__ import annotations
+
+import copy
+import itertools
+import math
+from collections import defaultdict
+
+from .elements import GND_H, RAIL_H, Built, Element, _stub_text
+from .grid import G, text_width
+from .values import _padkey, value_num
+
+BANK_ROW = 6  # bypass capacitors in one row before the bank is folded
+
+
+def build_chip(b0, node, opt):
+    """The elements of one many-pin part, its own symbol in the middle."""
+    return _Chip(b0, node.ref, opt).build()
+
+
+class _Chip:
+    """One many-pin part under construction. ``dec`` lists what is drawn with it, in grid units
+    from its origin: ``("w", net, a, b)`` a wire, ``("p", net, at, rotation)`` a supply or ground
+    symbol, ``("label", net, at, side)`` a name, ``("lie", net, at, element)`` a lying part."""
+
+    def __init__(self, b0, ref, opt):
+        self.b0, self.m, self.ref, self.opt = b0, b0.m, ref, opt
+        self.mir = opt.get("mir")
+        self.pins, self.box = self.m.dev_pins(ref, self.mir, opt.get("plan"))
+        x0, y0, x1, y1 = self.box
+        at = [q[3] for q in self.pins]
+        self.up, self.dn = max([-y0, *[-y for _x, y in at]]), max([y1, *[y for _x, y in at]])
+        self.xl, self.xr = max([-x0, *[-x for x, _y in at]]), max([x1, *[x for x, _y in at]])
+        self.dec, self.ports, self.tap = [], [], {}
+
+    def end(self, n):
+        """How the wire of a pin on net ``n`` is finished."""
+        e = self.b0.end(n)
+        if n in self.opt.get("lab", ()):
+            return "label"
+        if e == "port" and self.m.c(n) == "P" and self.ref not in self.m.lane_dev[n]:
+            return "glyph"
+        return e
+
+    def build(self):
+        """The finished elements and links."""
+        for sg in (-1, 1):
+            self._side(sg)
+        self._captions()
+        named = 0 if len(self.pins) <= 4 else 3.2
+        self.plain_up = max([-self.box[1] + named, *[-a[1] for *_x, a, o in self.pins]])
+        above, below = self._ends(-1), self._ends(1)
+        body = Element(self.up, self.dn, self.xl, self.xr, self.ports, self._draw)
+        body.tap = self.tap
+        glyphs = [t for t in self.dec if t[0] == "p"]
+        body.gnd = [t[2] for t in glyphs if self.m.c(t[1]) == "G"]
+        body.sup = [
+            (t[1], *t[2])
+            for t in glyphs
+            if self.m.c(t[1]) == "P" and t[1] not in self.m.neg and t[3] == 0
+        ]
+        return self._stacked(body, above, below)
+
+    # --- the pins on the left and on the right
+    def _pin_groups(self, sg):
+        """``[(net, [rows], x)]`` of one side, neighbour pins on one net together."""
+        side = [(y, x, n) for _p, n, _t, (x, y), o in self.pins if o == (sg, 0)]
+        rows = sorted(side, key=lambda q: (q[0], q[1], q[2] or ""))
+        groups = []
+        for y, x, n in rows:
+            last = groups[-1] if groups else None
+            if last and n and last[0] == n and last[2] == x and y - last[1][-1] <= 4:
+                last[1].append(y)
+            else:
+                groups.append((n, [y], x))
+        return groups
+
+    def _side(self, sg):
+        groups = self._pin_groups(sg)
+        for i, (n, ys, x) in enumerate(groups):
+            e = self.end(n)
+            if e == "none":
+                continue
+            s = 2 if len(ys) > 1 or e in ("glyph", "ground") else 0
+            if len(ys) > 1:
+                self.dec.append(("w", n, (x + sg * s, ys[0]), (x + sg * s, ys[-1])))
+                self.dec += [("w", n, (x, y), (x + sg * s, y)) for y in ys]
+            ext = 0
+            if e == "port":
+                ext = self._side_port(sg, n, ys, x, s)
+            elif e == "label":
+                ext = self._side_label(sg, n, ys[0], x, s)
+            elif e == "glyph":
+                ext = self._side_supply(
+                    sg, n, ys[0], x, s, ys[0] - groups[i - 1][1][-1] if i else 99
+                )
+            elif e == "ground":
+                rest = groups[i + 1 :]
+                free = not rest or rest[0][1][0] - ys[-1] >= 4 or rest[0][0] is None
+                ext = self._side_ground(sg, n, ys[-1], x, s, free)
+            if sg < 0:
+                self.xl = max(self.xl, -x + ext)
+            else:
+                self.xr = max(self.xr, x + ext)
+
+    def _side_port(self, sg, n, ys, x, s):
+        yp = ys[0] if n not in self.opt.get("low", ()) else ys[-1]
+        bus = self.m.busof.get(n)
+        self.ports.append((bus or n, "L" if sg < 0 else "R", x + sg * s, yp))
+        if bus:
+            self.tap[bus, yp] = n
+        return s
+
+    def _side_label(self, sg, n, y, x, s):
+        w = _stub_text(n)
+        self.dec += [
+            ("w", n, (x + sg * s, y), (x + sg * (s + w), y)),
+            ("label", n, (x + sg * s, y), "right" if sg > 0 else "left"),
+        ]
+        return s + w + (2 if self.m.types[n] == {"input"} else 0)  # room for what feeds it
+
+    def _side_supply(self, sg, n, y, x, s, room_up):
+        """A supply symbol: upright on a short lead, or lying where the pin above is close."""
+        if room_up >= 5:
+            self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
+            self.up = max(self.up, RAIL_H - y)
+            return s + max(1, text_width(n) / 2)
+        self.dec += [("w", n, (x, y), (x + sg, y)), ("p", n, (x + sg, y), 90 if sg < 0 else 270)]
+        return 1 + 2.4 + text_width(n)
+
+    def _side_ground(self, sg, n, y, x, s, free):
+        if free:
+            self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
+            self.dn = max(self.dn, y + GND_H)
+            return s + 1
+        self.dec += [("w", n, (x, y), (x + sg, y)), ("p", n, (x + sg, y), 270 if sg < 0 else 90)]
+        return 3
+
+    # --- the reference and the value
+    def _captions(self):
+        m, ref, pins = self.m, self.ref, self.pins
+        x0, y0, x1, _y1 = self.box
+        ways = {o for _p, n, _t, _a, o in pins if n or o[1] == 0 or len(pins) == 2}
+        two_gates = m.d.cat.is_multi_unit(m.d.parts[ref].symbol)
+        w = max(text_width(ref) + two_gates, text_width(m.d.parts[ref].value))
+        if ref not in m.strip and len(pins) <= 4 and {(0, -1), (0, 1)} <= ways:
+            self._small_captions(ways, w)
+            self.name_w = w
+            return
+        cx, just, lead = self._name_spot(w)
+        a, b = y0 - 2.4 + lead, y0 - 0.95 + lead
+        w += 1 if lead else 0  # daylight to a wire that runs up past the name
+        self.cap, self.cap2 = (cx, a, just), (cx, b, just)
+        self.up = max(self.up, -y0 + 3.2)
+        # a name longer than the chip gets no column of its own: `paint.captions` finds it a place
+        if (ref not in m.strip and len(pins) < 5) or w <= x1 - x0:
+            if just == "right":
+                self.xl = max(self.xl, -cx + w)
+            else:
+                self.xr = max(self.xr, cx + w)
+        self.name_w = w
+
+    def _small_captions(self, ways, w):
+        """A transistor or a pot: beside the body, on the side without a pin."""
+        x0, y0, x1, y1 = self.box
+        mid = (y0 + y1) / 2 - 0.85
+        if (1, 0) in ways and (-1, 0) not in ways:
+            self.cap = (x0 - 0.8, mid, "right")
+            self.xl = max(self.xl, -x0 + 0.8 + w)
+        else:
+            self.cap = (x1 + 0.8, mid, "left")
+            self.xr = max(self.xr, x1 + 0.8 + w)
+        self.cap2 = (self.cap[0], self.cap[1] + 1.7, self.cap[2])
+        if (1, 0) in ways and (-1, 0) in ways:
+            self.cap, self.cap2 = (x1 + 0.5, y0 - 1.3, "left"), (x1 + 0.5, y0 + 0.3, "left")
+
+    def _name_spot(self, w):
+        """``(x, justify, how much lower)`` of the name over a chip: clear of its top pins and of
+        the capacitors that stand there."""
+        m, ref = self.m, self.ref
+        x0, _y0, x1, _y1 = self.box
+        top = [(n, x) for _p, n, _t, (x, _y), o in self.pins if o == (0, -1) and n]
+        tops = sorted(x for _n, x in top)
+        lies = any(q[0] == ref for q in m.pincap)
+        lead = 0.2 if lies else 0
+        if ref in m.conn:
+            right = any(o == (1, 0) for *_x, o in self.pins)
+            return (x1, "right", lead) if right else (x0, "left", 0)
+        if lies and tops:  # a capacitor lies on the right of the pin
+            return tops[0] - 1.6, "right", lead
+        if not tops or (x0 + w < tops[0] - 2.9 and x0 + w < x1):
+            return x0, "left", 0
+        if any(q[0] == ref for q in m.topbank) and self.opt.get("bank") != "L":
+            return tops[0] - 2, "right", lead  # the capacitors stand on the right of the pin
+        return tops[-1] + (1.6 if any(m.c(n) == "P" for n, _x in top) else 1.5), "left", 0
+
+    # --- the pins on the top and on the bottom
+    def _ends(self, sg):
+        """What hangs on the pins of the top (-1) or the bottom (1): ``[(chain, pin points, net,
+        kind)]``, listed outwards. Supplies are drawn with the symbol itself."""
+        m, out = self.m, []
+        grp = defaultdict(list)
+        for p, n, _t, (x, y), o in self.pins:
+            if o == (0, sg) and n:
+                grp[n].append((x, y, p))
+        for ps in grp.values():
+            ps.sort()
+        for n, ps in sorted(grp.items(), key=lambda t: t[1]):
+            x, y, p = ps[0]
+            if m.c(n) in "GP":
+                if sg < 0 and (self.ref, n) in m.topbank and m.c(n) == "P":
+                    out.append((ps, [(q[0], q[1], 0) for q in ps], n, "bank"))
+                else:
+                    self._supply_pins(sg, n, ps)
+                continue
+            if len(ps) > 1:
+                self.dec.append(("w", n, (ps[0][0], y), (ps[-1][0], y)))
+            st = m.stack.get(self.ref, {}).get(p)
+            if st:
+                out.append((self._string(sg, n, *st), [(x, y, 0)], n, "stack"))
+            elif self.end(n) == "label":
+                self._end_label(sg, n, x, y)
+            else:
+                f = Built()
+                f.el.append(self.b0._foot(n, self._foot_side(sg, n, grp), dx=0))
+                out.append((f, [(x, y, 0)], n, "foot"))
+        return out
+
+    def _supply_pins(self, sg, n, ps):
+        """The supply or ground symbols of pins on the top or the bottom, and the bypass
+        capacitor that lies at one."""
+        m, c, y = self.m, self.m.c(n), ps[0][1]
+        near = len(ps) > 1 and max(b[0] - a[0] for a, b in itertools.pairwise(ps)) <= 4
+        at = [(q[0], q[1]) for q in ps]
+        if near or len(ps) > 2:
+            yb = y + sg
+            self.dec.append(("w", n, (ps[0][0], yb), (ps[-1][0], yb)))
+            self.dec += [("w", n, (q[0], q[1]), (q[0], yb)) for q in ps]
+            odd = len(ps) % 2
+            at = [(ps[len(ps) // 2][0] if odd else round((ps[0][0] + ps[-1][0]) / 2), yb)]
+        if (self.ref, n) in m.pincap:
+            lie = lying_cap(self.b0, m.pincap[self.ref, n], n, sg)
+            q = (at[0][0], at[0][1] + 2 * sg)
+            self.dec += [("w", n, at[0], q), ("lie", n, q, lie)]
+            at = [q, *at[1:]]
+            self.up, self.dn = max(self.up, lie.up - q[1]), max(self.dn, q[1] + lie.dn)
+            self.xr = max(self.xr, q[0] + lie.xr)
+        half = 1 if c == "G" else max(1, text_width(n) / 2)
+        for q in at:
+            self.dec.append(("p", n, q, 0 if (c == "G") == (sg > 0) else 180))
+            ext = abs(q[1]) + (GND_H if c == "G" else RAIL_H)
+            if sg < 0:
+                self.up = max(self.up, ext)
+            else:
+                self.dn = max(self.dn, ext)
+            self.xl, self.xr = max(self.xl, half - q[0]), max(self.xr, half + q[0])
+
+    def _string(self, sg, n, refs, nets):
+        """The string of parts that stands on this pin."""
+        open_end = len(self.m.nodes_of[n]) > 2 and self.end(n) != "none"
+        if sg < 0:
+            return self.b0._chain(refs[::-1], nets[::-1], exposed={len(refs): open_end})
+        return self.b0._chain(refs, nets, exposed={0: open_end})
+
+    def _end_label(self, sg, n, x, y):
+        self.dec.append(("label", n, (x, y), "up" if sg < 0 else "down"))
+        if sg < 0:
+            self.up = max(self.up, -y + _stub_text(n))
+        else:
+            self.dn = max(self.dn, y + _stub_text(n))
+
+    def _foot_side(self, sg, n, grp):
+        """The side on which the wire of a top or bottom pin may leave."""
+        sig = [k for k in grp if self.m.c(k) == "S"]
+        x = grp[n][0][0]
+        if sg < 0 and len(grp) > 1 and len(sig) == 1:
+            ox = [q[0] for k, v in grp.items() if k != n for q in v]
+            return "L" if x < min(ox) else "R" if x > max(ox) else "LR"
+        if len(sig) == 1 or len(self.pins) <= 4:
+            return "LR"
+        return "L" if n == min(sig, key=lambda k: min(grp[k])) else "R"
+
+    # --- put together
+    def _draw(self, d, X, Y):
+        def at(p):
+            return self.b0.mm(X + p[0], Y + p[1])
+
+        d.place(self.ref, at((0, 0)), self.m.turn.get(self.ref, 0), self.mir)
+        d.text[self.ref] = tuple(
+            ((X + c[0]) * G, (Y + c[1]) * G, c[2]) for c in (self.cap, self.cap2)
+        )
+        for kind, n, a, b in self.dec:
+            if kind == "w":
+                d.wire(n, at(a), at(b))
+            elif kind == "p":
+                d.power(n, at(a), b)
+            elif kind == "lie":
+                b.draw(d, X + a[0], Y + a[1])
+            else:
+                d.label(n, at(a), b)
+
+    def _stacked(self, body, above, below):
+        order = {"foot": 0, "stack": 1, "bank": 2}
+        top_el, top_lk, bot_el, bot_lk = [], [], [], []
+        for ch, pp, n, kind in sorted(above, key=lambda t: -order[t[3]]):
+            if kind == "bank":
+                bank, links = self._bank(len(top_el), ch, pp, n)
+                top_el.append(bank)
+                top_lk += links
+                continue
+            x, y, _h = pp[0]
+            top_lk += _links(ch, len(top_el), x)
+            top_el += [_shifted(e, x) for e in ch.el]
+            half = 0 if ch.el[-1].row else ch.el[-1].dn
+            clear = half + (self.plain_up if kind == "foot" else -y)
+            top_lk.append((len(top_el) - 1, None, x, half, y, n, clear))
+        for ch, pp, n, kind in sorted(below, key=lambda t: order[t[3]]):
+            x, y, _h = pp[0]
+            low = max([0, *self._names_below(y)]) if kind == "foot" else 0
+            lead = 0 if ch.el[0].row else ch.el[0].up
+            i0 = len(bot_el)
+            bot_lk.append((None, i0, x, y, -lead, n, y + low + lead))
+            bot_lk += _links(ch, i0, x)
+            bot_el += [_shifted(e, x) for e in ch.el]
+        out, nb = Built(), len(top_el)
+        out.el = [*top_el, body, *bot_el]
+        out.links = [(a, nb if c is None else c, *r) for a, c, *r in top_lk]
+        out.links += [(nb if a is None else a + nb + 1, c + nb + 1, *r) for a, c, *r in bot_lk]
+        out.body = nb
+        return out
+
+    def _names_below(self, y):
+        """Room for the names of the supply symbols that hang under the chip."""
+        return [
+            t[2][1] + RAIL_H + 1 - y
+            for t in self.dec
+            if t[0] == "p" and t[3] == 180 and self.m.c(t[1]) == "P"
+        ]
+
+    def _bank(self, i, ps, pp, n):
+        """The row of bypass capacitors over or beside the chip, element ``i``, and its links."""
+        side = self.opt.get("bank")
+        beside = side and (side, self.xr if side == "R" else self.xl)
+        el = bank_row(self.b0, self.m.topbank[self.ref, n], n, ps, beside)
+        tops = [(a, k) for _p, k, _t, a, o in self.pins if o == (0, -1) and k]
+        if side:  # beside the chip: the rail runs just above its pins
+            sep = max(-a[1] for a, _k in tops) + 2
+        else:
+            first = max(q[0] for q in pp) + 1.5
+            wide = len(self.pins) > 4 or self.ref in self.m.strip
+            over = self.cap[0] > first or (
+                self.cap[2] == "left" and self.cap[0] + self.name_w > first
+            )
+            high = [-a[1] for _p, _n, _t, a, o in self.pins if o == (0, -1) and a[0] > first]
+            sep = el.dn + max([-self.box[1] + (3.2 if wide and over else 0), *high]) + 0.5
+        return el, [
+            (i, None, x, 0, y, n, sep if q == 0 else None) for q, (x, y, _h) in enumerate(pp)
+        ]
+
+
+def _links(chain, first, x):
+    return [(a + first, c + first, x, da, db, n, ms) for a, c, _dx, da, db, n, ms in chain.links]
+
+
+def _shifted(el, dx):
+    """The element with its origin moved by ``dx``."""
+    if not dx:
+        return el
+    el, old = copy.copy(el), el.draw
+    el.draw = (lambda d, X, Y: old(d, X + dx, Y)) if old else None
+    el.xl, el.xr = el.xl - dx, el.xr + dx
+    el.ports = [(n, s, x + dx, y) for n, s, x, y in el.ports]
+    el.gnd = [(x + dx, y) for x, y in el.gnd]
+    el.sup = [(n, x + dx, y) for n, x, y in el.sup]
+    return el
+
+
+def lying_cap(b0, cap, rail, sg):
+    """A bypass capacitor lying at a supply pin: rail node, capacitor, its own ground.
+    Origin = the rail node."""
+    p, mm = b0.m.p2[cap], b0.mm
+    gnd = b0.m.other(cap, rail)
+    rot, (cx, cy), half, bx = p.pose(p.pins[p.nets.index(rail)], False)
+    wide = max(text_width(cap), text_width(p.value)) / 2
+    x = math.ceil(max(half + 1, text_width(rail) / 2 + 0.8 + wide))
+
+    def draw(d, X, Y):
+        d.place(cap, mm(X + x - cx, Y - cy), rot)
+        y = (Y + (bx[1] if sg < 0 else bx[3])) * G
+        a, v = (y - 3.05, y - 1.2) if sg < 0 else (y + 1.2, y + 3.05)
+        d.text[cap] = (((X + x) * G, a, ""), ((X + x) * G, v, ""))
+        d.wire(rail, mm(X, Y), mm(X + x - half, Y))
+        d.power(gnd, mm(X + x + half, Y), 0)
+        d.local.add(mm(X + x + half, Y))
+
+    return Element(
+        3.2 - bx[1] if sg < 0 else 1,
+        GND_H if sg < 0 else bx[3] + 3.2,
+        1,
+        x + max(half + 1, wide),
+        [],
+        draw,
+    )
+
+
+def bank_row(b0, caps, n, ps, beside=None):
+    """Bypass capacitors hanging from one horizontal rail, each with its own ground glyph.
+    They stand over the chip, or `beside` it (side, reach of the chip on that side), where
+    their ground can drop straight to a rail under the sheet."""
+    x = (max(q[0] for q in ps) if ps else 0) + (4 if ps else 0)
+    items, side = [], beside[0] if beside else None
+    if beside:
+        x = math.ceil(beside[1]) + 1
+
+    def size(c):
+        return value_num(b0.m.d.parts[c].value)  # the small one stands nearest the pin it serves
+
+    if len(caps) <= BANK_ROW:  # a folded bank keeps the order of the spec
+        caps = sorted(caps, key=lambda c: (-size(c) if side == "L" else size(c), _padkey(c)))
+    made = [b0._vpart(c, n, False, True) for c in caps]
+    rows = math.ceil(len(caps) / BANK_ROW)
+    per = math.ceil(len(caps) / rows)
+    lead = (
+        math.ceil(max(el.xl for el, _h in made))
+        if beside
+        else max(0, *[el.xl - 2 for el, _h in made])
+    )
+    step = (
+        lead + math.ceil(max(el.xr for el, _h in made)) + (1 if beside else 2)
+    )  # one pitch for the whole bank
+    deep = math.ceil(max(el.dn + half for el, half in made) + 2) + (2 if beside else 0)
+    upper = (
+        (rows - 1) * per if beside else 0
+    )  # these get one ground bar and one ground symbol per row
+    made = [
+        b0._vpart(c, n, False, False) if i < upper else q
+        for i, (c, q) in enumerate(zip(caps, made, strict=False))
+    ]
+    spare = (
+        3 if rows > 1 else 0
+    )  # the feed of the lower rows runs between the chip and the first part
+    for i, (el, half) in enumerate(made):
+        r, c = divmod(i, per)
+        if side == "L":
+            items.append((-(x + spare + step - lead + (per - 1 - c) * step), el, half, r * deep))
+        else:
+            items.append((x + spare + lead + c * step, el, half, r * deep))
+    feed = (
+        (
+            max(i[0] for i in items) + step - lead + 1
+            if side == "L"
+            else min(i[0] for i in items) - lead - 2
+        )
+        if spare
+        else None
+    )
+    gnd = b0.m.other(caps[0], n)
+    last = max(i[3] for i in items)
+    gx = ps[0][0] if ps else items[0][0]
+    cols = [i[0] for i in items]
+    x_last, x_first = max([q[0] for q in ps] + cols), min([q[0] for q in ps] + cols)
+    mm = b0.mm
+
+    def draw(d, X, Y):
+        d.wire(n, mm(X + x_first, Y), mm(X + x_last, Y))
+        d.power(n, mm(X + gx, Y))
+        for cx, el, half, low in items:
+            el.draw(d, X + cx, Y + low + half)
+        for low in sorted({i[3] for i in items[:upper]}):
+            row = [i for i in items if i[3] == low]
+            yb, at = Y + low + 2 * row[0][2], sorted(i[0] for i in row)
+            d.wire(gnd, *[mm(X + v, yb) for v in at])
+            d.power(gnd, mm(X + at[-1 if side == "R" else 0], yb), 0)
+            d.local.add(mm(X + at[-1 if side == "R" else 0], yb))
+        for low in sorted(
+            {i[3] for i in items} - {0}
+        ):  # a lower row hangs from its own piece of rail
+            here = [i[0] for i in items if i[3] == low]
+            d.wire(n, mm(X + feed, Y), mm(X + feed, Y + low))
+            d.wire(n, mm(X + min(feed, *here), Y + low), mm(X + max(feed, *here), Y + low))
+
+    dn = max(el.dn + half + low for _cx, el, half, low in items)
+    el = Element(
+        RAIL_H,
+        dn,
+        max([text_width(n) / 2 - gx, 0, *[e.xl - cx for cx, e, _h, _l in items]]),
+        max([x_last, *[cx + e.xr for cx, e, _h, _l in items]]),
+        [],
+        draw,
+        row=False,
+        net=n,
+    )
+    el.gnd = [
+        (cx + dx, low + half + dy) for cx, e, half, low in items if low == last for dx, dy in e.gnd
+    ]
+    el.sup = [(n, gx, 0)]
+    el.cols = [(cx - e.xl, cx + e.xr) for cx, e, _h, _l in items]
+    return el

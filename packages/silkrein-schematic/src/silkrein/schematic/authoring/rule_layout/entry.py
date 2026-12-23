@@ -1,0 +1,125 @@
+"""``draw``: a spec in, a drawing and a report out."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+from silkrein.parts.authoring.symbol_text import symbol_snapshot
+
+from .counts import metrics
+from .layout import MAX_EVALS, NoDrawing, lay_out
+from .reading import Reading, Substitution
+from .rules import Rule, check_rules
+from .search import OutOfTime
+from .sheet import Drawing
+
+MAX_PARTS = 15  # a small sheet, as the owner's rule O2 means it
+MAX_SECONDS = 120.0
+
+
+@dataclass(frozen=True)
+class Report:
+    """What was done with a spec. ``declined`` is empty when there is a drawing, else the reason
+    there is none; the fields after it are filled as far as the work got."""
+
+    declined: str = ""
+    kinds: Mapping[str, str] = field(default_factory=dict)  # ref -> what the part is
+    substitutions: tuple[Substitution, ...] = ()  # parts drawn with another symbol
+    unknown: Mapping[str, str] = field(default_factory=dict)  # ref -> why nobody can name it
+    rules: tuple[Rule, ...] = ()
+    exceptions: Mapping[str, str] = field(default_factory=dict)  # "U1.3" -> why it left its side
+    hidden: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # ref -> open unnamed pads
+    notes: tuple[str, ...] = ()  # written on the sheet
+    joined_by_name: tuple[str, ...] = ()  # nets no wire could be drawn for
+    unnamed: tuple[str, ...] = ()  # nets whose name the sheet does not show: KiCad names them
+    faults: Mapping[str, int] = field(default_factory=dict)  # drawing faults left, by kind
+    retries: tuple[str, ...] = ()  # errors an earlier try ran into
+    evaluated: int = 0  # drawings tried
+    seconds: float = 0.0
+
+    @property
+    def missed(self) -> tuple[Rule, ...]:
+        """The rules the drawing breaks."""
+        return tuple(r for r in self.rules if r.met is False)
+
+
+@dataclass(frozen=True)
+class Result:
+    """A drawing, or ``None`` with the reason in ``report.declined``."""
+
+    drawing: Drawing | None
+    report: Report
+
+
+def _refused(spec, max_parts):
+    """Why a spec is not even tried, or an empty text."""
+    count = len({str(p.get("ref")) for p in spec.get("parts") or ()})
+    if not count or not spec.get("nets"):
+        return "the spec has no parts or no nets"
+    if max_parts is not None and count > max_parts:
+        return f"{count} parts; the rule layout draws sheets of up to {max_parts}"
+    return ""
+
+
+def _reason(error):
+    if isinstance(error, OutOfTime):
+        return "the time ran out before the drawing was finished"
+    if isinstance(error, NoDrawing):
+        return f"no arrangement was free of faults: {error}"
+    if isinstance(error, LookupError):  # without the folders of this machine
+        return f"a symbol is missing: {str(error).partition(' not found')[0]}"
+    return f"the spec cannot be drawn: {error}"
+
+
+def draw(
+    spec: Mapping,
+    *,
+    max_parts: int | None = MAX_PARTS,
+    max_evals: int = MAX_EVALS,
+    max_seconds: float | None = MAX_SECONDS,
+) -> Result:
+    """Draw a circuit spec by the rules. ``max_evals`` bounds the drawings tried for each group
+    of joined parts, and ``max_seconds`` the clock: a sheet that takes longer is declined, so
+    a slow machine never gives another drawing than a fast one. ``None`` lifts a limit."""
+    start = time.monotonic()
+    known: dict = {}
+
+    def declined(why):
+        return Result(None, Report(why, seconds=round(time.monotonic() - start, 3), **known))
+
+    why = _refused(spec, max_parts)
+    if why:
+        return declined(why)
+    deadline = None if max_seconds is None else start + max_seconds
+    with symbol_snapshot():
+        try:
+            reading = Reading(spec)
+            known = {
+                "kinds": {r: p.kind for r, p in reading.parts.items()},
+                "substitutions": tuple(reading.substitutions),
+                "unknown": reading.unknown,
+            }
+            d, model, trace = lay_out(reading, spec, max_evals, deadline)
+        except (LookupError, ValueError, OutOfTime, NoDrawing) as e:
+            return declined(_reason(e))
+        except Exception as e:  # a fault of the layout must not cost the caller the sheet
+            return declined(f"internal error, please report it: {type(e).__name__}: {e}")
+        rules = check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]])
+        faults = metrics(d)["counts"]
+    named = {n for n, *_ in (*d.labels, *d.powers)} | {n for ns, *_ in d.buses for n in ns}
+    report = Report(
+        rules=rules,
+        exceptions={f"{r}.{p}": why for (r, p), why in sorted(model.strays.items())},
+        hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
+        notes=tuple(t for t, _at in d.notes),
+        joined_by_name=tuple(trace["cut"]),
+        unnamed=tuple(sorted({n["name"] for n in spec["nets"]} - named)),
+        faults=faults,
+        retries=tuple(trace["raised"]),
+        evaluated=trace["evals"],
+        seconds=round(time.monotonic() - start, 3),
+        **known,
+    )
+    return Result(d, report)
