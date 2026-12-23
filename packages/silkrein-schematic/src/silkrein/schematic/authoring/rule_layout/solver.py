@@ -4,6 +4,7 @@ the wires between two columns."""
 from __future__ import annotations
 
 import itertools
+import math
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -475,40 +476,27 @@ class _Rows:
         self._tie(a, c, float(round(min(max(want, lo), hi))))
 
     def _keep_apart(self):
-        s, least = self.s, {}
+        s, D, buf, least = self.s, self.D, self.buf, {}
         for a, c, *_r, ms in s.links:
             if ms is not None:
                 least[a, c] = max(ms, least.get((a, c), 0))
         for ly in s.order:
-            if len(ly) < 2:
-                continue
-            at = {i: k for k, i in enumerate(ly)}
-            sep = self._gaps(ly)
-            for (a, c), ms in least.items():
-                if a in at and at.get(c, -1) > at[a]:
-                    sep[at[a], at[c]] = ms
-            D = np.where(np.tri(len(ly), dtype=bool), NEG, np.ceil(sep - 1e-6))
-            np.fill_diagonal(D, 0)
-            for k in range(len(ly)) if len(ly) > 2 else ():  # closure inside the column
-                np.maximum(D, D[:, k : k + 1] + D[k : k + 1, :], out=D)
-            self.D[np.ix_(ly, ly)] = D
+            for i, k in itertools.combinations(ly, 2):
+                sep = least[i, k] if (i, k) in least else self._gap(i, k)
+                D[i, k] = max(D[i, k], math.ceil(sep - 1e-6))
+            for k in ly if len(ly) > 2 else ():  # closure inside the column
+                np.maximum(D, np.add(D[:, k : k + 1], D[k : k + 1, :], out=buf), out=D)
 
-    def _gaps(self, ly):
-        """Least distance of every two elements of one column that no wire of their own joins, by
-        their places in the column."""
-        els, first = [self.s.els[i] for i in ly], {}
-        up, dn = np.array([e.up for e in els]), np.array([e.dn for e in els])
-        row = np.array([e.row for e in els])
-        node, net = (
-            np.array([first.setdefault(v, len(first)) for v in vs])
-            for vs in ([self.s.key[i][0] for i in ly], [("net", e.net) for e in els])
-        )
-        both = dn[:, None] + up
-        rows = row[:, None] & row & (both < 1)
-        near = ~row[:, None] & ~row & (dn[:, None] < 1.2) & (up < 1.2)
-        own = np.where(rows & (net[:, None] != net), LANE, 0.0)
-        other = np.where(rows, LANE, np.where(near, 0.3, CLR))
-        return both + np.where(node[:, None] == node, own, other)
+    def _gap(self, i, k):
+        """Least distance of two elements of one column that no wire of their own joins."""
+        a, c = self.s.els[i], self.s.els[k]
+        both = a.dn + c.up
+        rows = a.row and c.row and both < 1
+        if self.s.key[i][0] == self.s.key[k][0]:
+            return both + (LANE if rows and a.net != c.net else 0)
+        if rows:
+            return both + LANE
+        return both + (0.3 if a.dn < 1.2 and c.up < 1.2 and not a.row and not c.row else CLR)
 
     # --- wishes
     def _late(self, link):

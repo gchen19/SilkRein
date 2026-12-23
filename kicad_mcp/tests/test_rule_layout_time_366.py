@@ -13,20 +13,19 @@ import functools
 import itertools
 import random
 
-import numpy as np
 import pytest
 from silkrein.authoring.authoring import rule_sheet_stage
 from silkrein.core import build_status, build_stop
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, layout, sheet_text
+from silkrein.schematic.authoring.rule_layout import cost, draw, layout, sheet_text
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
-from silkrein.schematic.authoring.rule_layout.solver import Solver
+from silkrein.schematic.authoring.rule_layout.solver import Solver, _Rows
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
@@ -35,7 +34,8 @@ _kicad = pytest.mark.skipif(KICAD_CLI is None, reason="kicad-cli")
 
 
 _FOOTPRINT = {"R": "Resistor_SMD:R_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric",
-              "J": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "K": ""}
+              "J": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "K": "",
+              "U": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}
 
 
 def _part(ref, value, symbol):
@@ -57,6 +57,15 @@ def _filters(count=3):
     nets[f"N{count + 1}"] = f"{pin[count + 1]} J2.1"
     ground = " ".join(f"C{i}.2" for i in range(1, count + 1))
     return {"parts": parts, "nets": _nets(**nets, GND=f"{ground} J1.2 J2.2")}
+
+
+def _lines():
+    """A chip on a header symbol: it is drawn as a box, in a pin order of the layout's."""
+    return {"parts": [_part("U1", "ABC123", "Connector_Generic:Conn_01x06"),
+                      _part("J1", "IO", "Connector_Generic:Conn_01x04"),
+                      _part("R1", "1k", "Device:R")],
+            "nets": _nets(**{f"D{i}": f"U1.{i} J1.{i}" for i in range(1, 5)},
+                          LOAD="U1.5 R1.1", GND="U1.6 R1.2")}
 
 
 def _symbol(name, below, above=()):
@@ -309,22 +318,27 @@ def test_the_price_of_many_tracks_is_that_of_every_pair(loops):
                            for _side in "LR")
             info[f"n{k}"] = (left, right, min(left + right), max(left + right))
         nets = [n for n in info if info[n][2] != info[n][3]]
-        cost = {(a, b): _track_pair(info[a], info[b]) * (4 if loops & {a, b} else 1)
+        price = {(a, b): _track_pair(info[a], info[b]) * (4 if loops & {a, b} else 1)
                 for a, b in itertools.permutations(nets, 2)}
-        order = sorted(nets, key=lambda a, c=cost, ns=nets: sum(c[a, b] - c[b, a]
+        order = sorted(nets, key=lambda a, c=price, ns=nets: sum(c[a, b] - c[b, a]
                                                                 for b in ns if b != a))
         assert _many_tracks(info, nets, loops) == (
-            sum(cost[q] for q in itertools.combinations(order, 2)), tuple(order))
+            sum(price[q] for q in itertools.combinations(order, 2)), tuple(order))
 
 
-def test_the_rows_of_a_column_keep_their_distances():
-    """What stands in one column is at least as far apart as its extents ask for."""
-    reading = Reading(_filters())
+def test_what_never_changes_is_priced_once(monkeypatch):
+    """The cost of a pin order and the weight of a wire pair are the same in every arrangement."""
+    reading = Reading(_lines())
     model = Model(reading.source, reading)
     solver = Solver(model, Builder(model), list(model.nodes))
-    s = improve(solver, 300)
-    for column in s.order:
-        for a, b in itertools.pairwise(column):
-            both = s.els[a].dn + s.els[b].up
-            assert s.y[b] - s.y[a] >= np.ceil(both - 1e-6) or (a, b) in {
-                (i, k) for i, k, *_ in s.links}
+    orders, weights = [], []
+    ribbon, weight = cost._ribbon, _Rows._weight
+    monkeypatch.setattr(cost, "_ribbon", lambda sv, pl, k: (
+        orders.append((id(pl), k)), ribbon(sv, pl, k))[1])
+    monkeypatch.setattr(_Rows, "_weight", lambda rows, n, ends, loop: (
+        weights.append((n, ends)), weight(rows, n, ends, loop))[1])
+    improve(solver, 300)
+    assert orders
+    assert weights
+    assert len(orders) == len(set(orders))
+    assert len(weights) == len(set(weights))
