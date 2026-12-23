@@ -145,6 +145,33 @@ def test_a_regulator_keeps_its_symbol_whichever_side_it_is_fed_from():
     assert _boxes(spec) == {}
 
 
+def _breakout(name, typed):
+    """A chip whose pins all run to one header. The symbol has pins 1 to 4 on the left and 8 to 5
+    on the right; ``name`` gives the name of a pin and ``typed`` its type."""
+    places = [*((n, -10.16, 5.08 - 2.54 * i, 0) for i, n in enumerate("1234")),
+              *((n, 10.16, 5.08 - 2.54 * i, 180) for i, n in enumerate("8765"))]
+    pins = [(n, name(n), typed(n), *at) for n, *at in places]
+    net = {n: f"N{9 - int(n)}" for n in "12345678"}              # the names run the other way
+    spec = _spec([_part("U1", "my:CHIP"), _part("J1", "Connector_Generic:Conn_01x08", "",
+                                               "PinHeader_1x08")],
+                 {"my:CHIP": _own("CHIP", pins)}, **{net[n]: f"U1.{n} J1.{n}" for n in net})
+    reading = Reading(spec)
+    reading._box_for(Drawing(reading.spec, kinds=reading.kinds), "U1", "for this test")
+    plan = Model(spec, reading).plan["U1"]
+    return {side: [pad for pad, _net in row] for side, row in plan.side.items() if row}
+
+
+def test_a_box_leaves_a_signal_nobody_knows_where_its_symbol_has_it():
+    """Nothing says what the pins do: they keep their sides, and their order goes by the symbol and
+    not by the names of the nets. A pin that is known still stands where its function wants it."""
+    assert _breakout(lambda n: f"ZED{n}", lambda _n: "passive") == {
+        "L": ["1", "2", "3", "4"], "R": ["8", "7", "6", "5"]}
+    known = _breakout(lambda n: "OUT" if n == "2" else f"ZED{n}",
+                      lambda n: "output" if n == "2" else "passive")
+    assert known["L"] == ["1", "3", "4"]
+    assert known["R"] == ["2", "8", "7", "6", "5"]
+
+
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
     """The bar over a name has no width, a small font has a small one, and two grounds on one
     point read as one."""
