@@ -5,8 +5,9 @@ nothing drives is undriven on each. A supply input that a plain output feeds is 
 PWR_FLAG on the net and without one. Refusing a sheet for such an error gains nothing: the next
 engine draws the same pins on the same nets. An error counts as the circuit's own only when every
 pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. KiCad
-may name our supply or ground symbol for the net it stands on; then the pins of that net decide. An
-error that names a flag, a wire or a label is a fault of the drawing.
+may name our supply or ground symbol for the net it stands on; then the pins of that net decide, and
+one of them must be a supply input itself. An error that names a flag, a wire or a label is a fault
+of the drawing.
 """
 from __future__ import annotations
 
@@ -106,7 +107,9 @@ def _undriven(net: str, reader: str, pins: SpecPins) -> str:
 
 def _own(row: Mapping, pins: SpecPins) -> str:
     if ours := _our_symbol(row, pins):
-        return _undriven(ours, "its supply symbol", pins)
+        # Without a supply input of the spec on the net, the symbol we drew is the only one there.
+        reads = "power_in" in {pins.types.get(at) for at in pins.on(ours)}
+        return _undriven(ours, "its supply symbol", pins) if reads else ""
     kind, found = row.get("type"), []
     for item in row.get("items") or ():
         m = _PIN.match(str(item.get("description") or ""))

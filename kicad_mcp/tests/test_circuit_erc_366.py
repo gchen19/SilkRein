@@ -69,6 +69,8 @@ def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(other
     assert circuit_errors([flag], pins) == []
     boxed = replace(pins, drawn={**pads, ("U1", "1"): "unspecified"})   # a type of our own on it
     assert circuit_errors([row, ours], boxed) == []
+    alone = replace(pins, types=(only := {**pads, ("U1", "1"): "passive"}), drawn=only)
+    assert circuit_errors([ours], alone) == []      # our symbol is the only supply input there
 
 
 def _two_outputs(kind="output"):
@@ -178,6 +180,20 @@ def test_an_output_strapped_to_ground_ships_and_the_ground_symbol_stays(tmp_path
     assert drawn_by == "rule", r["sheet_layout"]["reason"]
     assert any("'GND' has no power output" in w and "U1 pin 4 is an output" in w
                for w in r["warnings"])
+
+
+@needs_kicad
+def test_an_error_that_only_our_ground_symbol_makes_costs_the_sheet(tmp_path):
+    """An output gives AGND and no pin reads it as a supply."""
+    pins = [("1", "OUT", "output", 10.16, 0, 180), ("2", "COMMON", "power_in", 0, -10.16, 90),
+            ("3", "IN", "power_in", -10.16, 0, 0)]
+    spec = _spec([_part("U1", "my:SPLIT"), _part("C1", "Device:C"),
+                  _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")],
+                 {"my:SPLIT": _own("SPLIT", pins)}, VCC="U1.3 J1.1 C1.1", GND="U1.2 J1.2 C1.2",
+                 AGND="U1.1 J1.3")
+    _drawn_by, r = _built(spec, tmp_path)
+    assert r["schematic_erc"]["errors_by_type"] == {}
+    assert not any("no power output" in w for w in r["warnings"])
 
 
 @needs_kicad
