@@ -23,6 +23,7 @@ from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.grid import drawn_width
 from silkrein.schematic.authoring.rule_layout.loops import drop_idle, idle_nets
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.notes import _bypass
@@ -673,6 +674,21 @@ def test_a_header_that_is_a_row_of_pins_has_its_flags_beside_the_pin_numbers():
         dx, dy = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}[rot]
         tip = (at[0] + 2 * dx, at[1] + 2 * dy)
         assert not any(b[0] < tip[0] < b[2] and b[1] < tip[1] < b[3] for b in numbers), (at, rot)
+
+
+def test_the_names_of_a_symbol_without_a_body_stand_in_its_place():
+    """No wire and no part may lie on them. A symbol that hides them has only its pins."""
+    pins = [(str(i + 1), "S_CLOCK", "passive", 0, -2.54 * i, 0) for i in range(4)]
+    own = re.sub(r"\(rectangle .*?\(fill \(type \w+\)\)\)", "", _own("ROW", pins))
+    nets = {f"N{i}": f"J1.{i} J2.{i}" for i in range(1, 5)}
+    hidden = own.replace("(offset 1.016)", "(offset 1.016) (hide yes)")
+    for block, reach in ((own, drawn_width("S_CLOCK")), (hidden, 0)):
+        d = Drawing(_spec([_part(r, "my:ROW", "", "PinHeader_1x04") for r in ("J1", "J2")],
+                          {"my:ROW": block}, **nets))
+        d.place("J1", (0, 0))
+        x0, _y0, x1, _y1 = d.body("J1")
+        assert x0 > 0                                    # the pins stay outside
+        assert 2.54 + reach < x1 < 2.54 + reach + 2.54
 
 
 def test_only_a_drawn_motor_is_known_without_its_pin_names():

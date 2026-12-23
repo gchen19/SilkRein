@@ -27,11 +27,13 @@ from silkrein.parts.authoring.symbol_lib import (
     select_body_style,
 )
 
+from .grid import drawn_width
 from .units import listed_units, unit_letters
 
 _KEPT = ("parts", "nets", "board", "_lib_symbols", "_comment")  # what the layout reads of a spec
 _ONE_OF_MANY = {"resistor_array": "resistor"}  # a two-pin unit of an array is a part of its own
 _INWARD = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # from the tip of a pin, Y up
+_NAME_GAP = 0.6  # from the end of a pin to its name
 _THIN = 0.635  # half the width of a body nobody drew
 
 
@@ -145,10 +147,11 @@ def identities(parts, parted, d):
 class UnitBox:
     """What :func:`body_world_bbox` asks a catalog for, for one unit of a symbol: the box of the
     unit's own graphics and of those common to all units. A unit without any (the supply pins of
-    an op-amp, a header that is a row of pins) reaches from pin to pin."""
+    an op-amp, a header that is a row of pins) reaches from pin to pin, and ``named`` also over
+    the names that stand there in place of a body."""
 
-    def __init__(self, cat, lib, unit):
-        self.box = _unit_box(_unit_block(cat.block(lib), unit))
+    def __init__(self, cat, lib, unit, named=False):
+        self.box = _unit_box(_unit_block(cat.block(lib), unit), named)
 
     def body_bbox(self, _lib):
         """The box, library-local, Y up."""
@@ -160,18 +163,20 @@ def is_drawn(block):
     return bool(re.search(r"\((?:rectangle|polyline|arc|circle|bezier)\b", block))
 
 
-def _unit_box(block):
+def _unit_box(block, named=False):
     if is_drawn(block):
         return parse_body_bbox(block)
-    ends = [_inner_end(q) for q in parse_pins_from_symbol_block(block)] or [(0.0, 0.0)]
+    pins = parse_pins_from_symbol_block(block)
+    ends = [_inner_end(q) for q in pins] or [(0.0, 0.0)]
+    ends += [_inner_end(q, _NAME_GAP + drawn_width(q["name"])) for q in pins if named]
     xs, ys = [x for x, _y in ends], [y for _x, y in ends]
     return min(xs) - _THIN, min(*ys, -_THIN), max(xs) + _THIN, max(*ys, _THIN)
 
 
-def _inner_end(pin):
+def _inner_end(pin, more=0.0):
     x, y, turn = pin["at"]
     dx, dy = _INWARD.get(int(turn) % 360, (0, 0))
-    return x + dx * pin["length"], y + dy * pin["length"]
+    return x + dx * (pin["length"] + more), y + dy * (pin["length"] + more)
 
 
 def _unit_block(block, unit):

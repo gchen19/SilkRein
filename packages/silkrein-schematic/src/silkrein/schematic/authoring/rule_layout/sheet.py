@@ -25,6 +25,7 @@ from silkrein.schematic.authoring.sch.geometry import (
 
 from ..part_identity.rails import is_ground_name
 from .bodies import UnitBox, is_drawn, like_pads
+from .box_need import hides_names
 from .grid import TEXT_H, G, drawn_width, on_segment, point, snap
 from .net_use import is_auto_name, stated_class
 from .rail_names import is_supply_name
@@ -194,7 +195,9 @@ class Drawing:
         p, cat = self.parts[ref], self.cat
         if (k := (p.symbol, p.unit, ref in self.units)) not in self._boxes:
             whole = cat.is_multi_unit(p.symbol) or is_drawn(cat.block(p.symbol))
-            self._boxes[k] = cat if whole and not k[2] else UnitBox(cat, p.symbol, p.unit)
+            named = not k[2] and not hides_names(cat.block(p.symbol))
+            self._boxes[k] = cat if whole and not k[2] else \
+                UnitBox(cat, p.symbol, p.unit, named)
         cat = self._boxes[k]
         return body_world_bbox(p, p.symbol, cat)
 
