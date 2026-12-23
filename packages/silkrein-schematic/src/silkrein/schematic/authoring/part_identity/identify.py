@@ -54,6 +54,8 @@ SURE = 0.6
 _SYNTH = "kicad_mcp_synth:"        # a box whose pins are named after the nets
 _NO_NAME = re.compile(r"~?|PIN_?\d+|P?\d+")
 _PIN_LIST = re.compile(r"(?<![\w.\-])(\d+)\s*=\s*([+\-]?[A-Za-z][\w+\-/]*)")
+#: The remark behind an entry of the list: ``1=RF_OUT (filtered input)``.
+_PIN_REMARK = re.compile(r"(?<![\w.\-])(\d+)\s*=\s*[+\-]?[A-Za-z][\w+\-/]*\s*\(([^()]*)\)")
 _TYPES = {"resistor": "resistor", "capacitor": "capacitor", "inductor": "inductor",
           "diode": "diode", "led": "led", "crystal": "crystal", "fuse": "fuse",
           "ferrite": "ferrite_bead", "connector": "connector", "op-amp": "opamp"}
@@ -314,6 +316,16 @@ def _written_pins(p: _Part) -> dict[str, str]:
     return {} if wrong else names
 
 
+def _remarked_role(p: _Part, kind: str, pad: str) -> str | None:
+    """What the remark in the pin list says the pin does. A stand-in's pin is often called after
+    its net, and then only the remark tells the end that reads ``RF_OUT`` from the one that
+    drives it. A regulator's pins are named after what they do."""
+    text = str(p.raw.get("purpose") or "")
+    remark = dict(_PIN_REMARK.findall(text)).get(pad, "")
+    said = set(re.findall(r"\b(input|output|supply)\b", remark.lower()))
+    return said.pop() if len(said) == 1 and kind in ("ic", "mcu") else None
+
+
 def _pin(p: _Part, kind: str, pad: str, written: Mapping[str, str]) -> PinIdentity:
     """The pin on ``pad``: declared, else what its kind settles, else what names it, else
     what its net says."""
@@ -355,6 +367,8 @@ def _named_pin(p: _Part, kind: str, pad: str, net: str | None, written: Mapping[
                           f"symbol {p.symbol}", net)
     elif pad in written:
         role = pin_role(written[pad], "", kind)
+        if role in ("input", "output", "unknown"):
+            role = _remarked_role(p, kind, pad) or role
         if "unknown" not in (role, by_stock) and role != by_stock:
             return PinIdentity(pad, "", "unknown", 0.0, f"purpose says {written[pad]} and "
                                f"{p.stock.lib_id} says {stock.name}", net)

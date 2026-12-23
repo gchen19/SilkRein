@@ -157,6 +157,17 @@ def test_a_written_list_the_nets_deny_is_not_believed():
     assert _roles(_part(spec, "U1")) == {"1": "output", "2": "ground", "3": "input"}
 
 
+def test_a_remark_in_the_pin_list_says_which_end_of_a_net_a_chip_is():
+    """A stand-in's pin is called after its net; ``(filtered input)`` tells who drives it."""
+    said = "Radio IC. Pin 1=RF_OUT (filtered input), 2=GND"
+    pads = {"1": "RF_OUT", "2": "GND"}
+    part = _part(_spec("U1", pads, value="IC", symbol=_strip(2), purpose=said), "U1")
+    assert part.pins["1"].role == "input"
+    said = said.replace(" (filtered input)", "")
+    part = _part(_spec("U1", pads, value="IC", symbol=_strip(2), purpose=said), "U1")
+    assert part.pins["1"].role == "output"
+
+
 def test_a_malformed_pins_key_is_ignored():
     spec = _spec("U1", LDO, value="LDO", footprint="", symbol=_strip(3), pins=["GND"])
     assert _roles(_part(spec, "U1")) == {"1": "ground", "2": "output", "3": "input"}
