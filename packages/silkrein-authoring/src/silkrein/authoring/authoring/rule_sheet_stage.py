@@ -32,7 +32,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _emit_schematic_single,
     _renumber_package_pins,
 )
-from silkrein.authoring.authoring.sheet_layout import why_not
+from silkrein.authoring.authoring.sheet_layout import seeds_left_out, why_not
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.layout.authoring.net_settings import length_class_netclass_patch
@@ -258,7 +258,7 @@ def _finished_sheet(opts, circuit, spec, sch: Path, scope, seconds, hand):
               "work_bound": work_bound.not_run("the rule layout drew the sheet")}
     why = "a small sheet, and the spec fixes nothing on it" if opts.sheet_layout == "auto" \
         else "sheet_layout='rule'"
-    block = _block(opts, "rule", why, report)
+    block = _block(opts, "rule", why + seeds_left_out(spec), report)
     if moved:
         block["hand_placed"] = moved
     block["warnings"] = [*_open_pads(report), *_moved_warnings(report, moved), *mild]

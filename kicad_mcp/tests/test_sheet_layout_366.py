@@ -154,9 +154,11 @@ def test_what_the_user_fixed_goes_to_the_search_engine(tmp_path, spec, options, 
 def test_the_owners_circuits_are_drawn_by_rule_as_their_files_stand(tmp_path, name):
     """Their ``at_mm`` places the parts on the board, and no part on the sheet."""
     folder = Path(__file__).parent / "datasets" / "hand_authored_references" / name
-    r = _build(json.loads((folder / "spec.json").read_text()), tmp_path)
+    r = _build(json.loads((folder / "spec.json").read_text()), tmp_path,
+               strict_footprints=False)          # they name packages, not library footprints
     assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]["reason"]
     assert r["sheet_layout"]["rules_missed"] == []
+    assert "place the parts on the board alone" in r["sheet_layout"]["reason"]
 
 
 def test_naming_the_engine_is_a_choice(tmp_path):
