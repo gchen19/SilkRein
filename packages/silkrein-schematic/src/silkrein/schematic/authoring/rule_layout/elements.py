@@ -27,6 +27,7 @@ class Element:
         "draw",
         "dummy",
         "gnd",
+        "name",
         "net",
         "node",
         "ports",
@@ -44,6 +45,7 @@ class Element:
         self.up, self.dn, self.xl, self.xr, self.ports = up, dn, xl, xr, list(ports)
         self.draw, self.row, self.net, self.node, self.dummy = draw, row, net, None, dummy
         self.tap = {}  # {(bus, port dy): net} where the port joins a bus
+        self.name = None  # (x0, x1, y0, y1) of a name that sticks out beyond xl and xr
         self.cols = None  # [(x0, x1)] of the parts of a row of parts; None = the whole width
         self.gnd, self.sup = (
             [],

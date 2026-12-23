@@ -29,6 +29,7 @@ class Solver:
     def __init__(self, m: Model, b: Builder, names, wide=0):
         self.m, self.b, self.names, self.wide = m, b, list(names), wide
         self.evals = 0
+        self.fronts = False  # whether a wire that goes round its own header costs extra
         self.power = defaultdict(set)  # net -> inductor / fuse / bead that meets a device pin on it
         for r, a, c in m.S:
             if m.kind[r] in ("L", "F", "FB") and r in self.names:

@@ -35,8 +35,9 @@ def _natural(x):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]
 
 
-def families(m):
-    """The signals that run side by side between two parts: ``{"=" + first name: [nets]}``."""
+def _between(m):
+    """``{net: parts}`` of the signals that may run in a bus: every pin on them is on the left or
+    the right of a chip or a connector."""
     hung = {n for v in m.nodes.values() if v.kind == "V" for n in v.nets} | {
         n for st in m.stack.values() for _r, ns in st.values() for n in ns
     }
@@ -49,6 +50,23 @@ def families(m):
     for n, c in m.cls.items():
         if c == "S" and not is_ground_net(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
+    return ends
+
+
+def loose_bundles(m):
+    """The bundles that are no family: so many nets that all run between the same parts, whatever
+    they are called."""
+    by = defaultdict(set)
+    for n, rs in _between(m).items():
+        if len(rs) > 1 and n not in getattr(m, "busof", ()):
+            by[frozenset(rs)].add(n)
+    big = [sorted(ns, key=_natural) for ns in by.values() if len(ns) >= BUS_MIN]
+    return sorted(big, key=lambda ns: (-len(ns), ns))
+
+
+def families(m):
+    """The signals that run side by side between two parts: ``{"=" + first name: [nets]}``."""
+    ends = _between(m)
     pairs = defaultdict(set)
     for n, rs in ends.items():
         for ab in itertools.combinations(sorted(rs), 2):

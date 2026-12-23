@@ -2,31 +2,30 @@
 
 from __future__ import annotations
 
-import copy
 import math
 from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 
 from .align import align, over_wire
+from .arrange import Task, sheet_spec
 from .board_names import name_board_nets
-from .box import box_id
-from .builder import Builder
 from .buses import draw_buses
 from .connectivity import netcheck
+from .cost import track_spread
 from .counts import metrics
+from .hanging import hang
 from .header_names import name_pins
 from .model import Model
 from .notes import notes
 from .oscillator_near import draw_near
-from .paint import captions, draw_bank, draw_solution, tidy
+from .paint import captions, draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
 from .scene import Scene
-from .search import improve
 from .sheet import Drawing
-from .solver import Solver
 from .split_nets import name_halves
+from .tangles import untangle
 
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
@@ -83,52 +82,13 @@ def _fault(bad, faults):
     return "; ".join(said + [f"{k.replace('_', ' ')} {faults[k]}" for k in FATAL if faults.get(k)])
 
 
-def _components(m, b):
-    """The nodes in groups that no drawn net joins."""
-    sv = Solver(m, b, [])
-    nets = {n: sv.node_nets(n) for n in m.nodes}
-    seen, out = set(), []
-    for n in m.nodes:
-        if n in seen:
-            continue
-        comp, todo = [], [n]
-        seen.add(n)
-        while todo:
-            q = todo.pop()
-            comp.append(q)
-            for k in m.nodes:
-                if k not in seen and (
-                    nets[k] & nets[q] or m.beside.get(k) == q or m.beside.get(q) == k
-                ):
-                    seen.add(k)
-                    todo.append(k)
-        out.append([k for k in m.nodes if k in set(comp)])
-    return sorted(out, key=lambda c: -len(c))
-
-
-def _sheet_spec(m, sols):
-    """The spec of the finished sheet, with the boxes the search settled on as its symbols."""
-    sp = copy.deepcopy({**m.spec, "nets": m.whole})
-    if m.strip:
-        libs = dict(sp.get("_lib_symbols") or {})
-        plan = {n: s.opt[n]["plan"] for s in sols for n in s.opt if "plan" in s.opt[n]}
-        for p in sp["parts"]:
-            if p["ref"] in plan:
-                p["symbol"] = box_id(p.get("value"), p["ref"])
-                libs[p["symbol"]] = plan[p["ref"]].block(p["symbol"])
-        sp["_lib_symbols"] = libs
-    return sp
-
-
 def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
     """One try: ``(drawing, model, {what the report wants to know})``. The nets of ``cut`` are
     joined by name, those of ``plain`` get no rail, and a channel is ``wide`` tracks wider."""
-    m = Model(source, reading)
-    b = Builder(m, cut | m.walled())
-    svs = [Solver(m, b, c, wide) for c in _components(m, b)]
-    sols = [improve(sv, max_evals, deadline) for sv in svs]
+    a = untangle(Task(reading, source, max_evals, deadline, frozenset(cut), wide))
+    m, b, svs, sols = a.m, a.b, a.svs, a.sols
     busy = defaultdict(list)  # bus -> strokes
-    m.d = d = Drawing(_sheet_spec(m, sols), kinds=reading.kinds)
+    m.d = d = Drawing(sheet_spec(m, sols), kinds=reading.kinds)
     x, mid = 24.0, 34
     if sols:
         x, mid = _row(d, m, svs, sols, busy)
@@ -138,8 +98,8 @@ def _draw(reading, source, max_evals, deadline, cut, wide, plain=()):
     said = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
-        "evals": sum(sv.evals for sv in svs),
-        "cut": sorted(cut),
+        "evals": a.evals,
+        "cut": sorted(cut | a.named),
     }
     return d, m, said
 
@@ -155,11 +115,22 @@ def _row(d, m, svs, sols, busy):
         step = math.ceil(_tall(c[:1])) + GAP
         y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
         y = round(oy - y0) if c is main else round(mid - (y0 + y1) / 2)
+        beside = [_beside(svs[sols.index(s)], s) for s in c]
+        left = max(one for one, _other in beside)
+        x = x + left if d.placed else max(x, left + 4)  # the first has a margin already
         for s in c:
             draw_solution(d, svs[sols.index(s)], s, x, y, busy)
             y += step
-        x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
+        wide = [s.box[2] - s.box[0] + r for s, (_l, r) in zip(c, beside, strict=True)]
+        x = math.ceil(x + max(wide)) + GAP
     return x, mid
+
+
+def _beside(sv, s):
+    """Room that the wires around the outside of a group take on its left and on its right."""
+    return tuple(
+        math.ceil(track_spread(sv, s, c)[1]) + 1 if s.tracks.get(c) else 0 for c in (0, s.L)
+    )
 
 
 def _tall(column):
@@ -190,6 +161,7 @@ def _packages(d, refs):
 
 def _finish(d, m, busy, plain):
     """What is drawn once every part has its place: buses, names, rails, and straight rows."""
+    drop_loose(d)
     tidy(d)
     name_halves(d, Scene)
     draw_buses(d, busy, m, Scene)
@@ -202,4 +174,6 @@ def _finish(d, m, busy, plain):
     tidy(d)
     if over_wire(d):
         tidy(d)
+    hang(d, m.neg)
+    tidy(d)
     captions(d, m)

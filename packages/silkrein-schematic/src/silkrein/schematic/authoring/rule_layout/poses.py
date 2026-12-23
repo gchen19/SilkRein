@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from ..part_identity.kinds import TRANSISTORS
+from .values import CHIPS
+
 _LEVEL = {"P": 2, "S": 1, "G": 0}
 _WAY = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 
@@ -30,6 +33,20 @@ def turns(m):
                 out[r] = rot
             break
     return out
+
+
+def standing(m, r):
+    """Upside-down when a pot, or another plain part with a track or a contact between its top
+    and its bottom pin, would have a ground over a signal or a signal over a supply."""
+    if r in m.strip or r in m.conn or r in m.turn or m.reading.kind(r) in CHIPS | TRANSISTORS:
+        return None
+    ends = {}
+    for _p, n, _t, _a, o in m.dev_pins(r)[0]:
+        if o[0] == 0:
+            ends.setdefault(o, []).append(n)
+    if len(ends) != 2 or any(len(v) != 1 or v[0] is None for v in ends.values()):
+        return None
+    return "x" if level(m, ends[0, -1][0]) < level(m, ends[0, 1][0]) else None
 
 
 def upright(m, r):

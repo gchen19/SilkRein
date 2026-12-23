@@ -6,11 +6,11 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_places
-from .buses import families
+from .buses import families, loose_bundles
 from .elements import Node
 from .flow import signal_flow
 from .oscillator_figure import rows_between
-from .poses import level, upright
+from .poses import level, standing, upright
 from .rails import groups
 from .serves import serves
 from .shapes import amp_pairs, bridges
@@ -42,6 +42,9 @@ def build_nodes(m):
     m.pairs = amp_pairs(m)
     m.buses = families(m)
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
+    if m.loose:
+        m.buses |= {"=" + ns[0]: ns for ns in loose_bundles(m)}
+        m.busof = {n: b for b, ns in m.buses.items() for n in ns}
     m.name_at = name_places(m)
     for b, ns in m.buses.items():
         m.cls[b] = "S"
@@ -55,7 +58,7 @@ def _read_sides(m):
     right, and on the top and bottom; ``m.conv``: the chips that give a supply."""
     m.lr, m.ud, m.mirror = defaultdict(list), defaultdict(list), {}
     for r in m.dev:
-        m.mirror[r] = upright(m, r) if m.is_q(r) else None
+        m.mirror[r] = upright(m, r) if m.is_q(r) else standing(m, r)
         for _p, n, t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
             if n:
                 (m.lr if o[1] == 0 else m.ud)[n].append((r, "R" if o[0] > 0 else "L", t))

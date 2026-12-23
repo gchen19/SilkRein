@@ -12,6 +12,7 @@ import itertools
 import random
 import time
 
+from .facing import astray, partners, turned_back, ways_to_face
 from .moves import as_partner, moves
 from .pairs import mirrored
 from .shapes import stacked
@@ -20,6 +21,8 @@ from .start import initial
 
 LARGE = 30  # elements of one component up to which the whole budget is spent
 KICKS = 120
+HOPE = 1500  # a header in another place that costs so much more is not worth a climb
+CROSSED = 4  # so many crossings, and the headers are tried in other places
 EPS = 1e-6
 
 
@@ -27,9 +30,10 @@ class OutOfTime(RuntimeError):
     """The wall clock ran out before the search was done."""
 
 
-def improve(sv: Solver, max_evals, deadline=None):
-    """The best solution found. ``deadline`` is a :func:`time.monotonic` value."""
-    return _Search(sv, max_evals, deadline).run()
+def improve(sv: Solver, max_evals, deadline=None, start=None):
+    """The best solution found. ``deadline`` is a :func:`time.monotonic` value. The search goes
+    on from ``start``, ``({node: column}, {node: options})``, which may hold other nodes too."""
+    return _Search(sv, max_evals, deadline, start).run()
 
 
 def _columns(vals):
@@ -39,9 +43,12 @@ def _columns(vals):
 
 
 class _Search:
-    def __init__(self, sv, max_evals, deadline):
-        self.sv, self.deadline = sv, deadline
+    def __init__(self, sv, max_evals, deadline, start=None):
+        self.sv, self.deadline, self.again = sv, deadline, start is not None
         self.lay, self.opt = initial(sv)
+        if start:
+            self.lay = {n: start[0].get(n, v) for n, v in self.lay.items()}
+            self.opt = {n: start[1].get(n, o) for n, o in self.opt.items()}
         self.best = sv.solve(self.lay, self.opt)
         # keeps the time of a big sheet in hand
         self.max_evals = round(max_evals * min(1, (LARGE / max(1, len(self.best.els))) ** 2))
@@ -49,19 +56,25 @@ class _Search:
         self.top = None
 
     def run(self):
-        sv, m = self.sv, self.sv.m
         self._descend(self.max_evals)
         self.top = (self.best, self.lay, self.opt)
+        if not self.again:
+            self._known_figures()
+        self._kicks()
+        if self.top[0].cross:  # last: does the order of a header's pins undo a crossing?
+            self._partner_orders()
+        self._face()
+        return self.top[0]
+
+    def _known_figures(self):
+        """Climb from the arrangements that certain circuits are always drawn in."""
+        sv, m = self.sv, self.sv.m
         if sv.facing and (seed := mirrored(m, sv.facing, sv.names)):
             opt = {n: {**o, **seed[1].get(n, {})} for n, o in initial(sv)[1].items()}
             self._from(seed[0], opt, self.max_evals, 0)
         for pair in m.pairs:  # the two like amplifiers one over the other
             if set(pair[:3]) <= set(sv.names):
                 self._from(*stacked(m, pair, *initial(sv)), None, 0)
-        self._kicks()
-        if self.top[0].cross:  # last: does the order of a header's pins undo a crossing?
-            self._partner_orders()
-        return self.top[0]
 
     def _from(self, lay, opt, limit, margin):
         """Climb from another start; keep the result when it is better than the best by more
@@ -171,6 +184,42 @@ class _Search:
                     lay[n] = rng.choice([lo, hi, *mid]) + rng.choice((0, 0.01, -0.01))
             limit = min(self.max_evals, sv.evals + 1 + max(300, self.max_evals // 12))
             self._from(lay, opt, limit, EPS)
+
+    def _face(self):
+        """Headers whose wires go round something, or cross: beside their partner, facing it."""
+        sv, m = self.sv, self.sv.m
+        best, _lay, opt = self.top
+        back = turned_back(sv, best, opt)
+        if best.cross < CROSSED and not back:
+            return
+        best.cost += back
+        sv.fronts, self.known = True, {}
+        bundles = partners(m, sv.names)
+        spare, end = self.max_evals // max(10, 3 * len(bundles)), sv.evals + self.max_evals // 2
+        self.max_evals = sv.evals + spare
+        self._from(self.top[1], self.top[2], self.max_evals, EPS)
+        tried = set()  # the cost of a way tells it from the others
+        for _round in range(2):
+            before = self.top[0].cost
+            for bundle in bundles:
+                best, lay, opt = self.top
+                if best.cross >= CROSSED or astray(m, best, opt, bundle):
+                    self._turn_to(ways_to_face(m, lay, opt, bundle), spare, end, tried)
+            if self.top[0].cost >= before - EPS:
+                break
+
+    def _turn_to(self, choices, spare, end, tried):
+        """Climb from each of these ways to stand, the cheapest first."""
+        sv = self.sv
+        for ways in choices:
+            found = {round(sv.solve(*way).cost, 3): way for way in ways}
+            for cost, way in sorted(found.items(), key=lambda t: t[0]):
+                if cost > self.top[0].cost + HOPE or sv.evals >= end:
+                    break
+                if cost not in tried:
+                    tried.add(cost)
+                    self.max_evals = sv.evals + spare
+                    self._from(*way, self.max_evals, EPS)
 
     def _partner_orders(self):
         sv = self.sv

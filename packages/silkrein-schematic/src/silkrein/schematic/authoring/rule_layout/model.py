@@ -30,8 +30,9 @@ _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_
 class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
-    def __init__(self, source, reading):
-        self.source, self.reading = source, reading
+    def __init__(self, source, reading, loose=False):
+        """``loose``: a bundle may be a bus whatever its nets are called."""
+        self.source, self.reading, self.loose = source, reading, loose
         spec, self.boxes = reading.spec, reading.boxes
         self.whole = spec["nets"]
         spec = halves(spec, self.boxes, reading.kinds)
@@ -48,7 +49,9 @@ class Model:
         self.conn = [
             r
             for r in self.dev
-            if r not in self.strip and self.kind[r] in PLUGS and self._one_sided(r)
+            if r not in self.strip
+            and self._one_sided(r)
+            and (self.kind[r] in PLUGS or self._numbered(r))
         ]
         self.p2 = {r: TwoPin(d, r) for r in self.two}
         self._drawn, self.turn = {}, {}  # drawn pins by pose; rotation of a part that needs one
@@ -209,6 +212,13 @@ class Model:
     def _one_sided(self, r):
         return len({q.out for q in self.d.pins(r)}) == 1
 
+    def _numbered(self, r):
+        """Is this a header by its symbol, though nothing else says what it is: a row of pins
+        that have only numbers?"""
+        pins = self.d.pins(r)
+        plain = all((q.name or "~") in ("~", q.num, f"Pin_{q.num}") for q in pins)
+        return self.kind[r] == "unknown" and len(pins) > 2 and plain
+
     def other(self, ref, net):
         """The net at the other end of a two-pin part."""
         a, b = self.p2[ref].nets
@@ -221,6 +231,11 @@ class Model:
 
     # --- generated symbol sides
 
+    def stand(self, ref, mirror):
+        """``(rotation, mirror)`` for a mirror state: ``x``, ``y``, both (half a turn) or none."""
+        rot = self.turn.get(ref, 0)
+        return ((rot + 180) % 360, None) if mirror == "xy" else (rot, mirror)
+
     def dev_pins(self, ref, mirror=None, plan=None):
         """[(num, net, type, (x, y), out)] and the body box, grid units, for one mirror state."""
         if ref in self.strip:
@@ -228,7 +243,7 @@ class Model:
             return [(p, n, "passive", at, o) for p, n, at, o in pins], body
         c = self._drawn
         if (ref, mirror) not in c:
-            self.d.place(ref, (0, 0), self.turn.get(ref, 0), mirror)
+            self.d.place(ref, (0, 0), *self.stand(ref, mirror))
             c[ref, mirror] = (
                 [
                     (q.num, q.net, q.type, (round(q.at[0] / G, 3), round(q.at[1] / G, 3)), q.out)

@@ -8,6 +8,7 @@ import re
 from collections import defaultdict
 
 from .elements import CLR, RAIL_H
+from .facing import turned_back
 from .grid import text_width
 from .oscillator_figure import twisted
 from .pairs import lopsided
@@ -32,6 +33,7 @@ COST = {
     "stretch": 0.5,
     "pose": 4.0,
     "mir": 10.0,
+    "upended": 40.0,
     "flow": 5.0,
     "fb": 6.0,
     "gnd": 9.0,
@@ -407,6 +409,22 @@ def _inside(s):
     return cross, slack
 
 
+def _name_room(s, j):
+    """How far column ``j`` has to be from the one before it, for the name of a header to clear
+    what stands beside it there."""
+    out = 0.0
+    for a, b in itertools.product(s.order[j - 1], s.order[j]):
+        one, two = s.els[a], s.els[b]
+        ends = [(0, one.xr, -one.up, one.dn)], [(-two.xl, 0, -two.up, two.dn)]
+        for (_x0, right, up0, dn0), (left, _x1, up1, dn1) in [
+            *itertools.product([one.name] if one.name else [], [*ends[1], two.name or ends[1][0]]),
+            *itertools.product(ends[0], [two.name] if two.name else []),
+        ]:
+            if s.y[a] + up0 < s.y[b] + dn1 and s.y[b] + up1 < s.y[a] + dn0:
+                out = max(out, right - left + 1)
+    return out
+
+
 def _set_columns(sv, s):
     """The x of every column and the box of the drawing."""
     m = sv.m
@@ -431,7 +449,7 @@ def _set_columns(sv, s):
         gap += max(names, default=-2) + 2
         # an outline runs between two groups of parts
         gap += 4 if held[j - 1] and held[j] and held[j - 1] != held[j] else 0
-        x = math.ceil(x + s.ext[j - 1][1] + gap + s.ext[j][0] - EPS)
+        x = math.ceil(x + max(s.ext[j - 1][1] + gap + s.ext[j][0], _name_room(s, j)) - EPS)
         s.x.append(float(x))
     top = min(y - e.up for y, e in zip(s.y, s.els, strict=True))
     bot = max(y + e.dn for y, e in zip(s.y, s.els, strict=True))
@@ -460,6 +478,8 @@ def _poses(sv, opt):
             cost += sum(1.5 if m.c(k) == "P" else 0.2 for k in o.get("low", ()))
             if n not in sv.facing and o.get("mir") != m.mirror.get(n):
                 cost += COST["mir"]
+            if n in m.conn and "x" in (o.get("mir") or ""):  # its pin 1 stands at the bottom
+                cost += COST["upended"]
             cost += COST["label" if n in m.conn else "local"] * len(o.get("lab", ()))
     return cost
 
@@ -510,6 +530,7 @@ def price(sv, s, opt):
         + _rail_ends(sv, s)
         + _shape(sv, s)
         + _against_flow(sv, s, opt)
+        + (turned_back(sv, s, opt) if sv.fronts else 0)
     )
 
 

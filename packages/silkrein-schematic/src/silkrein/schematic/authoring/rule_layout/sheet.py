@@ -238,21 +238,33 @@ class Drawing:
 
     def bus_name(self, members):
         """A vector name (``D[0..3]``) where the numbers allow it, else the common word of the
-        names in braces. KiCad reads the word through a bus alias on the sheet, which lists the
-        members (:meth:`bus_aliases`)."""
+        names in braces, or the parts it joins for want of one (``{J1_U1}``). KiCad reads the word
+        through a bus alias on the sheet, which lists the members (:meth:`bus_aliases`)."""
         m = [re.fullmatch(r"(.*?)(\d+)", n) for n in members]
         if all(m) and len({k[1] for k in m}) == 1:
             i = sorted(int(k[2]) for k in m)
             if i == list(range(i[0], i[-1] + 1)) and all(str(int(k[2])) == k[2] for k in m):
                 return f"{m[0][1]}[{i[0]}..{i[-1]}]"
-        p = _prefix(members)
-        clash = any(set(ms) != set(members) and _prefix(ms) == p for ms, *_ in self.buses)
+        p = self._bus_word(members)
+        clash = any(set(ms) != set(members) and self._bus_word(ms) == p for ms, *_ in self.buses)
         return f"{{{p}}}" if p and not clash else "{" + " ".join(members) + "}"
+
+    def _bus_word(self, members):
+        """What the names start with, else the first two parts that have all the nets."""
+        if p := _prefix(members):
+            return p
+        parts = [
+            {self.units.get(r, r) for (r, _pad), k in self.net_of.items() if k == n}
+            for n in members
+        ]
+        both = sorted(set.intersection(*parts), key=lambda r: (len(r), r))[:2]
+        word = "_".join(both)
+        return word if len(both) > 1 and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", word) else ""
 
     def bus_aliases(self) -> dict[str, tuple[str, ...]]:
         """``{alias: members}`` of the buses that are named by a common word."""
         named = ((self.bus_name(ms), ms) for ms, *_ in self.buses)
-        return {n[1:-1]: ms for n, ms in named if n == f"{{{_prefix(ms)}}}"}
+        return {n[1:-1]: ms for n, ms in named if n == f"{{{self._bus_word(ms)}}}"}
 
     # --- the space texts and glyphs take
     @staticmethod
