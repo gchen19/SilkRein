@@ -12,15 +12,14 @@ from __future__ import annotations
 import copy
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
-from silkrein.parts.authoring.pcb.pin_pad_map import footprint_pad_names
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
 
 from ..part_identity import identify_parts, pin_sides
 from ..part_identity.conventions import convention_for
-from ..part_identity.identify import pad_order
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
 from ..part_identity.rails import is_below_ground, is_positive_supply
@@ -29,7 +28,7 @@ from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .sheet import Drawing
-from .unnamed import usual_symbol
+from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
 _BULK = 4e-6  # farads; from here on a capacitor serves the rail, not one pin
@@ -156,6 +155,8 @@ class Reading:
         """Give every part a symbol that expresses it. True when something changed."""
         why = {r: v for v in self.violations for r in v.refs}
         libs = self.spec.get("_lib_symbols") or {}
+        if not all(p.given for p in self.parts.values()):
+            parse_spec(self.spec, strict=False)  # it registers the footprints of the libraries
         for raw in self.spec.get("parts") or ():
             part = self.parts.get(str(raw.get("ref")))
             if part is None or self._done(part.ref):
@@ -164,7 +165,7 @@ class Reading:
             new = hit and hit.replacement
             if not new and part.strip:
                 new = by_terminals(part, index) or _amplifier(part, index)
-            if new in libs:
+            if new in libs or (new and not part.given and not fits_pads(part, new, index)):
                 new = None
             if not new and not part.given:
                 new = usual_symbol(part, self.spec, index)
@@ -204,11 +205,13 @@ class Reading:
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
-            lost = lost or (guess and (_lacks_a_pad(d, ref) or _not_what_it_is(part)))
+            lost = lost or (guess and (_lacks_a_pad(d, ref) or not guess_stands(part)))
             strip = part.strip and part.kind not in ("connector", "test_point", "mechanical")
             if lost or strip:
-                self.boxes[ref] = _all_pads(part) if guess else list(part.pins)
                 said = given_types.get(ref) or {}
+                self.boxes[ref] = pads = box_pads(part, said) if guess else list(part.pins)
+                known = {p: part.pins[p] for p in pads if p in part.pins}
+                self.parts[ref] = replace(part, pins=known)  # the guessed symbol had others
                 self.types[ref] = {q: t for q, t in said.items() if t in PIN_TYPES}
                 self._note(part, box_id(part.value, ref), "box")
         for ref in d.parts:
@@ -295,13 +298,6 @@ PIN_TYPES = frozenset({
 })  # fmt: skip
 
 
-#: What a symbol that nobody asked for may stand for (``default_symbol_for``).
-_GUESSED = {
-    "Device:R": {"resistor"}, "Device:C": {"capacitor", "polarized_capacitor"},
-    "Device:L": {"inductor"}, "Device:D": {"diode", "led"},
-}  # fmt: skip
-
-
 def _declared_types(raw):
     """``{pad: type}`` of ``parts[].pins``."""
     pins = raw.get("pins")
@@ -315,19 +311,6 @@ def _lacks_a_pad(d, ref):
     if ref not in d.parts:
         return False
     return bool({p for r, p in d.net_of if r == ref} - {q.num for q in d.pins(ref)})
-
-
-def _not_what_it_is(part):
-    """Does the symbol guessed for a part draw something else: a resistor for a chip? A connector
-    is never a box."""
-    fits = _GUESSED.get(part.symbol)
-    return fits is not None and part.kind not in fits | {"connector", "test_point", "mechanical"}
-
-
-def _all_pads(part):
-    """The pads the spec speaks of, and the others that the footprint is known to have."""
-    more = {p for p in footprint_pad_names(part) or () if p} - part.pins.keys()
-    return [*part.pins, *sorted(more, key=pad_order)]
 
 
 def _facing(d, ref):

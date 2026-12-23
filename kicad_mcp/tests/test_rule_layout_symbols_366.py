@@ -30,6 +30,7 @@ from silkrein.schematic.authoring.rule_layout.paint import draw_bank, tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.rule_layout.stacked import hide_repeated
+from silkrein.schematic.authoring.rule_layout.unnamed import footprint_pads
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 pytestmark = pytest.mark.skipif("Amplifier_Operational:TLV2371DBV" not in stock_index(),
@@ -266,7 +267,51 @@ def test_a_connector_or_test_point_without_a_symbol_is_drawn_as_one(ref, value, 
     ("J2", "", "Connector_JST:JST_PH_S4B-PH-SM4-TB_1x04-1MP_P2.00mm_Horizontal")])
 def test_a_footprint_that_is_no_single_row_gets_no_header_symbol(ref, value, footprint):
     """Two rows, a mounting pad, or nothing that says connector: no symbol has just these pads."""
-    assert "Conn_01x" not in _unnamed(ref, value, footprint).parts[ref].symbol
+    assert _unnamed(ref, value, footprint).parts[ref].symbol.startswith("rule_layout:")
+
+
+@needs_cli
+@pytest.mark.parametrize(("ref", "value", "footprint", "symbol"), [
+    ("J2", "", _HEADER.format("2x03"), None),
+    ("J2", "", "Connector_JST:JST_PH_S4B-PH-SM4-TB_1x04-1MP_P2.00mm_Horizontal", None),
+    ("H1", "", "MountingHole:MountingHole_3.2mm_M3_Pad", None),
+    ("D2", "BAT54", "Package_TO_SOT_SMD:SOT-23", None),
+    ("D2", "RGB LED", "LED_SMD:LED_RGB_PLCC-6", None),
+    ("D2", "MB6S", "Package_TO_SOT_SMD:TO-269AA", None),
+    ("R2", "1m", "Package_TO_SOT_SMD:SOT-23", None),
+    ("R2", "10k", "Resistor_SMD:R_0402_1005Metric", "Device:R"),
+    ("D2", "1N4148", "Diode_SMD:D_SOD-123", "Device:D"),
+    ("D2", "SMBJ5CA", "Diode_SMD:D_SMB", "Device:D_TVS"),
+    ("D2", "SMBJ5.0A", "Diode_SMD:D_SMB", "Device:D"),
+    ("D2", "ALPACA", "Diode_SMD:D_SMB", "Device:D")])
+def test_the_symbol_of_an_unnamed_part_has_the_pads_of_its_footprint(ref, value, footprint, symbol,
+                                                                     tmp_path):
+    """Two pins say two pads: a part with others is a box that has them all, and no more."""
+    wired = 1 if ref == "H1" else 2
+    d = _unnamed(ref, value, footprint, wired)
+    pads = footprint_pads(d.parts[ref])
+    if pads is None:
+        pytest.skip(f"{footprint} is not installed")
+    assert {q.num for q in d.pins(ref)} == pads
+    assert d.parts[ref].symbol == symbol or (not symbol
+                                             and d.parts[ref].symbol.startswith("rule_layout:"))
+    sheet = tmp_path / "s.kicad_sch"
+    sheet.write_text(sheet_text(d))
+    assert check_netlist_partition(sheet, [
+        (f"N{i}", [(ref, str(i)), ("J1", str(i))]) for i in range(1, wired + 1)])["ok"]
+
+
+@pytest.mark.parametrize(("ref", "footprint", "other"), [
+    ("U1", "Package_BGA:BGA-9_1.6x1.6mm_Layout3x3_P0.5mm", "B2"), ("U1", "Somewhere:BGA-9", "B2"),
+    ("J2", "Connector_USB:USB_C_Receptacle_GCT_USB4085", "A4")])
+def test_the_box_of_an_unnamed_part_has_no_pad_of_the_guessed_symbol(ref, footprint, other):
+    """The pads are called A1 and the like; the resistor that was guessed has the pins 1 and 2."""
+    spec = _spec([_part("J1", "Connector_Generic:Conn_01x02", "", "PinHeader_1x02")],
+                 P=f"{ref}.A1 J1.1", Q=f"{ref}.{other} J1.2")
+    spec["parts"].append({"ref": ref, "value": "XYZ9", "footprint": footprint})
+    d = draw(spec).drawing
+    assert {q.num for q in d.pins(ref)} == (footprint_pads(d.parts[ref]) or {"A1", other})
+    assert not {"1", "2"} & {q.num for q in d.pins(ref)}
 
 
 def test_only_what_is_drawn_counts_for_reading_a_pin_name():
