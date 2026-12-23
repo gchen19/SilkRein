@@ -15,7 +15,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
 
 from tests._circuits_366 import circuit, written
-from tests.test_sheet_layout_366 import _build
+from tests.test_sheet_layout_366 import _build, _switch
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -50,6 +50,21 @@ def _usb() -> dict:
 def usb(tmp_path_factory):
     out = tmp_path_factory.mktemp("usb")
     return _build(_usb(), out), out
+
+
+def test_a_board_block_that_names_a_net_redraws_a_rule_drawn_sheet(tmp_path):
+    """The general reuse key leaves the ``board`` block out, and the rule layout reads the names
+    in it: such a sheet was kept without the label."""
+    spec = _switch()
+    _build(spec, tmp_path)
+    assert '(label "GATE"' not in (tmp_path / "p.kicad_sch").read_text()
+    spec["board"] = {"layers": 2}                                   # names no net
+    assert _build(spec, tmp_path)["schematic_reuse"]["how"] == "kept"
+    spec["board"] = {"impedance_targets": [{"net": "GATE", "z0": 50}]}
+    r = _build(spec, tmp_path)
+    assert (r["sheet_layout"]["drawn_by"], r["schematic_reuse"]["how"]) == ("rule", "drawn")
+    assert '(label "GATE"' in (tmp_path / "p.kicad_sch").read_text()
+    assert _build(spec, tmp_path)["schematic_reuse"]["how"] == "kept"
 
 
 def test_the_pairs_are_found_on_the_default_board(usb):

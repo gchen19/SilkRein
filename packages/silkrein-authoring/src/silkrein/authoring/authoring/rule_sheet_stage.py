@@ -43,6 +43,7 @@ from silkrein.schematic.authoring.rule_layout import (
     MAX_SECONDS,
     edge_riders,
     metrics,
+    named_in_board_block,
 )
 from silkrein.schematic.authoring.sch import rule_bridge, sheet_reuse
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
@@ -181,13 +182,16 @@ def _follow(opts):
 
 
 def _session(opts, spec, sch_path: Path, hand) -> sheet_reuse.Session:
-    """The record of this sheet from the last build, keyed by all the drawing depends on."""
+    """The record of this sheet from the last build, keyed by all the drawing depends on. The
+    general key leaves the ``board`` block out; the rule layout labels the nets it names."""
     return sheet_reuse.Session(
         sch_path, spec, {}, {},
         lock_expected=lock_path_for(sch_path) if opts.preserve_edits else None,
         bridge={"sheet_layout": opts.sheet_layout, "out": str(sch_path.resolve()),
                 "project": opts.project_name, "preserve_edits": opts.preserve_edits,
-                "place_captions": opts.place_captions, "cli": sheet_reuse.cli_identity(),
+                "place_captions": opts.place_captions,
+                "board_nets": sorted(named_in_board_block(spec)),
+                "cli": sheet_reuse.cli_identity(),
                 "hand": [dict(hand.poses), hand.shift],
                 "strict": [opts.strict_visual_short, opts.strict_wire_on_body]})
 
