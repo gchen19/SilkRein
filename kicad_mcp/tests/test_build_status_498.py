@@ -250,7 +250,8 @@ def test_a_build_answers_while_it_runs(tmp_path):
     from kicad_mcp.tools import authoring
     result: dict = {}
     job = threading.Thread(target=lambda: result.update(
-        authoring.build_project(_rc(), str(tmp_path / "rc"), project_name="rc")))
+        authoring.build_project(_rc(), str(tmp_path / "rc"), project_name="rc",
+                                sheet_layout="search")))     # #366: the stages of the search
     job.start()
     seen: dict = {}
     while job.is_alive():
@@ -281,21 +282,22 @@ def test_a_build_answers_while_it_runs(tmp_path):
 def test_a_refused_first_build_names_the_files_it_left(tmp_path, monkeypatch):
     """A schematic refusal used to leave nothing. The board-first files are there now,
     and the refusal says so."""
-    from silkrein.authoring.authoring import project_builder
+    from silkrein.authoring.authoring import rule_sheet_stage
     from silkrein.core.sch_build_error import SchematicBuildError
 
     from kicad_mcp.tools import authoring
 
     def _refuse(*_a, **_k):
         raise SchematicBuildError("net_split", "opens a net")
-    monkeypatch.setattr(project_builder, "_emit_schematic_single", _refuse)
-    got = authoring.build_project(_rc(), str(tmp_path), project_name="rc")
+    monkeypatch.setattr(rule_sheet_stage, "_emit_schematic_single", _refuse)
+    kw = {"project_name": "rc", "sheet_layout": "search"}    # #366: only the search refuses
+    got = authoring.build_project(_rc(), str(tmp_path), **kw)
     assert got["refused"] and Path(got["files"]["pcb"]).is_file(), got
     (view,) = authoring.build_status(str(tmp_path))["builds"]
     assert view["state"] == "refused" and view["reason"] == "opens a net"
     # ... and a rebuild leaves the bundle that is there until its own board is ready
     before = (tmp_path / "rc.kicad_pcb").stat().st_mtime_ns
-    again = authoring.build_project(_rc(), str(tmp_path), project_name="rc")
+    again = authoring.build_project(_rc(), str(tmp_path), **kw)
     assert again["refused"] and not again["files"].get("pcb")
     assert (tmp_path / "rc.kicad_pcb").stat().st_mtime_ns == before
 
@@ -313,7 +315,8 @@ def test_the_board_first_write_changes_no_file(tmp_path):
 _CHILD = """
 import json, sys
 from kicad_mcp.tools import authoring
-authoring.build_project(json.load(open(sys.argv[1])), sys.argv[2], project_name="g0")
+authoring.build_project(json.load(open(sys.argv[1])), sys.argv[2], project_name="g0",
+                        sheet_layout="search")
 """
 
 

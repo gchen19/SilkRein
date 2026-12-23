@@ -44,7 +44,7 @@ def test_auto_on_a_circuit_spec_refuses_with_the_remedy_before_writing(tmp_path)
 
 def test_the_dict_it_was_parsed_from_takes_the_default_engine(tmp_path):
     r = pb.build_project(SPEC, tmp_path, project_name="p")
-    assert r["ok"] and r["engine"] == "sch_gd"
+    assert r["ok"] and r["engine"] == "rule"                   # a small sheet, since #366
 
 
 def test_explicit_legacy_refuses_too_since_1732(tmp_path):
