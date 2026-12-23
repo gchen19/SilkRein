@@ -14,7 +14,7 @@ from silkrein.core.analysis.length_match import find_diff_pairs
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
 
-from tests._circuits_366 import written
+from tests._circuits_366 import circuit, written
 from tests.test_sheet_layout_366 import _build
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
@@ -125,3 +125,16 @@ def test_a_net_drawn_as_a_wire_is_probed_by_its_name(tmp_path):
     lines = {ln.split()[0]: set(ln.split()[1:3]) for ln in deck.splitlines() if ln[:1] in "RC"}
     assert lines["R2"] == {"MID", "OUT"}
     assert lines["C1"] == {"MID", "GND"}
+
+
+@pytest.mark.parametrize("name", ["lowside_relay", "two_grounds", "opamp_noninv_filter"])
+def test_a_reader_of_the_sheet_gets_the_nets_of_the_spec(tmp_path, name):
+    """``extract_spec`` follows wire ends: it once saw a wire that joins another in its middle as
+    a net of its own, and called every wire without a label by a pin."""
+    from silkrein.schematic.authoring.sch_extractor import extract_spec
+    spec = circuit(name)
+    r = _build(spec, tmp_path)
+    assert r["sheet_layout"]["drawn_by"] == "rule"
+    read = extract_spec(r["files"]["sch"])
+    assert {n["name"]: sorted(n["nodes"]) for n in read["nets"]} == {
+        n["name"]: sorted([str(a), str(b)] for a, b in n["nodes"]) for n in spec["nets"]}

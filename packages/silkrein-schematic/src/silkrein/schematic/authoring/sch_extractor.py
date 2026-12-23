@@ -36,6 +36,7 @@ import sexpdata
 from silkrein.core import sexpr
 from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
+from .sch import spec_net_names
 from .sch.emit import (
     parse_net_intent_property_name as _parse_net_intent_property_name,
 )
@@ -234,6 +235,8 @@ def extract_parts(sch_tree: list) -> list[dict]:
             "at_mm": (x, y),
             "rotation_deg": rot,
         }
+        if mirror := sexpr.value_of(sym, "mirror"):
+            record["mirror"] = str(mirror)
         if purpose:
             record["purpose"] = purpose
         if role:
@@ -428,6 +431,8 @@ def extract_nets(
         for pin in pins:
             # sch renderer Y-flips library coord, then rotates.
             rx, ry = _rotate_2d(pin["x_local"], -pin["y_local"], rot)
+            # KiCad mirrors the turned symbol, on the sheet.
+            rx, ry = {"x": (rx, -ry), "y": (-rx, ry)}.get(p.get("mirror"), (rx, ry))
             wx, wy = px + rx, py + ry
             pin_world[(p["ref"], pin["number"])] = (wx, wy)
             union((p["ref"], pin["number"]), _q((wx, wy)))
@@ -889,6 +894,7 @@ def extract_spec(sch_path: Path | str) -> dict:
                 if lib_block is not None else {})
     parts = extract_parts(tree)
     nets = extract_nets(tree, parts, lib_pins)
+    spec_net_names.restore(nets, sch_path, tree, parts)
 
     # 4c-1a + 4c-1b: round-trip document-layer primitives.
     rectangles = _extract_rectangles(tree)
