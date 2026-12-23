@@ -67,14 +67,15 @@ def _same_board(a, b) -> bool:
 
 @pytest.fixture
 def passes(monkeypatch):
-    """How many passes ``place_board`` took to settle the sides (``SideFirst.settled``
-    calls). A pass makes one board, or two when it has parts on both sides (#634)."""
+    """How many passes ``place_board`` took to settle the sides, for the pack it made
+    last (``two_sides.Packings`` makes a two-sided board two ways, #634)."""
     count = [0]
     settled = esf.SideFirst.settled
 
     def counting(self, placement):
-        count[0] += 1
-        return settled(self, placement)
+        done = settled(self, placement)
+        count[0] = self._passes
+        return done
     monkeypatch.setattr(esf.SideFirst, "settled", counting)
     return count
 

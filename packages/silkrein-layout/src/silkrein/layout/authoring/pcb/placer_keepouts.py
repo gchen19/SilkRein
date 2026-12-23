@@ -246,10 +246,6 @@ def cascade_guard(p) -> None:
     if done and done["moved"] and fitted:
         p.outline = _compute_outline(p.board, p.parts, p.positions, p.rotations)
     p.keepout_report = merge_reports(p.keepout_report, done)
-    if done:
-        from .placer_walls import really_on_hole
-        p.keepout_report["unresolved"] = really_on_hole(
-            done["unresolved"], p.by_ref, p.positions, p.rotations, p.board)
     note = unresolved_warning((p.keepout_report or {}).get("unresolved"))
     if note:
         warnings.warn(note, stacklevel=2)   # called in place_board's body
@@ -277,7 +273,7 @@ class _Slider:
             self.by_ref[ref], at=self.positions[ref] if pos is None else pos,
             rot_deg=self.rot(ref))
 
-    def _overhang(self, rect) -> float:
+    def overhang(self, rect) -> float:
         o = self.outline
         if o is None:
             return 0.0
@@ -326,15 +322,16 @@ class _Slider:
                     return move
         return None
 
-    def free(self, ref) -> bool:
-        """Is ``ref`` on nothing where it is: no part, no area, not over the outline?"""
-        rect, side = self.rect(ref), side_of(self.by_ref[ref])
+    def free(self, ref, pos=None, but=()) -> bool:
+        """Is ``ref`` on nothing where it is (or at ``pos``): no part outside ``but``,
+        no area, not over the outline?"""
+        rect, side = self.rect(ref, pos), side_of(self.by_ref[ref])
         return not (
-            self._overhang(rect) > TOL_MM
+            self.overhang(rect) > TOL_MM
             or any(side in ob.sides and ob.owner != ref and depth_in(rect, ob) > 0.0
                    for ob in self.field.obstacles(self.by_ref, self.positions, self.rotations))
-            or any(o != ref and not self.apart(ref, o) and box_depth(rect, self.rect(o)) > 0.0
-                   for o in self.refs))
+            or any(o != ref and o not in but and not self.apart(ref, o)
+                   and box_depth(rect, self.rect(o)) > 0.0 for o in self.refs))
 
     def _slide(self, ref, step: float, reach: float,
                strict: bool = False) -> tuple[float, float] | None:
@@ -353,11 +350,11 @@ class _Slider:
         walls = [ob for ob in self.field.obstacles(
             self.by_ref, self.positions, self.rotations)
                  if ob.owner != ref and side_of(part) in ob.sides]
-        over0 = self._overhang(rect0)
+        over0 = self.overhang(rect0)
         own = ref in self.field.local
         for dx, dy in _lattice(reach, step):
             rect = (rect0[0] + dx, rect0[1] + dy, rect0[2] + dx, rect0[3] + dy)
-            if self._overhang(rect) > over0 + TOL_MM:
+            if self.overhang(rect) > over0 + TOL_MM:
                 continue
             if any(box_depth(rect, r) > 0.0 and o not in allowed for o, r in others):
                 continue
@@ -510,15 +507,11 @@ def placed_intrusions(circuit) -> list[dict]:
     field = keepout_field(parts, getattr(circuit, "board", None))
     if field is None:
         return []
-    return field.intrusions({p.ref: p for p in parts}, *_placed_poses(parts))
-
-
-def _placed_poses(parts) -> tuple[dict, dict]:
-    """``(positions, rotations)`` of placed parts."""
-    parts = list(parts)
-    return ({p.ref: (getattr(p, "pcb_at_mm", None) or p.at_mm) for p in parts},
-            {p.ref: (p.rotation_deg if getattr(p, "pcb_rotation_deg", None) is None
-                     else p.pcb_rotation_deg) for p in parts})
+    return field.intrusions(
+        {p.ref: p for p in parts},
+        {p.ref: (getattr(p, "pcb_at_mm", None) or p.at_mm) for p in parts},
+        {p.ref: (p.rotation_deg if getattr(p, "pcb_rotation_deg", None) is None
+                 else p.pcb_rotation_deg) for p in parts})
 
 
 def placement_keepout_verdict(report: dict, circuit) -> list[str]:
@@ -526,12 +519,8 @@ def placement_keepout_verdict(report: dict, circuit) -> list[str]:
     ``footprints_in_keepout`` lists them and ``legal`` is False. Returns the
     warning to raise (empty when the placement is clear, and ``report`` is
     then untouched)."""
-    from .placer_walls import really_on_hole
     # past the outline is ``placement_legality``'s verdict: a locked connector may overhang
     rows = [r for r in placed_intrusions(circuit) if r.get("kind") != OUTLINE]
-    if any(r.get("kind") == HOLE for r in rows):
-        parts = {p.ref: p for p in circuit.parts}
-        rows = really_on_hole(rows, parts, *_placed_poses(parts.values()), circuit.board)
     if not rows:
         return []
     report["footprints_in_keepout"] = rows

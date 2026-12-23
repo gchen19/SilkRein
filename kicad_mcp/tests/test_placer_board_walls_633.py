@@ -335,8 +335,46 @@ def test_connectors_side_by_side_make_room_for_a_hole_together(w, h, inset, n):
 
 def test_a_connector_without_room_on_its_edge_is_named():
     board = _corner_holes(24, 24, 6)
-    with pytest.warns(UserWarning, match=r"connector edge: no room .* for J1"):
+    with pytest.warns(UserWarning, match=r"connector edge: no edge has room .* for J1"):
         place_board(parse_spec(_board(0, board, connectors=1)))
+
+
+@pytest.mark.parametrize("n, board", [
+    # a hole in the middle of the left edge leaves two runs, each too short
+    (1, {"size_mm": [50, 24], "mounting_holes": [{"at_mm": [3, 12], "diameter_mm": 3.2}]}),
+    # two of them between the holes of the left edge; there is room at the top
+    (2, _corner_holes(60, 40, 5)),
+])
+def test_a_connector_without_room_on_its_edge_goes_to_another(n, board, recwarn):
+    _c, placed, boxes = _place(_board(4, board, connectors=n))
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
+    w, h = board["size_mm"]
+    for ref in (f"J{i}" for i in range(1, n + 1)):
+        x0, y0, x1, y1 = boxes[ref]
+        assert min(x0, y0, w - x1, h - y1) < 1.5
+    assert not [x for x in recwarn if "connector edge" in str(x.message)]
+
+
+@pytest.mark.parametrize("n, outline", [
+    (5, [[30 + 30 * math.cos(math.tau * i / 48), 30 + 30 * math.sin(math.tau * i / 48)]
+         for i in range(48)]),
+    (5, [[0, 0], [40, 0], [40, 20], [30, 20], [30, 40], [10, 40], [10, 20], [0, 20]]),
+])
+def test_connectors_stay_on_a_board_with_no_straight_room_for_them(n, outline):
+    """They went into one column longer than the board, and off its end."""
+    _c, placed, _boxes = _place(_board(6, {"outline_polygon": outline}, connectors=n))
+    assert placed.score.off_board_parts == [] and placed.score.courtyard_overlaps == []
+
+
+def test_connectors_packed_between_holes_stay_apart_on_the_grid():
+    """Packed off the grid they touched, and the final snap laid one on the other."""
+    spec = _board(4, _corner_holes(40, 40, 6), connectors=2)
+    next(p for p in spec["parts"] if p["ref"] == "J2")["footprint"] = (
+        "Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal")
+    for net in spec["nets"]:
+        net["nodes"] = [x for x in net["nodes"] if x[0] != "J2" or x[1] in ("1", "2")]
+    _c, placed, _boxes = _place(spec)
+    assert placed.score.lex_tuple() == (0, 0, 0, 0)
 
 
 def test_a_softly_anchored_part_is_not_pushed_off_the_board():
@@ -376,7 +414,10 @@ def test_a_hole_in_the_empty_corner_of_a_courtyards_box_is_no_finding(footprint,
              "symbol": "Connector_Generic:Conn_01x08"}], "nets": [],
             "board": {"size_mm": [40, 40],
                       "mounting_holes": [{"at_mm": hole, "diameter_mm": 2.2}]}}, strict=False)
-        assert len(placed_intrusions(circuit)) == 1          # by the box, both
+        assert len(placed_intrusions(circuit)) == rows
+        score = score_board(circuit.parts, {"C1": (14.0, 20.0)}, {}, (0, 0, 40, 40),
+                            keepouts=keepout_field(circuit.parts, circuit.board))
+        assert len(score.footprints_in_keepout) == rows
         report = {"legal": True}
         assert len(placement_keepout_verdict(report, circuit)) == rows
         assert report["legal"] is (rows == 0)

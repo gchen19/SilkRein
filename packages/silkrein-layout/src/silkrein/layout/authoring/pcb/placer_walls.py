@@ -2,15 +2,13 @@
 polygon (#633): the passes that :mod:`.placer_keepouts`, which keeps parts off
 such *walls*, needs round it.
 
-* :func:`edge_losses`, :func:`line_up_connectors`: the connectors the placer puts on
-  an edge make room for a hole or a notch there together, in their order.
+* :func:`line_up_connectors`: the connectors the placer put on an edge make room
+  for a hole or a notch there together, in their order, or go to another edge.
 * :func:`keep_soft_inside`: a part the user anchored softly may move, so on these
   boards it gets the outline as a keep-in box like every other loose part.
-* :func:`apart_from_ic` / :func:`bring_caps_back`: a wall pushes a decoupler and its
+* :func:`torn_off` / :func:`bring_caps_back`: a wall pushes a decoupler and its
   IC each its own way, so the cap is seated at its IC again.
 * :func:`unstack`: parts the legalizer left on each other go to a free place.
-* :func:`really_on_hole`: a part is reported on a hole when its drawn courtyard or
-  its copper is, not when only its bounding box is.
 
 ``p`` is the cascade's ``_CascadePass``. Every function is a no-op on a board
 without walls, whose placement does not change.
@@ -21,19 +19,18 @@ import math
 import warnings
 from itertools import pairwise
 
-from silkrein.core import sexpr
-from silkrein.parts.authoring.pcb.back_side import is_back
-
 from . import footprint_geom as geom
 from .board_score import OVERLAP_EPS_MM2
-from .board_walls import hole_name
-from .courtyard_outline import courtyard_pieces
-from .keepout_field import AREA, HOLE, TOL_MM, box_depth, depth_in, grown, side_of
+from .connector_edges import EDGES, facing_rotation
+from .keepout_field import AREA, TOL_MM, box_depth, depth_in, side_of
 from .placer_constraints import _part_center_half
 from .placer_keepouts import _roomy, _Slider, _step
 
+_EPS = 1e-6
 #: A decoupler this much further from its IC than it was seated has been torn off.
 _TORN_MM = 1.0
+#: How many grid lines from the edge a connector still counts as on it.
+_DEPTHS = 3
 
 
 def walled(p) -> bool:
@@ -49,36 +46,12 @@ def _slider(p, positions=None) -> _Slider:
 # --- connectors on an edge -------------------------------------------------------
 
 
-def edge_losses(p) -> dict[str, float] | None:
-    """How much of each edge of the requested outline (mm) has a wall where a connector
-    on it would be; ``None`` when nothing has. The planner takes the connectors
-    off the left edge when what remains of it is too short for them."""
-    if not walled(p) or p.expl is None or not p.connectors:
-        return None
-    x0, y0, x1, y1 = p.expl
-    deep = p.cfg.edge_anchor_inset_mm + min(2.0 * min(p.box_half[c.ref]) for c in p.connectors)
-    bands = {"left": (x0, y0, x0 + deep, y1), "right": (x1 - deep, y0, x1, y1),
-             "top": (x0, y0, x1, y0 + deep), "bottom": (x0, y1 - deep, x1, y1)}
-    walls = [grown(piece.box, ob.margin) for ob in _roomy(p).fixed if ob.kind != AREA
-             for piece in ob.pieces]
-    out = {}
-    for edge, band in bands.items():
-        axis = 0 if edge in ("top", "bottom") else 1
-        taken, reached = 0.0, band[axis]
-        for w in sorted(walls, key=lambda w, axis=axis: w[axis]):
-            if box_depth(band, w) > 0.0:
-                end = min(w[axis + 2], band[axis + 2])
-                taken += max(0.0, end - max(w[axis], reached))
-                reached = max(reached, end)
-        out[edge] = taken
-    return out if any(out.values()) else None
-
-
 def line_up_connectors(p) -> None:
     """Move the placer's own connectors along their edge until none is on a hole, in
-    a notch or on a part the user locked, before the others are pushed off them.
-    One its edge has no room for goes to the nearest free place inboard, and is
-    named in a warning. A connector the user placed stays."""
+    a notch, past the outline or on a part the user locked, before the other parts
+    are pushed off them. One its edge has no room for goes to another edge, else to
+    the nearest free place on the board, and a warning names it. A connector the
+    user placed stays."""
     if not walled(p):
         return
     edges = p.edge_plan.edges if p.edge_plan is not None else {}
@@ -86,87 +59,160 @@ def line_up_connectors(p) -> None:
     for c in p.connectors:
         if c.ref not in p.anchored and c.ref in p.positions:
             runs.setdefault(edges.get(c.ref, "left"), []).append(c.ref)
-    inboard: list[str] = []
+    s = _slider(p, {r: at for r, at in p.positions.items()
+                    if r in p.anchored or any(r in run for run in runs.values())})
+    s.field = _roomy(p)
+    homeless: list[str] = []
     for edge, run in sorted(runs.items()):
-        others = {r: at for r, at in p.positions.items()
-                  if r in p.anchored or (r not in run and any(r in o for o in runs.values()))}
-        s = _slider(p, others | {r: p.positions[r] for r in run})
-        s.field = _roomy(p)
-        locked = [r for r in p.locked_refs if r in others]
-        if not any(_walled_in(s, r) or _meets(s, r, locked) for r in run):
-            continue
-        axis = 0 if edge in ("top", "bottom") else 1
-        run.sort(key=lambda r, s=s, axis=axis: (s.rect(r)[axis], r))
-        seats = _line_up(s, run, axis, _step(p))
-        s.positions.update(seats)
-        inboard += [r for r in run if r not in seats
-                    and s.slide(r, _step(p), (_roomy(p), p.keepouts), strict=True)]
-        p.positions.update({r: s.positions[r] for r in run})
+        if any(_misplaced(s, r, p.locked_refs) for r in run):
+            homeless += _line_up(p, s, edge, run)
+    inboard = []
+    for i, ref in enumerate(homeless):
+        if not _seat_on_another_edge(p, s, ref, but=homeless[i:]):
+            inboard.append(ref)
+            _seat_inboard(p, s, ref)
+    p.positions.update({r: s.positions[r] for run in runs.values() for r in run
+                        if r in s.positions})
     if inboard:
-        warnings.warn("connector edge: no room clear of the mounting holes and the outline "
-                      f"for {', '.join(sorted(inboard))}, seated inboard. Move a hole, give "
-                      "the board more room or place the connector by hand.", stacklevel=2)
+        warnings.warn("connector edge: no edge has room clear of the mounting holes and the "
+                      f"outline for {', '.join(sorted(inboard))}, not seated on one. Move a "
+                      "hole, give the board more room or place the connector by hand.",
+                      stacklevel=2)
 
 
-def _walled_in(s, ref) -> bool:
-    return any(depth_in(s.rect(ref), ob) > 0.0 for ob in s.field.fixed
-               if ob.kind != AREA and side_of(s.by_ref[ref]) in ob.sides)
+def _misplaced(s, ref, locked) -> bool:
+    rect, side = s.rect(ref), side_of(s.by_ref[ref])
+    return (s.overhang(rect) > TOL_MM
+            or any(ob.kind != AREA and side in ob.sides and depth_in(rect, ob) > 0.0
+                   for ob in s.field.fixed)
+            or any(box_depth(rect, s.rect(o)) > 0.0 and not s.apart(ref, o)
+                   for o in locked if o in s.refs))
 
 
-def _meets(s, ref, others) -> bool:
-    rect = s.rect(ref)
-    return any(box_depth(rect, s.rect(o)) > 0.0 and not s.apart(ref, o) for o in others)
+def _spots(p, s, ref, edge: str, but=()) -> list[tuple[float, float, tuple]]:
+    """The free places of ``ref`` along ``edge``, as ``(start, end, position)`` in order:
+    on the placement grid, so that the grid snap leaves them, and clear of
+    everything except the parts in ``but``."""
+    axis, step = _axis(edge), _step(p)
+    rect, at = s.rect(ref), s.positions[ref]
+    room = s.outline or _unbounded(p, s)
+    inset = p.cfg.edge_anchor_inset_mm
+    across = 1 - axis
+    low_side = edge in ("left", "top")
+    # the grid lines nearest the edge that keep the usual room to it: a curved edge
+    # leaves the first of them only where it is flat enough
+    if s.outline is None:
+        lines = [round(at[across] / step) * step]
+    elif low_side:
+        reach = at[across] - rect[across]
+        line = math.ceil((room[across] + inset + reach) / step - _EPS)
+        lines = [(line + k) * step for k in range(_DEPTHS)]
+    else:
+        reach = rect[across + 2] - at[across]
+        line = math.floor((room[across + 2] - inset - reach) / step + _EPS)
+        lines = [(line - k) * step for k in range(_DEPTHS)]
+    before, behind = at[axis] - rect[axis], rect[axis + 2] - at[axis]
+    first = math.ceil((room[axis] + before) / step - _EPS)
+    last = math.floor((room[axis + 2] - behind) / step + _EPS)
+    out = []
+    for n in range(first, last + 1):
+        poses = ((n * step, y) if axis == 0 else (y, n * step) for y in lines)
+        if (pos := next((q for q in poses if s.free(ref, q, but)), None)) is not None:
+            out.append((n * step - before, n * step + behind, pos))
+    return out
 
 
-def _line_up(s, run, axis: int, step: float) -> dict:
-    """``{ref: position}`` for ``run`` in its order along ``axis``: pushed on from
-    where they are, else pushed back, else packed from the start of the edge, with
-    less and less room between them. The last may leave some out."""
+def _axis(edge: str) -> int:
+    return 0 if edge in ("top", "bottom") else 1
+
+
+def _unbounded(p, s) -> tuple:
+    """Room enough for every connector, on a board that is fitted round its parts."""
+    boxes = [s.rect(r) for r in s.refs] + [ob.box for ob in s.field.fixed]
+    far = sum(max(b[2] - b[0], b[3] - b[1]) + 2.0 for b in boxes)
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    return (min(x0, 0.0), min(y0, 0.0), max(b[2] for b in boxes) + far,
+            max(b[3] for b in boxes) + far)
+
+
+def _line_up(p, s, edge: str, run: list[str]) -> list[str]:
+    """Seat ``run`` along its edge in its order: pushed on from where they are, else
+    pushed back, else packed from the start with less and less room between them.
+    Returns those there is no room for."""
+    axis = _axis(edge)
     rects = {r: s.rect(r) for r in run}
+    run = sorted(run, key=lambda r: (rects[r][axis], r))
     gaps = [rects[b][axis] - rects[a][axis + 2] for a, b in pairwise(run)]
     usual = max(0.0, min(gaps, default=0.0))
-    others = [(o, s.rect(o)) for o in s.refs if o not in run]
-    outline = s.outline or (-math.inf, -math.inf, math.inf, math.inf)
-    lo, hi = outline[axis], outline[axis + 2]
-    if s.outline is None:            # a fitted board grows round them, but starts here
-        lo = min(r[axis] for r in rects.values())
-        hi = lo + 2.0 * (sum(r[axis + 2] - r[axis] + usual for r in rects.values())
-                         + sum(ob.box[axis + 2] - ob.box[axis] for ob in s.field.fixed))
+    spots = {r: _spots(p, s, r, edge, but=run) for r in run}
 
-    def fits(ref, rect) -> bool:
-        side = side_of(s.by_ref[ref])
-        return (not any(side in ob.sides and depth_in(rect, ob) > 0.0 for ob in s.field.fixed)
-                and not any(box_depth(rect, r) > 0.0 and not s.apart(ref, o) for o, r in others))
-
-    def pack(order, sign: int, home: bool, gap: float) -> dict:
-        seats, edge = {}, None
-        for ref in order:
-            near, far = (axis, axis + 2) if sign > 0 else (axis + 2, axis)
-            rect0 = rects[ref]
-            floor = (lo if sign > 0 else hi) if edge is None else edge + sign * gap
-            shift = (floor - rect0[near]) * sign       # along the way we pack, in mm
-            n = math.ceil(shift / step - 1e-6) if not home else max(
-                0, math.ceil(shift / step - 1e-6))
-            while True:
-                d = sign * n * step
-                rect = tuple(v + (d if i % 2 == axis else 0.0) for i, v in enumerate(rect0))
-                if (rect[far] - (hi if sign > 0 else lo)) * sign > TOL_MM:
-                    break
-                if fits(ref, rect):
-                    x, y = s.positions[ref]
-                    seats[ref] = (x + d, y) if axis == 0 else (x, y + d)
-                    edge = rect[far]
-                    break
-                n += 1
+    def on(gap: float, home: bool) -> dict:
+        seats, end = {}, -math.inf
+        for r in run:
+            least = max(end + gap, rects[r][axis] - _step(p) / 2.0 if home else -math.inf)
+            if (spot := next((x for x in spots[r] if x[0] >= least - _EPS), None)) is not None:
+                seats[r], end = spot[2], spot[1]
         return seats
 
-    for order, sign, home, gap in (
-            (run, 1, True, usual), (run[::-1], -1, True, usual),
-            (run, 1, False, usual), (run, 1, False, usual / 2.0), (run, 1, False, 0.0)):
-        seats = pack(order, sign, home, gap)
+    def back() -> dict:
+        seats, start = {}, math.inf
+        for r in reversed(run):
+            most = min(start - usual, rects[r][axis + 2] + _step(p) / 2.0)
+            spot = next((x for x in reversed(spots[r]) if x[1] <= most + _EPS), None)
+            if spot is not None:
+                seats[r], start = spot[2], spot[0]
+        return seats
+
+    for attempt in (lambda: on(usual, True), back, lambda: on(usual, False),
+                    lambda: on(usual / 2.0, False), lambda: on(0.0, False)):
+        seats = attempt()
         if len(seats) == len(run):
             break
-    return seats
+    s.positions.update(seats)
+    return [r for r in run if r not in seats]
+
+
+def _seat_on_another_edge(p, s, ref: str, but) -> bool:
+    """Seat ``ref`` at the nearest free place on any edge of a requested outline,
+    turned to face out of it. The connectors in ``but`` have no place yet."""
+    if s.outline is None:
+        return False
+    part, was = p.by_ref[ref], s.rotations.get(ref)
+    clearance = geom.COURTYARD_CLEARANCE_MM + p.channel
+    here, best = s.positions[ref], None
+    for edge in EDGES:
+        s.rotations[ref] = facing_rotation(part, edge, clearance)
+        for _lo, _hi, pos in _spots(p, s, ref, edge, but):
+            far = math.dist(pos, here)
+            if best is None or far < best[0] - _EPS:
+                best = (far, edge, s.rotations[ref], pos)
+    if best is None:
+        s.rotations[ref] = was if was is not None else part.rotation_deg
+        return False
+    _far, edge, rot, s.positions[ref] = best
+    s.rotations[ref] = rot
+    off, (hw, hh) = _part_center_half(part, rot, clearance)
+    p.half[ref] = (abs(off[0]) + hw, abs(off[1]) + hh)
+    p.box_half[ref] = (hw, hh)
+    p.offsets.pop(ref, None)
+    if off != (0.0, 0.0):
+        p.offsets[ref] = off
+    if p.edge_plan is not None:
+        p.edge_plan.edges[ref], p.edge_plan.rotations[ref] = edge, rot
+    return True
+
+
+def _seat_inboard(p, s, ref: str) -> None:
+    """Move ``ref`` to the nearest free place on the board."""
+    here, step = s.positions[ref], _step(p)
+    rect = s.rect(ref)
+    if s.outline is not None:                    # start from a place on the board
+        here = tuple(at + max(0.0, s.outline[i] - rect[i])
+                     - max(0.0, rect[i + 2] - s.outline[i + 2]) for i, at in enumerate(here))
+    start = tuple(round(v / step) * step for v in here)
+    s.positions[ref] = start
+    s.slide(ref, step, (s.field, p.keepouts), strict=True, stay=True)
+    s.field = _roomy(p)
 
 
 # --- the parts round them -----------------------------------------------------
@@ -246,62 +292,3 @@ def unstack(p, held) -> None:
                for o in s.refs if o != ref and not s.apart(ref, o)):
             s.slide(ref, _step(p), fields, strict=True)
             boxes[ref] = s.rect(ref)
-
-
-# --- the verdict --------------------------------------------------------------
-
-
-def really_on_hole(rows, by_ref, positions, rotations, board) -> list[dict]:
-    """``rows`` (``KeepoutField.intrusions``) without the parts that are on a hole
-    only with the corner of their bounding box: a round capacitor's courtyard, or
-    a SOIC's stepped one, leaves room there and KiCad reports nothing."""
-    holes = {hole_name(i, h): h
-             for i, h in enumerate(getattr(board, "mounting_holes", None) or ())}
-
-    def touches(row) -> bool:
-        part, hole = by_ref[row["ref"]], holes[row["keepout"]]
-        r = max(hole.diameter_mm, (hole.pad_diameter_mm or 0.0) if hole.plated else 0.0) / 2.0
-        rot = rotations.get(part.ref, part.rotation_deg)
-        return any(_distance(hole.at_mm, poly) < r - TOL_MM
-                   for poly in _drawn_shapes(part, positions[part.ref], rot))
-
-    return [row for row in rows if row.get("kind") != HOLE or touches(row)]
-
-
-def _drawn_shapes(part, at, rot: float) -> list[list]:
-    """The convex pieces of the courtyard ``part`` draws, and its pads' boxes, on the
-    board. A part that draws none has its spacing box."""
-    cat = geom.catalog_entry(part)
-    src = cat.get("library_source_text")
-    pieces = None
-    if src:
-        pieces = courtyard_pieces([
-            n for n in sexpr.loads(src) if isinstance(n, list)
-            and (sexpr.tag_of(n) or "").startswith("fp_")
-            and geom._graphic_layer(n) == "F.CrtYd"])
-        flip = -1.0 if is_back(part) else 1.0
-        pieces = pieces and [[(x, flip * y) for x, y in poly] for poly in pieces]
-    if not pieces:
-        x0, y0, x1, y1 = geom.courtyard_rect_world(part, at=at, rot_deg=rot)
-        return [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
-    pieces += [[(x - w / 2, y - h / 2), (x + w / 2, y - h / 2),
-                (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
-               for _n, (x, y), (w, h) in geom.copper_pads(cat)]
-    return [[(at[0] + dx, at[1] + dy) for dx, dy in (geom._rotate2(x, y, rot) for x, y in poly)]
-            for poly in pieces]
-
-
-def _distance(pt, poly) -> float:
-    """How far ``pt`` is from the convex polygon ``poly``; 0 inside it."""
-    sides = list(zip(poly, poly[1:] + poly[:1], strict=True))
-    turns = [(b[0] - a[0]) * (pt[1] - a[1]) - (b[1] - a[1]) * (pt[0] - a[0]) for a, b in sides]
-    if all(t >= 0 for t in turns) or all(t <= 0 for t in turns):
-        return 0.0
-    best = math.inf
-    for a, b in sides:
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        length2 = dx * dx + dy * dy
-        t = 0.0 if length2 == 0 else max(0.0, min(1.0, (
-            (pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / length2))
-        best = min(best, math.hypot(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dy))
-    return best

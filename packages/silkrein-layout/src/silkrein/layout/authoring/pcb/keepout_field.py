@@ -44,6 +44,7 @@ from . import footprint_geom as geom
 from .board_features import _board_keepout_layers
 from .board_walls import OUTLINE_NAME, hole_name, hole_outline, off_board
 from .courtyard_outline import polygon_pieces
+from .drawn_shape import distance_to_part
 from .placement_board import _keepout_of
 from .placement_check import _sat_depth
 
@@ -285,12 +286,20 @@ class KeepoutField:
                         part, at=positions[ref],
                         rot_deg=rotations.get(ref, part.rotation_deg))
                 depth = depth_in(rect, ob)
-                if depth > 0.0:
+                if depth > 0.0 and (ob.kind != HOLE or _on_hole(
+                        part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,
                                  "depth_mm": round(depth, 3),
                                  **({} if ob.kind == AREA else {"kind": ob.kind})})
         return rows
+
+
+def _on_hole(part, at, rot_deg: float, box: Rect) -> bool:
+    """Is the drawn courtyard or a pad of ``part`` on the hole whose obstacle has the
+    bounding ``box``? The empty corner of a part's own box may be (#633)."""
+    centre = ((box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0)
+    return distance_to_part(centre, part, at, rot_deg) < (box[2] - box[0]) / 2.0 - TOL_MM
 
 
 def _board_walls(board) -> list[Obstacle]:

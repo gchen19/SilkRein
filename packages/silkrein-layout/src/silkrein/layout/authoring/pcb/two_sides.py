@@ -41,6 +41,7 @@ from silkrein.core import sexpr
 from silkrein.parts.authoring.pcb.back_side import is_back
 
 from . import footprint_geom as geom
+from .back_side_settle import planned_back_refs
 
 FRONT, BACK, BOTH = frozenset("F"), frozenset("B"), frozenset("FB")
 
@@ -61,13 +62,19 @@ def _reaches_across(source_text: str) -> bool:
 
 
 def _vias_come_through(cat: dict) -> bool:
-    """Is it a ball array, or does it have an exposed pad (a land over four times
+    return _array_or_exposed(tuple((str(n), tuple(at), tuple(size))
+                                   for n, at, size in cat["pads"]))
+
+
+@lru_cache(maxsize=512)
+def _array_or_exposed(numbered: tuple) -> bool:
+    """Are these pads a ball array, or is one an exposed pad (a land over four times
     the usual one)? The rules are ``board_craft``'s."""
     from .board_craft import _thermal, array_geometry
     from .decap_underside import _Pad
     # the largest land of a number: a DFN's exposed pad can share its with small tabs
-    pads = {str(n): _Pad(str(n), tuple(at), tuple(size))
-            for n, at, size in sorted(cat["pads"], key=lambda p: p[2][0] * p[2][1]) if str(n)}
+    pads = {n: _Pad(n, at, size)
+            for n, at, size in sorted(numbered, key=lambda p: p[2][0] * p[2][1]) if n}
     lands = list(pads.values())
     return bool(_thermal(lands)) or (len(lands) >= 8 and array_geometry(lands)[2])
 
@@ -138,14 +145,17 @@ class Packings:
     end larger once the connectors and decouplers are seated. So when
     :func:`pack_by_side` had a block to offer, the cascade runs again with all parts
     packed together. The board with fewer constraint violations, overlaps and
-    parts off it is kept, then the smaller one (when no outline was requested),
-    then the lower score. Every other board is made once, as before #634.
+    parts off it is kept, then the one with fewer parts too tall for the enclosure,
+    then the smaller one (when no outline was requested), then the lower score.
+    Every other board is made once, as before #634.
 
     Only what the kept board warned about is raised."""
 
-    def __init__(self, parts, cfg):
-        back = back_refs(parts) | frozenset(cfg.backside_relocate_refs or ())
-        self.two_sided = 0 < len(back) < len(parts)
+    def __init__(self, circuit, cfg, constraints=None, enclosure=None):
+        by_ref = {p.ref: p for p in circuit.parts}
+        # an enclosure may turn parts over, so what it leads to is not known yet
+        self.two_sided = enclosure is not None or bool(
+            back_refs(circuit.parts) | planned_back_refs(cfg, constraints, by_ref))
         self.by_side, self.split = True, False
         self.made: list = []                    # (key, placement, its warnings)
 
@@ -165,7 +175,8 @@ class Packings:
 
     @contextmanager
     def heard(self):
-        """Holds back the warnings of the board being made, on a two-sided one."""
+        """Holds back the warnings of the board being made, when there may be two, or
+        a further pass that replaces it."""
         self._said: list = []
         if not self.two_sided:
             yield
@@ -177,7 +188,8 @@ class Packings:
     def add(self, placement, *, fitted: bool) -> None:
         x0, y0, x1, y1 = placement.outline_bbox
         lex = placement.score.lex_tuple()
-        key = (lex[:3], round((x1 - x0) * (y1 - y0), 3) if fitted else 0.0,
+        too_tall = len((placement.report.get("enclosure") or {}).get("unresolved", ()))
+        key = (lex[:3], too_tall, round((x1 - x0) * (y1 - y0), 3) if fitted else 0.0,
                placement.score.acceptance_key())
         self.made.append((key, placement, self._said))
 

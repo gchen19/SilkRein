@@ -9,9 +9,11 @@ import json
 import shutil
 import subprocess
 import warnings
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from silkrein.core.constraints import Constraint, Constraints
 from silkrein.layout.authoring.pcb import footprint_geom as geom
 from silkrein.layout.authoring.pcb import placer_cascade
 from silkrein.layout.authoring.pcb.board_placer import BoardPlacerConfig, place_board
@@ -330,9 +332,10 @@ def test_a_two_sided_board_is_made_both_ways_and_any_other_once(boards_made):
     assert boards_made == ["by side"] * 3 + ["together"]
 
 
-def _board(lex, box, hpwl=1.0):
-    return SimpleNamespace(outline_bbox=box, score=SimpleNamespace(
-        lex_tuple=lambda: lex, acceptance_key=lambda: (lex, hpwl)))
+def _board(lex, box, hpwl=1.0, too_tall=()):
+    score = SimpleNamespace(lex_tuple=lambda: lex, acceptance_key=lambda: (lex, hpwl))
+    return SimpleNamespace(outline_bbox=box, score=score,
+                           report={"enclosure": {"unresolved": too_tall}})
 
 
 @pytest.mark.parametrize("fitted, by_side, together, better", [
@@ -340,11 +343,14 @@ def _board(lex, box, hpwl=1.0):
     (True, _board((0, 1, 0, 0), (0, 0, 5, 5)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 1),
     (True, _board((0, 0, 0, 0), (0, 0, 9, 9)), _board((0, 0, 0, 1), (0, 0, 8, 9)), 1),
     (True, _board((0, 0, 0, 0), (0, 0, 9, 9)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 0),
+    # a board that fits the enclosure beats a smaller one that does not
+    (True, _board((0, 0, 0, 0), (0, 0, 5, 5), too_tall=["R1"]),
+     _board((0, 0, 0, 0), (0, 0, 9, 9)), 1),
     # in a requested outline the size says nothing
     (False, _board((0, 0, 0, 1), (0, 0, 9, 9)), _board((0, 0, 0, 0), (0, 0, 9, 9)), 1),
 ])
 def test_which_board_is_kept_and_only_its_warnings(fitted, by_side, together, better):
-    packings = Packings(_circuit(TWELVE, ["R1"]).parts, BoardPlacerConfig())
+    packings = Packings(_circuit(TWELVE, ["R1"]), BoardPlacerConfig())
     packings.split = True
     boards = [by_side, together]
     for i, _ in enumerate(packings.boards()):
@@ -354,6 +360,20 @@ def test_which_board_is_kept_and_only_its_warnings(fitted, by_side, together, be
     with pytest.warns(UserWarning) as said:
         assert packings.best() is boards[better]
     assert [str(w.message) for w in said] == [f"board {better}"]
+
+
+def test_only_one_boards_warnings_with_parts_put_on_the_back_by_a_constraint():
+    """``backside_opposite`` puts C1 on the back; the spec has it on the front."""
+    circuit = _circuit({"U1": SOIC, "C1": R0805, **TWELVE})
+    fixed = {"C1": Constraint(ref="C1", relative_to="U1", relative_pin="1", side="opposite",
+                              max_dist_mm=3.0),
+             "R1": Constraint(ref="R1", x_mm=30.0, y_mm=30.0),
+             "R2": Constraint(ref="R2", x_mm=32.0, y_mm=30.0)}
+    with pytest.warns(UserWarning) as said:
+        placed = place_board(circuit, config=BoardPlacerConfig(backside_opposite=True),
+                             constraints=Constraints(version=1, path=Path("."), fixed=fixed))
+    assert placed.backside_refs == {"C1"}
+    assert ["R1/R2" in str(w.message) for w in said] == [True]
 
 
 def test_a_block_that_is_smaller_but_taller_does_not_spoil_a_requested_outline(monkeypatch):

@@ -94,7 +94,6 @@ from .placer_types import BoardPlacement, BoardPlacerConfig
 from .placer_walls import (
     bring_caps_back,
     clear_the_walls,
-    edge_losses,
     torn_off,
 )
 from .two_sides import Packings, back_refs
@@ -748,7 +747,7 @@ class _CascadePass:
                 connectors, [box_half[p.ref] for p in interior], cfg=cfg, expl=expl,
                 clearance_mm=geom.COURTYARD_CLEARANCE_MM + self.channel,
                 pack=pack, interior_dims=interior_dims,
-                tables=(rotations, box_half, offsets, half), lost=edge_losses(self))
+                tables=(rotations, box_half, offsets, half))
             if edge_plan is not None:
                 packed, cl_origins, (interior_x0, interior_y0) = edge_plan.interior
                 positions.update(edge_plan.positions)
@@ -1458,10 +1457,10 @@ def place_board(
     # that part on the back from the start (``enclosure_side_first``).
     # #634: and all of it once more with a two-sided board's parts packed the other
     # way; the better board counts (``two_sides.Packings``).
-    side = SideFirst(cfg, circuit, enclosure)
-    while True:
-        packings = Packings(circuit.parts, side.cfg)
-        for _board in packings.boards():
+    packings = Packings(circuit, cfg, constraints, enclosure)
+    for _board in packings.boards():
+        side, placement = SideFirst(cfg, circuit, enclosure), None
+        while placement is None or not side.settled(placement):
             placement = None
             with packings.heard():
                 for run_cfg in (side.cfg, replace(side.cfg, global_place=False)):
@@ -1482,8 +1481,6 @@ def place_board(
                         placement, p.result(), run_cfg, p.expl)
                     if done:
                         break
-            packings.add(placement, fitted=p.expl is None)
-        placement = packings.best()
-        if side.settled(placement):
-            return placement
+        packings.add(placement, fitted=p.expl is None)
+    return packings.best()
 
