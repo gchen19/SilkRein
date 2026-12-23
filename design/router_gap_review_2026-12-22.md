@@ -448,6 +448,9 @@ GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 1. **Should Trouting become the default where it is installed, with KRT finishing what is open?** I recommend yes for boards without a fine-pitch
    ball grid. Against it: it needs a separate install, it writes nothing if it runs out of time, and it lays about four times the vias of today's
    default on 4 layers. Re-measure once #533 and #560 land, because both improve Freerouting.
+   *Re-measured 2026-12-23 with both in* (`design/router_bench/2026-12-23-658-four-layer-corpus.md`, 15 real 4-layer boards, one route each):
+   Trouting is clean on 7, Freerouting and KRT on 2 each, the best of the three on 9. Trouting laid 1.35 times Freerouting's vias, wrote nothing
+   on one board, and was last or second on the three BGA boards. The recommendation stands.
 2. **Are 0.5 mm BGA and HDI in scope?** *Decided 2026-12-22: yes, to be considered.* So step 9 is planned work, not
    conditional. It still starts with the cheap paths of section 8, after the escape plan of step 5.
 3. **May the MCP run several engines at once on a user's machine?** *Decided 2026-12-22: probably yes, hybrids included, when there is compute to
