@@ -175,7 +175,8 @@ def chosen(message: str, parts: list[str]) -> tuple[list[str], str]:
 # --- what is said about which part ------------------------------------------------------------------
 
 #: A clause that starts with a comparison goes on about the part before it.
-_COMPARED = re.compile(r"^[^A-Za-z]*(?:\w+ ){0,3}(?:than|above|over|below|under)\b", re.I)
+_COMPARED = re.compile(r"^[^A-Za-z]*(?:\w+ ){0,3}(?:than|above|over|below|under)\b|"
+                       r"^(?:\w+ ){0,3}[~≈]?\d+(?:\.\d+)? ?(?:times|x|×) ", re.I)
 
 
 def about(message: str, parts: list[str]) -> dict[str, list[list[str]]]:

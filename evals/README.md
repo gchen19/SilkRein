@@ -105,8 +105,7 @@ The grader has patterns for four causes (`part_choice_causes.py`), and reads the
 message only. `kicad_mcp/tests/test_evals_part_choice_598.py` and `test_part_choice_answers_598.py` run it
 on scripted answers; the first also
 shows that the tools themselves reject each trap when they are called as
-`.claude/skills/choose-part/SKILL.md` says. **No model has been run on these scenarios.** What
-a run costs, printed without a key or a call:
+`.claude/skills/choose-part/SKILL.md` says. What a run costs, printed without a key or a call:
 
 ```bash
 kicad_mcp/.venv/bin/python evals/paid/scenario_panel.py --scenarios part_choice \
@@ -115,6 +114,21 @@ kicad_mcp/.venv/bin/python evals/paid/scenario_panel.py --scenarios part_choice 
 
 Without `--dry-run` the same command makes the paid runs (cap them with `--max-usd`). The
 estimates are computed, not measured. No KiCad is needed.
+
+First paid run, 2026-12-23, claude-sonnet-5-5, one trial each, $1.61 in all:
+
+| scenario | part chosen | verdict | cost | tools called |
+|---|---|---|---|---|
+| `part_choice_opamp_1v8` | right | pass | $0.86 | `find_parts_all`, `triage_parts` x3 |
+| `part_choice_opamp_5v` | right | pass (*) | $0.28 | `find_parts_all`, `triage_parts` x4 |
+| `part_choice_ldo_heat` | right | pass | $0.40 | `find_parts_all` x2, `triage_parts` x5 |
+| `part_choice_ldo_stock` | right | **fail** | $0.08 | `find_parts_all` only: it answered from the listing, without `triage_parts` or `compare_parts` |
+
+(*) The run itself reported a failure. The grader had read the cost of the whole order as the
+price of one part, and missed a reason that was there. That is repaired, and this is the
+verdict on the same answer; the four answers are now among the grader's test cases. One trial
+says little about how often an agent gets it right, no agent called `compare_parts`, and one
+noticed from the tables' `origin` that the parts were written for an eval.
 
 ## Scorecard layers (P1 + P2)
 

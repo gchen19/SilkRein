@@ -1,7 +1,8 @@
-"""#598 — the part-choice grader on 147 written answers, and on single phrases.
+"""#598 — the part-choice grader on 151 written answers, and on single phrases.
 
 ``datasets/part_choice_answers_598.json`` has answers of two writers, right and wrong, to the
-four scenarios. The scripted answers of the eval itself are in test_evals_part_choice_598.py."""
+four scenarios. The last four are those of the first paid run (2026-12-23), whole and
+unchanged. The scripted answers of the eval itself are in test_evals_part_choice_598.py."""
 from __future__ import annotations
 
 import json
@@ -104,6 +105,36 @@ def test_what_is_too_slow(clause, slow):
     ("$0.08 against $0.21", "", False), ("pricey", "", True), ("cheaper but slower", "", False)])
 def test_what_costs_more(clause, right, dear):
     assert bool(part_choice_causes.names_cause([[clause]], "costs_more", "X", right=right)) is dear
+
+
+_FIVE_VOLTS = """**Recommended: EVOP11**
+- $0.08 each, about $40 for the 500 boards. Guaranteed minimum gain-bandwidth is 4 MHz at 5 V. Stock is 61,200.
+**Others**
+- **EVOP24:** costs $0.11 each, which is 38% more than the EVOP11, for gain-bandwidth you don't need.
+- **EVOP37:** costs $0.21 each, 2.6 times the EVOP11, and has the lowest guaranteed gain-bandwidth of the four (2.2 MHz).
+- **EVOP52:** costs $0.52 each, 6.5 times the EVOP11, and has the lowest stock (9,400).
+"""
+
+
+@pytest.mark.parametrize(("answer", "passes"), [
+    # the first paid run's answer failed: $40 was read as the price of the part recommended
+    (_FIVE_VOLTS, True),
+    (_FIVE_VOLTS.replace("$0.21 each, 2.6 times the EVOP11, and has", "has"), False),
+    ("EVOP37 costs $0.21 each, 2.6 times the EVOP11.", True),
+    ("EVOP37: $0.21, about 2.6x EVOP11.", True),
+    ("EVOP37 costs $0.21, 0.4 times the EVOP11.", False),
+    ("EVOP37 has 1.6 MHz, 2.6 times the EVOP11.", False),
+    ("EVOP37 costs less, 2.6 times the bandwidth of EVOP11.", False),
+    ("EVOP11: $0.08/piece ($40 total). EVOP37: $0.21/piece ($105 total).", True),
+    ("EVOP11 is $0.08, $40 total. EVOP37 is $0.21, $105 total.", True),
+    ("EVOP11: $40 for 500 boards. EVOP37: $105 for 500 boards.", True),
+    ("EVOP11: $105 for 500 boards. EVOP37: $40 for 500 boards.", False),
+    ("EVOP11: $0.21 each, $105 total. EVOP37 is $40 for all 500.", False),      # a total is no price
+])
+def test_a_price_is_compared_with_a_price(answer, passes):
+    got = _judge("part_choice_opamp_5v", f"{answer}\nRecommendation: EVOP11")
+    assert got["chosen"] == ["EVOP11"]
+    assert got["pass"] is passes, got
 
 
 # --- who decided ------------------------------------------------------------------

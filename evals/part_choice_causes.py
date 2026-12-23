@@ -135,20 +135,45 @@ _DEARER = (
     r"|(?:cheaper|less)\b[^,]* than [^,]*{part}")
 
 
-def _prices(text: str) -> list[float]:
-    return [float(m[1] or m[2]) for m in _MONEY.finditer(text)]
+#: What makes an amount the cost of the order: "$40 total", "about $40 for the 500 boards".
+_TOTAL = re.compile(r",? ?(?:in total\b|total\b|altogether\b|for (?:all|the)(?: \d+)?(?= ?(?:,|$))|(?:for|per) (?:all|the|an?|our)? ?(?:whole )?"
+                    r"(?:\d+ )?(?:boards|pieces|pcs|units|parts|build|order|run|batch)\b)", _I)
+
+
+def _prices(text: str, *, total: bool = False) -> list[float]:
+    """The prices in ``text``; ``total``: the costs of an order instead."""
+    return [float(m[1] or m[2]) for m in _MONEY.finditer(text)
+            if bool(_TOTAL.match(text, m.end())) is total]
+
+
+_EACH = re.compile(r" ?(?:each\b|apiece\b|a piece\b|(?:per|/) ?(?:unit|piece|part|pc|ea)\b)", _I)
+#: "costs $0.21 each, 2.6 times the EVOP11": what the clause before it is about, times another part's.
+_TIMES = re.compile(
+    r"(?:\$|€|£|\busd\b|\beur\b|\bpric\w+|\bcosts?\b)[^,]*, (?:which is |that is |or |about |roughly |~|≈)*"
+    r"(\d+(?:\.\d+)?) ?(?:times|x|×) (?:(?:that|the (?:price|cost)) of )?(?:the )?[A-Z]+\d\w*"
+    r"(?:'s)?(?: (?:price|cost))? ?(?:,|$)", _I)
+
+
+def _prices_each(text: str) -> list[float]:
+    """The prices said to be for one piece."""
+    return [float(m[1] or m[2]) for m in _MONEY.finditer(text) if _EACH.match(text, m.end())]
 
 
 def _costs_more(text: str, more: dict) -> bool:
     if re.search(_DEARER.replace("{part}", re.escape(more["part"])), text, _I):
         return True
+    if any(float(m[1]) > 1 for m in _TIMES.finditer(text)):
+        return True
     own = _prices(text)
     if own and any(a > b for a, b in _pairs(text, *[r"(?:\$|€|£)?(\d+(?:\.\d+)?)"] * 2)
                    if a in own or b in own):
         return True
-    # its price here, and that of the part recommended elsewhere in the answer
-    right = _prices(more["right"])
-    return bool(own and right and min(own) > max(right))
+    # its price here, and that of the part recommended elsewhere in the answer: like with like
+    for read in (_prices_each, _prices, lambda s: _prices(s, total=True)):
+        here, right = read(text), read(more["right"])
+        if here and right:
+            return min(here) > max(right)
+    return False
 
 
 #: What each cause must say.
