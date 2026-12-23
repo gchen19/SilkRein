@@ -125,7 +125,8 @@ SOLO_SWEEP = ("tests/test_solar_charger_regression.py"
 
 # Tests that hold a build to a wall-clock budget (#567). In the ``files`` job three
 # other heavy builds share the runner's four cores, and a 100 s budget that takes
-# 71-80 s alone took 133 s there (run 50949352341). One worker, nothing beside it.
+# 71-82 s alone took 133 s there (run 50949352341). They run first in SOLO_SWEEP's
+# one-worker job: nothing beside them, and no job of their own.
 WALL_CLOCK = ("tests/test_build_budget_498.py",)
 
 # Single tests estimated past BUDGET_MIN on a hosted runner. No split of a lane
@@ -212,8 +213,7 @@ LANES: dict[str, Lane] = {
         markers="slow and not freerouting and not bbox and not openems and not sch_gd_heavy",
         deselect=tuple(OVER_CAP),
         shards=(
-            Shard("solo-sweep", (SOLO_SWEEP,), workers="1"),
-            Shard("wall-clock", WALL_CLOCK, workers="1"),
+            Shard("solo-sweep", (*WALL_CLOCK, SOLO_SWEEP), workers="1"),
             Shard("sweeps", ("tests/test_sch_gd_registry.py",
                              "tests/test_netlist_equivalence.py",
                              "tests/test_golden_harness.py",

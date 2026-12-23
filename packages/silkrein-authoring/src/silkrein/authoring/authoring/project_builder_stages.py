@@ -736,7 +736,7 @@ def _stamp_recipes(opts: _BuildOptions, circuit, pcb_path: Path, recipes: _Recip
             pcb_path, recipe_stub_bounds, circuit)
     if recipe_wide_escape_bounds:
         recipe_report["wide_net_escapes_stamped"] = _stamp_recipe_wide_net_escapes(
-            pcb_path, recipe_wide_escape_bounds, circuit)
+            pcb_path, recipe_wide_escape_bounds, circuit, recipe_report)
     # Redirect #2 lever B: external-FET gate-net inner escape (after the other
     # strategic stamps so its DRC filter respects them; no-op off a half-bridge).
     _ge = _stamp_recipe_gate_escapes(pcb_path, circuit, enable=gate_escape,
