@@ -174,6 +174,11 @@ def test_step_6_gives_both_parts_figures_of_one_fidelity(ran):
     text = json.dumps(sim)
     assert "EVOP37" in text and "EVOP52" in text
     assert "from_datasheet" in text
+    assert "`ranking` puts in an `order`" in TEXT
+    by_metric = sim["ranking"]["by_metric"]
+    for metric in ("overshoot_v", "settling_s"):        # what the step is run for
+        [group] = by_metric[metric]
+        assert sorted(x["name"] for x in group["order"]) == ["EVOP37", "EVOP52"], group
 
 
 def test_steps_7_and_8_leave_a_record_that_names_no_person(ran):

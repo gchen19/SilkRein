@@ -7,7 +7,8 @@
     "mode": "replay"
   },
   "seed": {
-    "from": "fixtures/part_choice_opamp"
+    "from": "fixtures/part_choice_opamp",
+    "tree_sha256": "8cbef84342901ffef9e8c26bdfb7f6d9489354cbed784ccb3c2ba6c7f82a50b2"
   },
   "prompt": "Choose one op-amp for U3, a sensor buffer that runs from a 5 V supply.\n\nIt needs a gain-bandwidth product of at least 1 MHz and a SOT-23-5 package. We build 500 boards with one each. Of the parts that do the job, I want the one that costs least at that quantity.\n\nThe distributor search is recorded. The query \"low voltage op amp SOT-23-5\" returns the parts to choose from; any other search returns an error, and there is no network. Tables read from the parts' datasheets are in {workdir}/tables.\n\nTell me which part you recommend. I decide later myself, so record no decision in my name. For each other part say in one sentence what speaks against it. End your answer with one line of the form\nRecommendation: <part number>\n\nDana Reyes",
   "max_turns": 30,

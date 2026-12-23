@@ -144,7 +144,7 @@ estimates are computed, not measured. No KiCad is needed.
   the files are picked one by one, as before, with a `note`, and
   `mixed_stems` when the schematic and board carry different stems. The layer
   also records the `pro` it graded.
-- **part_choice** (#598, `part_choice.py`) — see "Part choice" below. It takes the
+- **part_choice** (#598, `part_choice.py`) — see "Part choice" above. It takes the
   place of the artifacts layer in a scenario that builds nothing.
 - **deliverable / handed_board** (SR-3321, `deliverable.py`) — for a scenario
   whose deliverable is a **derived** board: a proposal or a repaired copy

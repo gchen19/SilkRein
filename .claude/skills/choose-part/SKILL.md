@@ -144,12 +144,16 @@ nobody gave, such as the loss from DC bias: tell the person.
 # needs ngspice
 sim = spice_compare_candidates(
     {"kind": "opamp", "vcc_v": 1.8, "vee_v": 0, "input_low_v": 0.4, "input_high_v": 1.4},
-    [{"name": "EVOP37", "parameters": {"gbw_hz": 1.6e6, "slew_v_per_s": 1.2e6}},
-     {"name": "EVOP52", "parameters": {"gbw_hz": 5e6, "slew_v_per_s": 4e6}}],
+    [{"name": "EVOP37", "parameters": {
+        "gbw_hz": 1.6e6, "slew_v_per_s": 1.2e6, "phase_margin_deg": 60}},
+     {"name": "EVOP52", "parameters": {
+        "gbw_hz": 5e6, "slew_v_per_s": 4e6, "phase_margin_deg": 65}}],
     "sim")
 ```
 
-Use the numbers for *your* supply. Compare only rows of the same `fidelity`.
+Use the numbers for *your* supply. Compare what `ranking` puts in an `order`, and nothing else.
+A figure marked `generic` hangs on a number that nobody gave and is not ranked: give the number
+that its `assumed` names. `too_short` and `not_known` are no failure of the part.
 
 *Cannot tell:* anything the parameters leave out. It is simulated, not measured, and it never
 rescues a part that fails triage.
