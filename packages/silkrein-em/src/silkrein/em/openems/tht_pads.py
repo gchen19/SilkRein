@@ -56,9 +56,10 @@ from .export_geometry import (
     _trace_corners,
     is_multilayer_pad,
     multilayer_pad_is_turned,
+    pad_on_layer,
     slot_drill,
 )
-from .primitive_cover import Prim, area, covered, disc, drawn, needed
+from .primitive_cover import Prim, area, covered, disc, drawn, inside, needed, slivers
 
 _XY = tuple[float, float]
 #: Segments of a quarter circle in an outline: 0.005 mm off a 1 mm radius.
@@ -102,13 +103,16 @@ class Shape:
         return [_ring(self.cx, self.cy, self.hw, self.hh, [min(self.r, self.hw, self.hh)] * 4)]
 
     def grown(self, by: float) -> list[Shape]:
-        """Convex pieces whose union is the outline grown by ``by``; for ``polys`` only the
-        band round their edges, which is all a clearance needs."""
+        """Convex pieces whose union is the outline grown by ``by``; of a hollow polygon only
+        the band round its edges, which is all a clearance needs."""
         if not self.polys:
             return [replace(self, hw=self.hw + by, hh=self.hh + by,
                             r=self.r + by if self.r else 0.0)]
         out = []
         for poly in self.polys:
+            if whole := _grown_convex(poly, by):
+                out.append(replace(self, polys=(tuple(whole),)))
+                continue
             for (ax, ay), (bx, by_) in zip(poly, [*poly[1:], poly[0]], strict=True):
                 n = math.dist((ax, ay), (bx, by_))
                 if n > 0:
@@ -116,6 +120,26 @@ class Shape:
                     strip = _trace_corners(ax - ux, ay - uy, bx + ux, by_ + uy, 2 * by)
                     out.append(replace(self, polys=(tuple(zip(*strip, strict=True)),)))
         return out
+
+
+def _grown_convex(poly: Any, by: float) -> list[_XY] | None:
+    """A convex ring with every side moved out by ``by``; ``None`` for a hollow one, or one
+    with a corner so sharp that its point would run off."""
+    ring = [p for p, q in zip(poly, [*poly[1:], poly[0]], strict=True) if math.dist(p, q) > _EPS]
+    if len(ring) < 3:
+        return None
+    side = 1.0 if area(ring) > 0 else -1.0
+    dirs = [((bx - ax) / n, (by_ - ay) / n) for (ax, ay), (bx, by_) in zip(
+        ring, [*ring[1:], ring[0]], strict=True) for n in [math.dist((ax, ay), (bx, by_))]]
+    out, turned = [], 0.0
+    for (x, y), (ux, uy), (vx, vy) in zip(ring, [dirs[-1], *dirs], dirs, strict=False):
+        dot, cross = ux * vx + uy * vy, side * (ux * vy - uy * vx)
+        if cross < -_EPS or dot < -0.1:
+            return None
+        turned += math.atan2(cross, dot)
+        k = side * by / (1.0 + dot)
+        out.append((x + k * (uy + vy), y - k * (ux + vx)))
+    return out if abs(turned - 2 * math.pi) < 0.01 else None
 
 
 def _ring(cx: float, cy: float, hw: float, hh: float, radii: list[float],
@@ -146,11 +170,7 @@ def _chamfered(rect: Any, r: float, ratio: float, names: tuple) -> list[_XY]:
 
 def land_of(pad: Any, layer: str = "F.Cu") -> Shape:
     """The pad's land on ``layer``, centred on its shape and not on its hole."""
-    stack = dict(pad.stack)
-    own = stack.get(layer) or (stack.get("Inner") if layer.startswith("In") else None)
-    if own:
-        pad = replace(pad, **{"copper": None, "chamfer": (0.0, ()), "corner_ratio": 0.0,
-                              "rect_delta_mm": (0.0, 0.0), **own})
+    pad = pad_on_layer(pad, layer)
     rect = pad_rect_of(pad)
     if pad.copper is not None:
         polys = copper_polygons(pad.copper, _CUSTOM_ERR_MM)
@@ -172,10 +192,10 @@ def land_of(pad: Any, layer: str = "F.Cu") -> Shape:
     return Shape(rect.cx, rect.cy, *rect.aabb_half(), r)
 
 
-def hole_of(pad: Any) -> Shape:
+def hole_of(pad: Any, plating: float = _VIA_PLATING_MM) -> Shape:
     """The plated hole's outside, never wider than the land (as for a via)."""
     rect = pad_rect_of(pad)
-    w, h = (min(d / 2.0 + _VIA_PLATING_MM, s / 2.0) if d > 0 else min(rect.w, rect.h) / 2.0
+    w, h = (min(d / 2.0 + plating, s / 2.0) if d > 0 else min(rect.w, rect.h) / 2.0
             for d, s in zip(pad.drill_mm, (rect.w, rect.h), strict=True))
     if not slot_drill(pad):
         w = h = min(w, h)
@@ -299,24 +319,50 @@ def _zones_round(zones: list, layer: str, at: _XY) -> list:
                    and _point_in_polygon(*at, z.outline)), key=lambda z: -z.priority)
 
 
-def _flashed(pcb: dict, pad: Any, layers: tuple) -> tuple:
+def _flashed(b: Any, pcb: dict, pad: Any, layers: tuple) -> tuple:
     """The layers KiCad leaves the land on: all of them, unless the pad has its unused ones
-    removed (``keep_end_layers`` spares the outer two). A land is used where a track, a via
-    or a pad of its net meets it, or where the zone that fills round its hole is its own: a
-    pour of its net that only comes near does not count."""
+    removed (``keep_end_layers`` spares the outer two). As its ``FlashLayer`` has it, a land
+    is used where a track of its net reaches the hole; where a via or a pad does, or only
+    the land when the ends are kept; and where the zone that fills round the hole is its
+    own. A foreign fill inside the land is the board's own word that there is none."""
     if not pad.drops_unused_lands:
         return layers
     from .omitted_copper import _drawn_copper, _touch
     others = [p for p in pcb.get("all_pads") or pcb["pads"].values() if p is not pad]
-    met = _drawn_copper({**pcb, "all_pads": others, "zones": []}, {pad.net_id})
+    lines = _drawn_copper({**pcb, "all_pads": [], "vias": [], "zones": []}, {pad.net_id})
+    posts = _drawn_copper({**pcb, "all_pads": others, "tracks": [], "graphic_polys": [],
+                           "zones": []}, {pad.net_id})
+    hole = hole_of(pad, 0.0).outlines()
     ends = {"F.Cu", "B.Cu"} if pad.keeps_end_lands else set()
 
     def used(layer: str) -> bool:
+        land = land_of(pad, layer)
+        if _filled_over(b, pad.net_id, layer, land):
+            return False
         first = _zones_round(pcb["zones"], layer, pad.world_at)[:1]
+        reach = land.outlines() if pad.keeps_end_lands else hole
         return any(z.net_id == pad.net_id for z in first) or any(
-            layer in on and _touch(ring, outline)
-            for on, ring in met for outline in land_of(pad, layer).outlines())
+            layer in on and _touch(ring, o)
+            for met, target in ((lines, hole), (posts, reach)) for on, ring in met for o in target)
     return tuple(ly for ly in layers if ly in ends or used(ly))
+
+
+def _filled_over(b: Any, net_id: Any, layer: str, land: Shape) -> bool:
+    """Has a foreign saved fill a corner well inside this land?"""
+    x0, y0, x1, y1 = land.box()
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    rings = [[(cx + 0.95 * (x - cx), cy + 0.95 * (y - cy)) for x, y in o]
+             for o in land.outlines()]
+    for z in b.zones if b.fill_mode else ():
+        if z.net_id == net_id or layer not in z.layers:
+            continue
+        polys, how = zone_copper_polygons(z, layer)
+        for poly in polys if how == "fill" else ():
+            x, y = b.np.asarray(poly, dtype=float).T
+            at = (x > x0) & (x < x1) & (y > y0) & (y < y1)
+            if at.any() and any(inside(r, x[at], y[at]).any() for r in rings):
+                return True
+    return False
 
 
 def _clear(b: Any, plan: ThtPlan, shape: Shape, layer: str, pad: Any) -> None:
@@ -326,11 +372,13 @@ def _clear(b: Any, plan: ThtPlan, shape: Shape, layer: str, pad: Any) -> None:
                 or not b.net_names.get(z.net_id)):
             continue
         saved = b.fill_mode and zone_copper_polygons(z, layer)[1] == "fill"
-        # Where the pad's own pour wins the place, the foreign one is only an outline over
-        # it: a cut would part the pad from its pour and leave the two as joined as before.
-        if not saved and any(own.net_id == pad.net_id and (
+        # Where both outlines hold the pad and its own pour wins the place, the foreign one is
+        # only an outline over it: a cut would part the pad from its pour and leave the two
+        # as joined as before. One that lies beside is cut.
+        here = _zones_round(b.zones, layer, pad.world_at)
+        if not saved and any(q is z for q in here) and any(own.net_id == pad.net_id and (
                 own.priority > z.priority or (b.fill_mode and own.fills.get(layer)))
-                for own in _zones_round(b.zones, layer, pad.world_at)):
+                for own in here):
             continue
         gap = z.clearance_mm if z.clearance_mm and z.clearance_mm > 0 else (
             b.net_fallback_clearance_mm(pad.net_id))
@@ -350,7 +398,7 @@ def plan_tht_pads(b: Any, pcb: dict, draw_pads: bool) -> ThtPlan:
     plan = ThtPlan(layer_z=b.layer_z)
     for pad, layers in _drawable(pcb, b.layer_z, b.region_mm) if draw_pads else ():
         plan.pads += 1
-        lands = {layer: land_of(pad, layer) for layer in _flashed(pcb, pad, layers)}
+        lands = {layer: land_of(pad, layer) for layer in _flashed(b, pcb, pad, layers)}
         for layer, land in lands.items():
             plan.lands.append((layer, pad.net_id, land))
             _clear(b, plan, land, layer, pad)
@@ -415,13 +463,18 @@ def draw_tht_pads(b: Any) -> dict:
     for _layer, _cut, window in plan.cuts:
         xs, ys = zip(*window, strict=True)
         b.share((min(xs), max(xs)), (min(ys), max(ys)))
-    solids, seen = _solids(plan), set()
-    for (owner, prim, round_), keep in zip(
-            solids, needed([p for _o, p, _d in solids], drawn(b.csx)), strict=True):
+    solids, seen, above = _solids(plan), set(), drawn(b.csx)
+    keeps = needed([p for _o, p, _d in solids], above)
+    over = above + [p for (_o, p, _d), keep in zip(solids, keeps, strict=True) if keep]
+    for (owner, prim, round_), keep in zip(solids, keeps, strict=True):
         what, _index, net_id = owner
-        prop = (b.adjacent_gap_prop(prim.z_low, prim.z_high) if what == "cut"
-                else b.via_prop_for(net_id))
-        if not keep or prop is None:
+        if what != "cut":
+            prop = b.via_prop_for(net_id) if keep else None
+        elif keep:
+            prop = b.adjacent_gap_prop(prim.z_low, prim.z_high)
+        else:
+            prop = b.sliver_prop(prim.z_low, prim.z_high) if slivers(prim, over) else None
+        if prop is None:
             continue
         seen.add(owner)
         z = (prim.z_low, prim.z_high)

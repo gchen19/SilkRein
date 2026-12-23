@@ -322,14 +322,28 @@ def slot_drill(pad) -> bool:
     return abs(pad.drill_mm[0] - pad.drill_mm[1]) > 1e-6
 
 
+def pad_on_layer(pad, layer: str):
+    """The pad as it is on ``layer``: itself, or what its stack has there (#659)."""
+    stack = dict(getattr(pad, "stack", ()))
+    own = stack.get(layer) or (stack.get("Inner") if layer.startswith("In") else None)
+    return replace(pad, **{"copper": None, "chamfer": (0.0, ()), "corner_ratio": 0.0,
+                           "rect_delta_mm": (0.0, 0.0), **own}) if own else pad
+
+
+def _pad_shapes(pad) -> list:
+    """The pad once for every shape it has on some layer."""
+    return [pad, *(pad_on_layer(pad, layer) for layer, _ in getattr(pad, "stack", ()))]
+
+
 def multilayer_pad_is_turned(pad) -> bool:
-    """Is it off the quarter turns in a way that shows? A disc and a custom pad's
-    polygons are drawn at any angle; a rectangle and a slot are not."""
+    """Is it off the quarter turns in a way that shows on some layer? A disc and a custom
+    pad's polygons are drawn at any angle; a rectangle and a slot are not."""
+    def round_(p) -> bool:
+        return p.copper is not None or p.shape == "circle" or (
+            p.shape == "oval" and abs(p.size_mm[0] - p.size_mm[1]) < 1e-6)
     off = (pad.rot_deg or 0.0) % 90.0
-    w, h = pad.size_mm
-    disc = pad.shape == "circle" or (pad.shape == "oval" and abs(w - h) < 1e-6)
     return min(off, 90.0 - off) > 1e-6 and (
-        slot_drill(pad) or not (disc or pad.copper is not None))
+        slot_drill(pad) or not all(map(round_, _pad_shapes(pad))))
 
 
 def _via_radius_mm(via) -> float:
@@ -671,11 +685,14 @@ def _dist_point_seg(px, py, ax, ay, bx, by) -> float:
 def _pad_within(pad, px: float, py: float, reach_mm: float) -> bool:
     """Is ``(px, py)`` within ``reach_mm`` of ``pad``? A ``custom`` pad by its
     copper, anchor and primitives (#310); any other by the disc of its larger
-    side round its shape, which a drill offset puts beside its hole (#659)."""
-    if pad.copper is not None:
-        return pad.copper.distance(px, py) <= reach_mm
-    rect = pad_rect_of(pad)
-    return math.hypot(px - rect.cx, py - rect.cy) <= max(rect.w, rect.h) / 2.0 + reach_mm
+    side round its shape, which a drill offset puts beside its hole (#659). A pad
+    stack by its shape on every layer."""
+    def near(p) -> bool:
+        if p.copper is not None:
+            return p.copper.distance(px, py) <= reach_mm
+        rect = pad_rect_of(p)
+        return math.hypot(px - rect.cx, py - rect.cy) <= max(rect.w, rect.h) / 2.0 + reach_mm
+    return any(map(near, _pad_shapes(pad)))
 
 
 def _crop_stitch_points(

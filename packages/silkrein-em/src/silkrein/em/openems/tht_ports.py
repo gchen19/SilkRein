@@ -36,8 +36,9 @@ def ports_beside_pads(pcb: dict, net_id: Any, ports: list[dict], ref_layer: str)
     """``ports``, each that stands in a through-hole pad of the net moved along its track to
     where it is past the land and the gap the reference plane has round it (``moved_from``
     on the port). Left where it is, for :func:`port_in_pad` to refuse, when the track
-    branches or ends first, or when another port of the net would be nearer to the new
-    place than the old one is: two of them would share one bit of track."""
+    branches or ends first, or when another port of the net, where it was or where it is
+    now, would be nearer to the new place than the old one is: two of them would share one
+    bit of track."""
     gap = max((z.clearance_mm or _DEFAULT_ANTIPAD_CLEARANCE_MM for z in pcb["zones"]
                if ref_layer in z.layers and z.net_id != net_id),
               default=_DEFAULT_ANTIPAD_CLEARANCE_MM)
@@ -55,7 +56,7 @@ def ports_beside_pads(pcb: dict, net_id: Any, ports: list[dict], ref_layer: str)
         start = (port["at"][0], port["at"][1])
         moved = port
         if within(solid, start):
-            others = [tuple(q["at"]) for q in ports if q is not port]
+            others = [tuple(q["at"]) for q in (*ports, *out) if q is not port]
             for at, seg in _walk(pcb, net_id, port["signal_layer"], start):
                 if within(solid, at) or within(wide, at):
                     continue

@@ -12,6 +12,7 @@ import fnmatch
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import pairwise
 from typing import Any, Optional
 
@@ -51,6 +52,7 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _via_barrel_radius_mm,
     _via_radius_mm,
 )
+from .health import SLIVER_PREFIX
 from .mask_coat import board_masks
 from .omitted_copper import scan_and_warn
 from .tht_pads import ThtPlan
@@ -112,6 +114,7 @@ class _CsxBuilder:
     edges_x: _SharedEdges = field(default_factory=_SharedEdges)
     edges_y: _SharedEdges = field(default_factory=_SharedEdges)
     diel_props: list = field(default_factory=list)      # (z_bot, z_top, prop)
+    diel_twins: dict = field(default_factory=dict)      # gap: its material again, or its maker
     net_metals: dict = field(default_factory=dict)      # net name → CSXCAD material name
     prop_by_net: dict = field(default_factory=dict)     # net_id → property handle
     n_carve_hints: int = 0        # fill mode: clearance edges forced, not drawn
@@ -169,6 +172,18 @@ class _CsxBuilder:
             if abs(gb - z_top) < 1e-6:
                 return prop
         return diel_props[0][2] if diel_props else None
+
+    def sliver_prop(self, z_bot: float, z_top: float):
+        """:meth:`adjacent_gap_prop`'s material under a name of its own, for a clearance that
+        others cover but for a hair: the engine finding no cell for it says nothing (#659)."""
+        prop = self.adjacent_gap_prop(z_bot, z_top)
+        for i, (_b, _t, p) in enumerate(self.diel_props):
+            if p is prop:
+                twin = self.diel_twins.get(i, prop)
+                if callable(twin):
+                    twin = self.diel_twins[i] = twin(f"{SLIVER_PREFIX}{i}")
+                return twin
+        return None
 
     def make_copper(self, mat_name: str, layer: Optional[str] = None):
         lossy_copper = self.lossy_copper
@@ -509,8 +524,7 @@ def _add_substrate(b: _CsxBuilder, dielectrics, loss: _LossModel, bbox, *,
     # --- substrate: one dielectric box per gap (lossless or lossy kappa) ---
     # Keep the property handles: via anti-pads re-use the adjacent gap's
     # material to fill the clearance hole they carve through a plane.
-    n_sub = 0
-    for i, (eps_r, z_bot, z_top) in enumerate(dielectrics):
+    def material(eps_r: float, name: str):
         if use_debye or use_djordjevic:
             if use_debye:
                 params = debye_params_from_dk_df(eps_r, loss_tangent, f_eval_hz)
@@ -518,12 +532,16 @@ def _add_substrate(b: _CsxBuilder, dielectrics, loss: _LossModel, bbox, *,
                 params = djordjevic_sarkar_params(
                     eps_r, loss_tangent, df_band[0], df_band[1],
                     n_poles=n_poles)
-            sub = attach_debye_material(csx, f"substrate_{i}", params)
-        elif lossy_diel:
+            return attach_debye_material(csx, name, params)
+        if lossy_diel:
             kappa = 2.0 * math.pi * f_eval_hz * _EPS0 * eps_r * loss_tangent
-            sub = csx.AddMaterial(f"substrate_{i}", epsilon=eps_r, kappa=kappa)
-        else:
-            sub = csx.AddMaterial(f"substrate_{i}", epsilon=eps_r)
+            return csx.AddMaterial(name, epsilon=eps_r, kappa=kappa)
+        return csx.AddMaterial(name, epsilon=eps_r)
+
+    n_sub = 0
+    for i, (eps_r, z_bot, z_top) in enumerate(dielectrics):
+        sub = material(eps_r, f"substrate_{i}")
+        b.diel_twins[i] = partial(material, eps_r)
         sub.AddBox([xmin, ymin, z_bot], [xmax, ymax, z_top], priority=_PRIO_SUBSTRATE)
         diel_props.append((z_bot, z_top, sub))
         n_sub += 1

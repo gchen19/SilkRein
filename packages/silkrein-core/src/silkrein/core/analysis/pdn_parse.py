@@ -867,6 +867,7 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
                 kind=pad_type or "", copper=copper,
+                stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )
 
@@ -875,7 +876,7 @@ def _pad_connection(fp: list, pad: list) -> dict:
     """The :class:`_Pad` fields about shape, hole and pour connection (#271).
     A footprint's own ``(zone_connect N)`` covers the pads that state none."""
     out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else ""),
-                 **_pad_corners(pad), "stack": _pad_stack(pad)}
+                 **_pad_corners(pad)}
     drill = sexpr.first(pad, "drill")
     dims = [_num(v) for v in (drill or [])[1:] if isinstance(v, (int, float))]
     if dims:
@@ -908,7 +909,7 @@ def _pad_corners(node: list) -> dict:
     return out
 
 
-def _pad_stack(pad: list) -> tuple:
+def _pad_stack(fp_at, pad: list, world, prot) -> tuple:
     """``(padstack … (layer NAME (shape …) (size w h) …))`` as :attr:`_Pad.stack`."""
     rows = []
     for node in sexpr.first(pad, "padstack") or ():
@@ -924,6 +925,11 @@ def _pad_stack(pad: list) -> tuple:
         if size is not None and len(size) > 2:
             own["size_mm"] = (_num(size[1]), _num(size[2]))
         own["shape_offset_mm"] = (_num(off[1]), _num(off[2])) if off is not None else (0.0, 0.0)
+        if own.get("shape") == "custom" and "size_mm" in own:
+            # the layer's anchor and primitives, read as those of a pad at the same place
+            alone = [*pad[:3], "custom", sexpr.first(pad, "at") or ["at", 0, 0], *node[2:]]
+            own["size_mm"], own["shape_offset_mm"], own["copper"] = _custom_pad_box(
+                fp_at, alone, world, prot, own["size_mm"], own["shape_offset_mm"])
         rows.append((str(node[1]).strip('"'), own))
     return tuple(rows)
 

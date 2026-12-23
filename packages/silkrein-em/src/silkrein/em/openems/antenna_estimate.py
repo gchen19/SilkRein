@@ -526,7 +526,7 @@ def _meet(a: dict, b: dict) -> bool:
 
 
 def _is_routed(model: dict) -> bool:
-    return sum(len(ly["top"]) - len(ly["pads"]) for ly in model["layers"]) >= ROUTED_PIECES
+    return sum(len(ly["top"]) - len(ly.get("pads", ())) for ly in model["layers"]) >= ROUTED_PIECES
 
 
 def _is_film(model: dict) -> bool:
@@ -653,7 +653,7 @@ def closed_form_resonance(model: dict, f0_hz: float) -> dict:
     def others(ly: dict) -> dict:
         """Without the far lands of through-hole pads (#659): one on the antenna is not
         ground under it."""
-        return {**ly, "top": [p for p in ly["top"] if not any(p is q for q in ly["pads"])]}
+        return {**ly, "top": [p for p in ly["top"] if not any(p is q for q in ly.get("pads", ()))]}
 
     signal = next(ly for ly in model["layers"] if ly["name"] == port["signal_layer"])
     copper = layer(signal)
