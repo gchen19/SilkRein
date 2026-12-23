@@ -98,14 +98,15 @@ VARIANTS: dict[str, dict] = {
     "mouser": {
         "filename": "bom.mouser.csv",
         "columns": (
+            # Mouser's own names: its upload does not recognise "Quantity" (#470)
             ("Mouser Part Number", "Mouser"),
-            ("Manufacturer Part Number", "MPN"),
-            ("Manufacturer", "Manufacturer"),
-            ("Quantity", "Quantity"),
+            ("Mfr Part Number", "MPN"),
+            ("Mfr Name", "Manufacturer"),
+            ("Quantity 1", "Quantity"),
             ("Reference Designator", "Reference"),
             ("Description", "Value"),
         ),
-        "required": ("Mouser Part Number", "Manufacturer Part Number", "Quantity"),
+        "required": ("Mouser Part Number", "Mfr Part Number", "Quantity 1"),
     },
     "pcbway": {
         "filename": "bom.pcbway.csv",

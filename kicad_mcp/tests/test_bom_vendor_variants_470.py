@@ -112,14 +112,17 @@ def test_digikey_variant(tmp_path):
 
 def test_mouser_variant(tmp_path):
     res = _export(tmp_path, ["mouser"])
-    _, rows = _read(tmp_path / "bom.mouser.csv")
+    header, rows = _read(tmp_path / "bom.mouser.csv")
+    # Mouser's own names: its upload left "Quantity" and "Manufacturer" unset
+    assert header == ["Mouser Part Number", "Mfr Part Number", "Mfr Name", "Quantity 1",
+                      "Reference Designator", "Description"]
     by_ref = {r["Reference Designator"]: r for r in rows}
     assert set(by_ref) == {"C1", "R1,R2", "R3"}
     assert by_ref["C1"]["Mouser Part Number"] == "81-GRM21BR71H104KA1L"
     assert by_ref["R1,R2"]["Mouser Part Number"] == "603-RC0603FR-0710KL"
-    assert by_ref["R1,R2"]["Quantity"] == "2"
+    assert by_ref["R1,R2"]["Quantity 1"] == "2"
     assert _missing(res["reports"]["mouser"]) == {
-        "R3": ["Mouser Part Number", "Manufacturer Part Number"]}
+        "R3": ["Mouser Part Number", "Mfr Part Number"]}
 
 
 def test_pcbway_variant(tmp_path):
@@ -261,10 +264,10 @@ def test_every_vendor_variant_has_a_format_record():
 @pytest.mark.parametrize("variant", sorted(ff.FORMATS))
 def test_format_checked_needs_a_vendor_page_that_was_read(variant):
     fmt = ff.FORMATS[variant]
-    read = [b for b in fmt["basis"] if b["access"] == "read"]
+    read = [b for b in fmt["basis"] if b["access"] in ("read", "screen")]
     assert fmt["not_checked"]
     for b in fmt["basis"]:
-        assert b["access"] in ("read", "search", "third_party")
+        assert b["access"] in ("read", "screen", "search", "third_party")
         assert b["url"].startswith("https://") and b["date"] and b["states"]
     if fmt["checked"]:
         assert read and fmt["required_by_vendor"]
@@ -278,11 +281,17 @@ def test_format_checked_needs_a_vendor_page_that_was_read(variant):
         assert ff.note(variant).startswith("not checked against a page the vendor publishes")
 
 
-def test_only_the_formats_whose_required_columns_were_read_are_checked():
-    """Mouser's upload page could not be opened. Whoever opens it changes this
-    together with the record."""
-    assert {v for v, f in ff.FORMATS.items() if f["checked"]} == {
-        "jlcpcb", "pcbway", "lcsc", "digikey"}
+def test_every_vendor_format_is_checked():
+    """A new variant starts unchecked; whoever adds one lists it here."""
+    assert [v for v, f in ff.FORMATS.items() if not f["checked"]] == []
+
+
+def test_an_unchecked_format_says_so(monkeypatch):
+    monkeypatch.setitem(ff.FORMATS, "new", {
+        "checked": False, "required_by_vendor": [], "basis": [], "not_checked": "no page"})
+    rep = ff.stamp("new")
+    assert rep["format_checked"] is False
+    assert rep["format_note"] == "not checked against a page the vendor publishes: no page"
 
 
 @pytest.mark.parametrize("extra, cut", [(0, []), (1, [
@@ -307,6 +316,7 @@ def test_reports_carry_the_format_record(tmp_path):
     mouser = bv.write_variant(rows, "mouser", tmp_path)
     assert pcbway["format_checked"] is True and "number_source" not in pcbway
     assert "github.com/pcbway" in pcbway["format_note"]
-    assert mouser["format_checked"] is False
-    assert [b["access"] for b in mouser["format_basis"]] == ["search"]
+    assert mouser["format_checked"] is True
+    assert [b["access"] for b in mouser["format_basis"]] == ["screen", "search"]
+    assert "mouser.com/bomtool" in mouser["format_note"]
     assert "forbid storing" in mouser["number_source"]
