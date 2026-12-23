@@ -3,9 +3,6 @@
 	(generator "kicad_mcp")
 	(generator_version "10.0")
 	(symbol "TPS61235PRWLR"
-		(pin_names
-			(offset 0.508)
-		)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)

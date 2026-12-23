@@ -137,7 +137,9 @@ def test_every_engine_running_tool_is_serialised_and_the_pure_ones_are_not():
               "openems_simulate_net", "openems_check_connectivity",
               "openems_rf_net_sparams", "openems_simulate_diff_pair",
               "openems_measure_crosstalk", "openems_antenna_selftest",
-              "openems_synthesize_ifa", "openems_antenna_gate"}
+              "openems_synthesize_ifa", "openems_antenna_gate",
+              "openems_antenna_in_product", "openems_antenna_isolation",
+              "openems_synthesize_antenna", "openems_frame_antenna"}
     assert flagged == engine
     # Pure tools answer during a solve: a static check must never be told busy.
     assert "openems_status" not in flagged

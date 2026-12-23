@@ -36,8 +36,9 @@ def _board_raw(**over):
 def test_every_profile_has_a_board_thickness_floor():
     for key, profile in FAB_PROFILES.items():
         assert profile.min_board_thickness_mm > 0.0, key
-        # No rigid FR4 process laminates below 0.4 mm.
-        assert profile.min_board_thickness_mm >= 0.4, key
+        # No rigid FR4 process laminates below 0.4 mm; a polyimide film is its own floor.
+        if not key.startswith("flex"):
+            assert profile.min_board_thickness_mm >= 0.4, key
 
 
 # --- the reported failure now refuses at parse time -------------------------

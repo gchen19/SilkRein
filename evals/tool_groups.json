@@ -13,7 +13,11 @@
     },
     "rf": {
       "label": "RF / SI / PI: impedance, PDN, matching, distributed elements, openEMS full-wave",
-      "groups": ["introspection", "verification", "si_pi_rf", "openems", "simulation"]
+      "groups": ["introspection", "verification", "si_pi_rf", "openems", "antenna", "simulation"]
+    },
+    "antenna": {
+      "label": "A product's antenna from part choice to fab: estimate, synthesize, match, housing, coexistence, board, release",
+      "groups": ["introspection", "authoring", "verification", "openems", "antenna", "routing", "fab"]
     },
     "analysis": {
       "label": "Design review of an existing project: ERC/DRC, boot and power, thermal, safety, SI/PI, SPICE",
@@ -29,6 +33,27 @@
     }
   },
   "groups": {
+    "antenna": {
+      "label": "Antennas in products",
+      "tools": [
+        "antenna_estimate",
+        "antenna_to_touchstone",
+        "apply_antenna_match",
+        "check_antenna_proximity",
+        "check_rf_coexistence",
+        "design_nfc_coil",
+        "find_match_network",
+        "frame_antenna_states",
+        "openems_antenna_in_product",
+        "openems_antenna_isolation",
+        "openems_frame_antenna",
+        "openems_synthesize_antenna",
+        "plan_rf_frontend",
+        "rf_link_budget",
+        "route_rf_chain",
+        "tune_antenna_match"
+      ]
+    },
     "authoring": {
       "label": "Authoring",
       "tools": [
@@ -42,6 +67,7 @@
         "place_board",
         "plan_spec",
         "schematic_to_spec",
+        "stop_build",
         "synthesize_design",
         "synthesize_filter",
         "synthesize_from_template",

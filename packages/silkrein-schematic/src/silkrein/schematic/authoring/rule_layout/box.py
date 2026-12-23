@@ -115,7 +115,8 @@ class BoxPlan:
 
         def field(kind, text, hide=""):
             at = f"(at 0 {mm(-y0) + 2.54} 0)"
-            return f'\t\t(property "{sexpr.escape(kind)}" "{sexpr.escape(text)}" {at} {hide}{_FONT})'
+            head = f'\t\t(property "{sexpr.escape(kind)}" "{sexpr.escape(text)}"'
+            return f"{head} {at} {hide}{_FONT})"
 
         def pin(kind, at, name, pad, hide=""):
             return (

@@ -38,6 +38,7 @@ from kicad_mcp.authoring.recipes import (
 from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute
 from kicad_mcp.autorouter.dsn import find_kicad_python
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_sw_inner_layer as tps61235        # noqa: E402  genuine 4-layer boost (RWL0009A)
@@ -46,6 +47,12 @@ import test_tps25810_genuine as tps25810      # noqa: E402  genuine 2-layer USB 
 # The full strategic-copper ground truth, in one build call.
 _STRATEGIC = dict(hot_loop_wiring=True, return_vias=True,
                   thermal_via_field=True, wide_net_vias=True)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A", "RVC0020A"):
+        yield
 
 
 def _build_strategic(mod, recipe, tmp_path):

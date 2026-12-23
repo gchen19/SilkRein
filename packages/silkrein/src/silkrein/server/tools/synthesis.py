@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _decide_architecture,
     _list_templates,
@@ -62,11 +63,8 @@ def synthesize_filter(request: dict) -> dict:
 def synthesize_from_template(name: str, params: Optional[dict] = None) -> dict:
     """Synthesize a buildable circuit_spec from a named design template.
 
-    Design templates turn a classic jellybean *topology* + parameters into a
-    ``{"parts", "nets"}`` circuit_spec — circuit *synthesis* from a name, then
-    flow the returned ``spec`` straight into ``build_project``. This is distinct
-    from sch_gd layout motifs (which lay out an already-built circuit) and from
-    datasheet layout recipes (which place a vendor IC's support parts).
+    A template turns a topology name + parameters into a ``{"parts", "nets"}``
+    circuit_spec for ``build_project``.
 
     Available templates (``name``):
 
@@ -82,7 +80,13 @@ def synthesize_from_template(name: str, params: Optional[dict] = None) -> dict:
       optional ``c_timing``. Pot + 2×1N4148 steering + 4-pin VCC/GND/OUT/CTRL
       breakout header.
 
-    All templates take an optional ``mount`` param: ``"tht"`` (default) emits
+    * ``ble_soc_antenna`` — a Bluetooth SoC with its DC/DC, crystals, matching
+      and antenna (#612). ``params``: ``soc`` (``nrf52832``), ``antenna``
+      (``ceramic`` | ``ufl`` | ``both``), ``antenna_mpn``, ``dcdc``, ``lfxo``,
+      ``board_size_mm`` (def [46, 20]). Next: ``plan_rf_frontend(spec,
+      **achieved["plan_args"])`` places the radio and the antenna together.
+
+    The ``ne555_*`` templates take an optional ``mount`` param: ``"tht"`` (default) emits
     real through-hole land patterns (DIP-8 / axial R / disc C / DO-35 /
     3386P pot / 2.54 mm header) in each part's ``footprint``; ``"smd"``
     emits compact SMD chip placeholders instead. Either way the TH land is
@@ -176,6 +180,7 @@ def decide_architecture(requirements: dict) -> dict:
 
 
 @mcp.tool()
+@records.keeps_synthesis
 def synthesize_design(
     requirements: dict,
     out_dir: Optional[str] = None,

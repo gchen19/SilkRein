@@ -32,6 +32,7 @@ from kicad_mcp.autorouter import fixed_wiring, orchestrator
 from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.dsn_si import FixedVia
 from tests import test_tps25810_genuine as tps25810
+from tests.conftest import seeded_footprints
 
 DATA = Path(__file__).parent / "datasets" / "net_dialects_1905"
 EMITTED = DATA / "boxed_pad_routed.emitted.kicad_pcb"
@@ -48,6 +49,12 @@ VIAS = [{"net": "Z", "at_mm": (20, 14)}, {"net": "NOT_ON_BOARD", "at_mm": (21, 1
 SKIPPED = [{"net": "NOT_ON_BOARD", "wires": 1, "vias": 1},
            {"net": "ALSO_ABSENT", "wires": 1, "vias": 0},
            {"net": None, "wires": 0, "vias": 1}]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RVC0020A"):
+        yield
 
 
 @PAIR
