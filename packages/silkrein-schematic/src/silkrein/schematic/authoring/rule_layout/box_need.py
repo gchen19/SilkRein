@@ -1,89 +1,107 @@
-"""Which of the spec's own symbols are redrawn as a box: those whose pin names cannot be read, and
-those whose pins stand against the flow of the drawing."""
+"""Which of the spec's own symbols are redrawn as a box: only those whose pins nobody can read.
+
+A spec read from a KiCad sheet carries a copy of every symbol, KiCad's own included. Such a copy
+is KiCad's symbol, not one of the project (:func:`stock_copy`), and is drawn as it is.
+"""
 
 from __future__ import annotations
 
 import itertools
 import re
 
-from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net
+from silkrein.parts.authoring.stock_symbols import parse_pins
 
-_LAMPS = ("led", "diode")
+from ..part_identity.contradictions import clash
+from ..part_identity.pin_names import pin_role
+from .grid import CHAR_W
+
+_HIDES = re.compile(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide")
+_NAME_SIZE = re.compile(
+    r'\(name\s+"(?:[^"\\]|\\.)*"\s*\(effects\s*\(font\s*\(size\s+([\d.]+)[^)]*\)'
+    r'(?:(?!\(pin\s).)*?\(number\s+"([^"]*)"',
+    re.DOTALL,
+)
+_OFFSET = re.compile(r"\(pin_names\s*\(offset\s+([\d.]+)")
+_GAP = 0.508  # from the outline to a name, where the symbol does not say
+_EDGE = 0.1
+_MOTOR = re.compile(r"motor(?!.*(driver|control|bridge|shield|hat))", re.IGNORECASE)
+
+
+def hides_names(block):
+    """Does the symbol leave out the names of its pins?"""
+    return bool(_HIDES.search(block[:400]))
+
+
+def stock_copy(lib, block, index, kind="ic"):
+    """Is the symbol ``lib`` that a spec carries a copy of one of the installed libraries? Under
+    KiCad's own name an older version counts too: it has the same pads, and no pin does another
+    job. Under the name of another library every pin must be the same and show its name."""
+    try:
+        mine = parse_pins(block)
+    except Exception:  # an authored block that KiCad itself may refuse
+        return False
+    if lib in index:
+        return _same_jobs(mine, index.pins(lib), kind)
+    name = lib.partition(":")[2]
+    return not hides_names(block) and any(
+        mine and mine == index.pins(k) for k in index if k.partition(":")[2] == name
+    )
+
+
+def _same_jobs(mine, stock, kind):
+    """The same pads, and none that does something else."""
+    return mine.keys() == stock.keys() and not any(
+        clash(pin_role(p.name, p.type, kind), pin_role(stock[q].name, stock[q].type, kind), kind)
+        for q, p in mine.items()
+    )
+
+
+def is_picture(symbol, pins):
+    """Does the symbol show what the part is without the names of its pins: a motor, or anything
+    with two pins?"""
+    return pins <= 2 or bool(_MOTOR.search(symbol.partition(":")[2]))
+
+
+def _name_sizes(block):
+    """``{pin number: height of its name}``."""
+    return {num: float(size) for size, num in _NAME_SIZE.findall(block)}
+
+
+def _name_box(q, body, size, gap):
+    """The place of a pin name inside the body."""
+    x0, y0, x1, y1 = body
+    w = len(re.sub(r"[~{}]", "", q.name)) * CHAR_W * size / 1.27
+    x, y = min(max(q.at[0], x0), x1), min(max(q.at[1], y0), y1)
+    (dx, dy), half = q.out, size / 2
+    near, far = gap, gap + w
+    if dy == 0:
+        return (*sorted((x - dx * near, x - dx * far)), y - half, y + half)
+    return (x - half, x + half, *sorted((y - dy * near, y - dy * far)))
 
 
 def cramped(d, r, block):
-    """Pin names hidden, or the names of two sides meeting inside the body."""
+    """Pin names hidden, or two names over one another, or a pin that is wired at the outline and
+    has its name outside, under the wire. Pins that a symbol stands on one point, as KiCad does
+    with grounds, read as one: all but the first are hidden there."""
     d.place(r, (0, 0))
     pins = d.pins(r)
     if len(pins) < 3:
         return False
-    if re.search(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide", block[:400]):
+    if hides_names(block):
         return True
-    x0, y0, x1, y1 = d.body(r)
-    box = []
-    for q in pins:
-        w = len(q.name if q.name != "~" else "") * 1.2
-        x, y = min(max(q.at[0], x0), x1), min(max(q.at[1], y0), y1)
-        if w and q.out[1] == 0:
-            box.append(
-                (x + 1, y - 0.7, x + 1 + w, y + 0.7)
-                if q.out[0] < 0
-                else (x - 1 - w, y - 0.7, x - 1, y + 0.7)
-            )
-        elif w:
-            box.append(
-                (x - 0.7, y + 1, x + 0.7, y + 1 + w)
-                if q.out[1] < 0
-                else (x - 0.7, y - 1 - w, x + 0.7, y - 1)
-            )
+    x0, y0, x1, y1 = body = d.body(r)
+    sizes = _name_sizes(block)
+    named = {q.at: q for q in reversed(pins) if q.name.strip("~")}.values()
+    if any(
+        x0 <= q.at[0] + q.out[0] * _EDGE <= x1 and y0 <= q.at[1] + q.out[1] * _EDGE <= y1
+        for q in named
+        if q.net
+    ):
+        return True
+    said = _OFFSET.search(block[:400])
+    gap = 0.25 + (float(said[1]) if said else _GAP)
+    boxes = [_name_box(q, body, sizes.get(q.num, 1.27), gap) for q in named]
     return any(
-        a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
-        for a, b in itertools.combinations(box, 2)
+        a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+        for a, b in itertools.combinations(boxes, 2)
     )
-
-
-def awkward(d, ref, reading):
-    """The pins of a two-sided project symbol stand in package order, and that order fights the
-    drawing: one net leaves on both sides, or the chip is fed from the right, or what it feeds
-    leaves on the left. Such a chip is drawn as a functional box."""
-    pins = [q for q in d.pins(ref) if q.net and q.type != "no_connect"]
-    side = {}
-
-    def role(q):
-        return reading.role(ref, q.num)
-
-    for q in pins:
-        side.setdefault(q.net, set()).add(q.out[0])
-    if any({1, -1} <= s for n, s in side.items() if not is_ground_net(n)):
-        return True
-    fed = {q.out[0] for q in pins if role(q) == "supply" and is_power_net(q.net) and q.out[0]}
-    two = {r for r in d.parts if len(d.pins(r)) == 2}
-
-    def far(q):
-        return [
-            (r, k.net)
-            for (r, _p), n in d.net_of.items()
-            if n == q.net and r in two
-            for k in d.pins(r)
-            if k.net != q.net
-        ]
-
-    def lamp(q):
-        return any(
-            d.kinds.get(r) in _LAMPS
-            or any(d.kinds.get(r2) in _LAMPS for (r2, _p), n in d.net_of.items() if n == k)
-            for r, k in far(q)
-            if k
-        )
-
-    gives = {
-        q.out[0]
-        for q in pins
-        if q.out[0]
-        and (
-            (role(q) in ("output", "switch") and is_power_net(q.net))
-            or role(q) == "switch"
-            or (role(q) not in ("ground", "supply") and lamp(q))
-        )
-    }
-    return fed == {1} or gives == {-1}

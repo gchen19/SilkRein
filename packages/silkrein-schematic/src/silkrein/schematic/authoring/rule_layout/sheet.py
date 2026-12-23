@@ -25,7 +25,7 @@ from silkrein.schematic.authoring.sch.geometry import (
 from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
 
 from .bodies import UnitBox, like_pads
-from .grid import CHAR_W, TEXT_H, on_segment, point, snap
+from .grid import CHAR_W, TEXT_H, G, on_segment, point, snap
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
 
@@ -49,6 +49,12 @@ class DiagonalError(ValueError):
 
     def __init__(self, what, a, b):
         super().__init__(f"diagonal {what}: {a} -> {b}")
+
+
+def _beside_grid(v, by):
+    """The place ``by`` before a grid line that goes with ``v``: the same way from every line, and
+    ``v`` itself when it is such a place already."""
+    return math.floor((v + by) / G + 1e-3) * G - by
 
 
 def _no_diagonal(what, a, b):
@@ -83,6 +89,7 @@ class Drawing:
         self.parts, self.net_of, self.placed = {}, {}, set()
         self.local = set()  # glyphs that stay beside their part: never drawn as a rail
         self.units = {str(p["ref"]): p["package"] for p in self.spec["parts"] if "package" in p}
+        self._beside = {}  # wired pins beside the grid, by part and pose
         self._boxes, self._like = {}, {}  # of the units: drawn size, and pads that match
         for p in self.circuit.parts:
             lib = p.symbol or default_symbol_for(p.ref, p.footprint)
@@ -138,10 +145,15 @@ class Drawing:
     # --- queries
     def place(self, ref, at, rot=0, mirror=None):
         """Symbol origin at ``at`` (snapped), ``rot`` in 0, 90, 180, 270 (KiCad's direction),
-        ``mirror`` None, "x" or "y"."""
+        ``mirror`` None, "x" or "y". Of a symbol drawn beside the grid not the origin but the
+        pins are on it."""
         self.parts[ref] = replace(
-            self.parts[ref], at_mm=(snap(at[0]), snap(at[1])), rotation_deg=rot, mirror=mirror
+            self.parts[ref], at_mm=(0.0, 0.0), rotation_deg=rot, mirror=mirror
         )
+        off = self.off_grid(ref)
+        aside = next(iter(off)) if len(off) == 1 else (0.0, 0.0)
+        spot = [_beside_grid(v, by) if by else snap(v) for v, by in zip(at, aside, strict=True)]
+        self.parts[ref] = replace(self.parts[ref], at_mm=point(spot))
         self.placed.add(ref)
 
     def pins(self, ref) -> list[Pin]:
@@ -165,6 +177,17 @@ class Drawing:
                 )
             )
         return out
+
+    def off_grid(self, ref):
+        """How far the wired pins of a part lie beside the grid: one ``(dx, dy)`` when they all
+        do alike, several when no place of the part has every pin on the grid."""
+        p = self.parts[ref]
+        key = (ref, p.symbol, p.rotation_deg, p.mirror)
+        if key not in self._beside:
+            x0, y0 = p.at_mm
+            at = [(q.at[0] - x0, q.at[1] - y0) for q in self.pins(ref) if q.net]
+            self._beside[key] = frozenset(tuple(round(v % G, 3) % G for v in a) for a in at)
+        return self._beside[key]
 
     def body(self, ref):
         """The drawn body of a part, ``(x0, y0, x1, y1)``."""

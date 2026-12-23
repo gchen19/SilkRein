@@ -24,7 +24,7 @@ from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
-from .box_need import awkward, cramped
+from .box_need import cramped, is_picture, stock_copy
 from .sheet import Drawing
 from .values import CHIPS, REGULATORS, value_num
 
@@ -186,7 +186,8 @@ class Reading:
 
     def _boxes(self, index):
         """Pick the parts that are drawn as a box: a chip on a header symbol, a part nobody can
-        name, and a project symbol nobody could read."""
+        name, and a project symbol nobody could read. A project symbol that can be read stays,
+        also where its pins stand in the order of the package: it is the one its author knows."""
         own = self.spec.get("_lib_symbols") or {}
         d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
@@ -217,18 +218,25 @@ class Reading:
                     d, ref, f"the spec wires pad {', '.join(tied)}, which the symbol marks as open"
                 )
                 continue
-            if (lib in index and lib not in own) or d.cat.is_multi_unit(lib):
+            if not d.cat.is_multi_unit(lib) and len(d.off_grid(ref)) > 1:
+                self._box_for(d, ref, "its pins do not lie on one grid of 1.27 mm")
                 continue
-            hidden = lib in own and cramped(d, ref, own[lib])
-            facing = _facing(d, ref)
-            if hidden or facing or awkward(d, ref, self):
-                self._box_for(
-                    d,
-                    ref,
-                    "its pin names cannot be read" if hidden else
-                    f"its pins {' and '.join(facing)} point at each other" if facing else
-                    "its pins stand against the flow",
-                )  # fmt: skip
+            if self._good(d, ref, own, index):
+                continue
+            if facing := _facing(d, ref):
+                self._box_for(d, ref, f"its pins {' and '.join(facing)} point at each other")
+            elif lib in own and cramped(d, ref, own[lib]):
+                self._box_for(d, ref, "its pin names cannot be read")
+
+    def _good(self, d, ref, own, index):
+        """Is the symbol of the part one to draw as it is: KiCad's own, or a picture of the part
+        that needs no names at its pins?"""
+        lib = d.parts[ref].symbol
+        if d.cat.is_multi_unit(lib) or not self._a_box(ref) or is_picture(lib, len(d.pins(ref))):
+            return True
+        if lib not in own:
+            return lib in index
+        return stock_copy(lib, own[lib], index, self.parts[ref].kind)
 
     def _box_for(self, d, ref, why):
         """Draw a part as a box that keeps the names and the electrical types of its symbol. KiCad

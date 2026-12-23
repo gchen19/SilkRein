@@ -1,0 +1,295 @@
+"""#366: the symbols the rule layout keeps, where it hangs no PWR_FLAG, and rails that stay joined.
+
+A spec read from a KiCad sheet carries a copy of every symbol. A copy of KiCad's own is no
+project symbol, and a box is only for a chip nobody can name or a symbol nobody can read.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.part_identity import identify_parts
+from silkrein.schematic.authoring.rule_layout import draw, sheet_text, undriven_nets
+from silkrein.schematic.authoring.rule_layout import rails as rail_module
+from silkrein.schematic.authoring.rule_layout.box_need import stock_copy
+from silkrein.schematic.authoring.rule_layout.builder import Builder
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.paint import draw_bank
+from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
+
+pytestmark = pytest.mark.skipif("Amplifier_Operational:TLV2371DBV" not in stock_index(),
+                                reason="KiCad's symbol libraries are not installed")
+needs_cli = pytest.mark.skipif(not KICAD_CLI, reason="kicad-cli is not installed")
+SCORE = Path(__file__).resolve().parents[2] / "experiments" / "open_schematics_366" / "score.py"
+
+
+def _block(lib: str) -> str:
+    cat = SymbolCatalog()
+    cat.ensure(lib)
+    return cat.block(lib)
+
+
+def _part(ref, symbol, value="", footprint=""):
+    return {"ref": ref, "value": value or symbol.partition(":")[2], "symbol": symbol,
+            "footprint": footprint}
+
+
+def _spec(parts, own=None, **nets):
+    """A spec that carries its symbols, as one read from a sheet does; ``own`` are the project's."""
+    libs = {p["symbol"]: _block(p["symbol"]) for p in parts if p["symbol"] not in (own or {})}
+    return {"parts": parts, "_lib_symbols": {**libs, **(own or {})},
+            "nets": [{"name": n, "nodes": [q.split(".") for q in ends.split()]}
+                     for n, ends in nets.items()]}
+
+
+def _boxes(spec) -> dict[str, str]:
+    return {s.ref: s.why for s in Reading(spec).substitutions if s.how == "box"}
+
+
+def _own(name: str, pins, size=1.27, half=7.62) -> str:
+    """A square project symbol; ``pins`` are ``(number, name, type, x, y, angle)``."""
+    font = f"(effects (font (size {size} {size})))"
+    drawn = "\n".join(f'(pin {kind} line (at {x} {y} {turn}) (length 2.54) (name "{said}" {font}) '
+                      f'(number "{num}" {font}))' for num, said, kind, x, y, turn in pins)
+    return (f'(symbol "my:{name}" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) '
+            f'(on_board yes)\n(property "Reference" "U" (at 0 10 0) {font})\n'
+            f'(property "Value" "{name}" (at 0 9 0) {font})\n(symbol "{name}_0_1" '
+            f"(rectangle (start -{half} {half}) (end {half} -{half}) (stroke (width 0.254) "
+            f'(type default)) (fill (type background))))\n(symbol "{name}_1_1" {drawn}))')
+
+
+# --- symbols that stay ----------------------------------------------------------
+
+def test_a_carried_copy_of_kicads_own_symbol_is_never_a_box():
+    spec = _spec([_part("U1", "Amplifier_Operational:TLV2371DBV"),
+                  _part("M1", "Motor:Stepper_Motor_unipolar_5pin"),
+                  _part("U2", "Regulator_Linear:L7805"), _part("J1", "Connector_Generic:Conn_01x08",
+                                                              "", "PinHeader_1x08")],
+                 VIN="U2.1 J1.1", GND="U2.2 J1.2 U1.2", VCC="U2.3 U1.5 M1.3", OUT="U1.1 U1.4 M1.1",
+                 IN="U1.3 J1.3", A="M1.2 J1.4", B="M1.4 J1.5", C="M1.5 J1.6")
+    assert _boxes(spec) == {}
+
+
+def test_a_copy_is_known_by_its_pins_not_by_its_name_alone():
+    index, lib = stock_index(), "Regulator_Linear:L7805"
+    block = _block(lib)
+    assert stock_copy(lib, block, index)
+    assert stock_copy("mine:L7805", block.replace(lib, "mine:L7805"), index)
+    assert not stock_copy("mine:Other", block, index)
+    turned = re.sub(r'\(number "([13])"', lambda m: f'(number "{4 - int(m[1])}"', block)
+    assert turned != block
+    assert not stock_copy(lib, turned, index, "linear_regulator")
+
+
+_SIDES = (("1", "GND", "power_in", -10.16, 2.54, 0), ("2", "SDA", "bidirectional", -10.16, 0, 0),
+          ("3", "VDD", "power_in", 10.16, 2.54, 180), ("4", "INT", "output", 10.16, 0, 180))
+
+
+def _sensor(pins, ground="", **more):
+    return _spec([_part("U1", "my:CHIP"), _part("J1", "Connector_Generic:Conn_01x04", "",
+                                               "PinHeader_1x04")],
+                 {"my:CHIP": _own("CHIP", pins, **more)},
+                 VCC="U1.3 J1.1", GND=f"U1.1 J1.2 {ground}", SDA="U1.2 J1.3", INT="U1.4 J1.4")
+
+
+def test_a_project_symbol_that_can_be_read_stays_in_its_own_pin_order():
+    """Fed from the right, as many symbols in the order of the package are."""
+    assert _boxes(_sensor(_SIDES)) == {}
+
+
+def test_only_what_is_drawn_counts_for_reading_a_pin_name():
+    """The bar over a name has no width, a small font has a small one, and two grounds on one
+    point read as one."""
+    barred = [(n, f"~{{{s}}}" if s != "VDD" else s, *rest) for n, s, *rest in _SIDES]
+    assert _boxes(_sensor(barred, half=5.0)) == {}
+    twice = [*_SIDES, ("5", "GND", "power_in", -10.16, 2.54, 0)]
+    assert _boxes(_sensor(twice, "U1.5")) == {}
+    long = [(n, "LONG_NAME", *rest) for n, _s, *rest in _SIDES]
+    assert _boxes(_sensor(long)) == {"U1": "its pin names cannot be read"}
+    assert _boxes(_sensor(long, size=0.7)) == {}
+
+
+def test_a_two_pin_part_called_u5_keeps_its_symbol():
+    body = _own("Register", (("1", "1", "input", -10.16, 0, 0),
+                             ("2", "2", "input", 10.16, 0, 180)))
+    spec = _spec([_part("U5", "my:Register"), _part("D1", "Device:LED")], {"my:Register": body},
+                 VCC="U5.2", LAMP="U5.1 D1.2", GND="D1.1")
+    assert _boxes(spec) == {}
+
+
+def test_a_header_symbol_read_from_a_sheet_stays_and_one_written_by_hand_does_not():
+    spec = _spec([_part("SD_CARD1", "Connector_Generic:Conn_01x03", "XYZ", "Mine:Module"),
+                  _part("R1", "Device:R"), _part("R2", "Device:R")],
+                 A="SD_CARD1.1 R1.1", B="SD_CARD1.2 R1.2 R2.1", C="SD_CARD1.3 R2.2")
+    assert _boxes(spec) == {}
+    del spec["_lib_symbols"]
+    assert set(_boxes(spec)) == {"SD_CARD1"}
+    spec = _spec([_part("U7", "Connector_Generic:Conn_01x03", "XYZ", "Mine:Module"),
+                  _part("R1", "Device:R"), _part("R2", "Device:R")],
+                 A="U7.1 R1.1", B="U7.2 R1.2 R2.1", C="U7.3 R2.2")
+    assert set(_boxes(spec)) == {"U7"}                   # a chip by its reference: rule O1
+
+
+def _module(pitch, beside):
+    """A module whose pins stand ``pitch`` apart and ``beside`` the grid."""
+    pins = [(str(i + 1), f"IO{i + 1}", "bidirectional", -10.16 + beside, 5.08 - pitch * i + beside,
+             0) for i in range(4)]
+    return _spec([_part("U1", "my:MOD"), _part("J1", "Connector_Generic:Conn_01x04", "",
+                                              "PinHeader_1x04")],
+                 {"my:MOD": _own("MOD", pins)}, **{f"N{i}": f"U1.{i} J1.{i}" for i in range(1, 5)})
+
+
+def test_a_symbol_drawn_beside_the_grid_is_wired_with_its_pins_on_the_grid():
+    result = draw(_module(2.54, 0.635))
+    d = result.drawing
+    assert d.parts["U1"].symbol == "my:MOD"
+    assert all(abs(v / 1.27 - round(v / 1.27)) < 1e-6 for q in d.pins("U1") for v in q.at)
+    assert {n for n, *_ in d.wires} == {"N1", "N2", "N3", "N4"} and not result.report.joined_by_name
+    beside = set()
+    for step in range(6):                                # the same way from every grid line
+        d.place("U1", (step * 1.27, 0))
+        beside.add(round(d.parts["U1"].at_mm[0] - step * 1.27, 3))
+        there = d.parts["U1"].at_mm
+        d.place("U1", there)
+        assert d.parts["U1"].at_mm == there
+    assert len(beside) == 1
+
+
+def test_a_symbol_no_grid_holds_is_a_box():
+    assert _boxes(_module(2.5, 0)) == {"U1": "its pins do not lie on one grid of 1.27 mm"}
+
+
+def test_a_capacitor_between_two_supplies_is_joined_at_both_ends():
+    spec = _spec([_part("C1", "Device:C", "100nF"), _part("U1", "Regulator_Linear:L7805"),
+                  _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")],
+                 **{"+12V": "U1.1 C1.1 J1.1", "GND": "U1.2 J1.2", "+5V": "U1.3 C1.2 J1.3"})
+    m = Model(spec, Reading(spec))
+    m.bank = [("C1", "+12V", "+5V")]
+    d = Drawing(spec, kinds=m.reading.kinds)
+    draw_bank(d, m, Builder(m, set()), 24, 34)
+    assert sorted(n for n, *_ in d.powers) == ["+12V", "+5V"]
+
+
+# --- a ground that an amplifier makes ---------------------------------------------
+
+def _half_supply(**change):
+    """An LM358 that buffers half the supply into the ground ``GNDS``."""
+    nets = {"VCC": "U1.8 R1.1 J1.1", "GND": "U1.4 R2.2 J1.2", "MID": "R1.2 R2.1 U1.3",
+            "GNDS": "U1.1 U1.2 J1.3", **change}
+    return _spec([_part("U1", "Amplifier_Operational:LM358", "LM358", "Package_DIP:DIP-8_W7.62mm"),
+                  _part("R1", "Device:R", "10k"), _part("R2", "Device:R", "10k"),
+                  _part("J1", "Connector_Generic:Conn_01x03", "", "PinHeader_1x03")], **nets)
+
+
+def _wrong_pins(spec) -> list[str]:
+    return [v.rule for v in identify_parts(spec).violations if v.refs == ("U1",)]
+
+
+def test_a_virtual_ground_is_no_sign_of_wrong_pins():
+    assert _wrong_pins(_half_supply()) == []
+
+
+@pytest.mark.parametrize("change", [
+    {"GNDS": "J1.3", "GND": "U1.4 R2.2 J1.2 U1.1 U1.2"},          # shorted to its own supply
+    {"GNDS": "U1.1 J1.3", "X": "U1.2"},                          # nothing says it is a follower
+    {"GNDS": "U1.1 U1.2 U1.3 J1.3", "MID": "R1.2 R2.1"},         # both inputs on it
+    {"GNDS": "U1.1 U1.2 U1.4 J1.3", "GND": "R2.2 J1.2"},         # its lower supply on it
+])
+def test_an_output_on_a_ground_is_still_found(change):
+    assert _wrong_pins(_half_supply(**change)) == ["parts.symbol_wrong_pins"]
+
+
+def _erc(tmp_path, text) -> list[str]:
+    sheet, out = tmp_path / "s.kicad_sch", tmp_path / "erc.json"
+    sheet.write_text(text)
+    subprocess.run([KICAD_CLI, "sch", "erc", "--format", "json", "--severity-error", "-o",
+                    str(out), str(sheet)], check=False, capture_output=True)
+    return [v["type"] for s in json.loads(out.read_text())["sheets"] for v in s["violations"]]
+
+
+@needs_cli
+def test_a_virtual_ground_has_no_flag_and_no_ground_symbol(tmp_path):
+    d = draw(_half_supply()).drawing
+    assert "GNDS" not in undriven_nets(d)
+    assert "GNDS" not in {n for n, *_ in d.powers}
+    assert "GND" in {n for n, *_ in d.powers}
+    assert _erc(tmp_path, sheet_text(d)) == []
+
+
+@needs_cli
+def test_no_flag_fights_an_output_that_feeds_a_supply_pin(tmp_path):
+    """KiCad then says what is true of the circuit: its supply comes from a plain output."""
+    pins = [(n, s, "output" if s == "VDD" else k, *at) for n, s, k, *at in _SIDES]
+    spec = _spec([_part("U1", "my:CHIP"), _part("U2", "Sensor_Temperature:LM75B"),
+                  _part("J1", "Connector_Generic:Conn_01x04", "", "PinHeader_1x04")],
+                 {"my:CHIP": _own("CHIP", pins)}, VCC="U1.3 U2.8", GND="U1.1 U2.4 J1.2",
+                 SDA="U1.2 U2.1 J1.3", INT="U1.4 J1.4")
+    d = draw(spec).drawing
+    assert undriven_nets(d) == ["GND"]
+    assert "pin_to_pin" not in _erc(tmp_path, sheet_text(d))
+
+
+# --- rails ------------------------------------------------------------------------
+
+def _two_glyphs(pose, lead):
+    """The grounds of C1 and C2, each with its glyph. ``pose`` is the rotation of C1, and the
+    height and rotation of C2; ``lead`` the way from the pin of C2 to its glyph."""
+    turn, y, other = pose
+    d = Drawing(_spec([_part(r, "Device:C") for r in ("C1", "C2")], GND="C1.2 C2.2", A="C1.1",
+                      B="C2.1"), kinds=dict.fromkeys(("C1", "C2"), "capacitor"))
+    d.place("C1", (0, 0), turn)
+    d.place("C2", (12.7, y), other)
+    first, at = (next(q.at for q in d.pins(r) if q.num == "2") for r in ("C1", "C2"))
+    for dx, dy in lead:
+        to = (at[0] + dx, at[1] + dy)
+        d.wire("GND", at, to)
+        at = to
+    d.powers = [("GND", first, 0), ("GND", at, 0)]
+    return d
+
+
+@pytest.mark.parametrize("lead", [(), [(-2.54, 0)], [(0, 5.08)]])
+@pytest.mark.parametrize("pose", [(0, 10.16, 90), (0, 10.16, 270), (90, -10.16, 270)])
+def test_two_glyphs_become_one_and_no_pin_stays_open(pose, lead, monkeypatch):
+    """In the last pose the glyph that goes is the upper one, and it stands on the pin itself."""
+    if pose[2] == 90 and lead == [(-2.54, 0)]:
+        pytest.skip("this lead would run through the capacitor")
+    monkeypatch.setattr(rail_module, "_one_rail", lambda *_a: False)
+    d = _two_glyphs(pose, lead)
+    assert not netcheck(d)
+    rail_module.rails(d, d.spec)
+    assert len(d.powers) == 1
+    assert not netcheck(d)
+
+
+# --- the score --------------------------------------------------------------------
+
+@needs_cli
+def test_the_scored_sheet_stands_on_its_page(tmp_path):
+    """The pictures of the learning circuits were cut off: the score wrote the drawing where the
+    layout had left it."""
+    found = importlib.util.spec_from_file_location("score_366", SCORE)
+    module = importlib.util.module_from_spec(found)
+    found.loader.exec_module(module)
+    folder = tmp_path / "dev000"
+    folder.mkdir()
+    (folder / "spec.json").write_text(json.dumps(_half_supply()))
+    said = module.score(tmp_path / "out", 120, folder)
+    assert (said["result"], said["netlist_ok"], said["erc"], said["boxes"]) == (
+        "drawn", True, {}, {})
+    text = (tmp_path / "out" / "dev000" / "rule.kicad_sch").read_text()
+    assert '(paper "A4")' in text
+    at = [tuple(map(float, m)) for m in re.findall(
+        r"\n\t\(symbol\n\t\t\(lib_id [^\n]*\n\t\t\(at ([\d.-]+) ([\d.-]+)", text)]
+    assert len(at) > 4
+    middle = (min(x for x, _ in at) + max(x for x, _ in at)) / 2
+    assert abs(middle - 297 / 2) < 25
