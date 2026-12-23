@@ -7,6 +7,7 @@ runs, the field solve is a double."""
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -200,7 +201,7 @@ def test_the_census_reaches_the_model_and_moves_nothing_it_draws(tmp_path):
     model, same = drawn(_board(tmp_path, *(ITEMS[k](GROUND) for k in kinds)))
     assert same == base
     assert clean.summary["omitted_copper"] == {"items": [], "counts": {}}
-    assert model.summary["omitted_copper"]["counts"] == dict.fromkeys(kinds, 1)
+    assert model.summary["omitted_copper"]["counts"] == Counter(KIND.get(k, k) for k in kinds)
 
 
 # --- the gate -----------------------------------------------------------------
