@@ -471,11 +471,13 @@ def _recorded(fixture: str) -> dict:
 
 def test_the_recorded_plans_of_main_are_the_plain_planners():
     """The two sheets SR-3437 combed keep their plan: the plain planner is
-    untouched, and a side it wires is never offered the rich one."""
+    untouched, and a side it wires is never offered the rich one. #443: lt3045's
+    plain plan stands each slot a pitch deeper (2.54 mm), past U1's pin-name
+    strip; the staircase and its order are unchanged."""
     assert pp.decode_chains(_recorded("lt3045")["pin_pose"]) == {
-        "U1.1": [("down", "C1", 40.64)], "U1.4": [("up", "R5", 12.7)],
-        "U1.6": [("up", "R3", 22.86), ("down", "R4", 7.62)],
-        "U1.7": [("down", "R1", 12.7), ("down", "C3", 7.62)]}
+        "U1.1": [("down", "C1", 43.18)], "U1.4": [("up", "R5", 15.24)],
+        "U1.6": [("up", "R3", 25.4), ("down", "R4", 7.62)],
+        "U1.7": [("down", "R1", 15.24), ("down", "C3", 7.62)]}
     assert set(pp.decode_chains(_recorded("mcu_decoupling_congestion")["pin_pose"])) == {
         "U1.3", "U1.4", "U1.19", "U1.20"}
 
@@ -488,7 +490,8 @@ def test_tps546c23_is_combed_by_the_rich_plan():
     value = _recorded("tps546c23").get("pin_pose")
     steps = pp.decode_chains(value)
     assert steps["U1.1"][0][:2] == ("series", "R3") and steps["U1.3"][0][:2] == ("series", "R4")
-    assert steps["U1.7"] == [("down", "C5", 10.16)]          # the BOOT capacitor
+    # the BOOT capacitor; #443: 10.16 -> 15.24, planned again past U1's pin-name strip
+    assert steps["U1.7"] == [("down", "C5", 15.24)]
     # its decouplers are all posed, and its runs are not ended (that costs it a HARD)
     assert pp.decode_hidden(value) == [] and "end.rail" not in value
 
