@@ -34,6 +34,7 @@ class Report:
     notes: tuple[str, ...] = ()  # written on the sheet
     joined_by_name: tuple[str, ...] = ()  # nets no wire could be drawn for
     unnamed: tuple[str, ...] = ()  # nets whose name the sheet does not show: KiCad names them
+    left_out: Mapping[str, Mapping] = field(default_factory=dict)  # ref -> {unit: pads}, not drawn
     faults: Mapping[str, int] = field(default_factory=dict)  # drawing faults left, by kind
     retries: tuple[str, ...] = ()  # errors an earlier try ran into
     evaluated: int = 0  # drawings tried
@@ -112,6 +113,7 @@ def draw(
     report = Report(
         exceptions={f"{r}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
+        left_out=d.left_out,
         joined_by_name=tuple(trace["cut"]),
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],

@@ -22,9 +22,9 @@ from silkrein.schematic.authoring.sch.geometry import (
     pin_world_position,
     unit_world_offsets,
 )
-from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
 
 from .grid import CHAR_W, TEXT_H, on_segment, point, snap
+from .units import keep_wired
 
 _STROKE = r"\((?:rectangle|polyline|arc|circle)"
 
@@ -81,8 +81,7 @@ class Drawing:
             lib = p.symbol or default_symbol_for(p.ref, p.footprint)
             self.cat.ensure(lib)
             self.parts[p.ref] = replace(p, symbol=lib, at_mm=(0.0, 0.0), rotation_deg=0)
-        _assign_extra_units(self.parts, self.circuit, self.cat)  # a gate and its supply unit
-        self._supply_units()
+        self.left_out = keep_wired(self.parts, self.spec["nets"], self.cat)
         for n in self.spec["nets"]:
             for ref, pad in n["nodes"]:
                 self.net_of[ref, str(pad)] = n["name"]
@@ -93,22 +92,6 @@ class Drawing:
 
     def _units(self, p):
         return {int(getattr(p, "unit", 1) or 1), *map(int, getattr(p, "extra_units", ()) or ())}
-
-    def _supply_units(self):
-        """A unit that holds supply pins is always on the sheet, also when the spec leaves them
-        open: ERC asks for it."""
-        for ref, p in self.parts.items():
-            if not self.cat.is_multi_unit(p.symbol):
-                continue
-            have = self._units(p)
-            need = {
-                int(self.cat.pin_unit(p.symbol, q))
-                for q in self.cat.pin_numbers(p.symbol)
-                if self.cat.pin_type(p.symbol, q) == "power_in"
-            }
-            if need - have - {0}:
-                own = {0, int(getattr(p, "unit", 1) or 1)}
-                self.parts[ref] = replace(p, extra_units=tuple(sorted((have | need) - own)))
 
     def _part_units(self):
         """Two gates of one package stand side by side: far enough apart for the names on the
