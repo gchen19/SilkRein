@@ -18,6 +18,7 @@ from kicad_mcp.authoring.recipes.datasheet_extract import (
     ref_from_payload, verify_extraction, _image_block)
 from kicad_mcp.authoring.recipes.datasheet_placement import (
     DatasheetRef, get_ref, register_ref)
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_tps61235_2layer as t2   # noqa: E402
@@ -33,6 +34,12 @@ _PAYLOAD = {
 
 
 # --- D2: extraction parser + verifier (pure) -------------------------------
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def test_ref_from_payload_builds_slots():

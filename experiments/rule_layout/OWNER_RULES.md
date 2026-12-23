@@ -48,8 +48,21 @@ of connections)"
 | # | Rule | Owner's words | Test on a spec or a drawing |
 |---|---|---|---|
 | O13 | A symbol must express the part it stands for | "LDO's and transistors + other components use the appropriate symbol so the algorithm does not get confused" | `identify_parts(spec).violations` is empty. The spec check reports each as `parts.*`, with a replacement only when its pin numbers are proven to fit |
-| O14 | A part follows the drawing convention of its kind, and a header is a header only when it is one | "if the male header strip symbols are used, they should follow along with typical conventions of connections" | each pin leaves on the side `part_identity.CONVENTIONS` gives its role; a connector keeps its pins in physical order and faces its circuit (`CONNECTOR`) |
+| O14 | A part follows the drawing convention of its kind, and a header is a header only when it is one | "if the male header strip symbols are used, they should follow along with typical conventions of connections" | each pin leaves on the side `part_identity.CONVENTIONS` gives its role; a connector keeps its pins in physical order and faces its circuit (`CONNECTOR`); the connector power comes in through stands left of the parts on its nets, the one it leaves through right of them; transistor blocks that repeat are drawn alike |
 
 O13 is the first half of the quote and O14 the second; both are built, not one of the two. The sides in `CONVENTIONS` are
 common drafting practice, not the owner's words. A part or pin nobody can identify is `unknown` and gets no convention:
 a transistor's pins are never guessed from their numbers.
+
+## Pin order of plain chip symbols (2026-12-23)
+
+The question: should plain chip rectangles with pins in package order be redrawn with their pins sorted by function?
+
+| # | Rule | Owner's words | Test, or what it changes |
+|---|---|---|---|
+| O15 | A plain chip rectangle may be drawn with its pins sorted by function | "Keep sorted pins", and right after it "either or is seen in designs" | our reading: both orders occur in real designs. Sorted is what the layout does; package order is acceptable too and never a fault. O14 therefore judges no pin side on a plain rectangle that keeps its own symbol |
+
+The limits are ours, not the owner's words. KiCad's own symbols, recognised amplifiers, regulators and transistors,
+two-pin parts and symbols that draw more than a plain rectangle keep their symbol. A rectangle is redrawn only where its
+pins stand against the flow of the drawing. In a sorted box, a signal that nothing says the function of and that runs to
+connectors alone keeps the side and the order the part's own symbol gives it.

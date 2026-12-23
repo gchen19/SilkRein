@@ -73,7 +73,8 @@ class _Chip:
         groups = []
         for y, x, n in rows:
             last = groups[-1] if groups else None
-            if last and n and last[0] == n and last[2] == x and y - last[1][-1] <= 4:
+            near = last and last[2] == x and y - last[1][-1] <= 4
+            if near and n and last[0] == n and n not in self.b0.apart:
                 last[1].append(y)
             else:
                 groups.append((n, [y], x))
@@ -228,35 +229,96 @@ class _Chip:
                 if sg < 0 and (self.ref, n) in m.topbank and m.c(n) == "P":
                     out.append((ps, [(q[0], q[1], 0) for q in ps], n, "bank"))
                 else:
-                    self._supply_pins(sg, n, ps)
+                    for k, run in enumerate(self._runs(sg, n, ps, grp)):
+                        self._supply_pins(sg, n, run, not k)
                 continue
-            if len(ps) > 1:
-                self.dec.append(("w", n, (ps[0][0], y), (ps[-1][0], y)))
+            if self.end(n) == "label" and self._between(sg, n, ps):  # each pin says its name
+                for x1, y1, _p in ps[1:]:
+                    self._end_label(sg, n, x1, y1, self._crowded(sg, grp, x1))
+                far = 0
+            else:
+                far = self._bar(sg, n, ps) if len(ps) > 1 else 0
             st = m.stack.get(self.ref, {}).get(p)
             if st:
-                out.append((self._string(sg, n, *st), [(x, y, 0)], n, "stack"))
+                out.append((self._string(sg, n, *st), [(x, y, far)], n, "stack"))
             elif self.end(n) == "label":
-                beside = [k for k, v in grp.items() if any(abs(q[0] - x) <= 2 for q in v)]
-                self._end_label(sg, n, x, y, any(m.c(k) in "GP" for k in beside))
+                self._end_label(sg, n, x, y + sg * far, self._crowded(sg, grp, x))
             else:
                 f = Built()
                 f.el.append(self.b0._foot(n, self._foot_side(sg, n, grp), dx=0))
-                out.append((f, [(x, y, 0)], n, "foot"))
+                out.append((f, [(x, y, far)], n, "foot"))
         return out
 
-    def _supply_pins(self, sg, n, ps):
+    def _crowded(self, sg, grp, x):
+        """Does a ground or a supply symbol hang on the pin next to this one, or does the bar
+        between such pins run past it?"""
+        for k, ps in grp.items():
+            if self.m.c(k) not in "GP" or (sg < 0 and (self.ref, k) in self.m.topbank):
+                continue
+            if any(abs(q[0] - x) <= 2 for q in ps):
+                return True
+            if any(_barred(run) and run[0][0] < x < run[-1][0]
+                   for run in self._runs(sg, k, ps, grp)):  # fmt: skip
+                return True
+        return False
+
+    def _between(self, sg, n, ps):
+        """The other pins, ``(row, pad)``, that stand between these pins of net ``n``."""
+        return [
+            (sg * y, p)
+            for p, k, _t, (x, y), o in self.pins
+            if o == (0, sg) and k != n and ps[0][0] < x < ps[-1][0]
+        ]
+
+    def _bar(self, sg, n, ps):
+        """The wire that joins the pins of one net on the top or the bottom; how far it stands out
+        from the first pin. It runs along the pin ends, or past those of open pins between them:
+        a wire over the end of a pin joins it. No wired pin is between them (``Builder.cut``)."""
+        ends = [sg * y for _x, y, _p in ps]
+        between = [(y, p) for y, p in self._between(sg, n, ps) if y >= max(ends)]
+        row = max(ends)
+        if between:  # the cross of an open pin with a long number stands one step out
+            row = max(y + (1 if len(p) < 2 else 2) for y, p in between)
+        self.dec.append(("w", n, (ps[0][0], sg * row), (ps[-1][0], sg * row)))
+        self.dec += [("w", n, (x, y), (x, sg * row)) for x, y, _p in ps if sg * y != row]
+        if sg < 0:
+            self.up = max(self.up, row)
+        else:
+            self.dn = max(self.dn, row)
+        return row - ends[0]
+
+    def _runs(self, sg, n, ps, grp):
+        """The pins of a supply or ground in the runs that share a symbol. The symbols and the
+        bars of a side lie on the same rows, so a bar ends where the pin of another supply or
+        ground stands. One under a bank of capacitors has no symbol there, only its wire."""
+        if n in self.b0.apart:
+            return [[q] for q in ps]
+        if not _barred(ps):
+            return [ps]
+        others = [
+            q[0] for k, qs in grp.items() if k != n and self.m.c(k) in "GP"
+            and not (sg < 0 and (self.ref, k) in self.m.topbank)
+            for q in qs
+        ]  # fmt: skip
+        out = [[ps[0]]]
+        for a, b in itertools.pairwise(ps):
+            if any(a[0] < x < b[0] for x in others):
+                out.append([])
+            out[-1].append(b)
+        return out
+
+    def _supply_pins(self, sg, n, ps, first=True):
         """The supply or ground symbols of pins on the top or the bottom, and the bypass
-        capacitor that lies at one."""
+        capacitor that lies at the ``first`` of them."""
         m, c, y = self.m, self.m.c(n), ps[0][1]
-        near = len(ps) > 1 and max(b[0] - a[0] for a, b in itertools.pairwise(ps)) <= 4
         at = [(q[0], q[1]) for q in ps]
-        if near or len(ps) > 2:
+        if _barred(ps):
             yb = y + sg
             self.dec.append(("w", n, (ps[0][0], yb), (ps[-1][0], yb)))
             self.dec += [("w", n, (q[0], q[1]), (q[0], yb)) for q in ps]
             odd = len(ps) % 2
             at = [(ps[len(ps) // 2][0] if odd else round((ps[0][0] + ps[-1][0]) / 2), yb)]
-        if (self.ref, n) in m.pincap:
+        if first and (self.ref, n) in m.pincap:
             lie = lying_cap(self.b0, m.pincap[self.ref, n], n, sg)
             q = (at[0][0], at[0][1] + 2 * sg)
             self.dec += [("w", n, at[0], q), ("lie", n, q, lie)]
@@ -329,15 +391,18 @@ class _Chip:
                 top_el.append(bank)
                 top_lk += links
                 continue
-            x, y, _h = pp[0]
+            x, y, far = pp[0]
             top_lk += _links(ch, len(top_el), x)
             top_el += [_shifted(e, x) for e in ch.el]
             half = 0 if ch.el[-1].row else ch.el[-1].dn
-            clear = half + (self.plain_up if kind == "foot" else -y)
+            clear = half + (max(self.plain_up, *self._long_names(-1)) if kind == "foot" else -y)
+            clear = max(clear, half - y + far + 1) if far else clear
             top_lk.append((len(top_el) - 1, None, x, half, y, n, clear))
         for ch, pp, n, kind in sorted(below, key=lambda t: order[t[3]]):
-            x, y, _h = pp[0]
-            low = max([0, *self._names_below(y)]) if kind == "foot" else 0
+            x, y, far = pp[0]
+            low = max(0, *self._names_below(y), *(v - y for v in self._long_names(1))) \
+                if kind == "foot" else 0  # fmt: skip
+            low = max(low, far + 1) if far else low
             lead = 0 if ch.el[0].row else ch.el[0].up
             i0 = len(bot_el)
             bot_lk.append((None, i0, x, y, -lead, n, y + low + lead))
@@ -358,6 +423,13 @@ class _Chip:
             if t[0] == "p" and t[3] == 180 and self.m.c(t[1]) == "P"
         ]
 
+    def _long_names(self, sg):
+        """How far out the names at the pins of the top (-1) or the bottom (1) reach: the wire of
+        a pin that leaves to the side runs past their ends."""
+        way = "up" if sg < 0 else "down"
+        names = [t for t in self.dec if t[0] == "label" and t[3] == way]
+        return [0, *(sg * t[2][1] + _stub_text(t[1]) + 1 for t in names)]
+
     def _bank(self, i, ps, pp, n):
         """The row of bypass capacitors over or beside the chip, element ``i``, and its links."""
         side = self.opt.get("bank")
@@ -377,6 +449,12 @@ class _Chip:
         return el, [
             (i, None, x, 0, y, n, sep if q == 0 else None) for q, (x, y, _h) in enumerate(pp)
         ]
+
+
+def _barred(ps):
+    """Do these pins of one supply or ground share a bar?"""
+    near = len(ps) > 1 and max(b[0] - a[0] for a, b in itertools.pairwise(ps)) <= 4
+    return near or len(ps) > 2
 
 
 def _links(chain, first, x):

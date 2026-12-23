@@ -49,6 +49,7 @@ RULES: dict[str, str] = {
     "spec.unknown_key": "warning",
     "structure.parse_error": "error",
     "structure.pad_on_two_nets": "error",
+    "structure.no_connect_pin": "error",
     "structure.multi_unit_sheet_conflict": "error",
     "structure.empty_net": "warning",
     "structure.single_node_net": "warning",
@@ -141,6 +142,17 @@ def _structure(circuit) -> list[dict]:
             f"{len(lonely)} part(s) appear in no net: {', '.join(lonely)}. Wire them, or "
             "delete them if they are not part of the circuit.", refs=lonely))
     return out
+
+
+def _no_connect_pins(circuit, lib_symbols: dict) -> list[dict]:
+    from silkrein.authoring.authoring.no_connect_gate import (
+        HINT,
+        describe_row,
+        no_connect_pin_rows,
+    )
+    return [_finding("structure.no_connect_pin", f"{describe_row(row)} To fix it, {HINT}.",
+                     refs=[row["ref"]], nets=[row["net"]])
+            for row in no_connect_pin_rows(circuit, lib_symbols)]
 
 
 def _multi_unit_conflicts(circuit) -> list[dict]:
@@ -520,7 +532,8 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         findings.append(_finding("structure.parse_error",
                                  f"parse_spec refuses the spec: {exc}"))
         return _result(findings, t0)
-    findings += _structure(circuit) + _multi_unit_conflicts(circuit)
+    findings += (_structure(circuit) + _no_connect_pins(circuit, lib_symbols)
+                 + _multi_unit_conflicts(circuit))
     planned, hierarchical, info, plan_error = _plan(circuit)
     findings += _sheet_findings(circuit, planned, hierarchical, info)
     net_plan, net_findings = _net_plan(planned, hierarchical, lib_symbols)

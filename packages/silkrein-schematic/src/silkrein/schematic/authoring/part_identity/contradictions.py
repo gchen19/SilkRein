@@ -73,14 +73,31 @@ def contradictions(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, s
     for pad, role in roles.items():
         net = pads[pad]
         if (role == "ground" and is_positive_supply(net)) \
-                or (role in _NOT_GROUND and is_ground_net(net) and not split) \
+                or (role in _NOT_GROUND and is_ground_net(net) and not split
+                    and not makes_a_ground(kind, {q: pins[q].unit for q in roles},
+                                           roles, pads, pad)) \
                 or (role == "input" and kind in REGULATORS and is_ground_net(net)) \
                 or (role == "negative_supply" and is_positive_supply(net)) \
                 or (net in alone and _misnamed(kind, roles, pads, pad)):
             out.append(f"pad {pad} is {pins[pad].name or role} and the net is {net!r}")
     out += _open_pads(pins, roles, pads, told or {}) + pin_clashes(kind, pins, told or {})
-    return out + _transistor_faults(kind, roles, pads) + _regulator_faults(kind, pins, roles, pads) \
-        + _bridge_faults(pins, pads)
+    out += _transistor_faults(kind, roles, pads) + _regulator_faults(kind, pins, roles, pads)
+    return out + _bridge_faults(pins, pads)
+
+
+def makes_a_ground(kind: str, units: Mapping[str, int], roles: Mapping[str, str],
+                   pads: Mapping[str, str], pad: str) -> bool:
+    """Is ``pad`` the output of an amplifier that makes a ground of its own, half way between its
+    supplies? It is wired as a follower: its inverting input is on the same net and its other
+    input is not. And its lower supply is on another ground, or the output would be shorted, as
+    it is on a part whose pins are numbered the wrong way round."""
+    if kind != "opamp" or roles[pad] != "output":
+        return False
+    net, unit = pads[pad], units[pad]
+    gate = {roles[q]: pads[q] for q in roles if units[q] == unit}
+    low = {pads[q] for q, role in roles.items() if role in ("ground", "negative_supply")}
+    return gate.get("inverting") == net and gate.get("noninverting") not in (None, net) \
+        and bool(low) and net not in low and all(map(is_ground_net, low))
 
 
 def confirmed(kind: str, pins: Mapping[str, StockPin], pads: Mapping[str, str],

@@ -7,16 +7,25 @@ numbers as the Python API on the committed routed fixtures (no Freerouting).
 """
 from __future__ import annotations
 
+import pytest
+
 from kicad_mcp import server
 from kicad_mcp.authoring.recipes import (
     compare_route_grades, grade_route_compliance,
 )
+from tests.conftest import seeded_footprints
 
 # Reuse the TPS61235 boost fixture + binding helpers from the Python-API tests.
 from .test_route_grader import _DATASET, _SPEC, _bound, _register_footprint
 
 _RECIPE_ROUTED = _DATASET / "recipe.routed.kicad_pcb"
 _BASELINE_ROUTED = _DATASET / "baseline.routed.kicad_pcb"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def test_tool_matches_python_api_single_board():

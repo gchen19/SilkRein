@@ -6,6 +6,8 @@ import re
 from collections import defaultdict
 
 from ..part_identity import CONNECTOR
+from ..part_identity.pin_names import name_role
+from .values import AMPLIFIERS
 
 _SINK = re.compile(r"\b(?:consumer|sink|receiver|load|downstream)\b", re.IGNORECASE)
 
@@ -82,6 +84,26 @@ def directions(m):
     return out
 
 
+_READS = {"control", "enable", "input", "reset", "clock", "supply"}  # a pin that only listens
+
+
+def stays(m, n):
+    """Does the net end on this sheet? Every chip pin on it only reads (a reset with its pull-up,
+    a strap, a lamp behind its resistor), or an output drives a lamp here. An output nobody reads,
+    or a bus line of a single chip, is there for another sheet and carries a tag (O12)."""
+    ends = [(r, p) for r, p in m.nodes_of[n] if r in m.dev]
+    others = {r for r, _p in m.nodes_of[n] if r in m.two}
+    if not others:
+        return False
+    if m.types[n] == {"power_in"}:
+        return True
+    reset = (name_role(n, False) or ("",))[0] == "reset"
+    if all(reset or m.reading.role(r, p) in _READS for r, p in ends):
+        return True
+    lit = (v for v in m.nodes.values() if v.kind == "V" and n in (v.nets[0], v.nets[-1]))
+    return any(m.kind[r] == "LED" for v in lit for r in v.refs)
+
+
 def signal_flow(m, strings):
     """``m.drv`` and ``m.use``: which parts drive and which read a net. ``m.left``: the net on
     the left of every part that lies in the path. ``m.fb``: ``{part: (net, net, device)}`` of the
@@ -97,6 +119,7 @@ def signal_flow(m, strings):
         joins[a].append((r, b))
         joins[b].append((r, a))
     m.fb = _feedback(m, joins)
+    m.loops = _loop_inputs(m)
     fed = _distance(m, joins, sorted(n for n in m.drv if m.drv[n]))
     read = _distance(m, joins, sorted(n for n in m.use if m.use[n]))
     m.pot = {n: min(fed.get(n, 9), 9) - min(read.get(n, 9), 9) for n in m.cls}
@@ -146,7 +169,14 @@ def power_flow(m, r):
     """``input`` or ``output`` for a connector that carries nothing but power, else ``None``."""
     part = m.reading.parts[r]
     nets = {p.net for p in part.pins.values() if p.net}
-    return part.flow if part.flow != "unknown" and all(m.c(n) != "S" for n in nets) else None
+    known = part.flow != "unknown" and all(m.c(n) != "S" or _in_line(m, r, n) for n in nets)
+    return part.flow if known else None
+
+
+def _in_line(m, r, n):
+    """Is there nothing on the net but a fuse, a diode, a bead or a coil, and capacitors?"""
+    kinds = {m.kind[q] for q, _p in m.nodes_of[n] if q != r}
+    return kinds <= {"F", "D", "FB", "L", "C"} and bool(kinds - {"C"})
 
 
 def _reads(m, r, n):
@@ -191,6 +221,14 @@ def _feedback(m, joins):
                 if rest and private and all(q in out for q in rest):
                     out[r] = (y, x, out[rest[0]][2])
     return out
+
+
+def _loop_inputs(m):
+    """The inverting inputs an amplifier's feedback returns to (O3)."""
+    amps = {dev for _a, _b, dev in m.fb.values() if m.kind[dev] in AMPLIFIERS}
+    return {
+        n for (r, p), n in m.d.net_of.items() if r in amps and m.reading.role(r, p) == "inverting"
+    }
 
 
 def _distance(m, joins, start):

@@ -11,7 +11,7 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
-from .arrange import arrange, sheet_spec
+from .arrange import again, first, sheet_spec
 from .buses import loose_bundles
 from .grid import G
 from .paint import draw_solution, tidy
@@ -24,29 +24,38 @@ SHEET = 400.0  # nor any wire of a sheet whose wires have less than this togethe
 PRICE = 40.0  # of one name at one part
 BUS_GAIN = 60.0  # a bus with names that are not alike has to spare so much
 SHARE = 0.1  # of the effort of the first search goes into each further one
+APART = 2  # grid steps from one name to the next
 ROUNDS = 8
 MISSES = 3  # bundles that may fail before the search for names ends
 
 
 def untangle(task):
-    """The best arrangement: with wires, with a bus for a bundle, and with names."""
-    best = arrange(task)
-    if loose_bundles(best.m) and _load(best) >= SHEET:
-        best = _better(best, arrange(task, loose=True, before=best, share=SHARE), BUS_GAIN)
+    """The best arrangement: with wires, with a bus for a bundle, and with names. Every search
+    ends when ``task.stop`` says so, and none starts after that; ``task.found`` is the best one
+    all the while."""
+    best = first(task)
+    if task.stop.why:
+        return best
+    if loose_bundles(best.m) and _load(best) >= SHEET and not task.ended():
+        new = again(task, best, best.named, True, SHARE)
+        best = _better(best, new, BUS_GAIN)
+        task.found = best.found
     missed = set()
     for _round in range(ROUNDS):
         load = _load(best, detail=True)
-        if sum(load.values()) < SHEET:
+        if sum(load.values()) < SHEET or task.ended():
             break
-        bundle = next((k for k in _bundles(best, load) if k not in missed), None)
+        bundles = _bundles(best, load)
+        bundle = next((k for k in bundles if k not in missed), None)
         if bundle is None or len(missed) >= MISSES:
             break
-        more = _bundles(best, load)[bundle]
+        more = bundles[bundle]
         ends = sum(len(_parts(best.m, n)) for n in more)
-        new = arrange(task, best.named | more, best.loose, best, SHARE)
+        new = again(task, best, best.named | more, best.loose, SHARE)
         if (got := _better(best, new, PRICE * ends)) is best:
             missed.add(bundle)
         best = got
+        task.found = best.found
     return best
 
 
@@ -63,14 +72,29 @@ def _parts(m, net):
 
 def _bundles(a, load):
     """``{parts: nets}`` of the heavy nets that run between the same chips and connectors, the
-    heaviest bundle first."""
-    by = defaultdict(set)
+    heaviest bundle first. A net has no room for its name where pins stand closer than names."""
+    by, close = defaultdict(set), _close(a.m)
     for n, w in load.items():
-        if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof:
+        if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in close:
             by[frozenset(_parts(a.m, n) & set(a.m.dev))].add(n)
     by = {k: v for k, v in by.items() if len(k) > 1}
     order = sorted(by, key=lambda k: (-sum(load[n] for n in by[k]), sorted(k)))
     return {k: frozenset(by[k]) for k in order}
+
+
+def _close(m):
+    """The signals with a pin so close to that of another one that two names would overlap."""
+    out = set()
+    for r in m.dev:
+        rows = defaultdict(list)
+        for _p, n, _t, at, way in m.dev_pins(r)[0]:
+            if n and m.c(n) == "S":
+                rows[way].append((at[bool(way[0])], n))
+        for row in rows.values():
+            for (x, n), (y, k) in itertools.pairwise(sorted(row)):
+                if n != k and y - x < APART:
+                    out |= {n, k}
+    return out
 
 
 def _load(a, detail=False):

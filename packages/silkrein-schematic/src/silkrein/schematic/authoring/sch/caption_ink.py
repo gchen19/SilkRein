@@ -13,9 +13,13 @@ import math
 import re
 import subprocess
 import tempfile
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+
+from sexpdata import Symbol, dumps
+from silkrein.core import sexpr
 
 from .caption_sheet import CaptionPassError, circle_points
 
@@ -332,8 +336,35 @@ def overlaps(full: Ink, bare: Ink, index: SegIndex) -> list[tuple[str, str]]:
 
 
 def text_overlaps(sch_path: Path | str) -> list[tuple[str, str]]:
-    """The pairs of texts of a sheet, of any kind, that KiCad plots over one another."""
+    """The pairs of texts of a sheet, of any kind, that KiCad plots over one another. Two pin
+    texts that touch inside a symbol of KiCad's own touch on every sheet and are left out."""
     from silkrein.core.cli import find_kicad_cli
     text = Path(sch_path).read_text(encoding="utf-8")
     texts = plot(find_kicad_cli(), text).texts
+    found = _touching(texts)
+    if not found:
+        return []
+    own = Counter(_touching(plot(find_kicad_cli(), _symbols_alone(text)).texts))
+    out = []
+    for pair in found:
+        if own[pair]:
+            own[pair] -= 1
+        else:
+            out.append(pair)
+    return out
+
+
+def _touching(texts) -> list[tuple[str, str]]:
     return [(t, u) for (t, a), (u, b) in itertools.combinations(texts, 2) if max(gaps(a, b)) < 0]
+
+
+def _symbols_alone(text: str) -> str:
+    """The sheet with its symbols where they are, and nothing else a text could be part of."""
+    root = sexpr.loads(text)
+    drawn = {"wire", "bus", "bus_entry", "label", "global_label", "hierarchical_label", "text",
+             "text_box", "junction", "no_connect", "sheet", "polyline", "rectangle"}
+    kept = [k for k in root if not (isinstance(k, list) and sexpr.tag_of(k) in drawn)]
+    for symbol in sexpr.find_all(kept, "symbol"):
+        for prop in sexpr.find_all(symbol, "property"):
+            prop.append([Symbol("hide"), Symbol("yes")])
+    return dumps(kept)

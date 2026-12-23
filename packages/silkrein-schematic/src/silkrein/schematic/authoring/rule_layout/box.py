@@ -7,8 +7,9 @@ import re
 
 from silkrein.core import sexpr
 
-from .grid import G
+from .grid import CHAR_W, G
 
+_CROSS = 0.635  # half of the cross at an open pin
 _FONT = "(effects (font (size 1.27 1.27)))"
 
 
@@ -74,9 +75,16 @@ class BoxPlan:
             out.append(x)
         return [v - x // 2 for v in out]
 
+    def lead(self):
+        """Length of the pins, in grid units: two, and more where a pin number is too long to
+        stand between the outline and the cross of an open pin."""
+        longest = max((len(p) for side in self.side.values() for p, _n in side), default=0)
+        return 2 if longest < 3 else math.ceil((longest * CHAR_W + _CROSS) / G)
+
     def geometry(self):
         """(pins, body): pins = [(pad, net, (x, y), out)] in grid units, Y down, origin at the
         body centre."""
+        lead = self.lead()
         rl, rr = self._rows("L"), self._rows("R")
         h = max([0, *rl[-1:], *rr[-1:]])
         nt, nb = len(self.side["U"]), len(self.side["D"])
@@ -90,16 +98,19 @@ class BoxPlan:
         hh = math.ceil(hh)
         top = -int(h // 2) + (1 if nt and not nb else 0) - (1 if nb and not nt else 0)
         pins = [
-            (p, n, (-wl - 2, top + y), (-1, 0))
+            (p, n, (-wl - lead, top + y), (-1, 0))
             for (p, n), y in zip(self.side["L"], rl, strict=False)
         ]
         pins += [
-            (p, n, (wr + 2, top + y), (1, 0)) for (p, n), y in zip(self.side["R"], rr, strict=False)
+            (p, n, (wr + lead, top + y), (1, 0))
+            for (p, n), y in zip(self.side["R"], rr, strict=False)
         ]
         pins += [
-            (p, n, (x, -hh - 2), (0, -1)) for x, (p, n) in zip(ct, self.side["U"], strict=False)
+            (p, n, (x, -hh - lead), (0, -1)) for x, (p, n) in zip(ct, self.side["U"], strict=False)
         ]
-        pins += [(p, n, (x, hh + 2), (0, 1)) for x, (p, n) in zip(cb, self.side["D"], strict=False)]
+        pins += [
+            (p, n, (x, hh + lead), (0, 1)) for x, (p, n) in zip(cb, self.side["D"], strict=False)
+        ]
         return pins, (-wl, -hh, wr, hh)
 
     def block(self, lib_id):
@@ -113,7 +124,8 @@ class BoxPlan:
 
         def field(kind, text, hide=""):
             at = f"(at 0 {mm(-y0) + 2.54} 0)"
-            return f'\t\t(property "{kind}" "{sexpr.escape(text)}" {at} {hide}{_FONT})'
+            head = f'\t\t(property "{sexpr.escape(kind)}" "{sexpr.escape(text)}"'
+            return f"{head} {at} {hide}{_FONT})"
 
         def pin(kind, at, name, pad, hide=""):
             return (
@@ -138,7 +150,7 @@ class BoxPlan:
                 *(
                     pin(
                         self.types.get(p, "passive"),
-                        f"(at {mm(x)} {mm(-y)} {way[o]}) (length 2.54)",
+                        f"(at {mm(x)} {mm(-y)} {way[o]}) (length {mm(self.lead())})",
                         self.name(p, n),
                         p,
                     )

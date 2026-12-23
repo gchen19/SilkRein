@@ -53,10 +53,11 @@ def _wanted(spec: dict) -> set[frozenset]:
 
 
 def test_incremental_rebuild_ships_the_netlist_its_spec_declares(tmp_path: Path):
-    build_project(_DIVIDER, tmp_path, project_name="divider")
+    build_project(_DIVIDER, tmp_path, project_name="divider", sheet_layout="search")
     sch = tmp_path / "divider.kicad_sch"
     assert _partition(sch) == _wanted(_DIVIDER)               # the first build is sound
-    res = build_project(_EXTENDED, tmp_path, project_name="divider", strict_net_merge=False)
+    res = build_project(_EXTENDED, tmp_path, project_name="divider", strict_net_merge=False,
+                        sheet_layout="search")
     assert res["preserved_refs"] == ["R1", "R2"]              # the lock path really ran
     assert _partition(sch) == _wanted(_EXTENDED)
 

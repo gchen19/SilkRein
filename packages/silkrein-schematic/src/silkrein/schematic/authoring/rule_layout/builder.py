@@ -7,19 +7,36 @@ import re
 
 from .chip_element import build_chip
 from .elements import RAIL_H, Built, Element, Node, _stub_text
+from .flow import stays
 from .grid import G, text_width
 from .model import Model
 from .oscillator_figure import build_oscillator
 
-_READS = {"control", "enable", "input"}  # roles of a pin that only listens
+
+def _fenced(m):
+    """Signals with two pins on the top or the bottom of one part and a wired pin between them: the
+    wire from one to the other would run through the symbol, the part or the name there. They are
+    joined by name. Past an open pin the wire runs (:meth:`.chip_element._Chip._bar`)."""
+    out = set()
+    for r in m.dev:
+        pins = m.dev_pins(r)[0]
+        for way in ((0, -1), (0, 1)):
+            row = sorted((at[0], n or "") for _p, n, _t, at, o in pins if o == way)
+            nets = [n for _x, n in row]
+            for n in {n for n in nets if n and m.c(n) == "S"}:
+                first, last = nets.index(n), len(nets) - 1 - nets[::-1].index(n)
+                if set(nets[first:last]) - {n, ""}:
+                    out.add(n)
+    return out
 
 
 class Builder:
     """Turns a node plus its options into elements with ports, extents and a draw closure."""
 
-    def __init__(self, m: Model, cut=()):
+    def __init__(self, m: Model, cut=(), apart=()):
         self.m, self.cache = m, {}
-        self.cut = set(cut)  # nets degraded to labels
+        self.cut = set(cut) | _fenced(m)  # nets degraded to labels
+        self.apart = set(apart)  # supplies and grounds with a symbol at each pin of a chip
         self._labels()
 
     def _labels(self):
@@ -40,7 +57,7 @@ class Builder:
                 and m.types[n] != {"passive"}
                 and all(m.c(m.other(r, n)) == "P" and m.kind[r] == "R" for r in others)
             )
-            if od and not out and self._strap(n):
+            if (out or od) and stays(m, n):
                 continue
             if out and any(n in (a, b) and r not in m.fb for r, a, b in m.S):
                 continue
@@ -60,21 +77,6 @@ class Builder:
                 v.kind == "V" and n == v.nets[0] and not self.pullup(v) for v in m.nodes.values()
             ):
                 m.nodes["^" + n] = Node("^" + n, "T", net=n, side=None)
-
-    def _strap(self, n):
-        """An input of one chip that a resistor holds at a rail, and whose pin already shows the
-        name: nothing leaves the sheet."""
-        m = self.m
-        pins = [(r, p) for r, p in m.nodes_of[n] if r in m.dev]
-
-        def plain(s):
-            return re.sub(r"[^A-Z0-9]", "", str(s).upper())
-
-        return all(
-            m.reading.role(r, p) in _READS
-            and (plain(m.reading.name(r, p)) or (r in m.strip and plain(n))) == plain(n)
-            for r, p in pins
-        )
 
     # --- helpers
     def end(self, n):
@@ -283,8 +285,9 @@ class Builder:
         return Element(1.7 if not gap else 0, 0, w + gap, 0, list(ports), draw, row=True, net=n)
 
     def pullup(self, node):
-        """A part from a drawn rail to a signal: it may take the rail by name instead of by wire."""
-        return (
+        """A part from a drawn rail to a signal, or the capacitor of a chip beside the rail: it may
+        take the rail by name instead of by wire."""
+        return node.name in self.m.byname or (
             node.kind == "V"
             and node.nets[0] in self.m.lane
             and self.m.c(node.nets[-1]) != "G"

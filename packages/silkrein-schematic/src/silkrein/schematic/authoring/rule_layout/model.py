@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net, is_power_net, rail_role
 
+from ..part_identity.contradictions import makes_a_ground
 from .elements import GND_H, RAIL_H, TwoPin
 from .flow import directions
 from .graph import build_nodes
@@ -85,14 +86,33 @@ class Model:
         build_nodes(self)
 
     def half_ground(self, n):
-        """Half the width of the name at a ground symbol; 0 where it shows none."""
-        return text_width(n) / 2 if n in self.d.named_grounds else 0
+        """Half the width of the name at a ground symbol, with daylight to the wire beside it: its
+        capitals are wider than a character is on average. 0 where it shows none."""
+        return text_width(n) / 2 + 0.5 if n in self.d.named_grounds else 0
 
     def _class(self, n, nn):
         """``G`` for a ground, ``P`` for a supply, ``S`` for a signal."""
-        if is_ground_net(n):
+        if is_ground_net(n) and not self._virtual_ground(n, nn):
             return "G"
         return "P" if self._is_supply(n, nn) else "S"
+
+    def _virtual_ground(self, n, nn):
+        """A ground that an op-amp makes, wired as a follower. It is drawn as the signal it is,
+        for a ground symbol would ask for a supply that drives it, and that supply would fight the
+        output. Not where a supply pin is on it; an output strapped to the ground makes none."""
+        boxed = {self.reading.types.get(r, {}).get(p) for r, p in nn}
+        if (self.types[n] | boxed) & {"power_in", "power_out"}:
+            return False
+        for part in self.reading.whole.values():
+            wired = {p: q for p, q in part.pins.items() if q.net}
+            if part.kind != "opamp" or n not in {q.net for q in wired.values()}:
+                continue
+            units = {p: self.d.cat.pin_unit(part.symbol, p) for p in wired}
+            roles = {p: q.role for p, q in wired.items()}
+            nets = {p: q.net for p, q in wired.items()}
+            if any(makes_a_ground("opamp", units, roles, nets, p) for p in wired if nets[p] == n):
+                return True
+        return False
 
     def _is_supply(self, n, nn):
         types, named = self.types[n], is_power_net(n)
@@ -101,7 +121,7 @@ class Model:
         if self.output_name(n):  # O11: a rail only where a regulator makes it
             return self.made(n)
         if types & {"power_in", "power_out"}:
-            return True
+            return named or not self._through_resistor(nn)
         if len(nn) == 1 and nn[0][0] in self.dev:
             return named and self.reading.role(*nn[0]) in _FED
         chips = all(r in self.two or (r not in self.strip and r not in self.conn) for r, _ in nn)
@@ -110,6 +130,12 @@ class Model:
             return False  # signal inputs are all that reads it, whatever its name
         reference = "REF" in n.upper() and not all(r in self.two for r, _ in nn)
         return (named and not reference) or self._feeds(n, nn)
+
+    def _through_resistor(self, nn):
+        """One pin behind one resistor: the lamp of a display, no supply."""
+        kinds = [self.kind[r] if r in self.two else "" for r, _p in nn]
+        lead = next((r for r, _p in nn if r in self.two), None)
+        return sorted(kinds) == ["", "R"] and not self._few_ohms(lead)
 
     @staticmethod
     def output_name(n):

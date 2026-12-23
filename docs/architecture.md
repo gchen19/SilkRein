@@ -510,8 +510,8 @@ lines) [V]
   `deadline_headroom_s`) becomes one of two adapters:
   - `ExternalDsnBackend` reuses `orchestrator.autoroute`;
   - `ExternalPcbBackend` runs the router in a scratch copy with the board's sidecars.
-- There are built-in specs for Topola, GridLess and Trouting (pinned commit, run through
-  `trouting_planes_shim.py`). User specs come from `$SILKREIN_ROUTERS` via
+- There are built-in specs for Topola, GridLess and Trouting (pinned commit, told the plane
+  layers with `--plane-layers`, by their user names where renamed). User specs come from `$SILKREIN_ROUTERS` via
   `load_user_specs`. Nothing is ever downloaded.
 - `external_arm.route_external` grades the result like the KRT arm.
 
@@ -1208,7 +1208,8 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
-  `netlist_hash` plus `reuse_pose.verdict`.
+  `netlist_hash` plus `reuse_pose.verdict`. It keeps the sheet of either engine; one it cannot
+  keep goes to the engine `sheet_layout` picks (`rule_sheet_stage.single_sheet`).
 
 #### Hierarchy and partitioning
 

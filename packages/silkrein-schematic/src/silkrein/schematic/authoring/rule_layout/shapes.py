@@ -38,8 +38,9 @@ def bridges(m, S, seqs):
             if n:
                 pin[n] = min(pin.get(n, 99), int(p) if str(p).isdigit() else 99)
     m.bridge = {}
+    beside = {n: {q for r in rs for q in edges[r]} - {n} for n, rs in near.items()}
     for a, c in itertools.combinations(sorted(near), 2):
-        for b, d in itertools.combinations(sorted(set(near) - {a, c}), 2):
+        for b, d in itertools.combinations(sorted((beside[a] & beside[c]) - {a, c}), 2):
             arm = {}
             for x, y in ((a, b), (b, c), (c, d), (d, a)):
                 arm[x, y] = [r for r, e in edges.items() if e == {x, y}]
@@ -76,6 +77,18 @@ def bridges(m, S, seqs):
             S = [q for q in S if q[0] not in refs]
             edges = {r: e for r, e in edges.items() if r not in refs}
     return S, seqs
+
+
+def half_bridges(m):
+    """``[(upper, lower)]`` of the transistor pairs of an H or three-phase bridge, two or more: a
+    reader wants them as an H, and the columns of this layout do not give that."""
+    top, foot = {}, {}
+    for r in m.upright:
+        for _p, n, _t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
+            if n and o[1] and m.c(n) == "S":
+                (top if o[1] < 0 else foot)[r] = n
+    halves = [(a, b) for a in sorted(foot) for b in sorted(top) if a != b and foot[a] == top[b]]
+    return halves if len({n for a, _b in halves for n in [foot[a]]}) > 1 else []
 
 
 def amp_pairs(m):

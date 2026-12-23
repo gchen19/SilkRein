@@ -12,9 +12,13 @@ from dataclasses import dataclass
 from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
+from .box_need import is_plain
+from .channels import misfits
 from .connectivity import pieces
 from .counts import metrics
-from .flow import power_flow
+from .flow import power_flow, stays
+from .known_caps import known_part, users
+from .notes import wire_leads_to, wire_shows
 from .rails import groups
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
@@ -24,12 +28,14 @@ _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 @dataclass(frozen=True)
 class Rule:
     """One rule on one drawing. ``met`` is ``None`` when the rule does not apply or cannot be
-    tested (``findings`` then says why)."""
+    tested (``findings`` then says why), and when the spec leaves it open: ``undecided`` then
+    names what the spec does not say."""
 
     id: str
     text: str
     met: bool | None
     findings: tuple[str, ...] = ()
+    undecided: tuple[str, ...] = ()
 
 
 def check_rules(d, m, left=()):
@@ -39,8 +45,9 @@ def check_rules(d, m, left=()):
     out = []
     for rule, text, check in _RULES:
         found = check(sheet)
-        met = None if found is None else not found
-        out.append(Rule(rule, text, met, tuple(found or ())))
+        left_open = tuple(_unsaid(sheet)) if rule == "O4" else ()
+        met = None if found is None or (left_open and not found) else not found
+        out.append(Rule(rule, text, met, tuple(found or ()), left_open))
     out.insert(
         9, Rule("O10", _O10, None, ("no test: a spec does not say which parts are a module",))
     )
@@ -120,19 +127,49 @@ def _no_crossed_feedback(s):
     return [f"{a} crosses {b}" for a, b in s.crossed if nets & {a, b}]
 
 
-def _bypass_shown(s):
-    """O4."""
-    caps = [r for r in s.d.parts if s.reading.capacitor_role(r) in ("bypass", "pin_bypass")]
-    told = " ".join(t for t, _at in s.d.notes)
-    found = []
-    for c in caps:
-        live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
-        mates = [k for q in live for k in s.on[q.net] if s.d.kinds.get(k.ref) in CHIPS]
-        if not mates or any(s.wire_of(k) == s.wire_of(q) for q in live for k in mates):
+def _bypass_caps(s):
+    """``[(capacitor, its pin on the rail, the part it is known to serve or None)]``."""
+    out = []
+    for c in s.d.parts:
+        if s.reading.capacitor_role(c) not in ("bypass", "pin_bypass"):
             continue
-        if c not in told and not _in_range(c, told):
-            found.append(f"nothing shows which pin {c} serves")
-    return found if caps else None
+        live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
+        out += [(c, q, known_part(s.d, s.m.source, s.reading, c, q.net)) for q in live[:1]]
+    return out
+
+
+def _wired_to(s, pin, refs):
+    """Does a drawn wire join the pin to a chip of ``refs`` on its net?"""
+    return any(s.wire_of(k) == s.wire_of(pin) for k in s.on[pin.net] if k.ref in refs)
+
+
+def _bypass_shown(s):
+    """O4, for the capacitors whose part is known. Where the spec names the chip, the wire must
+    lead there and nowhere else first."""
+    named = {str(p.get("ref")) for p in s.m.source["parts"] if p.get("decouples")}
+
+    def shown(c, pin, who):
+        return wire_leads_to(s.d, pin, who) if c in named else _wired_to(s, pin, {who})
+
+    told = " ".join(t for t, _at in s.d.notes)
+    caps = _bypass_caps(s)
+    return [
+        f"nothing shows which pin {c} serves"
+        for c, pin, who in caps
+        if who and s.d.kinds.get(who) in CHIPS and not shown(c, pin, who)
+        and c not in told and not _in_range(c, told)
+    ] if caps else None  # fmt: skip
+
+
+def _unsaid(s):
+    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds. The
+    chip that makes the rail is not what a small capacitor is there for."""
+    by = defaultdict(list)
+    for c, pin, who in _bypass_caps(s):
+        fed = users(s.d, s.reading, c, pin.net)
+        if not who and fed and not wire_shows(s.d, pin, fed):
+            by[pin.net].append(c)
+    return [f"{', '.join(caps)} on {net}" for net, caps in sorted(by.items())]
 
 
 def _in_range(ref, text):
@@ -176,12 +213,16 @@ def _wired_pulls(s):
 
 def _buses(s):
     """O7."""
-    drawn = {n for members, *_ in s.d.buses for n in members}
     if not s.m.buses:
         return None
-    return [
-        f"{', '.join(ns)} are not on a bus" for ns in s.m.buses.values() if not set(ns) <= drawn
-    ]
+    ends = [at for at, _way in s.d.bus_entries]
+    entries = {
+        n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
+        for ns in s.m.buses.values()
+        for n in ns
+    }  # a line that runs over the bus enters it and leaves it
+    off = [[n for n in ns if entries[n] < 2] for ns in s.m.buses.values()]
+    return [f"{', '.join(ns)} not on the bus" for ns in off if ns]
 
 
 def _said(s):
@@ -222,8 +263,11 @@ def _tags(s):
     for n in sorted({n for n, *_ in s.d.labels} - sought):
         ends = {q.ref for q in s.on[n] if q.ref not in s.m.two}
         inside = s.m.drv[n] and s.m.use[n]  # something here gives it and something reads it
-        if inside and len(ends) > 1 and s.pieces_of(s.on[n]) == 1 and not _header(s, n):
+        whole = s.pieces_of(s.on[n]) == 1 and not _header(s, n)
+        if inside and len(ends) > 1 and whole:
             found.append(f"{n} is wired on this sheet and carries a name as well")
+        elif whole and len(s.on[n]) > 1 and stays(s.m, n):
+            found.append(f"{n} ends on this sheet and carries a tag")
     return found
 
 
@@ -239,10 +283,12 @@ def _symbols(s):
 
 def _conventions(s):
     """O14. KiCad's own chip symbols are drawn as they come; a box, a transistor and a shunt
-    reference stand as their kind wants it. A filtered supply faces its filter (O9), and the
+    reference stand as their kind wants it, unless the symbol is a plain rectangle: the owner takes
+    its pins in package order too. A filtered supply faces its filter (O9), and the
     switch pin of a boost converter its inductor."""
     found = []
-    for r in sorted({*s.m.strip, *s.m.upright}):
+    pictures = {r for r in s.m.upright if not is_plain(s.d.cat.block(s.d.parts[r].symbol))}
+    for r in sorted({*s.m.strip, *pictures}):
         usual = s.reading.sides(r)
         for q in s.d.pins(r):
             side = usual.get(q.num)
@@ -253,12 +299,33 @@ def _conventions(s):
             if (r, q.num) in s.m.strays:
                 continue
             found.append(f"{r} pin {q.num} ({s.role(q)}) is not {side}")
+    found += _off_the_edge(s)
+    unlike = misfits(s.m, s.d.body)
+    found += [f"{b} is not drawn like {a}, whose block it repeats" for a, b in unlike]
     for r in s.m.conn:
         flow = power_flow(s.m, r)
         if flow and any(q.net and q.out != _OUT[CONNECTOR.faces[flow]] for q in s.d.pins(r)):
             found.append(f"connector {r} is an {flow} and does not face {CONNECTOR.faces[flow]}")
         elif _turned_away(s, r):
             found.append(f"connector {r} does not face its circuit")
+    return found
+
+
+def _off_the_edge(s):
+    """Supply connectors with something of their own circuit on the outside."""
+    found = []
+    centre = {r: (b[0] + b[2]) / 2 for r in s.d.parts for b in [s.d.body(r)]}
+    for r in s.m.conn:
+        side = {"input": -1, "output": 1}.get(power_flow(s.m, r))
+        if not side:
+            continue
+        live = [q for q in s.d.pins(r) if q.net and s.m.c(q.net) != "G"]
+        near = {k.ref for q in live for k in s.on[q.net] if s.wire_of(k) == s.wire_of(q)}
+        near -= set(s.m.conn)
+        out = [q for q in sorted(near) if (centre[q] - centre[r]) * side > 0]
+        if out:
+            way = "left" if side < 0 else "right"
+            found.append(f"connector {r} does not stand {way} of {', '.join(out)}")
     return found
 
 

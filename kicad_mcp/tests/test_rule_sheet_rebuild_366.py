@@ -22,6 +22,7 @@ from silkrein.schematic.authoring.lockfile import (
 from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 
+from tests._circuits_366 import circuit
 from tests.test_sheet_layout_366 import (
     C0402,
     R0402,
@@ -101,6 +102,32 @@ def test_a_part_moved_by_hand_stays_beside_its_neighbours_when_the_circuit_grows
     assert after["Rpd"] == to
     stayed = [ref for ref in before if ref != "Rpd" and after[ref] == before[ref]]
     assert "Q1" in stayed or "Rg" in stayed, (before, after)
+
+
+def test_a_kept_sheet_is_still_the_rule_layouts_when_it_must_be_redrawn(tmp_path):
+    """``reuse_schematic=True`` keeps the sheet, hand-made changes and all; when the circuit
+    changes the same engine draws it, and what was moved stays where it was put."""
+    _build(_switch(), tmp_path)
+    sch = tmp_path / "p.kicad_sch"
+    _move_all(sch, -25.4, -12.7)
+    spec = _switch()
+    spec["parts"][4]["value"] = "331"
+    _build(spec, tmp_path)                                      # now the mark holds the shift
+    _move(sch, "C1", 7.62, 5.08)
+    put, text = _places(tmp_path), sch.read_text()
+    for _ in range(2):
+        r = _build(spec, tmp_path, reuse_schematic=True)
+        assert r["schematic_reused"]["schematic_reused"] is True
+        assert (r["sheet_layout"]["drawn_by"], r["engine"]) == ("rule", "rule")
+        assert "kept the sheet" in r["sheet_layout"]["reason"]
+        assert sch.read_text() == text
+    spec["parts"][4]["value"] = "332"
+    r = _build(spec, tmp_path, reuse_schematic=True)
+    assert "netlist changed" in r["schematic_reused"]["reason"]
+    assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
+    assert r["sheet_layout"]["hand_placed"] == ["C1"]
+    assert _places(tmp_path) == put
+    assert _disagreements(tmp_path) == []
 
 
 # --- one part -----------------------------------------------------------------
@@ -238,3 +265,19 @@ def test_a_changed_value_does_not_change_the_engine(tmp_path):
     r = _build(spec, tmp_path)
     assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
     assert text_overlaps(tmp_path / "p.kicad_sch") == []
+
+
+def test_reuse_schematic_draws_a_changed_circuit_by_the_same_engine(tmp_path):
+    """``reuse_schematic=True`` once gave a changed circuit to the search engine, which kept the
+    places of the rule-drawn sheet and joined two nets."""
+    spec = circuit("opamp_noninv_filter")
+    first = _build(spec, tmp_path)
+    kept = _build(spec, tmp_path, reuse_schematic=True)
+    assert kept["schematic_reused"]["schematic_reused"] is True
+    assert kept["sheet_layout"]["drawn_by"] == first["sheet_layout"]["drawn_by"] == "rule"
+    spec["parts"][1]["value"] = "47k"
+    redrawn = _build(spec, tmp_path, reuse_schematic=True)
+    assert redrawn["schematic_reused"]["schematic_reused"] is False
+    assert "netlist changed" in redrawn["schematic_reused"]["reason"]
+    assert redrawn["sheet_layout"]["drawn_by"] == "rule"
+    assert redrawn["netlist_partition"]["ok"] is True

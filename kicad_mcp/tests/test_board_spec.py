@@ -159,7 +159,9 @@ def test_list_fab_profiles_catalog():
                     "jlcpcb_multilayer", "generic_2layer",
                     "jlcpcb_hdi_6layer", "pcbway_hdi_multilayer",
                     # SR-2553: OSH Park had a quote backend and no profile
-                    "oshpark_2layer", "oshpark_4layer", "oshpark_6layer"}
+                    "oshpark_2layer", "oshpark_4layer", "oshpark_6layer",
+                    # #612: 25 um polyimide, for flex antennas
+                    "flex_2layer"}
 
 
 # --- outline + mounting holes ----------------------------------------------

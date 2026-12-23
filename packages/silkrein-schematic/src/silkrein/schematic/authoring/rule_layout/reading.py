@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import copy
 import re
-from dataclasses import dataclass
+from collections import defaultdict
+from dataclasses import dataclass, replace
 
 from silkrein.core.authoring.sch.net_roles import is_ground_net
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
 
 from ..part_identity import identify_parts, pin_sides
@@ -24,8 +26,9 @@ from ..part_identity.rails import is_below_ground, is_positive_supply
 from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
-from .box_need import awkward, cramped
+from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .sheet import Drawing
+from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
 _BULK = 4e-6  # farads; from here on a capacitor serves the rail, not one pin
@@ -59,8 +62,6 @@ class Reading:
         self.types = {}  # ref of a box -> {pad: electrical type}, where somebody states it
         if self._swap(index):
             self.parts = identify_parts(self.spec, index).parts
-        for raw in self.spec.get("parts") or ():
-            raw.pop("purpose", None)  # read; the drawing prints notes from the spec itself
         self.unknown = {
             r: p.conflict or p.evidence for r, p in self.parts.items() if p.kind == "unknown"
         }
@@ -154,6 +155,8 @@ class Reading:
         """Give every part a symbol that expresses it. True when something changed."""
         why = {r: v for v in self.violations for r in v.refs}
         libs = self.spec.get("_lib_symbols") or {}
+        if not all(p.given for p in self.parts.values()):
+            parse_spec(self.spec, strict=False)  # it registers the footprints of the libraries
         for raw in self.spec.get("parts") or ():
             part = self.parts.get(str(raw.get("ref")))
             if part is None or self._done(part.ref):
@@ -162,7 +165,11 @@ class Reading:
             new = hit and hit.replacement
             if not new and part.strip:
                 new = by_terminals(part, index) or _amplifier(part, index)
-            if new and new not in libs:
+            if new in libs or (new and not part.given and not fits_pads(part, new, index)):
+                new = None
+            if not new and not part.given:
+                new = usual_symbol(part, self.spec, index)
+            if new:
                 self._note(part, new, "stock", hit)
                 raw["symbol"] = new
         return bool(self.substitutions)
@@ -172,6 +179,7 @@ class Reading:
 
     def _note(self, part, new, how, hit=None):
         why = hit.rule if hit else "parts.strip_without_pin_names" if part.strip \
+            else "the spec names no symbol" if how == "stock" \
             else "nothing says which symbol it takes"
         self.substitutions.append(Substitution(part.ref, part.symbol, new, how, why))
 
@@ -188,7 +196,8 @@ class Reading:
 
     def _boxes(self, index):
         """Pick the parts that are drawn as a box: a chip on a header symbol, a part nobody can
-        name, and a project symbol nobody could read."""
+        name, and a project symbol nobody could read. A plain rectangle of the project whose
+        pins stand against the flow of the drawing is one with its pins sorted by what they do."""
         own = self.spec.get("_lib_symbols") or {}
         d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
@@ -196,11 +205,13 @@ class Reading:
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
-            lost = lost or (guess and _lacks_a_pad(d, ref))
+            lost = lost or (guess and (_lacks_a_pad(d, ref) or not guess_stands(part)))
             strip = part.strip and part.kind not in ("connector", "test_point", "mechanical")
             if lost or strip:
-                self.boxes[ref] = list(part.pins)
                 said = given_types.get(ref) or {}
+                self.boxes[ref] = pads = box_pads(part, said) if guess else list(part.pins)
+                known = {p: part.pins[p] for p in pads if p in part.pins}
+                self.parts[ref] = replace(part, pins=known)  # the guessed symbol had others
                 self.types[ref] = {q: t for q, t in said.items() if t in PIN_TYPES}
                 self._note(part, box_id(part.value, ref), "box")
         for ref in d.parts:
@@ -209,6 +220,7 @@ class Reading:
                 if not boxed or d.cat.is_multi_unit(d.parts[ref].symbol):
                     raise StackedPins(ref, d.parts[ref].symbol, *joined)
                 self._box_for(d, ref, joined_pads(ref, d.parts[ref].symbol, *joined))
+        self._joined_by_name(d)
         for ref, part in self.parts.items():
             if ref in self.boxes or part.kind not in CHIPS or ref not in d.parts:
                 continue
@@ -219,18 +231,53 @@ class Reading:
                     d, ref, f"the spec wires pad {', '.join(tied)}, which the symbol marks as open"
                 )
                 continue
-            if (lib in index and lib not in own) or d.cat.is_multi_unit(lib):
+            if not d.cat.is_multi_unit(lib) and len(d.off_grid(ref)) > 1:
+                self._box_for(d, ref, "its pins do not lie on one grid of 1.27 mm")
                 continue
-            hidden = lib in own and cramped(d, ref, own[lib])
-            facing = _facing(d, ref)
-            if hidden or facing or awkward(d, ref, self):
-                self._box_for(
-                    d,
-                    ref,
-                    "its pin names cannot be read" if hidden else
-                    f"its pins {' and '.join(facing)} point at each other" if facing else
-                    "its pins stand against the flow",
-                )  # fmt: skip
+            if self._good(d, ref, own, index):
+                continue
+            if facing := _facing(d, ref):
+                self._box_for(d, ref, f"its pins {' and '.join(facing)} point at each other")
+            elif lib in own and cramped(d, ref, own[lib]):
+                self._box_for(d, ref, "its pin names cannot be read")
+            elif lib in own and against_the_flow(d, ref, self, own[lib]):
+                self._box_for(d, ref, "its pins stand against the flow")
+
+    def _joined_by_name(self, d):
+        """Box the chips whose symbol hides a supply pin that KiCad would join, by the pin's name,
+        to another net than the spec's: the net of that name, or that of a like pin elsewhere."""
+        hidden = {ref: [q for q in d.pins(ref) if q.num in names]
+                  for ref in d.parts if ref not in self.boxes
+                  if (names := hidden_supplies(d.cat.block(d.parts[ref].symbol)))}  # fmt: skip
+        fixed = {r for r in hidden
+                 if self.parts[r].kind not in CHIPS or d.cat.is_multi_unit(d.parts[r].symbol)}
+        named = {n["name"] for n in self.spec.get("nets") or ()}
+        for refs in (sorted(hidden.keys() - fixed), sorted(fixed)):
+            nets = defaultdict(set)  # name of a hidden pin -> the nets the spec has it on
+            for q in (q for r in hidden if r not in self.boxes for q in hidden[r]):
+                nets[q.name].add(q.net)
+            for ref in refs:
+                wrong = next((q for q in hidden[ref] if q.name != q.net
+                              and (q.name in named or len(nets[q.name]) > 1)), None)  # fmt: skip
+                if wrong is None:
+                    continue
+                why = (f"KiCad joins its hidden pin {wrong.num} to the net {wrong.name}, and the "
+                       "spec has it on another")  # fmt: skip
+                if ref in fixed:
+                    msg = f"{ref} ({d.parts[ref].symbol}): {why}"
+                    raise ValueError(msg)
+                self._box_for(d, ref, why)
+
+    def _good(self, d, ref, own, index):
+        """Is the symbol of the part one to draw as it is: KiCad's own, or a picture of the part
+        that needs no names at its pins?"""
+        lib = d.parts[ref].symbol
+        if d.cat.is_multi_unit(lib) or not self._a_box(ref) or \
+                is_picture(d.cat.block(lib), len(d.pins(ref))):
+            return True
+        if lib not in own:
+            return lib in index
+        return stock_copy(lib, own[lib], index, self.parts[ref].kind)
 
     def _box_for(self, d, ref, why):
         """Draw a part as a box that keeps the names and the electrical types of its symbol. KiCad

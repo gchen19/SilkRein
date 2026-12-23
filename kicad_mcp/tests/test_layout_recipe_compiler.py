@@ -21,9 +21,16 @@ from kicad_mcp.authoring.recipes import (
     LayoutRecipe, compile_recipes, library_recipe,
 )
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 FIXTURE = (Path(__file__).parent / "datasets/hand_authored_references"
            / "bq25622_charger/spec.json")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _spec() -> dict:

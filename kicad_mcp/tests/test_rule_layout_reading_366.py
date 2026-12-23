@@ -10,10 +10,11 @@ import re
 import subprocess
 
 import pytest
-from tests._circuits_366 import circuit
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+
+from tests._circuits_366 import circuit
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -83,13 +84,7 @@ def test_a_symbol_that_ties_two_pads_is_used_only_when_the_spec_ties_them_too():
     assert "joins the pads 4 and 9" in swap.why
 
 
-OWN = """(symbol "my:CHIP" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes)
- (on_board yes)
- (property "Reference" "U" (at 0 10 0) (effects (font (size 1.27 1.27))))
- (property "Value" "CHIP" (at 0 8 0) (effects (font (size 1.27 1.27))))
- (symbol "CHIP_0_1" (rectangle (start -7.62 6.35) (end 7.62 -6.35)
-  (stroke (width 0.254) (type default)) (fill (type background))))
- (symbol "CHIP_1_1" %s))""" % "\n".join(
+PINS = "\n".join(
     f"""(pin {kind} line (at {x} {y} {turn}) (length 2.54)
   (name "{name}" (effects (font (size 1.27 1.27))))
   (number "{num}" (effects (font (size 1.27 1.27)))))"""
@@ -97,6 +92,13 @@ OWN = """(symbol "my:CHIP" (pin_names (offset 1.016)) (exclude_from_sim no) (in_
         (1, "VDD", "power_in", 10.16, 5.08, 180), (2, "RXD", "input", -10.16, 5.08, 0),
         (3, "TXD", "output", -10.16, 0, 0), (4, "BOOTN", "input", -10.16, -5.08, 0),
         (5, "VSS", "power_in", 10.16, -5.08, 180)))
+OWN = """(symbol "my:CHIP" (pin_names (offset 1.016) (hide yes)) (exclude_from_sim no) (in_bom yes)
+ (on_board yes)
+ (property "Reference" "U" (at 0 10 0) (effects (font (size 1.27 1.27))))
+ (property "Value" "CHIP" (at 0 8 0) (effects (font (size 1.27 1.27))))
+ (symbol "CHIP_0_1" (rectangle (start -7.62 6.35) (end 7.62 -6.35)
+  (stroke (width 0.254) (type default)) (fill (type background))))
+ (symbol "CHIP_1_1" """ + PINS + "))"
 
 
 def test_a_box_keeps_the_pin_types_so_erc_still_finds_two_outputs_on_one_net(tmp_path):

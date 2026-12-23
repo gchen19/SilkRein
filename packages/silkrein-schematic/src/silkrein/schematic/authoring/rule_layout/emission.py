@@ -11,14 +11,18 @@ from dataclasses import replace
 from silkrein.core import sexpr
 from silkrein.core.authoring.sch.net_roles import is_ground_net
 from silkrein.schematic.authoring.sch import emit
-from silkrein.schematic.authoring.sch.power_symbols import emit_power_symbol, power_symbol_for
+from silkrein.schematic.authoring.sch.power_symbols import (
+    emit_power_symbol,
+    power_symbol_for,
+)
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .document import Document, on_page, remarks
 from .flags import flag_spot, source_spot
-from .grid import CHAR_W, G, point, snap
+from .grid import CHAR_W, G, on_segment, point, snap
 from .scene import Scene
 from .sheet import Drawing
+from .stacked import hide_repeated
 from .values import AMPLIFIERS
 
 SHEET_SEED = "rule_layout/sheet"
@@ -29,7 +33,8 @@ _PORT_BLOCK = (
     f'\t(symbol "{PORT}"\n\t\t(pin_numbers (hide yes))\n\t\t(pin_names (offset 0) (hide yes))\n'
     "\t\t(exclude_from_sim no)\n\t\t(in_bom no)\n\t\t(on_board no)\n"
     + "".join(
-        f'\t\t(property "{k}" "{v}" (at 0 0 0) {"(hide yes) " if h else ""}{_FONT})\n'
+        f'\t\t(property "{sexpr.escape(k)}" "{v}" (at 0 0 0) '
+        f'{"(hide yes) " if h else ""}{_FONT})\n'
         for k, v, h in (
             ("Reference", "#PWR", 1),
             ("Value", "SOURCE", 1),
@@ -56,17 +61,21 @@ _LABEL_POSE = {
 
 def undriven_nets(d: Drawing) -> list[str]:
     """Nets KiCad's rule check would call an undriven supply: a supply input pin or a supply
-    symbol is on them and no pin that gives a supply."""
+    symbol is on them and no pin that gives a supply. A net with an output on it is none of them:
+    a flag states that a supply feeds the net, and KiCad rightly reports two sources that fight.
+    When a supply pin reads such a net, KiCad says that its driver is a plain output."""
     kinds = _pin_types(d)
     glyphs = {n for n, *_ in d.powers}
     named = {n for n, *_ in d.labels}
     wired = {n for n, *_ in d.wires}
+    pins = Counter(q.net for r in d.parts for q in d.pins(r))
+    touching = {n for n, count in pins.items() if count > 1}  # two pins that meet need no wire
     return sorted(
         n
         for n in glyphs | set(kinds)
         if ("power_in" in kinds[n] or n in glyphs)
-        and "power_out" not in kinds[n]
-        and (n in glyphs or n in named or n in wired)
+        and not kinds[n] & {"power_out", "output"}
+        and n in glyphs | named | wired | touching
     )
 
 
@@ -130,6 +139,24 @@ def _split(wires, net, p):
     return out
 
 
+def _cut_where_joined(d):
+    """The wires of the drawing, each ended where another wire or a name joins it, as KiCad
+    writes them itself. KiCad connects a wire in its middle too; a reader that follows the wire
+    ends of a file does not."""
+    wires = d.wires
+    on = {n: set() for n, *_ in wires}
+    joints = d.junctions()
+    for n, a, b in wires:
+        on[n] |= {p for p in joints if p in (a, b) or on_segment(p, a, b)}
+    for n, at, *_ in (*d.labels, *d.powers):
+        if n in on:
+            on[n].add(at)
+    for n, points in on.items():
+        for p in sorted(points):
+            wires = _split(wires, n, p)
+    return wires
+
+
 def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str:
     """The sheet. ``flags`` are the nets that get a PWR_FLAG; by default the ones that need one
     (:func:`undriven_nets`). ``drawing`` is written where it stands; :func:`page` first moves it
@@ -149,7 +176,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         *_open_pins(d),
         *(
             emit.emit_wire_segment(a, b, deterministic_uuid(f"w/{i}/{n}"))
-            for i, (n, a, b) in enumerate(d.wires)
+            for i, (n, a, b) in enumerate(_cut_where_joined(d))
         ),
         *_labels(d),
         *(
@@ -182,7 +209,7 @@ def sheet_text(drawing: Drawing, flags=None, doc: Document | None = None) -> str
         '\t(generator "silkrein_rule_layout")',
         '\t(generator_version "1.0")',
         f'\t(uuid "{sheet}")',
-        f'\t(paper "{doc.paper}")',
+        f'\t(paper "{sexpr.escape(doc.paper)}")',
         *([title] if title else []),
         "\t(lib_symbols",
         *_symbols(d, {x[0] for x in extra} | ({FLAG} if bank else set())),
@@ -207,6 +234,7 @@ def _flag_bank(d, nets):
     x0, _y0, _x1, y1 = d.extent()
     out = []
     for i, n in enumerate(nets):
+        _show_name(d, n)
         a = (snap(x0 + 5.08 + i * 15.24), snap(y1 + 15.24))
         b = point((a[0] + 5.08, a[1]))
         d.wires = [*d.wires, (n, a, b)]
@@ -218,13 +246,28 @@ def _flag_bank(d, nets):
     return out
 
 
+def _show_name(d, net):
+    """Write the name of a net on its wire when the sheet does not show it yet: a stub elsewhere
+    joins the net by that name alone."""
+    if any(n == net for n, *_ in (*d.labels, *d.powers)):
+        return
+    level = [sorted((a, b)) for n, a, b in d.wires if n == net and a[1] == b[1]]
+    spots = [point((a[0] + k * G, a[1])) for a, b in sorted(level)
+             for k in range(round((b[0] - a[0]) / G) + 1)]  # fmt: skip
+    spots += sorted(q.at for r in d.parts for q in d.pins(r) if q.net == net)
+    sc = Scene(d)
+    free = (at for at in spots if sc.clear(d.label_box(net, at, "right")))
+    if spots:
+        d.labels = [*d.labels, (net, next(free, spots[0]), "right")]
+
+
 def _symbols(d, extra):
     """The symbol copies the sheet carries."""
     for n, *_ in d.powers:
         d.cat.ensure(_glyph_symbol(n))
     for lib in sorted(extra - {PORT}):
         d.cat.ensure(lib)
-    blocks = [_quiet(d, b) for b in d.cat.all_blocks()]
+    blocks = [hide_repeated(_quiet(d, b)) for b in d.cat.all_blocks()]
     return [*blocks, *([_PORT_BLOCK] if PORT in extra else [])]
 
 

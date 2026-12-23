@@ -754,6 +754,20 @@ is brittle, and what to revisit.
   i.e. an absorbing boundary resting on the ground plane.
   `openems_antenna_setup_check` refuses all of these pre-solve (pure math), and
   refuses rather than warns because each failure is silent.
+- **Product antenna tools (#612).** Housing, battery, flex, metal frame, two
+  radios, matching from a VNA file, coexistence, the BLE front end. What each
+  covers and its measured error: `design/antenna_product_tools_2026-12-22.md`.
+  ⚠ **No VNA or chamber correlation exists for any of them.** They agree with
+  theory and with a second solver, which is consistency, not accuracy.
+  ⚠ **Coupling from a switcher or clock into an antenna is an input** to
+  `check_rf_coexistence`, not a prediction; without it `coexistence_ok` is
+  `null`, which means unknown.
+  ⚠ Housings are boxes, slabs and cylinders in lossy materials; shifts between
+  cases on one mesh are the result, absolute frequencies are not.
+  ⚠ `openems_frame_antenna` is a concept tool: square corners, a solid chassis,
+  no hand. Its plastics carry the right loss at one frequency only.
+  ⚠ `ble_soc_antenna` part values are marked "verify": the vendor's reference
+  schematic was not reachable when they were entered.
 - **Antenna keepout rules (SR-583 slice C).** `analysis/antenna_rules.py`, enrolled
   into `check_rf_structure_layout` / `check_rf_structure_layout_tool`. These
   **invert** every other RF rule here: A2 demands a continuous reference plane,
@@ -1696,6 +1710,11 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     shim monkeypatched `Board.find_planes` to the same effect. Only the
     layers' price changes: which net taps which pour is still Trouting's
     own reading.
+  - Trouting knows a renamed layer by its user name (`(4 "In1.Cu" power
+    "GND")` is `GND`), so the adapter passes that name (#611; until then it
+    exited 1 and the arm was lost). A user name with a comma or an outer space
+    cannot go through the option: that layer is not priced, and
+    `stats["prepared"]["plane_layers_not_named"]` lists it.
   - A KiCad no-tracks rule area is no substitute. Trouting folds it into the
     distance field its via check reads on every layer, so a whole-layer one
     would also forbid every through via (read from the code, not run).
@@ -1705,8 +1724,9 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
     Planes are priced (`--plane-cost 1000`), never forbidden.
   - **GridLess:** has no layer option at all. It put 0 segments on a plane
     layer on all 11 boards, by its own behaviour.
-  - **Topola:** is handed the same SR-1824 per-class `use_layer` DSN
-    restriction as Freerouting, and ignores it: 102 signal segments on a
+  - **Topola:** its DSN reader takes no `use_layer`, so the adapter removes
+    the SR-1824 per-class restriction and the result says `restricted: false`
+    (#616; it said `true` before): 102 signal segments on a
     plane layer on max38641 (both reps) and on lmr33630 (one rep of two),
     and 32 on solar_charger.
   - **A user-declared router:** gets the DSN restriction if it speaks DSN
@@ -1714,6 +1734,12 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
   KiCad's DRC does not flag a track that splits a pour, because the pour
   refills around it. The adapter's `plane_layers` report is the only count.
+- **A renamed copper layer goes by its user name in the DSN (#616).** pcbnew
+  exports `(4 "In1.Cu" power "GND")` as `(layer GND …)`, so code that compares a
+  layer with DSN text, or writes one into it, translates it with
+  `plane_layers.board_layer_names`. Results speak the canonical names. Two
+  layers with the same user name cannot be told apart in a DSN: the limit is not
+  complete there, and `plane_layers` says `restricted: false` with the reason.
 - **The plane veto, and what it leaves (SR-3323, SR-147).** `selection_key` puts an arm
   with signal tracks on a plane layer into the same veto tier as an arm with
   DRC errors, unless `allow_plane_layer_routing` is set. The census row
@@ -1934,6 +1960,14 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Confirmed KiCad 10 facts
 
+- **KiCad never joins a pin typed `no_connect` to a net, so a spec net on one is refused before the search (#620).**
+  The netlist (10.0.9) puts the pin alone on `unconnected-(U1-NC{slash}PA10-Pad21)`, hidden or not, and leaves
+  the wire and label on its tip as a net without it; ERC only warns (`no_connect_connected`). KiCad's
+  `STM32G031K8Tx` types pins 19 `NC/PA9` and 21 `NC/PA10` that way, and names the same ports on pins 22
+  `PA9/PA11` and 23 `PA10/PA12`. `build_project` raises `no_connect_pin` with those alternatives (read from the
+  symbol's pin names, not from a datasheet); `check_spec` reports `structure.no_connect_pin`. The pin is not
+  retyped: if the datasheet says it is bonded, pass a corrected symbol. `strict_net_merge=False` still ships the
+  open as a report, and a net of that one pin is not refused.
 - **The `10.0.x` STABLE series is format-stable and netlist-stable.** Patch
   releases (10.0.0 → 10.0.4 as of 2026-07) are bugfix-only: they do NOT bump the
   `.kicad_sch` (`20250114`) or `.kicad_pcb` (`20241229`) format versions, and
@@ -1978,15 +2012,23 @@ We adopted the direct-emit path. Much cleaner surface.
   - `parts.pinout_mismatch` compares a `U*` connector strip with a symbol of the installed libraries (`KICAD_SYMBOL_DIR` first, then KiCad's own) only when the value (or MPN) is that symbol's name up to a voltage or order-code suffix, the symbol is drawn for the same package by name (its own footprint or, when it has none, a footprint filter), every such symbol agrees, and ground and supply are crossed. A library file that cannot be read is skipped without a word. Silence usually means "not compared", not "right": of the 199 parts of the 216 dataset specs that are drawn as a strip and are no connector, 8 have a symbol to compare with.
   - The symbol rules (`parts.chip_as_connector`, `symbol_wrong_kind`, `symbol_wrong_polarity`, `anonymous_symbol`, `unpolarised_symbol`, `connector_as_chip`; `authoring/part_identity`) judge a part by what the spec and KiCad's own libraries say of it. A part number KiCad has no symbol for (`LM2662`, `BSH103`) is known only by its reference letters or the nets round it, so a chip like that gets the mild `strip_without_pin_names`. A replacement is offered only when package, pin numbers and nets all agree; that is no proof of the pinout, since nets named after nothing (`SIG`, `N1`) contradict nothing. A transistor pin nobody names stays `unknown`. A connector's `flow` is `unknown` when only passives share its nets and the nets are not called `VIN` or `VOUT`.
 - **What the rule layout does not do yet (#366).** `authoring/rule_layout` draws a small single sheet by the owner's drafting rules. `build_project(sheet_layout="auto")`, the default, uses it where nothing the user fixed would be lost, and `result["sheet_layout"]` says which engine drew the sheet and why.
-  - `auto` leaves a sheet to sch_gd when it has more than 15 parts (`MAX_PARTS`), when a part carries `sch_at_mm`, `sch_rotation_deg`, `at_mm` or `rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style` / `show_purpose`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `reuse_schematic` or `stock_library_root` is set, on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and draws over `at_mm` / `rotation_deg`, the two legacy seeds, and nothing else.
-  - A sheet ships only when KiCad's netlist is the spec's, its ERC has no error, no wire crosses a body or a foreign pin, KiCad's own plot has no text over text, and rules O1, O3, O4, O5, O11 and O12 hold. Anything else, an exception or the clock included, gives the sheet to sch_gd. The other rules are preferences: a miss ships and is listed in `sheet_layout.rules_missed`.
+  - `auto` leaves a sheet to sch_gd when it has more than 15 parts (`MAX_PARTS`), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style` / `show_purpose`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
+  - A sheet ships only when KiCad's netlist is the spec's, its ERC has no error but those the circuit itself has (two outputs on one net; `circuit_erc.py`), no wire crosses a body or a foreign pin, KiCad's own plot has no text over text, and rules O1, O3, O4, O5, O11 and O12 hold. Anything else, an exception or the clock included, gives the sheet to sch_gd. The other rules are preferences: a miss ships and is listed in `sheet_layout.rules_missed`.
+  - A ground net that a plain output feeds and that no pin of the spec reads as a supply still gets a ground symbol. KiCad calls that symbol undriven, and since only our symbol makes the error, sch_gd draws the sheet. Where the output is strapped to the board's own ground, sch_gd's sheet can have an error too (`pin_to_pin` against its PWR_FLAG).
   - A rule-drawn result has no `lever_selection`, `layer2` or `one_global_label`: nothing was searched.
   - It also declines before that: a symbol that is not installed, a symbol that puts two pads of different nets on one point (KiCad's 16-pin USB-C receptacle with only half its VBUS pads in the spec), no arrangement without a hard fault, or no time left (120 s, or 40 % of what `build_budget_seconds` leaves).
-  - **A net that stays on the sheet loses its spec name on the board.** Rule O12 allows no global label for it, so the board follows the sheet as under `single_sheet_global_labels="follow"` (#159): `DRAIN` drawn as wire alone becomes KiCad's `Net-(D1-K)`, a labelled `SENSE` becomes `/SENSE`. `netlist_partition.auto_names_followed` lists each one; look a net up on the board by `board_net`. The build record beside the board (`<name>.kicad_mcp.board.json`, `net_names`) keeps the list for the tools that take the spec and the board; a tool that takes a net name alone (`analyze_pdn`, `route_nets`), and `extract_spec`, see KiCad's names. `sheet_layout="search"` and `schematic=False` keep the spec's.
+  - **A net that stays on the sheet loses its spec name on the board.** Rule O12 allows no global label for it, so the board follows the sheet as under `single_sheet_global_labels="follow"` (#159): `DRAIN` drawn as wire alone becomes KiCad's `Net-(D1-K)`, a labelled `SENSE` becomes `/SENSE`. `netlist_partition.auto_names_followed` lists each one; look a net up on the board by `board_net`. The build record beside the board (`<name>.kicad_mcp.board.json`, `net_names`) keeps the list for the tools that take the spec and the board; `simulate`, `sweep_parameter`, `spice_tolerance` and `extract_spec` read it too, so a probe takes the spec's name and a sheet reads back as its spec. A tool that takes a board and a net name alone (`analyze_pdn`, `route_nets`) sees KiCad's names. `sheet_layout="search"` and `schematic=False` keep the spec's.
+  - **Pinning a symbol changes the engine, and with it the board's net names.** `sch_at_mm` / `sch_rotation_deg` on one part give the sheet to sch_gd, which labels its nets with the spec's names, so the board gets `DRAIN` where the same spec without the pin had `Net-(D1-K)`. The copper does not move. Within one engine these keys leave the board byte for byte as it was (#404); ask for `sheet_layout="search"` from the start when the names must not change.
+  - `reuse_schematic=True` keeps a rule-drawn sheet, hand edits included, while parts and nets are the same; a changed `at_mm` / `rotation_deg` moves the board alone and does not cost the sheet, whatever other option is set. Two things do cost it, and sch_gd then draws the sheet: a `sch_at_mm` / `sch_rotation_deg` in the spec, also one that repeats the legacy value, and naming that engine (`sheet_layout="search"` or `engine="sch_gd"`), also with an unchanged spec. The other way round nothing is redrawn: `sheet_layout="rule"` keeps an unchanged sheet of sch_gd. When parts or nets changed the rule layout draws the sheet again.
+  - A part whose spec names no symbol gets a two-pin symbol (resistor, capacitor, inductor, diode, LED, ferrite bead, and `Device:D_TVS` for a value like `SMBJ5CA`) only when its footprint has the pads 1 and 2 and no other. Of a footprint nobody knows, only these two may be wired and the reference letter has to say such a part. A header in one row and a test point with one pad get KiCad's symbol. Everything else, a connector too, is a box with the pads of the footprint, or with the wired and declared ones when nobody knows it. sch_gd still draws an unnamed chip with pads 1 and 2 wired as a resistor. Name the symbol.
   - A chip on a header symbol is drawn with KiCad's own symbol only when the value names it and the pads agree with the nets, else as a box (`sheet_layout.substitutions`). The box hides open pads nobody names; they stay in the symbol, so the board keeps them.
+  - In a box the known pins are sorted: inputs left, outputs right. A signal whose pin nobody explains keeps the side and the order it has in the part's own symbol only when its net runs to connectors alone, for then nothing on the sheet says where it belongs. With a two-pin part or another chip on the net, that neighbour decides the side. A chip given as a header strip keeps nothing, since the order of a strip says nothing about the chip. A breakout with many such signals still gets long wires round the box.
   - A part moved by hand on a rule-drawn sheet stays there (`sheet_layout.hand_placed`), and the wires go round it. A place no wire can reach, off the 1.27 mm grid or on another part, gives the whole sheet to sch_gd, which keeps the part and draws the rest its own way.
-  - A package with two or more gates in use (a quad op-amp, a two-pole switch) is one body per unit, `U1A`, `U1B` (`rule_layout/bodies.py`). A gate that no net wires is left off, as sch_gd does, unless the spec lists its unit; KiCad then warns `missing_unit` and `missing_input_pin`. A pin the symbol gives to all of its units is drawn, and joined to its net, on every one of them. In the position lock such a gate is `U1#u2`. With one gate in use the supply pins stay on that gate, unless another package of the same symbol is drawn in units.
+  - A package with two or more gates in use (a quad op-amp, a two-pole switch) is one body per unit, `U1A`, `U1B` (`rule_layout/bodies.py`). A gate that no net wires is left off, as sch_gd does, unless the spec lists its unit; KiCad then warns `missing_unit` and `missing_input_pin`: tie their inputs in the spec. A pin the symbol gives to all of its units is drawn, and joined to its net, on every one of them. In the position lock such a gate is `U1#u2`. With one gate in use the supply pins stay on that gate, unless another package of the same symbol is drawn in units.
   - Alike channels stand one below the other when nothing but rails joins them. Two channels that meet in a later gate are placed each on its own and may come out different.
+  - A bridge of transistors (two or more half bridges) goes to sch_gd: the columns of the layout do not give the H a reader expects.
+  - A diode pair (BAT54C as a power OR) is drawn, but KiCad's symbol does not say which pads are the anodes, so the connector of its output is not known to be one and can stand on the left.
+  - Which chip a bypass capacitor serves is read from the spec (`decouples`, `purpose`), else shared out one per chip by reference order. Name it in the spec when it matters.
   - O10 is never tested (a spec does not say which parts form a module), and "met" means the test in `rules.py` passed, not that a reader likes the sheet.
 - **`isolated_pin_label` is a warning, not an error.** Single-pad nets (VIN, GND, etc.) produce this. ERC passes; the warning is correct — the reviewer should verify those external connections are intentional.
 - **Unused IC pins need `(no_connect …)` markers.** KiCad's `pin_not_connected` ERC fires as an *error* (not warning) on every pin without a wire or label. For multi-pin ICs where the spec only wires a subset of pins, the emitter now places a `(no_connect (at x y) (uuid …))` on every pin not in a net. Silences spurious errors while still letting a legitimate "forgot to wire pin 12" slip through only when the agent explicitly assigns a net node to that pin.
@@ -2068,6 +2110,15 @@ We adopted the direct-emit path. Much cleaner surface.
   bound, not an estimate: most searches end far below it, and there is no time-left
   figure because none could be trusted. Cancelling the MCP call does not stop the build:
   it runs on to its end, writes its files, and its status reads `client_cancelled`.
+  `stop_build` (#619) does end one early, at its next check between candidate builds.
+  Measured on that board, request to result: 46 s asked at 25 s, 199 s at 240 s, 212 s at
+  480 s, 39 s at 930 s, against 1,247 s unstopped. The sheet graded as the unstopped one
+  each time. `best_so_far` is judged in the search's own frame: the picks it held at 240 s
+  and 480 s short two nets as drawn, so the build refused them and wrote the repaired
+  default sheet instead, which is most of the 200 s.
+  It reaches a build of the same server and one of another process that shares the
+  `out_dir`; a direct library call of `build_project` has no status record and cannot be
+  asked. On a hierarchy the sheets not searched yet ship unselected.
   A status file from another machine or container cannot be checked for a live process
   (`process_alive: null`). A build refused while its spec is read leaves no
   status file: only the server that ran it can answer for it.

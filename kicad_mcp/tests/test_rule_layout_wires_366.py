@@ -14,8 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout import draw, layout, search, sheet_text, tangles
 from silkrein.schematic.authoring.rule_layout.align import over_wire
+from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.bus_names import name_buses
 from silkrein.schematic.authoring.rule_layout.buses import loose_bundles
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
@@ -24,13 +25,13 @@ from silkrein.schematic.authoring.rule_layout.emission import _hang_drivers
 from silkrein.schematic.authoring.rule_layout.flags import _numbers, _tip_box, _touching
 from silkrein.schematic.authoring.rule_layout.grid import segment_in_box
 from silkrein.schematic.authoring.rule_layout.header_names import join_facing
-from silkrein.schematic.authoring.rule_layout.layout import _beside
+from silkrein.schematic.authoring.rule_layout.layout import _outer
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.paint import drop_loose, tidy
 from silkrein.schematic.authoring.rule_layout.rails import _join_two
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.scene import Scene
-from silkrein.schematic.authoring.rule_layout.search import _Search
+from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, _Search
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
@@ -273,9 +274,13 @@ def test_a_symbol_that_stands_alone_goes_unless_it_is_the_only_one():
 
 
 def test_wires_around_the_outside_of_a_group_get_room():
-    sv = SimpleNamespace(m=SimpleNamespace(buses={}))
-    s = SimpleNamespace(L=2, tracks={0: ("A", "B", "C"), 1: ("D",), 2: ()})
-    assert _beside(sv, s) == (5, 0)
+    sv = SimpleNamespace(m=SimpleNamespace(buses={}), wide=0)
+    s = SimpleNamespace(L=2, box=(0, 0, 40, 30), y=[4], tracks={0: ("A", "B", "C"), 1: ("D",), 2: ()},
+                        chan={0: {n: ([], [(0, k)]) for k, n in enumerate("ABC")}})
+    (x0, y0, x1, y1), = _outer([(sv, s, 10)])
+    assert x0 <= -5
+    assert x1 == 0
+    assert (y0, y1) == (14, 16)
 
 
 def _two_rows(n):
@@ -432,3 +437,133 @@ def test_a_symbol_that_goes_leaves_its_wire_joined():
         d.power("+5V", (x + lead, y))
     assert _join_two(d, {"J1": "", "J2": ""}, {"GND"})
     assert "+5V" not in netcheck(d)
+
+
+# --- the time ---------------------------------------------------------------------------------
+
+
+def _asked_in_round(monkeypatch, number):
+    """``asked`` for a draw that is told to stop once the search for buses and names has begun its
+    round of this ``number``."""
+    rounds, real = [], tangles.again
+
+    def counted(*args):
+        rounds.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(tangles, "again", counted)
+    monkeypatch.setattr(search, "ASK_EVERY", 0.0)
+    return lambda: len(rounds) >= number
+
+
+def test_a_stop_while_names_are_tried_gives_the_best_whole_sheet(monkeypatch):
+    """What the round before gave is drawn, with its names, not a half of the one that runs."""
+    asked = _asked_in_round(monkeypatch, 1)
+    result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=600, asked=asked)
+    assert result.report.cut_short == REQUESTED
+    assert _named(result.drawing)
+    assert not netcheck(result.drawing)
+
+
+def test_a_refused_sheet_lets_the_names_be_tried_to_the_end(monkeypatch):
+    whole, shown = _drawn("nine"), []
+    asked = _asked_in_round(monkeypatch, 1)
+    result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=600, asked=asked,
+                  accept=shown.append)
+    assert [r.report.cut_short for r in shown] == [REQUESTED]
+    assert shown[0].drawing is not None
+    assert result.report.cut_short == ""
+    assert sheet_text(result.drawing) == sheet_text(whole)
+
+
+def test_no_further_search_starts_when_the_time_is_up(monkeypatch):
+    monkeypatch.setattr(tangles, "again", lambda *_a: pytest.fail("it searched on"))
+    result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=0)
+    assert result.drawing is not None, result.report.declined
+    assert result.report.cut_short == DEADLINE
+
+
+def test_a_second_try_after_the_stop_keeps_the_names(monkeypatch):
+    seen, real = [], layout.netcheck
+
+    def once_wrong(d):
+        seen.append(d)
+        return {"ANT"} if len(seen) == 1 else real(d)
+
+    monkeypatch.setattr(layout, "netcheck", once_wrong)
+    asked = _asked_in_round(monkeypatch, 1)
+    result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=600, asked=asked)
+    assert result.report.cut_short == REQUESTED
+    assert _named(seen[0])
+    assert _named(result.drawing) >= _named(seen[0])
+
+
+# --- names at the pins on the underside of a part ---------------------------------------------
+
+
+def _module(pins, pitch=2.54):
+    """A symbol with these nets, or ``None``, on its underside, and one header for its signals."""
+    def pin(i):
+        return (f'(pin passive line (at {i * pitch:.2f} -10.16 90) (length 2.54) '
+                f'(name "P{i}") (number "{i}"))')
+    wide = pitch * (len(pins) + 1)
+    drawn = " ".join(pin(i) for i in range(1, len(pins) + 1))
+    symbol = f"""(symbol "Own:MODULE"
+  (pin_names (offset 0.5)) (in_bom yes) (on_board yes)
+  (property "Reference" "K" (at 0 12 0)) (property "Value" "MODULE" (at 0 14 0))
+  (symbol "MODULE_0_1" (rectangle (start 0 7.62) (end {wide:.2f} -7.62)
+    (stroke (width 0.254) (type default)) (fill (type background))))
+  (symbol "MODULE_1_1" {drawn}))"""
+    ends = collections.defaultdict(list)
+    for i, n in enumerate(pins, 1):
+        ends[n].append(f"K1.{i}")
+    signals = [n for n in ends if n in WORDS]
+    for i, n in enumerate(signals, 1):
+        ends[n].append(f"J1.{i}")
+    return {"parts": [_part("K1", "MODULE", "Own:MODULE"), _header("J1", len(signals) + 1)],
+            "nets": _nets({n: " ".join(e) for n, e in ends.items() if n}),
+            "_lib_symbols": {"Own:MODULE": symbol}}
+
+
+@pytest.mark.parametrize(("pitch", "close"), [(1.27, {"ANT", "BEL", "CUP"}), (2.54, set())])
+def test_pins_closer_than_a_name_get_no_names(pitch, close):
+    model = Model(*_source(_module(["ANT", "BEL", "CUP", "GND"], pitch)))
+    assert tangles._close(model) == close
+
+
+def test_a_name_at_a_pin_starts_beyond_the_bar_that_runs_past_it():
+    """Three signals between two grounds that share a bar: only the outer ones stand beside a
+    ground pin."""
+    spec = _module(["GND", "ANT", "BEL", "CUP", "GND", "GND"])
+    model = Model(*_source(spec))
+    chip = Builder(model, {"ANT", "BEL", "CUP"}).build(model.nodes["K1"], {"mir": None})
+    d = Drawing(spec)
+    chip.el[chip.body].draw(d, 0, 0)
+    pin = max(q.at[1] for q in d.pins("K1"))
+    bar = max(b[1] for n, _a, b in d.wires if n == "GND")
+    assert bar > pin
+    names = {n: at[1] for n, at, _side in d.labels}
+    assert set(names) == {"ANT", "BEL", "CUP"}
+    assert all(y > bar for y in names.values()), names
+
+
+def test_a_wire_leaves_a_pin_below_the_names_beside_it():
+    """Four pins on the underside, two with a name and two with a wire."""
+    spec = _module(["ANT", "BEL", "CUP", "DOG"])
+    model = Model(*_source(spec))
+    chip = Builder(model, {"BEL", "CUP"})
+    got = chip.build(model.nodes["K1"], {"mir": None})
+    d = Drawing(spec)
+    got.el[got.body].draw(d, 0, 0)
+    ends = max(d.label_box(*lb)[3] for lb in d.labels) / 1.27
+    low = [least for a, _c, _x, _da, _dc, _n, least in got.links if a == got.body]
+    assert low
+    assert all(least >= ends for least in low)
+
+
+def test_a_wire_keeps_clear_of_the_name_of_a_ground():
+    spec = _pin_to_pin(7)
+    for n in spec["nets"]:
+        n["name"] = "GND2" if n["name"] == "GND" else n["name"]
+    drawn = 5.1  # millimetres: KiCad draws these four characters wider than the average
+    assert Model(*_source(spec)).half_ground("GND2") * 1.27 > drawn / 2

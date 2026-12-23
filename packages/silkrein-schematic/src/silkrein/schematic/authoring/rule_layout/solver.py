@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from .builder import Builder
+from .clock import check
 from .cost import price
 from .elements import CLR, LANE, Element
 from .model import Model
@@ -101,6 +102,8 @@ class Solver:
                 out.append((n, nd.osc.chip, 0.5))
             elif m.beside.get(n) in self.names:
                 out.append((n, m.beside[n], 0.5))
+            elif nd.kind == "V" and len(nd.refs) == 1 and m.serves.get(n) in self.names:
+                out.append((n, m.serves[n], 0.2))
             elif (
                 nd.kind == "V"
                 and len(nd.refs) == 1
@@ -182,6 +185,7 @@ class Solver:
     def solve(self, layf, opt, hint=None):
         """Rows, tracks and cost for one state. ``layf`` gives every node its column as any
         number, ``hint`` an explicit order: ``{column: [element keys]}``."""
+        check()
         self.evals += 1
         s = Solution()
         columns = {v: i for i, v in enumerate(sorted(set(layf.values())))}
@@ -452,7 +456,7 @@ class _Rows:
         for ly in s.order:
             for i, k in itertools.pairwise(ly):
                 self._near(i, k, 0.0)
-        for ly in s.order[1:]:  # pieces no net ties together
+        for ly in s.order:  # pieces no net ties together
             for i in ly:
                 if self.D[0, i] <= NEG / 2:
                     self._near(0, i, 0.0)
@@ -544,22 +548,29 @@ class _Rows:
 
     def _wire_pairs(self):
         """Every two ports that a straight wire could join, the most wanted first."""
-        s, m, nodes = self.s, self.m, self.m.nodes
+        s, nodes = self.s, self.m.nodes
         place = {i: x / max(1, len(ly) - 1) for ly in s.order for x, i in enumerate(ly)}
         for ch, nets in s.chan.items():
             for n, (lt, rt) in nets.items():
                 for (i, dy), (k, dk) in itertools.product(lt, rt):
                     ends = s.key[i][0], s.key[k][0]
-                    # a loop part meets the outer one of its peers
-                    loop = any(q in m.fb and self.sv.loop(q) for q in ends)
+                    loop, w = self._worth(n, ends)
                     far = abs(place[i] - place[k]) if loop else 0
-                    w = self._weight(n, ends, loop)
                     w += 0.5 * any(
                         nodes[q].kind == "O" and n == held(nodes[q].osc, s.opt[q])
                         for q in ends
                         if q in nodes
                     )
                     yield -w, len(lt) + len(rt), ch, n, far, i, k, dy, dk
+
+    def _worth(self, n, ends):
+        """``(does a loop part meet the outer one of its peers here, weight)``: the same in every
+        arrangement."""
+        known = self.sv.__dict__.setdefault("_worth", {})
+        if (n, ends) not in known:
+            loop = any(q in self.m.fb and self.sv.loop(q) for q in ends)
+            known[n, ends] = loop, self._weight(n, ends, loop)
+        return known[n, ends]
 
     def _weight(self, n, ends, loop):
         """How much a straight wire between two nodes is worth."""

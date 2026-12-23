@@ -325,6 +325,10 @@ def carry_runs(src: Path | str, dst: Path | str, sheets=None) -> list[str]:
     return carried
 
 
+#: ``lever_selection.reason`` of a pick that depends on when its search was cut (#498, #619).
+CUT_SHORT = ("deadline", "stop_requested")
+
+
 class Session:
     """One bridge call's view of the sheet's record."""
 
@@ -368,6 +372,12 @@ class Session:
     # -- pinned / searched -----------------------------------------------------
     def run(self, spec: dict, budget_kw: dict, lever_kw: dict):
         """``run_on_spec`` for this sheet, or the recorded combo's build."""
+        from ..sch_gd import build_deadline
+        res = self._run(spec, budget_kw, lever_kw)
+        build_deadline.picked()              # #619: a stop from here on writes a sheet
+        return res
+
+    def _run(self, spec: dict, budget_kw: dict, lever_kw: dict):
         from ..sch_gd.glue import run_on_spec
         if self.mode == "off":
             return run_on_spec(spec, **budget_kw, **lever_kw)
@@ -381,8 +391,8 @@ class Session:
         res = run_on_spec(spec, **budget_kw, **lever_kw)
         self.how.append("searched")
         selection = dict(getattr(res, "lever_selection", None) or {})
-        # #498: nor is a selection a build deadline cut short (it depends on the box).
-        if selection.get("ran") and selection.get("reason") != "deadline":
+        # #498: nor is a selection a deadline or a stop request cut short.
+        if selection.get("ran") and selection.get("reason") not in CUT_SHORT:
             self.runs[key] = {"combo": dict(selection.get("combo") or {}),
                               "lever_selection": selection}
         return res
@@ -392,9 +402,10 @@ class Session:
         if self.mode == "off":
             return result
         from ..sch_gd import build_deadline
-        if build_deadline.cut_short():        # #498: a sheet the clock cut is not kept
+        if build_deadline.cut_short():        # #498: a sheet cut short is not kept
+            by = "a stop request" if build_deadline.requested() else "the build deadline"
             return {**result, "schematic_reuse": {
-                "how": "searched", "reason": "the build deadline cut the search short; "
+                "how": "searched", "reason": f"{by} cut the search short; "
                                              "nothing was recorded"}}
         how = "searched" if "searched" in self.how or not self.how else "pinned"
         reason = ("the recorded lever combo was rebuilt without selection; "

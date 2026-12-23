@@ -1,7 +1,8 @@
 """On which side of its box each pin of a chip stands, and in which order.
 
 The convention of the part's kind comes first (:data:`..part_identity.CONVENTIONS`). A pin it does
-not place stands where its signal comes from or goes to, seen from the parts on its net.
+not place stands where its signal comes from or goes to, seen from the parts on its net. A signal
+of which nobody knows either stays where the part's own symbol has it, in that order.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from collections import defaultdict
 
 from silkrein.schematic.authoring.sch_gd.ic_symbol_synth import classify_pin_net
 
+from ..part_identity.kinds import is_strip
 from .box import BoxPlan
 from .values import REGULATORS, _padkey
 
@@ -46,6 +48,7 @@ class _Sides:
         self.side, self.shared = {}, {}
         self.after = {}  # net -> the net right above it
         self.why = {}  # net -> why it is not where the convention wants its pins
+        self.own = {}  # net nothing places -> (side, height) in the symbol the spec names
 
     def plan(self):
         """Side by side, then row by row."""
@@ -124,9 +127,28 @@ class _Sides:
         m = self.m
         for n in [n for n in self.mine if n not in self.side]:
             gives = self.pin_role[n] & _GIVES or any(self._leads_out(k) for k in self._far(n))
-            self.side[n] = "R" if gives else "L"
+            if not gives and (kept := self._own_place(n)):
+                self.own[n] = kept
+            self.side[n] = "R" if gives else kept[0] if n in self.own else "L"
             if m.cls[n] == "S" and any(m.kind[q] == "LED" for q in self._run(n)):
                 self.side[n] = "R"  # an indicator hangs on the output side
+
+    def _own_place(self, n):
+        """Where the symbol of the spec has the first pin of a signal that nothing places: no pin
+        says what it does, and it runs to connectors alone. ``None`` for any other signal, for a
+        header strip, whose order says nothing of the chip, and where the spec names no symbol:
+        the one guessed for the part may lack the pin."""
+        m = self.m
+        symbol = next((p.get("symbol") for p in m.d.spec["parts"] if p["ref"] == self.ref), None)
+        if m.cls[n] != "S" or self.pin_role[n] - {None} or self._two_pin(n) or self._peers(n) \
+                or not symbol or is_strip(symbol):  # fmt: skip
+            return None
+        pins = m.d.pins(self.ref)
+        middle = sum(q.at[0] for q in pins) / len(pins)
+        first = min((q for q in pins if q.net == n), key=lambda q: _padkey(q.num), default=None)
+        if first is None:
+            return None
+        return "R" if (first.out[0] or first.at[0] - middle) > 0 else "L", first.at[1]
 
     def _leads_out(self, n):
         """Is this the supply that the chip gives?"""
@@ -219,6 +241,8 @@ class _Sides:
         """Place of a net on its side, from the top."""
         if n in self.shared:
             return (2.5, f"{self.shared[n]:03d}")
+        if self.own.get(n, " ")[0] == self.side[n]:  # below the signals that are known
+            return (2.8 if self.side[n] == "L" else 5.5, f"{self.own[n][1] + 1000:09.3f}")
         if self.side[n] == "L":
             if n in self.inputs:
                 return (0, n)

@@ -3,7 +3,8 @@
 KiCad calls a net that nothing names after one of its pins (``Net-(J2-Pin_2)``), and the board
 of a rule-drawn sheet takes the names of the sheet. KiCad and the length and impedance checks
 find a differential pair by its two names, and a rule or a target in the spec's ``board`` block
-names its nets, so those nets get a plain label. O12 speaks of tags to another circuit.
+names its nets, so those nets get a plain label. So does a ground that an op-amp makes: it is
+drawn as a signal, and no ground symbol names it. O12 speaks of tags to another circuit.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import itertools
 import re
 
 from silkrein.core.analysis.length_match import find_diff_pairs
+from silkrein.core.authoring.sch.net_roles import is_ground_net
 
 from .grid import CHAR_W, G
 
@@ -34,6 +36,12 @@ def _texts(block):
     return [block] if isinstance(block, str) else []
 
 
+def named_in_board_block(spec):
+    """The nets of ``spec`` that its ``board`` block names: all the sheet takes from it."""
+    said = set(_texts(spec.get("board") or {}))
+    return {n["name"] for n in spec.get("nets") or () if n["name"] in said}
+
+
 def board_nets(m):
     """The signal nets the board looks up by name."""
     nets = {n["name"]: n for n in m.source["nets"]}
@@ -42,7 +50,8 @@ def board_nets(m):
     legs = names - loops
     found = {n for n in legs if _twin(n) in legs}
     found |= {n for pair in find_diff_pairs(sorted(legs)) for n in pair}
-    found |= names & set(_texts(m.source.get("board") or {}))
+    found |= {n for n in names if is_ground_net(n)}
+    found |= names & named_in_board_block(m.source)
     return found | {n for n in names if nets[n].get("length_class")}
 
 
