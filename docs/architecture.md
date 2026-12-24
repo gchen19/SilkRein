@@ -1857,7 +1857,8 @@ It runs stages in this order:
    `check_pos` verifies this, and `cleanup` removes the copy after the panel export.
 6. **BOMs.** `_export_bom_variant` per variant (`raw`, `jlcpcb`, `lcsc`) uses `kicad-cli` field and
    label flags (`_BOM_VARIANT_SPECS`). The optional `jlc_catalog` adds basic/extended, stock and MOQ
-   columns through `parts.footprints.jlc_catalog`.
+   columns through `parts.footprints.jlc_catalog`, and `fab_jlc_part_check` compares each code's
+   catalog part with the symbol (`bom_reports["jlcpcb"]["part_check"]`, #691).
 7. **PDFs and 3D.**
    - PCB and schematic PDFs.
    - `_export_3d` writes STEP or another format. `on_escaping_models` is `refuse` or `strip` (SR-2789).
