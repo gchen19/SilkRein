@@ -11,6 +11,9 @@ fewer in stock than the build needs. None of them shows in a search result.
 
 **You compare; a person decides.** Never put a person's name on a choice they did not make.
 
+What to look for in an op-amp, a buck converter or an LDO: `components/<type>.md`. Follow its
+`accepted` rules; a `draft` is a hint, and `TODO` means that nobody knows yet.
+
 The calls run as written on recorded, invented parts (`EV…`), with no key and no network. Start
 the server with `KICAD_MCP_SUPPLY_CASSETTE=replay:<checkout>/evals/cassettes/<name>` to serve the
 recording a step names.
