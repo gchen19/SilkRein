@@ -2303,7 +2303,9 @@ We adopted the direct-emit path. Much cleaner surface.
   480 s, 39 s at 930 s, against 1,247 s unstopped. The sheet graded as the unstopped one
   each time. `best_so_far` is judged in the search's own frame: the picks it held at 240 s
   and 480 s short two nets as drawn, so the build refused them and wrote the repaired
-  default sheet instead, which is most of the 200 s.
+  default sheet instead, which is most of the 200 s. `best_so_far.ship_checked` (#669) is
+  false until the sheet as drawn has been read, which happens once, at the end: during the
+  search it is always false. `refused` / `replaced` say what that check turned down.
   It reaches a build of the same server and one of another process that shares the
   `out_dir`; a direct library call of `build_project` has no status record and cannot be
   asked. On a hierarchy the sheets not searched yet ship unselected.
@@ -2315,6 +2317,10 @@ We adopted the direct-emit path. Much cleaner surface.
   candidates that failed to build. It does not cover the small fixed trial counts
   inside one build's repair passes (a caption walk, a label re-pose, a trunk de-strike):
   what those leave is scored like any other defect.
+- **A `build_budget_seconds` that is short for the board buys the repaired default sheet,
+  not a better pick (#669).** The search holds back the time of the last repair, and of the
+  ship checks a pick with levers needs. A small budget therefore ends the search early and
+  can return well inside its budget; `build_budget.repair` reports the repair.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure

@@ -15,8 +15,8 @@ def stop_build(out_dir: str, project_name: str = "") -> dict:
     Call it once ``build_status`` shows a ``best_so_far`` and waiting is not worth it. The
     build stops searching at its next check, between candidate builds, repairs and checks
     the sheet it will write, and returns a normal result from its own call. Expect one
-    to four minutes on a 15-part board. ``best_so_far`` is judged before those checks: a
-    pick they refuse (a short as drawn) is not written, so look at the sheet.
+    to four minutes on a 15-part board. While ``best_so_far.ship_checked`` is false
+    those checks can still refuse the pick (a short as drawn), so look at the sheet.
 
     ``out_dir`` is the build's; ``project_name`` is needed only when several projects are
     being built in it. Returns at once: ``{ok, asked: [{project, how, stage, best_so_far,

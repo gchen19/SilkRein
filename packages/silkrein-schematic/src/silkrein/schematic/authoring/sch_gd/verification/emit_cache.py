@@ -115,6 +115,18 @@ def _cached_run_once(spec: dict, combo: dict | None, ctx: dict | None):
     return copy.deepcopy(res)
 
 
+def remember(spec: dict, combo: dict | None, ctx: dict | None, res) -> None:
+    """Store a build the caller already holds, so :func:`cached_run_once` answers with a
+    copy of it. ``res`` must be ``_run_once(spec, **combo, **ctx)``, not yet serialized
+    (that mutates it). A context with ``pinned_refs`` is not kept, as there."""
+    if ctx and "pinned_refs" in ctx:
+        return
+    with symbol_snapshot():
+        k = _key(spec, combo, ctx)
+        if k not in _RUN_CACHE:
+            _RUN_CACHE[k] = copy.deepcopy(res)
+
+
 def stats() -> dict:
     """Hit/miss counters (diagnostic — lets the gate report the speedup)."""
     return dict(_STATS)
