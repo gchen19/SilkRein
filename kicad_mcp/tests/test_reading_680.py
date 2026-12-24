@@ -30,6 +30,7 @@ from silkrein.parts.extraction import report as bench_report
 from silkrein.parts.extraction.datasheet_pages import load_datasheet_pages
 from silkrein.parts.extraction.extractor import ExtractionResult
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.pad_frame import normalize_extraction_dict
 from silkrein.parts.extraction.page_finder import MAX_PINOUT_PAGES, find_package_pages
 from silkrein.parts.extraction.pdf_text import PdfText, readable_glyphs
 from silkrein.parts.extraction.symbol_check import check_built_symbol, same_pin_name
@@ -98,6 +99,34 @@ def test_tps61088_is_graded_by_the_drawing_its_own_datasheet_prints(tmp_path, mo
     other = {"TPS61088RHLR": live.truth_extraction("TPS61088RHLR")}
     got = _run(tmp_path, other, monkeypatch).part_reports[0]
     assert got.status == "FAIL" and got.built_matches is False
+
+
+#: The truths drawn on their page with pin 1 elsewhere than at the top of the left row.
+TURNED = {"AO3400A", "MCP73831T-2ACI-MC", "MCP73831T-2ACI-OT", "MMBT3904", "NTD20P06LT4G",
+          "STM32F407VET6", "TAS5731MPHPR", "TPS54331DDAR"}
+
+
+@pytest.mark.parametrize("part", PARTS)
+def test_the_key_lies_as_the_prompt_asks(part):
+    """TPS54331DDAR read right scored 17 % on its layout and TAS5731MPHPR 4 %: their
+    keys lay as the page draws them, a quarter turn from the pose the reader is told."""
+    lands = live.own_drawing_lands(part) if live.own_drawing(part) else None
+    as_drawn, key = live.truth_extraction(part, lands), live.perfect_reading(part)
+    if part != "TPS61088RHLR":      # its pin 1 is on a short side
+        first = next(p for p in key.pads if p.number == "1").position_mm
+        assert first[1] < 0
+        assert first[0] == pytest.approx(min(p.position_mm[0] for p in key.pads), abs=0.01)
+    assert (key.pads != as_drawn.pads) is (part in TURNED)
+    assert live.worst_error_mm(
+        [live.Land(p.number, *p.position_mm, *p.size_mm) for p in key.pads],
+        [live.Land(p.number, *p.position_mm, *p.size_mm) for p in as_drawn.pads]) < 1e-9
+    posed = key.model_dump()
+    assert normalize_extraction_dict(posed)[0]["pads"] == posed["pads"]
+
+
+def test_a_turned_key_turns_its_exposed_pad():
+    drawn = live.truth_extraction("TPS54331DDAR").exposed_pad.size_mm
+    assert live.perfect_reading("TPS54331DDAR").exposed_pad.size_mm == drawn[::-1]
 
 
 def _moved_pad() -> FootprintExtraction:

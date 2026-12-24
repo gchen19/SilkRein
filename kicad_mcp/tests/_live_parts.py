@@ -237,10 +237,42 @@ def worst_error_mm(built: list[Land], truth: list[Land]) -> float:
     return best
 
 
+def _as_the_prompt_asks(reading: FootprintExtraction) -> FootprintExtraction:
+    """``reading`` turned so that pin 1 is at the top of the left row, the pose the
+    prompt asks for. A truth lies as its page draws it, so a reader that followed the
+    prompt was graded wrong on every pad. Left alone when no quarter turn does it: pin 1
+    of an RHL package is on a short side."""
+    out = reading.model_dump()
+
+    def turned(number: str, at: list[float], size: list[float], quarter: int) -> Land:
+        return _turn(Land(number, *at, *size), quarter)
+
+    for quarter in range(4):
+        lands = [turned(p["number"], p["position_mm"], p["size_mm"], quarter)
+                 for p in out["pads"]]
+        first = next(n for n in lands if n.number == "1")
+        if first.y < 0 and first.x <= min(n.x for n in lands) + 0.01:
+            break
+    else:
+        return reading
+    for pad, land in zip(out["pads"], lands, strict=True):
+        pad.update(position_mm=[land.x, land.y], size_mm=[land.w, land.h])
+    if ep := out["exposed_pad"]:
+        for size in ("mask_opening_mm", "size_mm"):
+            if ep.get(size):
+                land = turned("", ep["position_mm"], ep[size], quarter)
+                ep[size] = [land.w, land.h]
+        ep["position_mm"] = [land.x, land.y]
+    if quarter and reading.keepouts:
+        raise NotImplementedError("a turned part with keepouts")
+    return FootprintExtraction.model_validate(out)
+
+
 def perfect_reading(part: str) -> FootprintExtraction:
     """What a perfect extractor returns from ``part``'s own datasheet, whose drawing
-    can be another than the one its truth was read from."""
-    return truth_extraction(part, own_drawing_lands(part) if own_drawing(part) else None)
+    can be another than the one its truth was read from, in the pose it is asked for."""
+    return _as_the_prompt_asks(
+        truth_extraction(part, own_drawing_lands(part) if own_drawing(part) else None))
 
 
 def truth_groundtruth(part: str) -> dict:

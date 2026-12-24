@@ -63,7 +63,8 @@ whether the model would be sent every page the hand reading used. The `bench` co
 runs the model over them and counts package, pads, pin names and pin types apart. That
 last step is paid; `--dry-run` prints its estimate. It covers 22 parts: the datasheets of
 LM358P and AO3400A print no land pattern. TPS61088RHLR is graded by the older drawing its
-own datasheet prints, not by the RHL0020A its truth was read from. The bench runs the footprint pass alone, without the second pass
+own datasheet prints, not by the RHL0020A its truth was read from. The key is turned to
+the pose the prompt asks for, pin 1 at the top of the left row. The bench runs the footprint pass alone, without the second pass
 over the pin table that `generate_part` adds when pins are missing.
 
 ## What was considered instead
