@@ -6,21 +6,34 @@ fail in its own column; otherwise a paid run would measure the scorer.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import subprocess
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 
 pytest.importorskip("pypdf")
 
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (
+    ArrayObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+    TextStringObject,
+)
 from silkrein.parts.corpus.phase_10b import Part
 from silkrein.parts.extraction import report as bench_report
 from silkrein.parts.extraction.datasheet_pages import load_datasheet_pages
 from silkrein.parts.extraction.extractor import ExtractionResult
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.extraction.page_finder import MAX_PINOUT_PAGES, find_package_pages
+from silkrein.parts.extraction.pdf_text import PdfText, readable_glyphs
 from silkrein.parts.extraction.symbol_check import check_built_symbol, same_pin_name
+from silkrein.parts.extraction.variant import Variant
 
 from scripts import live_parts_corpus as corpus
 from tests import _live_parts as live
@@ -64,12 +77,27 @@ def _pins(part: str, number: str, **changes) -> list:
 
 @pytest.mark.parametrize("part", PARTS)
 def test_a_perfect_reading_passes(part, tmp_path, monkeypatch):
-    got = _run(tmp_path, {part: live.truth_extraction(part)}, monkeypatch).part_reports[0]
+    got = _run(tmp_path, {part: live.perfect_reading(part)}, monkeypatch).part_reports[0]
     assert (got.status, got.hard_failures, got.built_problems, got.symbol.problems) == (
         "PASS", [], [], [])
     assert got.symbol.names_right == got.symbol.types_right == got.symbol.pins > 0
     assert got.built_matches is True
     assert got.package_right is (None if part == "ESP32-S3-WROOM-1" else True)
+
+
+def test_tps61088_is_graded_by_the_drawing_its_own_datasheet_prints(tmp_path, monkeypatch):
+    """Its truth is RHL0020A, from the TPS61088-Q1 datasheet; p.30 of its own prints
+    longer pads, so a perfect reading of the file that is sent was a failure."""
+    lands = live.own_drawing_lands("TPS61088RHLR")
+    leads = [n for n in lands if n.number != "21"]
+    assert [(n.number, n.x, n.y, n.w, n.h) for n in (leads[0], leads[1], leads[10])] == [
+        ("1", -0.75, -2.225, 0.28, 0.85), ("2", -1.725, -1.75, 0.85, 0.28),
+        ("11", 0.75, 2.225, 0.28, 0.85)]
+    assert max(n.y + n.h / 2 for n in lands) == pytest.approx(5.3 / 2)
+    assert max(n.x + n.w / 2 for n in lands) == pytest.approx(4.3 / 2)
+    other = {"TPS61088RHLR": live.truth_extraction("TPS61088RHLR")}
+    got = _run(tmp_path, other, monkeypatch).part_reports[0]
+    assert got.status == "FAIL" and got.built_matches is False
 
 
 def _moved_pad() -> FootprintExtraction:
@@ -192,6 +220,71 @@ def test_the_front_and_back_fallback_keeps_the_whole_pinout(tmp_path):
     assert {6, 7} <= set(sent.pages)
 
 
+def test_a_page_with_a_link_the_pdf_library_cannot_carry_over_is_sent(tmp_path):
+    """ESP32-S3-WROOM-1: pypdf raised on a link to a named place on a page whose size
+    is an indirect object, and no page of the datasheet was sent."""
+    pdf = _pages(tmp_path, SOIC)
+    writer = PdfWriter(clone_from=str(pdf))
+    writer.add_named_destination("drawing", 26)
+    for page in writer.pages:
+        page[NameObject("/MediaBox")] = writer._add_object(ArrayObject(page["/MediaBox"]))
+    writer.pages[1][NameObject("/Annots")] = ArrayObject([DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject(map(NumberObject, (30, 700, 90, 720))),
+        NameObject("/Dest"): TextStringObject("drawing")})])
+    writer.write(pdf)
+    sent = load_datasheet_pages(pdf, part_number="XY1DDAR")
+    kept = PdfReader(BytesIO(sent.data)).pages
+    assert len(kept) == len(sent.pages) >= 3
+    assert "Pin Configuration" in kept[1].extract_text() and "/Annots" not in kept[1]
+
+
+def _glyph_numbers(text: str, shift: int = 29) -> str:
+    return "\n".join("".join(f"/g{ord(c) - shift}" for c in ln) for ln in text.split("\n"))
+
+
+DFN = ("8-Lead Plastic Dual Flat, No Lead Package (DDA) - 2x3x0.9 mm Body [DFN]\nNotes:\n"
+       "Dimension Limits MIN NOM MAX\nPitch e 0.50 BSC")
+
+
+def test_a_drawing_whose_text_is_glyph_numbers_is_found(tmp_path):
+    """MCP73831T-2ACI/MC: the outline's title read ``/g27/g16/g47...`` and the page
+    after it only said "For the most current package drawings", so neither was sent."""
+    land = "Note: For the most current package drawings, see the web site"
+    pdf = _pages(tmp_path, [_glyph_numbers(DFN), land, *SOIC])
+    sent = load_datasheet_pages(pdf, part_number="XY1DDAR")
+    assert {26, 27} <= set(sent.pages) and not {28, 29} & set(sent.pages)
+
+
+def test_glyph_numbers_are_only_read_where_they_make_words():
+    assert readable_glyphs(_glyph_numbers(DFN)) == DFN
+    for other in (_glyph_numbers(DFN, shift=20), "R1 /g51/g52 10k", DFN):
+        assert readable_glyphs(other) == other
+
+
+def test_a_long_pin_chapter_is_cut_to_the_pin_table_and_the_parts_own_pinout(tmp_path):
+    """STM32F407VET6: a pinout for each of six packages used up the pages, and half
+    of the pin table was not sent."""
+    packages = ["LQFP64", "LQFP100", "LQFP144", "LQFP176", "LQFP208", "LQFP48"]
+    pins = [f"4 Pinouts and pin description\nFigure {i}. {p} pinout"
+            for i, p in enumerate(packages)]
+    pins += [f"Table 7. XY1 pin and ball definitions{' (continued)' if i else ''}\n{i} PA{i} I/O"
+             for i in range(13)]
+    pins += [f"Table 9. Alternate function mapping\nPA{i} TIM2" for i in range(9)]
+    order = "Ordering information\nXY1V  ACTIVE  LQFP  PZ  100  90  Green"
+    drawing = ["PACKAGE OUTLINE\nLQFP100 PZ0100A\nSEATING PLANE",
+               "RECOMMENDED FOOTPRINT\nLQFP100 PZ0100A"]
+    pages = ["XY1 microcontroller", *pins, order, *drawing, "Revision history"]
+    pdf = write_text_pdf(tmp_path / "x.pdf", pages, outline=[
+        ("4 Pinouts and pin description", 1), ("5 Ordering information", 1 + len(pins))])
+    text = PdfText(pdf)
+    found = find_package_pages(pdf, Variant("LQFP", "PZ", 100, 1 + len(pins), order), text=text)
+    own, table = 2, range(7, 20)
+    assert {own, *table} <= set(found.pinout) and len(found.pinout) == MAX_PINOUT_PAGES
+    assert not {1, 3, 4, 5, 6} & set(found.pinout)
+    assert any("pin tables first" in r for r in found.reasons)
+
+
 # --- the corpus -----------------------------------------------------------------------
 
 
@@ -227,6 +320,41 @@ def test_a_wrong_datasheet_is_set_aside_and_its_part_left_out(tmp_path):
     assert (folder / "datasheet.rejected.pdf").is_file()
 
 
+def test_a_part_whose_datasheet_prints_no_land_pattern_is_left_out(tmp_path):
+    """A reader cannot find AO3400A's lands: AOS prints them in another document."""
+    got = corpus.prepare("AO3400A", tmp_path, fetch=False)
+    assert not got.ready and "no land pattern" in got.note
+
+
+def test_one_broken_datasheet_does_not_stop_the_others(tmp_path, monkeypatch, capsys):
+    def prepare(part, out, *, fetch):
+        if part == "LM358DR":
+            raise TypeError("len")
+        return corpus.Prepared(part, True, "the recorded file")
+
+    class Here:                 # the pool's processes would not see the patch
+        def __init__(self, _): pass
+        def __enter__(self): return self
+        def __exit__(self, *_): pass
+        map = staticmethod(map)
+
+    monkeypatch.setattr(corpus, "prepare", prepare)
+    monkeypatch.setattr(corpus, "ProcessPoolExecutor", Here)
+    assert corpus.main(["--out", str(tmp_path), "--part", "LM358DR", "--part", "NE555DR"]) == 0
+    assert "could not be prepared (TypeError: len)" in capsys.readouterr().out
+    # a part left out is not read, and not paid for, with a file from an earlier run
+    assert json.loads((tmp_path / "corpus.json").read_text())["parts"] == [
+        {"path": "live/NE555DR"}]
+
+
+def test_a_download_cut_short_is_reported(tmp_path, monkeypatch):
+    def cut(*_, **__):
+        raise http.client.IncompleteRead(b"%PDF")
+
+    monkeypatch.setattr(corpus.urllib.request, "urlopen", cut)
+    assert "not downloaded" in corpus.download("https://example.com/x.pdf", tmp_path / "x.pdf")
+
+
 def test_the_script_runs_by_itself():
     """In a plain ``pip install -e kicad_mcp`` nothing else puts ``silkrein`` on the path."""
     script = Path(corpus.__file__)
@@ -245,3 +373,7 @@ def test_pages_the_hand_reading_used_are_compared():
     assert corpus.missing_pages("TPS54331DDAR", [1, 3, 31, 38, 39]) == {
         "land pattern": [37], "outline": [35, 36]}
     assert corpus.missing_pages("TPS54331DDAR", [3, 35, 36, 37]) == {}
+    # the drawing in its own datasheet, not the page of the TPS61088-Q1 one
+    assert corpus.missing_pages("TPS61088RHLR", [3, 28, 30]) == {}
+    assert corpus.missing_pages("TPS61088RHLR", [3, 32, 33]) == {
+        "land pattern": [30], "outline": [28]}

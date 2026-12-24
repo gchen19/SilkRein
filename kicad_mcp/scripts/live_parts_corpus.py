@@ -13,13 +13,15 @@ new order table). Anything else is set aside as ``datasheet.rejected.pdf`` and i
 part is left out: a new revision may print other numbers. Where a download is
 refused, save the PDF as ``DIR/live/<part>/datasheet.pdf`` and run this again.
 
-LM358P is not among the parts: its datasheet prints no land pattern.
+LM358P is not among the parts: its datasheet prints no land pattern. AO3400A is left
+out for the same reason (AOS prints its drawings in a document of their own).
 DIR holds vendor PDFs. Keep it out of the repository.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import re
 import sys
@@ -93,8 +95,12 @@ def rejection(pdf: Path, part: str, source: Source) -> str | None:
 def missing_pages(part: str, sent: list[int] | None) -> dict[str, list[int]]:
     """Pages the hand reading used that the model would not be sent."""
     truth = live.load_truth(part)
-    needed = {"land pattern": truth["package"]["land_pattern_pages"],
-              "outline": truth["package"]["outline_pages"],
+    drawing = truth["package"]
+    if own := live.own_drawing(part):       # the truth's drawing is in another document
+        drawing = {"land_pattern_pages": [own["land_pattern_page"]],
+                   "outline_pages": [own["outline_page"]]}
+    needed = {"land pattern": drawing["land_pattern_pages"],
+              "outline": drawing["outline_pages"],
               "pins": sorted({p["page"] for p in truth["pins"] if p.get("page")})}
     if sent is None:            # the file was sent whole
         return {}
@@ -107,7 +113,7 @@ def download(url: str, to: Path) -> str | None:
     try:
         with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as reply:
             data = reply.read()
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         return f"not downloaded ({e})"
     if not data.startswith(b"%PDF"):
         return "not downloaded (the site did not answer with a PDF)"
@@ -123,6 +129,8 @@ def prepare(part: str, out: Path, *, fetch: bool = True) -> Prepared:
     (folder / "meta.json").write_text(json.dumps({
         "part_number": truth["part_number"], "package_family": truth["package_family"],
         "pin_count": truth["pin_count"], "tier": "live"}, indent=2) + "\n")
+    if not live.load_truth(part)["package"]["land_pattern_pages"]:
+        return Prepared(part, False, "its datasheet prints no land pattern to read")
     pdf, source = folder / "datasheet.pdf", source_of(part)
     if not pdf.is_file():
         problem = download(source.url, pdf) if fetch else "no datasheet on disk"
@@ -137,6 +145,14 @@ def prepare(part: str, out: Path, *, fetch: bool = True) -> Prepared:
         return Prepared(part, True, "same document and drawing, rebuilt file: pages not compared",
                         None, count)
     return Prepared(part, True, "the recorded file", missing_pages(part, sent.pages), count)
+
+
+def prepare_safely(part: str, out: Path, *, fetch: bool = True) -> Prepared:
+    """:func:`prepare`, where a datasheet that breaks it leaves out that part alone."""
+    try:
+        return prepare(part, out, fetch=fetch)
+    except Exception as e:      # any type: pypdf raises many on an odd file
+        return Prepared(part, False, f"could not be prepared ({type(e).__name__}: {e})")
 
 
 def outside_the_repository(out: Path) -> bool:
@@ -155,10 +171,10 @@ def main(argv: list[str] | None = None) -> int:
     parts = args.part or sorted(live.PACKAGES)
     args.out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(_WORKERS) as pool:
-        done = list(pool.map(partial(prepare, out=args.out, fetch=not args.no_fetch), parts))
+        done = list(pool.map(partial(prepare_safely, out=args.out, fetch=not args.no_fetch), parts))
     (args.out / "corpus.json").write_text(json.dumps({
         "tiers": {"live": "hand-checked live parts (#570)"},
-        "parts": [{"path": f"live/{d.part}"} for d in done]}, indent=2) + "\n")
+        "parts": [{"path": f"live/{d.part}"} for d in done if d.ready]}, indent=2) + "\n")
     for d in done:
         gone = "; ".join(f"{k} p.{', '.join(map(str, v))}"
                          for k, v in (d.missing_pages or {}).items())

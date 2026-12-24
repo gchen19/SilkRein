@@ -388,7 +388,7 @@ def _with_continued_tables(reader: PdfReader, pages: list[int]) -> list[int]:
 #: Most pages of one kind sent to the footprint pass; a page costs 2-3k tokens.
 MAX_DRAWING_PAGES = 12
 MAX_UNKNOWN_VARIANT_PAGES = 24
-MAX_PINOUT_PAGES = 12
+MAX_PINOUT_PAGES = 16
 
 _LAND_HEADING = re.compile(
     r"EXAMPLE BOARD LAYOUT|LAND PATTERN|LANDING PATTERN|SOLDER(ING)? FOOTPRINT|MOUNTING FOOTPRINT"
@@ -414,6 +414,11 @@ _GLUED_DRAWING = re.compile(r"(?<=[a-z])(?=[A-Z]{1,3}\d{4}[A-Z](?![A-Za-z0-9]))"
 # "Table 4-1. Pin Functions (continued)"
 _PINS_CONTINUED = re.compile(
     r"^.{0,30}\b(pins?|balls?|terminals?|signals?)\b.{0,40}\(\s*cont(inued|['\u2019]?d|\.)?\s*\)",
+    re.IGNORECASE | re.MULTILINE)
+# "Table 7. STM32F40xxx pin and ball definitions", "Table 6. ... used in the pinout table"
+_PIN_TABLE = re.compile(
+    r"^\s*table\b.{0,60}\b((pins?|balls?|terminals?|signals?)\b.{0,30}"
+    r"\b(definitions?|descriptions?|functions?|assignments?|attributes|list)\b|pin\s?out table)",
     re.IGNORECASE | re.MULTILINE)
 _MAX_HEADING_CHARS = 110
 
@@ -512,6 +517,23 @@ def _drawings_of(texts: list[str], kinds: dict[int, set[str]],
     return keep
 
 
+def _most_useful_pinout(pinout: list[int], texts: list[str], variant: Variant | None,
+                        cap: int) -> list[int]:
+    """At most ``cap`` pinout pages: the pin tables and this package's own pinout
+    first, then the rest, and the pinouts of other packages last (#680).
+
+    A microcontroller's pin chapter opens with one pinout for each package, and the
+    first pages alone lost half of the table behind them."""
+    def rank(page: int) -> tuple[int, int]:
+        text = texts[page]
+        if _PIN_TABLE.search(text) or _PINS_CONTINUED.search(text):
+            return 0, page
+        if variant is None or _package_on(text) is None:
+            return 1, page
+        return (0 if _identity(text, variant) >= 2 else 2), page
+    return sorted(sorted(pinout, key=rank)[:cap])
+
+
 def find_package_pages(
     pdf_path: Path | str, variant: Variant | None = None, *,
     part_number: str | None = None, text: PdfText | None = None,
@@ -563,8 +585,8 @@ def find_package_pages(
     pinout = find_pinout_pages(pdf_path, follow_pages=1) or []
     if len(pinout) > MAX_PINOUT_PAGES:
         out.reasons.append(f"the pinout section is {len(pinout)} pages long; the footprint "
-                           f"pass was sent the first {MAX_PINOUT_PAGES}")
-    out.pinout = pinout[:MAX_PINOUT_PAGES]
+                           f"pass was sent {MAX_PINOUT_PAGES} of them, pin tables first")
+    out.pinout = _most_useful_pinout(pinout, texts, variant, MAX_PINOUT_PAGES)
     out.pages = sorted({0, *ranked, *out.ordering, *out.pinout})
     return out
 
