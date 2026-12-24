@@ -62,6 +62,7 @@ from silkrein.authoring.project_file import ensure_project_file
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.drc import DRC_COULD_NOT_RUN
+from silkrein.core.run_report import read_report
 from silkrein.core.unrun_check import check_error_warnings, unrun
 from silkrein.core.zone_ids import changed_warning
 from silkrein.layout.authoring.pcb.zones import _emit_keepout_zone
@@ -845,9 +846,9 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
         after = cli.drc(staged, report_path=work / "after.drc.json",
                         schematic_parity=False, rules_from=staged)
     return {
-        "drc_delta": _simple_drc_delta(before.report or {}, after.report or {}),
-        "drc_before": before.report,
-        "drc_after": after.report,
+        "drc_delta": _simple_drc_delta(read_report(before), read_report(after)),
+        "drc_before": read_report(before),
+        "drc_after": read_report(after),
         # Which board ``drc_after`` graded: the file on disk, or a refilled
         # copy of it that was thrown away (only when the refill was skipped).
         "drc_after_graded": graded,

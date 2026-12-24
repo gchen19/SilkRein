@@ -231,6 +231,9 @@ def route_hybrid(
                     or f"{first} produced no board"}
         if a.get("drc_after") is None:       # a caller's fr_route run with verify=False
             a.update(grade_routed(pcb, a_out, cli, workdir=work))
+        graded = a.get("drc_after") is not None
+        if not graded:                       # #683: which nets are open is unknown
+            base["warnings"] = [f"{second} not run: {first}'s board was not graded"]
         rip_nets = new_error_nets(a.get("drc_before"), a.get("drc_after"))
         text, removed = rip_up_added(pcb.read_text(errors="replace"),
                                      a_out.read_text(errors="replace"), rip_nets)
@@ -241,7 +244,8 @@ def route_hybrid(
         base["residual_nets"] = residual
         if not residual and not removed:
             return _first_is_final(a, a_out, pcb, out_pcb, base, cli, verify, work,
-                                   allow_plane_layer_routing)
+                                   allow_plane_layer_routing, **(
+                                       {} if graded else {"stage": "first_not_graded"}))
         left = timeout_s - (time.time() - t0)
         second_s = min(left, FR_FINISH_TIMEOUT_S) if second == "freerouting" else left
         budget["second_s"] = round(second_s, 1)

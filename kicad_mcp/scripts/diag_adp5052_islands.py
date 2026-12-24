@@ -33,6 +33,7 @@ from kicad_mcp.autorouter import FreeroutingJarBackend                # noqa: E4
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.authoring import build_project                         # noqa: E402
 from kicad_mcp.cli import KiCadCli                                    # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 from kicad_mcp import sexpr                                           # noqa: E402
 from kicad_mcp.analysis.pdn import _parse_pads                        # noqa: E402
 
@@ -124,7 +125,7 @@ def main(name: str) -> int:
     print(f"routed+poured board -> {keep}")
 
     # DRC unconnected zone<->zone pairs
-    rep = cli.drc(routed, schematic_parity=False, rules_from=routed).report or {}
+    rep = require_report(cli.drc(routed, schematic_parity=False, rules_from=routed))
     print("\n=== DRC unconnected_items (zone/net pairs) ===")
     for v in rep.get("violations", []):
         if v.get("type") in ("unconnected_items", "copper_zone_net_mismatch"):

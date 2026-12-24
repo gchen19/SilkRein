@@ -18,6 +18,7 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs
+from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
 
 KEY = "design_records"
@@ -190,7 +191,9 @@ class VerifyRun:
 
 
 def _drc_outcome(drc) -> dict:
-    report = (drc.report if drc else None) or {}
+    report = read_report(drc)
+    if report is None:                      # not graded: no counts, not zeros
+        return dict.fromkeys(("errors", "violations", "unconnected", "parity"))
     rows = report.get("violations") or []
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),

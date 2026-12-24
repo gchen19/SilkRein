@@ -201,6 +201,8 @@ def generate_hot_loop_escape_wiring(
             stage_design_rules(probe, rules_from=pcb_path)
             stamp_fixed_wiring_file(probe, wires, [])
             rep = _probe_drc_report(probe, cli)
+            if rep is None:
+                return [], []
             hot_errs = [v for v in rep.get("violations", [])
                         if v.get("severity") == "error"
                         and v.get("type") in _HOT_LOOP_VIOLATIONS]

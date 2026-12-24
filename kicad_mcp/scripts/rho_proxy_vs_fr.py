@@ -150,6 +150,7 @@ def route_arm(pcb: Path, *, timeout_s: float, passes: int = 25,
     census, so ``floor`` can be recomputed with or without the SR-1051 edge band."""
     from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute
     from kicad_mcp.cli import KiCadCli
+    from silkrein.core.run_report import require_report
 
     backend = FreeroutingJarBackend()
     ok, why = backend.available()
@@ -165,8 +166,8 @@ def route_arm(pcb: Path, *, timeout_s: float, passes: int = 25,
         return {"ok": False, "stage": out.get("stage"),
                 "reason": out.get("reason"), "secs": secs}
     cli = KiCadCli()
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report
+    rep = require_report(cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=routed))
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     kinds: dict[str, int] = {}
