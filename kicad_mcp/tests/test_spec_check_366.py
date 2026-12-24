@@ -330,6 +330,32 @@ def test_net_plan_reports_each_kind():
     assert check_spec(_chain())["net_plan"]["SIG"]["kind"] == "global"
 
 
+@pytest.mark.parametrize(("change", "engine", "why"), [
+    ({}, "rule", ""),
+    ({"draw": {"rows": 1}}, "search", "'draw' block"),
+    ({"pose": True}, "search", "places C1 on the sheet"),
+])
+def test_says_which_engine_draws_the_sheet(change, engine, why, tmp_path):
+    from kicad_mcp.authoring import build_project
+
+    spec = json.loads((REFS / "rc_lowpass" / "spec.json").read_text(encoding="utf-8"))
+    if change.pop("pose", None):
+        next(p for p in spec["parts"] if p["ref"] == "C1")["sch_at_mm"] = [120.65, 101.6]
+    said = check_spec({**spec, **change})["sheet_layout"]
+    assert said["drawn_by"] == engine
+    assert why in said["why"]
+    if not change:
+        built = build_project(spec, tmp_path, project_name="p")["sheet_layout"]
+        assert built["drawn_by"] == engine
+
+
+def test_a_large_sheet_is_the_search_engines():
+    spec = json.loads((REFS / "tps65263" / "spec.json").read_text(encoding="utf-8"))
+    said = check_spec(spec)["sheet_layout"]
+    assert said["drawn_by"] == "search"
+    assert "parts" in said["why"]
+
+
 def test_writes_no_file(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     check_spec(json.loads((CROSS / "two_sheet_signal_clean.spec.json").read_text()))
@@ -431,7 +457,8 @@ def test_forecast_vs_build(path, tmp_path):
 
     spec = json.loads(path.read_text(encoding="utf-8"))
     check = check_spec(spec)
-    res = build_project(spec, tmp_path, project_name="p")
+    # the plan is the search engine's; the rule layout names nets its own way
+    res = build_project(spec, tmp_path, project_name="p", sheet_layout="search")
     sheets = {("<root>" if f.stem == "p" else f.stem): _emitted(f)
               for f in tmp_path.glob("*.kicad_sch")}
     bad = plan_vs_sheets(check["net_plan"], sheets)

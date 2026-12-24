@@ -10,7 +10,8 @@ build uses to decide it — ``_plan_sheets`` for the sheets, ``_cross_sheet_nets
 ``sheet_port_shape`` /
 ``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the net plan, the
 recognizers' own ``detect`` for the motifs — so the check and the build cannot disagree
-about a decision either of them makes.
+about a decision either of them makes. The net plan and the motifs are those of the search
+engine; ``sheet_layout`` says whether the rule layout draws the sheet, which names nets its own way.
 
 Each finding is ``{rule, severity, refs, nets, sheet, message}``; ``severity`` is
 ``error`` (the build refuses the spec, or the drawing will be wrong), ``warning``
@@ -33,6 +34,7 @@ import time
 import warnings
 from collections import Counter
 
+from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
 from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
 from silkrein.authoring.authoring.spec_check_values import (
@@ -518,8 +520,8 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
                forecast: bool = True, schematic: bool = True) -> dict:
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
-    Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, net_plan,
-    motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
+    Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, sheet_layout,
+    net_plan, motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
     ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
     """
@@ -552,11 +554,19 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         "sheet_plan_error": plan_error,
         "auto_split": {k: info.get(k) for k in ("applied", "skipped_reason", "pages")},
         "sheets": _sheet_summary(planned, net_plan),
+        "sheet_layout": _drawn_by(spec, hierarchical),
         "net_plan": net_plan,
         "motif_forecast": motifs,
         "parts": len({p.ref for p in circuit.parts}),
         "nets": len(circuit.nets),
     })
+
+
+def _drawn_by(spec: dict, hierarchical: bool) -> dict:
+    """The engine that a build with default options takes, as :mod:`.sheet_layout` decides it. A
+    drawing by rule that fails a check still goes to the search engine."""
+    why = "the design has several sheets" if hierarchical else spec_reason(spec)
+    return {"drawn_by": "search" if why else "rule", "why": why}
 
 
 def _symbol_rows(circuit, spec: dict) -> list[dict]:
