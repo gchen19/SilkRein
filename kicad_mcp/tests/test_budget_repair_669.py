@@ -300,7 +300,8 @@ def test_the_g0_board_ships_repaired_inside_its_budget(tmp_path):
     from kicad_mcp.tools import authoring
     t0 = time.monotonic()
     got = authoring.build_project(json.loads(_G0.read_text()), str(tmp_path),
-                                  project_name="g0", build_budget_seconds=180)
+                                  project_name="g0", build_budget_seconds=180,
+                                  sheet_layout="search")
     wall = time.monotonic() - t0
     block = got["build_budget"]
     assert got["ok"] is True and block["search_cut_short"] is True, block
