@@ -232,6 +232,7 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
     pro_applied, pro_ign = _stage_rules(parsed, staged, names, arms)
     krt, krt_ign = compile_intent_krt(parsed, board_nets=names)
     settings, set_ign = compile_settings(parsed)
+    was = run_record.sha256(target) if target.is_file() else None
     uses_dsn = any(DSN_TARGET in ARM_TARGETS.get(a, ()) for a in arms)
     result, dsn_log, krt_log, set_log = _routed(
         route_fn, engine, parsed, krt, settings, str(staged), out_pcb=str(target),
@@ -260,6 +261,8 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                   intent_compiled={KRT_TARGET: krt.to_dict()}, intent_arms=arms,
                   intent_staged_pcb=str(staged), intent_pcb_in=str(pcb))
     record = run_record.write(target, source=pcb, engine=engine, best_arms=best_arms,
-                              intent=parsed.to_dict(), result=result, route_kw=route_kw, loop=loop)
-    result["route_record"] = str(record) if record else None
+                              intent=parsed.to_dict(), result=result, route_kw=route_kw, loop=loop,
+                              made=bool(result.get("ok")) or not target.is_file()
+                              or run_record.sha256(target) != was)
+    result["route_record"] = str(record)
     return result

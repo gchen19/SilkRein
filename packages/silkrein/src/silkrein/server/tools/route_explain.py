@@ -69,7 +69,7 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = Tr
     from silkrein.route.explain import explain_route as _explain
     out = _explain(pcb_path, before_pcb, probe=probe, probe_timeout_s=probe_timeout_s,
                    max_rows=max_rows)
-    if out["ok"]:
+    if out["ok"] and out["rows"]:
         _room(out["before_pcb"], out["rows"])
     return out
 
@@ -81,7 +81,8 @@ def patch_route(pcb_path: str, patch: dict, max_rounds: int = 3) -> dict:
     capped loop. Read ``explain_route`` first; its ``patch`` values fit here.
 
     ``pcb_path`` is a board ``route_with_intent`` (an empty intent is fine) or an earlier
-    round returned: the change applies to the intent of THAT board, so send the best one.
+    round returned: the change applies to the intent of THAT board, so send the best one. A
+    route that returned no board has a ``route_record``; pass the board's path all the same.
 
     ``patch`` is a JSON merge patch on the intent: objects merge, ``null`` deletes. Lists of
     named items (``net_classes``, ``diff_pairs``, ``length_match``, ``corridors``,

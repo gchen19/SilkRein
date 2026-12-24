@@ -43,6 +43,7 @@ _NET = re.compile(r"\[([^\]]*)\]")
 REGION_MM = 5.0
 #: Positions listed per row; the count is always the full one.
 PLACES = 3
+_STOPPED = ("timed_out", "partial", "budget_spent", "budget_s", "krt_progress")
 #: What finishes a board another router left: the first stage's error nets are ripped too.
 _SECOND = {"trouting": "trouting_then_krt", "freerouting": "fr_then_trouting",
            "krt": "krt_then_trouting", "gridless": "gridless_then_trouting"}
@@ -380,6 +381,27 @@ def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], 
             dict(by_type))
 
 
+def _no_board(pcb: Path, before: Path | None, record: dict, notes: list[str]) -> dict:
+    """The answer for a route that returned no board: what its record says."""
+    if not record or record.get("routed_sha256"):
+        return _refuse(f"{pcb} is not a file", error="no_such_board", notes=notes)
+    facts = record.get("facts") or {}
+    cut = facts.get("timed_out") or "timed_out" in str(facts.get("stage"))
+    cause = "time" if cut else "unknown"
+    patch, note = _patch(cause, [], {"engine": record["engine_ran"], "record": record})
+    said = facts.get("reason") or facts.get("error") or facts.get("stage") or "it gave no reason"
+    return {
+        "ok": True, "pcb": None, "before_pcb": str(before) if before else None, "clean": False,
+        "open": None, "new_errors": None, "errors_by_type": {}, "engine": record["engine_ran"],
+        "stopped": {"stage": facts.get("stage"), **{k: facts[k] for k in _STOPPED if facts.get(k)}},
+        "causes": {cause: 1}, "regions": [], "rows": [], "rows_left_out": 0, "probes": [],
+        "treatments": [{"cause": cause, "means": CAUSES[cause], "count": 1, "nets": [],
+                        "dials": [d.set for d in treating(cause, record["engine_ran"])],
+                        "patch": patch, **({"patch_note": note} if patch else {})}],
+        "notes": [*notes, f"no board came back: {said}"],
+    }
+
+
 def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool = True,
                   probe_timeout_s: float = 120.0, max_rows: int = 40, cli=None,
                   backend=None) -> dict:
@@ -387,9 +409,9 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
     from .autorouter.pour_confirm import zone_nets
     from .autorouter.routability_locate import BoardGeometry
     pcb = Path(pcb_path)
-    if not pcb.is_file():
-        return _refuse(f"{pcb} is not a file", error="no_such_board")
     before, record, notes = _sources(pcb, before_pcb)
+    if not pcb.is_file() or (record and not record.get("routed_sha256")):
+        return _no_board(pcb, before, record, notes)
     if before is None:
         return _refuse("the board that was routed is not known: pass before_pcb",
                        error="no_input_board", notes=notes)
@@ -432,8 +454,7 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
         "clean": not opens and not added,
         "open": len(opens), "new_errors": len(added), "errors_by_type": by_type,
         "engine": record.get("engine_ran"),
-        "stopped": {k: facts[k] for k in ("timed_out", "partial", "budget_spent", "budget_s",
-                                          "krt_progress") if facts.get(k)},
+        "stopped": {k: facts[k] for k in _STOPPED if facts.get(k)},
         "causes": {t["cause"]: t["count"] for t in treatments},
         "treatments": treatments, "regions": regions[:max_rows],
         "rows": rows[:max_rows], "rows_left_out": max(0, len(rows) - max_rows),

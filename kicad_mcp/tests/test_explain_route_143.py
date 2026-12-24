@@ -84,12 +84,26 @@ def test_the_record_names_no_machine_path_and_says_what_changed(tmp_path):
     assert len(run_record.read(routed)[1]) == 2
 
 
-def test_no_board_no_record(tmp_path):
-    src = tmp_path / "b.kicad_pcb"
+@pytest.mark.parametrize("result,cause,patch", [
+    ({"stage": "timed_out", "reason": "killed at 600 s", "budget_s": 600.0}, "time",
+     {"dials": {"timeout_s": 1200.0}}),
+    ({"stage": "route_failed", "reason": "it crashed"}, "unknown", None),
+])
+def test_a_route_that_returned_no_board_is_explained_and_can_be_patched(
+        tmp_path, result, cause, patch):
+    src, gone = tmp_path / "b.kicad_pcb", tmp_path / "r.kicad_pcb"
     src.write_text(_board())
-    assert run_record.write(tmp_path / "none.kicad_pcb", source=src, engine="krt", best_arms=None,
-                            intent={}, result={"ok": False}, route_kw={}) is None
-    assert run_record.read(tmp_path / "none.kicad_pcb") == (None, [])
+    assert ex.explain_route(str(gone))["error"] == "no_such_board"
+    run_record.write(gone, source=src, engine="trouting", best_arms=None, intent={},
+                     result={"ok": False, **result}, route_kw={})
+    out = ex.explain_route(str(gone))
+    assert (out["ok"], out["clean"], out["open"], out["causes"]) == (True, False, None, {cause: 1})
+    assert result["reason"] in out["notes"][0] and out["treatments"][0]["patch"] == patch
+    loop = Loop(tmp_path, {})
+    run_record.write(gone, source=loop.src, engine="trouting", best_arms=None, intent={},
+                     result={"ok": False, **result}, route_kw={})
+    done = loop.patch("r.kicad_pcb", {"dials": {"engine": "krt"}})
+    assert done["clean"] and done["better"] and done["before"]["open"] is None
 
 
 # --- causes of errors ---------------------------------------------------------------
@@ -414,6 +428,15 @@ def test_a_round_with_no_board_counts_and_is_never_best(tmp_path):
     out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
     assert (out["ok"], out["pcb_out"], out["reason"]) == (False, None, "boom")
     assert out["best"]["round"] == 0 and out["rounds_left"] == 2
+
+
+def test_a_board_an_earlier_route_left_is_not_this_routes(tmp_path):
+    loop = Loop(tmp_path, {})
+    loop.start()
+    loop.write = False
+    loop.start({"net_order": ["A"]})
+    out = ex.explain_route(str(tmp_path / "r.kicad_pcb"), cli=loop.cli)
+    assert out["open"] is None and "boom" in out["notes"][0]
 
 
 def test_the_loop_needs_a_record_and_the_same_input(tmp_path):

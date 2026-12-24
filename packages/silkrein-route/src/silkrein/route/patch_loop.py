@@ -104,7 +104,8 @@ def is_clean(row: dict) -> bool:
 
 def _graded(board: Path, source: Path, cli) -> dict:
     from .autorouter.engines import _count_copper
-    if not board.is_file():
+    record = run_record.read(board)[0]
+    if not board.is_file() or not (record and record.get("routed_sha256")):
         return {"vias": None, "track_mm": None, "open": None, "new_errors": None,
                 "new_errors_by_type": {}, "drc_errors_by_type": None}
     added, opens, all_types = new_problems(source, board, cli)
@@ -146,9 +147,9 @@ def _checked(pcb: Path, patch) -> tuple[dict | None, dict | None]:
     """``(record, refusal)`` of the board the patch starts from."""
     if not isinstance(patch, dict):
         return None, _refuse("invalid_patch", "the patch must be a JSON object")
-    if not pcb.is_file():
-        return None, _refuse("no_such_board", f"{pcb} is not a file")
     record, notes = run_record.read(pcb)
+    if not pcb.is_file() and (record is None or record.get("routed_sha256")):
+        return None, _refuse("no_such_board", f"{pcb} is not a file", notes=notes)
     if record is None:
         return None, _refuse("no_route_record", "this board has no route record beside it: route "
                              "it with route_with_intent (an empty intent is fine) first",

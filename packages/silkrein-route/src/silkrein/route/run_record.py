@@ -1,10 +1,11 @@
 """What one routed board came from: ``<routed stem>.kicad_mcp.route.json`` (#143).
 
-``route_with_intent`` writes it beside every board it returns; ``explain_route`` and
+``route_with_intent`` writes it beside every board it returns, and where the board would
+have been when none came back; ``explain_route`` and
 ``patch_route`` read it. A route result is some 160 KB and is gone when the call ends. This
 file keeps what the later questions need: the board that was routed, the intent, what each
-router was told, and whether it was stopped. Paths are relative to the file, so a moved
-folder still works and nothing names a machine.
+router was told, and whether it was stopped. The paths of the boards are relative to the
+file, so a moved folder still works.
 """
 from __future__ import annotations
 
@@ -54,18 +55,17 @@ def _facts(result: dict) -> dict:
 
 
 def write(routed: Path | str, *, source: Path | str, engine: str, best_arms, intent: dict,
-          result: dict, route_kw: dict, loop: str | None = None) -> Path | None:
-    """Write the record of ``routed``, or ``None`` when no board came back."""
+          result: dict, route_kw: dict, loop: str | None = None, made: bool = True) -> Path:
+    """Write the record of ``routed``. ``made``: this route wrote it; a file an earlier route
+    left there is not this route's board."""
     routed, source = Path(routed), Path(source)
-    if not routed.is_file():
-        return None
     path = record_path(routed)
     ran = result.get("engine_chosen") or result.get("engine") or engine
     doc = {
         "schema": SCHEMA,
         "input_pcb": Path(os.path.relpath(source.resolve(), path.resolve().parent)).as_posix(),
         "input_sha256": sha256(source),
-        "routed_sha256": sha256(routed),
+        "routed_sha256": sha256(routed) if made and routed.is_file() else None,
         "engine": engine,
         "engine_ran": ran,
         "best_arms": list(best_arms) if best_arms else None,
@@ -98,7 +98,7 @@ def read(pcb: Path | str) -> tuple[dict | None, list[str]]:
         notes.append("the board that was routed is no longer where the record says")
     elif sha256(source) != doc.get("input_sha256"):
         notes.append("the board that was routed has changed since")
-    if sha256(pcb) != doc.get("routed_sha256"):
+    if doc.get("routed_sha256") and Path(pcb).is_file() and sha256(pcb) != doc["routed_sha256"]:
         notes.append("the routed board has changed since the route; the router's own facts "
                      "may not describe it")
     return doc, notes
