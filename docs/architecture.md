@@ -1,6 +1,6 @@
 # How SilkRein works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 256 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 258 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkrein            MCP server: 256 tools, structured errors, path policy, profiles
+L4  silkrein            MCP server: 258 tools, structured errors, path policy, profiles
       │
 L3  silkrein-authoring  build_project and its stages, design synthesis, review
       │
@@ -2015,7 +2015,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 221 decorated tools. `openems.server.register` adds 35 more, for **256 registered tools**. That matches the 256 distinct tools in the 18 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 223 decorated tools. `openems.server.register` adds 35 more, for **258 registered tools**. That matches the 258 distinct tools in the 18 groups of `evals/tool_groups.json`.
 
 ---
 

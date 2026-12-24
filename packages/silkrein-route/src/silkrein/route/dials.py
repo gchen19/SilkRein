@@ -23,7 +23,7 @@ from typing import Any
 #: Why a net is open or an error is there. ``explain_route`` gives one of these per row.
 CAUSES: dict[str, str] = {
     "rule_gap": "the copper keeps every rule the router was given; it was not given this one",
-    "router_defect": "the router broke a rule it was given",
+    "router_defect": "the router, or the step that feeds it, broke a rule the board states",
     "pour_gap": "a pad or via that a pour should connect is cut off from the pour",
     "time": "the router was stopped before it finished",
     "unfinished": "the net closes on the finished board as it stands",

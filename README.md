@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**256 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**258 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -187,7 +187,7 @@ it ships with the result instead of being summarized away.
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
-| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
+| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
 | **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |

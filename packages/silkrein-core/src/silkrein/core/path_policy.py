@@ -92,6 +92,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "project_path", "pcb_path", "sch_path", "project", "routed_pcb",
         "baseline_routed_pcb", "baseline_pcb_path", "constraints_path",
         "kicad_mod_path", "step_path",
+        "before_pcb",                 # explain_route: the board before the route (#143)
         "pcb", "pcb_in", "pcb_a", "pcb_b",                       # SR-2605
         "sch_a", "sch_b",                                        # SR-2581
         "spec_or_project",            # str = a project path; a dict passes through

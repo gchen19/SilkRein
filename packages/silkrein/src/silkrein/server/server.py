@@ -12,7 +12,7 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 256, the 35
+     ``_install_structured_errors``). Not every tool: of today's 258, the 35
      openEMS tools and 32 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkrein.server.tools.<domain>``, ``silkrein.em.openems.server``).
@@ -270,6 +270,7 @@ from silkrein.server.tools.recipes import (
     register_layout_recipe,
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
+from silkrein.server.tools.route_explain import explain_route, patch_route
 from silkrein.server.tools.routing import (
     autoroute,
     autorouter_diagnostics,

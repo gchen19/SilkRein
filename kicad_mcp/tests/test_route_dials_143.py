@@ -7,8 +7,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
-import kicad_mcp  # noqa: F401  (path setup before any silkrein import)
 from silkrein.route import dials as d
 from silkrein.route import router_settings as rs
 from silkrein.route.autorouter import trouting_launch

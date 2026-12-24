@@ -31,10 +31,7 @@ clearance that wide routes nothing.
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
-import math
-import re
 import shutil
 import sys
 import time
@@ -42,61 +39,21 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
-ROUTED = ("Track", "Via", "Arc")
-ALSO_CLEARANCE = ("clearance", "shorting_items", "tracks_crossing")
-LOCAL_MARGIN_CAP_MM = 0.3
-EPS_MM = 0.01
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import kicad_mcp  # noqa: E402,F401  (puts the silkrein packages on the path)
+from silkrein.route.explain_errors import (  # noqa: E402
+    ALSO_CLEARANCE,
+    LOCAL_MARGIN_CAP_MM,
+    board_rules,
+    classify,
+    item_key,
+    on_routed_copper,
+    rule_fix_intent,
+)
 
 
 def _key(v: dict) -> tuple:
-    return (v["type"], tuple(sorted(i.get("uuid", "") for i in v.get("items", []))))
-
-
-def _routed(v: dict) -> bool:
-    return any(str(i.get("description", "")).startswith(ROUTED) for i in v.get("items", []))
-
-
-def board_rules(bdir: Path) -> dict:
-    """Mask margins and net classes of the stripped board, from its own files."""
-    text = (bdir / "pre.kicad_pcb").read_text(errors="replace")
-    pro = json.loads((bdir / "pre.kicad_pro").read_text())
-
-    def num(name: str) -> float:
-        m = re.search(rf"\({name} (-?[\d.]+)\)", text)
-        return float(m.group(1)) if m else 0.0
-
-    local = sorted(float(x) for x in re.findall(r"\(solder_mask_margin (-?[\d.]+)\)", text))
-    classes = pro["net_settings"]["classes"]
-    return {
-        "mask_margin": num("pad_to_mask_clearance"),
-        "mask_min_width": num("solder_mask_min_width"),
-        "local_margins": local,
-        "min_annular": pro["board"]["design_settings"]["rules"].get("min_via_annular_width", 0.0),
-        "min_hole": pro["board"]["design_settings"]["rules"].get(
-            "min_through_hole_diameter", 0.0),
-        "classes": [{"name": c["name"], "clearance": c["clearance"],
-                     "via_diameter": c["via_diameter"], "via_drill": c["via_drill"]}
-                    for c in classes],
-        "patterns": pro["net_settings"].get("netclass_patterns") or [],
-        "nets": sorted(set(re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', text))),
-    }
-
-
-def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
-    """(class, cause) of one net-new routed-copper error."""
-    kind = v["type"]
-    if kind == "solder_mask_bridge":
-        if _key(v)[1] in clearance_pairs:
-            return "router_defect", "bridge on copper that also breaks clearance"
-        return "rule_gap", "mask opening wider than the net-class clearance"
-    if kind == "annular_width":
-        m = re.search(r"actual ([\d.]+)", v.get("description", ""))
-        actual = float(m.group(1)) if m else -1.0
-        rings = [(c["via_diameter"] - c["via_drill"]) / 2 for c in rules["classes"]]
-        if any(abs(r - actual) < 0.002 for r in rings):
-            return "rule_gap", "net-class via ring under the board minimum"
-        return "router_defect", "via smaller than its net class"
-    return "router_defect", kind
+    return (v["type"], item_key(v))
 
 
 def pre_report(bdir: Path) -> Path:
@@ -108,7 +65,7 @@ def pre_report(bdir: Path) -> Path:
 def census(work: Path) -> dict:
     rows, boards = [], {}
     for bdir in sorted(p for p in work.iterdir() if pre_report(p).exists()):
-        rules = board_rules(bdir)
+        rules = board_rules(bdir / "pre.kicad_pcb")
         boards[bdir.name] = {k: rules[k] for k in
                              ("mask_margin", "mask_min_width", "local_margins", "min_annular")}
         boards[bdir.name]["min_clearance"] = min(c["clearance"] for c in rules["classes"])
@@ -122,7 +79,7 @@ def census(work: Path) -> dict:
             pairs = {_key(v)[1] for v in viol if v["type"] in ALSO_CLEARANCE}
             tally: Counter = Counter()
             for v in viol:
-                if _key(v) in pre or not _routed(v):
+                if _key(v) in pre or not on_routed_copper(v):
                     continue
                 cls, cause = classify(v, rules, pairs)
                 tally[(cls, v["type"], cause)] += 1
@@ -189,40 +146,6 @@ def print_census(data: dict) -> None:
 
 # --- probe --------------------------------------------------------------------
 
-def _ceil(x: float) -> float:
-    return math.ceil(x * 100 - 1e-9) / 100
-
-
-def rule_fix_intent(rules: dict) -> dict:
-    """The net classes that close the two expressible rule gaps: clearance up to
-    the widest mask margin not above the cap (+ the mask web, + EPS), via ring up
-    to the board minimum. One intent class per existing class, same members."""
-    margins = [rules["mask_margin"]] + [m for m in rules["local_margins"]
-                                        if m <= LOCAL_MARGIN_CAP_MM]
-    need_clr = _ceil(max(margins) + rules["mask_min_width"] + EPS_MM)
-    assigned: dict[str, list[str]] = defaultdict(list)
-    for net in rules["nets"]:
-        cls = next((p["netclass"] for p in rules["patterns"]
-                    if fnmatch.fnmatchcase(net, p["pattern"])), "Default")
-        assigned[cls].append(net)
-    out = []
-    for c in rules["classes"]:
-        nets = assigned.get(c["name"])
-        if not nets:
-            continue
-        entry: dict = {"name": f"{c['name']}_fix", "nets": nets}
-        if c["clearance"] < need_clr:
-            entry["clearance_mm"] = need_clr
-        need_dia = _ceil(c["via_drill"] + 2 * rules["min_annular"])
-        # a class drill under the board's minimum hole is not a via to widen
-        if c["via_diameter"] < need_dia and c["via_drill"] >= rules["min_hole"]:
-            entry["via_diameter_mm"] = need_dia
-            entry["via_drill_mm"] = c["via_drill"]
-        if len(entry) > 2:
-            out.append(entry)
-    return {"net_classes": out}
-
-
 def probe(work: Path, out: Path, boards: list[str], engines: list[str],
           timeout_s: float) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -234,7 +157,7 @@ def probe(work: Path, out: Path, boards: list[str], engines: list[str],
     log = (out / "rows.jsonl").open("a")
     for bdir in sorted(p for p in work.iterdir()
                        if any(p.name.startswith(b) for b in boards)):
-        rules = board_rules(bdir)
+        rules = board_rules(bdir / "pre.kicad_pcb")
         stage = out / bdir.name
         stage.mkdir(exist_ok=True)
         for ext in (".kicad_pcb", ".kicad_pro"):

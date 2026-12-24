@@ -40,6 +40,7 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from . import run_record
 from .dials import RunDials, ignored_dials
 from .intent import RoutingIntent, ignored, validate_intent
 from .intent_dsn import TARGET as DSN_TARGET
@@ -204,11 +205,13 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                       engine: str = "freerouting", out_pcb: str | None = None,
                       best_arms: list[str] | None = None,
                       default_out: Callable[[str], Path] | None = None,
+                      loop: str | None = None,
                       **route_kw) -> dict:
     """Validate ``intent``, compile it for ``engine``'s arms, and route with
     ``route_fn`` (the ``autoroute`` tool: ``route_fn(staged_pcb,
     out_pcb=…, engine=…, best_arms=…, **route_kw)``). What the intent's ``dials``
-    set wins over the argument of the same name. Never raises on a bad
+    set wins over the argument of the same name. ``loop`` names the rounds file of the
+    patch loop this route belongs to, for its record. Never raises on a bad
     intent; see the module docstring for the result."""
     parsed, errors = validate_intent(intent)
     if parsed is None:
@@ -256,4 +259,7 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                               *price_rows(krt_log)],
                   intent_compiled={KRT_TARGET: krt.to_dict()}, intent_arms=arms,
                   intent_staged_pcb=str(staged), intent_pcb_in=str(pcb))
+    record = run_record.write(target, source=pcb, engine=engine, best_arms=best_arms,
+                              intent=parsed.to_dict(), result=result, route_kw=route_kw, loop=loop)
+    result["route_record"] = str(record) if record else None
     return result

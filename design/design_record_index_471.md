@@ -98,7 +98,7 @@ is what writes a sheet most often; without its entry, an edit by hand would show
 through an ERC that somebody had recorded. So a sheet saved in KiCad is `modified` until a
 rebuild, an edit tool, or `record_design_change(records=["schematic"])`.
 
-**`route`** has one entry, for the last of `autoroute`, `route_with_intent`,
+**`route`** has one entry, for the last of `autoroute`, `route_with_intent`, `patch_route`,
 `cooperative_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`,
 `repair_planes`, `stitch_planes`, `route_through_waypoints`, `route_feedback`, `fanout`,
 `delete_tracks` and `strip_tracks_and_vias`. Its hash is the board's, so a board edited

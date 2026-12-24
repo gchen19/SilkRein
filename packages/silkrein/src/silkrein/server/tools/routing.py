@@ -226,9 +226,9 @@ def router_backends() -> list[dict]:
     (DSN/SES), ``gridless`` and ``trouting`` (``.kicad_pcb``), plus any in the
     JSON file named by ``$SILKREIN_ROUTERS``. Each is a valid
     ``best_arms`` value, found via its env var or default path; absent →
-    ``available: false`` with where it looked. Graded like KRT. ``trouting`` is a default ``best`` arm (won
-    3/10 bench boards with 0 DRC errors; slowest arm, minutes on 30+ parts;
-    install: ``.github/provision_trouting.py``). GridLess adds clearance
+    ``available: false`` with where it looked. Graded like KRT.
+    ``trouting`` is a default ``best`` arm (won 3/10 bench boards with 0 DRC
+    errors; slowest arm, minutes on 30+ parts; install: ``.github/provision_trouting.py``). GridLess adds clearance
     errors on dense boards; Topola is not yet usable.
 
     **Two-stage engines (SR-3389):** ``trouting_then_krt`` (a default ``best``
