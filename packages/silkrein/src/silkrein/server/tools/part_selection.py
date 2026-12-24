@@ -82,8 +82,10 @@ def compare_solutions(
     currency?}.
 
     ``candidates``: {part: record, kind: buck | boost | inverting | buck_boost | ldo |
-    module} and what its datasheet says: switching_frequency, current_limit {min, max, unit},
-    feedback_voltage, synchronous, min_output_capacitance, bootstrap_capacitance, internal,
+    module} and what its datasheet says: switching_frequency, current_limit {min, max, unit,
+    senses: peak | valley}, inductance_range and output_capacitance_range {min, max, unit} (its
+    table of recommended parts, as printed), min_output_capacitance (what must be left under DC
+    bias, not as printed), feedback_voltage, synchronous, bootstrap_capacitance, internal,
     not_needed, external_parts [{role, part | value, qty, footprint, height_mm,
     courtyard_mm2}], parts_complete.
 

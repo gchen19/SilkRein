@@ -155,7 +155,8 @@ def test_a_converter_is_an_estimate_and_a_mosfet_conducts():
     [text] = said(go("buck", [buck], point=point, electrical_characteristics=[
         table("K", *rows)]))
     # 9 A² x (0.1 x 0.275 + 0.05 x 0.725) ohm
-    assert "K loses about 0.57 W at 12 V to 3.3 V and 3 A, estimated from RDS(on)." in text
+    assert "K loses about 0.57 W at 12 V to 3.3 V and 3 A, estimated from RDS(on)" in text
+    assert "RDS(on) without its switching loss." in text
     [bare] = said(go("buck", [buck], point=point))      # nothing known: no figure
     assert " W" not in bare
     fet = part("Q", **{"FET Type": "N-Channel", "Rds On (Max) @ Id, Vgs": "100mOhm @ 3A, 10V"})

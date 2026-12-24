@@ -28,7 +28,10 @@ A candidate::
      "name": "...",                                         # its part number if not given
      # what its datasheet says and no listing does, every one optional:
      "switching_frequency": {"min": 430, "max": 570, "unit": "kHz"},
-     "current_limit": {"min": 3.5, "max": 5.5, "unit": "A"},
+     "current_limit": {"min": 3.5, "max": 5.5, "unit": "A",
+                       "senses": "peak"},                   # or "valley", as its text says
+     "inductance_range": {"min": 2.2, "max": 4.7, "unit": "uH"},        # its own table's,
+     "output_capacitance_range": {"min": 20, "max": 68, "unit": "uF"},  # as printed
      "feedback_voltage": {"value": 0.8, "unit": "V"},
      "synchronous": true, "efficiency_pct": 88,
      "min_output_capacitance": {"value": 1, "unit": "uF"},  # effective, not as printed
@@ -63,6 +66,8 @@ Span = tuple[float, float]
 KINDS = {"buck": "buck", "boost": "boost", "inverting": "buck_boost",
          "buck_boost": "buck_boost", "ldo": "ldo", "module": "power_module"}
 SWITCHERS = ("buck", "boost", "inverting", "buck_boost")
+#: The current that a switch current limit is on: the inductor's highest, or its lowest.
+SENSES = ("peak", "valley")
 #: What an external part is for.
 ROLES = ("inductor", "input_capacitor", "output_capacitor", "feedback_top", "feedback_bottom",
          "bootstrap", "compensation", "diode", "bypass", "other")
@@ -102,12 +107,15 @@ def span_of(d: Any, what: str, unit: str) -> Span:
     return lo * (1 - pct / 100), hi * (1 + pct / 100)
 
 
-def _limit_span(d: Any, what: str, unit: str) -> tuple[float | None, float | None]:
+Limits = tuple[float | None, float | None]
+
+
+def _limit_span(d: Any, what: str, unit: str) -> Limits:
     """``{"min", "max", "unit"}`` of which one end may be missing."""
     d = _dict(d, what, ("min", "max", "unit"))
     if "min" not in d and "max" not in d:
         refuse(f'{what} must be {{"min", "max", "unit"}} or one end of it: a typical value '
-               f"alone says neither what the part can give nor what it may let through")
+               f"alone is no limit")
     lo, hi = (measure({"value": d[k], "unit": d.get("unit")}, what, unit) if k in d else None
               for k in ("min", "max"))
     if lo is not None and hi is not None and lo > hi:
@@ -236,6 +244,7 @@ def _priorities(names: Any) -> tuple[str, ...]:
 _EXTERNAL = ("role", "part", "ref", "qty", "value", "footprint", "height_mm", "courtyard_mm2",
              "effective_capacitance")
 _CANDIDATE = ("part", "kind", "name", "switching_frequency", "current_limit", "feedback_voltage",
+              "inductance_range", "output_capacitance_range",
               "synchronous", "efficiency_pct", "min_output_capacitance", "min_input_capacitance",
               "bootstrap_capacitance", "crossover_frequency", "internal", "not_needed",
               "external_parts", "parts_complete", "application_circuit", "footprint",
@@ -261,7 +270,10 @@ class Candidate:
     part: dict
     given: dict                     # the regulator's own footprint, height_mm, courtyard_mm2
     frequency: Span | None
-    current_limit: tuple[float | None, float | None]
+    current_limit: Limits
+    senses: str | None              # which current the limit is on: SENSES; None: not said
+    inductance: Limits              # what its datasheet allows
+    printed_output: Limits          # farads as printed, all the output capacitors together
     feedback_voltage: float | None
     synchronous: bool | None
     efficiency: float | None
@@ -365,6 +377,14 @@ def _flag(d: dict, key: str, what: str) -> bool | None:
     return d.get(key)
 
 
+def _current_limit(d: Any, what: str) -> tuple[Limits, str | None]:
+    d = _dict(d, what, ("min", "max", "unit", "senses"))
+    senses = d.pop("senses", None)
+    if senses not in (None, *SENSES):
+        refuse(f"{what}.senses must be one of {', '.join(SENSES)}, not {senses!r:.60}")
+    return _limit_span(d, what, "A"), senses
+
+
 def read_candidate(raw: Any, nth: int) -> Candidate:
     what = f"candidates[{nth}]"
     d = _dict(raw, what, _CANDIDATE)
@@ -384,12 +404,15 @@ def read_candidate(raw: Any, nth: int) -> Candidate:
     externals = tuple(_external(e, f"{what}.external_parts[{i}]") for i, e in enumerate(listed))
     if both := sorted({e.role for e in externals} & (internal | spare)):
         refuse(f"{what}: {', '.join(both)} is in external_parts, and said not to be outside")
+    limit, senses = _current_limit(d["current_limit"], f"{what}.current_limit") \
+        if "current_limit" in d else ((None, None), None)
+    ranges = [_limit_span(d[key], f"{what}.{key}", unit) if key in d else (None, None)
+              for key, unit in (("inductance_range", "H"), ("output_capacitance_range", "F"))]
     return Candidate(
         name=name, kind=d["kind"], part=part, given=_sizes(d, what),
         frequency=span_of(d["switching_frequency"], f"{what}.switching_frequency", "Hz")
         if "switching_frequency" in d else None,
-        current_limit=_limit_span(d["current_limit"], f"{what}.current_limit", "A")
-        if "current_limit" in d else (None, None),
+        current_limit=limit, senses=senses, inductance=ranges[0], printed_output=ranges[1],
         feedback_voltage=measure(d["feedback_voltage"], f"{what}.feedback_voltage", "V")
         if "feedback_voltage" in d else None,
         synchronous=_flag(d, "synchronous", what),
@@ -409,6 +432,6 @@ def finite(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
-__all__ = ["ASSUMED", "KINDS", "METRICS", "ROLES", "SWITCHERS", "Candidate", "External", "Span",
-           "Spec", "Targets", "as_record", "finite", "read_candidate", "refuse",
+__all__ = ["ASSUMED", "KINDS", "METRICS", "ROLES", "SENSES", "SWITCHERS", "Candidate", "External",
+           "Limits", "Span", "Spec", "Targets", "as_record", "finite", "read_candidate", "refuse",
            "refuse_non_finite", "span_of"]
