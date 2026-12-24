@@ -83,12 +83,10 @@ def test_real_fills_keep_their_copper_and_gain_none():
     assert cut > 10
 
 
-@pytest.mark.parametrize("turn", [0, 1])
-def test_copper_that_only_touches_the_line_is_gone(turn):
+@pytest.mark.parametrize("winding", [1, -1])
+def test_copper_that_only_touches_the_line_is_gone(winding):
     """The lower arm of an L reaches in; the upper part has its edge on the line."""
-    ell = [(0, 0), (20, 0), (20, 12), (10, 12), (10, 4), (0, 4)]
-    if turn:
-        ell = ell[::-1]
+    ell = [(0, 0), (20, 0), (20, 12), (10, 12), (10, 4), (0, 4)][::winding]
     [arm] = clip_to_rect(ell, (-1, -1, 10, 13))
     assert ring_area_mm2(arm) == 40 and max(y for _, y in arm) == 4
     assert clip_to_rect([(10, 0), (20, 0), (20, 9), (10, 9)], (0, -1, 10, 10)) == []
@@ -181,8 +179,8 @@ def test_unfilled_copper_that_ends_on_the_line_keeps_its_clearance(tmp_path, reg
     """A track that is only at its cut end in the pour, and a via on the line itself."""
     pytest.importorskip("CSXCAD")
     half, whole = ([(x, 0), (20, 0), (20, 12), (x, 12)] for x in (11, 0))
-    items = [_zone("F.Cu", half), _zone("B.Cu", whole), '(via (at 14 6) (size 0.6) '
-             '(drill 0.3) (layers "F.Cu" "B.Cu") (net 1))']
+    items = [_zone("F.Cu", half), _zone("B.Cu", whole),
+             '(via (at 14 6) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1))']
     if region[0] == 2:
         items.append('(segment (start 4 6) (end 18 6) (width 0.4) (layer "F.Cu") (net 1))')
     got = export_to_csxcad(_pcb(tmp_path, *items), region_mm=region, honor_copper_keepouts=True)
