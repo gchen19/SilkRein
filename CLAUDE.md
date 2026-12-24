@@ -253,6 +253,17 @@ state instead of dumping whole-board listings.
   Don't edit product files while it runs (the scaffold/determinism tests
   spawn fresh interpreters off the live tree), and don't wrap it in
   `timeout`.
+- **A schematic PR also runs the two lever ledgers (#762).** No train tier and
+  no PR check runs their `slow` rows, so a stale row first shows as a red
+  nightly. Before merging a change to schematic layout (`sch_gd`) or to its
+  defect checks (the scorer, `corpus_render`), run from `kicad_mcp/`:
+  `.venv/bin/python -m pytest -m "(slow or not slow) and not sch_gd_heavy" -n 8 --dist=load tests/test_sch_gd_fb_divider.py tests/test_sch_gd_bootstrap_cap.py`
+  (23 min measured at `-n 8` on a 24-core machine with other work on it). A row
+  that is red on the merge base too is not yours. For any other red row, compare
+  both builds per defect kind with the merge base, and re-record it in the same PR
+  only once the move is explained, with the kinds named beside the row. A count
+  that rises on an unchanged sheet is the checker; a sheet that got worse is a
+  finding, not a re-record.
 - **Oversized code may not grow — `.github/size_ratchet.py` gates it in CI
   (SR-1665, epic SR-1663).** A product function of ≥ 400 lines may not gain a line; a
   product module of ≥ 1,500 may gain at most 20 per PR. `glue.py` grew 4,659 →
