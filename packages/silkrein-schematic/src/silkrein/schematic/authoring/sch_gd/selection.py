@@ -684,7 +684,8 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
                               f"(best of {len(_AUTO_LEVER_CANDIDATES)} candidates)")
     _say_pick(combo, _pre_rescue)             # the ladder or a lane may have changed it
     build_status.enter("schematic_write")
-    res = ship_build(spec, res, diag=diag, **(combo or {}), **_ctx)  # SR-2124
+    # SR-2124; #768: the passes over this build end at a build deadline (``written``)
+    res = build_deadline.written(ship_build, spec, res, diag=diag, **(combo or {}), **_ctx)
     # SR-2209 item 1: the frame-split guard — the shipped sheet may not carry a
     # LETHAL kind the pre-rescue pick or the unselected build would not ship.
     from .ship_lethal_guard import guard_ship

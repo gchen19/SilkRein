@@ -2380,6 +2380,25 @@ We adopted the direct-emit path. Much cleaner surface.
   not a better pick (#669).** The search holds back the time of the last repair, and of the
   ship checks a pick with levers needs. A small budget therefore ends the search early and
   can return well inside its budget; `build_budget.repair` reports the repair.
+- **A `build_budget_seconds` ends the passes over the written sheet too, and what it
+  cannot end is one build of a sheet (#768).** A sheet above the selector's size gate
+  (30 parts) is built once, with no search to stop, and `trunk_destrike` then scores
+  the whole sheet per trial, each trial running one whole one-global-label promotion.
+  Nothing there read the deadline: on a loaded machine a 56-part root sheet built in
+  70 s and spent 285 s in those passes (budget 150 s, build 390 s); two 30-part sheets
+  spent 352 s there (budget 120 s, build 459 s). Those two stages now stop at the
+  deadline on the sheet that is written (`build_budget.stopped` names them): the
+  destrike keeps the conversions it had accepted, and each remaining promoted net takes
+  its first label choice unscored (`one_global_label.clock_cut`), still held to KiCad's
+  netlist of the sheet. The same builds: 143 s, and 104 s. A frame the search judges is
+  never cut this way, so no memo depends on the clock. Still not bounded: one build of a
+  sheet (70 s above) and the other passes inside it; every sheet of a hierarchy costs at
+  least one, deadline or not. `build_budget.longest_unchecked` is the longest stretch
+  that ran with no check and the sheet it was on, and an overrun's warning quotes it.
+  A sheet cut this way can be one a strict gate refuses: complex_hierarchy at 120 s
+  ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
+  (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
+  out. A `stop_build` request does not end these passes yet.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure
