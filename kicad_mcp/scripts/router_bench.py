@@ -135,10 +135,16 @@ def resolve(name: str):
 
 
 def _copy_pair(src: Path, dst: Path) -> None:
+    """``src`` and the rules it is graded by (project and custom rules) as ``dst``. A rules
+    file ``src`` does not have is removed beside ``dst``: a reused work directory must not
+    grade one board under another build's rules."""
     shutil.copy(src, dst)
-    pro = src.with_suffix(".kicad_pro")
-    if pro.exists():
-        shutil.copy(pro, dst.with_suffix(".kicad_pro"))
+    for ext in (".kicad_pro", ".kicad_dru"):
+        side = src.with_suffix(ext)
+        if side.exists():
+            shutil.copy(side, dst.with_suffix(ext))
+        else:
+            dst.with_suffix(ext).unlink(missing_ok=True)
 
 
 #: #141: the copper a router lays. A mask aperture that exposes one of these
@@ -695,7 +701,7 @@ def run(a) -> int:
         for rep in range(a.reps):
             for eng in a.engines:
                 routed = ctx["pre"].parent / f"{eng}.rep{rep}.kicad_pcb"
-                for f in (routed, routed.with_suffix(".kicad_pro")):
+                for f in (routed, routed.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_dru")):
                     if f.exists():
                         f.unlink()
                 row = {"board": name, "engine": eng, "rep": rep}
