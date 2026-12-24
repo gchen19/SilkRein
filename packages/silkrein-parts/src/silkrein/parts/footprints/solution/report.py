@@ -17,7 +17,7 @@ from silkrein.parts.footprints.supply_dates import now_utc
 from .bill import NAMES, Line
 from .inputs import ROLES, Spec
 from .totals import LineSize, Total, distributors
-from .verdict import WORDS, Solution, figure, leader, said, why_after
+from .verdict import WORDS, Solution, by_default, figure, leader, said, why_after
 
 SCHEMA = "kicad_mcp.solution_comparison/1"
 AREA_NOTE = ("The area is the sum of the parts' own courtyards. It is not the area the solution "
@@ -223,6 +223,10 @@ def _verdict(ordered: list[Solution], spec: Spec) -> dict:
         state = "marginal"
         head = f"{best.name} ranks first, but nothing here shows that it meets everything asked."
         notes = [*(sentence(t) for t in best.unshown()), *notes]
+    more, settle = by_default(best, ordered, spec.priorities)
+    if more:
+        head = f"{head} {more}"
+        notes = [sentence(settle), *notes]
     notes = [*(sentence(t) for t in best.findings.unasked), *notes]
     if best.findings.assumed:
         notes.append(sentence(f"The sizing of {best.name} assumes "

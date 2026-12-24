@@ -210,3 +210,28 @@ def test_the_server_instructions_name_the_comparison_tools():
                                             "compare_parts", "record_part_selection")]
     assert order == sorted(order)
     assert "person decides" in line
+
+
+COMPONENTS = sorted(p for p in (SKILL.parent / "components").glob("*.md") if p.name != "README.md")
+
+
+@pytest.mark.parametrize("path", COMPONENTS, ids=lambda p: p.stem)
+def test_a_component_file_rests_its_rules_on_rows_it_has(path):
+    """The files are filled in by hand: a rule names evidence that is there, once."""
+    text = path.read_text(encoding="utf-8")
+    assert [int(n) for n in re.findall(r"^## (\d+)\.", text, re.MULTILINE)] == list(range(1, 11))
+    rows = [[c.strip() for c in x.strip("|").split("|")] for x in text.splitlines()
+            if re.match(r"\| ~{0,2}[A-Z]{2}-[ERD]\d\d", x)]
+    ids = [r[0].strip("~") for r in rows]
+    assert len(ids) == len(set(ids))
+    for r in rows:
+        if "-R" in r[0]:
+            assert r[-1] in ("draft", "accepted"), r[0]
+            assert r[-1] == "draft" or re.search(r"-E\d\d|-D\d\d", r[4]), f"{r[0]} rests on nothing"
+            assert set(re.findall(r"[A-Z]{2}-[ED]\d\d", r[4])) <= set(ids), r[0]
+
+
+def test_every_component_file_is_in_the_index():
+    index = (SKILL.parent / "components" / "README.md").read_text(encoding="utf-8")
+    assert len(COMPONENTS) >= 4
+    assert all(f"({p.name})" in index for p in COMPONENTS)

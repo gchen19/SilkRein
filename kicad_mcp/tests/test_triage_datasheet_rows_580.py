@@ -314,6 +314,11 @@ def _with_tables(tables):
         [{"mpn": "A-1", "parameters": {}}], electrical_characteristics=tables)
 
 
+def _about_tables(res):
+    """The warnings, but for the one that no operating point is given (#678)."""
+    return [w for w in res.get("warnings", []) if not w.startswith("no operating_point")]
+
+
 def test_two_tables_of_one_mpn_are_read_as_one_and_named():
     """The last table in the list won, unsaid: marginal one way, fails the other."""
     tables = [_table("A-1", 1, origin="one"), _table("a1", 10, origin="two")]
@@ -322,16 +327,16 @@ def test_two_tables_of_one_mpn_are_read_as_one_and_named():
     chk = seen[0]["marginal"][0]["evaluation"]["checks"][0]
     assert "rows disagree" in chk["note"]
     for res in seen:
-        assert res["warnings"] == ["2 datasheet tables for A-1 were read as one: one, two"]
+        assert _about_tables(res) == ["2 datasheet tables for A-1 were read as one: one, two"]
 
 
 def test_the_same_table_twice_is_one_and_a_reviewed_one_still_goes_first():
-    assert "warnings" not in _with_tables([_table("A-1", 10)] * 2)
+    assert _about_tables(_with_tables([_table("A-1", 10)] * 2)) == []
     tables = [_table("A-1", 1, reviewed=False), _table("A-1", 10)]
     for p in (tables, tables[::-1]):
         res = _with_tables(p)
         [e] = res["meets"]
-        assert "warnings" not in res and e["field_sources"]["gain_bandwidth_hz"]["reviewed"]
+        assert _about_tables(res) == [] and e["field_sources"]["gain_bandwidth_hz"]["reviewed"]
 
 
 def test_a_tables_own_mpn_goes_before_anothers_alias():

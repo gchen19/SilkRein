@@ -553,7 +553,64 @@ def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str
            for c in req.constraints if c.field == quantity]
     at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point,
                                      req.part_class), req)
-    return chosen[0], _source(table, how, chosen, replaced, own, at)
+    return chosen[0], {**_source(table, how, chosen, replaced, own, at),
+                       **_drift(table, quantity, [r for *_, r in chosen[1]], point)}
+
+
+_DRIFT_UNIT = re.compile(r"([mu\u00b5\u03bcn]?)V/(?:°C|°K|K|C|degC)", re.IGNORECASE)
+_VOLTS = {"": 1.0, "m": 1e-3, "u": 1e-6, "\u00b5": 1e-6, "\u03bc": 1e-6, "n": 1e-9}
+_OFFSET_DRIFT = re.compile(r"drift|temperature|offset|\bd\s?V_?(?:OS|IO)|\bTC", re.IGNORECASE)
+_NO_OFFSET = re.compile(r"output|reference|current", re.IGNORECASE)
+
+
+def _drift(table: EC.ECTable, quantity: str, used: list[dict], point: dict[str, Asked]) -> dict:
+    """What the table's own drift row adds to an offset that was measured at another
+    temperature than the project's (#678). A remark: the check is not decided by it, since
+    a drift is an average over its range."""
+    ambient = point.get("ambient")
+    if quantity != "input_offset_voltage" or ambient is None:
+        return {}
+    at = [s for r in used if (s := read_conditions(
+        r.get("conditions"), r.get("measured_at")).spans.get("temperature"))]
+    away = max((max(s[0] - ambient.span[0], ambient.span[1] - s[1]) for s in at), default=0.0)
+    if away <= 0:
+        return {}
+    slopes = []
+    for r in table.parameters:
+        unit = _DRIFT_UNIT.fullmatch(str(r.get("unit") or "").replace(" ", ""))
+        name = f"{r['parameter']} {r.get('symbol') or ''}"
+        if r.get("quantity") or not unit or not _OFFSET_DRIFT.search(name) \
+                or _NO_OFFSET.search(name):
+            continue
+        ends = [abs(r[b]) for b in ("min", "max") if r.get(b) is not None]
+        value, bound = (max(ends), "max") if ends else (r.get("typ"), "typ")
+        if value is not None:
+            over = read_conditions(
+                r.get("conditions"), r.get("measured_at")).spans.get("temperature")
+            covers = over is not None and _le(over[0], ambient.span[0]) \
+                and _le(ambient.span[1], over[1])
+            # a maximum before a typical, then the row of the project's range, the closest one
+            slopes.append((bound == "max", covers, over[0] - over[1] if covers else 0.0,
+                           abs(value) * _VOLTS[unit[1].lower()], bound, r))
+    if not slopes:
+        return {}
+    *_, slope, bound, row = max(slopes, key=lambda s: s[:4])
+    worst = max((abs(q.value) for r in used for b in ("min", "typ", "max")
+                 if r.get(b) is not None and (q := EC.row_quantity(r[b], r["unit"]))), default=0.0)
+    return {"drift": {
+        "bound": bound, "value": row[bound] if row.get(bound) is not None else row["min"],
+        "unit": row["unit"], "page": row.get("page"), "over_k": tidy(away),
+        "adds": _small_volts(slope * away), "with_offset": _small_volts(worst + slope * away)}}
+
+
+def _small_volts(v: float) -> str:
+    return f"{v * 1e6:.4g} µV" if v < 1e-3 else f"{v * 1e3:.4g} mV"
+
+
+def _drift_text(d: dict) -> str:
+    return (f"its drift of {d['value']:g} {d['unit']} ({d['bound']}) adds up to {d['adds']} over "
+            f"{d['over_k']:g} °C: {d['with_offset']} with the offset, before any error from the "
+            f"common mode or the supply")
 
 
 def _reading_text(r: dict) -> str:
@@ -641,6 +698,8 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
         notes.append(_JUNCTION_NOTE)
     chk.note = "; ".join([*notes, _note(src)])
     hold_to_point(chk, _far(con.field, bounds, req.point(), req.part_class))
+    if src.get("drift"):
+        chk.note = "; ".join(t for t in (chk.note, _drift_text(src["drift"])) if t)
 
 
 def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation,

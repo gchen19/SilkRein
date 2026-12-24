@@ -166,6 +166,37 @@ def _against(first: Solution, s: Solution, metric: str) -> str | None:
                    "; complete, it may be lower or higher")
 
 
+def _could_lead(first: Solution, s: Solution, metric: str) -> bool:
+    """Could ``s``, whose total is only a bound, be ahead of ``first`` once it is complete?"""
+    a, b = first.totals.metric(metric), s.totals.metric(metric)
+    if a.value is None or a.at_least or not b.at_least:
+        return False
+    if b.value is None:
+        return True
+    return b.value > a.value if metric == "stock_boards" else b.value < a.value
+
+
+def by_default(first: Solution, ordered: list[Solution], priorities: tuple[str, ...],
+               ) -> tuple[str, str]:
+    """``(a sentence for the headline, what to supply)`` where ``first`` may be first only
+    because what the others come to is not fully known; else two empty strings."""
+    others = [s for s in ordered if s is not first and s.status == first.status]
+    for metric in priorities:
+        if rivals := [s for s in others if _could_lead(first, s, metric)]:
+            break
+        if any(_axis(s, metric) != _axis(first, metric) for s in others):
+            return "", ""               # it is first in this by figures that are known
+    else:
+        return "", ""
+    name, currency = WORDS[metric], first.currency
+    bounds = [f"{s.name} ({said(metric, s.totals.metric(metric), currency)})" for s in rivals]
+    head = (f"That may be only because its {name} is fully known "
+            f"({said(metric, first.totals.metric(metric), currency)}): complete, "
+            f"{_few(bounds)} could come first.")
+    lacks = [f"for {s.name}: {_few(s.totals.metric(metric).unknown)}" for s in rivals]
+    return head, f"To settle the {name}, find it {'; '.join(lacks)}"
+
+
 def why_after(first: Solution, s: Solution, priorities: tuple[str, ...]) -> list[str]:
     """Why ``s`` is not the first choice."""
     if s.status == "fails":
@@ -193,5 +224,5 @@ def leader(ordered: list[Solution], priorities: tuple[str, ...]) -> tuple[Soluti
     return top, ""
 
 
-__all__ = ["STATUS", "WORDS", "Check", "Solution", "check_limits", "figure", "in_order",
-           "leader", "said", "why_after"]
+__all__ = ["STATUS", "WORDS", "Check", "Solution", "by_default", "check_limits", "figure",
+           "in_order", "leader", "said", "why_after"]

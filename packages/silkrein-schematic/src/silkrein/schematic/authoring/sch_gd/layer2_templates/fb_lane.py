@@ -71,6 +71,13 @@ _GLYPH_ROOM = 7.62
 _GLYPH_STUB = 2.54
 #: Half height of the box reserved past a seat's far pad / for a caption line.
 _ROW_HALF = 1.27
+#: #443 A/B switch: a seat stands past the pin-name strip its edge will have
+#: (:func:`side_strip`), not :data:`_SEAT_STUB` off its pin. ``False`` is the
+#: pre-#443 seat.
+STRIP_AWARE = True
+#: #443: the gap between a lifted seat's side-by-side Reference and Value and
+#: its centre line (:func:`_lifted_captions`).
+_HINT_GAP = 0.3
 
 
 def _snap(v: float) -> float:
@@ -342,7 +349,57 @@ def _pool(ctx, own: set, seated: dict, own_pin: tuple, seat_pins: set):
     return pool
 
 
-def _take_seats(prim, m, ctx, comps: list, node, ux, own: set, own_pin: tuple):
+def side_strip(m, ctx, ux, comps: list) -> tuple | None:
+    """#443 — the pin-name strip the regulator's FB edge will have, predicted
+    here, before any name is drawn (``sch.pin_label_strip.predicted_strip``):
+    ``(depth, lo, hi)`` or ``None``.
+
+    Every pin of the edge on a net is counted as named — a glyph on a glyph
+    net, a label otherwise — except the ones this emission wires itself: the
+    FB pin (the tap) and a pin whose net a seat's wire completes (``whole``).
+    Which of the others the build later wires instead of naming is not known
+    yet, so they count. ``ctx`` is the live one."""
+    from ...sch.geometry import pin_outward_unit
+    from ...sch.pin_label_strip import predicted_strip
+    ic = m["ic_ref"]
+    icpart = ctx.part_at.get(ic)
+    if icpart is None:
+        return None
+    wired = {m["ic_pad"]} | {c[4] for c in comps if c[7]}
+    named = []
+    for net in getattr(ctx.circuit, "nets", []) or []:
+        for ref, pad in net.nodes:
+            if ref != ic or str(pad) in wired:
+                continue
+            tip = ctx.pin_world(ic, str(pad))
+            try:
+                ox, oy = pin_outward_unit(icpart, str(pad), ctx.catalog)
+            except (KeyError, LookupError, TypeError, ValueError, AttributeError):
+                ox, oy = 0.0, 0.0           # unknown: not on this edge
+            if tip is None or abs(ox) <= abs(oy) or (1.0 if ox >= 0 else -1.0) != ux:
+                continue
+            named.append((tip[1], net.name, _glyph_net(net.name)))
+    return predicted_strip(named)
+
+
+def _past_strip(comps: list, strip) -> frozenset:
+    """The companions whose seat :func:`_strip_stub` lifts past ``strip``."""
+    return frozenset(c[0] for c in comps if _strip_stub(strip, c[5][1]))
+
+
+def _strip_stub(strip, row: float) -> float:
+    """The shortest stub that stands a seat on ``row`` clear of ``strip``: its
+    near pad past the strip's depth, on the row pitch. ``0`` when the row is
+    outside the strip's span or there is no strip. Only the span itself: a
+    row-pitch or plate-height margin was measured (#443) and moved two more
+    sheets into a crossing or a wire through a lead."""
+    if strip is None or not (strip[1] <= row <= strip[2]):
+        return 0.0
+    return _snap_up(strip[0])
+
+
+def _take_seats(prim, m, ctx, comps: list, node, ux, own: set, own_pin: tuple,
+                strip=None):
     """Seat each companion that fits, nearest row first. Returns
     ``(seated, wires, nets, joined, pool)``: the poses, the straight wires,
     the nets those wires complete, the regulator pins a bypass cap's wire
@@ -376,7 +433,15 @@ def _take_seats(prim, m, ctx, comps: list, node, ux, own: set, own_pin: tuple):
             net, whole = comp[6], comp[7]
             # A bypass cap's wire carries the net's label at the pin: room for it.
             stub = _SEAT_STUB if whole else _snap_up(_SEAT_STUB + _text_w(net))
-            while stub <= _SEAT_STUB_MAX + 1e-6:
+            # #443: past the edge's pin-name strip, so neither the seat nor its
+            # captions read as one of the regulator's pin names. The whole lane
+            # pattern moves out by one lift, so a bypass cap still stands past a
+            # point-to-point seat two rows away (one stub for all stood R4 over C7
+            # on tps7h4012 and put R4's Value on C7's plates), and the search
+            # keeps its reach past where the strip starts it.
+            lift = max(0.0, _strip_stub(strip, comp[5][1]) - _SEAT_STUB)
+            stub += lift
+            while stub <= _SEAT_STUB_MAX + lift + 1e-6:
                 got = _seat(prim, comp, ctx, ux, stub, node[1])
                 if got is None:
                     break
@@ -456,6 +521,43 @@ def _lifts(prim, m, ctx, node, ux, own: set) -> dict:
                     break
             step += _TAP_STEP
     return out
+
+
+def _lifted_captions(prim, seated: dict, comps: list, ctx, node, pool, lifted) -> dict:
+    """#443 — caption anchors for the seats in ``lifted`` (stood past the pin-name
+    strip) that :func:`_seat_captions` does not hint: Reference and Value side
+    by side on one line, ``R4 100k``, off the body on the side away from the FB
+    row, when that line is clear.
+
+    Lifted, a seat no longer has the pin column beside it to spill a caption
+    into, and the selector's frame (fields drawn along the part) then wrote
+    tps7h4012's ``100k`` on the plates of C7, seated two rows down in the same
+    column — a HARD there, so the ``fb_divider`` lever was declined. Side by
+    side, not stacked: stacked, the two drawn along the part overlap each other
+    in that frame. The boxes taken are added to ``pool``."""
+    hints: dict = {}
+    for comp in comps:
+        ref, tip = comp[0], comp[5]
+        if (ref not in seated or ref not in lifted
+                or abs(abs(tip[1] - node[1]) - _TAP_STEP) <= 1e-6):
+            continue
+        part = ctx.part_at[ref]
+        centre, rot = seated[ref]
+        body = prim._body(part, centre, rot, ctx)
+        if body is None:
+            continue
+        out = 1.0 if tip[1] > node[1] else -1.0
+        dy = out * ((body[3] - body[1]) / 2.0 + 1.0 + 0.75)
+        rw, vw = _text_w(ref), _text_w(getattr(part, "value", "") or "")
+        y0, y1 = centre[1] + dy - 0.75, centre[1] + dy + 0.75
+        boxes = [(centre[0] - _HINT_GAP - rw, y0, centre[0] - _HINT_GAP, y1),
+                 (centre[0] + _HINT_GAP, y0, centre[0] + _HINT_GAP + vw, y1)]
+        if any(pool.collides(bb) for bb in boxes):
+            continue
+        hints[ref] = ((-_HINT_GAP, dy, "right"), (_HINT_GAP, dy, "left"))
+        for bb in boxes:
+            pool.add(bb, net=None, key=("caption", ref), kind="body")
+    return hints
 
 
 def _seat_captions(prim, seated: dict, comps: list, ctx, node, pool) -> dict:
@@ -562,9 +664,12 @@ def arrange(prim, m, ctx, node, ux) -> dict | None:
     lifted = _lifts(prim, m, lctx, node, ux, own | {c[0] for c in comps}
                     | {c[8][0] for c in comps if c[8]})
     lctx = with_poses(lctx, lifted)
+    strip = side_strip(m, lctx, ux, comps) if STRIP_AWARE else None
     seated, seat_wires, seat_nets, joined, pool = _take_seats(
-        prim, m, lctx, comps, node, ux, own, own_pin)
+        prim, m, lctx, comps, node, ux, own, own_pin, strip)
+    past = _past_strip(comps, strip)
     hints = _seat_captions(prim, seated, comps, lctx, node, pool)
+    hints.update(_lifted_captions(prim, seated, comps, lctx, node, pool, past))
     rtp, rbp = ctx.part_at[m["r_top"]], ctx.part_at[m["r_bot"]]
     best, best_cost = _search(prim, m, ctx, rtp, rbp, pool, ux, node)
     # SR-3166: the least-bad tap still runs through something. Open its lane —
@@ -590,12 +695,14 @@ def arrange(prim, m, ctx, node, ux) -> dict | None:
             # none, the seats stay the ones it had.
             ocomps = ([c for c in comps if c[0] not in opened] + far if far
                       else [c for c in comps if c[0] in seated])
-            again = _take_seats(prim, m, octx, ocomps, node, ux, own, own_pin)
+            again = _take_seats(prim, m, octx, ocomps, node, ux, own, own_pin, strip)
             obest, ocost = _search(prim, m, ctx, rtp, rbp, again[4], ux, node)
             if obest is not None and ocost < best_cost:
                 best, best_cost = obest, ocost
                 seated, seat_wires, seat_nets, joined, pool = again
                 hints = _seat_captions(prim, seated, ocomps, octx, node, pool)
+                hints.update(_lifted_captions(prim, seated, ocomps, octx, node, pool,
+                                              past))
                 lifted = {**lifted, **opened}
     if best is None:
         return None

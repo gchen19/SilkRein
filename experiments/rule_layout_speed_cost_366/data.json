@@ -1,0 +1,347 @@
+{
+ "branch_commit": "c220f542",
+ "agents_555": {
+  "rule1": {
+   "model": [
+    "claude-opus-5-6"
+   ],
+   "turns": 5,
+   "tools": 6,
+   "looks": 2,
+   "wall_s": 26.1,
+   "output": 1519,
+   "input": 10,
+   "cache_write": 77345,
+   "cw_1h": 0,
+   "cache_read": 283362,
+   "start_context": 61631,
+   "usd": 0.474,
+   "usd_output_only": 0.03,
+   "usd_above_startup": 0.166
+  },
+  "rule2": {
+   "model": [
+    "claude-opus-5-6"
+   ],
+   "turns": 5,
+   "tools": 6,
+   "looks": 2,
+   "wall_s": 27.0,
+   "output": 1545,
+   "input": 10,
+   "cache_write": 76544,
+   "cw_1h": 0,
+   "cache_read": 280990,
+   "start_context": 61629,
+   "usd": 0.47,
+   "usd_output_only": 0.031,
+   "usd_above_startup": 0.162
+  },
+  "direct1": {
+   "model": [
+    "claude-opus-5-6"
+   ],
+   "turns": 8,
+   "tools": 11,
+   "looks": 4,
+   "wall_s": 87.5,
+   "output": 10102,
+   "input": 16,
+   "cache_write": 97395,
+   "cw_1h": 0,
+   "cache_read": 570623,
+   "start_context": 61607,
+   "usd": 0.803,
+   "usd_output_only": 0.202,
+   "usd_above_startup": 0.495
+  },
+  "direct2": {
+   "model": [
+    "claude-opus-5-6"
+   ],
+   "turns": 6,
+   "tools": 7,
+   "looks": 2,
+   "wall_s": 93.6,
+   "output": 10576,
+   "input": 12,
+   "cache_write": 89745,
+   "cw_1h": 0,
+   "cache_read": 368941,
+   "start_context": 61605,
+   "usd": 0.734,
+   "usd_output_only": 0.212,
+   "usd_above_startup": 0.426
+  }
+ },
+ "rule_build_555": [
+  {
+   "name": "blinker555",
+   "parts": 9,
+   "opt": {
+    "place_board": true
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "a small sheet, and the spec fixes nothing on it; at_mm / rotation_deg of C1, C2, C3, D1, J1, R1 and 3 more place the parts on the board alone (sch_at_mm / sch_rotation_deg pose a symbol)",
+   "layout_s": 1.8,
+   "build_s": 6.48,
+   "import_s": 6.96,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 11826,
+   "error": ""
+  },
+  {
+   "name": "blinker555",
+   "parts": 9,
+   "opt": {
+    "place_board": true
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "a small sheet, and the spec fixes nothing on it; at_mm / rotation_deg of C1, C2, C3, D1, J1, R1 and 3 more place the parts on the board alone (sch_at_mm / sch_rotation_deg pose a symbol)",
+   "layout_s": 1.8,
+   "build_s": 5.76,
+   "import_s": 0.8,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 11826,
+   "error": ""
+  },
+  {
+   "name": "blinker555",
+   "parts": 9,
+   "opt": {
+    "place_board": true
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "a small sheet, and the spec fixes nothing on it; at_mm / rotation_deg of C1, C2, C3, D1, J1, R1 and 3 more place the parts on the board alone (sch_at_mm / sch_rotation_deg pose a symbol)",
+   "layout_s": 1.8,
+   "build_s": 5.69,
+   "import_s": 0.55,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 11826,
+   "error": ""
+  },
+  {
+   "name": "blinker555",
+   "parts": 9,
+   "opt": {
+    "place_board": true
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "a small sheet, and the spec fixes nothing on it; at_mm / rotation_deg of C1, C2, C3, D1, J1, R1 and 3 more place the parts on the board alone (sch_at_mm / sch_rotation_deg pose a symbol)",
+   "layout_s": 1.8,
+   "build_s": 5.65,
+   "import_s": 0.55,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 11826,
+   "error": ""
+  },
+  {
+   "name": "blinker555",
+   "parts": 9,
+   "opt": {
+    "place_board": true
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "a small sheet, and the spec fixes nothing on it; at_mm / rotation_deg of C1, C2, C3, D1, J1, R1 and 3 more place the parts on the board alone (sch_at_mm / sch_rotation_deg pose a symbol)",
+   "layout_s": 1.8,
+   "build_s": 5.73,
+   "import_s": 0.56,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 11826,
+   "error": ""
+  }
+ ],
+ "layout_only": [
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk4",
+   "parts": 9,
+   "draw_s": 3.56,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk2",
+   "parts": 14,
+   "draw_s": 3.48,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk4",
+   "parts": 9,
+   "draw_s": 3.45,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk2",
+   "parts": 14,
+   "draw_s": 3.42,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "jetson_agx_thor_baseboard_usb_hub_blk4",
+   "parts": 9,
+   "draw_s": 3.45,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "solar_charger_charge_and_usb_pd_blk2",
+   "parts": 14,
+   "draw_s": 3.45,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "afe4ch",
+   "parts": 42,
+   "draw_s": 6.9,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "rs485_node",
+   "parts": 45,
+   "draw_s": 9.4,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "rp2040_min",
+   "parts": 40,
+   "draw_s": 20.98,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  },
+  {
+   "name": "daq_node",
+   "parts": 89,
+   "draw_s": 37.03,
+   "drawn": true,
+   "declined": "",
+   "missed": [],
+   "by_name": 0,
+   "cut": ""
+  }
+ ],
+ "rule_forced_full_build": [
+  {
+   "name": "afe4ch",
+   "parts": 42,
+   "opt": {
+    "place_board": false,
+    "generate_pours": false,
+    "auto_split": false,
+    "sheet_layout": "rule"
+   },
+   "ok": true,
+   "drawn_by": "search",
+   "why": "the rule layout did not draw it: rule O3 (AIN3_F crosses FB3; AIN4_F crosses FB4)",
+   "layout_s": null,
+   "build_s": 75.02,
+   "import_s": 0.68,
+   "missed": [],
+   "netlist": true,
+   "result_chars": 18927,
+   "error": ""
+  },
+  {
+   "name": "rp2040_min",
+   "parts": 40,
+   "opt": {
+    "place_board": false,
+    "generate_pours": false,
+    "auto_split": false,
+    "sheet_layout": "rule"
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "sheet_layout='rule'",
+   "layout_s": 21.8,
+   "build_s": 29.83,
+   "import_s": 0.67,
+   "missed": [
+    "O2"
+   ],
+   "netlist": true,
+   "result_chars": 31839,
+   "error": ""
+  },
+  {
+   "name": "rs485_node",
+   "parts": 45,
+   "opt": {
+    "place_board": false,
+    "generate_pours": false,
+    "auto_split": false,
+    "sheet_layout": "rule"
+   },
+   "ok": true,
+   "drawn_by": "rule",
+   "why": "sheet_layout='rule'",
+   "layout_s": 9.9,
+   "build_s": 17.7,
+   "import_s": 0.67,
+   "missed": [
+    "O2",
+    "O14"
+   ],
+   "netlist": true,
+   "result_chars": 31377,
+   "error": ""
+  },
+  {
+   "name": "daq_node",
+   "capped": 100
+  }
+ ]
+}
