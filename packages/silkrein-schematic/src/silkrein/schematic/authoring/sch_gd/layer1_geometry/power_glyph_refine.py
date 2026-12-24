@@ -56,6 +56,8 @@ from ..occupancy import rotation_for_outward as _rotation_for_outward
 from . import flag_riders as _riders
 from . import glyph_face_pin_fallback as _face_pin
 from .glyph_contacts import pin_tips_by_net
+from .port_label import pin_text_zones_by_pad
+from .wire_label import _horizontalize_net_labels
 
 _EPS = 1e-6
 _ROTS = (0.0, 90.0, 180.0, 270.0)
@@ -85,10 +87,13 @@ def _label_crossing_cost(pool) -> float:
     return LABEL_TEXT_CROSSING_COST * len(plain_label_crossings(pool))
 
 
-def _stands_up(was: float, rot: float) -> bool:
-    """Would this turn make a level net name read sideways? Only ``_horizontalize_net_labels``
-    may leave a name upright, and it records why (``kept_vertical``)."""
-    return round(was) % 180 == 0 and round(rot) % 180 != 0
+def _level_again(geometry, level, parts, catalog, bodies, diag) -> None:
+    """The names of ``level`` that the descent stood up pass R3's own test (#366): level again,
+    or upright because level covers something, with the record that says so."""
+    stood = [lab for lab in level if round(lab.rotation) % 180]
+    if stood:
+        zones = list(pin_text_zones_by_pad(parts, catalog).values())
+        _horizontalize_net_labels(geometry, bodies or {}, diag, zones, only=stood)
 
 
 @work_bound.stage("glyph_label_refine")
@@ -104,6 +109,7 @@ def refine_power_glyphs(
     avoid_inter_net_stack: bool = False,
     avoid_body_overlap: bool = False,
     diag: Optional[Diagnostics] = None,
+    ref_bboxes: dict | None = None,
 ) -> dict:
     """Greedy honest-cost descent over power-glyph position + label/power rotation.
 
@@ -254,6 +260,7 @@ def refine_power_glyphs(
     lethal0, hard0, soft0, _cos0 = lex0
     cur_lex, cur_cost, cur_obj = lex0, cost0, obj0
     n_accepted = 0
+    level = [lab for lab in geometry.labels if not round(lab.rotation) % 180]
     pin_tips = [xy for xy, _net in pin_tips_by_net(parts, catalog, None)]   # SR-3076
 
     def _better(o1: tuple, c1: float, o0: tuple, c0: float) -> bool:
@@ -336,8 +343,6 @@ def refine_power_glyphs(
             for rot in _ROTS:
                 if abs(rot - orig_rot) < _EPS:
                     continue
-                if kind == "label" and _stands_up(orig_rot, rot):
-                    continue    # R3, #366: this pass runs after the one that keeps names level
                 if kind == "power" and faces_into_own_pin(obj, int(rot)):
                     continue    # SR-2015: no kind prices it, so the gate cannot (SR-2034)
                 if not work_bound.take("glyph_label_refine"):
@@ -367,6 +372,7 @@ def refine_power_glyphs(
         if not improved:
             break
 
+    _level_again(geometry, level, parts, catalog, ref_bboxes, diag)
     lexf, costf, objf, _idsf = _score()
     return {
         "n_accepted": n_accepted,

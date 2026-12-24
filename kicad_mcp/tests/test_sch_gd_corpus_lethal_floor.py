@@ -688,8 +688,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #366: KiCad's LDO symbols for the two strips: 1 HARD and 6 cosmetic gone, 3 soft new —
     # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
     # (3, 1) was read on the combo recorded for the strips. The engine picks another one for
-    # these symbols (the golden follows now): two grazes more, no caption on a part or a wire.
-    "dual_ldo_power_tree": (3, 3),
+    # these symbols (the golden follows now): one graze more, and the captions stand apart.
+    "dual_ldo_power_tree": (3, 2),
     "ferrite_bead_pi": (0, 2),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
     "flasher_astable": (0, 4),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
