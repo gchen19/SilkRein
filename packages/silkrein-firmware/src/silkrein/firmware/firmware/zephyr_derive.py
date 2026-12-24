@@ -239,7 +239,11 @@ def _result(mcu: dict, pin_map: dict, derived: list, todo: list, facts: dict,
     order = {r["pin"]: i for i, r in enumerate(mcu["pins"])}
     todo.sort(key=lambda t: order[t["pin"]])
     derived.sort(key=lambda d: order[d["pin"]])
-    return {"family": mcu["family"], "derived": derived, "todo": todo, "facts": facts,
+    # check_pinmux's warnings; the net-name reader's own where no table was read
+    warnings = check["warnings"] if check is not None else [
+        f"{mcu['ref']} {t['warning']}" for t in todo if "warning" in t]
+    return {"family": mcu["family"], "warnings": warnings, "derived": derived,
+            "todo": todo, "facts": facts,
             "check": check, "table": table, "tree": tree,
             "parts": pin_map.get("parts", {})}
 

@@ -368,10 +368,10 @@ def test_solar_charger_header_and_overlay(tmp_path):
 def test_solar_charger_derived_count_and_what_the_rest_need(tmp_path):
     """#465 acceptance 2: re-measure the 3-of-34 and say what the others need.
 
-    One schematic edit, made here on a copy of the netlist, moves it to 4:
-    naming the SPI data net ``…_MOSI`` (+1). Naming header J8's pins 5-8 does
-    not add the two UARTs (#709): a connector's label gives no direction. The
-    other 26 are not peripheral pins: 23 plain GPIO nets, 1 chip select (a GPIO in Zephyr,
+    Two schematic edits, made here on a copy of the netlist, move it to 8:
+    naming the SPI data net ``…_MOSI`` (+1) and naming header J8's pins 5-8
+    after the far end's direction (+4: both UARTs). The 26 left are not
+    peripheral pins: 23 plain GPIO nets, 1 chip select (a GPIO in Zephyr,
     ``cs-gpios`` in the overlay) and 2 pins on auto-named nets.
     """
     from silkrein.firmware.firmware.pinmux import _source_for
@@ -406,6 +406,5 @@ def test_solar_charger_derived_count_and_what_the_rest_need(tmp_path):
     nl["libparts"][("t", "J8_named")] = pins
     j8["lib"], j8["part"] = "t", "J8_named"
     derived, total, hows, _ = count(nl)
-    assert (derived, total) == (4, 34)
-    # named: DISPLAY_SPI_CS and the two UARTs
-    assert hows == {"derived": 4, "named": 5, "gpio": 23}
+    assert (derived, total) == (8, 34)
+    assert hows == {"derived": 8, "named": 1, "gpio": 23}   # named: DISPLAY_SPI_CS

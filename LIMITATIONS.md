@@ -5062,9 +5062,13 @@ flow depends on them, neither is a gate.
   no `pin_data`. With a table see the SR-2597 section below.
 - **UART direction is read from a DEVICE's pin name at the far end of the
   net**, through one series resistor or ferrite bead since SR-2597, and
-  through nothing else. Since #709 it is a TODO naming both readings when the
-  far end is a connector or test point (its label may be written from either
-  side, whatever it says), and when the device's pin contradicts the net name
+  through nothing else but this (#709): a connector's or test point's label
+  counts when the net name agrees with it (`UART_TX` on a header pin `RXD`)
+  and the MCU pin can carry that signal and not the other. Any other labelled
+  connector is a TODO naming both readings, with an entry in the result's
+  `warnings` saying what each of the three says; an nRF pin can carry
+  either, so there it always is. An unlabelled header pin (`Pin_5`) is a TODO without
+  a warning. It is also a TODO when the device's pin contradicts the net name
   (`UART0_TX` on a `TXD`) on an MCU pin that can carry both. A pin that can
   carry only one of the two settles that second case.
 - **On nRF, SPI/I2C are emitted as controller (`SPIM_*`, `TWIM_*`) unless the
@@ -5122,11 +5126,11 @@ flow depends on them, neither is a gate.
   `solar_charger`, nRF52832 and STM32F103 outputs compile with no warning.
   The overlay has not been applied to a running Linux kernel.
 - **`solar_charger`, re-measured (#465): 3 derived of 34**, unchanged and for
-  the reasons above. One schematic edit would make it 4 (measured on a copy
+  the reasons above. Two schematic edits would make it 8 (measured on a copy
   of the netlist, `test_solar_charger_derived_count_and_what_the_rest_need`):
-  naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`). Naming
-  header J8's pins 5-8 used to add both UARTs (+4); since #709 a connector's
-  label gives no direction, so those four stay TODOs. The other 26 are not peripheral pins and no edit derives them: 23 nets that are
+  naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`) and naming
+  header J8's pins 5-8 after the far end's direction (+4, both UARTs). The 26
+  left are not peripheral pins and no edit derives them: 23 nets that are
   plain GPIO lines (enables, status, interrupts, SWD, BOOT0), the display's
   chip select (a GPIO in Zephyr, `cs-gpios` in the overlay) and the two
   auto-named nets. They are what the C header and `gpio-line-names` are for.
@@ -5334,7 +5338,7 @@ flow depends on them, neither is a gate.
   either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
   direction is undetermined.** Whose TX a net names is read from the pin at the far end
-  (a device's, never a connector's);
+  (a connector's label only when name and pin agree with it);
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
   can be and stops. A net named TX on a pin that is RX only is reported as
   `as_named_from_the_mcu: unavailable`, not as a violation: if the name is

@@ -106,9 +106,9 @@ def _is_named(net: str | None) -> bool:
     return bool(net) and not net.startswith(("unconnected-(", "Net-("))
 
 
-def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
-    """``{pin: {peripheral, signal, basis, how}}`` for the pins the family's
-    own oracle settles."""
+def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> tuple[dict[str, dict], list[str]]:
+    """``({pin: {peripheral, signal, basis, how}}, warnings)`` for the pins the
+    family's own oracle settles."""
     out: dict[str, dict] = {}
     if mcu["family"] in Z.ZEPHYR_FAMILIES and refusal(mcu) is None:
         from silkrein.firmware.firmware.zephyr_derive import derive
@@ -121,11 +121,12 @@ def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
                                "how": "derived", "pad": _pad(mcu["family"], row["gpio"])}
         for row in d["todo"]:
             out.setdefault(row["pin"], {"todo": row["reason"]})
-        return out
+        return out, d["warnings"]
     if table is None:
-        return out
+        return out, []
     from silkrein.firmware.firmware.pinmux import check_mcu
-    for row in check_mcu(mcu, pin_map, table)["pins"]:
+    check = check_mcu(mcu, pin_map, table)
+    for row in check["pins"]:
         sig = Z.net_signal(row.get("resolved")) if row["status"] == "ok" else None
         if sig and sig.get("signal") and sig.get("instance") is not None:
             out[row["pin"]] = {
@@ -133,7 +134,7 @@ def _derived_rows(mcu: dict, pin_map: dict, table, tree) -> dict[str, dict]:
                 "kind": sig["kind"], "signal": sig["signal"], "how": "derived",
                 "basis": f"{row.get('basis')}; check_pinmux resolved {row['resolved']}",
                 "pad": coords(mcu["family"], row["name"], row["resolved"])[0]}
-    return out
+    return out, check["warnings"]
 
 
 def _pad(family: str, gpio: tuple[str, int] | None) -> str | None:
@@ -203,7 +204,7 @@ def _join_by_stem(groups: dict) -> None:
 
 
 def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
-    """``{groups, unnamed, unconnected}`` for one MCU of ``build_pin_map``.
+    """``{groups, unnamed, unconnected, warnings}`` for one MCU of ``build_pin_map``.
 
     ``groups``: ordered ``{key: [row, ...]}``; ``key`` is a peripheral
     (``i2c1``), a kind whose instance is unknown (``spi``), or ``gpio``.
@@ -214,7 +215,7 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     ``unnamed``: signal pins on an auto-named ``Net-(…)`` net (no define is
     written for them). ``unconnected``: pin names left open or NC-flagged.
     """
-    derived = _derived_rows(mcu, pin_map, table, tree)
+    derived, warnings = _derived_rows(mcu, pin_map, table, tree)
     groups: dict[str, list] = {}
     unnamed, unconnected = [], []
     for row in mcu["pins"]:
@@ -255,7 +256,7 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     _join_by_stem(groups)
     order = sorted(groups, key=lambda k: (k == "gpio", k))
     return {"groups": {k: groups[k] for k in order}, "unnamed": unnamed,
-            "unconnected": unconnected}
+            "unconnected": unconnected, "warnings": warnings}
 
 
 def pin_groups(sch, pin_map: dict, pin_data: dict, zephyr_base=None) -> list[dict]:

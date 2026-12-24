@@ -342,6 +342,12 @@ def pin_map_csv(pin_map: dict) -> str:
 # --------------------------------------------------------------------------
 
 
+def _warned(per_mcu: list[dict]) -> dict:
+    """``{"warnings": [...]}`` over every MCU, or nothing when there is none."""
+    said = [w for m in per_mcu for w in m.get("warnings", ())]
+    return {"warnings": said} if said else {}
+
+
 def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
             placeholders: bool = False) -> tuple[dict, dict]:
     """The ``format="zephyr"`` half: one board directory per covered MCU."""
@@ -388,7 +394,7 @@ def _zephyr(sch: Path, pin_map: dict, pin_data: dict, zephyr_base,
                f"{COVERED} only.{gaps} format='json', "
                f"'c_header' and 'linux_dts' still tabulate the pins.")
         raise PinMapError(msg)
-    return {"mcus": skeletons, "unsupported": unsupported,
+    return {**_warned(skeletons), "mcus": skeletons, "unsupported": unsupported,
             "zephyr_tree": tree.describe() if tree is not None else None}, files
 
 
@@ -402,7 +408,7 @@ def _text_formats(sch: Path, fmt: str, netlist: dict, pin_map: dict,
         from silkrein.firmware.firmware.pin_map_c import c_header, compile_check
         name = f"{sch.stem}.pin_map.h"
         text, report = c_header(sch.stem, groups)
-        return ({"mcus": report, "header": text, "file": name,
+        return ({**_warned(groups), "mcus": report, "header": text, "file": name,
                  "compile_check": compile_check(text, name)}, {name: text})
     from silkrein.firmware.firmware.pin_map_dts import dtc_check, linux_dts
     mcus, files = [], {}
@@ -414,7 +420,7 @@ def _text_formats(sch: Path, fmt: str, netlist: dict, pin_map: dict,
         mcus.append({**report, "file": name, "dts": text,
                      "dtc_check": dtc_check(text)})
         files[name] = text
-    return {"mcus": mcus}, files
+    return {**_warned(groups), "mcus": mcus}, files
 
 
 def export_pin_map(project_path: Path | str, format: str = "json",

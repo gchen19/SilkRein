@@ -45,7 +45,7 @@ from silkrein.firmware.firmware.pin_map import (
 )
 from silkrein.firmware.firmware.rp2040_functions import builtin_table
 from silkrein.firmware.firmware.shared_pads import bare, shared_note
-from silkrein.firmware.firmware.uart_direction import OPPOSITE, read_direction
+from silkrein.firmware.firmware.uart_direction import OPPOSITE, label_warning, read_direction
 from silkrein.firmware.firmware.zephyr import gpio_of, net_signal
 from silkrein.parts.firmware import pin_functions as PF
 
@@ -165,7 +165,7 @@ def required_function(row: dict, parts: dict, vocabulary: list[str],
             if way["signal"] is None:
                 req["signals"] = sorted({sig["signal"], OPPOSITE[sig["signal"]]})
                 req["direction_unknown"] = way["why"]
-                req.update({k: way[k] for k in ("far_signal", "evidence") if k in way})
+                req.update({k: way[k] for k in ("far_signal", "evidence", "label") if k in way})
             else:
                 req["basis"] += f"; direction from the far end ({way['evidence']})"
         elif sig["signal"] in ("mosi", "miso"):
@@ -281,6 +281,25 @@ def _settle_direction(req: dict, funcs: list[str], any_pin: bool) -> dict:
         f"reads the other way from this side, and this pin cannot be both")}
 
 
+def _weigh_label(req: dict, funcs: list[str], any_pin: bool, row: dict) -> dict:
+    """A connector's label (#709) settles a UART's direction when the net name
+    agrees with it and the pin can carry that signal and not the other; in any
+    other case the direction stays open and ``warning`` says who disagrees."""
+    label, named = req.get("label"), req["named"]
+    if label is None:
+        return req
+    can = {s: _candidates(req, s, funcs) for s in req["signals"]}
+    if label["agrees"] and not any_pin and [s for s in can if can[s]] == [named]:
+        out = {k: v for k, v in req.items() if k != "direction_unknown"}
+        return {**out, "signals": [named], "basis": (
+            f"{req['basis']}; direction from the connector label ({label['evidence']}), "
+            f"which the net name and the pin's functions both agree with")}
+    fits = ", ".join(sorted(f for fns in can.values() for f in fns))
+    pin_says = ("the pin can carry either" if any_pin or all(can.values()) else
+                f"the pin can only be {fits}" if fits else "the pin can carry neither")
+    return {**req, "warning": label_warning(row, named, label, pin_says)}
+
+
 def _spell(req: dict, signal: str | None = None) -> str:
     inst = "" if req["instance"] is None else str(req["instance"])
     return f"{req['word']}{inst}_{(signal or req['named']).upper()}"
@@ -374,8 +393,11 @@ def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
         return {**base, "status": "undetermined",
                 "reason": f"pin {row['name']} is not in the pin-function table"}
     if req["type"] == "serial":
-        req = _settle_direction(req, funcs, table.any_pin)
+        req = _weigh_label(_settle_direction(req, funcs, table.any_pin), funcs,
+                           table.any_pin, row)
         got = _refuse_contradiction(_check_serial(req, funcs, table, mcu), req)
+        if "warning" in req:
+            got["warning"] = req["warning"]
         return _spi_role_caveat({**base, "_req": req, **got}, req, funcs)
     if req["type"] == "literal":
         return _check_literal(base, req, funcs)
@@ -605,7 +627,7 @@ def _pad_low(name: str, low: set[str]) -> bool:
 _ROW_KEYS = ("pin", "name", "net", "peers", "status", "kind", "required",
              "resolved", "candidates", "available", "conflicts_with",
              "as_named_from_the_mcu", "basis",
-             "detail", "reason", "note")
+             "detail", "reason", "note", "warning")
 
 
 def is_gpio(family: str, row: dict, table: PF.PinFunctionTable) -> bool:
@@ -656,6 +678,7 @@ def check_mcu(mcu: dict, pin_map: dict, table: PF.PinFunctionTable) -> dict:
         "undetermined": [{"ref": ref, **r} for r in clean
                          if r["status"] == "undetermined"],
         "advisories": [{"ref": ref, **a} for a in advisories],
+        "warnings": [f"{ref} {r['warning']}" for r in clean if "warning" in r],
         "pins": clean, "skipped": skipped,
     }
 
@@ -773,9 +796,11 @@ def check_pinmux(project_path: Path | str, ref: str | None = None,
     verdict = ("violations" if violations else
                "incomplete" if unchecked or undetermined else "clean")
     unconfirmed = any(m["data_source"].get("confirmed") is False for m in mcus)
+    warnings = [*([_EXTRACTION_WARNING] if unconfirmed else []),
+                *(w for m in mcus for w in m["warnings"])]
     return {
         "ok": True, "verdict": verdict, "source": str(sch),
-        **({"warnings": [_EXTRACTION_WARNING]} if unconfirmed else {}),
+        **({"warnings": warnings} if warnings else {}),
         "netlist": "kicad-cli sch export netlist --format kicadxml",
         "summary": {"mcus_checked": len(mcus), "mcus_unchecked": len(unchecked),
                     "violations": len(violations), "undetermined": undetermined,

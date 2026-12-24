@@ -37,7 +37,7 @@ import re
 
 from silkrein.core.authoring.sch.pin_roles import normalize_pin_segments
 from silkrein.firmware.firmware.shared_pads import unshared
-from silkrein.firmware.firmware.uart_direction import OPPOSITE, read_direction
+from silkrein.firmware.firmware.uart_direction import OPPOSITE, label_warning, read_direction
 
 __all__ = ["ZEPHYR_FAMILIES", "gpio_of", "net_signal", "zephyr_skeleton"]
 
@@ -169,7 +169,11 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
                 todo.append({**base, "reason": (
                     f"{_NO_DIRECTION}: the net is called {signal.upper()} "
                     f"but not whose; {way['why']}; "
-                    + _both_readings(family, signal, gpio))})
+                    + _both_readings(family, signal, gpio)),
+                    **({"warning": label_warning(
+                        row, signal, way["label"], "the pin can carry either"
+                        if family == "nrf" else "what the pin can carry is not known "
+                        "(no pin-function table)")} if "label" in way else {})})
                 continue
             basis += f"; direction from the far end ({way['evidence']})"
         shared = sorted({p.rpartition(".")[0] for p in row["peers"]} & other_mcus)
@@ -240,5 +244,6 @@ def zephyr_skeleton(mcu: dict, pin_map: dict, board: str, table=None,
                + "".join(f"; missing: {m}" for m in refused.get("missing", ())))
         raise ValueError(msg)
     from silkrein.firmware.firmware import zephyr_board, zephyr_derive
-    return zephyr_board.board_skeleton(
-        mcu, board, zephyr_derive.derive(mcu, pin_map, table, tree), placeholders)
+    d = zephyr_derive.derive(mcu, pin_map, table, tree)
+    return {**zephyr_board.board_skeleton(mcu, board, d, placeholders),
+            "warnings": d["warnings"]}

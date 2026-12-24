@@ -85,6 +85,67 @@ def test_a_header_beside_the_device_does_not_veto_it():
     assert [d["signal"] for d in sk["derived"]] == ["tx"]
 
 
+def _stm(net: str, functions: list[str], *far) -> tuple[dict, dict, PF.PinFunctionTable]:
+    pm = PM.build_pin_map(netlist([
+        part("U1", "STM32L451CEUx", "MCU_ST_STM32L4", {"42": io("PB6", net)}), *far]))
+    table = PF.PinFunctionTable("symbol_alternates", "test", "test", [
+        {"number": "42", "name": "PB6", "functions": functions}])
+    return pm["mcus"][0], pm, table
+
+
+@pytest.mark.parametrize(("net", "label", "functions", "resolved"), [
+    ("MCU_UART_TX", "RXD", ["USART1_TX", "I2C1_SCL"], "USART1_TX"),
+    ("MCU_UART_RX", "TX", ["USART1_RX"], "USART1_RX")])
+def test_a_header_label_counts_when_net_name_and_pin_agree(net, label, functions, resolved):
+    mcu, pm, table = _stm(net, functions, _far("J1", "Connector_Generic", label, net))
+    check = MUX.check_mcu(mcu, pm, table)
+    (row,) = check["pins"]
+    assert (row["status"], row["resolved"]) == ("ok", resolved)
+    assert "connector label (J1.1 is named" in row["basis"] and check["warnings"] == []
+    sk = Z.zephyr_skeleton(mcu, pm, "brd", table=table)
+    assert [d["function"] for d in sk["derived"]] == [resolved] and sk["warnings"] == []
+
+
+@pytest.mark.parametrize(("label", "functions", "says"), [
+    ("TX", ["USART1_TX"], "makes this end RX"),                    # the label disagrees
+    ("RXD", ["USART1_RX"], "the pin can only be USART1_RX"),       # the pin disagrees
+    ("RXD", ["USART1_TX", "UART4_RX"], "the pin can carry either"),
+    ("RXD", ["I2C1_SCL"], "the pin can carry neither"),
+])
+def test_a_header_label_that_not_all_agree_with_is_warned_about(label, functions, says):
+    mcu, pm, table = _stm("MCU_UART_TX", functions,
+                          _far("J1", "Connector_Generic", label, "MCU_UART_TX"))
+    check = MUX.check_mcu(mcu, pm, table)
+    assert check["pins"][0]["status"] != "ok"
+    (warning,) = check["warnings"]
+    assert warning.startswith("U1 pin 42 PB6, net MCU_UART_TX") and says in warning
+    sk = Z.zephyr_skeleton(mcu, pm, "brd", table=table)
+    assert sk["derived"] == [] and sk["warnings"] == [warning]
+    assert group_pins(mcu, pm, table, None)["warnings"] == [warning]
+    assert PM._warned([sk]) == {"warnings": [warning]} and PM._warned([{}]) == {}
+
+
+@pytest.mark.parametrize("table", [False, True], ids=["no_table", "nordic_table"])
+def test_an_nrf_header_label_is_always_warned_about(table):
+    sk, _ = _skeleton(_nrf("UART0_TX", _far("J1", "Connector_Generic", "RXD")), table)
+    assert sk["derived"] == []
+    (warning,) = sk["warnings"]
+    assert "the pin can carry either" in warning
+
+
+def test_an_unlabelled_header_pin_is_a_todo_without_a_warning():
+    sk, _ = _skeleton(_nrf("UART0_TX", _far("J1", "Connector_Generic", "Pin_1")), True)
+    assert sk["derived"] == [] and len(sk["todo"]) == 1 and sk["warnings"] == []
+
+
+def test_a_header_on_the_net_does_not_hide_the_device_past_a_resistor():
+    sk, _ = _skeleton(_nrf("UART0_TX", _far("J1", "Connector_Generic", "TX"),
+                           part("R1", "22", "Device", {"1": ("", "passive", "UART0_TX"),
+                                                       "2": ("", "passive", "far")}),
+                           _far("U2", "Interface_USB", "RXD", "far")), True)
+    assert [d["signal"] for d in sk["derived"]] == ["tx"] and sk["warnings"] == []
+
+
 @pytest.mark.parametrize("lib", ["Connector_Generic", "MyParts"])
 def test_a_connector_past_a_series_resistor_is_still_a_connector(lib):
     nl = _nrf("UART0_TX", part("R1", "22", "Device", {
