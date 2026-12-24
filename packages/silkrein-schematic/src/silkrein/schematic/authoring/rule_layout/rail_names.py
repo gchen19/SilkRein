@@ -66,7 +66,7 @@ def is_supply_name(net):
 def is_known_supply(net):
     """Has KiCad a supply symbol of this name? A reader looks for that symbol (O18)."""
     up = (net or "").strip().upper()
-    return up in _SYMBOLS and not is_ground_name(up) or up in ("VSS", "VSSA")
+    return up in ("VSS", "VSSA") or (up in _SYMBOLS and not is_ground_name(up))
 
 
 def is_rail_word(name):

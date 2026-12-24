@@ -75,7 +75,8 @@ def _side(d, net, p, other, axis):
                 run = [q for w in d.wires if w[0] == n for q in w[1:] if on_segment(q, a, b)]
                 run += [q.at for r in d.parts for q in d.pins(r)
                         if q.net == n and on_segment(q.at, a, b)]  # fmt: skip
-                run += [t[1] for t in (*d.powers, *d.labels) if t[0] == n and on_segment(t[1], a, b)]
+                run += [t[1] for t in (*d.powers, *d.labels)
+                        if t[0] == n and on_segment(t[1], a, b)]  # fmt: skip
                 todo += [(n, q) for q in run]
         for r in d.parts:
             if r not in parts and any(q.at == at and q.net == n for q in d.pins(r)):

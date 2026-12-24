@@ -151,11 +151,10 @@ class Model:
             "output" in types and not (named and self._from_a_module(n))
         ):
             return False
-        if named and is_known_supply(n):
-            return True  # KiCad has a symbol of this name, and a reader looks for it (O18)
         if self.output_name(n):  # O11: a rail only where a regulator makes it
             return self.made(n)
-        if types & {"power_in", "power_out"}:
+        # where KiCad has a symbol of this name, a reader looks for it (O18)
+        if types & {"power_in", "power_out"} or (named and is_known_supply(n)):
             return named or not self._through_resistor(nn)
         if len(nn) == 1 and nn[0][0] in self.dev:
             return named and self.reading.role(*nn[0]) in _FED

@@ -6,11 +6,14 @@ from tests._circuits_366 import written
 
 _MCU = "MCU_ST_STM32F0:STM32F030F4Px | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"
 _USB = "Connector:USB_B_Micro | Connector_USB:USB_Micro-B_Molex-105017-0001"
+_USB_C = ("Connector:USB_C_Receptacle_USB2.0_16P | "
+          "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal")
 _ARRAY = "USBLC6-2SC6 | Power_Protection:USBLC6-2SC6 | Package_TO_SOT_SMD:SOT-23-6"
 _BUTTON = "SW_Push | Switch:SW_Push | Button_Switch_SMD:SW_SPST_TL3342"
 _XTAL = "8MHz | Device:Crystal | Crystal:Crystal_HC49-4H_Vertical"
 _TVS = "Device:D_TVS | Diode_SMD:D_SOD-323"
-_HEAD = "Connector_Generic:Conn_01x0{n} | Connector_PinHeader_2.54mm:PinHeader_1x0{n}_P2.54mm_Vertical"
+_HEAD = ("Connector_Generic:Conn_01x0{n} | "
+         "Connector_PinHeader_2.54mm:PinHeader_1x0{n}_P2.54mm_Vertical")
 
 _SPECS = {
     # an ESD array between a USB socket and a UART bridge
@@ -32,7 +35,7 @@ RXD: U2.3 J2.2
 """),
     # the same for a USB-C socket with its two pull-downs
     "usb_c_array": (f"""
-J1 | USB_C | Connector:USB_C_Receptacle_USB2.0_16P | Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal
+J1 | USB_C | {_USB_C}
 U1 | {_ARRAY}
 U2 | STM32F030F4P6 | {_MCU}
 R1 | 5.1k
