@@ -63,6 +63,6 @@ time and money to make a sheet matter too.
 
 ## 2026-12-23, after the owner's vote
 
-15. **One owner vote is reported as open.** On Sonnet's rs485_node the vote (A) and the one-sided reason given for it point to different sheets. It is
-   counted as given; `results/stage1/README.md` also states the other reading. No rule outcome depends on it.
+15. **One owner vote corrected after the arms were revealed.** On Sonnet's rs485_node the vote (A) and the one-sided reason given for it, written blind, pointed
+   to different sheets. Asked, the owner said the other sheet (P) was meant, by a tiny margin. Both tallies are published; no rule outcome depends on it.
 16. **The fault counts are not registered.** `harness/faults.py` was written after the owner's comments were read, to count what they name.

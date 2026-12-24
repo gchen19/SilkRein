@@ -7,7 +7,7 @@ errors, so only the look and the effort differ. The first cell is in [`stage1_af
 | | P | A | tie |
 |---|---|---|---|
 | Model panel, 12 cells (**the registered score**: P 3 + 2/2 = **4 of 12**) | 3 | 7 | 2 |
-| Owner, blind, 11 cells | 2 | 2 | 7 |
+| Owner, 11 cells, one vote corrected (as first cast: 2, 2, 7) | 3 | 1 | 7 |
 | Sheets the owner would use as they are | 5 of 11 | 5 of 11 | |
 | Median cost, Opus / Sonnet | $1.56 / $0.36 | $1.88 / $0.77 | |
 | Median minutes, Opus / Sonnet | 7.9 / 2.8 | 9.0 / 6.4 | |
@@ -33,7 +33,7 @@ reach 4 to 16. "P is better" needs 17. So stage 2 can only choose between "not s
 | Opus | solar charger buck | 14 | A | A | no / yes |
 | Opus | daq_node | 89 | P | tie | yes / yes |
 | Sonnet | solar charger buck | 14 | A | tie, then P when shown again | no / no |
-| Sonnet | rs485_node | 45 | tie | A (see below) | no / no |
+| Sonnet | rs485_node | 45 | tie | P, by a tiny margin (corrected, see below) | no / no |
 | Sonnet | afe4ch | 42 | P | tie | no / no |
 | Sonnet | USB hub flash | 9 | tie | tie, and tie again | yes / yes |
 | Sonnet | rp2040_min | 40 | A | P | no / no |
@@ -49,8 +49,12 @@ Panel controls: 0 false preferences in 10 (2 + 4 + 4).
 - Several judges marked P down for loose power flags at the bottom of the sheet; the owner never mentioned them.
 - The owner named faults no judge raised: a protection diode not wired to its connector, a decoupling capacitor away from its
   chip, supplies and ground written as text.
-- **One owner vote is open.** On Sonnet's rs485_node the vote is A, but the only fault named for one sheet alone, a crystal not wired to the
-  controller, is a fault of A. It is counted as given. Read the other way, the owner's score is P 3, A 1; no rule outcome changes.
+- **One owner vote was corrected.** On Sonnet's rs485_node the vote cast was A, but the only fault named for one sheet alone, a crystal not
+  wired to the controller, is a fault of A. Asked, the owner said P was meant, "only a tiny margin". The arms had been revealed by then, but the reason was
+  written blind. `owner/votes.json` holds the votes as cast, `owner/votes_corrected.json` the corrected ones. No rule outcome changes.
+- On that sheet the owner also named the odd placement of the reset-button filter and the analog filters: R1 and C12 stand at the same height, so
+  the reset wire doubles back over C12, and C13 and C14 stand slightly off their resistors, so each wire has a small kink. The agent placed them so; the tool drew
+  it without a warning, since it reports overlaps but not detours or kinks.
 
 ## Why fewer than half the sheets are usable
 
