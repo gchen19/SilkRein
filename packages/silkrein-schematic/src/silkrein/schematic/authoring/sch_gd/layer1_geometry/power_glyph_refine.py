@@ -85,6 +85,12 @@ def _label_crossing_cost(pool) -> float:
     return LABEL_TEXT_CROSSING_COST * len(plain_label_crossings(pool))
 
 
+def _stands_up(was: float, rot: float) -> bool:
+    """Would this turn make a level net name read sideways? Only ``_horizontalize_net_labels``
+    may leave a name upright, and it records why (``kept_vertical``)."""
+    return round(was) % 180 == 0 and round(rot) % 180 != 0
+
+
 @work_bound.stage("glyph_label_refine")
 def refine_power_glyphs(
     geometry: Geometry,
@@ -330,6 +336,8 @@ def refine_power_glyphs(
             for rot in _ROTS:
                 if abs(rot - orig_rot) < _EPS:
                     continue
+                if kind == "label" and _stands_up(orig_rot, rot):
+                    continue    # R3, #366: this pass runs after the one that keeps names level
                 if kind == "power" and faces_into_own_pin(obj, int(rot)):
                     continue    # SR-2015: no kind prices it, so the gate cannot (SR-2034)
                 if not work_bound.take("glyph_label_refine"):
