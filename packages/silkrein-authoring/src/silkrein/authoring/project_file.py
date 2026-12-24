@@ -105,6 +105,9 @@ def ensure_project_file(
     action}`` with ``action`` ``"created"`` (the ``.kicad_dru`` is then in
     ``written``), ``"appended"`` (to the user's own ``.kicad_dru``, whose rules
     are untouched) or ``"kept_existing"`` (a rule of that name was there already).
+    ``pad_hole_rule`` is the same for small holes in the footprints' own pads
+    (``{min_mm, refs, dru, action}``); ``warnings``, when present, names the parts
+    whose pad holes the fab does not drill.
     """
     pcb = Path(pcb)
     out = {"pcb": str(pcb), "project": None, "source": None, "written": []}
@@ -132,6 +135,14 @@ def ensure_project_file(
     own = merge_own_npth_rules(pcb)
     if own is not None and own["action"] == "created":
         written.append(own["dru"])
+    # #548: holes in the footprints' own pads (pad_hole_rule)
+    from silkrein.core.authoring.pad_hole_rule import apply_pad_hole_rule
+    pads, warnings = apply_pad_hole_rule(pcb, gen["board"])
+    if pads is not None and pads["action"] == "created":
+        written.append(pads["dru"])
+    if warnings:
+        out["warnings"] = warnings
     return {**out, "ok": True, "project": str(project), "source": "fab_profile",
             "fab_profile": gen["profile"], "layers": gen["layers"],
-            "written": written, "via_hole_rule": via, "own_npth_rules": own}
+            "written": written, "via_hole_rule": via, "own_npth_rules": own,
+            "pad_hole_rule": pads}
