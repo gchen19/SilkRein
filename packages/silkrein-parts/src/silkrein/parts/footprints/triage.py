@@ -52,6 +52,8 @@ Three layers, all offline-testable:
    ``output_current >= 300 mA`` without a stated load still means that a dropout
    ``@ 10mA`` is not enough.
 
+   A supply range that is given at 25 °C alone holds where the part operates (#723).
+
    A constraint on ``switch_current_limit`` may say ``"senses": "peak"`` or ``"valley"``, as
    ``current_limit`` of ``compare_solutions`` does: a limit on the other current, or on one
    that is not said, is then ``marginal`` (#727).

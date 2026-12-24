@@ -3796,6 +3796,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
+- **A supply range given at 25 °C alone is held to the part's operating temperature range
+  (#723).** Every row under a "TA = 25 °C" heading has that temperature, a supply range too. With
+  `ambient` stated it `meets` when `operating_temperature` (a listing's or a saved row) covers
+  the ambient, and the note says so; without one it is `marginal`, and the note says to look it up.
+  A row for a range of temperatures keeps its own, and of two rows the one that covers the ambient is
+  read. A maker that marks only the rows that hold over temperature, and leaves the supply range
+  unmarked, means 25 °C: that is not noticed. No other quantity is read this way.
 - **A switch current limit is held to the peak or the valley only if you ask (#727).** Give the
   constraint `senses: peak` or `valley`: a limit of the other kind, or one that does not say, is
   then `marginal` whatever its value. No listing says it, and a saved row does only in its own
