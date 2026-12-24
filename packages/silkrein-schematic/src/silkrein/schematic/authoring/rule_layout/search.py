@@ -289,7 +289,7 @@ class _Search:
                 self._descend(self.max_evals)
                 if self.top is None or self.best.cost < self.top[0].cost - EPS:
                     self.top = (self.best, self.lay, self.opt)
-            self.max_evals, self.held = budget + spare, None
+            self.max_evals, self.held = budget, None
             new = self.top
             if new is None or any(w.miss(m, new[0]) for w in sv.wishes) \
                     or new[0].cross > old[0].cross \

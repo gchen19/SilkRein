@@ -198,3 +198,17 @@ def test_buttons_that_differ_in_their_widths_alone_stay_as_they_are(monkeypatch)
     with_wish = sheet_text(draw(_buttons()).drawing)
     monkeypatch.setattr(search._Search, "_wishes", lambda self: None)
     assert sheet_text(draw(_buttons()).drawing) == with_wish
+
+
+def test_the_wish_takes_no_share_from_the_steps_after_it(monkeypatch):
+    seen, wishes = [], search._Search._wishes
+
+    def watched(self):
+        before = self.max_evals
+        wishes(self)
+        seen.append((before, self.max_evals, bool(self.sv.wishes)))
+
+    monkeypatch.setattr(search._Search, "_wishes", watched)
+    assert draw(_filters(3)).drawing
+    assert any(kept for *_n, kept in seen)
+    assert all(before == after for before, after, _kept in seen)
