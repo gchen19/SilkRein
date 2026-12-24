@@ -85,7 +85,8 @@ def ungraded(after: Any, board: Path | str) -> dict | None:
     (#143). ``ok`` turns False and every graded key ``None``, so nothing ranks it."""
     if after.report is not None:
         return None
-    why = " ".join(str(getattr(after, "stderr", "") or getattr(after, "stdout", "") or "").split())[-300:] or "no DRC report"
+    said = getattr(after, "stderr", "") or getattr(after, "stdout", "") or "no DRC report"
+    why = " ".join(str(said).split())[-300:]
     return {"ok": False, "stage": "drc",
             "reason": f"KiCad could not check {Path(board).name}: {why}",
             "drc_after": None, "drc_delta": None, "drc_errors_by_type": None,
