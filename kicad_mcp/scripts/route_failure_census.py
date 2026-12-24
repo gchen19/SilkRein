@@ -99,14 +99,20 @@ def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
     return "router_defect", kind
 
 
+def pre_report(bdir: Path) -> Path:
+    """The pre-route DRC report: with the pours filled (#658) where the bench has one."""
+    filled = bdir / "pre.filled.drc.json"
+    return filled if filled.exists() else bdir / "pre.drc.json"
+
+
 def census(work: Path) -> dict:
     rows, boards = [], {}
-    for bdir in sorted(p for p in work.iterdir() if (p / "pre.drc.json").exists()):
+    for bdir in sorted(p for p in work.iterdir() if pre_report(p).exists()):
         rules = board_rules(bdir)
         boards[bdir.name] = {k: rules[k] for k in
                              ("mask_margin", "mask_min_width", "local_margins", "min_annular")}
         boards[bdir.name]["min_clearance"] = min(c["clearance"] for c in rules["classes"])
-        pre = {_key(v) for v in json.loads((bdir / "pre.drc.json").read_text())["violations"]}
+        pre = {_key(v) for v in json.loads(pre_report(bdir).read_text())["violations"]}
         for rep_path in sorted(bdir.glob("*.rep*.drc.json")):
             if rep_path.name.endswith(".refill.drc.json"):
                 continue
@@ -235,7 +241,7 @@ def probe(work: Path, out: Path, boards: list[str], engines: list[str],
             shutil.copy2(bdir / f"pre{ext}", stage / f"pre{ext}")
         pre = stage / "pre.kicad_pcb"
         ctx = {"pre": pre, "recipe": SimpleNamespace(),
-               "baseline": rb.census(json.loads((bdir / "pre.drc.json").read_text()))}
+               "baseline": rb.census(json.loads(pre_report(bdir).read_text()))}
         fix = rule_fix_intent(rules)
         for engine in engines:
             for arm, intent in (("base", {}), ("rulefix", fix)):

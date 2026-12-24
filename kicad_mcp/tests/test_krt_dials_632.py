@@ -32,14 +32,16 @@ def _via_cost(vias: float, length: float) -> int | None:
     return ik.compile_intent_krt(intent)[0].via_cost
 
 
-def test_the_baseline_is_the_pinned_krts_own_default():
+@pytest.mark.parametrize(("name", "ours"), [("VIA_COST", ik.KRT_DEFAULT_VIA_COST),
+                                            ("TURN_COST", ik.KRT_DEFAULT_TURN_COST)])
+def test_the_baseline_is_the_pinned_krts_own_default(name, ours):
     krt_dir = KiCadRoutingToolsBackend().dir
     defaults = krt_dir / "py_router" / "routing_defaults.py" if krt_dir else None
     if defaults is None or not defaults.is_file():
         pytest.skip("no KRT checkout to compare with")
-    m = re.search(r"^VIA_COST\s*=\s*(\d+)", defaults.read_text(), re.MULTILINE)
-    assert m, "KRT moved VIA_COST: find its new home and point this test at it"
-    assert int(m.group(1)) == ik.KRT_DEFAULT_VIA_COST
+    m = re.search(rf"^{name}\s*=\s*(\d+)", defaults.read_text(), re.MULTILINE)
+    assert m, f"KRT moved {name}: find its new home and point this test at it"
+    assert int(m.group(1)) == ours
 
 
 def test_equal_weights_leave_krts_price_alone():
@@ -54,6 +56,55 @@ def test_equal_weights_leave_krts_price_alone():
 def test_four_times_dearer_is_four_times_krts_default():
     assert _via_cost(4.0, 1.0) == 4 * ik.KRT_DEFAULT_VIA_COST
     assert _via_cost(1.0, 2.0) == round(ik.KRT_DEFAULT_VIA_COST / 2)
+
+
+# --- the bend weight (#655) ---------------------------------------------------
+
+def _turn_cost(objective: dict) -> tuple[int | None, set[str]]:
+    intent, errors = validate_intent({"objective": objective})
+    assert errors == []
+    compiled, ign = ik.compile_intent_krt(intent)
+    return compiled.turn_cost, {i["field"] for i in ign}
+
+
+def test_the_bend_weight_scales_krts_turn_cost():
+    assert _turn_cost({"bends": 3.0}) == (3 * ik.KRT_DEFAULT_TURN_COST, set())
+    assert _turn_cost({"bends": 0.0}) == (0, set())
+    assert _turn_cost({"bends": 1.0, "length": 2.0}) == (ik.KRT_DEFAULT_TURN_COST // 2, set())
+    assert _turn_cost({"bends": 2.0, "length": 2.0}) == (None, set())    # equal: KRT's own
+
+
+@pytest.mark.parametrize("objective", [
+    {"vias": 2.0, "length": 2.0}, {"length": 4.0}, {"length": 0.5}, {"vias": 4.0}])
+def test_an_intent_that_leaves_bends_out_keeps_krts_own_turn_cost(objective):
+    assert _turn_cost(objective) == (None, set())
+    intent = validate_intent({"objective": objective})[0]
+    assert intent.objective.bends is None
+    assert validate_intent(intent.to_dict())[0] == intent        # still left out after JSON
+    assert "objective.bends" not in ik.compile_intent_krt(intent)[0].applied
+
+
+def test_a_huge_bend_weight_is_capped_and_says_so():
+    assert _turn_cost({"bends": 100.0}) == (ik.KRT_MAX_TURN_COST, set())
+    assert _turn_cost({"bends": 1e6}) == (ik.KRT_MAX_TURN_COST, {"objective.bends"})
+    compiled, _ = ik.compile_intent_krt(validate_intent({"objective": {"bends": 1e6}})[0])
+    assert "objective.bends" not in compiled.applied             # one list, not both
+
+
+def test_without_a_length_weight_the_bend_weight_is_named_as_ignored():
+    assert _turn_cost({"bends": 3.0, "length": 0.0}) == (
+        None, {"objective.length", "objective.bends"})
+    assert _turn_cost({"length": 0.0}) == (None, {"objective.length"})
+
+
+@pytest.mark.parametrize("speaks", [True, False])
+def test_the_turn_cost_reaches_route_py_or_is_reported(speaks):
+    compiled = ik.compile_intent_krt(validate_intent({"objective": {"bends": 2.0}})[0])[0]
+    with ik.intent_krt_active(compiled):
+        args = ik.krt_route_args("/nowhere/r.kicad_pcb", None,
+                                 lambda flag: speaks or flag != "--turn-cost")
+    assert args["flags"] == (["--turn-cost", "2000"] if speaks else [])
+    assert [i["field"] for i in args["ignored"]] == ([] if speaks else ["objective.bends"])
 
 
 # --- the guide corridor -------------------------------------------------------

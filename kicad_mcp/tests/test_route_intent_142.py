@@ -306,12 +306,13 @@ def test_krt_round_trip_and_fields():
     assert (k2.kind, k2.owners, k2.applies_to, k2.cost_mm) == ("keepout", (), ("GND",), 1.0)
     assert compiled.net_order == ["SW", "VDD", "VBUS", "3V3"]   # hint, then priority classes
     assert compiled.via_cost == 150                              # 75 x vias / length
-    assert _fields(ign) == {"keepouts[0]", "objective.bends",
+    assert compiled.turn_cost == 1500                            # 1000 x bends / length
+    assert _fields(ign) == {"keepouts[0]",
                             "net_classes[0].preferred_layers", "length_match[0]",
                             "protected_nets"}
     assert set(compiled.applied) == {"corridors[0]", "keepouts[1]", "net_order",
                                      "net_classes[0].priority", "objective.vias",
-                                     "objective.length"}
+                                     "objective.length", "objective.bends"}
 
 
 def test_krt_rasterize_and_fold():

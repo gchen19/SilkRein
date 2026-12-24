@@ -426,11 +426,12 @@ without the jitter band; record every round so an agent can see what it already 
 1. **Fix the lost arms** (days). Defects 1, 2, 4, 7, 10 and 12 are done. PRs [#533](https://github.com/gchen19/silkroute-public/pull/533) and
    [#560](https://github.com/gchen19/silkroute-public/pull/560) both improve Freerouting, today's default engine, so re-measure once they land.
    *Done when* Trouting runs on renamed layers.
-2. **A ruler with layers** (days). Add 12 to 15 four-layer PCBench boards and the three BGA fixtures to the bench. Fix defect 6 first, or a
-   clean machine cannot fetch them. The D3 set has 1 board in 119 with more than 2 layers and no poured zones, so it cannot see most of this review.
+2. **A ruler with layers** (days). *Done in [#658](https://github.com/gchen19/SilkRoute-public/issues/658):* `router_bench.py --corpus pcbench-4l` and the BGA fixtures by name; the first
+   baseline is `design/router_bench/2026-12-23-658-four-layer-corpus.md`. The plan was: add 12 to 15 four-layer PCBench boards and the three
+   BGA fixtures to the bench, after defect 6, or a clean machine cannot fetch them. The D3 set has 1 board in 119 with more than 2 layers and no poured zones, so it cannot see most of this review.
 3. **Dial catalogue, option channel, `explain_route`** (1 to 2 weeks; [#143](https://github.com/gchen19/silkroute-public/issues/143)). Includes defects 3 and 11. *Done when* every dial of section 4 is
    reachable, validated and echoed, and each failure carries a cause.
-4. **Via count from current** ([#259](https://github.com/gchen19/silkroute-public/issues/259)) and class merging. Fix defect 9 first. The first
+4. **Via count from current** ([#259](https://github.com/gchen19/silkroute-public/issues/259)) and class merging. Defect 9 is fixed. The first
    closed electrical loop. *Done when* a check on an unknown net fails and the #259 board gets enough vias with no new DRC error.
 5. **Escape plan for QFN and BGA** ([#30](https://github.com/gchen19/silkroute-public/issues/30), [#32](https://github.com/gchen19/silkroute-public/issues/32)), and escape room as a placement input. Includes defect 8.
 6. **Tuning runner** ([#144](https://github.com/gchen19/silkroute-public/issues/144)), on the boards of step 2, with the jitter control built in.
@@ -447,6 +448,9 @@ GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 1. **Should Trouting become the default where it is installed, with KRT finishing what is open?** I recommend yes for boards without a fine-pitch
    ball grid. Against it: it needs a separate install, it writes nothing if it runs out of time, and it lays about four times the vias of today's
    default on 4 layers. Re-measure once #533 and #560 land, because both improve Freerouting.
+   *Re-measured 2026-12-23 with both in* (`design/router_bench/2026-12-23-658-four-layer-corpus.md`, 15 real 4-layer boards, one route each):
+   Trouting is clean on 7, Freerouting and KRT on 2 each, the best of the three on 9. Trouting laid 1.35 times Freerouting's vias, wrote nothing
+   on one board, and was last or second on the three BGA boards. The recommendation stands.
 2. **Are 0.5 mm BGA and HDI in scope?** *Decided 2026-12-22: yes, to be considered.* So step 9 is planned work, not
    conditional. It still starts with the cheap paths of section 8, after the escape plan of step 5.
 3. **May the MCP run several engines at once on a user's machine?** *Decided 2026-12-22: probably yes, hybrids included, when there is compute to
@@ -456,22 +460,23 @@ GPU has no step of its own: measure `TR_GPU=1` once on a machine that has one.
 ## 11. Defects found on the way
 
 Defects 1 ([#611](https://github.com/gchen19/SilkRoute-public/issues/611)) and 12 ([#616](https://github.com/gchen19/SilkRoute-public/issues/616)) are fixed, and so are
-2, 4 and 7 ([#632](https://github.com/gchen19/SilkRoute-public/issues/632)) and 10 ([#633](https://github.com/gchen19/SilkRoute-public/issues/633), [#634](https://github.com/gchen19/SilkRoute-public/issues/634)); the rest are not. Two are already known: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
-defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-public/issues/32). The others are not filed.
+2, 4 and 7 ([#632](https://github.com/gchen19/SilkRoute-public/issues/632)), 10 ([#633](https://github.com/gchen19/SilkRoute-public/issues/633), [#634](https://github.com/gchen19/SilkRoute-public/issues/634)), 3 ([#655](https://github.com/gchen19/SilkRoute-public/issues/655)), 11 ([#656](https://github.com/gchen19/SilkRoute-public/issues/656)), 6 ([#657](https://github.com/gchen19/SilkRoute-public/issues/657))
+and 9 ([#636](https://github.com/gchen19/SilkRoute-public/issues/636)). Two are left: defect 5 is the open decision in [#41](https://github.com/gchen19/silkroute-public/issues/41), and
+defect 8 is listed as left over in [#32](https://github.com/gchen19/silkroute-public/issues/32).
 
 | # | defect | where | effect |
 |---|---|---|---|
 | 1 | Trouting is given canonical layer names (`In1.Cu`), but it knows the board's own names. A renamed plane layer makes it exit 1 | `autorouter/external.py` `_trouting_prepare` | The arm is lost, and `best` runs without it. 49 of 123 PCBench boards with 4 or more layers rename a copper layer; on the 119 that load, the arm was lost on 32, where a renamed layer is a plane [new]. Fixed in [#611](https://github.com/gchen19/SilkRoute-public/issues/611) |
 | 2 | The intent compiler assumes KRT's via cost is 50; it is 75 | `route/intent_krt.py:41` | A neutral objective makes vias a third cheaper. "4x" is really 2.7x [new]. Fixed in [#632](https://github.com/gchen19/SilkRoute-public/issues/632) |
-| 3 | `objective.bends` is reported as impossible on KRT, which has `--turn-cost` | `route/intent_krt.py:139` | A working dial is refused |
+| 3 | `objective.bends` is reported as impossible on KRT, which has `--turn-cost` | `route/intent_krt.py:139` | A working dial is refused. Fixed in [#655](https://github.com/gchen19/SilkRoute-public/issues/655) |
 | 4 | `guide_corridor` draws the guide and never passes `--guide-corridor` | `autorouter/routability_backend.py:474` | An advertised capability does nothing. Fixed in [#632](https://github.com/gchen19/SilkRoute-public/issues/632) |
 | 5 | Freerouting counts a pad inside a pour outline as connected, though the fill does not reach it | `confirm_pour` is off by default | FR says 1 open, KiCad says 17 (`ml:Radar`); 2 against 10 (`ml:arf154`), 1 against 22 (`ml:TinyTracker`) [new] |
-| 6 | The PCBench fetch clones without checkout, and skips the checkout when HEAD is already the pinned commit | `kicad_mcp/scripts/router_bench_corpus.py:168` | A clean machine converts 0 of 119 boards [new] |
+| 6 | The PCBench fetch clones without checkout, and skips the checkout when HEAD is already the pinned commit | `kicad_mcp/scripts/router_bench_corpus.py:168` | A clean machine converts 0 of 119 boards [new]. Fixed in [#657](https://github.com/gchen19/SilkRoute-public/issues/657) |
 | 7 | Setting any `krt_env` turns off the reserve that saves a board on timeout | `autorouter/engines.py:439` | Must go before those knobs are exposed. Fixed in [#632](https://github.com/gchen19/SilkRoute-public/issues/632) |
 | 8 | Declaring no via-in-pad binds the fanout stage only | `autorouter/fanout_stage.py` | Routers then put 11 to 13 vias on balls themselves [bench] |
-| 9 | Ampacity and reference-plane checks pass on a net that does not exist | `pdn_ampacity.py`, `pdn_reference_plane.py` | An agent reads a typo as success [new] |
+| 9 | Ampacity and reference-plane checks pass on a net that does not exist | `pdn_ampacity.py`, `pdn_reference_plane.py` | An agent reads a typo as success [new]. Fixed in [#636](https://github.com/gchen19/SilkRoute-public/issues/636) |
 | 10 | Placer ignores mounting holes, polygon outlines and board side | `placer_legalize.py`, `placer_constraints.py` | Illegal or wasteful placements that score as perfect [new]. Fixed in [#633](https://github.com/gchen19/SilkRoute-public/issues/633) and [#634](https://github.com/gchen19/SilkRoute-public/issues/634) |
-| 11 | Undeclared MCP arguments are dropped silently | all tools | An agent believes it turned a dial |
+| 11 | Undeclared MCP arguments are dropped silently | all tools | An agent believes it turned a dial. Fixed in [#656](https://github.com/gchen19/SilkRoute-public/issues/656) |
 | 12 | The Freerouting path has the same name mismatch as defect 1, but silently: the DSN carries user layer names, so no `use_layer` limit is written | `autorouter/plane_layers.py` `restrict_dsn_plane_layers` | On a board with renamed planes Freerouting may route signals through them, while the result says `restricted: true` [new]. Fixed in [#616](https://github.com/gchen19/SilkRoute-public/issues/616) |
 
 ## 12. Limits
