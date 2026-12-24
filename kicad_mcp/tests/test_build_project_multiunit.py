@@ -55,6 +55,12 @@ _FIXTURES = Path(__file__).parent / "datasets" / "symbol_banking"
 # The three PR SR-226 multi-unit goldens.
 _MU_FIXTURES = ("mcu100_lqfp.json", "bga84_ioflat.json", "soc65_nc_ep.json")
 _ALLOWED_WARNING_TYPES = {"isolated_pin_label"}
+#: The notes a sheet must carry (#743), and no others: the fixtures do not say what these
+#: pins are for.
+_PIN_NOTES: dict[str, list[str]] = {
+    "mcu100_lqfp.json": ["CHECK U1 pin 97 (VREF+): purpose not known, wiring not checked"],
+    "soc65_nc_ep.json": ["CHECK U1 pin 56 (VREF+): purpose not known, wiring not checked"],
+}
 
 
 # --- parse_spec: ref+unit spec model ----------------------------------------
@@ -536,14 +542,17 @@ def test_build_project_multiunit_erc_zero_errors(built):
     out = built["out"]
     cli = KiCadCli()
     r = cli.erc(Path(built["result"]["files"]["sch"]), out / "erc.json")
-    errors, bad_warnings = [], []
+    errors, bad_warnings, notes = [], [], []
     for sheet in (r.report or {}).get("sheets", []):
         for v in sheet.get("violations", []):
             if v.get("severity") == "error":
                 errors.append((v.get("type"), v.get("description")))
+            elif v.get("type") == "generic-warning":
+                notes.append(v.get("description"))
             elif v.get("type") not in _ALLOWED_WARNING_TYPES:
                 bad_warnings.append((v.get("type"), v.get("description")))
     assert errors == [], f"{built['fixture']}: ERC errors: {errors}"
     assert bad_warnings == [], (
         f"{built['fixture']}: unexpected ERC warnings: {bad_warnings}"
     )
+    assert sorted(notes) == _PIN_NOTES.get(built["fixture"], [])
