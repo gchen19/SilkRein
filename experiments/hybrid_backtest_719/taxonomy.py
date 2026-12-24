@@ -17,7 +17,7 @@ Mechanical, from report fields only (``level0.py`` rows) plus the ERC of the hum
   drawing fault (crossing, wire on a glyph, ...), no L1 trigger. This is the issue's "none of
   these".
 
-*Must* rules, after ``design/sch_rule_layout_review_2026-12-22.md`` section 4 (a rule mapped to a
+*Must* rules, after section 4 of the #366 branch's rule-layout review of 2026-12-22 (a rule mapped to a
 *must* row): O1 (B1), O3 and O5 (D2), O4 (D6), O6 (C4), O11 (E10), O12 (E8), O13 (the owner's
 "rule violations" for a symbol that does not express its part). *Prefer*: O2 (E4), O7 (E6),
 O8 (D4), O9, O10, O14 (B2/B3 conventions).

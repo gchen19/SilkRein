@@ -74,7 +74,7 @@ end of each circuit is in every row (`load`). Level 0 at `--jobs 4`: 7.1-15.4. L
 ### Clean
 
 - **clean** (proposed before the run, and fixed then): drawn; `netlist_ok`; no ERC error; no *must* rule missed; not `cut_short`.
-  *Must* rules, mapped to the must rows of `design/sch_rule_layout_review_2026-12-22.md` section 4:
+  *Must* rules, mapped to the must rows of section 4 of `design/sch_rule_layout_review_2026-12-22.md` (on the #366 branch only):
   O1, O3, O4, O5, O6, O11, O12, O13. *Prefer*: O2, O7, O8, O9, O10, O14.
 - **clean_vs_human** (added after level 0's ERC errors were seen, before the originals' ERC was
   measured): the same, counting only ERC errors beyond the human original's own of the same
