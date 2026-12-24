@@ -60,7 +60,7 @@ _PREFIX_KIND = {
     "F": "fuse", "Y": "crystal", "TP": "testpoint", "JP": "jumper",
 }
 _GROUND_PIN = re.compile(
-    r"(?i)^(A|D|P|S|E)?(GND|VSS)(A|D|\d|_\w*)*$"
+    r"(?i)^(A|D|P|S|E)?(GND|VSS)[AD\d]*(_\w*)?$"
     r"|^(EP|PAD|EPAD|THERMAL(_PAD)?|TAB|SHIELD|SHLD|SH)$")
 _GROUND_NET = re.compile(r"(?i)(^|/)((A|D|P|S)?GND(A|D|_\w+)?|VSSA?|0V)$")
 _GENERIC_PIN = re.compile(r"(?i)^(pin_?)?\d*$")

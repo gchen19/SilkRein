@@ -1,0 +1,46 @@
+{
+ "dev033": {
+  "parts": {
+   "PS1": {
+    "pins": {
+     "3": {
+      "role": "ground"
+     }
+    }
+   },
+   "U2": {
+    "pins": {
+     "1": {
+      "role": "ground"
+     },
+     "2": {
+      "role": "supply"
+     },
+     "3": {
+      "role": "input"
+     },
+     "4": {
+      "role": "bidirectional"
+     }
+    }
+   }
+  },
+  "gap": {
+   "PS1": "a declared pin role does not reach the O13 check, which reads the symbol's pin (-Vout on GND)"
+  },
+  "_note": "as run, U2's pins also carried the names GND, VCC, SCL, SDA (pads 1-4); removed here"
+ },
+ "dev085": {
+  "parts": {
+   "C2": {
+    "decouples": "U1"
+   },
+   "C17": {
+    "decouples": "U2"
+   },
+   "C3": {
+    "decouples": "U2"
+   }
+  }
+ }
+}

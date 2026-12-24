@@ -3,14 +3,14 @@
 :func:`read_plots` finds every frame with numbers along two sides, calibrates it,
 traces the curves in it and gives each its text and conditions. What cannot be read is
 returned in ``refused`` with the reason and where it is: a second y axis, a poor axis
-fit, an axis without a unit, a picture instead of a drawing, and a caption that promises
-a curve for which no plot was found.
+fit, an axis without a unit (but an efficiency up to 1.0 is a fraction), a picture instead
+of a drawing, and a caption that promises a curve for which no plot was found.
 """
 from __future__ import annotations
 
 import itertools
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from silkrein.parts.extraction.characteristic_curves import CurveAxis, Plot, Series
@@ -127,6 +127,20 @@ def _stored(axis: Axis, title: str, unit: str) -> CurveAxis:
                      axis.residual_pct)
 
 
+def _in_percent(page: Page, r: _Found) -> tuple[_Found, list[str]]:
+    """An axis "Efficiency" without a unit whose numbers end at 1.0 shows a fraction, as no
+    converter is drawn for less than 1 %. It is turned into percent; any other is left."""
+    x, y = r.axes
+    title, values = axis_titles(page, r.frame, x, y)[1], [k.value for k in y.ticks]
+    if (axis_quantity(title, "%") != "efficiency_pct" or any(k.unit for k in y.ticks)
+            or y.scale != "linear" or min(values) < 0 or max(values) != 1):
+        return r, []
+    ticks = tuple(replace(k, value=100 * k.value, unit="%") for k in y.ticks)
+    return replace(r, axes=(x, replace(
+        y, slope=100 * y.slope, offset=100 * y.offset, ticks=ticks))), [
+        f"y axis: {title!r} without a unit, up to 1.0, was read as a fraction and is in %"]
+
+
 def _titled(page: Page, r: _Found) -> tuple[
         Text | None, tuple[str, str], tuple[str, str], list[str]]:
     """The x title's line, both axes' titles and units, and which unit was mended."""
@@ -184,6 +198,8 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
     if x.slope < 0 or y.slope > 0:
         msg = f"{'x' if x.slope < 0 else 'y'} axis: it runs backwards, which is not read"
         raise AxisError(msg)
+    r, fraction = _in_percent(page, r)
+    x, y = r.axes
     line, x_title, y_title, mended = _titled(page, r)
     far = right_title(r.frame, page.words, [f for f in frames if f != r.frame],
                       axis_titles(page, r.frame, x, y)[1])
@@ -207,7 +223,7 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
     top = page_line(page, r.frame)
     shown = {q for q in (ax.quantity, ay.quantity) if q}
     differs = told_apart_by([*filter(None, m.labels), *m.missing])
-    warnings = mended + _warnings(m, found, r.axes)
+    warnings = fraction + mended + _warnings(m, found, r.axes)
     series = []
     for c, label, way in zip(m.curves, m.labels, m.ways, strict=True):
         points, gaps = _series_points(c, x, y)

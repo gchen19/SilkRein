@@ -280,7 +280,7 @@ def test_chosen_pages(world, cache):
 
 def test_the_schema_is_the_validators_own():
     schema = EC.row_schema()
-    full = {**ROWS[0], "measured_at": AT_5V, "text": "x"}
+    full = {**ROWS[0], "quantity": None, "measured_at": AT_5V, "text": "x", "senses": "peak"}
     kept = EC.table_from_dict({"format": EC.EC_FORMAT, "mpn": "X", "parameters": [full]})
     assert set(schema["row"]) == set(kept.parameters[0]) == set(X.ECRow.model_fields)
     assert set(schema["conditions"]) == set(CONDITION_UNITS)

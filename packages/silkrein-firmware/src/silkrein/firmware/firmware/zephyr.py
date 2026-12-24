@@ -16,10 +16,12 @@ What the schematic can say, and where it says it:
   (``USART1_TX``, ``I2C0_SDA``, ``SPI1_MOSI``). ``SDA`` alone names the signal
   but not the instance, so it stays a TODO: on an nRF the instance is the
   firmware's choice, on an STM32 it is fixed by the alternate function.
-* **UART direction** — NOT the net name. ``UART1_TX`` is somebody's TX; whose
-  is read from the pin name at the other end of the net (a peer pin named
-  ``RXD`` makes this end the transmitter), through one series resistor or
-  ferrite bead if the net ends on one (SR-2597). No such peer, no direction.
+* **UART direction** — NOT the net name alone. ``UART1_TX`` is somebody's TX;
+  whose is read from a device's pin name at the other end of the net (a peer
+  pin named ``RXD`` makes this end the transmitter), through one series
+  resistor or ferrite bead if the net ends on one (SR-2597). No such peer, a
+  connector's label, or a peer that contradicts the net name: no direction
+  (:mod:`uart_direction`).
 
 What the schematic alone cannot say is whether the SoC can put that signal on
 that pin. Since SR-2597 that is asked of the MCU's pin-function table
@@ -35,6 +37,7 @@ import re
 
 from silkrein.core.authoring.sch.pin_roles import normalize_pin_segments
 from silkrein.firmware.firmware.shared_pads import unshared
+from silkrein.firmware.firmware.uart_direction import OPPOSITE, label_warning, read_direction
 
 __all__ = ["ZEPHYR_FAMILIES", "gpio_of", "net_signal", "zephyr_skeleton"]
 
@@ -60,8 +63,6 @@ _BARE = {"SDA": ("i2c", "sda"), "SCL": ("i2c", "scl"),
          "MOSI": ("spi", "mosi"), "MISO": ("spi", "miso"),
          "COPI": ("spi", "mosi"), "CIPO": ("spi", "miso")}
 _SPI_CS = {"CS", "CSN", "NCS", "NSS", "SS", "SSEL"}
-_OPPOSITE = {"tx": "rx", "rx": "tx", "rts": "cts", "cts": "rts"}
-_PEER_UART = re.compile(r"U?\d?(TX|RX|RTS|CTS)D?\d*")
 _ORDER = ("tx", "rx", "rts", "cts", "scl", "sda", "sck", "mosi", "miso")
 _NRF_FUNC = {"tx": "UART_TX", "rx": "UART_RX", "rts": "UART_RTS",
              "cts": "UART_CTS", "sda": "TWIM_SDA", "scl": "TWIM_SCL",
@@ -118,64 +119,23 @@ def net_signal(net: str | None) -> dict | None:
     return out
 
 
-def _uart_names(pin_name: str) -> list[str]:
-    return [m.group(1).lower()
-            for seg in normalize_pin_segments(pin_name)
-            for m in (_PEER_UART.fullmatch(tok) for tok in re.split(r"[^A-Z0-9]+", seg))
-            if m]
-
-
-def _peer_uart_signal(peers: list[str], parts: dict,
-                      series: dict | None = None) -> tuple[set, list[str]]:
-    """UART signal names carried by the PEER pins of a net, and the evidence.
-
-    A pin on the net itself is read first. Only when none of them says TX or
-    RX is the net followed through ONE series resistor / ferrite bead
-    (``series``, :mod:`series_walk`) to the pins on its other side (SR-2597).
-    """
-    seen, evidence = set(), []
-    for peer in peers:
-        ref, _, num = peer.rpartition(".")
-        name = (parts.get(ref, {}).get("pins") or {}).get(num, "")
-        for sig in _uart_names(name):
-            seen.add(sig)
-            evidence.append(f"{peer} is named {name}")
-    if seen or not series:
-        return seen, evidence
-    for peer in peers:
-        ref, _, num = peer.rpartition(".")
-        hop = (series.get(ref) or {}).get("through", {}).get(num)
-        for far in (hop or {}).get("pins", ()):
-            for sig in _uart_names(far["name"]):
-                seen.add(sig)
-                evidence.append(f"{far['pin']} is named {far['name']}, through "
-                                f"{series[ref]['kind']} {ref} ({series[ref]['value']})")
-    return seen, evidence
-
-
-def far_note(peers: list[str], series: dict | None) -> str:
-    """What a walk through the net's series parts reached, for a TODO that
-    could not read a direction: ``'; past R34 (22) the net reaches J8.5
-    (Pin_5)'`` — or ``''`` when there is nothing to walk."""
-    notes = []
-    for peer in peers:
-        ref, _, num = peer.rpartition(".")
-        hop = ((series or {}).get(ref) or {}).get("through", {}).get(num)
-        if hop is None:
-            continue
-        far = ", ".join(f"{f['pin']} ({f['name'] or 'unnamed'})" for f in hop["pins"])
-        notes.append(f"past {ref} ({series[ref]['value']}) the net reaches "
-                     f"{far or 'nothing'}")
-    return "".join(f"; {n}" for n in notes)
-
-
 def _c(text: str) -> str:
     """Make ``text`` safe inside a C block comment."""
     return str(text).replace("*/", "* /").replace("/*", "/ *")
 
 
 _NO_SIGNAL = "net name names no peripheral signal"
+_NO_DIRECTION = "UART direction unknown"
 _FACTS = ("pin", "name", "net", "peers", "gpio")
+
+
+def _both_readings(family: str, named: str, gpio: tuple[str, int]) -> str:
+    """The two pinctrl entries a UART net of unknown direction can mean."""
+    ours, theirs = (
+        f"NRF_PSEL({_NRF_FUNC[s]}, {gpio[0]}, {gpio[1]})" if family == "nrf" else s.upper()
+        for s in (named, OPPOSITE[named]))
+    return (f"{ours} if the net is named from this MCU's side, {theirs} if from "
+            f"the far end's")
 
 
 def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
@@ -204,17 +164,18 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
             continue
         signal, basis = sig["signal"], f"net name {row['net']!r}"
         if sig["kind"] == "uart":
-            seen, evidence = _peer_uart_signal(row["peers"], parts, series)
-            if len(seen) != 1 or next(iter(seen)) not in _OPPOSITE:
-                said = (f"peers disagree ({'; '.join(evidence)})" if seen else
-                        "no pin at the other end is named TX/RX/RTS/CTS"
-                        + far_note(row["peers"], series))
+            way = read_direction(signal, row["peers"], parts, series)
+            if way["signal"] is None:
                 todo.append({**base, "reason": (
-                    f"UART direction unknown: the net is called {signal.upper()} "
-                    f"but not whose; {said}")})
+                    f"{_NO_DIRECTION}: the net is called {signal.upper()} "
+                    f"but not whose; {way['why']}; "
+                    + _both_readings(family, signal, gpio)),
+                    **({"warning": label_warning(
+                        row, signal, way["label"], "the pin can carry either"
+                        if family == "nrf" else "what the pin can carry is not known "
+                        "(no pin-function table)")} if "label" in way else {})})
                 continue
-            signal = _OPPOSITE[next(iter(seen))]
-            basis += f"; direction from the far end ({evidence[0]})"
+            basis += f"; direction from the far end ({way['evidence']})"
         shared = sorted({p.rpartition(".")[0] for p in row["peers"]} & other_mcus)
         if family == "nrf" and sig["kind"] in ("i2c", "spi") and shared:
             todo.append({**base, "reason": (
@@ -283,5 +244,6 @@ def zephyr_skeleton(mcu: dict, pin_map: dict, board: str, table=None,
                + "".join(f"; missing: {m}" for m in refused.get("missing", ())))
         raise ValueError(msg)
     from silkrein.firmware.firmware import zephyr_board, zephyr_derive
-    return zephyr_board.board_skeleton(
-        mcu, board, zephyr_derive.derive(mcu, pin_map, table, tree), placeholders)
+    d = zephyr_derive.derive(mcu, pin_map, table, tree)
+    return {**zephyr_board.board_skeleton(mcu, board, d, placeholders),
+            "warnings": d["warnings"]}

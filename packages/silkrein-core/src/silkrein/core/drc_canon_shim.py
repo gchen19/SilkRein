@@ -20,7 +20,8 @@ The private copy also has its legacy ``F&B.Cu`` NPTH pads written ``*.Cu``
 inner-layer hole, so the oracle's refill poured In1/In2 straight across those holes
 (solar_charger's J1/J2 pegs) and its DRC saw no ``hole_clearance``. That is the
 same rewrite ``run_drc`` / ``run_refill_zones`` make (SR-2727), and like ``run_drc``'s
-it lands only on a copy.
+it lands only on a copy. Zones that share an id get their own there as well
+(:mod:`silkrein.core.zone_ids`), or the refill never ends.
 
 ``SILKREIN_DRC_ANCHOR_CANON=0`` turns it off.
 """
@@ -154,11 +155,24 @@ def _normalize_npth(staged: Path) -> list[str]:
         return []
 
 
-def _rewrite(out: str, graded: Path, source: str) -> None:
+def _distinct_zone_ids(staged: Path) -> dict[str, str]:
+    """Give the staged copy's zones distinct ids; ``{new: old}``. Best-effort."""
+    from .zone_ids import renumber
+    try:
+        return renumber(staged)
+    except Exception as exc:  # never a reason to fail KRT's DRC
+        print(f"silkrein drc shim: zone ids left as written "
+              f"({type(exc).__name__}: {exc})", file=sys.stderr)
+        _say_defect(exc, "drc shim zone ids")
+        return {}
+
+
+def _rewrite(out: str, graded: Path, source: str, new_ids: dict[str, str]) -> None:
     from .drc_anchor_canon import canonicalize
+    from .zone_ids import restore_report_ids
     with open(out, encoding="utf-8") as f:
         report = json.load(f)
-    report = canonicalize(report, graded)
+    report = restore_report_ids(canonicalize(report, graded), new_ids)
     report["source"] = source
     with open(out, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
@@ -177,6 +191,7 @@ def main(argv: list[str]) -> int:
     try:
         board = argv[idx]
         staged = _stage(board, tmp)
+        new_ids = _distinct_zone_ids(staged)
         args = list(argv)
         args[idx] = str(staged)
         if "--refill-zones" in args and "--save-board" not in args:
@@ -185,7 +200,7 @@ def main(argv: list[str]) -> int:
         rc = subprocess.call([real, *args], stdin=subprocess.DEVNULL)
         if rc in (0, 5) and os.path.exists(out):
             try:
-                _rewrite(out, staged, board)
+                _rewrite(out, staged, board, new_ids)
             except Exception as exc:  # KiCad's report stands
                 print(f"kicad_mcp drc shim: anchors left as kicad-cli wrote them "
                       f"({type(exc).__name__}: {exc})", file=sys.stderr)

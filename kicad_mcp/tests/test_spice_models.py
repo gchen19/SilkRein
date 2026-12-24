@@ -178,6 +178,22 @@ def test_identify_vendor_by_url_and_manufacturer():
     assert sm.identify_vendor(url="https://example.com/x.lib") is None
 
 
+@pytest.mark.parametrize(("url", "vendor"), [
+    ("https://st.com/x.lib", "st"),
+    ("HTTPS://WWW.ST.COM/x.lib", "st"),
+    ("https://www.digest.com/x.lib", None),            # ends in "st.com"
+    ("https://st.com.example.org/x.lib", None),
+    ("https://example.org/x.lib?ref=ti.com", None),
+    ("https://example.org/ti.com/x.lib", None),
+    ("https://[ti.com/x.lib", None),                   # urlsplit raises
+    ("/models/ti.com/x.lib", None),
+])
+def test_identify_vendor_matches_the_host_only(url, vendor):
+    """#744: a domain elsewhere in the URL, or inside a longer one, is no match."""
+    row = sm.identify_vendor(url=url)
+    assert (row and row["vendor"]) == vendor
+
+
 def test_quirk_table_rows_are_well_formed():
     for row in sm.VENDOR_QUIRKS:
         assert row["vendor"]

@@ -22,13 +22,18 @@ node whose pin is not a pad of the part's footprint it tries, in order:
 
 A node neither resolves is never dropped silently: it gets a warning naming
 the pad set, and ``build_pcb``'s result lists it under
-``pin_pad_map["unresolved"]``.
+``pin_pad_map["unresolved"]``; a full ``build_project`` refuses it.
+
+#693: before that, each net gains the pins the schematic joins to a wired pin by
+position (:mod:`.stacked_pins`), so a hidden stacked GND pin nets its pad too.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import replace
+from types import SimpleNamespace
 
+from silkrein.core.authoring.stacked_pin_numbers import expand_pin_number
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 # The transistor pinout shared by the SOT-23 family (JEDEC TO-236): pad 1 is the
@@ -79,6 +84,16 @@ def _part_mapping(part, pins: set[str], pads: set[str]):
     return mapping, source
 
 
+def bind_pins(footprint: str, pins: set[str], pads: set[str],
+              pin_map: dict | None = None) -> dict[str, str]:
+    """``{pin → pad}`` for the ``pins`` that reach one of ``pads``, by the rule the
+    board's nodes are bound with."""
+    part = SimpleNamespace(footprint=footprint, pin_map=pin_map)
+    mapping, _source = _part_mapping(part, pins - pads, pads)
+    return {**{p: p for p in pins & pads},
+            **{pin: pad for pin, pad in mapping.items() if pad in pads}}
+
+
 def package_pin_numbers(part, symbol_pins) -> dict[str, str]:
     """``{symbol pin → pad}`` for every pin of ``part``'s symbol that its footprint
     does not number, by the SAME rule :func:`resolve_pin_pads` binds the board's
@@ -95,14 +110,9 @@ def package_pin_numbers(part, symbol_pins) -> dict[str, str]:
     return {pin: pad for pin, pad in mapping.items() if pad in pads}
 
 
-def resolve_pin_pads(circuit, warnings_out: list) -> tuple:
-    """Rewrite every net node onto a pad of its part's footprint (see module doc).
-
-    Returns ``(circuit, report)``. ``report`` is ``{"mapped": [...],
-    "unresolved": [...]}`` — each entry ``{ref, pin, pad?, net, source?,
-    footprint, pads?}`` — or ``None`` when every node already names a pad (the
-    circuit is then returned unchanged, so such a board is byte-identical)."""
-    parts = {p.ref: p for p in circuit.parts}
+def _off_footprint(circuit, parts: dict) -> tuple[dict, dict]:
+    """``(pads_of, off)``: each netted part's pad names (``None``: unknown to the
+    catalog) and, per ref, the node pins that are not one of them."""
     pads_of: dict[str, set[str] | None] = {}
     off: dict[str, set[str]] = {}
     for net in circuit.nets:
@@ -115,39 +125,92 @@ def resolve_pin_pads(circuit, warnings_out: list) -> tuple:
             pads = pads_of[ref]
             if pads is not None and str(pin) not in pads:
                 off.setdefault(ref, set()).add(str(pin))
-    if not off:
+    return pads_of, off
+
+
+def resolve_pin_pads(circuit, warnings_out: list, catalog=None) -> tuple:
+    """Rewrite every net node onto a pad of its part's footprint (see module doc).
+
+    With a symbol ``catalog`` (a ``SymbolCatalog``) each net first gains the pins
+    KiCad's schematic joins to a wired one because they are stacked on it
+    (:mod:`.stacked_pins`, #693).
+
+    Returns ``(circuit, report)``. ``report`` is ``{"mapped": [...],
+    "unresolved": [...]}`` — each entry ``{ref, pin, pad?, net, source?,
+    footprint, pads?}`` — plus ``"stacked": [{ref, pin, pad, net, stacked_on}]`` when
+    a pad was netted that way, or ``None`` when every node already names a pad and
+    none was added (the circuit is then returned unchanged, so such a board is
+    byte-identical)."""
+    from silkrein.parts.authoring.pcb.stacked_pins import with_stacked_nodes
+    added: dict[tuple[str, str], str] = {}
+    if catalog is not None:
+        circuit, added = with_stacked_nodes(circuit, catalog)
+    parts = {p.ref: p for p in circuit.parts}
+    pads_of, off = _off_footprint(circuit, parts)
+    if not off and not added:
         return circuit, None
 
     plan = {ref: _part_mapping(parts[ref], pins, pads_of[ref])
             for ref, pins in off.items()}
     mapped: list[dict] = []
     unresolved: list[dict] = []
+    stacked: list[dict] = []
 
-    def _node(ref: str, pin: str, net_name: str) -> str:
+    def _pad(ref: str, pin: str) -> str | None:
+        """The pad ``pin`` lands on, or ``None``."""
         if pin not in off.get(ref, ()):
             return pin
-        mapping, source = plan[ref]
-        pads = pads_of[ref]
-        pad = mapping.get(pin)
-        if pad is not None and pad in pads:
+        pad = plan[ref][0].get(pin)
+        return pad if pad in pads_of[ref] else None
+
+    def _stands_for_pads(ref: str, pin: str) -> bool:
+        """A pin in stacked notation whose pads are nodes of their own."""
+        return any(n != pin and (ref, n) in added and _pad(ref, n) is not None
+                   for n in expand_pin_number(pin))
+
+    def _node(ref: str, pin: str, net_name: str) -> str | None:
+        pad = _pad(ref, pin)
+        if pin not in off.get(ref, ()):
+            return pin
+        if pad is not None:
             mapped.append({"ref": ref, "pin": pin, "pad": pad, "net": net_name,
-                           "source": source[pin], "footprint": parts[ref].footprint})
+                           "source": plan[ref][1][pin], "footprint": parts[ref].footprint})
             return pad
+        if _stands_for_pads(ref, pin):
+            return None
+        wanted = plan[ref][0].get(pin)
         unresolved.append({"ref": ref, "pin": pin, "net": net_name,
                            "footprint": parts[ref].footprint,
-                           "pads": sorted(pads, key=_pad_sort_key),
-                           **({"pin_map_pad": pad} if pad is not None else {})})
+                           "pads": sorted(pads_of[ref], key=pad_sort_key),
+                           **({"pin_map_pad": wanted} if wanted is not None else {})})
         return pin
+
+    # A pad the spec itself nets keeps that net; a stacked pin never takes it over.
+    taken = {(ref, _pad(ref, str(pin))) for net in circuit.nets for ref, pin in net.nodes
+             if (ref, str(pin)) not in added}
+
+    def _stacked_node(ref: str, pin: str, net_name: str) -> str | None:
+        pad = _pad(ref, pin)
+        if pad is None or (ref, pad) in taken:
+            return None
+        taken.add((ref, pad))
+        stacked.append({"ref": ref, "pin": pin, "pad": pad, "net": net_name,
+                        "stacked_on": added[ref, pin]})
+        return pad
 
     new_nets = []
     for net in circuit.nets:
-        nodes = [(ref, _node(ref, str(pin), net.name)) for ref, pin in net.nodes]
+        bound = [(ref, (_stacked_node if (ref, str(pin)) in added else _node)(
+                     ref, str(pin), net.name)) for ref, pin in net.nodes]
+        nodes = [(ref, pad) for ref, pad in bound if pad is not None]
         new_nets.append(replace(net, nodes=nodes,
                                 driver=_remap_endpoint(net.driver, plan, pads_of, off),
                                 consumers=[_remap_endpoint(c, plan, pads_of, off)
                                            for c in net.consumers]))
     warnings_out.extend(pin_pad_warnings(mapped, unresolved))
-    return replace(circuit, nets=new_nets), {"mapped": mapped, "unresolved": unresolved}
+    return replace(circuit, nets=new_nets), {
+        "mapped": mapped, "unresolved": unresolved,
+        **({"stacked": stacked} if stacked else {})}
 
 
 def _remap_endpoint(endpoint, plan, pads_of, off):
@@ -161,7 +224,7 @@ def _remap_endpoint(endpoint, plan, pads_of, off):
     return f"{ref}/{pad}" if pad is not None and pad in pads_of[ref] else endpoint
 
 
-def _pad_sort_key(pad: str):
+def pad_sort_key(pad: str):
     return (0, int(pad), "") if pad.isdigit() else (1, 0, pad)
 
 
@@ -175,7 +238,7 @@ def pin_pad_warnings(mapped: list[dict], unresolved: list[dict]) -> list[str]:
             assumed.setdefault(m["ref"], []).append(m)
     for ref, ms in assumed.items():
         pairs = " ".join(f"{m['pin']}={m['pad']}" for m in
-                         sorted(ms, key=lambda m: _pad_sort_key(m["pad"])))
+                         sorted(ms, key=lambda m: pad_sort_key(m["pad"])))
         out.append(
             f"{ref}: symbol pins are letters but footprint {ms[0]['footprint']} "
             f"numbers its pads — bound by the SOT-23 transistor pinout {pairs}; "

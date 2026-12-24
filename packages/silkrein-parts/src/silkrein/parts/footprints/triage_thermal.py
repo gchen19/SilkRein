@@ -23,7 +23,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
-from silkrein.core.pin_limits import match_table, normalize_mpn
+from silkrein.core.pin_limits import match_notes, match_table, normalize_mpn
 from silkrein.parts.extraction import electrical_characteristics as EC
 from silkrein.parts.footprints.triage_attributes import channel_counts, field_readings
 from silkrein.parts.footprints.triage_board import BoardSolver, PartThermal, read_part_thermal
@@ -34,7 +34,11 @@ from silkrein.parts.footprints.triage_conditions import (
     gaps,
     read_conditions,
 )
-from silkrein.parts.footprints.triage_curves import load_curve_tables, usable_curves
+from silkrein.parts.footprints.triage_curves import (
+    Refused,
+    load_curve_tables,
+    usable_curves,
+)
 from silkrein.parts.footprints.triage_datasheet import (
     _JUNCTION,
     _far,
@@ -42,6 +46,7 @@ from silkrein.parts.footprints.triage_datasheet import (
     listed_as_typical,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, JUNCTION_FIELDS
+from silkrein.parts.footprints.triage_evidence import PART_OF_LOSS
 from silkrein.parts.footprints.triage_junction import (
     RUNAWAY_C,
     SOLDER_MELTS_C,
@@ -52,6 +57,7 @@ from silkrein.parts.footprints.triage_junction import (
     highest_ambient,
     solve,
 )
+from silkrein.parts.footprints.triage_linear import LinearSign, linear_sign
 from silkrein.parts.footprints.triage_loss import (
     CURVE_CLASSES,
     LOSS_CLASSES,
@@ -71,7 +77,11 @@ from silkrein.parts.footprints.triage_model import (
     PartRequirement,
     _to_canonical,
 )
-from silkrein.parts.footprints.triage_packages import normalize_package, package_size
+from silkrein.parts.footprints.triage_packages import (
+    normalize_package,
+    package_size,
+    tab_package_area,
+)
 from silkrein.parts.footprints.triage_ties import TIE_RULE, group_ties, tied_pairs
 from silkrein.parts.footprints.triage_units import Quantity, _le, tidy
 
@@ -133,7 +143,8 @@ def _values(part_class: str, fields: dict, sources: dict,
             basis = ""
         out[name] = Value(
             amount=v.value, display=v.display(), at_c=at_c, from_c=from_c, gaps=found,
-            guaranteed=(src["guaranteed"] if from_table else name not in typical), basis=basis)
+            guaranteed=(src["guaranteed"] if from_table else name not in typical), basis=basis,
+            limit=from_table and src["bounds"][0]["bound"] != "typ")
     return out
 
 
@@ -168,13 +179,19 @@ def _case(req: PartRequirement, listing: dict, fields: dict, sources: dict, chip
     if req.part_class in ("opamp", "comparator") and point.get("load", Asked((0, 0))).implied:
         point.pop("load", None)         # what it can drive is not what it drives
     return Case(req.part_class, point, _values(req.part_class, fields, sources, point),
-                {k: fields.get(k) for k in ("fet_integrated", "synchronous", "reference_type")},
+                {**{k: fields.get(k) for k in ("fet_integrated", "synchronous",
+                                               "reference_type")},
+                 "linear": linear_sign(req.part_class, listing)},
                 _outputs(req, fields), _channels(listing, fields), chip=chip, ambient=ambient)
 
 
+def _written(listing: dict) -> list[str]:
+    """The listing's part numbers as written: the punctuation says what a suffix is."""
+    return [str(listing[k]) for k in ("mpn", "manufacturer_part_number") if listing.get(k)]
+
+
 def _names(listing: dict) -> list[str]:
-    return [normalize_mpn(str(listing[k])) for k in ("mpn", "manufacturer_part_number")
-            if listing.get(k)]
+    return [normalize_mpn(n) for n in _written(listing)]
 
 
 def _limit(req: PartRequirement, listing: dict, fields: dict, sources: dict,
@@ -213,6 +230,7 @@ class Verdict:
     cannot: str | None = None                       # the conversion is impossible
     unknown: list[str] = field(default_factory=list)    # what no figure can be had without
     theta_ja: str | None = None
+    linear: LinearSign | None = None                # a linear part in a switching class
     notes: tuple[str, ...] = ()
 
     @property
@@ -257,6 +275,7 @@ class ThermalCheck:
         self.tables, self.chips, self.solver = tables, part_thermal, solver
         self.curves = curves or {}
         self.curves_used: dict[str, dict] = {}
+        self.curves_refused: dict[str, list[Refused]] = {}
         self.ask, self.req = _loss_request(req), req
         self._done: dict[int, tuple[Verdict, dict]] = {}
         ambient = req.point().get("ambient")
@@ -268,12 +287,15 @@ class ThermalCheck:
         """What is known of the part, its digitised efficiency curves among it (#593)."""
         names = _names(listing)
         chip = next((self.chips[n][1] for n in names if n in self.chips), PartThermal())
-        hit = match_table(names, self.curves)
+        hit = match_table(_written(listing), self.curves)
         if hit is None or self.req.part_class not in CURVE_CLASSES:
             return chip
         found, refused = usable_curves(hit[0])
-        self.curves_used[str(listing.get("mpn") or "?")] = {
-            "used": [c.label for c in found], "not_used": refused,
+        mpn = str(listing.get("mpn") or "?")
+        self.curves_refused[mpn] = refused
+        self.curves_used[mpn] = {
+            "used": [c.label for c in found],
+            "not_used": [f"{r.name}: {r.why}" for r in refused],
             "unreviewed": [c.label for c in found if not c.reviewed]}
         return replace(chip, curves=(*chip.curves, *found))
 
@@ -286,8 +308,10 @@ class ThermalCheck:
         ja = fields.get("theta_ja")
         out.theta_ja = ja.display() if isinstance(ja, Quantity) else None
         case = _case(self.ask, listing, fields, sources, chip, self.req.point().get("ambient"))
-        if "load" in case.point and case.point["load"].implied:
-            out.notes = (_LOAD_FROM,)
+        out.linear = case.flags["linear"]
+        out.notes = (*([out.linear.remark] if out.linear else []),
+                     *([_LOAD_FROM] if "load" in case.point and case.point["load"].implied
+                       else []))
         missing = missing_point(case)
         if missing:
             out.unknown.append(f"the loss needs {', '.join(missing)}")
@@ -302,7 +326,8 @@ class ThermalCheck:
             return out
         raw = fields.get("package_raw") or fields.get("package")
         size = package_size(raw)
-        known = size.area if size.source in ("string", "table") else None
+        known = size.area if size.source in ("string", "table") else \
+            tab_package_area(raw)
         out.path = heat_path(self.model, chip, known, normalize_package(raw))
         out.junction = solve(out.loss, out.path, self.ambient_c)
         return out
@@ -322,12 +347,14 @@ class ThermalCheck:
         verdict, report = self._done[index]
         shown = verdict.loss is not None and not verdict.lacks
         why = [x.text for x in verdict.lacks]
+        partial = verdict.loss is not None and verdict.loss.method == "estimate"
         entry["thermal"] = report
         for name, value in _computed(verdict).items():
             entry["fields"][name] = value
             entry["field_sources"][name] = {
                 "source": "computed", "method": verdict.loss.method,
-                "operating_point": {"shown": shown, **({"why": why} if why else {})}}
+                "operating_point": {"shown": shown, **({"why": why} if why else {}),
+                                    **({"optimistic": [PART_OF_LOSS]} if partial else {})}}
         for con, chk in zip(self.req.constraints, entry["evaluation"].checks, strict=False):
             if con.field in COMPUTED_FIELDS:
                 _judge(con, chk, verdict)
@@ -367,6 +394,20 @@ def _why_open(v: Verdict, *, junction: bool) -> list[str]:
             *(v.loss.larger if v.loss else ())]
 
 
+def _corner_text(v: Verdict) -> str:
+    """How the loss was found and where, and that the part is no switching one."""
+    return f"{v.loss.method} at {_corner(v.loss)}" + (f", as {v.linear.remark}" if v.linear else "")
+
+
+def _loss_text(v: Verdict) -> str:
+    """What the part loses, for a temperature that cannot be given (#725)."""
+    if v.loss is None or v.loss.unknown:
+        return ""
+    low, nominal, _ = v.loss.at(v.at_c)
+    least = f"; at least {low:.3g} W of it is certain" if low < nominal * 0.999 else ""
+    return f"it loses {nominal:.3g} W ({_corner_text(v)}{least})"
+
+
 def _set(chk: Check, status: str, note: str, actual: str | None, *,
          elsewhere: bool = False) -> None:
     chk.status, chk.note, chk.actual, chk.elsewhere = status, note, actual, elsewhere
@@ -379,7 +420,8 @@ def _judge(con: Constraint, chk: Check, v: Verdict) -> None:
         _set(chk, "fails", v.cannot, None)
     elif v.junction.runaway:
         _set(chk, "fails", f"thermal runaway: loss and cooling do not balance below "
-             f"{RUNAWAY_C:g} °C, so there is no temperature to give", None)
+             f"{RUNAWAY_C:g} °C, so there is no temperature to give"
+             + (f"; at the ambient {text}" if (text := _loss_text(v)) else ""), None)
     elif con.field == "power_loss":
         _judge_loss(con, chk, v)
     else:
@@ -397,7 +439,7 @@ def _judge_loss(con: Constraint, chk: Check, v: Verdict) -> None:
     high = v.high_w
     nominal = v.loss.at(v.at_c)[1]
     actual = f"at least {low:.3g} W" if v.loss.unknown else f"{nominal:.3g} W"
-    how = f"{v.loss.method} at {_corner(v.loss)}"
+    how = _corner_text(v)
     if low > limit * (1 + abs(con.tolerance)):
         _set(chk, "fails", f"{how}: at least {low:.3g} W", actual)
     elif high is not None and high <= limit:
@@ -428,11 +470,14 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     unit = "K" if margin else "°C"
     actual = None if shown is None else f"{shown:.1f} {unit}"
     temps = _band_text(j)
+    lost = _loss_text(v) if j.nominal is None else ""
     if j.low is not None and j.low > min(
             SOLDER_MELTS_C, math.inf if limit is None else limit):
         past = "" if limit is not None and j.low > limit else \
             f"above the {SOLDER_MELTS_C:g} °C at which solder melts"
-        _set(chk, "fails", "; ".join(t for t in (temps, past, need) if t), actual)
+        if j.nominal is None:
+            temps += " by the best way through this board, without a heat sink"
+        _set(chk, "fails", "; ".join(t for t in (temps, past, lost, need) if t), actual)
         return
     if limit is not None and j.high is not None and j.high <= limit:
         _set(chk, "meets", "; ".join(t for t in (temps, need) if t), actual)
@@ -446,7 +491,7 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     near = (not why or all(x.elsewhere for x in v.lacks)) and v.lacks and limit is not None \
         and j.nominal is not None and not v.junction.why and not v.unknown \
         and v.ambient_c + (j.nominal - v.ambient_c) * (1 + v.path.band) <= limit
-    _set(chk, "marginal", "; ".join(t for t in (temps, need, *why) if t), actual,
+    _set(chk, "marginal", "; ".join(t for t in (temps, lost, need, *why) if t), actual,
          elsewhere=bool(near))
 
 
@@ -499,11 +544,16 @@ def _report(v: Verdict, model: BoardModel | None) -> dict:
 
 def thermal_check(req: PartRequirement, tables: list, asked: list[str], part_thermal: object,
                   solver: BoardSolver | None, curves: object = None,
+                  candidates: Iterable[dict] = (),
                   ) -> tuple[ThermalCheck | None, list[str]]:
-    """``(the check for one spec, problems with its curve files)``; no check when nothing
+    """``(the check for one spec, problems with its curve files and whose curves no
+    candidate is confirmed to have)``; no check when nothing
     asks for it. Raises ``ValueError`` for a faulty ``part_thermal``."""
     chips = read_part_thermal(part_thermal)
     tabled, problems = ({}, []) if curves is None else load_curve_tables(curves)
+    problems = [*problems, *match_notes({str(c.get("mpn") or "?"): _written(c)
+                                         for c in candidates}, tabled.values(),
+                                        what="curve file", part="candidate")]
     if req.part_class not in LOSS_CLASSES or not (
             req.board or chips or (tabled and req.part_class in CURVE_CLASSES)
             or COMPUTED_FIELDS.keys() & set(asked)):
@@ -522,13 +572,24 @@ def thermal_extras(check: ThermalCheck | None, req: PartRequirement, survivors: 
     warnings = [f"part_thermal names {', '.join(stray)}, which is no candidate's MPN"] \
         if stray else []
     return {"thermal": check.summary(survivors, asked)}, [
-        *warnings, *_curve_warnings(check.curves_used)]
+        *warnings, *_curve_warnings(check)]
 
 
-def _curve_warnings(used: dict[str, dict]) -> list[str]:
+def _not_used(refused: list[Refused]) -> list[str]:
+    """One line for each reason, with the figures (#728); ``thermal.curves`` has each curve."""
+    out = []
+    for why in dict.fromkeys(r.why for r in refused):
+        same = [r for r in refused if r.why == why]
+        figures = "; ".join(dict.fromkeys(r.figure for r in same))
+        out.append(f"efficiency curve not used: {same[0].name}: {why}" if len(same) == 1 else
+                   f"{len(same)} efficiency curves not used (of each: {why}): {figures}")
+    return out
+
+
+def _curve_warnings(check: ThermalCheck) -> list[str]:
     """The efficiency curves a part has and no loss can come from, and the unreviewed ones."""
-    return [f"{mpn}: {text}" for mpn, got in sorted(used.items()) for text in (
-        *(f"efficiency curve not used: {why}" for why in got["not_used"]),
+    return [f"{mpn}: {text}" for mpn, got in sorted(check.curves_used.items()) for text in (
+        *_not_used(check.curves_refused[mpn]),
         *([f"efficiency curves read from a plot and not reviewed: {'; '.join(got['unreviewed'])}"]
           if got["unreviewed"] else []))]
 

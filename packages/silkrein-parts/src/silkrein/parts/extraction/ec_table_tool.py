@@ -39,6 +39,7 @@ from silkrein.parts.extraction import electrical_characteristics_extractor as X
 from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
+    SENSED,
     header_gaps,
     read_conditions,
     span_text,
@@ -253,7 +254,8 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
     ``measured_at``'s), printed on the page the row names? The sign is not compared.
     ``conditions_disagree`` lists where the two tell different things, and
     ``conditions_not_stated`` the rows without a supply or ambient (:func:`header_gaps`),
-    and ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`).
+    ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`), and
+    ``senses_not_stated`` the switch current limits that do not say which current they limit.
 
     This finds a number that is not on the page. It does not find a printed number
     put in the wrong row, column or unit, or with the wrong sign."""
@@ -268,6 +270,8 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
                             if not _on_page(where, v, printed[r["page"]])],
             "conditions_disagree": _disagree(rows), "conditions_not_stated": _not_stated(rows),
             "quantity_left_out": _unlabelled(rows),
+            "senses_not_stated": [i for i, r in enumerate(rows)
+                                  if r["quantity"] == SENSED and not r.get("senses")],
             "rows_without_page": [i for i, r in enumerate(rows) if not r.get("page")]}
 
 
@@ -288,9 +292,13 @@ def _check_lines(check: dict) -> list[str]:
 
 def _header_lines(check: dict) -> list[str]:
     """For the caller, who can still add it; the table's reader sees the row itself."""
-    return [(f"rows {', '.join(map(str, rows))} do not say at which {word} they were "
-             "measured: if the table's header does, add it to each")
-            for word, rows in check["conditions_not_stated"].items()]
+    lines = [(f"rows {', '.join(map(str, rows))} do not say at which {word} they were "
+              "measured: if the table's header does, add it to each")
+             for word, rows in check["conditions_not_stated"].items()]
+    if unsaid := check["senses_not_stated"]:
+        lines.append(f"rows {', '.join(map(str, unsaid))} do not say whether the peak or the "
+                     "valley current is limited: if the datasheet does, add senses to each")
+    return lines
 
 
 def estimate(n_pages: int, model: str) -> dict:
@@ -353,6 +361,12 @@ def _held(mpn: str, cache_dir: Path) -> dict | None:
                           table_mpn=hits[0][0].mpn) if hits else None)
 
 
+def _near_held(mpn: str, cache_dir: Path) -> list[str]:
+    """That a table held under a shorter number is not taken for ``mpn``'s, and why."""
+    near = EC.near([mpn], EC.load_ec_dir(cache_dir)[0]) if cache_dir.is_dir() else None
+    return [f"the table held for {near.table.mpn} is not used: {near.why()}"] if near else []
+
+
 def _write(table: EC.ECTable, cache_dir: Path, check: dict) -> Path:
     """Save ``table`` with what the number check found in its notes. A table held
     under the name of before #581 goes: two tables of one MPN are read as one."""
@@ -399,7 +413,7 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
         return {"ok": False, "error": problem}
     chosen = sorted(set(pages)) if pages else [p + 1 for p in X.pick_ec_pages(texts)]
     cost = estimate(len(chosen), model)
-    warnings = _wrong_datasheet(part_number, texts)
+    warnings = [*_wrong_datasheet(part_number, texts), *_near_held(part_number, cache)]
     left = [] if pages else [p + 1 for p in X.left_out_pages(texts)]
     if left:
         warnings.append(f"table pages {', '.join(map(str, left))} were left out (at most "

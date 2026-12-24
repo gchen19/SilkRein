@@ -27,6 +27,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd import ship_lethal_guard as slg
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # --- the decision rule, on a scripted oracle -----------------------------------
 

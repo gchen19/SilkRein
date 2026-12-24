@@ -22,10 +22,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import xml.etree.ElementTree as ET
 
 from silkrein.analysis.traceability.model import METHODS
+from silkrein.analysis.traceability.xml_text import XML_ILLEGAL
 
 NS = "http://www.omg.org/spec/ReqIF/20110401/reqif.xsd"
 STATUSES = ("verified", "failed", "stale", "inconclusive", "unverified", "retired")
@@ -63,11 +63,10 @@ CHECK_ATTRS = (
 _ENUMS = {"method": METHODS, "status": STATUSES, "outcome": OUTCOMES}
 _ENUM_NAMES = {"method": "Verification method", "status": "Verification status",
                "outcome": "Check outcome"}
-_XML_ILLEGAL = re.compile("[^\u0009\u000a\u000d -퟿-�\U00010000-\U0010ffff]")
 
 
 def _clean(value) -> str:
-    return _XML_ILLEGAL.sub("", str(value))
+    return XML_ILLEGAL.sub("", str(value))
 
 
 def _json(obj) -> str:
@@ -150,7 +149,8 @@ def check_values(check: dict, state: dict) -> dict:
 
 
 def _header(root: ET.Element, trace: dict, stamp: str) -> None:
-    digest = hashlib.sha256(f"{trace['title']}|{trace['created_at']}".encode()).hexdigest()[:16]
+    digest = hashlib.sha256(f"{trace['title']}|{trace['created_at']}".encode(
+        errors="surrogatepass")).hexdigest()[:16]
     header = _sub(_sub(root, "THE-HEADER"), "REQ-IF-HEADER", IDENTIFIER=f"trace-{digest}")
     _sub(header, "COMMENT", "Exported from a kicad_mcp requirements trace "
          f"({trace['schema']} {trace['schema_version']}); the JSON trace is the source of truth.")

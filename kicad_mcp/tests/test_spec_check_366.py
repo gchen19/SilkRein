@@ -21,6 +21,8 @@ import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
 
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
+
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
 REFS = HERE / "datasets" / "hand_authored_references"
@@ -146,7 +148,14 @@ def _mcu_net(pin: str) -> dict:
 
 SEEDED = {
     "structure.parse_error": (
-        _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": []})), _flat()),
+        _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": [["R1", "9"]]})),
+        _flat()),
+    "structure.misspelled_key": (
+        _with(_flat(), lambda s: _part(s, "R1").update(DNP=True)),
+        _with(_flat(), lambda s: _part(s, "R1").update(dnp=True))),
+    "structure.unknown_key": (
+        _with(_flat(), lambda s: _part(s, "R1").update(tolerance="1%")),
+        _with(_flat(), lambda s: _part(s, "R1").update(properties={"Tolerance": "1%"}))),
     "structure.pad_on_two_nets": (
         _with(_flat(), lambda s: _net(s, "N2")["nodes"].append(["R1", "2"])), _flat()),
     "structure.no_connect_pin": (_mcu_net("21"), _mcu_net("23")),

@@ -21,6 +21,7 @@ from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkrein.core.board_outline import board_outline_bbox
 from silkrein.core.pad_outline import copper_polygons
 
+from .clearance_cuts import Cut
 from .debye import (
     DIELECTRIC_MODELS,
     attach_debye_material,
@@ -40,7 +41,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _disc_inside_polygon,
     _net_class_clearances,
     _netclass_clearance_mm,
-    _point_in_polygon,
     _rect_inside_polygon,
     _resolve_loss_tangent,
     _resolve_pour_geometry,
@@ -55,6 +55,8 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
 from .health import SLIVER_PREFIX
 from .mask_coat import board_masks
 from .omitted_copper import scan_and_warn
+from .polygon_clip import holds
+from .primitive_cover import Prim, disc
 from .tht_pads import ThtPlan
 
 # Grid unit: KiCad coordinates are mm.
@@ -129,6 +131,8 @@ class _CsxBuilder:
     coats: dict = field(default_factory=dict)
     # #659: the through-hole pads, settled before the first track is drawn.
     tht: ThtPlan = field(default_factory=ThtPlan)
+    # #666: the clearances to draw once all copper is; see `clearance_cuts.draw_cuts`.
+    cuts: list = field(default_factory=list)
 
     def prio_on(self, layer: str, xs, ys) -> int:
         """``metal_prio``, or above every carve for copper that a through-hole pad's
@@ -136,6 +140,11 @@ class _CsxBuilder:
         if self.metal_prio < _PRIO_VIA and self.tht.lifts(layer, xs, ys):
             return _PRIO_VIA
         return self.metal_prio
+
+    def cut(self, corners, z_bot: float, z_top: float, disc_=None) -> None:
+        """A clearance to take out of the pours: ``(xs, ys)`` corners, or ``(x, y, r)``."""
+        ring = disc(disc_[:2], disc_[2]) if disc_ else list(zip(*corners, strict=True))
+        self.cuts.append(Cut(Prim(_PRIO_ANTIPAD, z_bot, z_top, ring), disc_))
 
     def coat(self, layer: str, pts) -> None:
         """The solder-mask coat over one copper outline on ``layer`` (SR-3305)."""
@@ -272,8 +281,7 @@ class _CsxBuilder:
             if (z.net_id == net_id or layer not in z.layers
                     or len(z.outline) < 3):
                 continue
-            if not any(_point_in_polygon(px, py, z.outline)
-                       for px, py in samples):
+            if not any(holds(z.outline, px, py) for px, py in samples):
                 continue
             clearance = getattr(z, "clearance_mm", 0.0)
             if not clearance or clearance <= 0:
@@ -602,8 +610,7 @@ def _draw_tracks(b: _CsxBuilder, tracks):
                 if b.tht.hides(t.layer, _PRIO_ANTIPAD, *carve):
                     pass                  # #659: under the land, it cuts nothing
                 elif not fill_mode:
-                    diel.AddLinPoly(np.array(carve), "z", z_bot,
-                                    z_top - z_bot, priority=_PRIO_ANTIPAD)
+                    b.cut(carve, z_bot, z_top)
                     n_track_carves += 1
                     if used_default:
                         n_track_carve_default += 1
@@ -669,8 +676,7 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
                 if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
                     continue
                 if not b.fill_mode:
-                    diel.AddLinPoly(np.array(carve), "z", z_bot, z_top - z_bot,
-                                    priority=_PRIO_ANTIPAD)
+                    b.cut(carve, z_bot, z_top)
                     carves += 1
                 else:
                     b.n_carve_hints += 1
@@ -762,8 +768,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool):
                     if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
                         pass              # #659: under the land, it cuts nothing
                     elif not fill_mode:
-                        diel.AddLinPoly(np.array(carve), "z", z_bot,
-                                        z_top - z_bot, priority=_PRIO_ANTIPAD)
+                        b.cut(carve, z_bot, z_top)
                         n_pad_carves += 1
                     else:
                         b.n_carve_hints += 1
@@ -1068,9 +1073,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             if b.tht.hides_disc(ap["layer"], _PRIO_ANTIPAD, v.at, ap["radius_mm"]):
                 pass                      # #659: under the land, it cuts nothing
             elif not fill_mode:
-                diel.AddCylinder([v.at[0], v.at[1], ap["z_bot"]],
-                                 [v.at[0], v.at[1], ap["z_top"]],
-                                 ap["radius_mm"], priority=_PRIO_ANTIPAD)
+                b.cut(None, ap["z_bot"], ap["z_top"], disc_=(*v.at, ap["radius_mm"]))
                 n_antipads += 1
                 if ap["default_clearance"]:
                     n_default_clearance += 1

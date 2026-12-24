@@ -36,6 +36,7 @@ from silkrein.parts.corpus.phase_10b import Corpus, Part, load_corpus
 from silkrein.parts.corpus.score import ScoreCard, score_extraction
 from silkrein.parts.extraction.built_check import check_built_footprint
 from silkrein.parts.extraction.extractor import ExtractionResult, extract_footprint_dims
+from silkrein.parts.extraction.symbol_check import SymbolCheck, check_built_symbol
 from silkrein.parts.package_family import same_family
 
 # --- per-part outcome ------------------------------------------------------
@@ -69,6 +70,10 @@ class PartReport:
     built_matches: bool | None = None
     built_rotation_deg: int | None = None
     built_problems: list[str] = field(default_factory=list)
+    # The same for the symbol's pin names and types (#680). matches None: the
+    # groundtruth gives no pin types.
+    symbol: SymbolCheck = field(default_factory=SymbolCheck)
+    package_right: bool | None = None
     # What the extractor itself said to check, and the pages it read.
     review_reasons: list[str] = field(default_factory=list)
     pages_sent: list[int] | None = None
@@ -106,7 +111,8 @@ class PartReport:
             return "NO_GROUNDTRUTH"
         if not self.groundtruth_complete:
             return "NO_GROUNDTRUTH_PARTIAL"
-        if self.score_passed and self.built_ok is not False and self.built_matches is not False:
+        if (self.score_passed and self.built_ok is not False
+                and self.built_matches is not False and self.symbol.matches is not False):
             return "PASS"
         return "FAIL"
 
@@ -486,6 +492,9 @@ def _build_part_report(part: Part, result: ExtractionResult) -> PartReport:
     report.built_matches = built.matches
     report.built_rotation_deg = built.rotation_deg
     report.built_problems = built.problems
+    report.symbol = check_built_symbol(result.extraction, gt)
+    report.package_right = next((d.passed for d in card.geometric_diffs
+                                 if d.category == "package_family"), None)
     return report
 
 
@@ -566,6 +575,7 @@ def render_markdown(bench: BenchmarkResult) -> str:
         )
     lines.append("")
 
+    lines.extend(_render_reading_section(bench))
     if bench.check_pass:
         lines.extend(_render_check_section(bench))
 
@@ -594,6 +604,8 @@ def render_markdown(bench: BenchmarkResult) -> str:
                     lines.append(f"- Footprint not built: {p.built_error}")
                 if p.built_problems:
                     lines.append(f"- Built footprint: {_shortened(p.built_problems)}")
+                if p.symbol.problems:
+                    lines.append(f"- Built symbol: {_shortened(p.symbol.problems, 12)}")
             lines.append("")
 
     to_review = [p for p in bench.part_reports if p.review_reasons]
@@ -617,6 +629,34 @@ def _built_cell(p: PartReport) -> str:
 def _shortened(items: list[str], most: int = 6) -> str:
     more = f"; and {len(items) - most} more" if len(items) > most else ""
     return "; ".join(items[:most]) + more
+
+
+def _render_reading_section(bench: BenchmarkResult) -> list[str]:
+    """What was read right, one column per thing that can go wrong by itself (#680).
+    A part that gave no reading has no row and is named below the table; a
+    module has no package name to judge."""
+    def yes(v: bool | None) -> str:
+        return {True: "yes", False: "NO", None: "—"}[v]
+
+    parts = [p for p in bench.part_reports if p.symbol.pins]
+    if not parts:
+        return []
+    pins = sum(p.symbol.pins for p in parts)
+    packages = [p.package_right for p in parts if p.package_right is not None]
+    lines = ["## What was read right", "", "| Part | Package | Pads | Pin names | Pin types |",
+             "|---|---|---|---:|---:|"]
+    lines += [f"| `{p.slug}` | {yes(p.package_right)} | {yes(bool(p.built_matches))} | "
+              f"{p.symbol.names_right}/{p.symbol.pins} | {p.symbol.types_right}/{p.symbol.pins} |"
+              for p in parts]
+    lines.append(f"| **Total** | {sum(packages)}/{len(packages)} | "
+                 f"{sum(p.built_matches is True for p in parts)}/{len(parts)} | "
+                 f"{sum(p.symbol.names_right for p in parts)}/{pins} | "
+                 f"{sum(p.symbol.types_right for p in parts)}/{pins} |")
+    lines.append("")
+    failed = [p.slug for p in bench.part_reports if not p.extraction_ok]
+    if failed:
+        lines += [f"Not in the table, because no reading came back: {', '.join(failed)}.", ""]
+    return lines
 
 
 def _render_check_section(bench: BenchmarkResult) -> list[str]:

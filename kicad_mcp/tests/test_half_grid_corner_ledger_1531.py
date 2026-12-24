@@ -31,6 +31,7 @@ from kicad_mcp.authoring.sch_gd._util import _GRID_MM
 from kicad_mcp.authoring.sch_gd.serialize import _on_grid, _pin_tip_set
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # fixture -> half-grid wire endpoints in the recorded-combo emit (2026-09-08,
 # main @ 00d2c93c). Every other corpus fixture reads 0.

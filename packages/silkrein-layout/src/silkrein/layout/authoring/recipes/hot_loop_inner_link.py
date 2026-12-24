@@ -465,6 +465,8 @@ def generate_inner_links(
                                     via_size_mm=via_size_mm,
                                     via_drill_mm=via_drill_mm)
             rep = _probe_drc_report(probe, cli)
+            if rep is None:
+                return False
             bad = _errors_near(rep, spots)
             cnt = len(rep.get("unconnected_items", []) or [])
             if not bad and unc_baseline[0] is not None:
@@ -482,8 +484,10 @@ def generate_inner_links(
         shutil.copy(pcb_path, probe)
         # SR-1202: the rules travel with the probe.
         stage_design_rules(probe, rules_from=pcb_path)
-        unc_baseline[0] = len(
-            _probe_drc_report(probe, cli).get("unconnected_items", []) or [])
+        base_rep = _probe_drc_report(probe, cli)
+        if base_rep is None:                 # no count to hold a candidate to
+            return [], []
+        unc_baseline[0] = len(base_rep.get("unconnected_items", []) or [])
 
         def _existing_via_near(pt, tol=0.2):
             return any(abs(pt[0] - vx) <= tol and abs(pt[1] - vy) <= tol

@@ -12,6 +12,7 @@ from silkrein.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
     _target,
+    lifecycle_kind,
     set_point,
 )
 from silkrein.parts.footprints.triage_directions import (
@@ -19,6 +20,7 @@ from silkrein.parts.footprints.triage_directions import (
     badness,
     better_direction,
 )
+from silkrein.parts.footprints.triage_evidence import evidence, flattered_by, unlike
 from silkrein.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -109,8 +111,7 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
         price = candidate.get("unit_price")
         return float(price) if isinstance(price, (int, float)) else _WORST
     if pri == "lifecycle":
-        return 0.0 if str(candidate.get("product_status") or "") \
-            .strip().lower() == "active" else 1.0
+        return 0.0 if lifecycle_kind(candidate.get("product_status")) == "active" else 1.0
     con = _ranking_constraint(req, pri)
     val = comparable_value(pri, con, fields)
     if isinstance(val, Quantity):
@@ -128,14 +129,6 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
     return 0.0
 
 
-def given_elsewhere(pri: str, entry: dict) -> bool:
-    """Is the field's value not given at the project's operating point? Then it
-    ranks after those that are: 50 mV at 10 mA is no better than 200 mV at the
-    300 mA the project draws (#590)."""
-    source = entry.get("field_sources", {}).get(pri, {})
-    return not source.get("operating_point", {}).get("shown", True)
-
-
 def _rank_key(entry: dict, priorities: list[str],
               req: PartRequirement) -> tuple:
     parts: list = [entry["evaluation"].tier]
@@ -143,7 +136,7 @@ def _rank_key(entry: dict, priorities: list[str],
         value = tidy(_priority_component(p, req, entry["candidate"], entry["fields"]))
         if (tied := standing(entry, p)) is not None:
             value = tied.group          # parts the board model cannot tell apart (#594)
-        parts.append((value == _WORST or given_elsewhere(p, entry), value))
+        parts.append((_WORST if value == _WORST else evidence(p, entry), value))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
 
@@ -232,11 +225,16 @@ def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) ->
                 name = "package size" if axis == "package" else axis
                 return (f"{name} is unknown for {nxt_mpn}, which ranks after "
                         f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
+            if ka[i][0] and ka[i][0] != kb[i][0]:
+                return (f"{axis} is less certain for {nxt_mpn}, which ranks after: "
+                        f"{flattered_by(axis, nxt)} "
+                        f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             if ka[i][0] != kb[i][0]:
                 return (f"{axis} is not given at the operating point for {nxt_mpn}, "
                         f"which ranks after "
                         f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             verb = _AXIS_VERB.get(axis, f"better {axis}")
             return (f"{verb} than {nxt_mpn} "
-                    f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
+                    f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})"
+                    f"{unlike(axis, entry, nxt)}")
     return f"ties with {nxt_mpn}; MPN order"

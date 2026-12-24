@@ -29,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.run_report import require_report
 from silkrein.server import verify_summary as vs
 
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
@@ -99,7 +100,7 @@ def _erc(r: Review) -> dict:
     from silkrein.core.erc_severity import erc_completeness
     if not r.sch:
         return _na("no schematic found")
-    report = r.cli.erc(r.sch).report or {}
+    report = require_report(r.cli.erc(r.sch), "ERC")   # raises: the row is ``failed``
     comp = erc_completeness(report)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
@@ -116,7 +117,7 @@ def _drc(r: Review) -> dict:
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
-    rep = res.report or {}
+    rep = require_report(res)
     errors = [v for v in rep.get("violations") or () if v.get("severity") == "error"]
     unconnected = len(rep.get("unconnected_items") or ())
     # --schematic-parity errors: the board is not its schematic
@@ -253,7 +254,9 @@ def _length_match(r: Review) -> dict:
     got = analyze_length_match(r.pcb, None)
     groups = got.get("groups") or []
     if not groups:
-        return _na("no differential pair recognised by name")
+        unmeasured = [n["why"] for n in got["not_checked"] if n.get("group")]
+        return _na(_short("; ".join(unmeasured)) if unmeasured
+                   else "no differential pair recognised by name")
     worst = got.get("worst") or {}
     return {**_na(f"{len(groups)} pair(s) found but no skew budget to judge them by; "
                   "call the tool with tolerance_ps"),
@@ -338,6 +341,9 @@ def _fab_package(r: Review) -> dict:
             row.update({k: v for k, v in c.items()
                         if k in ("reason", "placed_dnp", "placed_not_in_bom",
                                  "in_bom_not_placed") or k.endswith("_count")})
+        elif c["name"].startswith("pnp_"):
+            row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
+            row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
         rows.append(row)
     return _row(len(bad), rows, checks=len(got["checks"]))
 

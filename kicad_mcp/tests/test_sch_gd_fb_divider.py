@@ -27,6 +27,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.verification import golden
 from tests import _lever_ledger as L
 from tests import _withheld_data
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # Measured: 18 instances across 11 fixtures.
 EXPECTED = {
@@ -206,7 +207,9 @@ LEDGER = {
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): eyeball {fb_divider} (0,12) ->
     # (0,13). One more `label_struck_by_own_wire` and `label_on_connector_strip`;
     # the `split_wire_crossing` and `label_crossed_by_foreign_wire` it carried go.
-    "tps61088":  _R(((0, 1), (0, 1)),  L.NO_GAIN,    ((0, 11), (0, 13)), False),
+    # #760: eyeball {fb_divider} (0,13) -> (0,11). #642 seats the lane past the
+    # pin-name strip: two `power_symbol_inside_body` go.
+    "tps61088":  _R(((0, 1), (0, 1)),  L.NO_GAIN,    ((0, 11), (0, 11)), False),
     "tps61235":  _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 4),  (0, 5)),  True),
     # SR-2845: ships True -> False. The pick moved to {connection_aware_orient,
     # pin_anchor} under the legibility refine's power-stub keep-out.
@@ -222,7 +225,11 @@ LEDGER = {
     # #129: eyeball (1,20) -> (1,21) and (3,19) -> (3,20), one
     # `annotation_over_annotation` SOFT -> HARD in each arm. Still worse in both
     # lenses, so `LENSES_DISAGREE` is unchanged.
-    "tps7h4012": _R(((1, 0), (3, 0)),  L.NO_GAIN,    ((1, 21), (3, 20)), True),
+    # #760: #642 seats the lane past the pin-name strip. `on` (3,0) -> (1,0), two of
+    # the three `inter_net_wire_crossing`s go; eyeball {fb_divider} (3,20) -> (1,19),
+    # the same two, two `wire_through_lead`s fewer and one `label_struck_by_own_wire`
+    # more. Still NO_GAIN, but better in the eyeball lens: back in `LENSES_DISAGREE`.
+    "tps7h4012": _R(((1, 0), (1, 0)),  L.NO_GAIN,    ((1, 21), (1, 19)), True),
 }
 # SR-3138 — what the lane arrangement did to these rows. They judge the lever
 # ALONE against `{}`, a build with no `pin_anchor` and no decap anchoring, which
@@ -248,9 +255,10 @@ LEDGER = {
 # regulator_with_fb_and_indicator: the registry's trigger declines there
 # (NO_TRIGGER) while the eyeball lens now reads the pose as a gain,
 # (0, 9) -> (0, 3). tps7h4012 left the set with SR-3535 (its lone pose reads
-# worse in the eyeball lens too). The set is DERIVED from the rows
+# worse in the eyeball lens too) and is back since #642 (#760): (1, 21) -> (1, 19)
+# there, no gain in the selector frame. The set is DERIVED from the rows
 # (`test_ledger_names_every_row_where_the_lenses_disagree`).
-LENSES_DISAGREE = {"lmr33630", "regulator_with_fb_and_indicator"}
+LENSES_DISAGREE = {"lmr33630", "regulator_with_fb_and_indicator", "tps7h4012"}
 
 # SR-2841 — what `GuardPolicy.lethal_shipped_hold` reads, for the row it was
 # declared on: (lethal, HARD) of the sheets `{}` and `{fb_divider}` SHIP, as
@@ -301,7 +309,8 @@ FOLD = {
     # the lever (blind-judged for the new sheet).
     "lt8640": ((
         _E(L.ACCEPT, ("decap_anchor", "pin_anchor"), (0, 1), (0, 0)),
-        _E(L.NO_GAIN, ("connection_aware_orient", "pin_anchor"), (0, 1), (0, 2)),
+        # #760: `on` (0,2) -> (0,1) with #642's seats past the pin-name strip.
+        _E(L.NO_GAIN, ("connection_aware_orient", "pin_anchor"), (0, 1), (0, 1)),
     ), True),
     "lt8640s": ((
         _E(L.NO_TRIGGER, ("pin_anchor", "port_labels"), (0, 0), None),

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from silkrein.analysis.analysis.connector_protection import _is_dnp
 from silkrein.analysis.analysis.enable_tree import build_enable_tree
+from silkrein.analysis.analysis.held_pins import BUCKETS
 from silkrein.analysis.analysis.power_tree import build_power_tree
 from silkrein.analysis.analysis.reliability import (
     _class_of_category,
@@ -82,7 +83,7 @@ class _Context:
             if src:
                 self.outputs.setdefault(src, []).append(rail)
         self.pulls: dict[str, list[dict]] = {}
-        for hw in et["hw_enabled"]:
+        for hw in (r for k in ("hw_enabled", *BUCKETS) for r in et[k]):
             for pull in hw["pulls"]:
                 self.pulls.setdefault(pull["resistor"], []).append({
                     "target": hw["target"], "pin": hw["target_pin"],

@@ -193,6 +193,8 @@ def repair_sub_min_tracks(pcb_in: Path | str, routed: Path | str, min_track_mm: 
         return info
     probe = _stage_probe(routed, Path(workdir))
     base_report = grade(probe)
+    if base_report is None:              # no baseline to hold a widening to (#683)
+        return {**info, "reason": "the DRC of the routed board gave no report"}
     if rule_widths:
         ruled = rule_width_targets(base_report, text, given)
         info["rule_width_found"] = len(ruled)
@@ -215,6 +217,9 @@ def _adopt_widening(info: dict, tracks: list[dict], text: str, routed: Path, pro
         cand = widen_sub_min_tracks(text, tracks, min_track_mm, only=keep)
         probe.write_text(cand)
         rep = grade(probe)
+        if rep is None:
+            info["reason"] = "the DRC of the widened board gave no report"
+            break
         added = {k: n - base.get(k, 0) for k, n in _by_type(rep).items()
                  if n > base.get(k, 0)}
         if not added:

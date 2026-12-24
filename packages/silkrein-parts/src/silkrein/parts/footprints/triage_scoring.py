@@ -19,7 +19,8 @@ direction, basis, the scale actually used, and the missing-value policy. A
 missing value is never imputed: it scores 0.0 (no better than the worst
 candidate that has a value) in weighted mode, ranks below every present value
 in Pareto mode, and is listed in the row's ``missing``. So does a value not given at
-the spec's operating point, where another candidate's is (#590).
+the spec's operating point, where another candidate's is (#590), and one whose conditions
+may flatter it, where another's do not (#720).
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ from silkrein.parts.footprints.triage_directions import (
     badness,
     better_direction,
 )
+from silkrein.parts.footprints.triage_evidence import evidence, flattered_by
 from silkrein.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -42,7 +44,6 @@ from silkrein.parts.footprints.triage_packages import package_area
 from silkrein.parts.footprints.triage_ranking import (
     _fmt_axis,
     comparable_value,
-    given_elsewhere,
     tier_why,
 )
 from silkrein.parts.footprints.triage_ties import standing, tie_note
@@ -244,15 +245,17 @@ def _axis(pri: str, req: PartRequirement, entry: dict) -> dict:
 # Scoring
 # -----------------------------------------------------------------------------
 
-def _drop_elsewhere(column: list[dict], elsewhere: list[bool]) -> None:
+def _drop_elsewhere(column: list[dict], levels: list[int], entries: list[dict],
+                    attr: str) -> None:
     """Count a value not given at the operating point as missing beside one that is
-    (#590). Where no part has one, all are compared as they are."""
-    if not any(x["basis"] is not None and not e
-               for x, e in zip(column, elsewhere, strict=True)):
-        return
-    for x, e in zip(column, elsewhere, strict=True):
-        if e and x["basis"] is not None:
-            x.update(basis=None, note="not given at the operating point")
+    (#590), and where no part has one, a value that may be flattered beside one that is
+    not (:func:`.triage_evidence.evidence`, #720)."""
+    best = min((n for x, n in zip(column, levels, strict=True) if x["basis"] is not None),
+               default=0)
+    for x, n, e in zip(column, levels, entries, strict=True):
+        if n > best and x["basis"] is not None:
+            x.update(basis=None, note="not given at the operating point" + (
+                f": {flattered_by(attr, e)}" if best else ""))
 
 
 def _attribute_table(entries: list[dict], attrs: list[str],
@@ -261,7 +264,7 @@ def _attribute_table(entries: list[dict], attrs: list[str],
     """Per-entry axes, the scorable attributes and their stated scales."""
     axes = [[_axis(a, req, e) for a in attrs] for e in entries]
     for j, a in enumerate(attrs):
-        _drop_elsewhere([row[j] for row in axes], [given_elsewhere(a, e) for e in entries])
+        _drop_elsewhere([row[j] for row in axes], [evidence(a, e) for e in entries], entries, a)
     keep, excluded = [], []
     for j, a in enumerate(attrs):
         col = [row[j] for row in axes]

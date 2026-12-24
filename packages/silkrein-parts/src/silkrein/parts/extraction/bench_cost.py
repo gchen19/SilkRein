@@ -37,6 +37,7 @@ __all__ = [
 # Standard (non-batch) $/MTok: input, output, cache read, cache write. A model
 # missing here has no estimate, and --max-usd then refuses to start rather than guess.
 PRICES_USD_PER_MTOK: dict[str, tuple[float, float, float, float]] = {
+    "claude-opus-5-6": (4.0, 20.0, 0.20, 5.0),
     "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
     "claude-opus-5": (5.0, 25.0, 0.50, 6.25),
     "claude-opus-4-8": (5.0, 25.0, 0.50, 6.25),

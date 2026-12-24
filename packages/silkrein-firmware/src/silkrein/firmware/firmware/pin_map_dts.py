@@ -33,7 +33,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from silkrein.firmware.firmware.i2c_known import i2c_address
+from silkrein.firmware.firmware.i2c_known import i2c_address, power_nets
 from silkrein.firmware.firmware.pin_groups import net_stem
 
 __all__ = ["dtc_check", "linux_dts"]
@@ -143,7 +143,8 @@ def _i2c(f: _Fragment, bus: dict, label: str, g: dict, netlist: dict,
             if side_note:
                 f.lines.append(side_note)
             continue
-        known = i2c_address(value, _pins(netlist, dev), nets.get(dev, {}), sda, scl)
+        known = i2c_address(value, _pins(netlist, dev), nets.get(dev, {}), sda, scl,
+                            power_nets(netlist))
         if known is None or known["address"] is None:
             why = (known["basis"] + "; candidates " + ", ".join(
                 f"0x{a:02X}" for a in known["candidates"]) if known else

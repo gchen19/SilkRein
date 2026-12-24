@@ -32,16 +32,19 @@ import warnings
 from collections import Counter
 
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
+from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
 
 ROOT = "<root>"
 
 #: Every rule this checker reports, with its severity.
 RULES: dict[str, str] = {
     "structure.parse_error": "error",
+    "structure.misspelled_key": "error",
+    "structure.unknown_key": "warning",
     "structure.pad_on_two_nets": "error",
     "structure.no_connect_pin": "error",
     "structure.multi_unit_sheet_conflict": "error",
-    "structure.empty_net": "warning",
+    "structure.empty_net": "error",
     "structure.single_node_net": "warning",
     "structure.part_in_no_net": "warning",
     "sheets.mixed_sheet_assignment": "warning",
@@ -76,6 +79,16 @@ def _sheet_key(sheet) -> str:
 
 # --- structure ---------------------------------------------------------------
 
+def _key_findings(spec) -> list[dict]:
+    """#684: what ``parse_spec`` refuses or ignores by key, one finding per key."""
+    out = []
+    for f in spec_key_findings(spec):
+        rule = ("structure.empty_net" if f["empty_net"] else
+                "structure.misspelled_key" if f["refused"] else "structure.unknown_key")
+        out.append(_finding(rule, f["message"], refs=f["refs"], nets=f["nets"]))
+    return out
+
+
 def _is_interface(part) -> bool:
     """A connector / test point: a one-node net on it is an external interface."""
     ref = str(part.ref)
@@ -98,11 +111,6 @@ def _structure(circuit) -> list[dict]:
                  refs=[ref], nets=names)
         for (ref, pad), names in sorted(pad_nets.items()) if len(names) > 1)
     for net in circuit.nets:
-        if not net.nodes:
-            out.append(_finding("structure.empty_net",
-                                f"net {net.name!r} has no nodes; add its pins or delete it.",
-                                nets=[net.name]))
-            continue
         nodes = list(dict.fromkeys(net.nodes))
         if len(nodes) == 1 and not net.pwr_flag:
             ref, pad = nodes[0]
@@ -503,9 +511,11 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
     """
     t0 = time.perf_counter()
-    findings: list[dict] = []
+    findings = _key_findings(spec)
     try:
         circuit, spec, lib_symbols = _parse(spec, extra_lib_symbols)
+    except SpecKeyError:                     # every problem in it is a finding already
+        return _result(findings, t0)
     except (ValueError, TypeError, KeyError) as exc:
         findings.append(_finding("structure.parse_error",
                                  f"parse_spec refuses the spec: {exc}"))

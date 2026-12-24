@@ -818,7 +818,7 @@ def test_fetch_detects_landing_page_instead_of_bundle(tmp_path):
     assert "Ultra Librarian" in reason
     assert "contained no KiCad files" not in reason  # the old misleading text
     # Surfaces a manual-download path.
-    assert "app.ultralibrarian.com" in reason
+    assert "https://app.ultralibrarian.com/details/GUID/TI/LM358DR?ref=digikey" in reason
     assert art.raw_metadata["downloaded_kind"] == "an HTML page"
     assert art.raw_metadata["models_url"].endswith("296-1395-5-ND")
     # No bogus files written.

@@ -48,7 +48,6 @@ from silkrein.core.copper_raster import bezier_points, circle_points
 
 from .export_geometry import (
     _DEFAULT_VIA_RADIUS_MM,
-    _clip_polygon_to_rect,
     _clip_segment_to_rect,
     _covering_copper,
     _disc_inside_polygon,
@@ -59,6 +58,7 @@ from .export_geometry import (
     is_multilayer_pad,
     multilayer_pad_is_turned,
 )
+from .polygon_clip import clip_to_rect
 
 #: kind -> (what the line says before the names, after them, what to do about it).
 KINDS = {
@@ -236,7 +236,7 @@ def _zones(doc: list, names: dict, modelled: list[str], region,
             per_layer = {ly: zone_copper_polygons(z, ly)[0] if fill_mode else [z.outline]
                          for ly in z.layers}
             if region is not None:
-                per_layer = {ly: [_clip_polygon_to_rect(p, region) for p in polys]
+                per_layer = {ly: [c for p in polys for c in clip_to_rect(p, region)]
                              for ly, polys in per_layer.items()}
             per_layer = {ly: [p for p in polys if len(p) >= 3]
                          for ly, polys in per_layer.items()}

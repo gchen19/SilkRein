@@ -3,9 +3,10 @@
 A build can run for many minutes and has no default time limit, so an agent must be able
 to tell a build that is working from one that is stuck or dead. :func:`recording` opens
 a :class:`Record` for one build; the code it runs reports through :func:`enter`,
-:func:`doing`, :func:`count`, :func:`best` and :func:`note`. The record is held in this
-process's registry and written, atomically, to ``<project>.kicad_mcp.build_status.json``
-beside the output, so another process can read it too. :func:`status` reads both.
+:func:`doing`, :func:`count`, :func:`best`, :func:`ship_check` and :func:`note`. The
+record is held in this process's registry and written, atomically, to
+``<project>.kicad_mcp.build_status.json`` beside the output, so another process can read it
+too. :func:`status` reads both.
 
 * **Only between builds.** The search calls in at the points it already visits between
   candidate builds, never inside one. ``last_update_seconds_ago`` is therefore up to one
@@ -39,8 +40,8 @@ from pathlib import Path
 from . import inflight
 
 __all__ = ["LOCK", "SUFFIX", "Record", "best", "count", "doing", "enter", "note", "now",
-           "open_record", "process_alive", "recording", "records", "sheet", "stage_held",
-           "status", "status_path"]
+           "open_record", "process_alive", "recording", "records", "sheet", "ship_check",
+           "stage_held", "status", "status_path"]
 
 SCHEMA = 1
 SUFFIX = ".kicad_mcp.build_status.json"
@@ -213,16 +214,43 @@ def count(name: str, n: int, limit: int | None = None, unit: str = "") -> None:
             rec.change()
 
 
-def best(combo: dict, tiers, *, cost: float | None = None) -> None:
+def best(combo: dict, tiers, *, cost: float | None = None, displaced_by: str = "") -> None:
     """The best sheet reached so far: its lever combo, its defect counts by tier, and
     the area-weighted legibility cost the search ranks equals by. No ``tiers``: not
-    scored in the search's frame (the rescue ladder and the lane search judge in others)."""
+    scored in the search's frame (the rescue ladder and the lane search judge in others).
+
+    ``ship_checked`` is false until :func:`ship_check` says the sheet drawn for the pick
+    passed: the counts here are the search's, and that check can still refuse the pick.
+    ``displaced_by``: what refused the pick this one replaces, when a check did."""
     rec = _OPEN.get()
     if rec is not None:
         names = ("lethal", "hard", "soft", "cosmetic")
+        before = rec.data["best_so_far"]
+        same = bool(before) and before["levers"] == dict(combo)
+        replaced = before.get("replaced") if before and (same or not tiers) else None
+        if displaced_by and before and not same:
+            replaced = {"levers": before["levers"], "refused": displaced_by}
         rec.change(best_so_far={
             "levers": dict(combo), **dict(zip(names, tiers, strict=False)),
-            **({} if cost is None else {"legibility_cost": round(float(cost), 1)})})
+            **({} if cost is None else {"legibility_cost": round(float(cost), 1)}),
+            "ship_checked": False,
+            **({"replaced": replaced} if replaced else {})})
+
+
+def ship_check(combo: dict, *, refused: str = "") -> None:
+    """The verdict of the check on the sheet as it ships, for ``combo``: passed, or
+    ``refused`` and why. Reported by the check the build makes anyway. When it follows a
+    refusal of another pick, that one is named in ``replaced``."""
+    rec = _OPEN.get()
+    if rec is None:
+        return
+    before = rec.data["best_so_far"] or {}
+    row = before if before.get("levers") == dict(combo) else {"levers": dict(combo)}
+    row = {k: v for k, v in row.items() if k != "refused"}
+    if before.get("refused") and "levers" in before and before["levers"] != dict(combo):
+        row["replaced"] = {"levers": before["levers"], "refused": before["refused"]}
+    rec.change(force=True, best_so_far={
+        **row, "ship_checked": not refused, **({"refused": refused} if refused else {})})
 
 
 def sheet(name: str, number: int, of: int) -> None:

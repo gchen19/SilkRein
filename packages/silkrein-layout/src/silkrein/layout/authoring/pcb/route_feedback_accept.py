@@ -45,12 +45,13 @@ def census(routed: Path, rules_from: Path, cli=None) -> dict:
     """``{unconnected, drc_errors, drc_kinds, floor}`` for ``routed`` graded in
     place against ``rules_from``'s project, refilled first when it has zones."""
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import require_report
     cli = cli or KiCadCli()
     with contextlib.suppress(Exception):               # a refill that cannot run is not a verdict
         if "(zone" in routed.read_text(errors="replace"):
             cli.refill_zones(routed, rules_from=rules_from)
-    rep = cli.drc(routed, report_path=routed.with_suffix(".accept.drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    rep = require_report(cli.drc(routed, report_path=routed.with_suffix(".accept.drc.json"),
+                                 schematic_parity=False, rules_from=rules_from))
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     kinds: dict[str, int] = {}

@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from .run_report import clear_report
+
 DEFAULT_MAC_PATH = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 # Bounded retry for transient kicad-cli *launch* failures (Windows spawn races
@@ -257,6 +259,11 @@ class CliResult:
     #: ``report`` (and its file): ``{"collapsed", "by_list", "by_type"}``; each kept
     #: entry carries ``silkrein_duplicates``. ``None`` = no report.
     duplicate_violations: dict | None = None
+    #: A run that refills zones, on a board whose zones shared an id (#661):
+    #: ``{"renumbered", "shared_ids", "board_changed"}``. KiCad waits forever on such
+    #: zones, so kicad-cli read the board with an id on each. ``board_changed``: the
+    #: new ids are in the caller's file (a refill that saves it). ``None`` = none shared.
+    zone_ids: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -292,6 +299,8 @@ class CliResult:
             out["chain_shorts"] = self.chain_shorts
         if self.duplicate_violations is not None:
             out["duplicate_violations"] = self.duplicate_violations
+        if self.zone_ids is not None:
+            out["zone_ids"] = self.zone_ids
         return out
 
 
@@ -300,8 +309,9 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
 
     kicad-cli writes some violations twice, byte-identical; they are collapsed
     here, the file rewritten to match, and the count kept on
-    ``res.duplicate_violations`` so an error count weighs each collision once."""
-    if not report_path.exists():
+    ``res.duplicate_violations`` so an error count weighs each collision once. A run
+    that failed has no report: a file at ``report_path`` is then not its verdict."""
+    if not res.ok or not report_path.exists():
         return
     from .drc_duplicates import collapse_duplicates
     res.report = json.loads(report_path.read_text())
@@ -423,14 +433,17 @@ class KiCadCli:
             report_path = sch.with_suffix(".erc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         res = self._run(
             "sch", "erc", str(sch),
             "-o", str(report_path),
             "--format", "json",
             f"--severity-{severity}",
         )
-        if report_path.exists():
-            res.report = json.loads(report_path.read_text())
+        if res.ok and report_path.exists():
+            from .erc_sheets import file_findings_by_sheet  # lazy: it needs sexpdata
+
+            res.report = file_findings_by_sheet(json.loads(report_path.read_text()), sch)
             res.artifacts.append(report_path)
         return res
 
@@ -482,6 +495,7 @@ class KiCadCli:
             report_path = pcb.with_suffix(".drc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         args = [
             "pcb", "drc", str(pcb),
             "-o", str(report_path),
@@ -494,8 +508,44 @@ class KiCadCli:
         if refill_zones:
             # In-memory refill only — never ``--save-board`` here (SR-2288).
             args.append("--refill-zones")
+            from .zone_ids import shared_zone_ids
+            if shared_zone_ids(pcb):
+                return self._drc_distinct_zones(pcb, args, report_path)
         res = self._run(*args)
         _load_drc_report(res, report_path)
+        return res
+
+    def _drc_distinct_zones(self, pcb: Path, args: list[str], report_path: Path) -> CliResult:
+        """The refilling DRC ``args`` of a board whose zones share an id (#661), run on
+        a copy with an id on each; the report names the board's own ids. The copy has no
+        schematic, so parity, which no fill changes, comes from a second run on the
+        board itself without the refill."""
+        import tempfile
+
+        from . import zone_ids
+        with tempfile.TemporaryDirectory(prefix="zone_ids_") as tmp:
+            copy, new_ids = zone_ids.renumbered_copy(pcb, tmp)
+            res = self._run(*[str(copy) if a == str(pcb) else a for a in args
+                              if a != "--schematic-parity"])
+            _load_drc_report(res, report_path)
+            res.zone_ids = zone_ids.record(new_ids, board_changed=False)
+            if res.report is None:
+                return res
+            res.report = zone_ids.restore_report_ids(res.report, new_ids)
+            if "--schematic-parity" in args:
+                side = Path(tmp) / "parity.json"
+                parity = self._run(*[str(side) if a == str(report_path) else a for a in args
+                                     if a != "--refill-zones"])
+                _load_drc_report(parity, side)
+                if parity.report is None:
+                    # The caller asked for parity: without it this is not that DRC.
+                    parity.zone_ids = res.zone_ids
+                    report_path.unlink(missing_ok=True)
+                    return parity
+                res.report["schematic_parity"] = parity.report.get("schematic_parity", [])
+                res.stdout += parity.stdout
+                res.stderr += parity.stderr
+        report_path.write_text(json.dumps(res.report, indent=2))
         return res
 
     def refill_zones(
@@ -572,9 +622,10 @@ class KiCadCli:
         # released (SR-2309; kicad_mcp.zone_refill measures the difference).
         if check_zones:
             from .npth_layers import legacy_npth_pads
+            from .zone_ids import shared_zone_ids
             uuids = legacy_npth_pads(pcb)
-            if uuids:
-                return self._export_gerbers_npth(pcb, out_dir, uuids)
+            if uuids or shared_zone_ids(pcb):
+                return self._export_gerbers_copy(pcb, out_dir, uuids)
         args = ["pcb", "export", "gerbers", str(pcb), "-o", str(out_dir) + "/"]
         if check_zones:
             args.append("--check-zones")
@@ -583,19 +634,23 @@ class KiCadCli:
             res.artifacts = sorted(p for p in out_dir.iterdir() if p.is_file())
         return res
 
-    def _export_gerbers_npth(self, pcb: Path | str, out_dir: Path, uuids: list[str]) -> CliResult:
+    def _export_gerbers_copy(self, pcb: Path | str, out_dir: Path, uuids: list[str]) -> CliResult:
         """Plot-time refill of a board with ``F&B.Cu`` NPTH pads (SR-2727): plot a copy
         with them written ``*.Cu``, or kicad-cli 10.0.0 refills the inner pours
-        straight across the holes. Same file names (same stem); the board is not
-        touched."""
+        straight across the holes. Zones that share an id get their own on that copy
+        too, or the refill never ends (#661). Same file names (same stem); the board is
+        not touched."""
         import tempfile
 
+        from . import zone_ids
         from .npth_layers import normalized_copy
         with tempfile.TemporaryDirectory(prefix="npth_gerbers_2727_") as tmp:
             copy = normalized_copy(pcb, tmp)
+            new_ids = zone_ids.renumber(copy)
             res = self._run("pcb", "export", "gerbers", str(copy), "-o", str(out_dir) + "/",
                             "--check-zones")
-        res.legacy_npth = {"pads": uuids, "normalized": True}
+        res.legacy_npth = {"pads": uuids, "normalized": True} if uuids else None
+        res.zone_ids = zone_ids.record(new_ids, board_changed=False)
         if res.ok:
             res.artifacts = sorted(p for p in out_dir.iterdir() if p.is_file())
         return res
@@ -692,15 +747,17 @@ class KiCadCli:
         fmt: str = "csv",
         side: str = "both",
         units: str = "mm",
-        use_drill_origin: bool = True,
+        use_drill_origin: bool = False,
         smd_only: bool = False,
         exclude_dnp: bool = True,
     ) -> CliResult:
         """Export a pick-and-place file for SMT assembly.
 
         Defaults match the "send this to a contract manufacturer" shape:
-        csv format, mm units, drill-file origin (CAM origin, what the EMS
-        expects), both sides, DNP parts excluded. Set ``smd_only=True`` to
+        csv format, mm units, both sides, DNP parts excluded, and the page
+        origin, which is what ``export_gerbers`` and ``export_drill`` write:
+        ``use_drill_origin=True`` puts the file off from both by the board's
+        drill/place origin. Set ``smd_only=True`` to
         drop through-hole parts entirely.
         """
         out_file = Path(out_file)

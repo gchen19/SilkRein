@@ -32,6 +32,7 @@ from .board_spec_validate import (
 )
 from .fab_profile_name import resolve_fab_profile_name
 from .impedance_width import parse_impedance_solve
+from .spec_keys import check_board_keys
 
 # --- dict → BoardSpec parsing ----------------------------------------------
 
@@ -249,6 +250,7 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
     """
     if not isinstance(raw, dict):
         raise ValueError(f"'board' must be a dict, got {type(raw).__name__}")
+    check_board_keys(raw)
 
     layers = int(raw.get("layers", 2))
     if layers < 2 or layers % 2 != 0 or layers > _MAX_COPPER_LAYERS:

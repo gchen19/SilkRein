@@ -289,6 +289,10 @@ EXEMPT = {
         "unused-primitive lines, no timestepping",
     "test_openems_3029_via_pad.py::test_a_mesh_that_loses_a_barrel_is_still_reported_and_refused":
         "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_clearance_cuts_666.py::test_the_engine_finds_nothing_lost":
+        "setup-only (_unused of test_openems_tht_pads_659), no timestepping",
+    "test_openems_region_cut_681.py::test_the_engine_keeps_a_cut_track_off_the_pour":
+        "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_tht_pads_659.py::test_the_engine_keeps_every_land_and_barrel":
         "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_tht_pads_659.py::test_the_engine_has_nothing_to_drop":

@@ -50,6 +50,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd import registry as reg
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from tests import _withheld_data
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests.util.rebind import rebind_everywhere
 
 # --- the predicate ----------------------------------------------------------
