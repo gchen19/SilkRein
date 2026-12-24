@@ -150,13 +150,15 @@ class Given:
     the clauses that were not read. A gate voltage and a load have no sign. ``strict``
     holds the ends the text gives with ``<`` or ``>``, as ``(condition, 0 or 1)``, and
     ``unsure`` the conditions it gives a value for in a form that is not read.
-    ``mid_supply``: the inputs were at half the supply, whichever that was."""
+    ``mid_supply``: the inputs were at half the supply, whichever that was. ``header``: the
+    conditions of a curve for which only its page's header gives a range."""
 
     spans: dict[str, Span]
     unread: tuple[str, ...] = ()
     strict: frozenset[tuple[str, int]] = frozenset()
     unsure: frozenset[str] = frozenset()
     mid_supply: bool = False
+    header: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         self.spans.update({k: _unsigned(self.spans[k]) for k in _SIZES if k in self.spans})
@@ -529,10 +531,15 @@ class Gap:
 
     ``level`` 3: given where it is easier, so the project's own is worse. 2: given
     elsewhere. 1: not stated. 0: given where it is harder, so the project's own is no
-    worse and may be better."""
+    worse and may be better.
+
+    ``optimistic``: the value may look better than the project's own only because of this
+    (#720). It is given where it is easier, or for a part of the project's range, or does
+    not say, where one end is known to be the easy one: a part warms up, it is not cooled."""
 
     level: int
     text: str
+    optimistic: bool = False
 
 
 def span_text(span: Span, unit: str) -> str:
@@ -565,8 +572,16 @@ def _unread_gap(rule: Rule, quantity: str, asked: Asked, given: Given,
     unsure = any(k in given.unsure for k in rule.given)
     if asked.implied or not (unsure or asked.open or quantity in rule.must_state):
         return None
-    what = "given in a form that is not read" if unsure else "not stated"
-    return Gap(1, f"{rule.word}: {what}, project is {project}")
+    what = ("only the page's header gives a range, which does not say at what point of it "
+            "the curve was measured" if any(k in given.header for k in rule.given) else
+            "given in a form that is not read" if unsure else "not stated")
+    return Gap(1, f"{rule.word}: {what}, project is {project}",
+               optimistic=_easy_end(rule, quantity))
+
+
+def _easy_end(rule: Rule, quantity: str) -> bool:
+    """Is it known at which end of the condition a value of ``quantity`` is at its best?"""
+    return rule.word == "ambient" or quantity in rule.more_covers | rule.less_covers
 
 
 def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
@@ -587,7 +602,8 @@ def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
     if _shown(asked, span):
         return None
     return Gap(3 if quantity in rule.more_covers | rule.less_covers else 2,
-               f"{rule.word}: given at {at}, project is {project}")
+               f"{rule.word}: given at {at}, project is {project}",
+               optimistic=_easy_end(rule, quantity) or _within(span, asked.span))
 
 
 def _mid_supply_gap(rule: Rule, given: Given, point: dict[str, Asked]) -> Gap | None:

@@ -42,6 +42,7 @@ from silkrein.parts.footprints.triage_datasheet import (
     listed_as_typical,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, JUNCTION_FIELDS
+from silkrein.parts.footprints.triage_evidence import PART_OF_LOSS
 from silkrein.parts.footprints.triage_junction import (
     RUNAWAY_C,
     SOLDER_MELTS_C,
@@ -322,12 +323,14 @@ class ThermalCheck:
         verdict, report = self._done[index]
         shown = verdict.loss is not None and not verdict.lacks
         why = [x.text for x in verdict.lacks]
+        partial = verdict.loss is not None and verdict.loss.method == "estimate"
         entry["thermal"] = report
         for name, value in _computed(verdict).items():
             entry["fields"][name] = value
             entry["field_sources"][name] = {
                 "source": "computed", "method": verdict.loss.method,
-                "operating_point": {"shown": shown, **({"why": why} if why else {})}}
+                "operating_point": {"shown": shown, **({"why": why} if why else {}),
+                                    **({"optimistic": [PART_OF_LOSS]} if partial else {})}}
         for con, chk in zip(self.req.constraints, entry["evaluation"].checks, strict=False):
             if con.field in COMPUTED_FIELDS:
                 _judge(con, chk, verdict)

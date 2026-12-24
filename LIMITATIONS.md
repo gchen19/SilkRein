@@ -3793,6 +3793,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of one
   MPN, equally reviewed, are read as one table with all their rows, and `warnings`
   names them.
+- **What a part looks better for ranks it back, and only that (#720).** Of two values that are not
+  given at your operating point, one that may flatter its part comes after one that does not,
+  whatever the numbers: an offset at 25 °C (or that names no temperature) after one given over
+  your range, a dropout at a tenth of your load, a loss estimated from RDS(on) after one read
+  from an efficiency plot. The size of the effect is not estimated, so 150 µV over the range come
+  before 5 µV at 25 °C. A condition that is only another one (an offset at 5 V for your 3.3 V)
+  moves no value back; the reason then says that the conditions differ. `weighted` and
+  `pareto` count the flattered value as missing beside one that is not.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
@@ -3916,7 +3924,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     no worse. A curve for another switching frequency than yours is not used, and one that
     does not say its frequency is `marginal` when you state one. When you state none, the
     curve's own is named in the notes and not held against the part. A curve is of a
-    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
+    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C, and
+    so is one of a page headed `TJ = -40°C to 150°C`: that is the range of the table (#722).
     It includes the inductor and what else was on the test board. State `inductor_dcr`
     to take the copper loss off; core loss stays in, so the part reads too hot, and
     without the DCR it can pass but never fail on it. Without a curve the loss is an estimate from
@@ -4121,7 +4130,8 @@ electrical-characteristics pages; the calling agent fills in the rows and
   label covers it), where it goes straight up or down, and anywhere on a curve that
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
 - **Conditions are as good as the words.** They come from the label, the plot's own
-  texts, its caption and the page's "unless otherwise noted" line, the nearer first.
+  texts, its caption and the page's "unless otherwise noted" line, the nearer first. A
+  range in that line is not taken: a curve is drawn at one point of it (#722).
   `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
   `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
   that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken

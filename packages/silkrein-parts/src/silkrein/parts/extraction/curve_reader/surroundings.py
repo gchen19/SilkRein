@@ -300,7 +300,8 @@ def conditions_of(label: str | None, plot_texts: list[str], page_text: str | Non
     """The conditions of one series. ``shown`` are the quantities of the plot's own axes,
     which are no conditions, and ``differs`` what only the label can give
     (:func:`told_apart_by`): a unit in it keeps the page's conditions of that kind out.
-    Where the label and the plot disagree neither is taken."""
+    Where the label and the plot disagree neither is taken. A range in the page's header is
+    that of its table of values: a curve is drawn at one point of it, so it is left out."""
     own, plot, page = (read_conditions("; ".join(map(_plain, t)) or None)
                        for t in ([label] if label else [], plot_texts,
                                  [page_text] if page_text else []))
@@ -310,7 +311,8 @@ def conditions_of(label: str | None, plot_texts: list[str], page_text: str | Non
                    - shown - differs)
     out |= _as_dict(own, own.spans.keys() - clash - shown)
     vague = _kinds(own) | _kinds(plot) | differs
-    free = {k for k in page.spans if k not in out and k not in clash | shown | differs
+    points = {k for k, (low, high) in page.spans.items() if low == high}
+    free = {k for k in points if k not in out and k not in clash | shown | differs
             | own.unsure | plot.unsure and CONDITION_UNITS[k] not in vague}
     if free:
         out |= _as_dict(page, free)

@@ -257,7 +257,8 @@ def _far(quantity: str, rows: list[dict], point: dict[str, Asked],
     out: dict[str, Gap] = {}
     for r in rows:
         for word, gap in gaps(quantity, _given(r, part_class), point).items():
-            if word not in out or gap.level > out[word].level:
+            if word not in out or (gap.level, gap.optimistic) > (
+                    out[word].level, out[word].optimistic):
                 out[word] = gap
         if r.get("channels_unknown"):
             out["channels"] = Gap(2, r["basis"])

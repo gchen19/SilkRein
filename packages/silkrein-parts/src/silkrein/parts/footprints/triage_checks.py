@@ -516,13 +516,16 @@ def for_candidate(req: PartRequirement, readings: dict[str, list[Reading]],
 
 def point_source(quantity: str, found: dict[str, Gap], req: PartRequirement) -> dict:
     """What a field's source says of the operating point: is the value ``shown``
-    there, and if not why. Empty when nothing was compared."""
+    there, and if not why, and which conditions may make it look better than it would be
+    there. Empty when nothing was compared."""
     if not found and (req.operating_point is None or not any(
             quantity in rule.bears_on for rule in RULES
             if rule.word in req.operating_point.asked)):
         return {}
+    easy = [word for word, g in found.items() if g.level and g.optimistic]
     return {"operating_point": {"shown": not any(g.level for g in found.values()),
-                                **({"why": [g.text for g in found.values()]} if found else {})}}
+                                **({"why": [g.text for g in found.values()]} if found else {}),
+                                **({"optimistic": easy} if easy else {})}}
 
 
 def listing_sources(req: PartRequirement, fields: dict,
