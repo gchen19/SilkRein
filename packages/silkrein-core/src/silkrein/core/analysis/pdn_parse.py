@@ -183,6 +183,8 @@ class _Zone:
     thermal_bridge_width_mm: float = 0.5
     # #659: where zones overlap, the one of higher ``(priority N)`` is filled.
     priority: int = 0
+    # #688: ``(attr (teardrop …))`` — a fillet at a pad or via, not a pour.
+    teardrop: bool = False
 
 
 @dataclass
@@ -743,6 +745,7 @@ def _parse_zones(
                 fills.setdefault(layer, []).append(poly)
         zones.append(_Zone(net_id=net_id, layers=expanded, outline=outline,
                            clearance_mm=clearance_mm, fills=fills,
+                           teardrop=bool(sexpr.find_all(sexpr.first(z, "attr"), "teardrop")),
                            **_zone_thermal(z, connect_pads)))
     return zones
 

@@ -85,7 +85,9 @@ def _retry_holds(retry: dict, first: dict) -> bool:
     at ``None``, #636)."""
     if retry.get("all_matched") is not None:
         return bool(retry["all_matched"])
-    missed, missed_first = ({n["why"] for n in rep.get("not_checked") or ()}
+    # by net where there is one: why it was not measured names a place on the board
+    missed, missed_first = ({(n.get("group"), n.get("net") or n["why"])
+                             for n in rep.get("not_checked") or ()}
                             for rep in (retry, first))
     return bool(retry.get("groups")) and missed <= missed_first
 

@@ -253,7 +253,9 @@ def _length_match(r: Review) -> dict:
     got = analyze_length_match(r.pcb, None)
     groups = got.get("groups") or []
     if not groups:
-        return _na("no differential pair recognised by name")
+        unmeasured = [n["why"] for n in got["not_checked"] if n.get("group")]
+        return _na(_short("; ".join(unmeasured)) if unmeasured
+                   else "no differential pair recognised by name")
     worst = got.get("worst") or {}
     return {**_na(f"{len(groups)} pair(s) found but no skew budget to judge them by; "
                   "call the tool with tolerance_ps"),

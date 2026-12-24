@@ -612,10 +612,10 @@ def analyze_length_match_tool(
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
     bus). When omitted, diff pairs are auto-derived from polarity-token names.
-    Each net's routed length is converted to delay via its own layer's effective
-    permittivity, so the reported skew is electrical (ps), not just geometric
-    (mm). A group passes when its length spread ≤ ``tolerance_mm`` (if given) and
-    time skew ≤ ``tolerance_ps`` (if given).
+    A leg's length is its route from pad to pad, via barrels included, converted
+    to delay via its own layer's εeff. An open, branched or poured net has no such
+    length: it goes to ``not_checked`` with the reason. A group passes when its
+    length spread ≤ ``tolerance_mm`` and time skew ≤ ``tolerance_ps`` (if given).
 
     On an outer layer whose stackup declares a solder mask (thickness and
     ``epsilon_r`` on F.Mask / B.Mask) a leg also carries ``delay_masked_ps``

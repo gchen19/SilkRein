@@ -24,6 +24,7 @@ from silkrein.authoring.authoring.board_verdict_first import (
 from silkrein.authoring.authoring.drawn_edits_report import reports_drawn_edits
 from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
+from silkrein.authoring.authoring.length_class_note import length_class_warnings
 from silkrein.authoring.authoring.project_builder_options import (
     _OPTION_NAMES,
     _BuildOptions,
@@ -218,7 +219,9 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
     lever_budget_warnings = (lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
-                             + number_warnings(spec, circuit.parts))   # #470
+                             + number_warnings(spec, circuit.parts)   # #470
+                             + length_class_warnings(circuit, length_match=opts.length_match,
+                                                     bus_groups=opts.bus_groups))   # #688
     opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)   # #163
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)
