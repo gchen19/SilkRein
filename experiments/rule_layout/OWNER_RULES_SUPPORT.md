@@ -5,7 +5,9 @@ The rows O16 to O21, with the owner's words, are in [`OWNER_RULES.md`](OWNER_RUL
 ## What the checks do not see
 
 - `protection`: a clamp on a supply line is listed (`on_a_supply`), not judged. Parts are recognised by
-  value and symbol name from a fixed list, a diode by its purpose text too.
+  value and symbol name from a fixed list, a diode by its purpose text too. A drawn bus from the
+  connector to the part counts as wires, two buses that share only a name do not. A line with a supply symbol of its
+  name at both ends is a supply (the 5 V that an HDMI protection chip makes for its connector).
 - `crystal`: which way a wire of the chip goes is read where it leaves the figure. A wire that leaves sideways and then runs round the capacitors passes.
 - `symbols`: that a symbol is really connected is for ERC. the exemption goes by pin type, so it also spares the +3V0 of a converter whose output pin is a plain output (all four sheets of
   that circuit). `0V` is not known as a ground.

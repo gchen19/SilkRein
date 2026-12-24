@@ -17,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 from enrich import is_ground_net, rail_sign
-from owner_rules import CS, View, _find, verdict
+from owner_rules import CS, View, _bus_index, _find, on_one_bus, verdict
 from silkrein.schematic.authoring.sch.power_symbols import STOCK_POWER_NAMES
 
 RULES = ("protection", "crystal", "symbols", "filter", "wires")
@@ -64,8 +64,11 @@ def _is_clamp(v: View, ref):
 
 def protection(v: View):
     """A clamp array hangs on a wire with the connector whose lines it protects. A single clamp may instead sit at the pin it
-    protects (OURS): the owner named the array only. A clamp on a supply is told in `on_a_supply` and not judged."""
+    protects (OURS): the owner named the array only. A drawn bus joins like a wire (OURS). A clamp on a supply is told in
+    `on_a_supply` and not judged, nor is a line that a supply symbol of its name marks at both ends."""
     findings, un, seen, supply = [], [], [], []
+    buses = _bus_index(v, by_name=False)
+    marked = {(c, g.name.lstrip("/")) for g, c in v.sh.glyphs}
     for ref in sorted(v.n.parts):
         if not _is_clamp(v, ref):
             continue
@@ -84,7 +87,8 @@ def protection(v: View):
                 un.append(f"{ref} or its connector is not on this sheet")
                 continue
             seen.append(ref)
-            if not _wired(v, mine, goal):
+            by_symbol = all(any((q.comp, net.lstrip("/")) in marked for q in qs) for qs in (mine, goal))
+            if not (_wired(v, mine, goal) or by_symbol or on_one_bus(v, net, mine, goal, buses)):
                 loose.append((net, cons, mine[0]))
         if loose:
             cons = "/".join(sorted({c for _n, cs, _q in loose for c in cs}))

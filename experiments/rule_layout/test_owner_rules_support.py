@@ -67,6 +67,54 @@ def test_protection_wired_to_its_connector_passes_and_the_chip_side_may_go_by_na
     good(judge(usb("wire", chip), tmp_path), "protection")
 
 
+def array_on_a_bus(split=False, five=None):
+    """Eight lines from a connector to a clamp array over a bus, or over two that share only their name, and its 5 V."""
+    ds, y = [f"D{i}" for i in range(8)], 101.6
+    pins = [(str(i + 1), f"IO{i}", "passive") for i in range(8)] + [("9", "5V", "passive")]
+    lines = {x: f"J1.{i + 1} U4.{i + 1}" for i, x in enumerate(ds)}
+    d = Drawing(mk({"J1": ("IO", "Connector_Generic:Conn_01x09", {}), "U4": ("TPD8E003", "x:TPD8E003", {})},
+                   {**lines, "CON_5V": "J1.9 U4.9"}, [("TPD8E003", pins, [])]))
+    d.place("J1", (50.8, y), mirror="y")
+    d.place("U4", (139.7, y))
+    for i, x in enumerate(ds):
+        for ref, s, side in (("J1", 1, "left"), ("U4", -1, "right")):
+            at = d.pin(ref, i + 1).at
+            tip = (at[0] + s * 10.16, at[1])
+            d.wire(x, at, tip)
+            d.label(x, tip, side)
+            d.bus_entry(tip, (s, 1))
+    xa, xb = d.pin("J1", 1).at[0] + 12.7, d.pin("U4", 1).at[0] - 12.7
+    a, b = [(xa, y - 25.4), (xa, y + 25.4)], [(xb, y + 25.4), (xb, y - 25.4)]
+    if split:
+        d.bus(ds, *a, label_at=a[1])
+        d.bus(ds, *b, label_at=b[0])
+    else:
+        d.bus(ds, *a, *b, label_at=(xa + 5.08, y + 25.4))
+    for ref in ("J1", "U4"):
+        at = d.pin(ref, 9).at
+        if five == "symbol":
+            d.power("CON_5V", at)
+        else:
+            d.label("CON_5V", at, "right")
+    return d
+
+
+def test_protection_a_drawn_bus_joins_like_wires(tmp_path):
+    good(judge(array_on_a_bus(five="symbol"), tmp_path), "protection")
+
+
+def test_protection_a_bus_in_two_pieces_joins_by_name_only(tmp_path):
+    r = judge(array_on_a_bus(split=True, five="symbol"), tmp_path)
+    bad(r, "protection", "U4", "J1", "D0", "D7")
+    assert "CON_5V" not in r["protection"]["findings"][0]["what"]
+
+
+def test_protection_a_line_beside_the_bus_joined_by_name(tmp_path):
+    r = judge(array_on_a_bus(), tmp_path)
+    bad(r, "protection", "CON_5V")
+    assert "D0" not in r["protection"]["findings"][0]["what"]
+
+
 def test_protection_joined_to_its_connector_by_name(tmp_path):
     only(judge(usb("name", "wire"), tmp_path), "protection", "U4", "J1", "DP")
 

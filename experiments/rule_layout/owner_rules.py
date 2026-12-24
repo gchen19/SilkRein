@@ -1034,8 +1034,9 @@ def bus_members(label, aliases=None):
     return set()
 
 
-def _bus_index(v):
-    """{wire component: {(bus id)}} through bus entries, and {bus id: nets its name carries}."""
+def _bus_index(v, by_name=True):
+    """{wire component: {(bus id)}} through bus entries, and {bus id: nets its name carries}. Without ``by_name`` two
+    buses that only share a name are two."""
     uf = CS._UF()
     key = lambda s: (CS._key(s[0]), CS._key(s[1]))
     on = lambda p, s: CS._key(p) in key(s) or CS._on_interior(p, *s)
@@ -1048,7 +1049,8 @@ def _bus_index(v):
     for lab, _c in v.sh.labels:
         for s in v.buses:
             if (ms := bus_members(lab.name, v.aliases)) and on(lab.anchor, s):
-                uf.union(key(s), first.setdefault(lab.name, key(s)))      # one bus name in two places is one bus
+                if by_name:
+                    uf.union(key(s), first.setdefault(lab.name, key(s)))  # one bus name in two places is one bus
                 named.append((s, ms))
     for s, ms in named:
         carries[uf.find(key(s))] |= ms
@@ -1063,6 +1065,16 @@ def _bus_index(v):
     return reach, carries
 
 
+def on_one_bus(v, net, here, there, index):
+    """Does a bus carry this net from the one set of drawn pins to the other?"""
+    reach, carries = index
+    name = net.lstrip("/")
+    # it is the label on the wire that picks the bus member: a wire without it reaches the bus and connects to nothing
+    told = {c for o, c in v.sh.labels if o.name.lstrip("/") == name}
+    a, b = (set().union(*(reach.get(q.comp, set()) for q in qs if q.comp in told)) for qs in (here, there))
+    return any(name in carries.get(k, ()) for k in a & b)
+
+
 def o7(v: View):
     n, by, through = v.n, defaultdict(set), defaultdict(set)
     sig = [x for x in n.nets if not v.is_rail(x) and not is_auto_name(x)]     # a net nobody named is a wire of its own
@@ -1075,7 +1087,7 @@ def o7(v: View):
                 for a, b in itertools.product(ends[x], ends[y]):
                     if a != b:
                         through[tuple(sorted((a, b)))].add(x)
-    reach, carries = _bus_index(v)
+    index = _bus_index(v)
     findings, groups, un = [], [], []
     for (a, b), names in sorted(by.items()):
         for fam in families(names):
@@ -1084,11 +1096,7 @@ def o7(v: View):
                 continue
             loose = []
             for x in fam:
-                # it is the label on the wire that picks the bus member: a wire without it reaches the bus and connects to nothing
-                sides = [[q for q in v.drawn(x) if q.ref == r and any(
-                    c == q.comp and o.name.lstrip("/") == x.lstrip("/") for o, c in v.sh.labels)] for r in (a, b)]
-                on = [set().union(*(reach.get(q.comp, set()) for q in qs)) if qs else set() for qs in sides]
-                if not any(x.lstrip("/") in carries.get(k, ()) for k in on[0] & on[1]):
+                if not on_one_bus(v, x, *([q for q in v.drawn(x) if q.ref == r] for r in (a, b)), index):
                     loose.append(x)
             groups.append({"between": [a, b], "nets": fam, "on_a_bus": len(fam) - len(loose)})
             if loose:
