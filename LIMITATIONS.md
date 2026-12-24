@@ -5272,9 +5272,17 @@ flow depends on them, neither is a gate.
   (`USART1_TX`, `I2C0_SDA`). That is every nRF (the instance is firmware's
   choice there) and any STM32 whose symbol lists no `(alternate …)` and gets
   no `pin_data`. With a table see the SR-2597 section below.
-- **UART direction is read from the pin name at the far end of the net**,
-  through one series resistor or ferrite bead since SR-2597, and through
-  nothing else.
+- **UART direction is read from a DEVICE's pin name at the far end of the
+  net**, through one series resistor or ferrite bead since SR-2597, and
+  through nothing else but this (#709): a connector's or test point's label
+  counts when the net name agrees with it (`UART_TX` on a header pin `RXD`)
+  and the MCU pin can carry that signal and not the other. Any other labelled
+  connector is a TODO naming both readings, with an entry in the result's
+  `warnings` saying what each of the three says; an nRF pin can carry
+  either, so there it always is. An unlabelled header pin (`Pin_5`) is a TODO without
+  a warning. It is also a TODO when the device's pin contradicts the net name
+  (`UART0_TX` on a `TXD`) on an MCU pin that can carry both. A pin that can
+  carry only one of the two settles that second case.
 - **On nRF, SPI/I2C are emitted as controller (`SPIM_*`, `TWIM_*`) unless the
   bus reaches another MCU-class part**, in which case controller-or-target is
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
@@ -5310,10 +5318,15 @@ flow depends on them, neither is a gate.
   board file: controller and GPIO-bank labels are spelled from the instance
   (`&i2c1`, `&gpiob`) and marked GUESSED, because the Linux SoC `.dtsi` is not
   read; an unknown instance is `&todo_<kind>_<n>`. An I2C child is written
-  only at an address the built-in table knows (`firmware/i2c_known.py`, 14
+  only at an address the built-in table knows (`firmware/i2c_known.py`, 13
   part families, fixed or set by strap pins read off their nets: ground,
-  supply, or the bus's own SDA/SCL); any other part, or a strap on a GPIO, is
-  a comment naming the candidates, never an invented `reg`. A connector on a
+  supply, or the bus's own SDA/SCL; `firmware/i2c_eeprom.py` for 24LC / 24AA /
+  AT24C / M24C / CAT24 EEPROMs, by maker and density); any other part, or a
+  strap on a GPIO, is a comment naming the candidates, never an invented
+  `reg`. A strap net counts as ground or supply only when a `power_in` /
+  `power_out` pin is on it as well as the name (#709), so a sheet whose
+  symbols type no pin as power leaves every such strap open. Which straps an
+  EEPROM listens to is mostly recalled from datasheets, not re-read: check it. A connector on a
   bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
   active level (`1`, active-low) are always GUESSED. Interrupt and reset
   lines a device shares with the MCU are listed, not written as properties.
@@ -5536,7 +5549,8 @@ flow depends on them, neither is a gate.
   reverse, is `undetermined`. Where no far-end pin name says, a chip that can put
   either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
-  direction is undetermined.** Whose TX a net names is read from the pin at the far end;
+  direction is undetermined.** Whose TX a net names is read from the pin at the far end
+  (a connector's label only when name and pin agree with it);
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
   can be and stops. A net named TX on a pin that is RX only is reported as
   `as_named_from_the_mcu: unavailable`, not as a violation: if the name is

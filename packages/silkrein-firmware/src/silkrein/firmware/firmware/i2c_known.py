@@ -1,9 +1,12 @@
 """#465 — the 7-bit I2C address of a part, where the part is known.
 
 A short built-in table, keyed by part-number pattern on the symbol VALUE,
-of parts whose address is fixed or set by strap pins. A strap is read from
+of parts whose address is fixed or set by strap pins; 24-series EEPROMs, which
+differ by density, are :mod:`i2c_eeprom`. A strap is read from
 the net the strap pin sits on: a ground net is 0, a supply net is 1, and
-(TMP102-style) the bus's own SDA / SCL nets are the extra codes. A strap on
+(TMP102-style) the bus's own SDA / SCL nets are the extra codes. A ground or
+supply net is one that is NAMED like one and carries a power pin
+(:func:`power_nets`): ``VDD_EN`` between two GPIOs is a control line. A strap on
 any other net — a GPIO, a resistor divider, an unnamed net — leaves the
 address undetermined, with every candidate listed. A part not in the table
 has no address here; the overlay says so instead of guessing one.
@@ -14,13 +17,15 @@ BQ25622); the overlay marks it GUESSED all the same, because which driver
 the firmware author wants is not in a schematic.
 
 Sources: each part's datasheet address table (TI, Bosch, Sensirion,
-InvenSense, Maxim, NXP, Solomon Systech, FocalTech, Microchip, onsemi).
+InvenSense, Maxim, NXP, Solomon Systech, FocalTech, onsemi).
 """
 from __future__ import annotations
 
 import re
 
-__all__ = ["KNOWN", "i2c_address"]
+from silkrein.firmware.firmware.i2c_eeprom import eeprom_entry
+
+__all__ = ["KNOWN", "i2c_address", "power_nets"]
 
 #: ``(pattern, {base, straps, compatible})``. ``straps``: ``[(pin name
 #: pattern, {level: added bits})]``, level one of ``gnd``, ``vdd``, ``sda``,
@@ -47,68 +52,93 @@ KNOWN: tuple[tuple[re.Pattern, dict], ...] = (
     (re.compile(r"TMP102"), {"base": 0x48, "compatible": "ti,tmp102",
                              "straps": [(r"ADD0", {"gnd": 0, "vdd": 1, "sda": 2,
                                                    "scl": 3})]}),
-    (re.compile(r"(?:24LC|24AA|AT24C|M24C)0?[1-9]"), {
-        "base": 0x50, "compatible": "atmel,24c02",
-        "straps": [(r"A0", {"gnd": 0, "vdd": 1}), (r"A1", {"gnd": 0, "vdd": 2}),
-                   (r"A2", {"gnd": 0, "vdd": 4})]}),
 )
 
 _GND = re.compile(r"^(?:GND\w*|\w*_GND|VSS\w*|AGND|DGND|PGND|0V)$")
 _VDD = re.compile(r"^(?:\+?\d+V\d*\w*|V(?:CC|DD|IO|DDIO|3V3|5V|BAT|SYS)\w*|\+V\w*)$")
 
 
-def _level(net: str | None, sda: str | None, scl: str | None) -> str | None:
+def power_nets(netlist: dict) -> frozenset[str]:
+    """Nets that are power by PIN TYPE: a ``power_in`` or ``power_out`` pin is
+    on them. A symbol library that types no pin as power gives none."""
+    return frozenset(
+        name for name, nodes in netlist["nets"].items()
+        if any((n.get("pintype") or "").startswith(("power_in", "power_out"))
+               for n in nodes))
+
+
+def _level(net: str | None, sda: str | None, scl: str | None,
+           power: frozenset[str]) -> tuple[str | None, str]:
+    """``(level, '')``, or ``(None, why)`` for a net that is no strap level."""
     if net is None:
-        return None
+        return None, "on net none"
     if net == sda:
-        return "sda"
+        return "sda", ""
     if net == scl:
-        return "scl"
+        return "scl", ""
     leaf = net.rsplit("/", 1)[-1].upper()
-    if _GND.match(leaf):
-        return "gnd"
-    if _VDD.match(leaf):
-        return "vdd"
-    return None
+    lvl = "gnd" if _GND.match(leaf) else "vdd" if _VDD.match(leaf) else None
+    if lvl is not None and net not in power:
+        return None, (f"on net {net}, named like a {'ground' if lvl == 'gnd' else 'supply'} "
+                      f"but with no power pin on it")
+    return lvl, "" if lvl else f"on net {net}"
+
+
+def _bits(code) -> tuple[int, ...]:
+    return code if isinstance(code, tuple) else (code,)
+
+
+def _entry(text: str) -> tuple[str, dict] | None:
+    for rx, entry in KNOWN:
+        if rx.search(text):
+            return rx.pattern, entry
+    rom = eeprom_entry(text)
+    return None if rom is None else (rom["part"], rom)
 
 
 def i2c_address(value: str, pins: list[dict], net_of: dict[str, str],
-                sda: str | None = None, scl: str | None = None) -> dict | None:
+                sda: str | None = None, scl: str | None = None,
+                power: frozenset[str] = frozenset()) -> dict | None:
     """``{address, compatible, basis}`` — or ``{address: None, candidates,
     compatible, basis}`` when a strap is not decidable — for a part whose
     VALUE matches the table; ``None`` for a part the table does not know.
 
-    ``pins``: the symbol's ``[{num, name}]``; ``net_of``: ``{pin num: net}``.
+    ``pins``: the symbol's ``[{num, name}]``; ``net_of``: ``{pin num: net}``;
+    ``power``: the sheet's :func:`power_nets` — without it no strap on a rail
+    is decidable.
     """
-    text = (value or "").upper()
-    for rx, entry in KNOWN:
-        if not rx.search(text):
+    hit_entry = _entry((value or "").upper())
+    if hit_entry is None:
+        return None
+    word, entry = hit_entry
+    addr, basis, open_bits = entry["base"], [], []
+    for pin_rx, codes in entry.get("straps", ()):
+        pat = re.compile(rf"(?:^|/)(?:{pin_rx})(?:$|/)", re.IGNORECASE)
+        hit = next((p for p in pins if pat.search(p["name"] or "")), None)
+        if hit is None:
+            open_bits.append((pin_rx, codes, "the symbol has no such pin"))
             continue
-        addr, basis, open_bits = entry["base"], [], []
-        for pin_rx, codes in entry.get("straps", ()):
-            pat = re.compile(rf"(?:^|/)(?:{pin_rx})(?:$|/)", re.IGNORECASE)
-            hit = next((p for p in pins if pat.search(p["name"] or "")), None)
-            if hit is None:
-                open_bits.append((pin_rx, codes, "the symbol has no such pin"))
-                continue
-            net = net_of.get(hit["num"])
-            lvl = _level(net, sda, scl)
-            if lvl is None or lvl not in codes:
-                open_bits.append((hit["name"], codes, f"on net {net or 'none'}"))
-                continue
-            addr += codes[lvl]
-            basis.append(f"{hit['name']} on {net} ({lvl})")
-        word = rx.pattern
-        if open_bits:
-            cands = {addr}
-            for _, codes, _why in open_bits:
-                cands = {c + b for c in cands for b in set(codes.values())}
-            return {"address": None, "candidates": sorted(cands),
-                    "compatible": entry["compatible"], "basis": (
-                        f"{value}: address strap not decidable from the schematic ("
-                        + "; ".join(f"{n} {w}" for n, _, w in open_bits) + ")")}
-        return {"address": addr, "compatible": entry["compatible"], "basis": (
-            f"{value}: " + (f"strap {', '.join(basis)} → 0x{addr:02X}" if basis
-                            else f"fixed address 0x{addr:02X}")
-            + f" (built-in table, {word})")}
-    return None
+        net = net_of.get(hit["num"])
+        lvl, why = _level(net, sda, scl, power)
+        if lvl is None or lvl not in codes:
+            open_bits.append((hit["name"], codes, why or f"on net {net}"))
+            continue
+        if len(_bits(codes[lvl])) > 1:
+            open_bits.append((hit["name"], codes, (
+                f"on {net} counts on some versions of the part only")))
+            continue
+        addr += codes[lvl]
+        basis.append(f"{hit['name']} on {net} ({lvl})")
+    if open_bits:
+        cands = {addr}
+        for _, codes, _why in open_bits:
+            cands = {c + b for c in cands for code in codes.values() for b in _bits(code)}
+        return {"address": None, "candidates": sorted(cands),
+                "compatible": entry["compatible"], "basis": (
+                    f"{value}: address strap not decidable from the schematic ("
+                    + "; ".join(f"{n} {w}" for n, _, w in open_bits) + ")")}
+    note = f"; {entry['note']}" if entry.get("note") else ""
+    return {"address": addr, "compatible": entry["compatible"], "basis": (
+        f"{value}: " + (f"strap {', '.join(basis)} → 0x{addr:02X}" if basis
+                        else f"fixed address 0x{addr:02X}")
+        + f"{note} (built-in table, {word})")}
