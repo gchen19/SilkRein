@@ -66,7 +66,7 @@ class ExposedPad(BaseModel):
     mask_opening_mm: list[float] | None = Field(
         default=None, min_length=2, max_length=2,
         description=("Solder mask opening [x, y] of a solder-mask-defined pad, centred on it and "
-                     "smaller than the copper (#736). Null: the mask is open over all of it."))
+                     "smaller than the copper. Null: the mask is open over all of it."))
     thermal_via_recommended: Optional[bool] = Field(default=None)
     number: str | None = Field(
         default=None,
