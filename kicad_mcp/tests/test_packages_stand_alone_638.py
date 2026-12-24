@@ -15,10 +15,23 @@ import sys
 import pytest
 import tomllib
 
-from tests.util.product_tree import REPO
+from tests.util.product_tree import REPO, _load
 
 PACKAGES = sorted(p.parent for p in REPO.glob("packages/*/pyproject.toml"))
 IDS = [p.name for p in PACKAGES]
+
+
+def _sources() -> dict[str, list]:
+    """``{package directory name: its .py files}``, from the gates' own tree walk."""
+    out: dict[str, list] = {name: [] for name in IDS}
+    for _root, path in _load().iter_py(REPO):
+        parts = path.relative_to(REPO).parts
+        if parts[0] == "packages":
+            out[parts[1]].append(path)
+    return out
+
+
+SOURCES = _sources()
 
 #: import name -> distribution, where they differ
 DIST = {"yaml": "pyyaml", "PIL": "pillow", "kipy": "kicad-python"}
@@ -62,7 +75,8 @@ def _third_party(package) -> tuple[set[str], set[str]]:
             walk(child, deferred or typing_only or isinstance(
                 child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Try)))
 
-    for path in (package / "src").rglob("*.py"):
+    assert SOURCES[package.name], package
+    for path in SOURCES[package.name]:
         walk(ast.parse(path.read_text(encoding="utf-8")), False)
     return top, anywhere
 
@@ -140,10 +154,9 @@ def test_a_printed_command_runs_in_this_install(setup, expected):
 def test_every_printed_module_exists_under_both_names():
     """``python_m`` derives the old name from the new one, so both must be there."""
     calls = set()
-    for package in PACKAGES:
-        for path in (package / "src").rglob("*.py"):
-            calls |= set(re.findall(r"""python_m\(["']([\w.]+)["']\)""",
-                                    path.read_text(encoding="utf-8")))
+    for path in (p for paths in SOURCES.values() for p in paths):
+        calls |= set(re.findall(r"""python_m\(["']([\w.]+)["']\)""",
+                                path.read_text(encoding="utf-8")))
     assert len(calls) >= 8
     for module in calls:
         _, package, rest = module.split(".", 2)
