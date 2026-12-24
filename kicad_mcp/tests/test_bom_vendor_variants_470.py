@@ -77,7 +77,7 @@ def test_write_variant_reads_distributor_aliases(tmp_path):
     bv.write_variant(rows, "mouser", tmp_path)
     _, dk = _read(tmp_path / "bom.digikey.csv")
     _, mo = _read(tmp_path / "bom.mouser.csv")
-    assert dk[0]["Digi-Key Part Number"] == "D1-ND"
+    assert dk[0]["DigiKey Part Number"] == "D1-ND"
     assert mo[0]["Mouser Part Number"] == "595-M1"
 
 
@@ -93,18 +93,18 @@ def test_digikey_variant(tmp_path):
     res = _export(tmp_path, ["digikey"])
     assert not res["errors"], res["errors"]
     header, rows = _read(tmp_path / "bom.digikey.csv")
-    assert header == ["Quantity", "Digi-Key Part Number", "Manufacturer Part Number",
-                      "Manufacturer", "Reference Designator", "Customer Reference"]
+    assert header == ["Quantity 1", "DigiKey Part Number", "Manufacturer Part Number",
+                      "Manufacturer Name", "Reference Designator", "Customer Reference"]
     by_ref = {r["Reference Designator"]: r for r in rows}
     assert set(by_ref) == {"C1", "R1,R2", "R3"}          # C2 is DNP
-    assert by_ref["R1,R2"]["Quantity"] == "2"
-    assert by_ref["R1,R2"]["Digi-Key Part Number"] == "311-10.0KHRCT-ND"
-    assert by_ref["C1"]["Digi-Key Part Number"] == ""
+    assert by_ref["R1,R2"]["Quantity 1"] == "2"
+    assert by_ref["R1,R2"]["DigiKey Part Number"] == "311-10.0KHRCT-ND"
+    assert by_ref["C1"]["DigiKey Part Number"] == ""
     assert by_ref["C1"]["Manufacturer Part Number"] == "GRM21BR71H104KA01L"
     rep = res["reports"]["digikey"]
     assert _missing(rep) == {
-        "C1": ["Digi-Key Part Number"],
-        "R3": ["Digi-Key Part Number", "Manufacturer Part Number"],
+        "C1": ["DigiKey Part Number"],
+        "R3": ["DigiKey Part Number", "Manufacturer Part Number"],
     }
     assert rep["format_checked"] is True and rep["too_long"] == []
     assert any("bom.digikey.csv: 2 of 3" in w for w in res["warnings"])
@@ -224,7 +224,7 @@ def test_a_line_never_hides_differing_distributor_numbers(tmp_path):
     sch.write_text(text[:first] + '"311-OTHER-ND"' + text[first + len('"311-10.0KHRCT-ND"'):])
     bv.export_variants(_cli(), sch, tmp_path, ["digikey"])
     _, rows = _read(tmp_path / "bom.digikey.csv")
-    pns = sorted(r["Digi-Key Part Number"] for r in rows
+    pns = sorted(r["DigiKey Part Number"] for r in rows
                  if r["Reference Designator"] in ("R1", "R2"))
     assert pns == ["311-10.0KHRCT-ND", "311-OTHER-ND"]
 
@@ -304,10 +304,43 @@ def test_a_reference_list_mylists_would_cut_is_reported(tmp_path, monkeypatch, e
     res = bv.export_variants(None, SCH, tmp_path, ["digikey", "mouser"])
     assert res["reports"]["digikey"]["too_long"] == cut
     assert "too_long" not in res["reports"]["mouser"]
-    said = [w for w in res["warnings"] if "longer than the vendor keeps" in w]
-    assert len(said) == len(cut) and all("256 characters, 255 are kept" in w for w in said)
+    said = [w for w in res["warnings"] if "longer than the vendor's field" in w]
+    assert len(said) == len(cut) and all("256 characters, the field takes 255" in w for w in said)
     _, written = _read(tmp_path / "bom.digikey.csv")
     assert written[1]["Reference Designator"] == refs       # nothing is cut in our file
+
+
+def test_a_customer_reference_longer_than_digikeys_field_is_reported(tmp_path):
+    rows = [{"Reference": f"U{n}", "Value": "x" * n, "Footprint": "l:U", "MPN": "M"}
+            for n in (48, 49)]
+    assert bv.write_variant(rows, "digikey", tmp_path)["too_long"] == [
+        {"line": 2, "header": "Customer Reference", "length": 49, "limit": 48}]
+
+
+def _digikey_warnings(tmp_path, monkeypatch, rows):
+    monkeypatch.setattr(bv, "_wide_rows", lambda *_: rows)
+    res = bv.export_variants(None, SCH, tmp_path, ["digikey"])
+    return res["reports"]["digikey"], res["warnings"]
+
+
+def test_a_line_digikey_would_look_up_by_its_value_is_reported(tmp_path, monkeypatch):
+    rows = [{"Reference": "R1", "Value": "10k", "Footprint": "l:R", "MPN": "M"},
+            {"Reference": "R2", "Value": "11k", "Footprint": "l:R", "DigiKey": "D-ND"},
+            {"Reference": "R3", "Value": "12k", "Footprint": "l:R"}]
+    rep, warnings = _digikey_warnings(tmp_path, monkeypatch, rows)
+    assert rep["no_part_number"] == [3]
+    assert sum("part line(s) 3 have no part number" in w for w in warnings) == 1
+    rep, warnings = _digikey_warnings(tmp_path, monkeypatch, rows[:2])
+    assert rep["no_part_number"] == []
+    assert not any("no part number" in w for w in warnings)
+
+
+@pytest.mark.parametrize("lines, said", [(300, 0), (301, 1)])
+def test_more_lines_than_a_guest_list_takes_is_a_warning(tmp_path, monkeypatch, lines, said):
+    rows = [{"Reference": f"R{n}", "Value": "1", "Footprint": "l:R", "MPN": f"M{n}"}
+            for n in range(lines)]
+    _, warnings = _digikey_warnings(tmp_path, monkeypatch, rows)
+    assert sum("takes 300" in w for w in warnings) == said
 
 
 def test_reports_carry_the_format_record(tmp_path):

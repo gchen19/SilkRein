@@ -13,7 +13,7 @@ each source with ``access``:
 
 ``states`` is what that source says, in our words. LCSC's is the only vendor
 template file that was opened (it is not in this repository), and no file was
-uploaded to any vendor but Mouser; ``not_checked`` says what that leaves open.
+uploaded to any vendor but Mouser and DigiKey; ``not_checked`` says what that leaves open.
 """
 from __future__ import annotations
 
@@ -58,9 +58,23 @@ FORMATS: dict[str, dict] = {
     },
     "digikey": {
         "checked": True,
-        "required_by_vendor": [["Digi-Key Part Number"], ["Manufacturer Part Number"],
-                               ["Quantity"]],
+        "required_by_vendor": [["DigiKey Part Number", "Manufacturer Part Number"]],
         "basis": [
+            {"url": "https://www.digikey.com/en/mylists", "access": "screen", "date": _READ_ON,
+             "states": "uploads of a three-part file, not signed in: every column starts at "
+                       "'Skip', also with the names of its list, and choices are not "
+                       "remembered. A DigiKey or a manufacturer part number must be set; a "
+                       "quantity need not be, and is then blank. With all six columns set and "
+                       "row 2 as the first part, all three parts were found with their "
+                       "quantities. Without Manufacturer Name and the rest, NE555DR had "
+                       "'Multiple matches found'"},
+            {"url": "https://www.digikey.com/mylists/dist/main.fc4c3e770d9eb330.js",
+             "access": "read", "date": _READ_ON,
+             "states": "the script of that page, read by a person's browser session: the server "
+                       "picks the columns; Customer Reference is cut to 48 characters and "
+                       "Reference Designator to 255; a line is looked up by DigiKey number, "
+                       "then manufacturer number, then Customer Reference; a quantity has to "
+                       "be plain digits; a list made without signing in takes 300 lines"},
             {"url": "https://forum.digikey.com/t/857",
              "access": "read", "date": _READ_ON, "page_updated": "2025-06-11",
              "states": "a DigiKey employee's guide to uploading a KiCad BOM: assign columns to "
@@ -84,9 +98,10 @@ FORMATS: dict[str, dict] = {
              "states": "users report that myLists cuts a reference designator field at 255 "
                        "characters without a message; an employee passed it on (2024-04-24)"},
         ],
-        "not_checked": "www.digikey.com refuses automated reading, so today's myLists upload "
-                       "screen was not seen and no file was uploaded; check the mapping screen "
-                       "after the upload",
+        "not_checked": "an upload while signed in, .xlsx files, a file over 300 lines, and which "
+                       "headers the server would pick by itself. On the mapping screen choose "
+                       "row 2 (row 1 has the column names) and set all six columns by hand to "
+                       "the choice of the same name",
     },
     "mouser": {
         "checked": True,

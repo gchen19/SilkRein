@@ -415,12 +415,12 @@ def test_a_sourced_build_fills_the_digikey_bom_and_the_mouser_one_says_why_not(
     res = bv.export_variants(cli, out / "p.kicad_sch", tmp_path, ["digikey", "mouser"])
     assert not res["errors"], res["errors"]
     with (tmp_path / "bom.digikey.csv").open(newline="") as fh:
-        cells = {r["Reference Designator"]: r["Digi-Key Part Number"]
+        cells = {r["Reference Designator"]: r["DigiKey Part Number"]
                  for r in csv.DictReader(fh)}
     assert cells == {"R1": "311-10.0KHRCT-ND", "C1": "490-10698-1-ND", "U1": ""}
     digikey, mouser = res["reports"]["digikey"], res["reports"]["mouser"]
     assert [(u["refs"], u["missing"]) for u in digikey["unfilled"]] == [
-        (["U1"], ["Digi-Key Part Number"])]
+        (["U1"], ["DigiKey Part Number"])]
     assert {u["refs"][0] for u in mouser["unfilled"]} == {"R1", "C1", "U1"}
     assert mouser["empty_columns"] == ["Mouser Part Number"]
     assert "forbid storing" in mouser["number_source"]
