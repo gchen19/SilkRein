@@ -95,6 +95,38 @@ def _cross(a, b, c, d, eps=1e-6):
     return (a[0] + rx * (lo + hi) / 2 / ln, a[1] + ry * (lo + hi) / 2 / ln) if hi - lo > .1 else None
 
 
+def _reference(symbol):
+    return next((str(p[2]) for p in symbol[1:] if isinstance(p, list) and tag_of(p) == "property" and str(p[1]) == "Reference"), "")
+
+
+def _placed_pins(symbol, blocks):
+    """[(number, place)] of the pins that the placed unit of a symbol has on the sheet."""
+    name = sexpr.first(symbol, "lib_name") or sexpr.first(symbol, "lib_id")
+    unit = str((sexpr.first(symbol, "unit") or [0, 1])[1])
+    at, mir = sexpr.first(symbol, "at"), sexpr.first(symbol, "mirror")
+    turn = int(float(at[3])) if len(at) > 3 else 0
+    out = []
+    for sub in blocks.get(str(name[1]), [])[1:]:
+        if not (isinstance(sub, list) and tag_of(sub) == "symbol"):
+            continue
+        _name, of, style = str(sub[1]).rsplit("_", 2)
+        for x in sub[1:] if of in ("0", unit) and style in ("0", "1") else ():
+            if isinstance(x, list) and tag_of(x) == "pin":
+                p = tuple(float(c) for c in sexpr.first(x, "at")[1:3])
+                (_k, (tip, _t), _c), = world_ink_shapes([("poly", (p, p), False)], (float(at[1]), float(at[2])), turn, _sym(mir[1]) if mir else None)
+                out.append((str(sexpr.first(x, "number")[1]), tip))
+    return out
+
+
+class _OfPins(CS.Part):
+    """A part whose symbol draws nothing but its pins, or of which only such a unit is on the sheet: its pins are its extent."""
+
+    @property
+    def bbox(self):
+        xs, ys = zip(*(p.xy for p in self.pins), strict=True)
+        return min(xs), min(ys), max(xs), max(ys)
+
+
 class View:
     """One drawn sheet with the spec's nets and roles laid over it."""
 
@@ -118,8 +150,17 @@ class View:
     def _join(self):
         """Wire pieces and nets again, by KiCad's own rule. `build_sheet` lets a pin join a wire that merely passes under it;
         kicad-cli 10 does not, without a dot (a label does join there). It also drops the pins of a unit that has no drawn
-        body: an op-amp's shared supply unit (V+, V-)."""
+        body, an op-amp's shared supply unit (V+, V-) or a whole symbol, and cuts a pad number at its last dot."""
         sh = self.sh
+        types = CS._pin_types(self.tree)
+        placed = [(_reference(x), x) for x in self.tree[1:] if isinstance(x, list) and x and tag_of(x) == "symbol"]
+        lib_of = {ref: str(sexpr.first(x, "lib_id")[1]) for ref, x in placed}
+        for o in sh.obstacles.values():
+            if o.kind is Kind.PIN_TIP and not o.uuid.endswith("/pwrpin") and o.name.count(".") > 1:
+                ref, num = self.n.split(o.name)
+                for q in sh.parts[ref].pins if ref in sh.parts else ():
+                    if q.uuid == o.uuid:
+                        q.number, q.etype = num, types.get((lib_of.get(ref), num), "")
         segs, self.junctions = CS._tree_wires_and_junctions(self.tree)
         comp = CS._wire_components(segs, self.junctions, [o.anchor for o, _c in sh.labels])
         power_pin = {}
@@ -127,11 +168,20 @@ class View:
         for o in sh.obstacles.values():
             if o.kind is not Kind.PIN_TIP:
                 continue
-            ref, _, num = o.name.rpartition(".")
+            ref, num = self.n.split(o.name)
             if o.uuid.endswith("/pwrpin"):
                 power_pin[o.uuid.rsplit("/", 1)[0]] = o.anchor
-            elif ref in sh.parts and (ref, num) not in have:
-                sh.parts[ref].pins.append(CS.Pin(ref, num, o.anchor, o.uuid, None))
+            elif ref in self.n.parts and (ref, num) not in have:
+                part = sh.parts.setdefault(ref, _OfPins(ref, lib_id=lib_of.get(ref, "")))
+                part.pins.append(CS.Pin(ref, num, o.anchor, o.uuid, None, types.get((part.lib_id, num), "")))
+        blocks = {str(x[1]): x for x in (sexpr.first(self.tree, "lib_symbols") or [])[1:] if isinstance(x, list) and tag_of(x) == "symbol"}
+        for ref, x in placed:
+            if ref in self.n.parts and (ref not in sh.parts or isinstance(sh.parts[ref], _OfPins)):
+                have = {q.number for q in sh.parts[ref].pins} if ref in sh.parts else set()
+                for num, at in _placed_pins(x, blocks):
+                    if num not in have:
+                        part = sh.parts.setdefault(ref, _OfPins(ref, lib_id=lib_of[ref]))
+                        part.pins.append(CS.Pin(ref, num, at, f"{ref}/{num}", None, types.get((lib_of[ref], num), "")))
         sh.glyphs = [(g, comp(power_pin.get(g.uuid, g.anchor))) for g, _c in sh.glyphs]
         sh.labels = [(o, comp(o.anchor)) for o, _c in sh.labels]
         named = [(c, g.name, True) for g, c in sh.glyphs if g.name and "PWR_FLAG" not in g.lib_id]
@@ -160,7 +210,7 @@ class View:
             if not (isinstance(x, list) and x and tag_of(x) == "symbol"):
                 continue
             name = sexpr.first(x, "lib_name") or sexpr.first(x, "lib_id")
-            ref = next((str(p[2]) for p in x[1:] if isinstance(p, list) and tag_of(p) == "property" and str(p[1]) == "Reference"), "")
+            ref = _reference(x)
             at, mir = sexpr.first(x, "at"), sexpr.first(x, "mirror")
             turn = int(float(at[3])) if len(at) > 3 else 0
             for _k, (tip, end), _c in world_ink_shapes(lib[str(name[1])], (float(at[1]), float(at[2])), turn, _sym(mir[1]) if mir else None):
@@ -554,7 +604,7 @@ def regulator_taps(v: View):
     """[(ref, [sense pads], net, direct)]: `direct` = the pin senses the output rail itself, no divider."""
     n, by = v.n, defaultdict(list)
     for q, f in v.facts["pins"].items():
-        r, pad = q.rsplit(".", 1)
+        r, pad = n.split(q)
         net = f["net"]
         if n.kind(r) != "IC" or not net or is_ground_net(net) or len(n.nets[net]) < 2:
             continue
