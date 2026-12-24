@@ -292,15 +292,21 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
     row.pop("state")
     doc = _leave(path, row, entered, row)
     before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])
-    return {"ok": row["open"] is not None, "clean": is_clean(row), "round": row["round"],
-            "pcb_out": str(out) if out.is_file() else None,
-            **{k: row[k] for k in ("open", "new_errors", "new_errors_by_type", "engine", "vias",
-                                   "track_mm", "seconds", "dials_used", "intent_ignored")},
-            **{k: row[k] for k in ("stage", "reason") if k in row},
-            # the names every graded route uses; the design records read them
-            "unconnected_after": row["open"], "drc_errors_by_type": row["drc_errors_by_type"],
-            "arms": (run_record.read(out)[0] or {}).get("facts", {}).get("arms"),
-            "better": _rank(row) < _rank(before),
-            "before": {k: before.get(k) for k in ("round", "open", "new_errors", "engine")},
-            **_state(doc, pcb.parent), "rounds_file": str(path),
-            "notes": _notes(pcb.parent, [before, min(doc["rounds"], key=_rank)])}
+    left = run_record.read(out)[0] or {}
+    came = out.is_file() and bool(left.get("routed_sha256"))
+    from .autorouter.route_verdict import stamp_clean_verdict
+    return stamp_clean_verdict({
+        "ok": came, "clean": is_clean(row), "round": row["round"],
+        "pcb_out": str(out) if out.is_file() else None,
+        **{k: row[k] for k in ("open", "new_errors", "new_errors_by_type", "engine", "vias",
+                               "track_mm", "seconds", "dials_used", "intent_ignored")},
+        **{k: row[k] for k in ("stage", "reason") if k in row},
+        # the names every graded route uses; the design records read them
+        "unconnected_after": row["open"], "drc_errors_by_type": row["drc_errors_by_type"],
+        **({"drc_unrun": row["reason"]} if came and row["open"] is None else {}),
+        "arms": (left.get("facts") or {}).get("arms"),
+        "better": _rank(row) < _rank(before),
+        "before": {k: before.get(k) for k in ("round", "open", "new_errors", "engine")},
+        **_state(doc, pcb.parent), "rounds_file": str(path),
+        "notes": _notes(pcb.parent, [before, min(doc["rounds"], key=_rank)]),
+    })

@@ -387,7 +387,8 @@ ALL_DIALS = {"engine": "best", "timeout_s": 900, "allow_plane_layer_routing": Tr
       "arm_budgets": {"trouting": {"budget_s": 900.0}, "krt": {"budget_s": 450.0}},
       "pour_confirm": {"checked": True, "confirmed": ["GND"], "unconfirmed": [],
                        "track_complete": [], "width_mm": 0.127},
-      "fanout": {"mode": "bga", "copper": {"vias": 4}, "via_in_pad": {"consented": True}}},
+      "fanout": {"mode": "bga", "copper": {"vias": 4}, "via_in_pad": {"consented": True},
+                 "routed_board": "fanned copy"}},
      ["krt", 900.0, True, {"confirmed": ["GND"], "unconfirmed": [], "track_complete": [],
                            "width_mm": 0.127}, "bga", True]),
     # steps that ran and laid nothing are not confirmed
@@ -396,6 +397,11 @@ ALL_DIALS = {"engine": "best", "timeout_s": 900, "allow_plane_layer_routing": Tr
       "fanout": {"mode": "bga", "copper": {"vias": 0, "segments": 0},
                  "via_in_pad": {"consented": True}}},
      ["trouting_then_krt", 900.0, True, None, None, None]),
+    # the fanned copy could not be used, and the board was routed without it
+    ({"engine": "krt", "budget_s": 900.0,
+      "fanout": {"mode": "bga", "copper": {"vias": 40}, "via_in_pad": {"consented": True},
+                 "routed_board": "input (the fanout was not used)"}},
+     ["krt", 900.0, True, None, None, None]),
 ])
 def test_confirmed_is_what_the_route_did(tmp_path, did, confirmed):
     res, _ = _route(tmp_path, {"dials": ALL_DIALS}, result={

@@ -99,7 +99,7 @@ def test_a_sync_whose_effect_was_not_measured_is_refused(tmp_path, monkeypatch, 
     monkeypatch.setattr(board_schematic_sync, "_stage", lambda *_a: tmp_path / "b.kicad_pcb")
     with pytest.raises(board_schematic_sync.SyncRefused, match=f"the {side} DRC") as got:
         board_schematic_sync._verify("a", "b", tmp_path / "b.kicad_pcb", tmp_path / "b.kicad_sch")
-    assert got.value.kind == "no_drc_report"
+    assert got.value.kind == "unverifiable"
 
 
 @pytest.mark.parametrize("lost", [0, 1])

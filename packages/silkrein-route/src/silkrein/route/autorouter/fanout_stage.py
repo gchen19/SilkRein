@@ -71,6 +71,8 @@ from .fanout_prepass import (
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
 MODES = ("bga", "perimeter", "all")
+#: ``routed_board`` of a fanout whose copper is on the routed board.
+FANNED = "fanned copy"
 OPTION_KEYS = ("parts", "allow_via_in_pad", "fab_profile", "escape_method", "timeout_s")
 ESCAPE_METHODS = ("auto", "channel", "underpad", "dogbone")
 _TOL = 1e-3
@@ -786,7 +788,8 @@ def route_fanned(
                     f"fanout {'stamped no copper' if bare else 'was not used'}"
                     + (f" ({why})" if why else "")
                     + "; the board was routed as it is",
-                    *(summary.get("warnings") or [])]
+                    # those of a copy that was thrown away are not about this board
+                    *((summary.get("warnings") or []) if bare else [])]
             return result
         result = route(str(fanned), str(target))
         if not isinstance(result, dict):
@@ -802,7 +805,7 @@ def route_fanned(
             if verify and result.get("ok"):
                 from silkrein.core.cli import KiCadCli
                 result.update(grade_routed(pcb, out, KiCadCli(), workdir=Path(td)))
-        summary["routed_board"] = "fanned copy"
+        summary["routed_board"] = FANNED
         result["fanout"] = summary
         result["warnings"] = list(result.get("warnings") or []) + list(summary["warnings"])
     return stamp_clean_verdict(result)

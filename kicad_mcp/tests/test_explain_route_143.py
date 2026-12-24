@@ -717,6 +717,7 @@ def test_the_loop_routes_the_original_board_and_keeps_every_round(tmp_path):
     loop.start({"objective": {"vias": 2}}, engine="trouting", timeout_s=77.0)
     one = loop.patch("r.kicad_pcb", {"dials": {"tries": 6}})
     assert (one["ok"], one["round"], one["open"], one["better"]) == (True, 1, 5, False)
+    assert one["drc_clean"] is False
     assert one["best"]["round"] == 0 and one["rounds_left"] == 2 and not one["clean"]
     two = loop.patch("r.kicad_pcb", {"dials": {"engine": "krt"}})
     assert two["better"] and two["before"]["round"] == 0
@@ -901,7 +902,8 @@ def test_rules_changed_during_a_round_never_make_it_clean(tmp_path):
         return good(pcb, **kw)
     loop.route = edited_meanwhile
     out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
-    assert (out["ok"], out["clean"], out["stage"]) == (False, False, "input_changed")
+    assert (out["ok"], out["clean"], out["stage"]) == (True, False, "input_changed")
+    assert out["drc_clean"] is None and "changed during" in out["drc_unrun"]
     assert out["stopped_because"] is None and out["best"]["round"] == 0
 
 
@@ -948,7 +950,8 @@ def test_a_round_kicad_cannot_check_is_kept_and_never_clean(tmp_path):
     assert len(loop.calls) == 1 and not list(tmp_path.glob("*.rounds.json"))
     loop.cli.reports["r"] = {"unconnected_items": [_open("A", (1, 1), (4, 5))]}
     out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
-    assert (out["ok"], out["clean"], out["best"]["round"], out["stage"]) == (False, False, 0, "drc")
+    assert (out["ok"], out["clean"], out["best"]["round"], out["stage"]) == (True, False, 0, "drc")
+    assert out["drc_clean"] is None and out["drc_unrun"] == out["reason"]
     assert Path(out["pcb_out"]).is_file()
 
 

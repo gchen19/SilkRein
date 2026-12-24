@@ -198,7 +198,7 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
         why = run_report.no_report_reason(lost)
         said = {"ok": True, "drc_unrun": why} if stage == "drc" else {"ok": False, "reason": why}
         return {**said, "stage": stage, "pcb_out": str(out),
-                "_copper": copper, "_locked_uuids": [], "warnings": []}
+                "_copper": copper, "_locked_uuids": [], "warnings": ["of the copy"]}
     monkeypatch.setattr(fanout_stage, "fanout_board", fan)
     asked = []
 
@@ -210,6 +210,8 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
     assert (asked != [str(boards[0])]) is (said is None)
     assert [w for w in got["warnings"] if w.startswith(said or "fanout")] or said is None
     assert got["fanout"]["pcb_out"] is None      # a temp file, gone by now
+    # what was said of a copy that was thrown away does not hold for the board that was routed
+    assert ("of the copy" in got["warnings"]) is ("was not used" not in (said or ""))
 
 
 CLOSE = SimpleNamespace(report={"violations": [{"type": "clearance", "severity": "error",

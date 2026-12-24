@@ -238,10 +238,12 @@ def _spokes_after(result: dict, staged: Path, out: Path, *, made: bool) -> None:
 
 def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
     """The run settings of the intent, each with what the result says was done: for
-    ``confirm_pour`` the nets, for the fanout nothing when it laid no copper."""
+    ``confirm_pour`` the nets, for the fanout nothing when the routed board has none of it."""
     planes = result.get("plane_layers") or {}
     fan, spokes = result.get("fanout") or {}, result.get("pad_spokes") or {}
-    laid = (fan.get("copper") or {}).get("vias") or (fan.get("copper") or {}).get("segments")
+    from .autorouter.fanout_stage import FANNED
+    copper = (fan.get("copper") or {}) if fan.get("routed_board") == FANNED else {}
+    laid = copper.get("vias") or copper.get("segments")
     backend = result.get("backend") or (result.get("backend_result") or {}).get("backend")
     ran = "freerouting" if str(backend).startswith("freerouting") else None
     seen = {"engine": result.get("engine_chosen") or result.get("engine") or ran,
