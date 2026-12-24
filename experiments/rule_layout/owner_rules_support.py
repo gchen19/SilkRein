@@ -25,6 +25,7 @@ KINK_MM = (0.3, 2.0)          # OURS: a sideways step of this size in a wire tha
 PART_PITCH_MM = 3.81          # OURS: a part with its caption needs this much; chip pins closer than this force a fan
 _STOCK = {n.upper() for n in STOCK_POWER_NAMES}
 SIDE_BY_SIDE_MM = 25.4        # OURS: parts further apart than this do not stand side by side
+LEVEL_MM = 2.54               # OURS: the two capacitors of a crystal stand at the same height within this
 FAN_MM = 0.7                  # OURS: parts of a fan stand in one column; their pins are this close to one line
 # parts made to clamp a line, by value or symbol name
 _CLAMP = re.compile(r"TVS|(?<![A-Z0-9])[PL]?ESD|USBLC|SRV05|SP05\d\d|SP30[0-5]\d|PRTR5|TPD\d+[EFS]|IP4\d{3}|RCLAMP|SMF\d|SM[A-D]J\d|SM712|SM24CAN|"
@@ -91,13 +92,59 @@ def protection(v: View):
     return verdict(seen or un, findings, un, parts=sorted(set(seen)), on_a_supply=supply)
 
 
+def _leaves(v: View, pin, cap, way_out):
+    """(place, direction) where the wire to the chip leaves the piece between the crystal and its capacitor; None when it does not."""
+    bar, way = v.path(pin, cap), v.path(pin, way_out)
+    if not bar or not way:
+        return None
+    key = lambda seg: frozenset(map(CS._key, seg))
+    on_bar = {CS._key(pin.xy)} | {k for seg in bar[1] for k in key(seg)}
+    taken = {key(seg) for seg in bar[1]}
+    for a, b in way[1]:
+        if key((a, b)) not in taken and (CS._key(a) in on_bar or CS._key(b) in on_bar):
+            a, b = (a, b) if CS._key(a) in on_bar else (b, a)
+            return a, _unit(a, b)[:2]
+    return None
+
+
+def _figure(v: View, ref, sides):
+    """What is unusual in the figure of a crystal: [(place, what)]. The usual form, agreed with the owner on 2026-12-23: a matching
+    capacitor on each side of the crystal, and the wires of the chip arriving opposite the grounds. `sides` is [(net, pin of the
+    crystal, pin the wire goes to or None)]. Without two load capacitors there is no figure to judge."""
+    if len(sides) != 2:
+        return []
+    caps = []
+    for net, pin, _out in sides:
+        on = [(c, _pins_of(v, c, net), _pins_of(v, c, o)) for c, o in v.n.hang(net, ("C",)) if _ground(o)]
+        on = [(c, a[0], b[0]) for c, a, b in on if a and b and a[0].comp == pin.comp]
+        if len(on) != 1:
+            return []
+        caps.append(on[0])
+    (_n1, p1, _o1), (_n2, p2, _o2) = sides
+    ux, uy, span = _unit(p1.xy, p2.xy)
+    down = [_unit(a.xy, b.xy)[:2] for _c, a, b in caps]
+    names = f"{caps[0][0]} and {caps[1][0]}"
+    along = [(a.xy[0] - p1.xy[0]) * ux + (a.xy[1] - p1.xy[1]) * uy for _c, a, _b in caps]
+    level = [(a.xy[0] - p1.xy[0]) * -uy + (a.xy[1] - p1.xy[1]) * ux for _c, a, _b in caps]
+    out = []
+    if down[0][0] * down[1][0] + down[0][1] * down[1][1] < .99 or abs(down[0][0] * ux + down[0][1] * uy) > .01:
+        out.append((caps[0][1].xy, f"{names} do not both stand across the line of {ref} and point the same way"))
+    elif along[0] > span / 4 or along[1] < span * 3 / 4 or abs(level[0] - level[1]) > LEVEL_MM:
+        out.append((caps[0][1].xy, f"{names} do not stand at the same height, one on each side of {ref}"))
+    for (net, pin, way_out), (c, a, _b), d in zip(sides, caps, down, strict=True):
+        got = way_out and _leaves(v, pin, a, way_out)
+        if got and got[1][0] * d[0] + got[1][1] * d[1] > .99:
+            out.append((got[0], f"the wire of {net} to the chip leaves between {ref} and {c} on the side of the grounds; bring it in from the opposite side"))
+    return out
+
+
 def crystal(v: View):
-    """A crystal is wired to its chip, straight or through its series resistor. The distance is reported, not judged: the
-    owner asked for nearness without a number."""
+    """A crystal is wired to its chip, straight or through its series resistor, and drawn in the usual form. The length of the wire
+    is information: the owner said it is a matter of the figure, not of a length."""
     findings, un, far = [], [], {}
     crystals = [r for r in sorted(v.n.parts) if v.n.kind(r) == "Y" or v.n.lib[r].split(":")[-1].startswith("Resonator")]
     for ref in crystals:
-        loose = []
+        loose, sides = [], []
         for net in _signals(v, ref):
             if len(v.n.nets[net]) < 2:
                 continue
@@ -108,6 +155,9 @@ def crystal(v: View):
             # a part in series; one from pin to pin of the crystal is its feedback resistor
             hop = [(r, o) for r, o in v.n.hang(net, ("R", "L", "FB")) if o not in _signals(v, ref) and not _rail(v, o) and not _ground(o)
                    and any(v.active(x) for x, _p in v.n.nets[o])]
+            if mine:
+                served = [q for _r, q in goal] or [q for r, _o in hop[:1] for q in _pins_of(v, r, net)]
+                sides.append((net, mine[0], next((q for q in served if q.comp == mine[0].comp), None)))
             if not mine or (chips and not goal):
                 un.append(f"{ref} or its chip is not on this sheet")
             elif goal:
@@ -132,6 +182,7 @@ def crystal(v: View):
         if loose:
             findings.append(_find(loose[0][2].xy, f"{ref} is joined to {'/'.join(sorted({o for _n, o, _q in loose}))} by name only, on "
                                                   f"{', '.join(n for n, *_ in loose)}", ref=ref))
+        findings += [_find(at, what, ref=ref) for at, what in _figure(v, ref, sides)]
     return verdict(crystals, findings, un, wire_to_chip_mm=far)
 
 

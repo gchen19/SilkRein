@@ -533,3 +533,43 @@ def test_a_four_pin_crystal_by_name_on_the_side_of_its_series_resistor(tmp_path)
     parts = {"Y1": ("12MHz", "Device:Crystal_GND24", {}), "R1": RES, "U1": ("MCU", "x:MCU", {})}
     d = lines(parts, {"XIN": "Y1.1 U1.1", "XR": "Y1.3 R1.1", "XOUT": "R1.2 U1.2", "GND": "Y1.2 Y1.4 U1.3"}, (), [MCU])
     bad(judge(d, tmp_path), "crystal", "Y1", "R1", "XIN", "XR")
+
+
+# --- the form of a crystal ------------------------------------------------------------------------------------------------
+def figure(c1=(-12.7, 0), c2=(12.7, 0), turn=(0, 0), way="above"):
+    """Y1 lying down, its capacitors at offsets from the height of its pins, and the chip's wires leaving `above` or `below` between
+    the crystal and the capacitors, or outside `past` them."""
+    d = Drawing(mk({"U1": ("MCU", "x:MCU", {}), "Y1": ("16MHz", "Device:Crystal", {}), "C1": CAP, "C2": CAP},
+                   {"XIN": "U1.1 Y1.1 C1.1", "XOUT": "U1.2 Y1.2 C2.1", "GND": "U1.3 C1.2 C2.2"}, [MCU]))
+    d.place("U1", (190.5, 101.6))
+    d.place("Y1", (101.6, 101.6))
+    d.power("GND", d.pin("U1", 3).at)
+    for i, (net, ref, off, rot) in enumerate((("XIN", "C1", c1, turn[0]), ("XOUT", "C2", c2, turn[1]))):
+        y, side = d.pin("Y1", i + 1).at, (-1, 1)[i]
+        d.place(ref, (101.6, 101.6), rot=rot)
+        a = d.pin(ref, 1).at
+        d.place(ref, (101.6 + off[0] + 101.6 - a[0], y[1] + off[1] + 101.6 - a[1]), rot=rot)
+        a, q = d.pin(ref, 1).at, d.pin("U1", i + 1).at
+        node = (y[0] + side * 2.54, y[1])
+        d.wire(net, y, node)
+        d.wire(net, node, (a[0], y[1]), *([a] if abs(a[1] - y[1]) > .01 else []))
+        lane = {"above": 76.2 - 5.08 * i, "below": 127 + 5.08 * i, "past": 76.2 - 5.08 * i}[way]
+        start = (a[0], y[1]) if way == "past" else node
+        d.wire(net, start, (start[0], lane), (q[0] - 5.08 - 2.54 * i, lane), (q[0] - 5.08 - 2.54 * i, q[1]), q)
+        d.power("GND", d.pin(ref, 2).at)
+    return d
+
+
+@pytest.mark.parametrize("way", ["above", "past"])
+def test_crystal_in_its_usual_form(tmp_path, way):
+    good(judge(figure(way=way), tmp_path), "crystal")
+
+
+@pytest.mark.parametrize("change,words", [
+    ({"way": "below"}, ("XIN", "XOUT", "side of the grounds")),                     # the sheet the owner called weird
+    ({"turn": (0, 180)}, ("C1 and C2", "point the same way")),
+    ({"turn": (90, 90)}, ("C1 and C2", "across the line of Y1")),
+    ({"c1": (-12.7, 10.16)}, ("C1 and C2", "same height")),
+    ({"c1": (20.32, 5.08), "c2": (12.7, 5.08)}, ("C1 and C2", "each side of Y1"))])
+def test_crystal_in_an_unusual_form(tmp_path, change, words):
+    bad(judge(figure(**change), tmp_path), "crystal", *words)
