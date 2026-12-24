@@ -17,7 +17,7 @@ from silkrein.parts.footprints.triage_conditions import (
 from silkrein.parts.footprints.triage_datasheet import listed_as_typical
 from silkrein.parts.footprints.triage_directions import RAIL_FIELDS
 from silkrein.parts.footprints.triage_model import PartRequirement
-from silkrein.parts.footprints.triage_units import Quantity, _le, tidy
+from silkrein.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 #: The fields that say whether a part works at a condition, by :attr:`Rule.word`.
 _WORKS_AT = {"supply": ("supply_voltage_v", "input_voltage_min", "input_voltage_max"),
@@ -161,6 +161,33 @@ def no_point_warnings(req: PartRequirement, entries: list[dict],
             f"{'was' if len(held) == 1 else 'were'} judged at whatever supply, load and "
             f"temperature the source measured at"
             + (f"; only a typical figure passes for {', '.join(typical)}" if typical else "")]
+
+
+def unstated_warnings(req: PartRequirement, entries: list[dict]) -> list[str]:
+    """Name each condition that the operating point leaves out and that a passing value was
+    measured at one point of: an offset at 25 °C, with no ambient stated (#678)."""
+    if req.operating_point is None:
+        return []
+    out = []
+    for rule in (r for r in RULES if r.word not in req.point()):
+        at: dict[str, list[str]] = {}
+        for e in entries:
+            for field in dict.fromkeys(c.field for c in e["evaluation"].checks
+                                       if c.status == "meets" and c.field in rule.must_state):
+                given = _conditions(e, field, req.part_class)
+                span = None if given is None else span_for(rule, given)
+                where = ("half the supply" if given and rule.word == "common mode"
+                         and given.mid_supply else
+                         span_text(span, CONDITION_UNITS[rule.given[0]])
+                         if span and _same(*span) else None)
+                if where:
+                    at.setdefault(f"{field} at {where}", []).append(
+                        str(e["candidate"].get("mpn") or "?"))
+        if at:
+            out.append(f"operating_point.{rule.asked[-1]} is not stated, so what passes was not "
+                       f"held to it: " + "; ".join(
+                           f"{what} ({', '.join(mpns)})" for what, mpns in sorted(at.items())))
+    return out
 
 
 def _typical(entry: dict, field: str, part_class: str) -> bool:

@@ -142,7 +142,8 @@ HOT = {"supply": span(3.0, 3.6, "V"), "ambient": span(-40, 85, "C")}
 def test_the_drift_row_says_what_the_temperature_adds():
     c = check(triage({"OPA320": OPA320}, 500, HOT), "OPA320")
     assert c["status"] == "marginal"
-    assert "drift of 5 µV/°C (max) adds up to 325 µV over 65 °C: 475 µV in all" in c["note"]
+    assert "drift of 5 µV/°C (max) adds up to 325 µV over 65 °C: 475 µV with the offset" in c["note"]
+    assert c["note"].endswith("before any error from the common mode or the supply")
 
 
 @pytest.mark.parametrize("rows", [
@@ -159,6 +160,33 @@ def test_a_typical_drift_is_called_that():
     rows = [OPA320[0], {**OPA320[1], "max": None}]
     assert "1.5 µV/°C (typ) adds up to 97.5 µV" in check(
         triage({"A": rows}, 500, HOT), "A")["note"]
+
+
+def test_the_drift_row_of_the_projects_range_is_the_one_used():
+    """The OPA376 has two: 1 µV/°C to 85 °C and 2 µV/°C to 125 °C."""
+    drift = [row(None, "µV/°C", f"TA = -40°C to {top}°C", "Input offset voltage drift", max=most)
+             for top, most in ((85, 1), (125, 2))]
+    for rows in (drift, drift[::-1]):
+        assert "drift of 1 µV/°C (max)" in check(
+            triage({"A": [OPA376[0], *rows]}, 500, HOT), "A")["note"]
+    assert "drift of 2 µV/°C (max)" in check(
+        triage({"A": [OPA376[0], *drift]}, 500, {**HOT, "ambient": span(-40, 105, "C")}),
+        "A")["note"]
+
+
+def test_what_a_half_filled_operating_point_leaves_out_is_named():
+    supply = {"supply": span(3.0, 3.6, "V")}
+    seen = triage({"OPA376": OPA376}, point=supply)["warnings"]
+    [w] = [w for w in seen if w.startswith("operating_point.ambient is not stated")]
+    assert w.endswith("not held to it: input_offset_voltage at 25 °C (OPA376)")
+    assert any(w.startswith("operating_point.input_common_mode") and "half the supply" in w
+               for w in seen)
+    whole = {**supply, "ambient": span(25, 25, "C"), "input_common_mode": span(1.65, 1.65, "V")}
+    assert not any("is not stated" in w for w in triage(
+        {"OPA376": OPA376}, point=whole).get("warnings", []))
+    # over the whole range: nothing that an ambient would change
+    wide = [row(VOS, "µV", "VS = 1.8 V to 5.5 V, TA = -40°C to 125°C", max=25)]
+    assert not any("ambient" in w for w in triage({"A": wide}, point=supply).get("warnings", []))
 
 
 def test_no_operating_point_is_said_with_the_passes_that_are_typical():

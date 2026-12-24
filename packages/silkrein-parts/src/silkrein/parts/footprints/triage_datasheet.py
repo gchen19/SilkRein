@@ -585,16 +585,22 @@ def _drift(table: EC.ECTable, quantity: str, used: list[dict], point: dict[str, 
         ends = [abs(r[b]) for b in ("min", "max") if r.get(b) is not None]
         value, bound = (max(ends), "max") if ends else (r.get("typ"), "typ")
         if value is not None:
-            slopes.append((bound == "max", abs(value) * _VOLTS[unit[1].lower()], bound, r))
+            over = read_conditions(
+                r.get("conditions"), r.get("measured_at")).spans.get("temperature")
+            covers = over is not None and _le(over[0], ambient.span[0]) \
+                and _le(ambient.span[1], over[1])
+            # a maximum before a typical, then the row of the project's range, the closest one
+            slopes.append((bound == "max", covers, over[0] - over[1] if covers else 0.0,
+                           abs(value) * _VOLTS[unit[1].lower()], bound, r))
     if not slopes:
         return {}
-    _, slope, bound, row = max(slopes, key=lambda s: s[:2])
+    *_, slope, bound, row = max(slopes, key=lambda s: s[:4])
     worst = max((abs(q.value) for r in used for b in ("min", "typ", "max")
                  if r.get(b) is not None and (q := EC.row_quantity(r[b], r["unit"]))), default=0.0)
     return {"drift": {
         "bound": bound, "value": row[bound] if row.get(bound) is not None else row["min"],
         "unit": row["unit"], "page": row.get("page"), "over_k": tidy(away),
-        "adds": _small_volts(slope * away), "in_all": _small_volts(worst + slope * away)}}
+        "adds": _small_volts(slope * away), "with_offset": _small_volts(worst + slope * away)}}
 
 
 def _small_volts(v: float) -> str:
@@ -603,7 +609,8 @@ def _small_volts(v: float) -> str:
 
 def _drift_text(d: dict) -> str:
     return (f"its drift of {d['value']:g} {d['unit']} ({d['bound']}) adds up to {d['adds']} over "
-            f"{d['over_k']:g} °C: {d['in_all']} in all")
+            f"{d['over_k']:g} °C: {d['with_offset']} with the offset, before any error from the "
+            f"common mode or the supply")
 
 
 def _reading_text(r: dict) -> str:

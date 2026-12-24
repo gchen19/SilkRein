@@ -72,6 +72,7 @@ from silkrein.parts.footprints.triage_warnings import (
     input_range_warnings,
     no_point_warnings,
     range_warnings,
+    unstated_warnings,
 )
 
 # =============================================================================
@@ -511,7 +512,7 @@ def triage_parts(
     thermal_out, thermal_warnings = thermal_extras(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
-                *no_point_warnings(req, survivors, asked),
+                *no_point_warnings(req, survivors, asked), *unstated_warnings(req, survivors),
                 *range_warnings(req, survivors), *input_range_warnings(req, survivors),
                 *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,

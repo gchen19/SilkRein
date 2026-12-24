@@ -3779,9 +3779,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
   another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
   The check stays `marginal` even where the sum is within the limit: a drift is an average over
-  its range. Drift is no quantity to constrain or rank on.
+  its range. The sum leaves out the common-mode and supply error. Drift is no quantity to
+  constrain or rank on.
 - **Without an `operating_point` a figure passes wherever it was measured.** `warnings` says so
-  and names what passes on a typical figure alone (#678); the status does not change.
+  and names what passes on a typical figure alone (#678); the status does not change. With a
+  half-filled one it names what passes at a single temperature, supply, load or common mode that
+  you did not state.
 - **A saved curve keeps the conditions that were read when it was extracted (#677).** A file from
   before a caption could be read still lacks that output voltage: delete it and extract again.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
