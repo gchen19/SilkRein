@@ -36,7 +36,8 @@ def _keys(text: str) -> frozenset[str]:
 
 #: Level → the keys something reads there. Some are read off the raw dict rather than by
 #: ``parse_spec``: ``draw`` / ``synth_ic_symbols`` (the schematic writer), ``rf`` (the RF
-#: front end), ``parts[].type`` / ``package`` (the part-number resolver).
+#: front end), ``parts[].type`` / ``package`` / ``unit_price`` / ``stock`` (the
+#: part-number resolver reads the first two and writes the last three).
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
         placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
@@ -44,7 +45,7 @@ KEYS: dict[str, frozenset[str]] = {
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
         criticality decouples spice label_pins pin_labels pin_map isolation_domain
-        isolation_rating ratings type package"""),
+        isolation_rating ratings type package unit_price stock"""),
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
         consumers current_a pwr_flag driven_external isolation_domain"""),
     BOARD: _keys("""layers size_mm outline_polygon origin_mm mounting_holes fiducials
@@ -112,6 +113,8 @@ _ELSEWHERE: dict[tuple[str, str], str] = {
     ("board.impedance_targets[]", "nets"): "a pair is 'pair': [P, N], one net is 'net'",
     (PART, "tolerance"): "write it in the part's 'properties'",
     (TOP, "net_classes"): _WIDTH,
+    **{(BOARD, k): "the outline is 'size_mm': [width, height]"
+       for k in ("width_mm", "height_mm", "width", "height")},
     ("board.design_rules", "min_hole_to_hole_mm"): (
         "it is not read from a spec; the fab profile sets it"),
     ("board.mounting_holes[]", "keepout_diameter_mm"): (

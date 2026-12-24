@@ -218,8 +218,7 @@ def _over_gate_spec() -> dict:
     return {
         "parts": [{"ref": f"R{i}", "value": "10k", "footprint": "R_0402_1005Metric"}
                   for i in range(n)],
-        "nets": [{"name": "N1", "connections": [{"ref": "R0", "pin": "1"},
-                                                {"ref": "R1", "pin": "1"}]}],
+        "nets": [{"name": "N1", "nodes": [["R0", "1"], ["R1", "1"]]}],
     }
 
 

@@ -147,6 +147,7 @@ def test_the_build_refuses_before_it_writes_a_file(tmp_path):
     ("spec", "net_classes", "current_a"),
     ("spec", "variants", "accepted: "),
     ("spec", "fab_profile", "belongs in 'board'"),
+    ("board", "width_mm", "'size_mm': [width, height]"),
     ("board", "placement_prefs", "belongs at the top level"),
     ("board.mounting_holes[]", "keepout_diameter_mm", "board.keepouts"),
 ])
