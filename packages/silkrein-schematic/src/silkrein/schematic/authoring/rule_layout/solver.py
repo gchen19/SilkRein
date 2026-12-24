@@ -29,10 +29,8 @@ class Solver:
 
     def __init__(self, m: Model, b: Builder, names, wide=0):
         self.m, self.b, self.names, self.wide = m, b, list(names), wide
-        self.evals = 0
-        self.fronts = False  # whether a wire that goes round its own header costs extra
-        # and while it does: so many crossings are free, and these (node, net) may have a name
-        self.most, self.labs = 0, set()
+        self.lenient = False  # whether a name that KiCad made up is cheap: only on the way
+        self.afresh()
         self.power = defaultdict(set)  # net -> inductor / fuse / bead that meets a device pin on it
         for r, a, c in m.S:
             if m.kind[r] in ("L", "F", "FB") and r in self.names:
@@ -79,6 +77,13 @@ class Solver:
             and base[a] & near[b]
             and base[b] & near[a]
         }  # they may face each other
+
+    def afresh(self):
+        """Forget the last search."""
+        self.evals = 0
+        self.fronts = False  # whether a wire that goes round its own header costs extra
+        # and while it does: so many crossings are free, and these (node, net) may have a name
+        self.most, self.labs = 0, set()
 
     def _serve(self):
         """[(node, node, cost per grid unit between their columns)]: the parts a pin needs close

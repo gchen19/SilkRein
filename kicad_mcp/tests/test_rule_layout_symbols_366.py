@@ -783,15 +783,29 @@ def test_a_symbol_and_a_named_wire_that_reach_no_part_are_left_out():
 # --- the score --------------------------------------------------------------------
 
 @needs_cli
-def test_the_names_on_a_bus_are_scored(tmp_path):
-    """A bus whose nets nobody named has a made-up name on every wire, and no count said so."""
-    names = ["ANT", "BEL", "CUP", "DOG", *(f"Net-(J1-Pin_{i})" for i in range(5, 11))]
+@pytest.mark.parametrize(("named", "on_bus"), [(8, 8), (4, 0)])
+def test_the_names_on_a_bus_are_scored(tmp_path, named, on_bus):
+    """The six nets of ten that nobody named were on the bus. The owner wants wires there
+    (2026-12-24), so only named ones are on it, and there is one only when they are eight."""
+    words = ["ANT", "BEL", "CUP", "DOG", "EEL", "FOX", "GNU", "HEN"][:named]
+    names = [*words, *(f"Net-(J1-Pin_{i})" for i in range(named + 1, 11))]
     ends = [{"name": n, "nodes": [["J1", str(i)], ["J2", str((i * 7) % 11 + 1)]]}
             for i, n in enumerate(names, 1)]
     parts = [{"ref": r, "value": r, "symbol": "Connector_Generic:Conn_01x11", "footprint": ""}
              for r in ("J1", "J2")]
     said = _scored(tmp_path, {"parts": parts, "nets": ends})
-    assert (said["bus_names"], said["bus_names_made_up"], said["joined_by_name"]) == (10, 6, [])
+    assert (said["buses"], said["bus_names"]) == (bool(on_bus), on_bus)
+    assert (said["made_up_names"], said["joined_by_name"]) == (0, [])
+
+
+@needs_cli
+def test_a_made_up_name_on_the_sheet_is_scored(tmp_path):
+    """The board looks a differential pair up by its names, so the sheet writes these two."""
+    ends = [{"name": f"Net-(J1-D{s})", "nodes": [["J1", str(i)], ["J2", str(i)]]}
+            for i, s in enumerate("+-", 1)]
+    parts = [{"ref": r, "value": r, "symbol": "Connector_Generic:Conn_01x02", "footprint": ""}
+             for r in ("J1", "J2")]
+    assert _scored(tmp_path, {"parts": parts, "nets": ends})["made_up_names"] == 2
 
 
 def _scored(tmp_path, spec):

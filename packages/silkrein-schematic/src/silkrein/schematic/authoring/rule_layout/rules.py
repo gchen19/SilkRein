@@ -14,7 +14,7 @@ from ..part_identity.kinds import is_strip
 from .board_names import board_nets
 from .box_need import is_plain
 from .channels import misfits
-from .connectivity import pieces
+from .connectivity import pieces, place
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
@@ -22,7 +22,7 @@ from .late_bus import named_bundles
 from .loops import way_between
 from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
-from .rails import groups
+from .rail_groups import one_rail
 from .split_nets import real
 from .values import AMPLIFIERS, CHIPS, PLUGS
 
@@ -76,6 +76,10 @@ class _Sheet:
         """The piece of drawn wire a pin is on."""
         return self.piece[pin.ref, pin.num]
 
+    def piece_at(self, at):
+        """The piece of drawn wire at a point."""
+        return self._find(place(at))
+
     def pieces_of(self, pins):
         """How many pieces of wire the pins are on."""
         return len({self.wire_of(q) for q in pins})
@@ -95,24 +99,33 @@ def _boxed_chips(s):
 
 
 def _drawn_rails(s):
-    """O2. A capacitor at the pin it serves keeps its own ground symbol, as at an op-amp, and so
-    does a crystal with its load capacitors."""
-    group, found = groups(s.m.source), []
-    glyphs = {n for n, *_ in s.d.powers}
+    """O2. A rail may be in several pieces, each with its own symbol, but not inside one group of
+    parts (:mod:`.rail_groups`), and no piece may be joined by a text alone."""
+    shown = {n for n, *_ in s.d.powers}
+    rails = {n for n in s.on if s.m.c(n) in ("P", "G") and s.pieces_of(s.on[n]) > 1}
+    alone, found = _own_symbols(s), []
+    for net in sorted(shown | rails):
+        for g in one_rail(s, net, alone):
+            at = ", ".join(f"{q.ref} pin {q.num}" for q in g)
+            found.append(f"{net} has {len(g)} symbols where one straight rail fits: {at}")
+        with_symbol = {s.piece_at(at) for n, at, _turn in s.d.powers if n == net}
+        texts = {s.wire_of(q): q for q in reversed(s.on[net])} if net in rails else {}
+        found += [f"{net} is joined to {q.ref} pin {q.num} by a text, not by its symbol"
+                  for piece, q in sorted(texts.items()) if piece not in with_symbol]  # fmt: skip
+    return found if shown or rails else None
+
+
+def _own_symbols(s):
+    """The parts that keep a ground symbol of their own: an op-amp, the capacitor at its supply
+    pin where a wire joins them, and a crystal with its load capacitors."""
     amps = {r for r, k in s.d.kinds.items() if k in AMPLIFIERS}
     clocks = {r for o in s.m.osc.values() for r in o.refs}
-    for net in sorted(glyphs):
-        block = defaultdict(list)
-        for q in s.on[net]:
-            own = q.ref in amps or q.ref in clocks
-            if not own and not s.reading.capacitor_role(q.ref):
-                block[group.get(q.ref, "")].append(q)
-        found += [
-            f"{net} is in {n} pieces" + (f" in {g}" if g else "")
-            for g, pins in sorted(block.items())
-            if (n := s.pieces_of(pins)) > 1
-        ]
-    return found if glyphs else None
+    caps = {
+        c
+        for c, pin, who in _bypass_caps(s)
+        if _wired_to(s, pin, {who} & amps if who else amps)
+    }
+    return amps | clocks | caps
 
 
 def _feedback_nets(s):
@@ -380,7 +393,7 @@ def _mirrored(s, ref, pin):
 _O10 = "an analog circuit is wired; connections between chips are named"
 _RULES = (
     ("O1", "a chip is a box, never a connector strip", _boxed_chips),
-    ("O2", "supply and ground rails are drawn as wires", _drawn_rails),
+    ("O2", "each group of parts hangs from one drawn supply and ground rail", _drawn_rails),
     ("O3", "no wire crosses the feedback of an amplifier", _no_crossed_feedback),
     ("O4", "a decoupling capacitor shows which part it serves", _bypass_shown),
     ("O5", "a feedback tap is always wired, never over a part", _wired_feedback),

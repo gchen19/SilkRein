@@ -564,10 +564,13 @@ BUS = written("J1 | LEFT | x10\nJ2 | RIGHT | x10", "\n".join(
     f"Net-(J1-Pin_{k}): J1.{k} J2.{k}" for k in range(1, 11)))
 
 
-def test_a_bus_of_nets_nobody_named_has_a_short_name(tmp_path):
-    d, _report = _drawn(BUS)
-    assert [d.bus_name(ms) for ms, *_ in d.buses] == ["{J1_Pin}"]
-    assert set(d.bus_aliases()["J1_Pin"]) == {n["name"] for n in BUS["nets"]}
+def test_nets_nobody_named_are_ten_wires_and_no_bus(tmp_path):
+    """They were a bus with a short name of its own, until the owner said "probably separate wires"
+    (2026-12-24)."""
+    d, report = _drawn(BUS)
+    assert not d.buses
+    assert not d.labels
+    assert not report.joined_by_name
     assert _erc(d, tmp_path) == []
 
 

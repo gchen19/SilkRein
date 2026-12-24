@@ -318,11 +318,23 @@ def test_the_drawing_does_not_depend_on_the_hash_seed():
 
 
 def test_a_missed_rule_is_named_with_what_broke_it():
-    """A bus of pull-ups whose supply cannot be one wire: the report must say so, not pass."""
-    d, report = _drawn("back_to_back_fet")
+    """A regulator whose capacitors lost their drawn ground: the report must say so, not pass.
+
+    The sheet was ``back_to_back_fet`` as the layout draws it: its ground is in two pieces, the
+    divider's and the load's. Each has its symbol, and the owner calls that fine (2026-12-24)."""
+    assert not _drawn("back_to_back_fet")[1].missed
+    result = draw(_spec("ldo_3v3_board"))
+    d = result.drawing
+    assert "O2" not in {r.id for r in result.report.missed}
+    d.wires[:] = [w for w in d.wires if w[0] != "GND"]
+    d.powers[:] = [g for g in d.powers if g[0] != "GND"]
+    for q in (q for r in d.parts for q in d.pins(r) if q.net == "GND"):
+        d.power("GND", q.at)
+    report = result.check(d)
     assert [r.id for r in report.missed] == ["O2"]
-    assert report.missed[0].findings == ("GND is in 2 pieces",)
-    assert sum(n == "GND" for n, *_ in d.powers) == 2
+    (told,) = report.missed[0].findings
+    assert told == ("GND has 6 symbols where one straight rail fits: D1 pin 1, J1 pin 2, "
+                    "C1 pin 2, U1 pin 1, C2 pin 2, J2 pin 2")  # the LED and what stands beyond it
     assert [r.id for r in report.rules] == [f"O{i}" for i in range(1, 15)]
     assert next(r for r in report.rules if r.id == "O10").met is None
 

@@ -121,8 +121,53 @@ def test_o1_leaves_real_connectors_alone(tmp_path):
 
 def test_o2_ground_symbols_break_only_o2(tmp_path):
     r = run(ldo(gnd="glyphs"), tmp_path)
-    bad(r, "O2", "GND", "3 separate pieces")
+    bad(r, "O2", "GND", "3 symbols where one straight rail fits")
     good(r, "O4")
+
+
+def test_o2_a_symbol_at_each_group_is_met(tmp_path):
+    """"1 symbol at each group is fine" (owner, 2026-12-24): the capacitor stands far from the regulator here."""
+    d = ldo(gnd="glyphs", reach=63.5)
+    d.wires = [w for w in d.wires if w[0] != "GND"]
+    d.powers = [p for p in d.powers if p[0] != "GND"]
+    u, c1, c2 = (d.pin(r, 2).at for r in ("U1", "C1", "C2"))
+    d.wire("GND", u, (u[0], Y + 20.32), (c2[0], Y + 20.32), c2)
+    d.power("GND", u)
+    d.power("GND", c1)
+    r = run(d, tmp_path)
+    good(r, "O2")
+    assert max(x["pieces"] for x in r["O2"]["rails"]) == 2
+    d.powers.pop()
+    d.label("GND", c1, "right")                                           # the same piece, joined by a text
+    bad(run(d, tmp_path), "O2", "at most a text", "C1.2")
+
+
+def test_o2_a_row_of_leds_is_one_group(tmp_path):
+    """The arrows of an LED reach past its pins; the layout's own check says the same of this row."""
+    d = Drawing(mk({f"D{i}": ("LED", "Device:LED", {}) for i in (1, 2, 3)},
+                   {"GND": "D1.1 D2.1 D3.1", "A": "D1.2", "B": "D2.2", "C": "D3.2"}))
+    for i in (1, 2, 3):
+        d.place(f"D{i}", (101.6 + 10.16 * i, Y), 90)
+        d.power("GND", d.pin(f"D{i}", 1).at)
+    bad(run(d, tmp_path), "O2", "3 symbols where one straight rail fits")
+
+
+@pytest.mark.parametrize(("ref", "away", "one"), [("C1", 10.16, True), ("C1", 25.4, False), ("R1", 10.16, False)])
+def test_o2_a_capacitor_right_beside_its_chip_is_in_its_group(tmp_path, ref, away, one):
+    """Each has its own symbols, no wire joins them, and the pins are at two heights."""
+    chip = ("CHIP", [("1", "VCC", "power_in"), ("2", "GND", "power_in")], [("3", "A", "input"), ("4", "B", "input")])
+    d = Drawing(mk({"U1": ("CHIP", "x:CHIP", {}), ref: ("100n", f"Device:{ref[0]}", {})},
+                   {"VCC": f"U1.1 {ref}.1", "GND": f"U1.2 {ref}.2", "A": "U1.3", "B": "U1.4"}, [chip]))
+    d.place("U1", (127, Y))
+    x, y = d.pin("U1", 1).at
+    d.place(ref, (x - away, y + 7.62))
+    for part, pin, net in (("U1", 1, "VCC"), ("U1", 2, "GND"), (ref, 1, "VCC"), (ref, 2, "GND")):
+        d.power(net, d.pin(part, pin).at)
+    r = run(d, tmp_path)
+    if one:
+        bad(r, "O2", "VCC: 2 symbols where one straight rail fits", "C1.1", "U1.1")
+    else:
+        good(r, "O2")
 
 
 def test_o2_a_tee_without_its_dot_is_not_on_the_rail(tmp_path):
@@ -426,6 +471,11 @@ def test_o7_a_qspi_or_fewer_needs_no_bus(tmp_path, n):
     assert run(bus_sheet(n=n, bus=False), tmp_path)["O7"]["applicable"] is False
 
 
+def test_o7_signals_nobody_named_need_no_bus(tmp_path):
+    """"probably separate wires" (owner, 2026-12-24)."""
+    assert run(bus_sheet(bus=False, names="Net-(J1-D{})"), tmp_path)["O7"]["applicable"] is False
+
+
 def test_o7_families():
     assert O.families(["D0", "D1", "D2", "D10", "CLK"], 3) == [["D0", "D1", "D2", "D10"]]
     assert O.families(["SPI_SCK", "SPI_MOSI", "SPI_MISO"], 3) == [["SPI_MISO", "SPI_MOSI", "SPI_SCK"]]
@@ -547,7 +597,9 @@ def test_shipped_defects_seen_by_eye():
     bad(r, "O1", "U1")
     bad(r, "O5", "FB1", "runs over U1")
     assert O.check(*golden("qspi_flash_bootsel"))["O7"]["applicable"] is False      # six signals: the owner wants no bus
-    bad(O.check(*golden("window_comparator")), "O2", "U2.8")              # V+ sits on the amplifier's bodiless supply unit
+    r = O.check(*golden("window_comparator"))["O2"]                       # V+ sits on the amplifier's bodiless supply unit
+    assert {"net": "VCC", "pins": 3, "pieces": 2}.items() <= next(x for x in r["rails"] if x["net"] == "VCC").items()
+    assert r["ok"]                                                        # and has its own symbol: fine since 2026-12-24
 
 
 # --- found by attacking the checker: sheets it judged wrongly -----------------------------------------------------
