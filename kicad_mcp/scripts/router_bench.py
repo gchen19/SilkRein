@@ -700,7 +700,7 @@ def run(a) -> int:
         for rep in range(a.reps):
             for eng in a.engines:
                 routed = ctx["pre"].parent / f"{eng}.rep{rep}.kicad_pcb"
-                for f in (routed, routed.with_suffix(".kicad_pro")):
+                for f in (routed, routed.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_dru")):
                     if f.exists():
                         f.unlink()
                 row = {"board": name, "engine": eng, "rep": rep}
