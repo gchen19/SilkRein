@@ -22,11 +22,12 @@ from silkrein.schematic.authoring.sch.power_symbols import STOCK_POWER_NAMES
 
 RULES = ("protection", "crystal", "symbols", "filter", "wires")
 KINK_MM = (0.3, 2.0)          # OURS: a sideways step of this size in a wire that goes on in the same direction is a kink; less is rounding
+PART_PITCH_MM = 3.81          # OURS: a part with its caption needs this much; chip pins closer than this force a fan
 _STOCK = {n.upper() for n in STOCK_POWER_NAMES}
 SIDE_BY_SIDE_MM = 25.4        # OURS: parts further apart than this do not stand side by side
 FAN_MM = 0.7                  # OURS: parts of a fan stand in one column; their pins are this close to one line
 # parts made to clamp a line, by value or symbol name
-_CLAMP = re.compile(r"TVS|(?<![A-Z])P?L?ESD|USBLC|SRV05|SP05\d\d|SP30\d\d|PRTR5|TPD\d+[EFS]|IP4\d{3}|RCLAMP|SMF\d|SM[A-D]J\d|SM712|SM24CAN|"
+_CLAMP = re.compile(r"TVS|(?<![A-Z0-9])[PL]?ESD|USBLC|SRV05|SP05\d\d|SP30[0-5]\d|PRTR5|TPD\d+[EFS]|IP4\d{3}|RCLAMP|SMF\d|SM[A-D]J\d|SM712|SM24CAN|"
                     r"P6(?:SMB|KE)|1\.5(?:SMC|KE)|NUP\d{4}|CM12\d\d|CDSOT|Varistor|(?<![A-Z])MOV(?![A-Z])|GDT|Gas_?Discharge|Spark_?Gap", re.IGNORECASE)
 _CLAMPS = re.compile(r"\b(?:ESD|TVS|surge|transient)", re.IGNORECASE)      # a diode's purpose text; other parts only mention it
 
@@ -40,9 +41,17 @@ def _pins_of(v: View, ref, net):
     return [q for (r, p), q in v.pin.items() if r == ref and v.n.net_of.get((r, p)) == net]
 
 
+def _ground(net):
+    return is_ground_net(net.removeprefix("/"))                          # KiCad writes "/GND" for a net named by a local label
+
+
+def _rail(v: View, net):
+    return v.is_rail(net) or (net.startswith("/") and rail_sign(net[1:]) is not None)
+
+
 def _signals(v: View, ref):
     """The nets of a part that are neither ground nor a supply."""
-    return sorted({n for n in v.n.pads[ref].values() if n and not is_ground_net(n) and not v.is_rail(n)})
+    return sorted({n for n in v.n.pads[ref].values() if n and not _ground(n) and not _rail(v, n)})
 
 
 def _is_clamp(v: View, ref):
@@ -68,7 +77,7 @@ def protection(v: View):
                 continue
             mine = _pins_of(v, ref, net)
             goal = [q for r in cons for q in _pins_of(v, r, net)]
-            if ref in v.n.two:
+            if len(v.n.pads[ref]) == 2:
                 goal += [q for r, _p in v.n.nets[net] if r != ref and v.active(r) for q in _pins_of(v, r, net)]
             if not mine or not goal:
                 un.append(f"{ref} or its connector is not on this sheet")
@@ -94,9 +103,10 @@ def crystal(v: View):
                 continue
             mine = _pins_of(v, ref, net)
             chips = [r for r, _p in v.n.nets[net] if v.active(r) and r not in crystals]
+            chips = [r for r in chips if v.n.kind(r) == "IC"] or chips   # a connector on the line is not what the crystal serves
             goal = [(r, q) for r in chips for q in _pins_of(v, r, net)]
             # a part in series; one from pin to pin of the crystal is its feedback resistor
-            hop = [(r, o) for r, o in v.n.hang(net, ("R", "L", "FB")) if o not in _signals(v, ref) and not v.is_rail(o) and not is_ground_net(o)
+            hop = [(r, o) for r, o in v.n.hang(net, ("R", "L", "FB")) if o not in _signals(v, ref) and not _rail(v, o) and not _ground(o)
                    and any(v.active(x) for x, _p in v.n.nets[o])]
             if not mine or (chips and not goal):
                 un.append(f"{ref} or its chip is not on this sheet")
@@ -105,7 +115,7 @@ def crystal(v: View):
                     loose.append((net, goal[0][0], mine[0]))
                 else:
                     ways = [w[0] for q in mine for _r, g in goal if (w := v.path(q, g))]
-                    far[ref] = round(max(far.get(ref, 0), min(ways)), 1) if ways else far.get(ref)
+                    far[ref] = round(max(far.get(ref) or 0, min(ways)), 1) if ways else far.get(ref)
             elif len(hop) == 1:
                 r, o = hop[0]
                 chip = [q for x, _p in v.n.nets[o] if v.active(x) for q in _pins_of(v, x, o)]
@@ -113,6 +123,10 @@ def crystal(v: View):
                     un.append(f"{r}, between {ref} and its chip, or the chip is not on this sheet")
                 elif not _wired(v, mine, _pins_of(v, r, net)) or not _wired(v, _pins_of(v, r, o), chip):
                     loose.append((net, r, mine[0]))
+                else:
+                    legs = [min((w[0] for a in x for b in y if (w := v.path(a, b))), default=0)
+                            for x, y in ((mine, _pins_of(v, r, net)), (_pins_of(v, r, o), chip))]
+                    far[ref] = round(max(far.get(ref) or 0, sum(legs)), 1)
             else:
                 un.append(f"{ref} on {net}: the way to its chip is not understood")
         if loose:
@@ -122,10 +136,11 @@ def crystal(v: View):
 
 
 def _made_by_an_output(v: View, net):
-    """A supply or ground made by a chip's plain output (rail splitter, reference): a symbol with a flag there is a KiCad error."""
-    nodes = v.n.nets.get(net) or v.n.nets.get("/" + net) or ()
-    types = {v.n.sym[r][p][1] for r, p in nodes if v.n.kind(r) == "IC" and p in v.n.sym[r]}
-    return "output" in types and "power_out" not in types
+    """A supply or ground made by a chip's plain output (rail splitter, reference): a symbol with a flag there is a KiCad error.
+    An output strapped to a net that also feeds its own chip did not make that net."""
+    nodes = [(r, v.n.sym[r][p][1]) for r, p in v.n.nets.get(net) or v.n.nets.get("/" + net) or () if v.n.kind(r) == "IC" and p in v.n.sym[r]]
+    fed = {r for r, t in nodes if t == "power_in"}
+    return any(t == "output" and r not in fed for r, t in nodes) and all(t != "power_out" for _r, t in nodes)
 
 
 def symbols(v: View):
@@ -134,7 +149,7 @@ def symbols(v: View):
     texts, where, on, spared = Counter(), {}, {}, set()
     for o, c in v.sh.labels:
         name = (o.name or "").removeprefix("/")
-        if (c, name) in glyph or not (is_ground_net(name) or (rail_sign(name) is not None and name.upper() in _STOCK)):
+        if (c, name) in glyph or not (_ground(name) or (rail_sign(name) is not None and name.upper() in _STOCK)):
             continue
         if _made_by_an_output(v, name):
             spared.add(name)
@@ -142,26 +157,26 @@ def symbols(v: View):
         texts[name] += 1
         where.setdefault(name, o.anchor)
         on.setdefault(name, set()).update(r for (r, _p), q in v.pin.items() if q.comp == c)
-    findings = [_find(where[n], f"{n} is written as text {texts[n]} time(s) instead of a {'ground' if is_ground_net(n) else 'supply'} symbol, "
+    findings = [_find(where[n], f"{n} is written as text {texts[n]} time(s) instead of a {'ground' if _ground(n) else 'supply'} symbol, "
                                 f"at {', '.join(sorted(on[n])) or 'no part'}", net=n) for n in sorted(texts)]
-    return verdict(findings or any(is_ground_net(n) or v.is_rail(n) for n in v.n.nets), findings, made_by_an_output=sorted(spared))
+    return verdict(findings or any(_ground(n) or _rail(v, n) for n in v.n.nets), findings, made_by_an_output=sorted(spared))
 
 
 def input_filter(v: View):
     """The resistor of an RC filter at a connector is wired to that connector, and to its capacitor (the second half is OURS)."""
     findings, un, seen = [], [], []
     for r, ends in sorted(v.n.two.items()):
-        if v.n.kind(r) != "R" or not all(ends) or any(v.is_rail(n) for n in ends):
+        if v.n.kind(r) != "R" or not all(ends) or any(_rail(v, n) for n in ends):
             continue
         for near, far in (ends, ends[::-1]):
             cons = sorted({x for x, _p in v.n.nets[near] if v.n.kind(x) == "J"})
-            held = any(is_ground_net(o) for _c, o in v.n.hang(far, ("C",)))
-            read = any(v.n.kind(x) == "IC" for x, _p in v.n.nets[far])
+            held = any(_ground(o) for _c, o in v.n.hang(far, ("C",)))
+            read = any(v.n.kind(x) == "IC" and v.n.sym[x].get(p, ("", ""))[1] not in ("output", "power_out") for x, p in v.n.nets[far])
             if not cons or not held or not read or any(v.n.kind(x) in ("IC", "Q") and not _is_clamp(v, x) for x, _p in v.n.nets[near]):
                 continue
             mine, goal = _pins_of(v, r, near), [q for c in cons for q in _pins_of(v, c, near)]
             out = _pins_of(v, r, far)
-            caps = [c for c, o in v.n.hang(far, ("C",)) if is_ground_net(o)]
+            caps = [c for c, o in v.n.hang(far, ("C",)) if _ground(o)]
             held = [q for c in caps for q in _pins_of(v, c, far)]
             if not mine or not goal or not out or not held:
                 un.append(f"{r}, its connector or its capacitor is not on this sheet")
@@ -225,11 +240,16 @@ def _staggered(v: View, comp, jog):
     return before and after
 
 
-def _fan(steps, me, q, step):
-    """Do other parts of the same column run to the same chip with another step? Then their pitch differs from the pins' and
-    no move makes all of these wires straight."""
-    return any(ref != me.ref and chip == q.ref and abs(step - s) > .1 and min(abs(xy[0] - me.xy[0]), abs(xy[1] - me.xy[1])) <= FAN_MM
-               and max(abs(xy[0] - me.xy[0]), abs(xy[1] - me.xy[1])) <= SIDE_BY_SIDE_MM for ref, chip, xy, s in steps)
+def _fan(steps, me, q, net, step):
+    """Does the next part of the same column run on another net to a pin of the same chip, with the pins closer than parts can stand
+    and the parts further apart than the pins? Then no move makes both wires straight."""
+    side = [s for s in steps if s[0] != me.ref and s[1].ref == q.ref and s[4] != net
+            and min(abs(s[2][0] - me.xy[0]), abs(s[2][1] - me.xy[1])) <= FAN_MM]
+    if step is None or not side:
+        return False
+    near = min(side, key=lambda s: _unit(s[2], me.xy)[2])
+    parts, pins = _unit(near[2], me.xy)[2], _unit(near[1].xy, q.xy)[2]
+    return pins < PART_PITCH_MM - .1 and pins + .1 < parts <= SIDE_BY_SIDE_MM
 
 
 def _step(runs):
@@ -240,15 +260,26 @@ def _step(runs):
 
 
 def _steps(v: View, ends):
-    """[(part, chip, pin place, sideways step)] of the straight-on wires from small parts to chips."""
+    """[(part, chip pin, pin place, sideways step, net)] of the straight-on wires from small parts to chips."""
     out = []
     for ref, two in ends.items():
         for me in two:
             for q in v.pin.values():
-                if q.comp == me.comp and v.n.kind(q.ref) in ("IC", "J") and (way := v.path(me, q)) and way[1]:
+                if q.comp == me.comp and q.ref in v.n.parts and v.n.kind(q.ref) in ("IC", "J") and (way := v.path(me, q)) and way[1]:
                     runs = _runs(way[1], me.xy) or _runs(way[1][::-1], me.xy)
                     if runs and (s := _step(runs)) is not None:
-                        out.append((ref, q.ref, me.xy, s))
+                        out.append((ref, q, me.xy, s, v.net_name(me.comp)))
+    return out
+
+
+def _fan_jogs(v: View, ends, steps):
+    """The sideways pieces that a fan needs, whichever part on that wire they are looked at from."""
+    out = set()
+    for ref, q, xy, step, net in steps:
+        me = next(p for p in ends[ref] if p.xy == xy)
+        if _fan(steps, me, q, net, step):
+            way = v.path(me, q)[1]
+            out |= {frozenset(map(CS._key, r)) for r in _runs(way, me.xy) or _runs(way[::-1], me.xy)}
     return out
 
 
@@ -264,6 +295,7 @@ def wires(v: View):
             ends[ref] = [v.pin[(ref, p)] for p in pads]
     whose = {id(q): (ref, two[1 - i]) for ref, two in ends.items() for i, q in enumerate(two)}
     steps = _steps(v, {r: two for r, two in ends.items() if v.n.kind(r) in small})
+    fans = _fan_jogs(v, ends, steps)
     for ref, (a, b) in sorted((r, two) for r, two in ends.items() if v.n.kind(r) in small):
         for me, other in ((a, b), (b, a)):
             net = v.net_name(me.comp)
@@ -282,7 +314,7 @@ def wires(v: View):
                     u, w = _unit(*r0), _unit(*r2)
                     if KINK_MM[0] <= _unit(*r1)[2] <= KINK_MM[1] and u[0] * w[0] + u[1] * w[1] > .99 and \
                             not any(net == n and abs(r1[0][0] - x) + abs(r1[0][1] - y) < 5 for n, x, y in jogs) and \
-                            not _staggered(v, me.comp, r1) and not _fan(steps, me, q, _step(runs) or 0):
+                            not _staggered(v, me.comp, r1) and frozenset(map(CS._key, r1)) not in fans:
                         jogs.append((net, *r1[0]))
                         findings.append(_find(r1[0], f"the wire of {net} at {ref} has a kink of {_unit(*r1)[2]:.2f} mm; line the parts up", ref=ref, net=net))
     return verdict(seen, findings)
@@ -294,7 +326,9 @@ def check(sch_path, spec) -> dict:
         v = View(sch_path, spec)
     except Exception as e:                                               # noqa: BLE001 - any unreadable file
         return {k: {"checked": False, "why": f"cannot read the sheet: {type(e).__name__}: {e}"[:200]} for k in RULES}
+    undrawn = [f"{r}.{p}" for (r, p), n in sorted(v.n.net_of.items()) if r not in v.missing and (r, p) not in v.pin and len(v.n.nets[n]) > 1]
     gone = ([f"{', '.join(v.missing[:6])} {'and more ' if len(v.missing) > 6 else ''}not on this sheet"] if v.missing else []) + \
+        ([f"pins {', '.join(undrawn[:6])} not on this sheet"] if undrawn else []) + \
         ([f"{v.child_sheets} child sheet(s) not read"] if v.child_sheets else [])
     out = {}
     for k, fn in zip(RULES, (protection, crystal, symbols, input_filter, wires), strict=True):
