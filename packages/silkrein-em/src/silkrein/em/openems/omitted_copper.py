@@ -1,11 +1,11 @@
 """Copper of the board that the openEMS export does not draw (#636).
 
-The exporter skips some copper: through-hole pads, SMD pads at an angle other than
-0/90 degrees, all but the last pad of a part that repeats a pad number, Bezier
-curves, text, and every pad, track, pour and via that has no net. It
-said so for the turned pads only, so a solve with a piece of the board missing read
-like any other. This module takes the census of it. It reads the parsed board and
-nothing else: what is drawn, its priorities and the mesh do not depend on it.
+The exporter skips some copper: pads at an angle other than 0/90 degrees, all but the
+last SMD pad of a part that repeats a pad number, Bezier curves, text, and every pad,
+track, pour and via that has no net. It said so for the turned pads only, so a solve
+with a piece of the board missing read like any other. This module takes the census of
+it. It reads the parsed board and nothing else: what is drawn, its priorities and the
+mesh do not depend on it.
 
 * :func:`scan` lists every item left out, with its outline.
 * :func:`census` is the short form a result carries: at most
@@ -43,11 +43,11 @@ from silkrein.core.analysis.pdn_parse import (
     pad_rect_of,
     zone_copper_polygons,
 )
+from silkrein.core.analysis.pdn_parse import copper_layers_on as _on
 from silkrein.core.copper_raster import bezier_points, circle_points
 
 from .export_geometry import (
     _DEFAULT_VIA_RADIUS_MM,
-    _clip_polygon_to_rect,
     _clip_segment_to_rect,
     _covering_copper,
     _disc_inside_polygon,
@@ -55,14 +55,18 @@ from .export_geometry import (
     _rect_inside_polygon,
     _trace_corners,
     _via_radius_mm,
+    is_multilayer_pad,
+    multilayer_pad_is_turned,
 )
+from .polygon_clip import clip_to_rect
 
 #: kind -> (what the line says before the names, after them, what to do about it).
 KINDS = {
+    # only in a record from before #659, which drew them
     "tht_pad": ("through-hole pad(s) not drawn",
                 "neither their copper nor their barrels are in the solve",
-                "a through-hole pad cannot be drawn yet, an SMD pad with a via in it can"),
-    "rotated_pad": ("SMD pad(s) at non-90° angles skipped",
+                "through-hole pads are drawn now, solve it again"),
+    "rotated_pad": ("pad(s) at non-90° angles skipped",
                     "v1 draws axis-aligned pad rectangles only",
                     "turn the part to a multiple of 90°"),
     "repeated_pad": ("pad(s) not drawn because their part uses the pad number again",
@@ -111,14 +115,6 @@ class Omitted:
 # --- the census -----------------------------------------------------------------
 
 
-def _on(names, modelled: list[str]) -> tuple[str, ...]:
-    """The modelled copper layers a file's layer names stand for."""
-    out: list[str] = []
-    for name in (str(n).strip('"') for n in names):
-        out += {"*.Cu": modelled, "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
-    return tuple(ly for ly in modelled if ly in out)
-
-
 def _pad_ring(pad: Any) -> list[_XY]:
     rect = pad_rect_of(pad)
     if pad.shape == "circle":
@@ -133,7 +129,7 @@ def _pad_covered(pcb: dict, pad: Any, layer: str, net_id, fill_mode: bool) -> bo
     covers += [tuple(zip(*pad_rect_of(p).corners(), strict=True)) for p in pcb["pads"].values()
                if net_id is not None and p.net_id == net_id and p.copper is None
                and [ly for ly in p.layers if ly.endswith(".Cu")] == [layer]
-               and _pad_kind(p, (layer,), "net") is None]
+               and _pad_kind(p, [layer], "net") is None]
     for z in pcb["zones"]:
         if net_id is not None and z.net_id == net_id and layer in z.layers:
             polys = zone_copper_polygons(z, layer)[0] if fill_mode else [z.outline]
@@ -147,12 +143,12 @@ def _pad_covered(pcb: dict, pad: Any, layer: str, net_id, fill_mode: bool) -> bo
         -hw, -hh, hw, hh, *zip(*map(rect.to_local, xs, ys), strict=True)) for xs, ys in covers)
 
 
-def _pad_kind(pad: Any, layers: tuple, net: str) -> str | None:
-    """Why the exporter's pad stage passes this pad over, or ``None`` when it draws it."""
-    if len(layers) > 1 or "*.Cu" in pad.layers:
-        return "tht_pad"
+def _pad_kind(pad: Any, modelled: list[str], net: str) -> str | None:
+    """Why the exporter's pad stages pass this pad over, or ``None`` when one draws it."""
     if not net:
         return "unnetted_pad"
+    if is_multilayer_pad(pad, modelled):
+        return "rotated_pad" if multilayer_pad_is_turned(pad) else None
     off = (pad.rot_deg or 0.0) % 90.0
     turned = min(off, 90.0 - off) > 1e-6
     return "rotated_pad" if turned and pad.copper is None else None
@@ -162,9 +158,10 @@ def _pads(pcb: dict, modelled: list[str], fill_mode: bool) -> Iterator[Omitted]:
     for pad in pcb.get("all_pads") or pcb["pads"].values():
         layers, (w, h) = _on(pad.layers, modelled), pad.size_mm
         net = pcb["net_names"].get(pad.net_id) or ""
-        kind = _pad_kind(pad, layers, net)
-        # the exporter draws ``pcb["pads"]``, one pad to a number
-        if kind is None and pcb["pads"].get((pad.ref, pad.number)) is not pad:
+        kind = _pad_kind(pad, modelled, net)
+        # the SMD stage draws ``pcb["pads"]``, one pad to a number
+        if (kind is None and not is_multilayer_pad(pad, modelled)
+                and pcb["pads"].get((pad.ref, pad.number)) is not pad):
             kind = "repeated_pad"
         # a non-plated hole is copper only where its land is wider than the hole
         bare_hole = pad.kind == "np_thru_hole" and (
@@ -239,7 +236,7 @@ def _zones(doc: list, names: dict, modelled: list[str], region,
             per_layer = {ly: zone_copper_polygons(z, ly)[0] if fill_mode else [z.outline]
                          for ly in z.layers}
             if region is not None:
-                per_layer = {ly: [_clip_polygon_to_rect(p, region) for p in polys]
+                per_layer = {ly: [c for p in polys for c in clip_to_rect(p, region)]
                              for ly, polys in per_layer.items()}
             per_layer = {ly: [p for p in polys if len(p) >= 3]
                          for ly, polys in per_layer.items()}
@@ -446,10 +443,19 @@ def _drawn_copper(pcb: dict, nets: set) -> list[tuple[set, list[_XY]]]:
         out += [(set(g.layers), p) for p in polys]
     out += [({ly}, p) for z in pcb["zones"] if z.net_id in nets for ly in z.layers
             for p in zone_copper_polygons(z, ly)[0] if len(p) >= 3]
-    out += [(set(p.layers), _pad_ring(p)) for p in pcb["all_pads"]
+    out += [(set(_on(p.layers, pcb["copper_layers"])), _pad_ring(p)) for p in pcb["all_pads"]
             if p.net_id in nets and min(p.size_mm) > 0]
-    return out + [(set(v.layers), circle_points(*v.at, _via_radius_mm(v), _ERR_MM))
+    return out + [(_via_layers(v, pcb["copper_layers"]),
+                   circle_points(*v.at, _via_radius_mm(v), _ERR_MM))
                   for v in pcb["vias"] if v.net_id in nets]
+
+
+def _via_layers(via: Any, stack: list) -> set:
+    """The layers a via passes: a blind one names only its two ends."""
+    def depth(name: str) -> int:
+        return {"F.Cu": 0, "B.Cu": 99}.get(name) or int(name[2:-3] or 0 if name[:2] == "In" else 0)
+    at = [depth(ly) for ly in via.layers]
+    return {ly for ly in stack if at and min(at) <= depth(ly) <= max(at)} | set(via.layers)
 
 
 def _fed_copper(pcb: dict, port: dict | None) -> list[list[_XY]]:
@@ -509,8 +515,9 @@ def _rows(pcb_path: Path | str, found: dict, recipe: dict) -> list[Omitted]:
 def _unconnected(r: Omitted, rows: list[Omitted], pcb: dict) -> bool:
     """Is this a pad with no net that no other copper meets: a chip antenna's
     no-connect land, which its datasheet leaves floating? A pour on a net fills clear
-    of it, whatever the outline of one saved unfilled covers."""
-    if r.kind != "unnetted_pad":
+    of it, whatever the outline of one saved unfilled covers. A pad through the board is
+    not one: it has a barrel."""
+    if r.kind != "unnetted_pad" or len(r.layers) > 1:
         return False
     others = [(set(o.layers), p) for o in rows if o is not r for p in o.polys]
     others += _drawn_copper({**pcb, "zones": []}, {i for i, n in pcb["net_names"].items() if n})

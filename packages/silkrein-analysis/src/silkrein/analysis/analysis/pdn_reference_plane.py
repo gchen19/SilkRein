@@ -11,6 +11,7 @@ from typing import Optional
 from silkrein.core.analysis.net_lookup import net_not_found, resolve_net, roll_up
 from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
+    copper_layers_on,
     zone_copper_polygons,
 )
 
@@ -66,10 +67,13 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
         for pt in (t.start, t.end):
             if _hit("track", t.net_id, pt, (t.layer,)):
                 break
-    for pad in pcb.get("pads", {}).values():
+    # A through-hole pad names ``*.Cu``, and a repeated number is a pad each time (#659):
+    # read as they stand, a pin through a fill with no hole for it went unseen.
+    copper = sorted({layer for _net, layer, _poly in fills})
+    for pad in pcb.get("all_pads") or pcb.get("pads", {}).values():
         if len(rows) >= max_report:
             break
-        _hit("pad", pad.net_id, pad.world_at, tuple(pad.layers))
+        _hit("pad", pad.net_id, pad.world_at, copper_layers_on(pad.layers, copper))
     # Vias too (SR-712 exporter half). A foreign-net via through a plane sits
     # in an anti-pad hole in any REAL fill; a fill that contains the via's
     # centre has no hole there and would short the via to the plane in any

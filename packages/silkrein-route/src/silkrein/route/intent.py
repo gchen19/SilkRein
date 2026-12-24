@@ -110,11 +110,12 @@ class RegionIntent:
 @dataclass(frozen=True)
 class ObjectiveWeights:
     """Relative weights of the routing objective's terms (1.0 = the router's
-    own default balance)."""
+    own default balance). ``bends`` left out says nothing about bends: the router
+    keeps its own price of a corner whatever the other two are (#655)."""
 
     vias: float = 1.0
     length: float = 1.0
-    bends: float = 1.0
+    bends: float | None = None
 
 
 @dataclass(frozen=True)
@@ -368,7 +369,7 @@ def _objective(errs: _Errors, obj: Any) -> ObjectiveWeights | None:
     if not errs.keys(obj, _OBJECTIVE_KEYS, "objective"):
         return None
     vals = {k: errs.number(obj, k, "objective", allow_zero=True) for k in _OBJECTIVE_KEYS}
-    return ObjectiveWeights(**{k: (1.0 if v is None else v) for k, v in vals.items()})
+    return ObjectiveWeights(**{k: v for k, v in vals.items() if v is not None})
 
 
 def _list(errs: _Errors, data: dict, key: str) -> list:

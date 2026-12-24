@@ -101,6 +101,24 @@ class _Pad:
                                    # 2 solid, 3 thermal on through-hole only
     thermal_gap_mm: float | None = None           # override of the zone's
     thermal_bridge_width_mm: float | None = None  # override of the zone's
+    # #659: ``(remove_unused_layers yes)`` — no land on a layer where nothing of its net
+    # meets the pad; ``(keep_end_layers yes)`` spares the outer two.
+    drops_unused_lands: bool = False
+    keeps_end_lands: bool = False
+    # #659: a roundrect's ``(chamfer_ratio …)`` and the corners ``(chamfer …)`` names.
+    chamfer: tuple[float, tuple[str, ...]] = (0.0, ())
+    # #659: a pad stack's lands off the front layer: ``(layer, {field: value})`` with the
+    # fields of this class that differ there; ``Inner`` stands for every inner layer.
+    stack: tuple[tuple[str, dict], ...] = ()
+
+
+def copper_layers_on(names, modelled) -> tuple[str, ...]:
+    """The layers of ``modelled`` a file's layer names stand for (#659): ``*.Cu`` is
+    every copper layer, ``F&B.Cu`` the two outer ones."""
+    out: list[str] = []
+    for name in (str(n).strip('"') for n in names):
+        out += {"*.Cu": list(modelled), "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
+    return tuple(ly for ly in modelled if ly in out)
 
 
 def pad_rect_of(pad) -> PadRect:
@@ -163,6 +181,8 @@ class _Zone:
     connect_mode: str = "thermal"
     thermal_gap_mm: float = 0.5
     thermal_bridge_width_mm: float = 0.5
+    # #659: where zones overlap, the one of higher ``(priority N)`` is filled.
+    priority: int = 0
 
 
 @dataclass
@@ -739,6 +759,7 @@ def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
         word = str(sexpr._sym(connect_pads[1]) or "")
         if word in _CONNECT_MODES:
             out["connect_mode"] = _CONNECT_MODES[word]
+    out["priority"] = int(_num(sexpr.value_of(zone, "priority", 0)))
     fill = sexpr.first(zone, "fill")
     if fill is not None:
         for key in ("thermal_gap", "thermal_bridge_width"):
@@ -846,6 +867,7 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
                 kind=pad_type or "", copper=copper,
+                stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )
 
@@ -853,10 +875,8 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
 def _pad_connection(fp: list, pad: list) -> dict:
     """The :class:`_Pad` fields about shape, hole and pour connection (#271).
     A footprint's own ``(zone_connect N)`` covers the pads that state none."""
-    out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else "")}
-    ratio = sexpr.value_of(pad, "roundrect_rratio")
-    if ratio is not None:
-        out["corner_ratio"] = _num(ratio)
+    out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else ""),
+                 **_pad_corners(pad)}
     drill = sexpr.first(pad, "drill")
     dims = [_num(v) for v in (drill or [])[1:] if isinstance(v, (int, float))]
     if dims:
@@ -865,11 +885,55 @@ def _pad_connection(fp: list, pad: list) -> dict:
                     and sexpr.tag_of(c) == "zone_connect" and len(c) > 1), None)
     if connect is not None:
         out["zone_connect"] = int(_num(connect[1]))
+    for key, name in (("remove_unused_layers", "drops_unused_lands"),
+                      ("keep_end_layers", "keeps_end_lands")):
+        node = sexpr.first(pad, key)          # KiCad 7 wrote the bare token
+        if node is not None:
+            out[name] = len(node) == 1 or str(sexpr._sym(node[1]) or node[1]) == "yes"
     for key in ("thermal_gap", "thermal_bridge_width"):
         val = sexpr.value_of(pad, key)
         if val is not None:
             out[f"{key}_mm"] = _num(val)
     return out
+
+
+def _pad_corners(node: list) -> dict:
+    """The corner fields of a pad, or of one layer of its stack."""
+    out: dict = {}
+    ratio = sexpr.value_of(node, "roundrect_rratio")
+    if ratio is not None:
+        out["corner_ratio"] = _num(ratio)
+    cut, names = sexpr.value_of(node, "chamfer_ratio"), sexpr.first(node, "chamfer")
+    if cut is not None and names is not None:
+        out["chamfer"] = (_num(cut), tuple(str(sexpr._sym(n) or n) for n in names[1:]))
+    return out
+
+
+def _pad_stack(fp_at, pad: list, world, prot) -> tuple:
+    """``(padstack … (layer NAME (shape …) (size w h) …))`` as :attr:`_Pad.stack`."""
+    rows = []
+    for node in sexpr.first(pad, "padstack") or ():
+        if not isinstance(node, list) or sexpr.tag_of(node) != "layer" or len(node) < 2:
+            continue
+        shape, size, off, delta = (sexpr.first(node, k)
+                                   for k in ("shape", "size", "offset", "rect_delta"))
+        own = _pad_corners(node)
+        if delta is not None and len(delta) > 2:
+            own["rect_delta_mm"] = (_num(delta[1]), _num(delta[2]))
+        if shape is not None:
+            own["shape"] = str(sexpr._sym(shape[1]) or shape[1])
+        if size is not None and len(size) > 2:
+            own["size_mm"] = (_num(size[1]), _num(size[2]))
+        own["shape_offset_mm"] = (_num(off[1]), _num(off[2])) if off is not None else (0.0, 0.0)
+        if own.get("shape") == "custom" and "size_mm" in own:
+            # the layer's anchor and primitives, read as those of a pad at the same place
+            # (a pad has its offset in the drill node, and so the reader looks for it there)
+            alone = [*pad[:3], "custom", sexpr.first(pad, "at") or ["at", 0, 0], *node[2:],
+                     [*sexpr.loads("(drill 0)"), *([off] if off is not None else [])]]
+            own["size_mm"], own["shape_offset_mm"], own["copper"] = _custom_pad_box(
+                fp_at, alone, world, prot, own["size_mm"], own["shape_offset_mm"])
+        rows.append((str(node[1]).strip('"'), own))
+    return tuple(rows)
 
 
 def _custom_pad_box(fp_at, pad, world, prot, size, offset):

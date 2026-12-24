@@ -54,13 +54,16 @@ class Failed(Exception):
     """The run finished and has no figures: ``status`` and a reason. ``sides``: where the output
     was, ``low`` or ``high``, when it was not where it belongs. ``longer``: the times to make
     longer, when it was still moving at the end of each phase that it missed. ``nearer``: did it
-    come nearer in all of them?"""
+    come nearer in all of them? ``bench``: the numbers that decided it and that the bench
+    assumes."""
 
     def __init__(self, status: str, reasons: list[str], sides: frozenset[str] = frozenset(),
-                 longer: tuple[str, ...] = (), *, nearer: bool = True) -> None:
+                 longer: tuple[str, ...] = (), *, nearer: bool = True,
+                 bench: tuple[str, ...] = ()) -> None:
         super().__init__("; ".join(reasons))
         self.status, self.reasons = status, reasons
         self.sides, self.longer, self.nearer = sides, longer, nearer
+        self.bench = bench
 
 
 def _still_moving(t, y, start: float, end: float, target: float, band_v: float,
@@ -149,14 +152,17 @@ def on_assumptions(found: Failed, certain: str | None, suspects: list[str],
 def outside(bench: Bench, times: Times, w: dict[str, np.ndarray], said: list[str],
             p: Values, model: Values | None) -> Failed:
     """An op-amp's run that met a limit. It says nothing of the part where only the passage from
-    one level to the other met it, and an assumed number sets how fast that is."""
+    one level to the other met it, and an assumed number sets how fast that is. Nor where it
+    rests at a limit because of a level or a load that the bench assumes (#726)."""
     t = w["time"]
     still = np.zeros(t.size, dtype=bool)
     for start, end in pairwise((0.0, times.step, times.back, times.end)):
         still |= (t >= (start + end) / 2) & (t <= end)
     b = bench.numbers()
     resting = opamp.violations(p, b, {k: x[still] if k != "inp" else x for k, x in w.items()})
-    some = [] if model is None or resting else opamp.suspects(model, b, edge_s(bench))
+    if resting:
+        return _outside_at_rest(p, b, bench.values, said)
+    some = [] if model is None else opamp.suspects(model, b, edge_s(bench))
     if not some:
         return Failed("outside_limits", said)
     named = ", ".join(k if model[k] is None else f"{k} {model.assumed[k]['value']:g} "
@@ -164,6 +170,21 @@ def outside(bench: Bench, times: Times, w: dict[str, np.ndarray], said: list[str
     return Failed("not_known", [*said, (
         f"only while the output moves, and how fast it moves hangs on what was assumed and not "
         f"given for this part: {named}. Whether the part stays inside is not known without it")])
+
+
+def _outside_at_rest(p: Values, bench: dict, asked: Values, said: list[str]) -> Failed:
+    keys, every = opamp.hangs_on(p, bench, asked.assumed)
+    if not keys:
+        return Failed("outside_limits", said)
+    named = ", ".join(f"{k} {asked[k]:g} {asked.assumed[k]['unit']}" for k in keys)
+    if not every:
+        return Failed("outside_limits", [*said, (
+            f"the bench assumes {named}, which was not given; another value would keep one of "
+            "these limits, but not all of them")])
+    hint = "; for a circuit that is referenced to ground give vref_v 0" if "vref_v" in keys else ""
+    return Failed("not_known", [*said, (
+        f"that hangs on what the bench assumes and was not given: {named}. Whether the part "
+        f"stays inside its limits is not known without it{hint}")], bench=tuple(keys))
 
 
 def _startup(bench: Bench, t, out, times: Times, before: Steady) -> dict:

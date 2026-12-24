@@ -7,6 +7,7 @@ runs, the field solve is a double."""
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -60,8 +61,11 @@ def _text(at, text="ANT", more=""):
             f'(effects (font (size 1 1) (thickness 0.2)) {more}))')
 
 
+THT = {"kind": "thru_hole", "layers": '"*.Cu"', "drill": "(drill 0.5)"}
 ITEMS = {
-    "tht_pad": lambda at: _pad(at, kind="thru_hole", layers='"*.Cu"', drill="(drill 0.5)"),
+    # a through-hole pad is drawn since #659, unless it is turned or has no net
+    "turned_tht_pad": lambda at: _pad(at, angle=45, **THT),
+    "unnetted_tht_pad": lambda at: _pad(at, net="", **THT),
     "rotated_pad": lambda at: _pad(at, angle=45),
     "unnetted_pad": lambda at: _pad(at, net=""),
     "unnetted_track": lambda at: (f'(segment (start {at[0]} {at[1]}) (end {at[0] + 2} {at[1]}) '
@@ -73,8 +77,11 @@ ITEMS = {
     "repeated_pad": _again,
     "text": _text,
 }
+#: The kind of an item whose name here says more.
+KIND = {"turned_tht_pad": "rotated_pad", "unnetted_tht_pad": "unnetted_pad"}
 #: A word of each kind's line.
-SAID = {"tht_pad": "through-hole pad(s) not drawn", "rotated_pad": "non-90° angles skipped",
+SAID = {"turned_tht_pad": "non-90° angles skipped", "unnetted_tht_pad": "pad(s) with no net",
+        "rotated_pad": "non-90° angles skipped",
         "unnetted_pad": "pad(s) with no net", "unnetted_track": "track(s) with no net",
         "unnetted_zone": "pour(s) with no net", "unnetted_via": "via(s) with no net",
         "curve": "Bezier", "repeated_pad": "uses the pad number again",
@@ -108,12 +115,11 @@ def test_every_kind_left_out_is_named(tmp_path, kind):
 
 def test_a_census_lists_place_net_and_totals_and_stays_short(tmp_path):
     from silkrein.em.openems.omitted_copper import ITEMS_PER_KIND, census
-    pads = [_pad((14 + i, 8), kind="thru_hole", layers='"*.Cu"', drill="(drill 0.5)",
-                 ref=f"J{i}") for i in range(ITEMS_PER_KIND + 5)]
+    pads = [_pad((14 + i, 8), angle=45, ref=f"J{i}", **THT) for i in range(ITEMS_PER_KIND + 5)]
     got = census(_inputs(_board(tmp_path, *pads, _curve(GROUND)))[0].omitted)
-    assert got["counts"] == {"tht_pad": ITEMS_PER_KIND + 5, "curve": 1}
+    assert got["counts"] == {"rotated_pad": ITEMS_PER_KIND + 5, "curve": 1}
     assert len(got["items"]) == ITEMS_PER_KIND + 1
-    assert got["items"][0] == {"kind": "tht_pad", "ref": "J0", "pad": "1", "net": "GND",
+    assert got["items"][0] == {"kind": "rotated_pad", "ref": "J0", "pad": "1", "net": "GND",
                                "layer": "B.Cu,F.Cu", "at": [14.0, 8.0]}
     assert json.loads(json.dumps(got)) == got
 
@@ -189,13 +195,15 @@ def test_the_census_reaches_the_model_and_moves_nothing_it_draws(tmp_path):
         prims = [(p.GetName(), q.GetPriority(), str(q.GetBoundBox()))
                  for p in m.csx.GetAllProperties() for q in p.GetAllPrimitives()]
         return m, (prims, m.metal_edges_x, m.metal_edges_y)
-    # a via inside the ground pour makes its fill stale, which does redraw the pour
+    # a via inside the ground pour, or a pad inside the no-net one (the pour is laid beside
+    # them for that), makes the fill stale, which does redraw the pours
     kinds = [k for k in ITEMS if k != "unnetted_via"]
     clean, base = drawn(IFA)
-    model, same = drawn(_board(tmp_path, *(ITEMS[k](GROUND) for k in kinds)))
+    model, same = drawn(_board(tmp_path, *(
+        ITEMS[k](GROUND if k != "unnetted_zone" else (GROUND[0] + 5, GROUND[1])) for k in kinds)))
     assert same == base
     assert clean.summary["omitted_copper"] == {"items": [], "counts": {}}
-    assert model.summary["omitted_copper"]["counts"] == dict.fromkeys(kinds, 1)
+    assert model.summary["omitted_copper"]["counts"] == Counter(KIND.get(k, k) for k in kinds)
 
 
 # --- the gate -----------------------------------------------------------------
@@ -242,7 +250,8 @@ def test_copper_missing_elsewhere_is_a_warning_the_record_and_fab_keep(
     assert fab["ok"] is True, fab["antennas"]
     assert any(SAID[kind] in w for w in fab["warnings"])
     kept = json.loads(ag.verdict_path_for(pcb).read_text())["antennas"]["AE1"]["omitted_copper"]
-    assert kept["counts"] == {kind: 1} and kept["on_antenna"] == [] and "items" not in kept
+    assert kept["counts"] == {KIND.get(kind, kind): 1}
+    assert kept["on_antenna"] == [] and "items" not in kept
 
 
 @pytest.mark.parametrize("net", ['(net 1 "RF_ANT")', '(net 3 "RF_IN")', '(net 2 "GND")'])
@@ -320,7 +329,7 @@ def _area(x0, y0, x1, y1):
             f'(polygon (pts (xy {x0} {y0}) (xy {x1} {y0}) (xy {x1} {y1}) (xy {x0} {y1}))))')
 
 
-@pytest.mark.parametrize("kind", ["tht_pad", "text"])
+@pytest.mark.parametrize("kind", ["turned_tht_pad", "text"])
 @pytest.mark.parametrize("ground", ["GND", "SGND"])
 def test_a_screws_rule_area_is_not_the_hand_drawn_antennas(monkeypatch, tmp_path, kind, ground):
     """With no footprint to name, every rule area on the board was the antenna's."""
@@ -337,7 +346,7 @@ def test_a_screws_rule_area_is_not_the_hand_drawn_antennas(monkeypatch, tmp_path
 
 
 @pytest.mark.parametrize("area", [(0, 20, 35, 28.9), (10, 21.5, 20, 28.9)])
-@pytest.mark.parametrize("kind", ["tht_pad", "text"])
+@pytest.mark.parametrize("kind", ["turned_tht_pad", "text"])
 def test_the_rule_area_over_the_hand_drawn_antenna_is_its_own(monkeypatch, tmp_path, kind, area):
     """Its graphics carry no net: the arm is the antenna's because it meets the feed."""
     pcb = _hand_drawn(tmp_path, ITEMS[kind](NEAR), _area(*area))
@@ -361,11 +370,18 @@ def test_an_item_past_the_short_list_still_voids_the_verdict(monkeypatch, tmp_pa
     assert any("left out copper" in x and "J99.1" in x for x in r["reasons"]), r["reasons"]
 
 
-def test_the_library_antennas_through_hole_short_is_named():
-    """TI's SWRA117D footprint grounds its radiator through a plated pad."""
+def test_the_library_antennas_through_hole_short_is_no_longer_missing():
+    """TI's SWRA117D footprint grounds its radiator through a plated pad (#659)."""
     from silkrein.em.openems.omitted_copper import census, gate_view
     tag = (Path(__file__).resolve().parents[2] / "experiments" / "asset_tag_ble_2026-07-25"
            / "boards" / "tag_pcb_antenna" / "tag_pcb_antenna.kicad_pcb")
     view = gate_view(census(_inputs(tag)[0].omitted), tag, "E1",
                      radiator_bbox=[5.15, 3.05, 19.55, 8.45], recipe={"draw_pads": True})
-    assert view["record"]["on_antenna"] == ["E1.2"] and len(view["reasons"]) == 1
+    assert view["record"]["on_antenna"] == [] and view["reasons"] == []
+    assert view["record"]["counts"]                       # the rest is still named
+
+
+def test_a_record_from_before_659_still_names_its_through_hole_pads():
+    from silkrein.em.openems.omitted_copper import recorded_warnings
+    [line] = recorded_warnings({"counts": {"tht_pad": 1}, "refs": {"tht_pad": ["E1.2"]}})
+    assert "through-hole pad(s) not drawn" in line and "E1.2" in line

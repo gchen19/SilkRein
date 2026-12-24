@@ -19,6 +19,7 @@ from silkrein.parts.footprints.triage_directions import (
     badness,
     better_direction,
 )
+from silkrein.parts.footprints.triage_evidence import evidence, flattered_by, unlike
 from silkrein.parts.footprints.triage_model import (
     Constraint,
     PartRequirement,
@@ -128,14 +129,6 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
     return 0.0
 
 
-def given_elsewhere(pri: str, entry: dict) -> bool:
-    """Is the field's value not given at the project's operating point? Then it
-    ranks after those that are: 50 mV at 10 mA is no better than 200 mV at the
-    300 mA the project draws (#590)."""
-    source = entry.get("field_sources", {}).get(pri, {})
-    return not source.get("operating_point", {}).get("shown", True)
-
-
 def _rank_key(entry: dict, priorities: list[str],
               req: PartRequirement) -> tuple:
     parts: list = [entry["evaluation"].tier]
@@ -143,7 +136,7 @@ def _rank_key(entry: dict, priorities: list[str],
         value = tidy(_priority_component(p, req, entry["candidate"], entry["fields"]))
         if (tied := standing(entry, p)) is not None:
             value = tied.group          # parts the board model cannot tell apart (#594)
-        parts.append((value == _WORST or given_elsewhere(p, entry), value))
+        parts.append((_WORST if value == _WORST else evidence(p, entry), value))
     parts.append(str(entry["candidate"].get("mpn") or ""))
     return tuple(parts)
 
@@ -197,7 +190,23 @@ def tier_why(entry: dict, nxt: dict) -> str:
 
 def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
                    req: PartRequirement) -> str:
-    return _why(entry, nxt, priorities, req) + tie_note(entry, nxt, priorities)
+    return (_why(entry, nxt, priorities, req) + _passed_over(entry, nxt, priorities, req)
+            + tie_note(entry, nxt, priorities))
+
+
+def _passed_over(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:
+    """Name each priority of the caller's that could not decide because neither part has a
+    value (#678)."""
+    ka, kb = (_rank_key(e, priorities, req) for e in (entry, nxt))
+    if ka[0] != kb[0]:
+        return ""
+    lost = []
+    for p, a, b in zip(priorities, ka[1:], kb[1:], strict=False):
+        if a != b:
+            break
+        if p in req.priorities and _unknown_axis(p, req, entry) and _unknown_axis(p, req, nxt):
+            lost.append(p)
+    return f"; {' and '.join(lost)} could not decide: unknown for both" if lost else ""
 
 
 def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:
@@ -216,11 +225,16 @@ def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) ->
                 name = "package size" if axis == "package" else axis
                 return (f"{name} is unknown for {nxt_mpn}, which ranks after "
                         f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
+            if ka[i][0] and ka[i][0] != kb[i][0]:
+                return (f"{axis} is less certain for {nxt_mpn}, which ranks after: "
+                        f"{flattered_by(axis, nxt)} "
+                        f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             if ka[i][0] != kb[i][0]:
                 return (f"{axis} is not given at the operating point for {nxt_mpn}, "
                         f"which ranks after "
                         f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
             verb = _AXIS_VERB.get(axis, f"better {axis}")
             return (f"{verb} than {nxt_mpn} "
-                    f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})")
+                    f"({_fmt_axis(axis, entry)} vs {_fmt_axis(axis, nxt)})"
+                    f"{unlike(axis, entry, nxt)}")
     return f"ties with {nxt_mpn}; MPN order"

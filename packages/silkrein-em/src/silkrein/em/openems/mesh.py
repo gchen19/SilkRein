@@ -265,11 +265,13 @@ def pin_vias(mesh, barrels: list, *, pin: bool) -> dict:
     it. A 0.3 mm drill between two lines 0.35 mm apart has none, so the via is
     not in the solve and the copper it joins is open: the 2.44 GHz IFA fixture
     lost its short that way at a 1.2 mm cell and read 2.99 GHz, where the 0.8
-    and 1.6 mm cells either side of it read 2.48. Returns ``{off_mesh, pinned}``."""
+    and 1.6 mm cells either side of it read 2.48. A row is ``(x, y, r)``, or a slot's
+    ``(x, y, r, half length in x, in y)`` (#659). Returns ``{off_mesh, pinned}``."""
     def missed() -> list:
         x, y = (np.asarray(mesh.GetLines(a), dtype=float) for a in "xy")
-        return [(vx, vy, r) for vx, vy, r in barrels
-                if np.min(np.abs(x - vx)) ** 2 + np.min(np.abs(y - vy)) ** 2 >= r * r]
+        return [(vx, vy, r) for vx, vy, r, *slot in barrels
+                if sum(max(np.min(np.abs(g - v)) - a, 0.0) ** 2 for g, v, a in zip(
+                    (x, y), (vx, vy), slot or (0.0, 0.0), strict=True)) >= r * r]
     off = missed()
     if not (pin and off):
         return {"off_mesh": len(off), "pinned": 0}

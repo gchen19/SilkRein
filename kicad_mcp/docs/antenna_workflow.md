@@ -23,7 +23,7 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 | **a ceramic antenna beside a BLE chip** | `synthesize_from_template("ble_soc_antenna")` or your spec → `plan_rf_frontend` → `build_project(**build_args)` → `route_rf_chain` → `autoroute` → `check_antenna_proximity`, `openems_chip_antenna_check(stage="rules")` | the match values, from a VNA sweep, with the first row |
 | **the housing, battery, screen, hand** | `openems_antenna_in_product(cases=[…])`; the final board once more with `openems_antenna_gate(bodies=…)` | real CAD shapes: housings here are boxes, slabs and cylinders |
 | **two or more radios** | `openems_antenna_isolation` → `check_rf_coexistence(isolation_db=…)` | PTA / arbitration in firmware |
-| **clocks and converters running beside a receiver** | `check_rf_coexistence(sources=[…])` → `rf_link_budget(desense_db=…)` | a near-field probe: the coupling to the antenna is an input, not a prediction |
+| **clocks and converters running beside a receiver** | `check_rf_coexistence(sources=[…])` → `rf_link_budget(device={…, "desense_db": …})` | a near-field probe: the coupling to the antenna is an input, not a prediction |
 
 **Three speeds.** `antenna_estimate` answers in about a minute and says how wrong
 it has been (install its fast engine once with `python .github/provision_emerge.py`;
@@ -212,9 +212,9 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
    - **The band must fit the sweep (#636).** The window is 0.55–1.45 × f0, and
      a band that reaches past it is refused before the solve: put `f0_hz` near
      the middle of the band, or widen `f_min_hz` / `f_max_hz`.
-   - **Copper the solve leaves out (#636)** — through-hole pads, SMD pads not at
-     0/90°, a pad whose number its part uses again, Bezier curves, text, anything
-     with no net — is named in `warnings`. In the
+   - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
+     whose number its part uses again, Bezier curves, text, anything with no net — is
+     named in `warnings`. Plated through-hole pads are in the solve since #659. In the
      antenna's own footprint, box or keepout it refuses (`refused_on: "rig"`):
      change that copper to something the solver draws, do not retune.
    - **The board's match is graded as it will be ordered (#636):** by each

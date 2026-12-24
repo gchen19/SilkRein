@@ -286,6 +286,7 @@ def _touches(p: tuple, poly: dict, tol_mm: float = 0.05) -> bool:
 def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
     """The exporter's drawing stages, run into a recorder, as the antenna gate
     asks for them: keepouts honoured, pads drawn, the stackup's own loss."""
+    from .clearance_cuts import draw_cuts
     from .export_stages import (
         _PRIO_VIA,
         _add_substrate,
@@ -299,6 +300,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         _export_inputs,
         _resolve_loss,
     )
+    from .tht_pads import draw_tht_pads, plan_tht_pads
     inputs = _export_inputs(pcb_path, region_mm=None, margin_mm=0.0,
                             pour_geometry="auto", warnings=warnings)
     loss = _resolve_loss(copper_conductivity_s_per_m=None, loss_tangent="stackup",
@@ -312,6 +314,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         layer_t_mm=loss.layer_t_mm,
         net_fallback_clearance_mm=inputs.net_fallback_clearance_mm)
     _add_substrate(b, inputs.dielectrics, loss, inputs.bbox, f_eval_hz=f0_hz, n_poles=8)
+    b.tht = plan_tht_pads(b, pcb, True)
     _draw_tracks(b, pcb["tracks"])
     _draw_pads(b, pcb, True)
     _draw_pours(b)
@@ -319,10 +322,12 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
                     warnings)
     _draw_graphics(b, pcb.get("graphic_polys", []), warnings)
     _draw_vias(b, pcb, inputs.fallback_clearance_mm)
+    draw_cuts(b)
+    draw_tht_pads(b)
     if inputs.masks:
         warnings.append("the declared solder mask is not in the EMerge or closed-form "
                         "model; it lowers a trace antenna by about 1 %, and by 2 % on a flex film")
-    return inputs, loss, csx.prims
+    return inputs, loss, csx.prims, b.tht.sites
 
 
 def _slabs(inputs: Any, loss: Any, planes: dict) -> list[dict]:
@@ -364,11 +369,24 @@ def _neutral_solid(row: dict) -> dict:
     return {**out, "eps_r": mat["eps_r"], "tan_delta": mat["tan_delta"]}
 
 
+def _posts(prim: dict) -> list[tuple]:
+    """``(centre, radius)`` of each round post that stands for a barrel: one for a drilled
+    hole, one at each end of a slot (#659), whose recorded outline is a polygon."""
+    if prim["shape"] == "cylinder":
+        return [(prim["at"], prim["r"])]
+    xs, ys = zip(*prim["pts"], strict=True)
+    (cx, hw), (cy, hh) = (((min(v) + max(v)) / 2, (max(v) - min(v)) / 2) for v in (xs, ys))
+    r = min(hw, hh)
+    return [((cx + s * (hw - r), cy + s * (hh - r)), r) for s in (-1, 1)]
+
+
 def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
     """The recorded copper by layer, and the vias, on the sheet planes."""
-    from .export_stages import _PRIO_VIA
+    from .export_geometry import PRIO_THT_LAND
     layers = {n: {"name": n, "z_mm": planes[n], "base": [], "carve": [], "top": []}
               for n in layer_z}
+    for ly in layers.values():
+        ly["pads"] = []              # those of "top" that are through-hole lands (#659)
 
     def at(z: tuple) -> str | None:
         mid = 0.5 * (z[0] + z[1])
@@ -384,12 +402,15 @@ def _layers(prims: list, layer_z: dict, planes: dict) -> tuple[list, list]:
         if not one_layer:
             on = [planes[n] for n, (zb, zt) in layer_z.items()
                   if zb >= p["z"][0] - 1e-6 and zt <= p["z"][1] + 1e-6]
-            vias.append({"at": list(p["at"]), "r_mm": p["r"], "z_mm": [min(on), max(on)]})
+            vias += [{"at": list(at), "r_mm": r, "z_mm": [min(on), max(on)]}
+                     for at, r in _posts(p)]
             continue
         polys = ([{"outer": _octagon(p["at"], p["r"]), "holes": []}]
                  if p["shape"] == "cylinder" else split_keyholes(p["pts"]))
-        role = "carve" if not p["metal"] else "top" if p["priority"] >= _PRIO_VIA else "base"
+        role = "carve" if not p["metal"] else "top" if p["priority"] >= PRIO_THT_LAND else "base"
         layers[name][role] += polys
+        if p["metal"] and p["priority"] == PRIO_THT_LAND:
+            layers[name]["pads"] += polys
     return list(layers.values()), vias
 
 
@@ -404,13 +425,16 @@ _PORT_KEYS = {"at", "width_mm", "axis", "signal_layer", "ref_layer", "z0", "gap_
               "direction", "z_mm"}
 
 
-def _neutral_port(port: dict, inputs: Any, planes: dict, layers: list) -> dict:
+def _neutral_port(port: dict, inputs: Any, planes: dict, layers: list, sites: list) -> dict:
     """The port as a plate between two conductors, checked to land on them."""
     from .run_ports import _resolve_port
+    from .tht_ports import refuse_ports_in_pads
     _check_port(port)
     shim = SimpleNamespace(layer_z_mm=inputs.layer_z, copper_sheet_z_mm=planes)
     try:
         r = _resolve_port(port, shim, "F.Cu", "B.Cu")
+        # the pads' heights are the copper slabs', the port's the sheets in them (#659)
+        refuse_ports_in_pads([r], sites)
     except (KeyError, TypeError, ValueError) as exc:
         msg = f"port: {exc}"
         raise EstimateRefused(msg) from exc
@@ -481,14 +505,14 @@ def board_model(pcb_path: Path | str, port: dict, *, f0_hz: float,
     from .omitted_copper import census
     from .quick_solve import NETLESS_NOTE
     warnings: list[str] = []
-    inputs, loss, prims = _record_board(Path(pcb_path), f0_hz, warnings)
+    inputs, loss, prims, sites = _record_board(Path(pcb_path), f0_hz, warnings)
     # The exporter's note on net-named ports; this port is a place, not a net.
     warnings = [w for w in warnings if NETLESS_NOTE not in w]
     planes = _copper_sheet_planes(inputs.layer_z)
     layers, vias = _layers(prims, inputs.layer_z, planes)
     solids, drawn = _neutral_bodies(bodies, inputs, f0_hz)
     return {"layers": layers, "vias": vias, "dielectrics": _slabs(inputs, loss, planes),
-            "bodies": solids, "port": _neutral_port(port, inputs, planes, layers),
+            "bodies": solids, "port": _neutral_port(port, inputs, planes, layers, sites),
             "bbox_mm": list(inputs.bbox), "warnings": warnings, "drawn": drawn,
             "omitted": census(inputs.omitted)}
 
@@ -504,7 +528,7 @@ def _meet(a: dict, b: dict) -> bool:
 
 
 def _is_routed(model: dict) -> bool:
-    return sum(len(ly["top"]) for ly in model["layers"]) >= ROUTED_PIECES
+    return sum(len(ly["top"]) - len(ly.get("pads", ())) for ly in model["layers"]) >= ROUTED_PIECES
 
 
 def _is_film(model: dict) -> bool:
@@ -628,6 +652,11 @@ def closed_form_resonance(model: dict, f0_hz: float) -> dict:
     def layer(ly: dict) -> np.ndarray:
         return (ras(ly["base"]) & ~ras(ly["carve"])) | ras(ly["top"])
 
+    def others(ly: dict) -> dict:
+        """Without the far lands of through-hole pads (#659): one on the antenna is not
+        ground under it."""
+        return {**ly, "top": [p for p in ly["top"] if not any(p is q for q in ly.get("pads", ()))]}
+
     signal = next(ly for ly in model["layers"] if ly["name"] == port["signal_layer"])
     copper = layer(signal)
     if port["gap"]:
@@ -635,7 +664,7 @@ def closed_form_resonance(model: dict, f0_hz: float) -> dict:
                                           (x0, y0, cell))
     else:
         length, share, kind = _off_ground_length(
-            copper, [layer(ly) for ly in model["layers"] if ly is not signal], cell)
+            copper, [layer(others(ly)) for ly in model["layers"] if ly is not signal], cell)
     if length < MIN_RADIATOR_LAMBDA * _C_MM / f0_hz:
         msg = (f"the copper off the ground is only {length:.1f} mm long at "
                f"{f0_hz / 1e6:.0f} MHz: a chip antenna, whose body is not in the board file "

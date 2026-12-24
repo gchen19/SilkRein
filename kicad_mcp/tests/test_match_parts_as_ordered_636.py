@@ -414,7 +414,7 @@ def test_an_estimate_says_which_value_it_used(tmp_path, monkeypatch):
     assert out["match"] == "board" and any("graded with the Value" in w for w in out["warnings"])
 
 
-@pytest.mark.parametrize("kind", ["tht_pad", "unnetted_track"])
+@pytest.mark.parametrize("kind", ["unnetted_tht_pad", "unnetted_track"])
 def test_an_estimate_without_copper_of_the_antenna_is_not_a_clear_call(tmp_path, monkeypatch, kind):
     """It said 'clear pass' on a sweep the gate refuses as not of this board."""
     from tests.test_openems_omitted_copper_636 import GROUND, ITEMS

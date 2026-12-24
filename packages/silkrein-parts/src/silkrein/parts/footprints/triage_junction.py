@@ -13,8 +13,9 @@ upper end, so an estimate never passes.
 
 **What is unknown stays unknown.** Without an exposed pad of known size, or its θJC(bottom),
 there is no ``nominal``. ``low`` is still computed, from the kindest path there can be: no
-resistance inside the part, and its whole outline soldered to the copper. A part too hot
-even then fails. A datasheet's θJA is shown for reference with its warning and is never
+resistance inside the part, and its whole outline soldered to the copper (for a TO-252 or
+TO-263 with any number of leads, that of its bare name, #725). A part too hot even then
+fails. A datasheet's θJA is shown for reference with its warning and is never
 used: it is that of a JEDEC board.
 """
 from __future__ import annotations

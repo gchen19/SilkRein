@@ -17,6 +17,10 @@ The rules:
   and ranked on (#591); one that is also a class field replaces the distributor's value.
   The field's source names the table, page, conditions and bound, and the distributor
   value it replaced.
+* **A supply range holds where the part operates (#723).** One given at 25 °C alone has
+  that from the heading of its table, as every row has. It is held to the part's operating
+  temperature range instead, and is ``marginal`` when that is not known or too narrow. A
+  row for a range of temperatures, or for another one, keeps its own.
 * **Reviewed over unreviewed.** When several tables match a candidate, a
   field is taken from a reviewed table first. An unreviewed table (an LLM
   extraction nobody has read) is still used, as pin-limit tables are, and
@@ -35,6 +39,10 @@ The rules:
 * **One constraint, one check.** Two constraints on a field (``>= 15 MHz`` and
   ``<= 50 MHz``) each read the bound they need and are judged on their own; the
   field's ranking value is the one the ranking's constraint reads.
+* **A switch current limit is on the peak or on the valley current (#727).** A row says which
+  in ``senses``. A constraint that asks for a kind reads the rows of that kind; where the
+  table has none, the check is ``marginal`` whatever the value. One that asks for none is
+  judged on each kind the table names, and is ``marginal`` when they give different verdicts.
 * **A limit does not hide a worse typical.** When the guaranteed limit passes
   and a row without that bound (a typical of 1.5 MHz at 1.8 V) does not, the
   check is ``marginal`` and names both. Nor does a typical at the project's supply hide a
@@ -75,6 +83,7 @@ from silkrein.parts.footprints.triage_checks import (
     CandidateEvaluation,
     Check,
     _check_constraint,
+    _is_interval,
     _target,
     evaluate_candidate,
     for_candidate,
@@ -86,16 +95,20 @@ from silkrein.parts.footprints.triage_checks import (
     settle_fields,
 )
 from silkrein.parts.footprints.triage_conditions import (
+    SENSED,
     Asked,
     Gap,
     Given,
+    _shown,
     at_point,
     elsewhere,
     for_class,
     gaps,
     read_conditions,
     says_load,
+    sense_gap,
     silent,
+    span_text,
 )
 from silkrein.parts.footprints.triage_directions import (
     MAGNITUDE_FIELDS,
@@ -146,6 +159,9 @@ _NEAR_ENOUGH = frozenset({"supply", "output voltage"})
 
 _TOTAL, _PER_CHANNEL = "quiescent_current", "quiescent_current_per_channel"
 _CHANNELS = "number_of_channels"
+_SUPPLY_RANGE, _OPERATES = "supply_voltage_v", "operating_temperature"
+#: The temperature a datasheet's table is headed with, where its rows give no other.
+_ROOM = (25.0, 25.0)
 
 _JUNCTION = re.compile(r"\bT_?J\b|junction", re.IGNORECASE)
 
@@ -246,8 +262,45 @@ def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked],
             else [r for r in table.parameters if r.get("quantity") == quantity])
     if quantity in MAGNITUDE_FIELDS:
         rows = [_sized(r, quantity) for r in rows]
-    near = at_point(quantity, rows, point, lambda r: (_given(r, part_class), _values(r)))
+    near = [r for kind in _by_sense(rows).values() for r in at_point(
+        quantity, kind, point, lambda r: (_given(r, part_class), _values(r)))]
     return near, [r for r in rows if not any(r is x for x in near)]
+
+
+def _headed(rows: list[dict], point: dict[str, Asked], operates: Any) -> list[dict]:
+    """The rows of a supply range that are all given at 25 °C, held to the temperatures the
+    part ``operates`` at (#723): ``holds_over`` says that these cover the project's,
+    ``ambient_open`` why that is not shown."""
+    asked = point.get("ambient")
+    if asked is None or _shown(asked, _ROOM) or any(
+            read_conditions(r.get("conditions"), r.get("measured_at")).spans.get(
+                "temperature") != _ROOM for r in rows):
+        return rows
+    if not _is_interval(operates):
+        said = {"ambient_open": "the part's operating temperature range, over which a supply "
+                                "range holds, is not known: look it up and save it as "
+                                "operating_temperature"}
+    else:
+        span = (operates[0].value, operates[1].value)
+        said = {"holds_over" if _shown(asked, span) else "ambient_open":
+                f"the part operates at {span_text(span, 'degC')}"}
+    return [{**r, **said} for r in rows]
+
+
+def _by_sense(rows: list[dict]) -> dict[str | None, list[dict]]:
+    """``rows`` by the current their limit is on (#727): all under ``None`` for any other
+    quantity."""
+    out: dict[str | None, list[dict]] = {}
+    for r in rows:
+        out.setdefault(r.get("senses"), []).append(r)
+    return out
+
+
+def _other_sense(con: Constraint | None, rows: list[dict]) -> dict[str, Gap]:
+    """Why the rows read do not have the kind of limit ``con`` asks for."""
+    asked = con.senses if con else None
+    said = {r.get("senses") for r in rows}
+    return sense_gap(asked, said.pop() if len(said) == 1 else None)
 
 
 def _far(quantity: str, rows: list[dict], point: dict[str, Asked],
@@ -256,8 +309,16 @@ def _far(quantity: str, rows: list[dict], point: dict[str, Asked],
     condition."""
     out: dict[str, Gap] = {}
     for r in rows:
-        for word, gap in gaps(quantity, _given(r, part_class), point).items():
-            if word not in out or gap.level > out[word].level:
+        found = gaps(quantity, _given(r, part_class), point)
+        if r.get("holds_over"):
+            found.pop("ambient", None)
+        elif r.get("ambient_open") and "ambient" in found:
+            gap = found["ambient"]
+            found["ambient"] = Gap(gap.level, f"{gap.text}, and {r['ambient_open']}",
+                                   gap.optimistic)
+        for word, gap in found.items():
+            if word not in out or (gap.level, gap.optimistic) > (
+                    out[word].level, out[word].optimistic):
                 out[word] = gap
         if r.get("channels_unknown"):
             out["channels"] = Gap(2, r["basis"])
@@ -394,6 +455,26 @@ def _choose_near(rows: tuple[list[dict], list[dict]], con: Constraint | None, fi
     return value, used, guaranteed, alternatives
 
 
+def _choose_sense(rows: tuple[list[dict], list[dict]], con: Constraint | None, field: str,
+                  req: PartRequirement) -> tuple | None:
+    """:func:`_choose_near`, from the rows of the kind of limit that ``con`` asks for, if
+    there are any. Where it asks for none and the kinds give different verdicts, each comes
+    back as an alternative."""
+    near, others = map(_by_sense, rows)
+    kinds = {s: (near[s], others.get(s, [])) for s in near}
+    if con is not None and con.senses:
+        return _choose_near(kinds.get(con.senses, rows), con, field, req)
+    if con is None or len(kinds) < 2:
+        return _choose_near(rows, con, field, req)
+    each = [c for k in kinds.values() if (c := _choose_near(k, con, field, req))]
+    verdicts = [max(_verdict(con, x) for x in c[1]) for c in each]
+    if len(set(verdicts)) < 2:
+        return _choose_near(rows, con, field, req)
+    value, used, guaranteed, _ = each[verdicts.index(max(verdicts))]
+    return value, used, guaranteed, [alt for c in each
+                                     for alt in (c[3] or [(x,) for x in c[1]])]
+
+
 def _choose(rows: list[dict], con: Constraint | None, field: str,
             part_class: str) -> tuple | None:
     """``(value, readings used, guaranteed, alternatives)``, or ``None`` when no
@@ -429,14 +510,18 @@ def _reading_dict(x: _Reading) -> dict:
     return {"bound": bound, "value": r[bound], "unit": r["unit"],
             "parameter": r["parameter"], "conditions": r.get("conditions"),
             **{k: r[k] for k in ("symbol", "measured_at", "basis", "channels_unknown",
-                                 "larger_side") if r.get(k)},
+                                 "larger_side", "senses", "holds_over", "ambient_open")
+               if r.get(k)},
             "page": r.get("page")}
 
 
 def _pick_dict(chosen: tuple) -> dict:
     """What was read: the bounds, whether they are limits, and the other rows."""
     _, used, guaranteed, alternatives = chosen
+    over = used[0][2].get("holds_over")
     return {"bounds": [_reading_dict(x) for x in used], "guaranteed": guaranteed,
+            **({"basis": f"given at 25 °C, as a table's heading does, and taken to hold where "
+                         f"{over}"} if over else {}),
             **({"rows_differ": [[_reading_dict(x) for x in alt] for alt in alternatives]}
                if alternatives else {})}
 
@@ -504,14 +589,15 @@ def datasheet_fields(req: PartRequirement, candidate: dict, fields: dict,
     settable = {f for f in SETTABLE_FIELDS
                 if any(isinstance(x.value, tuple) for x in readings.get(f, []))}
     counts = channel_counts(candidate)
-    # the channels first: a supply current is counted with them
-    for quantity in sorted(set(EC.QUANTITIES) - settable, key=lambda q: (q != _CHANNELS, q)):
+    # the channels first: a supply current is counted with them. And the temperature range,
+    # to which a supply range is held
+    for quantity in sorted(set(EC.QUANTITIES) - settable,
+                           key=lambda q: (q not in (_CHANNELS, _OPERATES), q)):
         # a table under a shorter part number may be a sibling's, of another fixed voltage
         usable = [(t, how) for t, how in hits if not (
             how == "prefix" and quantity == "output_voltage" and quantity in fields)]
         found = [hit for table, how in usable
-                 if (hit := _from_table(req, table, how, quantity, fields.get(quantity),
-                                        counts))]
+                 if (hit := _from_table(req, table, how, quantity, out, counts))]
         if quantity in fields:
             found.append((fields[quantity], sources[quantity]))
         if found:
@@ -539,25 +625,89 @@ def _text_from_table(table: EC.ECTable, how: str, quantity: str,
 
 
 def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str,
-                replaced: Any, counts: list[int]) -> tuple[Any, dict] | None:
-    """``(value, source)`` for one field from one table, if it has a row for it."""
+                fields: dict, counts: list[int]) -> tuple[Any, dict] | None:
+    """``(value, source)`` for one field from one table, if it has a row for it. ``fields``
+    are the candidate's, with this one as a distributor gives it."""
+    replaced = fields.get(quantity)
     if EC.QUANTITIES[quantity][1] == "text":
         return _text_from_table(table, how, quantity, replaced)
     point = req.point()
     rows = _rows_for(table, quantity, point, req.part_class, counts)
-    chosen = _choose_near(rows, _ranking_constraint(req, quantity), quantity, req)
+    if quantity == _SUPPLY_RANGE:
+        rows = (_headed(rows[0], point, fields.get(_OPERATES)), rows[1])
+    con = _ranking_constraint(req, quantity)
+    chosen = _choose_sense(rows, con, quantity, req)
     if chosen is None:
         return None
     own = [{"required": c.required_display(),
-            **_pick_dict(_choose_near(rows, c, quantity, req) or chosen)}
+            **_pick_dict(_choose_sense(rows, c, quantity, req) or chosen)}
            for c in req.constraints if c.field == quantity]
-    at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point,
-                                     req.part_class), req)
-    return chosen[0], _source(table, how, chosen, replaced, own, at)
+    used = [r for *_, r in chosen[1]]
+    at = point_source(quantity, {**_far(quantity, used, point, req.part_class),
+                                 **_other_sense(con, used)}, req)
+    return chosen[0], {**_source(table, how, chosen, replaced, own, at),
+                       **_drift(table, quantity, used, point)}
+
+
+_DRIFT_UNIT = re.compile(r"([mu\u00b5\u03bcn]?)V/(?:°C|°K|K|C|degC)", re.IGNORECASE)
+_VOLTS = {"": 1.0, "m": 1e-3, "u": 1e-6, "\u00b5": 1e-6, "\u03bc": 1e-6, "n": 1e-9}
+_OFFSET_DRIFT = re.compile(r"drift|temperature|offset|\bd\s?V_?(?:OS|IO)|\bTC", re.IGNORECASE)
+_NO_OFFSET = re.compile(r"output|reference|current", re.IGNORECASE)
+
+
+def _drift(table: EC.ECTable, quantity: str, used: list[dict], point: dict[str, Asked]) -> dict:
+    """What the table's own drift row adds to an offset that was measured at another
+    temperature than the project's (#678). A remark: the check is not decided by it, since
+    a drift is an average over its range."""
+    ambient = point.get("ambient")
+    if quantity != "input_offset_voltage" or ambient is None:
+        return {}
+    at = [s for r in used if (s := read_conditions(
+        r.get("conditions"), r.get("measured_at")).spans.get("temperature"))]
+    away = max((max(s[0] - ambient.span[0], ambient.span[1] - s[1]) for s in at), default=0.0)
+    if away <= 0:
+        return {}
+    slopes = []
+    for r in table.parameters:
+        unit = _DRIFT_UNIT.fullmatch(str(r.get("unit") or "").replace(" ", ""))
+        name = f"{r['parameter']} {r.get('symbol') or ''}"
+        if r.get("quantity") or not unit or not _OFFSET_DRIFT.search(name) \
+                or _NO_OFFSET.search(name):
+            continue
+        ends = [abs(r[b]) for b in ("min", "max") if r.get(b) is not None]
+        value, bound = (max(ends), "max") if ends else (r.get("typ"), "typ")
+        if value is not None:
+            over = read_conditions(
+                r.get("conditions"), r.get("measured_at")).spans.get("temperature")
+            covers = over is not None and _le(over[0], ambient.span[0]) \
+                and _le(ambient.span[1], over[1])
+            # a maximum before a typical, then the row of the project's range, the closest one
+            slopes.append((bound == "max", covers, over[0] - over[1] if covers else 0.0,
+                           abs(value) * _VOLTS[unit[1].lower()], bound, r))
+    if not slopes:
+        return {}
+    *_, slope, bound, row = max(slopes, key=lambda s: s[:4])
+    worst = max((abs(q.value) for r in used for b in ("min", "typ", "max")
+                 if r.get(b) is not None and (q := EC.row_quantity(r[b], r["unit"]))), default=0.0)
+    return {"drift": {
+        "bound": bound, "value": row[bound] if row.get(bound) is not None else row["min"],
+        "unit": row["unit"], "page": row.get("page"), "over_k": tidy(away),
+        "adds": _small_volts(slope * away), "with_offset": _small_volts(worst + slope * away)}}
+
+
+def _small_volts(v: float) -> str:
+    return f"{v * 1e6:.4g} µV" if v < 1e-3 else f"{v * 1e3:.4g} mV"
+
+
+def _drift_text(d: dict) -> str:
+    return (f"its drift of {d['value']:g} {d['unit']} ({d['bound']}) adds up to {d['adds']} over "
+            f"{d['over_k']:g} °C: {d['with_offset']} with the offset, before any error from the "
+            f"common mode or the supply")
 
 
 def _reading_text(r: dict) -> str:
     return (f"{r['bound']} {r['value']:g} {r['unit']}".strip()
+            + (f" on the {r['senses']} current" if r.get("senses") else "")
             + (f" at {r['conditions']}" if r.get("conditions") else "")
             + (f" ({r['basis']})" if r.get("basis") else "")
             + (f" p.{r['page']}" if r.get("page") else ""))
@@ -626,6 +776,9 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
     passed = chk.status == "meets"
     disagree = _judge_rows(chk, con, src["rows_differ"]) if src.get("rows_differ") else None
     notes = [n for n in (chk.note, disagree) if n]
+    if con.field == SENSED and con.senses is None and chk.status != "meets":
+        notes.append("the constraint does not say whether it is the limit on the peak or on the "
+                     'valley current that counts: give it "senses": "peak" or "valley"')
     if not src["guaranteed"] and passed:
         # a typical passes where a distributor's would (#590); the bound on the other
         # side ("never above 9 MHz", for >= 5) shows nothing
@@ -639,8 +792,13 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
             _JUNCTION.search(" ".join(str(r.get(k) or "") for k in (
                 "parameter", "symbol", "conditions"))) for r in bounds):
         notes.append(_JUNCTION_NOTE)
+    if src.get("basis"):
+        notes.append(src["basis"])
     chk.note = "; ".join([*notes, _note(src)])
-    hold_to_point(chk, _far(con.field, bounds, req.point(), req.part_class))
+    hold_to_point(chk, {**_far(con.field, bounds, req.point(), req.part_class),
+                        **_other_sense(con, bounds)})
+    if src.get("drift"):
+        chk.note = "; ".join(t for t in (chk.note, _drift_text(src["drift"])) if t)
 
 
 def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation,

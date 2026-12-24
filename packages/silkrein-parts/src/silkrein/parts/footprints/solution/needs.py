@@ -17,6 +17,10 @@ from .choose import number_of
 from .inputs import ASSUMED, KINDS, SWITCHERS, Candidate, Span, Spec
 from .stage import Stage, cannot, stage_of
 
+#: From here on a linear regulator is not shown to work without a look at its heat: at 30 to
+#: 50 K/W, usual for a small package with copper, it is 60 to 100 K above its board's air.
+HOT_LDO_W = 2.0
+
 
 @dataclass
 class Findings:
@@ -26,6 +30,7 @@ class Findings:
     open: list[str] = field(default_factory=list)       # not shown
     assumed: list[str] = field(default_factory=list)    # taken because nobody stated it
     unasked: list[str] = field(default_factory=list)    # short of a target nobody stated
+    left_out: list[str] = field(default_factory=list)   # smaller parts without a price or stock
     notes: list[str] = field(default_factory=list)
 
 
@@ -47,8 +52,8 @@ def _hertz(span: Span) -> str:
 
 
 def _frequency(c: Candidate, spec: Spec, fields: dict, out: Findings,
-               ) -> tuple[float | None, str]:
-    """``(the lowest switching frequency, where it is from)``."""
+               ) -> tuple[Span | None, str]:
+    """``(the switching frequency, where it is from)``."""
     listed = fields.get("switching_frequency")
     span = (listed.value, listed.value) if isinstance(listed, Quantity) and listed.unit == "Hz" \
         else (listed[0].value, listed[1].value) if isinstance(listed, tuple) else None
@@ -58,9 +63,9 @@ def _frequency(c: Candidate, spec: Spec, fields: dict, out: Findings,
         out.open.append(f"it is {how} at {_hertz(has)}, and the operating point asks for "
                         f"{_hertz(spec.frequency)}")
     if c.frequency:
-        return c.frequency[0], "as given for this part"
+        return c.frequency, "as given for this part"
     if spec.frequency:
-        return spec.frequency[0], "the operating point's"
+        return spec.frequency, "the operating point's"
     if span is None:
         return None, "its switching frequency is not known"
     if span[0] != span[1]:
@@ -68,7 +73,7 @@ def _frequency(c: Candidate, spec: Spec, fields: dict, out: Findings,
                       f"and no frequency is given")
     out.assumed.append(f"{number(span[0], 'Hz')} as the lowest switching frequency: the listing "
                        f"gives one value and no tolerance")
-    return span[0], "the listing's"
+    return span, "the listing's"
 
 
 def needs_of(c: Candidate, spec: Spec, out: Findings) -> Needs:
@@ -81,15 +86,16 @@ def needs_of(c: Candidate, spec: Spec, out: Findings) -> Needs:
     if reason := cannot(c.kind, spec.vin, spec.vout):
         needs.why = reason
         return needs
-    f_low, needs.frequency_from = _frequency(c, spec, fields, out)
-    if f_low is None:
+    hertz, needs.frequency_from = _frequency(c, spec, fields, out)
+    if hertz is None:
         needs.why = needs.frequency_from
         return needs
     efficiency = c.efficiency
     if efficiency is None and c.kind in ("boost", "inverting", "buck_boost"):
         efficiency = ASSUMED["efficiency_pct"] / 100
         out.assumed.append(f"an efficiency of {efficiency:.0%} for the inductor's mean current")
-    stage = stage_of(c.kind, spec.vin, spec.vout, spec.load[1], f_low, efficiency or 1.0)
+    stage = stage_of(c.kind, spec.vin, spec.vout, spec.load[1], hertz[0], efficiency or 1.0,
+                     hertz[1])
     if max(p.volt_hz for p in stage.points) <= 0:
         needs.why = "input and output are the same voltage, so the ripple gives no size"
         return needs
@@ -152,10 +158,12 @@ def _judge_ldo(spec: Spec, needs: Needs, out: Findings) -> None:
         said = "is not known" if drop is None else f"is up to {number(drop, 'V')} by its listing"
         out.open.append(f"its dropout voltage {said}, and the input is only {number(room, 'V')} "
                         f"above the output at the lowest")
-    if spec.vin[1] > spec.vout[0]:
-        out.notes.append(f"it turns {number((spec.vin[1] - spec.vout[0]) * spec.load[1], 'W')} "
-                         f"into heat at the most; whether the board carries that off is for "
-                         f"triage_parts with a board")
+    watts = (spec.vin[1] - spec.vout[0]) * spec.load[1]
+    if watts > 0:
+        # a lot of heat is a reason against it, and no remark
+        (out.open if watts >= HOT_LDO_W else out.notes).append(
+            f"it turns {number(watts, 'W')} into heat at the most; whether the board carries "
+            f"that off is for triage_parts with a board")
 
 
 def _size(v: float | None) -> float | None:
