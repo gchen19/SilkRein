@@ -45,6 +45,11 @@ from silkrein.parts.footprints.triage_units import (
 CONDITION_UNITS = {"vs": "V", "vin": "V", "vout": "V", "iout": "A", "vcm": "V",
                    "freq": "Hz", "temperature": "degC", "vgs": "V"}
 
+#: The current that a switch current limit is on: the inductor's highest, or its lowest.
+SENSES = ("peak", "valley")
+#: The one quantity that has such a kind (#727).
+SENSED = "switch_current_limit"
+
 Span = tuple[float, float]
 
 
@@ -527,7 +532,8 @@ class OperatingPoint:
 class Gap:
     """Why one condition does not show the value at the operating point.
 
-    ``level`` 3: given where it is easier, so the project's own is worse. 2: given
+    ``level`` 4: it is another figure than the one asked for, so that neither a pass nor a
+    miss counts. 3: given where it is easier, so the project's own is worse. 2: given
     elsewhere. 1: not stated. 0: given where it is harder, so the project's own is no
     worse and may be better."""
 
@@ -649,6 +655,18 @@ def one_sided(quantity: str, a: Given, b: Given) -> bool:
     gives it."""
     return any((span_for(r, a) is None) != (span_for(r, b) is None) for r in RULES
                if quantity in r.must_state and r.word != "ambient")
+
+
+def sense_gap(asked: str | None, said: str | None) -> dict[str, Gap]:
+    """The gap of a switch current limit that is not on the current a constraint asks
+    about (#727). The two differ by the ripple, which is not known here, so a limit on the
+    one is taken as neither a pass nor a miss for the other."""
+    if asked in (None, said):
+        return {}
+    is_on = f"this one is on the {said}" if said else \
+        "whether this one is on the peak or the valley is not said (senses)"
+    return {"current": Gap(4, f"current limit: one on the {asked} current is asked for, "
+                              f"and {is_on}")}
 
 
 def header_gaps(quantity: str, given: Given) -> list[str]:

@@ -3796,6 +3796,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
+- **A switch current limit is held to the peak or the valley only if you ask (#727).** Give the
+  constraint `senses: peak` or `valley`: a limit of the other kind, or one that does not say, is
+  then `marginal` whatever its value. No listing says it, and a saved row does only in its own
+  `senses`; its name ("High side current limit") is not interpreted. Without `senses` in the constraint
+  the lowest row decides, as before, but rows of two named kinds that give different verdicts are
+  `marginal`.
 - **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
   another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
   The check stays `marginal` even where the sum is within the limit: a drift is an average over

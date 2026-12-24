@@ -35,6 +35,10 @@ The rules:
 * **One constraint, one check.** Two constraints on a field (``>= 15 MHz`` and
   ``<= 50 MHz``) each read the bound they need and are judged on their own; the
   field's ranking value is the one the ranking's constraint reads.
+* **A switch current limit is on the peak or on the valley current (#727).** A row says which
+  in ``senses``. A constraint that asks for a kind reads the rows of that kind; where the
+  table has none, the check is ``marginal`` whatever the value. One that asks for none is
+  judged on each kind the table names, and is ``marginal`` when they give different verdicts.
 * **A limit does not hide a worse typical.** When the guaranteed limit passes
   and a row without that bound (a typical of 1.5 MHz at 1.8 V) does not, the
   check is ``marginal`` and names both. Nor does a typical at the project's supply hide a
@@ -86,6 +90,7 @@ from silkrein.parts.footprints.triage_checks import (
     settle_fields,
 )
 from silkrein.parts.footprints.triage_conditions import (
+    SENSED,
     Asked,
     Gap,
     Given,
@@ -95,6 +100,7 @@ from silkrein.parts.footprints.triage_conditions import (
     gaps,
     read_conditions,
     says_load,
+    sense_gap,
     silent,
 )
 from silkrein.parts.footprints.triage_directions import (
@@ -246,8 +252,25 @@ def _rows_for(table: EC.ECTable, quantity: str, point: dict[str, Asked],
             else [r for r in table.parameters if r.get("quantity") == quantity])
     if quantity in MAGNITUDE_FIELDS:
         rows = [_sized(r, quantity) for r in rows]
-    near = at_point(quantity, rows, point, lambda r: (_given(r, part_class), _values(r)))
+    near = [r for kind in _by_sense(rows).values() for r in at_point(
+        quantity, kind, point, lambda r: (_given(r, part_class), _values(r)))]
     return near, [r for r in rows if not any(r is x for x in near)]
+
+
+def _by_sense(rows: list[dict]) -> dict[str | None, list[dict]]:
+    """``rows`` by the current their limit is on (#727): all under ``None`` for any other
+    quantity."""
+    out: dict[str | None, list[dict]] = {}
+    for r in rows:
+        out.setdefault(r.get("senses"), []).append(r)
+    return out
+
+
+def _other_sense(con: Constraint | None, rows: list[dict]) -> dict[str, Gap]:
+    """Why the rows read do not have the kind of limit ``con`` asks for."""
+    asked = con.senses if con else None
+    said = {r.get("senses") for r in rows}
+    return sense_gap(asked, said.pop() if len(said) == 1 else None)
 
 
 def _far(quantity: str, rows: list[dict], point: dict[str, Asked],
@@ -394,6 +417,26 @@ def _choose_near(rows: tuple[list[dict], list[dict]], con: Constraint | None, fi
     return value, used, guaranteed, alternatives
 
 
+def _choose_sense(rows: tuple[list[dict], list[dict]], con: Constraint | None, field: str,
+                  req: PartRequirement) -> tuple | None:
+    """:func:`_choose_near`, from the rows of the kind of limit that ``con`` asks for, if
+    there are any. Where it asks for none and the kinds give different verdicts, each comes
+    back as an alternative."""
+    near, others = map(_by_sense, rows)
+    kinds = {s: (near[s], others.get(s, [])) for s in near}
+    if con is not None and con.senses:
+        return _choose_near(kinds.get(con.senses, rows), con, field, req)
+    if con is None or len(kinds) < 2:
+        return _choose_near(rows, con, field, req)
+    each = [c for k in kinds.values() if (c := _choose_near(k, con, field, req))]
+    verdicts = [max(_verdict(con, x) for x in c[1]) for c in each]
+    if len(set(verdicts)) < 2:
+        return _choose_near(rows, con, field, req)
+    value, used, guaranteed, _ = each[verdicts.index(max(verdicts))]
+    return value, used, guaranteed, [alt for c in each
+                                     for alt in (c[3] or [(x,) for x in c[1]])]
+
+
 def _choose(rows: list[dict], con: Constraint | None, field: str,
             part_class: str) -> tuple | None:
     """``(value, readings used, guaranteed, alternatives)``, or ``None`` when no
@@ -429,7 +472,7 @@ def _reading_dict(x: _Reading) -> dict:
     return {"bound": bound, "value": r[bound], "unit": r["unit"],
             "parameter": r["parameter"], "conditions": r.get("conditions"),
             **{k: r[k] for k in ("symbol", "measured_at", "basis", "channels_unknown",
-                                 "larger_side") if r.get(k)},
+                                 "larger_side", "senses") if r.get(k)},
             "page": r.get("page")}
 
 
@@ -545,16 +588,18 @@ def _from_table(req: PartRequirement, table: EC.ECTable, how: str, quantity: str
         return _text_from_table(table, how, quantity, replaced)
     point = req.point()
     rows = _rows_for(table, quantity, point, req.part_class, counts)
-    chosen = _choose_near(rows, _ranking_constraint(req, quantity), quantity, req)
+    con = _ranking_constraint(req, quantity)
+    chosen = _choose_sense(rows, con, quantity, req)
     if chosen is None:
         return None
     own = [{"required": c.required_display(),
-            **_pick_dict(_choose_near(rows, c, quantity, req) or chosen)}
+            **_pick_dict(_choose_sense(rows, c, quantity, req) or chosen)}
            for c in req.constraints if c.field == quantity]
-    at = point_source(quantity, _far(quantity, [r for *_, r in chosen[1]], point,
-                                     req.part_class), req)
+    used = [r for *_, r in chosen[1]]
+    at = point_source(quantity, {**_far(quantity, used, point, req.part_class),
+                                 **_other_sense(con, used)}, req)
     return chosen[0], {**_source(table, how, chosen, replaced, own, at),
-                       **_drift(table, quantity, [r for *_, r in chosen[1]], point)}
+                       **_drift(table, quantity, used, point)}
 
 
 _DRIFT_UNIT = re.compile(r"([mu\u00b5\u03bcn]?)V/(?:°C|°K|K|C|degC)", re.IGNORECASE)
@@ -615,6 +660,7 @@ def _drift_text(d: dict) -> str:
 
 def _reading_text(r: dict) -> str:
     return (f"{r['bound']} {r['value']:g} {r['unit']}".strip()
+            + (f" on the {r['senses']} current" if r.get("senses") else "")
             + (f" at {r['conditions']}" if r.get("conditions") else "")
             + (f" ({r['basis']})" if r.get("basis") else "")
             + (f" p.{r['page']}" if r.get("page") else ""))
@@ -683,6 +729,9 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
     passed = chk.status == "meets"
     disagree = _judge_rows(chk, con, src["rows_differ"]) if src.get("rows_differ") else None
     notes = [n for n in (chk.note, disagree) if n]
+    if con.field == SENSED and con.senses is None and chk.status != "meets":
+        notes.append("the constraint does not say whether it is the limit on the peak or on the "
+                     'valley current that counts: give it "senses": "peak" or "valley"')
     if not src["guaranteed"] and passed:
         # a typical passes where a distributor's would (#590); the bound on the other
         # side ("never above 9 MHz", for >= 5) shows nothing
@@ -697,7 +746,8 @@ def _judge(chk: Check, con: Constraint, src: dict, req: PartRequirement) -> None
                 "parameter", "symbol", "conditions"))) for r in bounds):
         notes.append(_JUNCTION_NOTE)
     chk.note = "; ".join([*notes, _note(src)])
-    hold_to_point(chk, _far(con.field, bounds, req.point(), req.part_class))
+    hold_to_point(chk, {**_far(con.field, bounds, req.point(), req.part_class),
+                        **_other_sense(con, bounds)})
     if src.get("drift"):
         chk.note = "; ".join(t for t in (chk.note, _drift_text(src["drift"])) if t)
 
