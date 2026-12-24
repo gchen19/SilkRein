@@ -17,6 +17,7 @@ import urllib.error
 from pathlib import Path
 from typing import Optional
 from unittest import mock
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -27,6 +28,10 @@ from kicad_mcp.datasheets.resolvers import (
     _nordic, _silabs_candidates, _stm_candidates,
     _ti_candidates, _xilinx,
 )
+
+
+def _host(url: str) -> str | None:
+    return urlsplit(url).hostname
 
 
 # --- resolver unit tests ----------------------------------------------------
@@ -159,7 +164,7 @@ class TestEspressifResolver:
     def test_soc_slug(self):
         cands = _espressif_candidates("ESP32-C6")
         assert cands[0].endswith("esp32-c6_datasheet_en.pdf")
-        assert "espressif.com" in cands[0]
+        assert _host(cands[0]) == "www.espressif.com"
 
     def test_classic_esp32(self):
         assert _espressif_candidates("ESP32")[0].endswith("esp32_datasheet_en.pdf")
@@ -180,7 +185,7 @@ class TestSilabsResolver:
     def test_efr32_slug(self):
         cands = _silabs_candidates("EFR32MG24")
         assert cands[0].endswith("efr32mg24-datasheet.pdf")
-        assert "silabs.com" in cands[0]
+        assert _host(cands[0]) == "www.silabs.com"
 
     def test_full_orderable_emits_base_family(self):
         cands = _silabs_candidates("EFR32MG24B220F1536IM48")
@@ -205,7 +210,7 @@ class TestNordicResolver:
 class TestDispatch:
     def test_ti_via_short_mfg(self):
         cands = resolve("LM358", "TI")
-        assert cands and "ti.com" in cands[0]
+        assert cands and _host(cands[0]) == "www.ti.com"
 
     def test_espressif_dispatch(self):
         cands = resolve("ESP32-C6", "Espressif")
@@ -213,7 +218,7 @@ class TestDispatch:
 
     def test_silabs_dispatch(self):
         cands = resolve("EFR32MG24", "Silicon Labs")
-        assert cands and "silabs.com" in cands[0]
+        assert cands and _host(cands[0]) == "www.silabs.com"
 
     def test_nordic_dispatch_pointer(self):
         cands = resolve("nRF52840", "Nordic Semiconductor")
@@ -227,7 +232,7 @@ class TestDispatch:
         # Manufacturer field in the corpus is "Motorola (orig) / ON Semi" —
         # the resolver must still dispatch to ON Semi.
         cands = resolve("2N3904", "Motorola (orig) / ON Semi")
-        assert cands and "onsemi.com" in cands[0]
+        assert cands and _host(cands[0]) == "www.onsemi.com"
         assert cands[0].endswith("2n3904-d.pdf")
 
     def test_nxp_preserves_case(self):
@@ -236,11 +241,11 @@ class TestDispatch:
 
     def test_microchip_dispatch_returns_candidates(self):
         cands = resolve("PIC18F45K20", "Microchip Technology")
-        assert cands and "ww1.microchip.com" in cands[0]
+        assert cands and _host(cands[0]) == "ww1.microchip.com"
 
     def test_atmel_dispatch_routes_to_microchip_host(self):
         cands = resolve("ATtiny85-20PU", "Atmel")
-        assert cands and "ww1.microchip.com" in cands[0]
+        assert cands and _host(cands[0]) == "ww1.microchip.com"
 
     def test_infineon_dispatch_returns_candidates(self):
         cands = resolve("IRLZ44N", "Infineon Technologies")

@@ -8,7 +8,7 @@ from silkrein.core import drc_canon_shim as shim
 import kicad_oracle
 assert shim.__file__.startswith(tree), shim.__file__
 staged, tmpdir = kicad_oracle._fast_connectivity_project(board)   # KRT's own staging (SR-420)
-out = tempfile.mktemp(suffix=".json")
+fd, out = tempfile.mkstemp(suffix=".json"); os.close(fd)
 t0 = time.time()
 rc = shim.main(["pcb", "drc", staged, "--format", "json", "-o", out, "--severity-all", "--refill-zones"])
 dt = time.time() - t0
