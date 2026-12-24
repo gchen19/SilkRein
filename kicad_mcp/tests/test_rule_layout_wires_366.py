@@ -683,6 +683,8 @@ def test_a_pull_up_that_cannot_be_wired_is_joined_by_name_in_the_next_try(monkey
         return {"ANT"} if len(seen) < 4 else real(d)
 
     monkeypatch.setattr(layout, "netcheck", wrong_at_first)
+    # what the tries leave, before a wire takes the place of a name on the finished sheet
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())
     result = draw({"parts": [_header("J1", 3), _header("J2", 3), _r("R1")],
                    "nets": _nets({"+5V": "J1.1 J2.1 R1.1", "GND": "J1.3 J2.3",
                                   "ANT": "J1.2 J2.2 R1.2"})})
@@ -875,6 +877,7 @@ def _cost_at(monkeypatch, look, why):
         return real(*args)
 
     monkeypatch.setattr(tangles, "again", counted)
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())  # only what the search found
     monkeypatch.setattr(entry, "Stop", _LookedAt)
     monkeypatch.setattr(_LookedAt, "ends", look)
     monkeypatch.setattr(_LookedAt, "looks", 0)

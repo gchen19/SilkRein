@@ -66,3 +66,12 @@ The limits are ours, not the owner's words. KiCad's own symbols, recognised ampl
 two-pin parts and symbols that draw more than a plain rectangle keep their symbol. A rectangle is redrawn only where its
 pins stand against the flow of the drawing. In a sorted box, a signal that nothing says the function of and that runs to
 connectors alone keeps the side and the order the part's own symbol gives it.
+
+## Open questions to the owner (2026-12-24)
+
+Nobody has answered these. The layout does what the last column says until then.
+
+| Rule | Question | What the layout does now |
+|---|---|---|
+| O2 | A supply or a ground in more than one piece is a miss of O2, and nearly every sheet with a chip has one (123 of 149 learning circuits). Should a symbol at each group of parts count as met on a sheet with several chips? | it is told as a miss and the sheet ships |
+| O7 | A bus needs a name on every wire. Where the author gave none, the names are KiCad's (`Net-(U1-SW1)`). Is such a bus wanted, or are wires better? | the bus is drawn, and `score.py` counts these names |

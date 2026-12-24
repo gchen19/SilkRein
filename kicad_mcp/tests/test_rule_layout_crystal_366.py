@@ -162,6 +162,10 @@ def test_the_sheet_is_right_and_free_of_faults(case):
     found = {k: n for k, n in metrics(d)["counts"].items() if n}
     # the far pin, or the pin on the other side, is reached past another wire of the chip
     assert found.pop("crossing", 0) <= (1 if "far" in case or "two sides" in case else 0)
+    # a wire of the crystal runs one step beside open pins with long numbers: the crosses have no
+    # room further out. They stood there before anything counted them.
+    beside = 3 if case in ("no capacitor", "resonator", "small resonator") else 0
+    assert found.pop("cross_on_number", 0) <= beside
     assert found == {}
 
 

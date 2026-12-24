@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 
+from .crosses import crosses
 from .grid import boxes_overlap, drawn_width, on_segment, segment_in_box
 from .loops import idle_nets
 from .sheet import Drawing
@@ -13,7 +14,7 @@ from .symbol_texts import symbol_texts
 
 _ON_EDGE = 0.1  # millimetres
 _APART = 0.5  # two names with less between them read as one word
-TOUCH_NUMBER = 0.3  # by so much the box of a text may lie on the number of a pin
+TOUCH_NUMBER = 0.1  # by so much the box of a text may lie on the number of a pin
 
 def _away(pin, to):
     """Does ``to`` lie straight out from the pin?"""
@@ -33,8 +34,9 @@ def crossing(a, b, c, e) -> bool:
 
 def solid_body(box, pins):
     """The body of a two-pin part as a wire meets it: no further along its axis than its pins.
-    The arrows of an LED stick out past them."""
-    if len(pins) != 2:
+    The arrows of an LED stick out past them. Two pins on one side, as those of an antenna, say
+    nothing of the body."""
+    if len(pins) != 2 or pins[0].out == pins[1].out:
         return box
     (x0, y0), (x1, y1) = (q.at for q in pins)
     if x0 == x1:
@@ -184,6 +186,10 @@ def metrics(d: Drawing) -> dict:
             )
         ]
     m |= _covered(d, texts, glyphs)
+    m["cross_on_number"] = [
+        (pin, f"number at {r}") for pin, b in crosses(d) for r in d.parts for o in d.number_boxes(r)
+        if boxes_overlap(b, o, TOUCH_NUMBER)
+    ]  # fmt: skip
     for n, b in source_boxes(d):
         m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
         m["source_on_body"] += [(n, r) for r, by in drawn if boxes_overlap(b, by)]

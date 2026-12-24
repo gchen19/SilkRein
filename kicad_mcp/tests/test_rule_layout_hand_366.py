@@ -90,7 +90,8 @@ SIG_16: U1.5 J1.3
 ZULU: U1.2 J1.4
 SIG_52: U1.1 J1.5
 """)
-SPECS = {"named_header": NAMED_HEADER, "headers": HEADERS, "can_sensor_node": circuit("can_sensor_node"),
+SPECS = {"named_header": NAMED_HEADER, "headers": HEADERS,
+         "can_sensor_node": circuit("can_sensor_node"),
          "ch340_usb_uart": circuit("ch340_usb_uart")}
 
 

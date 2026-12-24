@@ -30,13 +30,20 @@ def _like(names):
     return sorted((s for s in by.values() if len(s) >= BUS_MIN), key=lambda s: (-len(s), sorted(s)))
 
 
-def _natural(x):
+def natural(x):
+    """A key that sorts D2 before D10."""
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]
+
+
+def on_ground(m, net):
+    """Does the net end on a ground pin? The return of a load is no signal of a bundle, whatever
+    the author calls it."""
+    return any(m.reading.role(*node) == "ground" for node in m.nodes_of[net])
 
 
 def _between(m):
     """``{net: parts}`` of the signals that may run in a bus: every pin on them is on the left or
-    the right of a chip or a connector."""
+    the right of a chip or a connector, and none is a ground pin."""
     hung = {n for v in m.nodes.values() if v.kind == "V" for n in v.nets} | {
         n for st in m.stack.values() for _r, ns in st.values() for n in ns
     }
@@ -47,7 +54,7 @@ def _between(m):
                 sides[n].add(o[1])
     ends = {}
     for n, c in m.cls.items():
-        if n.endswith(APART):  # joined by name
+        if n.endswith(APART) or on_ground(m, n):  # joined by name, or a return
             continue
         if c == "S" and not m.d.is_ground(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
@@ -61,7 +68,7 @@ def loose_bundles(m):
     for n, rs in _between(m).items():
         if len(rs) > 1 and n not in getattr(m, "busof", ()):
             by[frozenset(rs)].add(n)
-    big = [sorted(ns, key=_natural) for ns in by.values() if len(ns) >= BUS_MIN]
+    big = [sorted(ns, key=natural) for ns in by.values() if len(ns) >= BUS_MIN]
     return sorted(big, key=lambda ns: (-len(ns), ns))
 
 
@@ -75,7 +82,7 @@ def families(m):
     out, taken = {}, set()
     for _ab, ns in sorted(pairs.items(), key=lambda t: (-len(t[1]), t[0])):
         for like in _like(ns):
-            fam = sorted(like - taken, key=_natural)
+            fam = sorted(like - taken, key=natural)
             if len(fam) >= BUS_MIN:
                 out["=" + fam[0]] = fam
                 taken |= set(fam)

@@ -783,16 +783,32 @@ def test_a_symbol_and_a_named_wire_that_reach_no_part_are_left_out():
 # --- the score --------------------------------------------------------------------
 
 @needs_cli
-def test_the_scored_sheet_stands_on_its_page(tmp_path):
-    """The pictures of the learning circuits were cut off: the score wrote the drawing where the
-    layout had left it."""
+def test_the_names_on_a_bus_are_scored(tmp_path):
+    """A bus whose nets nobody named has a made-up name on every wire, and no count said so."""
+    names = ["ANT", "BEL", "CUP", "DOG", *(f"Net-(J1-Pin_{i})" for i in range(5, 11))]
+    ends = [{"name": n, "nodes": [["J1", str(i)], ["J2", str((i * 7) % 11 + 1)]]}
+            for i, n in enumerate(names, 1)]
+    parts = [{"ref": r, "value": r, "symbol": "Connector_Generic:Conn_01x11", "footprint": ""}
+             for r in ("J1", "J2")]
+    said = _scored(tmp_path, {"parts": parts, "nets": ends})
+    assert (said["bus_names"], said["bus_names_made_up"], said["joined_by_name"]) == (10, 6, [])
+
+
+def _scored(tmp_path, spec):
     found = importlib.util.spec_from_file_location("score_366", SCORE)
     module = importlib.util.module_from_spec(found)
     found.loader.exec_module(module)
     folder = tmp_path / "dev000"
     folder.mkdir()
-    (folder / "spec.json").write_text(json.dumps(_half_supply()))
-    said = module.score(tmp_path / "out", 120, folder)
+    (folder / "spec.json").write_text(json.dumps(spec))
+    return module.score(tmp_path / "out", 120, folder)
+
+
+@needs_cli
+def test_the_scored_sheet_stands_on_its_page(tmp_path):
+    """The pictures of the learning circuits were cut off: the score wrote the drawing where the
+    layout had left it."""
+    said = _scored(tmp_path, _half_supply())
     assert (said["result"], said["netlist_ok"], said["erc"], said["boxes"]) == (
         "drawn", True, {}, {})
     text = (tmp_path / "out" / "dev000" / "rule.kicad_sch").read_text()

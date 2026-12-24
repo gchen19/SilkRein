@@ -18,6 +18,7 @@ from .connectivity import pieces
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
+from .late_bus import named_bundles
 from .loops import way_between
 from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
@@ -229,17 +230,20 @@ def _wired_pulls(s):
 
 def _buses(s):
     """O7."""
-    if not s.m.buses:
-        return None
+    loose = [f"{len(nets)} signals between {' and '.join(pair)} are joined by name one by one"
+             for pair, nets in named_bundles(s.d, s.m)]  # fmt: skip
+    if not s.m.buses and not s.d.buses:
+        return loose or None
     ends = [at for at, _way in s.d.bus_entries]
     buses = [list(dict.fromkeys(map(real, ns))) for ns in s.m.buses.values()]
+    buses += [list(ns) for ns, *_ in s.d.buses if not any(set(ns) <= set(b) for b in buses)]
     entries = {
         n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
         for ns in buses
         for n in ns
     }  # a line that runs over the bus enters it and leaves it
     off = [[n for n in ns if entries[n] < 2] for ns in buses]
-    return [f"{', '.join(ns)} not on the bus" for ns in off if ns]
+    return loose + [f"{', '.join(ns)} not on the bus" for ns in off if ns]
 
 
 def _said(s):

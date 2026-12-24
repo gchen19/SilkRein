@@ -75,7 +75,7 @@ class Ground:
         self.bodies = [solid_body(_wider(b, _CLEAR), qs) for b, qs in bodies]
         self.texts = [b for p in d.powers for b in d.glyph_boxes(*p)[1:]]
         self.texts += [d.label_box(*x) for x in d.labels] + [d.note_box(*n) for n in d.notes]
-        self.texts += [box for _name, box in d.bus_labels()]
+        self.texts += [box for _name, box in d.bus_labels()] + [b for _pin, b in d.cross_boxes()]
         self.foreign = [(a, b) for n, a, b in d.wires if n != net]
         self.foreign += [s for _members, points, *_ in d.buses for s in itertools.pairwise(points)]
         # where a wire of the net can neither end nor pass: a pin, and a name or a symbol of others

@@ -17,6 +17,7 @@ from silkrein.schematic.authoring.sch.power_symbols import (
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .board_names import longest_run
+from .crosses import cross_spots
 from .document import Document, on_page, remarks
 from .flags import flag_spot, tag_spot
 from .grid import G, drawn_width, on_segment, point, snap
@@ -369,25 +370,13 @@ def _to_free_end(d, net, at, side, ends):
 
 
 def _open_pins(d):
-    """The cross on every open pin. Where a pin carries a long number the cross stands one step
-    further out on a short wire, so that it does not cover the number. Pins on one point have one
-    cross."""
-    sc, out, seen = Scene(d, True), [], set()
-    for r in d.parts:
-        for q in d.pins(r):
-            if q.net is not None or q.type == "no_connect" or q.at in seen:
-                continue
-            seen.add(q.at)
-            (x, y), (ox, oy) = q.at, q.out
-            uuid, to = deterministic_uuid(f"nc/{r}/{q.num}"), point((x + ox * G, y + oy * G))
-            x0, x1 = sorted((x + ox * 0.1, to[0] + ox * 0.7))
-            y0, y1 = sorted((y + oy * 0.1, to[1] + oy * 0.7))
-            box = (x0, y0 - 0.7, x1, y1 + 0.7) if oy == 0 else (x0 - 0.7, y0, x1 + 0.7, y1)
-            far = len(q.num) > 1 and sc.clear(box)
-            out.append(emit.emit_no_connect(to if far else q.at, uuid))
-            if far:
-                stub = deterministic_uuid(f"ncw/{r}/{q.num}")
-                out.append(emit.emit_wire_segment(q.at, to, stub))
+    """The cross on every open pin, or at the end of a short wire from it."""
+    out = []
+    for r, q, to in cross_spots(d):
+        out.append(emit.emit_no_connect(to, deterministic_uuid(f"nc/{r}/{q.num}")))
+        if to != q.at:
+            stub = deterministic_uuid(f"ncw/{r}/{q.num}")
+            out.append(emit.emit_wire_segment(q.at, to, stub))
     return out
 
 

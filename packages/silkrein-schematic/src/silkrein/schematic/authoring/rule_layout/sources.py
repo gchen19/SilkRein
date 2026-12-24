@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .grid import on_segment
+from .grid import G, boxes_overlap, on_segment, point
 
 _LONG = 2.286  # how far the symbol reaches out from the end of the wire
 _UNFED = {"input", "unspecified"}  # an input that shares its net with these alone has no driver
-_HALF = 0.5  # half its height, less the empty strip that the box of a name has over the letters
+_HALF = 0.762  # half its height
+_LONGER = 12  # grid steps a wire may grow to bring its source clear of a name
 
 
 def pin_types(d):
@@ -42,13 +43,37 @@ def source_spot(d, net):
     return None
 
 
+def _spots(d):
+    """``{net: (point, rotation)}`` of the sources that this drawing will get."""
+    spots = {n: source_spot(d, n) for n in fed_nets(d) if not d.is_ground(n)}
+    return {n: spot for n, spot in spots.items() if spot}
+
+
+def _box(at, rot):
+    (x, y), way = at, 1 if rot else -1
+    x0, x1 = sorted((x, x + way * _LONG))
+    return x0, y - _HALF, x1, y + _HALF
+
+
 def source_boxes(d) -> list:
     """``[(net, drawn box)]`` of the sources that this drawing will get."""
-    out = []
-    for n in fed_nets(d):
-        spot = None if d.is_ground(n) else source_spot(d, n)
-        if spot:
-            (x, y), rot = spot
-            x0, x1 = (x, x + _LONG) if rot else (x - _LONG, x)
-            out.append((n, (x0, y - _HALF, x1, y + _HALF)))
-    return out
+    return [(n, _box(*spot)) for n, spot in _spots(d).items()]
+
+
+def clear_sources(d, scene):
+    """Lead the wire of each source that stands on a name further out, past the name: the name in
+    the next row is often longer than its own. Without room there it stays."""
+    for net, (at, rot) in _spots(d).items():
+        names = [d.label_box(*x) for x in d.labels]
+        if not any(boxes_overlap(_box(at, rot), b) for b in names):
+            continue
+        i, (_n, a, b) = next((i, w) for i, w in enumerate(d.wires) if w[0] == net and at in w[1:])
+        sc = scene(d)
+        sc.sources = [b for n, b in source_boxes(d) if n != net]
+        for k in range(1, _LONGER + 1):
+            end = point((at[0] + k * G * (1 if rot else -1), at[1]))
+            if not sc.free(net, at, end, (), (at,)):
+                break
+            if sc.clear(_box(end, rot), -0.05):  # it touches its own wire
+                d.wires[i] = (net, a if b == at else b, end)
+                break

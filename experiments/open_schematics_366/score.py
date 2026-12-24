@@ -4,7 +4,8 @@
     python score.py DIR OUT --jobs 4 > scores.jsonl
 
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
-spec's, its ERC errors, the rules missed, the faults counted. ``OUT/<id>/rule.kicad_sch`` is the
+spec's, its ERC errors, the rules missed, the faults counted, the nets that names alone join, and
+the names on buses with those among them that KiCad made up. ``OUT/<id>/rule.kicad_sch`` is the
 sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
 Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
 (``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
@@ -27,6 +28,7 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     from silkrein.core.cli import find_kicad_cli
     from silkrein.schematic.authoring.rule_layout import MAX_PARTS
+    from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
     from silkrein.schematic.authoring.sch.rule_bridge import draw_sheet, layout_spec
     from silkrein.schematic.authoring.sch.uuids import sheet_uuid_for
     spec = json.loads((folder / "spec.json").read_text())
@@ -50,12 +52,15 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
                         "-o", str(erc), str(sheet)], capture_output=True, timeout=120, check=False)
         errors = collections.Counter(v["type"] for s in json.loads(erc.read_text())["sheets"]
                                      for v in s["violations"])
+        on_bus = sorted({n for members, *_ in drawn.drawing.buses for n in members})
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
                 "cut_short": report.cut_short,
                 "missed": [m.id for m in report.missed],
                 "undecided": [text for r in report.rules for text in r.undecided],
                 "unknown_parts": len(report.unknown),
                 "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},
+                "joined_by_name": list(report.joined_by_name),
+                "bus_names": len(on_bus), "bus_names_made_up": sum(map(is_auto_name, on_bus)),
                 "faults": {k: v for k, v in report.faults.items() if v},
                 "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}
     except Exception as e:                       # one circuit that crashes is a result too

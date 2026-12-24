@@ -20,6 +20,7 @@ from .paint import _merged
 _NEAR = 3  # grid steps from a pin to its entry at least
 _SPARE = 14  # and so many more than its name needs at most
 _SHORT = 2 * TEXT  # of a wire that is a step too short for its name
+_COVERED = 3  # steps the whole row goes further out for a name that lies on nothing
 _ROUTES = 4  # places for which the way to the rest of the bus is sought
 _BACK = {"left": "right", "right": "left", "up": "down", "down": "up"}
 
@@ -187,7 +188,7 @@ class _Bus:
             box = d.label_box(q.net, e[0], _BACK[STEPS[out]])
             hits = sum(boxes_overlap(box, b) for b in blank.texts)
             hits += sum(segment_in_box(*w, box) for w in blank.foreign)
-            cost += TEXT * hits
+            cost += max(TEXT, _COVERED * len(taps)) * hits
         return cost
 
     def _away(self, line, i):

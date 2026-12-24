@@ -18,6 +18,7 @@ from .cost import track_spread
 from .counts import metrics
 from .hanging import hang
 from .header_names import join_facing, name_pins
+from .late_bus import bus_for_names
 from .loops import drop_idle, idle_nets
 from .model import Model
 from .net_names import name_author_nets
@@ -26,9 +27,11 @@ from .oscillator_near import draw_near
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
+from .rewire import wire_named
 from .scene import Scene
 from .search import DEADLINE, REQUESTED, SettledError, Stop
 from .sheet import Drawing
+from .sources import clear_sources
 from .split_nets import name_halves, real
 from .tangles import untangle
 from .underside import place_under
@@ -224,15 +227,17 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     if m.bank:
         draw_bank(d, m, b, _clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
     _finish(d, m, b, busy, plain, a.named)
+    wired = bus_for_names(d, m) | wire_named(d, m)
     left = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
     }
     name_author_nets(d, m)  # last: a name takes no room from anything
+    clear_sources(d, Scene)
     said = {
         **left,
         "evals": a.evals,
-        "cut": sorted(cut | set(map(real, a.named))),
+        "cut": sorted((cut | set(map(real, a.named))) - wired),
     }
     return d, m, said
 

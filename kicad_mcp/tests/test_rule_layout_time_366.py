@@ -451,8 +451,14 @@ def _around(symbol_net, up):
 
 
 @pytest.mark.parametrize(("net", "up"), [("+5V", True), ("GND", False)])
-def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, net, up):
+def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, monkeypatch, net, up):
+    """The search names the net. On the finished sheet it gets a wire round the symbol."""
     spec = _around(net, up)
+    result = draw(spec, max_evals=300)
+    _faultless(result, spec, tmp_path)
+    assert not result.report.faults.get("wire_on_glyph")
+    assert not result.report.joined_by_name
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())
     result = draw(spec, max_evals=300)
     _faultless(result, spec, tmp_path)
     assert not result.report.faults.get("wire_on_glyph")
