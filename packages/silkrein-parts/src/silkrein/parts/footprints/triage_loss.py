@@ -8,7 +8,8 @@ input, output voltage and load, and again at its lightest load:
   is given at this input, output and load (:mod:`.triage_curves`); else from an
   ``efficiency_pct`` a datasheet table prints at exactly that point; else an *estimate*:
   ``I² x RDS(on)`` of the integrated FETs by duty cycle, the voltage-current overlap where
-  a transition time is known, and ``VIN x IQ``. What the estimate lacks is listed.
+  a transition time is known, and ``VIN x IQ``. What the estimate lacks is listed. A part
+  that its listing calls a linear regulator (:mod:`.triage_linear`) has an **ldo**'s loss.
 * **mosfet**: ``I² x RDS(on)`` at the stated gate drive; **load_switch** adds ``VIN x IQ``.
 * **opamp**, **comparator**: supply x IQ of the whole part, and at most supply x load current
   in the output stage.
@@ -239,12 +240,15 @@ def _signed(case: Case, vin: float) -> float:
     return vin * case.vout
 
 
-def _linear(case: Case, vin: float, load: float) -> Loss:
+def _linear(case: Case, vin: float, load: float, *, external: bool = False) -> Loss:
     same_side = _signed(case, vin) >= 0
     size_in, size_out = abs(vin), abs(case.vout)
     if not same_side or size_in < size_out:
         msg = f"a linear regulator cannot make {case.vout:g} V from {vin:g} V"
         raise CannotWork(msg)
+    if external:
+        return Loss("computed", vin, load, (), unknown=True, lacks=(
+            Lack("a linear controller: its external pass transistor's loss is not the part's"),))
     kind = str(case.flags.get("reference_type") or "")
     if kind.lower() == "shunt":
         return Loss("computed", vin, load, (), unknown=True, lacks=(
@@ -444,6 +448,8 @@ def _switching(case: Case) -> tuple[float, float] | None:
 
 
 def _switcher(case: Case, vin: float, load: float) -> Loss:
+    if sign := case.flags.get("linear"):        # by its listing it is none (#725)
+        return _linear(case, vin, load, external=sign.external)
     _duty(case, vin, load)              # can the topology do it at all?
     loss, why = _curve_loss(case, vin, load)
     return loss or _table_loss(case, vin, load) or _estimate(case, vin, load, why)

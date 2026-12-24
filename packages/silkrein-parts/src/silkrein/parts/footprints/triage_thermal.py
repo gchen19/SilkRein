@@ -52,6 +52,7 @@ from silkrein.parts.footprints.triage_junction import (
     highest_ambient,
     solve,
 )
+from silkrein.parts.footprints.triage_linear import LinearSign, linear_sign
 from silkrein.parts.footprints.triage_loss import (
     CURVE_CLASSES,
     LOSS_CLASSES,
@@ -71,7 +72,11 @@ from silkrein.parts.footprints.triage_model import (
     PartRequirement,
     _to_canonical,
 )
-from silkrein.parts.footprints.triage_packages import normalize_package, package_size
+from silkrein.parts.footprints.triage_packages import (
+    normalize_package,
+    package_size,
+    tab_package_area,
+)
 from silkrein.parts.footprints.triage_ties import TIE_RULE, group_ties, tied_pairs
 from silkrein.parts.footprints.triage_units import Quantity, _le, tidy
 
@@ -168,7 +173,9 @@ def _case(req: PartRequirement, listing: dict, fields: dict, sources: dict, chip
     if req.part_class in ("opamp", "comparator") and point.get("load", Asked((0, 0))).implied:
         point.pop("load", None)         # what it can drive is not what it drives
     return Case(req.part_class, point, _values(req.part_class, fields, sources, point),
-                {k: fields.get(k) for k in ("fet_integrated", "synchronous", "reference_type")},
+                {**{k: fields.get(k) for k in ("fet_integrated", "synchronous",
+                                               "reference_type")},
+                 "linear": linear_sign(req.part_class, listing)},
                 _outputs(req, fields), _channels(listing, fields), chip=chip, ambient=ambient)
 
 
@@ -213,6 +220,7 @@ class Verdict:
     cannot: str | None = None                       # the conversion is impossible
     unknown: list[str] = field(default_factory=list)    # what no figure can be had without
     theta_ja: str | None = None
+    linear: LinearSign | None = None                # a linear part in a switching class
     notes: tuple[str, ...] = ()
 
     @property
@@ -286,8 +294,10 @@ class ThermalCheck:
         ja = fields.get("theta_ja")
         out.theta_ja = ja.display() if isinstance(ja, Quantity) else None
         case = _case(self.ask, listing, fields, sources, chip, self.req.point().get("ambient"))
-        if "load" in case.point and case.point["load"].implied:
-            out.notes = (_LOAD_FROM,)
+        out.linear = case.flags["linear"]
+        out.notes = (*([out.linear.remark] if out.linear else []),
+                     *([_LOAD_FROM] if "load" in case.point and case.point["load"].implied
+                       else []))
         missing = missing_point(case)
         if missing:
             out.unknown.append(f"the loss needs {', '.join(missing)}")
@@ -302,7 +312,8 @@ class ThermalCheck:
             return out
         raw = fields.get("package_raw") or fields.get("package")
         size = package_size(raw)
-        known = size.area if size.source in ("string", "table") else None
+        known = size.area if size.source in ("string", "table") else \
+            tab_package_area(raw)
         out.path = heat_path(self.model, chip, known, normalize_package(raw))
         out.junction = solve(out.loss, out.path, self.ambient_c)
         return out
@@ -367,6 +378,20 @@ def _why_open(v: Verdict, *, junction: bool) -> list[str]:
             *(v.loss.larger if v.loss else ())]
 
 
+def _corner_text(v: Verdict) -> str:
+    """How the loss was found and where, and that the part is no switching one."""
+    return f"{v.loss.method} at {_corner(v.loss)}" + (f", as {v.linear.remark}" if v.linear else "")
+
+
+def _loss_text(v: Verdict) -> str:
+    """What the part loses, for a temperature that cannot be given (#725)."""
+    if v.loss is None or v.loss.unknown:
+        return ""
+    low, nominal, _ = v.loss.at(v.at_c)
+    least = f"; at least {low:.3g} W of it is certain" if low < nominal * 0.999 else ""
+    return f"it loses {nominal:.3g} W ({_corner_text(v)}{least})"
+
+
 def _set(chk: Check, status: str, note: str, actual: str | None, *,
          elsewhere: bool = False) -> None:
     chk.status, chk.note, chk.actual, chk.elsewhere = status, note, actual, elsewhere
@@ -379,7 +404,8 @@ def _judge(con: Constraint, chk: Check, v: Verdict) -> None:
         _set(chk, "fails", v.cannot, None)
     elif v.junction.runaway:
         _set(chk, "fails", f"thermal runaway: loss and cooling do not balance below "
-             f"{RUNAWAY_C:g} °C, so there is no temperature to give", None)
+             f"{RUNAWAY_C:g} °C, so there is no temperature to give"
+             + (f"; at the ambient {text}" if (text := _loss_text(v)) else ""), None)
     elif con.field == "power_loss":
         _judge_loss(con, chk, v)
     else:
@@ -397,7 +423,7 @@ def _judge_loss(con: Constraint, chk: Check, v: Verdict) -> None:
     high = v.high_w
     nominal = v.loss.at(v.at_c)[1]
     actual = f"at least {low:.3g} W" if v.loss.unknown else f"{nominal:.3g} W"
-    how = f"{v.loss.method} at {_corner(v.loss)}"
+    how = _corner_text(v)
     if low > limit * (1 + abs(con.tolerance)):
         _set(chk, "fails", f"{how}: at least {low:.3g} W", actual)
     elif high is not None and high <= limit:
@@ -428,11 +454,14 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     unit = "K" if margin else "°C"
     actual = None if shown is None else f"{shown:.1f} {unit}"
     temps = _band_text(j)
+    lost = _loss_text(v) if j.nominal is None else ""
     if j.low is not None and j.low > min(
             SOLDER_MELTS_C, math.inf if limit is None else limit):
         past = "" if limit is not None and j.low > limit else \
             f"above the {SOLDER_MELTS_C:g} °C at which solder melts"
-        _set(chk, "fails", "; ".join(t for t in (temps, past, need) if t), actual)
+        if j.nominal is None:
+            temps += " by the best way through this board, without a heat sink"
+        _set(chk, "fails", "; ".join(t for t in (temps, past, lost, need) if t), actual)
         return
     if limit is not None and j.high is not None and j.high <= limit:
         _set(chk, "meets", "; ".join(t for t in (temps, need) if t), actual)
@@ -446,7 +475,7 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     near = (not why or all(x.elsewhere for x in v.lacks)) and v.lacks and limit is not None \
         and j.nominal is not None and not v.junction.why and not v.unknown \
         and v.ambient_c + (j.nominal - v.ambient_c) * (1 + v.path.band) <= limit
-    _set(chk, "marginal", "; ".join(t for t in (temps, need, *why) if t), actual,
+    _set(chk, "marginal", "; ".join(t for t in (temps, lost, need, *why) if t), actual,
          elsewhere=bool(near))
 
 
