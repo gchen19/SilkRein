@@ -10,6 +10,7 @@ from .buses import families, loose_bundles
 from .channels import channels
 from .elements import Node
 from .flow import signal_flow
+from .likeness import MOST, figures
 from .oscillator_figure import rows_between
 from .poses import level, standing, upright
 from .rails import groups
@@ -323,7 +324,7 @@ def _away_from_rail(m, ref, rail):
 
 
 # --- repeated blocks
-def _alike(m, numbers):
+def _alike(m, numbers, most=4):
     """Nodes that play the same part in a repeated block, found by refining the colours of the
     netlist. With ``numbers`` a chip and a connector tell their pins apart (the gates of a
     package by the places of the pins); without, two signals from one header count as alike."""
@@ -357,13 +358,14 @@ def _alike(m, numbers):
         refs = v.refs if v.kind == "V" else [v.ref] if v.kind in "SD" else []
         if refs:
             by[v.kind, tuple(sorted(col[r] for r in refs))].append(n)
-    return [v for v in by.values() if 2 <= len(v) <= 4]
+    return [v for v in by.values() if 2 <= len(v) <= most]
 
 
 def _twins(m):
-    """``m.twins``, ``m.channels``: what is there more than once. ``m.section``: the block each
-    node belongs to when the spec names blocks."""
+    """``m.twins``, ``m.channels``, ``m.figures``: what is there more than once.
+    ``m.section``: the block each node belongs to when the spec names blocks."""
     m.twins, m.channels = _alike(m, True), channels(m, _alike(m, False))
+    m.figures = figures(m, _alike(m, False, MOST))
     sec = groups(m.source)
     m.section = {
         n: sec.get(v.refs[0] if v.kind == "V" else v.ref)

@@ -6,7 +6,8 @@
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
 spec's, its ERC errors, the rules missed, the faults counted, the nets that names alone join, and
 the names on buses with those among them that KiCad made up, and what the owner's checks O16 to O20
-find on the sheet file (``owner_faults``). ``OUT/<id>/rule.kicad_sch`` is the sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
+find on the sheet file (``owner_faults``), and how many groups of like channels there are and how
+many of them are drawn alike. ``OUT/<id>/rule.kicad_sch`` is the sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
 Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
 (``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
 """
@@ -76,6 +77,8 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
                 "unknown_parts": len(report.unknown),
                 "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},
                 "joined_by_name": list(report.joined_by_name),
+                "like_groups": len(report.like), "drawn_alike": sum(ok for _r, ok in report.like),
+                "unlike": [list(refs) for refs, ok in report.like if not ok],
                 "bus_names": len(on_bus), "bus_names_made_up": sum(map(is_auto_name, on_bus)),
                 "faults": {k: v for k, v in report.faults.items() if v},
                 "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}
