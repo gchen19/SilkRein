@@ -699,7 +699,9 @@ class Loop:
         if not self.write:
             return {"ok": False, "stage": "route", "reason": "boom"}
         Path(out_pcb).write_text(_board())
-        return {"ok": True, "pcb_out": out_pcb, "engine": engine, "vias": 3, "track_mm": 9.0}
+        return {"ok": True, "pcb_out": out_pcb, "engine": engine, "vias": 3, "track_mm": 9.0,
+                **({"engines": {"krt": {"ok": True, "unconnected": 1, "drc_errors": 0}}}
+                   if engine == "best" else {})}
 
     def start(self, intent=None, **kw):
         return route_with_intent(str(self.src), intent or {}, route_fn=self.route,
@@ -733,6 +735,14 @@ def test_the_loop_routes_the_original_board_and_keeps_every_round(tmp_path):
     assert three["stopped_because"] == "round_cap" and three["rounds_left"] == 0
     over = loop.patch("r.round2.kicad_pcb", {"net_order": ["B"]}, max_rounds=9)
     assert over["error"] == "loop_over" and len(loop.calls) == 4
+
+
+def test_a_round_of_best_says_how_each_router_did(tmp_path):
+    loop = Loop(tmp_path, {"r": 3, "r_round1": 1, "r_round2": 1})
+    loop.start()
+    one = loop.patch("r.kicad_pcb", {"dials": {"engine": "best"}})
+    assert one["arms"] == [{"engine": "krt", "ok": True, "unconnected": 1, "drc_errors": 0}]
+    assert loop.patch("r.kicad_pcb", {"net_order": ["A"]})["arms"] is None
 
 
 def test_a_clean_round_ends_the_loop(tmp_path):

@@ -299,6 +299,7 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
             **{k: row[k] for k in ("stage", "reason") if k in row},
             # the names every graded route uses; the design records read them
             "unconnected_after": row["open"], "drc_errors_by_type": row["drc_errors_by_type"],
+            "arms": (run_record.read(out)[0] or {}).get("facts", {}).get("arms"),
             "better": _rank(row) < _rank(before),
             "before": {k: before.get(k) for k in ("round", "open", "new_errors", "engine")},
             **_state(doc, pcb.parent), "rounds_file": str(path),

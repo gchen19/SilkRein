@@ -20,6 +20,7 @@ What decides a cause:
   … and another net opens instead         ``full_channel``
   only with tracks on the plane layers    ``plane_layer``
   never, not even on the unrouted board   ``walled_pad``
+  (not probed) drawn copper is on its pad  ``covered_pad``
   ======================================  =================
 
   A net that closes on the unrouted board, but not when other nets may move, is ``order`` too.
@@ -33,8 +34,10 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
+
+from silkrein.core.covered_pads import covered_pads
 
 from . import explain_errors as ee
 from . import run_record
@@ -192,17 +195,33 @@ def _open_row(net: str, vs: list[dict]) -> dict:
             "_points": [(p, id(v)) for v in vs for p in v["places"]]}
 
 
-def _open_rows(opens: list[dict], pours: dict[str, list]) -> list[dict]:
-    """One row per open net; two when a pour should connect some of its ends and a track the
-    others."""
-    by_net: dict[tuple[str, bool], list[dict]] = defaultdict(list)
+def _covered_at(v: dict, covered: dict[str, dict]) -> str:
+    """The pad of ``v`` that drawn copper covers (:mod:`silkrein.core.covered_pads`)."""
+    said = [str(i.get("description", "")) for i in v.get("items") or []]
+    return next((pad for pad in covered for s in said if s == pad or s.startswith(pad + " ")), "")
+
+
+def _covered(row: dict, pads: set[str], covered: dict[str, dict]) -> None:
+    where = "; ".join(f"copper of no net runs over the middle of {p} to "
+                      f"{', '.join(covered[p]['joined_to'])}, and the pad stands out of it by "
+                      f"{covered[p]['free_mm']} mm at most" for p in sorted(pads))
+    _set(row, "covered_pad", f"{where}. If the joint is meant, the footprint has to name the "
+         "pads as a net tie; if not, its drawing is on the wrong layer")
+
+
+def _open_rows(opens: list[dict], pours: dict[str, list], covered: dict[str, dict]) -> list[dict]:
+    """One row per open net; more when a pour should connect some of its ends, a track the
+    others, and a third ends on a covered pad."""
+    by_net: dict[tuple[str, bool, bool], list[dict]] = defaultdict(list)
     for v in opens:
-        net = (v["nets"] or [""])[0]
-        by_net[net, in_pour(v["places"], pours.get(net) or [])].append(v)
+        net, under = (v["nets"] or [""])[0], bool(_covered_at(v, covered))
+        by_net[net, under, not under and in_pour(v["places"], pours.get(net) or [])].append(v)
     rows = []
-    for (net, poured), vs in sorted(by_net.items()):
+    for (net, under, poured), vs in sorted(by_net.items()):
         row = _open_row(net, vs)
-        if poured:
+        if under:
+            _covered(row, {_covered_at(v, covered) for v in vs}, covered)
+        elif poured:
             _set(row, "pour_gap", _pour_evidence(vs))
         rows.append(row)
     return rows
@@ -370,6 +389,9 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         return {"dials": {"allow_plane_layer_routing": True}}, "it cuts the planes; look at them"
     if cause == "rule_gap":
         return _rule_patch(rows, ctx)
+    if cause == "covered_pad":
+        return None, ("no router reached such a pad without an error on the boards measured: "
+                      "correct the footprint")
     patch, why = None, ""
     second = _SECOND.get(engine)
     if cause == "order" and engine == "krt":
@@ -484,7 +506,9 @@ def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
     sides = outline_sides(before) if at_edge else []
     for v in [*added, *opens]:
         v["nets"], v["places"] = nets_of(v, table), places_of(v, table, geometry, sides)
-    rows = _open_rows(opens, pour_outlines(pcb) if opens else {})
+    covered = covered_pads(before, min((c["clearance"] for c in rules["classes"]
+                                        if c["clearance"] is not None), default=0.0))
+    rows = _open_rows(opens, pour_outlines(pcb) if opens else {}, covered)
     probes = _probe_opens(rows, pcb, before, facts, **probe) if probe else []
     cut = facts.get("timed_out") or facts.get("partial")
     for r in rows:
@@ -546,7 +570,9 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
     return {
         "ok": True, "pcb": str(pcb), "before_pcb": str(before),
         "clean": not opens and not added,
-        "open": len(opens), "new_errors": len(added), "errors_by_type": by_type,
+        "open": len(opens), "new_errors": len(added),
+        "new_errors_by_type": dict(Counter(v["type"] for v in added)),
+        "errors_by_type": by_type,
         "engine": record.get("engine_ran"), "stopped": _stopped(facts),
         "causes": {t["cause"]: t["count"] for t in treatments},
         "treatments": treatments, "regions": regions[:cap],

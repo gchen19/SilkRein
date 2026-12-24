@@ -31,6 +31,8 @@ CAUSES: dict[str, str] = {
     "full_channel": "it closes only by opening another net",
     "plane_layer": "it closes only with a track on a plane layer",
     "walled_pad": "KRT finds no way out of the pad, even with no other net routed",
+    "covered_pad": "the pad's own footprint draws copper of no net over its middle, across to "
+                   "another net's pad, and declares no net tie",
     "unknown": "the evidence does not decide it",
 }
 
@@ -101,9 +103,10 @@ DIALS: tuple[Dial, ...] = (
                   "gridless": Honour("kill", unit="s"), "topola": Honour("kill", unit="s")}),
     Dial("dials.tries", list(TRIES_RANGE), None,
          "how many setups a router that tries several may run; the best is kept",
-         treats=("order", "unknown"),
-         effect="not measured on its own; a try beyond the fourth starts when one ends, "
-                "so raise timeout_s with it",
+         treats=("order", "full_channel", "unknown"),
+         effect="a try beyond the fourth starts when one ends, so raise timeout_s with it: 8 "
+                "tries in 1200 s closed a board that 4 in 600 s left 2 connections short on, "
+                "and changed nothing on another",
          routers={"trouting": Honour("--tries", default=4)}),
     Dial("dials.allow_plane_layer_routing", [True, False], False,
          "let signal tracks use the plane layers",

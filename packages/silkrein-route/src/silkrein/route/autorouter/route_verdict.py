@@ -77,6 +77,21 @@ def pad_only_mask_bridges(report: dict | None) -> int:
                if str(v.get("severity", "error")) == "error" and is_pad_only_mask_bridge(v))
 
 
+def ungraded(after: Any, board: Path | str) -> dict | None:
+    """The result keys of a routed board KiCad gave no DRC report on, ``None`` when it did.
+
+    No report is no verdict. Read as an empty one it scored 0 unconnected and 0 errors, and
+    ``best`` kept a board KiCad cannot open (tracks on the layer ``*.Cu``) over two it could
+    (#143). ``ok`` turns False and every graded key ``None``, so nothing ranks it."""
+    if after.report is not None:
+        return None
+    why = " ".join(str(getattr(after, "stderr", "") or getattr(after, "stdout", "") or "").split())[-300:] or "no DRC report"
+    return {"ok": False, "stage": "drc",
+            "reason": f"KiCad could not check {Path(board).name}: {why}",
+            "drc_after": None, "drc_delta": None, "drc_errors_by_type": None,
+            "drc_errors_added_by_type": None, "unconnected_after": None}
+
+
 def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> list[str]:
     """Why a graded board is not ``drc_clean`` — ``[]`` exactly when it is."""
     out: list[str] = []
@@ -112,7 +127,8 @@ def stamp_clean_verdict(result: Any) -> Any:
         stage = result.get("stage")
         result["drc_clean"] = False
         result["not_clean_reasons"] = [
-            "no routed board" + (f" (stage {stage})" if stage else "")
+            ("no DRC verdict" if stage == "drc" else "no routed board")
+            + (f" (stage {stage})" if stage else "")
             + (f": {str(why)[:200]}" if why else "")]
     else:
         result["drc_clean"] = None

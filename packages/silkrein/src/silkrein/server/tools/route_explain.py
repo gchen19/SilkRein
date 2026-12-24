@@ -50,13 +50,15 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = Tr
 
     ``pcb_path`` is the routed board. The board it was routed from comes from the record
     ``route_with_intent`` leaves beside it; after any other route pass ``before_pcb``. Errors
-    count only when the route added them, under that board's rules.
+    count only when the route added them, under that board's rules; ``errors_by_type`` also
+    has the ones that were there before.
 
     ``causes`` counts them. ``treatments`` has, per cause, what it ``means``, its ``nets``,
     the ``dials`` that treat it on this router and, where one can be worked out, a ``patch``
     ready for ``patch_route``. Causes: ``rule_gap`` (the router was not given the rule),
     ``router_defect`` (it broke a rule), ``pour_gap``, ``time``, ``unfinished``, ``order``,
-    ``full_channel``, ``plane_layer``, ``walled_pad``, ``unknown``.
+    ``full_channel``, ``plane_layer``, ``walled_pad``, ``covered_pad`` (the
+    footprint has to change), ``unknown``.
 
     ``rows``: per net, what is open or wrong, the ``evidence``, where, ``blockers``,
     ``stopped_at``, what was ``laid``, distance to its ``corridor``, tight ``room`` beside its
@@ -95,18 +97,21 @@ def patch_route(pcb_path: str, patch: dict, max_rounds: int = 3) -> dict:
     ``patch`` is a JSON merge patch on the intent: objects merge, ``null`` deletes. Lists of
     named items (``net_classes``, ``diff_pairs``, ``length_match``, ``corridors``,
     ``keepouts``) change by name: a list adds or updates items, ``{name: null}`` removes one.
-    Example: ``{"dials": {"engine": "trouting"}, "net_order": ["CLK"]}``. An invalid,
-    unchanged or already tried intent is refused and uses no round.
+    Example: ``{"dials": {"engine": "trouting"}, "net_classes": [{"name": "FINE", "nets":
+    ["CLK"], "track_width_mm": 0.15, "clearance_mm": 0.15}]}``. An invalid, unchanged or
+    already tried intent is refused and uses no round.
 
     ``max_rounds`` (1-10) is fixed by the first patch. Each round writes its own board,
     ``<stem>.round<n>.kicad_pcb``, and a row in ``<stem>.kicad_mcp.rounds.json``.
 
     Returns the round's ``open`` and ``new_errors`` (graded under the ORIGINAL board's rules,
     so loosening a rule gains nothing), ``before``, ``better``, ``dials_used``,
-    ``intent_ignored``, the ``best`` round so far with its board, ``rounds_left`` and
-    ``stopped_because`` (``clean`` | ``round_cap`` | null). ``ok`` says a board came back,
-    not that it is clean. A round takes as long as the route did. A new ``route_with_intent``
-    on the original board starts a new loop.
+    ``intent_ignored``, ``arms`` (how each router of engine ``best`` did: ``unconnected``,
+    all ``drc_errors``, seconds), the ``best`` round so far with its board, ``rounds_left``
+    and ``stopped_because`` (``clean`` | ``round_cap`` | null; 0 left once clean). A round
+    without new errors ranks above one with, however many nets it leaves open. ``ok`` says a
+    board came back, not that it is clean. A round takes as long as the route did. A new
+    ``route_with_intent`` on the original board starts a new loop.
     """
     from silkrein.route.patch_loop import patch_route as _patch
     from silkrein.server.tools.routing import autoroute

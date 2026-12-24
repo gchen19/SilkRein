@@ -633,6 +633,10 @@ class _AutoroutePass:
                 drc_rules_from=pcb, report_path=workdir / "after.drc.json",
                 before_report=drc_before.report, refill=_has_copper_pour(pcb_out_tmp))
             result.update(extra)
+            from .route_verdict import not_clean_reasons, ungraded
+            if none := ungraded(drc_after, pcb_out_tmp):
+                result.update(none, drc_before=drc_before.report)
+                return
             result["drc_delta"] = _simple_drc_delta(
                 drc_before.report or {}, drc_after.report or {},
             )
@@ -649,7 +653,6 @@ class _AutoroutePass:
                                   cooperative_summary)
             result.update(verdict["result"])
             # SR-1903: ``drc_clean`` is the verdict; say why it is False.
-            from .route_verdict import not_clean_reasons
             result["not_clean_reasons"] = not_clean_reasons(
                 result["drc_errors_by_type"], result["unconnected_after"])
             if cooperative_summary is not None and verdict["adopted_with_violations"]:

@@ -347,6 +347,9 @@ def grade_routed(pcb_in: Path, pcb_out: Path, cli: KiCadCli, *, workdir: Path) -
                                       report_path=workdir / "after.drc.json",
                                       before_report=drc_before.report,
                                       refill=_has_copper_pour(pcb_out))
+    from .route_verdict import ungraded
+    if none := ungraded(drc_after, pcb_out):
+        return {"drc_before": drc_before.report, **none}
     out: dict[str, Any] = {
         "drc_delta": _simple_drc_delta(drc_before.report or {}, drc_after.report or {}),
         "drc_before": drc_before.report,

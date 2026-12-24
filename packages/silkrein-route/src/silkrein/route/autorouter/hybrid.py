@@ -226,12 +226,12 @@ def route_hybrid(
         budget["first_wall_s"] = round(time.time() - t0, 1)
         base: dict[str, Any] = {"engine": engine, "pcb_in": str(pcb), "budget": budget,
                                 "stages": {"first": _stage_summary(a)}}
+        if a.get("ok") and a_out.exists() and a.get("drc_after") is None:
+            a.update(grade_routed(pcb, a_out, cli, workdir=work))   # fr_route with verify=False
         if not a.get("ok") or not a_out.exists():
             return {**base, "ok": False, "stage": "first",
                     "timed_out": bool(a.get("timed_out")), "reason": a.get("reason")
                     or f"{first} produced no board"}
-        if a.get("drc_after") is None:       # a caller's fr_route run with verify=False
-            a.update(grade_routed(pcb, a_out, cli, workdir=work))
         rip_nets = new_error_nets(a.get("drc_before"), a.get("drc_after"))
         text, removed = rip_up_added(pcb.read_text(errors="replace"),
                                      a_out.read_text(errors="replace"), rip_nets)

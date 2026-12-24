@@ -52,7 +52,8 @@ def test_every_field_the_table_names_is_accepted_by_the_intent():
 
 
 def test_every_cause_an_agent_can_act_on_has_a_dial():
-    assert {c for c in d.CAUSES if not d.treating(c)} == set()
+    # a covered pad is the footprint's fault: no dial treats it
+    assert {c for c in d.CAUSES if not d.treating(c)} == {"covered_pad"}
     assert [x.set for x in d.treating("plane_layer", "gridless")] == []
     assert "dials.confirm_pour" in [x.set for x in d.treating("pour_gap", "krt")]
 
