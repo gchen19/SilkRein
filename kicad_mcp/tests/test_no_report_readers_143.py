@@ -29,6 +29,8 @@ from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
 from silkrein.server import design_review
 from silkrein.server.tools import core
 
+from tests.util.product_tree import product_files
+
 REPO = Path(__file__).resolve().parents[2]
 LATE = SimpleNamespace(report=None, stdout="", returncode=124, artifacts=[], ok=False,
                        stderr="kicad-cli timed out after 600s: kicad-cli pcb drc x",
@@ -254,7 +256,7 @@ READ_AS_EMPTY = {
 def test_no_new_place_reads_a_missing_report_as_an_empty_one():
     """``res.report or {}`` is 0 errors for a board KiCad never opened. Use
     ``silkrein.core.drc_report``; add a file here only with the reason it is harmless."""
-    found = {"/".join(p.parts[-2:]) for p in (REPO / "packages").glob("*/src/**/*.py")
+    found = {"/".join(p.parts[-2:]) for p in product_files().values()
              for line in p.read_text().splitlines()
              if re.search(r"(?<!placement)(?<!self)\.report(\)| if \w+ else None\))? or \{\}", line)
              and not line.lstrip().startswith("#") and "``" not in line}
