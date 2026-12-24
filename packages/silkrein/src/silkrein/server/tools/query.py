@@ -121,9 +121,10 @@ def check_spec(spec: dict) -> dict:
 
     * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, pad on two nets, multi-unit part across sheets, empty / one-node nets,
-      parts in no net), ``sheets.*`` (mixed sheet / no-sheet parts — drawn flat,
-      1-2 part sheets, sheets over the 25-part page, a subsystem cut across sheets,
+      refusal, misspelled or unknown keys, pad on two nets, multi-unit part across
+      sheets, empty / one-node nets, parts in no net), ``sheets.*``
+      (mixed sheet / no-sheet parts — drawn flat, 1-2 part sheets, sheets over the
+      25-part page, a subsystem cut across sheets,
       partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
       unknown sheet, ``local`` net spanning sheets, direction vs driver,
       hierarchical net with no direction, power-like name with no power symbol),
