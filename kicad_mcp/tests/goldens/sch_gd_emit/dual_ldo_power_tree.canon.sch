@@ -865,12 +865,12 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "C4"
-			(at 163.8300 104.0920 0)
+			(at 168.8620 100.3300 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "1uF"
-			(at 158.7980 100.3300 0)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 168.8620 105.4100 0)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:C_0402"
 			(at 163.8300 100.3300 0)
@@ -1479,7 +1479,7 @@
 		(uuid "<UUID>")
 	)
 	(label "VDD_3V3"
-		(at 175.2600 100.3300 180)
+		(at 175.2600 100.3300 90)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
