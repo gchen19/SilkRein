@@ -16,6 +16,7 @@ from silkrein.schematic.authoring.rule_layout import draw, kinks, sheet_text
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
+from silkrein.schematic.authoring.rule_layout.values import CHIPS
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 from tests._circuits_366 import written
@@ -82,11 +83,37 @@ Z: U1.6 J1.4
     assert powers >= {"+5V", "GND", "+3V3", "+12V", "-12V"}
     assert not texts & powers
     if KICAD_CLI:
-        assert "pin_to_pin" not in _erc(tmp_path, sheet_text(d))
+        assert set(_erc(tmp_path, sheet_text(d))) <= {"pin_not_connected", "pin_not_driven"}
 
 
-@pytest.mark.parametrize(("ref", "drawn_as"), [("PS1", "P"), ("U9", "S")])
-def test_what_a_chip_gives_by_a_plain_output_stays_a_wire(ref, drawn_as):
+def test_a_supply_wired_like_a_signal_has_its_symbol(tmp_path):
+    """``VSSA`` at the reference pin of a converter: no supply pin reads it, so it is drawn as a
+    signal, and only the last step gives it the symbol."""
+    parts, nets = """
+U1 | MCP3201 | Analog_ADC:MCP3201 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
+C1 | 100nF
+J1 | IO | x6
+""", """
++5V: U1.8 J1.1
+GND: U1.4 U1.3 J1.2 C1.2
+VSSA: U1.1 C1.1 J1.3
+AIN: U1.2 J1.4
+SCK: U1.7 J1.5
+SDO: U1.6 J1.6
+"""
+    spec = written(parts, nets)
+    reading = Reading(spec)
+    assert Model(reading.source, reading).c("VSSA") == "S"
+    powers, texts, d = _shown(parts, nets)
+    assert "VSSA" in powers
+    assert "VSSA" not in texts
+    if KICAD_CLI:
+        assert set(_erc(tmp_path, sheet_text(d))) <= {"pin_not_connected", "pin_not_driven"}
+
+
+@pytest.mark.parametrize(("ref", "unnamed", "drawn_as"), [
+    ("PS1", False, "P"), ("U9", False, "S"), ("U9", True, "P")])
+def test_what_a_chip_gives_by_a_plain_output_stays_a_wire(ref, unnamed, drawn_as):
     """A supply pin reads the net of a converter module; the owner's exception is for chips."""
     spec = written(f"""
 {ref} | MODULE | Amplifier_Operational:TLV2371DBV | Package_TO_SOT_SMD:SOT-23-5
@@ -98,8 +125,10 @@ GND: {ref}.2 U1.4 C1.2
 """)
     reading = Reading(spec)
     m = Model(reading.source, reading)
-    if ref == "PS1":
+    if unnamed:
         m.kind[ref] = "unknown"         # nobody can name it
+    else:
+        assert m.kind[ref] in CHIPS     # by its symbol a module looks like one
     assert m._class("+5V", m.nodes_of["+5V"]) == drawn_as
 
 
