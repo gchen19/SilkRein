@@ -48,7 +48,7 @@ def test_row_order_never_changes_the_check(rows, op, value, unit):
 
 def test_typical_rows_that_disagree_are_marginal_and_all_named():
     chk, src = _judge(GBW, ">=", 3, "MHz")
-    assert (chk["status"], chk["actual"]) == ("marginal", "1.5e+06 Hz")
+    assert (chk["status"], chk["actual"]) == ("marginal", "1.5 MHz")
     assert "rows disagree" in chk["note"]
     for text in ("12 MHz at VS = 5 V p.5 meets", "1.5 MHz at VS = 1.8 V p.5 fails"):
         assert text in chk["note"]
@@ -210,8 +210,8 @@ def test_tied_rows_cite_the_same_page_in_any_order(quantity, unit, op, value, bo
 
 @pytest.mark.parametrize(("op", "value", "actual"), [
     # typicals of 12, 6 and 1.5 MHz: the one furthest from what was asked
-    ("==", 6, "1.2e+07 Hz"), ("==", 10, "1.5e+06 Hz"), ("<=", 2, "1.2e+07 Hz"),
-    ("range", [5, 13], "1.5e+06 Hz"), ("range", [1, 5], "1.2e+07 Hz"),
+    ("==", 6, "12 MHz"), ("==", 10, "1.5 MHz"), ("<=", 2, "12 MHz"),
+    ("range", [5, 13], "1.5 MHz"), ("range", [1, 5], "12 MHz"),
 ])
 def test_the_value_shown_is_the_least_favourable_typical(op, value, actual):
     for perm in itertools.permutations(GBW):

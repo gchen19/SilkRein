@@ -284,7 +284,7 @@ class TestTriageMerge:
         b = triage_parts(spec, [_opamp()], electrical_characteristics=[])
         for r in (a, b):
             checks, e = _checks(r)
-            assert checks["gain_bandwidth_hz"]["actual"] == "8e+06 Hz"
+            assert checks["gain_bandwidth_hz"]["actual"] == "8 MHz"
             assert e["field_sources"]["gain_bandwidth_hz"] == {"source": "distributor"}
         assert "datasheet" not in a and b["datasheet"]["tables"] == 0
 

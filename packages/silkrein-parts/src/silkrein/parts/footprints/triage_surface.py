@@ -515,7 +515,7 @@ def triage_parts(
     thermal_out, thermal_warnings = thermal_extras(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
-                *linear_warnings(req.part_class, entries),
+                *linear_warnings(req, entries),
                 *no_point_warnings(req, survivors, asked), *unstated_warnings(req, survivors),
                 *range_warnings(req, survivors), *input_range_warnings(req, survivors),
                 *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
