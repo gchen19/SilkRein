@@ -4,8 +4,8 @@ Names are the last means. A name spares a wire only when every end of the net ha
 is named as a whole, and a bundle of nets between the same parts together. Each name has a high
 price: it is taken where a wire goes a long way round or crosses many others, and an ordinary
 small sheet keeps its wires. A pull-up of such a net stays wired to one of its pins (:mod:`.pulls`).
-A signal that only KiCad named gets neither the one nor the other: it is a wire, and the parts are
-turned and moved until its wires can be followed (O7).
+A signal that only KiCad named gets no name: it is a wire, and the parts are turned and moved until
+its wires can be followed. It is on a bus where more than two connectors share it (O7).
 """
 
 from __future__ import annotations

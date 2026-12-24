@@ -11,7 +11,7 @@ these, this file wins. **Quoted text is the owner's; the "Test" column is our re
 | O4 | A decoupling capacitor shows which part it serves: wired beside the pin, or grouped **with a written note naming the part** | "either by wire, or using clear annotation" | each bypass capacitor is wired to its pin, or lies in a group whose note names the part |
 | O5 | A feedback tap is always wired, as long as needed. Change the arrangement rather than use a label. It may cross wires (no dot), never a component | "a reviewer would glance at B and say 'that's your power defect there, it has no feedback'" | feedback net is one wired piece, no label joins it, no wire passes over a body |
 | O6 | Pull-ups and pull-downs are wired, not joined by label | "try your best to ensure pullup/pulldown resistors are connected by wire, not with net labels" | the resistor's signal pin shares a wired piece with the pin it pulls |
-| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals to one destination use a bus (see page 2 below). Only signals that the author named (2026-12-24, below) |
+| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals to one destination use a bus (see page 2 below). Signals that nobody named count only where more than two connectors share them (2026-12-24, below) |
 | O8 | The sheet states board intent: notes for rules, shapes round parts of the board that are to be kept apart | "use comments and annotations as needed to express rules, and shapes to express isolation of different parts of the board" | placement-critical parts carry a note; each declared region has an outline and a title |
 
 O3 and O5 fit together: around an op-amp there is always a side with no crossing, so none is accepted. A long regulator
@@ -106,8 +106,11 @@ in that case".
 
 The rest of this section is our reading, not the owner's words.
 
-"Probably" is soft. The second answer is a leaning and no firm rule: a sheet that cannot be read with wires alone is a reason
-to ask again. No bus of made-up names is drawn until then.
+"Probably" is soft: a sheet that cannot be read with wires alone was a reason to ask again. That was a sheet of eight headers
+in two sets of four, sixteen signals in each set: two buses before, 224 crossings as separate wires. Asked whether unnamed
+signals that run between more than two connectors want a bus or separate wires, the owner said "Sure go for bus"
+(2026-12-24). So there they are like signals with a name of their own: eight or more make a bus. Everywhere else a signal
+that nobody named stays a wire.
 
 The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
 drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a

@@ -1077,7 +1077,9 @@ def on_one_bus(v, net, here, there, index):
 
 def o7(v: View):
     n, by, through = v.n, defaultdict(set), defaultdict(set)
-    sig = [x for x in n.nets if not v.is_rail(x) and not is_auto_name(x)]     # a net nobody named is a wire of its own
+    shared = {x for x in n.nets if len({r for r, _p in n.nets[x] if n.kind(r) == "J"}) > 2}
+    # a net nobody named is a wire of its own, but where more than two connectors share it
+    sig = [x for x in n.nets if not v.is_rail(x) and (x in shared or not is_auto_name(x))]
     ends = {x: {r for r, _p in n.nets[x] if v.active(r)} for x in sig}
     for x in sig:
         for a, b in itertools.combinations(sorted(ends[x]), 2):

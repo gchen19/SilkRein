@@ -12,7 +12,7 @@ import itertools
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, search
+from silkrein.schematic.authoring.rule_layout import buses, draw, search
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.late_bus import named_bundles
 from silkrein.schematic.authoring.rule_layout.model import Model
@@ -232,6 +232,27 @@ def test_signals_nobody_named_are_separate_wires(spec):
     assert _rule(result.report, "O7").met is not False
 
 
+def _passed_on(count, headers):
+    """Headers that all carry the same ``count`` signals, none of them named, and a ground."""
+    refs = [f"J{i + 1}" for i in range(headers)]
+    nets = {"GND": " ".join(f"{r}.1" for r in refs)}
+    nets |= {f"Net-(J1-Pin_{k})": " ".join(f"{r}.{k}" for r in refs) for k in range(2, count + 2)}
+    return {"parts": [_header(r, count + 1) for r in refs], "nets": _nets(nets)}
+
+
+@pytest.mark.parametrize(("count", "headers", "wanted"), [(16, 4, 1), (8, 3, 1), (7, 3, 0), (16, 2, 0)])
+def test_unnamed_signals_on_more_than_two_connectors_are_a_bus(count, headers, wanted):
+    """"Sure go for bus" (owner, 2026-12-24), for eight or more. A board that passes its headers on
+    had 224 crossings as separate wires."""
+    result = draw(_passed_on(count, headers))
+    d = result.drawing
+    assert len(d.buses) == wanted
+    assert {len(members) for members, *_ in d.buses} <= {count}
+    assert not wanted or not result.report.faults.get("crossing")
+    assert not netcheck(d)
+    assert _rule(result.report, "O7").met is not False
+
+
 @pytest.mark.parametrize(("named", "made_up"), [(8, 4), (7, 6)])
 def test_a_bus_of_a_mixed_bundle_carries_the_named_signals_alone(named, made_up):
     """And there is one only when the named ones are eight."""
@@ -246,7 +267,10 @@ def test_a_bus_of_a_mixed_bundle_carries_the_named_signals_alone(named, made_up)
     assert _rule(result.report, "O7").met is not False
 
 
-def _three_headers():
+def _three_headers(monkeypatch):
+    """Ten unnamed signals on three headers in mixed order, and a bus from eleven on: with one, none
+    of them would be left to join."""
+    monkeypatch.setattr(buses, "BUS_MIN", 11)
     spec = _crossed_headers()
     for i, net in enumerate(spec["nets"]):
         if net["name"] not in ("GND", "+3V3"):
@@ -254,10 +278,11 @@ def _three_headers():
     return spec
 
 
-def test_a_tangle_of_three_headers_keeps_its_wires():
+def test_a_tangle_of_three_headers_keeps_its_wires(monkeypatch):
     """Three nets had their made-up names at every pin, for a name cost less than its crossings."""
-    result = draw(_three_headers())
+    result = draw(_three_headers(monkeypatch))
     assert not result.report.joined_by_name
+    assert not result.drawing.buses
     assert not [n for n, *_ in result.drawing.labels if is_auto_name(n)]
 
 
@@ -265,7 +290,7 @@ def test_a_search_that_is_stopped_leaves_no_made_up_name(monkeypatch):
     """It may pass by such a name; the sheet that a caller asks for on the way has wires."""
     monkeypatch.setattr(search, "ASK_EVERY", 0.0)
     asked = itertools.count()
-    result = draw(_three_headers(), max_evals=3000, max_seconds=None,
+    result = draw(_three_headers(monkeypatch), max_evals=3000, max_seconds=None,
                   asked=lambda: next(asked) > 2600)
     assert result.report.cut_short == search.REQUESTED
     assert not netcheck(result.drawing)

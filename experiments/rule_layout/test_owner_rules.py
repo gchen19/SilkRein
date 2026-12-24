@@ -476,6 +476,23 @@ def test_o7_signals_nobody_named_need_no_bus(tmp_path):
     assert run(bus_sheet(bus=False, names="Net-(J1-D{})"), tmp_path)["O7"]["applicable"] is False
 
 
+def test_o7_signals_nobody_named_on_three_connectors_want_a_bus(tmp_path):
+    """"Sure go for bus" (owner, 2026-12-24)."""
+    d = bus_sheet(bus=False, names="Net-(J1-D{})")
+    spec = json.loads(json.dumps(d.spec))
+    spec["parts"].append({**spec["parts"][1], "ref": "J3"})
+    for i, net in enumerate(spec["nets"], 1):
+        net["nodes"].append(["J3", str(i)])
+    three = Drawing(spec)
+    for r, x in (("J1", 76.2), ("J2", 152.4), ("J3", 203.2)):
+        three.place(r, (x, Y), 0, "y" if r == "J1" else "")
+    for i in range(8):
+        a, b, c = (three.pin(r, i + 1).at for r in ("J1", "J2", "J3"))
+        three.wire(f"Net-(J1-D{i})", a, b)
+        three.wire(f"Net-(J1-D{i})", b, c)
+    bad(run(three, tmp_path), "O7", "8 like signals J1 to J2", "not on a bus")
+
+
 def test_o7_families():
     assert O.families(["D0", "D1", "D2", "D10", "CLK"], 3) == [["D0", "D1", "D2", "D10"]]
     assert O.families(["SPI_SCK", "SPI_MOSI", "SPI_MISO"], 3) == [["SPI_MISO", "SPI_MOSI", "SPI_SCK"]]

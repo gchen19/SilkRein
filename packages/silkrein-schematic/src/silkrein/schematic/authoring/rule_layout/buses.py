@@ -39,9 +39,18 @@ def natural(x):
 def no_member(m, net):
     """Is this net none that a bus may carry? One that ends on a ground pin: the return of a load is
     no signal of a bundle, whatever the author calls it. And one whose name KiCad made up: a bus
-    needs a name on every wire, and nobody gave it one."""
-    grounds = (m.reading.role(*node) == "ground" for node in m.nodes_of[net])
-    return is_auto_name(real(net)) or any(grounds)
+    needs a name on every wire, and nobody gave it one. But where more than two connectors share
+    such a net, as on boards that pass whole headers on, the wires alone cross each other
+    everywhere, and the owner wants the bus."""
+    if is_auto_name(real(net)) and _plugs_on(m, net) <= 2:
+        return True
+    return any(m.reading.role(*node) == "ground" for node in m.nodes_of[net])
+
+
+def _plugs_on(m, net):
+    """How many connectors are on this net, or on the whole of which it is one half."""
+    halves = (ns for n, ns in m.nodes_of.items() if real(n) == real(net))
+    return len({r for ns in halves for r, _p in ns} & set(m.conn))
 
 
 def _between(m):
