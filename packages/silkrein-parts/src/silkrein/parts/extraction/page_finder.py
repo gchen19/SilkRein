@@ -351,16 +351,36 @@ def find_pinout_pages(
         reader, PINOUT_OUTLINE_PATTERNS, whole_sections=True)
     if outline_ranges:
         merged = merge_overlapping_ranges(outline_ranges)
-        return ranges_to_page_indices(merged)
+        return _with_continued_tables(reader, ranges_to_page_indices(merged))
 
     text_ranges = find_section_ranges_from_text(
         reader, PINOUT_TEXT_MARKERS, follow_pages=follow_pages,
     )
     if text_ranges:
         merged = merge_overlapping_ranges(text_ranges)
-        return ranges_to_page_indices(merged)
+        return _with_continued_tables(reader, ranges_to_page_indices(merged))
 
     return None
+
+
+def _with_continued_tables(reader: PdfReader, pages: list[int]) -> list[int]:
+    """``pages`` and the pages a pin table runs on to (#680).
+
+    The next section often starts halfway down the table's last page, so the
+    bookmarks end the pin section one page early."""
+    out = set(pages)
+    for start in pages:
+        at = start + 1
+        while at not in out and at < len(reader.pages):
+            try:
+                text = reader.pages[at].extract_text() or ""
+            except Exception:       # a malformed page ends the table
+                break
+            if not _PINS_CONTINUED.search(text):
+                break
+            out.add(at)
+            at += 1
+    return sorted(out)
 
 
 # --- package drawings (#576) ------------------------------------------------
@@ -389,6 +409,12 @@ _NOT_A_DRAWING = re.compile(r"TAPE AND REEL (INFORMATION|BOX)|PACKAGE MATERIALS 
                             r"|EXAMPLE STENCIL DESIGN|PACKAGE OPTION ADDENDUM")
 # TI's drawing number, "D0008A": package code, four-digit lead count, revision.
 _TI_DRAWING = re.compile(r"(?<![A-Z0-9])([A-Z]{1,3})(\d{4})[A-Z](?![A-Z0-9])")
+# pypdf runs it into the word before it: "1 mm max heightRGW0020A" (#680).
+_GLUED_DRAWING = re.compile(r"(?<=[a-z])(?=[A-Z]{1,3}\d{4}[A-Z](?![A-Za-z0-9]))")
+# "Table 4-1. Pin Functions (continued)"
+_PINS_CONTINUED = re.compile(
+    r"^.{0,30}\b(pins?|balls?|terminals?|signals?)\b.{0,40}\(\s*cont(inued|['\u2019]?d|\.)?\s*\)",
+    re.IGNORECASE | re.MULTILINE)
 _MAX_HEADING_CHARS = 110
 
 
@@ -444,7 +470,7 @@ def _names_code(text: str, variant: Variant) -> bool:
 def _identity(text: str, variant: Variant) -> int:
     """How sure it is that a drawing page shows ``variant``: 3 by its code, 2 by
     family and lead count, 1 by family alone, 0 when it shows something else."""
-    page = plain(text)
+    page = plain(_GLUED_DRAWING.sub(" ", text))
     if variant.code and _names_code(page, variant):
         return 3
     drawings = {m.group(1) for m in _TI_DRAWING.finditer(page)}
@@ -514,7 +540,16 @@ def find_package_pages(
             out.reasons.append(
                 "the datasheet draws several packages and its text does not say "
                 f"which one {part_number} is; sent every package drawing")
-    ranked = sorted(chosen, key=lambda i: ("land" not in chosen[i], i))
+    if variant and not any("land" in chosen[i] and _identity(texts[i], variant) for i in chosen):
+        # #680: TI's older drawings are line art without a text layer, so the
+        # wanted one can be on a page that says nothing. Those pages come first.
+        silent = [i for i in range(1, text.total) if not texts[i].strip()]
+        if silent:
+            out.reasons.append(
+                f"no land pattern page names {variant.label()}; also sent the {len(silent)} "
+                "page(s) without readable text, one of which may show it")
+            chosen = {**{i: {"land", "outline"} for i in silent}, **chosen}
+    ranked = sorted(chosen, key=lambda i: ("land" not in chosen[i], bool(texts[i].strip()), i))
     if len(ranked) > cap:
         out.reasons.append(f"{len(ranked)} package drawing pages found; sent {cap}")
         ranked = ranked[:cap]

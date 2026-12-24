@@ -99,6 +99,11 @@ def truth_lands(part: str) -> list[Land]:
     ]
 
 
+# Centre to centre of neighbouring leads, where consecutive numbers skip a position
+# and their pads are two pitches apart.
+_PITCH = {"SOT-23": 0.95, "TO-252": 2.29}
+
+
 def _pitch(leads: list[Land]) -> float | None:
     gaps = [
         math.hypot(a.x - b.x, a.y - b.y)
@@ -156,7 +161,8 @@ def truth_extraction(part: str) -> FootprintExtraction:
     return FootprintExtraction(
         part_number=truth["order_code"], package_family=family,
         pin_count=pin_count,
-        body_mm=BodyDimensions(width=width, length=length), pitch_mm=_pitch(leads),
+        body_mm=BodyDimensions(width=width, length=length),
+        pitch_mm=_PITCH.get(family) or _pitch(leads),
         pads=[
             Pad(
                 number=land.number, position_mm=[land.x, land.y],
@@ -196,3 +202,13 @@ def worst_error_mm(built: list[Land], truth: list[Land]) -> float:
             left.remove(same[nearest])
         best = min(best, worst)
     return best
+
+
+def truth_groundtruth(part: str) -> dict:
+    """``part`` as a ground truth of the extraction bench (#680): a perfect reading,
+    with the KiCad type of every pin so that names and types are graded too."""
+    out = truth_extraction(part).model_dump()
+    types = {str(p["number"]): p["type"] for p in load_truth(part)["pins"]}
+    for pin in out["pins"]:
+        pin["electrical_type"] = types[pin["number"]]
+    return out
