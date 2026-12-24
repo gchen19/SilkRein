@@ -23,7 +23,8 @@ SHEET.json (mm, X right, Y down; every coordinate is snapped to the 1.27 mm grid
 
 A net with no entry is "power" for supplies and grounds, "wire" when its pins are near each other, else "label".
 The file is accepted as NAME.kicad_sch only when KiCad's own netlist equals the spec; otherwise it is written as
-NAME.refused.kicad_sch with the reason and the coordinates. Overlaps never refuse: they are listed for the agent.
+NAME.refused.kicad_sch with the reason and the coordinates. Overlaps never refuse: they are listed for the agent, and so are
+the drafting faults: a small part joined by name to the part it serves, ground as text, a wire that doubles back or kinks.
 """
 from __future__ import annotations
 
@@ -564,6 +565,19 @@ def render(sch: Path, png: Path, box, px_per_mm=6.0):
     im.save(png)
 
 
+def drafting_faults(sch: Path, spec: dict) -> dict:
+    """What the owner's drafting rules find on the written sheet. They live in experiments/rule_layout (#366, #673); without
+    them the report says so, because "not checked" must not read as "no fault"."""
+    try:
+        import owner_rules
+        import owner_rules_support
+    except ImportError as e:
+        return {"checked": False, "why": f"the rule files are not on the path: {e}"}
+    rows = {k: r for m in (owner_rules, owner_rules_support) for k, r in m.check(sch, spec).items() if k in m.RULES}
+    return {"checked": True, "found": [{"rule": k, **f} for k, r in rows.items() for f in r.get("findings", [])],
+            "not_judged": {k: r["why"] for k, r in rows.items() if not r["checked"]}}
+
+
 def draw(spec: dict, sheet: dict, out: Path, name: str) -> dict:
     t0, out = time.time(), Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -591,6 +605,7 @@ def draw(spec: dict, sheet: dict, out: Path, name: str) -> dict:
          "shorts": shorts, "not_joined": s.unrouted, "netlist": nets,
          "erc_errors": [v for v in ercs if v["severity"] == "error"],
          "erc_warnings": sorted({v["type"] for v in ercs if v["severity"] == "warning"}),
+         "drafting_faults": drafting_faults(sch if ok else refused, spec),
          "overlaps": s.overlaps(), "crossings": s.crossings(), "remarks": s.notes_to_agent,
          "nets_drawn_as": {n: s._groups(n)[1] for n in s.by_net}, "nets_without_a_name": sorted(set(s.by_net) - drawn_names),
          "sheet_mm": [round(v, 1) for v in s.extent()],

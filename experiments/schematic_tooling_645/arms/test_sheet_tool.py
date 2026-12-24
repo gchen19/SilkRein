@@ -2,6 +2,7 @@
 import copy
 import json
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -51,3 +52,21 @@ def test_every_decision_is_kept(tmp_path):
     text = Path(d["file"]).read_text()
     assert d["accepted"] and d["nets_drawn_as"]["OUT"] == "label" and text.count('(label "OUT"') == 3
     assert "(at 58.4200 60.9600 180)" in text and "(at 63.5000 58.4200" in text and "(at 99.0600 121.9200 0)" in text
+
+
+def test_faults_of_both_rule_files_reach_the_report(tmp_path, monkeypatch):
+    def rules(name, **rows):
+        m = types.ModuleType(name)
+        m.RULES = tuple(rows)
+        m.check = lambda _sch, _spec: {**rows, "total": {"ok": 0}}             # rows that are no rule are left out
+        monkeypatch.setitem(sys.modules, name, m)
+    rules("owner_rules", O6={"checked": True, "findings": [{"ref": "R1", "what": "by name"}]})
+    rules("owner_rules_support", wires={"checked": False, "why": "no sheet"})
+    got = drawn(tmp_path)["drafting_faults"]
+    assert got == {"checked": True, "found": [{"rule": "O6", "ref": "R1", "what": "by name"}], "not_judged": {"wires": "no sheet"}}
+
+
+def test_missing_rule_files_are_told_and_are_no_pass(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "owner_rules", None)
+    got = drawn(tmp_path)["drafting_faults"]
+    assert got["checked"] is False and "found" not in got

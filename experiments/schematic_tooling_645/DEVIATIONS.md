@@ -66,3 +66,5 @@ time and money to make a sheet matter too.
 15. **One owner vote corrected after the arms were revealed.** On Sonnet's rs485_node the vote (A) and the one-sided reason given for it, written blind, pointed
    to different sheets. Asked, the owner said the other sheet (P) was meant, by a tiny margin. Both tallies are published; no rule outcome depends on it.
 16. **The fault counts are not registered.** `harness/faults.py` was written after the owner's comments were read, to count what they name.
+17. **The prototype changed after stage 1.** `arms/sheet_tool.py` now lists the owner's drafting faults in its report (`drafting_faults`), read from the rule files of
+   #366 and #673; `SHEET_REPO` names a checkout that has them. No stage 1 sheet was drawn with it. A later round has to register the new tool and its commit.
