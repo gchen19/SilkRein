@@ -4912,6 +4912,45 @@ footprint's own items and its own NPTH holes
 
 ---
 
+## Small holes in a footprint's own pads: a pad-only rule on JLC, a warning elsewhere (#548)
+
+KiCad has one `min_through_hole_diameter` for vias and pads. The JLC standard
+profiles emit 0.30 because it also sizes the router's vias, but JLCPCB drills
+0.15 to 6.3 mm on 2 layers and on multilayer, and charges more for 0.2 mm only
+under a 0.45 mm diameter (https://jlcpcb.com/capabilities/pcb-capabilities, read
+2026-12-24). They record `min_pad_hole_mm` 0.20, and a board with a plated pad
+hole between the two gets a `pad_hole_size` rule in its `.kicad_dru`
+(`authoring/pad_hole_rule.py`). Vias and non-plated holes stay at 0.30.
+
+A profile that cannot drill the hole (`generic_2layer` 0.30, `flex_2layer` 0.30,
+OSH Park 0.254, 0.2032 on 6 layers) gets no rule: `build_project` warns, and
+`validate_against_fab` says it from the spec alone, naming the part and the
+profiles that do drill it.
+
+Stock footprints under 0.30 mm, of 15472 in KiCad 10.0.9's libraries (a file
+with two sizes counts once per size):
+
+| library | files | hole (mm) |
+|---|---|---|
+| `RF_Module` | 10 | 0.2: ESP32-S3-WROOM-1 / -1U / -2, ESP32-C3-WROOM-02 / -02U, ESP32-WROOM-32 / 32D / 32E / 32U / 32UE |
+| `Package_DFN_QFN` | 262 | 0.2 (one 0.25, one non-plated 0.2), nearly all `_ThermalVias` |
+| `Package_SO` | 45 | 0.2, two 0.25 |
+| `Package_QFP` | 22 | 0.2 |
+| `Package_SON` | 22 | 0.2, one 0.25, one 0.102 (`Texas_X2SON-5_…_RoutingVia`) |
+| `Package_CSP` / `Package_LGA` | 4 / 3 | 0.2 |
+| `Connector_USB` | 1 | 0.25 |
+
+- **The rule follows the build.** A part added to the board afterwards in KiCad
+  has no rule unless one was already needed; rebuild, or add it by hand.
+- **The price condition is not checked.** `Texas_VQFN-HR-12_…_ThermalVias` has
+  0.2 mm holes in 0.4 mm lands, which JLCPCB charges more for.
+- **The spec check reads library ids only.** A generated or fetched footprint is
+  checked by the build, on the board it wrote.
+- Only JLCPCB's page was re-read. OSH Park's and PCBWay's figures are the ones
+  already recorded in `board_spec_fabs.py`.
+
+---
+
 ## `diagnose_routability` — what the probe can and cannot locate (SR-2041)
 
 Each failed net carries `failed_pads`, `stuck_at`, `blocking_objects` (pad /
