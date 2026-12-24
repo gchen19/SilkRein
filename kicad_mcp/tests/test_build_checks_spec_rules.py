@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import copy
-import dataclasses
 import json
 from collections import Counter
 from pathlib import Path
@@ -17,9 +16,6 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import spec_check_pinout, spec_check_values
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
-from silkrein.core.authoring.board_spec import BoardSpec
-from silkrein.core.authoring.isolation import IsolationSpec
-from silkrein.core.authoring.pcb import spec_model
 from silkrein.parts.authoring import stock_symbols
 
 DATASETS = Path(__file__).parent / "datasets"

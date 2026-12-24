@@ -13,10 +13,9 @@ def stop_build(out_dir: str, project_name: str = "") -> dict:
     """Ask a running ``build_project`` to finish now with the best sheet it has found.
 
     Call it once ``build_status`` shows a ``best_so_far`` and waiting is not worth it. The
-    build stops searching at its next check, between candidate builds, repairs and checks
-    the sheet it will write, and returns a normal result from its own call. Expect one
-    to four minutes on a 15-part board. While ``best_so_far.ship_checked`` is false
-    those checks can still refuse the pick (a short as drawn), so look at the sheet.
+    build stops searching at its next check, repairs and checks the sheet it will write, and
+    returns a normal result from its own call. Expect one to four minutes on 15 parts. While
+    ``best_so_far.ship_checked`` is false those checks can refuse the pick: look at the sheet.
 
     ``out_dir`` is the build's; ``project_name`` is needed only when several projects are
     being built in it. Returns ``{ok, asked: [{project, how, stage, best_so_far,

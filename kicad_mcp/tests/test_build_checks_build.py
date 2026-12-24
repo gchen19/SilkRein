@@ -71,7 +71,7 @@ def test_a_spec_mistake_is_warned_and_does_not_stop_the_build(tmp_path):
     quiet = {f["rule"] for f in r["spec_check"]["findings"]} - build_checks.LOUD_RULES
     assert not [w for w in said if any(f"({rule})" in w for rule in quiet)]
     # and the misspelt key changed nothing that was drawn
-    del spec["parts"][0]["vlaue"]
+    del spec["parts"][0]["tolerance"]
     clean = _build(spec, tmp_path / "clean")
     for key in ("sch", "pcb", "pro"):
         assert Path(r["files"][key]).read_bytes() == Path(clean["files"][key]).read_bytes()

@@ -1,8 +1,13 @@
-"""The sheet's copy of a symbol that stands several pins on one point."""
+"""Pins that a symbol stands on one point: the nets they are on, and the sheet's copy of the
+symbol."""
 
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
+
+from silkrein.parts.authoring.pcb.stacked_pins import stacked_nodes
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
 _PIN = re.compile(r"\(pin\s+(\w+)\s+\w+")
 _BODY = re.compile(r'\(symbol\s+"([^"]+)"')
@@ -24,6 +29,23 @@ def _end(text, start):
                 return i + 1
         i += 1
     return len(text)
+
+
+def with_stacked(spec):
+    """The spec with the pins KiCad joins to a wired one on their net, as the board has them
+    (#693): a spec wires the pin of a module that shows, and not the three hidden on it. A stack
+    that the spec puts on two nets stays as it is."""
+    parts = [SimpleNamespace(ref=str(p.get("ref")), symbol=p.get("symbol"),
+                             footprint=p.get("footprint")) for p in spec.get("parts") or ()]
+    nets = [SimpleNamespace(name=n["name"], nodes=[(str(r), str(p)) for r, p in n["nodes"]])
+            for n in spec.get("nets") or ()]
+    more = stacked_nodes(SimpleNamespace(parts=parts, nets=nets),
+                         SymbolCatalog(preloaded=spec.get("_lib_symbols")))
+    if not more:
+        return spec
+    return {**spec, "nets": [
+        {**n, "nodes": [*n["nodes"], *([r, p] for r, p, _on in more.get(n["name"], ()))]}
+        for n in spec["nets"]]}
 
 
 def hide_repeated(block):

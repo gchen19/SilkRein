@@ -29,6 +29,7 @@ from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, st
 from .net_use import left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
+from .stacked import with_stacked
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
@@ -49,14 +50,16 @@ class Substitution:
 
 class Reading:
     """A spec, read. ``spec``: a copy with drawable symbols, and ``source`` the spec as given,
-    but for the names its nets are drawn under (``renamed``: ``{name in the spec: name on the
-    sheet}``); in both a package with several gates in use is listed by its bodies
-    (:mod:`.bodies`). ``parts``: what each part is. ``whole``: the same for the packages.
-    ``boxes``: ``{ref: pads}`` of the parts this package draws as a box. ``unknown``: parts
-    nobody can identify, each with the reason."""
+    but for the pins stacked on a wired one, which are on its net (:mod:`.stacked`), and the
+    names its nets are drawn under (``renamed``, ``{name in the spec: name on the sheet}``); in
+    both a package with several gates in use is listed by its bodies (:mod:`.bodies`). ``parts``:
+    what each part is. ``whole``: the same for the packages. ``boxes``: ``{ref: pads}`` of the
+    parts this package draws as a box. ``unknown``: parts nobody can identify, each with the
+    reason."""
 
     def __init__(self, source, index=None):
         index = stock_index() if index is None else index
+        source = with_stacked(source)
         found = identify_parts(source, index)
         uses = net_uses(source, found.parts)
         self.classes = {u.name: u.cls for u in uses.values()}

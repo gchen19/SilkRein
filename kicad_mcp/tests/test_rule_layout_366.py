@@ -279,14 +279,17 @@ def test_every_reason_to_decline_is_said():
 
 
 def test_a_symbol_that_joins_two_nets_is_refused():
-    """Pads A4 and A9 of KiCad's 16-pin USB-C symbol are one point; A9 is open in the spec."""
+    """Pads A4 and A9 of KiCad's 16-pin USB-C symbol are one point; the spec has them apart."""
     spec = {"parts": [{"ref": "J1", "value": "USB", "footprint": "USB_C",
                        "symbol": "Connector:USB_C_Receptacle_USB2.0_16P"},
                       {"ref": "C1", "value": "1uF", "symbol": "Device:C",
                        "footprint": "Capacitor_SMD:C_0603_1608Metric"}],
             "nets": [{"name": "VBUS", "nodes": [["J1", "A4"], ["C1", "1"]]},
-                     {"name": "GND", "nodes": [["J1", "A1"], ["C1", "2"]]}]}
+                     {"name": "GND", "nodes": [["J1", "A9"], ["C1", "2"]]}]}
     assert "joins the pads" in _reason(spec)
+    spec["nets"][1]["nodes"][0][1] = "A1"                    # A9 open: it goes with A4 (#693)
+    j1 = {q.num: q.net for q in draw(spec).drawing.pins("J1")}
+    assert (j1["A4"], j1["A9"], j1["A1"]) == ("VBUS", "VBUS", "GND")
 
 
 def test_the_input_and_the_catalog_stay_as_they_were():

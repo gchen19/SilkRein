@@ -74,7 +74,8 @@ def test_an_amplifier_the_library_does_not_know_is_a_triangle_when_its_pins_are_
 # --- boxes ----------------------------------------------------------------------
 
 def test_a_symbol_that_ties_two_pads_is_used_only_when_the_spec_ties_them_too():
-    """KiCad's DRV8837 stands ground and the exposed pad on one point."""
+    """KiCad's DRV8837 stands ground and the exposed pad on one point. A spec that names that
+    symbol itself ties them: the board has the pad it leaves out on ground (#693)."""
     spec = circuit("motor_driver_with_pad")
     assert draw(spec).drawing.parts["U1"].symbol == "Driver_Motor:DRV8837"
     for net in spec["nets"]:
@@ -82,6 +83,10 @@ def test_a_symbol_that_ties_two_pads_is_used_only_when_the_spec_ties_them_too():
     (swap,) = draw(spec).report.substitutions
     assert (swap.ref, swap.how) == ("U1", "box")
     assert "joins the pads 4 and 9" in swap.why
+    next(p for p in spec["parts"] if p["ref"] == "U1")["symbol"] = "Driver_Motor:DRV8837"
+    drawing = draw(spec).drawing
+    assert drawing.parts["U1"].symbol == "Driver_Motor:DRV8837"
+    assert {q.net for q in drawing.pins("U1") if q.num in "49"} == {"GND"}
 
 
 PINS = "\n".join(

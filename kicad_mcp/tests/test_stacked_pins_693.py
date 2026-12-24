@@ -180,7 +180,9 @@ def test_strict_off_builds_it_and_the_partition_is_not_ok(tmp_path):
 def test_a_pin_map_answers_it(tmp_path):
     res = build_project(_photodiode(pin_map={"1": "K", "2": "A"}), tmp_path, project_name="t")
     pads = read_board_pad_nets((tmp_path / "t.kicad_pcb").read_text())
-    assert (pads["D1", "A"], pads["D1", "K"]) == ({"ANODE"}, {"CATHODE"})
+    kicad = NP._export_netlist(tmp_path / "t.kicad_sch")          # it names a plain wire itself
+    nets = {name: {pad for pad, on in pads.items() if on == {name}} for name in kicad}
+    assert nets == kicad and {("D1", "A"), ("R1", "1")} in nets.values()
     assert res["netlist_partition"]["ok"] and "nodes_without_pad" not in res["netlist_partition"]
     assert not any("D1" in w for w in res["warnings"])
 
