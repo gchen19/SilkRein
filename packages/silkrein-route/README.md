@@ -20,7 +20,7 @@ Unless a path says otherwise, everything below lives in `src/silkrein/route/auto
 * The board's own routing constraints (`autorouter.board_constraints`): `orchestrator.autoroute` reads the impedance widths, `allow_nets` keep-out corridors and isolation rules a caller leaves `None` off the board's `.kicad_dru` / `.kicad_pro`, so every caller routes under them (pass `[]` for none).
 * Two-stage pipelines (`autorouter.hybrid`, `HYBRIDS`): engine A routes, A's error nets are ripped, engine B finishes around A's locked copper (`trouting_then_krt`, `trouting_then_fr`, `fr_then_trouting`, ...). `best` runs `DEFAULT_BEST_ARMS` (`engines.py`: `freerouting`, `krt`, `krt_then_fr`, `trouting`, `trouting_then_krt`); the rest join through `best_arms`.
 * The routing intent (`intent*.py`), the one table of router dials (`dials.py`) and the channel that carries them to each router (`router_settings.py`, `autorouter.trouting_launch`).
-* Why a routed board is not clean (`explain.py`, `explain_errors.py`), the record beside each routed board (`run_record.py`) and the capped loop of intent patches (`patch_loop.py`).
+* Why a routed board is not clean (`explain.py`, `explain_errors.py`), the step that gives a starved pad one more spoke (`pad_spokes.py`), the record beside each routed board (`run_record.py`) and the capped loop of intent patches (`patch_loop.py`).
 * Routability checks and the routing verdict (`autorouter.routability*`, `route_verdict`).
 
 ## Does not own

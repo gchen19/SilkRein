@@ -2048,10 +2048,14 @@ router reported back.
 - **New errors are matched one by one** (item pairs), with the input's pours filled. A
   starved thermal that moves from one pad to another is a new error here. The router
   bench counts per kind and sees none, so its numbers can be lower.
-- **KiCad's solder-mask check is not repeatable.** On an unchanged board it missed some
-  bridges in 2 of 25, 4 of 25 and 1 of 12 runs on three boards (KiCad 10.0.9); every other
-  count was the same each time. `explain_route` and `patch_route` check a board that looks
-  clean a second time. A single DRC anywhere else can still miss one.
+- **KiCad's solder-mask bridges are not repeatable where the opening is drawn.** Of the nets
+  that meet in one drawn mask opening it reports all but the first it came to, and that
+  one changes from run to run on an unchanged board (KiCad 10.0.9). `explain_route` and
+  `patch_route` count the nets per opening, which does not change. Everything else that
+  compares two DRC reports, the router bench too, can see a bridge come or go.
+- **`pad_spokes` adds copper KiCad counts as a spoke, not a wider joint.** The track is as
+  wide as the net class, at most the pad's narrower side. In a crowded spot no direction is
+  free and the pad stays in `left`. It runs only when the intent asks for it.
 - **`patch_route` routes the original board again.** Nothing of the round before is
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`

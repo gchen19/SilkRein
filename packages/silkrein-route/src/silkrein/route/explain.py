@@ -136,7 +136,7 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, st
     kind = v["type"]
     if kind == "starved_thermal":
         return "pour_gap", "too few spokes reach the pad from its pour"
-    if not ee.on_routed_copper(v):
+    if not ee.on_routed_copper(v) and not ee.at_drawn_opening(v):
         return "unknown", "no track or via is in it; the pour, a pad or the outline is"
     if kind == "copper_edge_clearance":
         if facts.get("no_record"):
@@ -319,8 +319,10 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
     nets = sorted({n for r in rows for n in r["nets"]})
     engine = ctx["engine"]
     if cause == "pour_gap":
-        return ({"dials": {"confirm_pour": True}},
-                "a step after the route then tries to join what the pour misses with thin tracks")
+        # the thin tracks of confirm_pour cut spokes elsewhere, so pad_spokes goes with it
+        opens = any(r["kind"] == "open" for r in rows)
+        dials = ({"confirm_pour": True} if opens else {}) | {"pad_spokes": True}
+        return {"dials": dials}, "a step after the route joins what the pour misses with tracks"
     if cause == "time":
         had = _time_given(ctx["record"])
         more = min(TIMEOUT_RANGE_S[1], max(600.0, 2 * had))

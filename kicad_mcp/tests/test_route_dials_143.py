@@ -468,7 +468,7 @@ def test_a_guarded_krt_and_a_declared_router_have_their_dials(monkeypatch):
     assert d.catalogue_for("krt_guarded") == d.catalogue_for("krt")
     names = {r["set"] for r in d.catalogue_for("myrouter")}
     assert names == {"dials.engine", "dials.best_arms", "dials.timeout_s", "dials.confirm_pour",
-                     "dials.fanout", "dials.via_in_pad"}
+                     "dials.pad_spokes", "dials.fanout", "dials.via_in_pad"}
     monkeypatch.setattr("silkrein.route.autorouter.external_arm.registered_engines",
                         lambda: ("myrouter",))
     assert "net_order" not in {x.set for x in d.treating("order", "myrouter")}

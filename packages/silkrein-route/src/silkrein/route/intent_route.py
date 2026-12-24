@@ -37,6 +37,7 @@ import difflib
 import json
 import re
 import shutil
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -207,11 +208,31 @@ def _pour_seen(result: dict) -> dict | None:
     return {k: pour.get(k) for k in keys} if pour.get("checked") else None
 
 
+def _spokes_after(result: dict, staged: Path, out: Path) -> None:
+    """The ``pad_spokes`` step on the board the route wrote, and its verdict taken again."""
+    if not result.get("ok") or not out.is_file():
+        result["pad_spokes"] = {"checked": False, "reason": "the route wrote no board"}
+        return
+    from silkrein.core.cli import KiCadCli
+
+    from .autorouter.engines import grade_routed
+    from .pad_spokes import add_pad_spokes
+    cli = KiCadCli()
+    result["pad_spokes"] = done = add_pad_spokes(out, rules_from=staged, cli=cli)
+    if not done["joined"]:
+        return
+    if result.get("drc_after") is None:             # verify=False: only fill the pours again
+        cli.refill_zones(out, rules_from=staged)
+        return
+    with tempfile.TemporaryDirectory(prefix="silkrein_spokes_grade_") as td:
+        result.update(grade_routed(staged, out, cli, workdir=Path(td)))
+
+
 def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
     """The run settings of the intent, each with what the result says was done: for
     ``confirm_pour`` the nets, for the fanout nothing when it laid no copper."""
     planes = result.get("plane_layers") or {}
-    fan = result.get("fanout") or {}
+    fan, spokes = result.get("fanout") or {}, result.get("pad_spokes") or {}
     laid = (fan.get("copper") or {}).get("vias") or (fan.get("copper") or {}).get("segments")
     backend = result.get("backend") or (result.get("backend_result") or {}).get("backend")
     ran = "freerouting" if str(backend).startswith("freerouting") else None
@@ -219,6 +240,8 @@ def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
             "timeout_s": _time_used(result),
             "allow_plane_layer_routing": planes.get("allow_plane_layer_routing"),
             "confirm_pour": _pour_seen(result),
+            "pad_spokes": {k: spokes[k] for k in ("starved", "joined", "left")}
+            if spokes.get("checked") else None,
             "fanout": fan.get("mode") if laid else None,
             "via_in_pad": (fan.get("via_in_pad") or {}).get("consented") if laid else None}
     return [{"router": "run", "arm": engine, "set": f"dials.{k}", "native": k, "sent": v,
@@ -277,6 +300,8 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
     result, dsn_log, krt_log, set_log = _routed(
         route_fn, engine, parsed, krt, settings, str(staged), out_pcb=str(target),
         best_arms=best_arms, dsn=uses_dsn, **route_kw)
+    if parsed.dials and parsed.dials.pad_spokes:
+        _spokes_after(result, staged, target)
     applied: dict = {PRO_TARGET: pro_applied} if pro_applied is not None else {}
     if uses_dsn:
         applied[DSN_TARGET] = [{"dsn": e["dsn"], "applied": e["applied"],

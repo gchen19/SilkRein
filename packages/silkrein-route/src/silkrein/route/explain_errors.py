@@ -35,6 +35,13 @@ def on_routed_copper(v: dict) -> bool:
     return any(str(i.get("description", "")).startswith(ROUTED) for i in v.get("items") or [])
 
 
+def at_drawn_opening(v: dict) -> bool:
+    """A mask bridge at an opening that is drawn on the board. KiCad may name the pad in it
+    instead of the track."""
+    return v["type"] == "solder_mask_bridge" and not all(
+        _CONDUCTOR.match(str(i.get("description", ""))) for i in v.get("items") or [])
+
+
 def board_rules(pcb: Path | str) -> dict:
     """Mask margins, floors and net classes of a board, from its own files. A field a class
     leaves out is ``None``: KiCad takes it from the net's next class (:func:`class_values`)."""
@@ -58,6 +65,7 @@ def board_rules(pcb: Path | str) -> dict:
                                 re.findall(r"\(solder_mask_margin (-?[\d.]+)\)", text)),
         "min_annular": rules.get("min_via_annular_width", 0.0),
         "min_hole": rules.get("min_through_hole_diameter", 0.0),
+        "min_track": rules.get("min_track_width", 0.0),
         "classes": [{"name": c["name"], "priority": c.get("priority", 0),
                      **{k: c.get(k) for k in KICAD_CLASS}}
                     for c in settings.get("classes") or [] if c.get("name")],
@@ -75,7 +83,7 @@ def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
     if kind == "solder_mask_bridge":
         if item_key(v) in clearance_pairs:
             return "router_defect", "bridge on copper that also breaks clearance"
-        if not all(_CONDUCTOR.match(str(i.get("description", ""))) for i in v.get("items") or []):
+        if at_drawn_opening(v):
             return "rule_gap", DRAWN_MASK
         return "rule_gap", "mask opening wider than the net-class clearance"
     if kind == "annular_width":

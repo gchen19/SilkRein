@@ -60,8 +60,6 @@ class FakeCli:
         self.rules.append((pcb.with_suffix(".kicad_pro").read_text(),
                            dru.read_text() if dru.is_file() else None))
         rep = self.reports.get(pcb.name.removesuffix(".kicad_pcb").replace(".", "_"), {})
-        if isinstance(rep, list):                       # one answer per run
-            rep = rep.pop(0)
         if rep is None:
             return SimpleNamespace(report=None, stderr="cannot load the board")
         return SimpleNamespace(report={"violations": [], "unconnected_items": [], **rep})
@@ -280,7 +278,8 @@ def test_a_poured_net_needs_no_probe_and_a_zones_corner_is_not_the_gap(tmp_path,
     (row,) = out["rows"]
     assert (row["cause"], row["gap_mm"], row["at_mm"]) == ("pour_gap", None, [(8.0, 4.0)])
     assert row["evidence"] == "a pad, via or track of the net is cut off from the pour"
-    assert calls == [] and out["treatments"][0]["patch"] == {"dials": {"confirm_pour": True}}
+    assert calls == [] and out["treatments"][0]["patch"] == {
+        "dials": {"confirm_pour": True, "pad_spokes": True}}
 
 
 def test_without_a_probe_it_says_so(tmp_path):
@@ -405,16 +404,25 @@ def test_the_routed_boards_own_project_is_not_what_grades_it(tmp_path):
         "b.routed.kicad_mcp.route.json"}, "nothing is left behind"
 
 
-def test_a_mask_bridge_kicad_missed_once_is_still_found(tmp_path):
-    """Its mask check misses some on an unchanged file, so "clean" is asked twice, and so is
-    an input that seems not to have had the bridge."""
+def test_a_drawn_opening_is_compared_by_how_many_nets_meet_in_it(tmp_path):
+    """KiCad names every net but the first it came to, and that one changes from run to run."""
     routed = _files(tmp_path)
-    rep = {"violations": [_error("solder_mask_bridge", _item("Track [A] on F.Cu"),
-                                 _item("Pad 1 [B] of U1"))]}
-    assert ex.explain_route(str(routed), probe=False,
-                            cli=FakeCli(b_routed=[{}, rep]))["new_errors"] == 1
-    assert ex.explain_route(str(routed), probe=False,
-                            cli=FakeCli(b_routed=[rep], b=[{}, rep]))["clean"]
+
+    def report(*copper: str) -> dict:
+        return {"violations": [_error("solder_mask_bridge", _item("Segment of C3 on F.Mask"),
+                                      _item(text)) for text in copper]}
+
+    def new(had: dict, has: dict) -> list:
+        out = ex.explain_route(str(routed), probe=False, cli=FakeCli(b=had, b_routed=has))
+        return [r["nets"] for r in out["rows"]]
+    one, two = "Pad 1 [A] of C3 on F.Cu", "Pad 2 [GND] of C3 on F.Cu"
+    via, track = "Via [GND] on F.Cu - B.Cu", "Track [B] on F.Cu"
+    assert new(report(one), report(two, via)) == [] == new(report(two), report(one))
+    assert new(report(one), report(two, via, track)) == [["B"]] == new(
+        report(two), report(one, track)), "a third net in the opening is the route's"
+    assert new({}, report(via)) == [["GND"]]
+    out = ex.explain_route(str(routed), probe=False, cli=FakeCli(b_routed=report(two, via)))
+    assert out["errors_by_type"] == {"solder_mask_bridge": 1}
 
 
 @pytest.mark.parametrize("name", ["b", "b_routed"])
@@ -467,12 +475,17 @@ def test_a_bridge_over_a_drawn_mask_opening_gets_no_clearance_patch(tmp_path):
     assert out["treatments"][0]["patch"] is None
 
 
-@pytest.mark.parametrize("intent,args", [
-    ({"dials": {"confirm_pour": True}}, None), (None, {"confirm_pour": True})])
-def test_a_treatment_the_route_already_had_is_not_offered_again(tmp_path, intent, args):
+@pytest.mark.parametrize("intent,args,facts", [
+    ({"dials": {"pad_spokes": True}}, None, {}),
+    (None, {"timeout_s": 1200.0}, {"timed_out": True, "budget_s": 600.0})])
+def test_a_treatment_the_route_already_had_is_not_offered_again(
+        tmp_path, monkeypatch, intent, args, facts):
     rep = {"violations": [_error("starved_thermal", _item("Pad 1 [GND] of U1"))]}
-    out = ex.explain_route(str(_files(tmp_path, intent=intent, args=args)), probe=False,
-                           cli=FakeCli(b_routed=rep))
+    if args:
+        monkeypatch.setattr(ex, "_time_given", lambda _r: 600.0)
+        rep = {"unconnected_items": [_open("A", (1, 1), (4, 5))]}
+    out = ex.explain_route(str(_files(tmp_path, intent=intent, args=args, facts=facts)),
+                           probe=False, cli=FakeCli(b_routed=rep))
     (t,) = out["treatments"]
     assert t["patch"] is None and "already ran with" in t["patch_note"]
 

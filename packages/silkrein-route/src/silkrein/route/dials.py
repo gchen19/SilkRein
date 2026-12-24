@@ -118,6 +118,13 @@ DIALS: tuple[Dial, ...] = (
          effect="open pour connections before and after on six boards: 17 to 0, 11 to 8, "
                 "10 to 10, 22 to 22, 31 to 27, 109 to 98",
          routers=_all("a KRT step after the route")),
+    Dial("dials.pad_spokes", [True, False], False,
+         "after the route, give each pad with too few spokes to its pour a short track into it; "
+         "KiCad checks every one",
+         treats=("pour_gap",),
+         effect="took three Trouting boards from 1 or 2 errors to none in 12 to 21 s, and two "
+                "crowded ones from 4 to 2 and 3 to 1",
+         routers=_all("a step after the route")),
     Dial("dials.fanout", list(FANOUTS), None,
          "escape the grid-array or fine-pitch parts first, then route",
          treats=("walled_pad",),
@@ -227,6 +234,7 @@ class RunDials:
     tries: int | None = None
     allow_plane_layer_routing: bool | None = None
     confirm_pour: bool | float | None = None
+    pad_spokes: bool | None = None
     fanout: str | None = None
     via_in_pad: bool | None = None
 
@@ -235,7 +243,8 @@ class RunDials:
         return {k: v for k, v in asdict(self).items() if v is not None}
 
     def route_kwargs(self) -> dict[str, Any]:
-        """The ``autoroute`` arguments these settings stand for."""
+        """The ``autoroute`` arguments these settings stand for. ``pad_spokes`` has none: it is
+        a step of ``route_with_intent``."""
         kw: dict[str, Any] = {k: v for k, v in (
             ("timeout_s", self.timeout_s),
             ("allow_plane_layer_routing", self.allow_plane_layer_routing),
@@ -298,6 +307,7 @@ def parse_dials(errs, obj: Any) -> RunDials | None:
         tries=None if tries is None else int(tries),
         allow_plane_layer_routing=_flag(errs, obj, "allow_plane_layer_routing"),
         confirm_pour=pour,
+        pad_spokes=_flag(errs, obj, "pad_spokes"),
         fanout=_choice(errs, "dials.fanout", errs.string(obj, "fanout", "dials", required=False),
                        FANOUTS),
         via_in_pad=_flag(errs, obj, "via_in_pad"))
