@@ -430,7 +430,9 @@ class KiCadCli:
             f"--severity-{severity}",
         )
         if report_path.exists():
-            res.report = json.loads(report_path.read_text())
+            from .erc_sheets import file_findings_by_sheet  # lazy: it needs sexpdata
+
+            res.report = file_findings_by_sheet(json.loads(report_path.read_text()), sch)
             res.artifacts.append(report_path)
         return res
 
