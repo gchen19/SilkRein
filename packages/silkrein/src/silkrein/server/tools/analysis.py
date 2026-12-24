@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.analysis.analysis.held_pins import BUCKETS
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     NetGraph,
@@ -53,7 +54,10 @@ def analyze_enable_tree(project_path: str) -> dict:
 
     Returns active driver edges, hw-enabled pins (pull resistors), rail-tied
     pins (always-on when a rail is up), floating pins (no driver found), and
-    a mermaid ``flowchart LR`` diagram.
+    a mermaid ``flowchart LR`` diagram. A pull or tie is compared with the
+    pin's active level: ``held_inactive`` pins keep their part off,
+    ``waits_for_driver`` ones do until something else on the net moves them,
+    and ``undecided`` ones have a level neither name nor part tells.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -65,6 +69,7 @@ def analyze_enable_tree(project_path: str) -> dict:
         "rail_tied": et["rail_tied"],
         "contention": et["contention"],
         "floating": et["floating"],
+        **{k: et[k] for k in BUCKETS},
         "mermaid": render_enable_tree(et),
     }
 
@@ -86,7 +91,12 @@ def check_power_cycles_tool(project_path: str) -> dict:
 
 @mcp.tool()
 def check_floating_pins(project_path: str) -> dict:
-    """Detect enable/reset pins with no driver, no pull, and no rail tie.
+    """Detect enable/reset pins with no driver, no pull, and no rail tie, and
+    those held inactive: a pull or tie at the level that keeps the part off
+    (``kind: "held_inactive"``), with no driver.
+
+    ``undecided`` lists held pins whose active level neither the name nor the
+    part says (a plain ``RESET``, ``CE``, ``SHDN``): check the datasheet.
 
     Known-good cases (e.g. STM32 NRST with internal pull-up) are suppressed
     by default but reported separately so agents can see the full picture.
@@ -120,7 +130,9 @@ def derive_boot_sequence_tool(project_path: str) -> dict:
     power rails.
 
     Returns a stepwise timeline, a list of any cycles that prevent clean ordering,
-    and a mermaid ``sequenceDiagram`` rendering for human review.
+    and a mermaid ``sequenceDiagram`` rendering for human review. An enable or
+    reset pin held inactive with no driver leaves no order: ``ok`` is false and
+    ``blocked_by`` names the pin.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -256,7 +268,8 @@ def enhanced_erc_report(project_path: str) -> dict:
         "enable_tree": {
             "active_edges": et["active_edges"], "hw_enabled": et["hw_enabled"],
             "rail_tied": et["rail_tied"], "contention": et["contention"],
-            "floating": et["floating"], "mermaid": render_enable_tree(et),
+            "floating": et["floating"], **{k: et[k] for k in BUCKETS},
+            "mermaid": render_enable_tree(et),
         },
         "cycles": cycles,
     }

@@ -20,6 +20,7 @@ from silkrein.analysis.analysis.datasheet_domains import (
 )
 from silkrein.analysis.analysis.enable_tree import build_enable_tree
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
+from silkrein.analysis.analysis.held_pins import add_findings
 from silkrein.analysis.analysis.pulled_nets import assess_pulled
 from silkrein.analysis.analysis.supply_domains import (
     io_domains,
@@ -50,7 +51,9 @@ def check_floating_control_pins(
     extra_internal_pulls: Optional[set[tuple[str, str]]] = None,
 ) -> dict:
     """Flag enable/reset pins with no active driver, no hardware pull, and
-    no direct power-rail connection.
+    no direct power-rail connection, and those a pull or tie holds at the level
+    that keeps the part off (``kind: "held_inactive"``). A pin whose active level
+    cannot be decided is in ``undecided``, not passed.
 
     If ``enable_tree_result`` is given, reuse it (cheap). Otherwise recompute.
 
@@ -112,12 +115,12 @@ def check_floating_control_pins(
             "suggested_fix": suggested,
         })
 
-    return {
+    return add_findings({
         "violation_count": len(violations),
         "suppressed_count": len(suppressed),
         "violations": violations,
         "suppressed": suppressed,
-    }
+    }, enable_tree_result, graph)
 
 
 # --- algorithm D: voltage mismatch check ---
