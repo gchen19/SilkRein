@@ -157,6 +157,7 @@ class RouteFeedbackResult:
     # counts probes. ``stopped_because`` is one of:
     #   converged     — zero placement-bound nets left (the win)
     #   local_optimum — a full round found no improving move (the honest no-op)
+    #   drc_unchecked — moves improved the probe, but KiCad could not check them
     #   iter_cap / round_cap / time_cap — a bound bit; the search was TRUNCATED
     #                   and the result may be improvable, not final
     rounds: int = 0
@@ -535,6 +536,7 @@ def refine_pcb_by_routability(
                 stopped = "time_cap"
                 break
             rounds += 1
+            unchecked_before = drc_unchecked
             refs = offending_refs(best.raw, circuit, by_ref, board_names)
             improved = False
             # Escalate the displacement: a small nudge rarely clears a boxed
@@ -584,7 +586,9 @@ def refine_pcb_by_routability(
             if stopped == "time_cap":
                 break
             if not improved:
-                stopped = ("iter_cap" if it >= max_iters else "local_optimum")
+                lost = drc_unchecked > unchecked_before
+                stopped = ("iter_cap" if it >= max_iters else
+                           "drc_unchecked" if lost else "local_optimum")
                 break
         else:
             # the ``while`` guard ended it: either everything cleared, or probes ran out

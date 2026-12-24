@@ -59,13 +59,14 @@ class _Footprint(_Board):
 def _outline(core: np.ndarray, r: float) -> np.ndarray:
     """The outline of a pad's ``core`` grown by ``r``, as points no further than about
     :data:`STEP_MM` apart. Some lie within the pad instead, which changes no largest gap."""
-    turn = np.linspace(0.0, 2.0 * np.pi, 64, endpoint=False)
+    turn = np.linspace(0.0, 2.0 * np.pi, max(16, int(2.0 * np.pi * r / STEP_MM)) if r else 1,
+                       endpoint=False)
     out = [(core[:, None] + r * np.stack([np.cos(turn), np.sin(turn)], axis=1)).reshape(-1, 2)]
     for a, b in zip(core, np.roll(core, -1, axis=0), strict=True):
         length = float(np.hypot(*(b - a)))
         side = a + (b - a) * np.linspace(0.0, 1.0, int(length / STEP_MM) + 2)[:, None]
         off = r * np.array([a[1] - b[1], b[0] - a[0]]) / (length or 1.0)
-        out += [side + off, side - off]
+        out += [side + off, side - off] if r else [side]
     return np.concatenate(out)
 
 

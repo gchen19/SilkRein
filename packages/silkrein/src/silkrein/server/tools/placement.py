@@ -803,15 +803,16 @@ def route_feedback(
     caps wall clock. ``stopped_because`` is the verdict to read first:
 
     * ``converged`` — zero placement-bound nets left.
-    * ``local_optimum`` — no single move improves the probe. An honest no-op:
-      the residual is congestion, not boxing. Re-place or re-route, don't retry.
+    * ``local_optimum`` — no single move improves the probe: congestion,
+      not boxing. Re-place or re-route, don't retry.
+    * ``drc_unchecked`` — one did, but KiCad gave no report. Retry.
     * ``round_cap`` / ``iter_cap`` / ``time_cap`` — a bound bit. The search was
-      **truncated**; the result may still be improvable. Raise the bound and
-      re-run rather than concluding the board is stuck.
+      **truncated**: raise the bound and re-run before concluding the board
+      is stuck.
 
     ``drc_guard`` (default on) runs ``kicad-cli pcb drc`` on each would-commit
-    candidate and rejects one that adds a non-cosmetic violation
-    (``drc_rejected``) or went unchecked (``drc_unchecked``). ``route_nets`` is
+    candidate and rejects any with a new non-cosmetic error
+    (``drc_rejected``) or no check (``drc_unchecked``). ``route_nets`` defaults to
     ``["*", "!GND", "!PGND"]`` — poured grounds are not routed as tracks.
 
     Returns the structured before/after delta: ``{available, accepted, rounds,

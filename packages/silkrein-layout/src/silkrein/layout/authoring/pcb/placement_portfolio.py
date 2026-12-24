@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
-from silkrein.core.drc_report import why_no_report
+from silkrein.core.drc_report import NO_REPORT, NoDrcReportError, counted_report, why_no_report
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 
 from .route_feedback import _outline_from_text, _set_footprint_at
@@ -202,8 +202,8 @@ def apply_moves(text: str, moves: dict[str, dict]) -> str:
 # --------------------------------------------------------------------------
 
 def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
-    rep = cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    rep = counted_report(cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
+                                 schematic_parity=False, rules_from=rules_from), pcb)
     kinds: dict[str, int] = {}
     for v in rep.get("violations", []):
         if v.get("severity") == "error":
@@ -214,7 +214,10 @@ def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
 def legality(cli: KiCadCli, pcb: Path, rules_from: Path,
              baseline: dict[str, int]) -> tuple[bool, dict]:
     """Legal iff no legality-class ERROR exceeds the input's own count."""
-    kinds = _drc_kinds(cli, pcb, rules_from)
+    try:
+        kinds = _drc_kinds(cli, pcb, rules_from)
+    except NoDrcReportError as exc:
+        return False, {"kinds": {}, "added": {NO_REPORT: 1}, "reason": str(exc)}
     added = {k: kinds.get(k, 0) - baseline.get(k, 0) for k in LEGALITY_KINDS
              if kinds.get(k, 0) > baseline.get(k, 0)}
     return (not added), {"kinds": kinds, "added": added}
@@ -312,7 +315,10 @@ def build_portfolio(
     movable, locked = movable_refs(fps0, lock_min_pads=lock_min_pads, lock_refs=lock_refs)
     positions = {r: (f["x"], f["y"]) for r, f in fps0.items()}
     outline = _outline_from_text(text, positions)
-    baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    try:
+        baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    except NoDrcReportError as exc:
+        return PortfolioResult(ok=False, reason=str(exc), input_pcb=str(pcb))
     base_mean = grade(pcb, spec, recipe)
 
     def _stage(idx: int, txt: str) -> Path:

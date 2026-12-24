@@ -217,3 +217,17 @@ def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, a
     assert res.accepted is accepted and bool(res.drc_rejected) is rejected
     assert (res.reason or "").startswith(said or "") and bool(res.reason) is bool(said)
     assert res.to_dict()["drc_unchecked"] == (4 if counts == [0, None] else 0)
+
+
+def test_moves_lost_to_kicad_do_not_read_as_no_better_move(monkeypatch, boxed):
+    pcb, circuit = boxed
+    asked = []
+
+    def probe(*_a, **_k):
+        asked.append(1)
+        return _live(["SIG"] if len(asked) == 1 else [], 4, 3 if len(asked) == 1 else 4)
+    monkeypatch.setattr(RF, "diagnose_routability", probe)
+    monkeypatch.setattr(RF, "_hard_drc_count",
+                        lambda _c, _p, _w, tag: 0 if tag == "iter0" else None)
+    res = refine_pcb_by_routability(pcb, circuit, max_iters=5000)
+    assert not res.accepted and res.stopped_because == "drc_unchecked"

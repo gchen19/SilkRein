@@ -104,7 +104,7 @@ def census(routed: Path, cli: KiCadCli) -> dict:
     except Exception:                            # a board with no zones is fine
         pass
     rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report or {}
+                  schematic_parity=False, rules_from=routed).report
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     kinds: dict[str, int] = {}

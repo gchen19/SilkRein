@@ -29,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.drc_report import why_no_report
 from silkrein.server import verify_summary as vs
 
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
@@ -99,7 +100,10 @@ def _erc(r: Review) -> dict:
     from silkrein.core.erc_severity import erc_completeness
     if not r.sch:
         return _na("no schematic found")
-    report = r.cli.erc(r.sch).report or {}
+    res = r.cli.erc(r.sch)
+    if (why := why_no_report(res)):
+        return _na(f"KiCad could not check it: {why}")
+    report = res.report
     comp = erc_completeness(report)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
@@ -116,7 +120,9 @@ def _drc(r: Review) -> dict:
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
-    rep = res.report or {}
+    if (why := why_no_report(res)):
+        return _na(f"KiCad could not check it: {why}")
+    rep = res.report
     errors = [v for v in rep.get("violations") or () if v.get("severity") == "error"]
     unconnected = len(rep.get("unconnected_items") or ())
     # --schematic-parity errors: the board is not its schematic

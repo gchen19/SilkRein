@@ -685,6 +685,7 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
     from silkrein.fab.fab_drc import board_drc_record, findings
 
     report = out / "drc.json"
+    report.unlink(missing_ok=True)       # a refused DRC must not ship the last export's
     pkg.drc = board_drc_record(cli, pcb, sch, report)
     if report.is_file():
         _record(pkg, report, "drc")

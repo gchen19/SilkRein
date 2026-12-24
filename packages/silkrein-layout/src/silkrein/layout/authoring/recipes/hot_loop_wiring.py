@@ -201,6 +201,8 @@ def generate_hot_loop_escape_wiring(
             stage_design_rules(probe, rules_from=pcb_path)
             stamp_fixed_wiring_file(probe, wires, [])
             rep = _probe_drc_report(probe, cli)
+            if rep.get("no_report"):
+                break
             hot_errs = [v for v in rep.get("violations", [])
                         if v.get("severity") == "error"
                         and v.get("type") in _HOT_LOOP_VIOLATIONS]
@@ -224,7 +226,7 @@ def generate_hot_loop_escape_wiring(
                 # violation is intrinsic to the start) — drop it, FR routes it.
                 if esc_len[ref] < min_len_mm:
                     esc_len[ref] = 0.0
-    # Iteration budget exhausted: drop every wire that's still pinned so the
-    # result is guaranteed DRC-clean on the hot loop (FR routes those in full) —
-    # never return geometry that still shorts.
+    # Iteration budget exhausted, or a probe KiCad could not check: drop every wire
+    # that's still pinned so the result is guaranteed DRC-clean on the hot loop (FR
+    # routes those in full) — never return geometry that still shorts.
     return [], []

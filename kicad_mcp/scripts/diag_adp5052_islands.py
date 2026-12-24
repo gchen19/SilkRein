@@ -124,7 +124,7 @@ def main(name: str) -> int:
     print(f"routed+poured board -> {keep}")
 
     # DRC unconnected zone<->zone pairs
-    rep = cli.drc(routed, schematic_parity=False, rules_from=routed).report or {}
+    rep = cli.drc(routed, schematic_parity=False, rules_from=routed).report
     print("\n=== DRC unconnected_items (zone/net pairs) ===")
     for v in rep.get("violations", []):
         if v.get("type") in ("unconnected_items", "copper_zone_net_mismatch"):

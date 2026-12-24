@@ -10,6 +10,7 @@ from pathlib import Path
 from silkrein.analysis.analysis.pdn import _parse_pads
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.drc_report import NO_REPORT
 from silkrein.route.autorouter.dsn_si import FixedVia, FixedWire
 
 from .hot_loop_drc import (
@@ -465,7 +466,7 @@ def generate_inner_links(
                                     via_size_mm=via_size_mm,
                                     via_drill_mm=via_drill_mm)
             rep = _probe_drc_report(probe, cli)
-            bad = _errors_near(rep, spots)
+            bad = [NO_REPORT] if rep.get("no_report") else _errors_near(rep, spots)
             cnt = len(rep.get("unconnected_items", []) or [])
             if not bad and unc_baseline[0] is not None:
                 if accept and strict and cnt >= unc_baseline[0]:
@@ -482,8 +483,10 @@ def generate_inner_links(
         shutil.copy(pcb_path, probe)
         # SR-1202: the rules travel with the probe.
         stage_design_rules(probe, rules_from=pcb_path)
-        unc_baseline[0] = len(
-            _probe_drc_report(probe, cli).get("unconnected_items", []) or [])
+        bare = _probe_drc_report(probe, cli)
+        if bare.get("no_report"):
+            return [], []
+        unc_baseline[0] = len(bare.get("unconnected_items", []) or [])
 
         def _existing_via_near(pt, tol=0.2):
             return any(abs(pt[0] - vx) <= tol and abs(pt[1] - vy) <= tol

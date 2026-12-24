@@ -652,7 +652,8 @@ def route_krt_then_fr(
             "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })
         if not fr.get("ok"):
-            result["stage"] = "fr_around_locked_krt"
+            if fr.get("stage") not in ("drc", "isolation_unchecked"):   # routed, not checked
+                result["stage"] = "fr_around_locked_krt"
             return result
         result["stage"] = "fr_finished_around_locked_krt"
         if Path(out_pcb).exists():           # SR-2106: the input's lock state ships

@@ -1021,8 +1021,8 @@ def autoroute(
     verified before the route starts (a per-pair rule that collapsed into one
     global clearance, SR-702, refuses), and the ROUTED board is gated against
     those same rules afterwards: an isolation violation returns ``ok: False``
-    with ``stage: "isolation_gate"`` rather than a successful-looking route on
-    a non-compliant board. ``result["isolation"]`` carries both verdicts.
+    with ``stage: "isolation_gate"`` (``isolation_unchecked`` when KiCad
+    gave no answer). ``result["isolation"]`` carries both verdicts.
     ⚠ The 60601-1 distances behind those rules are vendor-app-note sourced,
     not hand-read from the paywalled IEC standard — see
     ``authoring/isolation_rules.py``.

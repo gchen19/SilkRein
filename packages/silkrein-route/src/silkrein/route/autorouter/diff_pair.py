@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.drc_report import why_no_report
 
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
@@ -264,7 +265,10 @@ def route_diff_pairs(
                 b = _erc_violation_count(erc_before.report
                                          if erc_before else None)
                 a = _erc_violation_count(erc_after.report)
+                why = why_no_report(erc_after) or (erc_before and why_no_report(erc_before))
                 result["erc_delta"] = {
+                    "sch": str(erc_root), "error": f"KiCad could not check it: {why}",
+                } if why else {
                     "sch": str(erc_root),
                     "before_count": b, "after_count": a, "net": a - b,
                 }

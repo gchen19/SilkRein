@@ -914,7 +914,8 @@ def autoroute(
     * the ROUTED board is gated against its own ``iso_*`` ``.kicad_dru`` rules
       by stock ``kicad-cli pcb drc``. Any isolation violation flips
       ``result["ok"]`` to False with ``stage: "isolation_gate"`` and the
-      violations attached. A route that reports success while sitting on a
+      violations attached; a board KiCad gave no answer on is
+      ``isolation_unchecked``. A route that reports success while sitting on a
       creepage breach is worse than a failed route, because somebody ships it.
 
     ``isolation_certified_barriers`` (``{ref: certified_creepage_mm}``, from

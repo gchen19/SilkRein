@@ -139,7 +139,7 @@ def _route_no_plane(pcb: Path, cli, backend) -> "tuple":
     if not out.get("ok"):
         return None, {"ok": False, "reason": out.get("reason")}, None
     rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report or {}
+                  schematic_parity=False, rules_from=routed).report
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     return len(unc) + len(errs), {"ok": True, "unconnected": len(unc),

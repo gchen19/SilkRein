@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.drc_report import why_no_report
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
@@ -147,6 +148,11 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc_out = drc.to_dict() if drc else {"skipped": "no PCB found"}
     completeness = (_erc_completeness(erc.report) if erc
                     else {"skipped": "no schematic found"})
+    if erc and (why := why_no_report(erc)):
+        # Nothing was read, so nothing is clean, and a count of 0 would be a guess.
+        completeness |= {"errors": None, "kicad_errors": None, "net_merges": None,
+                         "clean": False, "trustworthy": False,
+                         "reason": f"KiCad could not check it: {why}"}
     if legacy_diag is not None:
         completeness["legacy_schematic"] = legacy_diag
         if not legacy_diag["erc_trustworthy"]:

@@ -40,6 +40,7 @@ from collections import Counter
 from pathlib import Path
 
 from silkrein.core.drc import carry_project
+from silkrein.core.drc_report import why_no_report
 
 from . import footprint_attrs as fa
 from . import schematic_parity_sync as sps
@@ -478,7 +479,10 @@ def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
             # _stage put beside it — the board's own (SR-1202).
             res = cli.drc(staged, report_path=Path(td) / f"{label}.drc.json",
                           schematic_parity=True, refill_zones=True, rules_from=staged)
-            report = dict(res.report or {})
+            if (why := why_no_report(res)):
+                msg = f"KiCad could not check the board {label} the sync: {why}"
+                raise SyncRefused("no_drc_report", [], msg)
+            report = dict(res.report)
             if res.parity_skipped:
                 report["parity_skipped"] = res.parity_skipped
             reports.append(report)

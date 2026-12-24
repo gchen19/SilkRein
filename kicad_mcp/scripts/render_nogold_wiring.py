@@ -200,7 +200,7 @@ def _count_unrouted(pcb: Path, cli: KiCadCli) -> int:
             cli.refill_zones(pcb, rules_from=pcb)
         except Exception:
             pass
-    rep = cli.drc(pcb, schematic_parity=False, rules_from=pcb).report or {}
+    rep = cli.drc(pcb, schematic_parity=False, rules_from=pcb).report
     return len(rep.get("unconnected_items", []) or [])
 
 
@@ -247,7 +247,7 @@ def _placement_drc(placed: Path, cli: KiCadCli):
     clustering lever regresses) from intra-IC synthetic-footprint shorts. A non-zero
     placement count is a loud warning — a clustering regression can't hide behind a
     "routed to N" headline."""
-    rep = cli.drc(placed, schematic_parity=False, rules_from=placed).report or {}
+    rep = cli.drc(placed, schematic_parity=False, rules_from=placed).report
     placement, footprint = triage_placement_drc(rep)
     samples = [describe_violation(v) for v in placement[:4]]
     return len(placement), len(footprint), samples

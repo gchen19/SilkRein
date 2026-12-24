@@ -769,6 +769,7 @@ def route_fanned(
         fanned = Path(td) / "fanned" / pcb.name
         fo = fanout_board(pcb, fanned, mode=mode, verify=verify, planner=planner, **opts)
         summary = public(fo)
+        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
         # a copy KiCad had no time to check is routed all the same: the routed board is graded
         slow = fo.get("stage") == "drc" and timed_out(fo.get("reason"))
         if not fo.get("_copper") or not (fo["ok"] or slow):
@@ -786,7 +787,6 @@ def route_fanned(
                     + "; the board was routed as it is",
                     *(summary.get("warnings") or [])]
             return result
-        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
         result = route(str(fanned), str(target))
         if not isinstance(result, dict):
             return result

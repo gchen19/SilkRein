@@ -262,6 +262,7 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
         Path(out).parent.mkdir(parents=True)
         shutil.copy(boards[0], out)
         return {"ok": False, "stage": stage, "reason": drc_report.why_no_report(lost),
+                "pcb_out": str(out),
                 "_copper": copper, "_locked_uuids": [], "warnings": []}
     monkeypatch.setattr(fanout_stage, "fanout_board", fan)
     asked = []
@@ -273,6 +274,7 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
                                     fanout="bga", verify=False, fr_version="2.6.0")
     assert (asked != [str(boards[0])]) is (said is None)
     assert [w for w in got["warnings"] if w.startswith(said or "fanout")] or said is None
+    assert got["fanout"]["pcb_out"] is None      # a temp file, gone by now
 
 
 CLOSE = SimpleNamespace(report={"violations": [{"type": "clearance", "severity": "error",
