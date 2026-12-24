@@ -4,12 +4,11 @@
 only, so a 0.32 mm via on a 0.3 mm drill and a 0.05 mm arc track passed. This
 scan holds every board-level ``segment``, ``arc`` and ``via`` to the profile:
 
-* **error** — what the fab does not make. A via's ring is held to the fab's
-  published figure where the profile records one
-  (``min_via_annular_ring_floor_mm``), else to ``min_annular_ring_mm``.
+* **error** — what the fab does not make: every size is held to the published
+  figure where the profile records one, else to the value a build emits.
 * **warning** — what the fab makes and KiCad's DRC refuses under the rules a
-  build on this profile emits, which are stricter for some vias (JLC: 0.30 mm
-  drill, 0.13 mm ring).
+  build on this profile emits, which are stricter for some sizes (JLC: 0.127 mm
+  track, 0.30 mm drill, 0.13 mm ring).
 * **not_checked** — distances between items, and pad rings. They need net-aware
   geometry over every pad shape and zone fill, which is KiCad's DRC; the entries
   name the tool.
@@ -20,6 +19,7 @@ from .. import sexpr
 from .board_spec_model import BoardSpec
 from .board_spec_rules import board_design_rules, hdi_design_rules
 from .board_spec_validate import _violation
+from .fab_capabilities import fab_floor
 
 _EPS = 1e-6          # KiCad stores nanometres
 _WHY = ("this scan reads sizes, not distances; run KiCad's DRC with the project's {key} "
@@ -47,21 +47,37 @@ def _item(rule: str, requested: float, minimum: float, node, tag: str) -> dict:
     return v
 
 
-def _narrowest(doc, tag: str, rule: str, floor: float) -> tuple[list[dict], int]:
-    """The narrowest board-level ``tag`` item when it is under ``floor``, and how
-    many items state no width."""
+def _narrowest(doc, tag: str, rule: str, profile) -> tuple[list[dict], list[dict], int]:
+    """``(violations, warnings, how many state no width)`` of the board-level ``tag``
+    items: the narrowest under what the fab makes, or, when there is none, the
+    narrowest under the rule a build emits."""
+    floor = fab_floor(profile, "min_track_width_mm")
     rows = [(_mm(n, "width"), n) for n in doc if sexpr.tag_of(n) == tag]
     known = [(w, n) for w, n in rows if w is not None]
     unread = len(rows) - len(known)
     low = [r for r in known if r[0] < floor - _EPS]
     if not low:
-        return [], unread
+        thin = [w for w, _n in known if w < profile.min_track_width_mm - _EPS]
+        return [], [_thin_track(rule, min(thin), len(thin), profile)] if thin else [], unread
     width, node = min(low, key=lambda r: r[0])
     v = _item(rule, width, floor, node, "start")
     v["count"] = len(low)
     if len(low) > 1:
         v["message"] += f", the narrowest of {len(low)}"
-    return [v], unread
+    return [v], [], unread
+
+
+def _thin_track(rule: str, width: float, count: int, profile) -> dict:
+    """The advisory for tracks the fab makes and the profile's emitted DRC refuses."""
+    minimum = profile.min_track_width_mm
+    return {
+        "rule": f"{rule} under DRC rule", "severity": "warning",
+        "requested": round(width, 4), "minimum": minimum, "count": count,
+        "message": (
+            f"{count} {rule.removeprefix('routed ')}(s) down to {width:g} mm meet "
+            f"{profile.key}'s fab minimum but not the {minimum:g} mm min_track_width a "
+            f"project built on that profile gets, so KiCad's DRC reports them there"),
+    }
 
 
 def _via_size(via) -> float | None:
@@ -76,12 +92,13 @@ def _via_size(via) -> float | None:
 def via_floors(profile, *, micro: bool) -> dict[str, float]:
     """``{diameter, drill, ring}`` the fab makes. A microvia on a profile without
     them is held to the drilled-via floors."""
-    dia, drill = profile.min_microvia_diameter_mm, profile.min_microvia_drill_mm
+    dia = fab_floor(profile, "min_microvia_diameter_mm")
+    drill = fab_floor(profile, "min_microvia_drill_mm")
     if micro and dia is not None and drill is not None:
         return {"diameter": dia, "drill": drill, "ring": (dia - drill) / 2.0}
-    ring = profile.min_via_annular_ring_floor_mm
-    return {"diameter": profile.min_via_diameter_mm, "drill": profile.min_via_drill_mm,
-            "ring": profile.min_annular_ring_mm if ring is None else ring}
+    return {"diameter": fab_floor(profile, "min_via_diameter_mm"),
+            "drill": fab_floor(profile, "min_via_drill_mm"),
+            "ring": fab_floor(profile, "min_annular_ring_mm")}
 
 
 def _drc_rules(profile) -> dict[str, float]:
@@ -151,9 +168,8 @@ def scan_copper(doc, profile) -> dict:
 
     A too-thin track is one item for the narrowest (``count`` says how many);
     a via gives one item per floor it misses."""
-    floor = profile.min_track_width_mm
-    tracks, no_width = _narrowest(doc, "segment", "routed trace", floor)
-    arcs, arc_no_width = _narrowest(doc, "arc", "routed arc", floor)
+    tracks, thin, no_width = _narrowest(doc, "segment", "routed trace", profile)
+    arcs, thin_arcs, arc_no_width = _narrowest(doc, "arc", "routed arc", profile)
     vias, warnings, via_unread = _scan_vias(doc, profile)
-    return {"violations": tracks + arcs + vias, "warnings": warnings,
+    return {"violations": tracks + arcs + vias, "warnings": thin + thin_arcs + warnings,
             "not_checked": _not_checked(profile, no_width + arc_no_width + via_unread)}

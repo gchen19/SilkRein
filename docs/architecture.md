@@ -253,7 +253,10 @@ surface. It decides nothing about a design.
   - `_parse`: `parse_board_spec`, 143 lines;
   - `_validate`: `validate_against_fab`, 180 lines;
   - `_rules`: `resolve_design_rules`, `stackup_provenance`;
-  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`;
+  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`. The
+    figures come from `fab_data/*.toml` (`fab_profile_data`, `fab_data_fields`), user
+    files from `$SILKREIN_FAB_PROFILES` (`fab_user_profiles`), and `fab_capabilities`
+    keeps published and design values apart (`docs/fab_profiles.md`);
   - `_stackup`: generated 2/4/6/N-layer stackups, `assign_planes`;
   - `_impedance`: `solve_impedance_stackup`, 212 lines, the largest function in core;
   - `_density`, `_mask`, `_stackup_check`.

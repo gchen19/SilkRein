@@ -1,0 +1,121 @@
+# PCBWay's HDI process. Taken over from the profile as it was first written: the page
+# was named, the day it was read was not, and it has not been re-read since (the site
+# is not reachable from where this file was written). Treat every figure as
+# unconfirmed until the page is read again.
+format_version = 1
+
+[manufacturer]
+key = "pcbway"
+name = "PCBWay"
+url = "https://www.pcbway.com"
+
+[sources.hdi]
+url = "https://www.pcbway.com/pcb-manufacturing.html"
+title = "PCBWay PCB manufacturing capabilities (HDI)"
+note = "The reading date was not recorded."
+
+[capabilities.hdi.min_track_width_mm]
+published = 0.075
+unit = "mm"
+source = "hdi"
+note = "3 mil"
+
+[capabilities.hdi.min_clearance_mm]
+published = 0.075
+unit = "mm"
+source = "hdi"
+note = "3 mil"
+
+[capabilities.hdi.min_via_diameter_mm]
+published = 0.2
+unit = "mm"
+source = "hdi"
+
+[capabilities.hdi.min_via_drill_mm]
+published = 0.15
+unit = "mm"
+source = "hdi"
+applies_to = "mechanical drill"
+
+[capabilities.hdi.min_annular_ring_mm]
+published = 0.075
+unit = "mm"
+source = "hdi"
+
+[capabilities.hdi.min_microvia_diameter_mm]
+published = 0.2
+unit = "mm"
+source = "hdi"
+
+[capabilities.hdi.min_microvia_drill_mm]
+published = 0.1
+unit = "mm"
+source = "hdi"
+applies_to = "laser drill"
+
+[capabilities.hdi.copper_weight_oz]
+published = 1.0
+unit = "oz"
+source = "hdi"
+
+[capabilities.hdi.default_track_width_mm]
+design_default = 0.09
+unit = "mm"
+
+[capabilities.hdi.default_clearance_mm]
+design_default = 0.09
+unit = "mm"
+
+[capabilities.hdi.default_via_diameter_mm]
+design_default = 0.3
+unit = "mm"
+
+[capabilities.hdi.default_via_drill_mm]
+design_default = 0.15
+unit = "mm"
+
+[capabilities.hdi.supported_finishes]
+published = ["ENIG", "ENEPIG", "OSP"]
+source = "hdi"
+
+[capabilities.hdi.supports_via_in_pad]
+published = true
+source = "hdi"
+
+[capabilities.hdi.min_component_size_metric]
+published = "01005"
+source = "hdi"
+
+# PCBWay quotes panels per order; no page was recorded for these.
+[capabilities.hdi.min_panel_rail_mm]
+published = 5.0
+unit = "mm"
+basis = "No page was recorded; carried over from the first version of this profile."
+
+[capabilities.hdi.min_panel_gap_mm]
+published = 2.0
+unit = "mm"
+basis = "No page was recorded; carried over from the first version of this profile."
+
+[capabilities.hdi.min_panel_edge_clearance_mm]
+published = 0.5
+unit = "mm"
+basis = "No page was recorded; carried over from the first version of this profile."
+
+[capabilities.hdi.vscore_max_board_thickness_mm]
+published = 3.2
+unit = "mm"
+basis = "No page was recorded; carried over from the first version of this profile."
+
+[capabilities.hdi.max_panel_size_mm]
+published = [500, 500]
+unit = "mm"
+basis = "No page was recorded; carried over from the first version of this profile."
+
+[profiles.pcbway_hdi_multilayer]
+display_name = "PCBWay HDI multilayer (3 mil, any-layer laser microvia, 1 oz; NO published HDI stackup in the catalog - emits the generic table)"
+supported_layers = [4, 6, 8, 10, 12]
+controlled_impedance = true
+listing_order = 4
+uses = ["hdi"]
+repo_stackups = [4, 6]

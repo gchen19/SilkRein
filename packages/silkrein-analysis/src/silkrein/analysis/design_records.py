@@ -162,9 +162,12 @@ def spec_sha256(spec: Any) -> str:
 
 
 def fab_profile_sha256(key: str) -> str:
-    """Hash of the catalog's data for ``key``; ``ValueError`` when it is not in it."""
+    """Hash of the catalog's data for ``key``; ``ValueError`` when it is not in it.
+    Where and when a figure was read is left out: reading a page again and finding
+    the same value changes no board."""
     from silkrein.core.authoring.board_spec import list_fab_profiles
-    return model.sha256_json(list_fab_profiles(key))
+    return model.sha256_json([{k: v for k, v in row.items() if k != "figures"}
+                              for row in list_fab_profiles(key)])
 
 
 def _file_sha256(path: Path, hash_of: str) -> str | None:

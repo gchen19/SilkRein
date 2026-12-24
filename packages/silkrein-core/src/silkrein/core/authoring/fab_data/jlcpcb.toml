@@ -1,0 +1,990 @@
+# JLCPCB. Every published figure was read from the page its source names, on the
+# date given there; `quote` is that page's wording, which
+# kicad_mcp/scripts/check_fab_pages.py looks for again. Lengths JLCPCB states in mil
+# are converted. The format is described in docs/fab_profiles.md.
+format_version = 1
+
+[manufacturer]
+key = "jlcpcb"
+name = "JLCPCB"
+url = "https://jlcpcb.com"
+
+[sources.rigid]
+url = "https://jlcpcb.com/capabilities/pcb-capabilities"
+title = "Rigid PCB Capabilities"
+read = 2026-12-24
+
+[sources.hdi]
+url = "https://jlcpcb.com/help/article/hdi-pcb-capabilities-faq"
+title = "HDI High-Density Interconnect PCBs (JLCPCB help center)"
+read = 2026-12-24
+
+[sources.flex]
+url = "https://jlcpcb.com/capabilities/flex-pcb-capabilities"
+title = "Flexible PCB Capabilities"
+read = 2026-12-24
+
+[sources.assembly]
+url = "https://jlcpcb.com/capabilities/pcb-assembly-capabilities"
+title = "PCB Assembly Technical Capabilities"
+read = 2026-12-24
+
+[sources.stencil]
+url = "https://jlcpcb.com/capabilities/pcb-stencil-manufacturing"
+title = "Stencil Capabilities"
+read = 2026-12-24
+
+# ---------------------------------------------------------------------------
+# The standard rigid process, 1 oz outer copper. Rows the page splits by layer
+# count are given here for 2 layers; [capabilities.multilayer] has the others.
+# ---------------------------------------------------------------------------
+
+[capabilities.standard.min_track_width_mm]
+published = 0.10
+design_default = 0.127
+unit = "mm"
+source = "rigid"
+quote = "1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil)"
+applies_to = "1 oz copper, 1 and 2 layers"
+options = [
+  { value = 0.16, applies_to = "2 oz copper, 2 layers" },
+  { value = 0.20, applies_to = "2.5 oz copper, 2 layers" },
+  { value = 0.25, applies_to = "3.5 oz copper, 2 layers" },
+  { value = 0.30, applies_to = "4.5 oz copper, 2 layers" },
+]
+
+[capabilities.standard.min_clearance_mm]
+published = 0.10
+design_default = 0.127
+unit = "mm"
+source = "rigid"
+quote = "1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil)"
+applies_to = "1 oz copper, 1 and 2 layers"
+options = [
+  { value = 0.16, applies_to = "2 oz copper, 2 layers" },
+  { value = 0.20, applies_to = "2.5 oz copper, 2 layers" },
+  { value = 0.25, applies_to = "3.5 oz copper, 2 layers" },
+  { value = 0.30, applies_to = "4.5 oz copper, 2 layers" },
+]
+
+[capabilities.standard.min_via_diameter_mm]
+published = 0.45
+unit = "mm"
+source = "rigid"
+quote = "0.2mm or 0.25mm hole size with via diameter less than 0.45mm, will cost more"
+applies_to = "standard price"
+options = [
+  { value = 0.25, applies_to = "extra cost, on a 0.15 mm hole" },
+  { value = 0.20, applies_to = "extra cost, on a 0.1 mm hole, boards up to 1 mm, ENIG or OSP" },
+]
+
+# KiCad has one minimum for every hole and the router sizes its vias by it, so the
+# design default is also the project's min_through_hole_diameter.
+[capabilities.standard.min_via_drill_mm]
+published = 0.20
+design_default = 0.30
+unit = "mm"
+source = "rigid"
+quote = "Preferred Min. Via hole size: 0.2mm"
+applies_to = "standard price, in a via of 0.45 mm or more"
+options = [
+  { value = 0.15, applies_to = "extra cost, 2 layers and multilayer" },
+  { value = 0.10, applies_to = "extra cost, boards up to 1 mm, ENIG or OSP" },
+]
+
+[capabilities.standard.min_annular_ring_mm]
+published = 0.05
+design_default = 0.13
+unit = "mm"
+source = "rigid"
+quote = "Via diameter should be 0.1mm(0.15mm preferred) larger than Via hole size."
+applies_to = "vias"
+options = [{ value = 0.075, applies_to = "preferred" }]
+note = "Half of the 0.1 mm the page asks for between hole and diameter. A component hole needs more: min_pth_annular_ring_mm."
+
+[capabilities.standard.min_pad_hole_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "2-layer: 0.15 – 6.3 mm"
+applies_to = "plated holes in a footprint's pads, standard price"
+options = [{ value = 0.15, applies_to = "the smallest drill, extra cost" }]
+note = "The drill range starts at 0.15 mm; 0.20 mm is the smallest hole the page does not call more costly."
+
+# Two published distances and one KiCad rule: the larger one, between pad holes, is
+# the figure here.
+[capabilities.standard.min_hole_to_hole_mm]
+published = 0.45
+design_default = 0.50
+unit = "mm"
+source = "rigid"
+quote = "Pad Hole-to-Hole Spacing | 0.45mm"
+applies_to = "holes of component pads"
+
+[capabilities.standard.min_via_hole_to_hole_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "Via Hole-to-Hole Spacing | 0.2mm"
+
+[capabilities.standard.min_hole_clearance_mm]
+published = 0.20
+design_default = 0.25
+unit = "mm"
+source = "rigid"
+quote = "Via hole to Track | 0.2mm"
+applies_to = "via holes, inner and outer layers"
+note = "A build writes 0.20 as a rule for via holes only and keeps 0.25 for the others. A component hole needs more: min_pth_hole_to_track_mm."
+
+[capabilities.standard.copper_weight_oz]
+published = 1.0
+unit = "oz"
+source = "rigid"
+quote = "2-layer: 1 oz / 2 oz / 2.5 oz / 3.5 oz / 4.5oz"
+applies_to = "finished outer copper, the thinnest offered"
+
+[capabilities.standard.default_track_width_mm]
+design_default = 0.20
+unit = "mm"
+
+[capabilities.standard.default_clearance_mm]
+design_default = 0.15
+unit = "mm"
+
+[capabilities.standard.default_via_diameter_mm]
+design_default = 0.60
+unit = "mm"
+
+[capabilities.standard.default_via_drill_mm]
+design_default = 0.30
+unit = "mm"
+
+[capabilities.standard.supported_finishes]
+published = ["HAL SnPb", "HAL lead-free", "ENIG", "OSP"]
+source = "rigid"
+quote = "HASL (leaded / lead-free), ENlG, OSP"
+applies_to = "2 and 4 layers"
+note = "KiCad's names for the finishes. HASL is not offered on boards of 0.4 mm or less, which no check looks at."
+
+[capabilities.standard.min_component_size_metric]
+published = "01005"
+design_default = "0201"
+source = "assembly"
+quote = "Minimum Package | 0402 | 01005"
+applies_to = "Standard PCBA"
+options = [{ value = "0402", applies_to = "Economic PCBA" }]
+
+[capabilities.standard.test_methods]
+published = ["flying_probe"]
+basis = "Not re-read on 2026-12-24: none of the pages names the electrical test. The earlier entry came from the order form."
+
+[capabilities.standard.default_test_method]
+design_default = "flying_probe"
+
+[capabilities.standard.min_silk_text_height_mm]
+published = 1.0
+design_default = 0.8
+unit = "mm"
+source = "rigid"
+quote = "Characters height less than 40 mil(1.0mm) will be unidentifiable."
+
+[capabilities.standard.min_silk_stroke_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "Characters width less than 0.15mm will be unidentifiable."
+
+[capabilities.standard.min_silk_clearance_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "The Minimum Distance Between Pad and Silkscreen is 0.15mm."
+
+[capabilities.standard.min_board_thickness_mm]
+published = 0.4
+unit = "mm"
+source = "rigid"
+quote = "Thickness for FR4 are: 0.4/0.6/0.8/1.0/1.2/1.6/2.0 mm"
+
+[capabilities.standard.max_board_thickness_mm]
+published = 2.0
+unit = "mm"
+source = "rigid"
+quote = "2.5 mm and above are for 12+ layer PCBs only"
+applies_to = "up to 10 layers"
+options = [{ value = 4.5, applies_to = "12 layers and more" }]
+
+[capabilities.standard.stencil_thickness_mm]
+published = 0.12
+unit = "mm"
+source = "stencil"
+quote = "0.10 mm, 0.12 mm, 0.15 mm, 0.18 mm, 0.20 mm."
+applies_to = "one of the five thicknesses at no extra cost"
+
+[capabilities.standard.min_npth_hole_mm]
+published = 0.50
+unit = "mm"
+source = "rigid"
+quote = "Min. Non-plated holes | 0.50mm"
+
+[capabilities.standard.max_drill_mm]
+published = 6.3
+unit = "mm"
+source = "rigid"
+quote = "2-layer: 0.15 – 6.3 mm"
+note = "Larger holes are routed."
+
+[capabilities.standard.min_plated_slot_mm]
+published = 0.50
+unit = "mm"
+source = "rigid"
+quote = "2-layer: 0.5mm Multi-layer: 0.35mm"
+applies_to = "slot width, 2 layers"
+
+[capabilities.standard.min_npth_slot_mm]
+published = 1.0
+unit = "mm"
+source = "rigid"
+quote = "The minimum Non-Plated Slot Width is 1.0mm"
+
+[capabilities.standard.min_castellated_hole_mm]
+published = 0.50
+unit = "mm"
+source = "rigid"
+quote = "Hole diameter (Φ): ≥ 0.5 mm"
+applies_to = "boards of at least 10 x 10 mm and 0.6 mm"
+
+[capabilities.standard.min_castellated_edge_mm]
+published = 1.0
+unit = "mm"
+source = "rigid"
+quote = "Hole to board edge (L): ≥ 1 mm"
+
+[capabilities.standard.min_castellated_spacing_mm]
+published = 0.50
+unit = "mm"
+source = "rigid"
+quote = "Hole to hole (D): ≥ 0.5 mm"
+
+[capabilities.standard.max_plugged_via_mm]
+published = 0.50
+unit = "mm"
+source = "rigid"
+quote = "Filled vias must be no wider than 0.5 mm diameter"
+applies_to = "vias plugged with solder mask"
+
+[capabilities.standard.min_filled_via_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "Compatible with via diameters from 0.15 to 0.55 mm."
+applies_to = "via-in-pad, epoxy or copper paste filled and capped"
+
+[capabilities.standard.max_filled_via_mm]
+published = 0.55
+unit = "mm"
+source = "rigid"
+quote = "Compatible with via diameters from 0.15 to 0.55 mm."
+applies_to = "via-in-pad, epoxy or copper paste filled and capped"
+
+[capabilities.standard.min_pth_annular_ring_mm]
+published = 0.18
+unit = "mm"
+source = "rigid"
+quote = "1 oz: Recommended 0.25 mm or above; absolute minimum 0.18 mm"
+applies_to = "component holes, 1 oz, 2 layers"
+options = [
+  { value = 0.25, applies_to = "recommended, 1 oz, 2 layers" },
+  { value = 0.254, applies_to = "2 oz" },
+]
+
+[capabilities.standard.min_pth_hole_to_track_mm]
+published = 0.28
+unit = "mm"
+source = "rigid"
+quote = "0.35mm is recommended, minimum 0.28mm"
+options = [{ value = 0.35, applies_to = "recommended" }]
+
+[capabilities.standard.min_npth_hole_to_track_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "NPTH to Track | 0.2mm"
+
+[capabilities.standard.min_inner_pth_hole_clearance_mm]
+published = 0.30
+unit = "mm"
+source = "rigid"
+quote = "Inner layer PTH pad hole to copper clearance | 0.3mm"
+
+[capabilities.standard.min_copper_edge_clearance_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "Copper clearance from routed board edges: ≧0.2 mm"
+applies_to = "routed edges and slots"
+
+[capabilities.standard.min_vcut_edge_clearance_mm]
+published = 0.40
+unit = "mm"
+source = "rigid"
+quote = "Copper clearance from V-cut board edges: ≧0.4 mm"
+
+[capabilities.standard.min_same_net_spacing_mm]
+published = 0.25
+unit = "mm"
+source = "rigid"
+quote = "Same-net track spacing | 0.25mm"
+
+[capabilities.standard.min_smd_pad_gap_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "SMD pad to pad clearance (different nets) | 0.15mm"
+
+[capabilities.standard.min_bga_pad_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "0.2mm-0.25mm BGA pad diameter requires ENIG"
+
+[capabilities.standard.min_mask_bridge_mm]
+published = 0.10
+unit = "mm"
+source = "rigid"
+quote = "Min. pad spacing: 0.10 mm (green, red, yellow, blue, purple)"
+applies_to = "1 oz; green, red, yellow, blue, purple"
+options = [
+  { value = 0.13, applies_to = "1 oz; black, white" },
+  { value = 0.20, applies_to = "2 oz, any colour" },
+]
+
+[capabilities.standard.min_mask_to_track_mm]
+published = 0.09
+unit = "mm"
+source = "rigid"
+quote = "Keep at least 0.09 mm clearance between soldermask openings and neighboring traces."
+
+[capabilities.standard.outline_tolerance_mm]
+published = 0.20
+unit = "mm"
+source = "rigid"
+quote = "±0.2 mm (regular precision); ±0.1 mm (high precision)"
+options = [
+  { value = 0.10, applies_to = "high precision routing" },
+  { value = 0.40, applies_to = "V-cut edges" },
+]
+
+[capabilities.standard.track_width_tolerance_pct]
+published = 20
+unit = "%"
+source = "rigid"
+quote = "Track width tolerance | ±20%"
+
+[capabilities.standard.max_copper_layers]
+published = 32
+source = "rigid"
+quote = "Layer count | 1-32 Layers"
+
+[capabilities.standard.min_board_size_mm]
+published = [3, 3]
+unit = "mm"
+source = "rigid"
+quote = "FR4/Rogers/PTFE: 3 × 3 mm"
+applies_to = "boards of 0.6 mm and more"
+
+[capabilities.standard.max_board_size_mm]
+published = [670, 600]
+unit = "mm"
+source = "rigid"
+quote = "FR4(2-layer): 670 × 600 mm"
+applies_to = "2 layers, 0.8 mm and more"
+options = [
+  { value = [599, 497], applies_to = "boards under 0.8 mm" },
+  { value = [1020, 600], applies_to = "2 layers, the most the page says can be reached" },
+]
+
+# ---------------------------------------------------------------------------
+# What the same page gives for more than two layers.
+# ---------------------------------------------------------------------------
+
+[capabilities.multilayer.min_track_width_mm]
+published = 0.09
+design_default = 0.127
+unit = "mm"
+source = "rigid"
+quote = "Multilayer: 0.09 / 0.09 mm (3.5 / 3.5 mil). 3 mil is acceptable in BGA fan-outs."
+applies_to = "1 oz copper, multilayer"
+options = [
+  { value = 0.0762, applies_to = "BGA fan-outs only" },
+  { value = 0.15, applies_to = "2 oz copper, multilayer" },
+]
+
+[capabilities.multilayer.min_clearance_mm]
+published = 0.09
+design_default = 0.127
+unit = "mm"
+source = "rigid"
+quote = "Multilayer: 0.09 / 0.09 mm (3.5 / 3.5 mil). 3 mil is acceptable in BGA fan-outs."
+applies_to = "1 oz copper, multilayer"
+options = [
+  { value = 0.0762, applies_to = "BGA fan-outs only" },
+  { value = 0.15, applies_to = "2 oz copper, multilayer" },
+]
+
+[capabilities.multilayer.min_pth_annular_ring_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "1 oz: Recommended 0.20 mm or above; absolute minimum 0.15 mm"
+applies_to = "component holes, 1 oz, multilayer"
+options = [
+  { value = 0.20, applies_to = "recommended, 1 oz, multilayer" },
+  { value = 0.254, applies_to = "2 oz" },
+]
+
+[capabilities.multilayer.min_plated_slot_mm]
+published = 0.35
+unit = "mm"
+source = "rigid"
+quote = "2-layer: 0.5mm Multi-layer: 0.35mm"
+applies_to = "slot width, multilayer"
+
+[capabilities.multilayer.impedance_tolerance_pct]
+published = 10
+unit = "%"
+source = "rigid"
+quote = "Impedance Tolerance | ±10%"
+options = [{ value = 5, applies_to = "on special request" }]
+
+[capabilities.multilayer.max_board_size_mm]
+published = [663, 593]
+unit = "mm"
+source = "rigid"
+quote = "FR4(4-layer): 663 × 593 mm"
+applies_to = "4 layers, 0.8 mm and more"
+options = [
+  { value = [599, 497], applies_to = "boards under 0.8 mm" },
+  { value = [1016, 596], applies_to = "4 layers, the most the page says can be reached" },
+]
+
+# HASL ends at 4 layers.
+[capabilities.six_and_more.supported_finishes]
+published = ["ENIG", "OSP"]
+source = "rigid"
+quote = "FR-4/HDI boards with 6 or more layers, boards with a thickness ≤ 0.4 mm, high-frequency boards, copper-based PCBs, and FPCs do not support HASL."
+applies_to = "6 layers and more"
+
+[capabilities.six_and_more.max_board_size_mm]
+published = [656, 586]
+unit = "mm"
+source = "rigid"
+quote = "FR4(6-layer and above): 656 × 586 mm"
+applies_to = "6 layers and more, 0.8 mm and more"
+options = [{ value = [599, 497], applies_to = "boards under 0.8 mm" }]
+
+# ---------------------------------------------------------------------------
+# Laser microvias, on the 4- and 6-layer profiles and the HDI one.
+# ---------------------------------------------------------------------------
+
+[capabilities.microvia.min_microvia_drill_mm]
+published = 0.075
+design_default = 0.10
+unit = "mm"
+source = "hdi"
+quote = "0.075–0.125 mm"
+applies_to = "laser-drilled blind vias"
+options = [{ value = 0.10, applies_to = "the default laser hole" }]
+
+[capabilities.microvia.min_microvia_diameter_mm]
+published = 0.225
+design_default = 0.20
+unit = "mm"
+source = "hdi"
+quote = "Laser drilled; the corresponding pad diameter should be at least 0.15 mm larger than the blind-via diameter."
+applies_to = "a 0.075 mm laser hole"
+options = [{ value = 0.25, applies_to = "the default 0.10 mm laser hole" }]
+note = "The smallest laser hole plus the 0.15 mm the page asks for."
+
+[capabilities.microvia.supports_via_in_pad]
+published = true
+source = "rigid"
+quote = "This process is the default for 6-layer and above multilayer boards."
+
+# ---------------------------------------------------------------------------
+# HDI (advanced) process.
+# ---------------------------------------------------------------------------
+
+[capabilities.advanced.min_track_width_mm]
+published = 0.0762
+design_default = 0.0889
+unit = "mm"
+source = "hdi"
+quote = "3 mil / 3 mil"
+applies_to = "HDI, inner and outer layers"
+options = [{ value = 0.0686, applies_to = "the limit" }]
+
+[capabilities.advanced.min_clearance_mm]
+published = 0.0762
+design_default = 0.0889
+unit = "mm"
+source = "hdi"
+quote = "3 mil / 3 mil"
+applies_to = "HDI, inner and outer layers"
+options = [{ value = 0.0686, applies_to = "the limit" }]
+
+[capabilities.advanced.min_via_diameter_mm]
+published = 0.25
+unit = "mm"
+source = "rigid"
+quote = "Multilayer: 0.15 mm hole size / 0.25 mm via diameter"
+applies_to = "through vias, extra cost"
+
+[capabilities.advanced.min_via_drill_mm]
+published = 0.15
+unit = "mm"
+source = "hdi"
+quote = "≥ 0.15 mm | Mechanical drilling; the corresponding pad diameter should be at least 0.10 mm larger than the through-hole diameter."
+applies_to = "through vias, extra cost"
+
+[capabilities.advanced.min_annular_ring_mm]
+published = 0.05
+design_default = 0.075
+unit = "mm"
+source = "hdi"
+quote = "Mechanical drilling; the corresponding pad diameter should be at least 0.10 mm larger than the through-hole diameter."
+applies_to = "through vias"
+note = "Half of the 0.10 mm the page asks for between hole and pad."
+
+[capabilities.advanced.min_hole_clearance_mm]
+published = 0.20
+design_default = 0.25
+unit = "mm"
+source = "rigid"
+quote = "Via hole to Track | 0.2mm"
+applies_to = "via holes"
+options = [{ value = 0.15, applies_to = "blind, buried and through vias of an HDI board (the HDI page)" }]
+
+[capabilities.advanced.min_hole_to_hole_mm]
+published = 0.45
+design_default = 0.25
+unit = "mm"
+source = "rigid"
+quote = "Pad Hole-to-Hole Spacing | 0.45mm"
+applies_to = "holes of component pads"
+options = [{ value = 0.24, applies_to = "blind via to another via, different nets (the HDI page)" }]
+
+[capabilities.advanced.copper_weight_oz]
+published = 1.0
+unit = "oz"
+source = "rigid"
+quote = "Multi-layer: 1 oz / 2 oz"
+applies_to = "finished outer copper"
+
+[capabilities.advanced.default_track_width_mm]
+design_default = 0.10
+unit = "mm"
+
+[capabilities.advanced.default_clearance_mm]
+design_default = 0.10
+unit = "mm"
+
+[capabilities.advanced.default_via_diameter_mm]
+design_default = 0.30
+unit = "mm"
+
+[capabilities.advanced.default_via_drill_mm]
+design_default = 0.15
+unit = "mm"
+
+[capabilities.advanced.supported_finishes]
+published = ["ENIG", "HAL lead-free", "OSP"]
+source = "rigid"
+quote = "HASL (leaded / lead-free), ENlG, OSP"
+applies_to = "4 layers"
+note = "At 6 layers the page excludes HASL. The profile serves both counts and has one list, so a 6-layer HASL board is not refused."
+
+[capabilities.advanced.min_component_size_metric]
+published = "01005"
+source = "assembly"
+quote = "Minimum Package | 0402 | 01005"
+applies_to = "Standard PCBA"
+
+[capabilities.advanced.min_board_thickness_mm]
+published = 0.5
+design_default = 0.4
+unit = "mm"
+source = "hdi"
+quote = "Delivered finished board thickness (0.5 mm thickness is limited to 4-layer boards)."
+applies_to = "4 layers"
+
+[capabilities.advanced.max_board_thickness_mm]
+published = 3.0
+unit = "mm"
+source = "hdi"
+quote = "0.5–3.0 mm"
+
+[capabilities.advanced.max_copper_layers]
+published = 24
+source = "hdi"
+quote = "Currently supports 4-24 layer blind/buried-via boards"
+
+[capabilities.advanced.min_board_size_mm]
+published = [5, 5]
+unit = "mm"
+source = "hdi"
+quote = "minimum size: 5 × 5 mm, maximum size: 560 × 460 mm."
+
+[capabilities.advanced.max_board_size_mm]
+published = [560, 460]
+unit = "mm"
+source = "hdi"
+quote = "minimum size: 5 × 5 mm, maximum size: 560 × 460 mm."
+
+# ---------------------------------------------------------------------------
+# Panels: every rigid profile.
+# ---------------------------------------------------------------------------
+
+[capabilities.panel.min_panel_rail_mm]
+published = 5.0
+unit = "mm"
+source = "rigid"
+quote = "For SMT assembly at JLCPCB, use 5 mm tooling edges, 2 mm tooling holes"
+applies_to = "panels assembled by JLCPCB"
+options = [{ value = 3.0, applies_to = "bare panels" }]
+
+[capabilities.panel.min_panel_gap_mm]
+published = 2.0
+unit = "mm"
+source = "rigid"
+quote = "The spacing between boards should be ≥ 2 mm"
+options = [{ value = 1.6, applies_to = "mouse-bite panels" }]
+
+[capabilities.panel.min_panel_tab_mm]
+published = 5.0
+design_default = 3.0
+unit = "mm"
+source = "rigid"
+quote = "The minimum width of breakaway tab is 4mm. For breakaway with mouse-bites, the minimum width is 5mm."
+applies_to = "tabs with mouse bites"
+options = [{ value = 4.0, applies_to = "tabs without mouse bites" }]
+
+[capabilities.panel.min_panel_edge_clearance_mm]
+published = 0.4
+design_default = 0.5
+unit = "mm"
+source = "rigid"
+quote = "Copper clearance from V-cut board edges: ≧0.4 mm"
+applies_to = "V-cut edges"
+options = [{ value = 0.2, applies_to = "routed edges" }]
+
+[capabilities.panel.vscore_min_board_thickness_mm]
+published = 0.6
+unit = "mm"
+source = "rigid"
+quote = "Dimension tolerance for V-cut board edges: ±0.4 mm. PCB thickness ≥ 0.6 mm"
+
+[capabilities.panel.vscore_max_board_thickness_mm]
+design_default = 3.0
+unit = "mm"
+note = "Not re-read on 2026-12-24: the page gives no upper limit for V-cut."
+
+[capabilities.panel.mouse_bite_hole_mm]
+published = 0.5
+unit = "mm"
+source = "rigid"
+quote = "Recommended diameter of mouse bite is 0.5mm-0.8mm"
+
+[capabilities.panel.mouse_bite_pitch_mm]
+published = 0.8
+design_default = 1.0
+unit = "mm"
+source = "rigid"
+quote = "Recommended distance between the two mouse-bites is 0.2-0.3mm."
+note = "A 0.5 mm hole plus 0.3 mm, reading the page's distance as edge to edge."
+
+[capabilities.panel.panel_tooling_hole_mm]
+published = 2.0
+design_default = 3.175
+unit = "mm"
+source = "rigid"
+quote = "use 5 mm tooling edges, 2 mm tooling holes"
+applies_to = "panels assembled by JLCPCB"
+
+[capabilities.panel.max_panel_size_mm]
+published = [475, 475]
+design_default = [400, 500]
+unit = "mm"
+source = "rigid"
+quote = "Min. panel dimensions: 70 × 70 mm; max. panel dimensions: 475 × 475 mm"
+applies_to = "V-cut panels"
+options = [{ value = [250, 250], applies_to = "panels assembled by JLCPCB" }]
+note = "The page gives no size for a mouse-bite panel; the design default is not on it."
+
+[capabilities.panel.fiducial_copper_dia_mm]
+published = 1.0
+unit = "mm"
+source = "rigid"
+quote = "1 mm fiducials centered at 3.85 mm from the panel edges"
+
+[capabilities.panel.fiducial_edge_clearance_mm]
+published = 3.85
+design_default = 3.0
+unit = "mm"
+source = "rigid"
+quote = "1 mm fiducials centered at 3.85 mm from the panel edges"
+applies_to = "fiducials on a panel's tooling edge"
+
+# ---------------------------------------------------------------------------
+# Profiles
+# ---------------------------------------------------------------------------
+
+[profiles.jlcpcb_2layer]
+display_name = "JLCPCB 2-layer (standard FR4, 1 oz)"
+supported_layers = [2]
+controlled_impedance = false
+uses = ["standard", "panel"]
+
+[profiles.jlcpcb_2layer.offered_stackups]
+2 = ["JLC-2L-1.6"]
+
+# The first stackup named is the one a build gets. For 4 layers that is the -3313,
+# not the -7628 JLCPCB builds when an order names none: the older generic table was
+# 0.6 % from its outer prepreg and 52 % from the -7628's, so boards sized on that
+# table keep their widths and plane depth.
+[profiles.jlcpcb_4layer]
+display_name = "JLCPCB 4-layer (JLC04161H-3313 by default, 1 oz outer / 0.5 oz inner; -7628 is JLC's no-requirement build)"
+supported_layers = [4]
+controlled_impedance = true
+uses = ["standard", "multilayer", "microvia", "panel"]
+
+[profiles.jlcpcb_4layer.offered_stackups]
+4 = ["JLC04161H-3313", "JLC04161H-7628", "JLC04161H-2116", "JLC04161H-1080"]
+
+[profiles.jlcpcb_6layer]
+display_name = "JLCPCB 6-layer (JLC06161H-3313 by default, 1 oz outer / 0.5 oz inner)"
+supported_layers = [6]
+controlled_impedance = true
+uses = ["standard", "multilayer", "six_and_more", "microvia", "panel"]
+
+[profiles.jlcpcb_6layer.offered_stackups]
+6 = [
+  "JLC06161H-3313",
+  "JLC-6L-1.6-no-requirement",
+  "JLC06161H-7628",
+  "JLC06161H-1080",
+  "JLC06161H-2116",
+]
+
+[profiles.jlcpcb_multilayer]
+display_name = "JLCPCB multilayer 8-20 (standard FR4, 1 oz, conservative floors; NO published stackup in the catalog - emits the generic table)"
+supported_layers = [8, 10, 12, 14, 16, 18, 20]
+controlled_impedance = true
+uses = ["standard", "multilayer", "six_and_more", "panel"]
+
+[profiles.jlcpcb_hdi_6layer]
+display_name = "JLCPCB 6-layer advanced/HDI (3.5 mil, laser microvia, 1 oz; NO published stackup in the catalog - emits the generic table)"
+supported_layers = [4, 6]
+controlled_impedance = true
+listing_order = 3
+uses = ["microvia", "advanced", "panel"]
+repo_stackups = [4, 6]
+
+# A process, not a tier of the rigid board: names_a_fab = false keeps the name
+# "jlcpcb" on 2 layers resolving to the FR4 profile. A single-sided flex is a
+# 2-layer board with nothing on B.Cu; say "1-layer" on the order.
+[profiles.flex_2layer]
+display_name = "Flex, 1 or 2 layers (25 um polyimide, 0.5 oz, ENIG; JLCPCB's published flex floors; 1-layer = B.Cu left empty)"
+names_a_fab = false
+supported_layers = [2]
+controlled_impedance = false
+listing_order = 5
+
+[[profiles.flex_2layer.default_stackups.2]]
+name = "F.Cu"
+kind = "copper"
+thickness_mm = 0.018
+
+[[profiles.flex_2layer.default_stackups.2]]
+name = "dielectric 1"
+kind = "dielectric"
+thickness_mm = 0.025
+material = "Polyimide"
+
+[[profiles.flex_2layer.default_stackups.2]]
+name = "B.Cu"
+kind = "copper"
+thickness_mm = 0.018
+
+[profiles.flex_2layer.capabilities.min_track_width_mm]
+published = 0.0889
+design_default = 0.1016
+unit = "mm"
+source = "flex"
+quote = "18 μm (0.5 oz) copper: 3.5/3.5 mil"
+applies_to = "0.5 oz copper"
+options = [
+  { value = 0.0762, applies_to = "0.33 oz copper" },
+  { value = 0.1016, applies_to = "1 oz copper" },
+]
+
+[profiles.flex_2layer.capabilities.min_clearance_mm]
+published = 0.0889
+design_default = 0.1016
+unit = "mm"
+source = "flex"
+quote = "18 μm (0.5 oz) copper: 3.5/3.5 mil"
+applies_to = "0.5 oz copper"
+options = [
+  { value = 0.0762, applies_to = "0.33 oz copper" },
+  { value = 0.1016, applies_to = "1 oz copper" },
+]
+
+[profiles.flex_2layer.capabilities.min_via_diameter_mm]
+published = 0.55
+unit = "mm"
+source = "flex"
+quote = "Regular: 0.3mm/0.55mm"
+applies_to = "standard price"
+options = [{ value = 0.30, applies_to = "extra cost, on a 0.10 mm hole, 2 layers" }]
+
+[profiles.flex_2layer.capabilities.min_via_drill_mm]
+published = 0.30
+unit = "mm"
+source = "flex"
+quote = "Regular: 0.3mm/0.55mm"
+applies_to = "standard price"
+options = [{ value = 0.10, applies_to = "extra cost, 2 layers" }]
+
+[profiles.flex_2layer.capabilities.min_annular_ring_mm]
+published = 0.10
+design_default = 0.125
+unit = "mm"
+source = "flex"
+quote = "Via diameter must be at least 0.2mm larger than via hole size, 0.25mm or above is better."
+applies_to = "vias"
+note = "Half of the 0.2 mm the page asks for between hole and diameter."
+
+[profiles.flex_2layer.capabilities.min_pth_annular_ring_mm]
+published = 0.18
+unit = "mm"
+source = "flex"
+quote = "≥ 0.25 mm recommended, absolute limit: 0.18 mm"
+applies_to = "component holes"
+
+[profiles.flex_2layer.capabilities.copper_weight_oz]
+published = 0.5
+unit = "oz"
+source = "flex"
+quote = "Double-sided & four-layer: 12 μm (0.33 oz), 18 μm (0.5 oz), 35 μm (1 oz)"
+
+[profiles.flex_2layer.capabilities.default_track_width_mm]
+design_default = 0.20
+unit = "mm"
+
+[profiles.flex_2layer.capabilities.default_clearance_mm]
+design_default = 0.15
+unit = "mm"
+
+[profiles.flex_2layer.capabilities.default_via_diameter_mm]
+design_default = 0.60
+unit = "mm"
+
+[profiles.flex_2layer.capabilities.default_via_drill_mm]
+design_default = 0.30
+unit = "mm"
+
+[profiles.flex_2layer.capabilities.supported_finishes]
+published = ["ENIG"]
+source = "flex"
+quote = "ENIG. Thickness: 1u\" / 2u\""
+
+[profiles.flex_2layer.capabilities.test_methods]
+published = ["flying_probe"]
+basis = "Not re-read on 2026-12-24: the page does not name the electrical test."
+
+# The page's thicknesses include a coverlay per side, which the stackup above leaves
+# out; the thickness check adds up copper and core only.
+[profiles.flex_2layer.capabilities.min_board_thickness_mm]
+design_default = 0.049
+unit = "mm"
+note = "Their thinnest 2-layer build without coverlay: 12 + 25 + 12 um."
+
+[profiles.flex_2layer.capabilities.min_silk_text_height_mm]
+published = 1.0
+design_default = 0.8
+unit = "mm"
+source = "flex"
+quote = "≥ 1mm (More in case of complex patterns or knock-out text)"
+
+[profiles.flex_2layer.capabilities.min_silk_stroke_mm]
+published = 0.15
+unit = "mm"
+source = "flex"
+quote = "≥ 0.15mm (Narrower lines do not print well)"
+
+[profiles.flex_2layer.capabilities.min_silk_clearance_mm]
+published = 0.15
+unit = "mm"
+source = "flex"
+quote = "≥ 0.15mm (Any silkscreen closer to a pad than this will be clipped)"
+
+[profiles.flex_2layer.capabilities.min_plated_slot_mm]
+published = 0.50
+unit = "mm"
+source = "flex"
+quote = "Minimum Plated Slot | 0.50 mm"
+
+[profiles.flex_2layer.capabilities.min_castellated_hole_mm]
+published = 0.30
+unit = "mm"
+source = "flex"
+quote = "Castellated hole diameter: ≥ 0.3 mm"
+
+[profiles.flex_2layer.capabilities.min_castellated_edge_mm]
+published = 0.50
+unit = "mm"
+source = "flex"
+quote = "Castellated hole to board edge: ≥ 0.5 mm"
+
+[profiles.flex_2layer.capabilities.min_castellated_spacing_mm]
+published = 0.40
+unit = "mm"
+source = "flex"
+quote = "Castellated hole to hole: ≥ 0.4 mm"
+
+[profiles.flex_2layer.capabilities.min_npth_hole_to_track_mm]
+published = 0.20
+unit = "mm"
+source = "flex"
+quote = "≥ 0.20 mm | The clearance from an NPTH to traces, pads, and copper pours"
+
+[profiles.flex_2layer.capabilities.min_copper_edge_clearance_mm]
+published = 0.30
+unit = "mm"
+source = "flex"
+quote = "Copper to board edge ≥ 0.3mm"
+
+[profiles.flex_2layer.capabilities.min_mask_bridge_mm]
+published = 0.50
+unit = "mm"
+source = "flex"
+quote = "solder bridge narrower than 0.5 mm will be removed"
+
+[profiles.flex_2layer.capabilities.max_copper_layers]
+published = 4
+source = "flex"
+quote = "1-layer,2-layers,4-layers"
+
+[profiles.flex_2layer.capabilities.max_board_size_mm]
+published = [234, 490]
+unit = "mm"
+source = "flex"
+quote = "Regular: 234 × 490 mm"
+options = [{ value = [250, 600], applies_to = "with edge rails, after asking JLCPCB" }]
+
+[profiles.flex_2layer.capabilities.outline_tolerance_mm]
+published = 0.10
+unit = "mm"
+source = "flex"
+quote = "Outline tolerance: ±0.1 mm (±0.05 mm upon request)"

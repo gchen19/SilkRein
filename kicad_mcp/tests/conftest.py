@@ -183,6 +183,16 @@ def _fresh_mouser_windows():
         rate._WINDOWS.clear()
 
 
+@pytest.fixture(autouse=True)
+def _fab_figures_are_fresh(monkeypatch):
+    """#748: a fab's figures warn 180 days after they were read. Fix the day, or the
+    tests that expect no warnings would all start to fail on one."""
+    import datetime
+
+    from silkrein.core.authoring import fab_capabilities
+    monkeypatch.setattr(fab_capabilities, "today", lambda: datetime.date(2026, 12, 24))
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _tempdir_under_pytest_basetemp(tmp_path_factory):
     """Point in-process ``tempfile`` at pytest's basetemp — issues SR-867 / SR-907.
