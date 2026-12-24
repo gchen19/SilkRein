@@ -22,7 +22,8 @@ already routed, and nets with an active ripped-route ghost.
 * **objective** → ``via_cost``: KRT's ``via_cost`` knob (grid steps at the 0.1 mm
   reference grid, default 75), scaled by ``vias / length``, and ``turn_cost``:
   its price of a direction change (default 1000), scaled by ``bends / length``
-  (#655). Equal weights leave KRT's own default alone: neither flag is sent (#632).
+  (#655). Equal weights leave KRT's own default alone: neither flag is sent (#632),
+  and an intent that leaves ``bends`` out never sends ``--turn-cost``.
 
 What a soft-cost field cannot say goes to ``intent_ignored``. KRT's net classes
 are read from the ``.kicad_pro`` (:mod:`.intent_kicad_pro`), not from here.
@@ -158,21 +159,24 @@ def _compile_objective(ob: ObjectiveWeights, res: KrtIntent) -> list[dict]:
         out = [ignored("objective.length", TARGET,
                        "KRT prices length per grid step; a zero weight has no "
                        "via-cost or turn-cost equivalent")]
-        if ob.bends != 1.0:
+        if ob.bends is not None:
             out.append(ignored("objective.bends", TARGET,
                                "KRT's turn cost is relative to length, whose weight is zero"))
         return out
     if ob.vias != ob.length:                # equal weights ask for KRT's own price
         res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
-    res.applied += ["objective.vias", "objective.length", "objective.bends"]
-    if ob.bends == ob.length:
+    res.applied += ["objective.vias", "objective.length"]
+    if ob.bends is None:
         return []
     want = KRT_DEFAULT_TURN_COST * ob.bends / ob.length
-    res.turn_cost = round(min(want, KRT_MAX_TURN_COST))
-    if want <= KRT_MAX_TURN_COST:
-        return []
-    return [ignored("objective.bends", TARGET,
-                    f"above KRT's limit; its turn cost is capped at {KRT_MAX_TURN_COST}")]
+    if ob.bends != ob.length:
+        res.turn_cost = round(min(want, KRT_MAX_TURN_COST))
+    if want > KRT_MAX_TURN_COST:
+        return [ignored("objective.bends", TARGET,
+                        f"above what KRT can add up; its highest turn cost, "
+                        f"{KRT_MAX_TURN_COST}, is used instead")]
+    res.applied.append("objective.bends")
+    return []
 
 
 def _fnmatch_any(name: str, patterns: tuple[str, ...]) -> bool:

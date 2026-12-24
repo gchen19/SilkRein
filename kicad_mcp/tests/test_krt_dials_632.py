@@ -71,17 +71,30 @@ def test_the_bend_weight_scales_krts_turn_cost():
     assert _turn_cost({"bends": 3.0}) == (3 * ik.KRT_DEFAULT_TURN_COST, set())
     assert _turn_cost({"bends": 0.0}) == (0, set())
     assert _turn_cost({"bends": 1.0, "length": 2.0}) == (ik.KRT_DEFAULT_TURN_COST // 2, set())
-    assert _turn_cost({"vias": 4.0}) == (None, set())            # equal to length: KRT's own
+    assert _turn_cost({"bends": 2.0, "length": 2.0}) == (None, set())    # equal: KRT's own
+
+
+@pytest.mark.parametrize("objective", [
+    {"vias": 2.0, "length": 2.0}, {"length": 4.0}, {"length": 0.5}, {"vias": 4.0}])
+def test_an_intent_that_leaves_bends_out_keeps_krts_own_turn_cost(objective):
+    assert _turn_cost(objective) == (None, set())
+    intent = validate_intent({"objective": objective})[0]
+    assert intent.objective.bends is None
+    assert validate_intent(intent.to_dict())[0] == intent        # still left out after JSON
+    assert "objective.bends" not in ik.compile_intent_krt(intent)[0].applied
 
 
 def test_a_huge_bend_weight_is_capped_and_says_so():
     assert _turn_cost({"bends": 100.0}) == (ik.KRT_MAX_TURN_COST, set())
     assert _turn_cost({"bends": 1e6}) == (ik.KRT_MAX_TURN_COST, {"objective.bends"})
+    compiled, _ = ik.compile_intent_krt(validate_intent({"objective": {"bends": 1e6}})[0])
+    assert "objective.bends" not in compiled.applied             # one list, not both
 
 
 def test_without_a_length_weight_the_bend_weight_is_named_as_ignored():
     assert _turn_cost({"bends": 3.0, "length": 0.0}) == (
         None, {"objective.length", "objective.bends"})
+    assert _turn_cost({"length": 0.0}) == (None, {"objective.length"})
 
 
 @pytest.mark.parametrize("speaks", [True, False])
