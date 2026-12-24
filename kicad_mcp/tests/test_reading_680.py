@@ -7,6 +7,8 @@ fail in its own column; otherwise a paid run would measure the scorer.
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -223,6 +225,14 @@ def test_a_wrong_datasheet_is_set_aside_and_its_part_left_out(tmp_path):
     got = corpus.prepare("LM358DR", tmp_path, fetch=False)
     assert not got.ready and not (folder / "datasheet.pdf").exists()
     assert (folder / "datasheet.rejected.pdf").is_file()
+
+
+def test_the_script_runs_by_itself():
+    """In a plain ``pip install -e kicad_mcp`` nothing else puts ``silkrein`` on the path."""
+    script = Path(corpus.__file__)
+    run = subprocess.run([sys.executable, str(script), "--help"], cwd=script.parents[1],
+                         capture_output=True, text=True, timeout=60, check=False)
+    assert run.returncode == 0, run.stderr
 
 
 def test_vendor_files_stay_out_of_the_repository(tmp_path):

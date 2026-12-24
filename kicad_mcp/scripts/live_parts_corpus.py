@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import kicad_mcp  # noqa: E402,F401  puts packages/*/src on the path in a plain install
 from silkrein.parts.extraction.datasheet_pages import load_datasheet_pages  # noqa: E402
 from silkrein.parts.extraction.pdf_text import PdfText  # noqa: E402
 
