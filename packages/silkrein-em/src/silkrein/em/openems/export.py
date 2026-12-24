@@ -94,6 +94,7 @@ from silkrein.analysis.analysis.pdn import (
     zone_copper_polygons,
 )
 
+from .clearance_cuts import draw_cuts
 from .debye import (
     DIELECTRIC_MODELS,
     attach_debye_material,
@@ -364,6 +365,7 @@ def export_to_csxcad(
     n_stitch_vias, stitch_census = (
         _draw_crop_stitching(b, pcb, stitch_crop_nets, stitch_pitch_mm, warnings)
         if stitch_crop_nets and region_mm is not None else (0, {}))
+    draw_cuts(b)
     tht = draw_tht_pads(b)                                  # #659: last, see there
 
     _export_warnings(

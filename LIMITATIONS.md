@@ -884,12 +884,6 @@ is brittle, and what to revisit.
   the layers `remove_unused_layers` takes them from; a via's lands are not (it is drawn
   with one on every layer). A vertical port in a through-hole pad that joins both of its
   layers is refused, by the solve and by `openems_antenna_estimate`: the barrel shorts it.
-  ⚠ **An unfilled board with closely set pads and a wide clearance can be refused for
-  nothing (#666).** The clearances cut round neighbouring surface-mount pads overlap, the
-  engine finds no cell for one that lies under the others, and the gate reads that as lost
-  copper (`dropped_primitives: ["substrate_0 (LinPoly)"]`). Seen on five QFN footprints
-  with thermal vias, from 0.3 mm clearance on two and at 0.5 mm on all; none at 0.2 mm.
-  Fill the zones and save the board before the solve: a filled board draws no such cut.
   On a board where
   `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
   meet the port or copper joined to it; anything else left out is a warning. ⚠ A

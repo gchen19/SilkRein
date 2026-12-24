@@ -299,6 +299,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         _export_inputs,
         _resolve_loss,
     )
+    from .clearance_cuts import draw_cuts
     from .tht_pads import draw_tht_pads, plan_tht_pads
     inputs = _export_inputs(pcb_path, region_mm=None, margin_mm=0.0,
                             pour_geometry="auto", warnings=warnings)
@@ -321,6 +322,7 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
                     warnings)
     _draw_graphics(b, pcb.get("graphic_polys", []), warnings)
     _draw_vias(b, pcb, inputs.fallback_clearance_mm)
+    draw_cuts(b)
     draw_tht_pads(b)
     if inputs.masks:
         warnings.append("the declared solder mask is not in the EMerge or closed-form "
