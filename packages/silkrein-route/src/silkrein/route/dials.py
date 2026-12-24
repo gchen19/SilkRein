@@ -120,10 +120,10 @@ DIALS: tuple[Dial, ...] = (
          routers=_all("a KRT step after the route")),
     Dial("dials.pad_spokes", [True, False], False,
          "after the route, give each pad with too few spokes to its pour a short track into it; "
-         "KiCad checks every one",
+         "KiCad checks every one. With engine \"best\" only the board it picked gets the step",
          treats=("pour_gap",),
-         effect="took three Trouting boards from 1 or 2 errors to none in 12 to 21 s, and two "
-                "crowded ones from 4 to 2 and 3 to 1",
+         effect="starved pads of the route before and after on nine boards: 1 to 0, 2 to 0, "
+                "2 to 0, 2 to 1, 9 to 1, 3 to 2, 4 to 3, 1 to 1, 3 to 3; 5 to 25 s each",
          routers=_all("a step after the route")),
     Dial("dials.fanout", list(FANOUTS), None,
          "escape the grid-array or fine-pitch parts first, then route",

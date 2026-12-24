@@ -11,6 +11,7 @@ import math
 import re
 from pathlib import Path
 
+from .mask_bridges import is_drawn
 from .rule_view import KICAD_CLASS
 
 #: A routed arc is a "Track (arc)"; what DRC calls "Arc" is a drawing.
@@ -22,7 +23,6 @@ LOCAL_MARGIN_CAP_MM = 0.3
 EPS_MM = 0.01
 #: The evidence of a bridge no clearance can prevent, and no intent field describes.
 DRAWN_MASK = "the copper crosses a mask opening that is drawn on the board, not a pad's"
-_CONDUCTOR = re.compile(r"(Track|Via|Zone|(\w+ )?pad )", re.IGNORECASE)
 #: Fewer than this many mm of a board side is no strip.
 _MIN_STRIP_MM = 0.2
 
@@ -38,8 +38,7 @@ def on_routed_copper(v: dict) -> bool:
 def at_drawn_opening(v: dict) -> bool:
     """A mask bridge at an opening that is drawn on the board. KiCad may name the pad in it
     instead of the track."""
-    return v["type"] == "solder_mask_bridge" and not all(
-        _CONDUCTOR.match(str(i.get("description", ""))) for i in v.get("items") or [])
+    return v["type"] == "solder_mask_bridge" and any(map(is_drawn, v.get("items") or []))
 
 
 def board_rules(pcb: Path | str) -> dict:

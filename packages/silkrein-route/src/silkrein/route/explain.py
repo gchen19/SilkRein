@@ -52,7 +52,7 @@ from .explain_board import (
     to_polygon,
 )
 from .intent import RoutingIntent, intent_from_dict, validate_intent
-from .intent_patch import changes_nothing, patch_intent
+from .intent_patch import changes_nothing, patch_intent, ran_with
 
 #: Two items closer than this are one place on the board.
 REGION_MM = 5.0
@@ -240,24 +240,43 @@ def _set(row: dict, cause: str, evidence: str) -> None:
     row["cause"], row["evidence"] = cause, evidence
 
 
+def _with_classes(board: Path, intent) -> None:
+    """Write the net classes of ``intent`` into the project of ``board``, a throw-away copy."""
+    from .intent_kicad_pro import compile_intent_kicad_pro
+    try:
+        pro = json.loads(board.with_suffix(".kicad_pro").read_text())
+    except (OSError, ValueError):
+        return
+    pro = compile_intent_kicad_pro(intent, pro, reader="krt")[0].pro
+    board.with_suffix(".kicad_pro").write_text(json.dumps(pro))
+
+
 def _derived(board: Path) -> None:
     """Give ``board``, a throw-away copy, the rules ``autoroute`` derives before it routes."""
     from .autorouter.derived_rules import stage
     done = board.with_name("derived.kicad_pcb")
-    stage(board, done)
+    try:
+        stage(board, done)
+    except ValueError:                              # a project KiCad reads, and json does not
+        return
     for suffix in (".kicad_pcb", ".kicad_pro"):
         if done.with_suffix(suffix).is_file():
             done.with_suffix(suffix).replace(board.with_suffix(suffix))
 
 
 def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
-                 derived: bool = True, **kw) -> list[dict]:
+                 derived: bool = True, intent=None, **kw) -> list[dict]:
     """:func:`_probe_staged` on copies of both boards, under the rules the route had: the input
-    board's and, with ``derived``, those made from them. Under the input's alone KRT closes nets
-    with vias the board does not allow."""
+    board's, the net classes of its intent and, with ``derived``, what ``autoroute`` makes of
+    them. Under the input's alone KRT closes nets with copper the route may not lay."""
+    if all("cause" in r for r in rows):
+        return []
     with staged(routed, before) as pcb, staged(before, before) as bare:
-        for board in (pcb, bare) if derived else ():
-            _derived(board)
+        for board in (pcb, bare):
+            if intent is not None:
+                _with_classes(board, intent)
+            if derived:
+                _derived(board)
         return _probe_staged(rows, pcb, bare, facts, **kw)
 
 
@@ -334,10 +353,14 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
     nets = sorted({n for r in rows for n in r["nets"]})
     engine = ctx["engine"]
     if cause == "pour_gap":
+        had, dials = ran_with(ctx["record"]), {}
+        if any(r["kind"] == "open" for r in rows) and not had.get("confirm_pour"):
+            dials["confirm_pour"] = True
         # the thin tracks of confirm_pour cut spokes elsewhere, so pad_spokes goes with it
-        opens = any(r["kind"] == "open" for r in rows)
-        dials = ({"confirm_pour": True} if opens else {}) | {"pad_spokes": True}
-        return {"dials": dials}, "a step after the route joins what the pour misses with tracks"
+        if (dials or any(r["kind"] != "open" for r in rows)) and not had.get("pad_spokes"):
+            dials["pad_spokes"] = True
+        return (({"dials": dials}, "a step after the route joins what the pour misses with tracks")
+                if dials else (None, "this route already ran with the steps that treat it"))
     if cause == "time":
         had = _time_given(ctx["record"])
         more = min(TIMEOUT_RANGE_S[1], max(600.0, 2 * had))
@@ -498,7 +521,8 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
         rows, probes, geometry, (added, opens, by_type) = _rows(
             before, pcb, facts, cli,
             {"timeout_s": probe_timeout_s, "backend": backend, "derived":
-             (record.get("route_args") or {}).get("derived_rules") is not False}
+             (record.get("route_args") or {}).get("derived_rules") is not False,
+             "intent": intent}
             if probe else None)
     except DrcFailedError as exc:
         return _refuse(str(exc), error="drc_failed", notes=notes)

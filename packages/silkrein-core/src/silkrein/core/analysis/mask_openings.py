@@ -105,6 +105,8 @@ class _Opening:
     copper: tuple[str, ...] = ()
     holes: list[list[tuple[float, float]]] = field(default_factory=list)
     bbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+    #: the file's id of a graphic, or of a pad with no copper (#143)
+    uuid: str | None = None
 
     def __post_init__(self) -> None:
         pts = [p for r in self.rings for p in r] + [p for ln in self.lines for p in ln]
@@ -404,6 +406,11 @@ class MaskOpenings:
         bucket[key] = bucket.get(key, 0) + 1
 
 
+def _uuid_of(node: list) -> str | None:
+    got = sexpr.value_of(node, "uuid", None) or sexpr.value_of(node, "tstamp", None)
+    return str(got) if got else None
+
+
 def _read_graphics(node: list, prefix: str, place, out: MaskOpenings) -> None:
     for child in node:
         if not isinstance(child, list):
@@ -425,7 +432,10 @@ def _read_graphics(node: list, prefix: str, place, out: MaskOpenings) -> None:
         # that also lists the mask layer is grown by its own margin
         margin = (_margin_of(child) or 0.0) if _copper_of(names) else 0.0
         for side in sides:
-            out.add(side, _graphic(child, tag[len(prefix):], margin, place))
+            opening = _graphic(child, tag[len(prefix):], margin, place)
+            if opening is not None:
+                opening.uuid = _uuid_of(child)
+            out.add(side, opening)
 
 
 def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None,
@@ -484,6 +494,8 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 custom = _custom_opening(rings, _custom_mask_margin(pad, margin),
                                          _extract_net_id(pad, name_to_id) if copper else None,
                                          copper)
+                if custom is not None and not copper:
+                    custom.uuid = _uuid_of(pad)
                 for side in sides:
                     out.add(side, custom)
                 continue
@@ -493,6 +505,8 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 offset_roundrect=offset_roundrect)
             if approx:
                 out._count(out.approximated, f"pad_{sexpr._sym(pad[3])}")
+            if opening is not None and not copper:
+                opening.uuid = _uuid_of(pad)
             for side in sides:
                 out.add(side, opening)
 

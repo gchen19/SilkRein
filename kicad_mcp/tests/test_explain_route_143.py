@@ -404,25 +404,66 @@ def test_the_routed_boards_own_project_is_not_what_grades_it(tmp_path):
         "b.routed.kicad_mcp.route.json"}, "nothing is left behind"
 
 
-def test_a_drawn_opening_is_compared_by_how_many_nets_meet_in_it(tmp_path):
-    """KiCad names every net but the first it came to, and that one changes from run to run."""
-    routed = _files(tmp_path)
+# Two lines drawn on the mask, a pad of A beside the first, a pour of GND on the back under all.
+DRAWN = """ (gr_line (start 10 10) (end 14 10) (stroke (width 0.2) (type solid))
+  (layer "F.Mask") (uuid "open1"))
+ (footprint "x:U" (layer "F.Cu") (at 20 20) (property "Reference" "U4")
+  (pad "" smd rect (at 0 0) (size 2 2) (layers "F.Mask") (uuid "open2"))
+  (pad "1" smd rect (at -10 -10) (size 1 1) (layers "F.Cu") (net 1 "A") (uuid "pad1")))
+ (zone (net 3) (net_name "GND") (layer "B.Cu")
+  (polygon (pts (xy 0 0) (xy 40 0) (xy 40 30) (xy 0 30))))"""
 
-    def report(*copper: str) -> dict:
-        return {"violations": [_error("solder_mask_bridge", _item("Segment of C3 on F.Mask"),
-                                      _item(text)) for text in copper]}
 
-    def new(had: dict, has: dict) -> list:
-        out = ex.explain_route(str(routed), probe=False, cli=FakeCli(b=had, b_routed=has))
-        return [r["nets"] for r in out["rows"]]
-    one, two = "Pad 1 [A] of C3 on F.Cu", "Pad 2 [GND] of C3 on F.Cu"
-    via, track = "Via [GND] on F.Cu - B.Cu", "Track [B] on F.Cu"
-    assert new(report(one), report(two, via)) == [] == new(report(two), report(one))
-    assert new(report(one), report(two, via, track)) == [["B"]] == new(
-        report(two), report(one, track)), "a third net in the opening is the route's"
-    assert new({}, report(via)) == [["GND"]]
-    out = ex.explain_route(str(routed), probe=False, cli=FakeCli(b_routed=report(two, via)))
-    assert out["errors_by_type"] == {"solder_mask_bridge": 1}
+def _drawn(tmp_path, *laid: str, uuids=True):
+    text = DRAWN if uuids else re.sub(r" \(uuid \"open\d\"\)", "", DRAWN)
+    routed = _files(tmp_path, routed_extra=text + "\n" + "\n".join(laid))
+    (tmp_path / "b.kicad_pcb").write_text(_board(extra=text))
+
+    def nets(*copper: str, had=("Pad 1 [A] of U4 on F.Cu",), opening=1) -> list:
+        line = ("Segment on F.Mask", 10, 10) if opening == 1 else (
+            "Pad [<no net>] of U4 on F.Mask", 20, 20)
+
+        def report(rows) -> dict:
+            return {"violations": [_error("solder_mask_bridge", _item(
+                *line, uuid=f"open{opening}" if uuids else ""), _item(c)) for c in rows]}
+        out = ex.explain_route(str(routed), probe=False,
+                               cli=FakeCli(b=report(had), b_routed=report(copper)))
+        assert all(r["evidence"] == ee.DRAWN_MASK for r in out["rows"])
+        assert out["errors_by_type"].get("solder_mask_bridge", 0) >= len(out["rows"])
+        return [n for r in out["rows"] for n in r["nets"]]
+    return nets
+
+
+def _seg(net: int, y: float, layer="F.Cu", x=10.0) -> str:
+    return (f' (segment (start {x} {y}) (end {x + 4} {y}) (width 0.2) (layer "{layer}")'
+            f' (net {net}) (uuid "t{net}{y}{layer}"))')
+
+
+@pytest.mark.parametrize("uuids", [True, False])
+def test_a_net_the_route_brings_into_a_drawn_opening_is_new_whatever_kicad_names(
+        tmp_path, uuids):
+    """KiCad names some of the nets in an opening, and which ones changes from run to run."""
+    a, b, gnd = "Pad 1 [A] of U4 on F.Cu", "Track [B] on F.Cu", "Track [GND] on F.Cu"
+    nets = _drawn(tmp_path, _seg(1, 10), _seg(2, 10.05), uuids=uuids)
+    assert nets(b) == nets(a) == nets(a, b) == nets(a, had=()) == ["B"]
+    # the back's GND pour is not in an opening on the front, and the count alone would hide it
+    nets = _drawn(tmp_path, _seg(3, 10), uuids=uuids)
+    assert nets(gnd, had=(a,)) == ["GND"] == nets(a)
+    assert nets() == [], "KiCad reports no bridge"
+
+
+@pytest.mark.parametrize("y,found", [(10.25, ["B"]), (10.32, [])])
+def test_copper_near_a_drawn_opening_counts_up_to_the_mask_clearance(tmp_path, y, found):
+    # 0.1 + 0.1 mm of half widths, and the board's pad_to_mask_clearance is 0.1
+    assert _drawn(tmp_path, _seg(2, y))("Pad 1 [A] of U4 on F.Cu") == found
+
+
+def test_a_pad_with_no_copper_is_a_drawn_opening(tmp_path):
+    via = "Via [B] on F.Cu - B.Cu"
+    nets = _drawn(tmp_path, _seg(2, 20, x=19))
+    assert nets(via, had=(), opening=2) == ["B"]
+    # the same net was there: KiCad said so of the input
+    assert nets(via, had=("Pad 8 [B] of U4 on F.Cu",), opening=2) == []
 
 
 @pytest.mark.parametrize("name", ["b", "b_routed"])
@@ -432,10 +473,13 @@ def test_a_board_kicad_cannot_check_is_never_clean(tmp_path, name):
     assert ex.explain_route(str(tmp_path / "b.kicad_pro"))["error"] == "not_a_board"
 
 
-@pytest.mark.parametrize("args,via", [(None, 0.8), ({"derived_rules": False}, 0.6)])
+@pytest.mark.parametrize("args,via,intent", [
+    (None, 0.8, None), ({"derived_rules": False}, 0.6, None),
+    (None, 0.9, {"net_classes": [{"name": "W", "nets": ["A"], "via_diameter_mm": 0.9,
+                                  "via_drill_mm": 0.4}]})])
 def test_the_probe_runs_under_the_routes_rules_and_a_lowered_rule_closes_nothing(
-        tmp_path, monkeypatch, args, via):
-    routed = _files(tmp_path, args=args, facts={"partial": True, "plane_layers": {
+        tmp_path, monkeypatch, args, via, intent):
+    routed = _files(tmp_path, args=args, intent=intent, facts={"partial": True, "plane_layers": {
         "layers": ["In1.Cu"], "allow_plane_layer_routing": True}})
     (tmp_path / "b.kicad_dru").write_text("mine")
     # the class via (0.6 / 0.3) has less ring than the board allows: autoroute routes with 0.8
@@ -445,8 +489,8 @@ def test_the_probe_runs_under_the_routes_rules_and_a_lowered_rule_closes_nothing
 
     def fake(pcb, *, route_nets, max_ripup, allow_plane_layer_routing, **_kw):
         calls.append((allow_plane_layer_routing, Path(pcb).with_suffix(".kicad_dru").is_file(),
-                      json.loads(Path(pcb).with_suffix(".kicad_pro").read_text())
-                      ["net_settings"]["classes"][0]["via_diameter"]))
+                      max(c["via_diameter"] for c in json.loads(Path(pcb).with_suffix(
+                          ".kicad_pro").read_text())["net_settings"]["classes"])))
         return {"ok": True, "routed_nets": ["A"], "failed": [],
                 "sub_rule_rescued": [] if max_ripup else ["A"]}
     where = "silkrein.route.autorouter.routability_diagnose.diagnose_routability"

@@ -12,15 +12,15 @@ import math
 import re
 import shutil
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
+
+from .mask_bridges import by_opening, new_bridges
 
 #: Between brackets, up to the LAST one: a bus net is called ``D[0]``.
 _NET = re.compile(r"\[(.*)\]")
 #: KiCad calls a routed arc "Track (arc)"; "Arc" is a drawing.
 _COPPER = re.compile(r"(Track|Via|(\w+ )?pad )", re.IGNORECASE)
-#: What DRC gives a net, "<no net>" too; a drawing on a mask layer has none.
-_HAS_NET = re.compile(r"(Track|Via|Zone|(\w+ )?pad )|\[.*\]", re.IGNORECASE)
 _RULES = (".kicad_pro", ".kicad_dru")
 #: A pad this far outside its pour's outline still counts as in it.
 POUR_REACH_MM = 0.25
@@ -63,57 +63,26 @@ def _report(pcb: Path, rules_of: Path, cli, *, refill: bool) -> dict:
     return res.report
 
 
-def _by_opening(violations: list[dict]) -> tuple[dict[str, dict[str, dict]], list[dict]]:
-    """``({a mask opening drawn on the board: {net: its bridge}}, every other violation)``."""
-    openings: dict[str, dict[str, dict]] = defaultdict(dict)
-    rest = []
-    for v in violations:
-        items = v.get("items") or []
-        drawn = [i for i in items if not _HAS_NET.search(str(i.get("description", "")))]
-        if v["type"] != "solder_mask_bridge" or len(drawn) != 1 or len(items) < 2:
-            rest.append(v)
-            continue
-        other = next(i for i in items if i is not drawn[0])
-        net = (_NET.search(str(other.get("description", ""))) or [None, ""])[1]
-        key = other["uuid"] if net in ("", "<no net>") else net
-        openings[drawn[0]["uuid"]].setdefault(key, v)
-    return openings, rest
-
-
-def _new_errors(had: list[dict], has: list[dict]) -> tuple[list[dict], list[dict]]:
-    """``(new, all)`` errors of the routed board that are the route's.
-
-    Of the nets that meet in one drawn mask opening KiCad reports every net but the first it
-    came to, and which one that is changes from run to run. How many it reports does not, so
-    an opening has as many new bridges as it has more nets now, one row per net. The pads in
-    it count for that, and a row may name a pad instead of the track beside it."""
+def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
+    """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
+    same errors ``autoroute``'s verdict counts, and every net the route brought into a mask
+    opening drawn on the board (:mod:`.mask_bridges`). ``before`` is graded with its pours
+    filled in memory: what the pour breaks by itself (a starved thermal) is not the route's
+    error. Raises :class:`DrcFailedError` when either board could not be graded."""
     from silkrein.core.drc_delta import match_violations
 
     from .autorouter.route_verdict import is_routing_error
-    (before, had), (after, has) = _by_opening(had), _by_opening(has)
-    bridges = []
-    for opening, nets in after.items():
-        old = before.get(opening) or {}
-        likely = sorted(nets, key=lambda n: (n in old, not any(
-            str(i.get("description", "")).startswith(("Track", "Via"))
-            for i in nets[n]["items"]), n))
-        bridges += [nets[n] for n in likely[:max(0, len(nets) - len(old))]]
-    had, has = ([v for v in vs if is_routing_error(v)] for vs in (had, has))
-    return match_violations(had, has).added + bridges, has + bridges
-
-
-def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
-    """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
-    same errors ``autoroute``'s verdict counts. ``before`` is graded with its pours filled in
-    memory: what the pour breaks by itself (a starved thermal) is not the route's error.
-    Raises :class:`DrcFailedError` when either board could not be graded."""
     reports = [_report(before, before, cli, refill=True), _report(pcb, before, cli, refill=False)]
-    added, errors = _new_errors(*([v for v in r.get("violations") or []
-                                   if v.get("severity", "error") == "error"] for r in reports))
-    by_type: dict[str, int] = defaultdict(int)
-    for v in errors:
-        by_type[v["type"]] += 1
-    return added, list(reports[1].get("unconnected_items") or []), dict(by_type)
+    had, has = ([v for v in r.get("violations") or [] if v.get("severity", "error") == "error"]
+                for r in reports)
+    (openings_had, had_rest), (openings_has, has_rest) = by_opening(had), by_opening(has)
+    bridges = new_bridges(openings_had, openings_has, before, pcb)
+    added = match_violations(*([v for v in vs if is_routing_error(v)]
+                               for vs in (had_rest, has_rest))).added + bridges
+    counted = [v for v in has if is_routing_error(v)]
+    counted += [v for v in bridges if not any(v is c for c in counted)]
+    return (added, list(reports[1].get("unconnected_items") or []),
+            dict(Counter(v["type"] for v in counted)))
 
 
 # --- nets ------------------------------------------------------------------------------------
@@ -206,13 +175,14 @@ def to_polygon(p, ring) -> float:
                for a, b in zip(ring, [*ring[1:], ring[0]], strict=True))
 
 
-def pour_outlines(pcb: Path) -> dict[str, list]:
-    """``{net: [outline of each of its zones]}``."""
+def pour_outlines(pcb: Path, layer: str | None = None) -> dict[str, list]:
+    """``{net: [outline of each of its zones]}``, of those on ``layer`` when one is given."""
     from silkrein.core.analysis.pdn_parse import _parse_pcb
     doc = _parse_pcb(pcb)
     out: dict[str, list] = defaultdict(list)
     for z in doc["zones"]:
-        if len(z.outline) > 2 and doc["net_names"].get(z.net_id):
+        if len(z.outline) > 2 and doc["net_names"].get(z.net_id) and (
+                layer is None or layer in z.layers):
             out[doc["net_names"][z.net_id]].append([tuple(p) for p in z.outline])
     return dict(out)
 

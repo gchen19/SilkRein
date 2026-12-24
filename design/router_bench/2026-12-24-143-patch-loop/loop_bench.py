@@ -12,7 +12,8 @@ Round 0 is a board ``router_bench.py`` already routed: its work directory holds 
     loop_bench.py report  --out <arms root>                          rows.jsonl + the table
 
 ``auto`` merges every patch ``explain_route`` offers; where two set the same dial, the one
-that treats more wins. ``ladder`` is the control: the same number of rounds, nothing read.
+that treats more wins; it stops when nothing new is offered, so it can use fewer rounds than
+it may. ``ladder`` is the control: one round per engine named, nothing read.
 Each round is graded twice: by the loop (errors matched one by one) and by the bench
 (``router_bench.grade``, errors counted per kind). ``$LOOP_BENCH_LOCK`` names a file that
 lets one route run at a time, whichever arm asks: a router's time limit is wall time.
@@ -102,6 +103,8 @@ def auto(folder: Path, rounds: int) -> None:
         res = patch(folder, n, change, rounds)
         print(json.dumps({k: res.get(k) for k in
                           ("round", "error", "open", "new_errors", "stopped_because")}), flush=True)
+        if res.get("error") == "already_tried":
+            print("nothing new offered")
         if res.get("error") or res["stopped_because"]:
             return
         n = res["best"]["round"]
@@ -118,10 +121,13 @@ def ladder(folder: Path, engines: list[str]) -> None:
 
 def _loop_grade(board: Path, source: Path, cli) -> dict:
     """The loop's own count, taken now: a stored one may be from an earlier version of it."""
-    from silkrein.route.explain_board import new_problems
+    from silkrein.route.explain_board import DrcFailedError, new_problems
     if not board.is_file():
         return {"open": None, "new_errors": None}
-    added, opens, _ = new_problems(source, board, cli)
+    try:
+        added, opens, _ = new_problems(source, board, cli)
+    except DrcFailedError as exc:
+        return {"open": None, "new_errors": None, "stage": "drc", "reason": str(exc)}
     return {"open": len(opens), "new_errors": len(added),
             "new_errors_by_type": dict(Counter(v["type"] for v in added))}
 
@@ -157,14 +163,21 @@ def report(root: Path) -> None:
     keep = ("round", "from", "engine", "patch", "vias", "track_mm", "seconds", "stage", "reason")
     for folder in sorted(p for arm in ("auto", "agent", "ladder") for p in root.glob(f"{arm}/*")):
         path, source = folder / "b.routed.kicad_mcp.rounds.json", folder / "b.kicad_pcb"
-        # no such file: nothing was offered, so round 0 is the result
-        rounds = (json.loads(path.read_text())["rounds"] if path.is_file() else
-                  [{"round": 0, "engine": "trouting", "board": board_of(folder, 0).name}])
+        zero = board_of(folder, 0)
+        if path.is_file():
+            rounds = json.loads(path.read_text())["rounds"]
+        elif (folder / "explain0.json").is_file():  # asked, and nothing was offered
+            rounds = [{"round": 0, "engine": run_record.read(zero)[0]["engine_ran"],
+                       "board": zero.name}]
+        else:                                       # this arm did not run this board
+            continue
         for r in rounds:
             board = folder / r["board"]
+            mine = _loop_grade(board, source, cli)
             rows.append({"arm": folder.parent.name, "board": folder.name,
-                         **{k: r[k] for k in keep if r.get(k) is not None},
-                         **_loop_grade(board, source, cli), **_bench_grade(board, source, cli)})
+                         **{k: r[k] for k in keep if r.get(k) is not None}, **mine,
+                         **(_bench_grade(board, source, cli) if mine["open"] is not None else
+                            {"bench_open": None, "bench_net_new": None})})
     (root / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     arms = sorted({r["arm"] for r in rows})
     print("| board | round 0 | " + " | ".join(arms) + " |\n|---|---|" + "---|" * len(arms))

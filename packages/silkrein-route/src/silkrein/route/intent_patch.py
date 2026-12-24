@@ -49,6 +49,12 @@ def patch_intent(intent: dict, patch: dict) -> dict:
     return out
 
 
+def ran_with(record: dict) -> dict:
+    """The run settings a route had: the intent's, else the tool's arguments."""
+    return {**(record.get("route_args") or {}), "engine": record.get("engine_ran"),
+            **((record.get("intent") or {}).get("dials") or {})}
+
+
 def changes_nothing(record: dict, patch: dict) -> bool:
     """``patch`` asks for what the route of ``record`` (:mod:`.run_record`) already ran with,
     whether that came from its intent or from the tool's arguments."""
@@ -58,6 +64,5 @@ def changes_nothing(record: dict, patch: dict) -> bool:
         return True
     if set(patch) != {"dials"}:
         return False
-    ran = {**(record.get("route_args") or {}), "engine": record.get("engine_ran")}
-    return all(ran.get(k) == v and k not in (intent.get("dials") or {})
-               for k, v in patch["dials"].items())
+    ran = ran_with(record)
+    return all(ran.get(k) == v for k, v in patch["dials"].items())
