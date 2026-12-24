@@ -942,8 +942,7 @@ def build_multi_sheet_project(
                 one_label_nets.add(name)
 
     # Elect one sheet per power net to own the PWR_FLAG. KiCad only needs one
-    # flag per net globally; emitting one per sheet would also UUID-collide
-    # because the flag's instance seed is keyed on net name alone.
+    # flag per net globally.
     power_flag_owner: dict[str, str] = {}
     for net in circuit.nets:
         if power_symbol_for(net.name) is None:

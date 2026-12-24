@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from .erc_sheets import file_findings_by_sheet
+
 DEFAULT_MAC_PATH = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 # Bounded retry for transient kicad-cli *launch* failures (Windows spawn races
@@ -430,7 +432,7 @@ class KiCadCli:
             f"--severity-{severity}",
         )
         if report_path.exists():
-            res.report = json.loads(report_path.read_text())
+            res.report = file_findings_by_sheet(json.loads(report_path.read_text()), sch)
             res.artifacts.append(report_path)
         return res
 
