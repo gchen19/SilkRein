@@ -170,6 +170,9 @@ def check_voltage_mismatch_tool(
     side). Where they do not, a net that fits one supply and not another is
     in ``undecided`` (not a violation): check which supply drives that pin.
 
+    A pull-up sets a net's level only if no push-pull output is on it; then
+    a pin whose supply is below the pull-up rail is flagged.
+
     ``pin_limits_dir`` is an optional directory of
     ``<MPN>.pin_limits.json`` files (``kicad_mcp.pin_limits/1``). A pin entry
     with ``"io_supply": "<supply pin name>"`` is compared by that supply;

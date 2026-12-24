@@ -150,6 +150,19 @@ def _floating(b: _Board) -> dict:
                     suppressed=rep["suppressed_count"])
 
 
+def _undecided_reason(unsure: list[dict]) -> str:
+    pulled = sum("pull_up_rails" in u for u in unsure)
+    supplies = len(unsure) - pulled
+    parts = []
+    if supplies:
+        parts.append(f"{supplies} net(s) meet a part with several supplies, one of "
+                     "which matches: check which supply drives that pin")
+    if pulled:
+        parts.append(f"{pulled} net(s) have a pull-up to a rail that does not match a "
+                     "part's supply: check that pin's rating and input threshold")
+    return "; ".join(parts)
+
+
 def _voltage(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_voltage_mismatch
     from silkrein.analysis.analysis.checks import _primary_power_rail_per_component
@@ -168,8 +181,7 @@ def _voltage(b: _Board) -> dict:
                    voltages=sorted({r["voltage_v"] for r in rails.values()}))
     if unsure:
         out["undecided"] = len(unsure)
-        out["reason"] = (f"{len(unsure)} net(s) meet a part with several supplies, one of "
-                         "which matches: check which supply drives that pin")
+        out["reason"] = _undecided_reason(unsure)
         if not real:
             out["status"] = PARTLY
     return out
