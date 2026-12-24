@@ -138,8 +138,11 @@ def caption_side(page: Page, frames: list[Frame]) -> str:
             between = [o.y1 for o in lines if f.y1 < o.y1 <= t.y0 + 1]
             room["under"].append(max(0.0, t.y0 - max([f.y1, *between])))
         if (t := _figure_over(lines, f, frames)) is not None:
-            between = [o.y0 for o in lines if t.y1 - 1 <= o.y0 < f.y0]
-            room["over"].append(max(0.0, min([f.y0, *between]) - t.y1))
+            below = sorted((o for o in lines if t.cy < o.cy and o.y0 < f.y0
+                            and not is_tick(o.text)), key=lambda o: o.cy)
+            foot = _flow([t, *below])[-1].y1            # a caption can take two lines
+            between = [o.y0 for o in lines if foot - 1 <= o.y0 < f.y0]
+            room["over"].append(max(0.0, min([f.y0, *between]) - foot))
     under, over = room["under"], room["over"]
     if len(under) != len(over) or not under:
         return "under" if len(under) > len(over) else "over"

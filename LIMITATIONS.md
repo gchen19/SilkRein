@@ -4070,8 +4070,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
 - **Triage reads one kind of curve**: a converter's efficiency against load, from the
   directory given as `curves_dir`, for its loss and junction temperature (#594).
   `compare_parts` (#597) draws the others and takes no value from them. A curve that
-  states no input or no output voltage, or whose label is not known, gives no loss and is
-  named in `warnings`; so is every curve used that nobody has reviewed. So is a figure whose
+  states no input or no output voltage, or whose label is not known, gives no loss.
+  `warnings` has one line of figures for each part and reason, and `thermal.curves` names
+  each curve (#728); every curve used that nobody has reviewed is in `warnings` too. So is a figure whose
   title names another member of the family (`TPS62932`, `TPS62933F` for a `TPS62933`), and an
   efficiency plot over an x axis nobody knows. A title that names no part is taken for ours,
   though the datasheet may be a family's. A curve read off a
@@ -4089,8 +4090,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
   thirty datasheet pages of eight makers, these four among them, so a new layout can
   still fail.
 - **A plot that is a picture is not read.** It is listed in `not_read` with its page and
-  caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
-  runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
+  caption. So is a plot with a second y or x axis, an axis without a unit (but a linear
+  "Efficiency" axis whose numbers end at 1.0 is a fraction and is stored in %, #728), an axis
+  that runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
   page whose drawing is over the size limit. Pictures under 45 points a side are taken
   for logos and not listed. A plot without a frame line on its left and lower side is not
   seen; its caption is listed if it has "efficiency" or "vs" in it, and otherwise nothing

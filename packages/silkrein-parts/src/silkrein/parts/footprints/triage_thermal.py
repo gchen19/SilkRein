@@ -34,7 +34,11 @@ from silkrein.parts.footprints.triage_conditions import (
     gaps,
     read_conditions,
 )
-from silkrein.parts.footprints.triage_curves import load_curve_tables, usable_curves
+from silkrein.parts.footprints.triage_curves import (
+    Refused,
+    load_curve_tables,
+    usable_curves,
+)
 from silkrein.parts.footprints.triage_datasheet import (
     _JUNCTION,
     _far,
@@ -258,6 +262,7 @@ class ThermalCheck:
         self.tables, self.chips, self.solver = tables, part_thermal, solver
         self.curves = curves or {}
         self.curves_used: dict[str, dict] = {}
+        self.curves_refused: dict[str, list[Refused]] = {}
         self.ask, self.req = _loss_request(req), req
         self._done: dict[int, tuple[Verdict, dict]] = {}
         ambient = req.point().get("ambient")
@@ -273,8 +278,11 @@ class ThermalCheck:
         if hit is None or self.req.part_class not in CURVE_CLASSES:
             return chip
         found, refused = usable_curves(hit[0])
-        self.curves_used[str(listing.get("mpn") or "?")] = {
-            "used": [c.label for c in found], "not_used": refused,
+        mpn = str(listing.get("mpn") or "?")
+        self.curves_refused[mpn] = refused
+        self.curves_used[mpn] = {
+            "used": [c.label for c in found],
+            "not_used": [f"{r.name}: {r.why}" for r in refused],
             "unreviewed": [c.label for c in found if not c.reviewed]}
         return replace(chip, curves=(*chip.curves, *found))
 
@@ -523,13 +531,24 @@ def thermal_extras(check: ThermalCheck | None, req: PartRequirement, survivors: 
     warnings = [f"part_thermal names {', '.join(stray)}, which is no candidate's MPN"] \
         if stray else []
     return {"thermal": check.summary(survivors, asked)}, [
-        *warnings, *_curve_warnings(check.curves_used)]
+        *warnings, *_curve_warnings(check)]
 
 
-def _curve_warnings(used: dict[str, dict]) -> list[str]:
+def _not_used(refused: list[Refused]) -> list[str]:
+    """One line for each reason, with the figures (#728); ``thermal.curves`` has each curve."""
+    out = []
+    for why in dict.fromkeys(r.why for r in refused):
+        same = [r for r in refused if r.why == why]
+        figures = "; ".join(dict.fromkeys(r.figure for r in same))
+        out.append(f"efficiency curve not used: {same[0].name}: {why}" if len(same) == 1 else
+                   f"{len(same)} efficiency curves not used (of each: {why}): {figures}")
+    return out
+
+
+def _curve_warnings(check: ThermalCheck) -> list[str]:
     """The efficiency curves a part has and no loss can come from, and the unreviewed ones."""
-    return [f"{mpn}: {text}" for mpn, got in sorted(used.items()) for text in (
-        *(f"efficiency curve not used: {why}" for why in got["not_used"]),
+    return [f"{mpn}: {text}" for mpn, got in sorted(check.curves_used.items()) for text in (
+        *_not_used(check.curves_refused[mpn]),
         *([f"efficiency curves read from a plot and not reviewed: {'; '.join(got['unreviewed'])}"]
           if got["unreviewed"] else []))]
 
