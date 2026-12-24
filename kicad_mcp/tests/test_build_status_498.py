@@ -85,7 +85,8 @@ def test_a_running_record_says_stage_counts_best_and_files(tmp_path, monkeypatch
         assert view["counts"]["lever_candidates"] == {
             "count": 12, "limit": 180, "unit": "candidate builds"}
         assert view["best_so_far"] == {"levers": {"pin_anchor": True}, "lethal": 0, "hard": 1,
-                                       "soft": 17, "cosmetic": 12, "legibility_cost": 177.1}
+                                       "soft": 17, "cosmetic": 12, "legibility_cost": 177.1,
+                                       "ship_checked": False}
         assert view["files_on_disk"] == {"p.kicad_pcb": {"written_by_this_build": True},
                                          "p.kicad_sch": {"written_by_this_build": False}}
         assert view["stages_done"] == [{"stage": "reading_spec", "seconds": 2.0}]
