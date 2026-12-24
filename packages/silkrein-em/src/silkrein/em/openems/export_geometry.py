@@ -16,12 +16,19 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.analysis.analysis.pdn import detect_stale_fills
+from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
 # Default via barrel radius (mm) — only for boards that omit size AND drill.
 _DEFAULT_VIA_RADIUS_MM = 0.15
 # Via barrel plating thickness (mm) — barrel outer radius = drill/2 + plating.
 # Matches analysis.pdn.DEFAULT_VIA_PLATING_UM (25 µm, IPC Class 2).
 _VIA_PLATING_MM = 0.025
+# Drawing priorities of a through-hole pad (#659, .tht_pads): over the pours (10) and a
+# keepout's cut (15), its clearance under every other carve (20), its metal over them and
+# under tracks, SMD pads and vias (30), which so keep their cells inside it.
+PRIO_THT_CARVE = 18
+PRIO_THT_LAND = 28
+PRIO_THT_BARREL = 29
 # Anti-pad clearance fallback (mm) when a pour carries no (connect_pads
 # (clearance …)) AND the project file yields no netclass clearance —
 # KiCad's zone-clearance UI default.
@@ -302,6 +309,41 @@ def _disc_inside_polygon(cx, cy, r, xs, ys, eps=1e-6) -> bool:
         if math.hypot(ax + t * dx - cx, ay + t * dy - cy) < r - eps:
             return False
     return True
+
+
+def is_multilayer_pad(pad, modelled) -> bool:
+    """Is this a pad for :mod:`.tht_pads` (#659)? The SMD stage draws a pad that names
+    one modelled copper layer and no other; this is the rest."""
+    cu = [ly for ly in pad.layers if ly.endswith(".Cu")]
+    return bool(cu) and ("*.Cu" in cu or len(cu) != 1 or cu[0] not in modelled)
+
+
+def slot_drill(pad) -> bool:
+    return abs(pad.drill_mm[0] - pad.drill_mm[1]) > 1e-6
+
+
+def pad_on_layer(pad, layer: str):
+    """The pad as it is on ``layer``: itself, or what its stack has there (#659)."""
+    stack = dict(getattr(pad, "stack", ()))
+    own = stack.get(layer) or (stack.get("Inner") if layer.startswith("In") else None)
+    return replace(pad, **{"copper": None, "chamfer": (0.0, ()), "corner_ratio": 0.0,
+                           "rect_delta_mm": (0.0, 0.0), **own}) if own else pad
+
+
+def _pad_shapes(pad) -> list:
+    """The pad once for every shape it has on some layer."""
+    return [pad, *(pad_on_layer(pad, layer) for layer, _ in getattr(pad, "stack", ()))]
+
+
+def multilayer_pad_is_turned(pad) -> bool:
+    """Is it off the quarter turns in a way that shows on some layer? A disc and a custom
+    pad's polygons are drawn at any angle; a rectangle and a slot are not."""
+    def round_(p) -> bool:
+        return p.copper is not None or p.shape == "circle" or (
+            p.shape == "oval" and abs(p.size_mm[0] - p.size_mm[1]) < 1e-6)
+    off = (pad.rot_deg or 0.0) % 90.0
+    return min(off, 90.0 - off) > 1e-6 and (
+        slot_drill(pad) or not all(map(round_, _pad_shapes(pad))))
 
 
 def _via_radius_mm(via) -> float:
@@ -643,11 +685,14 @@ def _dist_point_seg(px, py, ax, ay, bx, by) -> float:
 def _pad_within(pad, px: float, py: float, reach_mm: float) -> bool:
     """Is ``(px, py)`` within ``reach_mm`` of ``pad``? A ``custom`` pad by its
     copper, anchor and primitives (#310); any other by the disc of its larger
-    side round its position."""
-    if pad.copper is not None:
-        return pad.copper.distance(px, py) <= reach_mm
-    w, h = pad.size_mm
-    return math.hypot(px - pad.world_at[0], py - pad.world_at[1]) <= max(w, h) / 2.0 + reach_mm
+    side round its shape, which a drill offset puts beside its hole (#659). A pad
+    stack by its shape on every layer."""
+    def near(p) -> bool:
+        if p.copper is not None:
+            return p.copper.distance(px, py) <= reach_mm
+        rect = pad_rect_of(p)
+        return math.hypot(px - rect.cx, py - rect.cy) <= max(rect.w, rect.h) / 2.0 + reach_mm
+    return any(map(near, _pad_shapes(pad)))
 
 
 def _crop_stitch_points(
@@ -691,7 +736,7 @@ def _crop_stitch_points(
     name_to_id = {n: i for i, n in pcb["net_names"].items()}
     zones = pcb["zones"]
     tracks = pcb["tracks"]
-    pads = pcb["pads"]
+    pads = pcb.get("all_pads") or pcb["pads"].values()      # a repeated number too (#659)
 
     def _edge_samples():
         pts: set = set()
@@ -726,10 +771,10 @@ def _crop_stitch_points(
                                t.end[0], t.end[1]) <= \
                     r_mm + t.width_mm / 2.0 + guard_mm:
                 return True
-        for pad in pads.values():
+        for pad in pads:
             if pad.net_id == net_id:
                 continue
-            cu = [ly for ly in pad.layers if ly in layer_z]
+            cu = copper_layers_on(pad.layers, layer_z)
             if not any(layer_z[ly][0] < z_hi and layer_z[ly][1] > z_lo
                        for ly in cu):
                 continue

@@ -478,7 +478,8 @@ is brittle, and what to revisit.
   draws SMD pads as axis-aligned rectangles (opt-in, auto-enabled by
   `simulate_net(anchor="pads")`; non-90° pads skipped with a warning, and
   since #636 so is every other kind of copper left out, see the antenna gate
-  below; same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
+  below; plated through-hole pads are drawn with their barrels since #659;
+  same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
   solar through-line gate now passes hard (S21 ≈ 0 dB flat, τ +19 % of the
   launch-corrected closed form) after five more measured traps, each with
   a durable guard: (5) **transitive cluster-merge destroys forced
@@ -865,8 +866,8 @@ is brittle, and what to revisit.
   synthesized IFA (`gr_poly` copper, no footprint) reports them `skipped` and
   is graded by the sweep alone. See
   `design/openems_767_antenna_gate_2026-08-22.md`.
-  **What the solve leaves out (#636).** The export does not draw through-hole pads
-  (nor their barrels), SMD pads at angles other than 0/90°, all but the last SMD pad
+  **What the solve leaves out (#636).** The export does not draw pads at angles
+  other than 0/90° (a round through-hole pad is drawn at any), all but the last SMD pad
   of a part that uses one pad number twice, Bezier curves, text on a copper layer,
   or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
   is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
@@ -874,8 +875,21 @@ is brittle, and what to revisit.
   gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
   counts only by where it lies, and another part's repeated pad never does (a u.FL
   numbers both shield lands 2), nor does a pad of the antenna with no net that no
-  track, via or other copper meets (a chip antenna's no-connect land). A library antenna grounded through a plated pad
-  (the TI SWRA117D footprint) therefore cannot PASS as it stands. On a board where
+  track, via or other copper meets (a chip antenna's no-connect land).
+  Plated through-hole pads are drawn since #659, land and barrel, so a library antenna
+  grounded through one (the TI SWRA117D footprint) is solved with its short; a verdict
+  recorded before that names them as left out. Lands have the outline
+  they have on each layer (oval, chamfered, trapezoid, custom, pad stack) and are left off
+  the layers `remove_unused_layers` takes them from; a via's lands are not (it is drawn
+  with one on every layer). A vertical port in a through-hole pad that joins both of its
+  layers is refused, by the solve and by `openems_antenna_estimate`: the barrel shorts it.
+  ⚠ **An unfilled board with closely set pads and a wide clearance can be refused for
+  nothing (#666).** The clearances cut round neighbouring surface-mount pads overlap, the
+  engine finds no cell for one that lies under the others, and the gate reads that as lost
+  copper (`dropped_primitives: ["substrate_0 (LinPoly)"]`). Seen on five QFN footprints
+  with thermal vias, from 0.3 mm clearance on two and at 0.5 mm on all; none at 0.2 mm.
+  Fill the zones and save the board before the solve: a filled board draws no such cut.
+  On a board where
   `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
   meet the port or copper joined to it; anything else left out is a warning. ⚠ A
   text's place is estimated from its character size, good to about a character at
