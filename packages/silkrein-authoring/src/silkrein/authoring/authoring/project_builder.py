@@ -55,6 +55,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
 from silkrein.authoring.authoring.sch_pins_note import pins_refusal
 from silkrein.authoring.authoring.schematic_overrides import with_schematic_overrides
 from silkrein.core import build_status
+from silkrein.core.authoring.spec_keys import ignored_key_warnings
 from silkrein.core.board_load_check import with_board_load
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
 from silkrein.parts.authoring.distributor_pn import number_warnings
@@ -218,7 +219,8 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
     lever_budget_warnings = (lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
-                             + number_warnings(spec, circuit.parts))   # #470
+                             + number_warnings(spec, circuit.parts)    # #470
+                             + ignored_key_warnings(spec))             # #684
     opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)   # #163
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)

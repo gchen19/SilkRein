@@ -233,7 +233,7 @@ def test_project_rules_makes_the_out_dir_and_names_the_three_files(tmp_path):
 
 def test_project_rules_carries_the_fab_floors_when_the_spec_declares_a_board(tmp_path):
     from kicad_mcp.authoring.project_builder_stages import _project_rules
-    spec = {**SPEC, "board": {"layers": 2, "width_mm": 20, "height_mm": 20}}
+    spec = {**SPEC, "board": {"layers": 2, "size_mm": [20, 20]}}
     o = _BuildOptions()
     _, circuit, _, iso = _parse_and_gate(o, spec)
     rules = _project_rules(o, tmp_path, circuit, iso, None)
@@ -283,7 +283,7 @@ def test_plan_sheets_partitions_two_subsystems_only_when_no_part_names_a_sheet()
 
 def test_plan_sheets_reattaches_the_board_config_the_rebuild_dropped():
     from kicad_mcp.authoring.project_builder_stages import _plan_sheets
-    spec = {**_flat_two_subsystems(), "board": {"layers": 2, "width_mm": 30, "height_mm": 30}}
+    spec = {**_flat_two_subsystems(), "board": {"layers": 2, "size_mm": [30, 30]}}
     o = _BuildOptions()
     _, circuit, _, _ = _parse_and_gate(o, spec)
     out, _, _ = _plan_sheets(o, circuit, circuit.board)
