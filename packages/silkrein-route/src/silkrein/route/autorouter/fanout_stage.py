@@ -713,7 +713,7 @@ def fanout_board(
             g = grade_routed(pcb, graded, cli or KiCadCli(), workdir=Path(td))
         result.update({k: g.get(k) for k in (
             "drc_delta", "drc_errors_by_type", "drc_errors_added_by_type",
-            "unconnected_after", "drc_unrun", "ok", "stage", "reason") if k in g})
+            "unconnected_after", "drc_unrun") if k in g})
     return result
 
 
@@ -771,9 +771,10 @@ def route_fanned(
         summary = public(fo)
         summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
         # a copy KiCad had no time to check is routed all the same: the routed board is graded
-        slow = fo.get("stage") == "drc" and timed_out(fo.get("reason"))
-        if not fo.get("_copper") or not (fo["ok"] or slow):
-            bare = not fo.get("_copper")
+        lost = fo.get("drc_unrun")
+        unread = bool(lost) and not timed_out(lost)
+        if not fo["ok"] or not fo["_copper"] or unread:
+            bare, why = not fo.get("_copper"), fo.get("reason") or lost
             result = route(str(pcb), str(target))
             if isinstance(result, dict):
                 summary["routed_board"] = (
@@ -783,7 +784,7 @@ def route_fanned(
                 result["warnings"] = [
                     *(result["warnings"] or []),
                     f"fanout {'stamped no copper' if bare else 'was not used'}"
-                    + (f" ({fo['reason']})" if fo.get("reason") else "")
+                    + (f" ({why})" if why else "")
                     + "; the board was routed as it is",
                     *(summary.get("warnings") or [])]
             return result

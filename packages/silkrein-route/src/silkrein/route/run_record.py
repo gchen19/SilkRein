@@ -23,7 +23,7 @@ SCHEMA = 1
 #: What a later question needs from a route result, copied as it is.
 _FACTS = ("ok", "stage", "reason", "error", "timed_out", "partial", "budget_spent", "budget_s",
           "route_secs", "krt_progress", "sub_rule_rescued", "unconnected_after",
-          "drc_errors_by_type", "drc_errors_added_by_type", "vias", "track_mm")
+          "drc_errors_by_type", "drc_errors_added_by_type", "drc_unrun", "vias", "track_mm")
 #: Arguments of the route a re-route must repeat.
 REPLAY = ("timeout_s", "allow_plane_layer_routing", "route_nets", "cooperative",
           "placement_preflight", "fanout", "fanout_options", "confirm_pour",

@@ -13,12 +13,11 @@ from pathlib import Path
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.run_report import read_report
+from silkrein.core.run_report import no_report_reason, read_report
 from silkrein.core.zone_fill_transplant import refill_and_drc
 
 from .orchestrator import _has_copper_pour
 from .route_verdict import simple_drc_delta as _simple_drc_delta
-from .route_verdict import unrun_keys
 
 
 def ship_routed(pcb_in: Path, routed: Path, out_final: Path) -> dict:
@@ -54,8 +53,8 @@ def drc_before_after(pcb_in: Path, routed: Path, cli: KiCadCli,
                      workdir: Path) -> dict:
     """DRC ``pcb_in`` (original, in place — its sidecars are already there)
     and ``routed`` (staged + refilled copy); returns
-    ``{drc_delta, drc_before, drc_after}``, plus :func:`route_verdict.unrun_keys`
-    when the after-DRC gave no report."""
+    ``{drc_delta, drc_before, drc_after}``, plus ``drc_unrun`` (why) when the
+    after-DRC gave no report."""
     # SR-1202: the rules travel with the routed copy, via the shared primitive.
     stage_design_rules(routed, rules_from=pcb_in)
     before = cli.drc(pcb_in, report_path=workdir / "before.drc.json",
@@ -69,6 +68,6 @@ def drc_before_after(pcb_in: Path, routed: Path, cli: KiCadCli,
         "drc_delta": _simple_drc_delta(read_report(before), read_report(after)),
         "drc_before": read_report(before),
         "drc_after": read_report(after),
-        **unrun_keys(after),
+        **({"drc_unrun": f"not graded: {why}"} if (why := no_report_reason(after)) else {}),
         **extra,
     }

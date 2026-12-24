@@ -124,7 +124,7 @@ def _open_nets(board: Path, cli: KiCadCli) -> list[str] | None:
 def _not_graded(board: Path, res: dict) -> dict:
     """The result of a stage whose board could not be graded, so nothing after it
     can run: the residual is unknown (``None``) and no finish is attempted."""
-    return {"ok": False, "stage": "not_graded", "pcb_out": str(board), "closed": [],
+    return {"stage": "not_graded", "pcb_out": str(board), "closed": [],
             "reason": "the DRC of the routed board gave no report, so its open nets "
                       "are unknown; no KRT finish was tried",
             "final_residual": None, "final_residual_count": None,
@@ -304,7 +304,7 @@ def cooperative_route_netclass(
 
     bulk_residual = _open_nets(routed, cli)
     if bulk_residual is None:
-        return _not_graded(routed, {**res, "budget": dl.to_dict()})
+        return {"ok": True, **_not_graded(routed, {**res, "budget": dl.to_dict()})}
     res.update(bulk_residual=bulk_residual, bulk_residual_count=len(bulk_residual),
                pcb_out=str(routed), budget=dl.to_dict())
 
@@ -367,8 +367,7 @@ def _stamp_verdict(out: dict, before: dict | None, after: dict | None, pcb: Path
     v = drc_verdict(before, after, None)
     out.update(v["result"])
     if after is None:                        # #683: not graded is not clean
-        out.update(ok=False, drc_unrun=v["warning"])
-        out.setdefault("reason", v["warning"])
+        out["drc_unrun"] = v["warning"]
     out["not_clean_reasons"] = ([v["warning"]] if after is None else not_clean_reasons(
         out["drc_errors_by_type"], out["unconnected_after"]))
     if v["warning"]:
@@ -498,7 +497,7 @@ def cooperative_route(
                          "needs_placement": [], **res})
 
         if fr_residual is None:
-            return done(_not_graded(routed, res))
+            return done({"ok": True, **_not_graded(routed, res)})
         if not fr_residual:
             return done({"ok": True, "stage": "fr_complete",
                          "final_residual": [], "final_residual_count": 0,
@@ -710,7 +709,7 @@ def krt_finish_residual(
         return {"ok": True, "stage": "already_complete", "finished": False,
                 "pcb_out": str(routed), "closed": [], "final_residual": [],
                 "needs_placement": [], **res,
-                **(_not_graded(routed, res) if residual is None else {})}
+                **({"ok": False, **_not_graded(routed, res)} if residual is None else {})}
 
     krt_ok, krt_reason = krt.available()
     if not krt_ok:

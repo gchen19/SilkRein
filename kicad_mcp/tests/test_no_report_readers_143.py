@@ -93,13 +93,13 @@ def test_a_portfolio_without_a_baseline_says_so(tmp_path):
 
 
 @pytest.mark.parametrize("answers,side", [((LATE,), "before"), ((_ok(), LATE), "after")])
-def test_a_sync_whose_effect_was_not_measured_has_no_delta(tmp_path, monkeypatch, answers, side):
+def test_a_sync_whose_effect_was_not_measured_is_refused(tmp_path, monkeypatch, answers, side):
     import silkrein.core.cli as cli_mod
     monkeypatch.setattr(cli_mod, "KiCadCli", lambda: _cli(*answers))
     monkeypatch.setattr(board_schematic_sync, "_stage", lambda *_a: tmp_path / "b.kicad_pcb")
-    got = board_schematic_sync._verify("a", "b", tmp_path / "b.kicad_pcb",
-                                       tmp_path / "b.kicad_sch")["drc_delta"]
-    assert got["checked"] is False and f"the {side} DRC" in got["reason"]
+    with pytest.raises(board_schematic_sync.SyncRefused, match=f"the {side} DRC") as got:
+        board_schematic_sync._verify("a", "b", tmp_path / "b.kicad_pcb", tmp_path / "b.kicad_sch")
+    assert got.value.kind == "no_drc_report"
 
 
 @pytest.mark.parametrize("lost", [0, 1])
@@ -172,7 +172,7 @@ def test_the_live_board_has_no_count_it_was_not_given(monkeypatch, answer, count
 # --- what a router's answer says -------------------------------------------------------------
 
 @pytest.mark.parametrize("stage,said", [
-    ("drc", "no DRC verdict"), ("isolation_unchecked", "no isolation verdict"),
+    ("isolation_unchecked", "no isolation verdict"),
     ("isolation_gate", "isolation violations"), ("backend", "no routed board")])
 def test_a_route_that_has_a_board_does_not_say_there_is_none(stage, said):
     (why,) = stamp_clean_verdict({"ok": False, "stage": stage})["not_clean_reasons"]
@@ -180,8 +180,7 @@ def test_a_route_that_has_a_board_does_not_say_there_is_none(stage, said):
 
 
 @pytest.mark.parametrize("inner,stage", [
-    ("drc", "drc"), ("isolation_unchecked", "isolation_unchecked"),
-    ("backend", "fr_around_locked_krt")])
+    ("isolation_unchecked", "isolation_unchecked"), ("backend", "fr_around_locked_krt")])
 def test_krt_then_fr_tells_an_unchecked_board_from_a_failed_route(tmp_path, monkeypatch, inner,
                                                                   stage):
     pcb = tmp_path / "b.kicad_pcb"

@@ -20,7 +20,6 @@ from silkrein.route import patch_loop, run_record
 from silkrein.route.autorouter import (
     _verify,
     cooperative,
-    engines,
     isolation_dsn,
     pour_confirm,
     route_verdict,
@@ -66,8 +65,7 @@ def test_the_before_and_after_check_has_no_delta(boards, tmp_path, monkeypatch):
     before, after = boards
     monkeypatch.setattr(_verify, "refill_and_drc", lambda *_a, **_k: (LOST, {}))
     got = _verify.drc_before_after(before, after, _cli({"in.kicad_pcb": _ok(3)}), tmp_path)
-    assert got["ok"] is False and got["stage"] == "drc"
-    assert got["drc_delta"]["checked"] is False and "Failed to load" in got["reason"]
+    assert got["drc_delta"]["checked"] is False and "Failed to load" in got["drc_unrun"]
     assert got["drc_before"] == _report(3)
 
 
@@ -84,7 +82,7 @@ def test_a_waypoint_route_is_not_clean(boards, tmp_path, monkeypatch):
     monkeypatch.setattr(zone_fill_transplant, "refill_and_drc", lambda *_a, **_k: (LOST, {}))
     result = {"ok": True}
     waypoint_steer._grade(None, boards[1], boards[0], _ok(2), tmp_path, result)
-    assert result["ok"] is False and result["unconnected"] is None is result["drc_errors"]
+    assert result["unconnected"] is None is result["drc_errors"]
     assert route_verdict.stamp_clean_verdict(result)["drc_clean"] is None
 
 
@@ -122,7 +120,7 @@ def _coop(monkeypatch, boards, names):
                                    {"ok": True, "nets": []}, {"ok": True, "nets": [{"name": "A"}]}])
 def test_cooperative_route_does_not_call_it_clean(monkeypatch, boards, names):
     got = _coop(monkeypatch, boards, names)
-    assert got["ok"] is False and got["drc_clean"] is None and got["drc_unrun"]
+    assert got["drc_clean"] is None and got["drc_unrun"]
     assert got["unconnected_after"] is None
 
 
@@ -135,16 +133,6 @@ def test_an_unreadable_net_list_is_not_an_empty_one(boards, monkeypatch):
     fin = cooperative.krt_finish_residual(boards[1], cli=_cli({}), krt_backend=SimpleNamespace(
         version="x", available=lambda: (True, None)))
     assert fin["ok"] is False and fin["finished"] is False
-
-
-def test_best_does_not_start_an_arm_from_it(boards, monkeypatch):
-    monkeypatch.setattr(engines, "route_with_engine", lambda *_a, **_k: pytest.fail("routed"))
-    first = {"ok": False, "stage": "drc", "reason": "KiCad could not check it",
-             "pcb_out": str(boards[1])}
-    got = engines._route_arm(boards[0], "trouting_then_krt", {"trouting": first},
-                             out_pcb=boards[1], confirm_pour=None)
-    assert got == {"ok": False, "engine": "trouting_then_krt", "stage": "drc",
-                   "reason": "KiCad could not check it"}
 
 
 def test_the_record_says_why_an_arm_failed():
@@ -196,15 +184,6 @@ def test_a_timeout_is_named_whatever_the_path():
     assert not run_report.timed_out(None)
 
 
-def test_best_tries_the_next_arm_after_a_timeout(boards, monkeypatch):
-    monkeypatch.setattr(engines, "route_with_engine", lambda *_a, **_k: {"ok": True, "ran": True})
-    first = {"ok": False, "stage": "drc", "pcb_out": str(boards[1]),
-             "reason": f"KiCad could not check it: {run_report.no_report_reason(SLOW)}"}
-    got = engines._route_arm(boards[0], "trouting_then_krt", {"trouting": first},
-                             out_pcb=boards[1], confirm_pour=None)
-    assert got == {"ok": True, "ran": True}
-
-
 @pytest.mark.parametrize("copper,stage,lost,said", [
     ("(via)", "drc", SLOW, None), ("(via)", "drc", LOST, "fanout was not used (kicad-cli gave no"),
     ("(via)", "fanout", SLOW, "fanout was not used"),
@@ -216,8 +195,9 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
     def fan(_pcb, out, **_kw):
         Path(out).parent.mkdir(parents=True)
         shutil.copy(boards[0], out)
-        return {"ok": False, "stage": stage, "reason": run_report.no_report_reason(lost),
-                "pcb_out": str(out),
+        why = run_report.no_report_reason(lost)
+        said = {"ok": True, "drc_unrun": why} if stage == "drc" else {"ok": False, "reason": why}
+        return {**said, "stage": stage, "pcb_out": str(out),
                 "_copper": copper, "_locked_uuids": [], "warnings": []}
     monkeypatch.setattr(fanout_stage, "fanout_board", fan)
     asked = []
@@ -237,9 +217,9 @@ CLOSE = SimpleNamespace(report={"violations": [{"type": "clearance", "severity":
                                                 "items": []}]})
 
 
-@pytest.mark.parametrize("before,answer,stage", [
-    ("drc", LOST, "drc"), (None, SLOW, "isolation_unchecked"), (None, CLOSE, "isolation_gate")])
-def test_the_isolation_stage_says_what_was_checked(boards, tmp_path, before, answer, stage):
+@pytest.mark.parametrize("answer,stage", [
+    (LOST, "isolation_unchecked"), (SLOW, "isolation_unchecked"), (CLOSE, "isolation_gate")])
+def test_the_isolation_stage_says_what_was_checked(boards, tmp_path, answer, stage):
     from silkrein.route.autorouter import orchestrator
     for b in boards:
         b.with_suffix(".kicad_dru").write_text(
@@ -247,7 +227,7 @@ def test_the_isolation_stage_says_what_was_checked(boards, tmp_path, before, ans
     one = SimpleNamespace(pcb=boards[0], isolation_rules=["x"], isolation_certified_barriers=None,
                           cli=_cli({"in.kicad_pcb": _ok(), "out.kicad_pcb": answer}),
                           workdir=tmp_path, si_aug=None, pcb_out_tmp=boards[1],
-                          result={"ok": before is None, "stage": before})
+                          result={"ok": True})
     orchestrator._AutoroutePass.isolation_gate(one)
     assert one.result["ok"] is False and one.result["stage"] == stage
 

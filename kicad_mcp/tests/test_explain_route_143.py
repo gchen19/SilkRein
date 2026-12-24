@@ -952,21 +952,18 @@ def test_a_round_kicad_cannot_check_is_kept_and_never_clean(tmp_path):
     assert Path(out["pcb_out"]).is_file()
 
 
-@pytest.mark.parametrize("gate,stage", [
-    ({"ok": False, "checked": False, "reason": "no isolation answer"}, "isolation_unchecked"),
-    ({"ok": True, "checked": True}, None), (None, None)])
-def test_a_round_says_when_only_the_isolation_check_was_lost(tmp_path, gate, stage):
+@pytest.mark.parametrize("stage", ["isolation_unchecked", "isolation_gate", None])
+def test_a_round_keeps_what_the_isolation_check_said(tmp_path, stage):
+    """The route's own DRC was lost and the round's was not. The isolation check, which ran on
+    its own, still counts."""
     loop = Loop(tmp_path, {"r": 1})
     loop.start()
     good = loop.route
-
-    def route(pcb, **kw):
-        return good(pcb, **kw) | {"ok": False, "stage": "drc", "reason": "timed out",
-                                  "isolation": gate and {"routed_gate": gate}}
-    loop.route = route
+    refused = {"ok": False, "stage": stage, "reason": "the isolation reason"} if stage else {}
+    loop.route = lambda pcb, **kw: good(pcb, **kw) | {"drc_unrun": "timed out", **refused}
     out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
     assert out["ok"] and out.get("stage") == stage
-    assert out.get("reason") == (gate["reason"] if stage else None)
+    assert out.get("reason") == refused.get("reason")
 
 
 @pytest.mark.parametrize("change", ["rules", "during", "in_place"])

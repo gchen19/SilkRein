@@ -79,17 +79,6 @@ def pad_only_mask_bridges(report: dict | None) -> int:
                if str(v.get("severity", "error")) == "error" and is_pad_only_mask_bridge(v))
 
 
-def unrun_keys(after: Any) -> dict[str, Any]:
-    """What a result says when the DRC run ``after`` of its board gave no report: why
-    (``drc_unrun``), and that the route has not succeeded (#143): a caller that reads only
-    ``ok`` must not take a board nobody checked. ``{}`` when there is a report."""
-    if not (why := no_report_reason(after)):
-        return {}
-    why = f"not graded: {why}"
-    return {"ok": False, "stage": "drc", "reason": f"the routed board was {why}",
-            "drc_unrun": why}
-
-
 def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> list[str]:
     """Why a graded board is not ``drc_clean`` — ``[]`` exactly when it is."""
     out: list[str] = []
@@ -103,8 +92,8 @@ def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> l
 
 
 #: Stages a route stops at with its board on disk, and what is missing or wrong there.
-_UNGRADED = {"drc": "no DRC verdict", "isolation_unchecked": "no isolation verdict",
-             "isolation_gate": "isolation violations on the routed board"}
+_WITH_BOARD = {"isolation_unchecked": "no isolation verdict",
+               "isolation_gate": "isolation violations on the routed board"}
 
 
 def stamp_clean_verdict(result: Any) -> Any:
@@ -136,7 +125,7 @@ def stamp_clean_verdict(result: Any) -> Any:
         stage = result.get("stage")
         result["drc_clean"] = False
         result["not_clean_reasons"] = [
-            _UNGRADED.get(stage, "no routed board")
+            _WITH_BOARD.get(stage, "no routed board")
             + (f" (stage {stage})" if stage else "")
             + (f": {str(why)[:200]}" if why else "")]
     else:
@@ -350,17 +339,18 @@ def graded_result(before: Any, after: Any, cooperative: dict | None = None,
     The keys are ``drc_delta``, ``drc_before``, ``drc_after``, the
     :func:`orchestrator.drc_verdict` ones and ``not_clean_reasons``. When the after
     run gave no report the board was not graded (#683): ``drc_clean``,
-    ``unconnected_after`` and the error counts are ``None`` and :func:`unrun_keys`
-    says why, so nothing downstream reads zero errors off a DRC that did not run."""
+    ``unconnected_after`` and the error counts are ``None`` and ``drc_unrun`` says
+    why, so nothing downstream reads zero errors off a DRC that did not run."""
     from .orchestrator import drc_verdict
     b, a = read_report(before), read_report(after)
     verdict = drc_verdict(b, a, cooperative)
     keys = {"drc_delta": simple_drc_delta(b, a), "drc_before": b, "drc_after": a,
             **verdict["result"]}
-    if (unrun := unrun_keys(after)):
-        keys |= unrun
-        verdict["warning"] = unrun["reason"]
-        keys["not_clean_reasons"] = [unrun["drc_unrun"]]
+    why = no_report_reason(after)
+    if why:
+        keys["drc_unrun"] = f"not graded: {why}"
+        verdict["warning"] = f"the routed board was {keys['drc_unrun']}"
+        keys["not_clean_reasons"] = [keys["drc_unrun"]]
     else:
         keys["not_clean_reasons"] = not_clean_reasons(keys["drc_errors_by_type"],
                                                       keys["unconnected_after"])

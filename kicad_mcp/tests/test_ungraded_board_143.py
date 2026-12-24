@@ -34,15 +34,17 @@ def _pair(tmp_path, layer="*.Cu"):
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
-@pytest.mark.parametrize("layer,ok", [("F.Cu", None), ("*.Cu", False)])
-def test_a_board_kicad_cannot_open_is_not_graded(tmp_path, layer, ok):
+@pytest.mark.parametrize("layer,graded", [("F.Cu", True), ("*.Cu", False)])
+def test_a_board_kicad_cannot_open_is_not_graded(tmp_path, layer, graded):
     before, after = _pair(tmp_path, layer)
     got = engines.grade_routed(before, after, KiCadCli(), workdir=tmp_path)
-    assert got.get("ok") is ok
-    if ok is None:
+    if graded:
         assert got["unconnected_after"] == 0 and got["drc_errors_by_type"] is not None
         return
-    assert got["stage"] == "drc" and "undefined layers" in got["reason"]
+    assert "undefined layers" in got["drc_unrun"]
+    # ``ok`` says a board was produced: a later step grades that board once more, and what it
+    # finds must not meet a refusal left by the lost check
+    assert not {"ok", "stage", "reason"} & set(got)
     assert got["unconnected_after"] is None and got["drc_errors_by_type"] is None
 
 
@@ -63,7 +65,7 @@ def test_best_never_ranks_an_ungraded_board(tmp_path):
                                        workdir=tmp_path))
     assert engines.m5_key(routed) is None
     route_verdict.stamp_clean_verdict(routed)
-    assert routed["drc_clean"] is None and routed["ok"] is False
+    assert routed["drc_clean"] is None
     assert "gave no DRC report" in routed["not_clean_reasons"][0]
     routed.update(engines.grade_routed(before, after, _cli({"b.kicad_pcb": None,
                                                             "r.kicad_pcb": empty}),

@@ -61,7 +61,6 @@ from typing import Any
 
 from silkrein.core.arc_geometry import arc_circle
 from silkrein.core.cli import KiCadCli
-from silkrein.core.run_report import timed_out
 
 from ..router_settings import running
 from .orchestrator import (
@@ -643,7 +642,7 @@ def route_krt_then_fr(
             "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })
         if not fr.get("ok"):
-            if fr.get("stage") not in ("drc", "isolation_unchecked"):   # routed, not checked
+            if fr.get("stage") != "isolation_unchecked":       # routed, not checked
                 result["stage"] = "fr_around_locked_krt"
             return result
         result["stage"] = "fr_finished_around_locked_krt"
@@ -877,9 +876,6 @@ def _route_arm(pcb: Path, arm: str, results: dict[str, dict], *, out_pcb: Path,
     minutes twice for the same copper."""
     from .hybrid import HYBRIDS, reusable, route_hybrid
     first = results.get(HYBRIDS[arm][0]) if arm in HYBRIDS else None
-    if first and first.get("stage") == "drc" and not timed_out(first.get("reason")):
-        # KiCad cannot open what this arm would start from
-        return {"ok": False, "engine": arm, "stage": "drc", "reason": first.get("reason")}
     if not confirm_pour and reusable(first):
         with running(arm):
             return route_hybrid(pcb, arm, out_pcb=out_pcb, verify=True, first_result=first, **kw)
