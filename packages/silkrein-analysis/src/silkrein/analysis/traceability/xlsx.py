@@ -15,18 +15,17 @@ a fixed timestamp, so the bytes are deterministic, like ``.reqifz``.
 from __future__ import annotations
 
 import io
-import re
 import zipfile
 from xml.sax.saxutils import escape
 
 from silkrein.analysis.traceability.exports import CSV_COLUMNS, matrix_rows
+from silkrein.analysis.traceability.xml_text import XML_ILLEGAL
 
 __all__ = ["CELL_LIMIT", "SHEET_NAME", "to_xlsx", "xlsx_bytes"]
 
 CELL_LIMIT = 32767
 SHEET_NAME = "Trace"
 _TRUNCATED = "…[truncated]"
-_BAD_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 
 _CONTENT_TYPES = (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -89,7 +88,7 @@ def _column(n: int) -> str:
 
 
 def _cell_text(value) -> str:
-    text = _BAD_XML.sub("�", str(value))
+    text = XML_ILLEGAL.sub("�", str(value))
     if len(text) > CELL_LIMIT:
         text = text[:CELL_LIMIT - len(_TRUNCATED)] + _TRUNCATED
     return text

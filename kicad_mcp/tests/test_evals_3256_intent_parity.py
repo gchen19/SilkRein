@@ -19,6 +19,7 @@ import copy
 import json
 import re
 import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -563,3 +564,21 @@ def test_a_rubric_without_the_new_keys_acquires_neither_layer(tmp_path):
     (tmp_path / "workdir").mkdir()
     card = grade.grade_run(tmp_path, {"id": "x", "rubric": {"process": {}}})
     assert "parity" not in card["layers"] and "L2_roles" not in card["layers"]
+
+
+# --- #744: the ground-pin pattern ------------------------------------------------
+
+@pytest.mark.parametrize(("name", "ground"), [
+    ("GND", True), ("agnd", True), ("PGND1", True), ("VSSA", True), ("GND_EP", True),
+    ("GNDA_2", True), ("GND_", True), ("EPAD", True), ("THERMAL_PAD", True),
+    ("GNDX", False), ("GND_A!", False), ("VDD", False), ("SHIELDS", False)])
+def test_ground_pin_names(name, ground):
+    assert bool(intent_roles._GROUND_PIN.match(name)) is ground
+
+
+def test_a_long_pin_name_does_not_hang_the_grader():
+    """The old pattern doubled its time per underscore: 4 s at 26 of them. Run in
+    a child so that a regression fails here instead of hanging the suite."""
+    code = ("import intent_roles as r; "
+            "assert not r._GROUND_PIN.match('GND' + '_' * 5000 + '!')")
+    subprocess.run([sys.executable, "-c", code], cwd=EVALS, check=True, timeout=30)
