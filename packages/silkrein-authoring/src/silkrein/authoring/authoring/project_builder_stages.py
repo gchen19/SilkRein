@@ -61,6 +61,7 @@ from silkrein.core.authoring.netlist_partition import (
     net_name_warnings,
     partition_warnings,
     with_net_names,
+    with_nodes_without_pad,
 )
 from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
@@ -894,8 +895,9 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             # SR-2956: the fab's via-hole floor (JLC 0.20) is a DRU rule too.
             or via_hole_clearance_mm(circuit.board) is not None) else None)
     _stamp_recipes_reporting_skips(opts, circuit, pcb_path, recipes, pcb_result)
-    _names = _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict,
-                          identity)
+    _names = with_nodes_without_pad(
+        _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict, identity),
+        (pcb_result.get("pin_pad_map") or {}).get("unresolved"))      # #693
     note_bga_escape(pcb_result, pcb_path, circuit)        # SR-2550: reads the final board
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
     note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163

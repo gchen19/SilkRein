@@ -22,6 +22,10 @@
       "ref": "U1",
       "value": "MCUU",
       "symbol": "MCUU_SYM:MCUU",
+      "pin_map": {
+        "98": "13",
+        "99": "14"
+      },
       "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
       "subsystem": "debug",
       "sheet": "main",

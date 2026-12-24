@@ -2215,6 +2215,13 @@ We adopted the direct-emit path. Much cleaner surface.
   symbol's pin names, not from a datasheet); `check_spec` reports `structure.no_connect_pin`. The pin is not
   retyped: if the datasheet says it is bonded, pass a corrected symbol. `strict_net_merge=False` still ships the
   open as a report, and a net of that one pin is not refused.
+- **Pins of one unit at the same point are one net, and the board nets their pads the same way (#693).** Hidden or
+  not, whatever their names and types, except a `no_connect` pin; `[1,15,38,39]` in a pin's number is all of those
+  pads (a range is `[1,38-40]`). A spec that wires `U1.1` of `ESP32-WROOM-32` therefore nets pads 1, 15, 38 and 39
+  (`pin_pad_map["stacked"]`). The rule covers a stack with a WIRED pin. An unwired stack is one
+  `unconnected-(U1-GND-Pad1)` net of several pins in KiCad, its pads stay netless, and `netlist_partition` lists it
+  under `renamed`. On a symbol that uses the bracketed number the spec must name the pin as the symbol does: `U1.1` of
+  `ESP32-WROOM-32E` still refuses as a `net_split`, because the schematic writer looks the number up literally.
 - **The `10.0.x` STABLE series is format-stable and netlist-stable.** Patch
   releases (10.0.0 → 10.0.4 as of 2026-07) are bugfix-only: they do NOT bump the
   `.kicad_sch` (`20250114`) or `.kicad_pcb` (`20241229`) format versions, and

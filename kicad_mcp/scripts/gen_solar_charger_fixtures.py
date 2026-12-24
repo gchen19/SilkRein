@@ -138,8 +138,15 @@ def _extract(sheet: str) -> dict:
     return extract_spec(SOLAR / f"{sheet}.kicad_sch")
 
 
+#: The sheet's embedded USB-C symbol numbers its shield pin S1; KiCad's footprint calls
+#: those pads SH, and a build refuses a net on a pin with no pad (#693).
+_PIN_MAPS = {"Connector:USB_C_Receptacle_USB2.0_16P": {"S1": "SH"}}
+
+
 def _slim_part(p: dict) -> dict:
-    return {k: p[k] for k in _PART_FIELDS if k in p and p[k] is not None}
+    slim = {k: p[k] for k in _PART_FIELDS if k in p and p[k] is not None}
+    pin_map = _PIN_MAPS.get(slim.get("symbol"))
+    return {**slim, "pin_map": dict(pin_map)} if pin_map else slim
 
 
 def _fixture_from(raw: dict, name: str) -> dict:
