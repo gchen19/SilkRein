@@ -129,6 +129,46 @@ def agreement(rows: list[dict]) -> list[str]:
     return out
 
 
+def search_table(raw: Path) -> list[str]:
+    """Rule layout, search engine and human original on the circuits of the search sample."""
+    search = {r["id"]: r for r in _rows(raw / "search.jsonl")}
+    if not search:
+        return []
+    lv0 = {r["id"]: r for r in _rows(raw / "level0.jsonl")}
+    own_rh = {r["id"]: r for r in _rows(raw / "owner_rule_human.jsonl")}
+    own_s = {r["id"]: r for r in _rows(raw / "owner_search.jsonl")}
+    ids = sorted(search)
+    drawn = [i for i in ids if search[i]["result"] == "drawn"]
+    out = [f"Sample: {len(ids)} circuits; search drew {len(drawn)}, "
+           + ", ".join(f"{k} {n}" for k, n in collections.Counter(
+               search[i]["result"] for i in ids if search[i]["result"] != "drawn").items()), ""]
+
+    def sec(v):
+        return f"{st.median(v):.1f} / {max(v):.1f}" if v else "-"
+    out += ["| | rule layout | search engine | human original |", "|---|---|---|---|"]
+    out.append(f"| circuits drawn | {sum(lv0[i]['result'] == 'drawn' for i in ids)} | {len(drawn)} | {len(ids)} |")
+    out.append(f"| seconds, median / max (all sample) | {sec([lv0[i]['seconds'] for i in ids])} | "
+               f"{sec([search[i].get('seconds', 0) for i in ids])} (a timeout counts 900) | - |")
+    out.append(f"| seconds on the circuits both drew | {sec([lv0[i]['seconds'] for i in drawn])} | "
+               f"{sec([search[i]['seconds'] for i in drawn])} | - |")
+    out.append(f"| netlist equal to the spec | {sum(bool(lv0[i].get('netlist_ok')) for i in ids)} | "
+               f"{sum(bool(search[i].get('netlist_ok')) for i in drawn)} | (the spec is read from it) |")
+
+    def erc0(get):
+        rows = [get(i) for i in drawn]
+        return sum(1 for r in rows if r and not r.get("erc"))
+    out.append(f"| no ERC error (circuits both drew) | {erc0(lambda i: (own_rh.get(i) or {}).get('rule'))} | "
+               f"{erc0(lambda i: (own_s.get(i) or {}).get('search'))} | {erc0(lambda i: (own_rh.get(i) or {}).get('human'))} |")
+    for k in ("O1", "O2", "O3", "O4", "O5", "O6", "O7"):
+        cells = []
+        for get in (lambda i: (own_rh.get(i) or {}).get("rule"), lambda i: (own_s.get(i) or {}).get("search"),
+                    lambda i: (own_rh.get(i) or {}).get("human")):
+            v = [((get(i) or {}).get("rules") or {}).get(k) for i in drawn]
+            cells.append(f"{sum(x is True for x in v)}/{sum(x in (True, False) for x in v)}")
+        out.append(f"| owner rule {k}, pass / applies (circuits both drew) | " + " | ".join(cells) + " |")
+    return out
+
+
 def main() -> None:
     raw = Path(sys.argv[1])
     lv0 = _rows(raw / "level0.jsonl")
@@ -160,6 +200,8 @@ def main() -> None:
             print("\n".join(span_table(rows)))
             print()
             print("\n".join(agreement(rows)))
+    print()
+    print("\n".join(search_table(raw)))
     _ = re
 
 

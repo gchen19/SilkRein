@@ -24,11 +24,11 @@ looked at.
   wiring) and 38 L2 (arrangement: crossings, drawing faults). Under strict, O2 (rails not drawn
   as one wire) dominates: 125 of 150 miss it, but the human originals miss it as often (owner
   rules: 20 of 137 human sheets pass O2, 25 of 143 rule sheets).
-- **Level 1 buys little today.** Of 25 L1 sheets, 11 needed a fact the spec reader has no key
-  for (a buzzer, an antenna, a motor, a display module...). Facts were accepted on 14; the L1
-  trigger cleared on 9; usable went 0 → 4, strict 0 → 1. The facts are small (median 16 tokens).
-  The O13 symbol check ignores declared pin roles and net classes, so three facts that were right
-  changed nothing.
+- **Level 1 buys little today.** Of 25 L1 sheets, 9 needed a part kind the spec reader has no
+  word for (a buzzer, an antenna, a motor, a display module...) and 2 a symbol or circuit fix.
+  Facts were accepted on 14; the L1 trigger cleared on 9; usable went 0 → 4, strict 0 → 1. The facts are small (median 16 tokens).
+  The O13 symbol check ignores declared pin roles and net classes, so on 4 sheets facts that were
+  right changed nothing.
 - **Large sheets.** Forced past its limit, the rule layout drew 37 of 40 sheets of 16-40 parts,
   netlist-exact, median 15 s, but with a median of 14 crossings (42 for 31-40 parts); 7 of 40 are
   usable. Human drawings of the same circuits are made of small groups (median 4 parts in a group
@@ -37,7 +37,12 @@ looked at.
   60 of 64 sheets with up to 30 joined pins have 3 crossings or fewer, against 4 of 21 with 101-200.
 - **"Around each chip" is a poor guess at the human groups** (median adjusted Rand index 0.15;
   half the chip blocks lie inside one human group). Blocks need to come from the spec or an agent.
-- **Search engine.** SEARCH_SUMMARY
+- **Search engine.** On a seeded sample of 40 it finished 24 within 900 s (15 timed out, 1 refused
+  its own sheet for a wire raking a pin): median 319 s with a timeout counted as 900, 66 s on the
+  24 it finished, against 4 s for the rule layout on the same 24. Both netlist-exact. On those 24
+  the owner-rule checker favours the rule layout over both the search engine and the human
+  originals (O4 9/9 against 3/9 and 4/8; O6 11/11 against 3/11 and 9/11). It is no fallback for
+  arrangement.
 
 ## Method
 
@@ -66,15 +71,16 @@ end of each circuit is in every row (`load`). Level 0 at `--jobs 4`: 7.1-15.4. L
 (`--jobs 3`). Scale-up forced rule: 9.2-18.5 (`--jobs 3`). Search: 8-18 (3 builds at once).
 **No drawing was cut short** (`cut_short` empty on all 150 + 16 + 40 rule drawings).
 
-### Clean (fixed before the counts were read)
+### Clean
 
-- **clean**: drawn; `netlist_ok`; no ERC error; no *must* rule missed; not `cut_short`.
+- **clean** (proposed before the run, and fixed then): drawn; `netlist_ok`; no ERC error; no *must* rule missed; not `cut_short`.
   *Must* rules, mapped to the must rows of `design/sch_rule_layout_review_2026-12-22.md` section 4:
   O1, O3, O4, O5, O6, O11, O12, O13. *Prefer*: O2, O7, O8, O9, O10, O14.
-- **clean_vs_human**: the same, counting only ERC errors beyond the human original's own of the
-  same type (130 of 150 human originals have ERC errors, mostly undriven power pins).
-- **strict**: clean, and no rule missed at all, nothing undecided, no unknown part, no drawing fault,
-  no L1 trigger: the issue's "none of these".
+- **clean_vs_human** (added after level 0's ERC errors were seen, before the originals' ERC was
+  measured): the same, counting only ERC errors beyond the human original's own of the same
+  type (130 of 150 human originals have ERC errors, mostly undriven power pins).
+- **strict** (the issue's "none of these"): clean, and no rule missed at all, nothing undecided,
+  no unknown part, no drawing fault, no L1 trigger.
 - **usable** (post hoc, added after reading the counts and the pictures, because "clean" passed
   unreadable sheets): clean_vs_human, no L1 trigger, at most 3 crossings, no other drawing fault.
   A *prefer* rule (O2, O14) may be missed.
@@ -144,10 +150,11 @@ Trigger counts (a sheet may have several): O2 missed 125, crossings 86, unknown 
 O14 missed 22, circuit ERC 21, wire on a power symbol 11, O13 missed 10, joined by name 5,
 unreadable pin names 4, undecided 3, other drawing faults 12, ERC beyond the human 1, O6 missed 1.
 
-**Where the mechanical class is wrong**, from reading 14 rendered sheets (our output) and their
-human originals by eye (renders: see the end):
+**Where the mechanical class is wrong**, from reading our rendered output on 13 dev sheets (with
+their human originals) and 5 scale-up sheets by eye (render folders: see "Data"):
 
-- **dev125 and dev146 are clean by the fixed definition and unreadable**: 1,334 and 94 crossings
+- **dev125 is clean by the fixed definition, dev146 once its circuit's ERC is discounted, and both
+  are unreadable**: 1,334 and 94 crossings
   between multi-pin connectors and modules, where the human named every inter-chip net. Their
   real class is L2, and the remedy is the hybrid's "nets between blocks are named". This is why
   "usable" was added.
@@ -189,7 +196,7 @@ round 2's four pin names on dev033 U2 are replaced by roles only in the committe
 |---|---|
 | sample | 25 |
 | a fact the reader accepts was found | 14 |
-| no accepted key for the fact needed (product gap) | 11 |
+| no fact possible | 11: 9 need a part kind the reader has no word for (product gap), 2 a symbol or circuit fix (dev097, dev139) |
 | L1 trigger cleared completely | 9 (dev005 031 048 052 061 085 126 138 142) |
 | L1 trigger not cleared although facts were given | 5 (dev033 058 094 112 140) |
 | clean_vs_human before → after | 16 → 17 |
@@ -217,7 +224,30 @@ four-pin display module); they changed nothing (gap 4).
 
 ## 4. Search engine against rule layout and human
 
-SEARCH_SECTION
+`search.py`: `build_project(spec, sheet_layout="search", place_board=False, strict_footprints=False)`,
+one process per circuit, a 900 s limit, three at once (load 7.8-18.4). The full 150 would have
+taken many hours at that rate, so this is a seeded sample of 40 (seed 719): 19 of 3-9 parts and 21
+of 10-15. Rule-layout rows are level 0's on the same circuits; human rows are the originals.
+
+| | rule layout | search engine | human original |
+|---|---|---|---|
+| circuits drawn | 40 | 24 (15 timed out at 900 s, 1 refused: lethal wire-on-pin) | 40 |
+| seconds, median / max, all 40 (a timeout counts 900) | 7.7 / 46.7 | 319 / 900 | - |
+| seconds, median / max, the 24 both drew | 4.2 / 36.0 | 66 / 779 | - |
+| netlist equal to the spec | 40 | 24 of 24 | (the spec is read from it) |
+| no ERC error, the 24 | 22 | 20 | 2 |
+| O1 chip is a box, pass / applies, the 24 | 17/17 | 17/17 | 15/15 |
+| O2 rails drawn | 4/22 | 1/22 | 3/19 |
+| O4 decap shows its part | 9/9 | 3/9 | 4/8 |
+| O6 pull wired | 11/11 | 3/11 | 9/11 |
+| O7 bus | 2/2 | 0/2 | 0/2 |
+
+O3 and O5 applied to none of the 24. The timeouts are mostly the larger circuits: 11 of the 15 have
+10-15 parts (median 12), the 24 finished have a median of 8. By eye (dev046, a regulator with four
+test points): the search sheet scatters the parts with power symbols at every pin; the rule sheet
+hangs them from two drawn rails. As a fallback for the rule layout's L2 sheets the search engine
+is slower by one to two orders of magnitude and, by these checks, no better: it is not a
+remedy for arrangement, only a second opinion.
 
 ## 5. Scale-up baseline: 40 sheets of 16 to 40 parts
 
@@ -317,7 +347,7 @@ the agreement is lower still (adjusted Rand 0.06), as most small human sheets ar
   on the owner-rule checker it beats the human originals on O4 (47/49 against 25/45), O6 and O7.
   Expected share on 3-15 part sheets, by the post-hoc "usable" standard: **about 50 % finish at
   level 0** (63 % of 3-9 part sheets, 36 % of 10-15), **a few per cent at level 1** today
-  (4 of 25 L1 sheets; scaled to the 38 L1 sheets, about 6 sheets or 4 % of all), and **about 45 %
+  (4 of 25 L1 sheets; scaled to the 38 L1 sheets, about 6 sheets or 4 % of all), and **about 47 %
   would go to level 2 or beyond**. By the fixed definition 80 % finish at level 0, but that
   definition is too lax; by the strict one 8 %, and O2 drives it, which human drawings fail as often.
 - The report is a usable trigger: every non-clean sheet had at least one named trigger, nothing
@@ -327,8 +357,9 @@ the agreement is lower still (adjusted Rand 0.06), as most small human sheets ar
 
 **Against it, or not yet shown.**
 
-- Level 1 as the branch stands is weak: half the facts needed have no key, and three accepted
-  facts never reached the check that failed. Its value depends on product work (the gaps above),
+- Level 1 as the branch stands is weak: 9 of 25 sheets needed a part kind with no key, and on 4
+  more the facts were accepted and changed no trigger, because the check that failed does not
+  read them. Its value depends on product work (the gaps above),
   not on the agent.
 - "Up to 15 parts" is the wrong block budget. Crossings follow joined pins: a 13-part sheet of two
   bus connectors had 1,334. A block budget should count joined pins (about 30 here) as well as parts.
@@ -337,8 +368,10 @@ the agreement is lower still (adjusted Rand 0.06), as most small human sheets ar
 - The forced rule layout on 16-40 parts already declines 3 of 40 and leaves crossings in most; so
   composition of blocks is needed, and it has never been drawn.
 
-**Not measured.** Block composition (no composer was built), levels 2 and 3 (no agent placed or drew
-anything), the owner's judgment of any sheet, any blind judge, and the test half. The level-1 agent
+**Not measured.** "Usable" counts crossings and faults, not composition: big010 (18 parts, 2
+crossings, usable) mixes a charge pump with scattered connector capacitors where the human drew
+two separate blocks with names between them. Block composition (no composer was built), levels 2
+and 3 (no agent placed or drew anything), the owner's judgment of any sheet, any blind judge, and the test half. The level-1 agent
 was me, with the human original at hand, so it knew more than a real fact-supplier might. One run
 per circuit; the layout is deterministic, the search engine's timings depend on load.
 
@@ -350,4 +383,7 @@ which quote net names and part values from the strangers' files, stay outside th
 `level1_summary.jsonl`, `search.jsonl`, `owner_search.jsonl`, `scaleup_rule.jsonl`,
 `owner_big.jsonl`, `human_dev.jsonl`, `scaleup_human.jsonl`; `level1_facts*.json`;
 `scaleup_manifest.json`. No circuit file and no picture of one is committed. Renders of our own
-output on dev and scale-up circuits are kept outside the repository for the owner to look at.
+output on dev and scale-up circuits are kept outside the repository for the owner to look at,
+in the main checkout's git-ignored `kicad_mcp/renders/schematic/2026-12-23/`: `719-level0/`
+(dev010, dev014, dev019, dev021, dev046, dev061, dev088, dev103, dev109, dev125, dev133, dev140,
+dev146), `719-scaleup/` (big002, big005, big010, big022, big027) and `719-search/` (dev021, dev046).

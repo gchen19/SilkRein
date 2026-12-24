@@ -1,0 +1,40 @@
+{"id": "dev001", "seconds": 34.6, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 39.5, "load": [8.0, 13.0]}
+{"id": "dev007", "seconds": 94.5, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 99.1, "load": [8.0, 12.5]}
+{"id": "dev012", "seconds": 52.1, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 56.5, "load": [8.0, 12.3]}
+{"id": "dev020", "seconds": 449.7, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 454.6, "load": [13.0, 12.5]}
+{"id": "dev021", "seconds": 13.3, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 18.4, "load": [12.3, 12.2]}
+{"id": "dev029", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [12.2, 8.7]}
+{"id": "dev036", "seconds": 51.8, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 56.8, "load": [12.5, 16.1]}
+{"id": "dev043", "seconds": 62.9, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 68.2, "load": [16.1, 16.3]}
+{"id": "dev046", "seconds": 26.5, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 31.6, "load": [16.3, 17.0]}
+{"id": "dev047", "seconds": 69.4, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 74.7, "load": [17.0, 16.4]}
+{"id": "dev051", "seconds": 170.9, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {"power_pin_not_driven": 2}, "wall": 175.4, "load": [16.4, 13.0]}
+{"id": "dev053", "seconds": 21.8, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {"pin_not_connected": 1, "power_pin_not_driven": 1, "pin_to_pin": 2}, "wall": 27.0, "load": [12.5, 15.6]}
+{"id": "dev055", "seconds": 11.8, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {"power_pin_not_driven": 2}, "wall": 16.6, "load": [13.0, 15.6]}
+{"id": "dev060", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [15.6, 10.1]}
+{"id": "dev064", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [15.6, 10.1]}
+{"id": "dev066", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.7, 13.7]}
+{"id": "dev071", "seconds": 146.8, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 152.3, "load": [10.1, 18.4]}
+{"id": "dev072", "seconds": 29.4, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 34.1, "load": [10.1, 10.8]}
+{"id": "dev074", "seconds": 11.5, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 16.1, "load": [10.8, 14.2]}
+{"id": "dev085", "result": "timeout", "seconds": 900.0, "wall": 900.0, "load": [14.2, 7.8]}
+{"id": "dev086", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [18.4, 9.0]}
+{"id": "dev089", "result": "timeout", "seconds": 900.0, "wall": 900.0, "load": [13.7, 7.9]}
+{"id": "dev092", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [7.8, 8.6]}
+{"id": "dev094", "seconds": 474.9, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 478.9, "load": [9.0, 10.2]}
+{"id": "dev095", "seconds": 60.7, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 65.1, "load": [7.9, 8.2]}
+{"id": "dev096", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.2, 8.0]}
+{"id": "dev102", "seconds": 222.6, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 227.1, "load": [10.2, 8.1]}
+{"id": "dev104", "result": "crashed", "wall": 59.5, "load": [8.1, 8.4]}
+{"id": "dev105", "seconds": 778.6, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 782.7, "load": [8.4, 8.2]}
+{"id": "dev108", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.6, 8.1]}
+{"id": "dev109", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.0, 7.9]}
+{"id": "dev112", "seconds": 163.3, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {"pin_to_pin": 2}, "wall": 167.2, "load": [8.2, 8.3]}
+{"id": "dev126", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.1, 7.9]}
+{"id": "dev128", "seconds": 280.4, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 284.7, "load": [8.3, 11.3]}
+{"id": "dev131", "seconds": 607.2, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 611.7, "load": [11.3, 8.2]}
+{"id": "dev132", "seconds": 57.5, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 61.8, "load": [7.9, 9.0]}
+{"id": "dev140", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [9.0, 8.9]}
+{"id": "dev141", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [7.9, 10.0]}
+{"id": "dev142", "result": "timeout", "seconds": 900.0, "wall": 900.1, "load": [8.2, 8.8]}
+{"id": "dev147", "seconds": 356.8, "drawn_by": "search", "result": "drawn", "netlist_ok": true, "erc": {}, "wall": 361.1, "load": [8.9, 11.1]}

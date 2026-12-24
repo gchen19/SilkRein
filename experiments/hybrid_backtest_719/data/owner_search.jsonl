@@ -1,0 +1,24 @@
+{"id": "dev001", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": true, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev007", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev012", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev020", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": true, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev021", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev036", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev043", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": true, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev046", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev047", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev051", "search": {"rules": {"O1": true, "O2": null, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {"power_pin_not_driven": 2}}}
+{"id": "dev053", "search": {"rules": {"O1": "unchecked", "O2": "unchecked", "O3": "unchecked", "O4": "unchecked", "O5": "unchecked", "O6": "unchecked", "O7": "unchecked", "O8": "unchecked"}, "erc": {"pin_not_connected": 1, "power_pin_not_driven": 1, "pin_to_pin": 2}}}
+{"id": "dev055", "search": {"rules": {"O1": true, "O2": true, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {"power_pin_not_driven": 2}}}
+{"id": "dev071", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev072", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": true, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev074", "search": {"rules": {"O1": null, "O2": false, "O3": null, "O4": null, "O5": null, "O6": true, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev094", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev095", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": false, "O7": false, "O8": null}, "erc": {}}}
+{"id": "dev102", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev105", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev112", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": false, "O7": false, "O8": null}, "erc": {"pin_to_pin": 2}}}
+{"id": "dev128", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": true, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev131", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": false, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev132", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": false, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
+{"id": "dev147", "search": {"rules": {"O1": true, "O2": false, "O3": null, "O4": null, "O5": null, "O6": null, "O7": null, "O8": null}, "erc": {}}}
