@@ -517,6 +517,8 @@ def check_pin_voltage_tolerance(
       - If pin has ``v_min`` and driving voltage < ``v_min`` (and pin is
         ``power_in``) → flag (under-voltage warning).
       - Skip pins where the overlay has no ``v_max`` (unknown tolerance).
+      - Ground, power-output and unclassed (``other``) pins are not checked;
+        each one is named in ``skipped_by_class``.
       - Bidirectional buses (I²C/SPI/SWD) and gaps ≤ ``small_gap_threshold_v``
         are downgraded to warnings (consistent with ``check_voltage_mismatch``).
 
@@ -524,14 +526,18 @@ def check_pin_voltage_tolerance(
     -------
     dict with:
       ``violation_count``, ``warning_count``,
-      ``violations`` (list of records), ``warnings`` (list of records).
+      ``violations`` (list of records), ``warnings`` (list of records),
+      ``skipped_by_class_count``, ``skipped_by_class`` (``ref``, ``pin``,
+      ``net``, ``kind``, ``v_max``, ``driving_v`` of each pin left out because
+      of its class).
 
-    Each record contains: ``ref``, ``pin``, ``net``, ``kind``,
+    Each violation or warning contains: ``ref``, ``pin``, ``net``, ``kind``,
     ``v_max_allowed``, ``driving_v``, ``excess_v``, ``severity``,
     ``reason``, ``suggested_fix``, ``overlay_source``.
     """
     violations: list[dict] = []
     warnings: list[dict] = []
+    skipped: list[dict] = []
 
     for (ref, pin), entry in overlay.items():
         v_max = entry.get("v_max")
@@ -541,7 +547,9 @@ def check_pin_voltage_tolerance(
 
         if kind in ("ground", "power_out", "other"):
             # Ground and power-output pins are driven by the component itself —
-            # checking an external-driver limit against them is meaningless here.
+            # checking an external-driver limit against them is meaningless here. Say which
+            # pins those are: a wrong class would otherwise read as a pass.
+            skipped.append(_class_skip(graph, ref, pin, entry))
             continue
 
         net = graph.net_of(ref, pin)
@@ -618,6 +626,18 @@ def check_pin_voltage_tolerance(
         "warning_count": len(warnings),
         "violations": violations,
         "warnings": warnings,
+        "skipped_by_class_count": len(skipped),
+        "skipped_by_class": skipped,
+    }
+
+
+def _class_skip(graph: NetGraph, ref: str, pin: str, entry: PinVoltageEntry) -> dict:
+    """The record of a pin the tolerance check left out because of its class."""
+    net = graph.net_of(ref, pin)
+    return {
+        "ref": ref, "pin": pin, "net": net, "kind": entry.get("kind", "other"),
+        "v_max": entry.get("v_max"),
+        "driving_v": None if net is None else _driving_voltage_on_net(graph, net),
     }
 
 
