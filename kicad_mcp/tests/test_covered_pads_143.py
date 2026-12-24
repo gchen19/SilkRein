@@ -184,12 +184,22 @@ def test_a_drawing_that_ends_on_a_pads_edge_reaches_it(tmp_path):
         assert [p for p, _ in _found(pcb)] == ["Pad 1 [A] of NT1"]
 
 
+def _filled(x0, y0, x1, y1, stroke=0.0) -> str:
+    return (f'(fp_poly (pts (xy {x0} {y0}) (xy {x1} {y0}) (xy {x1} {y1}) (xy {x0} {y1})) '
+            f'(stroke (width {stroke}) (type solid)) (fill yes) (layer "F.Cu"))')
+
+
 @pytest.mark.parametrize("shape", ["circle", "oval", "rect"])
-def test_a_buried_pad_stands_out_by_nothing(tmp_path, shape):
-    poly = ('(fp_poly (pts (xy -1 -1) (xy 4 -1) (xy 4 1) (xy -1 1)) '
-            '(stroke (width 0) (type solid)) (fill yes) (layer "F.Cu"))')
-    pcb = _file(tmp_path, [_pad(1, 0, "A", shape=shape), _pad(2, 3, "B", shape=shape), poly])
-    assert [p["free_mm"] for p in covered_pads(pcb, 0.127)] == [0.0, 0.0]
+@pytest.mark.parametrize("drawn,free", [
+    ([_filled(-1, -1, 4, 1)], 0.0), ([_filled(-0.3, -0.2, 3.3, 0.2, stroke=0.25)], 0.0),
+    ([_filled(-1, -1, 0, 1), _filled(0, -1, 4, 1)], 0.0), ([_filled(-1, -1, 4, 0.1)], 0.2)])
+def test_a_buried_pad_stands_out_by_nothing(tmp_path, shape, drawn, free):
+    """Whichever drawing buries it: only the copper together counts, its line width too."""
+    pcb = _file(tmp_path, [_pad(1, 0, "A", shape=shape), _pad(2, 3, "B", shape=shape), *drawn])
+    rows = [p["free_mm"] for p in covered_pads(pcb, 0.127)]
+    if shape == "rect" and "0.25" in drawn[0]:
+        free = 0.01                              # its corners reach past the line's round end
+    assert rows == pytest.approx([free, free], abs=0.02)
 
 
 def test_a_coil_of_many_lines_is_quick(tmp_path):

@@ -142,6 +142,7 @@ class RouteFeedbackResult:
     iterations: int
     moves: list[dict] = field(default_factory=list)        # accepted moves only
     drc_rejected: int = 0                                  # moves vetoed by DRC guard
+    drc_unchecked: int = 0                                 # not taken: KiCad gave no report
     before: Optional[tuple[int, int]] = None
     after: Optional[tuple[int, int]] = None
     placement_bound_before: list[str] = field(default_factory=list)
@@ -167,6 +168,7 @@ class RouteFeedbackResult:
             "iterations": self.iterations,
             "moves": self.moves,
             "drc_rejected": self.drc_rejected,
+            "drc_unchecked": self.drc_unchecked,
             "before": list(self.before) if self.before else None,
             "after": list(self.after) if self.after else None,
             "placement_bound_before": self.placement_bound_before,
@@ -388,6 +390,16 @@ def _probe_text(text: str, work_dir: Path, tag: str, route_nets,
         raw=diag, measured=measured), pcb
 
 
+def _guard_gap(no_baseline: bool, unchecked: int) -> str | None:
+    """What the DRC guard could not say, or ``None``."""
+    if no_baseline:
+        return "the DRC guard did not run: KiCad could not check the baseline board"
+    if unchecked:
+        return (f"{unchecked} move(s) that improve the probe were not taken because KiCad could "
+                "not check them; run it again")
+    return None
+
+
 def _hard_drc_count(cli, pcb: Path, work_dir: Path, tag: str) -> Optional[int]:
     """Count actionable DRC violations (everything outside ``_DRC_IGNORE``) on
     ``pcb``. Returns ``None`` if kicad-cli can't run — the guard then degrades to
@@ -503,7 +515,7 @@ def refine_pcb_by_routability(
         base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0") if cli else None
         if cli and base_hard is None:            # once more: a lost baseline ends the guard
             base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0")
-        drc_rejected = 0
+        drc_rejected = drc_unchecked = 0
         moves: list[dict] = []
 
         it = 0
@@ -552,7 +564,8 @@ def refine_pcb_by_routability(
                     if base_hard is not None:
                         hard = _hard_drc_count(cli, trial_pcb, wd, f"iter{it}")
                         if hard is None or hard > base_hard:
-                            drc_rejected += 1
+                            drc_rejected += hard is not None
+                            drc_unchecked += hard is None
                             if it >= max_iters:
                                 break
                             continue
@@ -594,8 +607,8 @@ def refine_pcb_by_routability(
             positions=positions,
             out_pcb=str(out_path) if out_path else None,
             available=True, probe_rules=probe_rules_d,
-            reason=("the DRC guard did not run: KiCad could not check the baseline board"
-                    if cli and base_hard is None else None),
+            drc_unchecked=drc_unchecked,
+            reason=_guard_gap(bool(cli) and base_hard is None, drc_unchecked),
             rounds=rounds, stopped_because=stopped)
     finally:
         if tmp_ctx is not None:

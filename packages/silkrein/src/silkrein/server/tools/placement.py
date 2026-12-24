@@ -810,8 +810,8 @@ def route_feedback(
       re-run rather than concluding the board is stuck.
 
     ``drc_guard`` (default on) runs ``kicad-cli pcb drc`` on each would-commit
-    candidate and rejects a move that adds an actionable (non-cosmetic)
-    violation; ``drc_rejected`` counts those. ``route_nets`` defaults to
+    candidate and rejects one that adds a non-cosmetic violation
+    (``drc_rejected``) or went unchecked (``drc_unchecked``). ``route_nets`` is
     ``["*", "!GND", "!PGND"]`` — poured grounds are not routed as tracks.
 
     Returns the structured before/after delta: ``{available, accepted, rounds,

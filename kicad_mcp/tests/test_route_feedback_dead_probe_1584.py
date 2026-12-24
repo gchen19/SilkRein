@@ -198,7 +198,7 @@ def test_a_live_trial_that_improves_is_still_accepted(monkeypatch, boxed):
 @pytest.mark.parametrize("counts,accepted,rejected,said", [
     ([0, 3], False, True, None),            # the baseline was checked, every move adds errors
     ([None, 0, 3], False, True, None),      # asked again, the baseline was there after all
-    ([0, None], False, True, None),         # a move nobody could check is not taken
+    ([0, None], False, False, "4 move(s) that improve"),        # not taken, and not blamed
     ([None, None, 3], True, False, "the DRC guard did not run"),
 ])
 def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, accepted, rejected,
@@ -216,3 +216,4 @@ def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, a
     res = refine_pcb_by_routability(pcb, circuit, max_iters=4)
     assert res.accepted is accepted and bool(res.drc_rejected) is rejected
     assert (res.reason or "").startswith(said or "") and bool(res.reason) is bool(said)
+    assert res.to_dict()["drc_unchecked"] == (4 if counts == [0, None] else 0)

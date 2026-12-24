@@ -430,6 +430,7 @@ class KiCadCli:
             report_path = sch.with_suffix(".erc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.unlink(missing_ok=True)      # as in _drc_raw
         res = self._run(
             "sch", "erc", str(sch),
             "-o", str(report_path),
@@ -491,6 +492,8 @@ class KiCadCli:
             report_path = pcb.with_suffix(".drc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        # A run that writes no report must not hand back the last one's (#143).
+        report_path.unlink(missing_ok=True)
         args = [
             "pcb", "drc", str(pcb),
             "-o", str(report_path),
@@ -576,6 +579,7 @@ class KiCadCli:
         only headless refill kicad-cli exposes). Returns the DRC ``CliResult``."""
         pcb = Path(pcb)
         report_path = pcb.with_suffix(".refill.drc.json")
+        report_path.unlink(missing_ok=True)      # as in _drc_raw
         res = self._run(
             "pcb", "drc", str(pcb), "-o", str(report_path), "--format", "json",
             "--refill-zones", "--save-board", "--severity-error",

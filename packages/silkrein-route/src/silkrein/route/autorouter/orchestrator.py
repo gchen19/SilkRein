@@ -718,7 +718,10 @@ class _AutoroutePass:
                     f"cut a creepage slot.")
             if not iso_gate.get("ok", True):
                 result["ok"] = False
-                result["stage"] = "isolation_gate" if iso_gate["checked"] else "drc"
+                if iso_gate.get("checked", True):
+                    result["stage"] = "isolation_gate"
+                elif result.get("stage") != "drc":   # there KiCad checked nothing at all
+                    result["stage"] = "isolation_unchecked"
                 result["reason"] = iso_gate.get("reason") or (
                     f"{iso_gate['counts']['violations']} isolation spacing "
                     f"violation(s) on the routed board — refusing to report a "

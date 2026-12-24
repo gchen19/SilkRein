@@ -56,21 +56,27 @@ class _Footprint(_Board):
         return item
 
 
-def _outline(core: np.ndarray) -> np.ndarray:
-    """The outline of a pad's core, as points no further than :data:`STEP_MM` apart."""
-    return np.concatenate([
-        a + (b - a) * np.linspace(0.0, 1.0, int(np.hypot(*(b - a)) / STEP_MM) + 2)[:, None]
-        for a, b in zip(core, np.roll(core, -1, axis=0), strict=True)])
+def _outline(core: np.ndarray, r: float) -> np.ndarray:
+    """The outline of a pad's ``core`` grown by ``r``, as points no further than about
+    :data:`STEP_MM` apart. Some lie within the pad instead, which changes no largest gap."""
+    turn = np.linspace(0.0, 2.0 * np.pi, 64, endpoint=False)
+    out = [(core[:, None] + r * np.stack([np.cos(turn), np.sin(turn)], axis=1)).reshape(-1, 2)]
+    for a, b in zip(core, np.roll(core, -1, axis=0), strict=True):
+        length = float(np.hypot(*(b - a)))
+        side = a + (b - a) * np.linspace(0.0, 1.0, int(length / STEP_MM) + 2)[:, None]
+        off = r * np.array([a[1] - b[1], b[0] - a[0]]) / (length or 1.0)
+        out += [side + off, side - off]
+    return np.concatenate(out)
 
 
 def _gaps(pts: np.ndarray, drawn: list) -> np.ndarray:
-    """How far each of ``pts`` is from the copper ``drawn``, negative inside it."""
+    """How far each of ``pts`` is from the copper ``drawn``: 0 or less within it, however deep."""
     best = np.full(len(pts), np.inf)
     for core, r in drawn:
         a, b = _edges(core)
         d = _point_segment(pts[:, None], a[None], b[None])[0].min(axis=1)
         if len(core) >= 3:
-            d = np.where([_inside(p, core) for p in pts], -d, d)
+            d[[_inside(p, core) for p in pts]] = 0.0
         best = np.minimum(best, d - r)
     return best
 
@@ -128,7 +134,7 @@ def _covered(fp: _Footprint, clearance_mm: float) -> list[dict[str, Any]]:
                 if not others or len(p.parts) != 1 \
                         or _gaps(fp.at[id(p)][None], drawn)[0] >= clearance_mm:
                     continue
-                free = max(float(_gaps(_outline(core), drawn).max()) + r
+                free = max(float(_gaps(_outline(core, r), drawn).max())
                            for core, r in p.parts[layer])
                 out.append({"pad": p.desc, "uuid": p.uuid, "net": p.net, "joined_to": others,
                             "layer": layer, "free_mm": round(max(free, 0.0), 3)})

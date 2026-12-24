@@ -250,32 +250,39 @@ def test_best_tries_the_next_arm_after_a_timeout(boards, monkeypatch):
     assert got == {"ok": True, "ran": True}
 
 
-@pytest.mark.parametrize("copper,stage,fanned", [
-    ("(via)", "drc", True), ("(via)", "fanout", False), ("", "drc", False)])
-def test_a_fanout_that_could_not_be_checked_is_still_routed(boards, monkeypatch, copper, stage,
-                                                            fanned):
+@pytest.mark.parametrize("copper,stage,lost,said", [
+    ("(via)", "drc", SLOW, None), ("(via)", "drc", LOST, "fanout was not used (Failed to load"),
+    ("(via)", "fanout", SLOW, "fanout was not used"),
+    ("", "drc", SLOW, "fanout stamped no copper")])
+def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch, copper, stage,
+                                                             lost, said):
     from silkrein.route.autorouter import fanout_stage
 
     def fan(_pcb, out, **_kw):
         Path(out).parent.mkdir(parents=True)
         shutil.copy(boards[0], out)
-        return {"ok": False, "stage": stage, "reason": "x", "_copper": copper, "_locked_uuids": [],
-                "warnings": []}
+        return {"ok": False, "stage": stage, "reason": drc_report.why_no_report(lost),
+                "_copper": copper, "_locked_uuids": [], "warnings": []}
     monkeypatch.setattr(fanout_stage, "fanout_board", fan)
     asked = []
 
     def route(pcb, _target):
         asked.append(pcb)
         return {"ok": True}
-    fanout_stage.route_fanned(route, boards[0], boards[1].with_name("t.kicad_pcb"), fanout="bga",
-                              verify=False, fr_version="2.6.0")
-    assert (asked != [str(boards[0])]) is fanned
+    got = fanout_stage.route_fanned(route, boards[0], boards[1].with_name("t.kicad_pcb"),
+                                    fanout="bga", verify=False, fr_version="2.6.0")
+    assert (asked != [str(boards[0])]) is (said is None)
+    assert [w for w in got["warnings"] if w.startswith(said or "fanout")] or said is None
 
 
-@pytest.mark.parametrize("answer,stage", [(LOST, "drc"), (SimpleNamespace(report={"violations": [
-    {"type": "clearance", "severity": "error", "description": "rule 'iso_clearance_a'",
-     "items": []}]}), "isolation_gate")])
-def test_the_isolation_stage_is_kept_for_real_violations(boards, tmp_path, answer, stage):
+CLOSE = SimpleNamespace(report={"violations": [{"type": "clearance", "severity": "error",
+                                                "description": "rule 'iso_clearance_a'",
+                                                "items": []}]})
+
+
+@pytest.mark.parametrize("before,answer,stage", [
+    ("drc", LOST, "drc"), (None, SLOW, "isolation_unchecked"), (None, CLOSE, "isolation_gate")])
+def test_the_isolation_stage_says_what_was_checked(boards, tmp_path, before, answer, stage):
     from silkrein.route.autorouter import orchestrator
     for b in boards:
         b.with_suffix(".kicad_dru").write_text(
@@ -283,7 +290,7 @@ def test_the_isolation_stage_is_kept_for_real_violations(boards, tmp_path, answe
     one = SimpleNamespace(pcb=boards[0], isolation_rules=["x"], isolation_certified_barriers=None,
                           cli=_cli({"in.kicad_pcb": _ok(), "out.kicad_pcb": answer}),
                           workdir=tmp_path, si_aug=None, pcb_out_tmp=boards[1],
-                          result={"ok": True})
+                          result={"ok": before is None, "stage": before})
     orchestrator._AutoroutePass.isolation_gate(one)
     assert one.result["ok"] is False and one.result["stage"] == stage
 
@@ -309,3 +316,29 @@ def test_the_bench_keeps_a_board_whose_reference_was_lost(tmp_path, monkeypatch,
     got = rb._build_pre_corpus("d3:s", tmp_path, _cli({}), reuse=False)
     assert got == {"baseline": {}, "tier": "a", "reference": None}
     assert "no reference" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("ask", ["drc", "refill", "erc"])
+def test_a_lost_report_is_not_the_last_runs(boards, monkeypatch, ask):
+    """The report file of an earlier run is still there when the next one writes none."""
+    from silkrein.core.cli import CliResult, KiCadCli
+    cli = KiCadCli.__new__(KiCadCli)
+    sch = boards[0].with_suffix(".kicad_sch")
+    sch.write_text('(kicad_sch (uuid "u"))')
+    runs = []
+
+    def run(*args, **_kw):
+        runs.append(args)
+        if len(runs) == 1:
+            Path(args[args.index("-o") + 1]).write_text(json.dumps(
+                {"sheets": []} if ask == "erc" else _report()))
+            return CliResult(0, "", "", list(args))
+        return CliResult(124, "", SLOW.stderr, list(args))
+    monkeypatch.setattr(cli, "_run", run)
+
+    def go():
+        if ask == "erc":
+            return cli.erc(sch)
+        return cli._refill_zones_raw(boards[0]) if ask == "refill" else cli._drc_raw(boards[0])
+    assert go().report is not None
+    assert go().report is None

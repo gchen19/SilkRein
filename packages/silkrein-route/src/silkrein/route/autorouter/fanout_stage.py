@@ -56,6 +56,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.drc_report import timed_out
 
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
 from .fanout_prepass import (
@@ -768,16 +769,19 @@ def route_fanned(
         fanned = Path(td) / "fanned" / pcb.name
         fo = fanout_board(pcb, fanned, mode=mode, verify=verify, planner=planner, **opts)
         summary = public(fo)
-        # a copy KiCad could not check is routed all the same: the routed board is graded
-        if not fo.get("_copper") or not (fo["ok"] or fo.get("stage") == "drc"):
+        # a copy KiCad had no time to check is routed all the same: the routed board is graded
+        slow = fo.get("stage") == "drc" and timed_out(fo.get("reason"))
+        if not fo.get("_copper") or not (fo["ok"] or slow):
+            bare = not fo.get("_copper")
             result = route(str(pcb), str(target))
             if isinstance(result, dict):
-                summary["routed_board"] = "input (the fanout stamped nothing)"
+                summary["routed_board"] = (
+                    f"input (the fanout {'stamped nothing' if bare else 'was not used'})")
                 result["fanout"] = summary
                 result.setdefault("warnings", [])
                 result["warnings"] = [
                     *(result["warnings"] or []),
-                    "fanout stamped no copper"
+                    f"fanout {'stamped no copper' if bare else 'was not used'}"
                     + (f" ({fo['reason']})" if fo.get("reason") else "")
                     + "; the board was routed as it is",
                     *(summary.get("warnings") or [])]

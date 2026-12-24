@@ -246,6 +246,16 @@ def _grade_round(out: Path, record: dict, cli) -> dict:
     return graded
 
 
+def _drop_lost_check(row: dict, isolation: dict) -> None:
+    """The route's own DRC was lost and the round's was not, so only an isolation check that
+    was lost with it is still to be told."""
+    if isolation.get("ok") is False and isolation.get("checked") is False:
+        row |= {"stage": "isolation_unchecked", "reason": isolation.get("reason")}
+        return
+    for k in ("stage", "reason"):
+        row.pop(k)
+
+
 def _notes(folder: Path, rows: list[dict]) -> list[str]:
     """What no longer matches the score of ``rows``: a board that was changed since."""
     return [f"round {r['round']}: {n}" for r in {r["round"]: r for r in rows}.values()
@@ -290,8 +300,7 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
             **_grade_round(out, record, cli),
             "dials_used": result.get("dials_used"), "intent_ignored": result.get("intent_ignored")}
     if row["open"] is not None and row.get("stage") == "drc":
-        for k in ("stage", "reason"):            # the route's own check failed, this one did not
-            row.pop(k)
+        _drop_lost_check(row, (result.get("isolation") or {}).get("routed_gate") or {})
     row.pop("state")
     doc = _leave(path, row, entered, row)
     before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])

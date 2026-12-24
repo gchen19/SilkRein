@@ -952,6 +952,23 @@ def test_a_round_kicad_cannot_check_is_kept_and_never_clean(tmp_path):
     assert Path(out["pcb_out"]).is_file()
 
 
+@pytest.mark.parametrize("gate,stage", [
+    ({"ok": False, "checked": False, "reason": "no isolation answer"}, "isolation_unchecked"),
+    ({"ok": True, "checked": True}, None), (None, None)])
+def test_a_round_says_when_only_the_isolation_check_was_lost(tmp_path, gate, stage):
+    loop = Loop(tmp_path, {"r": 1})
+    loop.start()
+    good = loop.route
+
+    def route(pcb, **kw):
+        return good(pcb, **kw) | {"ok": False, "stage": "drc", "reason": "timed out",
+                                  "isolation": gate and {"routed_gate": gate}}
+    loop.route = route
+    out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert out["ok"] and out.get("stage") == stage
+    assert out.get("reason") == (gate["reason"] if stage else None)
+
+
 @pytest.mark.parametrize("change", ["rules", "during", "in_place"])
 def test_an_input_that_is_no_longer_the_one_routed_is_refused(tmp_path, change):
     loop = Loop(tmp_path, {"r": 2})
