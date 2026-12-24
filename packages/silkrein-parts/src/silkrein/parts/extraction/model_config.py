@@ -18,7 +18,7 @@ from that list.
 ⚠ Bench parity: the Phase 10b extraction bench has NOT been re-run against
 ``claude-opus-5-5``. The last recorded run
 (``tests/datasets/phase_10b/extraction_report.md``) is Opus 4.7,
-3/6 PASS. Re-run ``python -m kicad_mcp.extraction bench`` (``--dry-run`` first
+3/6 PASS. Re-run ``python -m silkrein.parts.extraction bench`` (``--dry-run`` first
 for the cost) before relying on 5.5 accuracy parity with those numbers.
 """
 from __future__ import annotations

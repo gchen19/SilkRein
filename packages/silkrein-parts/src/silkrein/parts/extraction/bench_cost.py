@@ -1,6 +1,6 @@
 """Cost estimate and spend gate for the Phase 10b extraction bench (SR-3176).
 
-``python -m kicad_mcp.extraction bench --dry-run`` prints what a run would
+``python -m silkrein.parts.extraction bench --dry-run`` prints what a run would
 cost and calls nothing; ``--max-usd`` refuses to start a run whose estimate
 is above it. No model client is built here.
 
@@ -186,7 +186,7 @@ def auth_problem() -> str | None:
     try:
         import anthropic
     except ImportError:
-        return "the anthropic SDK is not installed (pip install -e './kicad_mcp[extract]')"
+        return "the anthropic SDK is not installed (pip install anthropic pypdf)"
     try:
         client = anthropic.Anthropic()
     except Exception as e:  # a broken explicit profile raises here

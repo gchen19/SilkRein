@@ -60,7 +60,7 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 "silkrein": {
   "type": "stdio",
   "command": "uv",
-  "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "kicad-mcp",
+  "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "silkrein",
            "--locked", "silkrein"]
 }
 ```
@@ -75,10 +75,9 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 * Add `"--extra", "ipc"` for the KiCad IPC tools (`kicad-python`).
 * `server_info.release` reports the release version and every package's version (from the
   checkout's `packages/*/pyproject.toml`); `packages/VERSIONING.md` says how they move.
-* The profiles file is found the same way (`<checkout>/evals/tool_groups.json`). When the
-  server moves into the `silkrein` package (SR-3092), it ships the file as package data, and
-  the command becomes `--package silkrein silkrein`, with `kicad-mcp` kept as an alias
-  until v1.0.
+* The profiles file is found the same way (`<checkout>/evals/tool_groups.json`).
+* A config written before #638 says `"--package", "kicad-mcp"`. It works until the
+  `kicad_mcp` folder is retired; change it to `silkrein`.
 
 The venv + `PYTHONPATH` recipe above keeps working, and CI still uses `kicad_mcp/.venv`.
 

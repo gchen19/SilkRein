@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core import sexpr
+from silkrein.core.module_command import python_m
 from silkrein.parts.library_server.catalog import DEFAULT_LIBRARY_NAME
 
 
@@ -153,7 +154,7 @@ KiCad HTTP library install (one-time per KiCad project or globally):
 
 3. Start the server (in a separate terminal, or as a background process):
 
-     python -m kicad_mcp.library_server serve --library-dir {plan.library_dir}
+     {python_m('silkrein.parts.library_server')} serve --library-dir {plan.library_dir}
 
    Server runs at {plan.server_url}.
 

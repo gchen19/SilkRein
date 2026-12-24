@@ -30,7 +30,7 @@ def _default_stock_library_roots() -> list[Path]:
     :func:`_fixed_stock_library_roots`, then a live AppImage mount (see
     :func:`silkrein.core.kicad_install.stock_symbol_roots`). Users with a
     stable Linux install should set ``KICAD_SYMBOL_DIR`` or extract the
-    AppImage once (see ``python -m kicad_mcp.threed install`` for the
+    AppImage once (see ``python -m silkrein.parts.threed install`` for the
     3D-models equivalent)."""
     return stock_symbol_roots(_fixed_stock_library_roots())
 

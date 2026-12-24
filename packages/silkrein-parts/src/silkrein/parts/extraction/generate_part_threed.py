@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.extraction.generate_part_result import (
     GeneratePartResult,
 )
@@ -113,7 +114,7 @@ def _attach_3d_to_result(
     if not index:
         result.warnings.append(
             "3d: no index — set KICAD_3DMODEL_DIR or run "
-            "`python -m kicad_mcp.threed install` to enable model lookup"
+            f"`{python_m('silkrein.parts.threed')} install` to enable model lookup"
         )
         return
 

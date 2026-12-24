@@ -2,38 +2,38 @@
 
 Subcommands:
 
-  python -m kicad_mcp.extraction extract <pdf> [--hint PART_NO]
+  python -m silkrein.parts.extraction extract <pdf> [--hint PART_NO]
     Extract a single datasheet's mechanical drawing and print the
     structured JSON.
 
-  python -m kicad_mcp.extraction extract-pinout <pdf> [--hint PN] \\
+  python -m silkrein.parts.extraction extract-pinout <pdf> [--hint PN] \\
                                           [--package PKG] [--no-slice]
     Extract the pin/ball → signal-name assignment table. Separate from
     ``extract`` because it's a different LLM pass focused on the pinout
     table — useful for BGAs / large MCUs where the geometry extractor
     doesn't produce a complete pins[] list.
 
-  python -m kicad_mcp.extraction describe <part_number> \\
+  python -m silkrein.parts.extraction describe <part_number> \\
                                           [--library-dir PATH] [--out-dir DIR] [--mfg M]
     Read-only introspection: print a JSON report of what's cached for a
     part (checkpoint, local PDF, prior generate_part output, library
     catalog entry, next-tier cost estimate). No API calls, no network.
 
-  python -m kicad_mcp.extraction list-corpus \\
+  python -m silkrein.parts.extraction list-corpus \\
                                           [--tier T] [--with-pdf-only] [--with-checkpoint-only]
     List every part in the corpus with metadata + cache-status flags.
 
-  python -m kicad_mcp.extraction inspect-checkpoint <slug-or-mpn>
+  python -m silkrein.parts.extraction inspect-checkpoint <slug-or-mpn>
     Print the full extraction checkpoint JSON for a part — the entire
     cached payload including merged BGA pinout pass if it ran.
 
-  python -m kicad_mcp.extraction render-part <mpn> [--out-dir DIR] \\
+  python -m silkrein.parts.extraction render-part <mpn> [--out-dir DIR] \\
                                           [--library-dir PATH] [--review-dir DIR]
     Render a previously-generated part as symbol + footprint SVGs + a
     side-by-side HTML viewer. Uses kicad-cli sym/fp export svg; degrades
     gracefully when only one side is available.
 
-  python -m kicad_mcp.extraction bench [--model MODEL] [--out DIR] \\
+  python -m silkrein.parts.extraction bench [--model MODEL] [--out DIR] \\
                                        [--slug S [--slug S ...]] [--skip-tier T]
                                        [--check-pass] [--dry-run] [--max-usd N]
     Run the extractor across the corpus and write extraction_report.md +
@@ -41,12 +41,12 @@ Subcommands:
     --dry-run stops there (no model call), --max-usd refuses a run whose
     estimate is above it, --check-pass adds the land-pattern check pass.
 
-  python -m kicad_mcp.extraction generate <pdf> [--out DIR] [--hint PN]
+  python -m silkrein.parts.extraction generate <pdf> [--out DIR] [--hint PN]
                                           [--no-render]
     Extract → dispatch → emit .kicad_mod → render SVG + datasheet-page
     side-by-side review HTML. One-stop artifact for the 10b review loop.
 
-  python -m kicad_mcp.extraction generate-part PART_NUMBER \\
+  python -m silkrein.parts.extraction generate-part PART_NUMBER \\
                                           [--mfg MANUFACTURER] [--out DIR] \\
                                           [--no-fetch] [--no-extract]
     Compose checkpoint → local PDF → fetch + extract, then build BOTH
@@ -59,6 +59,7 @@ import json
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.corpus.phase_10b import load_corpus
 from silkrein.parts.extraction import (
     build_footprint_from_extraction,
@@ -332,7 +333,7 @@ def _cmd_bench(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.extraction",
+        prog=python_m("silkrein.parts.extraction"),
         description="Datasheet PDF → footprint JSON extractor (Phase 10b).",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

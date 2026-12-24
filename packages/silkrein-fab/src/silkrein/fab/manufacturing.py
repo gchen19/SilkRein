@@ -882,7 +882,7 @@ def export_fab_package(
             "inspect_gerbers / diff_gerbers_vs_pcb will run in degraded "
             "header-only mode (no aperture/copper-area deep-parse) and "
             "render_gerbers is unavailable. Install with "
-            "`pip install -e './kicad_mcp[gerber]'` for full gerber verification."
+            "`pip install gerbonara` for full gerber verification."
         )
 
     # --- sourcing-backend availability (issue SR-323) -------------------------

@@ -1,6 +1,6 @@
 """The self-review as a :class:`~kicad_mcp.cli.CliResult` (Phase 4c-text-4).
 
-Returns what the ``python -m kicad_mcp.review`` entry point prints: the
+Returns what the ``python -m silkrein.authoring.review`` entry point prints: the
 Markdown render on ``stdout``, the structured result on ``report``, and the CLI
 exit contract on ``returncode``.
 """
