@@ -85,7 +85,7 @@ def main() -> None:
     ap.add_argument("--budget", type=float, default=900.0)
     a = ap.parse_args()
     sys.path.insert(0, ".")
-    import kicad_mcp  # noqa: F401  -- before any silkrein import
+    import kicad_mcp  # noqa: F401, I001  -- before any silkrein import
     from silkrein.authoring.authoring.project_builder import build_project
     import silkrein.authoring.authoring.project_builder as pb
     spec = load_spec(a.project, a.variant)

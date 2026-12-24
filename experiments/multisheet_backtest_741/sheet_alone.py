@@ -33,7 +33,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sheets import kids, prop, root_of  # noqa: E402
+from measure import short_name
+from sheets import kids, prop, root_of
 
 MAX_PARTS = 15
 
@@ -52,7 +53,7 @@ def human_shapes(path: Path) -> dict:
     return out
 
 
-def standalone(spec: dict, refs: set[str], crossing: set[str]) -> tuple[dict, dict]:
+def standalone(spec: dict, refs: set[str], crossing: set[str], paths) -> tuple[dict, dict]:
     """The sheet's own spec, and ``{net on the sheet: the design's name}`` of its interface."""
     parts = [{k: v for k, v in p.items() if k != "sheet"} for p in spec["parts"]
              if p["ref"] in refs]
@@ -62,9 +63,9 @@ def standalone(spec: dict, refs: set[str], crossing: set[str]) -> tuple[dict, di
         nodes = [x for x in n["nodes"] if x[0] in refs]
         if nodes:
             cut.append((n["name"], nodes))
-    short = collections.Counter(name.rsplit("/", 1)[-1] for name, _n in cut)
+    short = collections.Counter(short_name(name, paths) for name, _n in cut)
     for name, nodes in cut:
-        s = name.rsplit("/", 1)[-1]
+        s = short_name(name, paths)
         mine = s if short[s] == 1 and s not in taken else name
         taken.add(mine)
         nets.append({"name": mine, "nodes": nodes})
@@ -152,7 +153,7 @@ def run_search(work: Path, item: dict) -> dict:
                      "build_budget": bb,
                      "owner_faults": score.owner_faults(sheet, spec),
                      "interface": interface_on(sheet, item["iface"])})
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 -- a crash is a result
         said.update({"result": "crashed", "seconds": round(time.monotonic() - t0, 1),
                      "why": f"{type(e).__name__}: {e}"[:300]})
     return said
@@ -176,9 +177,15 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--score-dir", type=Path, required=True)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--items", type=Path, help="reuse an items file an earlier run wrote")
     a = ap.parse_args()
+    if a.items:
+        items = [i for i in json.loads(a.items.read_text()) if not a.only or i["id"] in a.only]
+        for said in map(partial(one, a.engine, a.work), items):
+            print(json.dumps(said, default=str), flush=True)
+        return
     sys.path.insert(0, ".")
-    import kicad_mcp  # noqa: F401
+    import kicad_mcp  # noqa: F401, I001  -- before any silkrein import
     from silkrein.schematic.authoring.sch_to_spec import sch_to_spec
     roots = {p["project"]: Path(p["root"]) for p in json.loads(a.roots.read_text())}
     items = []
@@ -195,7 +202,7 @@ def main() -> None:
                 continue
             seen.add(s["file"])
             refs = {r for r, sh in m["partition"]["human"].items() if sh == s["sheet"]}
-            alone, iface = standalone(spec, refs, crossing)
+            alone, iface = standalone(spec, refs, crossing, m["paths"])
             sid = sheet_id(m["project"], s["sheet"])
             (a.work / sid).mkdir(parents=True, exist_ok=True)
             (a.work / sid / "spec.json").write_text(json.dumps(alone))

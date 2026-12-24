@@ -119,6 +119,9 @@ def file_facts(text: str) -> dict:
             "uuid": _uuid(sch),
             "sheets": [{k: b[k] for k in ("uuid", "name", "file")} | {"n_pins": len(b["pins"])}
                        for b in sheet_blocks(sch)],
+            "sheet_pin_names": [sorted({p[0] for p in b["pins"]}) for b in sheet_blocks(sch)],
+            "hier_label_names": sorted({k[1] for k in kids(sch, "hierarchical_label")
+                                        if len(k) > 1}),
             "n_symbols": sum(not is_power(s["lib_id"], s["ref"]) for s in syms),
             "symbol_uuids": sorted({s["uuid"] for s in syms if s["uuid"]}),
             "instance_prefixes": prefixes,

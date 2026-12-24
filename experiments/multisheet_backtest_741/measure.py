@@ -15,28 +15,28 @@ Definitions (fixed before the first run, see README "Rules"):
 * *pins of a part* = pins of its symbol over all units (``_lib_symbols``), or, when the symbol
   is not there, its pads on nets;
 * a *chip* is a part with >= 5 pins;
-* a *power net* is a net whose name (after the last ``/``) is the value of a power symbol in any
+* a *power net* is a net whose name (without its sheet path) is the value of a power symbol in any
   file of the project, or matches ``POWER_RE``;
 * a net *crosses* when its pins are on parts of two or more sheet instances; nets of one pin
   are not counted;
 * how a crossing net is expressed, by what its touching sheets' files hold with the net's
-  name (after the last ``/``): ``power`` (a power symbol of that value), ``global`` (a global
-  label), ``hierarchical`` (a hierarchical label or sheet pin), else ``unnamed`` (KiCad named
-  it itself, e.g. ``Net-(R1-Pad2)``, so the label that carries it has another name) -- the
-  first that applies, in that order.
+  name (without its sheet path): ``power`` (a power symbol of that value), ``global`` (a global
+  label), ``hierarchical`` (a hierarchical label or sheet pin; a bus label ``AN[0..7]`` names
+  its members), else ``unnamed`` (no label of that name on a touching sheet: KiCad named it
+  itself, e.g. ``Net-(R1-Pad2)``, or a label of another name carries it) -- the first that
+  applies, in that order.
 """
 from __future__ import annotations
 
 import collections
 import json
-import math
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sheets import is_power, kids, prop, root_of  # noqa: E402
+from sheets import is_power, kids, prop, root_of
 
 POWER_RE = re.compile(r"^([+-]?\d+(\.\d+)?V\d*|[+-]?\d+V\d+|V?CC\w*|V?DD\w*|VSS\w*|VEE\w*|"
                       r"\w*GND\w*|VBAT\w*|VIN|VBUS|3V3|5V|12V|\+\w+|-\w+)$", re.IGNORECASE)
@@ -59,16 +59,41 @@ def file_labels(path: Path) -> dict:
             v = prop(s, "Value")
             if v:
                 power.add(v)
-    return {"hier": {k[1] for k in kids(sch, "hierarchical_label") if len(k) > 1},
-            "global": {k[1] for k in kids(sch, "global_label") if len(k) > 1},
-            "local": {k[1] for k in kids(sch, "label") if len(k) > 1},
+    return {"hier": with_bus_members({k[1] for k in kids(sch, "hierarchical_label")
+                                      if len(k) > 1}),
+            "global": with_bus_members({k[1] for k in kids(sch, "global_label") if len(k) > 1}),
+            "local": with_bus_members({k[1] for k in kids(sch, "label") if len(k) > 1}),
             "power": power,
-            "sheet_pins": {p[1] for b in kids(sch, "sheet") for p in kids(b, "pin")
-                           if len(p) > 1}}
+            "sheet_pins": with_bus_members({p[1] for b in kids(sch, "sheet")
+                                            for p in kids(b, "pin") if len(p) > 1})}
+
+
+_BUS = re.compile(r"^(.*?)\[(\d+)\.\.(\d+)\]$")
+
+
+def with_bus_members(names: set[str]) -> set[str]:
+    """``names`` and, for a bus label ``AN[0..7]``, its members ``AN0`` .. ``AN7``."""
+    out = set(names)
+    for n in names:
+        m = _BUS.match(n)
+        if m:
+            lo, hi = sorted((int(m[2]), int(m[3])))
+            out |= {f"{m[1]}{i}" for i in range(lo, hi + 1)}
+    return out
 
 
 def symbol_pins(lib_text: str) -> int:
     return len(re.findall(r"\(pin\s", lib_text or ""))
+
+
+def short_name(name: str, paths) -> str:
+    """KiCad's net name without its sheet path: ``/CH1/IN`` or ``CH1/IN`` -> ``IN``;
+    ``/VPP/MCLR``, a root net, -> ``VPP/MCLR``. ``paths``: the instance paths of the design."""
+    for pre in sorted(paths, key=len, reverse=True):
+        for form in (pre, pre.lstrip("/")):      # sch_to_spec may drop the leading "/"
+            if pre != "/" and name.startswith(form):
+                return name[len(form):]
+    return name.removeprefix("/")
 
 
 # --- partitions ---------------------------------------------------------------------------
@@ -210,8 +235,10 @@ def measure(project: str, root: Path) -> dict:
     pins = {r: (symbol_pins(libs.get(p.get("symbol"), "")) or pads.get(r, 0))
             for r, p in first.items()}
     nets = [n for n in spec["nets"] if len(n["nodes"]) >= 2]
+    paths = [s["path"] for s in tree]
+
     def short(name):
-        return name.rsplit("/", 1)[-1]
+        return short_name(name, paths)
     power = {n["name"] for n in nets if short(n["name"]) in power_vals
              or POWER_RE.match(short(n["name"]))}
 
@@ -219,7 +246,7 @@ def measure(project: str, root: Path) -> dict:
                                               "crossing_touched": 0})
     for r, s in parts.items():
         sheets[s]["parts"].append(r)
-    crossing, how = [], collections.Counter()
+    crossing, how, kinds = [], collections.Counter(), {}
     for n in nets:
         on = {parts[r] for r, _p in n["nodes"] if r in parts}
         if len(on) == 1:
@@ -238,6 +265,7 @@ def measure(project: str, root: Path) -> dict:
         else:
             kind = "unnamed"
         how[kind] += 1
+        kinds[n["name"]] = kind
         crossing.append(n["name"])
         for s in on:
             sheets[s]["crossing_touched"] += 1
@@ -271,7 +299,7 @@ def measure(project: str, root: Path) -> dict:
             "depth": max((s["depth"] for s in tree), default=0),
             "parts": len(parts), "nets": len(nets), "power_nets": len(power),
             "crossing_nets": len(crossing), "crossing_how": dict(how),
-            "crossing_names": sorted(crossing),
+            "crossing_names": sorted(crossing), "paths": paths, "crossing_kind": kinds,
             "sheets": rows, "agreement": agree,
             "partition": {"human": parts, **preds}}
 
@@ -285,7 +313,7 @@ def main() -> None:
         for p in projects:
             try:
                 row = measure(p["project"], Path(p["root"]))
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:  # noqa: BLE001 -- a failed project is a row
                 row = {"project": p["project"], "ok": False, "why": f"{type(e).__name__}: {e}"}
             f.write(json.dumps(row, default=sorted) + "\n")
             print(p["project"], row.get("ok"), row.get("agreement", row.get("why")), flush=True)
