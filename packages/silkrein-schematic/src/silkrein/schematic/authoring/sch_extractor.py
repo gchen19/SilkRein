@@ -89,31 +89,41 @@ def _prop_value(sym_node: list, name: str) -> Optional[str]:
 
 
 def _canonical_footprint(footprint: str) -> str:
-    """Map an emitted ``Footprint`` property back to its spec catalog key.
+    """Map an emitted ``Footprint`` property back to what a spec calls it.
 
     Issue SR-316: the schematic emitter stamps the PCB-resolved land-pattern id
     (``FOOTPRINT_CATALOG[key]["namespace"]``, e.g.
     ``kicad_mcp:SOIC-8_3.9x5.08mm_P1.27mm``) onto each symbol so the BOM's
-    Footprint column is populated. On re-extract, reverse that mapping so the
-    spec round-trips to the catalog key (``"SOIC-8"``) ``parse_spec`` /
-    ``build_pcb`` expect. Unknown values — real KiCad lib ids from hand-drawn
-    schematics — pass through verbatim.
+    Footprint column is populated. On re-extract:
+
+    * the name of a SHIPPED family becomes its short key (``"SOIC-8"``,
+      ``"0402"``). ``kicad_mcp:`` is no library on disk, so the key is the only
+      form ``parse_spec`` / ``build_pcb`` can resolve;
+    * everything else is returned verbatim. A KiCad library id stays the full
+      id (``Package_DIP:DIP-8_W7.62mm``), also when the spec said ``"DIP-8"``:
+      the id resolves in any process and names one footprint, while an alias
+      is one of several spellings (``PinHeader_1x4`` / ``PinHeader_1x04``).
+
+    The answer depends on ``footprint`` alone (#668). It used to search the
+    live ``FOOTPRINT_CATALOG``, so it named whichever key an earlier call in
+    the process had registered. A footprint registered at runtime under a key
+    of its own (``11d:<mpn>``) therefore comes back as the name on the sheet,
+    as it always did in a fresh process.
     """
-    if not footprint:
-        return footprint
-    from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
+    from silkrein.parts.authoring.pcb.footprint_catalog import (
+        _PASSIVE_FAMILIES,
+        STATIC_KEY_FOR_NAMESPACE,
+    )
     from silkrein.parts.authoring.pcb.footprint_registry import _PASSIVE_3D_LIB
-    if footprint in FOOTPRINT_CATALOG:
-        return footprint
-    for key, entry in FOOTPRINT_CATALOG.items():
-        if entry.get("namespace") == footprint:
-            return key
+    key = STATIC_KEY_FOR_NAMESPACE.get(footprint)
+    if key is not None:
+        return key
     # SR-417: chip passives emit class-correct names (kicad_mcp:C_0402,
     # kicad_mcp:L_0603, …) that all share the one size-keyed catalog entry —
     # strip the class letter back to the catalog key.
     if footprint.startswith("kicad_mcp:"):
         letter, sep, size = footprint[len("kicad_mcp:"):].partition("_")
-        if sep and letter in _PASSIVE_3D_LIB and size in FOOTPRINT_CATALOG:
+        if sep and letter in _PASSIVE_3D_LIB and size in _PASSIVE_FAMILIES:
             return size
     return footprint
 

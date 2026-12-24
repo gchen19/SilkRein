@@ -57,7 +57,15 @@ input).
 hand twice. `test_live_parts_570.py` turns 23 of them into what a perfect reading
 would give and grades the footprint and the symbol. `test_verify_stock_575.py` grades the
 verdict on them, and on deliberately damaged stock parts. Neither grades the model's
-reading. That needs a paid run (`extraction/bench_cost.py` estimates the cost).
+reading. The reading test does (#680): `kicad_mcp/scripts/live_parts_corpus.py` downloads
+the datasheets, checks that each is the recorded document and revision, and says for free
+whether the model would be sent every page the hand reading used. The `bench` command then
+runs the model over them and counts package, pads, pin names and pin types apart. That
+last step is paid; `--dry-run` prints its estimate. It covers 22 parts: the datasheets of
+LM358P and AO3400A print no land pattern. TPS61088RHLR is graded by the older drawing its
+own datasheet prints, not by the RHL0020A its truth was read from. The key is turned to
+the pose the prompt asks for, pin 1 at the top of the left row. The bench runs the footprint pass alone, without the second pass
+over the pin table that `generate_part` adds when pins are missing.
 
 ## What was considered instead
 

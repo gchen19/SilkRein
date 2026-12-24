@@ -22,6 +22,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.sch_gd.bypass_bank import _is_supply_name, detect_bypass_banks
 from kicad_mcp.authoring.sch_gd.glue import _catalog_for
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _C = {"symbol": "Device:C", "value": "100nF",
       "footprint": "Capacitor_SMD:C_0603_1608Metric"}

@@ -78,6 +78,13 @@ _JLC_FLOORS = dict(
     min_via_drill_mm=0.20,
     min_annular_ring_mm=0.13,
     min_hole_mm=0.30,
+    # #548: the 0.30 above is this repo's via size, not JLCPCB's drill minimum.
+    # https://jlcpcb.com/capabilities/pcb-capabilities (read 2026-12-24),
+    # "Drill Diameter": "2-layer: 0.15 - 6.3 mm", "Multilayer: 0.15 - 6.3 mm";
+    # and 0.2 mm costs more only with a diameter under 0.45 mm. So a thermal
+    # hole of 0.2 mm in a footprint's pad (the ESP32 modules, KiCad's
+    # ``_ThermalVias`` packages) is standard work on 2 layers.
+    min_pad_hole_mm=0.20,
     min_hole_to_hole_mm=0.50,   # JLCPCB capabilities: hole-to-hole ≥ 0.5 mm
     # SR-2550: "Via hole to Track 0.2mm" and "Inner layer via hole to copper
     # clearance 0.2mm" on https://jlcpcb.com/capabilities/pcb-capabilities
@@ -450,6 +457,7 @@ def list_fab_profiles(profile: str | None = None, *,
             "min_via_drill_mm": p.min_via_drill_mm,
             "min_annular_ring_mm": p.min_annular_ring_mm,
             "min_hole_mm": p.min_hole_mm,
+            "min_pad_hole_mm": p.min_pad_hole_mm,
             "copper_weight_oz": p.copper_weight_oz,
             "controlled_impedance": p.controlled_impedance,
             "min_silk_text_height_mm": p.min_silk_text_height_mm,

@@ -241,7 +241,7 @@ def validate_against_fab(
 
 
 def _scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> list[dict]:
-    """Scan a routed ``.kicad_pcb`` for tracks/vias below the fab floor."""
+    """Scan a routed ``.kicad_pcb`` for tracks, vias and pad holes below the fab floor."""
     from .. import sexpr  # lazy: heavy parse, only when checking a board
 
     out: list[dict] = []
@@ -262,6 +262,10 @@ def _scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> list[dict
         if drill is not None and float(drill) < profile.min_via_drill_mm - 1e-9:
             out.append(_violation("routed via drill", round(float(drill), 4),
                                   profile.min_via_drill_mm, "error"))
+    from .fab_profile_name import board_copper_layers
+    from .pad_hole_rule import scan_board_pad_holes
+    out += scan_board_pad_holes(Path(routed_pcb).read_text(errors="replace"), profile,
+                                board_copper_layers(routed_pcb))
     return out
 
 

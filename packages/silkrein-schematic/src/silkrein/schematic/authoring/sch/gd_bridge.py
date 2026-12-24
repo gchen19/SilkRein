@@ -528,6 +528,24 @@ def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) ->
     return {k: v for k, v in reports.items() if v is not None}
 
 
+def _last_file_passes(out: Path, circuit, sheet_uuid: str, *, sub_sheet: bool) -> list[dict]:
+    """The passes over the written file that come after the label kinds; the netclass
+    flags placed.
+
+    SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on the
+    net's copper, AFTER the promotion (it widens labels into hex glyphs the flag must
+    clear); a spec without a class leaves the file untouched. #547: then a sub-sheet's
+    item UUIDs are made its own — last, since every pass before finds items by seed."""
+    from .netclass_flags import add_netclass_flags
+    flags = add_netclass_flags(out, [
+        (n.name, n.length_class, n.nodes) for n in circuit.nets
+        if getattr(n, "length_class", None)])
+    if sub_sheet:
+        from .sheet_item_uuids import scope_item_uuids
+        scope_item_uuids(out, sheet_uuid)
+    return flags
+
+
 @contextmanager
 def _ship_writer(ser_to, one_global_nets, circuit):
     """SR-3292: hand ``sch_gd.trunk_destrike`` the file exactly as this module writes
@@ -781,14 +799,8 @@ def _build_sch_via_sch_gd(
     # file by the scorer — after the solve, so the layout is the unpromoted one.
     # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
     _label_reports = _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit)
-    # SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on
-    # the net's copper. A post-pass over the written file, AFTER the promotion
-    # above (it widens labels into hex glyphs the flag must clear); a spec without
-    # a class leaves the file untouched.
-    from .netclass_flags import add_netclass_flags
-    _netclass_flags = add_netclass_flags(out, [
-        (n.name, n.length_class, n.nodes) for n in circuit.nets
-        if getattr(n, "length_class", None)])
+    _netclass_flags = _last_file_passes(out, circuit, sheet_uuid,
+                                        sub_sheet=instance_path is not None)
 
     # Refresh the lock from the emitted placement so a subsequent regen has a
     # baseline (positions round-trip). Written AFTER the pin reassertion, so a

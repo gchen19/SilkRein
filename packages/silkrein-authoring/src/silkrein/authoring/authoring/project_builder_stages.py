@@ -62,6 +62,7 @@ from silkrein.core.authoring.netlist_partition import (
     partition_warnings,
     with_net_names,
 )
+from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkrein.layout.authoring import pcb_writer
@@ -902,6 +903,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
     note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163
     dru_path = _merge_own_npth_rules(pcb_path, pcb_result, dru_path)  # #100
+    dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names)
 

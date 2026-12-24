@@ -595,6 +595,9 @@ def _pcb_result(
     # present, so a warning-free build keeps the historical result shape.
     if warnings_out:
         result["warnings"] = warnings_out
+    if emit_project:
+        from silkrein.core.authoring.pad_hole_rule import note_pad_holes
+        note_pad_holes(out, board, result)     # #548
     # SR-791: parts left off the board because their footprint isn't registered.
     # Only when non-empty ⇒ a catalog-complete build keeps the historical shape.
     if skipped_parts:

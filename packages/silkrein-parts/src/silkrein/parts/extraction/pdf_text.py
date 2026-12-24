@@ -4,6 +4,8 @@
 ``lines`` keeps table rows on one line, which the order-code tables need; it is
 slow on pages full of graphs, so callers ask for it page by page. When pypdf
 finds no text on a page, poppler's ``pdftotext`` is tried if it is installed.
+A font without a character map comes out as glyph numbers (``/g51/g76/g81``);
+those are turned back into letters where the usual numbering makes words of them.
 """
 from __future__ import annotations
 
@@ -22,6 +24,31 @@ _LEADERS = re.compile(r"\.{4,}|(?:\. ){4,}|\u2026{2,}")
 
 #: A page with this many dot-leader lines is a table of contents.
 CONTENTS_LEADERS = 5
+
+_GLYPH = re.compile(r"/g(\d{1,5})(?!\d)")
+#: TrueType fonts number their glyphs from the space, which is glyph 3.
+_GLYPH_TO_ASCII = 29
+_MIN_GLYPHS = 20
+_COMMON_WORDS = re.compile(
+    r"\b(the|and|for|with|note|notes|dimensions?|package|lead|pins?|table|figure"
+    r"|millimeters?|drawing|voltage|current)\b", re.IGNORECASE)
+
+
+def readable_glyphs(text: str) -> str:
+    """``text`` with glyph numbers turned into the letters they stand for (#680).
+
+    Unchanged unless the result holds ordinary words: a font can number its glyphs
+    in an order of its own, and wrong letters are worse than none."""
+    if len(_GLYPH.findall(text)) < _MIN_GLYPHS:
+        return text
+
+    def letter(match: re.Match[str]) -> str:
+        code = int(match[1]) + _GLYPH_TO_ASCII
+        return chr(code) if 32 <= code < 127 else "?"
+
+    words = {w.lower() for w in _COMMON_WORDS.findall(
+        " ".join(_GLYPH.sub(letter, ln) for ln in text.splitlines() if _GLYPH.search(ln)))}
+    return _GLYPH.sub(letter, text) if len(words) >= 3 else text
 
 
 def looks_like_contents(text: str) -> bool:
@@ -48,7 +75,7 @@ class PdfText:
         level = noisy.level
         noisy.setLevel(logging.ERROR)
         try:
-            return self.reader.pages[index].extract_text(**kwargs) or ""
+            return readable_glyphs(self.reader.pages[index].extract_text(**kwargs) or "")
         except Exception:       # one malformed page must not lose the others
             return ""
         finally:
@@ -90,4 +117,4 @@ class PdfText:
         return any(self.plain(i).strip() for i in range(self.total))
 
 
-__all__ = ["CONTENTS_LEADERS", "PdfText", "looks_like_contents"]
+__all__ = ["CONTENTS_LEADERS", "PdfText", "looks_like_contents", "readable_glyphs"]

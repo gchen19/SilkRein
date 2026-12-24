@@ -3,17 +3,19 @@
   "mpn": "TPS25810RVCR",
   "aliases": ["TPS25810"],
   "origin": "hand-written",
-  "reviewed": false,
-  "detail": "Logic inputs and reference pins only. The values were taken from secondary copies of the part's data, not read from the vendor's current datasheet.",
+  "reviewed": true,
+  "detail": "Logic inputs and reference pins only; the supplies, OUT, CC1/CC2 and the open-drain outputs are not listed. Every entry was compared with TI's TPS25810 datasheet SLVSCR1C (September 2015, revised July 2017): pin numbers p. 3, absolute maximum and recommended operating voltages p. 4, input thresholds p. 4 and 6, REF p. 5, REF_RTN p. 4 and 13. No limit of this part is stated relative to a supply or between two pins.",
   "notes": [
-    "EN, CHG, CHG_HI: fixed input thresholds (about 1.17 V high, 0.63 V low), not a fraction of AUX or IN; input range 0 to 5.5 V.",
-    "REF, REF_RTN: the two ends of the external current-reference resistor; analog, not a logic level."
+    "EN, CHG, CHG_HI: fixed input thresholds (VIH 1.17 V min, VIL 0.63 V max, p. 4), given in volts over the whole AUX and IN range, not as a fraction of a supply; input range 0 to 5.5 V.",
+    "REF, REF_RTN: the two ends of the external 100 kOhm current-reference resistor; analog, not a logic level. REF is a 0.8 V output (p. 5); the datasheet gives it no recommended voltage.",
+    "REF_RTN has no abs_max on purpose: the ratings table says 'internally connected to GND' in place of a voltage.",
+    "Page 28 of the datasheet calls REF and REF_RTN 'pin 9 and pin 10 respectively'. The pin table (p. 3), the pinout (p. 3) and the layout example (p. 29) all have REF_RTN on 9 and REF on 10, which is what is used here."
   ],
   "pins": [
-    {"name": "EN", "numbers": ["6"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
-    {"name": "CHG", "numbers": ["7"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
-    {"name": "CHG_HI", "numbers": ["8"], "recommended": {"min": 0, "max": 5.5}, "io_supply": "none"},
-    {"name": "REF_RTN", "numbers": ["9"], "io_supply": "none"},
-    {"name": "REF", "numbers": ["10"], "io_supply": "none"}
+    {"name": "EN", "numbers": ["6"], "abs_max": {"min": -0.3, "max": 7}, "recommended": {"min": 0, "max": 5.5}, "pages": [3, 4, 6], "io_supply": "none"},
+    {"name": "CHG", "numbers": ["7"], "abs_max": {"min": -0.3, "max": 7}, "recommended": {"min": 0, "max": 5.5}, "pages": [3, 4, 6], "io_supply": "none"},
+    {"name": "CHG_HI", "numbers": ["8"], "abs_max": {"min": -0.3, "max": 7}, "recommended": {"min": 0, "max": 5.5}, "pages": [3, 4, 6], "io_supply": "none"},
+    {"name": "REF_RTN", "numbers": ["9"], "pages": [3, 4, 13], "io_supply": "none"},
+    {"name": "REF", "numbers": ["10"], "abs_max": {"min": -0.3, "max": 7}, "pages": [3, 4, 5], "io_supply": "none"}
   ]
 }
