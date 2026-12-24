@@ -115,15 +115,31 @@ def _straps(b: _Board) -> dict:
                     parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
 
 
+def _with_open_pins(out: dict, rep: dict) -> dict:
+    """``out``, no longer clean when ``rep`` lists control pins nobody could judge."""
+    from silkrein.analysis.analysis.held_pins import open_question
+    if said := open_question(rep["undecided"], rep["waits_for_driver"]):
+        out["reason"] = said
+        if rep["undecided"]:
+            out["undecided"] = len(rep["undecided"])
+            out["undecided_pins"] = [f"{r['ref']}.{r['pin']} {r['pin_name']}"
+                                     for r in rep["undecided"]][:_ROW_NAMES]
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
 def _boot_sequence(b: _Board) -> dict:
     from silkrein.analysis.analysis import derive_boot_sequence
-    if not b.has_dependency():
-        return _not_assessed(_NO_DEPENDENCY)
     rep = derive_boot_sequence(b.graph, b.causality)
-    rows = [{"members": c["members"][:_ROW_NAMES], "size": c["size"]}
-            for c in sorted(rep["cycles"], key=lambda c: -c["size"])]
-    return _verdict(len(rep["cycles"]), rows, derivable=bool(rep["ok"]),
-                    steps=len(rep["steps"]))
+    if not b.has_dependency() and not rep["blocked_by"]:
+        return _not_assessed(_NO_DEPENDENCY)
+    rows = [_pick(p, "ref", "pin", "pin_name", "held_level", "held_by")
+            for p in rep["blocked_by"]]
+    rows += [{"members": c["members"][:_ROW_NAMES], "size": c["size"]}
+             for c in sorted(rep["cycles"], key=lambda c: -c["size"])]
+    return _with_open_pins(_verdict(len(rows), rows, derivable=bool(rep["ok"]),
+                                    steps=len(rep["steps"])), rep)
 
 
 def _power_cycles(b: _Board) -> dict:
@@ -139,15 +155,17 @@ def _power_cycles(b: _Board) -> dict:
 
 def _floating(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_floating_control_pins
-    pins = sum(t.function in ("enable", "reset") and b.graph.net_of(*key) is not None
-               for key, t in b.graph.pin_tags.items())
+    from silkrein.analysis.analysis.held_pins import BUCKETS
+    pins = {key for key, t in b.graph.pin_tags.items()
+            if t.function in ("enable", "reset") and b.graph.net_of(*key) is not None}
+    pins |= {(r["target"], r["target_pin"]) for k in BUCKETS for r in b.enable[k]}
     if not pins:
         return _not_assessed("no enable or reset pin recognised by pin name")
     rep = check_floating_control_pins(b.graph, enable_tree_result=b.enable)
-    rows = [_pick(v, "severity", "ref", "pin", "function", "net")
+    rows = [_pick(v, "severity", "kind", "ref", "pin", "function", "net", "held_by")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
-    return _verdict(rep["violation_count"], rows, control_pins=pins,
-                    suppressed=rep["suppressed_count"])
+    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=len(pins),
+                                    suppressed=rep["suppressed_count"]), rep)
 
 
 def _voltage(b: _Board) -> dict:
