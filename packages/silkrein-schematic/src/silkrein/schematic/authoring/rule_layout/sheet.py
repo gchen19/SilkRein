@@ -27,7 +27,7 @@ from ..part_identity.rails import is_ground_name
 from .bodies import UnitBox, is_drawn, like_pads
 from .box_need import hides_names
 from .grid import TEXT_H, G, drawn_width, on_segment, point, snap
-from .net_use import is_auto_name, stated_class
+from .net_use import stated_class
 from .rail_names import is_supply_name
 from .units import keep_wired
 
@@ -448,15 +448,12 @@ class Drawing:
 
 
 def _prefix(members):
-    """What all the names start with, up to a whole word: MEM for MEM_SCLK MEM_SD0 MEM_SD1, and
-    U7_D for Net-(U7-D0) Net-(U7-D1); empty when there is none."""
-    auto = all(map(is_auto_name, members))
-    if auto:
-        members = [re.sub(r"\W+", "_", n[len("Net-("):-1].replace("~", "")) for n in members]
+    """What all the names start with, up to a whole word: MEM for MEM_SCLK MEM_SD0 MEM_SD1; empty
+    when there is none."""
     k = 0
     while all(len(x) > k for x in members) and len({x[k] for x in members}) == 1:
         k += 1
     p = members[0][:k]
     cut = max(p.rfind("_"), p.rfind("."))
-    p = p.rstrip("_") if auto else p[:cut] if cut > 0 else p.rstrip("0123456789")
+    p = p[:cut] if cut > 0 else p.rstrip("0123456789")
     return p if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]*", p) else ""

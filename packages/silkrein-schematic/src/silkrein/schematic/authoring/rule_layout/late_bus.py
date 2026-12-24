@@ -11,7 +11,7 @@ import itertools
 from collections import defaultdict
 
 from .bus_names import name_buses
-from .buses import BUS_MIN, natural, on_ground
+from .buses import BUS_MIN, natural, no_member
 from .captions import captions
 from .connectivity import netcheck
 from .held import _prune
@@ -22,12 +22,13 @@ from .rewire import _copy, _pieces, _pins, _worse, joined_by_name
 
 def named_bundles(d, m):
     """``[(two parts, nets)]``: the bundles of :data:`.buses.BUS_MIN` or more signals between two
-    chips or connectors that names join one by one, the largest first."""
+    chips or connectors that names join one by one, the largest first. Those are signals that
+    somebody named (:func:`.buses.no_member`)."""
     pairs = defaultdict(list)
     for net in sorted(joined_by_name(d, m), key=natural):
         pins = _pins(d, net)
         for pair in itertools.combinations(sorted({q.ref for q in pins.values()} & set(m.dev)), 2):
-            if any(m.is_q(r) for r in pair) or on_ground(m, net):
+            if any(m.is_q(r) for r in pair) or no_member(m, net):
                 continue
             ends = [{p for p, q in pins.items() if q.ref == r} for r in pair]
             if not any(g & ends[0] and g & ends[1] for g in _pieces(d, net)):

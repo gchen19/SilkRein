@@ -4,6 +4,8 @@ Names are the last means. A name spares a wire only when every end of the net ha
 is named as a whole, and a bundle of nets between the same parts together. Each name has a high
 price: it is taken where a wire goes a long way round or crosses many others, and an ordinary
 small sheet keeps its wires. A pull-up of such a net stays wired to one of its pins (:mod:`.pulls`).
+A signal that only KiCad named gets neither the one nor the other: it is a wire, and the parts are
+turned and moved until its wires can be followed (O7).
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from .grid import G
 from .net_use import is_auto_name
 from .paint import draw_solution, tidy
 from .sheet import Drawing
+from .split_nets import real
 
 CROSS = 16.0  # what one crossing burdens a wire with, as in the search
 LONGER = 0.35  # and one step of the way round
@@ -66,9 +69,9 @@ def _parts(m, net):
 def _bundles(a, load):
     """``{parts: nets}`` of the heavy nets that run between the same chips and connectors, the
     heaviest bundle first. A net has no room for its name where pins stand closer than names, a
-    feedback is always wired (O5), and a name that nobody gave joins nothing but the pin of a
-    connector to the rest, as in :func:`.split_nets.halves`."""
-    by, never = defaultdict(set), _close(a.m) | _feedback(a.m) | _nameless(a.m)
+    feedback is always wired (O5), and a signal that nobody named stays a wire (O7)."""
+    by, never = defaultdict(set), _close(a.m) | _feedback(a.m)
+    never |= {n for n in load if is_auto_name(real(n))}
     for n, w in load.items():
         if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in never:
             by[frozenset(_parts(a.m, n) & set(a.m.dev))].add(n)
@@ -82,11 +85,6 @@ def _feedback(m):
     pins = {n for n, on in m.nodes_of.items() if any(m.reading.role(*q) == "feedback" for q in on)}
     taps = {n for _part, n in m.taps}
     return pins | taps | {n for loop in m.fb.values() for n in loop[:2]}
-
-
-def _nameless(m):
-    """The nets with a made-up name and no connector on them."""
-    return {n for n in m.nodes_of if is_auto_name(n) and not _parts(m, n) & set(m.conn)}
 
 
 def _close(m):

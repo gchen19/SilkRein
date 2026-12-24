@@ -121,8 +121,25 @@ def test_o1_leaves_real_connectors_alone(tmp_path):
 
 def test_o2_ground_symbols_break_only_o2(tmp_path):
     r = run(ldo(gnd="glyphs"), tmp_path)
-    bad(r, "O2", "GND", "3 separate pieces")
+    bad(r, "O2", "GND", "3 symbols where one straight rail fits")
     good(r, "O4")
+
+
+def test_o2_a_symbol_at_each_group_is_met(tmp_path):
+    """"1 symbol at each group is fine" (owner, 2026-12-24): the capacitor stands far from the regulator here."""
+    d = ldo(gnd="glyphs", reach=63.5)
+    d.wires = [w for w in d.wires if w[0] != "GND"]
+    d.powers = [p for p in d.powers if p[0] != "GND"]
+    u, c1, c2 = (d.pin(r, 2).at for r in ("U1", "C1", "C2"))
+    d.wire("GND", u, (u[0], Y + 20.32), (c2[0], Y + 20.32), c2)
+    d.power("GND", u)
+    d.power("GND", c1)
+    r = run(d, tmp_path)
+    good(r, "O2")
+    assert max(x["pieces"] for x in r["O2"]["rails"]) == 2
+    d.powers.pop()
+    d.label("GND", c1, "right")                                           # the same piece, joined by a text
+    bad(run(d, tmp_path), "O2", "at most a text", "C1.2")
 
 
 def test_o2_a_tee_without_its_dot_is_not_on_the_rail(tmp_path):
@@ -426,6 +443,11 @@ def test_o7_a_qspi_or_fewer_needs_no_bus(tmp_path, n):
     assert run(bus_sheet(n=n, bus=False), tmp_path)["O7"]["applicable"] is False
 
 
+def test_o7_signals_nobody_named_need_no_bus(tmp_path):
+    """"probably separate wires" (owner, 2026-12-24)."""
+    assert run(bus_sheet(bus=False, names="Net-(J1-D{})"), tmp_path)["O7"]["applicable"] is False
+
+
 def test_o7_families():
     assert O.families(["D0", "D1", "D2", "D10", "CLK"], 3) == [["D0", "D1", "D2", "D10"]]
     assert O.families(["SPI_SCK", "SPI_MOSI", "SPI_MISO"], 3) == [["SPI_MISO", "SPI_MOSI", "SPI_SCK"]]
@@ -538,7 +560,9 @@ def test_shipped_defects_seen_by_eye():
     bad(r, "O1", "U1")
     bad(r, "O5", "FB1", "runs over U1")
     assert O.check(*golden("qspi_flash_bootsel"))["O7"]["applicable"] is False      # six signals: the owner wants no bus
-    bad(O.check(*golden("window_comparator")), "O2", "U2.8")              # V+ sits on the amplifier's bodiless supply unit
+    r = O.check(*golden("window_comparator"))["O2"]                       # V+ sits on the amplifier's bodiless supply unit
+    assert {"net": "VCC", "pins": 3, "pieces": 2}.items() <= next(x for x in r["rails"] if x["net"] == "VCC").items()
+    assert r["ok"]                                                        # and has its own symbol: fine since 2026-12-24
 
 
 # --- found by attacking the checker: sheets it judged wrongly -----------------------------------------------------

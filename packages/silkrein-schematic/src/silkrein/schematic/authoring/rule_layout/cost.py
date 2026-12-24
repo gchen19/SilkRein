@@ -18,7 +18,7 @@ from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
 from .shapes import askew, uneven
-from .split_nets import HALF
+from .split_nets import HALF, real
 from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
@@ -29,7 +29,7 @@ COST = {
     "spine": 14.0,
     "label": 30.0,
     "local": 48.0,
-    "made_up": 70.0,  # by a name that nobody gave, and that tells a reader nothing
+    "made_up": 400.0,  # by a name that nobody gave: such a signal stays a wire (O7)
     "wig": 3.0,
     "bend": 5.0,
     "vert": 0.35,
@@ -517,7 +517,7 @@ def _set_columns(sv, s):
 def name_price(m, net, part):
     """What it costs to join ``net`` by its name at one part, whoever proposes it: the search for a
     single part, or :mod:`.tangles` for a whole net."""
-    if is_auto_name(net):
+    if is_auto_name(real(net)):
         return COST["made_up"]
     return COST["label" if part in m.conn else "local"]
 

@@ -4,9 +4,10 @@
     python score.py DIR OUT --jobs 4 > scores.jsonl
 
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
-spec's, its ERC errors, the rules missed, the faults counted, the nets that names alone join, and
-the names on buses with those among them that KiCad made up. ``OUT/<id>/rule.kicad_sch`` is the
-sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
+spec's, its ERC errors, the rules missed, the faults counted, the nets that names alone join, how
+many nets are on buses, and how many nets are written with the name that KiCad made up: none of
+those may be on a bus (O7). ``OUT/<id>/rule.kicad_sch`` is the sheet, on its page as
+``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
 Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
 (``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
 """
@@ -52,7 +53,8 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
                         "-o", str(erc), str(sheet)], capture_output=True, timeout=120, check=False)
         errors = collections.Counter(v["type"] for s in json.loads(erc.read_text())["sheets"]
                                      for v in s["violations"])
-        on_bus = sorted({n for members, *_ in drawn.drawing.buses for n in members})
+        on_bus = {n for members, *_ in drawn.drawing.buses for n in members}
+        written = {n for n, *_ in drawn.drawing.labels} | on_bus
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
                 "cut_short": report.cut_short,
                 "missed": [m.id for m in report.missed],
@@ -60,7 +62,8 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
                 "unknown_parts": len(report.unknown),
                 "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},
                 "joined_by_name": list(report.joined_by_name),
-                "bus_names": len(on_bus), "bus_names_made_up": sum(map(is_auto_name, on_bus)),
+                "buses": len(drawn.drawing.buses), "bus_names": len(on_bus),
+                "made_up_names": sum(map(is_auto_name, written)),
                 "faults": {k: v for k, v in report.faults.items() if v},
                 "sheet_sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()[:16]}
     except Exception as e:                       # one circuit that crashes is a result too

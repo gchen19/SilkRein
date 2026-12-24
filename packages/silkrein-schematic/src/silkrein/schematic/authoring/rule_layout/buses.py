@@ -6,6 +6,7 @@ import itertools
 import re
 from collections import defaultdict
 
+from .net_use import is_auto_name
 from .pulls import APART
 from .split_nets import real
 
@@ -35,15 +36,17 @@ def natural(x):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]
 
 
-def on_ground(m, net):
-    """Does the net end on a ground pin? The return of a load is no signal of a bundle, whatever
-    the author calls it."""
-    return any(m.reading.role(*node) == "ground" for node in m.nodes_of[net])
+def no_member(m, net):
+    """Is this net none that a bus may carry? One that ends on a ground pin: the return of a load is
+    no signal of a bundle, whatever the author calls it. And one whose name KiCad made up: a bus
+    needs a name on every wire, and nobody gave it one."""
+    grounds = (m.reading.role(*node) == "ground" for node in m.nodes_of[net])
+    return is_auto_name(real(net)) or any(grounds)
 
 
 def _between(m):
     """``{net: parts}`` of the signals that may run in a bus: every pin on them is on the left or
-    the right of a chip or a connector, and none is a ground pin."""
+    the right of a chip or a connector, and :func:`no_member` says of none that it is out."""
     hung = {n for v in m.nodes.values() if v.kind == "V" for n in v.nets} | {
         n for st in m.stack.values() for _r, ns in st.values() for n in ns
     }
@@ -54,7 +57,7 @@ def _between(m):
                 sides[n].add(o[1])
     ends = {}
     for n, c in m.cls.items():
-        if n.endswith(APART) or on_ground(m, n):  # joined by name, or a return
+        if n.endswith(APART) or no_member(m, n):  # joined by name, or out
             continue
         if c == "S" and not m.d.is_ground(n) and n not in hung and sides[n] == {0}:
             ends[n] = {r for r, _p in m.nodes_of[n] if r in m.dev and not m.is_q(r)}
@@ -62,8 +65,8 @@ def _between(m):
 
 
 def loose_bundles(m):
-    """The bundles that are no family: so many nets that all run between the same parts, whatever
-    they are called."""
+    """The bundles that are no family: so many nets that all run between the same parts, however
+    unlike the names are that the author gave them."""
     by = defaultdict(set)
     for n, rs in _between(m).items():
         if len(rs) > 1 and n not in getattr(m, "busof", ()):

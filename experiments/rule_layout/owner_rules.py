@@ -36,9 +36,14 @@ from silkrein.schematic.authoring.sch.body_ink import (
     world_ink_shapes,
 )
 from silkrein.schematic.authoring.sch.obstacle_pool import Kind
+from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
 
 RULES = tuple(f"O{i}" for i in range(1, 9))
 SMALL_SHEET_PARTS = 15        # O2: a "small sheet" has at most this many parts
+STEP = 1.27                    # one step of KiCad's grid
+RAIL_WIDE_MM = 50.8           # O2: two symbols this far apart may still be asking for one rail
+RAIL_CLOSE_MM = 25.4          # O2: the same where no wire joins their parts directly
+RAIL_LEAD_MM = 15.24           # O2: and so far a pin may be from that rail
 BYPASS_WIRE_MM = 50.8         # O4: capacitor pin to supply pin along the wire, when that wire also feeds other chips
 BYPASS_OWN_WIRE_MM = 101.6    # O4: the same when the wire reaches one chip only, so what it serves is plain
 NOTE_REACH_MM = 15.0          # O4/O8: an unframed note belongs to parts within this distance of its text
@@ -432,10 +437,13 @@ def amp_bypass_grounds(v: View):
 
 
 def o2(v: View):
-    """Per group (the spec's `subsystem`; none declared = the sheet is one group) and rail: all pins on one wired piece."""
+    """Per rail and block of the spec (its `subsystem`; none declared = the sheet is one block). A rail may be in several pieces
+    when each has the rail's own symbol: "1 symbol at each group is fine" (owner, 2026-12-24). A miss are symbols inside one
+    group (`_one_rail`), and a piece that no symbol names."""
     if len(v.n.parts) > SMALL_SHEET_PARTS:
         return verdict(False, [], why=f"{len(v.n.parts)} parts; the rule is for sheets of at most {SMALL_SHEET_PARTS}")
-    findings, rails, un, own = [], [], [], amp_bypass_grounds(v)
+    findings, rails, un, own = [], [], [], _own_symbols(v)
+    symbols = {c for g, c in v.sh.glyphs if "PWR_FLAG" not in g.lib_id}
     group = {r: str(p.get("subsystem") or "") for r, p in v.n.parts.items()}
     for net in v.n.nets:
         if not v.is_rail(net):
@@ -445,21 +453,108 @@ def o2(v: View):
             if len(refs) < 2:
                 continue
             un += [f"{r} is not on this sheet" for r in refs if r in v.missing]
-            pins = [q for q in v.drawn(net) if q.ref in refs and not any(q is v.pin.get(k) for k in own)]
+            pins = [q for q in v.drawn(net) if q.ref in refs]
             if not pins:
                 continue
             pieces = defaultdict(list)
             for q in pins:
                 pieces[q.comp].append(q)
             main = max(pieces.values(), key=lambda qs: (len({q.ref for q in qs}), len(qs)))
-            off = [q for q in pins if q.comp != main[0].comp]
             rails.append({"net": net, "group": g, "pins": len(pins), "on_the_rail": len(main), "pieces": len(pieces),
                           "straight": _straight_share(v, main)})
-            if off:
-                findings.append(_find(off[0].xy, f"{net}{f' in {g}' if g else ''}: {len(pieces)} separate pieces, "
-                                      f"{len(main)} of {len(pins)} pins on the largest; apart: "
-                                      + ", ".join(q.name for q in off[:8]) + (" ..." if len(off) > 8 else ""), net=net))
+            where = f"{net}{f' in {g}' if g else ''}"
+            for qs in _one_rail(v, net, [q for q in pins if q.name not in own]):
+                findings.append(_find(qs[0].xy, f"{where}: {len(qs)} symbols where one straight rail fits: "
+                                      + ", ".join(q.name for q in qs[:8]) + (" ..." if len(qs) > 8 else ""), net=net))
+            if len(pieces) > 1 and (bare := [qs for c, qs in pieces.items() if c not in symbols]):
+                findings.append(_find(bare[0][0].xy, f"{where}: no symbol and no wire to the rest, at most a text, at "
+                                      + ", ".join(q.name for qs in bare for q in qs[:8]), net=net))
     return verdict(rails, findings, un, rails=rails, small_sheet_max_parts=SMALL_SHEET_PARTS)
+
+
+def _own_symbols(v):
+    """Pins that keep a symbol of their own: those of an amplifier, the ground of the capacitor at its supply pin, and a crystal
+    with its load capacitors."""
+    clocks = {r for r in v.n.parts if v.n.kind(r) == "Y"}
+    clocks |= {r for y in clocks for _p, x in v.n.pads[y].items() if x and not is_ground_net(x) for r, _q in v.n.hang(x, ("C",))}
+    whole = clocks | {a[0] for a in enrich._amps(v.n)}
+    return {f"{r}.{p}" for r, p in amp_bypass_grounds(v)} | {q.name for (r, _p), q in v.pin.items() if r in whole}
+
+
+def _one_rail(v, net, pins):
+    """[[pin, ...]]: the pins that have a symbol each and are one group. One straight level wire, below them for a ground and
+    above them for a supply, would join two of the pins over nothing else, and a wire of another net joins the two parts, or
+    they are close and either wired both to one third part or in one row. Neighbours on one part are a group too, two
+    chips or connectors are two groups. One pin per symbol."""
+    way = {name: (round((t[0] - e[0]) / ln), round((t[1] - e[1]) / ln)) for t, e, _c, name in v.leads
+           if (ln := math.dist(t, e))}
+    on = defaultdict(set)
+    for (r, p), q in v.pin.items():
+        if v.n.net_of.get((r, p)) != net:
+            on[q.comp].add(r)
+    wired = {r: {r}.union(*(refs for refs in on.values() if r in refs)) for r in v.sh.parts}
+    down, clear, group = 1 if is_ground_net(net) else -1, _clear(v, net), {q.comp: [q] for q in pins}
+
+    def feet(q):
+        """Where a lead to the rail can start: at a pin that points there, a few steps beside one on the side of a part."""
+        x, y = way.get(q.name, (0, 0))
+        return [q.xy] if (x, y) == (0, down) else [(q.xy[0] + x * k * STEP, q.xy[1]) for k in (1, 2, 3) if x]
+
+    def big(ref):
+        """A chip or a connector. A two-pin part with an unknown symbol is neither, whatever `kind` says."""
+        return v.n.kind(ref) == "J" or (v.n.kind(ref) == "IC" and len(v.n.pads[ref]) > 2)
+
+    def in_row(p, q):
+        return way.get(p.name) == way.get(q.name) == (0, down) and abs(p.xy[1] - q.xy[1]) < .1
+
+    def along(p, q):
+        if big(p.ref) and big(q.ref):
+            return False
+        near = in_row(p, q) or wired[p.ref] & wired[q.ref]
+        wide = RAIL_WIDE_MM if q.ref in wired[p.ref] else RAIL_CLOSE_MM if near else 0
+        for a, b in itertools.product(feet(p), feet(q)):
+            far = down * max(down * a[1], down * b[1])
+            for y in (far + down * k * STEP for k in range(7)):
+                if (a == p.xy or b == q.xy) and abs(a[0] - b[0]) <= wide and max(abs(y - a[1]), abs(y - b[1])) <= RAIL_LEAD_MM \
+                        and clear(p.xy, a, (a[0], y), (b[0], y), b, q.xy):
+                    return True
+        return False
+
+    def beside(p, q):
+        out = way.get(p.name)
+        if not out or out != way.get(q.name):
+            return False
+        i = 1 if out[0] else 0
+        lo, hi = sorted((p.xy[i], q.xy[i]))
+        if any(way.get(k.name) == out and lo + .1 < k.xy[i] < hi - .1 for k in v.sh.parts[p.ref].pins):
+            return False
+        ends = ([(t.xy[0] + out[0] * k * STEP, t.xy[1] + out[1] * k * STEP) for t in (p, q)] for k in range(3))
+        return any(abs(a[1 - i] - b[1 - i]) < .1 and clear(p.xy, a, b, q.xy) for a, b in ends)
+
+    for p, q in itertools.combinations(pins, 2):
+        a, b = group[p.comp], group[q.comp]
+        if a is not b and (beside(p, q) if p.ref == q.ref else along(p, q)):
+            a += b
+            group |= {k: a for k, g in group.items() if g is b}
+    return [g for g in {id(g): g for g in group.values()}.values() if len(g) > 1]
+
+
+def _clear(v, net):
+    """A test whether a wire of the net through some points would meet no part, and no wire, pin, name or symbol of another."""
+    mine = {i for i, x in enumerate(v.sh.nets) for q in x.pins if v.n.net_of.get((q.ref, q.number)) == net}
+    lines = [(a, b) for a, b, c in v.sh.wires if v.sh.comp_net.get(c) not in mine] + v.buses
+    lines += [(t, e) for t, e, _c, name in v.leads if v.n.net_of.get(tuple(name.rsplit(".", 1))) != net]
+    boxes = [CS.band(o) for o, c in (*v.sh.labels, *v.sh.glyphs) if v.sh.comp_net.get(c) not in mine]
+
+    def clear(*points):
+        segs = [(a, b) for a, b in itertools.pairwise(points) if math.dist(a, b) > .1]
+        for a, b in segs:
+            lo, hi = tuple(map(min, a, b)), tuple(map(max, a, b))
+            if any(_cross(a, b, c, d) for c, d in lines) or any(
+                    lo[0] < x1 and x0 < hi[0] and lo[1] < y1 and y0 < hi[1] for x0, y0, x1, y1 in boxes):
+                return False
+        return not v.over_bodies(segs)
+    return clear
 
 
 def _straight_share(v, pins):
@@ -912,7 +1007,7 @@ def _bus_index(v):
 
 def o7(v: View):
     n, by, through = v.n, defaultdict(set), defaultdict(set)
-    sig = [x for x in n.nets if not v.is_rail(x)]
+    sig = [x for x in n.nets if not v.is_rail(x) and not is_auto_name(x)]     # a net nobody named is a wire of its own
     ends = {x: {r for r, _p in n.nets[x] if v.active(r)} for x in sig}
     for x in sig:
         for a, b in itertools.combinations(sorted(ends[x]), 2):
