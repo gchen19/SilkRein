@@ -250,8 +250,13 @@ def test_a_drc_report_a_routing_step_overwrites_is_indexed_again(demo, monkeypat
 def test_a_report_older_than_its_board_is_left_as_drift(demo, monkeypatch):
     def grades_then_writes(pcb_in, *_args, out_pcb, **_kw):
         KiCadCli().drc(pcb_in, schematic_parity=False, rules_from=pcb_in)
-        board = Path(out_pcb)
+        # The board is unchanged, so this report differs from verify's only in KiCad's
+        # "date", which counts seconds; and two quick writes can share an mtime (#732).
+        report, board = Path(pcb_in).with_suffix(".drc.json"), Path(out_pcb)
+        report.write_text(report.read_text() + "\n")
         board.write_text(board.read_text() + "\n")
+        later = report.stat().st_mtime_ns + 1_000_000_000
+        os.utime(board, ns=(later, later))
         return {"ok": True, "pcb_out": str(board)}
     monkeypatch.setattr(routing, "_autoroute", grades_then_writes)
     pcb = str(demo.home / "demo.kicad_pcb")
