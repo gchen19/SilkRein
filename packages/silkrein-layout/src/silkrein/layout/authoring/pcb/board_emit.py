@@ -471,8 +471,9 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
     _clamps: list = []     # SR-1895: classes raised to the fab floor
     _scaling: list = []    # SR-2565: template classes scaled to the fab
     _diff: list = []       # SR-2641: differential classes solved to a target
+    _overrides: list = []  # #685: pair classes a declared current replaced
     _ns = _board_net_settings(circuit, clamps_out=_clamps, scaling_out=_scaling,
-                              diff_pairs_out=_diff)
+                              diff_pairs_out=_diff, pair_overrides_out=_overrides)
     build_pro(
         pro_path,
         sheet_uuid=_BARE_BOARD_SHEET_UUID,
@@ -486,7 +487,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
         warnings_out.extend(netclass_clamp_warnings(_clamps))
     from ..netclass_fit import netclass_fit_report, note_netclass_fit
     _fit: dict = {"warnings": []}
-    note_netclass_fit(_fit, netclass_fit_report(circuit, _ns, _scaling, _diff))
+    note_netclass_fit(_fit, netclass_fit_report(circuit, _ns, _scaling, _diff, _overrides))
     warnings_out.extend(_fit.pop("warnings"))
     result.update(_fit)
 

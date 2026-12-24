@@ -430,6 +430,10 @@ ordered by shippability. Full design: `design/phase16_electrical_placement_kicko
     `derive_layout_rules(currents=…)` → `derive_circuit_layout_rules` (auto-reads
     `current_a`) → `_board_net_settings` (fab-floored). Default-off byte-identical
     (no `current_a` ⇒ name-based). Tests: `test_current_driven_width.py`.
+    Since #685 a spec with no `board` block that declares a current gets the default
+    board's net settings, and a pair class guessed from net names (`MOTOR_P` /
+    `MOTOR_N`) yields to a current it is too narrow for, with a warning; a pair with
+    a declared `impedance_targets` entry keeps its geometry and is warned about.
     *IR-drop* width is length-dependent (no geometry at net-graph time) → stays
     the post-route `analyze_pdn` check; B′.1 ships the geometry-free ampacity arm.
   - **B′.2 — copper-pour generation · DONE.** `build_pcb(generate_pours=True)`
