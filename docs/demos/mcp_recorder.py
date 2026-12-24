@@ -12,6 +12,7 @@ by hand.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from contextlib import AsyncExitStack
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from mcp.client.stdio import get_default_environment, stdio_client
 
 if TYPE_CHECKING:
     from typing import Self
@@ -38,8 +39,11 @@ class Recorder:
 
     async def __aenter__(self) -> Self:
         # cwd: from the repo root the top-level kicad_mcp/ folder would shadow the package.
+        # env: the client drops all but a few variables, so a FREEROUTING_JAR set here never
+        # reached the server and another Freerouting routed the board.
+        router = {k: v for k, v in os.environ.items() if k.startswith("FREEROUTING_")}
         params = StdioServerParameters(command=self.python, args=["-m", "kicad_mcp.server"],
-                                       cwd=str(self.work))
+                                       cwd=str(self.work), env=get_default_environment() | router)
         r, w = await self._stack.enter_async_context(stdio_client(params))
         self.session = await self._stack.enter_async_context(ClientSession(r, w))
         await self.session.initialize()

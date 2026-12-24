@@ -7,11 +7,11 @@ directly into :mod:`kicad_mcp.corpus.score`.
 
 Design choices worth noting:
 
-* **Model: ``claude-opus-5-5`` at effort ``high`` (see :mod:`.model_config`).**
+* **Model: ``claude-opus-5-6`` at effort ``high`` (see :mod:`.model_config`).**
   Vision-heavy task — mechanical drawings vary wildly in notation. Opus's
   high-resolution vision (up to 2576px long edge) reads land-pattern tables at
   small font sizes that older Opus versions missed. The bench has not been
-  re-run on 5.5 yet (last recorded run: 4.7, 3/6 PASS).
+  re-run on 5.6 yet (last recorded run: 5.5, 5/6 PASS).
 
 * **Adaptive thinking.** Datasheet extraction benefits from multi-step
   reasoning (find the right page → parse the table → cross-check with the

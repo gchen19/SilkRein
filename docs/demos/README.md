@@ -23,6 +23,12 @@ to a refusal or a failed mask) is fixed in the script, so a re-recording
 reproduces the same story; the server's answers are whatever the current tree
 returns.
 
+`blinker/` was recorded on 2026-12-23 with the rule layout of
+[#366](https://github.com/gchen19/SilkRein/issues/366) (commit `7b896df9`), before it
+was merged. Until it is, `main` draws that schematic with the search engine, and it
+looks different. It was routed with Freerouting 2.5.0 through `FREEROUTING_JAR`, not the
+pinned 2.6.0; the title shows the versions the transcript reports.
+
 ## Re-recording
 
 You need KiCad 10 (`kicad-cli`), and the `kicad_mcp/.venv` from
