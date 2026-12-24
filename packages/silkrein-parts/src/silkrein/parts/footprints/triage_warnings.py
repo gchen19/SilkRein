@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from silkrein.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
-from silkrein.parts.footprints.triage_checks import qualifier_conditions
+from silkrein.parts.footprints.triage_checks import lifecycle_kind, qualifier_conditions
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
     LOSS_FIELDS,
@@ -137,3 +137,38 @@ def condition_warnings(req: PartRequirement, entries: list[dict],
             out.append(f"{field} is negative for {', '.join(below)} and positive for the "
                        f"others: the ranking mixes regulators for negative and positive rails")
     return out
+
+
+#: In every :func:`supply_warnings` text, for a caller that rules such parts out itself.
+NO_FLOOR = "The spec has no availability, so nothing was ruled out for that"
+
+
+def _supply_faults(candidate: dict) -> list[str]:
+    """Why a listing says the part cannot be bought or designed in, if it does."""
+    status, stock = candidate.get("product_status"), candidate.get("quantity_available")
+    faults = [f"its lifecycle is {status}"] if lifecycle_kind(status) in ("gone", "nrnd") else []
+    if stock is not None and int(stock) <= 0:
+        faults.append("none is in stock")
+    return faults
+
+
+def supply_warnings(req: PartRequirement, entries: list[dict],
+                    winners: list[str]) -> list[str]:
+    """Name a best part that is going away or out of stock, where the spec has no
+    ``availability`` and so no check looked. ``entries`` is in rank order."""
+    if req.availability is not None:
+        return []
+    faulty = {}
+    for e in entries:
+        mpn = str(e["candidate"].get("mpn") or "?")
+        if mpn in winners and mpn not in faulty and (why := _supply_faults(e["candidate"])):
+            faulty[mpn] = " and ".join(why)
+    if not faulty:
+        return []
+    sound = next((str(e["candidate"].get("mpn") or "?") for e in entries
+                  if lifecycle_kind(e["candidate"].get("product_status")) == "active"
+                  and int(e["candidate"].get("quantity_available") or 0) > 0), None)
+    return ["; ".join(f"{mpn} ranks first, but {why}" for mpn, why in faulty.items())
+            + f". {NO_FLOOR}: give availability {{min_stock, lifecycle}}"
+            + (f". The first part listed as active and in stock is {sound}" if sound
+               else ". No ranked part is listed as active and in stock")]

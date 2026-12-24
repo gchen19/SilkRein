@@ -3642,6 +3642,24 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   round-trip in CI — validate against a live query before trusting the exact
   ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
+  Since #696 the request has the shape of DigiKey's published OpenAPI document (one
+  `ParameterFilterRequest` with one `CategoryFilter`); before, it was a field that document
+  does not have. A request names one category, so the constraints of another are left
+  to the client pass.
+- **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
+  makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
+  by relevance, then with the constraints pushed down and, where the first priority is
+  `price` or `stock`, sorted on it (DigiKey), then the next pages. Mouser takes neither a
+  filter nor a sort and is only paged. On any other first priority the pages come in the
+  distributor's order. `source` has `total`, `returned`, `calls` and `sorted_by`, and a
+  warning says "best of N of M" when more listings match than were read. The result lists the
+  `limit` best parts; `counts` has all that were judged. DigiKey's filter, sort and
+  paging, and Mouser's paging, are tested against fakes only: a refused filter or
+  sort falls back to relevance order and is named in a warning. DigiKey may list parts
+  without a price first when it sorts on price.
+- **A spec without `availability` rules nothing out for lifecycle or stock (#696).** A
+  best part that is obsolete, not for new designs or out of stock is named in `warnings`;
+  it stays first. An unknown lifecycle or stock is not named.
 - **Parametric class coverage is data, not exhaustive.** `triage_parts`'
   `CLASS_ATTRIBUTE_MAPS` (`footprints/triage_classes.py`) covers 18 classes; an
   unknown `part_class` lists them. Only the `opamp` and `adc` DigiKey

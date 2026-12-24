@@ -12,6 +12,7 @@ from silkrein.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
     _target,
+    lifecycle_kind,
     set_point,
 )
 from silkrein.parts.footprints.triage_directions import (
@@ -109,8 +110,7 @@ def _priority_component(pri: str, req: PartRequirement, candidate: dict,
         price = candidate.get("unit_price")
         return float(price) if isinstance(price, (int, float)) else _WORST
     if pri == "lifecycle":
-        return 0.0 if str(candidate.get("product_status") or "") \
-            .strip().lower() == "active" else 1.0
+        return 0.0 if lifecycle_kind(candidate.get("product_status")) == "active" else 1.0
     con = _ranking_constraint(req, pri)
     val = comparable_value(pri, con, fields)
     if isinstance(val, Quantity):
