@@ -5107,6 +5107,29 @@ with two sizes counts once per size):
 
 ---
 
+## `validate_against_fab` on a board file reads sizes, not distances (#689)
+
+`authoring/routed_copper_scan.py` holds every board-level track, arc and via to
+the profile's floors: width, via diameter, via drill, via ring (microvias to the
+microvia floors where the profile has them). Not graded, and listed in
+`not_checked` with the floor and the tool (`verify`): clearance, hole to hole,
+hole clearance, pad annular rings.
+
+- **`verify` grades the project's rules, not the fab's.** Its answer is the fab's
+  only when the `.kicad_pro` holds the floors `not_checked` states.
+- **Copper that is no track is not read**: copper graphics and the narrow necks of
+  a zone fill.
+- **The scan and DRC differ on JLC vias on purpose.** JLCPCB makes a 0.2 mm hole in
+  a 0.45 mm via and asks for a diameter 0.1 mm over the hole
+  (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24), so the scan
+  uses 0.20 mm and a 0.05 mm ring (`min_via_annular_ring_floor_mm`). A build emits
+  0.30 and 0.13. A via between the two is a `via under DRC rule` warning. Other
+  profiles record no separate ring and use `min_annular_ring_mm`.
+- **Price is not checked.** JLCPCB charges more for a 0.2 or 0.25 mm hole under a
+  0.45 mm diameter; the 0.45 diameter floor covers it, the HDI profiles do not say.
+
+---
+
 ## `diagnose_routability` — what the probe can and cannot locate (SR-2041)
 
 Each failed net carries `failed_pads`, `stuck_at`, `blocking_objects` (pad /
