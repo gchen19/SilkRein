@@ -17,7 +17,6 @@ from .choose import number_of
 from .inputs import ASSUMED, KINDS, SWITCHERS, Candidate, Span, Spec
 from .stage import Stage, cannot, stage_of
 
-
 #: From here on a linear regulator is not shown to work without a look at its heat: at 30 to
 #: 50 K/W, usual for a small package with copper, it is 60 to 100 K above its board's air.
 HOT_LDO_W = 2.0

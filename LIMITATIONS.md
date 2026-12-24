@@ -3748,7 +3748,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of your own unless its row has `measured_at`. The same holds for a list of values
   (`VS = 1.8 V, 5 V`), and the check says that the condition is in a form that is not
   read. An op-amp's common mode counts from its negative rail, so one given on split
-  supplies is moved by half the supply. A supply given as two rails (`VCC = +15 V, VEE =
+  supplies is moved by half the supply. `VCM = VS / 2` is read as half of *your* supply; on
+  split rails it is not read. An offset, a bias current or a rejection that does not say its
+  common mode is `marginal` once you state `input_common_mode` (#675). A supply given as two rails (`VCC = +15 V, VEE =
   -15 V`) is not read either: state it rail to rail (`±15 V`, or `measured_at` with 30 V).
   A typical passes a check, with a note that
   nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
@@ -3759,7 +3761,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   another frequency or temperature is not held against it. An adjustable regulator's
   dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
   state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
-  whose own supply, output voltage, load, gate or temperature rating does not cover the
+  whose own supply, output voltage, load, gate, temperature or input range does not cover the
   point is named in `warnings` and is not ruled out: state the limit as a constraint for
   that. The load is held against a MOSFET's drain current and an inductor's saturation and
   heating current as they are listed, not against a peak. A key that no field of the class
@@ -3771,6 +3773,17 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of one
   MPN, equally reviewed, are read as one table with all their rows, and `warnings`
   names them.
+- **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
+  so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
+  common mode, and a saved table that lacks them; of a bare listing it says nothing.
+- **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
+  another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
+  The check stays `marginal` even where the sum is within the limit: a drift is an average over
+  its range. Drift is no quantity to constrain or rank on.
+- **Without an `operating_point` a figure passes wherever it was measured.** `warnings` says so
+  and names what passes on a typical figure alone (#678); the status does not change.
+- **A saved curve keeps the conditions that were read when it was extracted (#677).** A file from
+  before a caption could be read still lacks that output voltage: delete it and extract again.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no

@@ -30,6 +30,7 @@ What the circuit needs, and the limit that follows. "Field" is the name `triage_
 
 - **Current limit**: the minimum over temperature, and whether the text says peak (high side) or valley (low side).
 - **Recommended components**: the table's least and most inductance and capacitance for this output.
+  Give them as `inductance_range` and `output_capacitance_range`; without them ripple alone decides.
 - **Efficiency plot**: the one for this output voltage, read at this load and input. It is typical, at 25 °C.
 - **Thermal**: θJA is for the maker's test board, not for this one.
 - TODO
@@ -68,9 +69,9 @@ how much spread there is between parts, makers or lots.
 
 | ID | Rule | Holds for | Does | Rests on | Checked by a tool? | State |
 |---|---|---|---|---|---|---|
-| BK-R01 | Find out whether the current limit is a peak or a valley limit before holding anything to it. | *example; TODO* | ask | BK-E01 | no (#674) | draft |
-| BK-R02 | Stay inside the datasheet's table of inductors and output capacitors, whatever a ripple formula gives. | *parts with an internal loop; TODO* | reject | BK-E02 to E04 | no (#676) | draft |
-| BK-R03 | Take the loss from the efficiency plot of this output voltage, not from the on-resistance alone. | *example; TODO* | ask | BK-E05 | partly (#677) | draft |
+| BK-R01 | Find out whether the current limit is a peak or a valley limit before holding anything to it. | *example; TODO* | ask | BK-E01 | yes: `current_limit.senses` | draft |
+| BK-R02 | Stay inside the datasheet's table of inductors and output capacitors, whatever a ripple formula gives. | *parts with an internal loop; TODO* | reject | BK-E02 to E04 | yes, if `inductance_range` and `output_capacitance_range` are given | draft |
+| BK-R03 | Take the loss from the efficiency plot of this output voltage, not from the on-resistance alone. | *example; TODO* | ask | BK-E05 | yes, with `curves_dir`; without it the loss is called an estimate | draft |
 | BK-R__ | | | | | | draft |
 | BK-R__ | | | | | | draft |
 | BK-R__ | | | | | | draft |

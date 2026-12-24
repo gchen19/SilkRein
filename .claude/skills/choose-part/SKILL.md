@@ -83,6 +83,8 @@ For a converter's loss at your load, `extract_characteristic_curves("<part>", "c
 the efficiency plots (minutes on a long datasheet); give triage `curves_dir="curves"` and a
 limit on `power_loss`.
 
+For an op-amp also state `input_common_mode` and save `input_headroom_low` / `_high`.
+
 *Cannot tell:* that you read the right row; a number in the wrong column is not noticed. Tables
 stay `reviewed: false` until a person has checked them. Typical is not guaranteed.
 
@@ -138,6 +140,8 @@ whole = compare_solutions(
 `at_least` marks a total with something unknown in it; here no capacitors were given, so each
 is "wanted" with a `search` to run. Pass what you find as `passives`. Then `assumed` lists what
 nobody gave, such as the loss from DC bias: tell the person.
+
+For a converter give `inductance_range`, `output_capacitance_range` and `current_limit.senses`.
 
 *Cannot tell:* stability, EMI, layout. Area is summed courtyards, not board space.
 

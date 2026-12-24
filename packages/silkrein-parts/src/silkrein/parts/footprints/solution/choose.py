@@ -144,8 +144,8 @@ def choose_inductor(records: list[dict], stage: Stage, fits: Callable[[float], b
                     alone: bool) -> tuple[dict | None, str]:
     """``(record, why none)``. ``fits`` says whether a nominal inductance will do. The
     saturation current must reach the peak at the lowest inductance; of those that do, one
-    that also reaches ``overload``, the most the regulator lets through, is preferred. ``alone``: the only inductor,
-    by which the stage and its capacitors are held."""
+    that also reaches ``overload``, the most the regulator lets through, is preferred.
+    ``alone``: the only inductor, by which the stage and its capacitors are held."""
     good, missed = [], {"another inductance": 0, "too little saturation current": 0,
                         "too little rms current": 0, "a figure missing": 0}
     for part in records:

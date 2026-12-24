@@ -197,7 +197,23 @@ def tier_why(entry: dict, nxt: dict) -> str:
 
 def _why_over_next(entry: dict, nxt: dict, priorities: list[str],
                    req: PartRequirement) -> str:
-    return _why(entry, nxt, priorities, req) + tie_note(entry, nxt, priorities)
+    return (_why(entry, nxt, priorities, req) + _passed_over(entry, nxt, priorities, req)
+            + tie_note(entry, nxt, priorities))
+
+
+def _passed_over(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:
+    """Name each priority of the caller's that could not decide because neither part has a
+    value (#678)."""
+    ka, kb = (_rank_key(e, priorities, req) for e in (entry, nxt))
+    if ka[0] != kb[0]:
+        return ""
+    lost = []
+    for p, a, b in zip(priorities, ka[1:], kb[1:], strict=False):
+        if a != b:
+            break
+        if p in req.priorities and _unknown_axis(p, req, entry) and _unknown_axis(p, req, nxt):
+            lost.append(p)
+    return f"; {' and '.join(lost)} could not decide: unknown for both" if lost else ""
 
 
 def _why(entry: dict, nxt: dict, priorities: list[str], req: PartRequirement) -> str:

@@ -356,9 +356,9 @@ class Builder:
         elif least < valley:
             out.fails.append(f"{said} {low}" if senses else f"{said} {high} and the {low}")
         elif senses is None and least < c.peak:
-            out.open.append(f"{said} {high} and not below the {low}: which of them it limits is not "
-                            f"said. The datasheet's text on current protection has it; give it "
-                            f"as current_limit.senses")
+            out.open.append(f"{said} {high} and not below the {low}: which of them "
+                            f"it limits is not said. The datasheet's text on current protection "
+                            f"has it; give it as current_limit.senses")
 
     def _hold_coil(self, c: Coil, line: Line) -> None:
         out, name = self.out, line.name
@@ -702,7 +702,8 @@ def _nominal(line: Line) -> float | None:
 
 def _range(least: float | None, most: float | None, unit: str) -> str:
     if least is None or most is None:
-        return f"{number(most, unit)} or less" if least is None else f"{number(least, unit)} or more"
+        return (f"{number(most, unit)} or less" if least is None else
+                f"{number(least, unit)} or more")
     return f"{number(least, unit)} to {number(most, unit)}"
 
 

@@ -30,6 +30,7 @@ What the circuit needs, and the limit that follows. "Field" is the name `triage_
 
 - **Offset**: the maximum, and at which temperature, supply and input voltage it was measured.
 - **Drift**: a line of its own, often under the offset. Take the widest distance from 25 °C.
+  Save it without a `quantity`, in µV/°C: with `ambient` stated the offset check says what it adds.
 - **Common-mode rejection**: the minimum, and for which input range. It usually gets worse near a rail.
 - **Bandwidth and slew rate**: mostly typical only, so ask for margin.
 - TODO
@@ -68,8 +69,8 @@ how much spread there is between parts, makers or lots.
 
 | ID | Rule | Holds for | Does | Rests on | Checked by a tool? | State |
 |---|---|---|---|---|---|---|
-| OA-R01 | Add offset, drift × the largest distance from 25 °C, common-mode error and supply error. Hold the sum to the budget, not the offset alone. | *example; TODO* | ask | OA-E01 to E05 | no (#675, #678) | draft |
-| OA-R02 | The input range must cover the real input voltage at the lowest supply. | *example; TODO* | reject | | only if `input_headroom_low` / `_high` are asked for (#675) | draft |
+| OA-R01 | Add offset, drift × the largest distance from 25 °C, common-mode error and supply error. Hold the sum to the budget, not the offset alone. | *example; TODO* | ask | OA-E01 to E05 | in part: the note on the offset adds the drift, if its row is saved and `ambient` is stated | draft |
+| OA-R02 | The input range must cover the real input voltage at the lowest supply. | *example; TODO* | reject | | yes, in `warnings`, if both are in the saved table and `input_common_mode` is stated | draft |
 | OA-R__ | | | | | | draft |
 | OA-R__ | | | | | | draft |
 | OA-R__ | | | | | | draft |
