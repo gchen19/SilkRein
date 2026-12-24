@@ -155,7 +155,8 @@ class _Copper:
         if laid:
             return out
         for p in self.board.pads:
-            if p["net"] and p["net"] not in out and _on(p["layers"], layer) and _pad_meets(shapes, self.reach, p):
+            if p["net"] and p["net"] not in out and _on(p["layers"], layer) and \
+                    _pad_meets(shapes, self.reach, p):
                 out[p["net"]] = {}
         for net, rings in self.pours[layer].items():
             if net not in out and any(polygon_hits_rect([r], (
