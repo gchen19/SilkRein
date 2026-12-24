@@ -165,9 +165,11 @@ def test_usb_front_end_c_golden_reads_r2_as_r2():
 # four "nearer" fields on that sheet became one, and C5's Value now stands between C5 and U2.
 # Then 88 / 16 with main's own redrawn sheets merged in: tps546c25 (#559) and tps56a37 (#78)
 # have one "nearer" more each there too (main alone reads 90 / 15).
+# Then 89 / 15: main's new lt8640 (#443) reads both fields of C7 nearer another part, and
+# dual_ldo_power_tree, whose VIN_5V stays level now, lost one of each (main alone reads 92 / 15).
 # A RATCHET: lower it when a change removes more; a rise is a placement
 # regression a reader sees.
-CENSUS_CEILING = {"nearer": 88, "between": 16}
+CENSUS_CEILING = {"nearer": 89, "between": 15}
 
 
 def test_golden_census_ratchet():
