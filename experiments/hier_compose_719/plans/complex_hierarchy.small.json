@@ -1,0 +1,137 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Power supply",
+   "purpose": "Supply entry, 5 V regulator and negative rail generator",
+   "blocks": [
+    {
+     "name": "Supply input, regulator and negative rail",
+     "parts": [
+      "P101",
+      "P102",
+      "D101",
+      "C101",
+      "C104",
+      "U101",
+      "C102",
+      "U102",
+      "C105",
+      "C103"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ampli_ht_vertical",
+   "title": "HV amplifier, vertical",
+   "purpose": "Filters the input and drives the vertical piezo from the high-voltage rail",
+   "blocks": [
+    {
+     "name": "Input filter and error amplifier",
+     "parts": [
+      "P201",
+      "R201",
+      "C202",
+      "R202",
+      "R203",
+      "C201",
+      "C203",
+      "U201",
+      "RV201",
+      "R213"
+     ]
+    },
+    {
+     "name": "High-voltage driver stage",
+     "parts": [
+      "R212",
+      "Q204",
+      "R208",
+      "R211",
+      "C204",
+      "D204",
+      "D203",
+      "Q201",
+      "R204",
+      "R205",
+      "D201",
+      "D202"
+     ]
+    },
+    {
+     "name": "Output stage and feedback",
+     "parts": [
+      "Q202",
+      "Q203",
+      "R206",
+      "R207",
+      "R210",
+      "R209",
+      "P202"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ampli_ht_horizontal",
+   "title": "HV amplifier, horizontal",
+   "purpose": "Filters the input and drives the horizontal piezo from the high-voltage rail",
+   "blocks": [
+    {
+     "name": "Input filter and error amplifier",
+     "parts": [
+      "P301",
+      "R301",
+      "C302",
+      "R302",
+      "R303",
+      "C301",
+      "C303",
+      "U301",
+      "RV301",
+      "R313"
+     ]
+    },
+    {
+     "name": "High-voltage driver stage",
+     "parts": [
+      "R312",
+      "Q304",
+      "R308",
+      "R311",
+      "C304",
+      "D304",
+      "D303",
+      "Q301",
+      "R304",
+      "R305",
+      "D301",
+      "D302"
+     ]
+    },
+    {
+     "name": "Output stage and feedback",
+     "parts": [
+      "Q302",
+      "Q303",
+      "R306",
+      "R307",
+      "R310",
+      "R309",
+      "P302"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {
+  "Net-(R212-Pad2)": "V_ERR_OUT",
+  "Net-(D203-A)": "V_DRIVE_HI",
+  "Net-(D204-K)": "V_DRIVE_LO",
+  "Net-(R312-Pad2)": "H_ERR_OUT",
+  "Net-(D303-A)": "H_DRIVE_HI",
+  "Net-(D304-K)": "H_DRIVE_LO"
+ },
+ "notes": "U201/U301 are dual op-amps serving both filter and error amplifier, so each stays with the filter. R212/R312 sit with the driver transistor they feed. Main sheet has 10 parts, kept as one block."
+}

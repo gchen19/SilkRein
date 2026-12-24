@@ -1,0 +1,137 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Power supplies",
+   "purpose": "Brings in the high voltage and the 12 V supply, and makes VCC (5 V) and the negative rail -VAA for the two amplifier sheets.",
+   "blocks": [
+    {
+     "name": "Supply inputs, 5 V regulator and negative rail",
+     "parts": [
+      "P101",
+      "C101",
+      "P102",
+      "D101",
+      "C104",
+      "U101",
+      "C102",
+      "U102",
+      "C105",
+      "C103"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ampli_ht_vertical",
+   "title": "High-voltage piezo amplifier, vertical",
+   "purpose": "Filters the vertical control input and amplifies it to the high-voltage piezo output, with adjustable gain.",
+   "blocks": [
+    {
+     "name": "Input filter and error amplifier",
+     "parts": [
+      "P201",
+      "R201",
+      "C202",
+      "R202",
+      "R203",
+      "C203",
+      "C201",
+      "U201",
+      "RV201",
+      "R213"
+     ]
+    },
+    {
+     "name": "High-voltage driver and bias",
+     "parts": [
+      "R212",
+      "Q204",
+      "R208",
+      "R211",
+      "C204",
+      "D204",
+      "D203",
+      "Q201",
+      "R204",
+      "R205",
+      "D201",
+      "D202"
+     ]
+    },
+    {
+     "name": "Push-pull output and feedback",
+     "parts": [
+      "Q202",
+      "Q203",
+      "R206",
+      "R207",
+      "R209",
+      "R210",
+      "P202"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ampli_ht_horizontal",
+   "title": "High-voltage piezo amplifier, horizontal",
+   "purpose": "Filters the horizontal control input and amplifies it to the high-voltage piezo output, with adjustable gain.",
+   "blocks": [
+    {
+     "name": "Input filter and error amplifier",
+     "parts": [
+      "P301",
+      "R301",
+      "C302",
+      "R302",
+      "R303",
+      "C303",
+      "C301",
+      "U301",
+      "RV301",
+      "R313"
+     ]
+    },
+    {
+     "name": "High-voltage driver and bias",
+     "parts": [
+      "R312",
+      "Q304",
+      "R308",
+      "R311",
+      "C304",
+      "D304",
+      "D303",
+      "Q301",
+      "R304",
+      "R305",
+      "D301",
+      "D302"
+     ]
+    },
+    {
+     "name": "Push-pull output and feedback",
+     "parts": [
+      "Q302",
+      "Q303",
+      "R306",
+      "R307",
+      "R309",
+      "R310",
+      "P302"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {
+  "Net-(R212-Pad2)": "ERR_OUT_V",
+  "Net-(D203-A)": "DRV_HI_V",
+  "Net-(D204-K)": "DRV_LO_V",
+  "Net-(R312-Pad2)": "ERR_OUT_H",
+  "Net-(D303-A)": "DRV_HI_H",
+  "Net-(D304-K)": "DRV_LO_H"
+ },
+ "notes": "Three unnamed nets per amplifier cross blocks: a 29-part sheet cannot stay whole, and the driver and output stage together would be 19 parts. S_OUT+ carries feedback back to the gain pot. The LM358s have no decoupling capacitors in the netlist. Q204/Q304 base goes to ground only through R208/R308, as listed."
+}

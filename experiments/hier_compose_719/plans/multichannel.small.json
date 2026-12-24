@@ -1,0 +1,253 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Power, bias and output mix",
+   "purpose": "12 V supply entry, virtual-ground bias, channel summing amplifier and output jack.",
+   "blocks": [
+    {
+     "name": "Supply, bias and mixer output",
+     "parts": [
+      "J5",
+      "C3",
+      "R1",
+      "R2",
+      "C1",
+      "IC1",
+      "C2",
+      "R3",
+      "C4",
+      "J6"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH1",
+   "title": "Channel 1 preamp and tone",
+   "purpose": "Input gain stage, three-band tone control and volume for channel 1.",
+   "blocks": [
+    {
+     "name": "Input preamp and tone amplifier",
+     "parts": [
+      "J1",
+      "C5",
+      "R4",
+      "R5",
+      "C6",
+      "IC2",
+      "C12",
+      "R13",
+      "C11"
+     ]
+    },
+    {
+     "name": "Mid and bass controls",
+     "parts": [
+      "R6",
+      "R9",
+      "RV1",
+      "C7",
+      "C9",
+      "R7",
+      "R10",
+      "RV2",
+      "C8",
+      "R11"
+     ]
+    },
+    {
+     "name": "Treble control",
+     "parts": [
+      "R8",
+      "RV3",
+      "R12",
+      "C10"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV4",
+      "R14",
+      "C13"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH2",
+   "title": "Channel 2 preamp and tone",
+   "purpose": "Input gain stage, three-band tone control and volume for channel 2.",
+   "blocks": [
+    {
+     "name": "Input preamp and tone amplifier",
+     "parts": [
+      "J7",
+      "C14",
+      "R15",
+      "R16",
+      "C15",
+      "IC3",
+      "C21",
+      "R24",
+      "C20"
+     ]
+    },
+    {
+     "name": "Mid and bass controls",
+     "parts": [
+      "R17",
+      "R20",
+      "RV5",
+      "C16",
+      "C18",
+      "R18",
+      "R21",
+      "RV6",
+      "C17",
+      "R22"
+     ]
+    },
+    {
+     "name": "Treble control",
+     "parts": [
+      "R19",
+      "RV7",
+      "R23",
+      "C19"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV8",
+      "R25",
+      "C22"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH3",
+   "title": "Channel 3 preamp and tone",
+   "purpose": "Input gain stage, three-band tone control and volume for channel 3.",
+   "blocks": [
+    {
+     "name": "Input preamp and tone amplifier",
+     "parts": [
+      "J8",
+      "C23",
+      "R26",
+      "R27",
+      "C24",
+      "IC4",
+      "C30",
+      "R35",
+      "C29"
+     ]
+    },
+    {
+     "name": "Mid and bass controls",
+     "parts": [
+      "R28",
+      "R31",
+      "RV9",
+      "C25",
+      "C27",
+      "R29",
+      "R32",
+      "RV10",
+      "C26",
+      "R33"
+     ]
+    },
+    {
+     "name": "Treble control",
+     "parts": [
+      "R30",
+      "RV11",
+      "R34",
+      "C28"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV12",
+      "R36",
+      "C31"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH4",
+   "title": "Channel 4 preamp and tone",
+   "purpose": "Input gain stage, three-band tone control and volume for channel 4.",
+   "blocks": [
+    {
+     "name": "Input preamp and tone amplifier",
+     "parts": [
+      "J9",
+      "C32",
+      "R37",
+      "R38",
+      "C33",
+      "IC5",
+      "C39",
+      "R46",
+      "C38"
+     ]
+    },
+    {
+     "name": "Mid and bass controls",
+     "parts": [
+      "R39",
+      "R42",
+      "RV13",
+      "C34",
+      "C36",
+      "R40",
+      "R43",
+      "RV14",
+      "C35",
+      "R44"
+     ]
+    },
+    {
+     "name": "Treble control",
+     "parts": [
+      "R41",
+      "RV15",
+      "R45",
+      "C37"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV16",
+      "R47",
+      "C40"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {
+  "Net-(IC2A-OUT)": "CH1_PRE",
+  "Net-(IC2B-IN-)": "CH1_SUM",
+  "Net-(IC2B-OUT)": "CH1_TONE",
+  "Net-(IC3A-OUT)": "CH2_PRE",
+  "Net-(IC3B-IN-)": "CH2_SUM",
+  "Net-(IC3B-OUT)": "CH2_TONE",
+  "Net-(IC4A-OUT)": "CH3_PRE",
+  "Net-(IC4B-IN-)": "CH3_SUM",
+  "Net-(IC4B-OUT)": "CH3_TONE",
+  "Net-(IC5A-OUT)": "CH4_PRE",
+  "Net-(IC5B-IN-)": "CH4_SUM",
+  "Net-(IC5B-OUT)": "CH4_TONE"
+ },
+ "notes": "The CH2-CH4 input jacks are all valued \"CH1\" in the source; likely a labelling slip. All channels' outputs join CH1/OUT directly at the main-sheet summing node."
+}

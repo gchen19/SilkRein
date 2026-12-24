@@ -1,0 +1,272 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "ColdFire MCF5213 microcontroller",
+   "purpose": "MCU with its supplies, reset, abort, clock, boot straps and BDM debug port",
+   "blocks": [
+    {
+     "name": "MCU supply, PLL and analog filters",
+     "parts": [
+      "C117",
+      "C118",
+      "C119",
+      "GND101",
+      "L101",
+      "C102",
+      "C103",
+      "VDDA101",
+      "L102",
+      "C108",
+      "C109",
+      "FB101"
+     ]
+    },
+    {
+     "name": "Reset supervisor and reset LED",
+     "parts": [
+      "LV101",
+      "RST_SW101",
+      "C105",
+      "D102",
+      "R106",
+      "R115",
+      "Q101",
+      "R116",
+      "LED_RST101"
+     ]
+    },
+    {
+     "name": "Abort button (IRQ7)",
+     "parts": [
+      "ABRT_SW101",
+      "R104",
+      "R105",
+      "C104",
+      "U101",
+      "C101",
+      "D101",
+      "R124",
+      "R103",
+      "LEDABRT101"
+     ]
+    },
+    {
+     "name": "Clock mode, JTAG and RCON straps",
+     "parts": [
+      "JP101",
+      "R101",
+      "R102",
+      "R111",
+      "R112"
+     ]
+    },
+    {
+     "name": "Interrupt pull-ups",
+     "parts": [
+      "R118",
+      "R119",
+      "R120",
+      "R121",
+      "R122",
+      "R123"
+     ]
+    },
+    {
+     "name": "MCF5213 MCU and 8 MHz crystal",
+     "parts": [
+      "U102",
+      "Y101",
+      "C106",
+      "C107",
+      "R125",
+      "R113",
+      "R114",
+      "ALLPST101",
+      "C110",
+      "C111",
+      "C112",
+      "C113",
+      "C114",
+      "C115",
+      "C116"
+     ]
+    },
+    {
+     "name": "BDM debug port",
+     "parts": [
+      "BDM_PORT101",
+      "CT101",
+      "TA-101",
+      "R107",
+      "R108",
+      "R109",
+      "R110",
+      "R117",
+      "CLKOUT101"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "xilinx",
+   "title": "Xilinx XCR3256 CPLD",
+   "purpose": "CPLD with JTAG programming, user I/O header and test LEDs",
+   "blocks": [
+    {
+     "name": "XCR3256 CPLD and JTAG connector",
+     "parts": [
+      "U301",
+      "C301",
+      "C302",
+      "C303",
+      "C304",
+      "C305",
+      "C306",
+      "C307",
+      "C308",
+      "C309",
+      "C310",
+      "C311",
+      "P301",
+      "R301",
+      "P302"
+     ]
+    },
+    {
+     "name": "CPLD I/O header and test LEDs",
+     "parts": [
+      "P303",
+      "R302",
+      "R303",
+      "R304",
+      "D301",
+      "D302"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inout_user",
+   "title": "Power, user I/O, UART and CAN",
+   "purpose": "Supply entry and 3.3 V regulator, MCU expansion port, user LEDs and buttons, CAN and three serial ports",
+   "blocks": [
+    {
+     "name": "Power input and 3.3 V regulator",
+     "parts": [
+      "TB201",
+      "J201",
+      "SW_ONOFF201",
+      "F201",
+      "D201",
+      "C212",
+      "C213",
+      "VR201",
+      "C215",
+      "R207",
+      "LED205"
+     ]
+    },
+    {
+     "name": "MCU expansion port",
+     "parts": [
+      "MCU_PORT201",
+      "VX_EN201",
+      "C201"
+     ]
+    },
+    {
+     "name": "QSPI / I2C / CAN pull-ups",
+     "parts": [
+      "PULUPEN201",
+      "R211",
+      "R212",
+      "R213",
+      "R214"
+     ]
+    },
+    {
+     "name": "User LEDs and push buttons",
+     "parts": [
+      "U201",
+      "C202",
+      "JP201",
+      "R201",
+      "R202",
+      "R203",
+      "R204",
+      "R206",
+      "LED201",
+      "LED202",
+      "LED203",
+      "LED204",
+      "SW201",
+      "SW202"
+     ]
+    },
+    {
+     "name": "CAN transceiver",
+     "parts": [
+      "U205",
+      "C219",
+      "CAN_EN201",
+      "R210",
+      "RS201",
+      "VREF201",
+      "CAN_TERM201",
+      "R209",
+      "RCAN201",
+      "RCAN202"
+     ]
+    },
+    {
+     "name": "UART0 RS-232",
+     "parts": [
+      "UART_EN201",
+      "R205",
+      "U202",
+      "C203",
+      "C204",
+      "C205",
+      "C206",
+      "C207",
+      "UARTCAN201"
+     ]
+    },
+    {
+     "name": "UART1 RS-232",
+     "parts": [
+      "UART_EN202",
+      "R208",
+      "U203",
+      "C208",
+      "C209",
+      "C210",
+      "C211",
+      "C214",
+      "UARTCAN202"
+     ]
+    },
+    {
+     "name": "UART2 RS-232 / CAN select",
+     "parts": [
+      "UART_EN203",
+      "R215",
+      "U204",
+      "C216",
+      "C217",
+      "C218",
+      "C220",
+      "C221",
+      "COM_SEL201",
+      "COM_SEL202",
+      "COM_SEL203",
+      "UARTCAN203"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {},
+ "notes": "No Net-(...) leaves its block, so net_names is empty. Checked by script: 160 parts, none missing or doubled. Which 100nF capacitor serves which chip is inferred from numbering; the netlist does not say. MCU_PORT201 alone carries over 40 signals. The CPLD block is at the 15-part limit because it includes the JTAG connector."
+}
